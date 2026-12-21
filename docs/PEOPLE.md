@@ -83,6 +83,18 @@ so results are the same on every machine.
    (`PeopleSettings`), and whether jobs are open. With neighbouring
    municipalities, "outside" is half the settings and half the neighbours,
    weighted by population.
+   **A small town's newcomers arrive daily** (issue #975, `Core/People/EarlyNewcomers.cs`,
+   `EarlyNewcomerSystem`). At the default pace a month is an hour of play, so with only
+   monthly arrivals a new town had no resident for its first hour whatever the player built.
+   While a town has fewer than 500 residents (`SmallTownResidents`) newcomers are looked for every day:
+   the month's share (a quarter of the attractive vacant homes, as above) cut into 30 days,
+   the whole days' worth certain and the remainder a chance of one more, drawn from the world seed and the day,
+   so every machine of a shared game agrees. With under 20 residents (`FirstResidents`) an attractive town
+   takes at least one household a day while it has a vacant home, so the first street fills as it is built.
+   Meanwhile the monthly step leaves newcomers out, so a share is never counted twice; from 500 residents
+   on it does it as before, so grown cities and their saves keep their monthly arrivals. The daily phase judges
+   the town by a neutral quality of life (50). Nothing new is saved. The alpha bar's run
+   ([CI.md](CI.md), "Alpha bar run") checks it: residents after ten minutes at normal speed.
 
 **Neighbours** (`Core/People/NeighbourMigration.cs`, issue #271). Migration
 reads the neighbouring municipalities through `CityMarkets.Neighbours`, an

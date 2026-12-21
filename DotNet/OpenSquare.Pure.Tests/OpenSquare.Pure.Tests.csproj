@@ -755,6 +755,9 @@
     <Compile Include="$(OsDir)Tests\EditMode\InstanceChunksTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LaneLagTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FrameStatsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TickLogTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\NoSavesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\EarlyNewcomersTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LearningContentTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MeshChunkBookTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RoadStripShapeTests.cs" />

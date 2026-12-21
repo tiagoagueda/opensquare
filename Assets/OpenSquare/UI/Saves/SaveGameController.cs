@@ -3,6 +3,7 @@ using OpenSquare.Core;
 using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Notifications;
+using OpenSquare.Core.Saving;
 using OpenSquare.Presentation.Tools;
 using OpenSquare.Simulation;
 using Unity.Entities;
@@ -64,7 +65,7 @@ namespace OpenSquare.UI
                 }
             }
 
-            int minutes = UserSettings.Current.AutosaveMinutes;
+            int minutes = NoSaves.Active ? 0 : UserSettings.Current.AutosaveMinutes; // -osnoautosave (#975): no autosave at all
             if (minutes <= 0 || GameSpeed.Paused)
             {
                 return;

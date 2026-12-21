@@ -142,7 +142,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void TheAlphaBarScriptUsesTheHudOnlyAndWaitsTenMinutesAtNormalSpeed()
+        public void TheAlphaBarScriptUsesTheHudOnlyAndWaitsFifteenMinutesAtNormalSpeed()
         {
             List<string[]> steps = AlphaBar();
             // No cheat or shortcut a new player has not: not the fill cheats, not a notice or a disaster made to order.
@@ -152,7 +152,7 @@ namespace OpenSquare.Tests
             Assert.That(steps.Select(w => string.Join(" ", w)), Has.No.Member("press status.speed.2"));
             Assert.That(steps.Select(w => string.Join(" ", w)), Has.No.Member("press status.speed.3"));
             float seconds = steps.Where(w => w[0] == "wait").Sum(w => float.Parse(w[1], System.Globalization.CultureInfo.InvariantCulture));
-            Assert.That(seconds, Is.GreaterThanOrEqualTo(600f), "ten minutes of play");
+            Assert.That(seconds, Is.GreaterThanOrEqualTo(900f), "fifteen minutes of play");
         }
 
         [Test]

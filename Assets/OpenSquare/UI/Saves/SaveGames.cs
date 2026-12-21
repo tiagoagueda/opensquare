@@ -110,6 +110,13 @@ namespace OpenSquare.UI
         /// </summary>
         public static string Save(string title, List<string> errors, bool autosave = false, Action<string, Exception> done = null)
         {
+            if (NoSaves.Active)
+            {
+                // -osnoautosave (#975): a scripted run leaves nothing in the Saves folder.
+                errors.Add(Translations.T("Saving is switched off by -osnoautosave."));
+                return null;
+            }
+
             World world = World.DefaultGameObjectInjectionWorld;
             if (world == null || !world.IsCreated || !MapSession.HasMap)
             {

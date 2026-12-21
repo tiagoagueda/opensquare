@@ -30,6 +30,7 @@
     <Compile Include="$(OsDir)Core\Notifications\NoticeAction.cs" />
     <Compile Include="$(OsDir)Core\Notifications\ToastQueue.cs" />
     <Compile Include="$(OsDir)Core\People\PublicHolidays.cs" />
+    <Compile Include="$(OsDir)Core\People\EarlyNewcomers.cs" />
     <Compile Include="$(OsDir)Core\Notifications\NotificationGroups.cs" />
     <Compile Include="$(OsDir)Core\People\EvacuationNotices.cs" />
     <Compile Include="$(OsDir)Core\People\NoticePlacement.cs" />
@@ -308,6 +309,7 @@
     <Compile Include="$(OsDir)Core\Setup\ScenarioTowns.cs" />
     <Compile Include="$(OsDir)Core\Saving\SaveFile.cs" />
     <Compile Include="$(OsDir)Core\Saving\CitySaves.cs" />
+    <Compile Include="$(OsDir)Core\Saving\NoSaves.cs" />
     <Compile Include="$(OsDir)Core\Saving\MapChunk.cs" />
     <Compile Include="$(OsDir)Core\Saving\BoundedRead.cs" />
     <Compile Include="$(OsDir)Core\Saving\SaveQueue.cs" />

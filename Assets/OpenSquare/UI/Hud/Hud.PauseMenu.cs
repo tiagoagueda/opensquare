@@ -216,7 +216,11 @@ namespace OpenSquare.UI
             int k = 0;
             foreach (Button b in choice.Query<Button>().ToList())
             {
-                if (k < SimulationDetails.All.Length) b.tooltip = SimulationDetails.Explain(SimulationDetails.All[k]);
+                if (k < SimulationDetails.All.Length)
+                {
+                    b.tooltip = SimulationDetails.Explain(SimulationDetails.All[k]);
+                    b.name = "pause.detail." + SimulationDetails.All[k].ToString().ToLowerInvariant(); // for HUD scripts (#816)
+                }
                 k++;
             }
 

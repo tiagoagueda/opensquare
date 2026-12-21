@@ -284,6 +284,10 @@ namespace OpenSquare.Simulation
         /// <summary>Most ticks run in one frame at 1x; scales with the speed multiplier.</summary>
         public const int MaxTicksPerFramePerSpeed = 4;
 
+        /// <summary>The tick log of <c>-osticklog</c> (#1031); null while the switch is off.</summary>
+        public static Core.Rendering.TickLog Log;
+
+        long m_TickStarted;
         double m_Accumulated;
         long m_TicksRun;
         long m_FrameStarted;
@@ -307,6 +311,8 @@ namespace OpenSquare.Simulation
             if (m_DidPushTime)
             {
                 group.World.PopTime();
+                // The tick that just ran, from its start to now (#1031).
+                Log?.RecordTick((System.Diagnostics.Stopwatch.GetTimestamp() - m_TickStarted) / (double)System.Diagnostics.Stopwatch.Frequency);
             }
 
             if (!m_InFrame)
@@ -378,6 +384,7 @@ namespace OpenSquare.Simulation
             m_Accumulated -= SimConstants.TickSeconds;
             m_TicksThisFrame++;
             m_TicksRun++;
+            m_TickStarted = System.Diagnostics.Stopwatch.GetTimestamp();
             SimTickGate.InTick = true;
 
             group.World.PushTime(new TimeData(m_TicksRun * (double)SimConstants.TickSeconds, SimConstants.TickSeconds));
