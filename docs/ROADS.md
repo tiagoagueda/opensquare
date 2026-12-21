@@ -1630,7 +1630,10 @@ NativeArrays or blobs for jobs.
 - **Turns** (`NetTurn`): from the end of one lane to the start of another
   through a junction: straight, left, right, U-turn, crosswalk, sidewalk
   corner. Vehicle turns follow A/B Street: every compatible pair, U-turns only
-  at dead ends, lane markings honoured, merging left and right turns matched
+  at dead ends (but never at a dead end of a motorway or a trunk road, their
+  slip roads and a landmark's motorway deck included: nobody turns round on
+  one, and at Sacavem cars turned round where the map's edge cut the Vasco da
+  Gama Bridge's deck, #1238; `LaneNetworkBuilder.NoTurningRound`), lane markings honoured, merging left and right turns matched
   lane to lane in order, and the filtering undone if it would strand a lane.
   Turn curves are A/B Street's: a quadratic through the point where the lane
   lines meet, or a cubic when that point is outside the junction. Pedestrian
@@ -3190,7 +3193,8 @@ so many, spread over the map; all when not given.
   route; when it finds none, the pathfinder is at fault, and it is asked again
   without its hierarchy. If the search reaches none, the network is at fault:
   OSM's way between the two is walked piece by piece (`OsmRoadGraph`: by
-  edges, no U-turn but at a dead end, no turn restrictions; without the
+  edges, no U-turn but at a dead end and not there on a motorway or trunk
+  road, no turn restrictions; without the
   pieces the import refused where it can) to the first piece the reached
   lanes no longer follow. The cause there is one of `refused-piece`,
   `lost-join`, `one-sided-gore`, `skipped-duplicate`, `partial-build`,
