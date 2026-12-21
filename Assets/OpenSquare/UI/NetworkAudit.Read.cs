@@ -121,6 +121,10 @@ namespace OpenSquare.UI
             Timed("segments", watch);
 
             watch.Restart();
+            WriteHeights();   // NetworkAudit.Heights.cs
+            Timed("heights", watch);
+
+            watch.Restart();
             Phase("nodes", m_NodeCount);
             yield return CheckNodes();
             Timed("nodes", watch);
@@ -545,12 +549,14 @@ namespace OpenSquare.UI
             {
                 AuditVec p = points[aboveAt];
                 Report("floating-above-ground", AuditSeverity.Warning, id, p.X, p.Y, p.Z, $"{F(above)} m above the ground off any structure; {mode}; {Describe(s)}");
+                NoteHeights(s, "floating-above-ground");
             }
 
             if (below > GroundTolerance)
             {
                 AuditVec p = points[belowAt];
                 Report("buried-below-ground", AuditSeverity.Warning, id, p.X, p.Y, p.Z, $"{F(below)} m below the ground off any tunnel; {mode}; {Describe(s)}");
+                NoteHeights(s, "buried-below-ground");
             }
 
             if (drift > GroundTolerance)
@@ -558,6 +564,7 @@ namespace OpenSquare.UI
                 // Drawn on the ground all the same; its curve's heights (what its nodes were built at) are off it now.
                 AuditVec p = points[driftAt];
                 Report("heights-off-ground", AuditSeverity.Info, id, p.X, p.Y, p.Z, $"{F(drift)} m between its curve's height and the ground it is drawn on; {mode}; {Describe(s)}");
+                NoteHeights(s, "heights-off-ground");
             }
 
             if (wetAt >= 0)

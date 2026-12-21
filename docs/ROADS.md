@@ -3080,11 +3080,20 @@ condition in the road inspector; widened decks are priced but not timed.
 
 A stress test for a big imported city (#1098). `-osnetaudit folder` waits
 until the city import is done, pauses the game, and checks every road and
-rail node, segment and lane. It writes three things to the folder:
+rail node, segment and lane. It writes these to the folder:
 
 - `audit.tsv`: one finding a line, with the columns kind, severity (info,
   warning, error), entity (the road entity's index, -1 for none), x, y, z
   (map metres) and detail.
+- `heights.tsv` (#1238): for each segment with a `floating-above-ground`,
+  `buried-below-ground` or `heights-off-ground` finding, and every segment
+  within 30 m of one, a line: the finding (or `near` and the segment it is
+  near), the segment, its vertical mode, class and the heights of its ends,
+  then its centre line every 4 m as `x,z,road,ground,owners`, where owners
+  are the kept beds (the beds an import's grading leaves alone,
+  `RoadNetworkEditor.KeptNear`) whose flat the point lies on, as
+  `segment:bed` or `segment:deck` joined by `+`, the furthest inside first,
+  or `none`. It shows which road's grading put the ground where it is.
 - `summary.txt`: the map, time and memory, the frame time of the paused
   map before the audit starts and each presenter's share of it (#1124),
   how long each phase took, the findings by kind and severity, the network by kind and its length in km by
