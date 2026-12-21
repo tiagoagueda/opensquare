@@ -8,6 +8,7 @@ using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Audit;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Roads.Osm;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Traffic;
 using OpenSquare.Simulation.Traffic;
 using Unity.Mathematics;
@@ -49,6 +50,9 @@ namespace OpenSquare.Tests.JunctionFixtures
         const float RouteSpeed = 40f;
 
         public readonly string Name;
+
+        /// <summary>The side traffic keeps to: the clip imported as in a country that drives on that side.</summary>
+        public readonly TrafficSide Side;
         public readonly double CentreLatitude, CentreLongitude;
         public readonly NVector2 Min, Max;
         public readonly OsmStreetNetwork Streets;
@@ -66,11 +70,21 @@ namespace OpenSquare.Tests.JunctionFixtures
         static readonly Dictionary<string, ImportedJunction> s_Loaded = new Dictionary<string, ImportedJunction>();
 
         /// <summary>The fixture's import, made once per test run.</summary>
-        public static ImportedJunction Of(string name)
+        public static ImportedJunction Of(string name) => Of(name, SideOf(name));
+
+        /// <summary>The clips cut where traffic keeps left (#1238: Kent); the others keep right.</summary>
+        static readonly HashSet<string> s_LeftHand = new HashSet<string>(StringComparer.Ordinal) { "split-a2-roundabout-strood", "teardrop-m2-strood" };
+
+        /// <summary>The side traffic keeps to where a clip was cut.</summary>
+        public static TrafficSide SideOf(string name) => s_LeftHand.Contains(name) ? TrafficSide.Left : TrafficSide.Right;
+
+        /// <summary>The fixture's import with traffic on the given side, made once per test run (#1238: the Kent clips drive on the left).</summary>
+        public static ImportedJunction Of(string name, TrafficSide side)
         {
             lock (s_Loaded)
             {
-                if (!s_Loaded.TryGetValue(name, out ImportedJunction j)) s_Loaded[name] = j = new ImportedJunction(name);
+                string key = side == TrafficSide.Left ? "left:" + name : name;
+                if (!s_Loaded.TryGetValue(key, out ImportedJunction j)) s_Loaded[key] = j = new ImportedJunction(name, 0, side);
                 return j;
             }
         }
@@ -85,16 +99,18 @@ namespace OpenSquare.Tests.JunctionFixtures
         public static IEnumerable<string> Names() =>
             Directory.GetFiles(Folder, "*.osm").Select(Path.GetFileNameWithoutExtension).OrderBy(n => n, StringComparer.Ordinal);
 
-        ImportedJunction(string name, long leaveOut = 0)
+        ImportedJunction(string name, long leaveOut = 0, TrafficSide side = TrafficSide.Right)
         {
             Name = name;
+            Side = side;
+            Input.Side = side;
             string path = Path.Combine(Folder, name + ".osm");
             ReadBounds(path, out double south, out double west, out double north, out double east);
             CentreLatitude = (south + north) * 0.5;
             CentreLongitude = (west + east) * 0.5;
             Min = OsmStreetNetwork.Project(CentreLatitude, CentreLongitude, west, south);
             Max = OsmStreetNetwork.Project(CentreLatitude, CentreLongitude, east, north);
-            Streets = OsmStreetNetwork.Load(path, CentreLatitude, CentreLongitude, Min, Max, leftHandTraffic: false);
+            Streets = OsmStreetNetwork.Load(path, CentreLatitude, CentreLongitude, Min, Max, leftHandTraffic: side == TrafficSide.Left);
 
             var sections = new OsmStreetSections();
             var nodes = new List<NVector2>();

@@ -1,0 +1,875 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Map data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). -->
+<!-- teardrop-m2-strood: a teardrop roundabout by the M2 bridge at Strood, Kent, left-hand traffic (#1238 round 13: a dark unmarked triangle where the loop meets the slip road). Cut by Tools/osm/cut_clips.py from kent-2026-12-17.osm.pbf: motorway, trunk and link ways with a node within 200 m of 51.38421, 0.46864 (issue #1242). -->
+<osm version="0.6" generator="OpenSquare cut_clips.py">
+  <bounds minlat="51.3824094" minlon="0.4657572" maxlat="51.3860026" maxlon="0.4715148"/>
+  <node id="309000" lat="51.3837297" lon="0.4683201"/>
+  <node id="309002" lat="51.3842683" lon="0.4677387"/>
+  <node id="309003" lat="51.3873223" lon="0.4644882"/>
+  <node id="309005" lat="51.3898742" lon="0.4620776"/>
+  <node id="27296889" lat="51.3814427" lon="0.4696896">
+    <tag k="created_by" v="JOSM"/>
+  </node>
+  <node id="27296891" lat="51.3832618" lon="0.4678450"/>
+  <node id="27296892" lat="51.3833585" lon="0.4675267"/>
+  <node id="27296893" lat="51.3833505" lon="0.4673801"/>
+  <node id="27296896" lat="51.3832620" lon="0.4668264"/>
+  <node id="27296897" lat="51.3836597" lon="0.4665566"/>
+  <node id="27296898" lat="51.3837515" lon="0.4666423"/>
+  <node id="27296900" lat="51.3838436" lon="0.4671657"/>
+  <node id="27296903" lat="51.3838128" lon="0.4672756"/>
+  <node id="27296904" lat="51.3836113" lon="0.4674947"/>
+  <node id="27296905" lat="51.3835577" lon="0.4675024"/>
+  <node id="27296906" lat="51.3839178" lon="0.4676774"/>
+  <node id="27296908" lat="51.3840898" lon="0.4680965"/>
+  <node id="27296909" lat="51.3841641" lon="0.4682343"/>
+  <node id="27296910" lat="51.3842296" lon="0.4682741"/>
+  <node id="27296911" lat="51.3843580" lon="0.4683346"/>
+  <node id="27296913" lat="51.3844052" lon="0.4684127"/>
+  <node id="27296914" lat="51.3844392" lon="0.4686085"/>
+  <node id="27296916" lat="51.3843922" lon="0.4687973"/>
+  <node id="27296917" lat="51.3842834" lon="0.4689018"/>
+  <node id="27296918" lat="51.3841070" lon="0.4688253"/>
+  <node id="27296921" lat="51.3840693" lon="0.4687496"/>
+  <node id="27296922" lat="51.3841266" lon="0.4683320"/>
+  <node id="27296923" lat="51.3840135" lon="0.4682258"/>
+  <node id="27296925" lat="51.3839100" lon="0.4679618"/>
+  <node id="27296926" lat="51.3831135" lon="0.4671809"/>
+  <node id="27296928" lat="51.3827861" lon="0.4671115"/>
+  <node id="27296929" lat="51.3822635" lon="0.4671254"/>
+  <node id="27296931" lat="51.3818087" lon="0.4673096"/>
+  <node id="27296932" lat="51.3814051" lon="0.4676208"/>
+  <node id="27296933" lat="51.3813384" lon="0.4676989"/>
+  <node id="27296945" lat="51.3808834" lon="0.4678223"/>
+  <node id="27297331" lat="51.3836716" lon="0.4690367"/>
+  <node id="27297333" lat="51.3844429" lon="0.4683800"/>
+  <node id="30810248" lat="51.3814597" lon="0.4673286"/>
+  <node id="30810250" lat="51.3816745" lon="0.4671679"/>
+  <node id="30810251" lat="51.3822031" lon="0.4669348"/>
+  <node id="30810252" lat="51.3828123" lon="0.4669067"/>
+  <node id="30810254" lat="51.3840951" lon="0.4669477"/>
+  <node id="30810255" lat="51.3842513" lon="0.4669220"/>
+  <node id="30810256" lat="51.3846047" lon="0.4666288"/>
+  <node id="30810257" lat="51.3860770" lon="0.4651231"/>
+  <node id="30810259" lat="51.3866115" lon="0.4646844"/>
+  <node id="73788067" lat="51.3845809" lon="0.4681311"/>
+  <node id="250679941" lat="51.3835842" lon="0.4665268"/>
+  <node id="255885939" lat="51.3807827" lon="0.4703302"/>
+  <node id="346298342" lat="51.3831451" lon="0.4693884"/>
+  <node id="401359932" lat="51.3840469" lon="0.4684922"/>
+  <node id="666793537" lat="51.3826261" lon="0.4694842"/>
+  <node id="945021866" lat="51.3811766" lon="0.4680878"/>
+  <node id="945022070" lat="51.3832851" lon="0.4672771"/>
+  <node id="945022073" lat="51.3834485" lon="0.4665530"/>
+  <node id="945022074" lat="51.3838146" lon="0.4667620"/>
+  <node id="945022077" lat="51.3844322" lon="0.4685061"/>
+  <node id="945022078" lat="51.3844253" lon="0.4687091"/>
+  <node id="945022079" lat="51.3843431" lon="0.4688638"/>
+  <node id="945022080" lat="51.3841573" lon="0.4688792"/>
+  <node id="945022081" lat="51.3840475" lon="0.4686592"/>
+  <node id="945022082" lat="51.3840437" lon="0.4685625"/>
+  <node id="945022083" lat="51.3840865" lon="0.4683926"/>
+  <node id="945022084" lat="51.3842971" lon="0.4682865"/>
+  <node id="1083776837" lat="51.3838548" lon="0.4669826"/>
+  <node id="1083776838" lat="51.3838479" lon="0.4669097"/>
+  <node id="1083782070" lat="51.3833944" lon="0.4665934"/>
+  <node id="1083782075" lat="51.3832605" lon="0.4672090"/>
+  <node id="1083782079" lat="51.3833430" lon="0.4666512"/>
+  <node id="1083782085" lat="51.3833382" lon="0.4673648"/>
+  <node id="1083782090" lat="51.3825436" lon="0.4670992"/>
+  <node id="1097251334" lat="51.3885329" lon="0.4634258"/>
+  <node id="1097251358" lat="51.3885621" lon="0.4637420"/>
+  <node id="1097251377" lat="51.3872639" lon="0.4648468"/>
+  <node id="1097251417" lat="51.3884737" lon="0.4632892"/>
+  <node id="1097251435" lat="51.3881166" lon="0.4643478"/>
+  <node id="1418542511" lat="51.3837620" lon="0.4676084"/>
+  <node id="1418542515" lat="51.3838496" lon="0.4674163"/>
+  <node id="1418547064" lat="51.3839602" lon="0.4689160"/>
+  <node id="1418549149" lat="51.3841809" lon="0.4669447"/>
+  <node id="1418549151" lat="51.3839403" lon="0.4668724"/>
+  <node id="1418550868" lat="51.3815806" lon="0.4674620"/>
+  <node id="1418550872" lat="51.3833145" lon="0.4677375"/>
+  <node id="1418550873" lat="51.3824955" lon="0.4668889"/>
+  <node id="1418550874" lat="51.3830685" lon="0.4669325"/>
+  <node id="1639388875" lat="51.3887851" lon="0.4636740"/>
+  <node id="1639388876" lat="51.3890906" lon="0.4632604">
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="name" v="Merrals Shaw"/>
+    <tag k="ref" v="2"/>
+  </node>
+  <node id="1728460231" lat="51.3809268" lon="0.4711149"/>
+  <node id="1728460264" lat="51.3808408" lon="0.4705227"/>
+  <node id="1728460271" lat="51.3809579" lon="0.4712110"/>
+  <node id="1734080064" lat="51.3834390" lon="0.4674720"/>
+  <node id="1734080065" lat="51.3836008" lon="0.4674971"/>
+  <node id="1827479313" lat="51.3814861" lon="0.4699623"/>
+  <node id="1827479314" lat="51.3821528" lon="0.4693765"/>
+  <node id="1827479315" lat="51.3829134" lon="0.4686975"/>
+  <node id="1827479316" lat="51.3836136" lon="0.4680379"/>
+  <node id="1827479320" lat="51.3841777" lon="0.4674912"/>
+  <node id="1827479321" lat="51.3859425" lon="0.4657543"/>
+  <node id="1827479322" lat="51.3869302" lon="0.4648354"/>
+  <node id="1827479323" lat="51.3891484" lon="0.4627014"/>
+  <node id="1827479324" lat="51.3891837" lon="0.4628211"/>
+  <node id="1827479325" lat="51.3896976" lon="0.4621561"/>
+  <node id="2424838792" lat="51.3858343" lon="0.4661652"/>
+  <node id="5747791408" lat="51.3842192" lon="0.4689071"/>
+  <node id="5747791409" lat="51.3841756" lon="0.4682915"/>
+  <node id="5747791410" lat="51.3837491" lon="0.4673897"/>
+  <node id="6005298160" lat="51.3861067" lon="0.4664368"/>
+  <node id="6005298161" lat="51.3870848" lon="0.4653743"/>
+  <node id="8258684052" lat="51.3812415" lon="0.4678715"/>
+  <node id="10128901367" lat="51.3832439" lon="0.4669545"/>
+  <node id="10128901368" lat="51.3832293" lon="0.4668732"/>
+  <node id="10128901369" lat="51.3831545" lon="0.4669157"/>
+  <node id="10128901370" lat="51.3831192" lon="0.4669272"/>
+  <node id="10128901371" lat="51.3831935" lon="0.4669002"/>
+  <node id="10128901372" lat="51.3832196" lon="0.4672271"/>
+  <node id="10128901373" lat="51.3831731" lon="0.4672034"/>
+  <node id="10128901374" lat="51.3830610" lon="0.4671655"/>
+  <node id="10128901375" lat="51.3838154" lon="0.4677212"/>
+  <node id="10128901376" lat="51.3837960" lon="0.4676716"/>
+  <node id="10128901377" lat="51.3840288" lon="0.4683610"/>
+  <node id="10128901378" lat="51.3840213" lon="0.4682713"/>
+  <node id="10128901379" lat="51.3838809" lon="0.4675601"/>
+  <node id="10128901380" lat="51.3838592" lon="0.4674732"/>
+  <node id="10128901381" lat="51.3839001" lon="0.4676190"/>
+  <node id="10128901382" lat="51.3841234" lon="0.4681701"/>
+  <node id="10128901383" lat="51.3841070" lon="0.4681341"/>
+  <node id="10128901384" lat="51.3841406" lon="0.4682059"/>
+  <node id="10128901385" lat="51.3845011" lon="0.4682373"/>
+  <node id="10128901386" lat="51.3844675" lon="0.4683019"/>
+  <node id="10128901387" lat="51.3845412" lon="0.4681778"/>
+  <node id="10128901388" lat="51.3844541" lon="0.4683397"/>
+  <node id="10128901389" lat="51.3844831" lon="0.4682694"/>
+  <node id="10128901390" lat="51.3845601" lon="0.4681539"/>
+  <node id="10128901391" lat="51.3845205" lon="0.4682060"/>
+  <node id="10128901392" lat="51.3838150" lon="0.4689640"/>
+  <node id="10128901393" lat="51.3838857" lon="0.4689369"/>
+  <node id="10128901394" lat="51.3833983" lon="0.4692018"/>
+  <node id="10128901395" lat="51.3835299" lon="0.4691139"/>
+  <node id="10128901396" lat="51.3826543" lon="0.4668908"/>
+  <node id="10128901397" lat="51.3823403" lon="0.4669051"/>
+  <node id="10128901398" lat="51.3820213" lon="0.4669829"/>
+  <node id="10128901399" lat="51.3818457" lon="0.4670648"/>
+  <node id="10128901400" lat="51.3812903" lon="0.4677659"/>
+  <node id="10128901401" lat="51.3816744" lon="0.4673919"/>
+  <node id="10128901402" lat="51.3820146" lon="0.4672073"/>
+  <node id="10128901403" lat="51.3821460" lon="0.4671574"/>
+  <node id="10128901404" lat="51.3824092" lon="0.4671035"/>
+  <node id="10128901405" lat="51.3819083" lon="0.4672584"/>
+  <node id="10128901406" lat="51.3826667" lon="0.4671014"/>
+  <node id="10128901407" lat="51.3829186" lon="0.4671377"/>
+  <node id="10128901408" lat="51.3833456" lon="0.4676296"/>
+  <node id="10128901409" lat="51.3833534" lon="0.4675733"/>
+  <node id="10128901410" lat="51.3833313" lon="0.4676871"/>
+  <node id="10128901411" lat="51.3832879" lon="0.4678036"/>
+  <node id="10128901412" lat="51.3831784" lon="0.4679479"/>
+  <node id="10128918621" lat="51.3815682" lon="0.4672447"/>
+  <node id="10128918622" lat="51.3812013" lon="0.4679938"/>
+  <node id="10128918630" lat="51.3840136" lon="0.4669320"/>
+  <node id="10128918631" lat="51.3840507" lon="0.4669401"/>
+  <node id="10128918632" lat="51.3841405" lon="0.4669502"/>
+  <node id="10128918633" lat="51.3842181" lon="0.4669376"/>
+  <node id="10128918634" lat="51.3843428" lon="0.4668654"/>
+  <node id="10128918635" lat="51.3842960" lon="0.4668995"/>
+  <node id="10128918636" lat="51.3863501" lon="0.4648897"/>
+  <node id="12730154605" lat="51.3888536" lon="0.4636040"/>
+  <node id="12730154606" lat="51.3886325" lon="0.4638301"/>
+  <node id="12730154607" lat="51.3882987" lon="0.4641717"/>
+  <node id="13082206594" lat="51.3811093" lon="0.4710747"/>
+  <node id="13082206596" lat="51.3827052" lon="0.4684291"/>
+  <node id="13082206597" lat="51.3819835" lon="0.4691180"/>
+  <node id="13082206598" lat="51.3829547" lon="0.4682022"/>
+  <node id="13082215505" lat="51.3819195" lon="0.4701707"/>
+  <node id="13082215506" lat="51.3818917" lon="0.4696092"/>
+  <node id="13082215507" lat="51.3833653" lon="0.4687119"/>
+  <node id="13082215508" lat="51.3851078" lon="0.4668743"/>
+  <node id="13082215509" lat="51.3856711" lon="0.4660062"/>
+  <node id="13084033250" lat="51.3879206" lon="0.4639743"/>
+  <node id="13084033251" lat="51.3880296" lon="0.4641898"/>
+  <node id="13084033252" lat="51.3865319" lon="0.4655067"/>
+  <node id="13084033255" lat="51.3883141" lon="0.4639525"/>
+  <node id="13084033256" lat="51.3889903" lon="0.4634732"/>
+  <node id="13084033257" lat="51.3888939" lon="0.4629466"/>
+  <node id="13084033258" lat="51.3857820" lon="0.4654045"/>
+  <node id="13084033259" lat="51.3849370" lon="0.4662979"/>
+  <node id="13084033260" lat="51.3838485" lon="0.4671391"/>
+  <node id="13084033261" lat="51.3838402" lon="0.4672697"/>
+  <node id="13084033262" lat="51.3836906" lon="0.4675315"/>
+  <node id="13084033263" lat="51.3837204" lon="0.4675568"/>
+  <node id="13084033264" lat="51.3851574" lon="0.4675022"/>
+  <node id="13409787947" lat="51.3834591" lon="0.4665468"/>
+  <node id="13409787948" lat="51.3834726" lon="0.4665404"/>
+  <node id="13409787949" lat="51.3834956" lon="0.4665313"/>
+  <node id="13409787950" lat="51.3835193" lon="0.4665246"/>
+  <node id="13409787951" lat="51.3835349" lon="0.4665222"/>
+  <node id="13409787952" lat="51.3835508" lon="0.4665231"/>
+  <node id="13409787953" lat="51.3835986" lon="0.4665297"/>
+  <node id="13409787954" lat="51.3836136" lon="0.4665340"/>
+  <node id="13409787955" lat="51.3836267" lon="0.4665397"/>
+  <node id="13409787956" lat="51.3836416" lon="0.4665458"/>
+  <node id="13409787957" lat="51.3836787" lon="0.4665698"/>
+  <node id="13409787958" lat="51.3836923" lon="0.4665815"/>
+  <node id="13409787959" lat="51.3837082" lon="0.4665940"/>
+  <node id="13409787960" lat="51.3837219" lon="0.4666079"/>
+  <node id="13409787961" lat="51.3837357" lon="0.4666225"/>
+  <node id="13409787962" lat="51.3837644" lon="0.4666618"/>
+  <node id="13409787963" lat="51.3837764" lon="0.4666825"/>
+  <node id="13409787964" lat="51.3837851" lon="0.4666992"/>
+  <node id="13409787965" lat="51.3837983" lon="0.4667263"/>
+  <node id="13409787966" lat="51.3838088" lon="0.4667490"/>
+  <node id="13409787967" lat="51.3838212" lon="0.4667813"/>
+  <node id="13409787968" lat="51.3838287" lon="0.4668077"/>
+  <node id="13409787969" lat="51.3838384" lon="0.4668506"/>
+  <node id="13409787970" lat="51.3838530" lon="0.4669556"/>
+  <node id="13409787971" lat="51.3838555" lon="0.4670057"/>
+  <node id="13409787972" lat="51.3838548" lon="0.4670381"/>
+  <node id="13409787973" lat="51.3838532" lon="0.4670802"/>
+  <node id="13409787974" lat="51.3838509" lon="0.4671146"/>
+  <node id="13409787975" lat="51.3838332" lon="0.4672105"/>
+  <node id="13409787976" lat="51.3838245" lon="0.4672409"/>
+  <node id="13409787977" lat="51.3837999" lon="0.4673065"/>
+  <node id="13409787978" lat="51.3837881" lon="0.4673311"/>
+  <node id="13409787979" lat="51.3837772" lon="0.4673500"/>
+  <node id="13409787980" lat="51.3837616" lon="0.4673735"/>
+  <node id="13409787981" lat="51.3837253" lon="0.4674170"/>
+  <node id="13409787982" lat="51.3837059" lon="0.4674351"/>
+  <node id="13409787983" lat="51.3836883" lon="0.4674513"/>
+  <node id="13409787984" lat="51.3836743" lon="0.4674633"/>
+  <node id="13409787985" lat="51.3836587" lon="0.4674730"/>
+  <node id="13409787986" lat="51.3836344" lon="0.4674849"/>
+  <node id="13409787987" lat="51.3835870" lon="0.4675009"/>
+  <node id="13409787988" lat="51.3835723" lon="0.4675024"/>
+  <node id="13409787989" lat="51.3835347" lon="0.4675005"/>
+  <node id="13409787990" lat="51.3835097" lon="0.4674974"/>
+  <node id="13409787991" lat="51.3834889" lon="0.4674933"/>
+  <node id="13409787992" lat="51.3834682" lon="0.4674874"/>
+  <node id="13409787993" lat="51.3834522" lon="0.4674799"/>
+  <node id="13409787994" lat="51.3834273" lon="0.4674620"/>
+  <node id="13409787995" lat="51.3834109" lon="0.4674459"/>
+  <node id="13409787996" lat="51.3833798" lon="0.4674149"/>
+  <node id="13409787997" lat="51.3833161" lon="0.4673319"/>
+  <node id="13409787998" lat="51.3833018" lon="0.4673064"/>
+  <node id="13409787999" lat="51.3832736" lon="0.4672533"/>
+  <node id="13409788000" lat="51.3832663" lon="0.4672314"/>
+  <node id="13409788001" lat="51.3832548" lon="0.4671813"/>
+  <node id="13409788002" lat="51.3832499" lon="0.4671504"/>
+  <node id="13409788003" lat="51.3832463" lon="0.4671055"/>
+  <node id="13409788004" lat="51.3833806" lon="0.4666077"/>
+  <node id="13409788005" lat="51.3833569" lon="0.4666330"/>
+  <node id="13409788006" lat="51.3833258" lon="0.4666778"/>
+  <node id="13409788007" lat="51.3833135" lon="0.4666992"/>
+  <node id="13409788008" lat="51.3833031" lon="0.4667209"/>
+  <node id="13409788009" lat="51.3832918" lon="0.4667467"/>
+  <node id="13409788010" lat="51.3832820" lon="0.4667713"/>
+  <node id="13409788011" lat="51.3832714" lon="0.4667981"/>
+  <node id="13409788012" lat="51.3832548" lon="0.4668581"/>
+  <node id="13409788013" lat="51.3832506" lon="0.4668816"/>
+  <node id="13409788014" lat="51.3832477" lon="0.4669103"/>
+  <node id="13409788015" lat="51.3832428" lon="0.4669847"/>
+  <node id="13409788016" lat="51.3832418" lon="0.4670171"/>
+  <node id="13409788017" lat="51.3838425" lon="0.4672125"/>
+  <node id="13409788018" lat="51.3838398" lon="0.4672892"/>
+  <node id="13409788019" lat="51.3838393" lon="0.4673060"/>
+  <node id="13409788020" lat="51.3838393" lon="0.4673182"/>
+  <node id="13409788021" lat="51.3838396" lon="0.4673300"/>
+  <node id="13409788022" lat="51.3838420" lon="0.4673544"/>
+  <node id="13409788023" lat="51.3838531" lon="0.4674408"/>
+  <node id="13409788024" lat="51.3838675" lon="0.4675109"/>
+  <node id="13409788025" lat="51.3838890" lon="0.4675863"/>
+  <node id="13409788026" lat="51.3837734" lon="0.4676269"/>
+  <node id="13409788027" lat="51.3837481" lon="0.4675881"/>
+  <node id="13409788028" lat="51.3837323" lon="0.4675686"/>
+  <node id="13409788029" lat="51.3837034" lon="0.4675417"/>
+  <node id="13409788030" lat="51.3836801" lon="0.4675240"/>
+  <node id="13409788031" lat="51.3836682" lon="0.4675170"/>
+  <node id="13409788032" lat="51.3836520" lon="0.4675098"/>
+  <node id="13409788033" lat="51.3836340" lon="0.4675020"/>
+  <way id="4445116">
+    <nd ref="945022070"/>
+    <nd ref="10128901372"/>
+    <nd ref="10128901373"/>
+    <nd ref="27296926"/>
+    <nd ref="10128901374"/>
+    <nd ref="10128901407"/>
+    <nd ref="27296928"/>
+    <nd ref="10128901406"/>
+    <nd ref="1083782090"/>
+    <nd ref="10128901404"/>
+    <nd ref="27296929"/>
+    <nd ref="10128901403"/>
+    <nd ref="10128901402"/>
+    <nd ref="10128901405"/>
+    <nd ref="27296931"/>
+    <nd ref="10128901401"/>
+    <nd ref="1418550868"/>
+    <nd ref="27296932"/>
+    <nd ref="27296933"/>
+    <nd ref="10128901400"/>
+    <nd ref="8258684052"/>
+    <nd ref="10128918622"/>
+    <nd ref="945021866"/>
+    <tag k="dual_carriageway" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A228"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="4445119">
+    <nd ref="27296913"/>
+    <nd ref="945022077"/>
+    <nd ref="27296914"/>
+    <nd ref="945022078"/>
+    <nd ref="27296916"/>
+    <nd ref="945022079"/>
+    <nd ref="27296917"/>
+    <nd ref="5747791408"/>
+    <nd ref="945022080"/>
+    <nd ref="27296918"/>
+    <nd ref="27296921"/>
+    <nd ref="945022081"/>
+    <nd ref="945022082"/>
+    <nd ref="401359932"/>
+    <nd ref="945022083"/>
+    <nd ref="27296922"/>
+    <nd ref="5747791409"/>
+    <nd ref="27296910"/>
+    <nd ref="945022084"/>
+    <nd ref="27296911"/>
+    <nd ref="27296913"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="junction" v="roundabout"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="4445120">
+    <nd ref="27296900"/>
+    <nd ref="13409788017"/>
+    <nd ref="13084033261"/>
+    <nd ref="13409788018"/>
+    <nd ref="13409788019"/>
+    <nd ref="13409788020"/>
+    <nd ref="13409788021"/>
+    <nd ref="13409788022"/>
+    <nd ref="1418542515"/>
+    <nd ref="13409788023"/>
+    <nd ref="10128901380"/>
+    <nd ref="13409788024"/>
+    <nd ref="10128901379"/>
+    <nd ref="13409788025"/>
+    <nd ref="10128901381"/>
+    <nd ref="27296906"/>
+    <nd ref="27296908"/>
+    <nd ref="10128901383"/>
+    <nd ref="10128901382"/>
+    <nd ref="10128901384"/>
+    <nd ref="27296909"/>
+    <nd ref="27296910"/>
+    <tag k="dual_carriageway" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A228"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="4445121">
+    <nd ref="401359932"/>
+    <nd ref="10128901377"/>
+    <nd ref="10128901378"/>
+    <nd ref="27296923"/>
+    <nd ref="27296925"/>
+    <nd ref="10128901375"/>
+    <nd ref="10128901376"/>
+    <nd ref="13409788026"/>
+    <nd ref="1418542511"/>
+    <nd ref="13409788027"/>
+    <nd ref="13409788028"/>
+    <nd ref="13084033263"/>
+    <nd ref="13409788029"/>
+    <nd ref="13084033262"/>
+    <nd ref="13409788030"/>
+    <nd ref="13409788031"/>
+    <nd ref="13409788032"/>
+    <nd ref="13409788033"/>
+    <nd ref="27296904"/>
+    <tag k="dual_carriageway" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A228"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="4445125">
+    <nd ref="5747791410"/>
+    <nd ref="13409787981"/>
+    <nd ref="13409787982"/>
+    <nd ref="13409787983"/>
+    <nd ref="13409787984"/>
+    <nd ref="13409787985"/>
+    <nd ref="13409787986"/>
+    <nd ref="27296904"/>
+    <nd ref="1734080065"/>
+    <nd ref="13409787987"/>
+    <nd ref="13409787988"/>
+    <nd ref="27296905"/>
+    <nd ref="13409787989"/>
+    <nd ref="13409787990"/>
+    <nd ref="13409787991"/>
+    <nd ref="13409787992"/>
+    <nd ref="13409787993"/>
+    <nd ref="1734080064"/>
+    <nd ref="13409787994"/>
+    <nd ref="13409787995"/>
+    <nd ref="13409787996"/>
+    <nd ref="27296893"/>
+    <nd ref="1083782085"/>
+    <nd ref="13409787997"/>
+    <nd ref="13409787998"/>
+    <nd ref="945022070"/>
+    <nd ref="13409787999"/>
+    <nd ref="13409788000"/>
+    <nd ref="1083782075"/>
+    <nd ref="13409788001"/>
+    <nd ref="13409788002"/>
+    <nd ref="13409788003"/>
+    <nd ref="13409788016"/>
+    <nd ref="13409788015"/>
+    <nd ref="10128901367"/>
+    <nd ref="13409788014"/>
+    <nd ref="13409788013"/>
+    <nd ref="13409788012"/>
+    <nd ref="27296896"/>
+    <nd ref="13409788011"/>
+    <nd ref="13409788010"/>
+    <nd ref="13409788009"/>
+    <nd ref="13409788008"/>
+    <nd ref="13409788007"/>
+    <nd ref="13409788006"/>
+    <nd ref="1083782079"/>
+    <nd ref="13409788005"/>
+    <nd ref="13409788004"/>
+    <nd ref="1083782070"/>
+    <nd ref="945022073"/>
+    <nd ref="13409787947"/>
+    <nd ref="13409787948"/>
+    <nd ref="13409787949"/>
+    <nd ref="13409787950"/>
+    <nd ref="13409787951"/>
+    <nd ref="13409787952"/>
+    <nd ref="250679941"/>
+    <nd ref="13409787953"/>
+    <nd ref="13409787954"/>
+    <nd ref="13409787955"/>
+    <nd ref="13409787956"/>
+    <nd ref="27296897"/>
+    <nd ref="13409787957"/>
+    <nd ref="13409787958"/>
+    <nd ref="13409787959"/>
+    <nd ref="13409787960"/>
+    <nd ref="13409787961"/>
+    <nd ref="27296898"/>
+    <nd ref="13409787962"/>
+    <nd ref="13409787963"/>
+    <nd ref="13409787964"/>
+    <nd ref="13409787965"/>
+    <nd ref="13409787966"/>
+    <nd ref="945022074"/>
+    <nd ref="13409787967"/>
+    <nd ref="13409787968"/>
+    <nd ref="13409787969"/>
+    <nd ref="1083776838"/>
+    <nd ref="13409787970"/>
+    <nd ref="1083776837"/>
+    <nd ref="13409787971"/>
+    <nd ref="13409787972"/>
+    <nd ref="13409787973"/>
+    <nd ref="13409787974"/>
+    <nd ref="13084033260"/>
+    <nd ref="27296900"/>
+    <nd ref="13409787975"/>
+    <nd ref="13409787976"/>
+    <nd ref="27296903"/>
+    <nd ref="13409787977"/>
+    <nd ref="13409787978"/>
+    <nd ref="13409787979"/>
+    <nd ref="13409787980"/>
+    <nd ref="5747791410"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="junction" v="roundabout"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="4801217">
+    <nd ref="945022074"/>
+    <nd ref="1418549151"/>
+    <nd ref="10128918630"/>
+    <nd ref="10128918631"/>
+    <nd ref="30810254"/>
+    <nd ref="10128918632"/>
+    <nd ref="1418549149"/>
+    <nd ref="10128918633"/>
+    <nd ref="30810255"/>
+    <nd ref="10128918635"/>
+    <nd ref="10128918634"/>
+    <nd ref="30810256"/>
+    <nd ref="13084033259"/>
+    <nd ref="13084033258"/>
+    <nd ref="30810257"/>
+    <nd ref="10128918636"/>
+    <nd ref="30810259"/>
+    <nd ref="1097251417"/>
+    <nd ref="13084033257"/>
+    <nd ref="1827479323"/>
+    <nd ref="1827479325"/>
+    <nd ref="309005"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="junction:ref" v="2"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M2"/>
+    <tag k="shoulder" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="4801218">
+    <nd ref="27296945"/>
+    <nd ref="30810248"/>
+    <nd ref="10128918621"/>
+    <nd ref="30810250"/>
+    <nd ref="10128901399"/>
+    <nd ref="10128901398"/>
+    <nd ref="30810251"/>
+    <nd ref="10128901397"/>
+    <nd ref="1418550873"/>
+    <nd ref="10128901396"/>
+    <nd ref="30810252"/>
+    <nd ref="1418550874"/>
+    <nd ref="10128901370"/>
+    <nd ref="10128901369"/>
+    <nd ref="10128901371"/>
+    <nd ref="10128901368"/>
+    <nd ref="27296896"/>
+    <tag k="dual_carriageway" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A228"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="4868829">
+    <nd ref="10128901392"/>
+    <nd ref="27297331"/>
+    <nd ref="10128901395"/>
+    <nd ref="10128901394"/>
+    <nd ref="346298342"/>
+    <nd ref="13082206594"/>
+    <nd ref="1728460271"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="destination" v="Rochester West Malling"/>
+    <tag k="destination:ref" v="A228"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="junction:ref" v="2"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M2"/>
+    <tag k="shoulder" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="4868831">
+    <nd ref="1827479320"/>
+    <nd ref="13082215509"/>
+    <nd ref="1827479321"/>
+    <nd ref="1827479322"/>
+    <nd ref="309003"/>
+    <nd ref="13084033250"/>
+    <nd ref="1097251334"/>
+    <nd ref="1827479324"/>
+    <nd ref="309005"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="carriageway_ref" v="B"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M2"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="4868833">
+    <nd ref="309002"/>
+    <nd ref="309000"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="carriageway_ref" v="A"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M2"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="5186215">
+    <nd ref="309000"/>
+    <nd ref="13082215507"/>
+    <nd ref="666793537"/>
+    <nd ref="13082215505"/>
+    <nd ref="1728460231"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="carriageway_ref" v="A"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M2"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="9543621">
+    <nd ref="1639388876"/>
+    <nd ref="13084033256"/>
+    <nd ref="12730154605"/>
+    <nd ref="1639388875"/>
+    <nd ref="12730154606"/>
+    <nd ref="12730154607"/>
+    <nd ref="1097251435"/>
+    <nd ref="6005298161"/>
+    <nd ref="6005298160"/>
+    <nd ref="13084033264"/>
+    <nd ref="73788067"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="destination" v="Rochester West Malling"/>
+    <tag k="destination:ref" v="A228"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="junction:ref" v="2"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxheight:signed" v="no"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M2"/>
+    <tag k="shoulder" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="23622405">
+    <nd ref="255885939"/>
+    <nd ref="27296889"/>
+    <nd ref="13082206597"/>
+    <nd ref="13082206596"/>
+    <nd ref="13082206598"/>
+    <nd ref="10128901412"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="destination" v="Rochester;West Malling"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="junction:ref" v="2"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M2"/>
+    <tag k="shoulder" v="yes"/>
+    <tag k="source:destination" v="http://www.autobahn-bilder.de"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="131644097">
+    <nd ref="1639388876"/>
+    <nd ref="1097251358"/>
+    <nd ref="13084033255"/>
+    <nd ref="13084033251"/>
+    <nd ref="1097251377"/>
+    <nd ref="13084033252"/>
+    <nd ref="2424838792"/>
+    <nd ref="13082215508"/>
+    <nd ref="309002"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="carriageway_ref" v="A"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M2"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="171768402">
+    <nd ref="1827479316"/>
+    <nd ref="1827479320"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="carriageway_ref" v="B"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M2"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="171768403">
+    <nd ref="1728460264"/>
+    <nd ref="1827479313"/>
+    <nd ref="13082215506"/>
+    <nd ref="1827479314"/>
+    <nd ref="1827479315"/>
+    <nd ref="1827479316"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="carriageway_ref" v="B"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M2"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="1106932266">
+    <nd ref="945022080"/>
+    <nd ref="1418547064"/>
+    <nd ref="10128901393"/>
+    <nd ref="10128901392"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="destination" v="Rochester West Malling"/>
+    <tag k="destination:ref" v="A228"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="junction:ref" v="2"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M2"/>
+    <tag k="shoulder" v="no"/>
+  </way>
+  <way id="1106932267">
+    <nd ref="73788067"/>
+    <nd ref="10128901390"/>
+    <nd ref="10128901387"/>
+    <nd ref="10128901391"/>
+    <nd ref="10128901385"/>
+    <nd ref="10128901389"/>
+    <nd ref="10128901386"/>
+    <nd ref="10128901388"/>
+    <nd ref="27297333"/>
+    <nd ref="945022077"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="destination" v="Rochester West Malling"/>
+    <tag k="destination:ref" v="A228"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="junction:ref" v="2"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M2"/>
+    <tag k="shoulder" v="no"/>
+  </way>
+  <way id="1106932268">
+    <nd ref="10128901412"/>
+    <nd ref="27296891"/>
+    <nd ref="10128901411"/>
+    <nd ref="1418550872"/>
+    <nd ref="10128901410"/>
+    <nd ref="10128901408"/>
+    <nd ref="10128901409"/>
+    <nd ref="27296892"/>
+    <nd ref="27296893"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="destination" v="Rochester;West Malling"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="junction:ref" v="2"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M2"/>
+    <tag k="shoulder" v="no"/>
+    <tag k="source:destination" v="http://www.autobahn-bilder.de"/>
+  </way>
+</osm>

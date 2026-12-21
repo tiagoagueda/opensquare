@@ -69,6 +69,9 @@ namespace OpenSquare.Core.Roads
         /// <summary>Two arms are in line, and a fork's carriageway goes on, within this many degrees of straight on.</summary>
         public const float StraightDegrees = 35f;
 
+        /// <summary>The carriageway may turn off this many degrees at a fork where the slip road goes straight on (a ring road and its exit, #1238).</summary>
+        const float TurningMainDegrees = 60f;
+
         /// <summary>The slip road leaves at less than this many degrees; a sharper one keeps its plate. One of a single lane may turn off more sharply.</summary>
         public const float MaxLinkDegrees = 50f, MaxSingleLinkDegrees = 75f;
 
@@ -908,7 +911,7 @@ namespace OpenSquare.Core.Roads
         void Join(int n)
         {
             List<(int piece, bool atStart)> arms = m_Arms[n];
-            if (Nodes[n].Others > 0 || arms.Count < 2 || arms.Count > (AnyTwoWay(n) ? 5 : 3)) return;
+            if (Nodes[n].Others > 0 || arms.Count < 2 || arms.Count > 5) return;
             foreach ((int piece, bool _) in arms)
             {
                 if (Pieces[piece].Start == Pieces[piece].End) return;
@@ -923,6 +926,12 @@ namespace OpenSquare.Core.Roads
             if (arms.Count == 2)
             {
                 JoinInLine(n, arms[0], arms[1]);
+                return;
+            }
+
+            if (arms.Count > 3)
+            {
+                JoinSideBySide(n);
                 return;
             }
 
@@ -943,7 +952,8 @@ namespace OpenSquare.Core.Roads
             MotorwayForks.Fork fork = MotorwayForks.Classify(shared, Side);
             if (!fork.IsFork) return;
             float2 main = shared[fork.Main].Direction, stem = shared[fork.Stem].Direction, link = shared[fork.Link].Direction;
-            if (-math.dot(main, stem) < Cos(StraightDegrees) || math.dot(main, link) < Cos(fork.LinkLanes == 1 ? MaxSingleLinkDegrees : MaxLinkDegrees)) return;
+            bool turning = -math.dot(link, stem) >= Cos(StraightDegrees) && -math.dot(main, stem) >= Cos(TurningMainDegrees);
+            if (-math.dot(main, stem) < Cos(StraightDegrees) && !turning || math.dot(main, link) < Cos(fork.LinkLanes == 1 ? MaxSingleLinkDegrees : MaxLinkDegrees)) return;
             bool diverge = fork.Kind == MotorwayForks.ForkKind.Diverge;
             (int mp, bool ms) = arms[fork.Main];
             (int sp, bool ss) = arms[fork.Stem];
@@ -1110,7 +1120,8 @@ namespace OpenSquare.Core.Roads
         {
             next = default;
             int n = NodeAhead(w);
-            if (!Open[n] || AnyTwoWay(n)) return false;
+            // Not through one-way roads side by side into one (JoinSideBySide): none goes on as one of the others.
+            if (!Open[n] || AnyTwoWay(n) || Forks[n] == null && m_Arms[n].Count > 2) return false;
             List<(int piece, bool atStart)> arms = m_Arms[n];
             int came = -1;
             for (int i = 0; i < arms.Count; i++)
@@ -1482,11 +1493,18 @@ namespace OpenSquare.Core.Roads
             public bool Level;
         }
 
-        static Beside BesideOf(List<Point> main, in Point p, int side, ref int hint)
+        /// <summary>
+        /// Where a point of the slip road lies beside the carriageway: beside the nearest point of its laid line, or with
+        /// <paramref name="atNode"/> beside its first, on the node's line across (#1238, Strood: where the carriageway turns away
+        /// from the node, its nearest point to the node lies a little along it, on a line across turned from the node's, and the
+        /// slip road began 0.4 m out from the road in).
+        /// </summary>
+        static Beside BesideOf(List<Point> main, in Point p, int side, ref int hint, bool atNode = false)
         {
             int best = hint;
-            float bestD = float.MaxValue, u = 0f;
-            for (int i = math.max(0, hint - 2); i + 1 < main.Count && i < hint + 30; i++)
+            float bestD = atNode ? float.MinValue : float.MaxValue, u = 0f;
+            if (atNode) best = 0;
+            for (int i = math.max(0, hint - 2); !atNode && i + 1 < main.Count && i < hint + 30; i++)
             {
                 float2 d = main[i + 1].At - main[i].At, r = p.At - main[i].At;
                 float k = math.clamp(math.dot(r, d) / math.max(1e-6f, math.dot(d, d)), 0f, 1f);
@@ -1569,7 +1587,7 @@ namespace OpenSquare.Core.Roads
             float2 left = float2.zero;
             for (int j = 0; j < count; j++)
             {
-                Beside b = BesideOf(main, points[j], fork.Side, ref hint);
+                Beside b = BesideOf(main, points[j], fork.Side, ref hint, j == 0);
                 float s = points[j].S;
                 if (j == 0)
                 {
@@ -1646,7 +1664,7 @@ namespace OpenSquare.Core.Roads
             int hint = 0, at = 0;
             while (at < points.Count - 1 && points[at].S < 10f) at++;
             if (points[at].S < 5f) return 0f;
-            float first = BesideOf(main, points[0], side, ref hint).Far;
+            float first = BesideOf(main, points[0], side, ref hint, true).Far;
             float turn = (BesideOf(main, points[at], side, ref hint).Far - first) / points[at].S;
             if (turn <= SharpTurn) return 0f;
             turn = math.min(turn, 0.6f);
@@ -1689,7 +1707,7 @@ namespace OpenSquare.Core.Roads
             for (int j = 0; j < points.Count; j++)
             {
                 points[j] = Again(points[j]);
-                beside.Add(BesideOf(main, points[j], fork.Side, ref hint));
+                beside.Add(BesideOf(main, points[j], fork.Side, ref hint, j == 0));
                 if (j <= parted) until = math.max(until, beside[j].Along);
             }
 
@@ -1900,7 +1918,7 @@ namespace OpenSquare.Core.Roads
             int hint = 0;
             foreach (Point p in link)
             {
-                Beside b = BesideOf(main, p, fork.Side, ref hint);
+                Beside b = BesideOf(main, p, fork.Side, ref hint, p.S <= 0f);
                 if (!b.Level || hint >= main.Count - 2) break;
                 if (beside.Count > 0 && b.Along <= beside[beside.Count - 1].Along + 0.01f) continue;
                 beside.Add(b);

@@ -617,6 +617,110 @@ namespace OpenSquare.Tests
             Assert.That(math.distance(EndEdges(net.Ribbons, from, true).right, left), Is.LessThan(Same), "the road out from the other lane");
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void AOneWayRoadWithMoreLanesThanItsHalfRunsIntoItWithoutAPlate(bool left)
+        {
+            // Strood (#1238): one lane each way splits into a one-lane road in and a two-lane road out onto a roundabout. The road
+            // out opens from the half that leaves the node, beside the other half, and its extra lane from the kerb side of that.
+            var net = new Net(left);
+            int node = net.Node(0f, 0f), north = net.Node(0f, 150f), west = net.Node(-40f, -100f), east = net.Node(40f, -100f);
+            int two = net.Piece(node, north, BothWays()), into = net.Piece(east, node, Road(1, link: true)), from = net.Piece(node, west, Road(2, link: true));
+            net.Ribbons.Solve();
+            MotorwayRibbons ribbons = net.Ribbons;
+            Assert.That(ribbons.Open[node], Is.True, "no plate");
+            (float2 twoLeft, float2 twoRight) = EndEdges(ribbons, two, true);
+            float2 middle = (twoLeft + twoRight) * 0.5f;
+            (float2 fromLeft, float2 fromRight) = EndEdges(ribbons, from, true);
+            (float2 _, float2 intoRight) = EndEdges(ribbons, into, false);
+            if (!left)
+            {
+                Assert.That(math.distance(intoRight, twoRight), Is.LessThan(Same), "the road in on the lane that goes on");
+                Assert.That(math.distance(fromRight, twoLeft), Is.LessThan(Same), "the road out from the kerb of the other lane");
+                Assert.That(math.distance(fromLeft, middle), Is.LessThan(Same), "and no wider than it at the node");
+            }
+            else
+            {
+                Assert.That(math.distance(fromLeft, twoRight), Is.LessThan(Same), "the road out from the kerb of the other lane");
+                Assert.That(math.distance(fromRight, middle), Is.LessThan(Same), "and no wider than it at the node");
+            }
+
+            LaneTaper taper = ribbons.Ribbons[from].StartTaper;
+            Assert.That(taper, Is.Not.Null);
+            float wide = 0f;
+            CrossSection laid = ribbons.Pieces[from].Section;
+            for (int i = 0; i < laid.Lanes.Count; i++)
+            {
+                if (laid.Lanes[i].Type == LaneType.Driving) wide += taper.Target[i].y - taper.Target[i].x;
+            }
+
+            Assert.That(wide, Is.EqualTo(Lane).Within(Same), "two lanes in the width of one");
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ARingThatTurnsAwayFromAnExitGoingStraightOnIsAFork(bool left)
+        {
+            // The teardrop roundabout at Strood (#1238): the ring leaves the node 45 degrees left of the road in and curves on round,
+            // in pieces of 13 m, where its exit goes straight on.
+            var net = new Net(left);
+            int south = net.Node(0f, -100f), node = net.Node(0f, 0f);
+            int stem = net.Piece(south, node, Road(3, shoulder: 1f));
+            const float radius = 25f;
+            float2 centre = new float2(-1f, -1f) * (radius * 0.70710678f);
+            int at = node, ring = -1;
+            for (int i = 1; i <= 4; i++)
+            {
+                float angle = math.radians(45f + 30f * i);
+                int next = net.Node(centre.x + radius * math.cos(angle), centre.y + radius * math.sin(angle));
+                int piece = net.Piece(at, next, Road(2, shoulder: 1f));
+                if (ring < 0) ring = piece;
+                at = next;
+            }
+
+            int exit = net.Piece(node, net.Node(5f, 150f), Road(1, link: true));
+            net.Ribbons.Solve();
+            MotorwayRibbons ribbons = net.Ribbons;
+            Assert.That(ribbons.Open[node], Is.True, "no plate");
+            Assert.That(ribbons.Forks[node], Is.Not.Null);
+            Assert.That(ribbons.Forks[node].MainPiece, Is.EqualTo(ring));
+            Assert.That(ribbons.Forks[node].LinkPiece, Is.EqualTo(exit));
+            (float2 stemLeft, float2 stemRight) = EndEdges(ribbons, stem, false);
+            (float2 ringLeft, float2 ringRight) = EndEdges(ribbons, ring, true);
+            (float2 exitLeft, float2 exitRight) = EndEdges(ribbons, exit, true);
+            if (left) (stemLeft, stemRight, ringLeft, ringRight, exitLeft, exitRight) = (stemRight, stemLeft, ringRight, ringLeft, exitRight, exitLeft);
+            Assert.That(math.distance(stemLeft, ringLeft), Is.LessThan(Same), "the ring's outer edge runs on");
+            // Where the node's line across is oblique to the road in, the slip road is laid up to half a metre in from the edge
+            // (as at Lumiar), and what lies over the ring's lanes is cut away.
+            Assert.That(math.distance(ringRight, exitLeft), Is.LessThan(0.5f), "the exit beside the ring");
+            float outwards = math.dot(exitRight - stemRight, math.normalizesafe(stemRight - stemLeft));
+            Assert.That(outwards, Is.LessThan(Same), "the exit's outer edge starts no further out than the road's");
+            Assert.That(outwards, Is.GreaterThan(-0.5f), "and at most a little within it");
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void OneWayRoadsSideBySideRunIntoOneWithoutAPlate(bool left)
+        {
+            // Lille (#1238): two, two and one lanes come up side by side into five.
+            var net = new Net(left);
+            int node = net.Node(0f, 0f), north = net.Node(0f, 300f);
+            int stem = net.Piece(node, north, Road(5));
+            int a = net.Piece(net.Node(-20f, -300f), node, Road(2)), b = net.Piece(net.Node(0f, -300f), node, Road(2)), c = net.Piece(net.Node(30f, -280f), node, Road(1, link: true));
+            net.Ribbons.Solve();
+            MotorwayRibbons ribbons = net.Ribbons;
+            Assert.That(ribbons.Open[node], Is.True, "no plate");
+            (float2 stemLeft, float2 stemRight) = EndEdges(ribbons, stem, true);
+            (float2 aLeft, float2 aRight) = EndEdges(ribbons, a, false);
+            (float2 bLeft, float2 bRight) = EndEdges(ribbons, b, false);
+            (float2 cLeft, float2 cRight) = EndEdges(ribbons, c, false);
+            if (left) (a, c, aLeft, aRight, cLeft, cRight) = (c, a, cLeft, cRight, aLeft, aRight);
+            Assert.That(math.distance(aLeft, stemLeft), Is.LessThan(Same), "the leftmost road on the left edge");
+            Assert.That(math.distance(aRight, bLeft), Is.LessThan(Same), "side by side");
+            Assert.That(math.distance(bRight, cLeft), Is.LessThan(Same), "side by side");
+            Assert.That(math.distance(cRight, stemRight), Is.LessThan(Same), "the rightmost road on the right edge");
+        }
+
         /// <summary>A landmark's deck as the motorway viaduct has it: three lanes each way, a reserve between, its own lanes and not the import's.</summary>
         static CrossSection LandmarkDeck()
         {

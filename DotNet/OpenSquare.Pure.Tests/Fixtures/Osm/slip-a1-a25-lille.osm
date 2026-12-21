@@ -1,0 +1,1067 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Map data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). -->
+<!-- slip-a1-a25-lille: the A1/A25 at Lille, a slip road leaving on the right and a weave beside it, right-hand traffic (#1238 round 12: a jagged slab jutted into the gore and the lane lines crossed). Cut by Tools/osm/cut_clips.py from nord-pas-de-calais-2026-12-17.osm.pbf: motorway, trunk and link ways with a node within 200 m of 50.62141, 3.08228 (issue #1242). -->
+<osm version="0.6" generator="OpenSquare cut_clips.py">
+  <bounds minlat="50.6196124" minlon="3.0794512" maxlat="50.6232056" maxlon="3.0851148"/>
+  <node id="90082987" lat="50.6200790" lon="3.0815187"/>
+  <node id="90082988" lat="50.6209008" lon="3.0820876"/>
+  <node id="90090722" lat="50.6236474" lon="3.0843144"/>
+  <node id="90090727" lat="50.6187781" lon="3.0806651"/>
+  <node id="90090729" lat="50.6175243" lon="3.0810944"/>
+  <node id="90090776" lat="50.6235827" lon="3.0845713"/>
+  <node id="208906462" lat="50.6193304" lon="3.0799328"/>
+  <node id="208906469" lat="50.6186358" lon="3.0793254"/>
+  <node id="208906476" lat="50.6177905" lon="3.0785837"/>
+  <node id="208906484" lat="50.6172178" lon="3.0780403"/>
+  <node id="208906491" lat="50.6170862" lon="3.0778664"/>
+  <node id="208906496" lat="50.6169220" lon="3.0775982"/>
+  <node id="208906505" lat="50.6163270" lon="3.0743122"/>
+  <node id="208906538" lat="50.6173004" lon="3.0810097"/>
+  <node id="208906544" lat="50.6178139" lon="3.0813710"/>
+  <node id="208906550" lat="50.6181047" lon="3.0814643"/>
+  <node id="243072253" lat="50.6206336" lon="3.0836744"/>
+  <node id="243072254" lat="50.6205729" lon="3.0833239"/>
+  <node id="243072255" lat="50.6205394" lon="3.0829604"/>
+  <node id="243072256" lat="50.6205743" lon="3.0826327"/>
+  <node id="243072257" lat="50.6206299" lon="3.0824981"/>
+  <node id="243072258" lat="50.6207412" lon="3.0823834"/>
+  <node id="243072259" lat="50.6208930" lon="3.0823626"/>
+  <node id="243072260" lat="50.6210221" lon="3.0824307"/>
+  <node id="243072261" lat="50.6226594" lon="3.0839006"/>
+  <node id="254492118" lat="50.6171471" lon="3.0808470">
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="1"/>
+  </node>
+  <node id="254492135" lat="50.6197421" lon="3.0810275"/>
+  <node id="254492136" lat="50.6203312" lon="3.0814019"/>
+  <node id="300977696" lat="50.6166481" lon="3.0769998"/>
+  <node id="300977699" lat="50.6167547" lon="3.0772723"/>
+  <node id="301978493" lat="50.6182522" lon="3.0817466">
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="1"/>
+  </node>
+  <node id="301978495" lat="50.6196611" lon="3.0816824"/>
+  <node id="301978496" lat="50.6201356" lon="3.0818505"/>
+  <node id="301978497" lat="50.6203402" lon="3.0821473"/>
+  <node id="301978498" lat="50.6204547" lon="3.0828128"/>
+  <node id="332467430" lat="50.6176155" lon="3.0814648"/>
+  <node id="332467431" lat="50.6180927" lon="3.0819304"/>
+  <node id="332467433" lat="50.6185596" lon="3.0819709"/>
+  <node id="332467435" lat="50.6196785" lon="3.0818978"/>
+  <node id="332467436" lat="50.6201208" lon="3.0819843"/>
+  <node id="332467437" lat="50.6202619" lon="3.0821477"/>
+  <node id="393332459" lat="50.6230463" lon="3.0836244"/>
+  <node id="393332460" lat="50.6211689" lon="3.0817128"/>
+  <node id="393332461" lat="50.6195639" lon="3.0801493">
+    <tag k="source" v="cadastre-dgi-fr source : Direction Générale des Impôts - Cadastre. Mise à jour : 2009"/>
+  </node>
+  <node id="393332463" lat="50.6211157" lon="3.0815185"/>
+  <node id="393332464" lat="50.6208035" lon="3.0810585"/>
+  <node id="393332465" lat="50.6201277" lon="3.0804492"/>
+  <node id="393332466" lat="50.6199706" lon="3.0804015"/>
+  <node id="393332467" lat="50.6196257" lon="3.0803820"/>
+  <node id="393332468" lat="50.6191254" lon="3.0804346"/>
+  <node id="395258044" lat="50.6230210" lon="3.0842220">
+    <tag k="source" v="cadastre-dgi-fr source : Direction Générale des Impôts - Cadastre. Mise à jour : 2009"/>
+  </node>
+  <node id="395258045" lat="50.6227672" lon="3.0836983">
+    <tag k="source" v="cadastre-dgi-fr source : Direction Générale des Impôts - Cadastre. Mise à jour : 2009"/>
+  </node>
+  <node id="395258046" lat="50.6231242" lon="3.0840182">
+    <tag k="source" v="cadastre-dgi-fr source : Direction Générale des Impôts - Cadastre. Mise à jour : 2009"/>
+  </node>
+  <node id="774630222" lat="50.6233081" lon="3.0844318"/>
+  <node id="774630225" lat="50.6239327" lon="3.0846821"/>
+  <node id="774630266" lat="50.6240721" lon="3.0844363"/>
+  <node id="774630270" lat="50.6234386" lon="3.0842183"/>
+  <node id="774630399" lat="50.6175949" lon="3.0812473"/>
+  <node id="774630416" lat="50.6205737" lon="3.0841757"/>
+  <node id="774630455" lat="50.6189749" lon="3.0808596"/>
+  <node id="774630458" lat="50.6194921" lon="3.0809389"/>
+  <node id="774630463" lat="50.6198785" lon="3.0817227"/>
+  <node id="774630465" lat="50.6202534" lon="3.0819795"/>
+  <node id="774630468" lat="50.6178441" lon="3.0817667"/>
+  <node id="774630475" lat="50.6183224" lon="3.0819772"/>
+  <node id="774630478" lat="50.6188435" lon="3.0819538"/>
+  <node id="774630479" lat="50.6199668" lon="3.0819055"/>
+  <node id="774630493" lat="50.6204265" lon="3.0816823"/>
+  <node id="774630498" lat="50.6223812" lon="3.0832907"/>
+  <node id="774630500" lat="50.6206237" lon="3.0815016"/>
+  <node id="774630501" lat="50.6203604" lon="3.0812540"/>
+  <node id="774630503" lat="50.6201371" lon="3.0810874"/>
+  <node id="774630505" lat="50.6196193" lon="3.0808074"/>
+  <node id="1269475497" lat="50.6199904" lon="3.0805921"/>
+  <node id="1269475528" lat="50.6206844" lon="3.0817389"/>
+  <node id="1269475534" lat="50.6194188" lon="3.0814565"/>
+  <node id="1269475543" lat="50.6178332" lon="3.0808375"/>
+  <node id="1269475547" lat="50.6206471" lon="3.0813524"/>
+  <node id="1269475580" lat="50.6194067" lon="3.0815528"/>
+  <node id="1269475585" lat="50.6204333" lon="3.0806319"/>
+  <node id="1269475591" lat="50.6200991" lon="3.0812230"/>
+  <node id="1269475599" lat="50.6201632" lon="3.0806731"/>
+  <node id="1269475602" lat="50.6190356" lon="3.0815952"/>
+  <node id="1269475604" lat="50.6207337" lon="3.0812612"/>
+  <node id="1269475641" lat="50.6185544" lon="3.0805533"/>
+  <node id="1269475649" lat="50.6206274" lon="3.0818272"/>
+  <node id="1269475651" lat="50.6225997" lon="3.0832415"/>
+  <node id="1269475653" lat="50.6173102" lon="3.0811086"/>
+  <node id="1269475654" lat="50.6184868" lon="3.0806995"/>
+  <node id="1368292084" lat="50.6204071" lon="3.0825283"/>
+  <node id="1368292087" lat="50.6204160" lon="3.0823907"/>
+  <node id="1368292089" lat="50.6205547" lon="3.0836646"/>
+  <node id="1499392847" lat="50.6229108" lon="3.0834561"/>
+  <node id="1499392848" lat="50.6228460" lon="3.0840752"/>
+  <node id="1499392849" lat="50.6229581" lon="3.0834602"/>
+  <node id="1499392852" lat="50.6230644" lon="3.0834309">
+    <tag k="bicycle" v="designated"/>
+    <tag k="crossing" v="marked"/>
+    <tag k="crossing:markings" v="zebra"/>
+    <tag k="highway" v="crossing"/>
+    <tag k="mapillary" v="461580874909224"/>
+    <tag k="survey:date" v="2017-05-30"/>
+    <tag k="tactile_paving" v="yes"/>
+    <tag k="wheelchair" v="yes"/>
+  </node>
+  <node id="1499392862" lat="50.6230385" lon="3.0838511"/>
+  <node id="1499392864" lat="50.6232397" lon="3.0833029"/>
+  <node id="1584953240" lat="50.6163972" lon="3.0758999"/>
+  <node id="1802326872" lat="50.6164836" lon="3.0764313"/>
+  <node id="1802326873" lat="50.6174652" lon="3.0783210"/>
+  <node id="1802326874" lat="50.6182874" lon="3.0790300"/>
+  <node id="1802327261" lat="50.6177280" lon="3.0816386"/>
+  <node id="1802327263" lat="50.6184327" lon="3.0814978"/>
+  <node id="1802327264" lat="50.6186790" lon="3.0816400"/>
+  <node id="1802327266" lat="50.6188361" lon="3.0804859"/>
+  <node id="1802327267" lat="50.6187988" lon="3.0814890"/>
+  <node id="1802327269" lat="50.6193382" lon="3.0804070"/>
+  <node id="1802327270" lat="50.6198443" lon="3.0814662"/>
+  <node id="1877361592" lat="50.6196414" lon="3.0802280"/>
+  <node id="1877757882" lat="50.6193791" lon="3.0807297"/>
+  <node id="1877803472" lat="50.6190930" lon="3.0806766"/>
+  <node id="1877803473" lat="50.6187719" lon="3.0808657"/>
+  <node id="1877803475" lat="50.6181564" lon="3.0807884"/>
+  <node id="1877803479" lat="50.6181792" lon="3.0806718"/>
+  <node id="1877803481" lat="50.6198708" lon="3.0809249"/>
+  <node id="1877994875" lat="50.6209463" lon="3.0820157"/>
+  <node id="1877994878" lat="50.6215048" lon="3.0826781"/>
+  <node id="1878927886" lat="50.6204749" lon="3.0817964"/>
+  <node id="1878927892" lat="50.6211378" lon="3.0824057"/>
+  <node id="1878927895" lat="50.6207011" lon="3.0819810"/>
+  <node id="1878927899" lat="50.6201566" lon="3.0816358"/>
+  <node id="1878927903" lat="50.6198378" lon="3.0815477"/>
+  <node id="3076429902" lat="50.6237642" lon="3.0846423"/>
+  <node id="3076430136" lat="50.6238952" lon="3.0844021"/>
+  <node id="3077093036" lat="50.6194585" lon="3.0800461"/>
+  <node id="3077093037" lat="50.6196883" lon="3.0801858"/>
+  <node id="3077093038" lat="50.6195665" lon="3.0800646"/>
+  <node id="3077093043" lat="50.6187001" lon="3.0793816"/>
+  <node id="3077109863" lat="50.6207994" lon="3.0823599"/>
+  <node id="3077109865" lat="50.6191474" lon="3.0808711"/>
+  <node id="3077109868" lat="50.6205658" lon="3.0818622"/>
+  <node id="3077109870" lat="50.6205157" lon="3.0810386"/>
+  <node id="3077109876" lat="50.6205496" lon="3.0831283"/>
+  <node id="3077109877" lat="50.6179233" lon="3.0814177"/>
+  <node id="3077109880" lat="50.6202913" lon="3.0816891"/>
+  <node id="3077109881" lat="50.6206635" lon="3.0808689"/>
+  <node id="3077109883" lat="50.6205982" lon="3.0835053"/>
+  <node id="3077109884" lat="50.6200413" lon="3.0805426"/>
+  <node id="3077109887" lat="50.6205472" lon="3.0827607"/>
+  <node id="3077109888" lat="50.6211953" lon="3.0823015"/>
+  <node id="3077109890" lat="50.6208166" lon="3.0820018"/>
+  <node id="3077109892" lat="50.6205129" lon="3.0807047"/>
+  <node id="3077109894" lat="50.6196130" lon="3.0809776"/>
+  <node id="3077109896" lat="50.6199507" lon="3.0814836"/>
+  <node id="3077109898" lat="50.6212172" lon="3.0826093"/>
+  <node id="3077109901" lat="50.6182874" lon="3.0814926"/>
+  <node id="3077109902" lat="50.6218208" lon="3.0832054"/>
+  <node id="3077109903" lat="50.6200211" lon="3.0819221"/>
+  <node id="3077109906" lat="50.6176657" lon="3.0809533"/>
+  <node id="3077109908" lat="50.6209634" lon="3.0814989"/>
+  <node id="3077109909" lat="50.6197385" lon="3.0803781"/>
+  <node id="3077109915" lat="50.6192451" lon="3.0808828"/>
+  <node id="3077109920" lat="50.6199912" lon="3.0815844"/>
+  <node id="3077109923" lat="50.6171746" lon="3.0809699"/>
+  <node id="3077109926" lat="50.6205983" lon="3.0825619"/>
+  <node id="3077109930" lat="50.6202252" lon="3.0813153"/>
+  <node id="3077109931" lat="50.6209046" lon="3.0812016"/>
+  <node id="3077109932" lat="50.6189738" lon="3.0804591"/>
+  <node id="3077110433" lat="50.6212201" lon="3.0820014"/>
+  <node id="3077110434" lat="50.6203761" lon="3.0822315"/>
+  <node id="3077110436" lat="50.6205080" lon="3.0815596"/>
+  <node id="3077110437" lat="50.6202975" lon="3.0805327"/>
+  <node id="3077110439" lat="50.6202421" lon="3.0815842"/>
+  <node id="3077110440" lat="50.6209574" lon="3.0823866"/>
+  <node id="3077110441" lat="50.6214852" lon="3.0828747"/>
+  <node id="3077110442" lat="50.6198583" lon="3.0803828"/>
+  <node id="3077110443" lat="50.6204923" lon="3.0817244"/>
+  <node id="3077110444" lat="50.6202159" lon="3.0804867"/>
+  <node id="3077110445" lat="50.6198405" lon="3.0818913"/>
+  <node id="3077110447" lat="50.6190924" lon="3.0814705"/>
+  <node id="3077110451" lat="50.6206957" lon="3.0824163"/>
+  <node id="3077110452" lat="50.6199555" lon="3.0811315"/>
+  <node id="3077110453" lat="50.6213821" lon="3.0819033"/>
+  <node id="3667330255" lat="50.6200032" lon="3.0817648"/>
+  <node id="3667330256" lat="50.6194470" lon="3.0816727"/>
+  <node id="3667330257" lat="50.6179151" lon="3.0818244"/>
+  <node id="5936292019" lat="50.6230649" lon="3.0836995">
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="traffic_signals" v="signal"/>
+    <tag k="traffic_signals:direction" v="forward"/>
+  </node>
+  <node id="5936292020" lat="50.6230170" lon="3.0835480">
+    <tag k="bicycle" v="designated"/>
+    <tag k="check_date" v="2025-10-20"/>
+    <tag k="check_date:kerb" v="2025-10-20"/>
+    <tag k="crossing" v="marked"/>
+    <tag k="crossing:markings" v="zebra"/>
+    <tag k="highway" v="crossing"/>
+    <tag k="kerb" v="flush"/>
+    <tag k="mapillary" v="130333489088771"/>
+    <tag k="tactile_paving" v="yes"/>
+    <tag k="wheelchair" v="yes"/>
+  </node>
+  <node id="6316199089" lat="50.6230550" lon="3.0838014"/>
+  <node id="6316199090" lat="50.6230626" lon="3.0837491"/>
+  <node id="6316199091" lat="50.6229707" lon="3.0834943"/>
+  <node id="6316199092" lat="50.6231877" lon="3.0833521"/>
+  <node id="6316199093" lat="50.6231383" lon="3.0833857"/>
+  <node id="6358094315" lat="50.6205421" lon="3.0830472"/>
+  <node id="6358094316" lat="50.6205397" lon="3.0828643"/>
+  <node id="6358094317" lat="50.6205577" lon="3.0826929"/>
+  <node id="6358094318" lat="50.6206598" lon="3.0824553"/>
+  <node id="6358094319" lat="50.6208432" lon="3.0823556"/>
+  <node id="6358094320" lat="50.6200694" lon="3.0818010"/>
+  <node id="6358094321" lat="50.6201945" lon="3.0819074"/>
+  <node id="6358094322" lat="50.6202944" lon="3.0820511"/>
+  <node id="6358094323" lat="50.6203991" lon="3.0823082"/>
+  <node id="6358094324" lat="50.6199426" lon="3.0817409"/>
+  <node id="6358094325" lat="50.6198059" lon="3.0817034"/>
+  <node id="6358094326" lat="50.6195544" lon="3.0816751"/>
+  <node id="6358094327" lat="50.6195837" lon="3.0815313"/>
+  <node id="6358094328" lat="50.6196963" lon="3.0815319"/>
+  <node id="6358094329" lat="50.6196117" lon="3.0814509"/>
+  <node id="6358094330" lat="50.6197226" lon="3.0814538"/>
+  <node id="6358094331" lat="50.6199097" lon="3.0815623"/>
+  <node id="6358094332" lat="50.6203921" lon="3.0817447"/>
+  <node id="6358094333" lat="50.6203856" lon="3.0824153"/>
+  <node id="6358094334" lat="50.6203659" lon="3.0823460"/>
+  <node id="6358094335" lat="50.6203416" lon="3.0822847"/>
+  <node id="6358094336" lat="50.6203030" lon="3.0822124"/>
+  <node id="6358094337" lat="50.6202203" lon="3.0820859"/>
+  <node id="6358094338" lat="50.6201730" lon="3.0820341"/>
+  <node id="6358094339" lat="50.6200746" lon="3.0819485"/>
+  <node id="6358094340" lat="50.6199120" lon="3.0818946"/>
+  <node id="6358094341" lat="50.6194325" lon="3.0819143"/>
+  <node id="6358094342" lat="50.6191555" lon="3.0819320"/>
+  <node id="6358094343" lat="50.6190073" lon="3.0819447"/>
+  <node id="6358094344" lat="50.6184656" lon="3.0816865"/>
+  <node id="6358094362" lat="50.6207996" lon="3.0841259"/>
+  <node id="6358094387" lat="50.6206603" lon="3.0837766"/>
+  <node id="6358094388" lat="50.6207029" lon="3.0839227"/>
+  <node id="6358094389" lat="50.6207420" lon="3.0840233"/>
+  <node id="6358094390" lat="50.6207675" lon="3.0840729"/>
+  <node id="6358094391" lat="50.6205693" lon="3.0838302"/>
+  <node id="6358094392" lat="50.6205761" lon="3.0839335"/>
+  <node id="6358094393" lat="50.6205787" lon="3.0840501"/>
+  <node id="6358094394" lat="50.6205761" lon="3.0841105"/>
+  <node id="6376156216" lat="50.6223319" lon="3.0835653"/>
+  <node id="6919915955" lat="50.6188694" lon="3.0808595"/>
+  <node id="6919915956" lat="50.6190572" lon="3.0808643"/>
+  <node id="6919915957" lat="50.6193792" lon="3.0809088"/>
+  <node id="6919915958" lat="50.6198361" lon="3.0810702"/>
+  <node id="6919915961" lat="50.6184212" lon="3.0819761"/>
+  <node id="6919915962" lat="50.6182168" lon="3.0819663"/>
+  <node id="6919915963" lat="50.6181508" lon="3.0819525"/>
+  <node id="6919915964" lat="50.6179993" lon="3.0818836"/>
+  <node id="6919915965" lat="50.6177880" lon="3.0817100"/>
+  <node id="6919915966" lat="50.6180460" lon="3.0819091"/>
+  <node id="6919915967" lat="50.6176691" lon="3.0815475"/>
+  <node id="6919915968" lat="50.6175440" lon="3.0813616"/>
+  <node id="6919915969" lat="50.6175797" lon="3.0814090"/>
+  <node id="6919915970" lat="50.6174581" lon="3.0812621"/>
+  <node id="6919915971" lat="50.6175010" lon="3.0813098"/>
+  <node id="6919915972" lat="50.6172318" lon="3.0810248"/>
+  <node id="6919935397" lat="50.6172057" lon="3.0809098"/>
+  <node id="6919935400" lat="50.6173969" lon="3.0810983"/>
+  <node id="6919935401" lat="50.6174992" lon="3.0811801"/>
+  <node id="6919935402" lat="50.6177196" lon="3.0813211"/>
+  <node id="6919935403" lat="50.6180206" lon="3.0814462"/>
+  <node id="6919935404" lat="50.6181888" lon="3.0814816"/>
+  <node id="6919935405" lat="50.6175950" lon="3.0810164"/>
+  <node id="6919935406" lat="50.6177549" lon="3.0808855"/>
+  <node id="6919935407" lat="50.6179580" lon="3.0807691"/>
+  <node id="6919935408" lat="50.6180679" lon="3.0807180"/>
+  <node id="6919935409" lat="50.6183809" lon="3.0806026"/>
+  <node id="6919935410" lat="50.6194781" lon="3.0803908"/>
+  <node id="6919935411" lat="50.6200523" lon="3.0804229"/>
+  <node id="6919935412" lat="50.6203607" lon="3.0805724"/>
+  <node id="6919935413" lat="50.6205929" lon="3.0807893"/>
+  <node id="6919935414" lat="50.6207296" lon="3.0809587"/>
+  <node id="7039272054" lat="50.6239776" lon="3.0844211"/>
+  <node id="7039272063" lat="50.6234713" lon="3.0845196"/>
+  <node id="7039272064" lat="50.6236723" lon="3.0846106"/>
+  <node id="7039272065" lat="50.6238431" lon="3.0846631"/>
+  <node id="7039272068" lat="50.6238131" lon="3.0843787"/>
+  <node id="7039272069" lat="50.6237290" lon="3.0843485"/>
+  <node id="7039272070" lat="50.6235340" lon="3.0842645"/>
+  <node id="7039272071" lat="50.6233494" lon="3.0841666"/>
+  <node id="7039272072" lat="50.6232518" lon="3.0841047"/>
+  <node id="7039272073" lat="50.6231874" lon="3.0840605"/>
+  <node id="7039272074" lat="50.6230556" lon="3.0839615"/>
+  <node id="7039272075" lat="50.6228661" lon="3.0837932"/>
+  <node id="7039272076" lat="50.6229452" lon="3.0838641"/>
+  <node id="7039272077" lat="50.6230113" lon="3.0834474"/>
+  <node id="7039272078" lat="50.6228434" lon="3.0834287"/>
+  <node id="7039272079" lat="50.6227569" lon="3.0833792"/>
+  <node id="7039272080" lat="50.6226620" lon="3.0833009"/>
+  <node id="7039272081" lat="50.6227107" lon="3.0833457"/>
+  <node id="7039272082" lat="50.6219476" lon="3.0833132"/>
+  <node id="7039272083" lat="50.6220682" lon="3.0834009"/>
+  <node id="7039272084" lat="50.6222000" lon="3.0834831"/>
+  <node id="7039298585" lat="50.6211831" lon="3.0820903"/>
+  <node id="7039298587" lat="50.6213507" lon="3.0822044">
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="name" v="Échangeur de Lille"/>
+    <tag k="source" v="http://autorout.free.fr/2_Pdf/1_France/A1.pdf"/>
+  </node>
+  <node id="7039298590" lat="50.6205580" lon="3.0817711"/>
+  <node id="7039298591" lat="50.6207148" lon="3.0819041"/>
+  <node id="7039298592" lat="50.6203349" lon="3.0816304"/>
+  <node id="7039298593" lat="50.6201557" lon="3.0815458"/>
+  <node id="7039298594" lat="50.6200136" lon="3.0814993"/>
+  <node id="7039298595" lat="50.6212987" lon="3.0818495"/>
+  <node id="7039298596" lat="50.6213966" lon="3.0819561"/>
+  <node id="7039298597" lat="50.6215960" lon="3.0821782"/>
+  <node id="7039298598" lat="50.6194208" lon="3.0799418"/>
+  <node id="7039298599" lat="50.6194922" lon="3.0800010"/>
+  <node id="7039298600" lat="50.6189356" lon="3.0806655"/>
+  <node id="7039298601" lat="50.6192395" lon="3.0807005"/>
+  <node id="7039298602" lat="50.6186239" lon="3.0806743"/>
+  <node id="7039298603" lat="50.6183577" lon="3.0807269"/>
+  <node id="7039298604" lat="50.6182522" lon="3.0807558"/>
+  <node id="7039298605" lat="50.6180578" lon="3.0808239"/>
+  <node id="7039298606" lat="50.6179564" lon="3.0808678"/>
+  <node id="7039298607" lat="50.6178065" lon="3.0809432"/>
+  <node id="7039298615" lat="50.6194972" lon="3.0807653"/>
+  <node id="7039298616" lat="50.6197486" lon="3.0808646"/>
+  <node id="7039298617" lat="50.6199953" lon="3.0809974"/>
+  <node id="7039298618" lat="50.6200354" lon="3.0811805"/>
+  <node id="7039298619" lat="50.6202416" lon="3.0811611"/>
+  <node id="7039298620" lat="50.6204779" lon="3.0813563"/>
+  <node id="7039298621" lat="50.6204226" lon="3.0814792"/>
+  <node id="8128890688" lat="50.6226547" lon="3.0835760"/>
+  <node id="8132807349" lat="50.6163525" lon="3.0748174"/>
+  <node id="8132807350" lat="50.6163577" lon="3.0749394"/>
+  <node id="8132807352" lat="50.6163619" lon="3.0751218"/>
+  <node id="8132807353" lat="50.6163653" lon="3.0754209"/>
+  <node id="8132807354" lat="50.6163704" lon="3.0755737"/>
+  <node id="8132807355" lat="50.6163815" lon="3.0757427"/>
+  <node id="8132807356" lat="50.6164198" lon="3.0760767"/>
+  <node id="8132807357" lat="50.6164496" lon="3.0762604"/>
+  <node id="8132807358" lat="50.6165278" lon="3.0766118"/>
+  <node id="8132807359" lat="50.6165772" lon="3.0767861"/>
+  <node id="9222394222" lat="50.6213577" lon="3.0819137"/>
+  <node id="9400641211" lat="50.6205618" lon="3.0832307"/>
+  <node id="12000745720" lat="50.6214352" lon="3.0819990"/>
+  <way id="19906571">
+    <nd ref="7039298587"/>
+    <nd ref="3077110433"/>
+    <nd ref="1269475547"/>
+    <nd ref="1269475497"/>
+    <tag k="destination" v="Calais;Dunkerque;Lille-sud;C.H.R.U.-Eurasanté"/>
+    <tag k="destination:ref" v="A 25"/>
+    <tag k="destination:symbol" v="hospital"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="90"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="parking:both" v="no"/>
+    <tag k="parking:both:restriction" v="no_stopping"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="22662394">
+    <nd ref="9400641211"/>
+    <nd ref="3077109876"/>
+    <nd ref="6358094315"/>
+    <nd ref="243072255"/>
+    <nd ref="6358094316"/>
+    <nd ref="3077109887"/>
+    <nd ref="6358094317"/>
+    <nd ref="243072256"/>
+    <nd ref="3077109926"/>
+    <nd ref="243072257"/>
+    <nd ref="6358094318"/>
+    <nd ref="3077110451"/>
+    <nd ref="243072258"/>
+    <nd ref="3077109863"/>
+    <nd ref="6358094319"/>
+    <nd ref="243072259"/>
+    <nd ref="3077110440"/>
+    <nd ref="243072260"/>
+    <nd ref="3077109898"/>
+    <nd ref="3077110441"/>
+    <nd ref="3077109902"/>
+    <nd ref="7039272082"/>
+    <nd ref="7039272083"/>
+    <nd ref="7039272084"/>
+    <nd ref="6376156216"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="30"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="zone:maxspeed" v="FR:30"/>
+  </way>
+  <way id="23499364">
+    <nd ref="254492118"/>
+    <nd ref="6919935397"/>
+    <nd ref="208906538"/>
+    <nd ref="6919935400"/>
+    <nd ref="6919935401"/>
+    <nd ref="774630399"/>
+    <nd ref="6919935402"/>
+    <nd ref="208906544"/>
+    <nd ref="3077109877"/>
+    <nd ref="6919935403"/>
+    <nd ref="208906550"/>
+    <nd ref="6919935404"/>
+    <nd ref="3077109901"/>
+    <nd ref="1802327263"/>
+    <nd ref="1802327267"/>
+    <nd ref="3077110447"/>
+    <nd ref="1269475534"/>
+    <nd ref="6358094329"/>
+    <nd ref="6358094330"/>
+    <nd ref="1802327270"/>
+    <nd ref="3077109896"/>
+    <nd ref="7039298594"/>
+    <nd ref="90082987"/>
+    <nd ref="7039298593"/>
+    <nd ref="3077110439"/>
+    <nd ref="7039298592"/>
+    <nd ref="774630493"/>
+    <nd ref="3077110443"/>
+    <nd ref="7039298590"/>
+    <nd ref="1269475649"/>
+    <nd ref="7039298591"/>
+    <nd ref="3077109890"/>
+    <nd ref="90082988"/>
+    <nd ref="1877994878"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Gand (Gent);Tourcoing;Roubaix;Lille-centre"/>
+    <tag k="destination:ref" v="A 22"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="parking:both" v="no"/>
+    <tag k="parking:both:restriction" v="no_stopping"/>
+    <tag k="source" v="survey"/>
+    <tag k="source:maxspeed" v="sign"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="27506485">
+    <nd ref="301978495"/>
+    <nd ref="6358094325"/>
+    <nd ref="774630463"/>
+    <nd ref="6358094324"/>
+    <nd ref="3667330255"/>
+    <nd ref="6358094320"/>
+    <nd ref="301978496"/>
+    <nd ref="6358094321"/>
+    <nd ref="774630465"/>
+    <nd ref="6358094322"/>
+    <nd ref="301978497"/>
+    <nd ref="3077110434"/>
+    <nd ref="6358094323"/>
+    <nd ref="1368292087"/>
+    <nd ref="301978498"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Hellemmes-Lille;Lille-Moulins"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="30"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="parking:both" v="no"/>
+    <tag k="parking:both:restriction" v="no_stopping"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="zone:maxspeed" v="FR:30"/>
+  </way>
+  <way id="30171938">
+    <nd ref="254492118"/>
+    <nd ref="3077109923"/>
+    <nd ref="6919915972"/>
+    <nd ref="1269475653"/>
+    <nd ref="6919915970"/>
+    <nd ref="6919915971"/>
+    <nd ref="6919915968"/>
+    <nd ref="6919915969"/>
+    <nd ref="332467430"/>
+    <nd ref="6919915967"/>
+    <nd ref="1802327261"/>
+    <nd ref="6919915965"/>
+    <nd ref="774630468"/>
+    <nd ref="3667330257"/>
+    <nd ref="6919915964"/>
+    <nd ref="6919915966"/>
+    <nd ref="332467431"/>
+    <nd ref="6919915963"/>
+    <nd ref="6919915962"/>
+    <nd ref="774630475"/>
+    <nd ref="6919915961"/>
+    <nd ref="332467433"/>
+    <nd ref="774630478"/>
+    <nd ref="6358094343"/>
+    <nd ref="6358094342"/>
+    <nd ref="6358094341"/>
+    <nd ref="332467435"/>
+    <nd ref="3077110445"/>
+    <nd ref="6358094340"/>
+    <nd ref="774630479"/>
+    <nd ref="3077109903"/>
+    <nd ref="6358094339"/>
+    <nd ref="332467436"/>
+    <nd ref="6358094338"/>
+    <nd ref="6358094337"/>
+    <nd ref="332467437"/>
+    <nd ref="6358094336"/>
+    <nd ref="6358094335"/>
+    <nd ref="6358094334"/>
+    <nd ref="6358094333"/>
+    <nd ref="1368292084"/>
+    <nd ref="301978498"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Hellemmes-Lille;Lille-Moulins"/>
+    <tag k="destination:ref" v="N 356"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="parking:both" v="no"/>
+    <tag k="parking:both:restriction" v="no_stopping"/>
+    <tag k="source:maxspeed" v="sign"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="32391883">
+    <nd ref="1877994875"/>
+    <nd ref="3077109888"/>
+    <nd ref="1877994878"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="motorroad" v="yes"/>
+    <tag k="noname" v="yes"/>
+    <tag k="noref" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="34297844">
+    <nd ref="301978493"/>
+    <nd ref="6358094344"/>
+    <nd ref="1802327264"/>
+    <nd ref="1269475602"/>
+    <nd ref="1269475580"/>
+    <nd ref="6358094327"/>
+    <nd ref="6358094328"/>
+    <nd ref="1878927903"/>
+    <nd ref="6358094331"/>
+    <nd ref="3077109920"/>
+    <nd ref="1878927899"/>
+    <nd ref="3077109880"/>
+    <nd ref="6358094332"/>
+    <nd ref="1878927886"/>
+    <nd ref="3077109868"/>
+    <nd ref="1878927895"/>
+    <nd ref="1878927892"/>
+    <nd ref="1877994878"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Gand (Gent);Tourcoing;Lille-centre"/>
+    <tag k="destination:symbol" v="motorway"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="name" v="Voie Rapide Urbaine"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="parking:both" v="no"/>
+    <tag k="parking:both:restriction" v="no_stopping"/>
+    <tag k="ref" v="N 356"/>
+    <tag k="short_name" v="VRU"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+  </way>
+  <way id="34297970">
+    <nd ref="1499392862"/>
+    <nd ref="6316199089"/>
+    <nd ref="6316199090"/>
+    <nd ref="5936292019"/>
+    <nd ref="393332459"/>
+    <tag k="cycleway:both" v="no"/>
+    <tag k="destination" v="Paris;Bruxelles;Calais;Dunkerque"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="noname" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:maxspeed" v="sign"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="34297971">
+    <nd ref="7039298596"/>
+    <nd ref="3077110453"/>
+    <nd ref="393332463"/>
+    <nd ref="3077109931"/>
+    <nd ref="393332464"/>
+    <nd ref="6919935414"/>
+    <nd ref="3077109881"/>
+    <nd ref="6919935413"/>
+    <nd ref="3077109892"/>
+    <nd ref="1269475585"/>
+    <nd ref="6919935412"/>
+    <nd ref="3077110437"/>
+    <nd ref="3077110444"/>
+    <nd ref="393332465"/>
+    <nd ref="6919935411"/>
+    <nd ref="393332466"/>
+    <nd ref="3077110442"/>
+    <nd ref="3077109909"/>
+    <nd ref="393332467"/>
+    <nd ref="6919935410"/>
+    <nd ref="1802327269"/>
+    <nd ref="393332468"/>
+    <nd ref="3077109932"/>
+    <nd ref="1802327266"/>
+    <nd ref="1269475641"/>
+    <nd ref="6919935409"/>
+    <nd ref="1877803479"/>
+    <nd ref="6919935408"/>
+    <nd ref="6919935407"/>
+    <nd ref="1269475543"/>
+    <nd ref="6919935406"/>
+    <nd ref="3077109906"/>
+    <nd ref="6919935405"/>
+    <nd ref="90090729"/>
+    <tag k="destination" v="Paris;Bruxelles"/>
+    <tag k="destination:ref" v="A 1"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="parking:both" v="no"/>
+    <tag k="parking:both:restriction" v="no_stopping"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="34412037">
+    <nd ref="395258045"/>
+    <nd ref="8128890688"/>
+    <nd ref="774630498"/>
+    <nd ref="7039298587"/>
+    <tag k="destination:lanes" v="Paris;Bruxelles;Valenciennes;Villeneuve d’Ascq;Lesquin|Paris;Bruxelles;Valenciennes;Villeneuve d’Ascq;Lesquin|Calais;Dunkerque;Lille-sud;C.H.R.U.-Eurasanté|Calais;Dunkerque;Lille-sud;C.H.R.U.-Eurasanté"/>
+    <tag k="destination:ref:lanes" v="A 1|A 1|A 25|A 25"/>
+    <tag k="destination:symbol:lanes" v="airport|airport|hospital|hospital"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="motorroad" v="yes"/>
+    <tag k="name" v="Voie Rapide Urbaine"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="N 356"/>
+    <tag k="short_name" v="VRU"/>
+    <tag k="source" v="survey"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+    <tag k="turn:lanes" v="slight_left|slight_left|slight_right|slight_right"/>
+  </way>
+  <way id="34412039">
+    <nd ref="243072261"/>
+    <nd ref="1499392848"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="6"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="maxweight:signed" v="no"/>
+    <tag k="motorroad" v="yes"/>
+    <tag k="name" v="Voie Rapide Urbaine"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="N 356"/>
+    <tag k="short_name" v="VRU"/>
+    <tag k="source" v="survey"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+    <tag k="turn:lanes" v="none|none|none|none|none|merge_to_left"/>
+  </way>
+  <way id="136665494">
+    <nd ref="1499392864"/>
+    <nd ref="6316199092"/>
+    <nd ref="6316199093"/>
+    <nd ref="1499392852"/>
+    <nd ref="7039272077"/>
+    <nd ref="1499392849"/>
+    <nd ref="1499392847"/>
+    <tag k="destination" v="Paris;Bruxelles;Calais;Dunkerque"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="136665496">
+    <nd ref="393332459"/>
+    <nd ref="5936292020"/>
+    <nd ref="6316199091"/>
+    <nd ref="1499392847"/>
+    <nd ref="7039272078"/>
+    <nd ref="7039272079"/>
+    <nd ref="7039272081"/>
+    <nd ref="7039272080"/>
+    <nd ref="1269475651"/>
+    <nd ref="7039298597"/>
+    <nd ref="12000745720"/>
+    <nd ref="7039298596"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="parking:both" v="no"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="177325392">
+    <nd ref="7039298587"/>
+    <nd ref="7039298585"/>
+    <nd ref="774630500"/>
+    <nd ref="7039298620"/>
+    <nd ref="774630501"/>
+    <nd ref="7039298619"/>
+    <nd ref="774630503"/>
+    <nd ref="7039298617"/>
+    <nd ref="1877803481"/>
+    <nd ref="7039298616"/>
+    <nd ref="774630505"/>
+    <nd ref="7039298615"/>
+    <nd ref="1877757882"/>
+    <nd ref="7039298601"/>
+    <nd ref="1877803472"/>
+    <nd ref="7039298600"/>
+    <nd ref="90090727"/>
+    <nd ref="7039298602"/>
+    <nd ref="1269475654"/>
+    <nd ref="7039298603"/>
+    <nd ref="7039298604"/>
+    <nd ref="1877803475"/>
+    <nd ref="7039298605"/>
+    <nd ref="7039298606"/>
+    <nd ref="7039298607"/>
+    <nd ref="90090729"/>
+    <tag k="destination" v="Paris;Bruxelles;Valenciennes;Villeneuve d’Ascq;Lesquin"/>
+    <tag k="destination:int_ref" v="E 42"/>
+    <tag k="destination:ref" v="A 1"/>
+    <tag k="destination:symbol" v="airport"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="parking:both" v="no"/>
+    <tag k="parking:both:restriction" v="no_stopping"/>
+    <tag k="ref" v="N 356"/>
+    <tag k="smoothness" v="excellent"/>
+    <tag k="source" v="cg59"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+  </way>
+  <way id="177433774">
+    <nd ref="1877994878"/>
+    <nd ref="6376156216"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="5"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="motorroad" v="yes"/>
+    <tag k="name" v="Voie Rapide Urbaine"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="parking:both" v="no"/>
+    <tag k="parking:both:restriction" v="no_stopping"/>
+    <tag k="ref" v="N 356"/>
+    <tag k="short_name" v="VRU"/>
+    <tag k="shoulder" v="right"/>
+    <tag k="source" v="survey"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+  </way>
+  <way id="303357725">
+    <nd ref="3077109884"/>
+    <nd ref="3077093037"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="-1"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="parking:both" v="no"/>
+    <tag k="parking:both:restriction" v="no_stopping"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="tunnel" v="yes"/>
+  </way>
+  <way id="303357726">
+    <nd ref="1877361592"/>
+    <nd ref="393332461"/>
+    <nd ref="3077093036"/>
+    <nd ref="208906462"/>
+    <nd ref="3077093043"/>
+    <nd ref="208906469"/>
+    <nd ref="1802326874"/>
+    <nd ref="208906476"/>
+    <nd ref="1802326873"/>
+    <nd ref="208906484"/>
+    <nd ref="208906491"/>
+    <nd ref="208906496"/>
+    <nd ref="300977699"/>
+    <nd ref="300977696"/>
+    <nd ref="8132807359"/>
+    <nd ref="8132807358"/>
+    <nd ref="1802326872"/>
+    <nd ref="8132807357"/>
+    <nd ref="8132807356"/>
+    <nd ref="1584953240"/>
+    <nd ref="8132807355"/>
+    <nd ref="8132807354"/>
+    <nd ref="8132807353"/>
+    <nd ref="8132807352"/>
+    <nd ref="8132807350"/>
+    <nd ref="8132807349"/>
+    <nd ref="208906505"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="parking:both" v="no"/>
+    <tag k="parking:both:restriction" v="no_stopping"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="303357727">
+    <nd ref="1269475497"/>
+    <nd ref="1877361592"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="-1"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="90"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="parking:right" v="no"/>
+    <tag k="parking:right:restriction" v="no_stopping"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="tunnel" v="yes"/>
+  </way>
+  <way id="303357728">
+    <nd ref="3077093037"/>
+    <nd ref="3077093038"/>
+    <nd ref="7039298599"/>
+    <nd ref="7039298598"/>
+    <nd ref="3077093043"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="parking:both" v="no"/>
+    <tag k="parking:both:restriction" v="no_stopping"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="316489049">
+    <nd ref="1877803473"/>
+    <nd ref="6919915955"/>
+    <nd ref="774630455"/>
+    <nd ref="6919915956"/>
+    <nd ref="3077109865"/>
+    <nd ref="3077109915"/>
+    <nd ref="6919915957"/>
+    <nd ref="774630458"/>
+    <nd ref="3077109894"/>
+    <nd ref="254492135"/>
+    <nd ref="6919915958"/>
+    <nd ref="3077110452"/>
+    <nd ref="7039298618"/>
+    <nd ref="1269475591"/>
+    <nd ref="3077109930"/>
+    <nd ref="254492136"/>
+    <nd ref="7039298621"/>
+    <nd ref="3077110436"/>
+    <nd ref="1269475528"/>
+    <nd ref="1877994875"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="motorroad" v="yes"/>
+    <tag k="noname" v="yes"/>
+    <tag k="noref" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="parking:both" v="no"/>
+    <tag k="parking:both:restriction" v="no_stopping"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+  </way>
+  <way id="327002746">
+    <nd ref="774630266"/>
+    <nd ref="7039272054"/>
+    <nd ref="3076430136"/>
+    <nd ref="7039272068"/>
+    <nd ref="7039272069"/>
+    <nd ref="90090722"/>
+    <nd ref="7039272070"/>
+    <nd ref="774630270"/>
+    <nd ref="7039272071"/>
+    <nd ref="7039272072"/>
+    <nd ref="7039272073"/>
+    <nd ref="395258046"/>
+    <nd ref="7039272074"/>
+    <nd ref="7039272076"/>
+    <nd ref="7039272075"/>
+    <nd ref="395258045"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="destination:lanes" v="Paris;Bruxelles;Valenciennes;Villeneuve d’Ascq;Lesquin|Paris;Bruxelles;Valenciennes;Villeneuve d’Ascq;Lesquin|Calais;Dunkerque;Lille-sud;C.H.R.U.-Eurasanté|Calais;Dunkerque;Lille-sud;C.H.R.U.-Eurasanté"/>
+    <tag k="destination:ref:lanes" v="A 1|A 1|A 25|A 25"/>
+    <tag k="destination:symbol:lanes" v="airport|airport|hospital|hospital"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="maxweight:signed" v="no"/>
+    <tag k="motorroad" v="yes"/>
+    <tag k="name" v="Voie Rapide Urbaine"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="N 356"/>
+    <tag k="short_name" v="VRU"/>
+    <tag k="source" v="survey"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+  </way>
+  <way id="680921674">
+    <nd ref="6376156216"/>
+    <nd ref="243072261"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="6"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="motorroad" v="yes"/>
+    <tag k="name" v="Voie Rapide Urbaine"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="N 356"/>
+    <tag k="short_name" v="VRU"/>
+    <tag k="source" v="survey"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+    <tag k="turn:lanes" v="none|none|none|none|none|merge_to_left"/>
+  </way>
+  <way id="681170633">
+    <nd ref="301978498"/>
+    <nd ref="1368292089"/>
+    <nd ref="6358094391"/>
+    <nd ref="6358094392"/>
+    <nd ref="6358094393"/>
+    <nd ref="6358094394"/>
+    <nd ref="774630416"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="873295297">
+    <nd ref="1499392848"/>
+    <nd ref="395258044"/>
+    <nd ref="774630222"/>
+    <nd ref="7039272063"/>
+    <nd ref="90090776"/>
+    <nd ref="7039272064"/>
+    <nd ref="3076429902"/>
+    <nd ref="7039272065"/>
+    <nd ref="774630225"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="6"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="maxweight:signed" v="no"/>
+    <tag k="motorroad" v="yes"/>
+    <tag k="name" v="Voie Rapide Urbaine"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="N 356"/>
+    <tag k="short_name" v="VRU"/>
+    <tag k="source" v="survey"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+    <tag k="turn:lanes" v="none|none|none|none|none|merge_to_left"/>
+  </way>
+  <way id="998889685">
+    <nd ref="7039298596"/>
+    <nd ref="9222394222"/>
+    <nd ref="7039298595"/>
+    <nd ref="393332460"/>
+    <nd ref="3077109908"/>
+    <nd ref="1269475604"/>
+    <nd ref="3077109870"/>
+    <nd ref="1269475599"/>
+    <nd ref="3077109884"/>
+    <tag k="destination" v="Calais;Dunkerque"/>
+    <tag k="destination:ref" v="A 25"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="parking:both" v="no"/>
+    <tag k="parking:both:restriction" v="no_stopping"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="1019211666">
+    <nd ref="6358094362"/>
+    <nd ref="6358094390"/>
+    <nd ref="6358094389"/>
+    <nd ref="6358094388"/>
+    <nd ref="6358094387"/>
+    <nd ref="243072253"/>
+    <nd ref="3077109883"/>
+    <nd ref="243072254"/>
+    <nd ref="9400641211"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Tourcoing;Gand (Gent);Roubaix;Lille-Centre"/>
+    <tag k="destination:symbol" v="motorway"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="1019211668">
+    <nd ref="3667330256"/>
+    <nd ref="6358094326"/>
+    <nd ref="301978495"/>
+    <tag k="destination" v="Hellemmes-Lille;Lille-Moulins"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="parking:both" v="no"/>
+    <tag k="parking:both:restriction" v="no_stopping"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+</osm>
