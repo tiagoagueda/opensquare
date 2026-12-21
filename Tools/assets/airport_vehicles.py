@@ -42,6 +42,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import MATERIALS, Mesh, write_glb  # noqa: E402
 from europe_starter import REPO, quote, write_metas  # noqa: E402
 import asset_dates  # noqa: E402
+from infra import recentre  # noqa: E402
 import europe_vehicles as ev  # noqa: E402
 
 PACKAGE_ID = "core.vehicles-airport"
@@ -441,8 +442,8 @@ def pca(m, e):
     m.box("handler_livery", -0.9, 0.9, 0.4, 2.0, -1.5, 1.5)
     m.box("paint_grey", -0.85, 0.85, 2.0, 2.08, -1.45, 1.45)
     m.tube("paint_grey", (0.0, 2.1, -0.6), (0.0, 2.1, 0.6), 0.35, 0.35, seg=10)            # the condenser fan
-    m.tube("paint_silver", (R * 0.9, 1.2, -1.2), (R * 1.7, 0.5, -0.2), 0.3, 0.3, seg=8)     # the hose to the aircraft, laid out
-    m.tube("paint_silver", (R * 1.7, 0.5, -0.2), (R * 1.7, 0.3, 1.1), 0.3, 0.3, seg=8)
+    m.tube("paint_silver", (R * 0.9, 1.3, -1.2), (R * 0.95, 0.4, -0.2), 0.25, 0.25, seg=8)   # the hose to the aircraft, laid out
+    m.tube("paint_silver", (R * 0.95, 0.4, -0.2), (R * 0.95, 0.3, 1.0), 0.25, 0.25, seg=8)
     wheel_pairs(m, 1.8, (-0.9, 0.9), 0.3, 0.2)
     beacon(m, 0.0, 2.08, 1.0)
     drive_mark(m, e, -R * 0.9, 0.7, -0.8)
@@ -532,8 +533,8 @@ def follow_me(m, e):
 #      first year). Plain estimates [E] of the typical vehicle of each kind: sources in docs/ASSETS.md.
 DATA = {
     "gse-tug-towbar":           (1, 0, 0, False, 0, "", 0, 1, 100, 9.0, 12.0, 7.0, 180_000, 0.80, 3.0, 300, 80, 1950),
-    "gse-tug-towbarless":       (1, 0, 0, False, 0, "", 0, 1, 190, 22.0, 26.0, 8.0, 750_000, 1.60, 6.0, 250, 60, 1990),
-    "gse-tug-towbarless-heavy": (1, 0, 0, False, 0, "", 0, 1, 330, 40.0, 45.0, 10.0, 1_400_000, 2.80, 10.0, 250, 50, 1990),
+    "gse-tug-towbarless":       (1, 0, 0, False, 0, "", 0, 1, 190, 18.0, 22.0, 8.0, 750_000, 1.60, 6.0, 250, 60, 1990),
+    "gse-tug-towbarless-heavy": (1, 0, 0, False, 0, "", 0, 1, 330, 34.0, 40.0, 10.0, 1_400_000, 2.80, 10.0, 250, 50, 1990),
     "gse-baggage-tractor":      (1, 0, 0, False, 0, "", 0, 4, 40, 2.2, 2.7, 4.0, 45_000, 0.25, 0.7, 250, 90, 1950),
     "gse-baggage-cart":         (0, 0, 0, False, 8.5, "general", 6, 4, 0, 0.6, 2.1, 4.0, 9_000, 0, 0, 0, 0, 1950),
     "gse-uld-dolly":            (0, 0, 0, False, 4.5, "container", 6, 4, 0, 0.9, 2.5, 4.5, 8_000, 0, 0, 0, 0, 1970),
@@ -554,11 +555,11 @@ DATA = {
     "gse-water-truck":          (1, 0, 0, False, 1.2, "water", 10, 1, 120, 6.5, 9.0, 7.5, 170_000, 0.35, 1.5, 300, 70, 1960),
     "gse-cleaning-van":         (1, 0, 0, False, 0, "", 0, 1, 90, 3.0, 4.5, 6.0, 70_000, 0.15, 0.5, 400, 150, 1970),
     "gse-deicer":               (1, 0, 0, False, 8.0, "liquid", 10, 1, 250, 20.0, 26.0, 10.0, 900_000, 0.80, 4.0, 300, 60, 1970),
-    "gse-follow-me":            (1, 0, 0, False, 0, "", 0, 1, 90, 1.5, 1.9, 5.5, 38_000, 0.10, 0.2, 500, 200, 1960),
+    "gse-follow-me":            (1, 2, 3.0, False, 0, "", 0, 1, 90, 1.5, 1.9, 5.5, 38_000, 0.10, 0.2, 500, 200, 1960),
 }
 
 
-THREE_AXLES = {"gse-fuel-truck", "gse-deicer", "gse-main-deck-loader", "gse-tug-towbarless-heavy"}
+AXLES = {"gse-fuel-truck": 4, "gse-tug-towbarless-heavy": 4, "gse-deicer": 3, "gse-main-deck-loader": 3}
 
 
 def register_data():
@@ -571,7 +572,7 @@ def register_data():
         seats, standing = (22, pax - 22) if pax > 4 else (pax, 0)
         ev.CAPACITY[vid] = (seats, standing, 2 if pax > 20 else 0, crew, m3, kind, doors, boarding, step_free, loading, units)
         trailer = v["trailer"]
-        ev.PERFORMANCE[vid] = (0 if trailer else 1.0, 0.4 if trailer else 1.2, 0.6 if trailer else 2.5, kw, empty, gross, 3 if base in THREE_AXLES else 2, turn, 0 if trailer else 12)
+        ev.PERFORMANCE[vid] = (0 if trailer else 1.0, 0.4 if trailer else 1.2, 0.6 if trailer else 2.5, kw, empty, gross, AXLES.get(base, 2), turn, 0 if trailer else 12)
         if trailer:
             ev.ENERGY[vid] = ("none", 0, 0, None, 0, 0, "single", 0, 0, 0, 0)
         elif v["electric"]:
@@ -628,6 +629,7 @@ def main():
     for v in GSE:
         m = Mesh()
         v["build"](m)
+        recentre(m)
         lo, hi = m.bounds()
         if "handler_livery" not in m.parts or "beacon_amber" not in m.parts:
             sys.exit(f"{v['id']}: needs a handler_livery slot and an amber beacon")

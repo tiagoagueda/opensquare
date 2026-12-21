@@ -329,6 +329,75 @@ namespace OpenSquare.Tests
             Assert.That(v["airship"].Passengers, Is.EqualTo(12), "the seats of the airship mast's flights (air-tours.toml)");
         }
 
+        static Dictionary<string, object> AircraftTable(string id)
+        {
+            Dictionary<string, object> root = TomlLite.Parse(File.ReadAllText(Path.Combine(PackageFolder(), "assets", id, "asset.toml")));
+            Assert.That(root.ContainsKey("vehicle_aircraft"), Is.True, $"{id}: needs a [vehicle_aircraft] table (docs/AVIATION.md \"Aircraft data\")");
+            return (Dictionary<string, object>)root["vehicle_aircraft"];
+        }
+
+        static double Number(Dictionary<string, object> t, string id, string key)
+        {
+            Assert.That(t.ContainsKey(key), Is.True, $"{id}: {key}");
+            return Convert.ToDouble(t[key], System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        [Test]
+        public void EveryAircraftCarriesItsAirportData()
+        {
+            // The ICAO code letter by wingspan (docs/AVIATION.md): A under 15 m, B under 24, C under 36, D under 52, E under 65, F under 80.
+            string[] letters = { "A", "B", "C", "D", "E", "F" };
+            double[] limits = { 15, 24, 36, 52, 65, 80 };
+            using ModPackage package = ModPackage.Open(PackageFolder());
+            Dictionary<string, AssetDefinition> v = ReadAssets(package).ToDictionary(a => a.Id);
+            foreach (string id in new[] { "narrow-body-airliner", "regional-turboprop", "wide-body-airliner", "air-freighter", "floatplane" })
+            {
+                Dictionary<string, object> t = AircraftTable(id);
+                string letter = (string)t["code_letter"];
+                int expected = Array.FindIndex(limits, l => v[id].WidthMetres < l);
+                Assert.That(letter, Is.EqualTo(letters[expected]), $"{id}: its {v[id].WidthMetres} m span");
+                double omgws = Number(t, id, "omgws_m");
+                double band = omgws < 4.5 ? 1 : omgws < 6 ? 2 : omgws < 9 ? 3 : 4;
+                Assert.That(Number(t, id, "omgws_band"), Is.EqualTo(band), $"{id}: band of {omgws} m");
+                Assert.That(t["wake_category"], Is.AnyOf("L", "M", "H", "J"), id);
+                Assert.That(Number(t, id, "tail_height_m"), Is.InRange(2, 25), id);
+                Assert.That(Number(t, id, "approach_speed_kt"), Is.InRange(40, 170), id);
+                Assert.That(Number(t, id, "length_m"), Is.InRange(8, 80), id);
+                Assert.That(Number(t, id, "fuselage_width_m"), Is.InRange(1, 7), id);
+                Number(t, id, "boarding_doors");
+                Number(t, id, "holds");
+                Assert.That(Number(t, id, "fuel_l_per_km"), Is.EqualTo(v[id].Spec.PrimaryPerKm).Within(0.01), $"{id}: the same fuel as [vehicle_energy]");
+            }
+
+            // The code E pair of #1425 (AS9): both under 65 m, the freighter on the same airframe, both heavy.
+            Assert.That(v["wide-body-airliner"].WidthMetres, Is.InRange(52, 65));
+            Assert.That(v["air-freighter"].WidthMetres, Is.InRange(52, 65));
+            Assert.That(v["wide-body-airliner"].MaxSpeedKmh, Is.GreaterThan(AircraftType.FixedWingKmh));
+            Assert.That(v["air-freighter"].Spec.CargoCubicMetres, Is.GreaterThan(v["wide-body-airliner"].Spec.CargoCubicMetres));
+            Assert.That(v["air-freighter"].Passengers, Is.EqualTo(0));
+            Assert.That(AircraftTable("wide-body-airliner")["wake_category"], Is.EqualTo("H"));
+            Assert.That(v["wide-body-airliner"].HeightMetres, Is.InRange(17, 20), "the tail of a 777-class aircraft");
+            Assert.That(v["floatplane"].MaxSpeedKmh, Is.LessThan(AircraftType.FixedWingKmh), "a seaplane needs water, not a runway");
+
+            // Helicopters and eVTOL: the dimension that sizes the pad (D) and the rotor, and the performance class.
+            foreach (string id in new[] { "helicopter", "police-helicopter", "evtol-air-taxi" })
+            {
+                Dictionary<string, object> t = AircraftTable(id);
+                Assert.That(Number(t, id, "d_m"), Is.GreaterThanOrEqualTo(v[id].WidthMetres - 0.01), $"{id}: D is the largest dimension with the rotors turning");
+                Assert.That(Number(t, id, "rd_m"), Is.GreaterThan(0), id);
+                Assert.That(Number(t, id, "perf_class"), Is.InRange(1, 3), id);
+                Assert.That(t.ContainsKey("perf_class_capable"), Is.True, id);
+                Number(t, id, "rtod_m");
+                Number(t, id, "ucw_m");
+            }
+
+            // Seaplanes: water run to 50 ft, least depth (the rule's 1.2 m), and whether it also lands on a runway.
+            Dictionary<string, object> f = AircraftTable("floatplane");
+            Assert.That(Number(f, "floatplane", "tod50_water_m"), Is.InRange(300, 800));
+            Assert.That(Number(f, "floatplane", "min_depth_m"), Is.InRange(0.5, 2.0));
+            Assert.That(f["amphibian"], Is.False);
+        }
+
         [Test]
         public void WheelsTurnAndTransitDoorsSlide()
         {

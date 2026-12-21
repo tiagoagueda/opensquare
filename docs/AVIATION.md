@@ -40,6 +40,15 @@ the economy.
 | `Turboprop` | `regional-turboprop` | 70 | 1 300 m | 30 min |
 | `NarrowBody` | `narrow-body-airliner` | 180 | 2 100 m | 45 min |
 
+Models and data for what is to come (#1425): `core.europe-vehicles` also has a code E
+`wide-body-airliner` (350 seats, 64.8 m span, 18.5 m tail) and `air-freighter` (the same airframe, about
+100 t), and a `floatplane`; every aircraft carries its airport data in a `[vehicle_aircraft]` table (code
+letter, main gear span band, tail height, approach speed, wake category, length and width, doors, holds, fuel
+per km; helicopters `d_m`, `rd_m` and the performance class; seaplanes `tod50_water_m`, `min_depth_m` and
+`amphibian`), with the key names and units in [ASSETS.md](ASSETS.md) "Aircraft data". The apron's vehicles are
+`core.vehicles-airport`; navigation aids, the tower tiers, fuel parts, the cargo shed and the piers are in
+`core.europe-airports` ([ASSETS.md](ASSETS.md) "The base game's airport vehicles").
+
 A take-off needs 7 % more runway per 300 m of elevation
 (`Airports.RequiredRunM`). The largest airliner whose run fits (and the type
 is built for) decides an airport's flights (`Airports.LargestAircraft`): a
