@@ -1433,7 +1433,7 @@ left_hand("articulated-trolleybus", articulated_trolleybus)
 # Performance, energy, emissions and costs
 # =============================================================================
 
-# Typical generic European figures at 2025 prices, per vehicle (docs/ASSETS.md
+# Typical generic European figures at 2024 prices, per vehicle (docs/ASSETS.md
 # "Vehicles"). Rail figures for powered cars are with their usual train; hauled
 # cars and wagons have no energy source of their own. Wear is set so that a
 # vehicle is about 90 % worn at the end of its life, `age` of it from age and
@@ -1684,13 +1684,13 @@ COSTS = {
     "tram":                 (3_200_000, 30, 2_500_000, "straight_line", 2, 1.20, 25_000, 3, 25_000, 0.5),
     "metro-car":            (2_000_000, 35, 4_000_000, "straight_line", 2, 0.60, 20_000, 2, 50_000, 0.5),
     "commuter-train-car":   (2_500_000, 35, 6_000_000, "straight_line", 2, 0.80, 25_000, 2, 60_000, 0.5),
-    "high-speed-power-car": (9_000_000, 30, 15_000_000, "straight_line", 2, 3.00, 80_000, 2, 100_000, 0.4),
-    "high-speed-coach":     (2_500_000, 30, 15_000_000, "straight_line", 2, 0.70, 20_000, 2, 300_000, 0.5),
-    "electric-locomotive":  (4_500_000, 35, 8_000_000, "straight_line", 3, 1.50, 60_000, 2, 100_000, 0.4),
+    "high-speed-power-car": (9_000_000, 30, 15_000_000, "straight_line", 2, 0.90, 30_000, 2, 100_000, 0.4),
+    "high-speed-coach":     (2_500_000, 30, 15_000_000, "straight_line", 2, 0.28, 15_000, 2, 300_000, 0.5),
+    "electric-locomotive":  (4_500_000, 35, 8_000_000, "straight_line", 3, 1.00, 40_000, 2, 100_000, 0.4),
     "container-wagon":      (130_000, 40, 4_000_000, "straight_line", 3, 0.06, 3000, 2, 300_000, 0.5),
     "tank-wagon":           (150_000, 40, 4_000_000, "straight_line", 3, 0.07, 4000, 2, 300_000, 0.5),
     "hopper-wagon":         (120_000, 40, 4_000_000, "straight_line", 3, 0.06, 3000, 2, 300_000, 0.5),
-    "ro-pax-ferry":         (60_000_000, 30, 4_500_000, "straight_line", 8, 15.0, 1_500_000, 3, 50_000, 0.6),
+    "ro-pax-ferry":         (60_000_000, 30, 4_500_000, "straight_line", 8, 15.0, 1_500_000, 3, 15_000, 0.6),
     "container-feeder":     (25_000_000, 25, 3_000_000, "straight_line", 10, 5.0, 1_000_000, 3, 60_000, 0.6),
     "fishing-trawler":      (3_000_000, 30, 1_200_000, "straight_line", 5, 3.0, 120_000, 3, 20_000, 0.6),
     "cruise-ship-expedition": (150_000_000, 35, 3_000_000, "straight_line", 10, 20.0, 3_000_000, 3, 40_000, 0.6),
@@ -1698,7 +1698,7 @@ COSTS = {
     "cruise-ship-midsize":  (600_000_000, 35, 3_500_000, "straight_line", 10, 70.0, 15_000_000, 3, 40_000, 0.6),
     "cruise-ship":          (900_000_000, 35, 3_500_000, "straight_line", 10, 100.0, 22_000_000, 3, 40_000, 0.6),
     "cruise-ship-mega":     (1_400_000_000, 35, 3_500_000, "straight_line", 10, 150.0, 35_000_000, 3, 40_000, 0.6),
-    "passenger-catamaran":  (8_000_000, 25, 2_500_000, "straight_line", 8, 6.0, 300_000, 3, 30_000, 0.6),
+    "passenger-catamaran":  (8_000_000, 25, 2_500_000, "straight_line", 8, 6.0, 300_000, 3, 15_000, 0.6),
     "motor-launch":         (60_000, 30, 150_000, 8, 5, 0.3, 2500, 4, 5_000, 0.6),
     "sailing-yacht":        (250_000, 35, 200_000, 7, 10, 0.5, 8000, 3, 6_000, 0.7),
     "river-barge":          (2_500_000, 50, 3_000_000, "straight_line", 5, 2.0, 80_000, 2, 20_000, 0.6),

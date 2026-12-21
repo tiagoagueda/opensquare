@@ -604,7 +604,7 @@ def high_speed(country, prefix, name, description, *, cars, speed, gauge, power,
                    cars=cars, middle=mid_id, acc=0.5, brake=0.6, emergency=1.0, power_kw=1000 * cars,
                    empty=68.0 if power_car else 58.0, gross=68.0 if power_car else 62.0, turn=150.0, grade=3.5,
                    primary="overhead_wire", per_km=round(kwh_car * cars, 1),
-                   price=5_000_000 if power_car else 4_000_000, life_y=30, life_km=15_000_000, maint_km=2.0, maint_y=50_000,
+                   price=5_000_000 if power_car else 4_000_000, life_y=30, life_km=15_000_000, maint_km=0.9, maint_y=30_000,
                    mdbf=100_000, age_share=0.4, noise=92, available=available, discontinued=discontinued)
     end_fig.update(f)
     if end_extra:
@@ -616,7 +616,7 @@ def high_speed(country, prefix, name, description, *, cars, speed, gauge, power,
     mid_fig = dict(seats=seats_mid, standing=0, wheelchair=1, crew=0, doors=1, boarding=3.0, max_units=max(2, cars - 2),
                    gauge=gauge, second_gauge=second_gauge, kind=end_fig["kind"], acc=0.0, brake=0.6, emergency=1.0,
                    empty=48.0 if double else 44.0, gross=55.0 if double else 50.0, turn=150.0, grade=0.0,
-                   price=3_000_000 if double else 2_500_000, life_y=30, life_km=15_000_000, maint_km=0.7, maint_y=20_000,
+                   price=3_000_000 if double else 2_500_000, life_y=30, life_km=15_000_000, maint_km=0.28, maint_y=15_000,
                    mdbf=300_000, available=available, discontinued=discontinued)
     add(country, mid_id, mid_name or (name.split(",")[0] + ", middle car"),
         "A middle car of the " + name[0].lower() + name[1:].split(",")[0] + ", for the cars between its ends.", "train", speed,
@@ -1476,8 +1476,8 @@ def hauled(country, loco_id, loco_name, loco_desc, coach_id, coach_name, coach_d
     lf = dict(seats=0, standing=0, crew=1, doors=0, max_units=2, gauge=gauge, power=tuple(power) if electric else (), kind=kind,
               cars=cars, end_cars=1, middle=coach_id, acc=0.4, brake=0.5, emergency=0.9, power_kw=kw,
               empty=loco_mass, gross=loco_mass, axles=loco_axles, turn=80.0, grade=2.5,
-              price=4_500_000, life_y=35, life_km=8_000_000, maint_km=1.5, maint_y=60_000, mdbf=100_000, age_share=0.4,
-              available=loco_dates[0], discontinued=loco_dates[1])
+              price=4_500_000, life_y=35, life_km=8_000_000, maint_km=1.0 if electric else 1.5, maint_y=40_000 if electric else 50_000,
+              mdbf=100_000, age_share=0.4, available=loco_dates[0], discontinued=loco_dates[1])
     if electric:
         lf.update(primary="overhead_wire", per_km=per_km or 18.0, noise=88)
     else:
@@ -1700,7 +1700,7 @@ def sprinter(country, vid, name, description, *, L, liv, gauge, power, kind, spe
                cars=train[0], end_cars=1, middle=train[1], coupler=SCREW,
                acc=0.4, brake=0.5, emergency=0.9, power_kw=kw, empty=mass, gross=mass, axles=4, turn=80.0, grade=2.5,
                primary="overhead_wire", per_km=per_km, noise=88,
-               price=price, life_y=35, life_km=8_000_000, maint_km=1.5, maint_y=60_000, mdbf=100_000, age_share=0.4,
+               price=price, life_y=35, life_km=8_000_000, maint_km=1.0, maint_y=40_000, mdbf=100_000, age_share=0.4,
                available=available)
     fig.update(f)
     if fig["gross"] / fig["axles"] > axle_limit(country):
@@ -3438,7 +3438,8 @@ def freight_loco(country, vid, name, description, build, *, speed, gauge, power,
     """A freight locomotive; `train` (wagons, wagon id) its usual train, the figures of acceleration and energy are for."""
     fig = dict(seats=0, standing=0, crew=1, doors=0, max_units=3, gauge=gauge, power=tuple(power) if electric else (), system="freight",
                acc=acc, brake=0.5, emergency=0.9, power_kw=kw, empty=mass, gross=mass, axles=axles, turn=80.0, grade=2.5,
-               price=price, life_y=35, life_km=8_000_000, maint_km=1.5, maint_y=60_000, mdbf=100_000, age_share=0.4,
+               price=price, life_y=35, life_km=8_000_000, maint_km=0.2 if "shunter" in vid else 1.0 if electric else 1.5,
+               maint_y=60_000 if "shunter" in vid else 40_000 if electric else 50_000, mdbf=100_000, age_share=0.4,
                available=available, discontinued=discontinued)
     if train:
         fig.update(cars=train[0] + 1, end_cars=1, middle=train[1])
