@@ -15,11 +15,13 @@ wait 40
 note Reduced detail at 1x
 press status.speed.1
 key Escape
+wait 2
 press pause.detail.reduced
 key Escape
 wait 40
 note Light detail at 1x
 key Escape
+wait 2
 press pause.detail.light
 key Escape
 wait 40

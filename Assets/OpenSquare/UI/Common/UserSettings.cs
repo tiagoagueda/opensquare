@@ -483,6 +483,11 @@ namespace OpenSquare.UI
                 FirstLaunchGraphics.Choose(settings);
                 settings.Save();
             }
+            else if (Fresh && ScriptedLaunch.AsksMachinePreset(Environment.GetCommandLineArgs()))
+            {
+                // -osmachinepreset (#1013): the machine's graphics in a scripted launch, which still writes no settings file.
+                FirstLaunchGraphics.Choose(settings);
+            }
 
             return settings;
         }
