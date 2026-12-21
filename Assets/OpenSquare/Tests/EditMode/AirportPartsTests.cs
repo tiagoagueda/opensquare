@@ -382,6 +382,15 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AConvertedLongRunwayKeepsItsAirliners()
+        {
+            var rw = new AirportRunway(0f, 0f, 90f, International.MaxRunwayM, International.RunwayWidthM, 0f, 0f);
+            var old = new Airport { TypeId = International.Id, Runway = rw, Side = 1 };
+            var converted = new Airport { TypeId = International.Id, Runway = rw, Side = 1, Plan = AirportPresets.FromLegacy(old.Layout) };
+            Assert.AreEqual(old.Capacity.Aircraft, converted.Capacity.Aircraft, "its fire station keeps the cover it had");
+        }
+
+        [Test]
         public void PlansSurviveASaveAndOldSavesStayLegacy()
         {
             var book = new AirportBook();

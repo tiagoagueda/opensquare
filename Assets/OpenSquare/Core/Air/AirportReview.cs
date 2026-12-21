@@ -412,7 +412,8 @@ namespace OpenSquare.Core.Air
                     StationCategory = Math.Max(1, p.Value),
                     DriveSeconds = r.FireTurnOutS + drive / (r.FireSpeedKmh / 3.6),
                 };
-                cover.Category = cover.DriveSeconds > r.FireLimitS ? Math.Min(cover.StationCategory, r.FireLateCategory) : cover.StationCategory;
+                // An old airport's station, converted, keeps the cover it had (decision AC14).
+                cover.Category = cover.DriveSeconds > r.FireLimitS && !p.Has(AirportPart.LegacySize) ? Math.Min(cover.StationCategory, r.FireLateCategory) : cover.StationCategory;
                 if (cover.Category > best.Category || (cover.Category == best.Category && (best.StationCategory == 0 || cover.DriveSeconds < best.DriveSeconds))) best = cover;
             }
 

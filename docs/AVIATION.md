@@ -198,7 +198,8 @@ Refusals stop a part (or a preset) being built; warnings are shown:
 - **Fire**: no station warned (light aircraft only); the drive (turn-out
   and the network's way at `fire_speed_kmh` to the runway's far end) over
   `fire_preferred_s` warned, over `fire_limit_s` warned and the category
-  capped to `fire_late_category` (`AirportReview.Fire`).
+  capped to `fire_late_category` (`AirportReview.Fire`; a converted old
+  airport's station keeps the cover it had).
 - **Tower**: none warned (an uncontrolled field); too low to see the far
   runway end at 0.8° below the horizontal (the eye 3 m under its top) warned.
 - **Height (soft layer)**: a building rising through the transitional surface

@@ -397,6 +397,7 @@ namespace OpenSquare.Core.Air
                     case AirportPieceKind.ControlTower: b = new AirportPart { Kind = AirportPartKind.Tower, Value = 44 }; break;
                     case AirportPieceKind.FireStation:
                         b = new AirportPart { Kind = AirportPartKind.FireStation, Value = Math.Max(5, design?.FireCategory ?? 7) };
+                        b.Set(AirportPart.LegacySize, true);
                         apronHalf = Math.Abs(p.Along) - 60f;
                         break;
                     case AirportPieceKind.Hangar: b = new AirportPart { Kind = AirportPartKind.Hangar }; break;
