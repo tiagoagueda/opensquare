@@ -196,8 +196,9 @@ namespace OpenSquare.Commands
                 case PlaceServiceBuildingCommand service:
                     return service.Placed > 0 || service.Proposed ? (1, 0) : (0, 1);
                 case PlaceAssetsCommand props:
-                    int all = props.Positions?.Length ?? 0;
-                    return (props.Placed, math.max(0, all - props.Placed));
+                    // Placed is negative when the whole batch was refused (an unknown asset, one not offered...): none placed.
+                    int all = props.Positions?.Length ?? 0, placed = math.max(0, props.Placed);
+                    return (placed, math.max(0, all - placed));
                 default:
                     return (0, 0);
             }
