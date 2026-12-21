@@ -2633,7 +2633,14 @@ within 40 m of the structure, else a carriageway before a slip road, else the ro
 whose bed the point lies further inside; but where the two stand more than
 0.5 m apart in height, the road that leads to a structure leaves the other the
 middle half of its bed (`KeptBeds.RankLevels`, #1238), so neither centre line
-ends up in the air or under the ground. Ground is never raised above another
+ends up in the air or under the ground. At different heights a road with heights
+of its own (on an embankment or in a cutting at an even grade) also has the
+ground from one that follows the ground (`KeptBeds.Strip.FollowsGround`), as that
+one is drawn on whatever is graded; and between two of a kind, the point goes to
+the nearer centre line, not to the bed it lies further inside. At Campo Grande a
+carriageway 3.5 m beside a wider one, 1.8 m lower, was buried by 1.7 m, and a
+slip road sinking to a tunnel a metre beside the road it forks from stood 3.4 m
+in the air. Ground is never raised above another
 road's deck. Before, the last road graded dug away or buried the others' beds,
 up to 14.7 m at a bridge's end. A road that rises or sinks at an even grade is
 kept stretch by stretch (`RoadNetworkEditor.StripsOf`, #1238): its embankments
@@ -2651,7 +2658,12 @@ stands, the ground is graded again where a road on the ground is drawn more than
 (`MotorwayRibbons.DrawnBeds`, `RoadNetworkEditor.GradeDrawnBeds`), level with
 the road's own line, and before a bridge at the height of the bridge's end: ground
 that stood above it lay over the bridge's first metres, a strip of grass across
-all lanes (#1238). Every other road's and railway's bed stays as it is, and the
+all lanes (#1238). So are the stretches of an elevated or tunnelled road on an
+embankment or in a cutting whose ground is more than 0.25 m off the road
+(`RoadNetworkEditor.AddOpenStretches`), unless it has retaining walls: graded
+when the road was built, they could be left in the air or under the ground by
+what came after, such as a stretch that was on a span when graded and is not now
+(1.6 m in the air at Campo Grande, 2.2 m at Loures where a viaduct comes down to its embankment). Every other road's and railway's bed stays as it is, and the
 new slopes end at theirs. Nothing is filled where water stands, nor further under a
 bridge than its abutment. Before, a slip road that joined just before a bridge
 hung down the abutment, by 8.6 m at Almada.
