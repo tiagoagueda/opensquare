@@ -83,6 +83,27 @@ namespace OpenSquare.Core.Roads.Osm
             }
         }
 
+        /// <summary>
+        /// The tolls kept by the junction their node is now (<paramref name="root"/>, after close junctions were merged):
+        /// a toll's node a few metres from a junction is merged into it, and the road that ended at the toll's node then
+        /// ends at the junction's, where OSM's node tags say nothing (#1369, the Ponte 25 de Abril's booth).
+        /// </summary>
+        static Dictionary<long, OsmStreetControl> TollsByJunction(Dictionary<long, OsmStreetControl> controls, Dictionary<long, Vector2> positions,
+            Func<long, long> root)
+        {
+            var tollAt = new Dictionary<long, OsmStreetControl>();
+            foreach (KeyValuePair<long, OsmStreetControl> c in controls)
+            {
+                OsmStreetControl toll = c.Value & OsmStreetControl.Toll;
+                if (toll == OsmStreetControl.None || !positions.ContainsKey(c.Key)) continue;
+                long at = root(c.Key);
+                tollAt.TryGetValue(at, out OsmStreetControl had);
+                tollAt[at] = had | toll;   // or-ed: the same whatever the order
+            }
+
+            return tollAt;
+        }
+
         /// <summary>Puts each toll kept where its node went when close junctions were merged.</summary>
         void PlaceTolls(Dictionary<long, Vector2> merged, Func<long, long> root)
         {

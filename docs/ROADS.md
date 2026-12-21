@@ -2781,7 +2781,9 @@ toll barrier at its node (every vehicle stops and pays) and a gantry an
 electronic toll (vehicles pay without stopping). The street always gets a
 node of its own there, never the junction near it, as a toll is a point
 along one road; a booth on a node OSM already joins roads at is left where
-it is, and set only when that node joins two roads (`JunctionSettings`
+it is, and one a few metres from a junction, merged into it with the close
+junctions, goes with it onto every road meeting there; either is set only
+when that node joins two roads (`JunctionSettings`
 allows a toll nowhere else). Until there is a toll policy each charges the
 ruleset's default for its road's class (`toll` and `toll_stop` of the road
 classes, [RULESETS.md](RULESETS.md); Portugal's motorways 2 €), and the

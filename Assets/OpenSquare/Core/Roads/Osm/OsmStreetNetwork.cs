@@ -820,11 +820,17 @@ namespace OpenSquare.Core.Roads.Osm
 
             foreach (long j in junctionSignals) signals.Add(Root(j));
 
+            // A toll goes with its node into the junction it was merged into (#1369): every road there meets it, so the
+            // toll is set once the node has its two roads, whichever batch builds the second.
+            Dictionary<long, OsmStreetControl> tollAt = TollsByJunction(controls, positions, Root);
+
             var final = new List<Edge>();
             foreach (Edge edge in alive)
             {
                 controls.TryGetValue(edge.Nodes[0], out OsmStreetControl startControl);
                 controls.TryGetValue(edge.Nodes[edge.Nodes.Count - 1], out OsmStreetControl endControl);
+                if (tollAt.TryGetValue(Root(edge.Nodes[0]), out OsmStreetControl startToll)) startControl |= startToll;
+                if (tollAt.TryGetValue(Root(edge.Nodes[edge.Nodes.Count - 1]), out OsmStreetControl endToll)) endControl |= endToll;
                 if (endCrossings.TryGetValue((edge.Way.Id, edge.Nodes[0], 1), out OsmStreetControl nearStart)) startControl |= nearStart;
                 if (endCrossings.TryGetValue((edge.Way.Id, edge.Nodes[edge.Nodes.Count - 1], -1), out OsmStreetControl nearEnd)) endControl |= nearEnd;
                 edge.StartControl = startControl & ~OsmStreetControl.Signals;
