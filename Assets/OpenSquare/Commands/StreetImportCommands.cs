@@ -117,6 +117,9 @@ namespace OpenSquare.Commands
         /// <summary>How long applying this batch took on this machine, seconds: for the import's batch sizes only, never sent.</summary>
         [Net.NotSent] public double ApplySeconds { get; private set; }
 
+        /// <summary>How much of <see cref="ApplySeconds"/> grading the batch's motorway and trunk beds took (#1238): the import sizes its batches by it too.</summary>
+        [Net.NotSent] public double BedSeconds { get; private set; }
+
         public ImportStreetsCommand(IReadOnlyList<OsmStreetPiece> pieces, bool moreToCome = false, bool bedsToCome = false)
         {
             Pieces = pieces ?? new List<OsmStreetPiece>();
@@ -187,6 +190,7 @@ namespace OpenSquare.Commands
                 if (MoreToCome || BedsToCome) RoadImport.Hold(entityManager, tick);
                 else RoadImport.Release(entityManager);
                 ApplySeconds = clock.Elapsed.TotalSeconds;
+                BedSeconds = ImportHeights.BedSeconds;
             }
         }
 

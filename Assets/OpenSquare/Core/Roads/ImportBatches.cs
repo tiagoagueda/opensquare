@@ -48,6 +48,32 @@ namespace OpenSquare.Core.Roads
         }
 
         /// <summary>
+        /// Metres of motorway and trunk road on the ground (whose beds a batch grades before it builds them, #1254) in the first
+        /// batch, the fewest and the most (#1238). A batch is cut short at this many whatever its count of pieces: on a hilly map
+        /// a batch of 26 pieces spent three seconds on its beds, and the first one, of 100, far more.
+        /// </summary>
+        public const double FirstBedMetres = 1500, LeastBedMetres = 200, MostBedMetres = 1_000_000;
+
+        /// <summary>The time a batch's beds should take to grade, seconds (#1238): the most a batch may take, less the rest of its work.</summary>
+        public const double BedBudget = 0.3;
+
+        /// <summary>
+        /// The metres of bed the next batch may hold (#1238) after one whose <paramref name="metres"/> of bed took
+        /// <paramref name="seconds"/> to grade: as many as grade in <see cref="BedBudget"/> at that pace, by at most
+        /// <see cref="MostChange"/> either way from <paramref name="cap"/>, within <see cref="LeastBedMetres"/>..<see cref="MostBedMetres"/>.
+        /// A batch with no bed, or too quick to time (under 20 ms), leaves the cap as it is.
+        /// </summary>
+        public static double NextBedMetres(double cap, double metres, double seconds)
+        {
+            if (double.IsNaN(cap) || cap <= 0) cap = FirstBedMetres;
+            cap = Math.Max(LeastBedMetres, Math.Min(MostBedMetres, cap));
+            if (double.IsNaN(seconds) || double.IsInfinity(seconds) || seconds < 0.02 || double.IsNaN(metres) || metres <= 0) return cap;
+            double next = metres / seconds * BedBudget;
+            next = Math.Max(cap / MostChange, Math.Min(cap * MostChange, next));
+            return Math.Max(LeastBedMetres, Math.Min(MostBedMetres, Math.Round(next)));
+        }
+
+        /// <summary>
         /// The next batch's size after one of <paramref name="batch"/> pieces took <paramref name="seconds"/>:
         /// scaled towards <paramref name="budget"/>, by at most <see cref="MostChange"/> either way, within
         /// <paramref name="least"/>..<paramref name="most"/>. A time not measured (0, negative, not a number)

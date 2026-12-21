@@ -1073,7 +1073,11 @@ thousands of buildings, so the work goes in batches, one command whenever
 the command queue is empty (so at most one per tick): a street batch never
 splits a street between two junctions (`OsmStreetNetwork.NextBatch`), a
 street batch is sized to take about 80 ms to apply (`ImportBatches`, issue
-#1100), and building batches grow by half while frames stay under 40 ms and
+#1100) and cut short at the metres of motorway and trunk road on the ground
+whose beds it grades before it builds them (`ImportBatches.NextBedMetres`,
+issue #1238: as many as grade in 0.3 s at the pace of the last batch, all
+of a batch's beds graded at once and the map committed once), and building
+batches grow by half while frames stay under 40 ms and
 halve when one takes over 100 ms. Every street batch but the last says more
 follow (`ImportStreetsCommand.MoreToCome`): until the last one, the lane
 network, the map's layers (fire risk, heat island, land value, noise,

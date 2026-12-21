@@ -54,6 +54,12 @@ namespace OpenSquare.Commands
         /// <summary>The batch being applied's plan; null outside one.</summary>
         static ImportHeightPlan s_Plan;
 
+        /// <summary>
+        /// Seconds the last batch took to grade its beds on this machine (#1238): the import sizes its next batches by it
+        /// (<see cref="Core.Roads.ImportBatches.NextBedMetres"/>). Never read by the simulation.
+        /// </summary>
+        public static double BedSeconds { get; private set; }
+
         /// <summary>The last batch's plan, for tests.</summary>
         public static ImportHeightPlan Last => s_Plan;
 
@@ -65,6 +71,7 @@ namespace OpenSquare.Commands
         {
             s_Plan = null;
             s_Beds.Clear();
+            BedSeconds = 0;
             if (!MapSession.HasMap || pieces == null || pieces.Count == 0 || sections == null) return;
             TerrainMap map = MapSession.Current;
             ImportHeightPlan.Rules rules = RulesFor(em, map, sections, (x, z) => map.HeightAt(new float2((float)x, (float)z)));
@@ -78,6 +85,7 @@ namespace OpenSquare.Commands
             var beds = new List<ImportHeightPlan.Bed>();
             foreach (ImportHeightPlan.Bed bed in s_Plan.Beds) beds.AddRange(ImportHeightPlan.WithoutCuts(bed));
             foreach (ImportHeightPlan.Bed bed in beds) s_Beds.Add(StripOf(bed, sections));
+            var graded = new List<Terraformer.Bed>();
             for (int b = 0; b < beds.Count; b++)
             {
                 ImportHeightPlan.Bed bed = beds[b];
@@ -90,10 +98,15 @@ namespace OpenSquare.Commands
                     // The beds beside it stay as they are (#1207), the batch's and those built before.
                     if (!read) keep = RoadNetworkEditor.KeptBeside(em, s_Beds[b], s_Beds);
                     read = true;
-                    RoadGrading.GradeProfile(map, line, null, s_Beds[b].HalfWidth, TerraformContext.ScenarioEditor, apply: true, keep: keep);
+                    graded.Add(new Terraformer.Bed { Line = line, HalfWidth = s_Beds[b].HalfWidth, Keep = keep });
                 }
             }
 
+            // All at once, the map committed once (#1238): one by one, each bed worked out and committed its own 45 m of
+            // ground, up to three seconds a batch on a hilly map.
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            if (graded.Count > 0) Terraformer.GradeBeds(map, graded);
+            BedSeconds = clock.Elapsed.TotalSeconds;
             ImportPhases.Stop("batch: motorway and trunk beds graded to their planned heights", phase);
             List<OsmStreetPass> cuts = null;
             foreach (OsmStreetPiece piece in pieces)

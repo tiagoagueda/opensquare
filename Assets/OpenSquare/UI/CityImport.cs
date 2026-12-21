@@ -135,6 +135,9 @@ namespace OpenSquare.UI
         List<OsmBuilding> m_Buildings = new List<OsmBuilding>();
         int m_Next;
         int m_StreetBatch = FirstStreetBatch, m_BuildingBatch = FirstBuildingBatch;
+
+        // The metres of motorway and trunk bed a street batch may hold (#1238), and those of the batch in flight.
+        double m_BedMetres = Core.Roads.ImportBatches.FirstBedMetres, m_InFlightBedMetres;
         bool m_SawCity;
         float m_DoneAt;
         readonly List<string> m_Problems = new List<string>();
@@ -315,6 +318,7 @@ namespace OpenSquare.UI
                     // Its budget grows with the rest of the frame (drawing, the simulation), so the import keeps its share of the time.
                     m_StreetBatch = Core.Roads.ImportBatches.Next(m_StreetBatch, streets.ApplySeconds > 0 ? streets.ApplySeconds : frame,
                         Core.Roads.ImportBatches.BudgetFor(frame, streets.ApplySeconds));
+                    m_BedMetres = Core.Roads.ImportBatches.NextBedMetres(m_BedMetres, m_InFlightBedMetres, streets.BedSeconds);
                     if (Last != null) Last.StreetSeconds += streets.ApplySeconds;
                     break;
                 case GradeDrawnBedsCommand beds:
@@ -365,7 +369,7 @@ namespace OpenSquare.UI
                 m_ToPlan = null;
             }
 
-            int count = m_Beds != null ? 0 : OsmStreetNetwork.NextBatch(m_Pieces, m_Next, m_StreetBatch);
+            int count = m_Beds != null ? 0 : OsmStreetNetwork.NextBatch(m_Pieces, m_Next, m_StreetBatch, m_BedMetres);
             if (count == 0)
             {
                 if (NextBeds()) return;   // CityImport.Beds.cs
@@ -378,7 +382,12 @@ namespace OpenSquare.UI
             }
 
             var batch = new List<OsmStreetPiece>(count);
-            for (int i = 0; i < count; i++) batch.Add(m_Pieces[m_Next + i]);
+            m_InFlightBedMetres = 0;
+            for (int i = 0; i < count; i++)
+            {
+                batch.Add(m_Pieces[m_Next + i]);
+                m_InFlightBedMetres += OsmStreetNetwork.BedMetres(m_Pieces[m_Next + i]);
+            }
             m_Next += count;
             // Every batch but the last holds back what follows road edits until the streets are all in (#1100).
             // After the last one comes the ground where the motorways are drawn (CityImport.Beds.cs).

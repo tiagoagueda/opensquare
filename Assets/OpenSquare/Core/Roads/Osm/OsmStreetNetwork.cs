@@ -182,6 +182,42 @@ namespace OpenSquare.Core.Roads.Osm
         }
 
         /// <summary>
+        /// As <see cref="NextBatch(IReadOnlyList{OsmStreetPiece}, int, int)"/>, cut short once the batch holds
+        /// <paramref name="maxBedMetres"/> of motorway and trunk road on the ground (#1238, <see cref="BedMetres"/>), whose beds it
+        /// grades before it builds: their work, not the count of pieces, is what a batch's time mostly hangs on. Always at least
+        /// one street between two junctions.
+        /// </summary>
+        public static int NextBatch(IReadOnlyList<OsmStreetPiece> pieces, int start, int maxPieces, double maxBedMetres)
+        {
+            int count = NextBatch(pieces, start, maxPieces);
+            if (count == 0 || double.IsNaN(maxBedMetres) || double.IsInfinity(maxBedMetres)) return count;
+            double metres = 0;
+            int i = start;
+            while (i < start + count)
+            {
+                // A street at a time: cut where one ends and the next begins, before the one that would run over.
+                int end = i + 1;
+                double street = BedMetres(pieces[i]);
+                while (end < start + count && pieces[end].Edge == pieces[i].Edge) street += BedMetres(pieces[end++]);
+                if (i > start && metres + street > maxBedMetres) return i - start;
+                metres += street;
+                i = end;
+            }
+
+            return count;
+        }
+
+        /// <summary>The metres of a piece whose bed a batch grades before it builds it (#1254): a motorway's or trunk road's on the ground; else 0.</summary>
+        public static double BedMetres(OsmStreetPiece piece)
+        {
+            if (!ImportHeightPlan.GroundRoad(piece)) return 0;
+            if (piece.Points == null || piece.Points.Length < 2) return piece.ChordLength;
+            double metres = 0;
+            for (int k = 1; k < piece.Points.Length; k++) metres += Vector2.Distance(piece.Points[k - 1], piece.Points[k]);
+            return metres;
+        }
+
+        /// <summary>
         /// The order the import builds <paramref name="pieces"/> in (issue #1211): the order they come in, except
         /// a street on the ground that comes down from a lifted or sunk street at its far end
         /// (<see cref="BuiltFromItsEnd"/>), whose pieces are built from that end back. Each piece of such a ramp
