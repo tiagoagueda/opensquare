@@ -1,0 +1,411 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+
+namespace OpenSquare.Core.Air
+{
+    /// <summary>
+    /// What a part of an airport built from parts is (issue #1415; docs/AVIATION.md
+    /// "Parts"). Part of the save format (by value): new kinds go at the end. The
+    /// later issues add their kinds here: navaids and tower tiers (#1418),
+    /// terminal processors, piers and landside (#1416), ground vehicle depots and
+    /// apron roads (#1417), cargo sheds (#1421), heliport pads (#1423), water
+    /// runways (#1424); a second runway is another <see cref="Runway"/> (#1419).
+    /// </summary>
+    public enum AirportPartKind : byte
+    {
+        /// <summary>Two points: its ends (A, then B); width; letter; each end's approach.</summary>
+        Runway = 0,
+
+        /// <summary>A polyline of its centre line; its design letter; a rapid exit when flagged.</summary>
+        Taxiway = 1,
+
+        /// <summary>A polygon of paved apron, the stands and their taxilanes on it.</summary>
+        Apron = 2,
+
+        /// <summary>One point (its middle) and the nose's heading; its kind, letter and bridges.</summary>
+        Stand = 3,
+
+        /// <summary>
+        /// The terminal: one point and a facing, a footprint (width, depth) and its
+        /// busy-hour passengers. One simple part for now; #1416 splits it into a
+        /// processor hall, piers and landside parts that take its place.
+        /// </summary>
+        Terminal = 4,
+
+        /// <summary>The control tower: one point; its eye height (<see cref="AirportPart.Value"/>, metres).</summary>
+        Tower = 5,
+
+        /// <summary>The rescue and fire-fighting station: one point; its category (<see cref="AirportPart.Value"/>, 1 to 10).</summary>
+        FireStation = 6,
+
+        /// <summary>A remote de-icing pad: one point, the letter it takes.</summary>
+        DeIcingPad = 7,
+
+        /// <summary>The fuel farm: one point and a footprint; its storage (<see cref="AirportPart.Value"/>, m³) in its tanks (<see cref="AirportPart.Count"/>).</summary>
+        FuelFarm = 8,
+
+        /// <summary>A hydrant line: a polyline drawn like a pipe from the farm; each stand on it has a pit.</summary>
+        HydrantLine = 9,
+
+        /// <summary>A bowser bay: one point where the refuellers (<see cref="AirportPart.Count"/>) park and fill.</summary>
+        BowserBay = 10,
+
+        /// <summary>A maintenance hangar: one point and a footprint; the letter it takes.</summary>
+        Hangar = 11,
+
+        /// <summary>A windsock: one point.</summary>
+        Windsock = 12,
+    }
+
+    /// <summary>The kinds of stand (decision AR6). Part of the save format (by value).</summary>
+    public enum StandKind : byte
+    {
+        /// <summary>Nose-in at the terminal with 1 to 3 passenger bridges; pushed back by a tug.</summary>
+        Contact = 0,
+
+        /// <summary>Power-in, power-out; passengers walk across the apron.</summary>
+        WalkOut = 1,
+
+        /// <summary>A remote stand: passengers by apron bus.</summary>
+        Remote = 2,
+
+        /// <summary>A multiple aircraft ramp: one wide-body, or two narrow-bodies side by side on the same frontage.</summary>
+        Mars = 3,
+    }
+
+    /// <summary>Who employs a part's posts (decision AC4). Only the city's own employers' wages fall on the budget.</summary>
+    public enum AirportEmployer : byte
+    {
+        /// <summary>The airport operator: the city, or a concessionaire.</summary>
+        Operator = 0,
+
+        /// <summary>The ground handler (the airport company by default, decision AC7).</summary>
+        Handler = 1,
+
+        /// <summary>Air traffic control: the state's air navigation service provider (decision AC6; a contract tower is #1418).</summary>
+        Atc = 2,
+
+        /// <summary>Shops and food in the terminal.</summary>
+        Shops = 3,
+
+        /// <summary>Cargo handling (#1421).</summary>
+        Cargo = 4,
+
+        /// <summary>The fuel supplier.</summary>
+        Fuel = 5,
+    }
+
+    /// <summary>Who runs the airport (decision AC6). Part of the save format (by value).</summary>
+    public enum AirportOwnership : byte
+    {
+        /// <summary>The city owns and runs it: it pays the upkeep and its operator's wages and keeps the charges.</summary>
+        City = 0,
+
+        /// <summary>Conceded to an operator: the operator pays upkeep and wages and keeps the charges, and pays the city a fee.</summary>
+        Concession = 1,
+    }
+
+    /// <summary>
+    /// One part of an airport (issue #1415): its kind, its geometry on the map
+    /// (map metres, X east, Z north) and what it is. Parts carry their own price,
+    /// build time and opening day (decision AN2: each opens when done, and works
+    /// never close a part in use). Part of the save format through
+    /// <see cref="AirportPlan"/>.
+    /// </summary>
+    public sealed class AirportPart
+    {
+        /// <summary>Flags (<see cref="Flags"/>).</summary>
+        public const byte RapidExit = 1, Hydrant = 2, LegacySize = 4, PrecisionA = 8, PrecisionB = 16, InstrumentA = 32, InstrumentB = 64;
+
+        /// <summary>From 1, unique in its airport, never reused there.</summary>
+        public int Id;
+
+        public AirportPartKind Kind;
+
+        /// <summary>Its geometry: a runway's two ends, a taxiway's or hydrant line's centre line, an apron's outline, a building's or a stand's middle.</summary>
+        public List<(float x, float z)> Points = new List<(float x, float z)>();
+
+        /// <summary>A runway's or taxiway's paved width, metres (0: from its letter).</summary>
+        public float WidthM;
+
+        /// <summary>A building's or stand's heading (its front, or the parked nose), degrees clockwise from north.</summary>
+        public float HeadingDeg;
+
+        /// <summary>The letter it is designed for (runway, taxiway, stand, pad, hangar).</summary>
+        public CodeLetter Letter = CodeLetter.C;
+
+        /// <summary>A stand's kind and its passenger bridges (contact: 1 to 3).</summary>
+        public StandKind Stand;
+
+        public byte Bridges;
+
+        /// <summary><see cref="RapidExit"/> (taxiway), <see cref="Hydrant"/> (stand with a pit), <see cref="LegacySize"/> (a stand of an old airport, 45 m apart), the runway ends' approaches.</summary>
+        public byte Flags;
+
+        /// <summary>A building's footprint across its front and deep, metres (0: its model's).</summary>
+        public float SizeX, SizeZ;
+
+        /// <summary>Kind's own number: a tower's eye height (m), a fire station's category, a fuel farm's storage (m³), a terminal's busy-hour passengers.</summary>
+        public int Value;
+
+        /// <summary>Kind's own count: a fuel farm's tanks, a bowser bay's refuellers, a fire station's tenders.</summary>
+        public int Count;
+
+        /// <summary>What it cost, cents (0: the scenario editor's, or converted from an old airport).</summary>
+        public long CostCents;
+
+        /// <summary>The calendar day it opens (<see cref="long.MinValue"/>: open from the start).</summary>
+        public long OpensDay = long.MinValue;
+
+        /// <summary>The model it is drawn with, as &lt;package id&gt;/&lt;asset id&gt; (empty: the kind's).</summary>
+        public string AssetId = string.Empty;
+
+        public bool Has(byte flag) => (Flags & flag) != 0;
+
+        public void Set(byte flag, bool on) => Flags = on ? (byte)(Flags | flag) : (byte)(Flags & ~flag);
+
+        /// <summary>Whether it is open on day <paramref name="day"/>.</summary>
+        public bool IsOpenOn(long day) => OpensDay == long.MinValue || (day != long.MinValue && day >= OpensDay);
+
+        /// <summary>A runway end's approach (0: end A, 1: end B).</summary>
+        public ApproachKind Approach(int end)
+        {
+            byte precision = end == 0 ? PrecisionA : PrecisionB, instrument = end == 0 ? InstrumentA : InstrumentB;
+            return Has(precision) ? ApproachKind.Precision : Has(instrument) ? ApproachKind.NonPrecision : ApproachKind.Visual;
+        }
+
+        public void SetApproach(int end, ApproachKind kind)
+        {
+            Set(end == 0 ? PrecisionA : PrecisionB, kind == ApproachKind.Precision);
+            Set(end == 0 ? InstrumentA : InstrumentB, kind == ApproachKind.NonPrecision);
+        }
+
+        /// <summary>The best approach of either end.</summary>
+        public ApproachKind BestApproach => (ApproachKind)Math.Max((int)Approach(0), (int)Approach(1));
+
+        /// <summary>Its first point (a building's or stand's middle).</summary>
+        public (float x, float z) At => Points.Count > 0 ? Points[0] : (0f, 0f);
+
+        /// <summary>The length along its points, metres.</summary>
+        public float Length
+        {
+            get
+            {
+                float l = 0f;
+                for (int i = 1; i < Points.Count; i++)
+                {
+                    float dx = Points[i].x - Points[i - 1].x, dz = Points[i].z - Points[i - 1].z;
+                    l += (float)Math.Sqrt(dx * dx + dz * dz);
+                }
+
+                return l;
+            }
+        }
+
+        public AirportPart Clone()
+        {
+            var p = (AirportPart)MemberwiseClone();
+            p.Points = new List<(float x, float z)>(Points);   // MemberwiseClone shares the list
+            return p;
+        }
+
+        public override string ToString() => $"{Kind} #{Id}";
+    }
+
+    /// <summary>
+    /// The parts an airport is built from (issue #1415; docs/AVIATION.md
+    /// "Parts"): every part, the next part's id, who runs it and its region's
+    /// rule choices. Version 1 has one runway; the list holds more for #1419.
+    /// An old airport has none (it is legacy, <see cref="Airport.IsLegacy"/>)
+    /// until it is converted (<see cref="FromLegacy"/>). Saved by
+    /// <see cref="Write"/> and <see cref="Read"/> inside the airport book.
+    /// </summary>
+    public sealed class AirportPlan
+    {
+        /// <summary>Layout written by <see cref="Write"/>; <see cref="Read"/> reads it and every older one.</summary>
+        public const int FormatVersion = 1;
+
+        public readonly List<AirportPart> Parts = new List<AirportPart>();
+
+        public int NextPartId { get; private set; } = 1;
+
+        public AirportOwnership Ownership;
+
+        /// <summary>Whether the city pays a contract tower's staff instead of the state's ATC (a hook for #1418; off in version 1).</summary>
+        public bool ContractTower;
+
+        /// <summary>Adds a part, giving it the next id. Returns it.</summary>
+        public AirportPart Add(AirportPart part)
+        {
+            if (part == null) throw new ArgumentNullException(nameof(part));
+            part.Id = NextPartId++;
+            Parts.Add(part);
+            return part;
+        }
+
+        /// <summary>Removes a part by id; whether it was there.</summary>
+        public bool Remove(int id) => Parts.RemoveAll(p => p.Id == id) > 0;
+
+        public AirportPart Find(int id)
+        {
+            foreach (AirportPart p in Parts)
+            {
+                if (p.Id == id) return p;
+            }
+
+            return null;
+        }
+
+        /// <summary>The parts of a kind, in id order.</summary>
+        public IEnumerable<AirportPart> Of(AirportPartKind kind)
+        {
+            foreach (AirportPart p in Parts)
+            {
+                if (p.Kind == kind) yield return p;
+            }
+        }
+
+        /// <summary>The first part of a kind, or null.</summary>
+        public AirportPart First(AirportPartKind kind)
+        {
+            foreach (AirportPart p in Parts)
+            {
+                if (p.Kind == kind) return p;
+            }
+
+            return null;
+        }
+
+        public int Count(AirportPartKind kind)
+        {
+            int n = 0;
+            foreach (AirportPart p in Parts)
+            {
+                if (p.Kind == kind) n++;
+            }
+
+            return n;
+        }
+
+        /// <summary>The stands, in id order (which is the order the flights number them: they keep their places).</summary>
+        public List<AirportPart> Stands()
+        {
+            var list = new List<AirportPart>();
+            foreach (AirportPart p in Parts)
+            {
+                if (p.Kind == AirportPartKind.Stand) list.Add(p);
+            }
+
+            return list;
+        }
+
+        /// <summary>The price of every part together, cents.</summary>
+        public long CostCents
+        {
+            get
+            {
+                long sum = 0;
+                foreach (AirportPart p in Parts) sum += p.CostCents;
+                return sum;
+            }
+        }
+
+        /// <summary>The day the last part opens (<see cref="long.MinValue"/> when all are open from the start).</summary>
+        public long LastOpensDay
+        {
+            get
+            {
+                long last = long.MinValue;
+                foreach (AirportPart p in Parts) last = Math.Max(last, p.OpensDay);
+                return last;
+            }
+        }
+
+        public AirportPlan Clone()
+        {
+            var copy = new AirportPlan { NextPartId = NextPartId, Ownership = Ownership, ContractTower = ContractTower };
+            foreach (AirportPart p in Parts) copy.Parts.Add(p.Clone());
+            return copy;
+        }
+
+        // ---------------------------------------------------------------- save
+
+        /// <summary>
+        /// Writes the plan: its format, the next part id, the ownership and the
+        /// contract-tower flag, then each part in order: id, kind, flags, letter,
+        /// stand kind, bridges, width, heading, footprint, value, count, price,
+        /// opening day, model, then its points.
+        /// </summary>
+        public void Write(BinaryWriter w)
+        {
+            w.Write(FormatVersion);
+            w.Write(NextPartId);
+            w.Write((byte)Ownership);
+            w.Write(ContractTower);
+            w.Write(Parts.Count);
+            foreach (AirportPart p in Parts)
+            {
+                w.Write(p.Id);
+                w.Write((byte)p.Kind);
+                w.Write(p.Flags);
+                w.Write((byte)p.Letter);
+                w.Write((byte)p.Stand);
+                w.Write(p.Bridges);
+                w.Write(p.WidthM);
+                w.Write(p.HeadingDeg);
+                w.Write(p.SizeX);
+                w.Write(p.SizeZ);
+                w.Write(p.Value);
+                w.Write(p.Count);
+                w.Write(p.CostCents);
+                w.Write(p.OpensDay);
+                w.Write(p.AssetId ?? "");
+                w.Write(p.Points.Count);
+                foreach ((float x, float z) in p.Points)
+                {
+                    w.Write(x);
+                    w.Write(z);
+                }
+            }
+        }
+
+        /// <summary>Reads what <see cref="Write"/> wrote.</summary>
+        public static AirportPlan Read(BinaryReader r)
+        {
+            int format = r.ReadInt32();
+            if (format < 1 || format > FormatVersion) throw new InvalidDataException($"airport parts format {format} is newer than this game's {FormatVersion}");
+            var plan = new AirportPlan { NextPartId = Math.Max(1, r.ReadInt32()), Ownership = (AirportOwnership)r.ReadByte(), ContractTower = r.ReadBoolean() };
+            int count = r.ReadInt32();
+            if (count < 0 || count > 100_000) throw new InvalidDataException("airport parts: bad count");
+            for (int i = 0; i < count; i++)
+            {
+                var p = new AirportPart
+                {
+                    Id = r.ReadInt32(),
+                    Kind = (AirportPartKind)r.ReadByte(),
+                    Flags = r.ReadByte(),
+                    Letter = (CodeLetter)Math.Min((byte)5, r.ReadByte()),
+                    Stand = (StandKind)r.ReadByte(),
+                    Bridges = r.ReadByte(),
+                    WidthM = r.ReadSingle(),
+                    HeadingDeg = r.ReadSingle(),
+                    SizeX = r.ReadSingle(),
+                    SizeZ = r.ReadSingle(),
+                    Value = r.ReadInt32(),
+                    Count = r.ReadInt32(),
+                    CostCents = r.ReadInt64(),
+                    OpensDay = r.ReadInt64(),
+                    AssetId = r.ReadString(),
+                };
+                int points = r.ReadInt32();
+                if (points < 0 || points > 100_000) throw new InvalidDataException("airport parts: bad point count");
+                for (int k = 0; k < points; k++) p.Points.Add((r.ReadSingle(), r.ReadSingle()));
+                plan.Parts.Add(p);
+                plan.NextPartId = Math.Max(plan.NextPartId, p.Id + 1);
+            }
+
+            return plan;
+        }
+    }
+}
