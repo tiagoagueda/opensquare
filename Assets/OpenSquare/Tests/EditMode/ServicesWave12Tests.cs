@@ -1,5 +1,8 @@
 using NUnit.Framework;
 using OpenSquare.Core.Services;
+using OpenSquare.Core.Zoning;
+using OpenSquare.Presentation.Tools;
+using Unity.Mathematics;
 
 namespace OpenSquare.Tests
 {
@@ -72,6 +75,46 @@ namespace OpenSquare.Tests
             Assert.That(ledger.GravesLeft(), Is.EqualTo(100));
             ledger.SetBuildings(new[] { new ServicePoint { Id = 1, TypeKey = yard.Key, StaffingBp = 10_000, Open = true, Wings = 3 } }, r);
             Assert.That(ledger.GravesLeft(), Is.EqualTo(250));
+        }
+
+        [Test]
+        public void ExtensionsClearTheBuildingAndEachOtherAtEveryHeading()
+        {
+            float3 size = new float3(20f, 10f, 14f);
+            var at = new float2(100f, 50f);
+            foreach (float yaw in new[] { 0f, 30f, 90f, 135f, 270f })
+            {
+                double a = yaw * System.Math.PI / 180.0;
+                var body = new Rect2(at, new float2((float)System.Math.Sin(a), (float)System.Math.Cos(a)), new float2(size.x, size.z) * 0.5f);
+                Rect2 w1 = ServiceGrowth.WingFootprint(size, at, yaw, 1), w2 = ServiceGrowth.WingFootprint(size, at, yaw, 2), w3 = ServiceGrowth.WingFootprint(size, at, yaw, 3);
+                Assert.That(Rect2.Overlap(w1, body), Is.False, "wing 1 clear of the body at " + yaw);
+                Assert.That(Rect2.Overlap(w2, body), Is.False, "wing 2 clear of the body at " + yaw);
+                Assert.That(Rect2.Overlap(w3, body), Is.False, "wing 3 clear of the body at " + yaw);
+                Assert.That(Rect2.Overlap(w1, w3), Is.False, "wing 3 clear of wing 1 at " + yaw);
+                Assert.That(Rect2.Overlap(w1, w2), Is.False, "the wings on two sides are clear at " + yaw);
+            }
+        }
+
+        [Test]
+        public void AnExtensionOverlapsWhatStandsWhereItWouldGo()
+        {
+            float3 size = new float3(20f, 10f, 14f);
+            var at = new float2(0f, 0f);
+            Rect2 wing = ServiceGrowth.WingFootprint(size, at, 0f, 1);
+            Assert.That(wing.Centre.x, Is.GreaterThan(10f), "beside the building, at heading 0 on its right (east)");
+            var neighbour = new Rect2(wing.Centre, new float2(0f, 1f), new float2(4f, 4f));
+            Assert.That(Rect2.Overlap(wing, neighbour), Is.True, "a building on the spot is in the way");
+            var far = new Rect2(wing.Centre + new float2(0f, 40f), new float2(0f, 1f), new float2(4f, 4f));
+            Assert.That(Rect2.Overlap(wing, far), Is.False, "one further off is not");
+            Assert.That(wing.HalfSize.x, Is.EqualTo(size.x * 0.5f * ServiceGrowth.WingScale).Within(0.001f));
+        }
+
+        [Test]
+        public void ASizeLessModelStandsInAsTheToolDoes()
+        {
+            Assert.That(ServiceGrowth.StandInSize, Is.EqualTo(ServicePlacement.StandInSize));
+            Assert.That(ServiceGrowth.SizeOf(0, 0, 0), Is.EqualTo(new float3(ServicePlacement.StandInSize, 8f, ServicePlacement.StandInSize)));
+            Assert.That(ServiceGrowth.SizeOf(30, 1, 12), Is.EqualTo(new float3(30f, 3f, 12f)));
         }
     }
 }

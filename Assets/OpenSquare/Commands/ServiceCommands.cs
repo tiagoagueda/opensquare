@@ -298,7 +298,7 @@ namespace OpenSquare.Commands
             }
 
             ServiceType type = ServiceRegistry.Current.Find(b.TypeKey);
-            Reason = ServiceGrowth.Refusal(type, b.Wings);
+            Reason = ServiceGrowth.Refusal(type, b.Wings) ?? ServiceExtensionSite.Refusal(entityManager, b);
             if (Reason != null) return;
             MunicipalBudget budget = EconomySession.Current?.Budget;
             long cost = GameSession.IsScenarioEditor ? 0 : ServiceOwnership.CityCost(type.CategoryId, ServiceGrowth.CostCents(type));

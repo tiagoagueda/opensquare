@@ -1,5 +1,7 @@
 using System;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Zoning;
+using Unity.Mathematics;
 
 namespace OpenSquare.Core.Services
 {
@@ -75,6 +77,31 @@ namespace OpenSquare.Core.Services
             int steps = (n + 1) / 2;
             float side = n % 2 == 1 ? 1f : -1f;
             return side * (width * 0.5f + WingScale * width * (steps - 0.5f) + 0.02f * width * steps);
+        }
+
+        /// <summary>Side of the box that stands in for a building whose model declares no size, metres (as the placement tool's <c>ServicePlacement.StandInSize</c>).</summary>
+        public const float StandInSize = 20f;
+
+        /// <summary>Width, height and depth of a building from its model's declared size (0 or less for none): the stand-in box, and at least 3 m tall.</summary>
+        public static float3 SizeOf(double width, double height, double depth) =>
+            width <= 0 || depth <= 0
+                ? new float3(StandInSize, 8f, StandInSize)
+                : new float3((float)width, (float)Math.Max(3.0, height), (float)depth);
+
+        /// <summary>Where extension <paramref name="wing"/> of a building stands: beside it along its width, the way it is drawn.</summary>
+        public static float2 WingCentre(float width, float2 position, float yawDegrees, int wing)
+        {
+            double a = yawDegrees * Math.PI / 180.0;
+            float2 right = new float2((float)Math.Cos(a), (float)-Math.Sin(a));
+            return position + right * WingOffsetX(width, wing);
+        }
+
+        /// <summary>The ground an extension takes: a copy of the building's footprint at <see cref="WingScale"/>, beside it (the footprint's own front and right as in the placement tool).</summary>
+        public static Rect2 WingFootprint(float3 size, float2 position, float yawDegrees, int wing)
+        {
+            double a = yawDegrees * Math.PI / 180.0;
+            return new Rect2(WingCentre(size.x, position, yawDegrees, wing), new float2((float)Math.Sin(a), (float)Math.Cos(a)),
+                new float2(size.x, size.z) * (0.5f * WingScale));
         }
 
         /// <summary>The size of one extension against the main building: this fraction of its width, depth and height.</summary>

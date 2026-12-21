@@ -120,8 +120,7 @@ namespace OpenSquare.Presentation.Assets
                 Quaternion turn = Quaternion.Euler(0f, b.Yaw, 0f);
                 for (int w = 1; w <= System.Math.Min(b.Wings, ServiceGrowth.MaxWings); w++)
                 {
-                    Vector3 at = turn * new Vector3(ServiceGrowth.WingOffsetX(size.x, w), 0f, 0f);
-                    float2 pos = new float2(b.Position.x + at.x, b.Position.y + at.z);
+                    float2 pos = ServiceGrowth.WingCentre(size.x, b.Position, b.Yaw, w);
                     float3 small = size * ServiceGrowth.WingScale;
                     float wy = ServiceTool.BaseHeight(small, pos, b.Yaw);
                     m_Instances.Add(new Instance

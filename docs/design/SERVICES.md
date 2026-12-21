@@ -127,8 +127,16 @@ boxes follow. The **Take one away** button beside Extend
 (`RemoveServiceWingCommand`, same permission as Extend) takes the last
 extension off and gives back half of what it cost (`refund:services`); its
 room, staff and upkeep go with it, and clients above the smaller room are
-turned away at the next monthly assignment. **Not yet:** a wing may overlap a
-neighbouring building or a road beside the site (no check).
+turned away at the next monthly assignment.
+
+**Room for it (#740).** An extension is refused when its footprint
+(`ServiceGrowth.WingFootprint`, the building's footprint at 0.6 beside it)
+would overlap another public service or its extensions, a zoned building, a
+utility, a transport facility, a placed building or landmark, or a road,
+tram track or railway (`ServiceExtensionSite.Refusal`). The Extend button is
+off with the reason on mouse-over, and `ExpandServiceBuildingCommand` refuses
+the same way, so the console and other players agree. Terrain (slope, water)
+is not checked for an extension.
 
 ## Placing them: the services menu (#278)
 

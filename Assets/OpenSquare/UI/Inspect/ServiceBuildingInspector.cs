@@ -216,7 +216,7 @@ namespace OpenSquare.UI
         static void FillGrowth(EntityManager em, in ServiceBuilding b, ServiceType type, bool full, InspectView view)
         {
             int id = b.Id;
-            string refusal = ServiceGrowth.Refusal(type, b.Wings);
+            string refusal = ServiceGrowth.Refusal(type, b.Wings) ?? ServiceExtensionSite.Refusal(em, b);
             long price = ServiceOwnership.CityCost(type.CategoryId, ServiceGrowth.CostCents(type));
             Core.Economy.MunicipalBudget budget = Core.GameSession.IsScenarioEditor ? null : Core.Economy.EconomySession.Current?.Budget;
             if (refusal == null && budget != null && price > 0 && !budget.CanAfford(price)) refusal = Translations.Mark("The city cannot afford it.");
