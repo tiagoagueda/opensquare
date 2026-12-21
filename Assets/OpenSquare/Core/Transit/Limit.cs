@@ -4,7 +4,7 @@ using OpenSquare.Core.Localization;
 namespace OpenSquare.Core.Transit
 {
     /// <summary>What a check says about a value (#1383): within the preferred value, past it (a warning), or past the limit (refused).</summary>
-    public enum Verdict : byte
+    public enum LimitVerdict : byte
     {
         /// <summary>Within the preferred value: nothing to say.</summary>
         Ok,
@@ -25,17 +25,17 @@ namespace OpenSquare.Core.Transit
 
     /// <summary>
     /// The answer of <see cref="Limit.Judge(float)"/>: the verdict, the reason to show (an English text marked for
-    /// translation, shown with <c>Translations.T</c>; empty when <see cref="Verdict.Ok"/>), the value judged and the bound
+    /// translation, shown with <c>Translations.T</c>; empty when <see cref="LimitVerdict.Ok"/>), the value judged and the bound
     /// it crossed (the preferred value for a warning, the limit for a refusal).
     /// </summary>
     public readonly struct Judgement
     {
-        public readonly Verdict Verdict;
+        public readonly LimitVerdict Verdict;
         public readonly string Reason;
         public readonly float Value;
         public readonly float Bound;
 
-        public Judgement(Verdict verdict, string reason, float value, float bound)
+        public Judgement(LimitVerdict verdict, string reason, float value, float bound)
         {
             Verdict = verdict;
             Reason = reason ?? string.Empty;
@@ -43,16 +43,16 @@ namespace OpenSquare.Core.Transit
             Bound = bound;
         }
 
-        public static readonly Judgement Ok = new Judgement(Verdict.Ok, string.Empty, 0f, 0f);
+        public static readonly Judgement Ok = new Judgement(LimitVerdict.Ok, string.Empty, 0f, 0f);
 
-        public bool IsOk => Verdict == Verdict.Ok;
-        public bool IsWarning => Verdict == Verdict.Warn;
-        public bool IsRefused => Verdict == Verdict.Refuse;
+        public bool IsOk => Verdict == LimitVerdict.Ok;
+        public bool IsWarning => Verdict == LimitVerdict.Warn;
+        public bool IsRefused => Verdict == LimitVerdict.Refuse;
 
         /// <summary>The worse of two judgements; the first when they are as bad (a refusal beats a warning beats Ok).</summary>
         public static Judgement Worst(Judgement a, Judgement b) => b.Verdict > a.Verdict ? b : a;
 
-        public override string ToString() => Verdict == Verdict.Ok ? "Ok" : $"{Verdict}: {Reason} ({Value} against {Bound})";
+        public override string ToString() => Verdict == LimitVerdict.Ok ? "Ok" : $"{Verdict}: {Reason} ({Value} against {Bound})";
     }
 
     /// <summary>
@@ -91,17 +91,17 @@ namespace OpenSquare.Core.Transit
                                                          : float.IsNegativeInfinity(Hard) && float.IsNegativeInfinity(Preferred);
 
         /// <summary>The verdict alone.</summary>
-        public Verdict VerdictOf(float value)
+        public LimitVerdict VerdictOf(float value)
         {
-            if (float.IsNaN(value)) return Verdict.Refuse;
+            if (float.IsNaN(value)) return LimitVerdict.Refuse;
             if (Sense == LimitSense.AtLeast)
             {
-                if (value < Hard) return Verdict.Refuse;
-                return value < Preferred ? Verdict.Warn : Verdict.Ok;
+                if (value < Hard) return LimitVerdict.Refuse;
+                return value < Preferred ? LimitVerdict.Warn : LimitVerdict.Ok;
             }
 
-            if (value > Hard) return Verdict.Refuse;
-            return value > Preferred ? Verdict.Warn : Verdict.Ok;
+            if (value > Hard) return LimitVerdict.Refuse;
+            return value > Preferred ? LimitVerdict.Warn : LimitVerdict.Ok;
         }
 
         /// <summary>Judges a value with the generic reasons ("past the preferred value", "past the limit").</summary>
@@ -115,9 +115,9 @@ namespace OpenSquare.Core.Transit
         {
             switch (VerdictOf(value))
             {
-                case Verdict.Refuse: return new Judgement(Verdict.Refuse, refuseReason, value, Hard);
-                case Verdict.Warn: return new Judgement(Verdict.Warn, warnReason, value, Preferred);
-                default: return new Judgement(Verdict.Ok, string.Empty, value, Preferred);
+                case LimitVerdict.Refuse: return new Judgement(LimitVerdict.Refuse, refuseReason, value, Hard);
+                case LimitVerdict.Warn: return new Judgement(LimitVerdict.Warn, warnReason, value, Preferred);
+                default: return new Judgement(LimitVerdict.Ok, string.Empty, value, Preferred);
             }
         }
 

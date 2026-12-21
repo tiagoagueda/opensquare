@@ -35,11 +35,11 @@ namespace OpenSquare.Tests
         public void AMinimumWarnsBelowThePreferredValueAndRefusesBelowTheLimit()
         {
             Limit radius = Limit.AtLeast(500f, 160f);
-            Assert.That(radius.Judge(800f).Verdict, Is.EqualTo(Verdict.Ok));
-            Assert.That(radius.Judge(500f).Verdict, Is.EqualTo(Verdict.Ok), "at the preferred value is within it");
-            Assert.That(radius.Judge(300f).Verdict, Is.EqualTo(Verdict.Warn));
+            Assert.That(radius.Judge(800f).Verdict, Is.EqualTo(LimitVerdict.Ok));
+            Assert.That(radius.Judge(500f).Verdict, Is.EqualTo(LimitVerdict.Ok), "at the preferred value is within it");
+            Assert.That(radius.Judge(300f).Verdict, Is.EqualTo(LimitVerdict.Warn));
             Assert.That(radius.Judge(300f).Bound, Is.EqualTo(500f));
-            Assert.That(radius.Judge(160f).Verdict, Is.EqualTo(Verdict.Warn), "at the limit is within it");
+            Assert.That(radius.Judge(160f).Verdict, Is.EqualTo(LimitVerdict.Warn), "at the limit is within it");
             Judgement refused = radius.Judge(150f, "Tighter than preferred", "Too tight");
             Assert.That(refused.IsRefused, Is.True);
             Assert.That(refused.Reason, Is.EqualTo("Too tight"));
@@ -78,7 +78,7 @@ namespace OpenSquare.Tests
             Assert.That(both.Preferred, Is.EqualTo(500f));
             Assert.That(both.Hard, Is.EqualTo(200f));
             Assert.Throws<ArgumentException>(() => Limit.Stricter(track, Limit.AtMost(1f, 2f)));
-            Judgement warn = new Judgement(Verdict.Warn, "w", 1f, 2f), refuse = new Judgement(Verdict.Refuse, "r", 1f, 2f);
+            Judgement warn = new Judgement(LimitVerdict.Warn, "w", 1f, 2f), refuse = new Judgement(LimitVerdict.Refuse, "r", 1f, 2f);
             Assert.That(Judgement.Worst(warn, refuse).Reason, Is.EqualTo("r"));
             Assert.That(Judgement.Worst(Judgement.Ok, warn).Reason, Is.EqualTo("w"));
         }

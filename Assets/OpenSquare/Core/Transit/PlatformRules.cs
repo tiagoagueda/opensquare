@@ -552,7 +552,7 @@ namespace OpenSquare.Core.Transit
         /// </summary>
         public Judgement JudgeFootCrossing(PlatformKind kind, float speedKmh)
         {
-            if (!Kind(kind).FootCrossings) return new Judgement(Verdict.Refuse, NoFootCrossings, speedKmh, 0f);
+            if (!Kind(kind).FootCrossings) return new Judgement(LimitVerdict.Refuse, NoFootCrossings, speedKmh, 0f);
             return Limit.AtMost(FootCrossing.MaxSpeedKmh, FootCrossing.MaxSpeedKmh).Judge(speedKmh, Limit.PastPreferred, TooFastForFootCrossing);
         }
 
