@@ -316,6 +316,20 @@ return {
     parking = { off_street = "municipality", street = "municipality" },
   },
 
+  -- Platforms (#1346, #1384; docs/RULESETS.md "Platforms"): the game's general limits, with the EU's
+  -- and France's own platform heights (920 mm in Ile-de-France, 550 elsewhere). Fields left out keep
+  -- the game's values.
+  platforms = {
+    -- The EU rules (TSI INF, TSI PRM): the danger zone by passing speed, for passenger-only lines and lines
+    -- with freight, from Spain's Orden TMA/135/2023; clear widths measured from it; 300 m on main lines.
+    danger_zone = { [120] = 0.6, [140] = 0.8, [160] = 1.1, [250] = 1.4 },
+    danger_zone_mixed = { [90] = 0.6, [100] = 0.8, [140] = 1.0, [160] = 1.1, [250] = 1.4 },
+    commuter = { min_radius = 300, clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 920, 550 } },
+    heavy = { min_radius = 300, clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 550 } },
+    high_speed = { clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 550 } },
+    metro = { heights = { 1100 } },
+  },
+
   -- Earthquakes (issue #346): metropolitan France's moderate zone (zone 3,
   -- 1.1 m/s² on rock under the 2010 zoning), quakes up to about 6.5 (as at
   -- Lambesc in 1909), and the codes: PS 69, PS 92, Eurocode 8 since 2011.
