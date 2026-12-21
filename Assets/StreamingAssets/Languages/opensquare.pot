@@ -48909,6 +48909,10 @@ msgid "No quicksave yet. F5 makes one."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Saves/SaveGames.cs
+msgid "Saving is switched off by -osnoautosave."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Saves/SaveGames.cs
 msgid "There is no city to save."
 msgstr ""
 
