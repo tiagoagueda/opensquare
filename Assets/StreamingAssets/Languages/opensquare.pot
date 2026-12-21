@@ -1168,6 +1168,7 @@ msgstr ""
 msgid "Unknown airport type."
 msgstr ""
 
+#. refusal when a command names an airport owner that does not exist (city, private, concession).
 #: Assets/OpenSquare/Commands/AirportCommands.cs
 msgid "Unknown owner."
 msgstr ""
@@ -35515,6 +35516,7 @@ msgstr ""
 msgid "Start on an airport."
 msgstr ""
 
+#. "Built." is shown after an airport part (taxiway, apron, stand) is placed, followed by its price.
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
 msgid "Built."
 msgstr ""
