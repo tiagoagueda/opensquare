@@ -1,0 +1,549 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using NUnit.Framework;
+using OpenSquare.Core.Air;
+using OpenSquare.Core.Assets;
+using OpenSquare.Core.Modding;
+
+namespace OpenSquare.Tests
+{
+    /// <summary>Airports from parts (issue #1415), the turnaround as a task graph (#1417 version 1) and fuel as a cost (#1420 version 1).</summary>
+    public class AirportPartsTests
+    {
+        static AirportType Regional => Airports.Type("airport.regional");
+        static AirportType International => Airports.Type("airport.international");
+
+        [TearDown]
+        public void ResetRules() => AerodromeRules.Set(null, null);
+
+        static AirportRunway Runway(int length, float heading = 90f, float x = 0f, float z = 0f) => new AirportRunway(x, z, heading, length, 45f, 20f, 20f);
+
+        /// <summary>A flying type like an airport planning class (as the assets give them).</summary>
+        static AircraftType TypeOf(AircraftCategory c) =>
+            new AircraftType { FullId = c.AssetId, Wingspan = c.SpanM, Length = c.LengthM, Seats = c.Seats };
+
+        static (Airport airport, AirportLayout layout) Preset(string id, int length = 0, int side = 1)
+        {
+            AirportPreset p = AirportPresets.Find(id);
+            Assert.NotNull(p, id);
+            AirportRunway rw = Runway(AirportPresets.ClampRunway(p, length));
+            var a = new Airport { TypeId = p.TypeId, Runway = rw, Side = side, Plan = AirportPresets.Build(p, rw, side) };
+            return (a, a.Layout);
+        }
+
+        // ---------------------------------------------------------------- the code scale
+
+        [Test]
+        public void TheCodeScaleFollowsAnnex14()
+        {
+            Assert.AreEqual(CodeLetter.C, AerodromeCode.LetterOfSpan(35.8));
+            Assert.AreEqual(CodeLetter.D, AerodromeCode.LetterOfSpan(36.0));
+            Assert.AreEqual(CodeLetter.E, AerodromeCode.LetterOfSpan(64.8));
+            Assert.AreEqual(CodeLetter.F, AerodromeCode.LetterOfSpan(79.8));
+            Assert.AreEqual(3, AerodromeCode.NumberOfLength(1_350));
+            Assert.AreEqual(4, AerodromeCode.NumberOfLength(1_800));
+            Assert.AreEqual("III", AerodromeCode.FaaGroup(CodeLetter.C));
+            Assert.IsTrue(AerodromeCode.TryParseLetter("ADG-V", out CodeLetter faa));
+            Assert.AreEqual(CodeLetter.E, faa);
+            Assert.IsFalse(AerodromeCode.TryParseLetter("G", out _));
+            Assert.AreEqual(158f, AerodromeCode.TaxiwayToRunway(CodeLetter.C, 4, true));
+            Assert.AreEqual(93f, AerodromeCode.TaxiwayToRunway(CodeLetter.C, 4, false));
+            Assert.AreEqual(73f + 20f, AerodromeCode.TaxiwayToRunway(CodeLetter.C, 3, false), "EASA's visual code 3 by default");
+            Assert.AreEqual(40.5f, AerodromeCode.StandWidth(CodeLetter.C), 0.01f);
+            Assert.AreEqual(1, AerodromeCode.FireVehicles(5));
+            Assert.AreEqual(3, AerodromeCode.FireVehicles(9));
+        }
+
+        [Test]
+        public void DerivedDesignsComeOutAsTheRealOnes()
+        {
+            AircraftDesign atr = AircraftDesign.Derive(27.05, 27.17, 70, 0, 105, 1_300, 0, null);
+            Assert.AreEqual("3C", atr.Code);
+            Assert.AreEqual(WakeCategory.Medium, atr.Wake);
+            Assert.AreEqual(5, atr.FireCategory);
+            AircraftDesign a320 = AircraftDesign.Derive(35.8, 37.57, 180, 0, 138, 2_100, 0, null);
+            Assert.AreEqual("4C", a320.Code);
+            Assert.AreEqual(6, a320.FireCategory);
+            AircraftDesign b777 = AircraftDesign.Derive(64.8, 73.9, 396, 20, 149, 3_000, 0, null);
+            Assert.AreEqual("4E", b777.Code);
+            Assert.AreEqual(WakeCategory.Heavy, b777.Wake);
+            Assert.AreEqual(9, b777.FireCategory);
+        }
+
+        [Test]
+        public void AnAircraftAssetMayGiveItsDataAndBadValuesAreRefused()
+        {
+            Dictionary<string, object> asset = TomlLite.Parse("[aircraft]\ncode_letter = \"D\"\nomgws_m = 9.3\nfield_length_m = 2600.0\nholds = 2\nfreighter = true\n");
+            AircraftSpec spec = AircraftSpec.Read("plane", asset);
+            Assert.NotNull(spec);
+            AircraftDesign d = AircraftDesign.Derive(47.6, 54.9, 0, 40, 140, 0, 0, spec);
+            Assert.AreEqual(CodeLetter.D, d.Letter);
+            Assert.AreEqual(9.3, d.OmgwsM, 1e-9);
+            Assert.AreEqual(2_600, d.FieldLengthM, 1e-9);
+            Assert.AreEqual(2, d.Holds);
+            Assert.IsTrue(d.Freighter);
+            Assert.IsNull(AircraftSpec.Read("plane", TomlLite.Parse("[other]\na = 1\n")));
+            Assert.Throws<ModException>(() => AircraftSpec.Read("plane", TomlLite.Parse("[aircraft]\ncode_letter = \"Z\"\n")));
+            Assert.Throws<ModException>(() => AircraftSpec.Read("plane", TomlLite.Parse("[aircraft]\nomgws_m = -2.0\n")));
+        }
+
+        // ---------------------------------------------------------------- the rules
+
+        [Test]
+        public void TheRulesTakeRegionalOverrides()
+        {
+            var fields = new[] { new KeyValuePair<string, string>("jet_fuel_cents_per_litre", "80") };
+            var regions = new[]
+            {
+                new AerodromeRegion("gulf", new[] { "ae", "QA" }).Set("jet_fuel_cents_per_litre", "45").Set("fuel_with_passengers", "false"),
+            };
+            AerodromeRules rules = AerodromeRules.Read(fields, regions);
+            Assert.AreEqual(80, rules.JetFuelCentsPerLitre);
+            AerodromeRules.Set(rules, "AE");
+            Assert.AreEqual(45, AerodromeRules.Current.JetFuelCentsPerLitre);
+            Assert.IsFalse(AerodromeRules.Current.FuelWithPassengers);
+            AerodromeRules.Set(rules, "PT");
+            Assert.AreEqual(80, AerodromeRules.Current.JetFuelCentsPerLitre);
+            Assert.IsTrue(AerodromeRules.Current.FuelWithPassengers);
+            Assert.Throws<FormatException>(() => AerodromeRules.Default.Clone().Apply("no_such_rule", "1"));
+            Assert.Throws<FormatException>(() => AerodromeRules.Default.Clone().Apply("fire_limit_s", "-5"));
+            var twice = new[] { new AerodromeRegion("a", new[] { "FR" }), new AerodromeRegion("b", new[] { "FR" }) };
+            Assert.Throws<FormatException>(() => AerodromeRules.Read(null, twice));
+            foreach (string key in AerodromeRules.Keys) Assert.That(key, Does.Match("^[a-z0-9_]+$"));
+        }
+
+        // ---------------------------------------------------------------- the runway
+
+        [Test]
+        public void TheRunwayLengthIsCorrectedForHeightHeatAndSlope()
+        {
+            Assert.AreEqual(2_000, RunwayPerformance.RequiredLength(2_000, 0, 15, 0), 1);
+            double high = RunwayPerformance.RequiredLength(2_000, 600, RunwayPerformance.IsaTemperature(600), 0);
+            Assert.AreEqual(2_000 * 1.14, high, 2, "7 % a 300 m");
+            Assert.That(RunwayPerformance.RequiredLength(2_000, 0, 30, 0), Is.GreaterThan(2_000 * 1.14));
+            Assert.That(RunwayPerformance.RequiredLength(2_000, 0, 15, 1), Is.GreaterThan(2_000));
+            Assert.AreEqual(RunwayFit.Full, RunwayPerformance.Fit(2_400, 2_300));
+            Assert.AreEqual(RunwayFit.PayloadCut, RunwayPerformance.Fit(2_000, 2_300));
+            Assert.AreEqual(RunwayFit.TooShort, RunwayPerformance.Fit(1_500, 2_300));
+        }
+
+        [Test]
+        public void UsabilityFallsWithCrossWindAndRises()
+        {
+            var climate = new Core.Sky.Climate();
+            for (int m = 0; m < 12; m++)
+            {
+                climate.WindSpeed[m] = 6f;
+                climate.WindFrom[m] = 270f;
+                climate.MeanTemperature[m] = 10f;
+                climate.DailyRange[m] = 8f;
+            }
+
+            double along = RunwayPerformance.Usability(climate, 90f, 13);
+            double across = RunwayPerformance.Usability(climate, 0f, 13);
+            Assert.That(along, Is.GreaterThan(across));
+            Assert.That(along, Is.GreaterThan(0.85));
+            Assert.That(RunwayPerformance.Usability(climate, 0f, 20), Is.GreaterThan(across));
+            Assert.That(RunwayPerformance.FrostDays(climate, 0), Is.GreaterThan(0).And.LessThan(365));
+            Assert.AreEqual(0, RunwayPerformance.DeIcingDelayMinutes(100, true));
+            Assert.That(RunwayPerformance.DeIcingDelayMinutes(100, false), Is.GreaterThan(0));
+        }
+
+        // ---------------------------------------------------------------- the taxiways
+
+        [Test]
+        public void TheNetworkSplitsFilletsAndHolds()
+        {
+            AirportRunway rw = Runway(3_000);
+            var parallel = new List<(float x, float z)> { (-1_470f, 160f), (1_470f, 160f) };
+            var linkA = new List<(float x, float z)> { (-1_470f, 0f), (-1_470f, 160f) };
+            var linkB = new List<(float x, float z)> { (1_470f, 0f), (1_470f, 160f) };
+            var net = new TaxiNetwork(rw, new List<(IReadOnlyList<(float x, float z)>, CodeLetter)> { (parallel, CodeLetter.C), (linkA, CodeLetter.C), (linkB, CodeLetter.C) }, 90f);
+            Assert.That(net.HoldingPositions.Count, Is.EqualTo(2), "one where each link meets the runway");
+            foreach (HoldingPosition h in net.HoldingPositions) Assert.AreEqual(90f, Math.Abs(h.Z), 1f);
+            Assert.That(net.Fillets.Count, Is.GreaterThanOrEqualTo(2), "the right-angle turns get fillets");
+            List<(float x, float z)> route = net.Route((-1_500f, 0f), (1_500f, 0f));
+            Assert.That(route.Count, Is.GreaterThan(2));
+            foreach ((float x, float z) q in route)
+            {
+                if (Math.Abs(q.x) < 1_400f) Assert.That(q.z, Is.GreaterThan(1f), "the way between the ends keeps off the runway");
+            }
+            double drive = net.DriveLength((0f, 300f), (1_500f, 0f));
+            Assert.That(drive, Is.GreaterThan(1_500).And.LessThan(2_200));
+        }
+
+        [Test]
+        public void ARapidExitTurnsOffAtThirtyDegrees()
+        {
+            AirportRunway rw = Runway(3_000);
+            List<(float x, float z)> exit = TaxiNetwork.RapidExit(rw, (-200f, 3f), (800f, 160f));
+            Assert.That(exit.Count, Is.GreaterThan(3));
+            Assert.AreEqual(0f, exit[0].z, 0.5f);
+            Assert.AreEqual(160f, exit[exit.Count - 1].z, 1f);
+            Assert.AreEqual(30f, TaxiNetwork.ExitAngle(rw, exit), 0.5f);
+        }
+
+        // ---------------------------------------------------------------- presets
+
+        [Test]
+        public void EveryPresetIsTrueToItsPartsAndPasses()
+        {
+            foreach (AirportPreset p in AirportPresets.All)
+            {
+                (Airport a, AirportLayout layout) = Preset(p.Id);
+                Assert.NotNull(layout, p.Id);
+                AirportPlan plan = a.Plan;
+                long sum = 0;
+                foreach (AirportPart part in plan.Parts) sum += AirportPartCatalog.PriceCents(part);
+                Assert.AreEqual(sum, plan.CostCents, p.Id + ": its price is its parts'");
+                Assert.AreEqual(sum, AirportPresets.PriceCents(p, a.Runway, 1), p.Id);
+                Assert.That(sum, Is.GreaterThan(0), p.Id);
+                List<AirportFinding> found = AirportReview.Check(layout);
+                Assert.IsFalse(AirportReview.Refuses(found, out string why), p.Id + ": " + why);
+                Assert.That(layout.Spine.Count, Is.GreaterThanOrEqualTo(2), p.Id + ": the flights' taxiway");
+                Assert.AreEqual(p.Contact + p.Mars + p.WalkOut + p.Remote, layout.Stands.Count, p.Id);
+                AirportCapacity c = a.Capacity;
+                Assert.That(c.MovementsPerHour, Is.GreaterThan(0), p.Id);
+                Assert.That(c.PassengersPerYear, Is.GreaterThan(0), p.Id);
+            }
+        }
+
+        [Test]
+        public void PresetsGrowInSizeAndPrice()
+        {
+            long ga = AirportPresets.Build(AirportPresets.Find("ga-airfield"), Runway(900), 1).CostCents;
+            long regional = AirportPresets.Build(AirportPresets.Find("regional"), Runway(1_800), 1).CostCents;
+            long international = AirportPresets.Build(AirportPresets.Find("international"), Runway(3_000), 1).CostCents;
+            long hub = AirportPresets.Build(AirportPresets.Find("hub-starter"), Runway(3_600), 1).CostCents;
+            Assert.That(ga, Is.LessThan(regional));
+            Assert.That(regional, Is.LessThan(international));
+            Assert.That(international, Is.LessThan(hub));
+            (Airport small, _) = Preset("regional");
+            (Airport big, _) = Preset("international");
+            Assert.That(big.Capacity.PassengersPerYear, Is.GreaterThan(small.Capacity.PassengersPerYear));
+        }
+
+        [Test]
+        public void ThePresetIsLaidOutOnEitherSide()
+        {
+            (Airport right, AirportLayout r) = Preset("regional", 1_800, 1);
+            (Airport left, AirportLayout l) = Preset("regional", 1_800, -1);
+            Assert.AreEqual(1, r.Side);
+            Assert.AreEqual(-1, l.Side);
+            Assert.That(r.Stands[0].Z * l.Stands[0].Z, Is.LessThan(0f), "the stands on opposite sides of a runway heading east");
+            Assert.AreEqual(right.Capacity.MovementsPerHour, left.Capacity.MovementsPerHour);
+        }
+
+        // ---------------------------------------------------------------- checks
+
+        [Test]
+        public void ABuildingOnTheStripOrTooCloseIsRefused()
+        {
+            (Airport a, AirportLayout _) = Preset("regional");
+            var hangar = new AirportPart { Kind = AirportPartKind.Hangar, HeadingDeg = 0f };
+            hangar.Points.Add((0f, 40f));
+            a.Plan.Add(hangar);
+            a.Invalidate();
+            List<AirportFinding> found = AirportReview.Check(a.Layout);
+            Assert.IsTrue(found.Exists(f => f.Level == FindingLevel.Refuse && f.PartId == hangar.Id));
+        }
+
+        [Test]
+        public void ATaxiwayTooNearTheRunwayIsRefusedAndANearOneWarns()
+        {
+            (Airport a, AirportLayout _) = Preset("international");
+            var near = new AirportPart { Kind = AirportPartKind.Taxiway, Letter = CodeLetter.C };
+            near.Points.Add((-600f, 100f));
+            near.Points.Add((600f, 100f));
+            a.Plan.Add(near);
+            var close = new AirportPart { Kind = AirportPartKind.Taxiway, Letter = CodeLetter.C };
+            close.Points.Add((-600f, -150f));
+            close.Points.Add((600f, -150f));
+            a.Plan.Add(close);
+            a.Invalidate();
+            List<AirportFinding> found = AirportReview.Check(a.Layout);
+            Assert.IsTrue(found.Exists(f => f.Level == FindingLevel.Refuse && f.PartId == near.Id), "100 m from a precision code 4 runway: under 80 % of 158 m");
+            Assert.IsTrue(found.Exists(f => f.Level == FindingLevel.Warn && f.PartId == close.Id), "150 m: under the 158 m");
+        }
+
+        [Test]
+        public void AFarFireStationCapsTheCategory()
+        {
+            (Airport a, AirportLayout layout) = Preset("international");
+            FireCover near = AirportReview.Fire(layout, long.MinValue);
+            Assert.AreEqual(9, near.Category);
+            Assert.That(near.DriveSeconds, Is.LessThan(AerodromeRules.Current.FireLimitS));
+            AirportPart station = a.Plan.First(AirportPartKind.FireStation);
+            station.Points[0] = (-6_000f, 2_500f);
+            a.Invalidate();
+            FireCover far = AirportReview.Fire(a.Layout, long.MinValue);
+            Assert.That(far.DriveSeconds, Is.GreaterThan(AerodromeRules.Current.FireLimitS));
+            Assert.AreEqual(AerodromeRules.Current.FireLateCategory, far.Category);
+            Assert.AreEqual(AircraftClass.Turboprop, a.Capacity.Aircraft, "category 5 takes the turboprop only");
+        }
+
+        [Test]
+        public void TwoRunwaysAreNotYetAllowed()
+        {
+            (Airport a, AirportLayout _) = Preset("regional");
+            var second = new AirportPart { Kind = AirportPartKind.Runway };
+            second.Points.Add((0f, 1_000f));
+            second.Points.Add((1_800f, 1_000f));
+            a.Plan.Add(second);
+            a.Invalidate();
+            Assert.IsTrue(AirportReview.Refuses(AirportReview.Check(a.Layout), out _));
+        }
+
+        // ---------------------------------------------------------------- capacity
+
+        [Test]
+        public void CapacityNamesItsBottleneck()
+        {
+            (Airport a, AirportLayout _) = Preset("international");
+            AirportCapacity full = a.Capacity;
+            Assert.AreEqual(AircraftClass.NarrowBody, full.Aircraft);
+            foreach (AirportPart t in a.Plan.Of(AirportPartKind.Terminal)) t.Value = 100;
+            a.Invalidate();
+            Assert.AreEqual(AirportLimit.Terminal, a.Capacity.Limit);
+            a.Plan.Remove(a.Plan.First(AirportPartKind.Tower).Id);
+            foreach (AirportPart t in a.Plan.Of(AirportPartKind.Terminal)) t.Value = 100_000;
+            a.Invalidate();
+            AirportCapacity noTower = a.Capacity;
+            Assert.AreEqual(AirportReview.UncontrolledMovements, noTower.RunwayMovementsPerHour);
+            Assert.That(noTower.Limit, Is.EqualTo(AirportLimit.Tower).Or.EqualTo(AirportLimit.Stands));
+        }
+
+        [Test]
+        public void BusyHoursAreBandedBySize()
+        {
+            Assert.AreEqual(2_000, AirportReview.BusyHours(100));
+            Assert.AreEqual(2_500, AirportReview.BusyHours(1_000));
+            Assert.AreEqual(2_900, AirportReview.BusyHours(4_000));
+            Assert.AreEqual(3_300, AirportReview.BusyHours(8_000));
+        }
+
+        [Test]
+        public void PartsStillBeingBuiltDoNotCount()
+        {
+            AirportPreset p = AirportPresets.Find("regional");
+            AirportRunway rw = Runway(1_800);
+            AirportPlan plan = AirportPresets.Build(p, rw, 1, 1_000);
+            var book = new AirportBook();
+            Airport a = book.Add(new Airport { TypeId = p.TypeId, Runway = rw, Plan = plan, OpensDay = plan.LastOpensDay });
+            book.Advance(1_000);
+            Assert.AreEqual(0, a.Capacity.MovementsPerHour, "nothing open yet");
+            Assert.AreEqual(p.WalkOut, a.Layout.Stands.Count, "the stands keep their numbers while being built");
+            foreach (AirportStand s in a.Layout.Stands) Assert.That(s.MaxSpanM, Is.LessThan(1f), "and take no plane");
+            uint revision = book.Revision;
+            book.Advance(plan.LastOpensDay);
+            Assert.That(book.Revision, Is.Not.EqualTo(revision));
+            Assert.That(a.Capacity.MovementsPerHour, Is.GreaterThan(0));
+            foreach (AirportStand s in a.Layout.Stands) Assert.That(s.MaxSpanM, Is.GreaterThan(30f));
+        }
+
+        // ---------------------------------------------------------------- old airports and saves
+
+        [Test]
+        public void ConvertingAnOldAirportKeepsItsStandsAndPlanes()
+        {
+            foreach (AirportType type in new[] { Regional, International })
+            {
+                var rw = new AirportRunway(500f, 300f, 33f, type.DefaultRunwayM, type.RunwayWidthM, 10f, 12f);
+                var old = new Airport { TypeId = type.Id, Runway = rw, Side = -1 };
+                AirportLayout before = old.Layout;
+                Airfield fieldBefore = old.ToAirfield();
+                AirportPlan plan = AirportPresets.FromLegacy(before);
+                var converted = new Airport { TypeId = type.Id, Runway = rw, Side = -1, Plan = plan };
+                AirportLayout after = converted.Layout;
+                Assert.AreEqual(before.Stands.Count, after.Stands.Count, type.Id);
+                for (int i = 0; i < before.Stands.Count; i++)
+                {
+                    Assert.AreEqual(before.Stands[i].X, after.Stands[i].X, 0.01f, type.Id + " stand " + i);
+                    Assert.AreEqual(before.Stands[i].Z, after.Stands[i].Z, 0.01f);
+                    Assert.AreEqual(before.Stands[i].StopX, after.Stands[i].StopX, 0.05f);
+                    Assert.AreEqual(before.Stands[i].StopZ, after.Stands[i].StopZ, 0.05f);
+                    Assert.AreEqual(before.Stands[i].NoseDeg, after.Stands[i].NoseDeg, 0.01f);
+                }
+
+                Assert.AreEqual(0L, plan.CostCents, "converting is free");
+                Assert.IsFalse(AirportReview.Refuses(AirportReview.Check(after), out string why), type.Id + ": " + why);
+                Airfield fieldAfter = converted.ToAirfield();
+                Assert.AreEqual(fieldBefore.Stands.Count, fieldAfter.Stands.Count);
+                Assert.That(fieldAfter.Taxiway.Count, Is.GreaterThanOrEqualTo(2));
+                Assert.That(converted.Capacity.MovementsPerHour, Is.GreaterThan(0), type.Id);
+                foreach (AircraftCategory c in Airports.Aircraft)
+                {
+                    if (c.Class > type.MaxAircraft) continue;
+                    AircraftType t = TypeOf(c);
+                    if (t != null) Assert.IsTrue(fieldAfter.Takes(t), type.Id + " still takes " + c.Name);
+                }
+            }
+        }
+
+        [Test]
+        public void PlansSurviveASaveAndOldSavesStayLegacy()
+        {
+            var book = new AirportBook();
+            book.Add(new Airport { TypeId = Regional.Id, Runway = Runway(1_800, 33f, 9_000f, 9_000f), Side = 1, OpensDay = 400 });
+            (Airport parts, AirportLayout _) = Preset("international");
+            parts.Plan.Ownership = AirportOwnership.Concession;
+            parts.Plan.First(AirportPartKind.Stand).OpensDay = 2_000;
+            book.Add(parts);
+            var stream = new MemoryStream();
+            book.Write(new BinaryWriter(stream));
+            stream.Position = 0;
+            var read = new AirportBook();
+            read.Read(new BinaryReader(stream), AirportBook.SaveVersion);
+            Assert.IsTrue(read.All[0].IsLegacy);
+            Assert.IsFalse(read.All[1].IsLegacy);
+            AirportPlan back = read.All[1].Plan;
+            Assert.AreEqual(parts.Plan.Parts.Count, back.Parts.Count);
+            Assert.AreEqual(parts.Plan.NextPartId, back.NextPartId);
+            Assert.AreEqual(AirportOwnership.Concession, back.Ownership);
+            Assert.AreEqual(2_000L, back.First(AirportPartKind.Stand).OpensDay);
+            for (int i = 0; i < back.Parts.Count; i++)
+            {
+                Assert.AreEqual(parts.Plan.Parts[i].Kind, back.Parts[i].Kind);
+                Assert.AreEqual(parts.Plan.Parts[i].Points.Count, back.Parts[i].Points.Count);
+                Assert.AreEqual(parts.Plan.Parts[i].CostCents, back.Parts[i].CostCents);
+            }
+
+            var again = new MemoryStream();
+            read.Write(new BinaryWriter(again));
+            CollectionAssert.AreEqual(stream.ToArray(), again.ToArray(), "the same bytes again");
+
+            // Version 2 (before parts): every airport stays of the fixed layout.
+            var v2 = new MemoryStream();
+            var w = new BinaryWriter(v2);
+            w.Write(2);
+            w.Write(1);
+            w.Write(1);
+            w.Write(Regional.Id);
+            foreach (float f in new[] { 0f, 0f, 90f, 1_800f, 45f, 5f, 6f }) w.Write(f);
+            w.Write((sbyte)1);
+            w.Write(77L);
+            w.Write(5UL);
+            w.Write(300L);
+            v2.Position = 0;
+            var old = new AirportBook();
+            old.Read(new BinaryReader(v2), 2);
+            Assert.AreEqual(1, old.Count);
+            Assert.IsTrue(old.All[0].IsLegacy);
+            Assert.AreEqual(300L, old.All[0].OpensDay);
+            Assert.AreEqual(Regional.Stands, old.All[0].Layout.Stands.Count);
+        }
+
+        // ---------------------------------------------------------------- money
+
+        [Test]
+        public void ConcessionsPayAFeeAndTheCityPaysOnlyItsOwnStaff()
+        {
+            (Airport a, AirportLayout _) = Preset("regional");
+            var book = new AirportBook();
+            book.Add(a);
+            (int city, int other) = AirportCharges.Jobs(a);
+            Assert.That(city, Is.GreaterThan(0));
+            Assert.That(other, Is.GreaterThan(0), "the shops and the state's tower");
+            long upkeep = AirportCharges.UpkeepCentsPerYear(a);
+            Assert.That(upkeep, Is.GreaterThan(0));
+            a.Plan.Ownership = AirportOwnership.Concession;
+            (int city2, int other2) = AirportCharges.Jobs(a);
+            Assert.AreEqual(0, city2);
+            Assert.AreEqual(city + other, other2);
+            Assert.AreEqual(0, AirportCharges.UpkeepCentsPerYear(a));
+            var posts = new List<Core.Economy.PublicPost>();
+            AirportCharges.AddPosts(book, posts);
+            Assert.That(posts.ConvertAll(p => p.Id), Is.EqualTo(new[] { AirportCharges.OtherPostId(a.Number) }));
+        }
+
+        [Test]
+        public void FuelIsBoughtAndSoldAtTheRegionsPrice()
+        {
+            (Airport a, AirportLayout _) = Preset("regional");
+            var book = new AirportBook();
+            book.Add(a);
+            AircraftType t = TypeOf(Airports.Aircraft[Airports.Aircraft.Count - 1]);
+            Assert.NotNull(t);
+            (long bought, long sold) = AirportCharges.BookFuel(a, null, t);
+            Assert.That(bought, Is.GreaterThan(0));
+            double litres = Turnaround.FuelUplift(t.Design, AerodromeRules.Current);
+            Assert.AreEqual(litres * AerodromeRules.Current.JetFuelCentsPerLitre, bought, 1);
+            Assert.AreEqual(litres * AerodromeRules.Current.IntoPlaneFeeCentsPerLitre, sold - bought, 2, "the margin is the into-plane fee");
+            a.Plan.Ownership = AirportOwnership.Concession;
+            Assert.AreEqual((0L, 0L), AirportCharges.BookFuel(a, null, t));
+        }
+
+        // ---------------------------------------------------------------- the turnaround
+
+        static AircraftDesign Atr => AircraftDesign.Derive(27.05, 27.17, 70, 0, 105, 1_300, 0, null);
+        static AircraftDesign A320 => AircraftDesign.Derive(35.8, 37.57, 180, 0, 138, 2_100, 0, null);
+        static AircraftDesign Wide => AircraftDesign.Derive(64.75, 66.8, 325, 20, 140, 2_800, 0, null);
+
+        static double Minutes(AircraftDesign d, StandKind stand, int bridges, FuelSupply fuel, AerodromeRules rules = null) =>
+            Turnaround.Work(d, new Turnaround.Setting { Stand = stand, Bridges = bridges, Fuel = fuel, Refuellers = 2 }, rules).Minutes;
+
+        [Test]
+        public void TurnaroundsTakeTheirRealTimes()
+        {
+            Assert.That(Minutes(Atr, StandKind.WalkOut, 0, FuelSupply.Bowser), Is.InRange(20, 30), "a turboprop");
+            AerodromeRules noFuelOnBoard = AerodromeRules.Default.Clone();
+            noFuelOnBoard.FuelWithPassengers = false;
+            double after = Minutes(A320, StandKind.Contact, 1, FuelSupply.Bowser, noFuelOnBoard), during = Minutes(A320, StandKind.Contact, 1, FuelSupply.Bowser);
+            Assert.That(after, Is.InRange(36, 48), "a narrow-body, full service at a bridge, fuel after deplaning");
+            Assert.That(during, Is.InRange(32, 46), "with fuel on board");
+            Assert.That(after, Is.GreaterThanOrEqualTo(during));
+            Assert.That(Minutes(Wide, StandKind.Contact, 2, FuelSupply.Hydrant), Is.InRange(55, 80), "a wide-body");
+        }
+
+        [Test]
+        public void TheTurnaroundIsAGraph()
+        {
+            Turnaround.Plan p = Turnaround.Work(A320, new Turnaround.Setting { Stand = StandKind.Contact, Bridges = 1, Fuel = FuelSupply.Hydrant });
+            Assert.AreEqual(8, p.Steps.Count);
+            TurnStep deplane = p.Step(TurnTask.Deplane), clean = p.Step(TurnTask.Clean), board = p.Step(TurnTask.Board), close = p.Step(TurnTask.Close);
+            TurnStep unload = p.Step(TurnTask.Unload), load = p.Step(TurnTask.Load);
+            Assert.That(clean.Start, Is.GreaterThanOrEqualTo(deplane.End));
+            Assert.That(board.Start, Is.GreaterThanOrEqualTo(clean.End));
+            Assert.That(load.Start, Is.GreaterThanOrEqualTo(unload.End));
+            Assert.That(close.Start, Is.GreaterThanOrEqualTo(Math.Max(board.End, Math.Max(load.End, p.Step(TurnTask.Fuel).End))));
+            Assert.AreEqual(close.End, p.Minutes, 1e-9);
+            Assert.That(p.FuelLitres, Is.GreaterThan(1_000));
+        }
+
+        [Test]
+        public void BusyVehiclesSlowTheTurnButNeverStopIt()
+        {
+            var pools = new int[9];
+            for (int i = 0; i < pools.Length; i++) pools[i] = 2;
+            var quiet = new Turnaround.Setting { Stand = StandKind.Remote, Fuel = FuelSupply.Bowser, Refuellers = 2, Pools = pools };
+            Turnaround.Setting busy = quiet;
+            busy.Busy = 8;
+            double a = Turnaround.Work(A320, quiet).Minutes, b = Turnaround.Work(A320, busy).Minutes;
+            Assert.That(b, Is.GreaterThan(a));
+            var none = new int[9];
+            Turnaround.Setting empty = quiet;
+            empty.Pools = none;
+            empty.Refuellers = 0;
+            Assert.That(Turnaround.Work(A320, empty).Minutes, Is.GreaterThan(a).And.LessThan(double.PositiveInfinity));
+            Assert.That(Minutes(A320, StandKind.Remote, 0, FuelSupply.Bowser), Is.GreaterThan(Minutes(A320, StandKind.Contact, 1, FuelSupply.Bowser)), "buses take longer than a bridge");
+            Assert.That(Minutes(A320, StandKind.Contact, 1, FuelSupply.Outside), Is.GreaterThanOrEqualTo(Minutes(A320, StandKind.Contact, 1, FuelSupply.Hydrant)));
+        }
+
+        [Test]
+        public void PartsAirportsTimeTheirTurnaroundsAndTurnAwayWhatTheyCannotTake()
+        {
+            (Airport a, AirportLayout _) = Preset("regional");
+            Airfield f = a.ToAirfield();
+            Assert.NotNull(f.TurnaroundSeconds);
+            Assert.NotNull(f.Admits);
+            Assert.NotNull(f.CrosswindLimitKt);
+            AircraftType narrow = TypeOf(Airports.Aircraft[Airports.Aircraft.Count - 1]);
+            double s = f.TurnaroundSeconds(narrow, 0, 0);
+            Assert.That(s / 60, Is.InRange(25, 60));
+            Assert.That(f.TurnaroundSeconds(narrow, 0, 6), Is.GreaterThanOrEqualTo(s));
+            var jumbo = new AircraftType { FullId = "jumbo", Wingspan = 68.4, Length = 76.3 };
+            Assert.IsFalse(f.Admits(jumbo), "a code E plane at a code C airport");
+        }
+    }
+}

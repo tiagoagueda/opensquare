@@ -53,21 +53,69 @@ namespace OpenSquare.Core.Air
         public bool IsOpenOn(long day) => OpensDay == long.MinValue || (day != long.MinValue && day >= OpensDay);
 
         AirportLayout m_Layout;
+        int m_LayoutOpen = -1;
+
+        /// <summary>
+        /// Its parts (issue #1415, docs/AVIATION.md "Parts"); null for an airport
+        /// of the old fixed layout, which stays as it was until the player converts
+        /// it (<see cref="AirportPresets.FromLegacy"/>, decision AC14).
+        /// </summary>
+        public AirportPlan Plan;
+
+        /// <summary>Whether it is an old airport of a fixed layout (<see cref="Plan"/> null).</summary>
+        public bool IsLegacy => Plan == null;
+
+        /// <summary>The day its parts are laid out for (the book's, <see cref="AirportBook.Advance"/>): the parts still being built are left out of the flights' and the view's layout.</summary>
+        public long Today = long.MinValue;
 
         public AirportType Type => Airports.Type(TypeId);
 
-        /// <summary>Where everything stands (worked out once; null for an unknown type).</summary>
+        /// <summary>Where everything stands (worked out once, again when a part opens or the plan changes; null for an unknown type).</summary>
         public AirportLayout Layout
         {
             get
             {
-                if (m_Layout == null && Type != null) m_Layout = new AirportLayout(Type, Runway, Side);
+                if (Type == null) return null;
+                if (Plan == null)
+                {
+                    if (m_Layout == null) m_Layout = new AirportLayout(Type, Runway, Side);
+                    return m_Layout;
+                }
+
+                int open = OpenParts(Today);
+                if (m_Layout == null || m_LayoutOpen != open || m_Layout.Plan != Plan)
+                {
+                    m_Layout = new AirportLayout(Type, Runway, Plan, Today);
+                    m_LayoutOpen = open;
+                }
+
                 return m_Layout;
             }
         }
 
-        /// <summary>What it handles, from its runway and the aerodrome's elevation.</summary>
-        public AirportCapacity Capacity => Airports.Capacity(Type, (int)Math.Round(Runway.LengthM), Runway.Elevation);
+        /// <summary>Forgets the layout, after its plan was changed.</summary>
+        public void Invalidate()
+        {
+            m_Layout = null;
+            m_LayoutOpen = -1;
+        }
+
+        /// <summary>A count of the parts open on <paramref name="day"/> and every part's id, so the layout knows when it changed.</summary>
+        int OpenParts(long day)
+        {
+            int n = Plan.Parts.Count * 7919 + Plan.NextPartId;
+            foreach (AirportPart p in Plan.Parts)
+            {
+                if (p.IsOpenOn(day)) n++;
+            }
+
+            return n;
+        }
+
+        /// <summary>What it handles: an old airport's from its type, runway and the aerodrome's elevation; one of parts from its parts (<see cref="AirportReview.Capacity"/>).</summary>
+        public AirportCapacity Capacity => Plan != null
+            ? AirportReview.Capacity(Layout, Today)
+            : Airports.Capacity(Type, (int)Math.Round(Runway.LengthM), Runway.Elevation);
 
         /// <summary>
         /// The airport as its flights see it (issue #220, <see cref="Airfield"/>):
@@ -86,7 +134,16 @@ namespace OpenSquare.Core.Air
             double y = Runway.Elevation;
             foreach (AirportStand s in layout.Stands)
             {
-                f.Stands.Add(new Stand(s.StopX, y, s.StopZ, s.NoseDeg * Math.PI / 180.0));
+                f.Stands.Add(new Stand(s.StopX, y, s.StopZ, s.NoseDeg * Math.PI / 180.0, s.MaxSpanM));
+            }
+
+            if (Plan != null)
+            {
+                foreach ((float x, float z) q in layout.Spine) f.Taxiway.Add(new FlightPoint(q.x, y, q.z));
+                AirportCapacity capacity = Capacity;
+                f.MovementsPerHour = capacity.MovementsPerHour;
+                FillFromParts(f, layout);
+                return f;
             }
 
             (float ax, float az) = layout.Point(layout.LinkAlongA, layout.TaxiwayAcross);
@@ -95,6 +152,53 @@ namespace OpenSquare.Core.Air
             f.Taxiway.Add(new FlightPoint(bx, y, bz));
             f.MovementsPerHour = Capacity.MovementsPerHour;
             return f;
+        }
+
+        /// <summary>
+        /// What an airport of parts tells its flights besides the stands (issue
+        /// #1415): which aircraft it takes (its runway's and stands' letters, length
+        /// and fire cover: <see cref="AirportReview.Admits"/>), each turnaround's
+        /// time from its task graph (<see cref="Turnaround"/>, issue #1417) and
+        /// each type's crosswind limit (decision AR1).
+        /// </summary>
+        void FillFromParts(Airfield f, AirportLayout layout)
+        {
+            AirportPlan plan = Plan;
+            long day = Today;
+            AirportPart runway = plan.First(AirportPartKind.Runway);
+            FireCover fire = AirportReview.Fire(layout, day);
+            CodeLetter standLetter = CodeLetter.A;
+            bool legacy = false;
+            var parts = new List<AirportPart>(plan.Stands());
+            foreach (AirportPart s in parts)
+            {
+                if (day != long.MinValue && !s.IsOpenOn(day)) continue;
+                legacy |= s.Has(AirportPart.LegacySize);
+                CodeLetter l = s.Stand == StandKind.Mars ? (CodeLetter)Math.Max((int)CodeLetter.E, (int)s.Letter) : s.Letter;
+                if (l > standLetter) standLetter = l;
+            }
+
+            if (legacy) standLetter = CodeLetter.F;
+            int fireCategory = fire.Category;
+            f.Admits = t => AirportReview.Admits(layout, runway, standLetter, fireCategory, t.Design);
+            Turnaround.Setting setting = AirportReview.SettingOf(plan, day);
+            var supply = new FuelSupply[parts.Count];
+            for (int i = 0; i < parts.Count; i++) supply[i] = AirportReview.FuelOf(plan, parts[i], day);
+            f.TurnaroundSeconds = (t, stand, busy) =>
+            {
+                Turnaround.Setting here = setting;
+                if (stand >= 0 && stand < parts.Count)
+                {
+                    here.Stand = parts[stand].Stand;
+                    here.Bridges = parts[stand].Bridges;
+                    here.Fuel = supply[stand];
+                }
+
+                here.Busy = busy;
+                double minutes = Turnaround.Work(t.Design, here).Minutes;
+                return minutes > 0 ? minutes * 60 : t.TurnaroundSeconds;
+            };
+            f.CrosswindLimitKt = t => t.Design.CrosswindLimitKt();
         }
 
         /// <summary>The airport as the external connections see it (issue #223): its terminal, one runway, a day's passengers.</summary>
@@ -126,8 +230,9 @@ namespace OpenSquare.Core.Air
         /// <summary>
         /// Layout written by <see cref="Write"/>; <see cref="Read"/> reads it and every older one.
         /// 2: each airport's opening day (<see cref="Airport.OpensDay"/>, issue #570).
+        /// 3: each airport's parts (<see cref="Airport.Plan"/>, issue #1415), a flag and the plan.
         /// </summary>
-        public const int SaveVersion = 2;
+        public const int SaveVersion = 3;
 
         readonly List<Airport> m_Airports = new List<Airport>();
 
@@ -169,6 +274,16 @@ namespace OpenSquare.Core.Air
             }
 
             Day = day;
+            foreach (Airport a in m_Airports)
+            {
+                if (a.Plan != null)
+                {
+                    foreach (AirportPart p in a.Plan.Parts) changed |= p.IsOpenOn(day) != p.IsOpenOn(a.Today);
+                }
+
+                a.Today = day;
+            }
+
             if (changed) Revision++;
             return changed;
         }
@@ -210,6 +325,7 @@ namespace OpenSquare.Core.Air
         {
             if (airport == null) throw new ArgumentNullException(nameof(airport));
             airport.Number = NextNumber++;
+            airport.Today = Day;
             m_Airports.Add(airport);
             Revision++;
             return airport;
@@ -223,6 +339,13 @@ namespace OpenSquare.Core.Air
             m_Airports.RemoveAt(at);
             Revision++;
             return true;
+        }
+
+        /// <summary>Tells the book an airport's plan changed (a part built, removed or converted), so whatever follows it looks again.</summary>
+        public void Touch(Airport airport)
+        {
+            airport?.Invalidate();
+            Revision++;
         }
 
         /// <summary><see cref="Revision"/>, for <see cref="IAirfieldSource"/>.</summary>
@@ -257,7 +380,8 @@ namespace OpenSquare.Core.Air
         /// Writes the book: the next number and the count, then each airport
         /// in number order: number, type id, the runway's middle (x, z),
         /// heading, length, width and the heights of its ends, the side, the
-        /// price, the tick it was ordered and (version 2) the day it opens.
+        /// price, the tick it was ordered, (version 2) the day it opens and
+        /// (version 3) whether it has parts, and then its plan (<see cref="AirportPlan.Write"/>).
         /// </summary>
         public void Write(BinaryWriter w)
         {
@@ -279,6 +403,8 @@ namespace OpenSquare.Core.Air
                 w.Write(a.CostCents);
                 w.Write(a.OpenedTick);
                 w.Write(a.OpensDay);
+                w.Write(a.Plan != null);
+                a.Plan?.Write(w);
             }
         }
 
@@ -298,6 +424,8 @@ namespace OpenSquare.Core.Air
                 a.CostCents = r.ReadInt64();
                 a.OpenedTick = r.ReadUInt64();
                 a.OpensDay = version >= 2 ? r.ReadInt64() : long.MinValue; // before #570 airports opened at once
+                a.Plan = version >= 3 && r.ReadBoolean() ? AirportPlan.Read(r) : null; // before #1415 every airport was of the fixed layout
+                a.Today = Day;
                 m_Airports.Add(a);
                 NextNumber = Math.Max(NextNumber, a.Number + 1);
             }
@@ -319,6 +447,19 @@ namespace OpenSquare.Core.Air
         public const string LandingLine = "tariff:airport_landing";
         public const string PassengerLine = "tariff:airport_passengers";
 
+        /// <summary>A concession's fee (decision AC4): the share of the charges the operator pays the city (<see cref="AerodromeRules.ConcessionFeeBp"/>).</summary>
+        public const string ConcessionLine = "tariff:airport_concession";
+
+        /// <summary>Jet fuel and avgas sold into planes at the city's airports (issue #1420 version 1), and what the city paid for it.</summary>
+        public const string FuelSaleLine = "tariff:airport_fuel";
+        public const string FuelPurchaseLine = "airport_fuel";
+
+        /// <summary>Posts the city does not pay (a concession's, the shops', the state's tower) carry ids from <see cref="PostIdBase"/> plus this plus the airport's number.</summary>
+        public const int OtherPostsOffset = 1 << 26;
+
+        /// <summary>The post id of an airport's staff the city does not pay.</summary>
+        public static int OtherPostId(int number) => PostIdBase + OtherPostsOffset + number;
+
         /// <summary>Airports' posts carry ids from here (plus the airport's number), above the service buildings'.</summary>
         public const int PostIdBase = 1 << 27;
 
@@ -333,8 +474,47 @@ namespace OpenSquare.Core.Air
             if (airport == null) return;
             int seats = Airports.AircraftOfLength(plane.Type.Length)?.Seats ?? 0;
             (long landing, long passengers) = Airports.LandingCharges(airport.Type, seats);
-            budget.Receive(LandingLine, landing);
-            budget.Receive(PassengerLine, passengers);
+            if (airport.Plan != null && airport.Plan.Ownership == AirportOwnership.Concession)
+            {
+                // The operator keeps the charges and pays the city its fee on them.
+                budget.Receive(ConcessionLine, (landing + passengers) * AerodromeRules.Current.ConcessionFeeBp / 10_000);
+            }
+            else
+            {
+                budget.Receive(LandingLine, landing);
+                budget.Receive(PassengerLine, passengers);
+            }
+
+            BookFuel(airport, budget, plane.Type);
+        }
+
+        /// <summary>
+        /// The fuel a plane that landed takes on before it leaves (issue #1420
+        /// version 1, <see cref="Turnaround.FuelUplift"/>), where the city is the
+        /// airport's fuel supplier (it owns the airport and it has a fuel farm or a
+        /// bowser bay): the city buys it at the region's price and sells it for that
+        /// and the into-plane fee. Jet fuel, or avgas for a piston plane. Nothing at
+        /// an old airport (its fuel was never counted) or a concession's.
+        /// </summary>
+        public static (long bought, long sold) BookFuel(Airport airport, MunicipalBudget budget, AircraftType type)
+        {
+            if (airport?.Plan == null || type == null || airport.Plan.Ownership != AirportOwnership.City) return (0, 0);
+            bool supplier = false;
+            foreach (AirportPart p in airport.Plan.Parts)
+            {
+                if ((p.Kind == AirportPartKind.FuelFarm || p.Kind == AirportPartKind.BowserBay) && p.IsOpenOn(airport.Today)) supplier = true;
+            }
+
+            if (!supplier) return (0, 0);
+            AerodromeRules r = AerodromeRules.Current;
+            AircraftDesign d = type.Design;
+            double litres = Turnaround.FuelUplift(d, r);
+            long price = d.Avgas ? r.AvgasCentsPerLitre : r.JetFuelCentsPerLitre;
+            long bought = (long)Math.Round(litres * price);
+            long sold = (long)Math.Round(litres * (price + r.IntoPlaneFeeCentsPerLitre));
+            budget?.Pay(FuelPurchaseLine, bought);
+            budget?.Receive(FuelSaleLine, sold);
+            return (bought, sold);
         }
 
         /// <summary>Every open airport's posts (<see cref="PostId"/>), at its terminal; none for one still being built.</summary>
@@ -344,9 +524,55 @@ namespace OpenSquare.Core.Air
             foreach (Airport a in book.Open)
             {
                 AirportType type = a.Type;
-                if (type == null || type.Jobs <= 0) continue;
+                if (type == null) continue;
+                if (a.Plan != null)
+                {
+                    (int city, int other) = Jobs(a);
+                    MapPoint at = a.ToSite().Position;
+                    if (city > 0) into.Add(new PublicPost { Id = PostId(a.Number), Position = at, Posts = Split(city, Airports.StaffSkillsMilli) });
+                    if (other > 0) into.Add(new PublicPost { Id = OtherPostId(a.Number), Position = at, Posts = Split(other, Airports.StaffSkillsMilli) });
+                    continue;
+                }
+
+                if (type.Jobs <= 0) continue;
                 into.Add(new PublicPost { Id = PostId(a.Number), Position = a.ToSite().Position, Posts = Split(type.Jobs, Airports.StaffSkillsMilli) });
             }
+        }
+
+        /// <summary>An airport of parts' jobs (decision AC4): those the city pays and the rest (a concession's, the shops', the state's tower), from its open parts.</summary>
+        public static (int city, int other) Jobs(Airport a)
+        {
+            if (a?.Plan == null) return (a?.Type?.Jobs ?? 0, 0);
+            var by = new Dictionary<AirportEmployer, int>();
+            foreach (AirportPart p in a.Plan.Parts)
+            {
+                if (p.IsOpenOn(a.Today)) AirportPartCatalog.AddPosts(p, by);
+            }
+
+            int city = 0, other = 0;
+            for (AirportEmployer e = AirportEmployer.Operator; e <= AirportEmployer.Fuel; e++)
+            {
+                if (!by.TryGetValue(e, out int n)) continue;
+                if (AirportPartCatalog.CityPays(e, a.Plan)) city += n;
+                else other += n;
+            }
+
+            return (city, other);
+        }
+
+        /// <summary>An airport's yearly upkeep the city pays, cents: an old one's by its type; one of parts each open part's (none for a concession: the operator pays it).</summary>
+        public static long UpkeepCentsPerYear(Airport a)
+        {
+            if (a == null) return 0;
+            if (a.Plan == null) return Airports.UpkeepCentsPerYear(a.Type, a.CostCents > 0 ? a.CostCents : Airports.BuildCostCents(a.Type, (int)a.Runway.LengthM));
+            if (a.Plan.Ownership == AirportOwnership.Concession) return 0;
+            long yearly = 0;
+            foreach (AirportPart p in a.Plan.Parts)
+            {
+                if (p.IsOpenOn(a.Today)) yearly += AirportPartCatalog.UpkeepCentsPerYear(p);
+            }
+
+            return yearly;
         }
 
         /// <summary>Splits <paramref name="jobs"/> by a skill mix in milli: the whole parts, then the largest remainders (the lower skill on a tie).</summary>
@@ -398,7 +624,7 @@ namespace OpenSquare.Core.Air
             if (book == null) return 0;
             foreach (Airport a in book.Open)
             {
-                yearly += Airports.UpkeepCentsPerYear(a.Type, a.CostCents > 0 ? a.CostCents : Airports.BuildCostCents(a.Type, (int)a.Runway.LengthM));
+                yearly += UpkeepCentsPerYear(a);
                 if (wages != null) monthlyWages += wages(PostId(a.Number));
             }
 
