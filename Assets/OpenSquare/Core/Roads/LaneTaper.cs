@@ -521,6 +521,17 @@ namespace OpenSquare.Core.Roads
             }
         }
 
+        /// <summary>
+        /// How a road ends where it opens out of nothing (a slip road leaving beside a carriageway with no room for it, #1238): every
+        /// strip runs out to the line <paramref name="line"/> (an offset in its own frame) at the node.
+        /// </summary>
+        public static LaneTaper OutOf(CrossSection road, float line)
+        {
+            var target = new float2[road.Lanes.Count];
+            for (int i = 0; i < target.Length; i++) target[i] = new float2(line, line);
+            return Make(road, target, 0, target.Length);
+        }
+
         /// <summary>The same taper of the same piece seen from its other end: the strips the other way round, left for right.</summary>
         public LaneTaper Reversed()
         {

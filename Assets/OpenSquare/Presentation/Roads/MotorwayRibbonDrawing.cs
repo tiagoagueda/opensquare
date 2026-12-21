@@ -165,6 +165,7 @@ namespace OpenSquare.Presentation.Roads
             }
 
             builder.AddSurface(ribbons.CrossroadsOutline(group), surface);
+            foreach (MotorwayRibbons.CrossLine line in ribbons.CrossroadsLines(group)) builder.AddLineAcross(line.A, line.B, line.Dashed, line.Speed);
             return true;
         }
 

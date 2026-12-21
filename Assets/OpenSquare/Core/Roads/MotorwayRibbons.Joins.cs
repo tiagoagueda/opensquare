@@ -121,23 +121,49 @@ namespace OpenSquare.Core.Roads
             float2 along = Away(tp, ts), right = RightOf(along);
             var plans = new LaneTaper[arms.Count];
             var shifts = new float[arms.Count];
-            CrossSection forward = null, backward = null;
+            var seen = new CrossSection[arms.Count];
+            // Each way once: the road coming in on the lanes that go on, the one going out on the others. At a landmark's deck a slip
+            // road may join or leave beside its carriageway there, as the bridge the deck stands for has it (#1238).
+            int[] main = { -1, -1 }, slip = { -1, -1 };
             for (int i = 0; i < arms.Count; i++)
             {
                 if (i == road) continue;
                 (int piece, bool atStart) = arms[i];
-                CrossSection from = Seen(piece, atStart).Reversed();
+                CrossSection from = seen[i] = Seen(piece, atStart).Reversed();
                 if (!MotorwayForks.OneWayCarriageway(from, out _, out bool on) || -math.dot(Away(piece, atStart), along) < Cos(MaxSingleLinkDegrees)) return;
-                // Each way once: the road coming in on the lanes that go on, the one going out on the others.
-                if (on ? forward != null : backward != null) return;
-                if (on) forward = from;
-                else backward = from;
-                LaneDirection way = on ? LaneDirection.Forward : LaneDirection.Backward;
-                if (LaneTaper.IntoHalf(from, two, way, out plans[i], out shifts[i])) continue;
-                if (!Pieces[tp].Fixed || !Half(two, way, out int h0, out int h1)) return;
-                float2 driving = LaneTaper.DrivingEdges(from);
-                shifts[i] = 0.5f * (two.LaneEdges(h0).x + two.LaneEdges(h1).y - driving.x - driving.y);
+                int w = on ? 0 : 1;
+                if (main[w] < 0) main[w] = i;
+                else if (Pieces[tp].Fixed && slip[w] < 0 && seen[main[w]].Link != from.Link)
+                {
+                    if (from.Link) slip[w] = i;
+                    else (slip[w], main[w]) = (main[w], i);
+                }
+                else return;
             }
+
+            for (int w = 0; w < 2; w++)
+            {
+                int i = main[w];
+                if (i < 0) continue;
+                CrossSection from = seen[i];
+                LaneDirection way = w == 0 ? LaneDirection.Forward : LaneDirection.Backward;
+                if (!LaneTaper.IntoHalf(from, two, way, out plans[i], out shifts[i]))
+                {
+                    if (!Pieces[tp].Fixed || !Half(two, way, out int h0, out int h1)) return;
+                    float2 driving = LaneTaper.DrivingEdges(from);
+                    shifts[i] = 0.5f * (two.LaneEdges(h0).x + two.LaneEdges(h1).y - driving.x - driving.y);
+                }
+
+                int s = slip[w];
+                if (s < 0) continue;
+                // The slip road lies against the carriageway's outer edge, and opens out of nothing there: the deck has no room for it.
+                float2 carriageway = LaneTaper.DrivingEdges(from) + shifts[i], slipEdges = LaneTaper.DrivingEdges(seen[s]);
+                float line = w == 0 ? slipEdges.x : slipEdges.y;
+                shifts[s] = (w == 0 ? carriageway.y : carriageway.x) - line;
+                plans[s] = LaneTaper.OutOf(seen[s], line);
+            }
+
+            CrossSection forward = main[0] >= 0 ? seen[main[0]] : null, backward = main[1] >= 0 ? seen[main[1]] : null;
 
             LaneTaper own = Pieces[tp].Fixed ? null : LaneTaper.ToHalves(two, forward, backward);
             Open[n] = m_Squared[n] = true;

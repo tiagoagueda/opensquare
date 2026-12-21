@@ -317,6 +317,64 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ACrossroadsSurfaceIsNotLaidOverAVergeBesideTheRoad()
+        {
+            // Lumiar (#1238): the avenue has a 2 m grass verge on its right; the crossroads' surface covered it and stood out past the road's edge.
+            var strips = new List<LaneSpec> { new LaneSpec(LaneType.Shoulder, LaneDirection.Both, 0.75f) };
+            for (int i = 0; i < 4; i++) strips.Add(new LaneSpec(LaneType.Driving, LaneDirection.Forward, Lane));
+            strips.Add(new LaneSpec(LaneType.Shoulder, LaneDirection.Both, 1.5f));
+            strips.Add(new LaneSpec(LaneType.Sidewalk, LaneDirection.Both, 2f));
+            var avenue = new CrossSection(OsmStreetSections.Id, "test", RoadClass.Trunk, 50f / 3.6f, strips);
+            var net = new Net();
+            int a = net.Node(0f, 0f), b = net.Node(14f, 0f);
+            net.Piece(a, b, Road(2, link: true));
+            net.Piece(net.Node(-100f, 0f), a, Road(2, link: true));
+            net.Piece(net.Node(0f, 90f), a, Road(3));
+            net.Piece(a, net.Node(0f, -90f), Road(3));
+            net.Piece(net.Node(14f, -90f), b, avenue);
+            net.Piece(b, net.Node(14f, 90f), avenue);
+            net.Ribbons.Solve();
+            Assert.That(net.Ribbons.Crossroads[b], Is.EqualTo(net.Ribbons.Crossroads[a]).And.Not.EqualTo(-1));
+            float paved = 14f + avenue.CarriagewayEdges().y, most = float.MinValue;
+            foreach (System.Numerics.Vector2 p in net.Ribbons.CrossroadsOutline(net.Ribbons.Crossroads[a])) most = math.max(most, p.X);
+            Assert.That(most, Is.EqualTo(paved).Within(0.05f), "out to the paved edge, not over the verge");
+        }
+
+        [Test]
+        public void TheCarriagewaysThroughACrossroadsKeepTheirLinesAcrossIt()
+        {
+            // Lumiar (#1238): a slip road crosses an avenue's two carriageways to the far one; the one surface over them had no paint.
+            var net = new Net();
+            int a = net.Node(0f, 0f), b = net.Node(14f, 0f);
+            net.Piece(a, b, Road(2, link: true));
+            net.Piece(net.Node(-100f, 0f), a, Road(2, link: true));
+            int[] ways =
+            {
+                net.Piece(net.Node(0f, 90f), a, Road(3)), net.Piece(a, net.Node(0f, -90f), Road(3)),
+                net.Piece(net.Node(14f, -90f), b, Road(4)), net.Piece(b, net.Node(14f, 90f), Road(4)),
+            };
+            // The junctions' trims, as the road editor sets them.
+            foreach (int w in ways) net.Ribbons.Pieces[w].StartTrim = net.Ribbons.Pieces[w].EndTrim = 9f;
+            net.Ribbons.Solve();
+            int group = net.Ribbons.Crossroads[a];
+            Assert.That(group, Is.Not.EqualTo(-1));
+            List<MotorwayRibbons.CrossLine> lines = net.Ribbons.CrossroadsLines(group);
+            Assert.That(lines.Count, Is.EqualTo(4 + 5), "each carriageway's edges and lane lines; nothing for the slip road across them");
+            float2 edges = LaneTaper.DrivingEdges(Road(4));
+            int solid = 0;
+            foreach (MotorwayRibbons.CrossLine line in lines)
+            {
+                bool north = line.A.z > line.B.z; // the road at x = 0 runs south
+                Assert.That(math.abs(line.A.x - line.B.x), Is.LessThan(0.01f), "straight on across");
+                Assert.That(north ? line.A.z > 0f && line.B.z < 0f : line.A.z < 0f && line.B.z > 0f, Is.True, "from the road's end to where it goes on, over the surface");
+                if (!line.Dashed) solid++;
+                if (line.A.x > 7f) Assert.That(line.A.x, Is.GreaterThan(14f + edges.x - 0.01f).And.LessThan(14f + edges.y + 0.01f));
+            }
+
+            Assert.That(solid, Is.EqualTo(4), "the edge lines solid, the lines between lanes dashed");
+        }
+
+        [Test]
         public void TheOutsideOfABendThroughACrossroadsIsRoundedNotCutOff()
         {
             // As at Sacavem (#1238): the road from the east goes through three nodes metres apart and away to the south; the outside
@@ -518,6 +576,29 @@ namespace OpenSquare.Tests
             (left, right) = EndEdges(net.Ribbons, south, true);
             Assert.That(math.distance(left, new float2(-inner + off, 0f)), Is.LessThan(Same), $"southbound, inner edge: {left}");
             Assert.That(math.distance(right, new float2(-outer - off, 0f)), Is.LessThan(Same), $"southbound, outer edge: {right}");
+        }
+
+        [Test]
+        public void ASlipRoadLeavingBesideItsCarriagewayAtALandmarksDeckOpensOutOfItsEdge()
+        {
+            // Sacavem: the bridge the deck stands for has the slip road leave on it, so the import starts it at the deck's end beside
+            // the carriageway. The node had four roads and kept a plate with a notch in it; now the slip road opens out of the edge.
+            var net = new Net();
+            int node = net.Node(0f, 0f), far = net.Node(0f, 300f), west = net.Node(-8f, -200f), east = net.Node(8f, -200f), loop = net.Node(-60f, -150f);
+            int deck = net.Piece(node, far, LandmarkDeck());
+            net.Ribbons.Pieces[deck].Fixed = net.Ribbons.Pieces[deck].Deck = net.Ribbons.Pieces[deck].OffGround = true;
+            int north = net.Piece(east, node, Road(3)), south = net.Piece(node, west, Road(3)), slip = net.Piece(node, loop, Road(1, link: true));
+            net.Ribbons.Solve();
+
+            Assert.That(net.Ribbons.Open[node], Is.True, "no plate");
+            (float2 left, float2 right) = EndEdges(net.Ribbons, south, true);
+            float inner = 1.3f + 0.5f, outer = inner + 3f * Lane;
+            Assert.That(math.distance(right, new float2(-outer, 0f)), Is.LessThan(Same), $"the carriageway on its half: {right}");
+            (float2 slipLeft, float2 slipRight) = EndEdges(net.Ribbons, slip, true);
+            Assert.That(math.distance(slipLeft, right), Is.LessThan(Same), $"the slip road starts on the carriageway's outer edge: {slipLeft}");
+            Assert.That(math.distance(slipRight, right), Is.LessThan(Same), $"and as wide as nothing: {slipRight}");
+            MotorwayRibbons.Ribbon r = net.Ribbons.Ribbons[slip];
+            for (int k = 1; k < r.To.Length; k++) Assert.That(r.To[k].x, Is.LessThan(-outer + 0.3f), $"the slip road never lies over the carriageway, at {r.To[k]}");
         }
 
         [Test]
