@@ -290,6 +290,15 @@ namespace OpenSquare.Presentation.Roads
             return result;
         }
 
+        /// <summary>A carriageway's line straight across a surface it runs on over (a crossroads of imported roads, #1238): solid, or dashed for its limit.</summary>
+        public void AddLineAcross(float3 a, float3 b, bool dashed, float speedLimit)
+        {
+            RoadMarkingStyle style = MarkingStyle ?? CurrentStyle();
+            float dash = 0f, gap = 0f;
+            if (dashed) style.Dash(speedLimit, out dash, out gap);
+            AddThroughLine(new ThroughLine(a.x, a.y, a.z, b.x, b.y, b.z, new MarkingStroke(0f, dashed, style.LaneColour, dash, gap)));
+        }
+
         /// <summary>One line of paint straight across the junction: solid, or in the dashes of its stroke.</summary>
         void AddThroughLine(in ThroughLine line)
         {

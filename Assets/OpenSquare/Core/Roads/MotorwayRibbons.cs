@@ -457,6 +457,71 @@ namespace OpenSquare.Core.Roads
             }
         }
 
+        /// <summary>One line of a carriageway's paint across a crossroads' surface, from the road's end to where it goes on.</summary>
+        public struct CrossLine
+        {
+            public float3 A, B;
+            public bool Dashed;
+
+            /// <summary>The road's limit, m/s, for the length of the dashes.</summary>
+            public float Speed;
+        }
+
+        /// <summary>
+        /// The lines of each carriageway that runs straight on through a crossroads (#1238, Lumiar: a slip road crossing an avenue's two
+        /// carriageways to the far one, drawn as one surface with no paint): its edge lines and the lines between its lanes, straight
+        /// from its end to where it goes on, so the carriageways read through and the road crossing them reads as crossing.
+        /// </summary>
+        public List<CrossLine> CrossroadsLines(int group)
+        {
+            var lines = new List<CrossLine>();
+            if (Crossroads == null) return lines;
+            for (int into = 0; into < Pieces.Count; into++)
+            {
+                int n = Pieces[into].End;
+                if (Crossroads[n] != group || Within(into)) continue;
+                {
+                    for (int onto = 0; onto < Pieces.Count; onto++)
+                    {
+                        if (Pieces[onto].Start != n || onto == into || Within(onto)) continue;
+                        CrossSection a = Pieces[into].Section, b = Pieces[onto].Section;
+                        if (a.Link || b.Link || !MotorwayForks.OneWayCarriageway(a, out _, out bool aOn) || !aOn ||
+                            !MotorwayForks.OneWayCarriageway(b, out _, out bool bOn) || !bOn) continue;
+                        if (math.dot(Away(into, false), Away(onto, true)) > ThroughCos) continue;
+                        List<int> la = MovingLanes(a), lb = MovingLanes(b);
+                        if (la.Count != lb.Count) continue;
+                        float ta = 1f - math.saturate(Pieces[into].EndTrim / math.max(0.1f, Pieces[into].Length)), tb = math.saturate(Pieces[onto].StartTrim / math.max(0.1f, Pieces[onto].Length));
+                        float3 pa = Pieces[into].Curve.Position(ta), pb = Pieces[onto].Curve.Position(tb);
+                        float3 ra = math.normalizesafe(new float3(Pieces[into].Curve.Right(ta).x, 0f, Pieces[into].Curve.Right(ta).z));
+                        float3 rb = math.normalizesafe(new float3(Pieces[onto].Curve.Right(tb).x, 0f, Pieces[onto].Curve.Right(tb).z));
+                        for (int k = 0; k <= la.Count; k++)
+                        {
+                            float oa = k == 0 ? a.LaneEdges(la[0]).x : a.LaneEdges(la[k - 1]).y, ob = k == 0 ? b.LaneEdges(lb[0]).x : b.LaneEdges(lb[k - 1]).y;
+                            bool between = k > 0 && k < la.Count;
+                            bool bus = between && (a.Lanes[la[k - 1]].Type == LaneType.Bus || a.Lanes[la[k]].Type == LaneType.Bus);
+                            lines.Add(new CrossLine { A = pa + ra * oa, B = pb + rb * ob, Dashed = between && !bus, Speed = a.SpeedLimit });
+                        }
+                    }
+                }
+            }
+
+            return lines;
+        }
+
+        /// <summary>Two roads at a node run straight on from one to the other within about 20 degrees.</summary>
+        const float ThroughCos = -0.94f;
+
+        static List<int> MovingLanes(CrossSection s)
+        {
+            var lanes = new List<int>();
+            for (int i = 0; i < s.Lanes.Count; i++)
+            {
+                if (LaneTaper.Moving(s.Lanes[i].Type)) lanes.Add(i);
+            }
+
+            return lanes;
+        }
+
         /// <summary>How far a road's edge is run on into a crossroads to meet the next one's, metres.</summary>
         const float OutlineReach = 40f;
 
@@ -484,9 +549,12 @@ namespace OpenSquare.Core.Roads
                     if (!atStart) t = 1f - t;
                     float3 at = p.Curve.Position(t), right = p.Curve.Right(t);
                     float2 across = math.normalizesafe(right.xz), forward = new float2(-across.y, across.x);
+                    // Out to the paved edges: a verge or footway beside the road is not paved over (#1238, Lumiar).
+                    float2 paved = p.Section.CarriagewayEdges();
+                    if (paved.x == 0f && paved.y == 0f) paved = new float2(-p.Section.HalfWidth, p.Section.HalfWidth);
                     foreach (float side in new[] { -1f, 1f })
                     {
-                        float2 corner = at.xz + across * (side * p.Section.HalfWidth);
+                        float2 corner = at.xz + across * (side < 0f ? paved.x : paved.y);
                         var point = new System.Numerics.Vector2(corner.x, corner.y);
                         points.Add(point);
                         inwards[point] = atStart ? -forward : forward;

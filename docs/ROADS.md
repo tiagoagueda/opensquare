@@ -1354,7 +1354,12 @@ Players' roads are never among them.
   to the deck's with no notch.
 - **Crossroads**: junctions with a plate joined by pieces of 20 m or less, all
   on the ground, are one plain surface, with no islands or scraps of road. Its outline covers the short pieces within it and is rounded on the
-  outside of a bend.
+  outside of a bend. It reaches the roads' paved edges, not over a verge or
+  footway beside them, and each carriageway that runs straight on through it
+  keeps its edge and lane lines across it (dashed between lanes, solid beside
+  a bus lane), so a road crossing the carriageways reads as crossing them
+  (#1238: at Lumiar a slip road crosses the avenue's near carriageway on the
+  level to reach the far one, as OSM has it).
 
 These nodes have no plate and no junction paint. A node keeps its plate where
 another kind of road meets, where four or more roads meet, where the slip
