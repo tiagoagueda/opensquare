@@ -48,17 +48,17 @@ max_gradient_pct = 3.5
 
 [vehicle_energy]
 primary = "overhead_wire"
-primary_per_km = 27.0
+primary_per_km = 3.0
 primary_range_km = 0.0
 secondary = "diesel"
-secondary_per_km = 4.0
+secondary_per_km = 0.446
 secondary_range_km = 1000.0
 powertrain = "dual_mode"
 
 [vehicle_emissions]
-co2_g_per_km = 10600.0
-nox_g_per_km = 48.0
-pm_mg_per_km = 1000.0
+co2_g_per_km = 1177.0
+nox_g_per_km = 5.4
+pm_mg_per_km = 112.0
 noise_db = 92.0
 
 [vehicle_costs]

@@ -136,7 +136,7 @@ namespace OpenSquare.Tests
             Assert.That(Systems("ct-class92"), Is.EquivalentTo(new[] { PowerSystem.Ac25kV50Hz, PowerSystem.Dc750V }), "wire and third rail");
             Assert.That(stock["ct-class0001"].asset.Spec.Primary, Is.EqualTo(EnergySource.Diesel), "the diesels rescue a train when the current is off");
             Assert.That(stock["ct-class0031"].asset.Spec.Primary, Is.EqualTo(EnergySource.Diesel));
-            Assert.That(stock["ct-class373-coach"].asset.Spec.Primary, Is.EqualTo(EnergySource.None), "a trailer");
+            Assert.That(stock["ct-class373-coach"].asset.Spec.Primary, Is.EqualTo(EnergySource.OverheadWire), "a trailer: draws its share of the train's energy for lights, doors and air (#1373, per car)");
         }
 
         [Test]

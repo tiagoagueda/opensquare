@@ -46,14 +46,14 @@ max_gradient_pct = 3.5
 
 [vehicle_energy]
 primary = "diesel"
-primary_per_km = 2.25
+primary_per_km = 0.5
 primary_range_km = 1000.0
 powertrain = "single"
 
 [vehicle_emissions]
-co2_g_per_km = 5962.0
-nox_g_per_km = 27.0
-pm_mg_per_km = 562.0
+co2_g_per_km = 1325.0
+nox_g_per_km = 6.0
+pm_mg_per_km = 125.0
 noise_db = 85.0
 
 [vehicle_costs]

@@ -49,7 +49,7 @@ max_gradient_pct = 4.0
 
 [vehicle_energy]
 primary = "third_rail"
-primary_per_km = 11.0
+primary_per_km = 2.2
 primary_range_km = 0.0
 powertrain = "single"
 

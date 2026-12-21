@@ -533,7 +533,7 @@ def emu(country, vid, name, description, *, cars, speed, gauge, power, liv, L=25
                acc=1.0, brake=0.9, emergency=1.2, power_kw=500 * cars, empty=45.0, gross=60.0, turn=150.0, grade=3.5,
                price=2_500_000, life_y=35, life_km=6_000_000, maint_km=0.8, maint_y=25_000, mdbf=60_000, noise=82)
     if diesel:
-        fig.update(primary="diesel", per_km=round(0.75 * cars, 2), range_km=1000, noise=85, **diesel_emissions(0.75 * cars))
+        fig.update(primary="diesel", per_km=round(0.5 * cars, 2), range_km=1000, noise=85, **diesel_emissions(0.5 * cars))  # 1.0 l/km for two cars (#1373)
     else:
         fig.update(primary="third_rail" if third_rail else "overhead_wire", per_km=round(kwh_car * cars, 1))
     fig.update(f)
@@ -2031,6 +2031,7 @@ MATERIALS.update({
 })
 
 STEEL_WHEEL, RUBBER_TYRED = "steel", "rubber_tyred"
+RUBBER_ENERGY = 1.2  # a rubber-tyred metro car draws this much more than a steel-wheeled one (#1373)
 PM_PISTE = 0.99      # a rolling track's centre from the track's centre: ThirdRailLayout.PisteOffset
 PM_PISTE_TOP = 0.0   # its top level with the rail head (estimate; as the track draws it)
 PM_TYRE_R = 0.5
@@ -2380,6 +2381,11 @@ def pm_train(prefix, name, description, t, *, cars, formation, ends, speed, powe
     another type's middle cars are named by their whole id). ends: the end
     car's spec. A type of one double-ended car has no formation."""
     mid = mid or prefix
+    if t["gear"] == RUBBER_TYRED:
+        # Rubber tyres roll harder than steel wheels, and the real trains draw 15 to 20 % more a car (#1373, E7): the
+        # whole-train figures given below are of steel-wheeled equivalents.
+        per_km = round(per_km * RUBBER_ENERGY, 1)
+        extra_ends = tuple((a, b, c, d, e, f, g, round(h * RUBBER_ENERGY, 1), i) for (a, b, c, d, e, f, g, h, i) in extra_ends)
     ids = lambda keys: tuple(k if k.startswith("fr-") else f"{mid}-{k}" for k in keys)
     common = dict(gauge=STANDARD, power=tuple(power), kind="metro", boarding=1.0, step_free=False,
                   brake=1.1, emergency=1.4, turn=40.0, life_y=40, life_km=4_000_000, mdbf=60_000, noise=82 if t["gear"] != RUBBER_TYRED else 76,
@@ -3705,7 +3711,7 @@ wagon(UK, "uk-log-wagon", "Stanchion wagon for logs, British gauge", "A four-axl
 # --- United States: the large North American loading gauge, couplers, diesel ---
 freight_loco(US, "us-road-diesel", "Six-axle road freight diesel", "A 4 400 hp six-axle diesel-electric road locomotive with a full-width cab, run in twos and threes at the head of long freight trains.",
              hood_loco(22.3, 3.18, 4.75, dict(body="livery_charcoal", band="livery_orange", roof="livery_charcoal"), STANDARD),
-             speed=121, gauge=STANDARD, power=[], electric=False, kw=3280, mass=192.0, axles=6, per_km=9.0, train=(60, "us-well-car"),
+             speed=121, gauge=STANDARD, power=[], electric=False, kw=3280, mass=192.0, axles=6, per_km=15.0, train=(60, "us-well-car"),
              available="2005", acc=0.15, price=3_200_000, range_km=2000, grade=2.2, turn=90.0)
 freight_loco(US, "us-switcher", "Four-axle diesel switcher", "A 1 500 hp four-axle diesel-electric switcher for yards and industrial spurs; no longer built.",
              shunter(13.6, 3.1, 4.6, dict(body="paint_navy", front="yellow_paint", band="yellow_paint"), STANDARD, COUPLER, r=0.51),
@@ -4958,7 +4964,7 @@ add(FU, "fu-vacuum-freight-capsule", "Vacuum-tube container train",
     "A windowless power capsule for a container train in a low-pressure tube, one at each end of its flat wagons, 600 km/h; from 2045.",
     "locomotive", 600, vac_car(14.0, VAC_CARGO, nose0=0.0, nose1=6.0, door_zs=[], windows=False),
     **dict(VAC, seats=0, doors=0, crew=0, wheelchair=0, step_free=False, boarding=0.0, system="freight", cars=10, end_cars=2,
-           middle="fu-vacuum-flat-wagon", max_units=2, acc=0.5, brake=0.6, emergency=1.0, power_kw=12000, per_km=40.0,
+           middle="fu-vacuum-flat-wagon", max_units=2, acc=0.5, brake=0.6, emergency=1.0, power_kw=12000, per_km=20.0,  # a capsule at each end draws 20 kWh/km (#1373)
            empty=20.0, gross=20.0, axles=4, price=6_000_000, life_km=20_000_000, maint_km=2.0, maint_y=60_000, mdbf=150_000))
 add(FU, "fu-vacuum-flat-wagon", "Vacuum-tube container flat",
     "A flat wagon for the vacuum tube on levitation skids, carrying one 40 ft container, 600 km/h.",
@@ -4969,8 +4975,55 @@ add(FU, "fu-vacuum-flat-wagon", "Vacuum-tube container flat",
            mdbf=300_000, noise=0))
 
 
+# The energy and emissions a kilometre a car file carries (#1373, decided: per car everywhere, as price and maintenance are):
+# the generators below give a train's figures for the whole train on one end car, so each is shared out over the train's
+# cars here, and a middle car file of its own carries its share as well; the game adds the cars up (`TransitVehicleCatalog.Consist`).
+# A locomotive hauling coaches or wagons carries its own draw and its coaches none (one end car), so it is left alone.
+ENERGY_KEYS = ("power", "primary", "per_km", "range_km", "secondary", "s_km", "s_range", "powertrain", "co2", "nox", "pm")
+SHARED_KEYS = ("per_km", "s_km", "co2", "nox", "pm")
+
+
+def per_car_energy(vehicles):
+    """Divides each train's whole-train energy figures over its cars, in place."""
+    by_id = {v["id"]: v for v in vehicles}
+    digits = dict(per_km=3, s_km=3, co2=0, nox=1, pm=0)
+    trains = []
+    middles = {}
+    for v in vehicles:
+        f = figures(v)
+        cars = f["cars"]
+        # A locomotive with its coaches or wagons carries its own draw and its cars none (a two-ended one, a capsule at
+        # each end, carries each end's own).
+        if cars <= 1 or v["role"] == "locomotive":
+            continue
+        end_cars = min(cars, 1 if f["end_cars"] == 1 else 2)
+        between = list(f["formation"]) or ([f["middle"]] * (cars - end_cars) if f["middle"] else [])
+        trains.append((v, f, end_cars, between))
+        # A middle car of its own carries the share of the train it is in (the smallest, where trains of several lengths share it).
+        for car in set(between):
+            share = {k: round(f[k] / cars, digits[k]) for k in SHARED_KEYS}
+            if car not in middles or share["per_km"] < middles[car][1]["per_km"]:
+                middles[car] = (v, share)
+    for car, (end, share) in middles.items():
+        mid = by_id[car]
+        if figures(mid)["per_km"] or figures(mid)["s_km"]:
+            sys.exit(f"{car}: a middle car that already carries energy")
+        ef = figures(end)
+        mid.update({k: ef[k] for k in ENERGY_KEYS})
+        mid.update(share)
+        mid["range_km"] = 0.0
+    for v, f, end_cars, between in trains:
+        # What the cars between carry (their own files') comes off the train's figure; its end cars carry the rest equally.
+        # Cars all of one file (a multiple unit) carry an equal share each.
+        alike = f["cars"] if not between else end_cars
+        for k in SHARED_KEYS:
+            rest = f[k] - sum(figures(by_id[c])[k] for c in between)
+            v[k] = round(rest / alike, digits[k])
+
+
 def write_country(country, out, listing):
     vehicles = [v for v in VEHICLES if v["country"] == country]
+    per_car_energy(vehicles)
     assets_dir = os.path.join(out, "assets")
     os.makedirs(assets_dir, exist_ok=True)
     wanted = {v["id"] for v in vehicles}

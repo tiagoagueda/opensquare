@@ -30,6 +30,7 @@ step_free = false
 loading_min = 0.0
 max_units = 4
 gauge_mm = 1668
+power_systems = ["25kV 50Hz"]
 line_kind = "intercity"
 tilt_max_deg = 8.0
 
@@ -45,8 +46,8 @@ turning_radius_m = 150.0
 max_gradient_pct = 0.0
 
 [vehicle_energy]
-primary = "none"
-primary_per_km = 0.0
+primary = "overhead_wire"
+primary_per_km = 3.6
 primary_range_km = 0.0
 powertrain = "single"
 

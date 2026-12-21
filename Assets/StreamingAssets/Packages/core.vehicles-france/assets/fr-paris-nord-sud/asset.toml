@@ -50,10 +50,10 @@ max_gradient_pct = 4.0
 
 [vehicle_energy]
 primary = "overhead_wire"
-primary_per_km = 9.0
+primary_per_km = 1.8
 primary_range_km = 0.0
 secondary = "third_rail"
-secondary_per_km = 9.0
+secondary_per_km = 1.8
 secondary_range_km = 0.0
 powertrain = "dual_mode"
 
