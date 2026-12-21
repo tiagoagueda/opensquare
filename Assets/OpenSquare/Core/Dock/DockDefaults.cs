@@ -109,6 +109,7 @@ namespace OpenSquare.Core.Dock
             DockSectionOf(dock, Rail, "freight", "Freight", "warehouse", 2, new[] { "freight" }, "transport.rail.freight.*", "transport.rail.goods.*");
             DockSectionOf(dock, Rail, "future", "Maglev and vacuum tube", "wind", 3, new[] { "maglev", "vacuum-tube" }, "transport.maglev.*", "transport.tube.*");
             // Car shuttles (#1197): the terminal where road vehicles drive onto the trains.
+            // TRANSLATORS: A section of the transport dock: car-shuttle terminals, where road vehicles drive onto trains (#1197). Short text: keep the translation short too
             DockSectionOf(dock, Rail, "shuttles", "Car shuttles", "car", 4, null, "transport.rail.shuttle.*");
 
             DockTab metro = DockTabOf(Transport, Metro, "Metro and light rail", "zap", 1);

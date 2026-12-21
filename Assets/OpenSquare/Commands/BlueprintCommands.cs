@@ -173,6 +173,7 @@ namespace OpenSquare.Commands
             Done = done;
             if (skipped > 0)
             {
+                // TRANSLATORS: A message after a blueprint is put down (#688). {0} is the count of pieces left out
                 string pieces = Translations.N(skipped, "{0} piece of the blueprint was not built", "{0} pieces of the blueprint were not built", skipped);
                 Reason = string.IsNullOrEmpty(first) ? pieces : pieces + ": " + Translations.T(first);
             }

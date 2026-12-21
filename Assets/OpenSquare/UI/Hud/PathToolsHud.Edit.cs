@@ -279,6 +279,7 @@ namespace OpenSquare.UI
 
         static PathToolSpec RemoveMonorail() => PickSpec("transport.monorail.remove", Translations.Mark("Click a monorail's beam or station to take the line down, or a depot's yard or ramp to take the depot down."),
             (em, p) => MonorailDepotEditor.DepotNear(em, p, 10f) is int depot && depot > 0
+                // TRANSLATORS: Mouse-over of the monorail removal tool on a depot (#1145). {0} is the depot's number
                 ? (Translations.T("Take down monorail depot {0}.", depot), (ISimCommand)new RemoveMonorailDepotCommand(depot))   // #1145
                 : MonorailEditor.LineNear(em, p, 25f) is int n && n > 0
                 ? MonorailEditor.RemoveRefusal(em, n) is string refused

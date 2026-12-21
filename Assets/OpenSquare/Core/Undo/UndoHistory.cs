@@ -215,6 +215,7 @@ namespace OpenSquare.Core.Undo
                 // TRANSLATORS: A text in the undo text. {0} is the count
                 case UndoKind.AreaClearCanals: return Translations.N(count, "{0} cleared canal", "{0} cleared canals");
                 case UndoKind.CanalLock: return Translations.T("the canal lock");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (#688). {0} is the count of pieces
                 case UndoKind.Blueprint: return Translations.N(count, "the blueprint ({0} piece)", "the blueprint ({0} pieces)");
                 default: return Translations.T("the last thing built");
             }

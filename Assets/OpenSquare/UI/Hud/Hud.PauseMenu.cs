@@ -152,6 +152,7 @@ namespace OpenSquare.UI
         void AddCheatTools(VisualElement panel)
         {
             if (GameSession.IsScenarioEditor) return;
+            // TRANSLATORS: A heading in the pause menu over the cheat tools: money grants and skipping time (#894). Short text: keep the translation short too
             panel.Add(Ui.Text("Cheat tools", "os-h3"));
             var row = Ui.Box("os-row");
             row.name = "pause.cheats";
@@ -174,6 +175,7 @@ namespace OpenSquare.UI
             {
                 long u = units;
                 Button b = Ui.IconButton(IconKind.Money, null, () => CommandQueue.Enqueue(new AddMoneyCommand(u * 100)));
+                // TRANSLATORS: Mouse-over on a money grant button in the pause menu's cheat tools (#894). {0} is an amount of money
                 b.tooltip = Translations.T("Add {0} to the budget (a cheat: turns off achievements)", DisplayUnits.Money(u));
                 b.name = "pause.grant." + u;
                 row.Add(b);

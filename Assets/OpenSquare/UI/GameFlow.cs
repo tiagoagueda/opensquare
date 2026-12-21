@@ -926,12 +926,16 @@ namespace OpenSquare.UI
             Cheats.FullDemand => Translations.T("Full demand"),
             // TRANSLATORS: Name of a cheat in the cheats list: every building, vehicle and tool is available at once.
             Cheats.UnlockEverything => Translations.T("Unlock everything"),
+            // TRANSLATORS: A cheat's name, in the list of the game's cheats (new game screen, cheats badge). Short text: keep the translation short too
             Cheats.AlwaysPopular => Translations.T("Always popular"),
             Cheats.NoDebtLimit => Translations.T("No debt limit"),
             Cheats.IgnoreDesignRules => Translations.T("Ignore the design rules"),
             Cheats.IgnorePlanningLimits => Translations.T("Ignore planning limits"),
+            // TRANSLATORS: A cheat's name, in the list of the game's cheats (new game screen, cheats badge). Short text: keep the translation short too
             Cheats.FreeTerraform => Translations.T("Free earthworks"),
+            // TRANSLATORS: A cheat's name, in the list of the game's cheats (new game screen, cheats badge). Short text: keep the translation short too
             Cheats.NoFires => Translations.T("No fires"),
+            // TRANSLATORS: A cheat's name, in the list of the game's cheats (new game screen, cheats badge). Short text: keep the translation short too
             Cheats.UtilitiesEverywhere => Translations.T("Utilities everywhere"),
             Cheats.NoTraffic => Translations.T("No traffic"),
             _ => cheat.ToString(),

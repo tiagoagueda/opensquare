@@ -106,6 +106,7 @@ namespace OpenSquare.UI
             AddPathTool(HeliCorridor(), buses, 45, "Helicopter flight corridor", IconKind.Departures);
             AddPathTool(RenameHeliCorridor(), buses, 45, "Name a helicopter flight corridor", IconKind.Tag);
             AddPathTool(RemoveHeliCorridor(), buses, 45, "Remove a helicopter flight corridor", IconKind.Remove);
+            // TRANSLATORS: The name of a transit tool, shown on mouse-over: builds a monorail depot (#1145). Short text: keep the translation short too
             AddPathTool(MonorailDepotTool(), buses, 42, "Monorail depot", IconKind.Warehouse, MonorailEditor.Feature);   // #1145
             AddPathTool(RemoveMonorail(), buses, 45, "Take down a monorail", IconKind.Remove, MonorailEditor.Feature);
             AddPathTool(RemoveLift(), buses, 45, "Take down a street lift", IconKind.Remove);
@@ -500,6 +501,7 @@ namespace OpenSquare.UI
             Overlay = (em, _) => MonorailSwitchMarks(em),
             Make = (points, _) => new AddMonorailDepotCommand(null, points[0], points[1]),
             Result = c => c is AddMonorailDepotCommand add && (add.Number > 0 || add.Reason != null)
+                // TRANSLATORS: A message after the monorail depot tool builds one (#1145). {0} is the depot's number
                 ? add.Reason != null ? Translations.T(add.Reason) : Translations.T("Monorail depot {0} is built.", add.Number) + Cost(add.CostCents)
                 : null,
         };

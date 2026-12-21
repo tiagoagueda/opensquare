@@ -118,6 +118,7 @@ namespace OpenSquare.UI
 
             if (s.Glazed)
             {
+                // TRANSLATORS: Console output describing a rail preset: a vacuum tube whose upper half is glass (#1179). Short text: keep the translation short too
                 text.Append(" · ").Append(Translations.T("glass-topped"));
             }
 

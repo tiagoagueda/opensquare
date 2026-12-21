@@ -1,5 +1,6 @@
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Saving;
+using OpenSquare.Core.Setup;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
 using OpenSquare.Simulation.Transport;
@@ -53,12 +54,15 @@ namespace OpenSquare.UI
 
             // The queue: what waits, then the check-in and the lanes.
             VisualElement queue = Ui.Box("os-dock-option-row");
+            // TRANSLATORS: A tile on a car-shuttle terminal's card (#1197). {0} is the count
             Tile(queue, IconKind.Traffic, Translations.N(cars, "{0} car queueing", "{0} cars queueing"));
+            // TRANSLATORS: A tile on a car-shuttle terminal's card (#1197). {0} is the count
             Tile(queue, IconKind.Coach, Translations.N(coaches, "{0} coach queueing", "{0} coaches queueing"));
+            // TRANSLATORS: A tile on a car-shuttle terminal's card (#1197). {0} is the count
             Tile(queue, IconKind.Freight, Translations.N(lorries, "{0} lorry queueing", "{0} lorries queueing"));
             long metres = here.QueueMetres(system.Shuttles.Rules);
-            // TRANSLATORS: mouse-over on a car-shuttle terminal's card: {0} check-in booths, {1} and {2} metres of queueing lane taken and in all.
-            Tile(queue, IconKind.Wait, Translations.T("{0} check-in booths; {1} m of {2} m of queueing lanes taken", here.Booths, metres, here.LaneMetres));
+            // TRANSLATORS: mouse-over on a car-shuttle terminal's card: {0} check-in booths, {1} and {2} the lengths of queueing lane taken and in all (with their units).
+            Tile(queue, IconKind.Wait, Translations.T("{0} check-in booths; {1} of {2} of queueing lanes taken", here.Booths, DisplayUnits.Length(metres), DisplayUnits.Length(here.LaneMetres)));
             view.Add(queue);
 
             // Its trains, each with how full it is and where its vehicles are bound.

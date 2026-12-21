@@ -192,10 +192,15 @@ namespace OpenSquare.Presentation.Tools
             string slope = (m_HoverSlope * 100f).ToString("0") + " %", max = (m_HoverMaxSlope * 100f).ToString("0") + " %";
             string note = m_HoverUse switch
             {
+                // TRANSLATORS: A refusal of the zoning tool on a steep plot (#1170). {0} is the plot's slope, {1} the steepest such buildings take (both percentages)
                 BuildingUse.Housing => Translations.T("Too steep for homes: this plot slopes {0}, homes take up to {1}.", slope, max),
+                // TRANSLATORS: A refusal of the zoning tool on a steep plot (#1170). {0} is the plot's slope, {1} the steepest such buildings take (both percentages)
                 BuildingUse.Shops => Translations.T("Too steep for shops: this plot slopes {0}, shops take up to {1}.", slope, max),
+                // TRANSLATORS: A refusal of the zoning tool on a steep plot (#1170). {0} is the plot's slope, {1} the steepest such buildings take (both percentages)
                 BuildingUse.Offices => Translations.T("Too steep for offices: this plot slopes {0}, offices take up to {1}.", slope, max),
+                // TRANSLATORS: A refusal of the zoning tool on a steep plot (#1170). {0} is the plot's slope, {1} the steepest such buildings take (both percentages)
                 BuildingUse.Industry => Translations.T("Too steep for industry: this plot slopes {0}, industry takes up to {1}.", slope, max),
+                // TRANSLATORS: A refusal of the zoning tool on a steep plot (#1170). {0} is the plot's slope, {1} the steepest such buildings take (both percentages)
                 _ => Translations.T("Too steep for farm buildings: this plot slopes {0}, they take up to {1}.", slope, max),
             };
             return "\n" + note;

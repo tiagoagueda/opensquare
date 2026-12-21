@@ -457,6 +457,7 @@ namespace OpenSquare.Presentation.Tools
                     {
                         // TRANSLATORS: Hint of the prop tool while a rectangle is dragged to copy. {0} and {1} are lengths with their units, {2} the rectangle's turn in degrees.
                         return Translations.T("Let go to copy what is inside. R turns the rectangle.") + "\n" +
+                               // TRANSLATORS: The size and turn of the rectangle dragged to copy with the prop tool (#688). {0} and {1} are lengths with their units, {2} the turn in degrees
                                Translations.T("{0} by {1}, {2}°", DisplayUnits.Length(m_CopyArea.Width), DisplayUnits.Length(m_CopyArea.Depth),
                                    m_CopyAngle.ToString("0.#", CultureInfo.InvariantCulture));
                     }

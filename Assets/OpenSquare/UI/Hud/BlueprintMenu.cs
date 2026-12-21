@@ -103,6 +103,7 @@ namespace OpenSquare.UI
 
         static void Hold(PropTool tool, BlueprintEntry entry)
         {
+            // TRANSLATORS: A message when no piece of a blueprint can be built in this game (#688). {0} is the blueprint's name
             if (!tool.HoldBlueprint(entry)) Toasts.Show(Translations.T("Nothing of {0} can be built in this game.", entry.Blueprint.Name));
         }
 
@@ -114,6 +115,7 @@ namespace OpenSquare.UI
             BlueprintEntry from = tool.HeldBlueprint;
             NameDialog.Open(name =>
             {
+                // TRANSLATORS: The name a new blueprint gets when the player gives none (#688). Short text: keep the translation short too
                 if (string.IsNullOrWhiteSpace(name)) name = Translations.T("Blueprint");
                 if (PlayerContent.IsNamed(ModPaths.UserModsFolder)) Save(held, from, name.Trim(), null);
                 else ContentNameDialog.Open(player => Save(held, from, name.Trim(), player));
@@ -134,6 +136,7 @@ namespace OpenSquare.UI
             if (saved == null)
             {
                 Debug.LogWarning("Blueprint not saved: " + string.Join("; ", problems));
+                // TRANSLATORS: A message when a blueprint cannot be saved (#688). {0} is the reason
                 Toasts.Show(Translations.T("This blueprint cannot be saved: {0}", problems.Count > 0 ? problems[0] : string.Empty));
                 return null;
             }
@@ -180,6 +183,7 @@ namespace OpenSquare.UI
         {
             if (tool.Held == null) return;
             string name = tool.HeldBlueprint?.Blueprint?.Name;
+            // TRANSLATORS: The name a new blueprint gets when the player gives none (#688). Short text: keep the translation short too
             Blueprint blueprint = BlueprintSections.ToBlueprint(tool.Held, string.IsNullOrEmpty(name) ? Translations.T("Blueprint") : name, VersionOf);
             GUIUtility.systemCopyBuffer = blueprint.ToJson();
             Toasts.Show(Translations.T("Blueprint copied as text: paste it to share it."));
@@ -192,10 +196,12 @@ namespace OpenSquare.UI
             Blueprint blueprint = text.Length > Blueprint.MaxChars ? null : Blueprint.Parse(text, problems);
             if (blueprint == null)
             {
+                // TRANSLATORS: A message when pasting a blueprint fails (#688). {0} is the reason
                 Toasts.Show(Translations.T("The clipboard holds no blueprint: {0}", problems.Count > 0 ? problems[0] : Translations.T("it is empty or too long")));
                 return;
             }
 
+            // TRANSLATORS: A message when no piece of a blueprint can be built in this game (#688). {0} is the blueprint's name
             if (!tool.HoldBlueprint(blueprint, problems)) Toasts.Show(Translations.T("Nothing of {0} can be built in this game.", blueprint.Name));
         }
 
@@ -207,12 +213,14 @@ namespace OpenSquare.UI
             if (content.Id != entry.PackageId || !content.DeleteBlueprint(entry.Path, problems))
             {
                 if (problems.Count == 0) problems.Add(entry.PackageId + ": not your content");
+                // TRANSLATORS: A message when a blueprint cannot be deleted (#688). {0} is the reason
                 Toasts.Show(Translations.T("This blueprint cannot be deleted: {0}", problems[0]));
                 return false;
             }
 
             BlueprintCatalog.Current.Remove(entry.Key);
             if (tool != null && tool.HeldBlueprint == entry) tool.SetMode(PropTool.Mode.Copy);
+            // TRANSLATORS: A message after a blueprint is deleted (#688). {0} is the blueprint's name
             Toasts.Show(Translations.T("Deleted: {0}", entry.Blueprint.Name));
             return true;
         }
@@ -253,6 +261,7 @@ namespace OpenSquare.UI
                             PlacedGroup group = CopyPieces.Near(world.EntityManager, new float2(x, z), math.clamp(radius, 0.5f, RemovePlacedAssetsCommand.MaxRadius));
                             if (group.IsEmpty) return Translations.T("Nothing there can be copied.");
                             BlueprintEntry saved = Save(group, null, args[1], null);
+                            // TRANSLATORS: "Saved as {0}.": A reply of the blueprint console command (#688). {0} is the name the blueprint was saved under | "Not saved.": A reply of the blueprint console command when saving failed. Short text: keep the translation short too
                             return saved != null ? Translations.T("Saved as {0}.", saved.Key) : Translations.T("Not saved.");
                         }
                         case "paste":
@@ -260,13 +269,16 @@ namespace OpenSquare.UI
                             if (args.Length < 4 || !TryFloat(args[2], out float x) || !TryFloat(args[3], out float z))
                                 return Translations.T("Usage: blueprint paste <key> <x> <z> [turn] [mirror]");
                             BlueprintEntry entry = BlueprintCatalog.Current.Find(args[1]);
+                            // TRANSLATORS: A reply of the blueprint console command (#688). {0} is the name the player typed; "blueprint list" is a command, not translated
                             if (entry == null) return Translations.T("Unknown blueprint '{0}'. Type blueprint list for the list.", args[1]);
                             var problems = new List<string>();
                             PlacedGroup group = BlueprintSections.ToGroup(entry.Blueprint, problems);
+                            // TRANSLATORS: A reply of the blueprint console command when no piece can be built in this game (#688). {0} is the blueprint's name
                             if (group.IsEmpty) return Translations.T("Nothing of {0} can be built in this game.", entry.Blueprint.Name);
                             if (args.Length > 4 && TryFloat(args[4], out float turn)) group.Turn(turn);
                             if (args.Length > 5 && args[5].ToLowerInvariant() == "mirror") group.Mirror();
                             CommandQueue.Enqueue(CopyPieces.Paste(group, new float2(x, z)));
+                            // TRANSLATORS: A reply of the blueprint console command (#688). {0} is the blueprint's name
                             string queued = Translations.T("Putting {0} down queued.", entry.Blueprint.Name);
                             return problems.Count == 0 ? queued : queued + "\n" + string.Join("\n", problems);
                         }
@@ -274,8 +286,10 @@ namespace OpenSquare.UI
                         {
                             if (args.Length < 2) return Translations.T("Usage: blueprint delete <key>");
                             BlueprintEntry entry = BlueprintCatalog.Current.Find(args[1]);
+                            // TRANSLATORS: A reply of the blueprint console command (#688). {0} is a blueprint's name the player typed
                             if (entry == null || !entry.Own) return Translations.T("'{0}' is not one of your blueprints.", args[1]);
                             var problems = new List<string>();
+                            // TRANSLATORS: A reply of the blueprint console command (#688). {0} is the deleted blueprint's name
                             return Delete(UnityEngine.Object.FindAnyObjectByType<PropTool>(), entry, problems) ? Translations.T("Deleted: {0}", entry.Blueprint.Name) : string.Join("\n", problems);
                         }
                         default:

@@ -79,6 +79,7 @@ namespace OpenSquare.UI
             month.Add(new Icon(IconKind.Calendar));
             m_Month = Ui.Raw("", "os-stat-value");
             month.Add(m_Month);
+            // TRANSLATORS: Mouse-over on the month slider of the city's growth timelapse (#712). Short text: keep the translation short too
             Ui.LocaliseTooltip(month, "Month shown");
             figures.Add(month);
             var built = Ui.Box("os-stat", "os-econ-stat");
@@ -111,6 +112,7 @@ namespace OpenSquare.UI
         void ShowPlayState()
         {
             if (m_PlayIcon != null) m_PlayIcon.Kind = m_Playback.Playing ? IconKind.Pause : IconKind.Play;
+            // TRANSLATORS: Mouse-over on the button that pauses the growth timelapse (#712). Short text: keep the translation short too
             if (m_Playback.Playing) Ui.LocaliseTooltip(m_Play, "Pause");
             else Ui.LocaliseTooltip(m_Play, "Play the city's growth");
         }

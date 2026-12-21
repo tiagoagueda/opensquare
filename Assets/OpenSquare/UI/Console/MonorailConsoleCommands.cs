@@ -139,10 +139,12 @@ namespace OpenSquare.UI
             {
                 if (!int.TryParse(args[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out int number) || MonorailDepotEditor.FindDepot(Em, number) == Entity.Null)
                 {
+                    // TRANSLATORS: Console output of the monorail depot command (#1145). {0} is the number the player typed
                     return Translations.T("There is no monorail depot {0}.", args[2]);
                 }
 
                 CommandQueue.Enqueue(new RemoveMonorailDepotCommand(number));
+                // TRANSLATORS: Console output of the monorail depot command (#1145). {0} is the depot's number
                 return Translations.T("Taking down monorail depot {0}.", number);
             }
 
@@ -170,6 +172,7 @@ namespace OpenSquare.UI
 
             MonorailType type = MonorailCatalog.Type(Em.GetComponentData<MonorailLine>(MonorailEditor.FindLine(Em, line)).TypeId);
             CommandQueue.Enqueue(new AddMonorailDepotCommand(null, click, yard));
+            // TRANSLATORS: Console output of the monorail depot command (#1145). {0} is the line's number; {1} the trains it holds; {2} and {3} lengths in metres; {4} the number of piers; {5} an amount of money
             return Translations.T("Building a depot for monorail {0}: {1} trains, a {2:0} m ramp, {3:0} m of beam on {4} piers, for {5}.",
                 line, layout.Bays, layout.RampMetres, layout.AccessMetres, layout.Piers, MunicipalBudget.Money(layout.BuildCents(type)));
         }
@@ -198,6 +201,7 @@ namespace OpenSquare.UI
                 }
                 else if (trains < Monorails.ClampTrains(type, cycle, line.Trains))
                 {
+                    // TRANSLATORS: Console output of the monorail command (#1145). {0} is the count of trains
                     sb.Append(' ').Append(Translations.T("{0} trains wait for room in a depot.", Monorails.ClampTrains(type, cycle, line.Trains) - trains));
                 }
 
@@ -206,6 +210,7 @@ namespace OpenSquare.UI
 
             foreach ((Entity e, MonorailDepot d) in MonorailDepotEditor.Depots(Em))
             {
+                // TRANSLATORS: Console output listing monorail depots (#1145). {0} is the depot's number; {1} the line's number; {2} the trains it holds
                 sb.Append(Translations.T("Monorail depot {0}, on monorail {1}: {2} trains.", d.Number, d.Line, d.Bays)).Append('\n');
             }
 

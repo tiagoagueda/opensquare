@@ -555,6 +555,7 @@ namespace OpenSquare.Core.Transit
             if (OpenSquare.Core.Rail.CentralRail.Is(gauge)) return null;
             BodySize(type, out double width, out double height);
             if (rules.FitsLoadingGauge(gauge, width, height, out LoadingGauge limit)) return null;
+            // TRANSLATORS: Why a train cannot run on a line (#966). {0} and {1} are the train's width and height; {2} and {3} the widest and tallest the track's loading gauge takes (lengths with their units)
             return Translations.T("Too big for this track's loading gauge: the body is {0} wide and {1} tall, the track takes {2} by {3}.",
                 DisplayUnits.Length(width), DisplayUnits.Length(height), DisplayUnits.Length(limit.Width), DisplayUnits.Length(limit.Height));
         }

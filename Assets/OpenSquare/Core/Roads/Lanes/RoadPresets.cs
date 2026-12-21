@@ -477,6 +477,7 @@ namespace OpenSquare.Core.Roads.Lanes
             });
 
             // A 2.4 m dirt footpath through woods and fields: no step-free access, and mud in the rain (#1138).
+            // TRANSLATORS: The name of a road preset: a dirt footpath across country (#1138). Short text: keep the translation short too
             yield return new CrossSection(Trail, Translations.Mark("Trail"), RoadClass.Footway, 5f * Kmh, new[]
             {
                 L(LaneType.Sidewalk, Both, 1.2f, Surface.Dirt), L(LaneType.Sidewalk, Both, 1.2f, Surface.Dirt),

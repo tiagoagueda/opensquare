@@ -68,9 +68,13 @@ namespace OpenSquare.UI
         static string CarrierName(TransportMode mode) => mode switch
         {
             TransportMode.Road => Translations.T("Lorries"),
+            // TRANSLATORS: A legend entry of the goods lens: goods on their way by freight train (#723). Short text: keep the translation short too
             TransportMode.Rail => Translations.T("Freight trains"),
+            // TRANSLATORS: A legend entry of the goods lens: goods on their way by ship (#723). Short text: keep the translation short too
             TransportMode.Sea => Translations.T("Ships"),
+            // TRANSLATORS: A legend entry of the goods lens: goods on their way by plane (#723). Short text: keep the translation short too
             TransportMode.Air => Translations.T("Planes"),
+            // TRANSLATORS: A legend entry of the goods lens: goods on their way by pipeline (#723). Short text: keep the translation short too
             _ => Translations.T("Pipelines"),
         };
 
