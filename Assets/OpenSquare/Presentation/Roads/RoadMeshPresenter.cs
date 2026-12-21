@@ -351,7 +351,12 @@ namespace OpenSquare.Presentation.Roads
             m_Materials[RoadMeshBuilder.GravelSubMesh].SetColor(BaseColorId, Wet(m_GravelDry, RoadMud.ColourFactor(level, MudClass.Gravel)));
         }
 
-        static Color Wet(Color dry, float factor) => Color.Lerp(Color.black, dry, factor);
+        static Color Wet(Color dry, float factor)
+        {
+            Color wet = dry * factor; // darker in every channel, alpha kept
+            wet.a = dry.a;
+            return wet;
+        }
 
         void SetSnow(View view, int step)
         {
