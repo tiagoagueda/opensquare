@@ -858,7 +858,7 @@ namespace OpenSquare.UI
                     break;
                 default:
                     Report(m_SegNet[arm] == TrackNetwork.Rail ? "dead-end-rail" : "dead-end", AuditSeverity.Info, id, p.x, p.y, p.z,
-                        (osm < 0 ? "OSM not known; " : osm == 1 ? "a dead end in OSM too; " : "no OSM end here; ") + what);
+                        AuditDeadEnds.OsmNote(osm, Core.Terrain.Import.RealMapHighways.Current?.Kinds) + what);
                     break;
             }
         }

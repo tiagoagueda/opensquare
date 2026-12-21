@@ -92,5 +92,21 @@ namespace OpenSquare.Core.Roads.Audit
             if (osmEnds < 2) return DeadEndKind.Plain;
             return refusedEnds > 0 && osmEnds - refusedEnds <= 1 ? DeadEndKind.Refused : DeadEndKind.LostJoin;
         }
+
+        /// <summary>
+        /// What OSM has at a plain dead end, the start of its line: from how many OSM piece ends lie there
+        /// (<paramref name="osmEnds"/>, -1 when not known) and the road classes the import kept
+        /// (<paramref name="keptClasses"/>, the <c>-osrealmaphighways</c> list; null or empty for every class).
+        /// The OSM pieces the audit knows are the ones the import was given, so with a class filter an end of them
+        /// is not an end of OSM: a motorway's slip road that goes on as a roundabout or a town's avenue stops there
+        /// in the game and in those pieces alike (#1238, the Buraca box of wave 8).
+        /// </summary>
+        public static string OsmNote(int osmEnds, IReadOnlyList<string> keptClasses)
+        {
+            if (osmEnds < 0) return "OSM not known; ";
+            if (osmEnds != 1) return "no OSM end here; ";
+            if (keptClasses == null || keptClasses.Count == 0) return "a dead end in OSM too; ";
+            return "a dead end of the OSM classes the import kept (" + string.Join(",", keptClasses) + ") too: OSM may go on as a road of a class left out; ";
+        }
     }
 }
