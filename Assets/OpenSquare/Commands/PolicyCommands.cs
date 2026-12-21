@@ -189,13 +189,16 @@ namespace OpenSquare.Commands
 
             if (Refusal != null)
             {
+                // TRANSLATORS: A text in the policy command. Short text: keep the translation short too
                 NotificationFeed.Post(now, NotificationArea.Politics, Importance.Info, Translations.T("Not done"), Translations.T(Refusal), source: "politics");
             }
             else
             {
                 string where = District == 0 ? Translations.T("across the town") : MapSession.Current.Districts.Find(District)?.Name ?? string.Empty;
                 NotificationFeed.Post(now, NotificationArea.Politics, Importance.Notable,
+                    // TRANSLATORS: A text in the policy command. {0} is the t; {1} is the where
                     this is RepealPolicyCommand ? Translations.T("Policy repealed: {0} ({1})", Translations.T(policy.Name), where)
+                        // TRANSLATORS: A text in the policy command. {0} is the t; {1} is the where
                         : Translations.T("Policy in force: {0} ({1})", Translations.T(policy.Name), where),
                     source: "politics");
             }

@@ -109,12 +109,14 @@ namespace OpenSquare.UI
         {
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A text in the wind overlay, beside the wind icon. Short text: keep the translation short too
                 Id = "wind", Name = "Wind", Icon = IconKind.Wind,
                 IsShown = () => Shown,
                 Show = Show,
             });
 
             s_Legend?.Root.RemoveFromHierarchy();
+            // TRANSLATORS: A map lens title in the wind overlay, beside the wind icon. Short text: keep the translation short too
             s_Legend = new MapLegend(IconKind.Wind, "Wind", () => Show(false), lens: "wind");
             s_Legend.Root.schedule.Execute(Refresh).Every(250);
             s_Legend.Root.SetShown(false);
@@ -293,9 +295,13 @@ namespace OpenSquare.UI
                 Colour = NumberLegend.ColourOf(0xC9A66B), Name = Translations.T("The typical wind of the year"), Id = "wind-typical",
                 IsPicked = () => s_Typical, Pick = () => SetTypical(true),
             };
+            // TRANSLATORS: A map lens title in the wind overlay. {0} is a wind speed
             yield return new MapLegend.Entry { Colour = Of(WindField.CutOutSpeed), Name = Translations.T("Stopped, too strong: from {0}", DisplayUnits.WindSpeed(WindField.CutOutSpeed)) };
+            // TRANSLATORS: A map lens title in the wind overlay. {0} is a wind speed
             yield return new MapLegend.Entry { Colour = Of(WindField.RatedSpeed), Name = Translations.T("Full power: from {0}", DisplayUnits.WindSpeed(WindField.RatedSpeed)) };
+            // TRANSLATORS: A map lens title in the wind overlay. {0} is a wind speed
             yield return new MapLegend.Entry { Colour = Of(7.5f), Name = Translations.T("Turning: from {0}", DisplayUnits.WindSpeed(WindField.CutInSpeed)) };
+            // TRANSLATORS: A map lens title in the wind overlay. {0} is a wind speed
             yield return new MapLegend.Entry { Colour = Of(0f), Name = Translations.T("Too little to turn: under {0}", DisplayUnits.WindSpeed(WindField.CutInSpeed)) };
             yield return new MapLegend.Entry { Colour = Of(WindMap.Blocked), Name = Translations.T("Sea too deep for a foundation") };
             yield return new MapLegend.Entry { Colour = WindView.Colours[WindView.WakeBucket], Name = Translations.T("Wake of a turbine") };
@@ -307,13 +313,21 @@ namespace OpenSquare.UI
         {
             switch (AirPollution.CompassPoint(degrees) / 2 % 8)
             {
+                // TRANSLATORS: A text in the wind overlay. Short text: keep the translation short too
                 case 0: return Translations.T("north");
+                // TRANSLATORS: A text in the wind overlay. Short text: keep the translation short too
                 case 1: return Translations.T("north-east");
+                // TRANSLATORS: A text in the wind overlay. Short text: keep the translation short too
                 case 2: return Translations.T("east");
+                // TRANSLATORS: A text in the wind overlay. Short text: keep the translation short too
                 case 3: return Translations.T("south-east");
+                // TRANSLATORS: A text in the wind overlay. Short text: keep the translation short too
                 case 4: return Translations.T("south");
+                // TRANSLATORS: A text in the wind overlay. Short text: keep the translation short too
                 case 5: return Translations.T("south-west");
+                // TRANSLATORS: A text in the wind overlay. Short text: keep the translation short too
                 case 6: return Translations.T("west");
+                // TRANSLATORS: A text in the wind overlay. Short text: keep the translation short too
                 default: return Translations.T("north-west");
             }
         }
@@ -323,6 +337,7 @@ namespace OpenSquare.UI
             WindClass.Idle => Translations.T("too little to turn"),
             WindClass.Light => Translations.T("turning, under half power"),
             WindClass.Good => Translations.T("good, over half power"),
+            // TRANSLATORS: A text in the wind overlay. Short text: keep the translation short too
             WindClass.Full => Translations.T("full power"),
             _ => Translations.T("stopped, too strong"),
         };
@@ -333,7 +348,9 @@ namespace OpenSquare.UI
         {
             WeatherState w = WindFor(s_Typical);
             string note = s_Typical
+                // TRANSLATORS: A text in the wind overlay. {0} is the direction
                 ? Translations.T("The year's typical wind at a turbine's hub, from the {0}.", Direction(w.WindFrom))
+                // TRANSLATORS: A text in the wind overlay. {0} is the direction
                 : Translations.T("The wind now at a turbine's hub, from the {0}.", Direction(w.WindFrom));
 
             NumberLayer layer = Layer();
@@ -344,6 +361,7 @@ namespace OpenSquare.UI
                 return note + "\n" + Translations.T("Under the cursor: the sea is too deep for a foundation.");
             }
 
+            // TRANSLATORS: A text in the wind overlay. {0} is a wind speed; {1} is the class name
             note += "\n" + Translations.T("Under the cursor: {0}, {1}.", DisplayUnits.WindSpeed(here, "0.0"), ClassName(WindMap.ClassOf(here)));
 
             FacilityType model = ModelInHand();
@@ -391,14 +409,17 @@ namespace OpenSquare.UI
             WindSiteReading typical = WindMap.Assess(WindFor(true), model, at.x, at.y, relief, types, sites, reliefs);
             WindSiteReading now = WindMap.Assess(WindFor(false), model, at.x, at.y, relief, types, sites, reliefs);
             WindSiteReading main = s_Typical ? typical : now;
+            // TRANSLATORS: A text in the wind overlay. {0} is the megawatts; {1} is the megawatts; {2} is the megawatts
             string text = Translations.T("A turbine of this model here: {0} typically, {1} now, of {2}.", Megawatts(typical.OutputWatts), Megawatts(now.OutputWatts), Megawatts(model.Capacity));
             if (main.WakePermille < 1000)
             {
+                // TRANSLATORS: A text in the wind overlay. {0} is a number
                 text += " " + Translations.T("It would stand in the wake of others and lose {0} % of its wind.", DisplayUnits.Number((1000 - main.WakePermille) / 10.0, "0.#"));
             }
 
             if (main.TakenWatts > 0)
             {
+                // TRANSLATORS: A text in the wind overlay. {0} is the megawatts
                 text += " " + Translations.T("It would take {0} from the turbines downwind.", Megawatts(main.TakenWatts));
             }
 

@@ -331,23 +331,40 @@ namespace OpenSquare.Core.Utilities
         /// <summary>A layer as the player knows it, in English marked for translation (the concessions tab, the notices).</summary>
         public static string LayerName(UtilityLayer layer) => layer switch
         {
+            // TRANSLATORS: A name or label in the utility concessions. Short text: keep the translation short too
             UtilityLayer.PowerGeneration => Translations.Mark("Power stations"),
+            // TRANSLATORS: A name or label in the utility concessions. Short text: keep the translation short too
             UtilityLayer.PowerTransmission => Translations.Mark("Power transmission"),
+            // TRANSLATORS: A name or label in the utility concessions. Short text: keep the translation short too
             UtilityLayer.PowerHighVoltage => Translations.Mark("High-voltage grid"),
+            // TRANSLATORS: A name or label in the utility concessions. Short text: keep the translation short too
             UtilityLayer.PowerMediumVoltage => Translations.Mark("Medium-voltage grid"),
+            // TRANSLATORS: A name or label in the utility concessions. Short text: keep the translation short too
             UtilityLayer.PowerLowVoltage => Translations.Mark("Low-voltage grid"),
+            // TRANSLATORS: A name or label in the utility concessions. Short text: keep the translation short too
             UtilityLayer.WaterSources => Translations.Mark("Water sources"),
             UtilityLayer.WaterBulk => Translations.Mark("Bulk water mains"),
+            // TRANSLATORS: A name or label in the utility concessions. Short text: keep the translation short too
             UtilityLayer.WaterDistribution => Translations.Mark("Water supply"),
+            // TRANSLATORS: A name or label in the utility concessions. Short text: keep the translation short too
             UtilityLayer.SewageCollection => Translations.Mark("Sewers"),
+            // TRANSLATORS: A name or label in the utility concessions. Short text: keep the translation short too
             UtilityLayer.SewageTreatment => Translations.Mark("Sewage treatment"),
+            // TRANSLATORS: A name or label in the utility concessions. Short text: keep the translation short too
             UtilityLayer.StormDrainage => Translations.Mark("Storm drains"),
+            // TRANSLATORS: A name or label in the utility concessions. Short text: keep the translation short too
             UtilityLayer.GasTransmission => Translations.Mark("Gas transmission"),
+            // TRANSLATORS: A name or label in the utility concessions. Short text: keep the translation short too
             UtilityLayer.GasDistribution => Translations.Mark("Gas supply"),
+            // TRANSLATORS: A name or label in the utility concessions. Short text: keep the translation short too
             UtilityLayer.TelecomBackbone => Translations.Mark("Telecom backbone"),
+            // TRANSLATORS: A name or label in the utility concessions. Short text: keep the translation short too
             UtilityLayer.TelecomAccess => Translations.Mark("Broadband"),
+            // TRANSLATORS: A name or label in the utility concessions. Short text: keep the translation short too
             UtilityLayer.TelecomRadio => Translations.Mark("Mobile masts"),
+            // TRANSLATORS: A name or label in the utility concessions. Short text: keep the translation short too
             UtilityLayer.HeatingProduction => Translations.Mark("Heating plants"),
+            // TRANSLATORS: A name or label in the utility concessions. Short text: keep the translation short too
             _ => Translations.Mark("District heating"),
         };
 

@@ -532,6 +532,7 @@ namespace OpenSquare.Simulation.Underground
             }
 
             NotificationFeed.Post(nowMs, NotificationArea.Transport, Importance.Critical, Translations.T("Major fire in a tunnel"),
+                // TRANSLATORS: A text in the tunnel operations system. {0} is a length; {1} is the days
                 Translations.T("A lorry's load burnt in a tunnel and damaged {0} of its lining. It is closed for {1} days of repairs.",
                     DisplayUnits.Length(damaged), days), t.At);
             return true;

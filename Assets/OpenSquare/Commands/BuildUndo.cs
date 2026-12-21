@@ -89,7 +89,9 @@ namespace OpenSquare.Commands
             int left = next.SecondsLeft(Now);
             string time = $"{left / 60}:{left % 60:00}";
             return next.CostCents > 0
+                // TRANSLATORS: A text in the build undo. {0} is the describe; {1} is an amount of money; {2} is the time
                 ? Translations.T("Undo {0}: {1} back (Ctrl+Z, {2})", next.Describe(), DisplayUnits.Money(next.CostCents / 100.0), time)
+                // TRANSLATORS: A text in the build undo. {0} is the describe; {1} is the time
                 : Translations.T("Undo {0} (Ctrl+Z, {1})", next.Describe(), time);
         }
 

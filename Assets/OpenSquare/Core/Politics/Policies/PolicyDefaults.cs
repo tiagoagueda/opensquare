@@ -70,6 +70,7 @@ namespace OpenSquare.Core.Politics.Policies
             Feel(speed.TownImpactBp, (Topic.Safety, 300), (Topic.Commute, -300));
             all.Add(speed);
 
+            // TRANSLATORS: A name or label in the policy defaults. Short text: keep the translation short too
             PolicyDefinition charges = Make(ParkingCharges, Translations.Mark("Parking charges"),
                 Translations.Mark("Drivers pay by the hour to park on the district's streets."),
                 "parking", PolicyScopes.District, PolicyMechanism.ParkingCharge, new Ideology(-10, 20, 0, 0));
@@ -90,6 +91,7 @@ namespace OpenSquare.Core.Politics.Policies
             PolicyDefinition permits = Make(ResidentsParking, Translations.Mark("Residents' parking permits"),
                 Translations.Mark("Residents with a permit park on their own streets; others pay and keep to the limit, or may not park at all."),
                 "parking", PolicyScopes.District, PolicyMechanism.ResidentsParking, new Ideology(0, 10, -10, -10));
+            // TRANSLATORS: A name or label in the policy defaults. Short text: keep the translation short too
             permits.Value = Choice(1, 1, Translations.Mark("Residents park free"), Translations.Mark("Residents only"));
             Feel(permits.ResidentImpactBp, (Topic.Commute, 500), (Topic.Noise, 200));
             Feel(permits.TownImpactBp, (Topic.Commute, -200));
@@ -104,22 +106,27 @@ namespace OpenSquare.Core.Politics.Policies
             Feel(tax.TownImpactBp, (Topic.Services, 200));
             all.Add(tax);
 
+            // TRANSLATORS: A name or label in the policy defaults. Short text: keep the translation short too
             PolicyDefinition lorries = Make(LorryBan, Translations.Mark("Heavy-traffic ban"),
                 Translations.Mark("Lorries keep off the district's roads: only to load and unload there, or not at all (vans serve it)."),
                 "traffic", PolicyScopes.District, PolicyMechanism.LorryBan, new Ideology(0, 30, -20, 0));
+            // TRANSLATORS: A name or label in the policy defaults. Short text: keep the translation short too
             lorries.Value = Choice(1, 1, Translations.Mark("No through lorries"), Translations.Mark("No lorries"));
             Feel(lorries.ResidentImpactBp, (Topic.Noise, 1_000), (Topic.Pollution, 500), (Topic.Safety, 500), (Topic.Jobs, -300));
             Feel(lorries.TownImpactBp, (Topic.Jobs, -300), (Topic.Commute, -100));
             all.Add(lorries);
 
+            // TRANSLATORS: A name or label in the policy defaults. Short text: keep the translation short too
             PolicyDefinition ltn = Make(LowTraffic, Translations.Mark("Low-traffic neighbourhood"),
                 Translations.Mark("Filters on the district's inner streets stop through traffic; every home is still reached by car from one side."),
                 "traffic", PolicyScopes.District, PolicyMechanism.LowTraffic, new Ideology(0, 40, -10, 20));
+            // TRANSLATORS: "Bollards": A name or label in the policy defaults. Short text: keep the translation short too | "Bus gates": A name or label in the policy defaults. Short text: keep the translation short too
             ltn.Value = Choice(1, 1, Translations.Mark("Bollards"), Translations.Mark("Bus gates"));
             Feel(ltn.ResidentImpactBp, (Topic.Noise, 1_200), (Topic.Safety, 1_200), (Topic.Pollution, 600), (Topic.Commute, -800));
             Feel(ltn.TownImpactBp, (Topic.Commute, -400));
             all.Add(ltn);
 
+            // TRANSLATORS: A name or label in the policy defaults. Short text: keep the translation short too
             // On-demand mobility (#422 to #424).
             PolicyDefinition cap = Make(RideHailCap, Translations.Mark("Ride-hailing cap"),
                 Translations.Mark("Ride-hailing apps may run only so many cars for the town's people; none bans them."),
@@ -129,6 +136,7 @@ namespace OpenSquare.Core.Politics.Policies
             Feel(cap.TownImpactBp, (Topic.Commute, -100));
             all.Add(cap);
 
+            // TRANSLATORS: A name or label in the policy defaults. Short text: keep the translation short too
             PolicyDefinition levy = Make(RideHailLevy, Translations.Mark("Ride-hailing levy"),
                 Translations.Mark("Each ride booked by app pays the municipality a levy, passed on in the fare."),
                 "transport", PolicyScopes.City, PolicyMechanism.RideHailLevy, new Ideology(-20, 10, 0, 0));
@@ -138,9 +146,11 @@ namespace OpenSquare.Core.Politics.Policies
             Feel(levy.TownImpactBp, (Topic.Taxes, 200));
             all.Add(levy);
 
+            // TRANSLATORS: A name or label in the policy defaults. Short text: keep the translation short too
             PolicyDefinition av = Make(AutonomousVehicles, Translations.Mark("Self-driving vehicles"),
                 Translations.Mark("Whether self-driving cars, robotaxis and shuttles may run on the streets, and with or without a safety operator aboard."),
                 "transport", PolicyScopes.Both, PolicyMechanism.AutonomousVehicles, new Ideology(10, -10, 20, 0));
+            // TRANSLATORS: "Banned": A name or label in the policy defaults. Short text: keep the translation short too | "Driverless": A name or label in the policy defaults. Short text: keep the translation short too
             av.Value = Choice(2, 0, Translations.Mark("Banned"), Translations.Mark("With a safety operator"), Translations.Mark("Driverless"));
             av.Value.Neutral = 1;
             Feel(av.ResidentImpactBp, (Topic.Commute, 400), (Topic.Safety, -300), (Topic.Jobs, -300));

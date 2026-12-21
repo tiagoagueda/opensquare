@@ -348,8 +348,10 @@ namespace OpenSquare.Simulation.Utilities
                 {
                     double days = d.DaysOfSupply;
                     string body = double.IsInfinity(days) || double.IsNaN(days)
+                        // TRANSLATORS: A text in the dam session. {0} is a name; {1} is a percentage
                         ? Translations.T("{0}: the reservoir is far below its target ({1} full). Save water before it runs low.", name,
                             Core.Setup.DisplayUnits.Permille(d.FullPermille))
+                        // TRANSLATORS: A text in the dam session. {0} is a name; {1} is a percentage; {2} is a number
                         : Translations.T("{0}: the reservoir is far below its target ({1} full), with water for about {2} days at this use. Save water before it runs low.", name,
                             Core.Setup.DisplayUnits.Permille(d.FullPermille), Core.Setup.DisplayUnits.Count((long)System.Math.Floor(days)));
                     Core.Notifications.NotificationFeed.Post(nowMs, Core.Notifications.NotificationArea.Utilities, Core.Notifications.Importance.Warning,
@@ -358,6 +360,7 @@ namespace OpenSquare.Simulation.Utilities
                 else
                 {
                     Core.Notifications.NotificationFeed.Post(nowMs, Core.Notifications.NotificationArea.Utilities, Core.Notifications.Importance.Info,
+                        // TRANSLATORS: "Reservoir recovering": A text in the dam session. Short text: keep the translation short too | "{0}: the reservoir is back nea": A text in the dam session. {0} is a name
                         Translations.T("Reservoir recovering"), Translations.T("{0}: the reservoir is back near its target.", name), where);
                 }
             }
@@ -442,6 +445,7 @@ namespace OpenSquare.Simulation.Utilities
             if (upkeep == s_Upkeep && ReferenceEquals(budget, s_Budget)) return;
             s_Upkeep = upkeep;
             s_Budget = budget;
+            // TRANSLATORS: A name or label in the dam session. Short text: keep the translation short too
             budget.SetRecurring(UpkeepId, Translations.Mark("Dams: upkeep"), upkeep);
         }
 

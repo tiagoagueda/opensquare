@@ -219,6 +219,7 @@ namespace OpenSquare.Core.Transit
             reason = null;
             if (m_Lines.Count >= MaxCorridors) reason = Translations.Mark("There are as many flight corridors as a city may draw.");
             else if (points == null || points.Count < 2 || points.Count > MaxPoints) reason = Translations.Mark("A flight corridor needs from two to 64 points.");
+            // TRANSLATORS: A text in the heli corridor set. {0} is a length
             else if (Length(points) < MinLengthM) reason = Translations.T("A flight corridor is at least {0} long.", Setup.DisplayUnits.Length(MinLengthM));
             if (reason != null) return 0;
             int n = m_Next++;
@@ -255,7 +256,9 @@ namespace OpenSquare.Core.Transit
         {
             if (!m_Lines.TryGetValue(number, out List<(float x, float z)> l) || l.Count < 2) return string.Empty;
             string name = NameOf(number);
+            // TRANSLATORS: A text in the heli corridor set. {0} is the number; {1} is a name
             if (name.Length > 0) return Translations.T("Flight corridor {0}: {1}", number, name);
+            // TRANSLATORS: A text in the heli corridor set. {0} is the number; {1} is the axis
             return Translations.T("Flight corridor {0}, running {1}", number, Axis(l[0], l[l.Count - 1]));
         }
 
@@ -266,9 +269,13 @@ namespace OpenSquare.Core.Transit
             bearing = ((bearing % 180.0) + 180.0) % 180.0;
             switch ((int)Math.Round(bearing / 45.0) % 4)
             {
+                // TRANSLATORS: A text in the heli corridor set. Short text: keep the translation short too
                 case 1: return Translations.T("northeast-southwest");
+                // TRANSLATORS: A text in the heli corridor set. Short text: keep the translation short too
                 case 2: return Translations.T("east-west");
+                // TRANSLATORS: A text in the heli corridor set. Short text: keep the translation short too
                 case 3: return Translations.T("northwest-southeast");
+                // TRANSLATORS: A text in the heli corridor set. Short text: keep the translation short too
                 default: return Translations.T("north-south");
             }
         }

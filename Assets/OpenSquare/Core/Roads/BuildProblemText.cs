@@ -155,7 +155,9 @@ namespace OpenSquare.Core.Roads
                     string line = track
                         // TRANSLATORS: why a railway, tram track or metro is refused; {0} and {1} are gradients in per cent.
                         ? Translations.T("Too steep: {0}, the limit for this track is {1}.", grade, limit)
+                        // TRANSLATORS: A text in the build problem text. {0} is the grade; {1} is the limit
                         : Translations.T("Too steep: {0}, the limit for this road is {1}.", grade, limit);
+                    // TRANSLATORS: A text in the build problem text. {0} is a length
                     return f.LeastLength > 0f ? line + " " + Translations.T("It needs to be at least {0} long.", DisplayUnits.Length(f.LeastLength)) : line;
                 }
 
@@ -168,6 +170,7 @@ namespace OpenSquare.Core.Roads
                         return track
                             // TRANSLATORS: why a railway, tram track or metro is refused; {0} is a height.
                             ? Translations.T("Passes too close under a bridge: {0} short of clearance. Lower the track, or raise it to join.", by)
+                            // TRANSLATORS: A text in the build problem text. {0} is a value
                             : Translations.T("Passes too close under a bridge: {0} short of clearance. Lower the road, or raise it to join.", by);
                     }
 
@@ -179,13 +182,16 @@ namespace OpenSquare.Core.Roads
                 case BuildProblem.GradeSeparatedLevelCrossing:
                     return Translations.T("Motorways and expressways cannot cross a railway or tram track on the level: take one over or under it.");
                 case BuildProblem.SystemsApart:
+                    // TRANSLATORS: A text in the build problem text. {0} is the t; {1} is the t
                     return Translations.T("{0} track cannot join {1} track: no train runs on both. Keep the two systems apart, or take one over or under the other.",
                         Translations.T(RailPresets.NameParts(f.ApartDrawn, 1, Electrification.None).kind),
                         Translations.T(RailPresets.NameParts(f.ApartOther, 1, Electrification.None).kind));
                 case BuildProblem.TrackBend:
+                    // TRANSLATORS: A text in the build problem text. {0} is the angle; {1} is a length; {2} is a length
                     return Translations.T("No room for this bend: a {0} turn needs {1} of straight track on each side to curve, and the shorter side gives {2}. Join further along, or lengthen the track.",
                         DisplayUnits.Angle(f.BendTurn), DisplayUnits.Length(f.BendNeed), DisplayUnits.Length(f.BendHave));
                 case BuildProblem.SwitchRoom:
+                    // TRANSLATORS: A text in the build problem text. {0} is a length; {1} is a length
                     return Translations.T("No room for a switch: the shortest needs {0} of track before the next junction, and there is {1}. Branch off further along.",
                         DisplayUnits.Length(f.SwitchNeed), DisplayUnits.Length(f.SwitchHave));
                 case BuildProblem.TooTightCurve:
@@ -193,11 +199,13 @@ namespace OpenSquare.Core.Roads
                     string radius = DisplayUnits.Length(f.Radius), least = DisplayUnits.Length(f.LeastRadius);
                     return f.Noun switch
                     {
+                        // TRANSLATORS: A text in the build problem text. {0} is the radius; {1} is the least
                         WayNoun.Railway => Translations.T("Too tight a curve for this railway: {0} radius, the least is {1}.", radius, least),
                         // TRANSLATORS: why a metro is refused; {0} and {1} are curve radii (lengths).
                         WayNoun.Metro => Translations.T("Too tight a curve for this metro: {0} radius, the least is {1}.", radius, least),
                         // TRANSLATORS: why a tram track is refused; {0} and {1} are curve radii (lengths).
                         WayNoun.TramTrack => Translations.T("Too tight a curve for this tram track: {0} radius, the least for its design speed is {1}.", radius, least),
+                        // TRANSLATORS: A text in the build problem text. {0} is the radius; {1} is the least
                         _ => Translations.T("Too tight a curve for this road: {0} radius, the least for its design speed is {1}.", radius, least),
                     };
                 }
@@ -222,7 +230,9 @@ namespace OpenSquare.Core.Roads
                     }
 
                     return view
+                        // TRANSLATORS: A text in the build problem text. {0} is a value
                         ? Translations.T("The raised road would block a protected view: {0} too tall.", by)
+                        // TRANSLATORS: A text in the build problem text. {0} is a value
                         : Translations.T("The raised road would rise above the height limit: {0} too tall.", by);
                 }
 
@@ -233,12 +243,14 @@ namespace OpenSquare.Core.Roads
                 case BuildProblem.Tunnel:
                 {
                     string why = string.IsNullOrEmpty(f.TunnelProblem) ? Translations.T("A tunnel cannot be dug here.") : Translations.T(f.TunnelProblem);
+                    // TRANSLATORS: A text in the build problem text. {0} is a length
                     return float.IsNaN(f.TunnelDeeper) || f.TunnelDeeper <= 0f ? why : why + " " + Translations.T("It would clear it {0} deeper.", DisplayUnits.Length(f.TunnelDeeper));
                 }
 
                 case BuildProblem.Duplicate:
                     return track ? Translations.T("This track is built here already.") : Translations.T("This road is built here already.");
                 case BuildProblem.TooShort:
+                    // TRANSLATORS: A text in the build problem text. Short text: keep the translation short too
                     return Translations.T("Too short.");
                 default:
                     return CannotBuild(f.Noun);
@@ -253,13 +265,16 @@ namespace OpenSquare.Core.Roads
             BridgeIssueKind.LowClearance => track
                 // TRANSLATORS: why a railway's bridge is refused; {0} is what it crosses (the water, a road), {1} a length.
                 ? Translations.T("Too low over {0}: raise the track {1}.", ObstacleName(issue.Over), DisplayUnits.Length(issue.Short))
+                // TRANSLATORS: A text in the build problem text. {0} is the obstacle name; {1} is a length
                 : Translations.T("Too low over {0}: raise the road {1}.", ObstacleName(issue.Over), DisplayUnits.Length(issue.Short)),
             BridgeIssueKind.StyleCannotSpan => bridgeKey != null
+                // TRANSLATORS: A text in the build problem text. {0} is the bridge type name; {1} is a length; {2} is the bridge key
                 ? Translations.T("A {0} bridge cannot span this gap: {1} too long ({2} to change).",
                     BridgeTypeName(issue.Type).ToLowerInvariant(), DisplayUnits.Length(issue.Short), bridgeKey)
                 // TRANSLATORS: why a railway or road is refused; {0} is a bridge type in lower case (arch, suspension), {1} a length.
                 : Translations.T("A {0} bridge cannot span this gap: {1} too long.",
                     BridgeTypeName(issue.Type).ToLowerInvariant(), DisplayUnits.Length(issue.Short)),
+            // TRANSLATORS: A text in the build problem text. {0} is a length
             _ => Translations.T("No bridge spans this gap: {0} too long.", DisplayUnits.Length(issue.Short)),
         };
 
@@ -267,23 +282,36 @@ namespace OpenSquare.Core.Roads
         public static string ObstacleName(ObstacleKind kind) => kind switch
         {
             ObstacleKind.Channel => Translations.T("the shipping channel"),
+            // TRANSLATORS: A text in the build problem text. Short text: keep the translation short too
             ObstacleKind.Water => Translations.T("the water"),
+            // TRANSLATORS: A text in the build problem text. Short text: keep the translation short too
             ObstacleKind.Road => Translations.T("a road"),
+            // TRANSLATORS: A text in the build problem text. Short text: keep the translation short too
             ObstacleKind.Rail => Translations.T("a railway"),
+            // TRANSLATORS: A text in the build problem text. Short text: keep the translation short too
             ObstacleKind.Building => Translations.T("a building"),
+            // TRANSLATORS: A text in the build problem text. Short text: keep the translation short too
             _ => Translations.T("a structure"),
         };
 
         /// <summary>A bridge type's name, translated.</summary>
         public static string BridgeTypeName(BridgeType type) => type switch
         {
+            // TRANSLATORS: A text in the build problem text. Short text: keep the translation short too
             BridgeType.Girder => Translations.T("Girder"),
+            // TRANSLATORS: A text in the build problem text. Short text: keep the translation short too
             BridgeType.Arch => Translations.T("Arch"),
+            // TRANSLATORS: A text in the build problem text. Short text: keep the translation short too
             BridgeType.CableStayed => Translations.T("Cable-stayed"),
+            // TRANSLATORS: A text in the build problem text. Short text: keep the translation short too
             BridgeType.Suspension => Translations.T("Suspension"),
+            // TRANSLATORS: A text in the build problem text. Short text: keep the translation short too
             BridgeType.Bascule => Translations.T("Bascule"),
+            // TRANSLATORS: A text in the build problem text. Short text: keep the translation short too
             BridgeType.Swing => Translations.T("Swing"),
+            // TRANSLATORS: A text in the build problem text. Short text: keep the translation short too
             BridgeType.VerticalLift => Translations.T("Vertical lift"),
+            // TRANSLATORS: A text in the build problem text. Short text: keep the translation short too
             _ => Translations.T("Viaduct"),
         };
     }

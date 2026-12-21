@@ -79,6 +79,7 @@ namespace OpenSquare.UI
                     }
 
                     CommandQueue.Enqueue(new TakeIntoSocialHousingCommand(at));
+                    // TRANSLATORS: Console output in the housing console. {0} is the count; {1} is an amount of money
                     return Translations.N(b.Homes, "Taking the building with {0} home into social housing, for {1}.",
                         "Taking the building with {0} homes into social housing, for {1}.",
                         MunicipalBudget.Money(rules.MunicipalShare(rules.PriceCents(b.HousingArea))));
@@ -106,10 +107,13 @@ namespace OpenSquare.UI
             var buildings = new System.Collections.Generic.List<int>();
             SocialHousingOps.HomeNumbers(em, buildings);
             long wage = ZonedHousingMarket.MinimumWageCents();
+            // TRANSLATORS: Console output in the housing console. {0} is a number; {1} is a number; {2} is a number
             return Translations.T("Social housing buildings: {0}. Homes: {1}. Vacant: {2}.", DisplayUnits.Count(buildings.Count), DisplayUnits.Count(homes), DisplayUnits.Count(vacant))
+                   // TRANSLATORS: Console output in the housing console. {0} is an amount of money; {1} is an amount of money; {2} is a percentage; {3} is an amount of money
                    + "\n" + Translations.T("Let to households earning up to {0} a month (one person), {1} more for each further member; rent {2} of income, at least {3}.",
                        MunicipalBudget.Money(rules.IncomeCeilingCents(1, wage)), MunicipalBudget.Money(wage * rules.ExtraMemberPermille / 1000),
                        DisplayUnits.Permille(rules.RentSharePercent * 10), MunicipalBudget.Money(rules.MinimumRentCents))
+                   // TRANSLATORS: Console output in the housing console. {0} is an amount of money; {1} is a percentage
                    + "\n" + Translations.T("Upkeep a month: {0}. The municipality pays {1} of costs.", MunicipalBudget.Money(Difficulty.Upkeep(rules.MonthlyUpkeepCents(homes))),
                        DisplayUnits.Permille(rules.MunicipalCostShareBp / 10));
         }

@@ -113,12 +113,16 @@ namespace OpenSquare.Commands
             if (peakMinutes > 0)
             {
                 return replaces > 0
+                    // TRANSLATORS: A text in the ask state line command. {0} is a value; {1} is a value; {2} is a value
                     ? new LocalText("A change to line {0}, run by the state: every {1} min, {2} at rush hours", replaces, headwayMinutes, peakMinutes)
+                    // TRANSLATORS: A text in the ask state line command. {0} is a value; {1} is a value; {2} is a value
                     : new LocalText("Trains run by the state: {0}, every {1} min, {2} at rush hours", new LocalText(LineKinds.Name(kind)), headwayMinutes, peakMinutes);
             }
 
             return replaces > 0
+                // TRANSLATORS: A text in the ask state line command. {0} is a value; {1} is a value
                 ? new LocalText("A change to line {0}, run by the state: every {1} min", replaces, headwayMinutes)
+                // TRANSLATORS: A text in the ask state line command. {0} is a value; {1} is a value
                 : new LocalText("Trains run by the state: {0}, every {1} min", new LocalText(LineKinds.Name(kind)), headwayMinutes);
         }
     }

@@ -882,8 +882,11 @@ namespace OpenSquare.Core.Terrain.Layers
             string over = DisplayUnits.Height(baseHeight + height - limit);
             return source switch
             {
+                // TRANSLATORS: A text in the height limits. {0} is the over
                 HeightLimitSource.ProtectedView => Translations.T("It would block a protected view: {0} too tall.", over),
+                // TRANSLATORS: A text in the height limits. {0} is the over
                 HeightLimitSource.Airport => Translations.T("Above the airport's height limit: {0} too tall.", over),
+                // TRANSLATORS: A text in the height limits. {0} is the over
                 _ => Translations.T("Above the height limit here: {0} too tall.", over),
             };
         }

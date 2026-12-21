@@ -19,6 +19,7 @@ namespace OpenSquare.Simulation.Disasters
     public sealed class DamBreakKind : DisasterKind
     {
         public override string Id => DisasterIds.DamBreak;
+        // TRANSLATORS: A name or label in the dam break kind. Short text: keep the translation short too
         public override string Name => Translations.Mark("Dam break");
         public override DisasterHazard Hazards => DisasterHazard.Water;
         public override IReadOnlyList<string> Needs => new[] { DisasterFeatures.Dam };

@@ -154,6 +154,7 @@ namespace OpenSquare.UI
         {
             ResponseFigures all = s_Report.Of(ResponseReport.Everywhere, s_Category);
             if (all.Calls == 0) return Translations.T("No emergency calls yet.");
+            // TRANSLATORS: A text in the response time overlay. {0} is a number; {1} is a number; {2} is a number
             string line = Translations.T("Whole city: {0} min on average; calls answered: {1}; no vehicle came: {2}.",
                 DisplayUnits.Number(all.MeanMinutes, "0.#"), DisplayUnits.Count(all.Answered), DisplayUnits.Count(all.Unanswered));
             return map.Districts.Count == 0 ? line + "\n" + Translations.T("Draw districts to compare them on the map.") : line;
@@ -161,6 +162,7 @@ namespace OpenSquare.UI
 
         static IEnumerable<MapLegend.Entry> Entries()
         {
+            // TRANSLATORS: A map lens title in the response time overlay. {0} is the round to int
             foreach (MapLegend.Entry e in NumberLegend.Entries(s_Ramp, v => Translations.T("{0} min", Mathf.RoundToInt(v)), rows: 4,
                 hiddenName: Translations.T("No answered call, or no district")))
             {
@@ -174,6 +176,7 @@ namespace OpenSquare.UI
             yield return new MapLegend.Entry
             {
                 Colour = UiColours.Clear,
+                // TRANSLATORS: "Showing: {0} (click for the ne": A map lens title in the response time overlay. {0} is the null | "All services": A map lens title in the response time overlay. Short text: keep the translation short too
                 Name = Translations.T("Showing: {0} (click for the next)", s_Category == null ? Translations.T("All services") : CategoryName(s_Category)),
                 IsPicked = () => false,
                 Pick = () =>

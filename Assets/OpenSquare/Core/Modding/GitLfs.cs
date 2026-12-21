@@ -326,6 +326,7 @@ namespace OpenSquare.Core.Modding
             }
             catch (Exception e) when (!(e is OutOfMemoryException))
             {
+                // TRANSLATORS: A text in the git lfs. {0} is the clean
                 // Whatever goes wrong is a failed fill, so the installer's checks and undo still run.
                 r = new GitLfsResult { Error = Translations.T("Git LFS files could not be downloaded: {0}", GitRedact.Clean(e.Message, login)) };
             }
@@ -428,6 +429,7 @@ namespace OpenSquare.Core.Modding
                 {
                     if ((entry.Attributes & FileAttributes.ReparsePoint) != 0)
                     {
+                        // TRANSLATORS: A text in the git lfs. {0} is a name (of the entry)
                         throw new ModException(Translations.T("The repository has a symbolic link ({0}); packages cannot have links.", entry.Name));
                     }
 
@@ -491,6 +493,7 @@ namespace OpenSquare.Core.Modding
             result.Files = pointers.Count;
             if (pointers.Count > MaxFiles)
             {
+                // TRANSLATORS: A text in the git lfs. {0} is the max files
                 result.Error = Translations.T("The repository keeps more than {0} files in Git LFS.", MaxFiles);
                 return result;
             }
@@ -516,6 +519,7 @@ namespace OpenSquare.Core.Modding
 
             if (tooLarge)
             {
+                // TRANSLATORS: A text in the git lfs. {0} is the max bytes
                 result.Error = Translations.T("The repository with its Git LFS files is larger than {0} MB.", maxBytes / (1024 * 1024));
                 return result;
             }
@@ -563,6 +567,7 @@ namespace OpenSquare.Core.Modding
                 // The player sees the size before anything downloads (a manual install or update).
                 if (toDownload > 0 && Approve != null && !Approve(new GitLfsPlan(pointers.Count, result.Bytes, missing.Count, toDownload)))
                 {
+                    // TRANSLATORS: A text in the git lfs. {0} is a value
                     result.Error = Translations.T("The Git LFS download ({0} MB) was not approved; nothing was installed.", (toDownload / (1024.0 * 1024.0)).ToString("0.0", CultureInfo.InvariantCulture));
                     return result;
                 }
@@ -612,6 +617,7 @@ namespace OpenSquare.Core.Modding
 
                         if (!actions.TryGetValue(o.Oid, out LfsAction action))
                         {
+                            // TRANSLATORS: A text in the git lfs. {0} is the short
                             result.Error = Translations.T("The Git LFS server did not say where to download a file from ({0}).", Short(o.Oid));
                             return result;
                         }
@@ -645,6 +651,7 @@ namespace OpenSquare.Core.Modding
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is HttpRequestException || e is OperationCanceledException)
             {
+                // TRANSLATORS: A text in the git lfs. {0} is the clean
                 result.Error = Translations.T("Git LFS files could not be downloaded: {0}", GitRedact.Clean(e.Message, login));
             }
             finally
@@ -693,11 +700,13 @@ namespace OpenSquare.Core.Modding
                 if (m_Cancel) why = Translations.T("The download was stopped; it goes on from where it stopped next time.");
                 else if (!done && waited.Elapsed > StallLimit)
                 {
+                    // TRANSLATORS: A text in the git lfs. {0} is a value
                     why = Translations.T("The Git LFS server sent nothing for {0} seconds, so the download was stopped; it goes on from where it stopped next time.",
                         (int)StallLimit.TotalSeconds);
                 }
                 else if (m_Clock != null && m_Clock.Elapsed > Deadline)
                 {
+                    // TRANSLATORS: A text in the git lfs. {0} is the ceiling
                     why = Translations.T("The Git LFS download took longer than {0} minutes and was stopped; it goes on from where it stopped next time.",
                         (int)Math.Ceiling(Deadline.TotalMinutes));
                 }
@@ -920,7 +929,9 @@ namespace OpenSquare.Core.Modding
                 {
                     int code = JsonLite.Int(err, "code", 0);
                     action.Error = code == 404 || code == 410
+                        // TRANSLATORS: A text in the git lfs. {0} is the short
                         ? Translations.T("A file kept in Git LFS is missing on the server ({0}); its author needs to push it.", Short(oid))
+                        // TRANSLATORS: A text in the git lfs. {0} is the short; {1} is the clip
                         : Translations.T("The Git LFS server refused a file ({0}): {1}", Short(oid), Clip(JsonLite.Str(err, "message") ?? code.ToString(CultureInfo.InvariantCulture)));
                     continue;
                 }
@@ -929,6 +940,7 @@ namespace OpenSquare.Core.Modding
                 string href = JsonLite.Str(download, "href");
                 if (href == null || !Uri.TryCreate(href, UriKind.Absolute, out Uri uri) || uri.Scheme != Uri.UriSchemeHttps || uri.UserInfo.Length > 0)
                 {
+                    // TRANSLATORS: A text in the git lfs. {0} is the short
                     action.Error = Translations.T("The Git LFS server sent a download address that is not https ({0}).", Short(oid));
                     continue;
                 }
@@ -996,6 +1008,7 @@ namespace OpenSquare.Core.Modding
                 return Translations.T("The Git LFS server asks to slow down; try again later.") + detail;
             }
 
+            // TRANSLATORS: A text in the git lfs. {0} is the status
             return Translations.T("The Git LFS server answered {0}.", status) + detail;
         }
 
@@ -1071,6 +1084,7 @@ namespace OpenSquare.Core.Modding
 
                         if (!allowed.Contains(next.Host))
                         {
+                            // TRANSLATORS: A text in the git lfs. {0} is the host
                             return Translations.T("A Git LFS download was sent on to {0}, which the server did not name; it was not followed.", next.Host);
                         }
 
@@ -1116,6 +1130,7 @@ namespace OpenSquare.Core.Modding
                         {
                             output.Dispose();
                             File.Delete(part);
+                            // TRANSLATORS: A text in the git lfs. {0} is the short
                             return Translations.T("A Git LFS file is larger than its pointer says ({0}); it was refused.", Short(o.Oid));
                         }
 
@@ -1128,6 +1143,7 @@ namespace OpenSquare.Core.Modding
 
                 if (total != o.Size)
                 {
+                    // TRANSLATORS: A text in the git lfs. {0} is the short
                     // Cut short: keep it to resume.
                     return Translations.T("A Git LFS download ended early ({0}); it goes on from where it stopped next time.", Short(o.Oid));
                 }
@@ -1136,6 +1152,7 @@ namespace OpenSquare.Core.Modding
                 if (!string.Equals(hash, o.Oid, StringComparison.Ordinal))
                 {
                     File.Delete(part);
+                    // TRANSLATORS: A text in the git lfs. {0} is the short
                     return Translations.T("A Git LFS file does not match its hash ({0}); it was refused.", Short(o.Oid));
                 }
             }

@@ -222,7 +222,9 @@ namespace OpenSquare.UI
         {
             var header = Ui.Box("os-row", "os-lane-header");
             header.Add(new Icon("rows-3").Classes("os-lead"));
+            // TRANSLATORS: A text in the lane editor view. Short text: keep the translation short too
             string name = !string.IsNullOrEmpty(section.Name) ? Translations.T(section.Name) : Translations.T("Custom road");
+            // TRANSLATORS: A text in the lane editor view (element os-lane-title). {0} is a name; {1} is the strip width
             header.Add(Ui.Raw(Translations.T("{0}, {1} wide", name, DisplayUnits.StripWidth(section.TotalWidth)), "os-lane-title"));
             header.Add(Ui.Box("os-grow"));
             HeaderTools?.Invoke(header);
@@ -268,10 +270,12 @@ namespace OpenSquare.UI
 
             float narrower = LaneStripChoices.StepWidth(lane.Type, lane.Width, false);
             float wider = LaneStripChoices.StepWidth(lane.Type, lane.Width, true);
+            // TRANSLATORS: A button label in the lane editor view, beside the minus icon. Short text: keep the translation short too
             Button less = Ui.IconButton(IconKind.Minus, "Narrower", () => Edit(s => s.SetWidth(at, narrower)));
             less.SetEnabled(narrower < lane.Width - 1e-3f);
             shape.Add(less);
             shape.Add(Ui.Raw(DisplayUnits.StripWidth(lane.Width), "os-lane-value"));
+            // TRANSLATORS: A button label in the lane editor view, beside the plus icon. Short text: keep the translation short too
             Button more = Ui.IconButton(IconKind.Plus, "Wider", () => Edit(s => s.SetWidth(at, wider)));
             more.SetEnabled(wider > lane.Width + 1e-3f);
             shape.Add(more);
@@ -316,6 +320,7 @@ namespace OpenSquare.UI
             arrange.Add(LaneEditorHud.LaneButton("arrow-up-right", Translations.Mark("Add a strip like it on its right"), false, true,
                 () => Edit(s => s.InsertLane(at + 1, like), at + 1)));
             arrange.Add(Ui.Box("os-lane-gap"));
+            // TRANSLATORS: A button label in the lane editor view. Short text: keep the translation short too
             arrange.Add(LaneEditorHud.LaneButton("trash-2", Translations.Mark("Remove it"), false, count > 1,
                 () => Edit(s => s.RemoveLane(at), Math.Min(at, count - 2))));
             Root.Add(arrange);
@@ -492,6 +497,7 @@ namespace OpenSquare.UI
                 HeaderTools = NewRoadTools,
                 Footer = body => body.Add(Ui.Text("New roads get these lanes. The upgrade tool (U) rebuilds a road with them, priced and phased like any rebuild.", "os-note")),
             };
+            // TRANSLATORS: A text in the lane editor hud, beside the road icon. Short text: keep the translation short too
             m_Frame = new PanelFrame(FrameId, HudSlot.Selected, IconKind.Road, "Lanes", pinnable: false);
             m_Frame.Root.AddToClassList("os-lane-frame");
             m_Frame.Body.Add(m_New.Root);
@@ -726,10 +732,14 @@ namespace OpenSquare.UI
             if (m_StreetPieces.Count > 1)
             {
                 var scope = Ui.Box("os-row", "os-lane-row");
+                // TRANSLATORS: A button label in the lane editor hud. Short text: keep the translation short too
                 Button stretch = Ui.Button("This stretch", () => SetWholeStreet(false));
+                // TRANSLATORS: A tooltip in the lane editor hud. {0} is a length
                 stretch.tooltip = Translations.T("Rebuild this stretch only: {0}", DisplayUnits.Length((float)m_Draft.Metres));
                 stretch.SetSelected(!street);
+                // TRANSLATORS: A button label in the lane editor hud. Short text: keep the translation short too
                 Button whole = Ui.Button("Whole street", () => SetWholeStreet(true));
+                // TRANSLATORS: A tooltip in the lane editor hud. {0} is the count; {1} is a length
                 whole.tooltip = Translations.T("Rebuild the {0} stretches of this street built like this one: {1}", m_StreetPieces.Count, DisplayUnits.Length((float)m_StreetMetres));
                 whole.SetSelected(street);
                 scope.Add(stretch);
@@ -744,6 +754,7 @@ namespace OpenSquare.UI
             rebuild.AddToClassList("os-primary");
             rebuild.AddToClassList("os-lane-rebuild-button");
             rebuild.Add(new Icon(IconKind.Construction).Classes("os-lead-sm"));
+            // TRANSLATORS: A text in the lane editor hud. Short text: keep the translation short too
             rebuild.Add(Ui.Raw(changed ? DisplayUnits.Money(cents / 100.0) : Translations.T("As built")));
             Ui.LocaliseTooltip(rebuild, "Rebuild the road with these lanes, priced and phased like any rebuild");
             rebuild.SetEnabled(changed && m_BuiltMay && m_Pending == null);

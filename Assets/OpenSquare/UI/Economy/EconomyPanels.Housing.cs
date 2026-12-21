@@ -47,16 +47,20 @@ namespace OpenSquare.UI.Economy
             m_Body.Add(Section(IconKind.Home, "Social housing: homes let below the market to households on low incomes"));
             var stock = Ui.Box("os-row", "os-wrap");
             stock.Add(Stat(IconKind.Building, DisplayUnits.Count(buildings.Count), "Social housing buildings"));
+            // TRANSLATORS: "Social homes": A row in a panel in the economy panels, beside the home icon. Short text: keep the translation short too
             stock.Add(Stat(IconKind.Home, DisplayUnits.Count(homes), "Social homes"));
             stock.Add(Stat(IconKind.Vacant, DisplayUnits.Count(vacant), "Social homes empty"));
             stock.Add(Stat(IconKind.Expense, Money(Difficulty.Upkeep(rules.MonthlyUpkeepCents(homes))), "Upkeep a month"));
             m_Body.Add(stock);
 
             long wage = ZonedHousingMarket.MinimumWageCents();
+            // TRANSLATORS: A text in the economy panels. {0} is an amount of money; {1} is an amount of money; {2} is a percentage; {3} is an amount of money
             string terms = Translations.T("Let to households earning up to {0} a month (one person), {1} more for each further member; rent {2} of income, at least {3}.",
                                Money(rules.IncomeCeilingCents(1, wage)), Money(wage * rules.ExtraMemberPermille / 1000),
                                DisplayUnits.Permille(rules.RentSharePercent * 10), Money(rules.MinimumRentCents))
+                           // TRANSLATORS: A text in the economy panels. {0} is a percentage
                            + "\n" + Translations.T("The municipality pays {0} of costs.", DisplayUnits.Permille(rules.MunicipalCostShareBp / 10));
+            // TRANSLATORS: A text in the economy panels, beside the info icon. {0} is a percentage
             m_Body.Add(Line(new Icon(IconKind.Info), terms, Cell(Translations.T("Rent {0} of income", DisplayUnits.Permille(rules.RentSharePercent * 10)), "os-dim")));
 
             if (!rules.PlayerRuns)
@@ -94,6 +98,7 @@ namespace OpenSquare.UI.Economy
 
             string price = Money(rules.MunicipalShare(rules.PriceCents(b.HousingArea)));
             VisualElement take = Line(new Icon(IconKind.Building),
+                // TRANSLATORS: A text in the economy panels, beside the building icon. {0} is the count; {1} is the price
                 Translations.N(b.Homes, "{0} home; the municipality pays {1} to take it into social housing.", "{0} homes; the municipality pays {1} to take it into social housing.", price),
                 name, Cell(price, "os-econ-right"),
                 Small(IconKind.Plus, "Take it into social housing", () => CommandQueue.Enqueue(new TakeIntoSocialHousingCommand(at))));

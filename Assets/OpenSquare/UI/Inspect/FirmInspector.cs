@@ -63,11 +63,13 @@ namespace OpenSquare.UI
             long now = CalendarNow(em);
             IndustryDef industry = f.Industry;
             view.Title(KindIcon(industry.Kind), Translations.T(industry.Name),
+                // TRANSLATORS: A heading in the firm inspector. {0} is the t; {1} is the day
                 Translations.T("{0} · founded on {1}", Translations.T(FirmFacts.Kind(industry.Kind)), GameDates.Day(f.FoundedMs)));
 
             Entity building = target.Entity;
             if (building != Entity.Null && em.Exists(building) && em.HasComponent<Building>(building))
             {
+                // TRANSLATORS: A row in a panel in the firm inspector, beside the building icon. {0} is the building name
                 Link(view.Row(IconKind.Building, Translations.T("Premises: {0}", BuildingName(em, building)), Translations.T("Click to look at the building")),
                     () => OpenBuilding(building));
             }
@@ -91,8 +93,10 @@ namespace OpenSquare.UI
 
             Fact outlook = FirmFacts.Outlook(f.State, f.LossMonths, f.IdleMonths, f.Cash, f.LastMonth.Wages);
             string why = f.IdleMonths > 0
+                // TRANSLATORS: A text in the firm inspector. {0} is the count
                 ? Translations.N(f.IdleMonths, "Idle {0} month in a row; a firm closes after four", "Idle {0} months in a row; a firm closes after four")
                 : f.LossMonths > 0
+                    // TRANSLATORS: A text in the firm inspector. {0} is the count
                     ? Translations.N(f.LossMonths, "Lost money {0} month in a row; three months of losses with no cash close it", "Lost money {0} months in a row; three months of losses with no cash close it")
                     : Translations.T("It grows when it sells well and is fully staffed, and shrinks when it loses money");
             view.Row(IconKind.Statistics, outlook, why);
@@ -127,6 +131,7 @@ namespace OpenSquare.UI
             view.Section(IconKind.Warning, Translations.T("Held back today"));
             if (f.WorkPermille < FirmOutages.Full)
             {
+                // TRANSLATORS: A row in a panel in the firm inspector, beside the warning icon. {0} is a percentage
                 view.Row(IconKind.Warning, f.WorkPermille == 0 ? Translations.T("Shut today: it cannot work at all") : Translations.T("Doing {0} of its usual work", DisplayUnits.Permille(f.WorkPermille)),
                     Translations.T("Checked each morning from the utilities at its premises"), f.WorkPermille == 0 ? FactTone.Bad : FactTone.Warning);
             }
@@ -134,6 +139,7 @@ namespace OpenSquare.UI
             foreach (FirmHoldback h in holdbacks)
             {
                 view.Row(HoldbackIcon(h.English), Translations.T(h.English),
+                    // TRANSLATORS: A row in a panel in the firm inspector. {0} is a percentage
                     h.WorkPermille == 0 ? Translations.T("On its own this shuts it") : Translations.T("On its own this leaves {0} of its usual work", DisplayUnits.Permille(h.WorkPermille)),
                     h.WorkPermille == 0 ? FactTone.Bad : FactTone.Warning);
             }
@@ -158,13 +164,17 @@ namespace OpenSquare.UI
                 wages += e.MonthlyWageCents;
             }
 
+            // TRANSLATORS: A text in the firm inspector, beside the jobs icon. {0} is the count
             view.Section(IconKind.Jobs, Translations.N(f.TargetWorkers, "{0} job", "{0} jobs"));
             Fact staffing = FirmFacts.Staffing(f.Workers, f.TargetWorkers);
             view.Row(IconKind.Work, Translations.T(staffing.English, f.Workers, f.TargetWorkers),
+                // TRANSLATORS: A row in a panel in the firm inspector, beside the work icon. {0} is the residents; {1} is the commuters; {2} is the capacity
                 Translations.T("{0} living in the city, {1} commuting in from outside. Its premises hold up to {2}.", residents, commuters, f.Capacity), staffing.Tone);
             if (f.Workers > 0)
             {
+                // TRANSLATORS: A row in a panel in the firm inspector, beside the money icon. {0} is an amount of money
                 view.Row(IconKind.Money, Translations.T("Wages: {0} a month", DisplayUnits.Money(wages / 100.0)),
+                    // TRANSLATORS: A row in a panel in the firm inspector, beside the money icon. {0} is an amount of money
                     Translations.T("{0} a month per worker on average", DisplayUnits.Money(wages / 100.0 / f.Workers)));
             }
 
@@ -183,7 +193,9 @@ namespace OpenSquare.UI
                 if (want == 0 && have == 0) continue;
                 string skill = Translations.TC("skill", HouseholdFacts.Skill(s));
                 view.Row(IconKind.Briefcase,
+                    // TRANSLATORS: "{0}: {1} of {2}, {3} a month e": A row in a panel in the firm inspector, beside the briefcase icon. {0} is the skill; {1} is the have; {2} is the want; {3} is an amount of money | "{0}: {1} of {2}": A row in a panel in the firm inspector, beside the briefcase icon. {0} is the skill; {1} is the have; {2} is the want
                     have > 0 ? Translations.T("{0}: {1} of {2}, {3} a month each", skill, have, want, DisplayUnits.Money(pay / 100.0 / have)) : Translations.T("{0}: {1} of {2}", skill, have, want),
+                    // TRANSLATORS: A row in a panel in the firm inspector, beside the briefcase icon. {0} is the count
                     want > have ? Translations.N(want - have, "{0} job open", "{0} jobs open") : null,
                     want > have ? FactTone.Warning : FactTone.Normal);
             }
@@ -193,27 +205,35 @@ namespace OpenSquare.UI
 
         static void Money(EconomyWorld economy, Firm f, InspectView view)
         {
+            // TRANSLATORS: A text in the firm inspector, beside the money icon. Short text: keep the translation short too
             view.Section(IconKind.Money, Translations.T("Accounts"));
+            // TRANSLATORS: A text in the firm inspector. Short text: keep the translation short too
             // Last month's profit has its why glyph (#664): what came in and went out, and what held it back.
             Accounts(Translations.T("Last month"), f.LastMonth, view)
                 .Add(WhyCard.Glyph(() => Core.Explain.WhyBuilders.Profit(f.LastMonth, ProfitCauses(economy, f)), HudSlot.Selected));
             Accounts(Translations.T("This month so far"), f.ThisMonth, view);
+            // TRANSLATORS: "Debt: {0}": A row in a panel in the firm inspector, beside the savings icon. {0} is an amount of money | "Cash: {0}": A row in a panel in the firm inspector, beside the savings icon. {0} is an amount of money
             view.Row(IconKind.Savings, f.Cash < 0 ? Translations.T("Debt: {0}", DisplayUnits.Money(-f.Cash / 100.0)) : Translations.T("Cash: {0}", DisplayUnits.Money(f.Cash / 100.0)),
                 null, f.Cash < 0 ? FactTone.Bad : FactTone.Normal);
             if (f.TaxReliefBp > 0 && f.TaxReliefUntilMs > economy.NowMs)
             {
+                // TRANSLATORS: A row in a panel in the firm inspector, beside the tax icon. {0} is a percentage
                 view.Row(IconKind.Tax, Translations.T("Tax relief: {0} off its business taxes", DisplayUnits.Permille(f.TaxReliefBp / 10)),
+                    // TRANSLATORS: A row in a panel in the firm inspector, beside the tax icon. {0} is the day
                     Translations.T("Granted when it was founded, until {0}", GameDates.Day(f.TaxReliefUntilMs)), FactTone.Good);
             }
 
             // Premises.
             if (economy.Services.Sites.TryGetSite(f.SiteId, out FirmSite site))
             {
+                // TRANSLATORS: A row in a panel in the firm inspector, beside the building icon. {0} is an area; {1} is an amount of money
                 view.Row(IconKind.Building, Translations.T("Premises: {0}, rent {1} a month", DisplayUnits.Area(f.FloorAreaM2), DisplayUnits.Money(site.MonthlyRentCents / 100.0)),
+                    // TRANSLATORS: A row in a panel in the firm inspector, beside the building icon. {0} is an amount of money
                     site.AssessedValueCents > 0 ? Translations.T("Assessed at {0}", DisplayUnits.Money(site.AssessedValueCents / 100.0)) : null);
             }
             else
             {
+                // TRANSLATORS: A row in a panel in the firm inspector, beside the building icon. {0} is an area
                 view.Row(IconKind.Building, Translations.T("Premises: {0}", DisplayUnits.Area(f.FloorAreaM2)));
             }
         }
@@ -222,7 +242,9 @@ namespace OpenSquare.UI
         {
             long profit = a.Profit;
             return view.Row(profit < 0 ? IconKind.Expense : IconKind.Income,
+                // TRANSLATORS: "{0}: {1} loss": A row in a panel in the firm inspector, beside the expense icon. {0} is the when; {1} is an amount of money | "{0}: {1} profit": A row in a panel in the firm inspector, beside the expense icon. {0} is the when; {1} is an amount of money
                 profit < 0 ? Translations.T("{0}: {1} loss", when, DisplayUnits.Money(-profit / 100.0)) : Translations.T("{0}: {1} profit", when, DisplayUnits.Money(profit / 100.0)),
+                // TRANSLATORS: A row in a panel in the firm inspector, beside the expense icon. {0} is an amount of money; {1} is an amount of money; {2} is an amount of money; {3} is an amount of money; {4} is an amount of money; {5} is an amount of money; {6} is an amount of money
                 Translations.T("Sales {0}, exports {1}\nInputs {2}, freight {3}, wages {4}, rent {5}, taxes {6}",
                     DisplayUnits.Money(a.Sales / 100.0), DisplayUnits.Money(a.Exports / 100.0), DisplayUnits.Money(a.Inputs / 100.0), DisplayUnits.Money(a.Freight / 100.0),
                     DisplayUnits.Money(a.Wages / 100.0), DisplayUnits.Money(a.Rent / 100.0), DisplayUnits.Money(a.Taxes / 100.0)),
@@ -260,7 +282,9 @@ namespace OpenSquare.UI
                 {
                     GoodDef good = goods[g];
                     long days = FirmFacts.StockTenthsOfDays(f.Stock[g], f.SoldYesterday[g]);
+                    // TRANSLATORS: A row in a panel in the firm inspector, beside the package icon. {0} is the t; {1} is the quantity; {2} is an amount of money
                     view.Row(IconKind.Package, Translations.T("{0}: {1} in stock, sold at {2}", Translations.T(good.Name), Quantity(f.Stock[g], good), DisplayUnits.Money(f.Price[g] / 100.0)),
+                        // TRANSLATORS: A row in a panel in the firm inspector, beside the package icon. {0} is the quantity; {1} is the quantity; {2} is the days text
                         Translations.T("Sold yesterday: {0}; on order: {1}; {2}", Quantity(f.SoldYesterday[g], good), Quantity(f.InTransit[g], good), DaysText(days)),
                         FirmFacts.StockTone(days));
                 }
@@ -268,14 +292,18 @@ namespace OpenSquare.UI
                 return;
             }
 
+            // TRANSLATORS: A text in the firm inspector, beside the factory icon. Short text: keep the translation short too
             view.Section(IconKind.Factory, Translations.T("Makes"));
             foreach (GoodRate r in industry.Outputs)
             {
                 GoodDef good = goods[r.Good];
                 long daily = r.MuPerWorkerDay * workers;
                 string tip = good.IsService
+                    // TRANSLATORS: A text in the firm inspector. {0} is the quantity
                     ? Translations.T("A service: what is not sold the same day is lost. Sold yesterday: {0}", Quantity(f.SoldYesterday[r.Good], good))
+                    // TRANSLATORS: A text in the firm inspector. {0} is the quantity; {1} is the quantity
                     : Translations.T("{0} in stock; sold yesterday: {1}", Quantity(f.Stock[r.Good], good), Quantity(f.SoldYesterday[r.Good], good));
+                // TRANSLATORS: A row in a panel in the firm inspector, beside the package icon. {0} is the t; {1} is the quantity; {2} is an amount of money
                 view.Row(IconKind.Package, Translations.T("{0}: up to {1} a day, at {2}", Translations.T(good.Name), Quantity(daily, good), DisplayUnits.Money(f.Price[r.Good] / 100.0)), tip);
             }
 
@@ -284,6 +312,7 @@ namespace OpenSquare.UI
                 return;
             }
 
+            // TRANSLATORS: A text in the firm inspector, beside the import icon. Short text: keep the translation short too
             view.Section(IconKind.Import, Translations.T("Uses"));
             foreach (GoodRate r in industry.Inputs)
             {
@@ -291,13 +320,16 @@ namespace OpenSquare.UI
                 long daily = r.MuPerWorkerDay * workers;
                 if (good.IsService)
                 {
+                    // TRANSLATORS: A row in a panel in the firm inspector, beside the briefcase icon. {0} is the t; {1} is the quantity
                     view.Row(IconKind.Briefcase, Translations.T("{0}: {1} a day", Translations.T(good.Name), Quantity(daily, good)),
                         Translations.T("A service, bought each day where it is offered"));
                     continue;
                 }
 
                 long days = FirmFacts.StockTenthsOfDays(f.Stock[r.Good], daily);
+                // TRANSLATORS: A row in a panel in the firm inspector, beside the package icon. {0} is the t; {1} is the quantity; {2} is the days text
                 view.Row(IconKind.Package, Translations.T("{0}: {1} in stock, {2}", Translations.T(good.Name), Quantity(f.Stock[r.Good], good), DaysText(days)),
+                    // TRANSLATORS: A row in a panel in the firm inspector, beside the package icon. {0} is the quantity; {1} is the quantity
                     Translations.T("Uses {0} a day; on order: {1}", Quantity(daily, good), Quantity(f.InTransit[r.Good], good)),
                     FirmFacts.StockTone(days));
             }
@@ -329,14 +361,19 @@ namespace OpenSquare.UI
                 GoodDef good = economy.Catalog.Goods[s.Good];
                 string other = Party(economy, toUs ? s.FromFirm : s.ToFirm);
                 view.Row(toUs ? IconKind.Import : IconKind.Export,
+                    // TRANSLATORS: A row in a panel in the firm inspector, beside the import icon. {0} is the quantity; {1} is the t; {2} is the other
                     toUs ? Translations.T("{0} {1} from {2}", Quantity(s.QuantityMu, good), Translations.T(good.Name), other)
+                         // TRANSLATORS: A row in a panel in the firm inspector, beside the import icon. {0} is the quantity; {1} is the t; {2} is the other
                          : Translations.T("{0} {1} to {2}", Quantity(s.QuantityMu, good), Translations.T(good.Name), other),
+                    // TRANSLATORS: A row in a panel in the firm inspector, beside the import icon. {0} is the day; {1} is a time
                     Translations.T("Sent on {0}, {1}", GameDates.Day(s.DispatchedMs), GameDates.Time(s.DispatchedMs)));
             }
 
             if (shipments.Count > MaxShipmentRows)
             {
+                // TRANSLATORS: A text in the firm inspector. {0} is the count
                 view.Note(toUs ? Translations.N(shipments.Count - MaxShipmentRows, "and {0} more delivery coming in", "and {0} more deliveries coming in")
+                    // TRANSLATORS: A text in the firm inspector. {0} is the count
                     : Translations.N(shipments.Count - MaxShipmentRows, "and {0} more delivery going out", "and {0} more deliveries going out"));
             }
         }
@@ -355,6 +392,7 @@ namespace OpenSquare.UI
             Translations.T("{0} {1}", DisplayUnits.Number(mu / 1000.0, "#,0.#"), good.Unit);
 
         static string DaysText(long tenths) =>
+            // TRANSLATORS: A text in the firm inspector. {0} is a number
             tenths < 0 ? Translations.T("none used lately") : Translations.T("enough for {0} days", DisplayUnits.Number(tenths / 10.0, "0.#"));
 
         static void Link(VisualElement row, System.Action open)
@@ -373,6 +411,7 @@ namespace OpenSquare.UI
         {
             Building b = em.GetComponentData<Building>(building);
             ZoneRules zone = ZoneCatalog.FromValue(b.Zone);
+            // TRANSLATORS: A text in the firm inspector. Short text: keep the translation short too
             return zone != null ? Translations.T(zone.Name) : Translations.T("Building");
         }
 

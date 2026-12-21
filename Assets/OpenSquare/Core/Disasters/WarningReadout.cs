@@ -60,6 +60,7 @@ namespace OpenSquare.Core.Disasters
 
         /// <summary>The label on the map: the hazard and the time left ("Storm: 5 hours left").</summary>
         public static string Text(in WarningCountdown c) =>
+            // TRANSLATORS: A text in the warning countdowns. {0} is the kind name; {1} is a length of time
             Translations.T("{0}: {1} left", WarningReadout.KindName(c.Kind), WarningReadout.Duration(c.LeftMs / 1000d));
     }
 
@@ -74,9 +75,13 @@ namespace OpenSquare.Core.Disasters
         public static string Duration(double seconds)
         {
             if (seconds < 0 || double.IsNaN(seconds)) seconds = 0;
+            // TRANSLATORS: A text in the warning readout. {0} is the round
             if (seconds < 90) return Translations.T("{0} seconds", (int)Math.Round(seconds));
+            // TRANSLATORS: A text in the warning readout. {0} is the round
             if (seconds < 90 * 60) return Translations.T("{0} minutes", (int)Math.Round(seconds / 60));
+            // TRANSLATORS: A text in the warning readout. {0} is the round
             if (seconds < 36 * 3600) return Translations.T("{0} hours", (int)Math.Round(seconds / 3600));
+            // TRANSLATORS: A text in the warning readout. {0} is the round
             return Translations.T("{0} days", (int)Math.Round(seconds / 86400));
         }
 
@@ -93,17 +98,22 @@ namespace OpenSquare.Core.Disasters
                 if (!spec.SensesKind(kind) || !WarningRules.Applies(kind)) continue;
                 int sensed = WarningRules.SensedLeadSeconds(kind), notice = WarningRules.NoticeLeadSeconds(kind);
                 lines.Add(notice > 0
+                    // TRANSLATORS: A text in the warning readout. {0} is the kind name; {1} is a length; {2} is a length of time; {3} is a length of time
                     ? Translations.T("{0} within {1}: warned {2} ahead instead of {3}", KindName(kind), DisplayUnits.Length(spec.SenseMetres), Duration(sensed), Duration(notice))
+                    // TRANSLATORS: A text in the warning readout. {0} is the kind name; {1} is a length; {2} is a length of time
                     : Translations.T("{0} within {1}: warned {2} ahead instead of not at all", KindName(kind), DisplayUnits.Length(spec.SenseMetres), Duration(sensed)));
             }
 
+            // TRANSLATORS: A text in the warning readout. {0} is a length
             if (spec.SirenMetres > 0) lines.Add(Translations.T("Sirens heard within {0}: everyone there is warned", DisplayUnits.Length(spec.SirenMetres)));
             if (spec.Centre)
+                // TRANSLATORS: A text in the warning readout. {0} is the centre broadcast bp; {1} is the broadcast bp
                 lines.Add(Translations.T("Alerts on radio, television and phones reach {0}% of those beyond the sirens, instead of {1}%",
                     WarningRules.CentreBroadcastBp / 100, WarningRules.BroadcastBp / 100));
             return lines;
         }
 
+        // TRANSLATORS: A text in the warning readout. {0} is the kind name
         /// <summary>The notice's title when a warning goes out ("Flood warning").</summary>
         public static string IssuedTitle(DisasterWarning w) => Translations.T("{0} warning", KindName(w.Kind));
 
@@ -111,12 +121,17 @@ namespace OpenSquare.Core.Disasters
         public static string IssuedBody(DisasterWarning w)
         {
             string text = w.SensorId > 0
+                // TRANSLATORS: A text in the warning readout. {0} is a length of time
                 ? Translations.T("The city's warning systems detected it: it is expected in {0}.", Duration(w.LeadSeconds))
                 : w.SensorId < 0
+                    // TRANSLATORS: A text in the warning readout. {0} is a length of time
                     ? Translations.T("The alarm was raised at the source: it is expected in {0}.", Duration(w.LeadSeconds))
+                    // TRANSLATORS: A text in the warning readout. {0} is a length of time
                     : Translations.T("The national services gave notice: it is expected in {0}.", Duration(w.LeadSeconds));
             text += " " + (w.Sirens.Count > 0
+                // TRANSLATORS: A text in the warning readout. {0} is the count; {1} is the broadcast bp
                 ? Translations.T("{0} sirens sounded; alerts reach {1}% of the rest.", w.Sirens.Count, w.BroadcastBp / 100)
+                // TRANSLATORS: A text in the warning readout. {0} is the broadcast bp
                 : Translations.T("No sirens are heard there; alerts reach {0}% of the people.", w.BroadcastBp / 100));
             return text;
         }
@@ -126,7 +141,9 @@ namespace OpenSquare.Core.Disasters
         {
             int sensed = WarningRules.SensedLeadSeconds(w.Kind);
             return sensed > 0
+                // TRANSLATORS: A text in the warning readout. {0} is the kind name; {1} is a length of time
                 ? Translations.T("{0} struck without warning. A warning facility that detects it would have given {1}.", KindName(w.Kind), Duration(sensed))
+                // TRANSLATORS: A text in the warning readout. {0} is the kind name
                 : Translations.T("{0} struck without warning: nothing can foresee it.", KindName(w.Kind));
         }
     }

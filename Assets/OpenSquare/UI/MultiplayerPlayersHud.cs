@@ -72,6 +72,7 @@ namespace OpenSquare.UI
 
         void Build()
         {
+            // TRANSLATORS: A text in the multiplayer players hud, beside the person icon. Short text: keep the translation short too
             m_Frame = new PanelFrame(FrameId, HudSlot.Manage, IconKind.Person, "Players");
             m_Frame.Root.AddToClassList("os-players-frame");
             m_Shown = null;
@@ -83,6 +84,7 @@ namespace OpenSquare.UI
             HudRegistry.Register(new HudPanel { Id = FrameId, Root = frame.Root });
             HudRegistry.Register(new HudTool
             {
+                // TRANSLATORS: A text in the multiplayer players hud, beside the person icon. Short text: keep the translation short too
                 Id = ToolId, Group = "City", Order = 89, Name = "Players", Icon = IconKind.Person,
                 IsActive = () => frame.IsOpen,
                 Toggle = () =>
@@ -153,6 +155,7 @@ namespace OpenSquare.UI
 
             var col = Ui.Box("os-col", "os-grow");
             string name = r.Name ?? PlayerNames.Of(r.Number);
+            // TRANSLATORS: A text in the multiplayer players hud (element os-team-who). {0} is a name
             Label who = Ui.Raw(r.You ? Translations.T("{0} (you)", name) : name, "os-team-who");
             who.enableRichText = false;   // names are what players typed
             col.Add(who);
@@ -161,29 +164,36 @@ namespace OpenSquare.UI
             col.Add(role);
             row.Add(col);
 
+            // TRANSLATORS: A text in the multiplayer players hud (element os-badge--core). Short text: keep the translation short too
             if (r.Coordinator) row.Add(Badge("coordinator", "os-badge--core", "Orders the turns and lets new players in."));
             switch (r.Presence)
             {
                 case PlayerPresence.WaitedFor:
+                    // TRANSLATORS: A text in the multiplayer players hud (element os-badge--untested). Short text: keep the translation short too
                     row.Add(Badge("waited for", "os-badge--untested", "The game waits for their turn to arrive."));
                     break;
                 case PlayerPresence.Joining:
+                    // TRANSLATORS: A text in the multiplayer players hud (element os-badge--untested). Short text: keep the translation short too
                     row.Add(Badge("joining", "os-badge--untested", "Receiving the city, or catching up with the others."));
                     break;
                 case PlayerPresence.Away:
+                    // TRANSLATORS: A text in the multiplayer players hud (element os-badge--missing). Short text: keep the translation short too
                     row.Add(Badge("away", "os-badge--missing", r.CoveredByAi
                         ? "Not connected. The game runs their offices until they come back."
+                        // TRANSLATORS: A text in the multiplayer players hud (element os-badge--missing). Short text: keep the translation short too
                         : "Not connected."));
                     break;
             }
 
             if (r.CoveredByAi && r.Presence != PlayerPresence.Away)
             {
+                // TRANSLATORS: A text in the multiplayer players hud (element os-badge--untested). Short text: keep the translation short too
                 row.Add(Badge("covered", "os-badge--untested", "The game runs their offices until they come back."));
             }
 
             if (!r.You && r.RoundTripMs > 0)
             {
+                // TRANSLATORS: A tooltip in the multiplayer players hud. {0} is the round trip ms
                 row.tooltip = Translations.T("{0} ms there and back", r.RoundTripMs);
             }
 
@@ -200,13 +210,17 @@ namespace OpenSquare.UI
         /// <summary>What a player holds, as one line: "Mayor", "District manager, Old Town", "Treasurer, Riverside"; "watching" with nothing.</summary>
         static string Roles(RosterRow r)
         {
+            // TRANSLATORS: A text in the multiplayer players hud. Short text: keep the translation short too
             if (r.Watching) return Translations.T("watching");
             var parts = new List<string>();
             foreach (PlayerOffice o in r.Offices)
             {
                 string text = o.Office.Name;
+                // TRANSLATORS: A text in the multiplayer players hud. {0} is the text; {1} is the district name
                 if (o.Territory != 0) text = Translations.T("{0}, {1}", text, DistrictName(o.Territory));
+                // TRANSLATORS: A text in the multiplayer players hud. {0} is the text; {1} is the municipality name
                 if (o.Municipality != LobbyState.GovernedMunicipality) text = Translations.T("{0}, {1}", text, MunicipalityName(o.Municipality));
+                // TRANSLATORS: A text in the multiplayer players hud. {0} is the text
                 if (o.Acting) text = Translations.T("acting {0}", text);
                 parts.Add(text);
             }
@@ -217,6 +231,7 @@ namespace OpenSquare.UI
         static string DistrictName(byte id)
         {
             Core.Districts.District d = Core.Terrain.MapSession.HasMap ? Core.Terrain.MapSession.Current.Districts.Find(id) : null;
+            // TRANSLATORS: A text in the multiplayer players hud. {0} is a value
             return d != null && !string.IsNullOrEmpty(d.Name) ? d.Name : Translations.T("district {0}", id);
         }
 
@@ -224,6 +239,7 @@ namespace OpenSquare.UI
         {
             string name = MultiplayerRuntime.Lobby?.Municipality(number)?.Name;
             if (string.IsNullOrEmpty(name)) name = Core.Terrain.MapSession.Current?.Territory?.Find(number)?.Name;
+            // TRANSLATORS: A text in the multiplayer players hud. {0} is the number
             return string.IsNullOrEmpty(name) ? Translations.T("Neighbour {0}", number - 1) : name;
         }
     }

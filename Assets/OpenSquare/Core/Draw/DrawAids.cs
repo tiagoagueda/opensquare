@@ -248,6 +248,7 @@ namespace OpenSquare.Core.Draw
             var lines = new List<string>();
             if (readout.Width > 0.0 && readout.Depth > 0.0)
             {
+                // TRANSLATORS: A text in the draw aids. {0} is a length; {1} is a length
                 lines.Add(Translations.T("{0} × {1}", DisplayUnits.Length(readout.Width), DisplayUnits.Length(readout.Depth)));
                 lines.Add(DisplayUnits.Area(readout.Width * readout.Depth));
                 return lines;
@@ -258,6 +259,7 @@ namespace OpenSquare.Core.Draw
                 lines.Add(DisplayUnits.Length(readout.Length));
                 lines.Add(readout.HasAngle
                     ? DisplayUnits.Angle(readout.Degrees)
+                    // TRANSLATORS: A text in the draw aids. {0} is the angle
                     : Translations.T("{0} from north", DisplayUnits.Angle(readout.Degrees)));
             }
 
@@ -270,6 +272,7 @@ namespace OpenSquare.Core.Draw
         public static string GradeText(double grade)
         {
             string percent = DisplayUnits.Permille((int)Math.Round(Math.Abs(grade) * 1000.0));
+            // TRANSLATORS: "Up {0}": A text in the draw aids. {0} is the percent | "Down {0}": A text in the draw aids. {0} is the percent
             return grade >= 0.0 ? Translations.T("Up {0}", percent) : Translations.T("Down {0}", percent);
         }
     }

@@ -64,6 +64,7 @@ namespace OpenSquare.UI
 
             HudRegistry.Register(new HudTool
             {
+                // TRANSLATORS: A text in the districts hud, beside the district icon. Short text: keep the translation short too
                 Id = "planning.districts", Group = "Planning", Order = 21, Name = "Districts", Icon = IconKind.District,
                 IsActive = () => tool != null && tool.Shown,
                 Toggle = () => tool.Show(!tool.Shown),
@@ -76,6 +77,7 @@ namespace OpenSquare.UI
             });
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A text in the districts hud, beside the district icon. Short text: keep the translation short too
                 Id = "districts", Name = "Districts", Icon = IconKind.District,
                 IsShown = () => tool != null && tool.Shown,
                 Show = shown => tool.Show(shown),
@@ -90,11 +92,13 @@ namespace OpenSquare.UI
         /// <summary>The panel and the names layer, made once (the HUD may register its tools again).</summary>
         static void BuildPanel()
         {
+            // TRANSLATORS: A text in the districts hud, beside the district icon. Short text: keep the translation short too
             // The Places manager (#457): a frame in the Manage slot, open while the districts are shown on the map (#456).
             s_Frame = new PanelFrame("planning.districts", HudSlot.Manage, IconKind.District, "Districts");
             s_Frame.SetHelp();
             s_Panel = s_Frame.Root;
             s_Panel.AddToClassList("os-districts");
+            // TRANSLATORS: A button label in the districts hud, beside the statistics icon. Short text: keep the translation short too
             s_Frame.Tools.Add(Ui.IconButton(IconKind.Statistics, "Compare districts", () =>
             {
                 s_Comparing = true; // the comparison takes the slot; the districts' tool stays on
@@ -120,6 +124,7 @@ namespace OpenSquare.UI
             s_Message.SetShown(false);
             districtsPage.Add(s_Message);
             districtsPage.Add(MapLegend.HelpLine("districts"));
+            // TRANSLATORS: "Districts": A name or label in the districts hud. Short text: keep the translation short too | "Territory": A name or label in the districts hud. Short text: keep the translation short too
             s_Frame.SetTabs(new[] { (false, Translations.Mark("Districts")), (true, Translations.Mark("Territory")) }, false, (territory, page) =>
             {
                 if (territory) TerritoryView.Build(page);
@@ -259,6 +264,7 @@ namespace OpenSquare.UI
             s_Rename.AddToClassList("os-grow");
             Ui.LocaliseTooltip(s_Rename, "Name of the district");
             rename.Add(s_Rename);
+            // TRANSLATORS: A button label in the districts hud, beside the tag icon. Short text: keep the translation short too
             rename.Add(Ui.IconButton(IconKind.Tag, "Rename", () =>
             {
                 var command = new RenameDistrictCommand(selected, s_Rename.value);
@@ -289,6 +295,7 @@ namespace OpenSquare.UI
             var window = Ui.Box("os-row", "os-district-row");
             bool limited = picked.LorryWindow.Limited;
             window.Add(Ui.Raw(limited
+                // TRANSLATORS: A text in the districts hud (element os-note). {0} is the to string
                 ? Translations.T("Lorries load and unload here {0} only", picked.LorryWindow.ToString())
                 : Translations.T("Lorries load and unload here at any time"), "os-note", "os-grow"));
             window.Add(limited
@@ -306,7 +313,9 @@ namespace OpenSquare.UI
             Button erase = Ui.IconButton(IconKind.Remove, "Take land out of its district", () => s_Tool.Toggle(DistrictTool.Mode.Erase), "os-district-mode");
             erase.userData = DistrictTool.Mode.Erase;
             tools.Add(erase);
+            // TRANSLATORS: A button label in the districts hud, beside the minus icon
             tools.Add(Ui.IconButton(IconKind.Minus, "Smaller brush ([)", () => s_Tool.ResizeBrush(false)));
+            // TRANSLATORS: A button label in the districts hud, beside the plus icon
             tools.Add(Ui.IconButton(IconKind.Plus, "Larger brush (])", () => s_Tool.ResizeBrush(true)));
             tools.Add(Ui.Box("os-grow"));
             tools.Add(Ui.IconButton(IconKind.Demolish, "Delete the district (its land is then in none)", () =>
@@ -352,19 +361,26 @@ namespace OpenSquare.UI
 
             Core.Transport.ParkingZoneRules r = zones.Of(selected);
             string fee = r.FeePerHourCents == Core.Transport.ParkingZoneRules.CityFee ? Translations.T("the city's charge")
+                // TRANSLATORS: A text in the districts hud. Short text: keep the translation short too
                 : r.FeePerHourCents == 0 ? Translations.T("free")
+                // TRANSLATORS: A text in the districts hud. {0} is an amount of money
                 : Translations.T("{0} an hour", DisplayUnits.Money(r.FeePerHourCents / 100.0));
+            // TRANSLATORS: A text in the districts hud. {0} is the max stay minutes
             string limit = r.MaxStayMinutes > 0 ? Translations.T("{0} min at most", r.MaxStayMinutes) : Translations.T("no time limit");
             string permits = r.Permits switch
             {
+                // TRANSLATORS: A text in the districts hud. {0} is an amount of money
                 Core.Transport.ParkingPermits.ResidentsExempt => Translations.T("residents park free with a permit ({0} a year)", DisplayUnits.Money(r.PermitCentsPerYear / 100.0)),
+                // TRANSLATORS: A text in the districts hud. {0} is an amount of money
                 Core.Transport.ParkingPermits.ResidentsOnly => Translations.T("residents only, with a permit ({0} a year)", DisplayUnits.Money(r.PermitCentsPerYear / 100.0)),
                 _ => Translations.T("no residents' permits"),
             };
 
             var row = Ui.Box("os-row", "os-district-row");
+            // TRANSLATORS: A text in the districts hud (element os-note). {0} is the fee; {1} is the limit; {2} is the permits
             row.Add(Ui.Raw(Translations.T("Kerb parking: {0} · {1} · {2}", fee, limit, permits), "os-note", "os-grow"));
             long permitPrice = r.PermitCentsPerYear > 0 ? r.PermitCentsPerYear : DefaultPermitCents;
+            // TRANSLATORS: A button label in the districts hud, beside the money icon. {0} is an amount of money; {1} is an amount of money; {2} is an amount of money
             row.Add(Ui.IconButton(IconKind.Money, Translations.T("Change what the kerbs charge (the city's, free, {0}, {1}, {2} an hour)",
                 DisplayUnits.Money(1), DisplayUnits.Money(2), DisplayUnits.Money(3)), () =>
                 Enqueue(selected, new Core.Transport.ParkingZoneRules(s_Charges[Next(s_Charges, r.FeePerHourCents)], r.MaxStayMinutes, r.Permits, r.PermitCentsPerYear))));
@@ -400,6 +416,7 @@ namespace OpenSquare.UI
                 int n = districts.Count + 1;
                 do
                 {
+                    // TRANSLATORS: A text in the districts hud. {0} is a value
                     name = Translations.T("District {0}", n++);
                 }
                 while (districts.CheckName(name) == DistrictEdit.NameTaken && n <= DistrictSet.MaxDistricts + 1);
@@ -446,6 +463,7 @@ namespace OpenSquare.UI
                 double share = tally.ResidentShare(picked.Id);
                 if (tally.Total.Residents > 0)
                 {
+                    // TRANSLATORS: A text in the districts hud (element os-note). {0} is a percentage
                     s_Stats.Add(Ui.Raw(Translations.T("{0} of the municipality's residents.", DisplayUnits.Permille((int)math.round(share * 1000))), "os-note"));
                 }
             }
@@ -455,6 +473,7 @@ namespace OpenSquare.UI
             DistrictFigures outside = tally[DistrictSet.None];
             if (map.Districts.Count > 0 && outside.Residents + outside.Buildings > 0)
             {
+                // TRANSLATORS: A text in the districts hud (element os-note). {0} is a number; {1} is a number
                 s_Stats.Add(Ui.Raw(Translations.T("Outside any district: {0} residents, {1} buildings.",
                     DisplayUnits.Count(outside.Residents), DisplayUnits.Count(outside.Buildings)), "os-note"));
             }
@@ -463,12 +482,19 @@ namespace OpenSquare.UI
         static void AddFigures(DistrictFigures f, float cellArea, bool withArea)
         {
             var row = Ui.Box("os-row", "os-wrap-items");
+            // TRANSLATORS: A text in the districts hud, beside the person icon. Short text: keep the translation short too
             DistrictStatTile(row, IconKind.Person, DisplayUnits.Count(f.Residents), "Residents");
+            // TRANSLATORS: A text in the districts hud, beside the home icon. Short text: keep the translation short too
             DistrictStatTile(row, IconKind.Home, DisplayUnits.Count(f.Households), "Households");
+            // TRANSLATORS: A text in the districts hud, beside the flats icon. Short text: keep the translation short too
             DistrictStatTile(row, IconKind.Flats, DisplayUnits.Count(f.Homes), "Homes");
+            // TRANSLATORS: A text in the districts hud, beside the jobs icon. Short text: keep the translation short too
             DistrictStatTile(row, IconKind.Jobs, DisplayUnits.Count(f.Jobs), "Jobs");
+            // TRANSLATORS: A text in the districts hud, beside the building icon. Short text: keep the translation short too
             DistrictStatTile(row, IconKind.Building, DisplayUnits.Count(f.Buildings), "Buildings");
+            // TRANSLATORS: A text in the districts hud, beside the construction icon. Short text: keep the translation short too
             if (f.BuildingSites > 0) DistrictStatTile(row, IconKind.Construction, DisplayUnits.Count(f.BuildingSites), "Being built");
+            // TRANSLATORS: A text in the districts hud, beside the ruler icon. Short text: keep the translation short too
             if (withArea) DistrictStatTile(row, IconKind.Ruler, DisplayUnits.Area(f.Cells * (double)cellArea), "Area");
             s_Stats.Add(row);
         }

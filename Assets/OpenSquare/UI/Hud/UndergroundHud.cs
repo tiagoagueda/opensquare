@@ -16,6 +16,7 @@ namespace OpenSquare.UI
     {
         public static void Register()
         {
+            // TRANSLATORS: A name or label in the underground hud. Short text: keep the translation short too
             string group = Translations.Mark("Underground");
 
             void View(string id, [Localised] string name, IconKind icon, string key, UndergroundViewMode mode) => HudRegistry.Register(new HudTool
@@ -53,14 +54,17 @@ namespace OpenSquare.UI
                 Select = () => UndergroundView.StepSlice(1),
             });
 
+            // TRANSLATORS: A text in the underground hud, beside the underground icon. Short text: keep the translation short too
             HudRegistry.Register(new HudMenu { Group = group, Name = "Underground", Icon = IconKind.Underground });
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A text in the underground hud, beside the underground icon. Short text: keep the translation short too
                 Id = "underground", Name = "Underground", Icon = IconKind.Underground,
                 IsShown = () => UndergroundView.Mode != UndergroundViewMode.Off,
                 Show = shown => UndergroundView.SetMode(shown ? UndergroundViewMode.XRay : UndergroundViewMode.Off),
             });
 
+            // TRANSLATORS: A map lens title in the underground hud, beside the underground icon. Short text: keep the translation short too
             // Its legend: what the see-through view draws, in the colours it draws them (issue #479).
             var legend = new MapLegend(IconKind.Underground, "Underground", () => UndergroundView.SetMode(UndergroundViewMode.Off), lens: "underground");
             MapModeLegend.Host(legend, "underground.legend", () => UndergroundView.Mode != UndergroundViewMode.Off, Rows);
@@ -69,19 +73,33 @@ namespace OpenSquare.UI
         /// <summary>Each kind of work below ground in the colour the view draws it.</summary>
         static IEnumerable<MapLegend.Entry> Rows() => new[]
         {
+            // TRANSLATORS: A row in a panel in the underground hud. Short text: keep the translation short too
             MapModeLegend.Row(UndergroundView.BucketColour(UndergroundView.Water), Translations.T("Water pipe")),
+            // TRANSLATORS: A row in a panel in the underground hud. Short text: keep the translation short too
             MapModeLegend.Row(UndergroundView.BucketColour(UndergroundView.Power), Translations.T("Power cable")),
+            // TRANSLATORS: A row in a panel in the underground hud. Short text: keep the translation short too
             MapModeLegend.Row(UndergroundView.BucketColour(UndergroundView.Sewage), Translations.T("Sewer")),
+            // TRANSLATORS: A row in a panel in the underground hud. Short text: keep the translation short too
             MapModeLegend.Row(UndergroundView.BucketColour(UndergroundView.Heating), Translations.T("District heating")),
+            // TRANSLATORS: A row in a panel in the underground hud. Short text: keep the translation short too
             MapModeLegend.Row(UndergroundView.BucketColour(UndergroundView.Fibre), Translations.T("Fibre cable")),
+            // TRANSLATORS: A row in a panel in the underground hud. Short text: keep the translation short too
             MapModeLegend.Row(UndergroundView.BucketColour(UndergroundView.Gas), Translations.T("Gas main")),
+            // TRANSLATORS: A row in a panel in the underground hud. Short text: keep the translation short too
             MapModeLegend.Row(UndergroundView.BucketColour(UndergroundView.OtherLine), Translations.T("Other pipes")),
+            // TRANSLATORS: A row in a panel in the underground hud. Short text: keep the translation short too
             MapModeLegend.Row(UndergroundView.BucketColour(UndergroundView.Foundation), Translations.T("Foundations")),
+            // TRANSLATORS: A row in a panel in the underground hud. Short text: keep the translation short too
             MapModeLegend.Row(UndergroundView.BucketColour(UndergroundView.CarPark), Translations.T("Car park")),
+            // TRANSLATORS: A row in a panel in the underground hud. Short text: keep the translation short too
             MapModeLegend.Row(UndergroundView.BucketColour(UndergroundView.Tunnel), Translations.T("Tunnel")),
+            // TRANSLATORS: A row in a panel in the underground hud. Short text: keep the translation short too
             MapModeLegend.Row(UndergroundView.BucketColour(UndergroundView.Station), Translations.T("Station")),
+            // TRANSLATORS: A row in a panel in the underground hud. Short text: keep the translation short too
             MapModeLegend.Row(UndergroundView.BucketColour(UndergroundView.Gallery), Translations.T("Utility gallery")),
+            // TRANSLATORS: A row in a panel in the underground hud. Short text: keep the translation short too
             MapModeLegend.Row(UndergroundView.BucketColour(UndergroundView.Platform), Translations.T("Platform")),
+            // TRANSLATORS: A row in a panel in the underground hud. Short text: keep the translation short too
             MapModeLegend.Row(UndergroundView.BucketColour(UndergroundView.Train), Translations.T("Underground train")),
         };
     }

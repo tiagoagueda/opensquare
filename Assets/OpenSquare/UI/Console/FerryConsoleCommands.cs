@@ -49,10 +49,12 @@ namespace OpenSquare.UI
 
                     if (FerryEditor.FindLine(Em, number) == Entity.Null)
                     {
+                        // TRANSLATORS: Console output in the ferry console commands. {0} is the number
                         return Translations.T("There is no ferry line {0}.", number);
                     }
 
                     CommandQueue.Enqueue(new RemoveFerryLineCommand(number));
+                    // TRANSLATORS: Console output in the ferry console commands. {0} is the number
                     return Translations.T("Closing ferry line {0}.", number);
                 case "every":
                     return Every(args);
@@ -70,6 +72,7 @@ namespace OpenSquare.UI
                         if (!float.TryParse(args[i], NumberStyles.Float, CultureInfo.InvariantCulture, out float x)
                             || !float.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out float z))
                         {
+                            // TRANSLATORS: Console output in the ferry console commands. {0} is the args
                             return Translations.T("'{0}' is not a number.", args[i] + " " + args[i + 1]);
                         }
 
@@ -85,6 +88,7 @@ namespace OpenSquare.UI
 
                     CommandQueue.Enqueue(new AddFerryLineCommand(type.Id, piers));
                     int minutes = (int)math.ceil(FerryService.Plan(type, route.SectionMetres).RunningSeconds / 2f / 60f);
+                    // TRANSLATORS: Console output in the ferry console commands. {0} is the t; {1} is the metres; {2} is the minutes; {3} is an amount of money
                     return Translations.T("Opening a {0} line: {1:0} m over the water, {2} min end to end, for {3}.",
                         Translations.T(type.Name), route.Metres, minutes, MunicipalBudget.Money(FerryEditor.BuildCents(Em, type, piers)));
                 }
@@ -104,12 +108,14 @@ namespace OpenSquare.UI
 
             if (FerryEditor.FindLine(Em, number) == Entity.Null)
             {
+                // TRANSLATORS: Console output in the ferry console commands. {0} is the number
                 return Translations.T("There is no ferry line {0}.", number);
             }
 
             if (args[2].ToLowerInvariant() == "default")
             {
                 CommandQueue.Enqueue(new SetFerryTimetableCommand(number, null));
+                // TRANSLATORS: Console output in the ferry console commands. {0} is the number
                 return Translations.T("Ferry line {0} goes back to its standard timetable.", number);
             }
 
@@ -131,6 +137,7 @@ namespace OpenSquare.UI
             t.SetPeriods(ServiceDay.Saturday, new[] { new ServicePeriod(7 * 60, 24 * 60, other * 60) });
             t.SetPeriods(ServiceDay.Sunday, new[] { new ServicePeriod(7 * 60, 24 * 60, other * 60) });
             CommandQueue.Enqueue(new SetFerryTimetableCommand(number, t));
+            // TRANSLATORS: Console output in the ferry console commands. {0} is the number; {1} is the peak; {2} is the other
             return Translations.T("Ferry line {0}: every {1} min in the peaks, {2} min otherwise.", number, peak, other);
         }
 
@@ -148,13 +155,16 @@ namespace OpenSquare.UI
 
                 FerryRoute route = FerryEditor.Route(Em, e);
                 (int vessels, int headway) = ferries?.Service(line.Number) ?? (0, 0);
+                // TRANSLATORS: Console output in the ferry console commands. {0} is a value
                 string now = headway > 0 ? Translations.T("every {0} min now", (headway + 59) / 60) : Translations.T("not sailing now");
+                // TRANSLATORS: Console output in the ferry console commands. {0} is the number; {1} is the t; {2} is the piers; {3} is the metres; {4} is the vessels; {5} is the now; {6} is the riders this month; {7} is the riders last month; {8} is an amount of money
                 sb.Append(Translations.T("Ferry line {0}, {1}: {2} piers, {3:0} m, {4} vessels, {5}; {6} riders this month ({7} last month), fares {8} this month.",
                     line.Number, Translations.T(type.Name), route.Piers, route.Metres, vessels, now, line.RidersThisMonth, line.RidersLastMonth,
                     MunicipalBudget.Money(line.FaresThisMonthCents)));
                 if (type.CarriesCars)
                 {
                     sb.Append(' ');
+                    // TRANSLATORS: Console output in the ferry console commands. {0} is the cars this month; {1} is the cars last month; {2} is an amount of money
                     sb.Append(Translations.T("{0} cars this month ({1} last month), {2}.", line.CarsThisMonth, line.CarsLastMonth, MunicipalBudget.Money(line.CarFaresThisMonthCents)));
                 }
 

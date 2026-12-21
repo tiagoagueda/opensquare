@@ -117,21 +117,27 @@ namespace OpenSquare.UI
             ModDependencyTree deps = Diagnosis.TreeOf(id);
             if (deps.Needs.Count == 0 && deps.NeededBy.Count == 0) return;
 
+            // TRANSLATORS: A text in the content health view. Short text: keep the translation short too
             var foldout = new Foldout { text = Translations.T("Dependencies"), value = false };
             foldout.AddToClassList("os-tiny");
             foreach ((string depId, VersionRange range, SemVersion? used, string installed) in deps.Needs)
             {
                 string line = used.HasValue
+                    // TRANSLATORS: A text in the content health view. {0} is the dep id; {1} is the text; {2} is the value
                     ? Translations.T("Needs {0} {1}: uses {2}", depId, range.Text, used.Value)
                     : installed.Length == 0
+                        // TRANSLATORS: A text in the content health view. {0} is the dep id; {1} is the text
                         ? Translations.T("Needs {0} {1}: not installed", depId, range.Text)
+                        // TRANSLATORS: A text in the content health view. {0} is the dep id; {1} is the text; {2} is the installed
                         : Translations.T("Needs {0} {1}: installed {2}, none in range", depId, range.Text, installed);
                 foldout.Add(Ui.Raw(line, "os-tiny", used.HasValue ? "os-faint" : "os-package-reason"));
             }
 
             if (deps.NeededBy.Count > 0)
             {
+                // TRANSLATORS: A text in the content health view (element os-tiny). {0} is a list of names, joined with commas
                 foldout.Add(Ui.Raw(Translations.T("Needed by: {0}", string.Join(", ", deps.NeededBy)), "os-tiny"));
+                // TRANSLATORS: A text in the content health view (element os-tiny). {0} is a list of names, joined with commas
                 foldout.Add(Ui.Raw(Translations.T("Without it these stop working: {0}. It loads while any of them is enabled.", string.Join(", ", deps.BreaksWithout)), "os-tiny", "os-faint"));
             }
 
@@ -142,8 +148,11 @@ namespace OpenSquare.UI
         {
             switch (health)
             {
+                // TRANSLATORS: A label in the content health view (element os-badge). Short text: keep the translation short too
                 case ModHealth.Error: return Ui.Text("Error", "os-badge", "os-badge--incompatible");
+                // TRANSLATORS: A label in the content health view (element os-badge). Short text: keep the translation short too
                 case ModHealth.Warning: return Ui.Text("Warning", "os-badge", "os-badge--untested");
+                // TRANSLATORS: A label in the content health view (element os-badge). Short text: keep the translation short too
                 default: return Ui.Text("OK", "os-badge", "os-badge--compatible");
             }
         }
@@ -151,15 +160,18 @@ namespace OpenSquare.UI
         VisualElement Header()
         {
             var row = Ui.Box("os-row");
+            // TRANSLATORS: A label in the content health view (element os-h3). Short text: keep the translation short too
             row.Add(Ui.Text("Content health", "os-h3"));
             Label overall = HealthBadge(Diagnosis.Overall);
             overall.tooltip = Diagnosis.Problems.Count == 0
                 ? Translations.T("No problems found in the enabled content.")
+                // TRANSLATORS: A tooltip in the content health view. {0} is the count
                 : Translations.N(Diagnosis.Problems.Count, "{0} problem found.", "{0} problems found.", Diagnosis.Problems.Count);
             row.Add(overall);
 
             if (s_BeforeSafeMode == null)
             {
+                // TRANSLATORS: A button label in the content health view. Short text: keep the translation short too
                 Button safe = Ui.Button("Safe mode", EnterSafeMode);
                 Ui.LocaliseTooltip(safe, "Turn off every package but the game's own, to see whether a problem comes from content. You can put them back.");
                 row.Add(safe);
@@ -205,9 +217,11 @@ namespace OpenSquare.UI
 
         VisualElement OverlapList()
         {
+            // TRANSLATORS: A text in the content health view. {0} is the count
             var foldout = new Foldout { text = Translations.T("Content provided by more than one package ({0})", Diagnosis.Overlaps.Count), value = false };
             foreach (ModOverlap o in Diagnosis.Overlaps)
             {
+                // TRANSLATORS: A text in the content health view (element os-tiny). {0} is the t; {1} is a value; {2} is a list of names, joined with commas; {3} is the winner
                 foldout.Add(Ui.Raw(Translations.T("{0} {1}: {2}; {3} wins (loads last).", Translations.T(o.What), o.Id, string.Join(", ", o.Providers), o.Winner), "os-tiny"));
             }
 
@@ -278,6 +292,7 @@ namespace OpenSquare.UI
                 string culprit = s_Bisect.Culprit;
                 box.Add(Ui.Raw(culprit == null
                     ? Translations.T("The problem is not in these packages.")
+                    // TRANSLATORS: A text in the content health view (element os-note). {0} is the culprit
                     : Translations.T("Found it: {0}. Leave it off, look for an update, or tell its author (with a troubleshooting report).", culprit), "os-note"));
                 var row = Ui.Box("os-row");
                 if (culprit != null)
@@ -296,10 +311,13 @@ namespace OpenSquare.UI
                 return box;
             }
 
+            // TRANSLATORS: A text in the content health view (element os-note). {0} is the round; {1} is the count; {2} is the count; {3} is a list of names, joined with commas
             box.Add(Ui.Raw(Translations.T("Finding the culprit, round {0}: {1} of {2} suspects are on ({3}). Start a game and try what went wrong, then come back: is the problem still there?",
                 s_Bisect.Round, s_Bisect.Testing.Count, s_Bisect.Suspects.Count, string.Join(", ", s_Bisect.Testing)), "os-note"));
             box.Add(Ui.Box("os-row").With(
+                // TRANSLATORS: A button label in the content health view (element os-row). Short text: keep the translation short too
                 Ui.Button("Still there", () => Answer(true)),
+                // TRANSLATORS: A button label in the content health view (element os-row). Short text: keep the translation short too
                 Ui.Button("Gone", () => Answer(false)),
                 Ui.Button("Stop", LeaveSafeMode)));
             return box;

@@ -118,11 +118,13 @@ namespace OpenSquare.UI
 
         static string Note()
         {
+            // TRANSLATORS: A text in the fire risk overlay. {0} is the danger name
             string danger = Translations.T("Fire danger today: {0}.", WildfireSystem.DangerName(FireRisk.ClassOf(DangerNow())));
             if (s_Fires)
             {
                 Core.Services.Wildfires fires = WildfireSession.Current;
                 string burning = fires.ActiveCount > 0
+                    // TRANSLATORS: A text in the fire risk overlay. {0} is the active count; {1} is an area
                     ? Translations.T("Wildfires burning: {0}, over {1}.", fires.ActiveCount, Core.Setup.DisplayUnits.Area(fires.BurningCount * FireRisk.CellMetres * FireRisk.CellMetres))
                     : Translations.T("No wildfire burns now. Burnt ground shows until it grows back.");
                 return burning + "\n" + danger;
@@ -145,22 +147,28 @@ namespace OpenSquare.UI
         {
             if (s_Fires)
             {
+                // TRANSLATORS: A text in the fire risk overlay. Short text: keep the translation short too
                 yield return Swatch(NumberLegend.ColourOf(s_FireRamp.Rgb(1f)), Translations.T("Burning"));
+                // TRANSLATORS: A text in the fire risk overlay. Short text: keep the translation short too
                 yield return Swatch(NumberLegend.ColourOf(s_FireRamp.Rgb(0.5f)), Translations.T("Burnt"));
+                // TRANSLATORS: A text in the fire risk overlay. Short text: keep the translation short too
                 yield return Swatch(NumberLegend.ColourOf(s_FireRamp.Rgb(0.1f)), Translations.T("Growing back"));
             }
             else
             {
+                // TRANSLATORS: "{0} %": A map lens title in the fire risk overlay. {0} is the round to int | "None": A map lens title in the fire risk overlay. Short text: keep the translation short too
                 foreach (MapLegend.Entry e in NumberLegend.Entries(s_Ramp, v => Translations.T("{0} %", Mathf.RoundToInt(v * 100f)), 5, Translations.T("None")))
                 {
                     yield return e;
                 }
             }
 
+            // TRANSLATORS: "Wildfires": A text in the fire risk overlay. Short text: keep the translation short too | "Fire risk": A text in the fire risk overlay. Short text: keep the translation short too
             string shows = s_Fires ? Translations.T("Wildfires") : Translations.T("Fire risk");
             yield return new MapLegend.Entry
             {
                 Colour = UiColours.Clear,
+                // TRANSLATORS: A map lens title in the fire risk overlay. {0} is the shows
                 Name = Translations.T("Showing: {0} (click to switch)", shows),
                 IsPicked = () => false,
                 Pick = () =>

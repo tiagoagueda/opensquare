@@ -229,12 +229,14 @@ namespace OpenSquare.Core.Transit
 
             if (plan.LengthMetres < MinLength)
             {
+                // TRANSLATORS: A text in the ski runs. {0} is a length
                 plan.Problem = Translations.T("A ski run must be at least {0} long.", Setup.DisplayUnits.Length(MinLength));
                 return plan;
             }
 
             if (plan.LengthMetres > MaxLength)
             {
+                // TRANSLATORS: A text in the ski runs. {0} is a length
                 plan.Problem = Translations.T("A ski run can be at most {0} long.", Setup.DisplayUnits.Length(MaxLength));
                 return plan;
             }
@@ -350,9 +352,13 @@ namespace OpenSquare.Core.Transit
         /// <summary>The grade's name, untranslated.</summary>
         public static string Name(PisteGrade grade) => grade switch
         {
+            // TRANSLATORS: A name or label in the ski runs. Short text: keep the translation short too
             PisteGrade.Green => Translations.Mark("green run"),
+            // TRANSLATORS: A name or label in the ski runs. Short text: keep the translation short too
             PisteGrade.Blue => Translations.Mark("blue run"),
+            // TRANSLATORS: A name or label in the ski runs. Short text: keep the translation short too
             PisteGrade.Red => Translations.Mark("red run"),
+            // TRANSLATORS: A name or label in the ski runs. Short text: keep the translation short too
             PisteGrade.Black => Translations.Mark("black run"),
             _ => Translations.Mark("too steep for a run"),
         };

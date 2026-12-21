@@ -57,6 +57,7 @@ namespace OpenSquare.UI
         static void RobotaxiOptions(string group)
         {
             WorksOption(group, "robotaxi", 410, "transport.robotaxi.option.service", "The robotaxi service whose area the tools draw: click for the next",
+                // TRANSLATORS: A text in the path tools hud, beside the transport icon. Short text: keep the translation short too
                 IconKind.Transport, () => RobotaxiType() is MobilityServiceType t ? Translations.T(t.Name) : Translations.T("none"), () => s_RobotaxiIndex++);
         }
 
@@ -82,6 +83,7 @@ namespace OpenSquare.UI
         }
 
         static string AreaResult(ISimCommand c) => c is SetServiceAreaCommand set && (set.Changed >= 0 || set.Reason != null)
+            // TRANSLATORS: A text in the path tools hud. {0} is the changed
             ? set.Reason != null ? Translations.T(set.Reason) : Translations.T("The robotaxi service area changed: {0} cells.", set.Changed)
             : null;
 
@@ -90,7 +92,9 @@ namespace OpenSquare.UI
             OnDemandMobility mobility = OnDemandSystem.Of(em.World)?.Mobility;
             ServiceArea area = mobility?.Area(type.Id);
             return area == null
+                // TRANSLATORS: A text in the path tools hud. {0} is the t
                 ? Translations.T("{0} serves the whole municipality.", Translations.T(type.Name))
+                // TRANSLATORS: A text in the path tools hud. {0} is the t; {1} is an area; {2} is the service
                 : Translations.T("{0} serves {1}; {2} rides refused outside it.", Translations.T(type.Name),
                     DisplayUnits.Area(area.SquareKm * 1_000_000.0), mobility.Service(type.Id)?.Stats.OutsideArea ?? 0);
         }
@@ -115,6 +119,7 @@ namespace OpenSquare.UI
                 }
 
                 string added = DisplayUnits.Area(System.Math.Abs(twice) / 2.0);
+                // TRANSLATORS: A text in the path tools hud. {0} is the added
                 return (null, Translations.T("{0} more.", added) + " " + AreaSummary(em, type));
             },
             Make = (points, _) => RobotaxiType() is MobilityServiceType t ? new SetServiceAreaCommand(t.Id, ServiceAreaEdit.AddPolygon, Line(points)) : null,
@@ -133,6 +138,7 @@ namespace OpenSquare.UI
             {
                 MobilityServiceType type = RobotaxiType();
                 if (type == null) return (Translations.T("There is no robotaxi service in the loaded content."), null);
+                // TRANSLATORS: A text in the path tools hud. {0} is a length
                 return (AreaSummary(em, type) + " " + Translations.T("Brush {0}.", DisplayUnits.Length(s_RobotaxiBrushMetres)),
                     new SetServiceAreaCommand(type.Id, paint ? ServiceAreaEdit.Paint : ServiceAreaEdit.Erase, new[] { at.xz }, s_RobotaxiBrushMetres));
             },

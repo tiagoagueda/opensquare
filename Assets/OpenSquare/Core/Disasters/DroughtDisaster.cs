@@ -22,6 +22,7 @@ namespace OpenSquare.Core.Disasters
 
         public override string Id => DisasterIds.Drought;
 
+        // TRANSLATORS: A name or label in the drought disaster. Short text: keep the translation short too
         public override string Name => Translations.Mark("Drought");
 
         public override DisasterHazard Hazards => DisasterHazard.Dryness;

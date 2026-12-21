@@ -28,6 +28,7 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>"Its trains cannot run on 3kV DC": the card's mouse-over, naming the system.</summary>
         public static string Reason(string vehicles, PowerSystem system) =>
+            // TRANSLATORS: A text in the power stops. {0} is the vehicles; {1} is the to string
             Translations.T("Its {0} cannot run on {1}", vehicles, system.ToString());
 
         /// <summary>The notice's body for a loaded save: the lines, up to a few, each with its number.</summary>
@@ -37,6 +38,7 @@ namespace OpenSquare.Core.Transit
             var numbers = new List<string>();
             for (int i = 0; i < lines.Count && i < Shown; i++) numbers.Add(lines[i].ToString(System.Globalization.CultureInfo.InvariantCulture));
             string list = string.Join(", ", numbers) + (lines.Count > Shown ? "..." : string.Empty);
+            // TRANSLATORS: A text in the power stops. {0} is the list
             return Translations.T("Lines that stopped because their trains cannot use a power system on the way: {0}. Open one for the reason.", list);
         }
     }

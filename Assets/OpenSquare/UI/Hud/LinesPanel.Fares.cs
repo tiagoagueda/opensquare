@@ -112,22 +112,26 @@ namespace OpenSquare.UI
             var count = Ui.Box("os-row", "os-lines-stat");
             count.Add(new Icon(IconKind.Globe).Classes("os-lead-sm"));
             count.Add(Ui.Raw((rings + 1).ToString(Translations.Culture), "os-stat-value"));
+            // TRANSLATORS: A tooltip in the lines panel. {0} is the rings
             count.tooltip = Translations.T("Fare zones: {0}", rings + 1);
             zones.Add(count);
             if (editable)
             {
                 zones.Add(Ui.IconButton(IconKind.Plus, "One ring more", () => SetRings(draft, rings + 1)));
                 zones.Add(Ui.Box("os-lines-gap"));
+                // TRANSLATORS: A button label in the lines panel, beside the minus icon. Short text: keep the translation short too
                 zones.Add(Ui.IconButton(IconKind.Minus, "Narrower rings", () => { m_RingMetres = Math.Max(FareZones.MinRingMetres, m_RingMetres - RingStepMetres); SetRings(draft, rings); }));
             }
 
             var width = Ui.Box("os-row", "os-lines-stat");
             width.Add(new Icon(IconKind.Ruler).Classes("os-lead-sm"));
             width.Add(Ui.Raw(DisplayUnits.Kilometres(m_RingMetres), "os-stat-value"));
+            // TRANSLATORS: A tooltip in the lines panel. {0} is the kilometres
             width.tooltip = Translations.T("Each ring is {0} wide", DisplayUnits.Kilometres(m_RingMetres));
             zones.Add(width);
             if (editable)
             {
+                // TRANSLATORS: A button label in the lines panel, beside the plus icon. Short text: keep the translation short too
                 zones.Add(Ui.IconButton(IconKind.Plus, "Wider rings", () => { m_RingMetres += RingStepMetres; SetRings(draft, rings); }));
                 zones.Add(Ui.IconButton(IconKind.Focus, "Centre the zones where the camera looks", () =>
                 {
@@ -157,6 +161,7 @@ namespace OpenSquare.UI
                     tile.Add(Ui.Raw((z + 1).ToString(Translations.Culture), "os-line-badge-number"));
                     tile.Add(new Icon(IconKind.BusStop).Classes("os-icon-sm", "os-lead-sm"));
                     tile.Add(Ui.Raw(perZone[z].ToString(Translations.Culture), "os-stat-value"));
+                    // TRANSLATORS: A tooltip in the lines panel. {0} is a value; {1} is the per zone
                     tile.tooltip = Translations.T("Zone {0}: {1} stops", z + 1, perZone[z]);
                     tiles.Add(tile);
                 }
@@ -224,6 +229,7 @@ namespace OpenSquare.UI
             var row = Ui.Box("os-row", "os-lines-section");
             if (editable)
             {
+                // TRANSLATORS: A button label in the lines panel, beside the minus icon. Short text: keep the translation short too
                 row.Add(Ui.IconButton(IconKind.Minus, "Cheaper", () => { set(Math.Max(0, cents - step)); m_ShownVersion = uint.MaxValue; }));
             }
 
@@ -234,6 +240,7 @@ namespace OpenSquare.UI
             row.Add(value);
             if (editable)
             {
+                // TRANSLATORS: A button label in the lines panel, beside the plus icon. Short text: keep the translation short too
                 row.Add(Ui.IconButton(IconKind.Plus, "Dearer", () => { set(Math.Min(max, cents + step)); m_ShownVersion = uint.MaxValue; }));
             }
 

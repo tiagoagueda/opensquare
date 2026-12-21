@@ -505,9 +505,13 @@ namespace OpenSquare.Core.Disasters
         public static string LevelName(DroughtLevel level) => level switch
         {
             DroughtLevel.Watch => Translations.Mark("dry spell (watch)"),
+            // TRANSLATORS: A name or label in the drought. Short text: keep the translation short too
             DroughtLevel.Warning => Translations.Mark("drought warning"),
+            // TRANSLATORS: A name or label in the drought. Short text: keep the translation short too
             DroughtLevel.Severe => Translations.Mark("severe drought"),
+            // TRANSLATORS: A name or label in the drought. Short text: keep the translation short too
             DroughtLevel.Extreme => Translations.Mark("extreme drought"),
+            // TRANSLATORS: A name or label in the drought. Short text: keep the translation short too
             _ => Translations.Mark("none"),
         };
 

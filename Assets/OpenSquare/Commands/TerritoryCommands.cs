@@ -233,6 +233,7 @@ namespace OpenSquare.Commands
                 (i, j) => math.distance(layer.CellPosition(0, i, j), Centre) <= Radius);
             if (cells.Count == 0)
             {
+                // TRANSLATORS: A text in the annex territory command. {0} is the name text
                 Fail(change.NowMs, Translations.T("None of that land belongs to {0}.", change.NameText));
                 return;
             }
@@ -250,6 +251,7 @@ namespace OpenSquare.Commands
                 // The neighbour's own assembly has its say first (issue #576): on relations, and how much it would lose.
                 if (!NeighbourAgrees(em, change, cells.Count, before, residents))
                 {
+                    // TRANSLATORS: A text in the annex territory command. {0} is the name text
                     Fail(change.NowMs, Translations.T("{0}'s assembly votes against giving up that land.", change.NameText));
                     return;
                 }
@@ -285,13 +287,16 @@ namespace OpenSquare.Commands
             Core.People.CityMarkets.Neighbours = change.Neighbours;
             CellsAnnexed = cells.Count;
             NotificationFeed.Post(change.NowMs, NotificationArea.Planning, Importance.Notable,
+                // TRANSLATORS: A text in the annex territory command. {0} is an area; {1} is the name text
                 Translations.T("The municipality annexed {0} of {1}", Core.Setup.DisplayUnits.Area(BoundaryChanges.Hectares(cells.Count, layer.CellSize) * 10_000), change.NameText),
+                // TRANSLATORS: A text in the annex territory command. {0} is the residents
                 Translations.T("About {0} residents live there now.", residents), new float3(Centre.x, 0f, Centre.y), "territory");
         }
 
         void Fail(long nowMs, string error)
         {
             Error = error;
+            // TRANSLATORS: A text in the annex territory command. Short text: keep the translation short too
             NotificationFeed.Post(nowMs, NotificationArea.Planning, Importance.Info, Translations.T("Not annexed"), error, null, "territory");
         }
 
@@ -383,6 +388,7 @@ namespace OpenSquare.Commands
             {
                 if (!AnnexTerritoryCommand.NeighbourAgrees(em, change, 1, 4, residents / 4)) // a union, not a loss: weighed as a quarter of its land and people
                 {
+                    // TRANSLATORS: A text in the merge neighbour command. {0} is the name text
                     Fail(change.NowMs, Translations.T("{0}'s assembly votes against merging.", change.NameText));
                     return;
                 }
@@ -408,13 +414,16 @@ namespace OpenSquare.Commands
             Core.People.CityMarkets.Neighbours = change.Neighbours;
             CellsMerged = cells.Count;
             NotificationFeed.Post(change.NowMs, NotificationArea.Planning, Importance.Notable,
+                // TRANSLATORS: A text in the merge neighbour command. {0} is the name text
                 Translations.T("The municipality merged with {0}", change.NameText),
+                // TRANSLATORS: A text in the merge neighbour command. {0} is the residents
                 Translations.T("Its land is the municipality's now; about {0} residents lived there.", residents), null, "territory");
         }
 
         void Fail(long nowMs, string error)
         {
             Error = error;
+            // TRANSLATORS: A text in the merge neighbour command. Short text: keep the translation short too
             NotificationFeed.Post(nowMs, NotificationArea.Planning, Importance.Info, Translations.T("No merger"), error, null, "territory");
         }
 
@@ -474,12 +483,14 @@ namespace OpenSquare.Commands
             change.Record = TerritorySet.IsNeighbour(neighbour) ? change.Neighbours.Find(neighbour) : null;
             if (change.Record == null || change.Layer == null)
             {
+                // TRANSLATORS: A text in the territory change. {0} is the neighbour
                 error = Translations.T("There is no neighbour {0}.", neighbour);
                 return false;
             }
 
             string own = TerritoryLayer.NameOf(change.Map, neighbour);
             change.Name = !string.IsNullOrEmpty(own) ? own : !string.IsNullOrEmpty(change.Record.Name) ? change.Record.Name
+                // TRANSLATORS: A text in the territory change. {0} is a value
                 : (object)new LocalText("the neighbouring municipality {0}", neighbour);
             CategoryLayer layer = change.Layer;
             change.Columns = layer.CellsX(0);

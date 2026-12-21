@@ -120,6 +120,7 @@ namespace OpenSquare.Core.Politics
             return new ProposalRequest
             {
                 Kind = Decisions.ContestedProject,
+                // TRANSLATORS: A heading in the contested projects. {0} is a value
                 Title = "Build a contested project: {0}",
                 TitleArgs = new object[] { new LocalText(string.IsNullOrEmpty(nameEnglish) ? Bare(project) : nameEnglish) },
                 CostCents = Math.Max(0, costCents),

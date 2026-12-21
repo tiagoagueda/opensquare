@@ -408,6 +408,7 @@ namespace OpenSquare.Core.Modding
             {
                 // Enabled in the settings but gone from the content folder: harmless, nothing loads; say so.
                 d.Problems.Add(WithDisable(d, new ModProblem(ModProblemKind.MissingDependency, ModHealth.Warning, new[] { id },
+                    // TRANSLATORS: A text in the mod diagnostics. {0} is a value
                     Translations.T("{0} is enabled but no longer installed.", id), id), id, enabled, byId));
             }
 
@@ -432,12 +433,14 @@ namespace OpenSquare.Core.Modding
                 }
 
                 var problem = new ModProblem(ModProblemKind.Overlap, ModHealth.Warning, o.Providers.Reverse().ToList(),
+                    // TRANSLATORS: A text in the mod diagnostics. {0} is a list of names, joined with commas; {1} is the winner; {2} is the t; {3} is a value; {4} is the winner
                     Translations.T("{0} and {1} both provide the {2} {3}; {4} wins because it loads last.",
                         string.Join(", ", o.Providers.Take(o.Providers.Count - 1)), o.Winner, Translations.T(o.What), o.Id, o.Winner), o.Id);
                 foreach (string winner in optional.OrderBy(id => id, StringComparer.Ordinal))
                 {
                     List<string> off = DisableSet(d, optional.Where(id => id != winner), enabled, byId);
                     if (off.Count == 0 || off.Contains(winner)) continue;
+                    // TRANSLATORS: A text in the mod diagnostics. {0} is the winner
                     problem.Fixes.Add(new ModFix(ModFixKind.ChooseWinner, winner, off, Translations.T("Keep {0}", winner)));
                 }
 
@@ -454,6 +457,7 @@ namespace OpenSquare.Core.Modding
             foreach (string error in installErrors ?? Enumerable.Empty<string>())
             {
                 d.Problems.Add(new ModProblem(ModProblemKind.BrokenFile, ModHealth.Error, Array.Empty<string>(),
+                    // TRANSLATORS: A text in the mod diagnostics. {0} is the error
                     Translations.T("Could not be opened, so it is not listed: {0}", error)));
             }
 
@@ -465,12 +469,14 @@ namespace OpenSquare.Core.Modding
                 ModProblemKind kind = e.Area == "plugins" ? ModProblemKind.PluginError : ModProblemKind.ContentError;
                 d.Problems.Add(WithDisable(d, new ModProblem(kind, ModHealth.Warning,
                     e.PackageId == null ? Array.Empty<string>() : new[] { e.PackageId },
+                    // TRANSLATORS: A text in the mod diagnostics. {0} is the message
                     Translations.T("In the last game: {0}", e.Message), e.Area), e.PackageId, enabled, byId));
             }
 
             if (!d.Resolution.Success && !d.Problems.Any(p => p.Severity == ModHealth.Error))
             {
                 d.Problems.Add(new ModProblem(ModProblemKind.SetCannotLoad, ModHealth.Error, Array.Empty<string>(),
+                    // TRANSLATORS: A text in the mod diagnostics. {0} is a list of names, joined with commas
                     Translations.T("This set cannot load: {0}", string.Join(" ", d.Resolution.Errors))));
             }
 
@@ -520,11 +526,13 @@ namespace OpenSquare.Core.Modding
                 if (m.Game.IsOutgrownBy(game))
                 {
                     d.Problems.Add(WithDisable(d, new ModProblem(ModProblemKind.UntestedGame, ModHealth.Error, new[] { p.Id },
+                        // TRANSLATORS: A text in the mod diagnostics. {0} is a value; {1} is the text; {2} is the game
                         Translations.T("{0} is made for game versions {1}; this is {2}. Not known to break, but the game will not load it until its author marks it for this version.", p, m.Game.Text, game)), p.Id, enabled, byId));
                 }
                 else
                 {
                     d.Problems.Add(WithDisable(d, new ModProblem(ModProblemKind.IncompatibleGame, ModHealth.Error, new[] { p.Id },
+                        // TRANSLATORS: A text in the mod diagnostics. {0} is a value; {1} is the text; {2} is the game
                         Translations.T("{0} works with game versions {1}, not {2}.", p, m.Game.Text, game)), p.Id, enabled, byId));
                 }
             }
@@ -532,6 +540,7 @@ namespace OpenSquare.Core.Modding
             if (m.Api.Length > 0 && !apis.Contains(m.Api))
             {
                 d.Problems.Add(WithDisable(d, new ModProblem(ModProblemKind.UnsupportedApi, ModHealth.Error, new[] { p.Id },
+                    // TRANSLATORS: A text in the mod diagnostics. {0} is a value; {1} is the api; {2} is a list of names, joined with commas
                     Translations.T("{0} needs plugin API {1}; this game has {2}.", p, m.Api, string.Join(", ", apis))), p.Id, enabled, byId));
             }
 
@@ -543,8 +552,11 @@ namespace OpenSquare.Core.Modding
                     direct = true;
                     var problem = new ModProblem(ModProblemKind.MissingDependency, ModHealth.Error, new[] { p.Id, dep.Key },
                         dep.Value == VersionRange.Any
+                            // TRANSLATORS: A text in the mod diagnostics. {0} is a value; {1} is the key
                             ? Translations.T("{0} needs {1}, which is not installed.", p, dep.Key)
+                            // TRANSLATORS: A text in the mod diagnostics. {0} is a value; {1} is the key; {2} is the text
                             : Translations.T("{0} needs {1} {2}, which is not installed.", p, dep.Key, dep.Value.Text), dep.Key);
+                    // TRANSLATORS: A text in the mod diagnostics. {0} is the key
                     problem.Fixes.Add(new ModFix(ModFixKind.GetDependency, dep.Key, null, Translations.T("Get {0}", dep.Key)) { Range = dep.Value });
                     d.Problems.Add(WithDisable(d, problem, p.Id, enabled, byId));
                 }
@@ -552,8 +564,10 @@ namespace OpenSquare.Core.Modding
                 {
                     direct = true;
                     var problem = new ModProblem(ModProblemKind.DependencyVersion, ModHealth.Error, new[] { p.Id, dep.Key },
+                        // TRANSLATORS: A text in the mod diagnostics. {0} is a value; {1} is the key; {2} is the text; {3} is a list of names, joined with commas
                         Translations.T("{0} needs {1} {2}; installed: {3}.", p, dep.Key, dep.Value.Text,
                             string.Join(", ", versions.OrderBy(v => v.Version).Select(v => v.Version.ToString()))), dep.Key);
+                    // TRANSLATORS: A text in the mod diagnostics. {0} is the key; {1} is the text
                     problem.Fixes.Add(new ModFix(ModFixKind.GetDependency, dep.Key, null, Translations.T("Get {0} {1}", dep.Key, dep.Value.Text)) { Range = dep.Value });
                     d.Problems.Add(WithDisable(d, problem, p.Id, enabled, byId));
                 }
@@ -565,6 +579,7 @@ namespace OpenSquare.Core.Modding
                 if (!below.Success)
                 {
                     d.Problems.Add(WithDisable(d, new ModProblem(ModProblemKind.DependencyCannotLoad, ModHealth.Error, new[] { p.Id },
+                        // TRANSLATORS: A text in the mod diagnostics. {0} is a value; {1} is a list of names, joined with commas
                         Translations.T("A package {0} needs cannot load: {1}", p, string.Join(" ", below.Errors))), p.Id, enabled, byId));
                 }
             }
@@ -583,6 +598,7 @@ namespace OpenSquare.Core.Modding
                     (string, string) key = string.CompareOrdinal(a.Id, b.Id) < 0 ? (a.Id, b.Id) : (b.Id, a.Id);
                     if (!seen.Add(key)) continue;
                     var problem = new ModProblem(ModProblemKind.DeclaredConflict, ModHealth.Error, new[] { a.Id, b.Id },
+                        // TRANSLATORS: A text in the mod diagnostics. {0} is a value; {1} is a value
                         Translations.T("{0} does not work together with {1} (its author says so).", a, b), b.Id);
                     foreach (string id in new[] { a.Id, b.Id })
                     {
@@ -607,9 +623,12 @@ namespace OpenSquare.Core.Modding
             if (off.Count == 0) return;
             List<string> others = off.Where(x => x != id).ToList();
             string text = others.Count == 0
+                // TRANSLATORS: A text in the mod diagnostics. {0} is a value
                 ? Translations.T("Disable {0}", id)
                 : off.Contains(id)
+                    // TRANSLATORS: A text in the mod diagnostics. {0} is a value; {1} is a list of names, joined with commas
                     ? Translations.T("Disable {0} and {1}, which need it", id, string.Join(", ", others))
+                    // TRANSLATORS: A text in the mod diagnostics. {0} is a list of names, joined with commas; {1} is a value
                     : Translations.T("Disable {0}, which needs {1}", string.Join(", ", others), id);
             problem.Fixes.Add(new ModFix(ModFixKind.Disable, id, off, text));
         }
@@ -723,10 +742,12 @@ namespace OpenSquare.Core.Modding
                 ModPackage exact = versions.FirstOrDefault(p => p.Version == version);
                 if (versions.Count == 0)
                 {
+                    // TRANSLATORS: A text in the mod diagnostics. {0} is a value; {1} is the version
                     lines.Add(Translations.T("{0} {1} is not installed.", id, version));
                 }
                 else if (exact == null)
                 {
+                    // TRANSLATORS: A text in the mod diagnostics. {0} is a value; {1} is the version; {2} is a list of names, joined with commas
                     lines.Add(Translations.T("{0} {1} is not installed; installed: {2}.", id, version, string.Join(", ", versions.Select(v => v.Version.ToString()))));
                 }
                 else
@@ -734,6 +755,7 @@ namespace OpenSquare.Core.Modding
                     ModCompatibilityReport report = ModCompatibility.Check(exact, installed, game, apis);
                     if (report.State == ModCompatibilityState.Incompatible || report.State == ModCompatibilityState.Untested)
                     {
+                        // TRANSLATORS: A text in the mod diagnostics. {0} is a value; {1} is the version; {2} is a list of names, joined with commas
                         lines.Add(Translations.T("{0} {1} is installed but cannot load on this game version: {2}", id, version, string.Join(" ", report.Reasons)));
                     }
                 }

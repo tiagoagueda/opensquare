@@ -77,6 +77,7 @@ namespace OpenSquare.Commands
             var spec = new LobbySpec
             {
                 Kind = LobbyKind.Works,
+                // TRANSLATORS: A heading in the lobby for street grid command. {0} is a value; {1} is a value
                 Title = new LocalText("A street grid of {0} by {1} blocks", Columns, Rows),
                 Target = Target,
                 CostCents = Math.Max(1, EstimateCents),
@@ -193,6 +194,7 @@ namespace OpenSquare.Commands
             var spec = new LobbySpec
             {
                 Kind = LobbyKind.Works,
+                // TRANSLATORS: A heading in the lobby for roundabout command. Short text: keep the translation short too
                 Title = new LocalText("A roundabout"),
                 Target = Target,
                 CostCents = Math.Max(1, EstimateCents),
@@ -237,6 +239,7 @@ namespace OpenSquare.Commands
             build.Apply(entityManager, tick);
             Reason = build.Built ? null : build.Reason ?? Translations.Mark("The works could not be built there.");
             long spent = build.CostCents + (long)math.round(build.Grading.Cost * 100.0);
+            // TRANSLATORS: A name or label in the state roundabout command. Short text: keep the translation short too
             RoadStateAsks.Finish(entityManager, RequestId, Reason, spent, -1, Translations.Mark("a roundabout"));
         }
 
@@ -292,6 +295,7 @@ namespace OpenSquare.Commands
             var spec = new LobbySpec
             {
                 Kind = LobbyKind.Works,
+                // TRANSLATORS: "A road rebuilt as {0}": A heading in the lobby for rebuild command. {0} is a value | "road": A heading in the lobby for rebuild command. Short text: keep the translation short too
                 Title = new LocalText("A road rebuilt as {0}", new LocalText(Section.Name ?? Section.Id ?? "road")), // i18n-ignore
                 Target = Section.Id,
                 CostCents = Math.Max(1, EstimateCents),
@@ -501,6 +505,7 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            // TRANSLATORS: A text in the road state asks. {0} is the t
             NotificationFeed.Post(Now(em), NotificationArea.Politics, Importance.Warning, Translations.T("The state could not build {0}", Translations.T(what)),
                 Translations.T(reason), source: "politics");
         }

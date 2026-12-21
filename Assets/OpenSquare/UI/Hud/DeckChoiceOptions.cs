@@ -71,7 +71,9 @@ namespace OpenSquare.UI
                 options.Add(new Option
                 {
                     Axis = "gauge", Key = "gauge." + gauge + "." + second, Picture = "ruler",
+                    // TRANSLATORS: A name or label in the deck choice options. Short text: keep the translation short too
                     Name = second > 0 ? Translations.Mark("Dual gauge: three or four rails, for trains of either") : Translations.Mark("Track gauge"),
+                    // TRANSLATORS: A text in the deck choice options. {0} is the millimetres; {1} is the millimetres
                     Label = _ => second > 0 ? Translations.T("{0} + {1}", DisplayUnits.Millimetres(gauge), DisplayUnits.Millimetres(second)) : DisplayUnits.Millimetres(gauge),
                     Pick = (own, c) => DeckChoices.WithGauge(own, c, gauge, second),
                     Carries = chosen => chosen.GaugeMm == gauge && chosen.SecondGaugeMm == second,
@@ -97,6 +99,7 @@ namespace OpenSquare.UI
                 PowerSystem power = system;
                 options.Add(new Option
                 {
+                    // TRANSLATORS: A name or label in the deck choice options. Short text: keep the translation short too
                     Axis = "power", Key = "power." + (power.IsNone ? "own" : power.IdPart), Name = Translations.Mark("Power system"), Picture = "plug",
                     Label = chosen => power.IsNone ? RulesPower(chosen) : power.ToString(),
                     Pick = (own, c) => DeckChoices.WithPower(own, c, power),
@@ -136,6 +139,7 @@ namespace OpenSquare.UI
             int forward = section.Lanes.Count(l => l.Type == LaneType.Driving && l.Direction == LaneDirection.Forward);
             int backward = section.Lanes.Count(l => l.Type == LaneType.Driving && l.Direction == LaneDirection.Backward);
             if (forward + backward == 0) return null;
+            // TRANSLATORS: A text in the deck choice options. {0} is a number; {1} is a number
             return backward > 0 ? Translations.T("{0} + {1}", DisplayUnits.Number(forward), DisplayUnits.Number(backward)) : DisplayUnits.Number(forward);
         }
 

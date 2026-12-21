@@ -284,6 +284,7 @@ namespace OpenSquare.Simulation.Roads
         public static string Reason(in OverheadVerdict verdict) => verdict.Problem switch
         {
             OverheadProblem.Support => Translations.T("A bridge pier stands here."),
+            // TRANSLATORS: A text in the overhead structures. {0} is a height
             OverheadProblem.LowClearance => Translations.T("Too tall to fit under the bridge: {0} short of clearance.", DisplayUnits.Height(verdict.Short)),
             _ => null,
         };

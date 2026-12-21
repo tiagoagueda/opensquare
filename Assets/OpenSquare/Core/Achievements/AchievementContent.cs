@@ -250,7 +250,9 @@ namespace OpenSquare.Core.Achievements
             }
 
             return Alternatives(by.Select(a => string.IsNullOrEmpty(a.Description)
+                // TRANSLATORS: A text in the unlock hints. {0} is the t
                 ? Translations.T("achievement: {0}", Translations.T(a.Name))
+                // TRANSLATORS: A text in the unlock hints. {0} is the t; {1} is the t
                 : Translations.T("achievement: {0} ({1})", Translations.T(a.Name), Translations.T(a.Description).TrimEnd('.'))));
         }
 
@@ -278,6 +280,7 @@ namespace OpenSquare.Core.Achievements
             string result = null;
             foreach (string part in parts.Where(p => !string.IsNullOrEmpty(p)))
             {
+                // TRANSLATORS: A text in the unlock hints. {0} is the result; {1} is the part
                 result = result == null ? part : Translations.T("{0} or {1}", result, part);
             }
 
@@ -293,20 +296,35 @@ namespace OpenSquare.Core.Achievements
                 long whole = (long)c.Value;
                 switch (c.Stat)
                 {
+                    // TRANSLATORS: A text in the unlock hints. {0} is the number
                     case "population": return Translations.T("at {0} residents", number);
+                    // TRANSLATORS: A text in the unlock hints. {0} is the number
                     case "buildings": return Translations.T("at {0} buildings", number);
+                    // TRANSLATORS: A text in the unlock hints. {0} is the number
                     case "money": return Translations.T("with {0} in the bank", number);
+                    // TRANSLATORS: A text in the unlock hints. {0} is the number
                     case "monthly_income": return Translations.T("at {0} of income in a month", number);
+                    // TRANSLATORS: A text in the unlock hints. {0} is a length
                     case "road_length_m": return Translations.T("with {0} of road", DisplayUnits.Length(c.Value));
+                    // TRANSLATORS: A text in the unlock hints. {0} is the count
                     case "districts": return Translations.N(whole, "with {0} district", "with {0} districts");
+                    // TRANSLATORS: A text in the unlock hints. {0} is the count
                     case "transit_lines": return Translations.N(whole, "with {0} transit line", "with {0} transit lines");
+                    // TRANSLATORS: A text in the unlock hints. {0} is the count
                     case "bus_lines": return Translations.N(whole, "with {0} bus line", "with {0} bus lines");
+                    // TRANSLATORS: A text in the unlock hints. {0} is the count
                     case "tram_lines": return Translations.N(whole, "with {0} tram line", "with {0} tram lines");
+                    // TRANSLATORS: A text in the unlock hints. {0} is the count
                     case "metro_lines": return Translations.N(whole, "with {0} metro line", "with {0} metro lines");
+                    // TRANSLATORS: A text in the unlock hints. {0} is the count
                     case "rail_lines": return Translations.N(whole, "with {0} train line", "with {0} train lines");
+                    // TRANSLATORS: A text in the unlock hints. {0} is the count
                     case "ferry_lines": return Translations.N(whole, "with {0} ferry line", "with {0} ferry lines");
+                    // TRANSLATORS: A text in the unlock hints. {0} is the count
                     case "mayor_terms": return Translations.N(whole, "after {0} term as mayor", "after {0} terms as mayor");
+                    // TRANSLATORS: A text in the unlock hints. {0} is the count
                     case AchievementStats.YearsPlayed: return Translations.N(whole, "after {0} year", "after {0} years");
+                    // TRANSLATORS: A text in the unlock hints. {0} is a number
                     case "approval": return Translations.T("at {0}% approval", DisplayUnits.Number(c.Value * 100.0, "0.#"));
                 }
             }
@@ -314,9 +332,13 @@ namespace OpenSquare.Core.Achievements
             // Any other statistic by its name, as rulesets and packages write it.
             switch (c.Op)
             {
+                // TRANSLATORS: A text in the unlock hints. {0} is the stat; {1} is the number
                 case ComparisonOp.AtLeast: return Translations.T("when {0} is at least {1}", c.Stat, number);
+                // TRANSLATORS: A text in the unlock hints. {0} is the stat; {1} is the number
                 case ComparisonOp.AtMost: return Translations.T("when {0} is at most {1}", c.Stat, number);
+                // TRANSLATORS: A text in the unlock hints. {0} is the stat; {1} is the number
                 case ComparisonOp.Above: return Translations.T("when {0} is above {1}", c.Stat, number);
+                // TRANSLATORS: A text in the unlock hints. {0} is the stat; {1} is the number
                 case ComparisonOp.Below: return Translations.T("when {0} is below {1}", c.Stat, number);
                 default: return c.ToString();
             }

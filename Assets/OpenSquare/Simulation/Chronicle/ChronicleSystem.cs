@@ -193,6 +193,7 @@ namespace OpenSquare.Simulation.Chronicle
                 : opening.Tag == ProjectTags.Utilities ? NotificationArea.Utilities
                 : opening.Tag == ProjectTags.Services ? NotificationArea.Services
                 : NotificationArea.General;
+            // TRANSLATORS: A heading in the chronicle system. {0} is a value
             NotificationFeed.Post(nowMs, area, Importance.Notable, new LocalText("Opening ceremony: {0}", new LocalText(opening.EnglishTitle)),
                 Translations.T("The ribbon is cut and people come to see it open."), place);
             ChronicleSession.RaiseProjectOpened(opening, place);
@@ -204,6 +205,7 @@ namespace OpenSquare.Simulation.Chronicle
             PublicHoliday holiday = PublicHolidayCalendar.Current.On((int)clock.DayNumber);
             if (holiday == null) return;
             NotificationFeed.Post(clock.CalendarMs, NotificationArea.Citizens, Importance.Notable,
+                // TRANSLATORS: A text in the chronicle system. {0} is a value
                 new LocalText("Public holiday: {0}", new LocalText(holiday.Name)),
                 holiday.Festival
                     ? Translations.T("Schools are closed and the city celebrates: expect busy streets into the night.")

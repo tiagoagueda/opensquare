@@ -78,6 +78,7 @@ namespace OpenSquare.UI
             var text = new StringBuilder();
             RoadCostEstimate build = RoadCosts.Build(section, metres);
             RoadCostEstimate upkeep = RoadCosts.UpkeepPerYear(section, metres);
+            // TRANSLATORS: Console output in the road console commands. {0} is a length; {1} is the t; {2} is an amount of money; {3} is an amount of money
             text.Append(Translations.T("{0} of {1}: {2} to build, {3} a year to keep.", DisplayUnits.Length(metres),
                 Translations.T(section.Name ?? section.Id), DisplayUnits.Money(build.Total / 100.0), DisplayUnits.Money(upkeep.Total / 100.0)));
             foreach (RoadCostItem item in RoadCostEstimate.Items)
@@ -92,6 +93,7 @@ namespace OpenSquare.UI
                 ? Translations.T("The state's road: only the central government (god mode) builds, changes or removes it, and pays for it.")
                 : Translations.T("The municipality's road.")));
             RoadTotals totals = RoadCosts.Totals;
+            // TRANSLATORS: Console output in the road console commands. {0} is a length; {1} is an amount of money; {2} is a length; {3} is an amount of money
             text.Append("\n" + Translations.T("Network: the city's {0}, {1} a year; the state's and others' {2}, {3} a year.",
                 DisplayUnits.Length(totals.MunicipalMetres), DisplayUnits.Money(Difficulty.Upkeep(totals.MunicipalUpkeepPerYearCents) / 100.0),
                 DisplayUnits.Length(totals.OtherMetres), DisplayUnits.Money(totals.OtherUpkeepPerYearCents / 100.0)));
@@ -304,6 +306,7 @@ namespace OpenSquare.UI
             }
 
             RoundaboutSpec spec = RoundaboutDesign.Spec(RoadTool.RoundaboutSize);
+            // TRANSLATORS: Console output in the road console commands. {0} is the t; {1} is a length
             string what = Translations.T("{0}, {1} across.", Translations.T(RoundaboutDesign.Name(spec.Size)), DisplayUnits.Length(spec.InscribedDiameter));
             if (!here)
             {
@@ -351,6 +354,7 @@ namespace OpenSquare.UI
             {
                 if (!float.TryParse(word, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float metres))
                 {
+                    // TRANSLATORS: Console output in the road console commands. {0} is the max elevation; {1} is the max depth
                     return Translations.T("Height in metres above the ground, 0 to {0}; in tunnel mode down to -{1}, below the ground.", RoadShape.MaxElevation, RoadShape.MaxDepth);
                 }
 
@@ -504,6 +508,7 @@ namespace OpenSquare.UI
                 }
 
                 var text = new StringBuilder();
+                // TRANSLATORS: "Tunnel carrying:": Console output in the road console commands. Short text: keep the translation short too | "Bridge carrying:": Console output in the road console commands. Short text: keep the translation short too
                 text.Append(tunnel ? Translations.T("Tunnel carrying:") : Translations.T("Bridge carrying:"));
                 text.Append($"\n  {Translations.T(SegmentCrossSection.Read(em, host).Name ?? "")}");
                 using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<SharedStructure>());
@@ -514,7 +519,9 @@ namespace OpenSquare.UI
                     if (share.Host != host) continue;
                     string where = share.Level switch
                     {
+                        // TRANSLATORS: Console output in the road console commands. {0} is a length
                         StructureLevel.Below => Translations.T("below, {0} lower", DisplayUnits.Length(-share.Offset)),
+                        // TRANSLATORS: Console output in the road console commands. {0} is a length
                         StructureLevel.Above => Translations.T("above, {0} higher", DisplayUnits.Length(share.Offset)),
                         _ => share.Offset < 0f ? Translations.T("beside, on the left") : Translations.T("beside, on the right"),
                     };
@@ -532,6 +539,7 @@ namespace OpenSquare.UI
             CrossSection section = RoadPresets.Get(args[1], GameSetup.Current.TrafficSides);
             if (section == null)
             {
+                // TRANSLATORS: Console output in the road console commands. {0} is the args
                 return Translations.T("No preset called {0}.", args[1]);
             }
 
@@ -627,6 +635,7 @@ namespace OpenSquare.UI
                 {
                     if (args.Length < 3 || !int.TryParse(args[1], out int armNumber) || armNumber < 1 || armNumber > roads.Length)
                     {
+                        // TRANSLATORS: Console output in the road console commands. {0} is the length
                         return Translations.T("Give a road number from 1 to {0}; type junction to see them.", roads.Length);
                     }
 
@@ -652,6 +661,7 @@ namespace OpenSquare.UI
                     RoadSegment data = em.GetComponentData<RoadSegment>(segment);
                     float3 towards = at + math.normalizesafe(RoadGeometry.ArmDirection(data.Curve, data.Start == node)) * 20f;
                     CommandQueue.Enqueue(new SetJunctionArmCommand(at, towards, arm));
+                    // TRANSLATORS: Console output in the road console commands. {0} is the arm number; {1} is the to string
                     return Translations.T("Road {0}: {1}.", armNumber, arm.ToString());
                 }
 
@@ -661,6 +671,7 @@ namespace OpenSquare.UI
 
             if (settings.Override && !JunctionSettings.Allowed(settings.Control, JunctionArms.VehicleArms(em, node)))
             {
+                // TRANSLATORS: Console output in the road console commands. {0} is the vehicle arms
                 return Translations.T("That does not fit a junction of {0} roads.", JunctionArms.VehicleArms(em, node));
             }
 

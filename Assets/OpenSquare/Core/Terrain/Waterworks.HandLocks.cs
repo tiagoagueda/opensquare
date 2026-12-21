@@ -80,6 +80,7 @@ namespace OpenSquare.Core.Terrain
             {
                 if (Math.Abs(other.Along - along) < WaterworksDesign.FlightPoundM)
                 {
+                    // TRANSLATORS: A text in the waterworks. {0} is a length
                     p.Reason = Translations.T("Too near another lock: the water between two is at least {0} long.", Setup.DisplayUnits.Length(WaterworksDesign.FlightPoundM));
                     return p;
                 }

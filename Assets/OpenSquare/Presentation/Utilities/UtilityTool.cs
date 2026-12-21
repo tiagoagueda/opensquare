@@ -776,6 +776,7 @@ namespace OpenSquare.Presentation.Utilities
                     break;
                 case BuildSolarPlantCommand solar when solar.Built != Entity.Null || solar.Reason != null:
                     LastMessage = solar.Reason != null ? Translations.T(solar.Reason)
+                        // TRANSLATORS: A text in the utility tool. {0} is a number; {1} is a number
                         : Translations.T("{0} panels, {1} MW at peak. Join its transformer to a 15 kV line.", DisplayUnits.Count(solar.Panels),
                             DisplayUnits.Number(solar.Panels * (double)SolarFarm.PanelWatts / 1_000_000.0, "0.0"))
                           + (solar.CostCents > 0 ? " " + DisplayUnits.Money(solar.CostCents / 100.0) : string.Empty);
@@ -950,6 +951,7 @@ namespace OpenSquare.Presentation.Utilities
             Entity hovered = m_HasHover && world != null && world.IsCreated ? UtilityEditor.FindFacility(world.EntityManager, m_Hover, 30f) : Entity.Null;
             if (hovered != Entity.Null && UtilityStatus.WindFarms.TryGetValue(hovered, out WindFarmSummary one))
             {
+                // TRANSLATORS: A text in the utility tool. {0} is the turbines; {1} is the megawatts; {2} is the megawatts
                 return Translations.T("This wind farm: {0} turbines, {1} now of {2}.", one.Turbines, Megawatts(one.OutputWatts), Megawatts(one.RatedWatts));
             }
 
@@ -961,6 +963,7 @@ namespace OpenSquare.Presentation.Utilities
                 farm.RatedWatts += s.RatedWatts;
             }
 
+            // TRANSLATORS: A text in the utility tool. {0} is the farms; {1} is the turbines; {2} is the megawatts; {3} is the megawatts
             return Translations.T("Wind farms: {0}, with {1} turbines cabled to them, {2} now of {3}.", farms, farm.Turbines, Megawatts(farm.OutputWatts), Megawatts(farm.RatedWatts));
         }
 

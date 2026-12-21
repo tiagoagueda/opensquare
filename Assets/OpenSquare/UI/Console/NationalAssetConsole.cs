@@ -50,6 +50,7 @@ namespace OpenSquare.UI
                     return List(em);
                 case "value" when args.Length >= 2:
                     if (!NationalAssets.TryParse(args[1], out string key, out _, out string reason)) return Translations.T(reason);
+                    // TRANSLATORS: Console output in the national asset console. {0} is the name; {1} is the holder name; {2} is the worth
                     return Translations.T("{0}: {1}, worth {2}.", NationalAssetValuation.Name(key),
                         NationalAssetValuation.HolderName(NationalAssets.HolderOf(key)), Worth(em, key));
                 case "sell" when args.Length >= 3:
@@ -116,13 +117,16 @@ namespace OpenSquare.UI
             NationalAssets assets = NationalAssets.Current;
             if (assets.Deals.Count > 0)
             {
+                // TRANSLATORS: Console output in the national asset console. Short text: keep the translation short too
                 text.Append('\n').Append(Translations.T("Deals:"));
                 foreach (AssetDeal d in assets.Deals)
                 {
+                    // TRANSLATORS: Console output in the national asset console. {0} is the name; {1} is the holder name; {2} is the holder name; {3} is an amount of money
                     text.Append("\n  ").Append(Translations.T("{0} from {1} to {2} for {3}", NationalAssetValuation.Name(d.Key),
                         NationalAssetValuation.HolderName(d.From), NationalAssetValuation.HolderName(d.To), MunicipalBudget.Money(d.PriceCents)));
                 }
 
+                // TRANSLATORS: Console output in the national asset console. {0} is an amount of money; {1} is an amount of money
                 text.Append('\n').Append(Translations.T("The state received {0} net, the city {1}.",
                     MunicipalBudget.Money(assets.StateProceedsCents), MunicipalBudget.Money(assets.CityProceedsCents)));
             }

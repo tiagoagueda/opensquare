@@ -46,7 +46,9 @@ namespace OpenSquare.Core.Advisors
             long monthsLeft = r.BalanceCents <= 0 ? 0 : r.BalanceCents / loss;
             int severity = monthsLeft < 3 ? 3 : monthsLeft < 12 ? 2 : 1;
             string body = r.BalanceCents <= 0
+                // TRANSLATORS: An asset check message in the budget deficit check. {0} is an amount of money
                 ? Translations.T("Last month we spent {0} more than we took in, and the cash is gone.", MunicipalBudget.Money(loss))
+                // TRANSLATORS: An asset check message in the budget deficit check. {0} is an amount of money; {1} is a number
                 : Translations.T("Last month we spent {0} more than we took in. At this rate the cash lasts about {1} months.",
                     MunicipalBudget.Money(loss), DisplayUnits.Count(monthsLeft));
             advice = new Advice(severity, severity >= 2 ? Importance.Warning : Importance.Notable,
@@ -72,6 +74,7 @@ namespace OpenSquare.Core.Advisors
             int severity = covered < EarlyUrgentMonths ? 2 : 1;
             advice = new Advice(severity, severity >= 2 ? Importance.Warning : Importance.Notable,
                 Translations.T("Standing costs are high for our cash"),
+                // TRANSLATORS: An asset check message in the budget deficit check. {0} is an amount of money; {1} is a number
                 Translations.T("Upkeep, services and loans cost about {0} a month, and the cash covers {1} full months of them. The first month's accounts are not closed yet.",
                     MunicipalBudget.Money(r.CommittedMonthlyCents), DisplayUnits.Count(covered)),
                 Translations.T("Hold back on what costs upkeep until the town pays for it: zone land first, so residents and firms bring in taxes."));
@@ -104,6 +107,7 @@ namespace OpenSquare.Core.Advisors
 
             advice = new Advice(shareBp >= SevereBp ? 2 : 1, Importance.Warning,
                 Translations.T("Debt near the legal limit"),
+                // TRANSLATORS: An asset check message in the debt near limit check. {0} is an amount of money; {1} is a percentage; {2} is an amount of money
                 Translations.T("Debt of {0} is {1} of the limit of {2}.", MunicipalBudget.Money(r.DebtCents),
                     DisplayUnits.Permille((int)(shareBp / 10)), MunicipalBudget.Money(r.DebtLimitCents)),
                 Translations.T("Avoid new loans and repay early where you can; the limit grows with revenue."));
@@ -140,6 +144,7 @@ namespace OpenSquare.Core.Advisors
 
             advice = new Advice(rateBp >= SevereBp ? 2 : 1, Importance.Warning,
                 Translations.T("Unemployment is high"),
+                // TRANSLATORS: An asset check message in the unemployment check. {0} is a number; {1} is a percentage
                 Translations.T("{0} residents are looking for work: {1} of the labour force.", DisplayUnits.Count(r.JobSeekers),
                     DisplayUnits.Permille((int)(rateBp / 10))),
                 Translations.T("Zone more commercial, office or industrial land and connect it by road, or link the city to jobs beyond the map."));
@@ -174,7 +179,9 @@ namespace OpenSquare.Core.Advisors
             }
 
             advice = new Advice(shareBp >= SevereBp ? 2 : 1, Importance.Warning,
+                // TRANSLATORS: An asset check message in the traffic jam check. Short text: keep the translation short too
                 Translations.T("Traffic jams"),
+                // TRANSLATORS: An asset check message in the traffic jam check. {0} is a number; {1} is a percentage; {2} is a number
                 Translations.T("{0} trips in the last {2} minutes of play were given up in gridlock: {1} of all trips.", DisplayUnits.Count(r.TripsJammed),
                     DisplayUnits.Permille((int)(shareBp / 10)), DisplayUnits.Count(r.TrafficMinutes)),
                 Translations.T("Add lanes or a second route around the busiest roads, give crowded junctions signals or roundabouts, and offer public transport."),
@@ -246,6 +253,7 @@ namespace OpenSquare.Core.Advisors
             {
                 advice = new Advice(severity, Importance.Warning,
                     Translations.T("Electricity demand not met"),
+                    // TRANSLATORS: An asset check message in the utility shortfall check. {0} is the met
                     Translations.T("Only {0} of the electricity the city asks for reaches it.", met),
                     shortOfSupply
                         ? Translations.T("The plants cannot make enough: build more generation, or storage for the hours without sun or wind.")
@@ -255,6 +263,7 @@ namespace OpenSquare.Core.Advisors
             {
                 advice = new Advice(severity, Importance.Warning,
                     Translations.T("Gas demand not met"),
+                    // TRANSLATORS: An asset check message in the utility shortfall check. {0} is the met
                     Translations.T("Only {0} of the gas the city burns for heat and cooking reaches it.", met),
                     shortOfSupply
                         ? Translations.T("The city gate stations cannot take in enough: build another gas city gate station.")
@@ -264,6 +273,7 @@ namespace OpenSquare.Core.Advisors
             {
                 advice = new Advice(severity, Importance.Warning,
                     Translations.T("District heat demand not met"),
+                    // TRANSLATORS: An asset check message in the utility shortfall check. {0} is the met
                     Translations.T("Only {0} of the heat the district heating customers ask for reaches them.", met),
                     shortOfSupply
                         ? Translations.T("The heating plants cannot make enough: build another district heating plant.")
@@ -273,6 +283,7 @@ namespace OpenSquare.Core.Advisors
             {
                 advice = new Advice(severity, Importance.Warning,
                     Translations.T("Water demand not met"),
+                    // TRANSLATORS: An asset check message in the utility shortfall check. {0} is the met
                     Translations.T("Only {0} of the drinking water the city asks for reaches it.", met),
                     shortOfSupply
                         ? Translations.T("There is not enough water to give: build more pumping, wells or treatment.")

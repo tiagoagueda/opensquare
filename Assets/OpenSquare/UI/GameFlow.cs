@@ -130,6 +130,7 @@ namespace OpenSquare.UI
             int count = ModRuntimeErrors.All.Count;
             if (count == 0 || MultiplayerStart) return;
             NotificationFeed.Post(calendarMs, NotificationArea.General, Importance.Warning,
+                // TRANSLATORS: A text in the game flow. {0} is the count
                 Translations.N(count, "{0} content error while loading", "{0} content errors while loading", count),
                 Translations.T("Some content could not be loaded and is left out. The main menu's Content page lists what failed and how to fix it."));
         }
@@ -317,17 +318,21 @@ namespace OpenSquare.UI
             }
 
             NotificationFeed.Post(setup.StartCalendarMs, NotificationArea.General, Importance.Notable,
+                // TRANSLATORS: A text in the game flow. {0} is the city name or
                 Translations.T("Welcome to {0}", setup.CityNameOr(mapName)),
                 editor
                     ? Translations.T("Scenario editor: terraforming and building are free. F9 switches to game prices.")
                     : setup.Mode == GameMode.Sandbox || Scenarios.Current == null
+                        // TRANSLATORS: A text in the game flow. {0} is the pace name
                         ? Translations.T("Sandbox: build what you like. Time runs at {0}.", PaceName(setup.Pace))
+                        // TRANSLATORS: A text in the game flow. {0} is a name (of the current); {1} is the description
                         : Translations.T("Scenario {0}: {1}", Scenarios.Current.Name, Scenarios.Current.Description));
             if (scenario && Scenarios.Current != null)
             {
                 foreach (Objective objective in Scenarios.Current.Objectives)
                 {
                     NotificationFeed.Post(setup.StartCalendarMs, NotificationArea.General, objective.Optional ? Importance.Info : Importance.Notable,
+                        // TRANSLATORS: "Optional objective: {0}": A text in the game flow. {0} is the text | "Objective: {0}": A text in the game flow. {0} is the text
                         objective.Optional ? Translations.T("Optional objective: {0}", objective.Text) : Translations.T("Objective: {0}", objective.Text),
                         source: "scenario");
                 }
@@ -340,6 +345,7 @@ namespace OpenSquare.UI
             if (setup.Cheats != Cheats.None)
             {
                 NotificationFeed.Post(setup.StartCalendarMs, NotificationArea.General, Importance.Info,
+                    // TRANSLATORS: A text in the game flow. {0} is the cheat list
                     Translations.T("Cheats on: {0}", CheatList(setup.Cheats)));
             }
 
@@ -481,6 +487,7 @@ namespace OpenSquare.UI
             catch (System.Exception e)
             {
                 Debug.LogException(e);
+                // TRANSLATORS: A text in the game flow. {0} is the message
                 errors.Add(Translations.T("The scenario's starting city could not be read: {0}", e.Message));
                 MapSession.Close();
                 RecreateWorld();
@@ -651,6 +658,7 @@ namespace OpenSquare.UI
                         return;
                     }
 
+                    // TRANSLATORS: A heading in the game flow. {0} is the title
                     // The city is closed by now and the timeline with it (#1007): say it on the menu.
                     late.Insert(0, Translations.T("Could not open {0}", header.Title));
                     LateErrors(late);
@@ -675,6 +683,7 @@ namespace OpenSquare.UI
             {
                 SaveChunk chunk = file.Find(section.Id);
                 if (chunk == null || chunk.Version <= section.Version) continue;
+                // TRANSLATORS: A text in the game flow. {0} is the section; {1} is the version; {2} is the version
                 errors.Add(Translations.T("This save was made by a newer version of the game: its {0} data is version {1}, and this game reads up to {2}.",
                     section.Id, chunk.Version, section.Version));
                 readable = false;
@@ -735,6 +744,7 @@ namespace OpenSquare.UI
             if (!quiet)
             {
                 NotificationFeed.Post(file.Header.CalendarMs, NotificationArea.General, Importance.Info,
+                    // TRANSLATORS: A heading in the game flow. {0} is the title
                     Translations.T("Loaded {0}", file.Header.Title));
                 PostContentErrors(file.Header.CalendarMs);
                 string interrupted = CityImport.MissingText(file.Header.ImportStage);
@@ -832,6 +842,7 @@ namespace OpenSquare.UI
                 if (!LoadGame(path, late))
                 {
                     NotificationFeed.Post(CalendarNow(), NotificationArea.General, Importance.Warning,
+                        // TRANSLATORS: A text in the game flow. {0} is the title
                         Translations.T("Could not open {0}", title), string.Join(" ", late));
                 }
             });
@@ -888,16 +899,22 @@ namespace OpenSquare.UI
 
         public static string ConstructionSpeedName(ConstructionSpeed speed) => speed switch
         {
+            // TRANSLATORS: A text in the game flow. Short text: keep the translation short too
             ConstructionSpeed.Brisk => Translations.T("Brisk"),
+            // TRANSLATORS: A text in the game flow. Short text: keep the translation short too
             ConstructionSpeed.Fast => Translations.T("Fast"),
+            // TRANSLATORS: A text in the game flow. Short text: keep the translation short too
             _ => Translations.T("Realistic"),
         };
 
         public static string CheatName(Cheats cheat) => cheat switch
         {
+            // TRANSLATORS: A text in the game flow. Short text: keep the translation short too
             Cheats.UnlimitedMoney => Translations.T("Unlimited money"),
+            // TRANSLATORS: A text in the game flow. Short text: keep the translation short too
             Cheats.UnlimitedResources => Translations.T("Unlimited resources"),
             Cheats.TakeMunicipalityWithoutElection => Translations.T("Take the municipality without an election"),
+            // TRANSLATORS: A text in the game flow. Short text: keep the translation short too
             Cheats.InstantConstruction => Translations.T("Instant construction"),
             Cheats.GodModeDisasters => Translations.T("God mode disasters"),
             Cheats.GodModeGovernment => Translations.T("God mode: act as the central government"),

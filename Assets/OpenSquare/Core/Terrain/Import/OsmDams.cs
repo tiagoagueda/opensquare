@@ -113,9 +113,11 @@ namespace OpenSquare.Core.Terrain.Import
         public static List<string> Parts(MapDamPurposes purposes)
         {
             var parts = new List<string>();
+            // TRANSLATORS: A name or label in the map dam readout. Short text: keep the translation short too
             if ((purposes & MapDamPurposes.Power) != 0) parts.Add(Translations.Mark("a powerhouse"));
             if ((purposes & MapDamPurposes.Drinking) != 0) parts.Add(Translations.Mark("a drinking water intake tower"));
             if ((purposes & MapDamPurposes.Irrigation) != 0) parts.Add(Translations.Mark("an irrigation outlet"));
+            // TRANSLATORS: A name or label in the map dam readout. Short text: keep the translation short too
             if ((purposes & MapDamPurposes.FloodControl) != 0) parts.Add(Translations.Mark("flood control"));
             return parts;
         }
@@ -198,7 +200,9 @@ namespace OpenSquare.Core.Terrain.Import
             foreach (string p in parts) words.Add(Translations.T(p));
             string who = string.IsNullOrEmpty(name) ? Translations.T("A dam of the real map") : name;
             return words.Count == 0
+                // TRANSLATORS: A text in the map dam readout. {0} is the who
                 ? Translations.T("{0}, from OpenStreetMap: mapped with no purpose, it only holds water.", who)
+                // TRANSLATORS: A text in the map dam readout. {0} is the who; {1} is a list of names, joined with commas
                 : Translations.T("{0}, from OpenStreetMap: mapped with {1}.", who, string.Join(", ", words));
         }
     }

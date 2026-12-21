@@ -50,10 +50,12 @@ namespace OpenSquare.UI
 
                     if (MonorailEditor.FindLine(Em, number) == Entity.Null)
                     {
+                        // TRANSLATORS: Console output in the monorail console commands. {0} is the number
                         return Translations.T("There is no monorail {0}.", number);
                     }
 
                     CommandQueue.Enqueue(new RemoveMonorailLineCommand(number));
+                    // TRANSLATORS: Console output in the monorail console commands. {0} is the number
                     return Translations.T("Taking down monorail {0}.", number);
                 }
 
@@ -67,10 +69,12 @@ namespace OpenSquare.UI
 
                     if (MonorailEditor.FindLine(Em, number) == Entity.Null)
                     {
+                        // TRANSLATORS: Console output in the monorail console commands. {0} is the number
                         return Translations.T("There is no monorail {0}.", number);
                     }
 
                     CommandQueue.Enqueue(new SetMonorailTrainsCommand(number, trains));
+                    // TRANSLATORS: Console output in the monorail console commands. {0} is the number; {1} is the trains
                     return Translations.T("Monorail {0} is to run {1} trains (as many as its signalling allows).", number, trains);
                 }
 
@@ -99,6 +103,7 @@ namespace OpenSquare.UI
                     || !float.TryParse(args[i], NumberStyles.Float, CultureInfo.InvariantCulture, out float x)
                     || !float.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out float z))
                 {
+                    // TRANSLATORS: Console output in the monorail console commands. {0} is the args
                     return Translations.T("'{0}' is not a point (two numbers).", args[i]);
                 }
 
@@ -119,6 +124,7 @@ namespace OpenSquare.UI
             int trains = Monorails.DefaultTrains(type, cycle);
             int headway = Monorails.HeadwaySeconds(cycle, trains);
             CommandQueue.Enqueue(new AddMonorailLineCommand(type.Id, points, stations));
+            // TRANSLATORS: Console output in the monorail console commands. {0} is the t; {1} is the beam metres; {2} is the piers; {3} is the stations; {4} is the trains; {5} is the headway; {6} is the capacity per hour; {7} is a value; {8} is an amount of money
             return Translations.T("Building a {0}: {1:0} m of beam on {2} piers, {3} stations, {4} trains every {5} s ({6} people an hour each way), {7:0} min end to end, for {8}.",
                 Translations.T(type.Name), layout.BeamMetres, layout.Piers, layout.Stations, trains, headway,
                 Monorails.CapacityPerHour(type, headway), (cycle / 2.0 - MonorailJunctions.TerminusSeconds(type)) / 60.0, MunicipalBudget.Money(layout.BuildCents(type, trains)));
@@ -138,6 +144,7 @@ namespace OpenSquare.UI
                 MonorailLayout built = MonorailEditor.Built(Em, e);
                 double cycle = built.CycleSeconds(type);
                 int trains = Monorails.ClampTrains(type, cycle, line.Trains);
+                // TRANSLATORS: Console output in the monorail console commands. {0} is the number; {1} is the t; {2} is the stations; {3} is the beam metres; {4} is the trains; {5} is the headway seconds; {6} is the riders this month; {7} is the riders last month; {8} is an amount of money; {9} is an amount of money
                 sb.Append(Translations.T("Monorail {0}, {1}: {2} stations, {3:0} m, {4} trains every {5} s; {6} riders this month ({7} last month), fares {8}, running costs {9} this month.",
                     line.Number, Translations.T(type.Name), built.Stations, built.BeamMetres, trains, Monorails.HeadwaySeconds(cycle, trains),
                     line.RidersThisMonth, line.RidersLastMonth, MunicipalBudget.Money(line.FaresThisMonthCents), MunicipalBudget.Money(line.RunningThisMonthCents)));

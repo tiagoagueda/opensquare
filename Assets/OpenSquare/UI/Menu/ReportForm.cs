@@ -70,6 +70,7 @@ namespace OpenSquare.UI
             form.name = FormName;
 
             var header = Ui.Box("os-row");
+            // TRANSLATORS: A button label in the report form, beside the previous icon. Short text: keep the translation short too
             Button backButton = Ui.IconButton(IconKind.Previous, "Back", () => back?.Invoke());
             backButton.name = "report-back";
             header.Add(backButton);
@@ -108,6 +109,7 @@ namespace OpenSquare.UI
             Label status = Ui.Raw("", "os-note", "os-grow");
             status.name = "report-status";
             status.enableRichText = false;
+            // TRANSLATORS: A button label in the report form. Short text: keep the translation short too
             Button send = Ui.Button("Send", null);
             send.name = "report-send";
             Ui.LocaliseTooltip(send, "No account needed. The report goes to the project's maintainer first.");
@@ -138,6 +140,7 @@ namespace OpenSquare.UI
                 sending = true;
                 send.SetEnabled(false);
                 status.RemoveFromClassList("os-error");
+                // TRANSLATORS: A label in the report form. Short text: keep the translation short too
                 status.text = Translations.T("Sending…");
                 Send(title.value, description.value, contact.value, attachLog.value, attachLog.value && attachPrevious.value ? previousLog : null, (ok, message) =>
                 {

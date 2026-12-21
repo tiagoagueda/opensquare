@@ -78,6 +78,7 @@ namespace OpenSquare.UI
             foreach (HudTool old in HudRegistry.Tools.Where(t => t.Group == Group).ToList()) HudRegistry.Unregister(old.Id);
             foreach (HudMenuOption old in HudRegistry.Options.Where(o => o.Group == Group).ToList()) HudRegistry.UnregisterOption(old.Id);
 
+            // TRANSLATORS: A text in the services hud, beside the hospital icon. Short text: keep the translation short too
             HudRegistry.Register(new HudMenu { Group = Group, Name = "Public services", Icon = IconKind.Hospital });
             HudRegistry.Register(new HudTool
             {

@@ -62,6 +62,7 @@ namespace OpenSquare.Commands
             var spec = new LobbySpec
             {
                 Kind = LobbyKind.Works,
+                // TRANSLATORS: "{0}, {1}": A heading in the lobby for works command. {0} is a value; {1} is a value | "road": A heading in the lobby for works command. Short text: keep the translation short too
                 Title = new LocalText("{0}, {1}", new LocalText(Section.Name ?? Section.Id ?? "road"), LocalText.Length(metres)),
                 Target = Section.Id,
                 CostCents = Math.Max(1, cost),
@@ -179,6 +180,7 @@ namespace OpenSquare.Commands
             {
                 using EntityQuery q = entityManager.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
                 long now = q.TryGetSingleton(out SimClock clock) ? clock.CalendarMs : 0;
+                // TRANSLATORS: A text in the state works command. {0} is the t
                 NotificationFeed.Post(now, NotificationArea.Politics, Importance.Warning, Translations.T("The state could not build {0}", Translations.T(Section.Name ?? Section.Id ?? "road")),
                     Translations.T(Reason), source: "politics");
             }

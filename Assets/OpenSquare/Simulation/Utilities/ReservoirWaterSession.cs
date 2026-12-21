@@ -189,9 +189,11 @@ namespace OpenSquare.Simulation.Utilities
             WaterBody body = d.BodyId != 0 ? MapSession.Current?.PlayWater.Get(d.BodyId) : null;
             float bottom = ReservoirIntakes.LowestOfftake(d, body?.Table, lowest);
             float active = ReservoirIntakes.ActiveOfftake(bottom, body?.Level ?? float.NaN);
+            // TRANSLATORS: A text in the reservoir water session. {0} is the to string; {1} is a flow; {2} is a flow; {3} is the elevation; {4} is the is na n
             string text = Translations.T("Drinking water: {0} intakes ask {1}, got {2}; lowest offtake {3}, drawing at {4}.",
                 count.ToString(System.Globalization.CultureInfo.InvariantCulture), DisplayUnits.Flow(asked, "0.###"), DisplayUnits.Flow(got, "0.###"),
                 DisplayUnits.Elevation(bottom), float.IsNaN(active) ? Translations.T("none (below the intake)") : DisplayUnits.Elevation(active));
+            // TRANSLATORS: A text in the reservoir water session. {0} is a flow; {1} is the t; {2} is the t
             text += "\n" + Translations.T("It can keep up {0} through a dry year. Restrictions: {1} ({2}).",
                 DisplayUnits.Flow(FirmYieldM3s(d), "0.##"), Translations.T(ReservoirIntakes.StageName(s_Stage)), Translations.T(ReservoirIntakes.PolicyName(s_Policy)));
             return text;

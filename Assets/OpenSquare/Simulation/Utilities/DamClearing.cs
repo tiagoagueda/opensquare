@@ -317,6 +317,7 @@ namespace OpenSquare.Simulation.Utilities
                 }
 
                 NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Info, Translations.T("A new village for the reservoir's people"),
+                    // TRANSLATORS: A text in the dam clearing. {0} is the homes wanted
                     Translations.T("Its street is laid and its land zoned: {0} homes are built there for the households the water puts out.", v.HomesWanted),
                     new float3(v.X, map.HeightAt(centre), v.Z), "dams");
             }
@@ -400,6 +401,7 @@ namespace OpenSquare.Simulation.Utilities
         {
             DamLosses l = Losses(em, d);
             string title = Translations.T("The wall of the dam stands: the land below its reservoir is being cleared.");
+            // TRANSLATORS: A text in the dam clearing. {0} is the buildings; {1} is the households; {2} is the people; {3} is the roads; {4} is the railways; {5} is the facilities
             string body = Translations.T("{0} buildings come down and {1} households ({2} people) are resettled before the water rises. {3} roads, {4} railways and {5} utility facilities will be lost when the water reaches them: move them above the water or onto a bridge.",
                 l.Buildings, l.Households, l.People, l.Roads, l.Railways, l.Facilities);
             NotificationFeed.Post(nowMs, NotificationArea.Utilities, l.None ? Importance.Info : Importance.Warning, title, body,
@@ -463,7 +465,9 @@ namespace OpenSquare.Simulation.Utilities
                 if (e.TimedOut)
                 {
                     NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Warning,
+                        // TRANSLATORS: A text in the dam clearing. {0} is the homeless left
                         Translations.T("The reservoir starts to fill although {0} resettled households have still found no home.", homelessLeft),
+                        // TRANSLATORS: A text in the dam clearing. {0} is the max rehousing wait months
                         Translations.T("They were paid and given notice; the filling waited {0} months for them.", DamLossRules.MaxRehousingWaitMonths),
                         new float3(d.BedX, d.BedLevel, d.BedZ), "dams");
                     return;
@@ -471,6 +475,7 @@ namespace OpenSquare.Simulation.Utilities
 
                 NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Info,
                     Translations.T("Everyone below the reservoir has been resettled: it starts to fill."),
+                    // TRANSLATORS: A text in the dam clearing. {0} is the resettled; {1} is the buildings lost
                     Translations.T("{0} households were resettled; {1} buildings came down.", e.Resettled, e.BuildingsLost),
                     new float3(d.BedX, d.BedLevel, d.BedZ), "dams");
             }
@@ -592,6 +597,7 @@ namespace OpenSquare.Simulation.Utilities
             DamClearingEntry e = d != null ? Current?.Get(d.Id) : null;
             if (e == null) return string.Empty;
             string village = e.Village == null ? string.Empty
+                // TRANSLATORS: A text in the dam clearing. {0} is the homes started; {1} is the homes wanted; {2} is the rehoused; {3} is an amount of money
                 : "\n" + Translations.T("Its new village: {0} of {1} homes started, {2} households moved in, {3} spent.",
                     e.Village.HomesStarted, e.Village.HomesWanted, e.Village.Rehoused, Core.Setup.DisplayUnits.Money(e.Village.SpentCents / 100.0));
             return StageText(e) + village;
@@ -602,8 +608,10 @@ namespace OpenSquare.Simulation.Utilities
             return e.Stage switch
             {
                 DamClearingStage.Waiting => Translations.T("Its land is cleared once the wall stands; the reservoir fills after that."),
+                // TRANSLATORS: A text in the dam clearing. {0} is the resettled; {1} is the buildings lost
                 DamClearingStage.Clearing => Translations.T("Clearing the land below the reservoir: {0} households resettled, {1} buildings down. It fills once everyone has been rehoused.",
                     e.Resettled, e.BuildingsLost),
+                // TRANSLATORS: A text in the dam clearing. {0} is the buildings lost; {1} is the roads lost; {2} is the facilities lost; {3} is the fields lost; {4} is the resettled
                 _ => Translations.T("Drowned: {0} buildings, {1} roads and railways, {2} utility facilities, {3} farm fields; {4} households resettled.",
                     e.BuildingsLost, e.RoadsLost, e.FacilitiesLost, e.FieldsLost, e.Resettled),
             };

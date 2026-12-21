@@ -240,6 +240,7 @@ namespace OpenSquare.UI
         {
             if (m_Frame == null)
             {
+                // TRANSLATORS: A text in the photo mode, beside the camera icon. Short text: keep the translation short too
                 var frame = new PanelFrame("photo", HudSlot.Selected, IconKind.Camera, "Photo mode", pinnable: false);
                 m_Frame = frame;
                 frame.Closed += () =>
@@ -308,11 +309,13 @@ namespace OpenSquare.UI
                     ApplyEffects();
                 }
             });
+            // TRANSLATORS: A tooltip in the photo mode. Short text: keep the translation short too
             Ui.LocaliseTooltip(m_FocusSlider, "Focus distance");
             focusRow.Add(m_FocusSlider);
             focusRow.Add(m_FocusValue);
             m_Rows.Add(focusRow);
 
+            // TRANSLATORS: A text in the photo mode, beside the exposure icon. Short text: keep the translation short too
             SliderRow(IconKind.Exposure, "Exposure", -3f, 3f, () => m_Exposure, v => { m_Exposure = v; ApplyEffects(); }, v => $"{v:+0.0;-0.0;0} EV");
 
             PresetRow();

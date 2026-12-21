@@ -40,6 +40,7 @@ namespace OpenSquare.UI
                 string[] ids = RailPresets.Ids.Where(id => filter.All(f => id.Contains(f))).ToArray();
                 return ids.Length == 0
                     ? Translations.T("No railway preset matches.")
+                    // TRANSLATORS: Console output in the rail console commands. {0} is the length
                     : string.Join("\n", ids) + "\n" + Translations.T("{0} presets", ids.Length);
             }
 
@@ -81,9 +82,12 @@ namespace OpenSquare.UI
 
         static string Owner(Core.Transport.TransportOwner owner) => owner switch
         {
+            // TRANSLATORS: Console output in the rail console commands. Short text: keep the translation short too
             Core.Transport.TransportOwner.Municipal => Translations.T("the municipality"),
             Core.Transport.TransportOwner.Regional => Translations.T("the metropolitan authority"),
+            // TRANSLATORS: Console output in the rail console commands. Short text: keep the translation short too
             Core.Transport.TransportOwner.State => Translations.T("the state"),
+            // TRANSLATORS: Console output in the rail console commands. Short text: keep the translation short too
             _ => Translations.T("private operators"),
         };
 
@@ -93,7 +97,9 @@ namespace OpenSquare.UI
             (string kind, string tracks, string power) = RailPresets.NameParts(s.Kind, s.TrackCount, s.Electrification);
             string gauge = s.HasCentralRail ? Translations.T(RailPickerOptions.CentralRailLabel) // #1283
                 : s.IsDualGauge
+                // TRANSLATORS: Console output in the rail console commands. {0} is the gauge mm; {1} is the second gauge mm
                 ? Translations.T("dual gauge {0} + {1} mm", s.GaugeMm, s.SecondGaugeMm)
+                // TRANSLATORS: Console output in the rail console commands. {0} is the gauge mm
                 : Translations.T("{0} mm gauge", s.GaugeMm);
             RailKindRules k = rules.Kind(s.Kind);
             var text = new StringBuilder();
@@ -111,11 +117,13 @@ namespace OpenSquare.UI
             }
 
             text.Append('\n');
+            // TRANSLATORS: Console output in the rail console commands. {0} is the to string; {1} is a value; {2} is the to string; {3} is the min curve radius; {4} is a value
             text.Append(Translations.T("{0} m wide · {1} km/h · clearance {2} m · curves from {3} m · grades to {4} %",
                 s.TotalWidth.ToString("0.##", Translations.Culture), (s.SpeedLimit * 3.6f).ToString("0", Translations.Culture),
                 s.Clearance.ToString("0.0", Translations.Culture), rules.MinCurveRadius(s.Kind, s.SpeedLimit, s.IsDualGauge ? TrackGauges.Unset : s.GaugeMm).ToString("0", Translations.Culture),
                 (k.MaxGrade * 100f).ToString("0.##", Translations.Culture)));
             text.Append('\n');
+            // TRANSLATORS: Console output in the rail console commands. {0} is an amount of money; {1} is an amount of money; {2} is the owner
             text.Append(Translations.T("{0} a km to build, {1} a km a year to run · built by: {2}",
                 MunicipalBudget.Money(rules.CostPerMetreCents(s) * 1000), MunicipalBudget.Money(rules.UpkeepPerKmCents(s)),
                 Owner(rules.OwnerOf(s.Kind))));

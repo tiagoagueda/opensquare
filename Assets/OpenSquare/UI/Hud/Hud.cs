@@ -347,8 +347,11 @@ namespace OpenSquare.UI
             m_Search?.Close();
             m_Search = new ToolSearchBox(OpenDockTab, new[]
             {
+                // TRANSLATORS: A text in the hud, beside the residents icon. Short text: keep the translation short too
                 new ToolSearchBox.Window("people", "Residents", IconKind.Residents, () => m_People.SetOpen(true)),
+                // TRANSLATORS: A text in the hud, beside the residents icon. Short text: keep the translation short too
                 new ToolSearchBox.Window("notifications", "Notifications", IconKind.Bell, () => m_Timeline.SetOpen(true)),
+                // TRANSLATORS: A text in the hud, beside the residents icon. Short text: keep the translation short too
                 new ToolSearchBox.Window("pause", "Pause menu", IconKind.Menu, () => SetPauseMenu(true)),
             });
             hud.Add(m_Search.Root);
@@ -381,6 +384,7 @@ namespace OpenSquare.UI
             if (cheats != m_CheatsShown)
             {
                 m_CheatsShown = cheats;
+                // TRANSLATORS: A tooltip in the hud. {0} is the cheat list
                 m_CheatsBadge.tooltip = Translations.T("This game's cheats: {0}", GameFlow.CheatList(cheats));
             }
 

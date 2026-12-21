@@ -231,15 +231,19 @@ namespace OpenSquare.Core.Economy
             foreach (TaxRate t in Rules.Taxes)
             {
                 if (t.Id != taxId) continue;
+                // TRANSLATORS: A text in the municipal budget. {0} is the t
                 if (t.SetByState) return Translations.T("{0}: the state sets this rate.", Translations.T(t.Name));
                 if (rateBp < t.MinRateBp || rateBp > t.MaxRateBp)
+                    // TRANSLATORS: A text in the municipal budget. {0} is the t; {1} is a percentage; {2} is a percentage
                     return Translations.T("{0}: the rules allow {1} to {2}.", Translations.T(t.Name), Percent(t.MinRateBp), Percent(t.MaxRateBp));
                 if (rateBp < TaxFloorBp(taxId))
+                    // TRANSLATORS: A text in the municipal budget. {0} is the t; {1} is a percentage
                     return Translations.T("{0}: under the state's recovery programme it stays at {1}.", Translations.T(t.Name), Percent(TaxFloorBp(taxId)));
                 m_TaxRates[taxId] = rateBp;
                 return null;
             }
 
+            // TRANSLATORS: A text in the municipal budget. {0} is the tax id
             return Translations.T("There is no tax '{0}' in these rules.", taxId);
         }
 
@@ -249,11 +253,13 @@ namespace OpenSquare.Core.Economy
             {
                 if (f.Id != feeId) continue;
                 if (cents < f.MinCents || cents > f.MaxCents)
+                    // TRANSLATORS: A text in the municipal budget. {0} is the t; {1} is an amount of money; {2} is an amount of money
                     return Translations.T("{0}: the rules allow {1} to {2} a month.", Translations.T(f.Name), Money(f.MinCents), Money(f.MaxCents));
                 m_Fees[feeId] = cents;
                 return null;
             }
 
+            // TRANSLATORS: A text in the municipal budget. {0} is the fee id
             return Translations.T("There is no fee '{0}' in these rules.", feeId);
         }
 
@@ -352,9 +358,11 @@ namespace OpenSquare.Core.Economy
             DebtRule rule = Rules.Debt;
             if (amountCents <= 0) return Translations.T("The amount must be above zero.");
             if (UnderOversight) return Translations.T("Under the state's recovery programme the municipality cannot borrow.");
+            // TRANSLATORS: A text in the municipal budget. {0} is the count
             if (years < 1 || years > rule.MaxYears) return Translations.N(rule.MaxYears, "Loans run for 1 to {0} year.", "Loans run for 1 to {0} years.");
             long after = DebtCents + amountCents;
             if (after > DebtLimitCents)
+                // TRANSLATORS: A text in the municipal budget. {0} is an amount of money; {1} is an amount of money
                 return Translations.T("The legal debt limit is {0}; debt would reach {1}.", Money(DebtLimitCents), Money(after));
 
             int rate = OfferedRateBp(after);
@@ -377,6 +385,7 @@ namespace OpenSquare.Core.Economy
         public string RepayLoan(int loanId, long amountCents)
         {
             Loan loan = m_Loans.FirstOrDefault(l => l.Id == loanId);
+            // TRANSLATORS: A text in the municipal budget. {0} is the loan id
             if (loan == null) return Translations.T("There is no loan {0}.", loanId);
             amountCents = Math.Min(amountCents <= 0 ? loan.OutstandingCents : amountCents, loan.OutstandingCents);
             if (!CanAfford(amountCents)) return Translations.T("There is not enough money.");
@@ -425,13 +434,16 @@ namespace OpenSquare.Core.Economy
             {
                 if (g.Id != grantId) continue;
                 if (m_Grants.Any(x => x.Rule.Id == grantId && (x.Status == GrantStatus.Applied || x.Status == GrantStatus.Approved)))
+                    // TRANSLATORS: A text in the municipal budget. {0} is the t
                     return Translations.T("{0}: an application is already open.", Translations.T(g.Name));
                 if (population < g.MinPopulation)
+                    // TRANSLATORS: A text in the municipal budget. {0} is the count; {1} is the t
                     return Translations.N(g.MinPopulation, "{1}: needs at least {0} resident.", "{1}: needs at least {0} residents.", Translations.T(g.Name));
                 m_Grants.Add(new Grant { Id = m_NextGrantId++, Rule = g, Status = GrantStatus.Applied, AppliedMs = calendarMs });
                 return null;
             }
 
+            // TRANSLATORS: A text in the municipal budget. {0} is the grant id
             return Translations.T("There is no grant '{0}' in these rules.", grantId);
         }
 
@@ -450,6 +462,7 @@ namespace OpenSquare.Core.Economy
             };
             m_Grants.Add(g);
             Receive("grant:" + rule.Id, rule.AmountCents);
+            // TRANSLATORS: "{0} approved": A message to the player in the municipal budget. {0} is a value | "{1} received. Spend {2} on {3}": A message to the player in the municipal budget. {1} is a value; {2} is a value; {3} is a value; {4} is a value
             Notify(1, Translations.Mark("{0} approved"), Translations.Mark("{1} received. Spend {2} on {3} by {4}, or it is paid back."),
                 new object[] { rule.Name, Money(rule.AmountCents), Money(g.RequiredSpendCents), rule.Requires, DeadlineText(g.DeadlineMs) });
             return g;
@@ -480,6 +493,7 @@ namespace OpenSquare.Core.Economy
                 if (g.SpentCents >= g.RequiredSpendCents)
                 {
                     g.Status = GrantStatus.Completed;
+                    // TRANSLATORS: A message to the player in the municipal budget. {0} is a value
                     Notify(1, Translations.Mark("{0}: conditions met"), Translations.Mark("The grant is now ours to keep."), new object[] { g.Rule.Name });
                 }
 
@@ -547,12 +561,14 @@ namespace OpenSquare.Core.Economy
                         g.Status = GrantStatus.Approved;
                         g.DeadlineMs = calendarMs + g.Rule.DeadlineMonths * 30L * EconomyMath.MsPerDay;
                         Receive("grant:" + g.Rule.Id, g.Rule.AmountCents);
+                        // TRANSLATORS: "{0} approved": A message to the player in the municipal budget. {0} is a value | "{1} received. Spend {2} on {3}": A message to the player in the municipal budget. {1} is a value; {2} is a value; {3} is a value; {4} is a value
                         Notify(1, Translations.Mark("{0} approved"), Translations.Mark("{1} received. Spend {2} on {3} by {4}, or it is paid back."),
                             new object[] { g.Rule.Name, Money(g.Rule.AmountCents), Money(g.RequiredSpendCents), g.Rule.Requires, DeadlineText(g.DeadlineMs) });
                     }
                     else
                     {
                         g.Status = GrantStatus.Rejected;
+                        // TRANSLATORS: A message to the player in the municipal budget. {0} is a value
                         Notify(2, Translations.Mark("{0} refused"), Translations.Mark("The application was not successful this time."), new object[] { g.Rule.Name });
                     }
                 }
@@ -560,6 +576,7 @@ namespace OpenSquare.Core.Economy
                 {
                     g.Status = GrantStatus.ClawedBack;
                     Pay("clawback:" + g.Rule.Id, g.Rule.AmountCents);
+                    // TRANSLATORS: A message to the player in the municipal budget. {0} is a value
                     Notify(3, Translations.Mark("{0} clawed back"), Translations.Mark("The conditions were not met by the deadline; the grant has been paid back."), new object[] { g.Rule.Name });
                 }
             }
@@ -573,6 +590,7 @@ namespace OpenSquare.Core.Economy
             DebtLimitCents = ComputeDebtLimit();
             if (OverDebtLimit && !wasOver)
             {
+                // TRANSLATORS: A name or label in the municipal budget. {0} is a value; {1} is a value
                 WarnOfBankruptcy(3, Translations.Mark("Over the legal debt limit"), Translations.Mark("Debt of {0} is above the limit of {1}. No new loans until it is back under; bankruptcy can follow."),
                     new object[] { Money(DebtCents), Money(DebtLimitCents) });
             }

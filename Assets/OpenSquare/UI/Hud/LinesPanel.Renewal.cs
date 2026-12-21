@@ -58,6 +58,7 @@ namespace OpenSquare.UI
             var worn = Ui.Box("os-row", "os-lines-stat");
             worn.Add(new Icon(IconKind.LineLoop).Classes("os-lead-sm"));
             worn.Add(Ui.Raw(DisplayUnits.Height(from.LengthMetres), "os-vehicle-card-small"));
+            // TRANSLATORS: A tooltip in the lines panel. {0} is the t
             worn.tooltip = Translations.T("Worn {0} (past their service life, or in poor condition): what replaces them, on every line of the city's company", Translations.T(from.Name));
             row.Add(worn);
             row.Add(Toggle(IconKind.Ban, "Keep worn vehicles: no automatic replacement", chosen == null,
@@ -77,6 +78,7 @@ namespace OpenSquare.UI
                 if (to.IsElectric) button.Add(new Icon(IconKind.Electric).Classes("os-icon-sm"));
                 button.Add(Ui.Raw(DisplayUnits.StripWidth(to.LengthMetres), "os-vehicle-card-small"));
                 Hud.MarkCustomVehicle(button, toId); // M13 w3 B4
+                // TRANSLATORS: A tooltip in the lines panel. {0} is the t; {1} is the t; {2} is the capacity
                 button.tooltip = Translations.T("Replace worn {0} with a new {1}, {2} places each", Translations.T(from.Name), Translations.T(to.Name), to.Capacity);
                 row.Add(button);
             }

@@ -194,6 +194,7 @@ namespace OpenSquare.Presentation.Transport
             if (m_Reason != null) quote.Refusal = Translations.T(m_Reason);
             else if (type != null)
             {
+                // TRANSLATORS: A text in the air tour tool. {0} is the capacity per day; {1} is an amount of money
                 quote.Note = Translations.T("{0} passengers a day at most, {1} a ticket", type.CapacityPerDay, DisplayUnits.Money(type.TicketCents / 100.0));
                 quote.CostCents = type.BuildCents;
                 quote.UpkeepPerYearCents = type.UpkeepYearCents;
@@ -215,10 +216,12 @@ namespace OpenSquare.Presentation.Transport
                 case AddAirTourSiteCommand add when add.Site != Entity.Null || add.Reason != null:
                     LastMessage = add.Reason != null
                         ? Translations.T(add.Reason)
+                        // TRANSLATORS: A text in the air tour tool. {0} is the number
                         : Translations.T("Launch site {0} is open.", add.Number) + (add.CostCents > 0 ? " " + DisplayUnits.Money(add.CostCents / 100.0) : "");
                     m_Pending = null;
                     break;
                 case RemoveAirTourSiteCommand remove when remove.Removed:
+                    // TRANSLATORS: A text in the air tour tool. {0} is the number
                     LastMessage = Translations.T("Launch site {0} was taken down.", remove.Number);
                     m_Pending = null;
                     break;
@@ -300,6 +303,7 @@ namespace OpenSquare.Presentation.Transport
             switch (CurrentMode)
             {
                 case Mode.Build:
+                    // TRANSLATORS: A text in the air tour tool. {0} is the display
                     what = Translations.T("Click to build; {0} turns it.", KeyInput.Display(KeyIds.Rotate));
                     break;
 

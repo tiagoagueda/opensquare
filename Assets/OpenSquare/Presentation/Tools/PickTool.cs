@@ -136,6 +136,7 @@ namespace OpenSquare.Presentation.Tools
                       // The special tools the key takes too (M13 w3 E3).
                       airTour != null && airTour.IsActive || mall != null && mall.Armed || ferry != null && ferry.IsActive ||
                       ropeway != null && ropeway.IsActive || skiRun != null && skiRun.IsActive;
+            // TRANSLATORS: A text in the pick tool. {0} is the key name
             return on ? Translations.T("{0} picks the tool for what is under the cursor.", KeyName) : null;
         }
 

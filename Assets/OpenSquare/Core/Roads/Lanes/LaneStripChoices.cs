@@ -165,17 +165,26 @@ namespace OpenSquare.Core.Roads.Lanes
         public static string Name(LaneType type) => type switch
         {
             LaneType.Driving => Translations.Mark("General traffic lane"),
+            // TRANSLATORS: A name or label in the lane strip choices. Short text: keep the translation short too
             LaneType.Parking => Translations.Mark("Parking lane"),
+            // TRANSLATORS: A name or label in the lane strip choices. Short text: keep the translation short too
             LaneType.Sidewalk => Translations.Mark("Pavement"),
+            // TRANSLATORS: A name or label in the lane strip choices. Short text: keep the translation short too
             LaneType.Shoulder => Translations.Mark("Shoulder"),
+            // TRANSLATORS: A name or label in the lane strip choices. Short text: keep the translation short too
             LaneType.Biking => Translations.Mark("Cycle lane"),
+            // TRANSLATORS: A name or label in the lane strip choices. Short text: keep the translation short too
             LaneType.Bus => Translations.Mark("Bus lane"),
             LaneType.SharedLeftTurn => Translations.Mark("Shared turning lane"),
+            // TRANSLATORS: A name or label in the lane strip choices. Short text: keep the translation short too
             LaneType.Construction => Translations.Mark("Roadworks"),
             LaneType.Buffer => Translations.Mark("Kerb or buffer"),
+            // TRANSLATORS: A name or label in the lane strip choices. Short text: keep the translation short too
             LaneType.Median => Translations.Mark("Median"),
+            // TRANSLATORS: A name or label in the lane strip choices. Short text: keep the translation short too
             LaneType.LightRail => Translations.Mark("Tram track"),
             LaneType.Planting => Translations.Mark("Trees and verge"),
+            // TRANSLATORS: A name or label in the lane strip choices. Short text: keep the translation short too
             LaneType.Rail => Translations.Mark("Railway track"),
             _ => type.ToString(),
         };
@@ -193,6 +202,7 @@ namespace OpenSquare.Core.Roads.Lanes
         {
             LaneDirection.Forward => Translations.Mark("Runs the way the road was drawn"),
             LaneDirection.Backward => Translations.Mark("Runs against the way the road was drawn"),
+            // TRANSLATORS: A name or label in the lane strip choices. Short text: keep the translation short too
             _ => Translations.Mark("Both ways"),
         };
 
@@ -211,11 +221,15 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>English name of one turn marking (translated by the UI).</summary>
         public static string TurnName(TurnMask turn) => turn switch
         {
+            // TRANSLATORS: A name or label in the lane strip choices. Short text: keep the translation short too
             TurnMask.Straight => Translations.Mark("Straight on"),
             TurnMask.Left => Translations.Mark("Turn left"),
             TurnMask.Right => Translations.Mark("Turn right"),
+            // TRANSLATORS: A name or label in the lane strip choices. Short text: keep the translation short too
             TurnMask.SlightLeft => Translations.Mark("Bear left"),
+            // TRANSLATORS: A name or label in the lane strip choices. Short text: keep the translation short too
             TurnMask.SlightRight => Translations.Mark("Bear right"),
+            // TRANSLATORS: A name or label in the lane strip choices. Short text: keep the translation short too
             TurnMask.UTurn => Translations.Mark("U-turn"),
             _ => Translations.Mark("No markings: every movement the junction offers"),
         };
@@ -238,14 +252,23 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>English name of a surface (translated by the UI).</summary>
         public static string SurfaceName(Surface surface) => surface switch
         {
+            // TRANSLATORS: A name or label in the lane strip choices. Short text: keep the translation short too
             Surface.Asphalt => Translations.Mark("Asphalt"),
+            // TRANSLATORS: A name or label in the lane strip choices. Short text: keep the translation short too
             Surface.Concrete => Translations.Mark("Concrete"),
+            // TRANSLATORS: A name or label in the lane strip choices. Short text: keep the translation short too
             Surface.Setts => Translations.Mark("Setts (cobbles)"),
+            // TRANSLATORS: A name or label in the lane strip choices. Short text: keep the translation short too
             Surface.Calcada => Translations.Mark("Portuguese pavement"),
+            // TRANSLATORS: A name or label in the lane strip choices. Short text: keep the translation short too
             Surface.Gravel => Translations.Mark("Gravel"),
+            // TRANSLATORS: A name or label in the lane strip choices. Short text: keep the translation short too
             Surface.Dirt => Translations.Mark("Dirt"),
+            // TRANSLATORS: A name or label in the lane strip choices. Short text: keep the translation short too
             Surface.Pavers => Translations.Mark("Block pavers"),
+            // TRANSLATORS: A name or label in the lane strip choices. Short text: keep the translation short too
             Surface.Grass => Translations.Mark("Grass"),
+            // TRANSLATORS: A name or label in the lane strip choices. Short text: keep the translation short too
             Surface.Ballast => Translations.Mark("Ballast"),
             _ => surface.ToString(),
         };

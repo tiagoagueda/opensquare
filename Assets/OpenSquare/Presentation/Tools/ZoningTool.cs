@@ -155,9 +155,11 @@ namespace OpenSquare.Presentation.Tools
                     ZoneRules zone = ZoneCatalog.Find(ZoneId);
                     string name = zone != null ? Translations.T(zone.Name) : ZoneId;
                     string rules = zone == null || !zone.AllowsBuildings ? string.Empty
+                        // TRANSLATORS: A text in the zoning tool. {0} is a length; {1} is the to string; {2} is a value
                         : "\n" + Translations.T("Up to {0} high, floor area {1}× the plot, {2} of the plot covered.",
                             DisplayUnits.Length(zone.MaxHeight), zone.MaxFloorAreaRatio.ToString("0.##"), (zone.MaxSiteCoverage * 100f).ToString("0") + " %");
                     return (Shape == ZoneShape.Brush
+                        // TRANSLATORS: A text in the zoning tool. {0} is a name
                         ? Translations.T("{0}: hold the left button to paint where the land-use plan allows. [ and ] change the brush.", name)
                         : name + ": " + AreaHint()) + rules;
                 case Mode.Erase:

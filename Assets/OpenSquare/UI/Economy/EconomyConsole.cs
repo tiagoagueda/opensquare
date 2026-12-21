@@ -102,10 +102,13 @@ namespace OpenSquare.UI.Economy
             MunicipalBudget b = w.Budget;
             BudgetMonth m = b.History.LastOrDefault() ?? b.Current;
             var t = new StringBuilder();
+            // TRANSLATORS: "Balance {0}{1}": Console output in the economy console. {0} is the unlimited money; {1} is the overdrawn | "overdrawn": Console output in the economy console. Short text: keep the translation short too
             t.AppendLine(Translations.T("Balance {0}{1}", b.UnlimitedMoney ? "∞" : Money(b.BalanceCents), b.Overdrawn ? " (" + Translations.T("overdrawn") + ")" : string.Empty));
+            // TRANSLATORS: "{0}: income {1}, spending {2}": Console output in the economy console. {0} is the count; {1} is an amount of money; {2} is an amount of money | "Last month": Console output in the economy console. Short text: keep the translation short too | "This month": Console output in the economy console. Short text: keep the translation short too
             t.AppendLine(Translations.T("{0}: income {1}, spending {2}", b.History.Count > 0 ? Translations.T("Last month") : Translations.T("This month"), Money(m.TotalIncome), Money(m.TotalExpenses)));
             foreach (var kv in m.Income) t.AppendLine($"  + {kv.Key,-28} {Money(kv.Value),14}");
             foreach (var kv in m.Expenses) t.AppendLine($"  - {kv.Key,-28} {Money(kv.Value),14}");
+            // TRANSLATORS: Console output in the economy console. {0} is an amount of money; {1} is an amount of money
             t.Append(Translations.T("Debt {0} of a legal limit of {1}", Money(b.DebtCents), Money(b.DebtLimitCents)));
             return t.ToString();
         }
@@ -118,17 +121,23 @@ namespace OpenSquare.UI.Economy
                 if (!TryDecimal(args[1], out decimal pct)) return Translations.T("Use: tax income 2.5");
                 TaxRate tax = b.Rules.Taxes.FirstOrDefault(t => t.Id == args[0]);
                 int bp = (int)Math.Round(pct * 100m);
+                // TRANSLATORS: Console output in the economy console. {0} is the args
                 if (tax.Id == null) return Translations.T("There is no tax '{0}'. Type tax for the list.", args[0]);
+                // TRANSLATORS: Console output in the economy console. {0} is the t
                 // The state's taxes are god mode's (state.taxes, issue #329).
                 if (tax.SetByState && !MunicipalBudget.GodMode) return Translations.T("The state sets {0}.", Translations.T(tax.Name));
+                // TRANSLATORS: Console output in the economy console. {0} is the t; {1} is a percentage; {2} is a percentage
                 if (bp < tax.MinRateBp || bp > tax.MaxRateBp) return Translations.T("{0} may be {1} to {2}.", Translations.T(tax.Name), Percent(tax.MinRateBp), Percent(tax.MaxRateBp));
                 CommandQueue.Enqueue(new SetTaxRateCommand(tax.Id, bp, tax.MinRateBp, tax.MaxRateBp));
+                // TRANSLATORS: Console output in the economy console. {0} is the t; {1} is a percentage
                 if (tax.SetByState) return Translations.T("Asked to set {0} to {1}, as the state.", Translations.T(tax.Name), Percent(bp));
+                // TRANSLATORS: Console output in the economy console. {0} is the t; {1} is a percentage
                 return Translations.T("Asked to set {0} to {1}; the assembly may have to vote on it first.", Translations.T(tax.Name), Percent(bp));
             }
 
             return string.Join("\n", b.Rules.Taxes.Select(t =>
                 $"{t.Id,-22} {Percent(b.TaxRateBp(t.Id)),8}   " + (t.SetByState
+                    // TRANSLATORS: Console output in the economy console. {0} is a percentage
                     ? Translations.T("(state; {0} to the municipality)", Percent(t.MunicipalShareBp))
                     : $"({Percent(t.MinRateBp)} – {Percent(t.MaxRateBp)})") + "  " + Translations.T(t.Name)));
         }
@@ -140,6 +149,7 @@ namespace OpenSquare.UI.Economy
             {
                 if (!TryDecimal(args[1], out decimal amount)) return Translations.T("Use: fee waste 10");
                 CommandQueue.Enqueue(new SetFeeCommand(args[0], (long)Math.Round(amount * 100m)));
+                // TRANSLATORS: Console output in the economy console. {0} is the args; {1} is an amount of money
                 return Translations.T("Fee {0} will be {1} from the next tick.", args[0], Money((long)Math.Round(amount * 100m)));
             }
 
@@ -155,6 +165,7 @@ namespace OpenSquare.UI.Economy
                 int years = args.Length >= 3 && int.TryParse(args[2], NumberStyles.Integer, Inv, out int y) ? y : 20;
                 long cents = (long)Math.Round(amount * 100m);
                 CommandQueue.Enqueue(new TakeLoanCommand(cents, years));
+                // TRANSLATORS: Console output in the economy console. {0} is the count; {1} is an amount of money; {2} is a percentage
                 return Translations.N(years, "Asking the bank for {1} over {0} year, at about {2} a year.", "Asking the bank for {1} over {0} years, at about {2} a year.",
                     Money(cents), Percent(b.OfferedRateBp(b.DebtCents + cents)));
             }
@@ -163,14 +174,20 @@ namespace OpenSquare.UI.Economy
             {
                 long cents = args.Length >= 3 && TryDecimal(args[2], out decimal part) ? (long)Math.Round(part * 100m) : 0;
                 CommandQueue.Enqueue(new RepayLoanCommand(id, cents));
+                // TRANSLATORS: Console output in the economy console. {0} is a value
                 return Translations.T("Repaying loan {0}.", id);
             }
 
             if (args.Length > 0) return Translations.T("Use: loan take 1000000 20, or loan repay 1");
+            // TRANSLATORS: Console output in the economy console. {0} is a percentage
             if (b.Loans.Count == 0) return Translations.T("No loans. A new one now would cost about {0} a year.", Percent(b.OfferedRateBp(b.DebtCents + 1_000_000_00)))
+                // TRANSLATORS: Console output in the economy console. {0} is the letters
                 + "\n" + Translations.T("Credit rating: {0}", CreditRating.Letters(b.Rating.Grade));
+            // TRANSLATORS: Console output in the economy console. {0} is the letters
             return Translations.T("Credit rating: {0}", CreditRating.Letters(b.Rating.Grade)) + "\n" + string.Join("\n", b.Loans.Select(l =>
+                // TRANSLATORS: Console output in the economy console. {0} is a value; {1} is an amount of money; {2} is a percentage; {3} is an amount of money
                 Translations.T("Loan {0}: {1} left at {2}, {3} a month", l.Id, Money(l.OutstandingCents), Percent(l.RateBp), Money(l.MonthlyPaymentCents))
+                // TRANSLATORS: Console output in the economy console. {0} is the count
                 + ", " + Translations.N(l.MonthsLeft, "{0} month to go", "{0} months to go")));
         }
 
@@ -185,12 +202,15 @@ namespace OpenSquare.UI.Economy
             }
 
             if (args.Length > 0) return Translations.T("Use: bankruptcy, or bankruptcy accept");
+            // TRANSLATORS: Console output in the economy console. {0} is the overdrawn months; {1} is the over limit months
             string counts = Translations.T("Overdrawn {0} months running, over the debt limit {1} months running.", b.OverdrawnMonths, b.OverLimitMonths);
             switch (b.Standing)
             {
                 case FiscalStanding.Insolvent:
+                    // TRANSLATORS: Console output in the economy console. {0} is the insolvent months
                     return Translations.T("Insolvent for {0} months. Type 'bankruptcy accept' to hand the finances to the state.", b.InsolventMonths) + "\n" + counts;
                 case FiscalStanding.Bankrupt:
+                    // TRANSLATORS: Console output in the economy console. {0} is the oversight months; {1} is the recovery months; {2} is an amount of money; {3} is an amount of money
                     return Translations.T("Bankrupt: under the state's recovery programme for {0} months; targets met {1} months running. One-off spending this month {2} of {3}.",
                         b.OversightMonths, b.RecoveryMonths, Money(b.OneOffSpentThisMonthCents), Money(b.OversightSpendingCapCents));
                 default:
@@ -204,6 +224,7 @@ namespace OpenSquare.UI.Economy
             if (args.Length >= 1)
             {
                 CommandQueue.Enqueue(new ApplyForGrantCommand(args[0]));
+                // TRANSLATORS: Console output in the economy console. {0} is the args
                 return Translations.T("Applying for {0}.", args[0]);
             }
 
@@ -224,6 +245,7 @@ namespace OpenSquare.UI.Economy
             decimal rent = 0;
             if (args.Length >= 4 && !TryDecimal(args[3], out rent)) return Translations.T("The rent share must be a number.");
             CommandQueue.Enqueue(new SetIncentiveCommand(args[0], (int)Math.Round(relief * 100m), years, (int)Math.Round(rent * 100m)));
+            // TRANSLATORS: Console output in the economy console. {0} is the args
             return Translations.T("Incentive for {0} from the next tick.", args[0]);
         }
 
@@ -232,8 +254,10 @@ namespace OpenSquare.UI.Economy
             IncentiveProgrammes p = w.Budget.Programmes;
             if (args.Length == 0)
             {
+                // TRANSLATORS: Console output in the economy console. {0} is the land use; {1} is a percentage; {2} is the years
                 string offers = string.Join("\n", p.LandOffers.Select(o => Translations.T("{0}: {1} off the rent for {2} years", o.LandUse, Percent(o.DiscountBp), o.Years)));
                 return (offers.Length > 0 ? offers + "\n" : Translations.T("No cheap land on offer.") + "\n")
+                    // TRANSLATORS: Console output in the economy console. {0} is the count
                     + Translations.N(p.Leases.Count, "{0} firm on cheap land.", "{0} firms on cheap land.");
             }
 
@@ -243,6 +267,7 @@ namespace OpenSquare.UI.Economy
             }
 
             CommandQueue.Enqueue(new SetLandIncentiveCommand(args[0], (int)Math.Round(discount * 100m), years));
+            // TRANSLATORS: Console output in the economy console. {0} is the args
             return Translations.T("Land offer for {0} from the next tick.", args[0]);
         }
 
@@ -251,6 +276,7 @@ namespace OpenSquare.UI.Economy
             IncentiveProgrammes p = w.Budget.Programmes;
             if (args.Length == 0)
             {
+                // TRANSLATORS: Console output in the economy console. {0} is the training seats; {1} is an amount of money; {2} is the trained last month; {3} is the trained total
                 return Translations.T("Up to {0} courses a month at {1} each; {2} trained last month, {3} in all.",
                     p.TrainingSeats, Money(p.TrainingCostCents), p.TrainedLastMonth, p.TrainedTotal);
             }
@@ -269,9 +295,11 @@ namespace OpenSquare.UI.Economy
             IncentiveProgrammes p = w.Budget.Programmes;
             if (args.Length == 0)
             {
+                // TRANSLATORS: Console output in the economy console. {0} is a percentage; {1} is the renovations funded
                 return Translations.T("The municipality pays {0} of private renovations; {1} funded so far.", Percent(p.RenovationGrantBp), p.RenovationsFunded);
             }
 
+            // TRANSLATORS: Console output in the economy console
             if (!TryDecimal(args[0], out decimal share)) return Translations.T("Use: renovationgrant 30");
             CommandQueue.Enqueue(new SetRenovationGrantCommand((int)Math.Round(share * 100m)));
             return Translations.T("Renovation grant from the next tick.");
@@ -284,13 +312,16 @@ namespace OpenSquare.UI.Economy
                 int households = args.Length >= 2 && int.TryParse(args[1], NumberStyles.Integer, Inv, out int n) ? n : 3000;
                 float half = Core.Terrain.MapSession.Current != null ? Math.Min(Core.Terrain.MapSession.Current.Definition.Width, Core.Terrain.MapSession.Current.Definition.Length) * 0.5f : 8000f;
                 CommandQueue.Enqueue(new StartEconomyDemoCommand(households, (int)Math.Max(1000f, half - 100f)));
+                // TRANSLATORS: Console output in the economy console. {0} is the count
                 return Translations.N(households, "Adding {0} made-up household, links at the map edges and a neighbouring town.", "Adding {0} made-up households, links at the map edges and a neighbouring town.");
             }
 
             int firms = w.ActiveFirms.Count();
             int jobs = w.ActiveFirms.Sum(f => f.Workers);
+            // TRANSLATORS: Console output in the economy console. {0} is the firms; {1} is the founded; {2} is the closed; {3} is the jobs; {4} is the sum; {5} is the sum; {6} is the shipments in transit; {7} is the count
             return Translations.T("Firms: {0} (founded {1}, closed {2})\nJobs filled: {3}\nLooking for work: {4}\nCommuting in: {5}\nShipments on the way: {6}\nLinks out: {7}",
                 firms, w.Founded, w.Closed, jobs, w.Labour.Sum(l => l.Seekers), w.Labour.Sum(l => l.InCommuters), w.ShipmentsInTransit, w.Links.Count)
+                // TRANSLATORS: Console output in the economy console. {0} is a value; {1} is an amount of money
                 + "\n" + string.Join("  ", w.Labour.Select((l, i) => Translations.T("Wage at skill level {0}: {1}", i + 1, Money(l.WageCents))));
         }
 
@@ -312,6 +343,7 @@ namespace OpenSquare.UI.Economy
             if (args.Length >= 1)
             {
                 return string.Join("\n", w.ActiveFirms.Where(f => f.Industry.Id == args[0]).Take(50).Select(f =>
+                    // TRANSLATORS: Console output in the economy console. {0} is an amount of money; {1} is an amount of money
                     $"#{f.Id} {f.Position} {f.Workers}/{f.TargetWorkers} " + Translations.T("cash {0}, profit {1}", Money(f.Cash), Money(f.LastMonth.Profit))));
             }
 

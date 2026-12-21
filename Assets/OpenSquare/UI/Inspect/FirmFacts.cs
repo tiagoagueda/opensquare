@@ -37,7 +37,9 @@ namespace OpenSquare.UI
         /// <summary>What a firm of an industry does (<see cref="IndustryKind"/>).</summary>
         public static string Kind(IndustryKind kind) => kind switch
         {
+            // TRANSLATORS: A name or label in the firm facts. Short text: keep the translation short too
             IndustryKind.Producer => Translations.Mark("Makes goods"),
+            // TRANSLATORS: A name or label in the firm facts. Short text: keep the translation short too
             IndustryKind.Retail => Translations.Mark("Shop"),
             IndustryKind.Service => Translations.Mark("Serves customers who come in"),
             _ => Translations.Mark("Office: services for other firms"),
@@ -45,8 +47,11 @@ namespace OpenSquare.UI
 
         /// <summary>Workers against the jobs it wants, a format of {0} workers and {1} jobs wanted: full, short, or nobody at all.</summary>
         public static Fact Staffing(int workers, int target) =>
+            // TRANSLATORS: A name or label in the firm facts. {1} is a value
             target > 0 && workers == 0 ? new Fact(Translations.Mark("Nobody works here: {1} jobs open"), FactTone.Bad)
+            // TRANSLATORS: A name or label in the firm facts. {0} is a value; {1} is a value
             : workers < target ? new Fact(Translations.Mark("{0} of {1} workers: hiring"), FactTone.Warning)
+            // TRANSLATORS: A name or label in the firm facts. {0} is a value; {1} is a value
             : new Fact(Translations.Mark("{0} of {1} workers"), FactTone.Good);
 
         /// <summary>A minute of the day as "09:30"; the end of the day is "24:00".</summary>
@@ -60,9 +65,11 @@ namespace OpenSquare.UI
         /// <summary>The usual sets of days, or null when the days are some other mix (list them with <see cref="DayName"/>).</summary>
         public static string Days(byte days) => days switch
         {
+            // TRANSLATORS: A name or label in the firm facts. Short text: keep the translation short too
             OpeningHours.EveryDay => Translations.Mark("every day"),
             OpeningHours.Weekdays => Translations.Mark("Monday to Friday"),
             OpeningHours.MondayToSaturday => Translations.Mark("Monday to Saturday"),
+            // TRANSLATORS: A name or label in the firm facts. Short text: keep the translation short too
             0x60 => Translations.Mark("weekends"),
             _ => null,
         };
@@ -104,7 +111,9 @@ namespace OpenSquare.UI
             }
 
             return hours.PastMidnight
+                // TRANSLATORS: A text in the firm facts. {0} is the times; {1} is the days
                 ? Translations.T("Open {0} (past midnight), {1}", Times(hours), days)
+                // TRANSLATORS: A text in the firm facts. {0} is the times; {1} is the days
                 : Translations.T("Open {0}, {1}", Times(hours), days);
         }
 
@@ -114,6 +123,7 @@ namespace OpenSquare.UI
             if (state != FirmState.Active) return new Fact(Translations.Mark("Closed for good"), FactTone.Bad);
             if (workPermille <= 0) return new Fact(Translations.Mark("Shut today by an outage"), FactTone.Bad);
             return hours.IsOpenAt(calendarMs)
+                // TRANSLATORS: A name or label in the firm facts. Short text: keep the translation short too
                 ? new Fact(Translations.Mark("Open now"), FactTone.Good)
                 : new Fact(Translations.Mark("Closed now: outside its hours"), FactTone.Normal);
         }
@@ -134,12 +144,16 @@ namespace OpenSquare.UI
         /// </summary>
         public static Fact Outlook(FirmState state, int lossMonths, int idleMonths, long cashCents, long monthlyWagesCents)
         {
+            // TRANSLATORS: A name or label in the firm facts. Short text: keep the translation short too
             if (state != FirmState.Active) return new Fact(Translations.Mark("Closed"), FactTone.Bad);
             long wages = System.Math.Max(1, monthlyWagesCents);
             if (idleMonths > 0) return new Fact(Translations.Mark("Idle: no sales or no workers"), idleMonths >= 2 ? FactTone.Bad : FactTone.Warning);
             if (cashCents < -2 * wages || (lossMonths >= 2 && cashCents < 0)) return new Fact(Translations.Mark("Close to bankruptcy: losing money and in debt"), FactTone.Bad);
+            // TRANSLATORS: A name or label in the firm facts. Short text: keep the translation short too
             if (cashCents < 0) return new Fact(Translations.Mark("In debt"), FactTone.Warning);
+            // TRANSLATORS: A name or label in the firm facts. Short text: keep the translation short too
             if (lossMonths > 0) return new Fact(Translations.Mark("Losing money"), FactTone.Warning);
+            // TRANSLATORS: A name or label in the firm facts. Short text: keep the translation short too
             return new Fact(Translations.Mark("Doing well"), FactTone.Good);
         }
 

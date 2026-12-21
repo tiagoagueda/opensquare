@@ -172,11 +172,13 @@ namespace OpenSquare.Simulation.Roads
 
             if (built > 0)
             {
+                // TRANSLATORS: A text in the road works system. Short text: keep the translation short too
                 NotificationFeed.Post(nowMs, NotificationArea.Transport, Importance.Info, Translations.T("Road open"),
                     Translations.T("The road works are done and traffic can use the new road."), at);
             }
             else if (ended > 0)
             {
+                // TRANSLATORS: A text in the road works system. Short text: keep the translation short too
                 NotificationFeed.Post(nowMs, NotificationArea.Transport, Importance.Info, Translations.T("Roadworks finished"),
                     Translations.T("The road is open again."), at);
             }

@@ -25,6 +25,7 @@ namespace OpenSquare.Core.Rules
             int residents = CareerMilestones.PopulationFor(featureId);
             if (residents > 0 && RulesStateAccess.State(em).Mode == UnlockMode.CareerUnlocks && RulesStateAccess.IsLockedByScenario(em, featureId))
             {
+                // TRANSLATORS: A text in the feature gate. {0} is the residents
                 return Translations.T("Opens when the town has {0} residents.", residents);
             }
 
@@ -44,6 +45,7 @@ namespace OpenSquare.Core.Rules
             }
 
             CareerMilestone? step = CareerMilestones.StepFor(featureId);
+            // TRANSLATORS: A text in the feature gate. {0} is the t; {1} is the population
             return step.HasValue ? Translations.T("Opens at {0}: {1} residents", Translations.T(step.Value.Name), step.Value.Population) : null;
         }
 

@@ -35,26 +35,42 @@ namespace OpenSquare.AssetEditor
 
         static readonly (BuildingType type, IconKind icon, string name)[] Types =
         {
+            // TRANSLATORS: A name or label in the asset editor app, beside the home icon. Short text: keep the translation short too
             (BuildingType.Residential, IconKind.Home, Translations.Mark("Residential")),
+            // TRANSLATORS: A name or label in the asset editor app, beside the home icon. Short text: keep the translation short too
             (BuildingType.Commercial, IconKind.Shop, Translations.Mark("Commercial")),
+            // TRANSLATORS: A name or label in the asset editor app, beside the home icon. Short text: keep the translation short too
             (BuildingType.Office, IconKind.Building, Translations.Mark("Offices")),
+            // TRANSLATORS: A name or label in the asset editor app, beside the home icon. Short text: keep the translation short too
             (BuildingType.Industrial, IconKind.Pollution, Translations.Mark("Industrial")),
+            // TRANSLATORS: A name or label in the asset editor app, beside the home icon. Short text: keep the translation short too
             (BuildingType.Agricultural, IconKind.Tractor, Translations.Mark("Farm")),
+            // TRANSLATORS: A name or label in the asset editor app, beside the home icon. Short text: keep the translation short too
             (BuildingType.Service, IconKind.Hospital, Translations.Mark("Public service")),
+            // TRANSLATORS: A name or label in the asset editor app, beside the home icon. Short text: keep the translation short too
             (BuildingType.Transport, IconKind.Train, Translations.Mark("Transport")),
+            // TRANSLATORS: A name or label in the asset editor app, beside the home icon. Short text: keep the translation short too
             (BuildingType.Utility, IconKind.Utilities, Translations.Mark("Utility")),
+            // TRANSLATORS: A name or label in the asset editor app, beside the home icon. Short text: keep the translation short too
             (BuildingType.Landmark, IconKind.Politics, Translations.Mark("Landmark")),
             (BuildingType.Prop, IconKind.Trees, Translations.Mark("Street furniture and trees")),
+            // TRANSLATORS: A name or label in the asset editor app, beside the home icon. Short text: keep the translation short too
             (BuildingType.Vehicle, IconKind.Train, Translations.Mark("Vehicle")),
         };
 
         static readonly (string zone, IconKind icon, string name)[] Zones =
         {
+            // TRANSLATORS: A name or label in the asset editor app, beside the home icon. Short text: keep the translation short too
             ("residential", IconKind.Home, Translations.Mark("Residential zone")),
+            // TRANSLATORS: A name or label in the asset editor app, beside the home icon. Short text: keep the translation short too
             ("commercial", IconKind.Shop, Translations.Mark("Commercial zone")),
+            // TRANSLATORS: A name or label in the asset editor app, beside the home icon. Short text: keep the translation short too
             ("industrial", IconKind.Pollution, Translations.Mark("Industrial zone")),
+            // TRANSLATORS: A name or label in the asset editor app, beside the home icon. Short text: keep the translation short too
             ("mixed", IconKind.Zoning, Translations.Mark("Mixed-use zone")),
+            // TRANSLATORS: A name or label in the asset editor app, beside the home icon. Short text: keep the translation short too
             ("agricultural", IconKind.Tractor, Translations.Mark("Agricultural zone")),
+            // TRANSLATORS: A name or label in the asset editor app, beside the home icon. Short text: keep the translation short too
             ("natural", IconKind.Environment, Translations.Mark("Natural zone")),
             ("protected", IconKind.Notable, Translations.Mark("Protected (heritage) zone")),
         };
@@ -207,12 +223,14 @@ namespace OpenSquare.AssetEditor
         void Build()
         {
             var top = Ui.Box("os-panel", "ae-top");
+            // TRANSLATORS: A button label in the asset editor app, beside the package new icon. Short text: keep the translation short too
             top.Add(Ui.IconButton(IconKind.PackageNew, "New package", AskNewPackage));
             top.Add(Ui.IconButton(IconKind.FolderOpen, "Open a package folder", () =>
                 m_Browser.PickFolder(T("Open a package folder"), m_Folder ?? Workspace, OpenPackage)));
             top.Add(Sep());
             m_NeedsPackage.Add(Add(top, Ui.IconButton(IconKind.AssetImport, "Import a glTF model as a new asset (.glb or .gltf)", () =>
                 m_Browser.PickFile(T("Import a glTF model"), Workspace, ModelExtensions, p => ImportModel(p, newAsset: true)))));
+            // TRANSLATORS: A button label in the asset editor app, beside the save icon. Short text: keep the translation short too
             m_NeedsPackage.Add(Add(top, Ui.IconButton(IconKind.Save, "Save (Ctrl+S)", () => Save())));
             m_NeedsPackage.Add(Add(top, Ui.IconButton(IconKind.Package, "Check and pack as .osmod", () => Pack(PackedFolder))));
             m_Install = Ui.IconButton(IconKind.Play, "Copy the packed .osmod into the game's content folder", InstallInGame);
@@ -220,6 +238,7 @@ namespace OpenSquare.AssetEditor
             top.Add(Sep());
             m_Title = Ui.Raw(string.Empty, "ae-title", "os-grow");
             top.Add(m_Title);
+            // TRANSLATORS: "Metre grid": A text in the asset editor app, beside the grid icon. Short text: keep the translation short too
             top.Add(Toggle(IconKind.Grid, "Metre grid", () => m_Preview.ShowGrid, v => m_Preview.ShowGrid = v));
             top.Add(Toggle(IconKind.Person, "A 1.75 m person, for scale", () => m_Preview.ShowPerson, v => m_Preview.ShowPerson = v));
             top.Add(Toggle(IconKind.Layers, "Underground view: basements and footprint", () => m_Preview.ShowUnderground, v => m_Preview.ShowUnderground = v));
@@ -398,6 +417,7 @@ namespace OpenSquare.AssetEditor
             {
                 bool read = set(e.newValue ?? string.Empty);
                 field.SetValueWithoutNotify(current());
+                // TRANSLATORS: "'{0}' was not read; the field ": A text in the asset editor app. {0} is a value
                 if (!read) Status(T("'{0}' was not read; the field is back as it was.", e.newValue), error: true);
                 Changed(rebuild && read);
             });
@@ -439,10 +459,13 @@ namespace OpenSquare.AssetEditor
             m_PackagePanel.Clear();
             if (m_Manifest == null)
             {
+                // TRANSLATORS: "Package": A text in the asset editor app, beside the package icon. Short text: keep the translation short too
                 m_PackagePanel.Add(Section(IconKind.Package, "Package"));
                 m_PackagePanel.Add(Ui.Text("Make a new package or open one to start.", "os-dim", "os-wrap"));
                 var row = Ui.Box("os-row");
+                // TRANSLATORS: A button label in the asset editor app (element os-primary). Short text: keep the translation short too
                 row.Add(Ui.Button("New package", AskNewPackage, "os-primary"));
+                // TRANSLATORS: A button label in the asset editor app. Short text: keep the translation short too
                 row.Add(Ui.Button("Open", () => m_Browser.PickFolder(T("Open a package folder"), Workspace, OpenPackage)));
                 m_PackagePanel.Add(row);
                 return;
@@ -450,16 +473,21 @@ namespace OpenSquare.AssetEditor
 
             var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             VisualElement c = scroll.contentContainer;
+            // TRANSLATORS: "Package": A text in the asset editor app, beside the package icon. Short text: keep the translation short too
             c.Add(Section(IconKind.Package, "Package"));
             c.Add(IconRow(IconKind.Info, "Package name, as players see it", Text(m_Manifest.Name, v => m_Manifest.Name = v)));
             c.Add(IconRow(IconKind.Tag, "Package id: lower-case, reverse-name style, such as yourname.my-buildings", Text(m_Manifest.Id, v => m_Manifest.Id = v.Trim())));
             c.Add(IconRow(IconKind.Tag, "Version (semantic: major.minor.patch). Raise it for every release", Text(m_Manifest.Version, v => m_Manifest.Version = v.Trim())));
             c.Add(IconRow(IconKind.GameVersion, "Compatible game versions, a range such as \">=0.1, <0.2\"", Text(m_Manifest.Game, v => m_Manifest.Game = v.Trim())));
+            // TRANSLATORS: "This game is {0}": A text in the asset editor app (element os-tiny). {0} is a value
             c.Add(Ui.Raw(T("This game is {0}", GameVersion.Current), "os-tiny", "os-faint"));
+            // TRANSLATORS: A text in the asset editor app, beside the person icon. Short text: keep the translation short too
             c.Add(IconRow(IconKind.Person, "Author", Text(m_Manifest.Author, v => m_Manifest.Author = v)));
+            // TRANSLATORS: A text in the asset editor app, beside the info icon. Short text: keep the translation short too
             c.Add(IconRow(IconKind.Info, "Description", Text(m_Manifest.Description, v => m_Manifest.Description = v, multiline: true)));
             c.Add(IconRow(IconKind.Screenshot, "Thumbnail in the game's Content list: a 16:9 PNG or JPEG inside the package, at most 640×360. Leave empty, or keep thumbnail.png, to render one from the preview when packing", Text(m_Manifest.Thumbnail, v => m_Manifest.Thumbnail = v.Trim())));
 
+            // TRANSLATORS: "Dependencies": A text in the asset editor app, beside the link icon. Short text: keep the translation short too
             c.Add(Section(IconKind.Link, "Dependencies"));
             AddEntryRows(c, m_Manifest.Dependencies, IconKind.Link);
             c.Add(Ui.IconButton(IconKind.Plus, "Add a package this one needs: its id and a version range, such as someone.props and ^2.1", () =>
@@ -467,6 +495,7 @@ namespace OpenSquare.AssetEditor
                 AssetEditing.AddEntry(m_Manifest.Dependencies);
                 Changed(rebuild: true);
             }));
+            // TRANSLATORS: "Conflicts": A text in the asset editor app, beside the ban icon. Short text: keep the translation short too
             c.Add(Section(IconKind.Ban, "Conflicts"));
             AddEntryRows(c, m_Manifest.Conflicts, IconKind.Ban);
             c.Add(Ui.IconButton(IconKind.Plus, "Add a package this one cannot load with: its id and a version range (* for every version)", () =>
@@ -484,6 +513,7 @@ namespace OpenSquare.AssetEditor
             Ui.LocaliseTooltip(achievements, "Packages carry no achievement flag. Each achievement says which kinds of packages it allows; this one is of kind \"assets\".");
             c.Add(achievements);
 
+            // TRANSLATORS: "Assets": A text in the asset editor app, beside the building icon. Short text: keep the translation short too
             c.Add(Section(IconKind.Building, "Assets"));
             foreach (AssetDefinition a in m_Assets)
             {
@@ -515,6 +545,7 @@ namespace OpenSquare.AssetEditor
             var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             VisualElement c = scroll.contentContainer;
 
+            // TRANSLATORS: "Asset": A text in the asset editor app, beside the building icon. Short text: keep the translation short too
             c.Add(Section(IconKind.Building, "Asset"));
             c.Add(IconRow(IconKind.Info, "Name, as players see it", Text(a.Name, v => a.Name = v)));
             c.Add(IconRow(IconKind.Tag, "Asset id inside the package: lower-case letters, digits, - and _", Text(a.Id, v => a.Id = v.Trim())));
@@ -534,6 +565,7 @@ namespace OpenSquare.AssetEditor
                 types.Add(b);
             }
 
+            // TRANSLATORS: A text in the asset editor app, beside the building icon. Short text: keep the translation short too
             c.Add(IconRow(IconKind.Building, "Building type", types));
             bool vehicle = a.Type == BuildingType.Vehicle;
 
@@ -557,6 +589,7 @@ namespace OpenSquare.AssetEditor
             c.Add(IconRow(IconKind.Calendar, "Available from: a year, year-month or date, such as 1966 or 1966-08-06. Empty if not known", DateText(a.Available, v => a.Available = v)));
             c.Add(IconRow(IconKind.Ban, "Discontinued: when it stopped being made or built, as a year, year-month or date. Empty if it still is", DateText(a.Discontinued, v => a.Discontinued = v)));
 
+            // TRANSLATORS: "True size": A text in the asset editor app, beside the ruler icon. Short text: keep the translation short too
             // Size: measured from the model, in metres.
             c.Add(Section(IconKind.Ruler, "True size"));
             c.Add(IconRow(IconKind.Ruler, "Width x depth x height in metres, from the model", Ui.Raw(
@@ -591,8 +624,10 @@ namespace OpenSquare.AssetEditor
 
             if (m_Model != null)
             {
+                // TRANSLATORS: "Model": A text in the asset editor app, beside the box icon. Short text: keep the translation short too
                 c.Add(Section(IconKind.Box, "Model"));
                 c.Add(Ui.Raw(a.Model, "os-small", "os-dim"));
+                // TRANSLATORS: "{0} triangles, {1} materials, ": A text in the asset editor app (element os-small). {0} is a value; {1} is a value; {2} is a value
                 c.Add(Ui.Raw(T("{0} triangles, {1} materials, {2} images", DisplayUnits.Number(m_Model.Triangles), m_Model.MaterialCount, m_Model.ImageCount), "os-small", "os-dim", "os-wrap"));
                 if (!string.IsNullOrEmpty(m_Model.Generator)) c.Add(Ui.Raw(m_Model.Generator, "os-tiny", "os-faint", "os-wrap"));
             }
@@ -604,12 +639,17 @@ namespace OpenSquare.AssetEditor
         {
             c.Add(IconRow(IconKind.Layers, "Storeys above ground", Int(a.Storeys, 1, v => a.Storeys = v)));
 
+            // TRANSLATORS: "Capacity": A text in the asset editor app, beside the residents icon. Short text: keep the translation short too
             c.Add(Section(IconKind.Residents, "Capacity"));
+            // TRANSLATORS: A text in the asset editor app, beside the residents icon. Short text: keep the translation short too
             c.Add(IconRow(IconKind.Residents, "Households", Int(a.Households, 0, v => a.Households = v)));
+            // TRANSLATORS: A text in the asset editor app, beside the briefcase icon. Short text: keep the translation short too
             c.Add(IconRow(IconKind.Briefcase, "Jobs", Int(a.Jobs, 0, v => a.Jobs = v)));
             c.Add(IconRow(IconKind.Ticket, "Visitors or places (shoppers, pupils, beds) at once", Int(a.Visitors, 0, v => a.Visitors = v)));
 
+            // TRANSLATORS: "Underground": A text in the asset editor app, beside the lower icon. Short text: keep the translation short too
             c.Add(Section(IconKind.Lower, "Underground"));
+            // TRANSLATORS: A text in the asset editor app, beside the layers icon. Short text: keep the translation short too
             c.Add(IconRow(IconKind.Layers, "Basement levels", Int(a.BasementLevels, 0, v =>
             {
                 // Keep the depth in step while it is the default for the old count.
@@ -619,16 +659,19 @@ namespace OpenSquare.AssetEditor
             })));
             c.Add(IconRow(IconKind.Lower, "Depth below ground in metres, foundations included", Metres(a.UndergroundDepthMetres, v => a.UndergroundDepthMetres = v)));
             c.Add(IconRow(IconKind.DrawArea, "Underground footprint for clash checks with tunnels and pipes: one x, z corner per line, in metres", Text(Footprint(a), v => a.UndergroundFootprint = ParseFootprint(v, a.UndergroundFootprint), multiline: true)));
+            // TRANSLATORS: "{0}, {1} deep": A text in the asset editor app (element os-small). {0} is a value; {1} is a value
             c.Add(Ui.Raw(T("{0}, {1} deep", AssetChecks.Area(a.FootprintArea()), AssetChecks.Metres(a.UndergroundDepthMetres)), "os-small", "os-dim"));
         }
 
         /// <summary>[landmark] and [location]: unique, its own name, and where it stands in the real world (real maps place it there).</summary>
         void BuildLandmarkFields(VisualElement c, AssetDefinition a)
         {
+            // TRANSLATORS: "Landmark": A text in the asset editor app, beside the notable icon. Short text: keep the translation short too
             c.Add(Section(IconKind.Notable, "Landmark"));
             if (!AssetDefinition.IsGrowable(a.Type))
             {
                 c.Add(IconRow(IconKind.Notable, "Unique: at most one on a map, as a real building exists once",
+                    // TRANSLATORS: A text in the asset editor app, beside the notable icon. Short text: keep the translation short too
                     Ui.Segmented(new List<(bool, string)> { (false, "Off"), (true, "On") }, () => a.Unique, v =>
                     {
                         a.Unique = v;
@@ -676,9 +719,11 @@ namespace OpenSquare.AssetEditor
         /// </summary>
         void BuildRoleFields(VisualElement c, AssetDefinition a)
         {
+            // TRANSLATORS: "Roles: visitors": A text in the asset editor app, beside the ticket icon. Short text: keep the translation short too
             c.Add(Section(IconKind.Ticket, "Roles: visitors"));
             int mode = a.Attraction == null ? 0 : a.Attraction.None ? 2 : 1;
             c.Add(IconRow(IconKind.Ticket, "Whether people come to visit it. Unsaid: a landmark draws visitors by its size, anything else none",
+                // TRANSLATORS: A text in the asset editor app, beside the ticket icon. Short text: keep the translation short too
                 Ui.Segmented(new List<(int, string)> { (0, "Unsaid"), (1, "Open to visitors"), (2, "Not open to visitors") }, () => mode, v =>
                 {
                     a.Attraction = v == 0 ? null : v == 2 ? new AssetAttraction { None = true }
@@ -702,6 +747,7 @@ namespace OpenSquare.AssetEditor
                     s.Hours = new Core.Economy.OpeningHours((int)Math.Round(Math.Min(23.99, v) * 60), s.Hours.CloseMinute, s.Hours.Days))));
                 c.Add(IconRow(IconKind.Clock, "Closes, hour of the day", Amount(s.Hours.CloseMinute / 60.0, v =>
                     s.Hours = new Core.Economy.OpeningHours(s.Hours.OpenMinute, (int)Math.Round(Math.Min(24, v) * 60), s.Hours.Days))));
+                // TRANSLATORS: A text in the asset editor app, beside the calendar icon. Short text: keep the translation short too
                 c.Add(IconRow(IconKind.Calendar, "Days: daily, weekdays, mon-sat, tue-sun or a list such as fri,sat", Text(s.Hours.Days == Core.Economy.OpeningHours.EveryDay ? "daily" : string.Empty, v =>
                 {
                     if (Core.Economy.OpeningHours.TryParseDays(v, out byte days)) s.Hours = new Core.Economy.OpeningHours(s.Hours.OpenMinute, s.Hours.CloseMinute, days);
@@ -709,10 +755,13 @@ namespace OpenSquare.AssetEditor
                 c.Add(IconRow(IconKind.Money, "Ticket in euros; 0 for free", Amount(s.TicketCents / 100.0, v => s.TicketCents = (long)Math.Round(v * 100))));
                 c.Add(IconRow(IconKind.Clock, "How long a visit lasts, minutes (15 to 720)", Int(s.StayMinutes, 15, v => s.StayMinutes = Math.Min(720, v))));
                 c.Add(IconRow(IconKind.Weather, "Open air: bad weather keeps some visitors away",
+                    // TRANSLATORS: "Indoors": A text in the asset editor app, beside the weather icon. Short text: keep the translation short too | "Open air": A text in the asset editor app, beside the weather icon. Short text: keep the translation short too
                     Ui.Segmented(new List<(bool, string)> { (false, "Indoors"), (true, "Open air") }, () => s.Outdoor, v => { s.Outdoor = v; Changed(); })));
                 c.Add(IconRow(IconKind.Storm, "Closed on days of storms (an observation deck); its other roles go on",
+                    // TRANSLATORS: A text in the asset editor app, beside the storm icon. Short text: keep the translation short too
                     Ui.Segmented(new List<(bool, string)> { (false, "Off"), (true, "On") }, () => s.ClosesInStorms, v => { s.ClosesInStorms = v; Changed(); })));
                 c.Add(IconRow(IconKind.Politics, "Who runs it and takes its tickets",
+                    // TRANSLATORS: "The city": A text in the asset editor app, beside the politics icon. Short text: keep the translation short too | "The state": A text in the asset editor app, beside the politics icon. Short text: keep the translation short too | "Private": A text in the asset editor app, beside the politics icon. Short text: keep the translation short too
                     Ui.Segmented(new List<(Core.Services.AttractionOwner, string)> { (Core.Services.AttractionOwner.Municipal, "The city"), (Core.Services.AttractionOwner.State, "The state"), (Core.Services.AttractionOwner.Private, "Private") },
                         () => s.Owner, v => { s.Owner = v; Changed(); })));
             }
@@ -725,6 +774,7 @@ namespace OpenSquare.AssetEditor
             {
                 AssetCommerce commerce = a.Commerce;
                 c.Add(IconRow(IconKind.Politics, "Who lets them: the city (the rents are its), the state or a private owner",
+                    // TRANSLATORS: "The city": A text in the asset editor app, beside the politics icon. Short text: keep the translation short too | "The state": A text in the asset editor app, beside the politics icon. Short text: keep the translation short too | "Private": A text in the asset editor app, beside the politics icon. Short text: keep the translation short too
                     Ui.Segmented(new List<(Core.Services.AttractionOwner, string)> { (Core.Services.AttractionOwner.Municipal, "The city"), (Core.Services.AttractionOwner.State, "The state"), (Core.Services.AttractionOwner.Private, "Private") },
                         () => commerce.Owner, v => { commerce.Owner = v; Changed(); })));
             }
@@ -769,11 +819,14 @@ namespace OpenSquare.AssetEditor
             VehicleSpec s = a.Spec;
             bool rail = a.Mode == VehicleMode.Rail;
 
+            // TRANSLATORS: "Vehicle": A text in the asset editor app, beside the train icon. Short text: keep the translation short too
             c.Add(Section(IconKind.Train, "Vehicle"));
             c.Add(IconRow(IconKind.Transport, "What it moves on",
                 Ui.Segmented(new List<(VehicleMode, string)>
                 {
+                    // TRANSLATORS: "Road": A name or label in the asset editor app, beside the transport icon. Short text: keep the translation short too | "Rail": A name or label in the asset editor app, beside the transport icon. Short text: keep the translation short too
                     (VehicleMode.Road, Translations.Mark("Road")), (VehicleMode.Rail, Translations.Mark("Rail")),
+                    // TRANSLATORS: "Water": A name or label in the asset editor app, beside the transport icon. Short text: keep the translation short too | "Air": A name or label in the asset editor app, beside the transport icon. Short text: keep the translation short too
                     (VehicleMode.Water, Translations.Mark("Water")), (VehicleMode.Air, Translations.Mark("Air")),
                 }, () => a.Mode, m =>
                 {
@@ -784,14 +837,18 @@ namespace OpenSquare.AssetEditor
             var roles = new List<string> { string.Empty };
             roles.AddRange(AssetDefinition.VehicleRoles);
             c.Add(IconRow(IconKind.Tag, "Role: what traffic and transit use it for. The first choice guesses it from mode, size and load", Pick(roles, a.Role,
+                // TRANSLATORS: "Guessed: {0}": A text in the asset editor app, beside the tag icon. {0} is a value
                 r => r.Length == 0 ? T("Guessed: {0}", AssetDefinition.GuessRole(a)) : r,
                 r => AssetEditing.EditVehicle(a, x => x.Role = r), rebuild: true)));
             c.Add(IconRow(IconKind.Speed3, "Top speed in service, km/h", Amount(a.MaxSpeedKmh, v => AssetEditing.EditVehicle(a, x => x.MaxSpeedKmh = v), rebuild: true)));
 
+            // TRANSLATORS: "Capacity": A text in the asset editor app, beside the residents icon. Short text: keep the translation short too
             c.Add(Section(IconKind.Residents, "Capacity"));
             c.Add(IconRow(IconKind.Seat, "Seats for passengers (driver and crew not counted)", Int(s.Seats, 0, v => AssetEditing.SetSeats(a, v))));
             c.Add(IconRow(IconKind.Residents, "Standing places, at about 4 people per square metre", Int(s.Standing, 0, v => AssetEditing.SetStanding(a, v))));
+            // TRANSLATORS: "{0} passengers": A text in the asset editor app (element os-small). {0} is a value
             Label passengers = Ui.Raw(T("{0} passengers", a.Passengers), "os-small", "os-dim");
+            // TRANSLATORS: "{0} passengers": A label in the asset editor app. {0} is a value
             passengers.schedule.Execute(() => passengers.text = T("{0} passengers", a.Passengers)).Every(500);
             c.Add(passengers);
             c.Add(IconRow(IconKind.Person, "Wheelchair or pram spaces, part of the standing area", Int(s.WheelchairSpaces, 0, v => s.WheelchairSpaces = v)));
@@ -799,6 +856,7 @@ namespace OpenSquare.AssetEditor
             c.Add(IconRow(IconKind.Connection, "Passenger doors on the platform or kerb side; a wide double door counts as two", Int(s.Doors, 0, v => s.Doors = v)));
             c.Add(IconRow(IconKind.Clock, "Seconds for one passenger to board or alight through one door", Amount(s.BoardingSeconds, v => s.BoardingSeconds = v)));
             c.Add(IconRow(IconKind.Person, "Step-free boarding from a kerb or platform (low floor, level boarding)",
+                // TRANSLATORS: A text in the asset editor app, beside the person icon. Short text: keep the translation short too
                 Ui.Segmented(new List<(bool, string)> { (false, "Off"), (true, "On") }, () => s.StepFree, v =>
                 {
                     s.StepFree = v;
@@ -808,12 +866,14 @@ namespace OpenSquare.AssetEditor
             c.Add(IconRow(IconKind.Box, "Cargo volume in cubic metres (0 when only the mass matters)", Amount(s.CargoCubicMetres, v => s.CargoCubicMetres = AssetDefinition.Round(v))));
             var kinds = new List<string> { string.Empty };
             kinds.AddRange(VehicleSpec.CargoKinds);
+            // TRANSLATORS: "None": A text in the asset editor app, beside the freight icon. Short text: keep the translation short too
             c.Add(IconRow(IconKind.Freight, "Kind of cargo it takes: it decides where it can load. Empty without cargo", Pick(kinds, s.CargoKind, k => k.Length == 0 ? T("None") : k, k => s.CargoKind = k)));
             c.Add(IconRow(IconKind.Wait, "Minutes to load or unload a full cargo", Amount(s.LoadingMinutes, v => s.LoadingMinutes = v)));
             c.Add(IconRow(IconKind.Join, "Most vehicles of this kind that run together as one (rail cars in a train)", Int(s.MaxUnits, 1, v => s.MaxUnits = v)));
 
             if (rail)
             {
+                // TRANSLATORS: "Rail": A text in the asset editor app, beside the train icon. Short text: keep the translation short too
                 c.Add(Section(IconKind.Train, "Rail"));
                 c.Add(IconRow(IconKind.Ruler, "Track gauge in millimetres: 1435 standard, 1668 Iberian, 1000 metre gauge", Int(s.GaugeMm, 0, v => s.GaugeMm = v)));
                 c.Add(IconRow(IconKind.Ruler, "The other gauge of a variable-gauge train, in millimetres; 0 for one gauge", Int(s.SecondGaugeMm, 0, v => s.SecondGaugeMm = v)));
@@ -836,12 +896,14 @@ namespace OpenSquare.AssetEditor
                     Checked(AssetEditing.PowerSystemsText(s), v => AssetEditing.TrySetPowerSystems(s, v), () => AssetEditing.PowerSystemsText(s))));
                 var lineKinds = new List<string> { string.Empty };
                 lineKinds.AddRange(VehicleSpec.LineKindWords);
+                // TRANSLATORS: "Any": A text in the asset editor app, beside the bus line icon. Short text: keep the translation short too
                 c.Add(IconRow(IconKind.BusLine, "The kind of line it is built for; lines of that kind offer it. Empty if not given", Pick(lineKinds, s.LineKind, k => k.Length == 0 ? T("Any") : k, k => s.LineKind = k)));
                 c.Add(IconRow(IconKind.Split, "Cars in its usual train (a whole unit or trainset); 0 for one car on its own", Int(s.TrainCars, 0, v => s.TrainCars = v)));
                 c.Add(IconRow(IconKind.Split, "How many of the train's cars are this model, at its ends: 2 for a cab each end, 1 for a locomotive; 0 if not given", Int(s.EndCars, 0, v => s.EndCars = v)));
                 c.Add(IconRow(IconKind.Link, "Asset id, in this package, of the cars between the end cars when they differ. Empty for all alike", Text(s.MiddleCar, v => s.MiddleCar = v.Trim())));
             }
 
+            // TRANSLATORS: "Performance": A text in the asset editor app, beside the speed3 icon. Short text: keep the translation short too
             c.Add(Section(IconKind.Speed3, "Performance"));
             c.Add(IconRow(IconKind.Speed1, "Acceleration from standstill at full load, m/s²", Amount(s.AccelerationMs2, v => s.AccelerationMs2 = v)));
             c.Add(IconRow(IconKind.Pause, "Service braking, comfortable for passengers, m/s²", Amount(s.BrakingMs2, v => s.BrakingMs2 = v)));
@@ -855,11 +917,13 @@ namespace OpenSquare.AssetEditor
 
             var sources = Enum.GetValues(typeof(EnergySource)).Cast<EnergySource>().ToList();
             List<string> sourceNames = sources.Select(VehicleSpec.SourceName).ToList();
+            // TRANSLATORS: "Energy": A text in the asset editor app, beside the battery icon. Short text: keep the translation short too
             c.Add(Section(IconKind.Battery, "Energy"));
             c.Add(IconRow(IconKind.Battery, "Main energy source", Pick(sourceNames, VehicleSpec.SourceName(s.Primary), n => n,
                 n => s.Primary = sources[sourceNames.IndexOf(n)], rebuild: true)));
             string unit = VehicleSpec.UnitName(VehicleSpec.UnitOf(s.Primary));
             c.Add(IconRow(IconKind.Speed2, "Main source drawn per km in normal service, in its unit (litres, kg or kWh)", Amount(s.PrimaryPerKm, v => s.PrimaryPerKm = v)));
+            // TRANSLATORS: A text in the asset editor app (element os-tiny). {0} is the unit
             if (unit.Length > 0) c.Add(Ui.Raw(Translations.T("{0} per km", unit), "os-tiny", "os-faint"));
             c.Add(IconRow(IconKind.Road, "Range on a full tank or battery, km; 0 when it is not stored (wires, rails, muscle, wind)", Amount(s.PrimaryRangeKm, v => s.PrimaryRangeKm = v)));
             c.Add(IconRow(IconKind.Battery, "Second energy source of a hybrid or dual-mode vehicle; none for one source", Pick(sourceNames, VehicleSpec.SourceName(s.Secondary), n => n,
@@ -874,6 +938,7 @@ namespace OpenSquare.AssetEditor
                     Pick(powertrainNames, VehicleSpec.PowertrainName(s.Powertrain), n => n, n => s.Powertrain = powertrains[powertrainNames.IndexOf(n)])));
             }
 
+            // TRANSLATORS: "Emissions": A text in the asset editor app, beside the pollution icon. Short text: keep the translation short too
             c.Add(Section(IconKind.Pollution, "Emissions"));
             c.Add(IconRow(IconKind.Pollution, "Tailpipe CO2, grams per km", Amount(s.Co2GramsPerKm, v => s.Co2GramsPerKm = v)));
             c.Add(IconRow(IconKind.Pollution, "Tailpipe NOx, grams per km", Amount(s.NoxGramsPerKm, v => s.NoxGramsPerKm = v)));
@@ -882,6 +947,7 @@ namespace OpenSquare.AssetEditor
 
             var curves = Enum.GetValues(typeof(DepreciationCurve)).Cast<DepreciationCurve>().ToList();
             List<string> curveNames = curves.Select(VehicleSpec.DepreciationName).ToList();
+            // TRANSLATORS: "Costs": A text in the asset editor app, beside the money icon. Short text: keep the translation short too
             c.Add(Section(IconKind.Money, "Costs"));
             c.Add(IconRow(IconKind.Money, "Price new, euros at 2025 prices", Amount(s.PriceEuros, v => s.PriceEuros = v)));
             c.Add(IconRow(IconKind.Calendar, "Service life in years (whichever of years and km comes first)", Amount(s.LifeYears, v => s.LifeYears = v)));
@@ -907,6 +973,7 @@ namespace OpenSquare.AssetEditor
                 AssetEditing.ResetVehicleSpec(a);
                 Changed(rebuild: true);
             }));
+            // TRANSLATORS: "Typical figures for a {0}.": A text in the asset editor app (element os-small). {0} is a value | "Own figures.": A text in the asset editor app (element os-small). Short text: keep the translation short too
             reset.Add(Ui.Raw(AssetEditing.IsDefaultSpec(a) ? T("Typical figures for a {0}.", AssetEditing.EffectiveRole(a)) : T("Own figures."), "os-small", "os-dim", "os-grow"));
             c.Add(reset);
         }
@@ -921,6 +988,7 @@ namespace OpenSquare.AssetEditor
                 if (set(edited)) a.Animation = edited.IsEmpty ? null : edited;
             }
 
+            // TRANSLATORS: "Animation": A text in the asset editor app, beside the play icon. Short text: keep the translation short too
             c.Add(Section(IconKind.Play, "Animation"));
             c.Add(IconRow(IconKind.Cloud, "Effects at named points, one per line: effect:point, or effect:point:driver, such as smoke:chimney", Text(anim.LivingText, v => Animation(x => x.TrySetLiving(v)), multiline: true)));
             c.Add(IconRow(IconKind.Wind, "Moving parts, one per line: the model's node name and what drives it, such as vane:wind or shutter:hours", Text(anim.PartsText, v => Animation(x => x.TrySetParts(v)), multiline: true)));
@@ -930,6 +998,7 @@ namespace OpenSquare.AssetEditor
                 x.SetDegradation(v);
                 return true;
             }))));
+            // TRANSLATORS: "Effects: {0}. Drivers: {1}.": A text in the asset editor app (element os-tiny). {0} is a value; {1} is a value
             c.Add(Ui.Raw(T("Effects: {0}. Drivers: {1}.", string.Join(", ", AssetAnimation.Effects), string.Join(", ", AssetAnimation.DriverNames)), "os-tiny", "os-faint", "os-wrap"));
         }
 
@@ -953,6 +1022,7 @@ namespace OpenSquare.AssetEditor
                 Ui.LocaliseTooltip(range, "Version range, such as ^2.1, >=1.0, <2.0 or * for any");
                 row.Add(id);
                 row.Add(range);
+                // TRANSLATORS: A button label in the asset editor app, beside the remove icon. Short text: keep the translation short too
                 row.Add(Ui.IconButton(IconKind.Remove, "Remove", () =>
                 {
                     entries.RemoveAt(index);
@@ -969,8 +1039,10 @@ namespace OpenSquare.AssetEditor
                     DependencyProblem p = AssetEditing.CheckEntry(e.Key, e.Value, m_Manifest.Id);
                     problem.text = p switch
                     {
+                        // TRANSLATORS: "'{0}' is not a package id: low": A label in the asset editor app. {0} is a value
                         DependencyProblem.Id => T("'{0}' is not a package id: lower-case, dotted, such as someone.props.", e.Key),
                         DependencyProblem.Self => T("A package cannot list itself."),
+                        // TRANSLATORS: "'{0}' is not a version range, ": A label in the asset editor app. {0} is a value
                         DependencyProblem.Range => T("'{0}' is not a version range, such as ^2.1, >=1.0 or *.", e.Value),
                         _ => string.Empty,
                     };
@@ -1056,6 +1128,7 @@ namespace OpenSquare.AssetEditor
             int warnings = results.Count(r => r.result.Severity == CheckSeverity.Warning);
             m_ChecksSummary.text = m_Manifest == null ? string.Empty
                 : errors == 0 && warnings == 0 ? T("True to scale and ready to pack.")
+                // TRANSLATORS: "{0} to fix, {1} to look at": A label in the asset editor app. {0} is a value; {1} is a value
                 : string.Format(T("{0} to fix, {1} to look at"), errors, warnings);
 
             foreach ((string where, CheckResult r) in results.OrderByDescending(r => r.result.Severity))
@@ -1122,17 +1195,23 @@ namespace OpenSquare.AssetEditor
         {
             m_AskBackdrop.Clear();
             var panel = Ui.Box("os-panel", "ae-ask");
+            // TRANSLATORS: A label in the asset editor app (element os-h2). Short text: keep the translation short too
             panel.Add(Ui.Text("New package", "os-h2"));
             var id = new TextField { value = "yourname.my-buildings" };
+            // TRANSLATORS: "My buildings": A text in the asset editor app. Short text: keep the translation short too
             var name = new TextField { value = T("My buildings") };
             panel.Add(IconRow(IconKind.Tag, "Package id: lower-case, reverse-name style, such as yourname.my-buildings", id));
+            // TRANSLATORS: A text in the asset editor app, beside the info icon. Short text: keep the translation short too
             panel.Add(IconRow(IconKind.Info, "Package name", name));
             var error = Ui.Raw(string.Empty, "os-small", "ae-error", "os-wrap");
             panel.Add(error);
+            // TRANSLATORS: "Made in {0}": A text in the asset editor app (element os-tiny). {0} is a value
             panel.Add(Ui.Raw(string.Format(T("Made in {0}"), Workspace), "os-tiny", "os-faint", "os-wrap"));
             var row = Ui.Box("os-row");
             row.Add(Ui.Box("os-grow"));
+            // TRANSLATORS: A button label in the asset editor app. Short text: keep the translation short too
             row.Add(Ui.Button("Cancel", () => m_AskBackdrop.SetShown(false)));
+            // TRANSLATORS: A button label in the asset editor app. Short text: keep the translation short too
             row.Add(Ui.Button("Create", () =>
             {
                 var draft = new ModManifestDraft { Id = id.value.Trim(), Name = name.value.Trim(), Version = "0.1.0", Game = ModManifestDraft.DefaultGameRange() };
@@ -1140,6 +1219,7 @@ namespace OpenSquare.AssetEditor
                 string folder = Path.Combine(Workspace, draft.Id);
                 if (problems.Count == 0 && AssetPackageFolder.IsPackageFolder(folder))
                 {
+                    // TRANSLATORS: "{0} already exists; open it in": A text in the asset editor app. {0} is a value
                     problems.Add(string.Format(T("{0} already exists; open it instead."), folder));
                 }
 
@@ -1162,6 +1242,7 @@ namespace OpenSquare.AssetEditor
         {
             if (!AssetPackageFolder.IsPackageFolder(folder))
             {
+                // TRANSLATORS: "{0} has no manifest.toml. Make": A text in the asset editor app. {0} is a value
                 Status(string.Format(T("{0} has no manifest.toml. Make a new package instead."), folder), error: true);
                 return;
             }
@@ -1275,6 +1356,7 @@ namespace OpenSquare.AssetEditor
                     m_SavedIds[asset] = id;
                     if (units.HasValue)
                     {
+                        // TRANSLATORS: "The model looks like it was ma": A text in the asset editor app. {0} is a value
                         Status(string.Format(T("The model looks like it was made in {0}; its size was converted to metres."), AssetDefinition.UnitsName(units.Value)));
                     }
                 }
@@ -1288,6 +1370,7 @@ namespace OpenSquare.AssetEditor
                 m_SavedIds[asset] = asset.Id;
                 if (missing.Count > 0)
                 {
+                    // TRANSLATORS: "Missing next to the model: {0}": A text in the asset editor app. {0} is a value
                     Status(string.Format(T("Missing next to the model: {0}"), string.Join(", ", missing)), error: true);
                 }
 
@@ -1336,6 +1419,7 @@ namespace OpenSquare.AssetEditor
                 {
                     if (!AssetDefinition.IsValidId(a.Id))
                     {
+                        // TRANSLATORS: "'{0}' is not a valid asset id;": A text in the asset editor app. {0} is a value
                         Status(string.Format(T("'{0}' is not a valid asset id; it was not saved."), a.Id), error: true);
                         continue;
                     }
@@ -1345,6 +1429,7 @@ namespace OpenSquare.AssetEditor
                         string from = AssetPackageFolder.AssetFolder(m_Folder, old), to = AssetPackageFolder.AssetFolder(m_Folder, a.Id);
                         if (Directory.Exists(to))
                         {
+                            // TRANSLATORS: "An asset called '{0}' already ": A text in the asset editor app. {0} is a value
                             Status(string.Format(T("An asset called '{0}' already exists."), a.Id), error: true);
                             continue;
                         }
@@ -1358,6 +1443,7 @@ namespace OpenSquare.AssetEditor
 
                 m_Dirty = false;
                 Refresh();
+                // TRANSLATORS: "Saved.": A text in the asset editor app. Short text: keep the translation short too
                 Status(T("Saved."));
                 return true;
             }
@@ -1397,6 +1483,7 @@ namespace OpenSquare.AssetEditor
                     ModVerificationResult check = ModVerification.Verify(package);
                     if (!check.Passed)
                     {
+                        // TRANSLATORS: "Not packed: the game's check f": A text in the asset editor app. {0} is a value
                         Status(string.Format(T("Not packed: the game's check failed. {0}"), string.Join(" ", check.Failures.Take(5))), error: true);
                         return false;
                     }
@@ -1412,6 +1499,7 @@ namespace OpenSquare.AssetEditor
             {
                 m_LastPacked = AssetPackageFolder.Pack(m_Folder, outputFolder);
                 long size = new FileInfo(m_LastPacked).Length;
+                // TRANSLATORS: "Packed {0} ({1:N0} KB).": A text in the asset editor app. {0} is a value; {1} is a value
                 Status(string.Format(T("Packed {0} ({1:N0} KB)."), m_LastPacked, size / 1024));
                 Refresh();
                 return true;
@@ -1435,6 +1523,7 @@ namespace OpenSquare.AssetEditor
                 Directory.CreateDirectory(GameModsFolder);
                 // Beside the old file first, then moved over it: the game keeps an installed package open (#1011, #1080).
                 string target = AssetInstall.Copy(m_LastPacked, GameModsFolder);
+                // TRANSLATORS: "Copied to {0}. Switch it on in": A text in the asset editor app. {0} is a value
                 Status(string.Format(T("Copied to {0}. Switch it on in the game's Content page."), target));
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)

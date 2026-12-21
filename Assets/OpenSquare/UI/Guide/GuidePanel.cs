@@ -60,13 +60,17 @@ namespace OpenSquare.UI
         void Start()
         {
             s_Instance = this;
+            // TRANSLATORS: A text in the guide panel, beside the help icon. Short text: keep the translation short too
             m_Frame = new PanelFrame(PanelId, HudSlot.Selected, IconKind.Help, "Guide", pinnable: false);
             HudRegistry.Register(new HudPanel { Id = PanelId, Root = m_Frame.Root });
 
+            // TRANSLATORS: A button label in the guide panel, beside the earlier icon. Short text: keep the translation short too
             m_Back = Ui.IconButton(IconKind.Earlier, "Back", () => Step(m_History.Back()), "os-frame-button");
+            // TRANSLATORS: A button label in the guide panel, beside the later icon. Short text: keep the translation short too
             m_Forward = Ui.IconButton(IconKind.Later, "Forward", () => Step(m_History.Forward()), "os-frame-button");
             m_Frame.Tools.Add(m_Back);
             m_Frame.Tools.Add(m_Forward);
+            // TRANSLATORS: A button label in the guide panel, beside the menu icon. Short text: keep the translation short too
             m_Frame.Tools.Add(Ui.IconButton(IconKind.Menu, "Contents", () => Navigate(null), "os-frame-button"));
 
             var searchRow = Ui.Box("os-row", "os-guide-search");
@@ -123,11 +127,13 @@ namespace OpenSquare.UI
             GuidePage page = catalog.Find(m_History.Current);
             if (query.Trim().Length > 0)
             {
+                // TRANSLATORS: A heading in the guide panel, beside the help icon. Short text: keep the translation short too
                 m_Frame.SetTitle(IconKind.Help, Translations.T("Guide"));
                 ShowResults(catalog, query);
             }
             else if (page == null)
             {
+                // TRANSLATORS: A heading in the guide panel, beside the help icon. Short text: keep the translation short too
                 m_Frame.SetTitle(IconKind.Help, Translations.T("Guide"));
                 ShowContents(catalog);
             }
@@ -159,6 +165,7 @@ namespace OpenSquare.UI
             List<GuidePage> found = GuideSearch.Find(catalog.All, query, ResultLimit, GuideHud.Show);
             if (found.Count == 0)
             {
+                // TRANSLATORS: A label in the guide panel (element os-empty). Short text: keep the translation short too
                 m_View.Add(Ui.Box("os-empty").With(Ui.Text("Nothing found.")));
                 return;
             }
@@ -233,6 +240,7 @@ namespace OpenSquare.UI
 
             if (related.Count > 0)
             {
+                // TRANSLATORS: A label in the guide panel (element os-h3). Short text: keep the translation short too
                 m_View.Add(Ui.Text("See also", "os-h3"));
                 var row = Ui.Box("os-row", "os-wrap-items");
                 foreach (GuidePage other in related)

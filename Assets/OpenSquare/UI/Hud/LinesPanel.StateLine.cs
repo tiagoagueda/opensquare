@@ -32,12 +32,14 @@ namespace OpenSquare.UI
             badge.style.backgroundColor = ColourOf(info.Line);
             badge.Add(new Icon(ModeIcon(info.Type)).Classes("os-lead-sm"));
             badge.Add(Ui.Raw(number.ToString(Translations.Culture), "os-line-badge-number"));
+            // TRANSLATORS: A tooltip in the lines panel. {0} is the number
             badge.tooltip = Translations.T("Line {0}", number);
             head.Add(badge);
             head.Add(Ui.Box("os-lines-gap"));
             var state = Ui.Box("os-row", "os-lines-stat");
             state.Add(new Icon(IconKind.Politics).Classes("os-lead-sm"));
             string operatorName = TransitRules.Current.Operator(TransitOperator.NationalId)?.Name ?? Translations.Mark("National railway operator");
+            // TRANSLATORS: A tooltip in the lines panel. {0} is the t
             state.tooltip = Translations.T("Run by: {0}", Translations.T(operatorName)) + "\n"
                             + Translations.T("The state buys its trains, pays to run them and keeps the fares: the town's budget sees none of it.");
             head.Add(state);
@@ -61,6 +63,7 @@ namespace OpenSquare.UI
             var trains = Ui.Box("os-row", "os-lines-stat");
             trains.Add(new Icon(ModeIcon(info.Type)).Classes("os-lead-sm"));
             trains.Add(Ui.Raw(info.Line.Buses.ToString(Translations.Culture), "os-stat-value"));
+            // TRANSLATORS: A tooltip in the lines panel. {0} is the buses; {1} is the t
             trains.tooltip = Translations.T("Trains on the line: {0} ({1})", info.Line.Buses, Translations.T(info.Type.Name));
             service.Add(trains);
             int headway = StateLinePlan.HeadwayOf(info.Timetable), peak = StateLinePlan.PeakOf(info.Timetable);
@@ -68,7 +71,9 @@ namespace OpenSquare.UI
             {
                 var often = Ui.Box("os-row", "os-lines-stat");
                 often.Add(new Icon(IconKind.Clock).Classes("os-lead-sm"));
+                // TRANSLATORS: A text in the lines panel (element os-stat-value). {0} is the headway
                 often.Add(Ui.Raw(Translations.T("{0} min", headway), "os-stat-value"));
+                // TRANSLATORS: A tooltip in the lines panel. {0} is the headway
                 often.tooltip = Translations.T("A train every {0} minutes, every day from 6:00 to midnight", headway);
                 service.Add(often);
             }
@@ -78,7 +83,9 @@ namespace OpenSquare.UI
                 // More trains at the weekday rush hours (#893).
                 var rush = Ui.Box("os-row", "os-lines-stat");
                 rush.Add(new Icon(IconKind.Briefcase).Classes("os-lead-sm"));
+                // TRANSLATORS: A text in the lines panel (element os-stat-value). {0} is the peak
                 rush.Add(Ui.Raw(Translations.T("{0} min", peak), "os-stat-value"));
+                // TRANSLATORS: A tooltip in the lines panel. {0} is the peak
                 rush.tooltip = Translations.T("At weekday rush hours (7:00 to 9:30 and 16:30 to 19:00), a train every {0} minutes", peak);
                 service.Add(rush);
             }

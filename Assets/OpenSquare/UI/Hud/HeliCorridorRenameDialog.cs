@@ -44,8 +44,10 @@ namespace OpenSquare.UI
                 if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) Rename();
                 else if (e.keyCode == KeyCode.Escape) Close();
             }, TrickleDown.TrickleDown);
+            // TRANSLATORS: A button label in the heli corridor rename dialog (element os-quiet). Short text: keep the translation short too
             Button cancel = Ui.Button("Cancel", Close, "os-quiet");
             cancel.name = "corridor.rename.cancel"; // for scripted runs (-osuiscript)
+            // TRANSLATORS: A button label in the heli corridor rename dialog (element os-footer). Short text: keep the translation short too
             panel.Add(Ui.Box("os-footer").With(cancel, Ui.Button("Rename", Rename, "os-primary")));
             backdrop.Add(panel);
             HudLayout.ModalRoot().Add(backdrop);

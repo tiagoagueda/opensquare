@@ -39,6 +39,7 @@ namespace OpenSquare.UI
         /// <summary>Electricity, after the last solve; <paramref name="neverConnected"/> from the building's hookup record.</summary>
         public static Fact Power(PowerService service, bool neverConnected) => service switch
         {
+            // TRANSLATORS: A name or label in the building facts. Short text: keep the translation short too
             PowerService.On => new Fact(Translations.Mark("Powered"), FactTone.Good),
             PowerService.Tripped => new Fact(Translations.Mark("Power cut: a line or transformer on the way tripped on overload"), FactTone.Bad),
             PowerService.Shed => new Fact(Translations.Mark("Power cut: not enough supply, so this building was shed"), FactTone.Bad),
@@ -75,8 +76,11 @@ namespace OpenSquare.UI
         /// <summary>Gas, district heat, fibre, telephone or cable television: served, cut, or not there.</summary>
         public static Fact Line(PowerService service) => service switch
         {
+            // TRANSLATORS: A name or label in the building facts. Short text: keep the translation short too
             PowerService.On => new Fact(Translations.Mark("Connected"), FactTone.Good),
+            // TRANSLATORS: A name or label in the building facts. Short text: keep the translation short too
             PowerService.Tripped or PowerService.Shed => new Fact(Translations.Mark("Cut"), FactTone.Bad),
+            // TRANSLATORS: A name or label in the building facts. Short text: keep the translation short too
             _ => new Fact(Translations.Mark("Not connected"), FactTone.Normal),
         };
 
@@ -97,30 +101,42 @@ namespace OpenSquare.UI
         {
             SitePhase.SetUp => Translations.Mark("Setting up the site"),
             SitePhase.Excavation => Translations.Mark("Digging the basements"),
+            // TRANSLATORS: A name or label in the building facts. Short text: keep the translation short too
             SitePhase.Foundations => Translations.Mark("Foundations"),
             SitePhase.Structure => Translations.Mark("Structure going up"),
             SitePhase.Envelope => Translations.Mark("Walls, windows and roof"),
+            // TRANSLATORS: A name or label in the building facts. Short text: keep the translation short too
             SitePhase.Finishing => Translations.Mark("Finishing"),
+            // TRANSLATORS: A name or label in the building facts. Short text: keep the translation short too
             _ => Translations.Mark("Finished"),
         };
 
         /// <summary>The step a demolition is at.</summary>
         public static string Demolition(DemolitionPhase phase) => phase switch
         {
+            // TRANSLATORS: A name or label in the building facts. Short text: keep the translation short too
             DemolitionPhase.StripOut => Translations.Mark("Stripping out"),
+            // TRANSLATORS: A name or label in the building facts. Short text: keep the translation short too
             DemolitionPhase.TakeDown => Translations.Mark("Coming down"),
             DemolitionPhase.Clearance => Translations.Mark("Clearing the site"),
+            // TRANSLATORS: A name or label in the building facts. Short text: keep the translation short too
             _ => Translations.Mark("Gone"),
         };
 
         /// <summary>A use of floor area, by its <c>BuildingUse</c> number (housing 0 to farming 4).</summary>
         public static string Use(int use) => use switch
         {
+            // TRANSLATORS: A name or label in the building facts. Short text: keep the translation short too
             0 => Translations.Mark("Homes"),
+            // TRANSLATORS: A name or label in the building facts. Short text: keep the translation short too
             1 => Translations.Mark("Shops"),
+            // TRANSLATORS: A name or label in the building facts. Short text: keep the translation short too
             2 => Translations.Mark("Offices"),
+            // TRANSLATORS: A name or label in the building facts. Short text: keep the translation short too
             3 => Translations.Mark("Industry"),
+            // TRANSLATORS: A name or label in the building facts. Short text: keep the translation short too
             4 => Translations.Mark("Farming"),
+            // TRANSLATORS: A name or label in the building facts. Short text: keep the translation short too
             _ => Translations.Mark("Other"),
         };
 
@@ -141,13 +157,18 @@ namespace OpenSquare.UI
         /// damage so far. Being repaired: {0} the damage, {1} the days left.
         /// </summary>
         public static Fact FloodDamage(bool underWater) => underWater
+            // TRANSLATORS: A name or label in the building facts. {0} is a value; {1} is a value
             ? new Fact(Translations.Mark("Flooded: {0} of water inside, {1} of damage so far"), FactTone.Bad)
+            // TRANSLATORS: A name or label in the building facts. {0} is a value; {1} is a value
             : new Fact(Translations.Mark("Flood repairs: {0} of damage, {1} more days"), FactTone.Warning);
 
         /// <summary>Broadband speed in the largest unit that keeps it readable: kbit/s, Mbit/s or Gbit/s, as (value, English unit format).</summary>
         public static (double value, string format) Speed(long kbps) =>
+            // TRANSLATORS: A name or label in the building facts. {0} is a value
             kbps >= 1_000_000 ? (kbps / 1_000_000.0, Translations.Mark("{0} Gbit/s"))
+            // TRANSLATORS: A name or label in the building facts. {0} is a value
             : kbps >= 1_000 ? (kbps / 1_000.0, Translations.Mark("{0} Mbit/s"))
+            // TRANSLATORS: A name or label in the building facts. {0} is a value
             : (kbps, Translations.Mark("{0} kbit/s"));
     }
 }

@@ -141,9 +141,13 @@ namespace OpenSquare.Core.Terrain.Layers
         /// <summary>English names of the levels, for <c>Translations.T</c>.</summary>
         public static string Label(ContaminationLevel level) => level switch
         {
+            // TRANSLATORS: A name or label in the ground contamination. Short text: keep the translation short too
             ContaminationLevel.Slight => Translations.Mark("Slightly contaminated"),
+            // TRANSLATORS: A name or label in the ground contamination. Short text: keep the translation short too
             ContaminationLevel.Contaminated => Translations.Mark("Contaminated"),
+            // TRANSLATORS: A name or label in the ground contamination. Short text: keep the translation short too
             ContaminationLevel.Serious => Translations.Mark("Seriously contaminated"),
+            // TRANSLATORS: A name or label in the ground contamination. Short text: keep the translation short too
             _ => Translations.Mark("Clean ground"),
         };
 

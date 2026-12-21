@@ -66,6 +66,7 @@ namespace OpenSquare.UI
             void AddPathTool(PathToolSpec spec, string group, int order, [Localised] string name, IconKind icon, string feature = null) =>
                 HudRegistry.Register(PathHudTool(spec, group, order, name, icon, feature));
 
+            // TRANSLATORS: A name or label in the path tools hud. Short text: keep the translation short too
             string buses = Translations.Mark("Buses");
             // One tool per catalogue type (#610): funiculars (#611) between their two stations, monorails,
             // street lifts, airports and, from pad to pad, helicopter lines (#425).
@@ -110,6 +111,7 @@ namespace OpenSquare.UI
             AddPathTool(CloseAirport(), buses, 45, "Close an airport", IconKind.Remove, OpenSquare.Core.Rules.Features.Airport);
             AirportOptions(buses);
 
+            // TRANSLATORS: A name or label in the path tools hud. Short text: keep the translation short too
             string gas = Translations.Mark("Gas");
             // Their diameters are in the tool's hint, in the player's units (#776).
             AddPathTool(Pipeline("oil.crude_300"), gas, 60, "Crude oil pipeline", IconKind.Gas);
@@ -117,16 +119,22 @@ namespace OpenSquare.UI
             AddPathTool(Pipeline("oil.products_250"), gas, 60, "Oil products pipeline", IconKind.Gas);
             AddPathTool(RemovePipeline(), gas, 61, "Take out an oil pipeline", IconKind.Remove);
 
+            // TRANSLATORS: "Irrigation canal": A text in the path tools hud, beside the water icon. Short text: keep the translation short too | "Water": A name or label in the path tools hud, beside the water icon. Short text: keep the translation short too
             AddPathTool(Irrigation(), Translations.Mark("Water"), 32, "Irrigation canal", IconKind.Water);
+            // TRANSLATORS: A name or label in the path tools hud, beside the remove icon. Short text: keep the translation short too
             AddPathTool(RemoveIrrigation(), Translations.Mark("Water"), 33, "Remove an irrigation canal", IconKind.Remove);
 
             string waterworks = Translations.Mark("Walls and canals");
             HudRegistry.Register(new HudMenu { Group = waterworks, Name = "Walls and canals", Icon = IconKind.Water });
             AddPathTool(Wall(WallKind.FloodWall), waterworks, 70, "Flood wall", IconKind.Building);
+            // TRANSLATORS: A text in the path tools hud, beside the mountain icon. Short text: keep the translation short too
             AddPathTool(Wall(WallKind.Levee), waterworks, 70, "Levee", IconKind.Mountain);
             AddPathTool(Wall(WallKind.Retaining), waterworks, 70, "Retaining wall", IconKind.Building);
+            // TRANSLATORS: A text in the path tools hud, beside the water icon. Short text: keep the translation short too
             AddPathTool(Wall(WallKind.Quay), waterworks, 70, "Quay", IconKind.Water);
+            // TRANSLATORS: A text in the path tools hud, beside the water icon. Short text: keep the translation short too
             AddPathTool(Canal(CanalUse.Navigation), waterworks, 71, "Navigation canal", IconKind.Water);
+            // TRANSLATORS: A text in the path tools hud, beside the storm drain icon. Short text: keep the translation short too
             AddPathTool(Canal(CanalUse.Drainage), waterworks, 71, "Drainage channel", IconKind.StormDrain);
             AddPathTool(Canal(CanalUse.MillRace), waterworks, 71, "Mill race: water led to a mill", IconKind.Water);
             AddPathTool(Canal(CanalUse.StormChannel), waterworks, 71, "Storm channel: also carries floodwater", IconKind.StormDrain);
@@ -188,9 +196,11 @@ namespace OpenSquare.UI
                 if (!route.Ok) return (route.Refusal, null);
                 if (route.Km > type.RangeKm) return (Translations.Mark("The pads are beyond the craft's range."), null);
                 double km = route.Km;
+                // TRANSLATORS: A text in the path tools hud. {0} is the kilometres; {1} is the departures per day; {2} is an amount of money
                 string quote = Translations.T("{0}, up to {1} flights a day each way, {2} a seat.", DisplayUnits.Kilometres(km * 1000.0, "0.0"),
                     type.DeparturesPerDay, Money(type.FareCents(km)));
                 if (route.ViaCorridor) quote += " " + Translations.T("Round the dense town along a corridor.");
+                // TRANSLATORS: A text in the path tools hud. {0} is a height; {1} is the ceil
                 else if (route.High) quote += " " + Translations.T("Over the dense town at {0}, {1} minutes longer.", DisplayUnits.Height(route.CruiseM), (int)math.ceil(route.ExtraMinutes));
                 return (null, quote);
             },
@@ -222,6 +232,7 @@ namespace OpenSquare.UI
                 return new AddHeliLineCommand(typeId, a, b);
             },
             Result = c => c is AddHeliLineCommand add && (add.Number > 0 || add.Reason != null)
+                // TRANSLATORS: A text in the path tools hud. {0} is the number
                 ? add.Reason != null ? Translations.T(add.Reason) : Translations.T("Helicopter line {0} is open.", add.Number)
                 : null,
         };
@@ -280,11 +291,14 @@ namespace OpenSquare.UI
             {
                 float metres = 0f;
                 for (int i = 1; i < points.Count; i++) metres += math.distance(points[i - 1].xz, points[i].xz);
+                // TRANSLATORS: A text in the path tools hud. {0} is a length
                 if (metres < HeliCorridorSet.MinLengthM) return (Translations.T("A flight corridor is at least {0} long.", DisplayUnits.Length(HeliCorridorSet.MinLengthM)), null);
+                // TRANSLATORS: A text in the path tools hud. {0} is a length
                 return (null, Translations.T("A corridor {0} long.", DisplayUnits.Length(metres)));
             },
             Make = (points, _) => new AddHeliCorridorCommand(Line(points)),
             Result = c => c is AddHeliCorridorCommand add && (add.Number > 0 || add.Reason != null)
+                // TRANSLATORS: A text in the path tools hud. {0} is the corridor title
                 ? add.Reason != null ? Translations.T(add.Reason) : Translations.T("{0} is drawn.", CorridorTitle(add.Number))
                 : null,
             Overlay = (em, _) => CorridorSegments(em),
@@ -295,6 +309,7 @@ namespace OpenSquare.UI
         {
             HeliShuttleSystem system = HeliShuttleSystem.Of(World.DefaultGameObjectInjectionWorld);
             string title = system?.Lines.Corridors.Title(number);
+            // TRANSLATORS: A text in the path tools hud. {0} is the number
             return string.IsNullOrEmpty(title) ? Translations.T("Flight corridor {0}", number) : title;
         }
 
@@ -309,12 +324,14 @@ namespace OpenSquare.UI
                 HeliShuttleSystem system = HeliShuttleSystem.Of(em.World);
                 int n = system?.Lines.Corridors.Nearest(at.x, at.z, 100f) ?? 0;
                 if (n == 0) return (null, null);
+                // TRANSLATORS: A heading in the path tools hud. {0} is the corridor title
                 return (Translations.T("Name {0}.", CorridorTitle(n)), new RenameHeliCorridorCommand(n, system.Lines.Corridors.NameOf(n)));
             },
             PickedHere = c =>
             {
                 if (c is RenameHeliCorridorCommand rename) HeliCorridorRenameDialog.Open(rename.Number, rename.Name);
             },
+            // TRANSLATORS: A text in the path tools hud. {0} is the number
             Result = c => c is RenameHeliCorridorCommand rm && rm.Done ? Translations.T("Flight corridor {0} is named.", rm.Number) : null,
             Overlay = (em, _) => CorridorSegments(em),
         };
@@ -329,8 +346,10 @@ namespace OpenSquare.UI
                 HeliShuttleSystem system = HeliShuttleSystem.Of(em.World);
                 int n = system?.Lines.Corridors.Nearest(at.x, at.z, 100f) ?? 0;
                 if (n == 0) return (null, null);
+                // TRANSLATORS: A heading in the path tools hud. {0} is the corridor title
                 return (Translations.T("Take away {0}.", CorridorTitle(n)), new RemoveHeliCorridorCommand(n));
             },
+            // TRANSLATORS: A text in the path tools hud. {0} is the number
             Result = c => c is RemoveHeliCorridorCommand rm && rm.Removed ? Translations.T("Flight corridor {0} is taken away.", rm.Number) : null,
             Overlay = (em, _) => CorridorSegments(em),
         };
@@ -351,6 +370,7 @@ namespace OpenSquare.UI
                 if (FunicularPoints(points, stops, out float3 from, out float3 to, out List<float3> bends) is string wrong) return (wrong, null);
                 string reason = FunicularLines.Check(em, type, from, to, bends, Editor, out FunicularProfile p, out float3 _, out float3 _, out FunicularTrack track);
                 if (reason != null) return (reason, null);
+                // TRANSLATORS: A text in the path tools hud. {0} is a length; {1} is a height; {2} is a number; {3} is the capacity per hour; {4} is an amount of money
                 string quote = Translations.T("{0} of track climbing {1}, {2} % on average, {3} riders an hour, {4}.",
                     DisplayUnits.Length(p.LengthM), DisplayUnits.Height(p.RiseM), DisplayUnits.Number(p.AverageGradientPct, "0.#"),
                     Funiculars.CapacityPerHour(type, p.LengthM), Money(Funiculars.BuildCostCents(type, p)));
@@ -417,6 +437,7 @@ namespace OpenSquare.UI
                         DisplayUnits.Length(layout.OwnBeamMetres), switches, layout.Stations, trains, Money(layout.BuildCents(type, trains))));
                 }
 
+                // TRANSLATORS: A text in the path tools hud. {0} is a length; {1} is the stations; {2} is the trains; {3} is an amount of money
                 return (null, Translations.T("{0} of beam, {1} stations, {2} trains, {3}.", DisplayUnits.Length(layout.BeamMetres), layout.Stations, trains,
                     Money(layout.BuildCents(type, trains))));
             },
@@ -437,6 +458,7 @@ namespace OpenSquare.UI
                 return share => new LobbyForMonorailCommand(typeId, at, stations, cents, share);
             },
             Result = c => c is AddMonorailLineCommand add && (add.Line != Entity.Null || add.Reason != null)
+                // TRANSLATORS: A text in the path tools hud. {0} is the number
                 ? add.Reason != null ? Translations.T(add.Reason) : Translations.T("Monorail {0} is open.", add.Number) + Cost(add.CostCents)
                 : null,
         };
@@ -454,6 +476,7 @@ namespace OpenSquare.UI
                 string reason = StreetLiftEditor.Check(em, type, points[0], points[1]);
                 if (reason != null) return (reason, null);
                 (float3 bottom, float3 top) = StreetLiftEditor.Ends(points[0], points[1]);
+                // TRANSLATORS: A text in the path tools hud. {0} is a height; {1} is a length; {2} is an amount of money
                 return (null, Translations.T("{0} up, {1} of footbridge, {2}.", DisplayUnits.Height(top.y - bottom.y), DisplayUnits.Length(math.distance(bottom.xz, top.xz)),
                     Money(StreetLiftEditor.CostCents(type, points[0], points[1]))));
             },
@@ -486,6 +509,7 @@ namespace OpenSquare.UI
                 (float2 centre, float heading, float length) = Runway(points);
                 string reason = AirportEditor.Check(em, type, centre, heading, length, s_AirportSide, Editor, out AirportLayout layout);
                 if (reason != null) return (reason, null);
+                // TRANSLATORS: A text in the path tools hud. {0} is a name (of the runway); {1} is a height; {2} is the stands; {3} is an amount of money
                 return (null, Translations.T("Runway {0}, {1}, {2} stands, {3}.", layout.Runway.Name, DisplayUnits.Height(layout.Runway.LengthM), type.Stands,
                     Money(Airports.BuildCostCents(type, (int)layout.Runway.LengthM))));
             },
@@ -517,6 +541,7 @@ namespace OpenSquare.UI
             Id = "economy." + typeId,
             MaxPoints = 2,
             HalfWidth = 1f,
+            // TRANSLATORS: A name or label in the path tools hud. {0} is a value
             Instructions = Translations.Mark("Click the two ends of the pipeline: an end within {0} of another pipeline's joins it, and one at the map's edge connects to the outside. The oil companies build and pay for it."),
             InstructionValues = () => new object[] { DisplayUnits.Length(25) },
             Check = (em, points, _) =>
@@ -529,11 +554,14 @@ namespace OpenSquare.UI
                 }
 
                 float length = math.distance(points[0].xz, points[1].xz);
+                // TRANSLATORS: A text in the path tools hud. {0} is a length
                 if (length < OilPipelines.MinLengthM) return (Translations.T("A pipeline needs its ends at least {0} apart.", DisplayUnits.Length(OilPipelines.MinLengthM)), null);
+                // TRANSLATORS: A text in the path tools hud. {0} is the label; {1} is a length; {2} is a mass
                 return (null, Translations.T("{0}: {1}, up to {2} a day.", type.Label, DisplayUnits.Length(length), DisplayUnits.Mass(type.CapacityKgPerDay / 1000.0, "#,0")));
             },
             Make = (points, _) => new BuildOilPipelineCommand(typeId, points[0].xz, points[1].xz),
             Result = c => c is BuildOilPipelineCommand build && (build.Built != null || build.Reason != null)
+                // TRANSLATORS: A text in the path tools hud. {0} is the built
                 ? build.Reason != null ? Translations.T(build.Reason) : Translations.T("Pipeline {0} is laid.", build.Built.Id)
                 : null,
         };
@@ -554,6 +582,7 @@ namespace OpenSquare.UI
         {
             Id = "water.irrigation",
             HalfWidth = 1.5f,
+            // TRANSLATORS: A name or label in the path tools hud. {0} is a value
             Instructions = Translations.Mark("Click the start, at a dam or on a river, then the canal's course; Enter builds it. Farm fields within {0} of it are watered."),
             InstructionValues = () => new object[] { DisplayUnits.Length(300) },
             Check = (em, points, _) =>
@@ -561,6 +590,7 @@ namespace OpenSquare.UI
                 (IrrigationSource source, int dam, float2[] canal) = Scheme(points);
                 IrrigationScheme planned = IrrigationSession.Plan(source, dam, canal, 0f, out string reason);
                 if (reason != null) return (reason, null);
+                // TRANSLATORS: A text in the path tools hud. {0} is a length; {1} is an amount of money
                 return (null, Translations.T("{0} of canal, {1}.", DisplayUnits.Length(planned.LengthM), Money(planned.CostCents)));
             },
             Make = (points, _) =>
@@ -569,6 +599,7 @@ namespace OpenSquare.UI
                 return new BuildIrrigationCommand(source, dam, canal);
             },
             Result = c => c is BuildIrrigationCommand build && (build.Built != 0 || build.Reason != null)
+                // TRANSLATORS: A text in the path tools hud. {0} is the built
                 ? build.Reason != null ? Translations.T(build.Reason) : Translations.T("Irrigation scheme {0} is built.", build.Built) + Cost(build.CostCents)
                 : null,
         };
@@ -599,10 +630,12 @@ namespace OpenSquare.UI
                 WallPlan plan = WallOf(kind, Line(points), true).plan;
                 if (plan == null) return (Translations.Mark("No map is open."), null);
                 if (plan.Reason != null) return (plan.Reason, null);
+                // TRANSLATORS: A text in the path tools hud. {0} is a length; {1} is a height; {2} is an amount of money
                 return (null, Translations.T("{0} long, up to {1} high, {2}.", DisplayUnits.Length(plan.LengthM), DisplayUnits.Height(plan.MaxHeightM), Money(plan.CostCents)));
             },
             Make = (points, _) => WallOf(kind, Line(points), false).command,
             Result = c => c is BuildWallCommand build && (build.Built != 0 || build.Reason != null)
+                // TRANSLATORS: A text in the path tools hud. {0} is the built
                 ? build.Reason != null ? Translations.T(build.Reason) : Translations.T("Wall {0} is built.", build.Built) + Cost(build.CostCents)
                 : null,
         };
@@ -622,6 +655,7 @@ namespace OpenSquare.UI
                 ShowCanalLocks(plan);   // each lock and its lift (#842)
                 if (plan == null) return (Translations.Mark("No map is open."), null);
                 if (plan.Reason != null) return (plan.Reason, null);
+                // TRANSLATORS: A text in the path tools hud. {0} is a length; {1} is the count; {2} is an amount of money
                 return (null, Translations.T("{0} long, {1} locks or weirs, {2}.", DisplayUnits.Length(plan.LengthM), plan.Locks.Count, Money(plan.CostCents)) + CanalLifts(plan));
             },
             Overlay = (em, points) => CanalLockOutlines(),
@@ -631,6 +665,7 @@ namespace OpenSquare.UI
                 return new DigCanalCommand(Line(points), widths, depths, bank, use);
             },
             Result = c => c is DigCanalCommand dig && (dig.Built != 0 || dig.Reason != null)
+                // TRANSLATORS: A text in the path tools hud. {0} is the built
                 ? dig.Reason != null ? Translations.T(dig.Reason) : Translations.T("Canal {0} is dug.", dig.Built) + Cost(dig.CostCents)
                 : null,
         };

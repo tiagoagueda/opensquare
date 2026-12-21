@@ -40,6 +40,7 @@ namespace OpenSquare.Core.Advisors
 
             advice = new Advice(shareBp >= SevereBp ? 2 : 1, Importance.Warning,
                 Translations.T("Households cannot pay"),
+                // TRANSLATORS: An asset check message in the uncollected check. {0} is an amount of money; {1} is a percentage
                 Translations.T("Last month {0} of taxes, fees and utility bills went unpaid: {1} of what was due.",
                     MunicipalBudget.Money(r.LastMonthUncollectedCents), DisplayUnits.Permille((int)(shareBp / 10))),
                 Translations.T("Lower the taxes and fees that weigh most on households, and zone land for jobs so more of them earn a wage."));
@@ -118,7 +119,9 @@ namespace OpenSquare.Core.Advisors
 
                     long months = d.BacklogCents / d.NeedCents;
                     advice = new Advice(months >= SevereBacklogMonths ? 2 : 1, Importance.Warning,
+                        // TRANSLATORS: An asset check message in the department check. {0} is a name
                         Translations.T("{0}: maintenance falling behind", name),
+                        // TRANSLATORS: An asset check message in the department check. {0} is an amount of money; {1} is a number; {2} is an amount of money; {3} is an amount of money
                         Translations.T("{0} of upkeep is behind, about {1} months of it, and its share of {2} a month does not cover {3}.",
                             MunicipalBudget.Money(d.BacklogCents), DisplayUnits.Count(months), MunicipalBudget.Money(d.AllocationCents),
                             MunicipalBudget.Money(d.NeedCents)),
@@ -133,7 +136,9 @@ namespace OpenSquare.Core.Advisors
                     }
 
                     advice = new Advice(d.ServiceLevelBp < SevereServiceBp ? 2 : 1, Importance.Warning,
+                        // TRANSLATORS: An asset check message in the department check. {0} is a name
                         Translations.T("{0}: running a reduced service", name),
+                        // TRANSLATORS: An asset check message in the department check. {0} is a percentage; {1} is an amount of money; {2} is an amount of money
                         Translations.T("For a second month it runs only {0} of its service: its share of {1} a month against costs of {2}.",
                             DisplayUnits.Permille(d.ServiceLevelBp / 10), MunicipalBudget.Money(d.AllocationCents), MunicipalBudget.Money(d.NeedCents)),
                         Translations.T("Raise its share in the budget panel, or run fewer vehicles on the emptiest lines so the rest keep their timetable."));
@@ -141,7 +146,9 @@ namespace OpenSquare.Core.Advisors
 
                 default:
                     advice = new Advice(1, Importance.Notable,
+                        // TRANSLATORS: An asset check message in the department check. {0} is a name
                         Translations.T("{0}: over its share again", name),
+                        // TRANSLATORS: An asset check message in the department check. {0} is an amount of money; {1} is an amount of money
                         Translations.T("For a second month it spent {0} against a share of {1}; the money comes from the rest of the budget.",
                             MunicipalBudget.Money(d.NeedCents), MunicipalBudget.Money(d.AllocationCents)),
                         Translations.T("Set its share to what it really costs in the budget panel, and take the difference from a department with room to spare."));
@@ -175,6 +182,7 @@ namespace OpenSquare.Core.Advisors
             long shareBp = r.HomelessHouseholds * 10_000L / r.Households;
             advice = new Advice(shareBp >= SevereBp ? 2 : 1, Importance.Warning,
                 Translations.T("Not enough homes"),
+                // TRANSLATORS: An asset check message in the housing check. {0} is a number; {1} is a number
                 Translations.T("{0} households have no home, and only {1} homes stand empty.", DisplayUnits.Count(r.HomelessHouseholds),
                     DisplayUnits.Count(r.VacantHomes)),
                 Translations.T("Zone more residential land, denser near transport and jobs, and give it roads, power and water."));
@@ -213,6 +221,7 @@ namespace OpenSquare.Core.Advisors
 
             advice = new Advice(shareBp >= SevereBp ? 2 : 1, Importance.Notable,
                 Translations.T("Many homes stand empty"),
+                // TRANSLATORS: An asset check message in the empty homes check. {0} is a number; {1} is a percentage
                 Translations.T("{0} homes have nobody living in them: {1} of all homes.", DisplayUnits.Count(r.VacantHomes),
                     DisplayUnits.Permille((int)(shareBp / 10))),
                 Translations.T("Stop zoning homes for now; zone jobs and shops instead and keep taxes bearable, so people want to move here."));
@@ -251,6 +260,7 @@ namespace OpenSquare.Core.Advisors
 
             advice = new Advice(shareBp >= SevereBp ? 2 : 1, Importance.Warning,
                 Translations.T("Businesses short of workers"),
+                // TRANSLATORS: An asset check message in the worker shortage check. {0} is a number; {1} is a percentage; {2} is a number
                 Translations.T("{0} jobs stand open: {1} of all jobs, with only {2} residents looking for work.", DisplayUnits.Count(r.JobVacancies),
                     DisplayUnits.Permille((int)(shareBp / 10)), DisplayUnits.Count(r.JobSeekers)),
                 Translations.T("Zone more homes near the jobs, and connect the city to its neighbours by road or rail so workers can commute in."));
@@ -280,6 +290,7 @@ namespace OpenSquare.Core.Advisors
 
             advice = new Advice(r.RoadsSnowBad >= SevereBad ? 2 : 1, Importance.Warning,
                 Translations.T("Snow slows the roads"),
+                // TRANSLATORS: An asset check message in the snow check. {0} is a number; {1} is a number
                 Translations.T("Snow and ice slow traffic on {0} roads, {1} of them badly.", DisplayUnits.Count(r.RoadsSnowSlowed),
                     DisplayUnits.Count(r.RoadsSnowBad)),
                 r.WinterService <= 0
@@ -318,6 +329,7 @@ namespace OpenSquare.Core.Advisors
 
             advice = new Advice(shareBp >= SevereBp ? 2 : 1, Importance.Warning,
                 Translations.T("Crowded public transport"),
+                // TRANSLATORS: An asset check message in the transit crowding check. {0} is a number; {1} is a percentage
                 Translations.T("Yesterday {0} riders were left behind at stops by full vehicles: {1} of those who wanted to board.",
                     DisplayUnits.Count(r.TransitLeftBehind), DisplayUnits.Permille((int)(shareBp / 10))),
                 Translations.T("Run the busiest lines more often at the peak, or give them larger vehicles."));
@@ -345,8 +357,10 @@ namespace OpenSquare.Core.Advisors
             }
 
             string body = r.TransitQuietLines == 1
+                // TRANSLATORS: An asset check message in the quiet lines check. {0} is the transit quietest line; {1} is a percentage
                 ? Translations.T("Line {0} ran nearly empty yesterday: {1} of its places were used.", r.TransitQuietestLine,
                     DisplayUnits.Permille(r.TransitQuietestLoadBp / 10))
+                // TRANSLATORS: An asset check message in the quiet lines check. {0} is a number; {1} is the transit quietest line; {2} is a percentage
                 : Translations.T("{0} lines ran nearly empty yesterday; line {1} used only {2} of its places.", DisplayUnits.Count(r.TransitQuietLines),
                     r.TransitQuietestLine, DisplayUnits.Permille(r.TransitQuietestLoadBp / 10));
             advice = new Advice(1, Importance.Notable, Translations.T("Lines running empty"), body,
@@ -385,6 +399,7 @@ namespace OpenSquare.Core.Advisors
 
             advice = new Advice(recoveryBp < SevereBp ? 2 : 1, Importance.Notable,
                 Translations.T("Fares cover little of the cost"),
+                // TRANSLATORS: An asset check message in the fare recovery check. {0} is an amount of money; {1} is an amount of money; {2} is a percentage
                 Translations.T("Last month fares brought in {0} against {1} of running costs: {2}.", MunicipalBudget.Money(r.LastMonthFaresCents),
                     MunicipalBudget.Money(r.LastMonthTransitCostCents), DisplayUnits.Permille((int)(recoveryBp / 10))),
                 Translations.T("Raise fares a little, or cut the emptiest lines and run the busy ones more often, so more of each trip is paid for."));
@@ -423,7 +438,9 @@ namespace OpenSquare.Core.Advisors
             }
 
             advice = new Advice(shareBp >= SevereBp ? 2 : 1, Importance.Notable,
+                // TRANSLATORS: An asset check message in the broadband check. Short text: keep the translation short too
                 Translations.T("Slow internet"),
+                // TRANSLATORS: An asset check message in the broadband check. {0} is a number; {1} is a percentage
                 Translations.T("{0} buildings, {1} of them, get slower internet than people expect today. Offices and shops settle where it is fast.",
                     DisplayUnits.Count(r.BroadbandShort), DisplayUnits.Permille((int)(shareBp / 10))),
                 Translations.T("Lay fibre cables from a fibre exchange to the slow streets, or put up mobile masts near them."));
@@ -454,8 +471,10 @@ namespace OpenSquare.Core.Advisors
             int severity = (r.ApprovalBp < SevereBp ? 2 : 1) + (r.InCampaign ? 1 : 0);
             string approval = DisplayUnits.Permille(r.ApprovalBp / 10);
             string body = r.WorstTopic >= 0
+                // TRANSLATORS: An asset check message in the approval check. {0} is the approval; {1} is the t
                 ? Translations.T("Only {0} of electors approve of the mayor. What they are least happy with: {1}.", approval,
                     Translations.T(Topics.Name((Topic)r.WorstTopic)))
+                // TRANSLATORS: An asset check message in the approval check. {0} is the approval
                 : Translations.T("Only {0} of electors approve of the mayor.", approval);
             advice = new Advice(severity, Importance.Warning, Translations.T("Approval is low"), body, FixFor(r.WorstTopic));
             return true;
@@ -508,7 +527,9 @@ namespace OpenSquare.Core.Advisors
 
             long days = Math.Max(0, r.NearestDecisionDays);
             advice = new Advice(days <= UrgentDays ? 2 : 1, Importance.Warning,
+                // TRANSLATORS: An asset check message in the decisions check. {0} is the count
                 Translations.N(r.DecisionsWaiting, "{0} decision waiting", "{0} decisions waiting"),
+                // TRANSLATORS: An asset check message in the decisions check. {0} is the count
                 Translations.N(days, "The first deadline is in {0} day; a proposal left undecided is rejected.",
                     "The first deadline is in {0} days; a proposal left undecided is rejected."),
                 Translations.T("Open the proposals in the politics panel and approve or reject each one."));
@@ -534,9 +555,11 @@ namespace OpenSquare.Core.Advisors
             }
 
             long days = Math.Max(0, r.NearestPromiseDays);
+            // TRANSLATORS: An asset check message in the promises check. {0} is the count; {1} is the nearest promise
             string body = Translations.N(days, "We promised: {1}. It falls due in {0} day.", "We promised: {1}. It falls due in {0} days.", r.NearestPromise);
             if (r.PromisesDueSoon > 1)
             {
+                // TRANSLATORS: An asset check message in the promises check. {0} is the count
                 body += " " + Translations.N(r.PromisesDueSoon - 1, "{0} more promise falls due soon after.", "{0} more promises fall due soon after.");
             }
 

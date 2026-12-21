@@ -50,11 +50,14 @@ namespace OpenSquare.UI
             UtilityFacility facility = em.GetComponentData<UtilityFacility>(target.Entity);
             SolarPlants.Outline(em, target.Entity, out double[] xs, out double[] zs);
             view.Title(IconKind.Sun, Translations.T("Solar power plant"),
+                // TRANSLATORS: A heading in the solar plant inspector, beside the sun icon. {0} is a number; {1} is an area
                 Translations.T("{0} panels on {1}", DisplayUnits.Count(site.Panels), DisplayUnits.Area(SolarFarm.Area(xs, zs))));
 
             UtilityStatus.Facilities.TryGetValue(target.Entity, out FacilityStatus status);
+            // TRANSLATORS: A row in a panel in the solar plant inspector, beside the sun icon. {0} is the megawatts
             view.Row(IconKind.Sun, Translations.T("Peak output: {0}", Megawatts(site.PeakWatts)),
                 Translations.T("The panels' rated output, in sunlight of 1000 W/m²."));
+            // TRANSLATORS: A row in a panel in the solar plant inspector, beside the power line icon. {0} is the megawatts; {1} is the megawatts
             view.Row(IconKind.PowerLine, Translations.T("Now: {0}, of {1} in this sun and cloud", Megawatts(status.Output), Megawatts(status.Available)),
                 Translations.T("The power solver takes what the grid needs, up to what the sun gives the panels now."));
             if (status.Available <= 0)
@@ -66,11 +69,14 @@ namespace OpenSquare.UI
                 view.Row(IconKind.Warning, Translations.T("It gives nothing to the grid: join its transformer to a 15 kV line."), null, FactTone.Warning);
             }
 
+            // TRANSLATORS: A row in a panel in the solar plant inspector, beside the ruler icon. {0} is a number; {1} is the azimuth degrees; {2} is a length
             view.Row(IconKind.Ruler, Translations.T("Panels tilted {0}°, facing {1}, rows {2} apart", DisplayUnits.Number(site.TiltDegrees, "0"),
+                // TRANSLATORS: "south": A row in a panel in the solar plant inspector, beside the ruler icon. Short text: keep the translation short too | "north": A row in a panel in the solar plant inspector, beside the ruler icon. Short text: keep the translation short too
                 site.AzimuthDegrees > 90f && site.AzimuthDegrees < 270f ? Translations.T("south") : Translations.T("north"), DisplayUnits.Length(site.PitchMetres)),
                 Translations.T("Facing the equator, tilted for the latitude, with the rows far enough apart not to shade each other at noon in midwinter."));
 
             long upkeepCents = Difficulty.Upkeep(site.BuiltCents * UtilityCosts.UpkeepBp(SolarPlants.Type) / 10_000);
+            // TRANSLATORS: A row in a panel in the solar plant inspector, beside the money icon. {0} is an amount of money; {1} is an amount of money
             view.Row(IconKind.Money, Translations.T("Built for {0}; upkeep {1} a year", DisplayUnits.Money(site.BuiltCents / 100.0), DisplayUnits.Money(upkeepCents / 100.0)));
             view.Note(Translations.T("Draw its site again with the solar plant tool, starting inside it, to lay the panels out again."));
             if (SolarPlants.Type is FacilityType type) NeedsChecklist.Facility(em, target.Entity, facility, type, view);   // issue #609

@@ -33,7 +33,7 @@ CHECKS=(
   "generated-extras|pictures, sounds, icon and demography tables match their sources|strict"
   "mirror-readme|the GitHub mirror's README is up to date|strict"
   "workflows|no pull request can reach a host-mode runner|strict"
-  "ci-tools|release, health check, third-party list and package index tools|strict"
+  "ci-tools|release, health check, third-party list, package index and Weblate screenshot tools|strict"
   "bitcoin-qr|the Bitcoin QR code's SVGs match the code|strict"
   "website|the website builds|strict"
   "relay|the report relay's tests, and a publish as its Dockerfile does it|strict"
@@ -149,7 +149,8 @@ check_ci_tools() { need "${py:-python3}" "Python 3.11 or later" || return $?
   "$py" Tools/ci/test_release_notes.py && "$py" Tools/ci/test_release_publish.py \
     && "$py" Tools/ci/test_health_check.py && "$py" Tools/ci/test_ci_times.py && "$py" Tools/ci/test_slow_tests.py \
     && "$py" Tools/ci/test_bench_history.py && "$py" Tools/ci/test_check_third_party.py \
-    && "$py" Tools/ci/check_third_party.py && "$py" Tools/modding/test_build_index.py; }
+    && "$py" Tools/ci/check_third_party.py && "$py" Tools/modding/test_build_index.py \
+    && "$py" Tools/weblate/test_upload_screenshots.py; }
 
 check_bitcoin_qr() { need "${py:-python3}" "Python 3.11 or later" || return $?; "$py" Tools/ci/bitcoin_qr.py --check; }
 

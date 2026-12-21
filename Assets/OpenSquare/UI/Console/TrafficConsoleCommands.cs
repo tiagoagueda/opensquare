@@ -37,6 +37,7 @@ namespace OpenSquare.UI
                     int trips = args.Length > 2 && int.TryParse(args[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out int t) ? t : 400;
                     TrafficPriorityRules rules = TrafficPriorityRules.Current;
                     CommandQueue.Enqueue(new StartTrafficDemoCommand(ViewCentre(), size, trips, rules.Junction, rules.PedestriansFirstAtCrossings));
+                    // TRANSLATORS: Console output in the traffic console commands. {0} is the size; {1} is the trips
                     return Translations.T("Building a {0} by {0} street grid with {1} trips where the camera looks.", size, trips);
                 }
 
@@ -56,6 +57,7 @@ namespace OpenSquare.UI
                             float3 c = ViewCentre();
                             CommandQueue.Enqueue(new SetTrafficDetailCommand(DetailMode.Area,
                                 new float4(c.x - ViewHalfSize, c.z - ViewHalfSize, c.x + ViewHalfSize, c.z + ViewHalfSize)));
+                            // TRANSLATORS: Console output in the traffic console commands. {0} is the view half size
                             return Translations.T("Traffic moves every tick within {0} m of where the camera looks, by events elsewhere.", ViewHalfSize);
                         }
 
@@ -77,6 +79,7 @@ namespace OpenSquare.UI
                     }
 
                     CommandQueue.Enqueue(new AddRandomTripsCommand(trips));
+                    // TRANSLATORS: Console output in the traffic console commands. {0} is the trips
                     return Translations.T("Adding {0} trips between random points of the roads, leaving over the next five minutes.", trips);
                 }
 
@@ -100,6 +103,7 @@ namespace OpenSquare.UI
                     }
 
                     double mean = st.Arrived > 0 ? st.TripSeconds / st.Arrived : 0;
+                    // TRANSLATORS: Console output in the traffic console commands. {0} is the active count; {1} is the ticked; {2} is the ticked; {3} is the pending count; {4} is the arrived; {5} is the mean; {6} is the no route; {7} is the gridlocks found; {8} is the reroutes; {9} is the gridlock removals; {10} is the stuck removals
                     return Translations.T(
                         "{0} moving ({1} every tick, {2} by events), {3} waiting to leave · {4} arrived, mean trip {5:0} s · {6} without a route · gridlocks {7}: {8} rerouted, {9} removed · {10} removed when stuck",
                         sim.ActiveCount, ticked, sim.ActiveCount - ticked, sim.PendingCount, st.Arrived, mean, st.NoRoute,

@@ -156,6 +156,7 @@ namespace OpenSquare.UI
                 {
                     Debug.LogException(job.Error);
                     s_SavedTick = null; // nothing on disk holds what was marked saved
+                    // TRANSLATORS: A text in the save games. {0} is the message
                     errors.Add(Translations.T("Could not save: {0}", job.Error.Message));
                     return null;
                 }
@@ -165,6 +166,7 @@ namespace OpenSquare.UI
             catch (Exception e)
             {
                 Debug.LogException(e);
+                // TRANSLATORS: A text in the save games. {0} is the message
                 errors.Add(Translations.T("Could not save: {0}", e.Message));
                 return null;
             }

@@ -208,6 +208,7 @@ namespace OpenSquare.Presentation.Tools
             // The card by the cursor: how far the circle reaches from its centre while it is dragged (#463).
             if (Dragging && Drawn.HasValue)
             {
+                // TRANSLATORS: A text in the evacuation tool. {0} is a length
                 CostPreview.Show(new CostQuote { Note = Translations.T("{0} from the centre", DisplayUnits.Length(Drawn.Value.RadiusM)) }, Time.frameCount);
             }
 

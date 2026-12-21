@@ -75,6 +75,7 @@ namespace OpenSquare.UI
             for (int i = 0; i < systems.Count; i++)
             {
                 PowerSystem system = systems[i];
+                // TRANSLATORS: A name or label in the rail picker options. Short text: keep the translation short too
                 Axis("power." + system.IdPart, "rail-power", 130 + i, Translations.Mark("Power system"), "plug",
                     () => system.ToString(), rail => RailPicker.With(rail, RailRules.Current, power: system), rail => rail.Power == system, pick, era);
             }
@@ -102,7 +103,9 @@ namespace OpenSquare.UI
                 (int gauge, int second) = gauges[i];
                 Axis("gauge." + gauge + "." + second, "rail-gauge", 150 + i,
                     CentralRail.Is(gauge) ? CentralRailName // #1283: light rail for guided trams
+                    // TRANSLATORS: A name or label in the rail picker options. Short text: keep the translation short too
                     : second > 0 ? Translations.Mark("Dual gauge: three or four rails, for trains of either") : Translations.Mark("Track gauge"), "ruler",
+                    // TRANSLATORS: A text in the rail picker options. {0} is the millimetres; {1} is the millimetres
                     () => CentralRail.Is(gauge) ? Translations.T(CentralRailLabel) : second > 0 ? Translations.T("{0} + {1}", DisplayUnits.Millimetres(gauge), DisplayUnits.Millimetres(second)) : DisplayUnits.Millimetres(gauge),
                     rail => RailPicker.With(rail, RailRules.Current, gauge: (gauge, second)),
                     rail => rail.GaugeMm == gauge && rail.SecondGaugeMm == second, pick, era);

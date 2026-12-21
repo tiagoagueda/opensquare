@@ -259,6 +259,7 @@ namespace OpenSquare.Commands.Multiplayer
             }
             catch (SocketException e)
             {
+                // TRANSLATORS: A text in the multiplayer runtime. {0} is the port; {1} is the message
                 return Translations.T("Cannot listen on port {0}: {1}", options.Port, e.Message);
             }
 
@@ -301,6 +302,7 @@ namespace OpenSquare.Commands.Multiplayer
 
             if (!NetAddress.TryParse(options.Address, out _, out _))
             {
+                // TRANSLATORS: A text in the multiplayer runtime. {0} is the address; {1} is the default port
                 return Translations.T("\"{0}\" is not an address: write host:port, for example 192.168.1.20:{1}.", options.Address, NetAddress.DefaultPort);
             }
 
@@ -442,6 +444,7 @@ namespace OpenSquare.Commands.Multiplayer
                 OpenLobbyScreen(false);
             };
             s.PeerTooFarBehind += (player, reason) =>
+                // TRANSLATORS: A message to the player in the multiplayer runtime. {0} is the player
                 Notify(Translations.T("Player {0} was dropped", player), Translations.T("This machine could not send to them fast enough: they were too far behind."));
             s.HashReceived += (player, turn, hash) => HashTrace.Reported(player, turn, hash);
             s.DesyncDetected += (player, turn, theirs, ours) => Debug.LogWarning(LogPrefix + $"DESYNC: player {player} has hash {theirs:x16} after turn {turn}, this machine {ours:x16}");
@@ -755,6 +758,7 @@ namespace OpenSquare.Commands.Multiplayer
 
             if (bytes.Length > NetLimits.MaxCommandBytes)
             {
+                // TRANSLATORS: A message to the player in the multiplayer runtime. {0} is the length; {1} is the max command bytes
                 Notify(Translations.T("This action is too big to send to the other players."), Translations.T("{0} KB; at most {1} KB.", bytes.Length / 1024, NetLimits.MaxCommandBytes / 1024));
                 return true;
             }

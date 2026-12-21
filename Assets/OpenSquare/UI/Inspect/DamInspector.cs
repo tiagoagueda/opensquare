@@ -61,7 +61,9 @@ namespace OpenSquare.UI
             Dam d = DamSession.Current?.Get((int)target.Id);
             if (d == null) return;
             string name = DamName(d);
+            // TRANSLATORS: A heading in the dam inspector, beside the water icon. {0} is the t; {1} is the t
             view.Title(IconKind.Water, name, Translations.T("{0} · {1}", Translations.T(DamDesign.StageName(d.Stage)),
+                // TRANSLATORS: A heading in the dam inspector, beside the water icon. {0} is a length; {1} is a height
                 Translations.T("{0} long, {1} high", DisplayUnits.Length(d.LengthM), DisplayUnits.Height(d.HeightM))));
             view.GoTo(new float3(d.BedX, d.CrestLevel, d.BedZ));
             view.Lens(RiverFlowOverlay.Id);   // the river it holds back, by its flow (#581)
@@ -73,22 +75,28 @@ namespace OpenSquare.UI
             if (d.Built)
             {
                 FactTone tone = d.Drought ? FactTone.Bad : d.FullPermille < d.TargetPermille ? FactTone.Warning : FactTone.Good;
+                // TRANSLATORS: A row in a panel in the dam inspector, beside the water icon. {0} is a percentage; {1} is a percentage; {2} is a volume; {3} is a volume
                 view.Row(IconKind.Water, Translations.T("{0} full (target {1}): {2} of {3}", DisplayUnits.Permille(d.FullPermille), DisplayUnits.Permille(d.TargetPermille),
                     DisplayUnits.Volume(d.VolumeM3), DisplayUnits.Volume(d.FullVolumeM3)), null, tone);
+                // TRANSLATORS: A row in a panel in the dam inspector, beside the raise icon. {0} is a height; {1} is a height
                 view.Row(IconKind.Raise, Translations.T("Level {0}; full at {1}", DisplayUnits.Height(level), DisplayUnits.Height(d.FullLevel)));
                 double days = d.DaysOfSupply;
                 view.Row(IconKind.Calendar, double.IsInfinity(days) || double.IsNaN(days)
                     ? Translations.T("The reservoir is not going down.")
+                    // TRANSLATORS: A row in a panel in the dam inspector, beside the calendar icon. {0} is a number
                     : Translations.T("{0} days of water left at this use.", DisplayUnits.Count((long)System.Math.Floor(days))), null,
                     !double.IsInfinity(days) && days < 60 ? FactTone.Warning : FactTone.Normal);
                 if (d.Drought) view.Row(IconKind.Warning, Translations.T("Drought: the reservoir is far below its target."), null, FactTone.Bad);
                 else if (DamSession.DroughtNoticed(d)) view.Row(IconKind.Warning, Translations.T("Still under the drought warning until it is back near its target."), null, FactTone.Warning);
             }
 
+            // TRANSLATORS: A text in the dam inspector. Short text: keep the translation short too
             view.Tab("Water");
             Water(d, view);
+            // TRANSLATORS: A text in the dam inspector. Short text: keep the translation short too
             view.Tab("Past year");
             PastYear(d, view);
+            // TRANSLATORS: A text in the dam inspector. Short text: keep the translation short too
             view.Tab("Details");
             foreach (string line in DamSession.Describe(d).Split('\n'))
             {
@@ -115,27 +123,40 @@ namespace OpenSquare.UI
                 return;
             }
 
+            // TRANSLATORS: A text in the dam inspector, beside the import icon. Short text: keep the translation short too
             view.Section(IconKind.Import, Translations.T("In"));
+            // TRANSLATORS: A row in a panel in the dam inspector, beside the water icon. {0} is a flow
             view.Row(IconKind.Water, Translations.T("River: {0}", Flow(d.InflowM3s)));
+            // TRANSLATORS: A row in a panel in the dam inspector, beside the rain icon. {0} is a flow
             view.Row(IconKind.Rain, Translations.T("Rain on the reservoir: {0}", Flow(d.RainM3s)));
+            // TRANSLATORS: A text in the dam inspector, beside the export icon. Short text: keep the translation short too
             view.Section(IconKind.Export, Translations.T("Out"));
+            // TRANSLATORS: A row in a panel in the dam inspector, beside the water icon. {0} is a flow; {1} is a flow
             view.Row(IconKind.Water, Translations.T("Minimum flow: {0} of {1}", Flow(d.MinimumReleasedM3s), Flow(d.MinimumM3s)), null,
                 d.MinimumReleasedM3s + 1e-6 < d.MinimumM3s ? FactTone.Warning : FactTone.Normal);
+            // TRANSLATORS: A row in a panel in the dam inspector, beside the tank icon. {0} is a flow
             view.Row(IconKind.Tank, Translations.T("Drinking water and irrigation: {0}", Flow(d.DrawnM3s)));
+            // TRANSLATORS: A row in a panel in the dam inspector, beside the electric icon. {0} is a flow
             view.Row(IconKind.Electric, Translations.T("Turbines: {0}", Flow(d.PowerM3s)));
+            // TRANSLATORS: A row in a panel in the dam inspector, beside the outfall icon. {0} is a flow; {1} is a flow
             view.Row(IconKind.Outfall, Translations.T("Released: {0}; spilled: {1}", Flow(d.RuleReleaseM3s), Flow(d.SpillM3s)));
+            // TRANSLATORS: A row in a panel in the dam inspector, beside the sun icon. {0} is a flow; {1} is a flow
             view.Row(IconKind.Sun, Translations.T("Evaporation: {0}; seepage: {1}", Flow(d.EvaporationM3s), Flow(d.SeepageM3s)));
+            // TRANSLATORS: A row in a panel in the dam inspector, beside the water icon. {0} is a flow
             view.Row(IconKind.Water, Translations.T("The river below carries {0}.", Flow(d.ReleaseM3s)));
             view.Note(DamReadout.Order(d.Rules));
 
+            // TRANSLATORS: A text in the dam inspector, beside the settings icon. Short text: keep the translation short too
             // How it is operated: the dam tool's M and Y, as buttons.
             view.Section(IconKind.Settings, Translations.T("Operation"));
             float2 at = new float2(d.BedX, d.BedZ);
             DamMode next = NextMode(d.Rules.Mode);
+            // TRANSLATORS: A row in a panel in the dam inspector, beside the automatic icon. {0} is the t
             VisualElement mode = view.Row(IconKind.Automatic, Translations.T("Operated: {0}", Translations.T(DamReadout.ModeName(d.Rules.Mode))));
             mode.Add(Ui.Box("os-grow"));
             mode.Add(Ui.Plain(new Button(() => SentCommands.Send(new SetDamRulesCommand(at, PickRadius) { Mode = next }))
             {
+                // TRANSLATORS: A button label in the dam inspector. {0} is the t
                 text = Translations.T("Switch to {0}", Translations.T(DamReadout.ModeName(next))),
             }));
             if (d.Safety != null && d.Safety.Gated)
@@ -146,6 +167,7 @@ namespace OpenSquare.UI
                     ? Translations.T("The spillway's gates open ahead of a flood.")
                     : Translations.T("The spillway's gates hold the full level and open as a flood fills it."));
                 row.Add(Ui.Box("os-grow"));
+                // TRANSLATORS: A button label in the dam inspector. Short text: keep the translation short too
                 row.Add(Ui.Plain(new Button(() => SentCommands.Send(new SetDamRulesCommand(at, PickRadius) { GateMode = other })) { text = Translations.T("Change") }));
             }
         }
@@ -182,18 +204,23 @@ namespace OpenSquare.UI
                 for (int s = 1; s < step && ago + s < n && !shortOfMinimum; s++) shortOfMinimum = d.History(ago + s).shortOfMinimum;
                 full[k] = permille / 10.0;
                 shortDays[k] = shortOfMinimum ? permille / 10.0 : double.NaN;
+                // TRANSLATORS: "today": A text in the dam inspector. Short text: keep the translation short too | "-{0} d": A text in the dam inspector. {0} is the ago
                 labels.Add(ago == 0 ? Translations.T("today") : Translations.T("-{0} d", ago));
+                // TRANSLATORS: "Today": A text in the dam inspector. Short text: keep the translation short too | "{0} day ago": A text in the dam inspector. {0} is the count
                 titles.Add(ago == 0 ? Translations.T("Today") : Translations.N(ago, "{0} day ago", "{0} days ago"));
             }
 
+            // TRANSLATORS: A text in the dam inspector. {0} is a number
             var chart = new Chart { Format = v => Translations.T("{0} %", DisplayUnits.Number(v, "0")) };
             chart.AddToClassList("os-frame-chart");
             chart.SetData(ChartKind.Line, labels, titles,
+                // TRANSLATORS: A text in the dam inspector. Short text: keep the translation short too
                 new ChartSeries("How full", full), new ChartSeries("River below short of its minimum flow", shortDays));
             view.Add(chart);
             int shortCount = d.ShortDays;
             if (shortCount > 0)
             {
+                // TRANSLATORS: A row in a panel in the dam inspector, beside the warning icon. {0} is a number
                 view.Row(IconKind.Warning, Translations.T("The river below went short of its minimum flow on {0} days of the past year.", DisplayUnits.Count(shortCount)), null, FactTone.Warning);
             }
         }

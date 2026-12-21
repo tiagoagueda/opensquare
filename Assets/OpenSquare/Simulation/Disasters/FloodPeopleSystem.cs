@@ -173,6 +173,7 @@ namespace OpenSquare.Simulation.Disasters
         {
             int n = reach.PointCount;
             if (n < 2) return null;
+            // TRANSLATORS: A name or label in the flood people system. Short text: keep the translation short too
             var zone = new EvacuationZone { Reason = Translations.Mark("River flood"), Source = EvacuationSource.Warning, SourceId = id };
             float maxM = RiverFloodDesign.RadiusM(reach.Width);
             Func<float, float, float> ground = (x, z) => map.HeightAt(new float2(x, z));
@@ -398,6 +399,7 @@ namespace OpenSquare.Simulation.Disasters
             if (e.LastNoticeHour != long.MinValue && hour - e.LastNoticeHour < NoticeEveryHours) return;
             NotificationFeed.Post(nowMs, NotificationArea.Environment, e.UnreportedDeaths > 0 ? Importance.Critical : Importance.Warning,
                 Translations.T("Caught in the flood"),
+                // TRANSLATORS: A text in the flood people system. {0} is a number; {1} is a number
                 Translations.T("{0} people drowned and {1} were hurt in deep or fast flood water. Keep people out of the water and off flooded roads.",
                     DisplayUnits.Count(e.UnreportedDeaths), DisplayUnits.Count(e.UnreportedInjured)));
             e.UnreportedDeaths = e.UnreportedInjured = 0;

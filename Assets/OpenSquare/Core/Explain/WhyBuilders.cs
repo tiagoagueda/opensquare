@@ -21,6 +21,7 @@ namespace OpenSquare.Core.Explain
         /// <summary>A household's satisfaction: the neutral 50 and its seven parts, the score clamped to 0 to 100.</summary>
         public static WhyParts Satisfaction(in SatisfactionParts p)
         {
+            // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
             var why = new WhyParts(Translations.Mark("Satisfaction"), WhyUnit.Points)
             {
                 Start = SatisfactionParts.Neutral,
@@ -36,9 +37,11 @@ namespace OpenSquare.Core.Explain
             return why
                 .AddPart("Work", Translations.Mark("Work, or looking for it"), p.Jobs, "economy.economy")
                 .AddPart("Home", Translations.Mark("Rent against income"), p.Rent, "zoning")
+                // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
                 .AddPart("Savings", Translations.Mark("Debt"), p.Debt)
                 .AddPart("Environment", Translations.Mark("Quality of life where they live"), p.Quality, "wellbeing")
                 .AddPart("Traffic", Translations.Mark("Commute over 45 minutes"), p.Commute, "traffic")
+                // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
                 .AddPart("Health", Translations.Mark("Health"), p.Health, "services")
                 .AddPart("Religious", Translations.Mark("A place of worship nearby"), p.Worship, "services");
         }
@@ -109,6 +112,7 @@ namespace OpenSquare.Core.Explain
             return why
                 .AddPart("Trust", Translations.Mark("Trust in the mayor's party"), trust / (double)total, "politics.panel")
                 .AddPart("Party", Translations.Mark("How close they stand to the mayor's party"), closeness / (double)total, "politics.panel")
+                // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
                 .AddPart("Megaphone", Translations.Mark("The news"), news / (double)total, "politics.panel")
                 .AddPart("Proposal", Translations.Mark("Projects near their homes"), local / (double)total, "politics.panel");
         }
@@ -139,13 +143,21 @@ namespace OpenSquare.Core.Explain
 
         public static string TopicName(Topic t) => t switch
         {
+            // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
             Topic.Commute => Translations.Mark("Getting about"),
+            // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
             Topic.Housing => Translations.Mark("Housing costs"),
+            // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
             Topic.Services => Translations.Mark("Services nearby"),
+            // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
             Topic.Pollution => Translations.Mark("Clean air"),
+            // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
             Topic.Noise => Translations.Mark("Quiet"),
+            // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
             Topic.Safety => Translations.Mark("Safety"),
+            // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
             Topic.Jobs => Translations.Mark("Jobs"),
+            // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
             _ => Translations.Mark("Local taxes"),
         };
 
@@ -196,6 +208,7 @@ namespace OpenSquare.Core.Explain
                 .AddPart("Vacant", Translations.Mark("Empty homes kept for moves"), p.EmptyForMoves)
                 .AddPart("Tax", Translations.Mark("Taxes against the usual rate"), p.Taxes, "economy.budget")
                 .AddPart("Vacant", homes ? Translations.Mark("Homes standing empty") : Translations.Mark("Premises standing empty"), p.Vacant)
+                // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
                 .AddPart("Construction", Translations.Mark("Being built"), p.Building)
                 .AddPart("Construction", Translations.Mark("Sites started today"), p.TakenToday);
         }
@@ -215,6 +228,7 @@ namespace OpenSquare.Core.Explain
         public static WhyParts LandValueOf(LandValueExplanation e)
         {
             if (e == null || e.Places == 0) return null;
+            // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
             var why = new WhyParts(Translations.Mark("Land value"), WhyUnit.Permille)
             {
                 Start = 1000,
@@ -231,13 +245,19 @@ namespace OpenSquare.Core.Explain
             LandValueFactorKind.Access => factor.Permille >= 0 ? Translations.Mark("Daily needs within a walk") : Translations.Mark("Few daily needs within a walk"),
             LandValueFactorKind.Services => Translations.Mark("Services and leisure nearby"),
             LandValueFactorKind.Parks => Translations.Mark("Parks and nature nearby"),
+            // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
             LandValueFactorKind.Water => Translations.Mark("Water nearby"),
             LandValueFactorKind.View => Translations.Mark("A view from higher ground"),
+            // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
             LandValueFactorKind.Trees => Translations.Mark("Tree cover"),
+            // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
             LandValueFactorKind.Noise => Translations.Mark("Noise"),
+            // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
             LandValueFactorKind.Air => Translations.Mark("Air pollution"),
+            // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
             LandValueFactorKind.Crime => Translations.Mark("Crime"),
             LandValueFactorKind.Sewage => Translations.Mark("Sewage and floods"),
+            // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
             LandValueFactorKind.Waste => Translations.Mark("Uncollected waste"),
             LandValueFactorKind.WasteFacility => Translations.Mark("A waste facility nearby"),
             LandValueFactorKind.Hazard => Translations.Mark("A tanker terminal's safety distance"),
@@ -281,13 +301,21 @@ namespace OpenSquare.Core.Explain
         /// <summary>A firm's profit for a month: what came in less what went out, then the causes its card knows, as notes.</summary>
         public static WhyParts Profit(in FirmAccounts a, IReadOnlyList<string> causesEnglish = null)
         {
+            // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
             var why = new WhyParts(Translations.Mark("Profit"), WhyUnit.Cents);
+            // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
             why.AddPart("Shop", Translations.Mark("Sales"), a.Sales)
+                // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
                 .AddPart("Export", Translations.Mark("Exports"), a.Exports)
+                // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
                 .AddPart("Import", Translations.Mark("Inputs bought"), -a.Inputs)
+                // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
                 .AddPart("Freight", Translations.Mark("Freight"), -a.Freight)
+                // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
                 .AddPart("Work", Translations.Mark("Wages"), -a.Wages)
+                // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
                 .AddPart("Building", Translations.Mark("Rent"), -a.Rent)
+                // TRANSLATORS: A name or label in the why builders. Short text: keep the translation short too
                 .AddPart("Tax", Translations.Mark("Taxes"), -a.Taxes, "economy.budget");
             if (causesEnglish != null && causesEnglish.Count > 0) why.NoteEnglish = causesEnglish[0];
             return why;

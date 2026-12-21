@@ -175,10 +175,13 @@ namespace OpenSquare.UI
             var header = Ui.Box("os-row");
             header.Add((GlyphPictures.Has(icon) ? new Icon(icon) : new Icon(Achievement.DefaultIcon)).Classes("os-lead-lg"));
             var title = Ui.Box("os-col", "os-grow");
+            // TRANSLATORS: A label in the celebration hud (element os-tiny). Short text: keep the translation short too
             title.Add(a != null ? Ui.Text("Achievement unlocked", "os-tiny", "os-faint")
+                // TRANSLATORS: A label in the celebration hud (element os-tiny). Short text: keep the translation short too
                 : custom != null ? Ui.Raw(custom.Kicker, "os-tiny", "os-faint") : Ui.Text("Opening ceremony", "os-tiny", "os-faint"));
             title.Add(Ui.Raw(a != null ? Translations.TP(a.PackageId, a.Name) : custom != null ? custom.Title : earned.Opening.Title(), "os-celebration-title"));
             header.Add(title);
+            // TRANSLATORS: A button label in the celebration hud, beside the close icon. Short text: keep the translation short too
             header.Add(Ui.IconButton(IconKind.Close, "Close", () =>
             {
                 m_Queue.Dismiss();
@@ -200,23 +203,28 @@ namespace OpenSquare.UI
             else if (!string.IsNullOrEmpty(a.Description)) m_Root.Add(Ui.Raw(Translations.TP(a.PackageId, a.Description), "os-celebration-text"));
             if (a != null && a.Unlocks.Count > 0)
             {
+                // TRANSLATORS: A text in the celebration hud (element os-tiny). {0} is a list of names, joined with commas
                 m_Root.Add(Ui.Raw(Translations.T("Unlocks: {0}", string.Join(", ", a.Unlocks.Select(GameAchievements.UnlockName))), "os-tiny"));
             }
 
             if (m_Queue.More > 0)
             {
+                // TRANSLATORS: A text in the celebration hud (element os-tiny). {0} is the count
                 m_Root.Add(Ui.Raw(Translations.N(m_Queue.More, "And {0} more, on the timeline.", "And {0} more, on the timeline."), "os-tiny", "os-faint"));
             }
 
             if (earned.Cause.HasValue)
             {
                 float3 cause = earned.Cause.Value;
+                // TRANSLATORS: A button label in the celebration hud (element os-quiet). Short text: keep the translation short too
                 m_Stay = Ui.Button("Stay here", () => m_Glance.Stay(), "os-quiet");
+                // TRANSLATORS: A button label in the celebration hud (element os-quiet). Short text: keep the translation short too
                 m_Back = Ui.Button("Go back", () =>
                 {
                     m_Glance.Stay();
                     if (m_Camera != null) m_Camera.GoTo(m_Home);
                 }, "os-quiet");
+                // TRANSLATORS: A button label in the celebration hud (element os-quiet). Short text: keep the translation short too
                 m_Show = Ui.Button("Show me", () =>
                 {
                     if (FindCamera()) m_Camera.GoTo(ViewOf(cause, m_Camera.CurrentView));

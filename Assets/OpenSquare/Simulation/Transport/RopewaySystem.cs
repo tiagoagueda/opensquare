@@ -131,12 +131,14 @@ namespace OpenSquare.Simulation.Transport
                     case 1:
                         m_WindHeld.Add(line.Number);
                         Core.Notifications.NotificationFeed.Post(calendarMs, Core.Notifications.NotificationArea.Transport, Core.Notifications.Importance.Warning,
+                            // TRANSLATORS: A text in the ropeway system. {0} is a value; {1} is a value
                             new Core.Politics.LocalText("Cable car {0} has stopped for the wind (gusts of {1}).", line.Number, Core.Politics.LocalText.Wind(System.Math.Max(weather.WindSpeed, weather.WindGust))),
                             source: "transport");
                         break;
                     case -1:
                         m_WindHeld.Remove(line.Number);
                         Core.Notifications.NotificationFeed.Post(calendarMs, Core.Notifications.NotificationArea.Transport, Core.Notifications.Importance.Info,
+                            // TRANSLATORS: A text in the ropeway system. {0} is a value
                             new Core.Politics.LocalText("Cable car {0} is running again after the wind.", line.Number), source: "transport");
                         break;
                 }
@@ -298,7 +300,9 @@ namespace OpenSquare.Simulation.Transport
 
             m_Budget = budget;
             m_Upkeep = RopewayEditor.MonthlyUpkeepCents(EntityManager);
+            // TRANSLATORS: A name or label in the ropeway system. Short text: keep the translation short too
             budget.SetRecurring(UpkeepId, Translations.Mark("Cable cars"), m_Upkeep);
+            // TRANSLATORS: A name or label in the ropeway system. Short text: keep the translation short too
             // Grooming the ski runs and keeping their snowmaking (#426).
             budget.SetRecurring(SkiRunsUpkeepId, Translations.Mark("Ski runs"), SkiRunEditor.MonthlyUpkeepCents(EntityManager));
         }

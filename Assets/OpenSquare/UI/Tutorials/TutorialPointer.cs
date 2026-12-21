@@ -56,6 +56,7 @@ namespace OpenSquare.UI
                 e.style.left = 0;
                 e.style.top = 0;
                 e.RegisterCallback<ClickEvent>(_ => FlyThere());
+                // TRANSLATORS: A tooltip in the tutorial pointer. Short text: keep the translation short too
                 Ui.LocaliseTooltip(e, "Show me");
                 Layer.Add(e);
             }

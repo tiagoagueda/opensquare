@@ -391,18 +391,23 @@ namespace OpenSquare.Core.Rail
 
         static readonly string[] s_KindNames =
         {
+            // TRANSLATORS: "Light rail": A name or label in the rail presets. Short text: keep the translation short too | "Metro": A name or label in the rail presets. Short text: keep the translation short too | "Commuter rail": A name or label in the rail presets. Short text: keep the translation short too
             Translations.Mark("Light rail"), Translations.Mark("Metro"), Translations.Mark("Commuter rail"),
+            // TRANSLATORS: A name or label in the rail presets. Short text: keep the translation short too
             Translations.Mark("Main line"), Translations.Mark("High-speed line"),
+            // TRANSLATORS: "Rack railway": A name or label in the rail presets. Short text: keep the translation short too | "Maglev guideway": A name or label in the rail presets. Short text: keep the translation short too | "Vacuum tube": A name or label in the rail presets. Short text: keep the translation short too
             Translations.Mark("Rack railway"), Translations.Mark("Maglev guideway"), Translations.Mark("Vacuum tube"),
         };
 
         static readonly string[] s_TrackNames =
         {
+            // TRANSLATORS: "single track": A name or label in the rail presets. Short text: keep the translation short too | "double track": A name or label in the rail presets. Short text: keep the translation short too | "triple track": A name or label in the rail presets. Short text: keep the translation short too | "quadruple track": A name or label in the rail presets. Short text: keep the translation short too
             Translations.Mark("single track"), Translations.Mark("double track"), Translations.Mark("triple track"), Translations.Mark("quadruple track"),
         };
 
         static readonly string[] s_PowerNames =
         {
+            // TRANSLATORS: "not electrified": A name or label in the rail presets. Short text: keep the translation short too | "overhead wire": A name or label in the rail presets. Short text: keep the translation short too | "third rail": A name or label in the rail presets. Short text: keep the translation short too
             Translations.Mark("not electrified"), Translations.Mark("overhead wire"), Translations.Mark("third rail"),
         };
 

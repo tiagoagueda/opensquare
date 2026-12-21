@@ -96,7 +96,9 @@ namespace OpenSquare.Core.Politics
             return new ProposalRequest
             {
                 Kind = Decisions.Works,
+                // TRANSLATORS: A heading in the public works. {0} is a value; {1} is a value
                 Title = "Public works: {0}, for {1}",
+                // TRANSLATORS: A heading in the public works. Short text: keep the translation short too
                 TitleArgs = new object[] { new LocalText(string.IsNullOrEmpty(whatEnglish) ? "Public building" : whatEnglish), LocalText.Money(cost) },
                 CostCents = cost,
                 HasLocation = true,

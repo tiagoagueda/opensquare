@@ -52,7 +52,9 @@ namespace OpenSquare.Simulation.Economy
                 foreach (Agreement a in book.ForgetPartnersGone(n => neighbours.Find(n) != null))
                 {
                     NotificationFeed.Post(clock.CalendarMs, NotificationArea.Politics, Importance.Info,
+                        // TRANSLATORS: A text in the agreement system. {0} is a value
                         Translations.T("Agreement {0} ends", a.Id),
+                        // TRANSLATORS: A text in the agreement system. {0} is the describe
                         Translations.T("The partner is now part of the municipality: {0}.", Agreements.Describe(a.Terms)), null, "agreements");
                 }
             }
@@ -71,7 +73,9 @@ namespace OpenSquare.Simulation.Economy
             foreach (Agreement a in book.Expire(month + 1))
             {
                 NotificationFeed.Post(clock.CalendarMs, NotificationArea.Politics, Importance.Info,
+                    // TRANSLATORS: A text in the agreement system. {0} is the partner name
                     Translations.T("Agreement with {0} has run its term", PartnerName(neighbours, a.Terms.Partner)),
+                    // TRANSLATORS: A text in the agreement system. {0} is the describe
                     Translations.T("It ended as agreed: {0}. Relations with the partner are better for it.", Agreements.Describe(a.Terms)), null, "agreements");
             }
 
@@ -79,7 +83,9 @@ namespace OpenSquare.Simulation.Economy
             foreach (AgreementTerms t in approaches)
             {
                 NotificationFeed.Post(clock.CalendarMs, NotificationArea.Politics, Importance.Notable,
+                    // TRANSLATORS: A text in the agreement system. {0} is the partner name
                     Translations.T("{0} proposes an agreement", PartnerName(neighbours, t.Partner)),
+                    // TRANSLATORS: A text in the agreement system. {0} is the describe; {1} is the offer months
                     Translations.T("It offers {0}. The offer stands for {1} months; see 'agreements'.", Agreements.Describe(t), AgreementBook.OfferMonths), null, "agreements");
             }
         }
@@ -150,8 +156,10 @@ namespace OpenSquare.Simulation.Economy
 
         static string PartnerName(NeighbourSet neighbours, byte number)
         {
+            // TRANSLATORS: A text in the agreement system. Short text: keep the translation short too
             if (number == AgreementBook.Region) return Translations.T("the region");
             string name = neighbours?.Find(number)?.Name;
+            // TRANSLATORS: A text in the agreement system. {0} is the number
             return string.IsNullOrEmpty(name) ? Translations.T("neighbouring municipality {0}", number) : name;
         }
     }

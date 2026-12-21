@@ -188,19 +188,28 @@ namespace OpenSquare.Core.Undo
         {
             switch (kind)
             {
+                // TRANSLATORS: A text in the undo text. Short text: keep the translation short too
                 case UndoKind.Road: return Translations.T("the road");
                 case UndoKind.StreetGrid: return Translations.T("the street grid");
+                // TRANSLATORS: A text in the undo text. Short text: keep the translation short too
                 case UndoKind.Zoning: return Translations.T("the zoning");
+                // TRANSLATORS: A text in the undo text. {0} is the count
                 case UndoKind.Props: return Translations.N(count, "{0} prop", "{0} props");
                 case UndoKind.ServiceBuilding: return Translations.T("the public building");
                 case UndoKind.UtilityLine: return Translations.T("the utility line");
                 case UndoKind.UtilityFacility: return Translations.T("the utility building");
                 case UndoKind.TransportFacility: return Translations.T("the stop, depot or car park");
+                // TRANSLATORS: A text in the undo text. {0} is the count
                 case UndoKind.LineChange: return Translations.N(count, "the change to {0} line", "the change to {0} lines");
+                // TRANSLATORS: A text in the undo text. {0} is the count
                 case UndoKind.SectionChange: return Translations.N(count, "the change to {0} stretch", "the change to {0} stretches");
+                // TRANSLATORS: A text in the undo text. {0} is the count
                 case UndoKind.AreaClear: return Translations.N(count, "{0} cleared prop or tree", "{0} cleared props and trees");
+                // TRANSLATORS: A text in the undo text. {0} is the count
                 case UndoKind.AreaClearStops: return Translations.N(count, "{0} cleared stop or station", "{0} cleared stops and stations");
+                // TRANSLATORS: A text in the undo text. {0} is the count
                 case UndoKind.AreaClearWalls: return Translations.N(count, "{0} cleared wall", "{0} cleared walls");
+                // TRANSLATORS: A text in the undo text. {0} is the count
                 case UndoKind.AreaClearCanals: return Translations.N(count, "{0} cleared canal", "{0} cleared canals");
                 case UndoKind.CanalLock: return Translations.T("the canal lock");
                 default: return Translations.T("the last thing built");

@@ -37,14 +37,17 @@ namespace OpenSquare.UI
 
             if (args.Length == 0)
             {
+                // TRANSLATORS: Console output in the dam console. Short text: keep the translation short too
                 if (works.Dams.Count == 0) return Translations.T("No dams.");
                 var list = new StringBuilder();
                 foreach (Dam d in works.Dams)
                 {
                     if (list.Length > 0) list.Append('\n');
+                    // TRANSLATORS: Console output in the dam console. {0} is the to string; {1} is the t; {2} is the t; {3} is a percentage; {4} is a number; {5} is a number
                     list.Append(Translations.T("{0}: {1}, {2}, {3} full; in {4} m³/s, out {5} m³/s.", d.Id.ToString(Inv), Translations.T(DamDesign.Name(d.Type)),
                         Translations.T(DamDesign.StageName(d.Stage)), Core.Setup.DisplayUnits.Permille(d.FullPermille),
                         Core.Setup.DisplayUnits.Number(d.InflowM3s, "0.##"), Core.Setup.DisplayUnits.Number(d.ReleaseM3s, "0.##")));
+                    // TRANSLATORS: Console output in the dam console. Short text: keep the translation short too
                     if (d.Drought) list.Append(' ').Append(Translations.T("Drought."));
                 }
 
@@ -59,6 +62,7 @@ namespace OpenSquare.UI
             Dam dam = works.Get(id);
             if (dam == null)
             {
+                // TRANSLATORS: Console output in the dam console. {0} is the to string
                 return Translations.T("No dam {0}. Try 'dam' for the list.", id.ToString(Inv));
             }
 
@@ -123,6 +127,7 @@ namespace OpenSquare.UI
             }
 
             CommandQueue.Enqueue(command);
+            // TRANSLATORS: Console output in the dam console. {0} is the to string
             return Translations.T("Dam {0}: the new rules apply from the next step.", id.ToString(Inv));
         }
     }

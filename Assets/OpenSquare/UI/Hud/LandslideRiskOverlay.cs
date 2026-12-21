@@ -37,6 +37,7 @@ namespace OpenSquare.UI
         {
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A text in the landslide risk overlay, beside the mountain icon. Short text: keep the translation short too
                 Id = "landslide", Name = "Landslide risk", Icon = IconKind.Mountain,
                 IsShown = () => Shown,
                 Show = Show,
@@ -45,6 +46,7 @@ namespace OpenSquare.UI
             s_Ramp ??= LandslideRisk.Ramp();
             if (s_Legend == null)
             {
+                // TRANSLATORS: A map lens title in the landslide risk overlay, beside the mountain icon. Short text: keep the translation short too
                 s_Legend = new MapLegend(IconKind.Mountain, "Landslide risk", () => Show(false), lens: "landslide");
                 s_Legend.SetEntries(NumberLegend.Entries(s_Ramp, Label, rows: 5,
                     hiddenName: Translations.T(LandslideRisk.Label(LandslideRiskClass.None))));
@@ -100,6 +102,7 @@ namespace OpenSquare.UI
             if (layer == null) return "";
             float2 at = ViewCentre();
             float here = layer.Sample(at.x, at.y);
+            // TRANSLATORS: A label in the landslide risk overlay. {0} is the t
             string note = Translations.T("Where the camera looks: {0}.", Translations.T(LandslideRisk.Label(LandslideRisk.ClassOf(here))));
 
             LandslideHazard hazard = LandslideSession.Instance.Hazard;
@@ -109,6 +112,7 @@ namespace OpenSquare.UI
                 if (hazard.TryGet(i, j, out SlipSurface s))
                 {
                     float now = LandslideRisk.FactorOfSafety(s, LandslideSession.Instance.WaterRise, 0f);
+                    // TRANSLATORS: A label in the landslide risk overlay. {0} is the t; {1} is a height; {2} is a number; {3} is a number
                     note += "\n" + Translations.T("It would slide on {0} {1} down; its factor of safety is {2} now ({3} soaked; under 1 it gives way).",
                         Translations.T(GroundMaterials.Label(s.Material)), DisplayUnits.Height(s.Depth), DisplayUnits.Number(now, "0.00"),
                         DisplayUnits.Number(LandslideRisk.FactorOfSafety(s, LandslideRisk.Soaked, 0f), "0.00"));
@@ -117,6 +121,7 @@ namespace OpenSquare.UI
 
             float soil = LandslideSession.SoilWaterMm;
             if (soil >= 1f)
+                // TRANSLATORS: A text in the landslide risk overlay. {0} is the millimetres; {1} is a height
                 note += "\n" + Translations.T("Rain soaked into the ground: {0}, the water table {1} higher.",
                     DisplayUnits.Millimetres(System.Math.Round(soil)), DisplayUnits.Height(LandslideSession.Instance.WaterRise));
             if (LandslideSession.WatchOn) note += "\n" + Translations.T("A landslide watch is out: the steepest soaked slopes are close to giving way.");

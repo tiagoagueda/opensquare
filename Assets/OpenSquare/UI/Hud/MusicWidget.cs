@@ -33,12 +33,14 @@ namespace OpenSquare.UI
             var mini = Ui.Box("os-music-mini");
             var title = Ui.Raw(string.Empty, "os-music-title");
             mini.Add(title);
+            // TRANSLATORS: A button label in the music widget, beside the previous icon. Short text: keep the translation short too
             mini.Add(Ui.IconButton(IconKind.Previous, "Previous track", MusicControls.Previous));
             var playIcon = new Icon(IconKind.Pause);
             var play = new Button(MusicControls.PlayPause);
             play.AddToClassList("os-icon-button");
             play.Add(playIcon);
             mini.Add(play);
+            // TRANSLATORS: A button label in the music widget, beside the next icon. Short text: keep the translation short too
             mini.Add(Ui.IconButton(IconKind.Next, "Next track", MusicControls.Next));
             section.Add(mini);
 
@@ -51,6 +53,7 @@ namespace OpenSquare.UI
                 play.tooltip = MusicControls.PlayTooltip;
 
                 string playing = system ? MusicControls.SystemMediaTooltip(SystemMedia.Info) : player.NowPlaying;
+                // TRANSLATORS: A label in the music widget. Short text: keep the translation short too
                 title.text = playing ?? Translations.T("Music");
                 title.tooltip = title.text;
 
@@ -58,6 +61,7 @@ namespace OpenSquare.UI
                 toggle.EnableInClassList("os-on", s_Open);
                 toggle.tooltip = s_Open
                     ? Translations.T("Hide the music player")
+                    // TRANSLATORS: "Music": A tooltip in the music widget. Short text: keep the translation short too | "Now playing: {0}": A tooltip in the music widget. {0} is the playing
                     : playing == null ? Translations.T("Music") : Translations.T("Now playing: {0}", playing);
             }
 

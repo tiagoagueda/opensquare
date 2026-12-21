@@ -147,6 +147,7 @@ namespace OpenSquare.Simulation.Utilities
 
                 m_LastWarnMs = now;
                 NotificationFeed.Post(now, NotificationArea.Utilities, Importance.Warning, Translations.T("Buildings never connected"),
+                    // TRANSLATORS: A text in the unconnected building system. {0} is the unreported; {1} is the new power; {2} is the new water; {3} is the new sewer
                     Translations.T("{0} buildings have never been connected: {1} to electricity, {2} to water, {3} to the sewers. Lay the networks along their streets; the Never connected map mode shows them.",
                         unreported, newPower, newWater, newSewer),
                     first);

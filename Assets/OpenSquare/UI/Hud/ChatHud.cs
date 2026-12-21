@@ -68,6 +68,7 @@ namespace OpenSquare.UI
 
         void Build(LobbyController c)
         {
+            // TRANSLATORS: A text in the chat hud, beside the info icon. Short text: keep the translation short too
             m_Frame = new PanelFrame("chat", HudSlot.Manage, IconKind.Info, "Chat", scroll: false);
             m_Frame.Root.AddToClassList("os-chat-frame");
             m_View = new ChatView(c);
@@ -83,6 +84,7 @@ namespace OpenSquare.UI
             HudRegistry.Register(new HudPanel { Id = "chat", Root = frame.Root });
             HudRegistry.Register(new HudTool
             {
+                // TRANSLATORS: A text in the chat hud. Short text: keep the translation short too
                 Id = ToolId, Group = "City", Order = 90, Name = "Chat", LucideIcon = "message-circle",
                 IsActive = () => frame.IsOpen,
                 Toggle = () =>

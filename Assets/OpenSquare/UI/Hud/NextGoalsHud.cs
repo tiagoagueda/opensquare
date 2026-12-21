@@ -39,6 +39,7 @@ namespace OpenSquare.UI
             IconKind icon = promise.Status == PromiseStatus.Kept ? IconKind.Check : promise.Status == PromiseStatus.Broken ? IconKind.Close
                 : promise.Status == PromiseStatus.Lapsed ? IconKind.Minus : PoliticsHud.TopicIcon(promise.Spec.Topic);
             row.Add(new Icon(icon).Classes("os-icon-sm", "os-lead-sm"));
+            // TRANSLATORS: A tooltip in the promise goal view, beside the handshake icon. Short text: keep the translation short too
             if (promise.CoalitionTerm) row.Add(new Icon(IconKind.Handshake) { tooltip = Translations.T("Coalition agreement") }.Classes("os-icon-sm", "os-lead-sm"));
             row.Add(Ui.Raw(promise.Spec.Describe(), "os-goals-text", "os-grow"));
             Label due = Ui.Raw(GameDates.Day(promise.DueDay * GameCalendar.MsPerDay), "os-tiny", "os-dim");
@@ -54,6 +55,7 @@ namespace OpenSquare.UI
             box.Add(track);
 
             string detail = open && promise.PartyId != politics.MayorPartyId
+                // TRANSLATORS: A text in the promise goal view. {0} is the detail
                 ? Translations.T("{0} (it counts once your party governs)", progress.Detail)
                 : progress.Detail;
             box.Add(Ui.Raw(detail, "os-tiny", "os-dim", "os-politics-why"));
@@ -251,6 +253,7 @@ namespace OpenSquare.UI
             header.Add(new Icon(IconKind.Trophy).Classes("os-lead-sm"));
             header.Add(Ui.Raw(required > 0 ? met + " / " + required : string.Empty, "os-goals-title", "os-grow"));
             header.Add(Ui.IconButton(IconKind.Close, "Hide the objectives here (the notifications keep them)", () => m_ObjectivesClosed = true, "os-quiet"));
+            // TRANSLATORS: A tooltip in the next goals hud. Short text: keep the translation short too
             header.tooltip = Translations.T("Objectives");
             m_Root.Add(header);
 
@@ -264,9 +267,11 @@ namespace OpenSquare.UI
                 row.Add(Ui.Raw(o.Text, "os-goals-text", "os-grow"));
                 int? days = ObjectiveCard.DaysLeft(o, now, GameCalendar.MsPerDay);
                 if (o.HasDeadline) row.Add(new Icon(IconKind.Clock).Classes("os-icon-sm", "os-dim"));
+                // TRANSLATORS: A text in the next goals hud. Short text: keep the translation short too
                 string hint = o.Optional ? Translations.T("Optional") : null;
                 if (o.HasDeadline && o.State == ObjectiveState.Open)
                 {
+                    // TRANSLATORS: "By {0}": A text in the next goals hud. {0} is the day | "{0} day left": A text in the next goals hud. {0} is the count
                     string by = Translations.T("By {0}", GameDates.Day(o.DeadlineMs)) + (days.HasValue ? " (" + Translations.N(days.Value, "{0} day left", "{0} days left") + ")" : string.Empty);
                     hint = hint == null ? by : hint + "\n" + by;
                 }
@@ -277,6 +282,7 @@ namespace OpenSquare.UI
 
             if (lines.Count > ObjectiveCard.Shown)
             {
+                // TRANSLATORS: A text in the next goals hud (element os-tiny). {0} is the count
                 m_Root.Add(Ui.Raw(Translations.N(lines.Count - ObjectiveCard.Shown, "and {0} more", "and {0} more"), "os-tiny", "os-dim"));
             }
         }
@@ -300,6 +306,7 @@ namespace OpenSquare.UI
         void BuildPromises(PoliticsWorld politics, List<Promise> promises)
         {
             var header = Ui.Box("os-row");
+            // TRANSLATORS: A label in the next goals hud (element os-goals-title). Short text: keep the translation short too
             header.Add(Ui.Text("Your promises", "os-goals-title", "os-grow"));
             header.Add(Ui.IconButton(IconKind.Close, "Hide your promises here (the politics panel keeps them)", () => m_PromisesClosed = true, "os-quiet"));
             m_Root.Add(header);
@@ -310,6 +317,7 @@ namespace OpenSquare.UI
 
             if (promises.Count > PromisesShown)
             {
+                // TRANSLATORS: A text in the next goals hud (element os-tiny). {0} is the count
                 m_Root.Add(Ui.Raw(Translations.N(promises.Count - PromisesShown, "and {0} more in the politics panel", "and {0} more in the politics panel"),
                     "os-tiny", "os-dim"));
             }
@@ -339,6 +347,7 @@ namespace OpenSquare.UI
                     show.AddToClassList("os-icon-button");
                     show.AddToClassList("os-quiet");
                     show.Add(new Icon("eye"));
+                    // TRANSLATORS: A tooltip in the next goals hud. Short text: keep the translation short too
                     Ui.LocaliseTooltip(show, "Show me");
                     row.Add(show);
                 }
@@ -440,7 +449,9 @@ namespace OpenSquare.UI
             track.Add(fill);
             box.Add(track);
             box.tooltip = last
+                // TRANSLATORS: A tooltip in the next goals hud. {0} is the t
                 ? Translations.T("{0}: the last step, reached", Translations.T(step.Name))
+                // TRANSLATORS: A tooltip in the next goals hud. {0} is the t; {1} is a number; {2} is a number
                 : Translations.T("Next step, {0}: {1} / {2} residents", Translations.T(step.Name), DisplayUnits.Count(line.Residents), DisplayUnits.Count(step.Population))
                   + "\n" + Translations.T("It opens new services, transport and policies.");
             m_Root.Add(box);
@@ -470,6 +481,7 @@ namespace OpenSquare.UI
         {
             var header = Ui.Box("os-row");
             header.Add(new Icon(IconKind.Grant).Classes("os-lead-sm"));
+            // TRANSLATORS: A label in the next goals hud (element os-goals-title). Short text: keep the translation short too
             header.Add(Ui.Text("State challenges", "os-goals-title", "os-grow"));
             header.Add(Ui.IconButton(IconKind.Close, "Hide the challenges here (the budget's grants keep them)", () => m_ChallengesClosed = true, "os-quiet"));
             m_Root.Add(header);
@@ -494,6 +506,7 @@ namespace OpenSquare.UI
                         Icon = rule?.Picture ?? "trophy",
                         Kicker = Translations.T("State challenge met"),
                         Title = ChallengeViews.Words(history[i].Id),
+                        // TRANSLATORS: A message to the player in the next goals hud. {0} is an amount of money
                         Text = Translations.T("{0} from the state, paid in full.", MunicipalBudget.Money(history[i].RewardCents)),
                     });
                 }
@@ -508,8 +521,10 @@ namespace OpenSquare.UI
                 CelebrationHud.Announce(new CelebrationHud.Banner
                 {
                     Icon = "building",
+                    // TRANSLATORS: A message to the player in the next goals hud. Short text: keep the translation short too
                     Kicker = Translations.T("New step"),
                     Title = Translations.T(step.Name),
+                    // TRANSLATORS: A message to the player in the next goals hud. {0} is a number
                     Text = Translations.T("{0} residents: new tools are open.", DisplayUnits.Count(step.Population)),
                     Pictures = Pictures(step),
                 });

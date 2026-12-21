@@ -103,6 +103,7 @@ namespace OpenSquare.Core.Transit
             r.SetOperator(new TransitOperator { Id = TransitOperator.MunicipalId, Name = Translations.Mark("Municipal transport company"), Kind = OperatorKind.Municipal });
             r.SetOperator(new TransitOperator
             {
+                // TRANSLATORS: A name or label in the transit rules. Short text: keep the translation short too
                 Id = "concession", Name = Translations.Mark("Concessionaire"), Kind = OperatorKind.Concession,
                 Contract = ConcessionContract.GrossCost, PricePerKmCents = 320,
             });

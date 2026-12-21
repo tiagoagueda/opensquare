@@ -32,6 +32,7 @@ namespace OpenSquare.UI
         {
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A text in the height limit overlay, beside the eye icon. Short text: keep the translation short too
                 Id = "height-limits", Name = "Height limits", Icon = IconKind.Eye,
                 IsShown = () => Shown,
                 Show = Show,
@@ -40,6 +41,7 @@ namespace OpenSquare.UI
             s_Ramp ??= HeightLimits.Ramp();
             if (s_Legend == null)
             {
+                // TRANSLATORS: A map lens title in the height limit overlay, beside the eye icon. Short text: keep the translation short too
                 s_Legend = new MapLegend(IconKind.Eye, "Height limits", () => Show(false), lens: "height-limits");
                 s_Legend.SetEntries(Entries());
                 s_Legend.Root.schedule.Execute(Refresh).Every(250);
@@ -92,6 +94,7 @@ namespace OpenSquare.UI
         static IEnumerable<MapLegend.Entry> Entries() =>
             NumberLegend.Entries(s_Ramp, Label, rows: 5, hiddenName: Translations.T("No height limit"));
 
+        // TRANSLATORS: A text in the height limit overlay. {0} is a height
         static string Label(float value) => Translations.T("{0} above the ground", DisplayUnits.Height(HeightLimits.RoomOf(value)));
 
         static string Note()
@@ -104,7 +107,9 @@ namespace OpenSquare.UI
             if (float.IsPositiveInfinity(limit)) return Translations.T("No height limit where the camera looks.");
             string room = DisplayUnits.Height(HeightLimits.Headroom(limit, map.HeightAt(at)));
             return limits.SourceAt(at.x, at.y) == HeightLimitSource.ProtectedView
+                // TRANSLATORS: A text in the height limit overlay. {0} is the room
                 ? Translations.T("Where the camera looks a protected view leaves {0} above the ground.", room)
+                // TRANSLATORS: A text in the height limit overlay. {0} is the room
                 : Translations.T("Where the camera looks the airport's surfaces leave {0} above the ground.", room);
         }
 

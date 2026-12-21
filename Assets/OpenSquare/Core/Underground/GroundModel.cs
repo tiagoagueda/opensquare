@@ -85,8 +85,11 @@ namespace OpenSquare.Core.Underground
 
         public static string Name(DigClass c) => c switch
         {
+            // TRANSLATORS: A name or label in the ground model. Short text: keep the translation short too
             DigClass.Soil => Translations.Mark("Soil"),
+            // TRANSLATORS: A name or label in the ground model. Short text: keep the translation short too
             DigClass.SoftRock => Translations.Mark("Soft rock"),
+            // TRANSLATORS: A name or label in the ground model. Short text: keep the translation short too
             _ => Translations.Mark("Hard rock"),
         };
     }

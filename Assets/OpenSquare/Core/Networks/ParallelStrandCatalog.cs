@@ -39,6 +39,7 @@ namespace OpenSquare.Core.Networks
                     CrossSection section = Road(strand.Preset);
                     if (section == null)
                     {
+                        // TRANSLATORS: A text in the parallel strand catalog. {0} is the preset
                         problem = Translations.T("Unknown road preset '{0}'.", strand.Preset);
                         return false;
                     }
@@ -52,6 +53,7 @@ namespace OpenSquare.Core.Networks
                     RailCrossSection section = Rail(strand.Preset, out string bad);
                     if (section == null)
                     {
+                        // TRANSLATORS: "Unknown rail word '{0}'.": A text in the parallel strand catalog. {0} is the bad | "Unknown rail preset '{0}'.": A text in the parallel strand catalog. {0} is the preset
                         problem = bad != null ? Translations.T("Unknown rail word '{0}'.", bad) : Translations.T("Unknown rail preset '{0}'.", strand.Preset);
                         return false;
                     }
@@ -66,6 +68,7 @@ namespace OpenSquare.Core.Networks
                     LineType type = UtilityCatalog.Line(strand.Preset);
                     if (type == null)
                     {
+                        // TRANSLATORS: A text in the parallel strand catalog. {0} is the preset
                         problem = Translations.T("Unknown line type '{0}'.", strand.Preset);
                         return false;
                     }
@@ -81,6 +84,7 @@ namespace OpenSquare.Core.Networks
                     CatalogAsset asset = AssetCatalog.Current.Find(strand.Preset) ?? AssetCatalog.Current.FindLoose(strand.Preset);
                     if (asset == null)
                     {
+                        // TRANSLATORS: A text in the parallel strand catalog. {0} is the preset
                         problem = Translations.T("Unknown prop '{0}'. Type assets props for the list.", strand.Preset);
                         return false;
                     }

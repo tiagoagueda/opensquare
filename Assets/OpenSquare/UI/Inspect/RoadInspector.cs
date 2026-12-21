@@ -88,14 +88,17 @@ namespace OpenSquare.UI
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
             uint street = StreetEditor.StreetOf(em, segment);
             view.Title(IconOf(section), name.Length > 0 ? name : Unnamed(section),
+                // TRANSLATORS: A heading in the road inspector. {0} is the t; {1} is a speed
                 section != null ? Translations.T("{0}, {1}", Translations.T(section.Name ?? "Road"), DisplayUnits.Speed(section.SpeedLimit * 3.6f)) : null);
             float streetLength = street != 0 ? StreetEditor.LengthOf(em, street) : 0f;
             if (streetLength > data.Length + 0.5f)
             {
+                // TRANSLATORS: A row in a panel in the road inspector, beside the road icon. {0} is a length; {1} is a length
                 view.Row(IconKind.Road, Translations.T("Street {0} long; this stretch {1}", DisplayUnits.Length(streetLength), DisplayUnits.Length(data.Length)));
             }
             else
             {
+                // TRANSLATORS: A row in a panel in the road inspector, beside the road icon. {0} is a length
                 view.Row(IconKind.Road, Translations.T("{0} long", DisplayUnits.Length(data.Length)));
             }
             view.GoTo(data.Curve.Position(0.5f));
@@ -120,9 +123,11 @@ namespace OpenSquare.UI
             if (fresh) m_Name.SetValueWithoutNotify(name);
             m_Shown = target;
             float3 at = data.Curve.Position(0.5f);
+            // TRANSLATORS: A row in a panel in the road inspector, beside the tag icon. Short text: keep the translation short too
             VisualElement row = view.Row(IconKind.Tag, Translations.T("Name"));
             m_Name.AddToClassList("os-grow");
             row.Add(m_Name);
+            // TRANSLATORS: A button label in the road inspector. Short text: keep the translation short too
             row.Add(Ui.Button("Rename", () => CommandQueue.Enqueue(new RenameStreetCommand(at, m_Name.value, street))));
             view.Note(Translations.T("Renaming names the whole street: every stretch of road it runs along."));
             if (street != 0) FillStreetEnds(em, segment, data, street, at, view);
@@ -157,6 +162,7 @@ namespace OpenSquare.UI
             };
             if (on)
             {
+                // TRANSLATORS: A button label in the road inspector, beside the eye off icon. Short text: keep the translation short too
                 row.Add(Ui.IconButton(IconKind.EyeOff, "Stop tracing", RouteTraceView.Stop, "os-quiet"));
             }
             else if (junction)
@@ -194,6 +200,7 @@ namespace OpenSquare.UI
                 bar.style.width = Mathf.Max(3f, 48f * n / trace.Trips);
                 bar.style.backgroundColor = UiColours.Tone(UiTone.Info);
                 tile.Add(bar);
+                // TRANSLATORS: A tooltip in the road inspector. {0} is the trace name; {1} is a number; {2} is a percentage
                 tile.tooltip = Translations.T("{0}: {1} trips ({2})", TraceName(kind), DisplayUnits.Count(n), DisplayUnits.Permille((int)(n * 1000 / trace.Trips)));
                 kinds.Add(tile);
             }
@@ -218,6 +225,7 @@ namespace OpenSquare.UI
             Ui.LocaliseTooltip(ends, "Discs on the map: where the trips start (full) and end (with a white middle), by kind of place, as large as their trips");
             view.Add(ends);
 
+            // TRANSLATORS: A text in the road inspector. {0} is the count; {1} is a number
             string counted = Translations.N(trace.Vehicles, "{0} vehicle seen so far, {1} trips", "{0} vehicles seen so far, {1} trips", DisplayUnits.Count(trace.Trips));
             view.Note(trace.Full ? counted + " " + Translations.T("(as many as a trace keeps)") : counted);
             if (trace.Sampled)
@@ -240,25 +248,37 @@ namespace OpenSquare.UI
 
         static string TraceName(TraceKind kind) => kind switch
         {
+            // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
             TraceKind.Work => Translations.T("Work"),
+            // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
             TraceKind.School => Translations.T("School"),
+            // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
             TraceKind.Shopping => Translations.T("Shopping"),
+            // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
             TraceKind.Leisure => Translations.T("Leisure"),
+            // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
             TraceKind.Freight => Translations.T("Freight"),
             TraceKind.Transit => Translations.T("Buses, trams and trains"),
             TraceKind.Service => Translations.T("Services and taxis"),
+            // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
             _ => Translations.T("Through traffic"),
         };
 
         static string EndName(TraceEnd end) => end switch
         {
+            // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
             TraceEnd.Home => Translations.T("Homes"),
+            // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
             TraceEnd.Work => Translations.T("Workplaces"),
+            // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
             TraceEnd.School => Translations.T("Schools"),
+            // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
             TraceEnd.Shop => Translations.T("Shops"),
+            // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
             TraceEnd.Leisure => Translations.T("Leisure"),
             TraceEnd.Firm => Translations.T("Firms and yards"),
             TraceEnd.Edge => Translations.T("The map edge"),
+            // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
             _ => Translations.T("Elsewhere"),
         };
 
@@ -273,17 +293,27 @@ namespace OpenSquare.UI
         /// <summary>What a piece with no street name is called: a road, a tram track, or its railway's kind.</summary>
         static string Unnamed(CrossSection section)
         {
+            // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
             if (section == null || section.Network == TrackNetwork.Road) return Translations.T("Unnamed road");
+            // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
             if (section.Network == TrackNetwork.Tram) return Translations.T("Tram track");
             Core.Rail.RailCrossSection rail = RailSections.RailOf(section);
+            // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
             return rail == null ? Translations.T("Railway") : rail.Kind switch
             {
+                // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
                 Core.Rail.RailKind.LightRail => Translations.T("Light rail"),
+                // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
                 Core.Rail.RailKind.Metro => Translations.T("Metro track"),
+                // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
                 Core.Rail.RailKind.Commuter => Translations.T("Suburban railway"),
+                // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
                 Core.Rail.RailKind.HighSpeed => Translations.T("High-speed railway"),
+                // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
                 Core.Rail.RailKind.Rack => Translations.T("Rack railway"),
+                // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
                 Core.Rail.RailKind.Maglev => Translations.T("Maglev guideway"),
+                // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
                 _ => Translations.T("Railway"),
             };
         }
@@ -349,12 +379,17 @@ namespace OpenSquare.UI
                 if (forward + backward > 0)
                 {
                     view.Row(IconKind.Traffic, section.IsOneWay
+                        // TRANSLATORS: A row in a panel in the road inspector, beside the traffic icon. {0} is the count
                         ? Translations.N(forward + backward, "One way, {0} lane", "One way, {0} lanes")
+                        // TRANSLATORS: A row in a panel in the road inspector, beside the traffic icon. {0} is the count; {1} is the backward
                         : Translations.N(forward, "{0} lane one way, {1} the other", "{0} lanes one way, {1} the other", backward));
                 }
 
+                // TRANSLATORS: A row in a panel in the road inspector, beside the bus line icon. {0} is the count
                 if (bus > 0) view.Row(IconKind.BusLine, Translations.N(bus, "{0} bus lane", "{0} bus lanes"));
+                // TRANSLATORS: A row in a panel in the road inspector, beside the transport icon. {0} is the count
                 if (bike > 0) view.Row(IconKind.Transport, Translations.N(bike, "{0} cycle lane", "{0} cycle lanes"));
+                // TRANSLATORS: A row in a panel in the road inspector, beside the surface parking icon. {0} is the count
                 if (parking > 0) view.Row(IconKind.SurfaceParking, Translations.N(parking, "Parking along {0} side", "Parking along {0} sides"));
             }
 
@@ -367,6 +402,7 @@ namespace OpenSquare.UI
             }
             else if (track)
             {
+                // TRANSLATORS: A row in a panel in the road inspector, beside the electric icon. Short text: keep the translation short too
                 view.Row(IconKind.Electric, Translations.T("Not electrified"));
             }
 
@@ -378,13 +414,16 @@ namespace OpenSquare.UI
             foreach (Core.Networks.UndergroundModule module in section.Modules)
             {
                 string load = Simulation.Utilities.UtilityStatus.Modules.TryGetValue((segment, module.Kind, module.Rating), out Simulation.Utilities.LineStatus status) && status.Live
+                    // TRANSLATORS: A text in the road inspector. {0} is a number
                     ? Translations.T("{0} % of what it can carry", DisplayUnits.Number(status.LoadPermille / 10.0, "0"))
                     : Translations.T("Nothing through it now");
+                // TRANSLATORS: A row in a panel in the road inspector. {0} is the kind name; {1} is the load
                 view.Row(NetworkPieceCard.KindIcon(module.Kind), Translations.T("{0} under it: {1}", NetworkPieceCard.KindName(module.Kind), load),
                     null, status.Tripped ? FactTone.Warning : FactTone.Normal);
             }
 
             long upkeep = RoadCosts.UpkeepPerYear(section, data.Length).Total;
+            // TRANSLATORS: A row in a panel in the road inspector, beside the money icon. {0} is an amount of money
             if (upkeep > 0) view.Row(IconKind.Money, Translations.T("Upkeep {0} a year", DisplayUnits.Money(upkeep / 100.0)));
 
             // Its surface, what happened on it and where it is (#411).
@@ -400,6 +439,7 @@ namespace OpenSquare.UI
                 if (node == Entity.Null || !em.Exists(node) || !em.HasBuffer<NodeSegment>(node)) continue;
                 int arms = em.GetBuffer<NodeSegment>(node, isReadOnly: true).Length;
                 if (arms < 3) continue;
+                // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
                 ends.Add(NetworkPieceCard.Link(Translations.T("Junction"), Translations.T("Open the junction at this end"), JunctionInspector.Instance, new InspectTarget(node)));
             }
 
@@ -436,6 +476,7 @@ namespace OpenSquare.UI
                         float3 there = armData.Curve.Position(0.5f);
                         buttons.Add(Ui.Plain(new Button(() => SentCommands.Send(new JoinStreetsCommand(at, there)))
                         {
+                            // TRANSLATORS: A tooltip in the road inspector. {0} is the 
                             text = Translations.T("Join {0}", StreetNameEditor.Get(em, arm)),
                             tooltip = Translations.T("Make it part of this street, with this street's name"),
                         }));
@@ -446,6 +487,7 @@ namespace OpenSquare.UI
                 float3 away = corner - at;
                 buttons.Add(Ui.Plain(new Button(() => SentCommands.Send(new SplitStreetCommand(corner, at)))
                 {
+                    // TRANSLATORS: A tooltip in the road inspector. {0} is the towards
                     text = Translations.T("Split at the {0} end", Towards(away.x, away.z)),
                     tooltip = Translations.T("This road and the street beyond it on this side become a new street, with a new name"),
                 }));
@@ -460,13 +502,21 @@ namespace OpenSquare.UI
             int point = (int)math.round(math.atan2(x, z) / (math.PI / 4f)) & 7;
             switch (point)
             {
+                // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
                 case 0: return Translations.T("north");
+                // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
                 case 1: return Translations.T("north-east");
+                // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
                 case 2: return Translations.T("east");
+                // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
                 case 3: return Translations.T("south-east");
+                // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
                 case 4: return Translations.T("south");
+                // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
                 case 5: return Translations.T("south-west");
+                // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
                 case 6: return Translations.T("west");
+                // TRANSLATORS: A text in the road inspector. Short text: keep the translation short too
                 default: return Translations.T("north-west");
             }
         }
@@ -494,10 +544,12 @@ namespace OpenSquare.UI
             RoadPeak peak = hours.PeakOf(segment);
             var rush = new List<string>();
             foreach ((int from, int to) in TrafficByHour<Entity>.RushHours(day)) rush.Add(Clock(from) + "-" + (to == 24 ? "24:00" : Clock(to)));
+            // TRANSLATORS: A row in a panel in the road inspector, beside the traffic icon. {0} is a list of names, joined with commas
             if (rush.Count > 0) view.Row(IconKind.Traffic, Translations.T("Rush hours: {0}", string.Join(", ", rush)));
             int lanes = section.Count(LaneType.Driving, LaneDirection.Forward) + section.Count(LaneType.Driving, LaneDirection.Backward)
                 + section.Count(LaneType.Bus, LaneDirection.Forward) + section.Count(LaneType.Bus, LaneDirection.Backward);
             RoadLoad load = RoadCapacity.LoadOf(peak, lanes, length);
+            // TRANSLATORS: A row in a panel in the road inspector, beside the traffic icon. {0} is the clock; {1} is a number; {2} is a number
             view.Row(IconKind.Traffic, Translations.T("Busiest at {0}: {1} vehicles on it at a time, at {2} % of free speed.",
                 Clock(peak.Hour), DisplayUnits.Number(peak.Vehicles, "0.#"), DisplayUnits.Number(math.round(peak.Share * 100f))));
             if (load != RoadLoad.Fine)
@@ -513,7 +565,9 @@ namespace OpenSquare.UI
             {
                 bool seen = hours.Seen(h);
                 labels[h] = h.ToString("00", CultureInfo.InvariantCulture);
+                // TRANSLATORS: A text in the road inspector. {0} is the clock
                 titles[h] = !seen ? Translations.T("{0}: not counted yet", Clock(h))
+                    // TRANSLATORS: A text in the road inspector. {0} is the clock; {1} is a number
                     : day.Vehicles[h] > 0f ? Translations.T("{0}: at {1} % of free speed", Clock(h), DisplayUnits.Number(math.round(day.Share[h] * 100f)))
                     : Clock(h);
                 vehicles[h] = seen ? day.Vehicles[h] : double.NaN;
@@ -541,6 +595,7 @@ namespace OpenSquare.UI
         {
             TunnelOperationsSystem.Tunnel tunnel = TunnelOperationsSystem.TunnelOf(em, segment);
             if (tunnel == null || !tunnel.Road) return;
+            // TRANSLATORS: A text in the road inspector, beside the underground icon. {0} is a length
             view.Section(IconKind.Underground, Translations.T("Tunnel {0} long", DisplayUnits.Length(tunnel.Length)));
             if (tunnel.UnderConstruction)
             {
@@ -550,6 +605,7 @@ namespace OpenSquare.UI
 
             // Dangerous goods: the rules' category, or one the traffic office sets.
             TunnelAdr now = TunnelOperationsSystem.CategoryOf(tunnel);
+            // TRANSLATORS: A row in a panel in the road inspector, beside the warning icon. {0} is the letter; {1} is the auto; {2} is the t
             view.Row(IconKind.Warning, Translations.T("Dangerous goods category {0} ({1}): {2}.", TunnelDangerousGoods.Letter(now),
                 tunnel.Built.Adr == TunnelAdr.Auto ? Translations.T("as the tunnel rules suggest") : Translations.T("set by the traffic office"),
                 Translations.T(TunnelDangerousGoods.Meaning(now))));
@@ -560,6 +616,7 @@ namespace OpenSquare.UI
             {
                 TunnelAdr choice = adr;
                 Button b = adr == TunnelAdr.Auto
+                    // TRANSLATORS: A button label in the road inspector. Short text: keep the translation short too
                     ? Ui.Button("Rules", () => SendTunnel(shown, new SetTunnelDangerousGoodsCommand(at, choice)))
                     : Ui.Plain(new Button(() => SendTunnel(shown, new SetTunnelDangerousGoodsCommand(at, choice))) { text = TunnelDangerousGoods.Letter(choice) });
                 b.SetSelected(tunnel.Built.Adr == choice);
@@ -591,17 +648,21 @@ namespace OpenSquare.UI
                 if (daysLeft > 0)
                 {
                     view.Row(IconKind.Construction, phased
+                        // TRANSLATORS: A row in a panel in the road inspector, beside the construction icon. {0} is the days left
                         ? Translations.T("Half its lanes closed for works: {0} days left.", daysLeft)
+                        // TRANSLATORS: A row in a panel in the road inspector, beside the construction icon. {0} is the days left
                         : Translations.T("Closed for works: {0} days left.", daysLeft), null, FactTone.Warning);
                 }
             }
 
             var close = Ui.Box("os-row", "os-inspect-row");
             close.style.flexWrap = Wrap.Wrap;
+            // TRANSLATORS: A tooltip in the road inspector. {0} is the works days
             var days = new Button { text = Translations.T("{0} days", m_WorksDays), tooltip = Translations.T("How long the works take: click for the next") };
             days.clicked += () =>
             {
                 m_WorksDays = WorksDays[(System.Array.IndexOf(WorksDays, m_WorksDays) + 1) % WorksDays.Length];
+                // TRANSLATORS: A label in the road inspector. {0} is the works days
                 days.text = Translations.T("{0} days", m_WorksDays);
             };
             close.Add(days);

@@ -68,6 +68,7 @@ namespace OpenSquare.UI
                 case "role" when args.Length >= 2:
                     if (s.Definition.Office(args[1]) == null)
                     {
+                        // TRANSLATORS: Console output in the governance console. {0} is the args
                         return Translations.T("Unknown office {0}. Try 'gov tree'.", args[1]);
                     }
 
@@ -105,21 +106,26 @@ namespace OpenSquare.UI
 
         // A holder, with the district they serve in a territorial office.
         static string Holder(OfficeDefinition o, OfficeHolder h) =>
+            // TRANSLATORS: Console output in the governance console. {0} is the territory
             o.Territorial ? Who(h.Player) + " (" + Translations.T("district {0}", h.Territory) + ")" : Who(h.Player);
 
         static string Mine(GovernanceState s)
         {
             int me = GovernanceSession.LocalPlayer;
             var sb = new StringBuilder();
+            // TRANSLATORS: Console output in the governance console. {0} is a name (of the definition)
             sb.AppendLine(Translations.T("Government: {0}", s.Definition.Name));
             List<OfficeDefinition> held = s.OfficesOf(me).ToList();
+            // TRANSLATORS: Console output in the governance console. {0} is the count
             sb.AppendLine(Translations.T("Your offices: {0}", held.Count == 0 ? "-" : string.Join(", ", held.Select(o => o.Name))));
             List<OfficeDefinition> acting = s.ActingFor(me).ToList();
             if (acting.Count > 0)
             {
+                // TRANSLATORS: Console output in the governance console. {0} is a list of names, joined with commas
                 sb.AppendLine(Translations.T("You also run, until someone is appointed: {0}", string.Join(", ", acting.Select(o => o.Name))));
             }
 
+            // TRANSLATORS: Console output in the governance console. {0} is a list of names, joined with commas
             sb.Append(Translations.T("You may: {0}", string.Join(", ", s.PermissionsOf(me).Select(GovernanceText.Name))));
             return sb.ToString();
         }
@@ -135,6 +141,7 @@ namespace OpenSquare.UI
                 foreach (OfficeDefinition o in d.Offices.Where(o => o.Level == level.Id))
                 {
                     string holders = s.IsVacant(o.Id)
+                        // TRANSLATORS: "vacant, run by {0}": Console output in the governance console. {0} is a list of names, joined with commas | "vacant": Console output in the governance console. Short text: keep the translation short too
                         ? (s.ActingPlayers(o.Id).Count > 0 ? Translations.T("vacant, run by {0}", string.Join(", ", s.ActingPlayers(o.Id).Select(Who))) : Translations.T("vacant"))
                         : string.Join(", ", s.HoldersOf(o.Id).Select(h => Holder(o, h)));
                     string above = o.ReportsTo == null ? string.Empty : " ← " + (d.Office(o.ReportsTo)?.Name ?? o.ReportsTo);
@@ -154,6 +161,7 @@ namespace OpenSquare.UI
                 int loyalty = s.LoyaltyOf(o.Id);
                 if (loyalty >= 0)
                 {
+                    // TRANSLATORS: Console output in the governance console. {0} is a name; {1} is the loyalty
                     sb.AppendLine(Translations.T("{0}: a party colleague, loyalty {1}%", o.Name, loyalty / 100));
                 }
             }
@@ -162,8 +170,11 @@ namespace OpenSquare.UI
             {
                 string office = f.Office == null ? "-" : s.Definition.Office(f.Office)?.Name ?? f.Office;
                 string fate = f.Fate == FormerMemberFate.RunsAgainstMayor ? Translations.T("runs against the head")
+                    // TRANSLATORS: Console output in the governance console. Short text: keep the translation short too
                     : f.Fate == FormerMemberFate.ChangedParty ? Translations.T("changed party")
+                    // TRANSLATORS: Console output in the governance console. Short text: keep the translation short too
                     : Translations.T("undecided");
+                // TRANSLATORS: Console output in the governance console. {0} is the office; {1} is the who; {2} is the fate
                 sb.AppendLine(Translations.T("Former {0}: {1} ({2})", office, Who(f.Player), fate));
             }
 
@@ -183,6 +194,7 @@ namespace OpenSquare.UI
             OfficeDefinition o = d.Office(id);
             if (o == null)
             {
+                // TRANSLATORS: Console output in the governance console. {0} is a value
                 return Translations.T("Unknown office {0}. Try 'gov tree'.", id);
             }
 
@@ -191,30 +203,37 @@ namespace OpenSquare.UI
             switch (o.Filling)
             {
                 case OfficeFilling.Election:
+                    // TRANSLATORS: Console output in the governance console. {0} is the body
                     sb.AppendLine(o.ElectedBy == null ? Translations.T("Elected by the voters") : Translations.T("Elected through {0}", d.Body(o.ElectedBy)?.Name ?? o.ElectedBy));
                     break;
                 case OfficeFilling.Appointment:
+                    // TRANSLATORS: Console output in the governance console. {0} is the office
                     sb.AppendLine(Translations.T("Appointed by {0}", d.Office(o.AppointedBy)?.Name ?? o.AppointedBy) + (o.AppointmentVote ? " · " + Translations.T("needs a vote") : string.Empty));
                     break;
                 case OfficeFilling.ExOfficio:
+                    // TRANSLATORS: Console output in the governance console. {0} is the office
                     sb.AppendLine(Translations.T("Held by whoever is {0}", d.Office(o.HolderOf)?.Name ?? o.HolderOf));
                     break;
             }
 
             if (o.DismissedBy.Count > 0)
             {
+                // TRANSLATORS: Console output in the governance console. {0} is a list of names, joined with commas
                 sb.AppendLine(Translations.T("Can be dismissed by {0}", string.Join(", ", o.DismissedBy.Select(b => d.Office(b)?.Name ?? b))) + (o.DismissalVote ? " · " + Translations.T("needs a vote") : string.Empty));
             }
 
             sb.AppendLine(o.Playable switch
             {
+                // TRANSLATORS: Console output in the governance console. Short text: keep the translation short too
                 Playability.Yes => Translations.T("Playable"),
                 Playability.GodMode => Translations.T("Playable in god mode"),
                 _ => Translations.T("Run by the game"),
             });
+            // TRANSLATORS: Console output in the governance console. {0} is a list of names, joined with commas
             sb.AppendLine(Translations.T("May: {0}", string.Join(", ", d.PermissionsOf(o).Select(GovernanceText.Name))));
             if (o.Delegated)
             {
+                // TRANSLATORS: Console output in the governance console. {0} is a list of names, joined with commas
                 sb.AppendLine(Translations.T("Can be given: {0}", string.Join(", ", Permissions.Expand(o.Delegable, d.KnownPermissions).Select(GovernanceText.Name))));
             }
 
@@ -223,6 +242,7 @@ namespace OpenSquare.UI
                 sb.AppendLine(Translations.T("Each holder serves one district and acts on the map only there"));
             }
 
+            // TRANSLATORS: Console output in the governance console. {0} is the is vacant
             sb.Append(Translations.T("Held by: {0}", s.IsVacant(o.Id) ? "-" : string.Join(", ", s.HoldersOf(o.Id).Select(h => Holder(o, h)))));
             return sb.ToString();
         }

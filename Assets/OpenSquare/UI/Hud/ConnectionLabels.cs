@@ -62,7 +62,9 @@ namespace OpenSquare.UI
                 {
                     FacilityType type = UtilityCatalog.Facility(f.Type.ToString());
                     if (type == null || type.Role != FacilityRole.OutsideConnection) continue;
+                    // TRANSLATORS: A text in the connection labels. Short text: keep the translation short too
                     if (type.Kind == UtilityKind.Power) Add(Translations.T("Grid connection"), f.Position.xz);
+                    // TRANSLATORS: A text in the connection labels. Short text: keep the translation short too
                     else if (type.Kind == UtilityKind.Water) Add(Translations.T("Water connection"), f.Position.xz);
                 }
             }

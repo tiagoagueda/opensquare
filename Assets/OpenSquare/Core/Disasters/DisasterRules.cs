@@ -68,7 +68,9 @@ namespace OpenSquare.Core.Disasters
         /// <summary>Their names, English, in the order of <see cref="Steps"/>.</summary>
         public static readonly string[] StepNames =
         {
+            // TRANSLATORS: "Never": A name or label in the disaster choices. Short text: keep the translation short too | "Rarely": A name or label in the disaster choices. Short text: keep the translation short too | "Less often": A name or label in the disaster choices. Short text: keep the translation short too
             Translations.Mark("Never"), Translations.Mark("Rarely"), Translations.Mark("Less often"),
+            // TRANSLATORS: "As usual": A name or label in the disaster choices. Short text: keep the translation short too | "More often": A name or label in the disaster choices. Short text: keep the translation short too | "Very often": A name or label in the disaster choices. Short text: keep the translation short too
             Translations.Mark("As usual"), Translations.Mark("More often"), Translations.Mark("Very often"),
         };
 

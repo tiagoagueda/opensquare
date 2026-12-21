@@ -100,9 +100,13 @@ namespace OpenSquare.Core.Politics
         {
             switch (theme)
             {
+                // TRANSLATORS: A name or label in the poll themes. Short text: keep the translation short too
                 case PollTheme.Housing: return Translations.Mark("Housing");
+                // TRANSLATORS: A name or label in the poll themes. Short text: keep the translation short too
                 case PollTheme.Traffic: return Translations.Mark("Traffic");
+                // TRANSLATORS: A name or label in the poll themes. Short text: keep the translation short too
                 case PollTheme.Safety: return Translations.Mark("Safety");
+                // TRANSLATORS: A name or label in the poll themes. Short text: keep the translation short too
                 default: return Translations.Mark("Environment");
             }
         }

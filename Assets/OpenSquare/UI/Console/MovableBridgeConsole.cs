@@ -34,6 +34,7 @@ namespace OpenSquare.UI
             if (args.Length == 0) return List(bridges);
             if (!int.TryParse(args[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) || bridges.Find(id) == null)
             {
+                // TRANSLATORS: Console output in the movable bridge console. {0} is the args
                 return Translations.T("There is no movable bridge {0}.", args[0]);
             }
 
@@ -45,6 +46,7 @@ namespace OpenSquare.UI
             {
                 case "open":
                     CommandQueue.Enqueue(new OpenMovableBridgeCommand(at));
+                    // TRANSLATORS: Console output in the movable bridge console. {0} is a value
                     return Translations.T("Movable bridge {0} will open.", id);
                 case "request":
                     rules.OnRequest = true;
@@ -86,10 +88,12 @@ namespace OpenSquare.UI
                     else rules.EmergencyPriority = args[2] == "on";
                     break;
                 default:
+                    // TRANSLATORS: Console output in the movable bridge console. {0} is the args
                     return Translations.T("Unknown: {0}.", args[1]);
             }
 
             CommandQueue.Enqueue(new SetMovableBridgeRulesCommand(at, rules));
+            // TRANSLATORS: Console output in the movable bridge console. {0} is a value
             return Translations.T("Movable bridge {0}: new opening rules.", id);
         }
 
@@ -124,21 +128,32 @@ namespace OpenSquare.UI
         {
             string kind = b.Site.Kind switch
             {
+                // TRANSLATORS: Console output in the movable bridge console. Short text: keep the translation short too
                 MovableKind.Bascule => Translations.T("bascule"),
+                // TRANSLATORS: Console output in the movable bridge console. Short text: keep the translation short too
                 MovableKind.Swing => Translations.T("swing"),
+                // TRANSLATORS: Console output in the movable bridge console. Short text: keep the translation short too
                 MovableKind.VerticalLift => Translations.T("vertical lift"),
                 _ => "?",
             };
             string phase = b.Phase switch
             {
+                // TRANSLATORS: Console output in the movable bridge console. Short text: keep the translation short too
                 MovablePhase.Warning => Translations.T("barriers down"),
+                // TRANSLATORS: Console output in the movable bridge console. Short text: keep the translation short too
                 MovablePhase.Opening => Translations.T("opening"),
+                // TRANSLATORS: Console output in the movable bridge console. Short text: keep the translation short too
                 MovablePhase.Open => Translations.T("open"),
+                // TRANSLATORS: Console output in the movable bridge console. Short text: keep the translation short too
                 MovablePhase.Closing => Translations.T("closing"),
+                // TRANSLATORS: Console output in the movable bridge console. Short text: keep the translation short too
                 _ => Translations.T("shut"),
             };
+            // TRANSLATORS: Console output in the movable bridge console. Short text: keep the translation short too
             string open = float.IsPositiveInfinity(b.Site.OpenClearance) ? Translations.T("unlimited") : $"{b.Site.OpenClearance:0.#} m";
+            // TRANSLATORS: "on request": Console output in the movable bridge console. Short text: keep the translation short too | "timetable": Console output in the movable bridge console. Short text: keep the translation short too
             string rules = b.Rules.OnRequest ? Translations.T("on request") : Translations.T("timetable");
+            // TRANSLATORS: Console output in the movable bridge console. {0} is a value; {1} is the kind; {2} is the round; {3} is the phase; {4} is the round; {5} is the closed clearance; {6} is the open; {7} is the rules; {8} is the count; {9} is the openings; {10} is the stopped seconds; {11} is the boats passed; {12} is the count; {13} is the vehicle seconds held; {14} is the peak held
             return Translations.T("{0}: {1}, {2} m, {3} ({4} %) · headroom {5:0.#} m shut, {6} open · {7}, {8} bans · {9} openings, road shut {10} min, {11} boats through, {12} waiting, traffic held {13} vehicle-minutes (at most {14})",
                 b.Id, kind, Math.Round(b.Site.Span), phase, Math.Round(b.Openness * 100f), b.Site.ClosedClearance, open, rules, b.Rules.Bans.Count,
                 b.Openings, b.StoppedSeconds / 60, b.BoatsPassed, b.Requests.Count, b.VehicleSecondsHeld / 60, b.PeakHeld);

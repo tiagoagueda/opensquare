@@ -714,7 +714,9 @@ namespace OpenSquare.Simulation.Disasters
             RecoveryRule rule = city.Rule;
             foreach (DamageEvent e in d.Declared)
             {
+                // TRANSLATORS: A text in the damage system. Short text: keep the translation short too
                 NotificationFeed.Post(nowMs, NotificationArea.Finance, Importance.Notable, Translations.T("Calamity declared"),
+                    // TRANSLATORS: A text in the damage system. {0} is the t; {1} is the public share bp; {2} is the max
                     Translations.T("The state declares a calamity: its {0} will refund {1} % of the city's repairs, the first payment in {2} days.",
                         Translations.T(rule.Name ?? string.Empty), rule.PublicShareBp / 100, Math.Max(0, rule.DelayDays)),
                     new float3(e.X, 0f, e.Z));
@@ -723,13 +725,16 @@ namespace OpenSquare.Simulation.Disasters
             if (d.RefundedCents > 0)
             {
                 NotificationFeed.Post(nowMs, NotificationArea.Finance, Importance.Info, Translations.T("Recovery funds received"),
+                    // TRANSLATORS: A text in the damage system. {0} is an amount of money
                     Translations.T("The state refunded {0} of the city's disaster repairs.", MunicipalBudget.Money(d.RefundedCents)));
             }
 
             foreach (DamageEvent e in d.Ended)
             {
                 if (e.Damaged == 0) continue;
+                // TRANSLATORS: A text in the damage system. Short text: keep the translation short too
                 NotificationFeed.Post(nowMs, NotificationArea.Planning, Importance.Info, Translations.T("Rebuilding done"),
+                    // TRANSLATORS: A text in the damage system. {0} is the damaged; {1} is the destroyed; {2} is an amount of money; {3} is an amount of money
                     Translations.T("Everything the disaster damaged is repaired: {0} things, {1} of them destroyed, for {2}; the state refunded {3}.",
                         e.Damaged, e.Destroyed, MunicipalBudget.Money(e.CityPaidCents + e.OwnersPaidCents), MunicipalBudget.Money(e.RefundedCents)),
                     new float3(e.X, 0f, e.Z));
