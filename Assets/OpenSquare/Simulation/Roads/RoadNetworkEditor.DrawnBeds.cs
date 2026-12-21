@@ -195,7 +195,7 @@ namespace OpenSquare.Simulation.Roads
                 grid.Add(b, box.x, box.y, box.z, box.w);
             }
 
-            var read = new Dictionary<Entity, KeptBeds.Strip>();
+            var read = new Dictionary<Entity, List<KeptBeds.Strip>>();
             var beds = new List<Terraformer.Bed>(strips.Count);
             var found = new List<int>();
             var near = new List<KeptBeds.Strip>();

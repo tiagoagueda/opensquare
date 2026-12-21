@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Simulation.Underground;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -40,22 +41,28 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>The beds near a road about to be graded, from the network (not <paramref name="self"/>) and <paramref name="toCome"/>; null for none. <paramref name="all"/>: every road's and railway's, with the slopes beside them (<see cref="GradeDrawnBeds(EntityManager)"/>). The road itself may also be given by its lasting key; <paramref name="read"/> holds the roads read so far, for many beds near each other.</summary>
         public static KeptBeds KeptBeside(EntityManager em, KeptBeds.Strip own, IReadOnlyList<KeptBeds.Strip> toCome, Entity self = default, bool all = false,
-            ulong selfKey = 0, Dictionary<Entity, KeptBeds.Strip> read = null)
+            ulong selfKey = 0, Dictionary<Entity, List<KeptBeds.Strip>> read = null)
         {
             float4 box = BoxOf(own, own.HalfWidth + Terraformer.MaxEmbankmentWidth + KeptBeds.Margin);
             var kept = new KeptBeds(own, all ? Terraformer.MaxEmbankmentWidth : 0f);
             foreach ((Entity entity, RoadSegment data) in SegmentsNear(em, box))
             {
-                if (entity == self || data.Vertical.Tunnels() || !em.HasComponent<RoadCrossSectionInfo>(entity)) continue;
+                if (entity == self || !em.HasComponent<RoadCrossSectionInfo>(entity)) continue;
                 RoadCrossSectionInfo info = em.GetComponentData<RoadCrossSectionInfo>(entity);
                 if (!all && info.Class != RoadClass.Motorway && info.Class != RoadClass.Trunk) continue;
                 float4 bounds = data.Curve.BoundsXZ();
                 if (Apart(bounds, box, info.HalfWidth)) continue;
                 if (selfKey != 0 && OrderKey(em, entity) == selfKey) continue;
-                KeptBeds.Strip strip = null;
-                if (read == null) strip = StripOf(em, entity, data, info.HalfWidth);
-                else if (!read.TryGetValue(entity, out strip)) read[entity] = strip = StripOf(em, entity, data, info.HalfWidth).Thinned();
-                kept.Add(strip);
+                List<KeptBeds.Strip> strips = null;
+                if (read == null) strips = StripsOf(em, entity, data, info.HalfWidth);
+                else if (!read.TryGetValue(entity, out strips))
+                {
+                    strips = StripsOf(em, entity, data, info.HalfWidth);
+                    for (int i = 0; i < strips.Count; i++) strips[i] = strips[i].Thinned();
+                    read[entity] = strips;
+                }
+
+                foreach (KeptBeds.Strip strip in strips) kept.Add(strip);
             }
 
             if (toCome != null)
@@ -102,6 +109,100 @@ namespace OpenSquare.Simulation.Roads
             }
 
             return strip;
+        }
+
+        enum Kept : byte { Ground, Deck, Tunnel }
+
+        /// <summary>
+        /// A road's beds as the grading beside it keeps them (#1238): a road on the ground, one strip. A road that rises or sinks
+        /// at an even grade, one strip for each stretch: on its embankment or in its cutting (a bed like any other: none was
+        /// kept for a tunnelled road, and an elevated one was kept as a deck all along, so the roads beside them cut its
+        /// embankment away or filled its cutting in, and it stood in the air or under the ground), on its bridge's spans (a deck)
+        /// or in its tunnel (nothing: the hill over it is no road's bed).
+        /// </summary>
+        static List<KeptBeds.Strip> StripsOf(EntityManager em, Entity segment, in RoadSegment data, float halfWidth)
+        {
+            var strips = new List<KeptBeds.Strip>(1);
+            if (!data.Vertical.Elevates() || !MapSession.HasMap)
+            {
+                strips.Add(StripOf(em, segment, data, halfWidth));
+                return strips;
+            }
+
+            TerrainMap map = MapSession.Current;
+            int n = math.max(2, (int)math.ceil(data.Curve.Length() / KeptStep) + 1);
+            var ts = new List<float>(n + 4);
+            for (int k = 0; k < n; k++) ts.Add(k / (float)(n - 1));
+            var spans = new List<float2>();
+            if (em.HasBuffer<RoadBridgeSpan>(segment))
+            {
+                foreach (RoadBridgeSpan span in em.GetBuffer<RoadBridgeSpan>(segment, isReadOnly: true))
+                {
+                    var t = new float2(math.saturate(math.min(span.T0, span.T1)), math.saturate(math.max(span.T0, span.T1)));
+                    spans.Add(t);
+                    ts.Add(t.x);
+                    ts.Add(t.y);
+                }
+            }
+
+            ts.Sort();
+            var points = new List<float3>(ts.Count);
+            var at = new List<float>(ts.Count);
+            foreach (float t in ts)
+            {
+                if (at.Count > 0 && t - at[at.Count - 1] <= 1e-6f) continue;
+                at.Add(t);
+                points.Add(data.Curve.Position(t));
+            }
+
+            // A piece's kind is that of its middle: a span's ends belong to the stretches on both sides.
+            float tunnelFrom = data.Vertical.Tunnels() ? UndergroundTunnels.TunnelFrom(em, segment) : float.PositiveInfinity;
+            var kinds = new Kept[points.Count - 1];
+            for (int i = 0; i < kinds.Length; i++)
+            {
+                float mid = (at[i] + at[i + 1]) * 0.5f;
+                float3 m = data.Curve.Position(mid);
+                kinds[i] = InSpan(spans, mid) ? Kept.Deck : map.HeightAt(m.xz) - m.y >= tunnelFrom ? Kept.Tunnel : Kept.Ground;
+            }
+
+            bool link = em.HasComponent<RoadCrossSectionInfo>(segment) && em.GetComponentData<RoadCrossSectionInfo>(segment).Link;
+            bool atStart = StructureAt(em, data.Start, segment), atEnd = StructureAt(em, data.End, segment);
+            for (int from = 0, i = 1; i <= kinds.Length; i++)
+            {
+                if (i < kinds.Length && kinds[i] == kinds[from]) continue;
+                if (kinds[from] != Kept.Tunnel)
+                {
+                    // Points from..i; a structure goes on wherever the stretch meets another.
+                    var strip = new KeptBeds.Strip
+                    {
+                        X = new float[i - from + 1], Y = new float[i - from + 1], Z = new float[i - from + 1], HalfWidth = halfWidth,
+                        Deck = kinds[from] == Kept.Deck, Link = link,
+                        StructureAtStart = from > 0 || atStart, StructureAtEnd = i < kinds.Length || atEnd,
+                    };
+                    for (int k = from; k <= i; k++)
+                    {
+                        strip.X[k - from] = points[k].x;
+                        strip.Y[k - from] = points[k].y;
+                        strip.Z[k - from] = points[k].z;
+                    }
+
+                    strips.Add(strip);
+                }
+
+                from = i;
+            }
+
+            return strips;
+        }
+
+        static bool InSpan(List<float2> spans, float t)
+        {
+            foreach (float2 span in spans)
+            {
+                if (t >= span.x && t <= span.y) return true;
+            }
+
+            return false;
         }
 
         /// <summary>Whether a bridge, viaduct or tunnel meets a node, other than <paramref name="self"/>.</summary>
