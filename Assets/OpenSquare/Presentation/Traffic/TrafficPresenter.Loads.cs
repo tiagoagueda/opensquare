@@ -1,11 +1,13 @@
 using System.Collections.Generic;
 using OpenSquare.Core;
+using OpenSquare.Core.Assets;
 using OpenSquare.Core.Traffic;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
 using OpenSquare.Presentation.Assets;
 using OpenSquare.Simulation.Traffic;
 using OpenSquare.Simulation.Transport;
+using Unity.Mathematics;
 
 namespace OpenSquare.Presentation.Traffic
 {
@@ -28,6 +30,12 @@ namespace OpenSquare.Presentation.Traffic
 
         /// <summary>Each car's load for the train being drawn, 0 to 1, or NaN for a car with none known (the locomotive); reused from train to train.</summary>
         static float[] s_CarLoads = System.Array.Empty<float>();
+
+        /// <summary>How far open each car's doors and hatches are for the freight train being drawn (#944, <see cref="WagonLoads.Working"/>), valid while <see cref="s_DoorsValid"/>; reused from train to train.</summary>
+        static float[] s_CarDoors = System.Array.Empty<float>();
+
+        /// <summary>Whether <see cref="s_CarDoors"/> belongs to the loads <see cref="s_CarLoads"/> now holds (a freight train's, not a passenger train's carriers').</summary>
+        static bool s_DoorsValid;
 
         /// <summary>Maps the running trains of a freight line to their run (<see cref="MapPushingRuns"/>), and those of a passenger line of trains, whose vehicle carriers show its occupancy (#1196).</summary>
         void MapFreightRuns(BusService.Line line)
@@ -85,6 +93,7 @@ namespace OpenSquare.Presentation.Traffic
         static float[] CarrierCarLoads(int cars, float share, float stop)
         {
             if (float.IsNaN(share) || cars < 1 || s_ConsistModels.Length < cars) return null;
+            s_DoorsValid = false;
             if (s_Carries.Length < cars) s_Carries = new bool[cars];
             if (s_CarLoads.Length < cars) s_CarLoads = new float[cars];
             for (int k = 0; k < cars; k++) s_Carries[k] = s_ConsistModels[k] != null && AssetModels.HasLoadParts(s_ConsistModels[k].Key);
@@ -121,6 +130,7 @@ namespace OpenSquare.Presentation.Traffic
         /// </summary>
         static float[] CarLoads(BusService buses, BusService.Line line, int index, int cars, bool standing, ulong tick)
         {
+            s_DoorsValid = false;
             if (buses?.FreightBook == null || line == null || !line.Freight || index < 0 || index >= line.Runs.Count || cars < 2) return null;
             BusService.Run run = line.Runs[index];
             long wagonKg = FreightTrains.WagonKg(line.TypeOf(run));
@@ -131,12 +141,15 @@ namespace OpenSquare.Presentation.Traffic
             bool atCall = standing && call.IsSet && call.ArrivedTick == run.ArrivedTick;
             double seconds = tick > run.ArrivedTick ? (tick - run.ArrivedTick) / (double)SimConstants.TicksPerSecond : 0.0;
             if (s_CarLoads.Length < cars) s_CarLoads = new float[cars];
+            if (s_CarDoors.Length < cars) s_CarDoors = new float[cars];
             for (int k = 0; k < cars; k++)
             {
                 int wagon = WagonLoads.WagonOf(k, cars, homeward);
                 s_CarLoads[k] = wagon < 0 ? float.NaN : atCall ? WagonLoads.AtCall(call, wagon, seconds) : WagonLoads.Filled(aboard, wagonKg, wagon);
+                s_CarDoors[k] = atCall && wagon >= 0 ? WagonLoads.Working(call, wagon, seconds) : 0f; // doors and hatches open while it is worked (#944)
             }
 
+            s_DoorsValid = true;
             return s_CarLoads;
         }
 
@@ -151,13 +164,57 @@ namespace OpenSquare.Presentation.Traffic
         ModelPose WithRoadLoad(in ModelPose pose, TrafficAgent agent)
         {
             if (m_RoadFreight == null || (agent.Profile.Class & VehicleClasses.Lorry) == 0) return pose;
-            return m_RoadFreight.TryOnBoard(agent.Id, out TrafficFreightCarrier.OnBoard load)
-                ? pose.WithLoad(LorryLoads.Share(load.Load.Vehicle, load.Load.MassKg))
-                : pose;
+            if (!m_RoadFreight.TryOnBoard(agent.Id, out TrafficFreightCarrier.OnBoard load)) return pose;
+            float share = LorryLoads.Share(load.Load.Vehicle, load.Load.MassKg);
+            // Standing in its lane to unload at the kerb: its crane lifts the logs off, a layer at a time (#943).
+            if (m_RoadFreight.TryUnloading(agent.Id, m_Tick, out float progress))
+                return pose.WithLoad(share * LorryLoads.Handled(progress, true)).WithDoors(LorryLoads.CraneWork(progress));
+            return pose.WithLoad(share);
         }
 
+        /// <summary>The movement-clock tick of the traffic being drawn, for the loads that depend on it (#943).</summary>
+        ulong m_Tick;
+
+        /// <summary>Delivery vehicles standing at their bays this frame, reused (#943).</summary>
+        readonly List<TrafficFreightCarrier.Loading> m_Loading = new();
+
+        /// <summary>
+        /// The timber lorries being loaded (#943): not on the road yet, they stand beside it where their route starts, the
+        /// crane working and the logs rising layer by layer, until they set off. Reads the simulation only.
+        /// </summary>
+        void DrawLoadingLorries(TrafficSim sim)
+        {
+            if (m_RoadFreight == null) return;
+            m_Loading.Clear();
+            m_RoadFreight.LoadingLorries(sim.Tick, m_Loading);
+            foreach (TrafficFreightCarrier.Loading lorry in m_Loading)
+            {
+                if (lorry.Agent < 0 || lorry.Agent >= sim.Agents.Count) continue;
+                TrafficAgent agent = sim.Agents[lorry.Agent];
+                if (agent.Spawned || agent.Finished || agent.Route == null || AssetCatalog.Current.Find(lorry.Asset) is not CatalogAsset found) continue;
+                Polyline path = sim.Network.PathOf(agent.Route.Steps[0].Traversable);
+                float at = math.clamp(agent.Route.StartOffset, 0f, path.Length);
+                float3 heading = math.normalizesafe(path.DirectionAt(at), new float3(0f, 0f, 1f));
+                // Beside the road, on the side of the firm it loads at, clear of the lane.
+                float3 side = new float3(heading.z, 0f, -heading.x);
+                float3 point = path.PointAt(at);
+                if ((lorry.At.X - point.x) * side.x + (lorry.At.Z - point.z) * side.z < 0f) side = -side;
+                float3 place = OnGround(point + side * BayOffsetMetres, sim.Network.OnSurface(agent.Route.Steps[0].Traversable));
+                float progress = lorry.Progress;
+                ModelPose pose = new ModelPose(0, 0f).WithLoad(lorry.Share * LorryLoads.Handled(progress, false)).WithDoors(LorryLoads.CraneWork(progress));
+                AssetModels.Draw(found.Key, Standing(place, new float3(heading.x, 0f, heading.z), 0f), pose);
+            }
+        }
+
+        /// <summary>How far beside the lane a lorry loading at its bay stands, metres (#943).</summary>
+        const float BayOffsetMetres = 3.4f;
+
         /// <summary>A car's pose with its load (#939), when one is known for it.</summary>
-        static ModelPose WithCarLoad(in ModelPose pose, float[] loads, int k) =>
-            loads != null && k >= 0 && k < loads.Length && !float.IsNaN(loads[k]) ? pose.WithLoad(loads[k]) : pose;
+        static ModelPose WithCarLoad(in ModelPose pose, float[] loads, int k)
+        {
+            ModelPose loaded = loads != null && k >= 0 && k < loads.Length && !float.IsNaN(loads[k]) ? pose.WithLoad(loads[k]) : pose;
+            // A freight wagon being worked has its doors and hatches open (#944).
+            return s_DoorsValid && ReferenceEquals(loads, s_CarLoads) && k >= 0 && k < s_CarDoors.Length && s_CarDoors[k] > 0f ? loaded.WithDoors(s_CarDoors[k]) : loaded;
+        }
     }
 }

@@ -230,6 +230,47 @@ namespace OpenSquare.Tests
         }
 
         /// <summary>
+        /// The timber lorries' crane (#943) is three hinges nested in each other, the inner boom, the outer boom and the grapple, which
+        /// unfold while the lorry loads (hinge-x, by how open its doors are): the grapple turns back by what the booms turned so that it
+        /// hangs, and the booms lift and reach rather than fold the other way.
+        /// </summary>
+        [Test]
+        public void TheTimberLorriesCraneIsThreeNestedHingesAndTheGrappleHangsWhenItWorks()
+        {
+            using ModPackage package = ModPackage.Open(PackageFolder());
+            foreach (string id in new[] { "timber-lorry", "timber-lorry-artic" })
+            {
+                AssetDefinition a = ReadAssets(package).Single(x => x.Id == id);
+                GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{a.Id}/{a.Model}"));
+                List<string> hinges = model.NodeNames.Where(n => ModelMotion.FromNodeName(n) == PartMotion.HingeX).ToList();
+                Assert.That(hinges.Count, Is.EqualTo(3), $"{id}: inner boom, outer boom and grapple");
+                Assert.That(hinges.Sum(n => ModelMotion.HingeDegrees(n)), Is.EqualTo(0f).Within(1e-4f), $"{id}: the grapple hangs again with the crane out");
+                Assert.That(hinges.Count(n => ModelMotion.HingeDegrees(n) < 0f), Is.EqualTo(2), $"{id}: the booms lift and unfold");
+            }
+        }
+
+        /// <summary>
+        /// The base pack's wagons (#944): the container flat shows each container as it fills (the 40 ft from a quarter, the 20 ft from three
+        /// quarters), the hopper its heap in four layers, and the tank wagon, which carries what cannot be seen, lifts its dome's lid.
+        /// </summary>
+        [Test]
+        public void TheBaseWagonsShowTheirLoadsAndTheTankOpensItsLid()
+        {
+            using ModPackage package = ModPackage.Open(PackageFolder());
+            Dictionary<string, List<string>> nodes = new Dictionary<string, List<string>>();
+            foreach (string id in new[] { "container-wagon", "hopper-wagon", "tank-wagon" })
+            {
+                AssetDefinition a = ReadAssets(package).Single(x => x.Id == id);
+                nodes[id] = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{a.Id}/{a.Model}")).NodeNames.ToList();
+            }
+
+            Assert.That(nodes["container-wagon"].Where(n => ModelMotion.FromNodeName(n) == PartMotion.Load), Is.EquivalentTo(new[] { "load-25", "load-75" }));
+            Assert.That(nodes["hopper-wagon"].Where(n => ModelMotion.FromNodeName(n) == PartMotion.Load), Is.EquivalentTo(new[] { "load-25", "load-50", "load-75", "load-100" }));
+            Assert.That(nodes["tank-wagon"].Count(n => ModelMotion.FromNodeName(n) == PartMotion.Load), Is.EqualTo(0));
+            Assert.That(nodes["tank-wagon"].Count(n => ModelMotion.FromNodeName(n) == PartMotion.HingeX), Is.EqualTo(1), "the dome's lid");
+        }
+
+        /// <summary>
         /// The timber lorries (#943) carry logs in four layers (load-25 to load-100), as the stanchion wagons do
         /// (#939); every other road vehicle carries what cannot be seen (a box body, a tank, passengers) and has no load parts (#944).
         /// </summary>

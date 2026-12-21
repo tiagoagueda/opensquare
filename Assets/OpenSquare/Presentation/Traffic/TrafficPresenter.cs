@@ -132,6 +132,7 @@ namespace OpenSquare.Presentation.Traffic
             m_Parking = World.DefaultGameObjectInjectionWorld.GetExistingSystemManaged<Simulation.Transport.TransportSystem>()?.Parking;
             RefreshModels();
             m_RoadFreight = system.Freight;
+            m_Tick = sim.Tick;
 
             // The player's roads draw themselves; only the demo grid needs its lanes drawn.
             if (system.DemoActive)
@@ -248,6 +249,7 @@ namespace OpenSquare.Presentation.Traffic
             (m_Odometers, m_OdometersNext) = (m_OdometersNext, m_Odometers);
             m_OdometersNext.Clear();
             DrawStanding(sim);
+            DrawLoadingLorries(sim);
             DrawHazardLights();
 
             Draw(m_Cars, CityMaterials.Lit(CarColor));
