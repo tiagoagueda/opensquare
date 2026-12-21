@@ -1,6 +1,7 @@
 using OpenSquare.Core;
 using OpenSquare.Core.People;
 using Unity.Entities;
+using UnityEngine;
 
 namespace OpenSquare.Simulation.People
 {
@@ -51,6 +52,7 @@ namespace OpenSquare.Simulation.People
             int vacant = CityMarkets.Housing.VacantHomes;
             if (vacant <= 0)
             {
+                if (SimTickRateManager.Log != null) Debug.Log($"OpenSquare early newcomers: day {clock.DayNumber}, {stats.Residents} residents, no vacant home");
                 return 0;
             }
 
@@ -59,6 +61,12 @@ namespace OpenSquare.Simulation.People
             int today = (int)clock.DayNumber;
             int wanted = EarlyNewcomers.DailyWanted(monthlyShare, attraction, stats.Residents, vacant, clock.WorldSeed, today);
             int arrived = HouseholdOps.Settle(em, wanted, true, today, clock.WorldSeed, PeriodBase + today, out int arrivedHouseholds);
+            if (SimTickRateManager.Log != null)
+            {
+                // With -osticklog, what each day of the phase found: why nobody came shows here (#975).
+                Debug.Log($"OpenSquare early newcomers: day {today}, {stats.Residents} residents, {vacant} vacant homes, attraction {attraction}, month's share {monthlyShare}, wanted {wanted}, arrived {arrived} in {arrivedHouseholds} households");
+            }
+
             if (arrived > 0)
             {
                 stats = em.GetComponentData<PopulationStats>(singleton);
