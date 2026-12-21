@@ -51,8 +51,10 @@ expect-zone 475 875 industrial_light
 camera 230 725 1100 0
 shot alpha-bar-zoned.png
 
-note Fifteen minutes at normal speed, as a new player would wait and watch (the first homes are finished about 12 minutes after zoning)
-wait 900
+note Fifteen minutes at normal speed, as a new player would wait and watch (the first homes are finished about 12 minutes after zoning),
+note in two waits so that each step keeps a time limit short enough to catch a hung run
+wait 450
+wait 450
 
 note What grew. wait-people 0 never fails: it writes the residents, which alpha-bar.ps1 compares with its threshold;
 note plots writes the plots built on the zoned land by zone, which it adds up
