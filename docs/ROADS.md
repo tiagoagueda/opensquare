@@ -3144,7 +3144,10 @@ What it checks:
   arms, arms at a sharp angle (not at a gore, where three one-way roads meet,
   one in and two out or two in and one out: those meet sharply by design,
   #1240), kinks (railways over 6 degrees, roads over
-  60), dead ends (at the map's edge; where OSM joins two or more pieces and
+  60), dead ends (at the map's edge; where the OSM pieces the import was
+  given end too, which with a class filter (`-osrealmaphighways`) names the
+  classes kept, as OSM may go on there as a road of a class left out, #1238;
+  where OSM joins two or more pieces and
   the game has one: `dead-end-lost-join`; where the piece that goes on was
   refused by the import, whose `import-refused-*` warning says why:
   `dead-end-refused`, #1211), two road ends that point at each other at most

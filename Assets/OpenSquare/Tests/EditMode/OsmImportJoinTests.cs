@@ -127,5 +127,19 @@ namespace OpenSquare.Tests
             Assert.That(AuditDeadEnds.Classify(false, -1, 0), Is.EqualTo(DeadEndKind.Plain), "OSM not known");
             Assert.That(AuditDeadEnds.Classify(true, 2, 0), Is.EqualTo(DeadEndKind.MapEdge));
         }
+
+        [Test]
+        public void ADeadEndOfTheKeptClassesIsNotCalledAnEndOfOsm()
+        {
+            // #1238: at Buraca two trunk slip roads end where OSM goes on as a roundabout, a class the motorway test leaves out.
+            Assert.That(AuditDeadEnds.OsmNote(1, null), Is.EqualTo("a dead end in OSM too; "), "every class imported");
+            Assert.That(AuditDeadEnds.OsmNote(1, new string[0]), Is.EqualTo("a dead end in OSM too; "));
+            string kept = AuditDeadEnds.OsmNote(1, new[] { "motorway", "trunk" });
+            Assert.That(kept, Does.Contain("(motorway,trunk)"));
+            Assert.That(kept, Does.Contain("may go on"));
+            Assert.That(kept, Does.Not.Contain("in OSM too"));
+            Assert.That(AuditDeadEnds.OsmNote(-1, new[] { "trunk" }), Is.EqualTo("OSM not known; "));
+            Assert.That(AuditDeadEnds.OsmNote(0, new[] { "trunk" }), Is.EqualTo("no OSM end here; "));
+        }
     }
 }
