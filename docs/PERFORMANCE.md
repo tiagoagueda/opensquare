@@ -57,25 +57,28 @@ weather, rain and snow particles, the stars twinkling, lightning in a storm) is
 drawn at the idle rate.
 
 Measured on frigg (i5-4200U, Intel HD Graphics with 2 GB, 8 GB of RAM; 21 December 2026, issues #1013, #1031, #816)
-with `Tools/hudrun/tick-figures.ps1 -Offscreen` and `-osticklog`: the demo town (`-osdemo -oszoningdemo -ostransportdemo`, about 400 car trips),
-a release player, drawing into a texture with no window, at the scripted launch's defaults. **A scripted launch skips the
-first-launch choice** (`UserSettings`: only an unscripted first launch with a window chooses the preset), so these are not
-the Medium preset: the Medium figures on frigg are still to be measured, by a first launch with a window.
+with `Tools/hudrun/tick-figures.ps1 -Offscreen -MachinePreset -Save <congested-town.ossave>` and `-osticklog` (docs/COMMANDS.md):
+the shipped Congested town (`core.scenarios`) opened from its file, a release player drawing into a texture with no window, 40 s
+at each speed. `-MachinePreset` gives the scripted launch what a first launch here chooses: **Medium, MSAA off,
+shadows to 500 m in two cascades, render scale 1.0** (the machine reports 2048 MB; the same run at the scripted defaults, Ultra,
+gave the same figures within noise, because the town is limited by the processor, not the graphics).
 
-| Run (40 s each) | Ticks, median / 95th / worst | Speed reached | Frames |
-| --- | --- | --- | --- |
-| 1x, Full | 1.0 to 1.1 ms / 1.3 to 1.8 ms / 29 ms | 0.99 to 1.01x | median 8 to 11 ms (about 90 to 107 a second) |
-| 2x, Full | 1.0 to 1.1 ms / 1.4 to 1.9 ms / 13 ms | 1.99 to 2.00x | median 10 to 12 ms |
-| 4x, Full | 1.1 ms / 1.4 to 1.7 ms / 19 ms | 3.99 to 4.00x | median 13 to 14 ms (65 to 77 a second) |
-| 1x, Reduced and Light | 1.1 to 1.2 ms / 1.4 to 2.0 ms / 79 ms | 1.00 to 1.01x | median 13 to 14 ms (65 to 74 a second) |
+| Speed asked | Ticks median / 95th | Ticks over 33 ms, per 10 s | Worst tick | Speed reached | Frames (median, rate) |
+| --- | --- | --- | --- | --- | --- |
+| 1x | 1.5 ms / 19 to 25 ms | 5 to 7 | 0.57 to 3.3 s | 0.88 to 0.96x | 36 to 54 ms, 8 to 21 a second |
+| 2x | 1.5 to 1.7 ms / 20 to 24 ms | 7 to 10 | 0.53 to 2.7 s | 1.66 to 1.71x | 36 to 50 ms, 13 to 22 a second |
+| 4x | 1.4 to 1.6 ms / 19 to 25 ms | 9 to 14 | 0.57 to 3.2 s | 1.93 to 2.42x | 54 to 68 ms, 7 to 12 a second |
 
-In this small town no tick came near the 33 ms where #1031's rule matters (the budget never held a frame back) and
-the speed asked for was reached at every speed; Reduced and Light show no difference because the town has
-too few trips to sample. Outside those figures: the first tick after loading took 21 s, and one frame at 4x stalled for 11.5 s
-(a load, not a tick). Not yet measured: the tick time of a mid-size city, and so the sizes in the table under "Simulation detail".
+What this says. **#1013:** the Medium preset is what frigg gets, and it is the processor, not the picture, that holds it back:
+the town draws 8 to 22 frames a second at 1x. **#1031:** ticks over 33 ms happen in a real town every few seconds, so the
+guaranteed-one-tick rule matters: the budget keeps the picture going, game time falls behind (the speed button shows 1.9 to
+2.4x at 4x) and nothing stalls for good. Most ticks cost 1.5 ms; once or twice in every 10 s one takes 0.5 to 3 s, far above
+the 16 ms worst tick of the budget table below. The cause is not known: issue #1361. The first tick after loading took 3 s
+and the first frames 18 s (a load).
 
-
-The tick and frame figures of a machine come from the `-osticklog` switch (issues #1031, #1013, #816, docs/COMMANDS.md): one `OpenSquare tick log:` line every 10 s in the player log, and `Tools/hudrun/tick-figures.ps1 -Player <exe>` plays a demo town at each speed and each simulation detail with it on.
+**Not yet measured:** the Reduced and Light simulation detail (#816). In this run the script could not find the pause menu's
+detail buttons in a loaded city (they were found in the demo town), so those stretches ran at Full detail; the table under
+"Simulation detail" is still design figures.
 
 ### Texture, filtering and shadow quality (issue #1268)
 
@@ -165,8 +168,7 @@ From that:
   rather than stalling, and the speed button shows the speed reached. Before
   #1031 a frame always ran four, so ticks over about 33 ms took the picture
   down to 6 to 8 frames a second; now such a city keeps about one frame per
-  tick and its game time falls behind. Not yet measured: the tick time of a
-  mid-size city on the minimum machine (frigg).
+  tick and its game time falls behind. Measured on frigg, with a shipped town, in "Measured on frigg" above (issue #1361 for the tick spikes).
 - **Average tick**: the simulation's share of the main thread, every system
   in `SimulationTickGroup` together. At most 4 ms from M2 on (2 ms in M1), so
   two ticks at 4x take at most half a frame.
