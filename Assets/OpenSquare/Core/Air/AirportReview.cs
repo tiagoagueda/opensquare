@@ -151,7 +151,7 @@ namespace OpenSquare.Core.Air
                 return found;
             }
 
-            if (runways > 1) Refuse(Translations.Mark("Only one runway an airport for now."), 0);
+            if (runways > 1) Refuse(Translations.Mark("An airport may have only one runway for now."), 0);
             int code = AerodromeCode.NumberOfLength(rw.LengthM);
             ApproachKind approach = runway.BestApproach;
             float strip = AerodromeCode.StripHalfWidth(code, approach, r);
