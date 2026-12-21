@@ -1147,9 +1147,15 @@ run checks it (#975), not a playtest: `Tools/hudrun/alpha-bar.txt`, played and j
   `alpha-bar.png`), the player log and `alpha-bar-summary.txt` in
   `Logs\alpha-bar` (`-Out` for another folder).
 
-First pass: on 21 December 2026 on frigg (a slow laptop, own profile, `-Offscreen`, `-NoSave`) it passed
-in 15.8 minutes with 2 residents and 3 buildings (3 low residential) and no log errors. A run on freyja has not
-confirmed it yet, so frigg's pass is the only evidence for now.
+Passed: on 21 December 2026 on frigg (a slow laptop, own profile,
+`-Offscreen`, `-NoSave`), in 15.8 minutes with 2 residents and 3 buildings
+(3 low residential) and no log errors. This pass is the bar's confirmation.
+
+The bar is timed in play at 1x, so a machine that cannot keep the game at
+normal speed fails it on time alone. Pegasus (an old Intel GPU) held the game
+at about 0.5x in a window: 3.9 game days passed in the fifteen minutes, where
+the first homes need about 6, and it ended with no residents. Pegasus cannot
+host the alpha bar; run it on frigg or a faster machine.
 
 **Before a tag**, run it against a release build (`OPENSQUARE_RELEASE=1`,
 see "Releases"): a dry run of the release workflow gives one as the artifact
