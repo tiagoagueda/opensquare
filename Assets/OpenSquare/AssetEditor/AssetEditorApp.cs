@@ -877,12 +877,14 @@ namespace OpenSquare.AssetEditor
                 c.Add(Section(IconKind.Train, "Rail"));
                 c.Add(IconRow(IconKind.Ruler, "Track gauge in millimetres: 1435 standard, 1668 Iberian, 1000 metre gauge", Int(s.GaugeMm, 0, v => s.GaugeMm = v)));
                 c.Add(IconRow(IconKind.Ruler, "The other gauge of a variable-gauge train, in millimetres; 0 for one gauge", Int(s.SecondGaugeMm, 0, v => s.SecondGaugeMm = v)));
-                c.Add(IconRow(IconKind.Train, "What it runs on: steel wheels on rails, rubber tyres on rolling tracks (a rubber-tyred train keeps to track equipped for it), or rubber tyres guided by a central rail (a guided tram keeps to tram track with a central rail)",
+                c.Add(IconRow(IconKind.Train, "What it runs on: steel wheels on rails, rubber tyres on rolling tracks (a rubber-tyred train keeps to track equipped for it), or rubber tyres guided by a central rail (a guided tram keeps to tram track with a central rail), or a maglev floating in a trough guideway (it keeps to maglev track laid as a trough)",
                     Ui.Segmented(new List<(RunningGear, string)>
                     {
                         // TRANSLATORS: Asset editor, the "Running gear" choice of a train: "Steel" is steel wheels on rails, "Rubber tyres" is rubber tyres on rolling tracks (as on some metros), "Central rail" is a tram on rubber tyres guided by one rail in the middle (#1261). Three buttons of one switch.
                         (RunningGear.Steel, Translations.Mark("Steel")), (RunningGear.RubberTyred, Translations.Mark("Rubber tyres")),
                         (RunningGear.CentralRail, Translations.Mark("Central rail")),
+                        // TRANSLATORS: Asset editor, the "Running gear" choice of a train (#1178): a maglev that floats in a U-shaped trough guideway, as Japan's superconducting maglev.
+                        (RunningGear.Trough, Translations.Mark("Maglev trough")),
                     }, () => s.RunningGear, v =>
                     {
                         s.RunningGear = v;

@@ -25,6 +25,25 @@ namespace OpenSquare.Presentation.Roads
 
         /// <summary>True when it draws nothing (a landmark's own deck).</summary>
         public bool Empty => Vertices.Length == 0;
+
+        /// <summary>
+        /// Runs of triangles drawn at one level of detail only (#1178): each the index into
+        /// <see cref="SubMeshes"/>, the first and one past the last index into that one's
+        /// <see cref="Triangles"/>, and whether the run is drawn only far off (else only near).
+        /// Empty for a piece drawn the same at every distance.
+        /// </summary>
+        public (int SubMesh, int Start, int End, bool Far)[] LodRuns = Array.Empty<(int, int, int, bool)>();
+
+        /// <summary>Whether a triangle index of a submesh (an index into <see cref="SubMeshes"/>) is drawn at the level asked (near or far).</summary>
+        public bool DrawnAt(int subMesh, int index, bool far)
+        {
+            foreach ((int s, int start, int end, bool runFar) in LodRuns)
+            {
+                if (s == subMesh && index >= start && index < end) return runFar == far;
+            }
+
+            return true;
+        }
     }
 
     public sealed partial class RoadMeshBuilder
@@ -48,6 +67,7 @@ namespace OpenSquare.Presentation.Roads
                 piece.Uvs = Array.Empty<Vector2>();
                 piece.SubMeshes = Array.Empty<int>();
                 piece.Triangles = Array.Empty<int[]>();
+                piece.LodRuns = Array.Empty<(int, int, int, bool)>();
                 piece.Bounds = default;
                 return;
             }
@@ -66,6 +86,8 @@ namespace OpenSquare.Presentation.Roads
                 k++;
             }
 
+            piece.LodRuns = LodRunsOf(piece.SubMeshes);
+
             Vector3 min = m_Vertices[0], max = m_Vertices[0];
             for (int i = 1; i < m_Vertices.Count; i++)
             {
@@ -76,6 +98,84 @@ namespace OpenSquare.Presentation.Roads
             var bounds = new Bounds();
             bounds.SetMinMax(min, max);
             piece.Bounds = bounds;
+        }
+
+        // ------------------------------------------------------------ levels of detail (#1178)
+
+        /// <summary>The runs of triangles built for one level of detail only: submesh, first and end index, and whether far.</summary>
+        readonly List<(int SubMesh, int Start, int End, bool Far)> m_LodRuns = new List<(int, int, int, bool)>();
+
+        int[] m_LodStart;
+        bool m_LodFar, m_InLod;
+
+        /// <summary>Whether anything was built for one level of detail only.</summary>
+        public bool HasLevelsOfDetail => m_LodRuns.Count > 0;
+
+        /// <summary>
+        /// From here until <see cref="EndLevelOfDetail"/>, what is built is drawn only near
+        /// (fine detail: <paramref name="far"/> false) or only far off (a plain stand-in).
+        /// Not nested.
+        /// </summary>
+        void BeginLevelOfDetail(bool far)
+        {
+            m_LodStart ??= new int[m_Triangles.Length];
+            for (int i = 0; i < m_Triangles.Length; i++) m_LodStart[i] = m_Triangles[i].Count;
+            m_LodFar = far;
+            m_InLod = true;
+        }
+
+        void EndLevelOfDetail()
+        {
+            if (!m_InLod) return;
+            m_InLod = false;
+            for (int i = 0; i < m_Triangles.Length; i++)
+            {
+                if (m_Triangles[i].Count > m_LodStart[i]) m_LodRuns.Add((i, m_LodStart[i], m_Triangles[i].Count, m_LodFar));
+            }
+        }
+
+        /// <summary>Whether triangle index <paramref name="index"/> of submesh <paramref name="subMesh"/> is drawn at the level asked.</summary>
+        bool BuiltDrawnAt(int subMesh, int index, bool far)
+        {
+            foreach ((int s, int start, int end, bool runFar) in m_LodRuns)
+            {
+                if (s == subMesh && index >= start && index < end) return runFar == far;
+            }
+
+            return true;
+        }
+
+        /// <summary>The triangles of a submesh drawn near (as <see cref="ToMesh"/> and a piece's near level draw them).</summary>
+        List<int> NearTriangles(int subMesh)
+        {
+            if (m_LodRuns.Count == 0) return m_Triangles[subMesh];
+            var near = new List<int>(m_Triangles[subMesh].Count);
+            List<int> all = m_Triangles[subMesh];
+            for (int i = 0; i < all.Count; i++)
+            {
+                if (BuiltDrawnAt(subMesh, i, far: false)) near.Add(all[i]);
+            }
+
+            return near;
+        }
+
+        (int, int, int, bool)[] LodRunsOf(int[] used)
+        {
+            if (m_LodRuns.Count == 0) return Array.Empty<(int, int, int, bool)>();
+            var runs = new List<(int, int, int, bool)>(m_LodRuns.Count);
+            foreach ((int subMesh, int start, int end, bool far) in m_LodRuns)
+            {
+                int k = Array.IndexOf(used, subMesh);
+                if (k >= 0) runs.Add((k, start, end, far));
+            }
+
+            return runs.ToArray();
+        }
+
+        void ClearLevelsOfDetail()
+        {
+            m_LodRuns.Clear();
+            m_InLod = false;
         }
     }
 }

@@ -24,7 +24,11 @@ namespace OpenSquare.Presentation.Transport
     /// stopped overnight), one model a car; astride the beam, or hanging
     /// under it for a suspended line. Switches, crossovers and loops (issue
     /// #1145) are drawn as shapes; what a line shares with the one it starts
-    /// on is drawn once, by that line. Reads the simulation only.
+    /// on is drawn once, by that line. Depots (issue #1145): the switch, the
+    /// access beam ramping down on its piers, and the yard on the ground with
+    /// its stabling beams under an open shed, fed by a traverser (straddle) or
+    /// a fan of switches (suspended); while the lines are closed their trains
+    /// stand in the depots. Reads the simulation only.
     /// </summary>
     public sealed class MonorailView : MonoBehaviour
     {
@@ -95,9 +99,22 @@ namespace OpenSquare.Presentation.Transport
             public MonorailRun Run;
             public Color Colour;
             public double Seconds;
+
+            /// <summary>Its trains go to a depot while the line is closed (#1145; not a line from before depots).</summary>
+            public bool Stabled;
+        }
+
+        /// <summary>A depot's stabling places (#1145): each bay's middle on the running surface and its heading, and how many trains stand there overnight.</summary>
+        sealed class DepotView
+        {
+            public MonorailType Type;
+            public Color Colour;
+            public readonly List<(float3 at, float yaw)> Bays = new List<(float3, float)>();
+            public int Trains;
         }
 
         readonly List<LineView> m_Lines = new List<LineView>();
+        readonly List<DepotView> m_Depots = new List<DepotView>();
         readonly UtilityMeshBuilder m_Builder = new UtilityMeshBuilder(3);
         readonly Matrix4x4[] m_Buffer = new Matrix4x4[Batch];
         readonly List<(uint key, Matrix4x4 world)> m_Models = new List<(uint, Matrix4x4)>();
@@ -173,6 +190,7 @@ namespace OpenSquare.Presentation.Transport
         void Rebuild(EntityManager em)
         {
             m_Lines.Clear();
+            m_Depots.Clear();
             m_Builder.Clear();
             m_Models.Clear();
             m_Waiting = false;
@@ -195,18 +213,195 @@ namespace OpenSquare.Presentation.Transport
                 }
 
                 int rgb = line.ColourRgb;
+                int inService = MonorailDepotEditor.InService(em, line.Number);   // only those its depots have room for (#1145)
                 m_Lines.Add(new LineView
                 {
                     Type = type,
-                    Run = new MonorailRun(type, supports, line.Trains, built.BranchSwitches),
+                    Run = inService > 0 ? new MonorailRun(type, supports, inService, built.BranchSwitches) : new MonorailRun(type, null, 0),
                     Colour = new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f),
+                    Stabled = !line.NoDepot,
                 });
+            }
+
+            // Depots (#1145), each with the trains of the lines on its beams that stand in it overnight.
+            var stabled = new Dictionary<int, int>();
+            foreach ((Entity e, MonorailDepot d) in MonorailDepotEditor.Depots(em))
+            {
+                MonorailType type = MonorailCatalog.Type(d.TypeId);
+                if (type == null)
+                {
+                    continue;
+                }
+
+                MonorailDepotLayout layout = MonorailDepotEditor.Built(em, e);
+                var view = new DepotView { Type = type };
+                Entity lineEntity = MonorailEditor.FindLine(em, d.Line);
+                int rgb = lineEntity != Entity.Null ? em.GetComponentData<MonorailLine>(lineEntity).ColourRgb : 0x808080;
+                view.Colour = new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f);
+                AddDepot(type, layout, view);
+
+                // The trains in service of the lines sharing its beams fill their depots' bays in turn.
+                var family = MonorailEditor.Family(em, d.Line);
+                if (lineEntity != Entity.Null) family.Add((lineEntity, em.GetComponentData<MonorailLine>(lineEntity)));
+                int key = d.Line;
+                foreach ((Entity _, MonorailLine l) in family) key = math.min(key, l.Number);
+                if (!stabled.TryGetValue(key, out int left))
+                {
+                    left = 0;
+                    foreach ((Entity _, MonorailLine l) in family)
+                    {
+                        if (!l.NoDepot) left += MonorailDepotEditor.InService(em, l.Number);
+                    }
+                }
+
+                view.Trains = math.min(left, view.Bays.Count);
+                stabled[key] = left - view.Trains;
+                m_Depots.Add(view);
             }
 
             m_Builder.ToMesh(m_Mesh);
         }
 
         static float Heading(MonorailSupport a, MonorailSupport b) => math.atan2(b.X - a.X, b.Z - a.Z);
+
+        /// <summary>
+        /// A depot (issue #1145) as shapes: its switch on the line's beam, the access beam
+        /// on its piers ramping down to the yard, the yard's slab, its stabling beams under
+        /// an open shed, and the traverser's table and pit (straddle) or the fan of rails
+        /// from the access to each stabling rail (suspended). Notes each bay's place in
+        /// <paramref name="view"/>.
+        /// </summary>
+        void AddDepot(MonorailType type, MonorailDepotLayout d, DepotView view)
+        {
+            var down = new float3(0f, BeamDepth * 0.5f, 0f);
+            if (d.Switch)
+            {
+                AddSwitch(type, new MonorailSwitch
+                {
+                    Kind = MonorailSwitchKind.Branch, X = d.SwitchX, Y = d.SwitchY, Z = d.SwitchZ,
+                    Yaw = math.atan2(d.SwitchDirX, d.SwitchDirZ), Side = d.Side,
+                });
+            }
+
+            // The access beam, one track, on its piers (a plinth where it is low).
+            for (int i = 0; i < d.Access.Count; i++)
+            {
+                MonorailSupport p = d.Access[i];
+                MonorailSupport before = d.Access[math.max(0, i - 1)], after = d.Access[math.min(d.Access.Count - 1, i + 1)];
+                float yaw = Heading(before, after);
+                var at = new float3(p.X, p.Y, p.Z);
+                float ground = MapSession.HasMap ? MapSession.GroundHeight(p.X, p.Z) : 0f;
+                if (p.Pier)
+                {
+                    if (type.Suspended)
+                    {
+                        float top = p.Y + 1.2f;
+                        for (int side = -1; side <= 1; side += 2)
+                        {
+                            float3 across = new float3(math.cos(yaw), 0f, -math.sin(yaw)) * 1.8f * side;
+                            m_Builder.AddBoxAt(PierBucket, at + across, ground - 0.5f, yaw, new float3(0.8f, top - ground + 0.5f, 0.8f));
+                        }
+
+                        m_Builder.AddBoxAt(PierBucket, at, p.Y + 0.2f, yaw, new float3(4.4f, 1f, 1f));
+                    }
+                    else
+                    {
+                        float cap = p.Y - BeamDepth - 0.6f;
+                        m_Builder.AddBoxAt(PierBucket, at, ground - 0.5f, yaw, new float3(1.4f, math.max(0.5f, cap - ground + 0.5f), 1.4f));
+                    }
+                }
+
+                if (i == 0)
+                {
+                    continue;
+                }
+
+                MonorailSupport a = d.Access[i - 1];
+                float3 p0 = new float3(a.X, a.Y, a.Z), p1 = at;
+                m_Builder.AddSpan(BeamBucket, p0, p1, 0.45f, false);
+                m_Builder.AddSpan(BeamBucket, p0 - down, p1 - down, BeamDepth * 0.5f, true);
+            }
+
+            // The yard: a slab on the ground, levelled.
+            float yardYaw = math.atan2(d.YardDirX, d.YardDirZ);
+            var yard = new float3(d.YardX, d.YardGround, d.YardZ);
+            var forward = new float3(d.YardDirX, 0f, d.YardDirZ);
+            var right = new float3(forward.z, 0f, -forward.x);
+            m_Builder.AddBoxAt(StationBucket, yard, d.YardGround - 0.4f, yardYaw, new float3(d.YardWidth, 0.6f, d.YardLength));
+
+            // The stabling beams, each a train long, on low plinths (straddle) or hung from portals (suspended).
+            float approach = MonorailDepots.ApproachLength(type), bayLength = MonorailDepots.BayLength(type);
+            float start = -d.YardLength * 0.5f + approach;
+            for (int bay = 0; bay < d.Bays; bay++)
+            {
+                MonorailDepots.BayLine(type, d.YardX, d.YardZ, d.YardDirX, d.YardDirZ, d.YardLength, d.Bays, bay, out float x0, out float z0, out float x1, out float z1);
+                var b0 = new float3(x0, d.YardY, z0);
+                var b1 = new float3(x1, d.YardY, z1);
+                m_Builder.AddSpan(BeamBucket, b0, b1, 0.45f, false);
+                if (type.Suspended)
+                {
+                    m_Builder.AddSpan(BeamBucket, b0 + new float3(0f, 0.6f, 0f), b1 + new float3(0f, 0.6f, 0f), 0.35f, true);
+                }
+                else
+                {
+                    m_Builder.AddBoxAt(PierBucket, (b0 + b1) * 0.5f, d.YardGround, yardYaw, new float3(0.9f, math.max(0.2f, d.YardY - d.YardGround), bayLength));
+                }
+
+                view.Bays.Add(((b0 + b1) * 0.5f, yardYaw));
+            }
+
+            // An open shed over the stabling beams and the workshop beyond: a roof on columns, a back wall.
+            float roofY = type.Suspended ? d.YardY + 2.5f : d.YardY + 5.5f;
+            float shedLength = bayLength + MonorailDepots.ShedRoom;
+            float3 shed = yard + forward * (start + shedLength * 0.5f);
+            m_Builder.AddBoxAt(StationBucket, shed, roofY, yardYaw, new float3(d.YardWidth - 1f, 0.5f, shedLength));
+            m_Builder.AddBoxAt(PierBucket, yard + forward * (d.YardLength * 0.5f - 0.5f), d.YardGround, yardYaw, new float3(d.YardWidth - 1f, roofY - d.YardGround, 0.6f));
+            for (int k = 0; k <= 3; k++)
+            {
+                float along = start + shedLength * k / 3f;
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    float3 column = yard + forward * along + right * ((d.YardWidth * 0.5f - 1f) * side);
+                    m_Builder.AddBoxAt(PierBucket, column, d.YardGround, yardYaw, new float3(0.6f, roofY - d.YardGround, 0.6f));
+                }
+            }
+
+            // Where the access beam comes in: the middle of the yard's near end.
+            float3 entry = yard - forward * (d.YardLength * 0.5f);
+            entry.y = d.YardY;
+            if (type.DepotFormOf == MonorailDepotForm.Fan)
+            {
+                // A fan of switches in the hanging rail: from the entry to each stabling rail's start.
+                for (int bay = 0; bay < d.Bays; bay++)
+                {
+                    MonorailDepots.BayLine(type, d.YardX, d.YardZ, d.YardDirX, d.YardDirZ, d.YardLength, d.Bays, bay, out float x0, out float z0, out float _, out float _);
+                    m_Builder.AddSpan(BeamBucket, entry, new float3(x0, d.YardY, z0), 0.35f, false);
+                }
+
+                // Portals carrying the fan and the stabling rails.
+                for (int k = 0; k <= 4; k++)
+                {
+                    float along = -d.YardLength * 0.5f + (approach + bayLength) * k / 4f;
+                    float3 mid = yard + forward * along;
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        m_Builder.AddBoxAt(PierBucket, mid + right * ((d.YardWidth * 0.5f - 2f) * side), d.YardGround, yardYaw, new float3(0.7f, d.YardY + 1.2f - d.YardGround, 0.7f));
+                    }
+
+                    m_Builder.AddBoxAt(PierBucket, mid, d.YardY + 1f, yardYaw, new float3(d.YardWidth - 3f, 0.6f, 0.7f));
+                }
+            }
+            else
+            {
+                // A traverser: a pit across the yard, and the table with its train-long section of beam, waiting in line with the access.
+                float3 pit = yard + forward * (-d.YardLength * 0.5f + approach * 0.5f);
+                m_Builder.AddBoxAt(PierBucket, pit, d.YardGround - 0.3f, yardYaw, new float3(d.YardWidth - 2f, 0.35f, approach - 2f));
+                var table = new float3(pit.x, d.YardY, pit.z);
+                m_Builder.AddBoxAt(StationBucket, table, d.YardGround, yardYaw, new float3(5f, 0.5f, approach - 3f));
+                m_Builder.AddSpan(BeamBucket, table - forward * ((approach - 3f) * 0.5f), table + forward * ((approach - 3f) * 0.5f), 0.45f, false);
+                m_Builder.AddSpan(BeamBucket, entry, table - forward * ((approach - 3f) * 0.5f), 0.45f, false);
+            }
+        }
 
         /// <summary>The key of a model by its full id, 0 when there is none.</summary>
         static uint KeyOf(string fullId) => string.IsNullOrEmpty(fullId) ? 0u : AssetCatalog.Current?.Find(fullId)?.Key ?? 0u;
@@ -420,6 +615,10 @@ namespace OpenSquare.Presentation.Transport
                 {
                     line.Seconds = now;
                 }
+                else if (line.Stabled)
+                {
+                    continue;   // closed: its trains stand in its depots (#1145)
+                }
 
                 // One car model after another along the train, each on the running surface at its middle, its livery in the line's colour; drawn instanced.
                 uint car = KeyOf(line.Type.CarAsset);
@@ -472,7 +671,46 @@ namespace OpenSquare.Presentation.Transport
                 }
             }
 
+            DrawStabled(minute);
             m_Cars.Flush();
+        }
+
+        /// <summary>While their lines are closed, the trains standing on the depots' stabling beams (#1145).</summary>
+        void DrawStabled(int minute)
+        {
+            foreach (DepotView depot in m_Depots)
+            {
+                if (depot.Trains <= 0 || depot.Type.OpenAt(minute))
+                {
+                    continue;
+                }
+
+                uint car = KeyOf(depot.Type.CarAsset);
+                AssetModel carModel = default;
+                bool model = car != 0 && AssetModels.TryGet(car, out carModel);
+                Material livery = CityMaterials.Lit(depot.Colour, 0.3f);
+                int cars = math.max(1, depot.Type.CarsPerTrain);
+                var size = new Vector3(3f, 3.4f, depot.Type.TrainLengthM);
+                float lift = depot.Type.Suspended ? -1.5f - size.y * 0.5f : -1.2f + size.y * 0.5f;
+                for (int t = 0; t < depot.Trains; t++)
+                {
+                    (float3 at, float yaw) = depot.Bays[t];
+                    Quaternion turn = Quaternion.Euler(0f, math.degrees(yaw), 0f);
+                    if (model)
+                    {
+                        Vector3 forward = turn * Vector3.forward, middle = new Vector3(at.x, at.y, at.z);
+                        for (int c = 0; c < cars; c++)
+                        {
+                            float along = ((cars - 1) * 0.5f - c) * depot.Type.CarLengthM;
+                            m_Cars.Add(carModel, Matrix4x4.TRS(middle + forward * along, turn, Vector3.one), livery);
+                        }
+                    }
+                    else
+                    {
+                        Graphics.RenderMesh(new RenderParams(livery), m_Cube, 0, Matrix4x4.TRS(new Vector3(at.x, at.y + lift, at.z), turn, size));
+                    }
+                }
+            }
         }
     }
 }

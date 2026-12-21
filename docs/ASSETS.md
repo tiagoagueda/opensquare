@@ -273,7 +273,7 @@ cabs = 2               # rail only: driving cabs, 1 single-ended (a tram turns o
 # coupler = "scharfenberg-10"    # rail only: its coupler type; units couple when theirs match (#932, #933)
 # tilt_max_deg = 8.0             # rail only: a tilting train's most body lean on curves, 0 to 15 (#932)
 # articulated = true             # rail only: a car of an articulated unit, sharing its bogies: drawn with both ends on the track (#941)
-# running_gear = "rubber_tyred"  # rail only: "steel" (default), "rubber_tyred": a rubber-tyred train keeps to track equipped for it (#1189), or "central_rail": a guided tram keeps to tram track with a central rail (#1261)
+# running_gear = "rubber_tyred"  # rail only: "steel" (default), "rubber_tyred": a rubber-tyred train keeps to track equipped for it (#1189), "central_rail": a guided tram keeps to tram track with a central rail (#1261), or "trough": a maglev keeps to maglev track laid as a trough (#1178)
 # tram_train = true              # rail only: a tram-train, also running from the street onto commuter and main-line track of its gauge (#1263)
 # carries_vehicles = ["car", "coach", "car"]  # rail only: a car-shuttle wagon's places for road vehicles, front to back ("car", "coach", "lorry"; a coach's place also takes a car), one for each load part it shows (#1197)
 

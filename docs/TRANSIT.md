@@ -4017,8 +4017,32 @@ it on the ground, steel heads on their own columns in the air); a crossover
 is a switch beam on each track. A dead end is closed by a concrete end
 block on the last 3 m of each beam, standing 0.9 m over the running
 surface, and gets no buffer stop (`TrackEnds.EndPieceFor`; a package can
-still set one). Not yet: the Japanese trough guideway, and lower levels of
-detail (the road meshes have none yet).
+still set one).
+
+**Trough guideway** (#1178, `MaglevGuideway.TroughOutline`,
+`RoadMeshBuilder.AddMaglevTrough`): maglev track also comes laid as a
+U-shaped trough, after Japan's superconducting maglev (Yamanashi, the Chūō
+Shinkansen): a channel 4.2 m across whose walls rise 1.1 m over its floor,
+the levitation, guidance and propulsion coils as dark panels on their inner
+faces. Its floor is at the beam's running surface, so piers, decks and
+trains stand as they do for the beam; in the air it is a U-shaped box beam
+on the same piers, with wider crossheads. The track menu's guideway row
+(beam or trough) picks it; its presets are the maglev ones with `-trough`
+on the end, and a package's rail preset can say `trough = true`. Each
+maglev names its guideway in its file (`running_gear = "trough"` for one
+that floats in a trough; the default wraps round a T-beam): the Japanese
+maglev runs only in a trough, the Chinese one and the others only on a
+T-beam (`TrainRoutes.CanRun`), as with rubber-tyred metros. **Far off**
+(#1178) each maglev beam or trough is drawn as one plain box swept in 12 m
+steps, without stators, rails, coils, joints or drives: the road meshes'
+chunks that hold maglev track get a second, coarse mesh and a LOD group
+that swaps it in below 12 % of the screen's height (`RoadMeshPiece.LodRuns`,
+`RoadMeshPresenter`). **Platforms** (#1178) beside maglev track stand at
+the cars' floor, 1.7 m over the track's line (`MaglevGuideway.CarFloorHeight`,
+the height the generated maglev cars are built to), clear of the beam's
+train or the trough's walls (`MaglevGuideway.PlatformEdgeOffset`), on
+columns where they stand a metre or more over the ground. Not yet: levels
+of detail for other track and roads; platforms the player draws (#1346).
 **The glass-topped tube (#1179).** Every vacuum-tube preset has a twin
 whose tube's upper half is glass, its id ending `-glazed`
 (`core.rail.vacuum-tube-double-none-standard-glazed`, named "Vacuum tube,
@@ -4941,6 +4965,43 @@ EUR 3 M (1.5 M) built and 60 000 (40 000) a year to keep, 25 m (15 m) long,
   lines panel counts a line's switches and loops and names the lines it
   shares beams with.
 
+**Depots** (issue #1145, `Core/Transit/MonorailDepots.cs`,
+`MonorailDepotEditor`). Real monorails keep and service their trains in a
+depot reached through a switch: an access beam ramps down from the line to
+a yard on the ground (Tokyo Monorail's at Shōwajima, Chongqing's, Las
+Vegas's maintenance facility, Wuppertal's at Vohwinkel). The "Monorail
+depot" tool (and `monorail depot <x> <z> <yard x> <yard z>`): click the
+line's beam where the switch goes, then where the yard goes. The switch is
+checked as a branch's (straight beam, clear of platforms and other
+switches; at an end station the beam may instead carry straight on past the
+platforms, a straddle line's only); the access beam bends off on the type's
+least radius, level, then ramps down at its steepest grade (6 %, 4 %
+suspended: about 150 m from a beam 10 m up, `MonorailDepots.RampMetres`) to
+the yard, which must lie past the ramp's foot on ground within 2.5 m of
+level, on the map, out of the water and protected land, and clear of
+buildings, roads, other monorails and other depots (the ramp may cross
+roads in the air, not land on one). A straddle line's yard (`depot_form =
+"traverser"`) has a traverser, a table carrying a train-long section of
+beam sideways across a pit to each stabling beam; a suspended line's
+(`"fan"`) a fan of switches in the hanging rail, as at Vohwinkel. Each
+type sets the yard's bays (8 or 10 trains), its price (EUR 18 or 12
+million) and upkeep (EUR 500 000 or 400 000 a year) and the stabling
+beams' height (`depot_*` in `monorails.toml`); the switch, the access beam
+and its piers are paid as on a line. **Required:** a line runs only the
+trains its depots have room for, the depots on its beams or on the beams
+of the lines it shares them with, the lines taking their bays in order of
+number (`MonorailDepots.InService`); a line with no room runs no trains and
+carries nobody. A line from a save made before depots (`MonorailLine.NoDepot`)
+keeps running all its trains with none. A line cannot be taken down while a
+depot leaves its beams; "Take down a monorail" takes down a depot clicked
+on its yard or ramp. Drawn: the switch, the access beam on its piers, the
+yard's slab, stabling beams under an open shed with a back wall, and the
+traverser's pit and table or the fan; while a line is closed its trains
+stand on the depots' stabling beams. The lines panel shows a line's depot
+bays, or how many trains wait for room, or "No depot" for an old line; the
+click tools mark depots' switches and access beams. Saved in
+`transport.monorails` v4 (`MonorailDepot`, `MonorailDepotPoint`).
+
 **Trains.** A new line gets enough trains for one every 5 (4) minutes or
 better; `SetMonorailTrainsCommand` (permission `transport.lines`) sets how
 many it runs, from one to a train every 2 minutes (90 s) round its cycle,
@@ -4998,8 +5059,10 @@ or more (`SetMonorailTrainsCommand`) and taking it down.
 
 **Not yet.** No crowding
 (the trains' places do not limit the riders), curves do not slow the trains,
-no depots (trains are kept nowhere; a depot reached through a switch, with
-a pivot or traverser, is still to do, #1145), no
+trains do not run in and out of the depots each morning and evening (they
+appear on the line and in the depot), depots have no workers or power of
+their own and do not limit repairs, a depot's pivot switch is not offered
+(traverser or fan only), no
 operators or
 concessions, no ruleset part of its own (types and prices are package data,
 `core.transport/transport/monorails.toml`;

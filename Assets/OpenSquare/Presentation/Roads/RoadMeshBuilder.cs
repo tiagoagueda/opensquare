@@ -83,13 +83,15 @@ namespace OpenSquare.Presentation.Roads
             {
                 list.Clear();
             }
+
+            ClearLevelsOfDetail();   // #1178
         }
 
         /// <summary>The vertices built so far, laid on the ground (tests read the mesh without making a Unity mesh).</summary>
         public IReadOnlyList<Vector3> Vertices => m_Vertices;
 
         /// <summary>The triangles of one submesh so far, three indices into <see cref="Vertices"/> each.</summary>
-        public IReadOnlyList<int> TrianglesOf(int subMesh) => m_Triangles[subMesh];
+        public IReadOnlyList<int> TrianglesOf(int subMesh) => NearTriangles(subMesh);   // as drawn near (#1178)
 
         public void ToMesh(Mesh mesh)
         {
@@ -103,7 +105,7 @@ namespace OpenSquare.Presentation.Roads
             mesh.subMeshCount = m_Triangles.Length;
             for (int i = 0; i < m_Triangles.Length; i++)
             {
-                mesh.SetTriangles(m_Triangles[i], i, calculateBounds: false);
+                mesh.SetTriangles(NearTriangles(i), i, calculateBounds: false);   // the near level of detail (#1178)
             }
 
             mesh.RecalculateBounds();
@@ -236,7 +238,7 @@ namespace OpenSquare.Presentation.Roads
                 if (type == LaneType.Rail && look != OpenSquare.Core.Rail.TrackLook.Ballasted)
                 {
                     // A maglev's guideway beam or a vacuum tube (#420), not rails on sleepers.
-                    AddGuidewayTrack(centre, length, middle, look, glazed);
+                    AddGuidewayTrack(centre, length, middle, look, glazed, IsTrough(section));
                     continue;
                 }
                 Surface surface = section.Lanes[k].Surface;

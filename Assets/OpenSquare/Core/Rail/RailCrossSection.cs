@@ -120,6 +120,14 @@ namespace OpenSquare.Core.Rail
         /// </summary>
         public bool Glazed;
 
+        /// <summary>
+        /// Maglev track laid as a U-shaped trough (issue #1178), as Japan's superconducting
+        /// maglev: the train floats between two side walls that carry its levitation and
+        /// guidance coils, instead of wrapping round a T-shaped beam. Only trough maglevs
+        /// run in it (<see cref="Transit.TrainRoutes.CanRun"/>); id ending "-trough".
+        /// </summary>
+        public bool Trough;
+
         public RailCrossSection()
         {
         }
@@ -137,7 +145,7 @@ namespace OpenSquare.Core.Rail
         }
 
         public RailCrossSection Clone() => new RailCrossSection(Id, Name, Kind, Electrification, Power, SpeedLimit, Clearance, Strips) {
-            RackSystem = RackSystem, ReturnRail = ReturnRail, RubberTyred = RubberTyred, Glazed = Glazed,
+            RackSystem = RackSystem, ReturnRail = ReturnRail, RubberTyred = RubberTyred, Glazed = Glazed, Trough = Trough,
             // The conductor rail's side and contact (#1177) and the mast family (#967), which a copy lost before.
             ThirdRailSide = ThirdRailSide, ThirdRailContact = ThirdRailContact, Catenary = Catenary,
         };

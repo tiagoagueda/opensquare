@@ -106,6 +106,7 @@ namespace OpenSquare.UI
             AddPathTool(HeliCorridor(), buses, 45, "Helicopter flight corridor", IconKind.Departures);
             AddPathTool(RenameHeliCorridor(), buses, 45, "Name a helicopter flight corridor", IconKind.Tag);
             AddPathTool(RemoveHeliCorridor(), buses, 45, "Remove a helicopter flight corridor", IconKind.Remove);
+            AddPathTool(MonorailDepotTool(), buses, 42, "Monorail depot", IconKind.Warehouse, MonorailEditor.Feature);   // #1145
             AddPathTool(RemoveMonorail(), buses, 45, "Take down a monorail", IconKind.Remove, MonorailEditor.Feature);
             AddPathTool(RemoveLift(), buses, 45, "Take down a street lift", IconKind.Remove);
             AddPathTool(CloseAirport(), buses, 45, "Close an airport", IconKind.Remove, OpenSquare.Core.Rules.Features.Airport);
@@ -263,6 +264,21 @@ namespace OpenSquare.UI
 
                     segments.Add((at - forward * (type.SwitchLengthM * 0.5f), at + forward * (type.SwitchLengthM * 0.5f)));
                 }
+            }
+
+            // Depots' switches and access beams (#1145).
+            foreach ((Entity e, MonorailDepot d) in MonorailDepotEditor.Depots(em))
+            {
+                MonorailType type = MonorailCatalog.Type(d.TypeId);
+                if (type == null) continue;
+                if (d.Switch)
+                {
+                    float2 at = d.SwitchPosition.xz, forward = d.SwitchDirection;
+                    segments.Add((at - forward * (type.SwitchLengthM * 0.5f), at + forward * (type.SwitchLengthM * 0.5f)));
+                }
+
+                MonorailDepotLayout l = MonorailDepotEditor.Built(em, e);
+                for (int i = 1; i < l.Access.Count; i++) segments.Add((new float2(l.Access[i - 1].X, l.Access[i - 1].Z), new float2(l.Access[i].X, l.Access[i].Z)));
             }
 
             return segments;
@@ -460,6 +476,31 @@ namespace OpenSquare.UI
             Result = c => c is AddMonorailLineCommand add && (add.Line != Entity.Null || add.Reason != null)
                 // TRANSLATORS: A text in the path tools hud. {0} is the number
                 ? add.Reason != null ? Translations.T(add.Reason) : Translations.T("Monorail {0} is open.", add.Number) + Cost(add.CostCents)
+                : null,
+        };
+
+        /// <summary>
+        /// A monorail depot (#1145): click the line's beam where its switch goes, then where
+        /// its yard goes; the access beam bends off and ramps down to the yard on the ground.
+        /// </summary>
+        static PathToolSpec MonorailDepotTool() => new PathToolSpec
+        {
+            Id = "transport.monorail.depot",
+            MaxPoints = 2,
+            HalfWidth = 2f,
+            Instructions = Translations.Mark("Click a monorail's beam where the depot's switch goes, then where its yard goes. Every new line needs a depot for its trains."),
+            Check = (em, points, _) =>
+            {
+                string reason = MonorailDepotEditor.Check(em, null, points[0], points[1], Editor, out MonorailDepotLayout layout, out int line);
+                if (reason != null) return (reason, null);
+                MonorailType type = MonorailCatalog.Type(em.GetComponentData<MonorailLine>(MonorailEditor.FindLine(em, line)).TypeId);
+                // TRANSLATORS: the monorail depot tool's preview; {0} the line's number, {1} a count of trains, {2} a length such as "150 m", {3} a price.
+                return (null, Translations.T("Depot for monorail {0}: {1} trains, a {2} ramp, {3}.", line, layout.Bays, DisplayUnits.Length(layout.RampMetres), Money(layout.BuildCents(type))));
+            },
+            Overlay = (em, _) => MonorailSwitchMarks(em),
+            Make = (points, _) => new AddMonorailDepotCommand(null, points[0], points[1]),
+            Result = c => c is AddMonorailDepotCommand add && (add.Number > 0 || add.Reason != null)
+                ? add.Reason != null ? Translations.T(add.Reason) : Translations.T("Monorail depot {0} is built.", add.Number) + Cost(add.CostCents)
                 : null,
         };
 

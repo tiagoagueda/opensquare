@@ -38,6 +38,12 @@ namespace OpenSquare.Core.Rail
         /// </summary>
         public bool Glazed;
 
+        /// <summary>
+        /// Maglev track laid as a trough (#1178) instead of the T-shaped beam. Only where the
+        /// rules offer it (<see cref="RailPresets.OffersTrough"/>); elsewhere the track is plain.
+        /// </summary>
+        public bool Trough;
+
         /// <summary>A preset picked by id (a package's, say); cleared when an axis changes.</summary>
         public string PresetId;
 
@@ -52,6 +58,7 @@ namespace OpenSquare.Core.Rail
             SecondGaugeMm = section.SecondGaugeMm;
             RubberTyred = section.RubberTyred;
             Glazed = section.Glazed;
+            Trough = section.Trough;
             PresetId = RailPresets.IsPackaged(section.Id) ? section.Id : null;
         }
 
@@ -78,7 +85,7 @@ namespace OpenSquare.Core.Rail
                 }
             }
 
-            return RailPresets.Compose(Kind, Tracks, Electrification, rules, GaugeMm, SecondGaugeMm, power, rubberTyred: RubberTyred, glazed: Glazed);
+            return RailPresets.Compose(Kind, Tracks, Electrification, rules, GaugeMm, SecondGaugeMm, power, rubberTyred: RubberTyred, glazed: Glazed, trough: Trough);
         }
 
         /// <summary>
@@ -176,6 +183,14 @@ namespace OpenSquare.Core.Rail
                 {
                     Glazed = false;
                 }
+                else if (w.ToLowerInvariant() == RailPresets.TroughWord || w.ToLowerInvariant() == "u-trough")
+                {
+                    Trough = true;   // #1178
+                }
+                else if (w.ToLowerInvariant() == "beam" || w.ToLowerInvariant() == "t-beam")
+                {
+                    Trough = false;
+                }
                 else if (TryPower(words, ref i, out PowerSystem power))
                 {
                     Power = power;
@@ -265,7 +280,7 @@ namespace OpenSquare.Core.Rail
         /// glass-topped vacuum tube (#1179).
         /// </summary>
         public static string With(RailCrossSection current, RailRules rules, int? tracks = null, Electrification? electrification = null,
-            PowerSystem? power = null, (int gauge, int second)? gauge = null, bool? rubberTyred = null, bool? glazed = null)
+            PowerSystem? power = null, (int gauge, int second)? gauge = null, bool? rubberTyred = null, bool? glazed = null, bool? trough = null)
         {
             if (current == null || rules == null)
             {
@@ -327,7 +342,14 @@ namespace OpenSquare.Core.Rail
                 glass = false;
             }
 
-            string id = RailPresets.IdOf(kind, n, e, p, RailPresets.GaugeWord(main, second, rules), rack, rubber, glass);
+            bool laidAsTrough = trough ?? current.Trough;   // #1178: a maglev's trough, while the rules offer it
+            if (laidAsTrough && !RailPresets.OffersTrough(kind, rules, second))
+            {
+                if (trough == true) return null;
+                laidAsTrough = false;
+            }
+
+            string id = RailPresets.IdOf(kind, n, e, p, RailPresets.GaugeWord(main, second, rules), rack, rubber, glass, laidAsTrough);
             return RailPresets.Get(id) == null ? null : id;
         }
 

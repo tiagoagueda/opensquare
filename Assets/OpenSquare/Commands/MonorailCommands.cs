@@ -89,6 +89,86 @@ namespace OpenSquare.Commands
         }
     }
 
+    /// <summary>
+    /// Builds a monorail depot (issue #1145): its switch where <see cref="Click"/> is on a
+    /// line's beam, its yard toward <see cref="Yard"/> (<see cref="MonorailDepots.Plan"/>).
+    /// The municipality pays for the switch, the access beam and its piers and the depot;
+    /// refused, with <see cref="Reason"/>, when it cannot afford it or the depot cannot be
+    /// built there.
+    /// </summary>
+    public sealed class AddMonorailDepotCommand : ISimCommand
+    {
+        /// <summary>The monorail type it must serve, or null for the line's.</summary>
+        public readonly string Type;
+        public readonly float3 Click;
+        public readonly float3 Yard;
+
+        [Net.RulesOnly] public readonly bool Editor;
+
+        public int Number { get; private set; }
+        public string Reason { get; private set; }
+        public long CostCents { get; private set; }
+
+        public AddMonorailDepotCommand(string type, float3 click, float3 yard)
+            : this(type, click, yard, GameSession.IsScenarioEditor)
+        {
+        }
+
+        public AddMonorailDepotCommand(string type, float3 click, float3 yard, bool editor)
+        {
+            Type = type;
+            Click = click;
+            Yard = yard;
+            Editor = editor;
+        }
+
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            MunicipalBudget budget = EconomySession.Current?.Budget;
+            if (!Editor && budget != null)
+            {
+                MonorailDepotLayout layout = MonorailDepotEditor.Plan(entityManager, Click, Yard, out int _, out MonorailType type);
+                if (layout.Ok && type != null && !budget.CanAfford(layout.BuildCents(type)))
+                {
+                    Reason = Translations.Mark("The city cannot afford it.");
+                    return;
+                }
+            }
+
+            Entity e = MonorailDepotEditor.AddDepot(entityManager, Type, Click, Yard, Editor, out string reason, out long cost);
+            Reason = reason;
+            if (e == Entity.Null)
+            {
+                return;
+            }
+
+            MonorailDepot depot = entityManager.GetComponentData<MonorailDepot>(e);
+            Number = depot.Number;
+            CostCents = cost;
+            if (cost > 0 && budget != null)
+            {
+                budget.Pay("construction:transport", cost);
+                string name = MonorailCatalog.Type(depot.TypeId)?.Name ?? depot.TypeId;
+                budget.ReportProject(cost, new ProjectSite(name, depot.Yard.x, depot.Yard.z), ProjectTags.Transport, ProjectTags.Transit);
+            }
+        }
+    }
+
+    /// <summary>Takes down a monorail depot, by number (issue #1145); the lines it served run only the trains other depots have room for.</summary>
+    public sealed class RemoveMonorailDepotCommand : ISimCommand
+    {
+        public readonly int Number;
+
+        public bool Removed { get; private set; }
+
+        public RemoveMonorailDepotCommand(int number)
+        {
+            Number = number;
+        }
+
+        public void Apply(EntityManager entityManager, ulong tick) => Removed = MonorailDepotEditor.RemoveDepot(entityManager, Number);
+    }
+
     /// <summary>Takes down a monorail line, by number; refused, with <see cref="Reason"/>, while another starts on its beams (issue #1145).</summary>
     public sealed class RemoveMonorailLineCommand : ISimCommand
     {

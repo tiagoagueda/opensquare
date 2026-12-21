@@ -267,6 +267,9 @@ namespace OpenSquare.Core.Traffic
         /// <summary>Railway track equipped for rubber-tyred trains (#1189): rolling tracks and guide bars beside its rails.</summary>
         public bool RubberTyred { get; internal set; }
 
+        /// <summary>Maglev track laid as a trough (#1178): only trough maglevs run on it.</summary>
+        public bool Trough { get; internal set; }
+
         /// <summary>
         /// Railway track drawn as a tube (#1179, a vacuum tube), and whether its vehicles are hidden
         /// in it: a closed tube's (<see cref="Rail.TubeView.HidesPods"/>; none is glazed in a tunnel).
@@ -1397,8 +1400,8 @@ namespace OpenSquare.Core.Traffic
             l.MappedTrack = mapped;
         }
 
-        /// <summary>A railway lane: its kind of line (RailKind + 1), conductor rail, whether it is a gauge changer, its power system, and whether it is equipped for rubber-tyred trains (#1189).</summary>
-        public void SetRailway(int lane, byte railKind, bool thirdRail, bool gaugeChanger, Rail.PowerSystem power = default, bool rubberTyred = false)
+        /// <summary>A railway lane: its kind of line (RailKind + 1), conductor rail, whether it is a gauge changer, its power system, whether it is equipped for rubber-tyred trains (#1189) and whether it is a maglev's trough (#1178).</summary>
+        public void SetRailway(int lane, byte railKind, bool thirdRail, bool gaugeChanger, Rail.PowerSystem power = default, bool rubberTyred = false, bool trough = false)
         {
             Lane l = m_Network.LaneList[lane];
             l.RailKind = railKind;
@@ -1406,6 +1409,7 @@ namespace OpenSquare.Core.Traffic
             l.GaugeChanger = gaugeChanger;
             l.Power = power;
             l.RubberTyred = rubberTyred;
+            l.Trough = trough;
         }
 
         /// <summary>A railway lane drawn as a tube (#1179), and whether the tube hides its vehicles.</summary>

@@ -37,23 +37,67 @@ namespace OpenSquare.Presentation.Roads
             }
 
             float speed = MaglevSpeed(RailSections.RailOf(section) is RailCrossSection rail ? rail.Kind : RailKind.Maglev);
+            bool trough = IsTrough(section);
             foreach (float middle in middles)
             {
-                AddMaglevBeam(centre, length, middle, elevated: piers, speed);
+                AddMaglevBeam(centre, length, middle, elevated: piers, speed, trough: trough);
             }
 
             if (piers && middles.Count > 0)
             {
-                AddMaglevPiers(centre, length, middles);
+                AddMaglevPiers(centre, length, middles, trough);
             }
         }
 
         /// <summary>
         /// One track's beam along a section, <paramref name="middle"/> to the
         /// right of its centre line: concrete, or steel for a switch's bending
-        /// beam (<paramref name="beamSubMesh"/>).
+        /// beam (<paramref name="beamSubMesh"/>); a T-topped beam, or a trough
+        /// (<paramref name="trough"/>, #1178). Near, with all its parts; far off,
+        /// one plain box swept in long steps (levels of detail, #1178).
         /// </summary>
-        void AddMaglevBeam(in Bezier3 centre, float length, float middle, bool elevated, float speedMs, int beamSubMesh = ConcreteSubMesh)
+        void AddMaglevBeam(in Bezier3 centre, float length, float middle, bool elevated, float speedMs, int beamSubMesh = ConcreteSubMesh, bool trough = false)
+        {
+            BeginLevelOfDetail(far: true);
+            SweepMaglev(centre, 0f, 1f, length, middle, MaglevGuideway.CoarseOutline(elevated, trough), closed: true, beamSubMesh, speedMs, MaglevGuideway.CoarseStep);
+            EndLevelOfDetail();
+            BeginLevelOfDetail(far: false);
+            try
+            {
+                if (trough)
+                {
+                    AddMaglevTrough(centre, length, middle, elevated, speedMs, beamSubMesh);
+                    return;
+                }
+
+                AddMaglevTBeam(centre, length, middle, elevated, speedMs, beamSubMesh);
+            }
+            finally
+            {
+                EndLevelOfDetail();
+            }
+        }
+
+        /// <summary>The trough (#1178): its U-shaped channel, the coil panels on its walls' inner faces, and joints over its piers.</summary>
+        void AddMaglevTrough(in Bezier3 centre, float length, float middle, bool elevated, float speedMs, int beamSubMesh)
+        {
+            SweepMaglev(centre, 0f, 1f, length, middle, MaglevGuideway.TroughOutline(elevated), closed: elevated, beamSubMesh, speedMs);
+            SweepMaglev(centre, 0f, 1f, length, middle, MaglevGuideway.CoilPanel(-1), closed: false, RailSubMesh, speedMs);
+            SweepMaglev(centre, 0f, 1f, length, middle, MaglevGuideway.CoilPanel(1), closed: false, RailSubMesh, speedMs);
+            if (!elevated) return;
+            int piers = MaglevGuideway.PierCount(length);
+            float w = MaglevGuideway.TroughOuterHalfWidth + 0.01f, top = MaglevGuideway.TroughWallTop + 0.01f;
+            (float X, float Y)[] band = { (-w, top - 0.4f), (-w, top), (w, top), (w, top - 0.4f) };
+            for (int i = 0; i < piers; i++)
+            {
+                float d = MaglevGuideway.PierAlong(i, piers, length);
+                SweepMaglev(centre, (d - MaglevJointLength * 0.5f) / length, (d + MaglevJointLength * 0.5f) / length, length, middle, band,
+                    closed: false, RailSubMesh, speedMs);
+            }
+        }
+
+        /// <summary>The T-topped beam (#1178): its outline, stator packs, guidance rails and joints over its piers.</summary>
+        void AddMaglevTBeam(in Bezier3 centre, float length, float middle, bool elevated, float speedMs, int beamSubMesh)
         {
             (float X, float Y)[] outline = MaglevGuideway.Outline(elevated);
             SweepMaglev(centre, 0f, 1f, length, middle, outline, closed: elevated, beamSubMesh, speedMs);
@@ -97,11 +141,12 @@ namespace OpenSquare.Presentation.Roads
         /// Sweeps an outline along the section from <paramref name="t0"/> to
         /// <paramref name="t1"/>, about every 3 m, banked into its curves:
         /// each edge of the outline a strip facing out, and the last point
-        /// joined to the first where <paramref name="closed"/>.
+        /// joined to the first where <paramref name="closed"/>; in steps of
+        /// <paramref name="step"/> metres instead (the far level of detail).
         /// </summary>
-        void SweepMaglev(in Bezier3 centre, float t0, float t1, float length, float middle, (float X, float Y)[] outline, bool closed, int subMesh, float speedMs)
+        void SweepMaglev(in Bezier3 centre, float t0, float t1, float length, float middle, (float X, float Y)[] outline, bool closed, int subMesh, float speedMs, float step = 3f)
         {
-            int steps = math.max(1, (int)math.ceil(length * (t1 - t0) / 3f));
+            int steps = math.max(1, (int)math.ceil(length * (t1 - t0) / step));
             int edges = closed ? outline.Length : outline.Length - 1;
             var previous = new float3[outline.Length];
             var current = new float3[outline.Length];
@@ -152,7 +197,7 @@ namespace OpenSquare.Presentation.Roads
         /// is room under the beam: a single column under each beam, or under a
         /// double line one column between the beams carrying a crosshead under both.
         /// </summary>
-        void AddMaglevPiers(in Bezier3 centre, float length, List<float> middles)
+        void AddMaglevPiers(in Bezier3 centre, float length, List<float> middles, bool trough = false)
         {
             int count = MaglevGuideway.PierCount(length);
             float lo = middles[0], hi = middles[0];
@@ -176,7 +221,7 @@ namespace OpenSquare.Presentation.Roads
                     float ground = MapSession.GroundHeight(mid.x, mid.z);
                     float capBottom = underside - MaglevGuideway.CrossheadDepth;
                     if (MaglevGuideway.PierHeight(underside, ground) <= 0f) continue;
-                    float3 halfAcross = right * ((hi - lo) * 0.5f + MaglevGuideway.CrossheadReach);
+                    float3 halfAcross = right * ((hi - lo) * 0.5f + MaglevGuideway.CrossheadReach + (trough ? MaglevGuideway.TroughOuterHalfWidth - MaglevGuideway.TopHalfWidth : 0f));
                     float3 halfAlong = along * MaglevGuideway.CrossheadHalfAlong;
                     AddBox(PavementSubMesh, new float3(mid.x, 0f, mid.z), halfAlong, halfAcross, math.max(ground, capBottom), underside);
                     AddCapUnderside(mid, halfAlong, halfAcross, math.max(ground, capBottom));
@@ -200,6 +245,10 @@ namespace OpenSquare.Presentation.Roads
         /// <summary>Whether a section is track drawn as a maglev guideway in the rules in force (#1178).</summary>
         public static bool IsMaglevGuideway(CrossSection section) => TrackLookOf(section) == TrackLook.Guideway;
 
+        /// <summary>Whether a section is maglev track laid as a trough (#1178).</summary>
+        public static bool IsTrough(CrossSection section) =>
+            section != null && section.Network == TrackNetwork.Rail && RailSections.RailOf(section) is RailCrossSection rail && rail.Trough;
+
         /// <summary>Whether every arm of a junction is maglev guideway.</summary>
         static bool MaglevOnly(List<JunctionArm> arms)
         {
@@ -220,9 +269,10 @@ namespace OpenSquare.Presentation.Roads
         /// that bends, drawn lined up with the straight road and standing on
         /// its drives, not two beams lying over each other
         /// (<see cref="MaglevGuideway.BeamsThrough"/>). With
-        /// <paramref name="deck"/> at the curves' own heights, in the air.
+        /// <paramref name="deck"/> at the curves' own heights, in the air; as a
+        /// trough with <paramref name="trough"/> (#1178).
         /// </summary>
-        public void AddMaglevThrough(List<(Bezier3 Curve, bool Diverging)> turns, bool deck)
+        public void AddMaglevThrough(List<(Bezier3 Curve, bool Diverging)> turns, bool deck, bool trough = false)
         {
             if (turns == null || turns.Count == 0)
             {
@@ -253,12 +303,14 @@ namespace OpenSquare.Presentation.Roads
                     float length = math.max(0.1f, curve.Length());
                     if (!beam.Switch)
                     {
-                        AddMaglevBeam(curve, length, 0f, elevated: deck, speed);
+                        AddMaglevBeam(curve, length, 0f, elevated: deck, speed, trough: trough);
                         continue;
                     }
 
-                    AddMaglevBeam(curve, length, 0f, elevated: deck, speed, RailSubMesh);
-                    AddMaglevDrives(curve, length, deck);
+                    AddMaglevBeam(curve, length, 0f, elevated: deck, speed, RailSubMesh, trough);
+                    BeginLevelOfDetail(far: false);
+                    AddMaglevDrives(curve, length, deck, trough);
+                    EndLevelOfDetail();
                 }
             }
             finally
@@ -272,8 +324,9 @@ namespace OpenSquare.Presentation.Roads
         /// each a steel head under the beam on its own column down to the
         /// ground; on the ground a low steel housing on each side of the beam.
         /// </summary>
-        void AddMaglevDrives(in Bezier3 curve, float length, bool deck)
+        void AddMaglevDrives(in Bezier3 curve, float length, bool deck, bool trough = false)
         {
+            float halfWidth = MaglevGuideway.HalfWidth(trough);
             int count = MaglevGuideway.SwitchDrives(length);
             for (int i = 0; i < count; i++)
             {
@@ -285,7 +338,7 @@ namespace OpenSquare.Presentation.Roads
                 {
                     foreach (float side in new[] { -1f, 1f })
                     {
-                        float3 at = p + right * (side * (MaglevGuideway.TopHalfWidth + MaglevGuideway.DriveHalfAcross));
+                        float3 at = p + right * (side * (halfWidth + MaglevGuideway.DriveHalfAcross));
                         float g = MapSession.GroundHeight(at.x, at.z);
                         AddBox(RailSubMesh, new float3(at.x, 0f, at.z), along, right * MaglevGuideway.DriveHalfAcross, g, g + AsphaltY + MaglevGuideway.DriveHeight);
                     }
@@ -321,7 +374,8 @@ namespace OpenSquare.Presentation.Roads
             float3 dir = math.normalizesafe(new float3(arm.Direction.x, 0f, arm.Direction.z), new float3(0f, 0f, 1f));
             float3 right = Bezier3.RightOf(dir);
             float3 halfAlong = dir * (MaglevGuideway.EndBlockLength * 0.5f);
-            float3 halfAcross = right * (MaglevGuideway.TopHalfWidth + MaglevGuideway.EndBlockOverhang);
+            bool trough = IsTrough(arm.Section);   // #1178: across the trough's walls
+            float3 halfAcross = right * (MaglevGuideway.HalfWidth(trough) + MaglevGuideway.EndBlockOverhang);
             for (int k = 0; k < arm.Section.Lanes.Count; k++)
             {
                 if (arm.Section.Lanes[k].Type != LaneType.Rail) continue;
@@ -329,7 +383,7 @@ namespace OpenSquare.Presentation.Roads
                 float3 at = arm.End + right * ((edges.x + edges.y) * 0.5f) + halfAlong;
                 // In the air at the beam's own height; on the ground standing on it, as the beam does.
                 float baseY = deck ? arm.End.y : MapSession.GroundHeight(at.x, at.z);
-                float top = baseY + AsphaltY + MaglevGuideway.RunningHeight + MaglevGuideway.EndBlockRise;
+                float top = baseY + AsphaltY + (trough ? MaglevGuideway.TroughWallTop : MaglevGuideway.RunningHeight) + MaglevGuideway.EndBlockRise;
                 float bottom = deck ? baseY + AsphaltY + MaglevGuideway.UndersideHeight : baseY;
                 AddBox(ConcreteSubMesh, new float3(at.x, 0f, at.z), halfAlong, halfAcross, bottom, top);
                 AddCapTop(at, halfAlong, halfAcross, top);

@@ -109,7 +109,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     else
                     {
                         builder.SetTraction(reverseLane[i], (lane.Overhead & OverheadWires.RailCatenary) != 0, lane.GaugeMm);
-                        builder.SetRailway(reverseLane[i], lane.RailKind, (lane.Overhead & OverheadWires.ThirdRail) != 0, lane.GaugeChanger, lane.Power, lane.RubberTyred);
+                        builder.SetRailway(reverseLane[i], lane.RailKind, (lane.Overhead & OverheadWires.ThirdRail) != 0, lane.GaugeChanger, lane.Power, lane.RubberTyred, lane.Trough);
                         if (Rail.TubeView.IsTube(lane.RailKind, Rail.RailRules.Current)) builder.SetTube(reverseLane[i], Rail.TubeView.HidesPods(lane.Glazed)); // #1179
                     }
 
@@ -207,7 +207,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
                 if (kind == LaneKind.Rail)
                 {
-                    builder.SetRailway(trafficLane[i], lane.RailKind, (lane.Overhead & OverheadWires.ThirdRail) != 0, lane.GaugeChanger, lane.Power, lane.RubberTyred);
+                    builder.SetRailway(trafficLane[i], lane.RailKind, (lane.Overhead & OverheadWires.ThirdRail) != 0, lane.GaugeChanger, lane.Power, lane.RubberTyred, lane.Trough);
                     if (Rail.TubeView.IsTube(lane.RailKind, Rail.RailRules.Current)) builder.SetTube(trafficLane[i], Rail.TubeView.HidesPods(lane.Glazed)); // #1179
                 }
                 roadLane.Add(i);

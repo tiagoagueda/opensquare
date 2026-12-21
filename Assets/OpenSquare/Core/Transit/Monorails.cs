@@ -116,6 +116,23 @@ namespace OpenSquare.Core.Transit
         public float LoopRadiusM = 15f;
 
         /// <summary>
+        /// Its depot (issue #1145, <see cref="MonorailDepots"/>): how trains get from the access beam to their
+        /// stabling beams (<c>depot_form</c>: "traverser", a transfer table carrying a section of beam sideways,
+        /// or "fan", a fan of switches in the hanging rail), the trains it holds, its price built and a year's
+        /// upkeep (yard, shed, workshop and staff), cents, and how high its stabling beams' running surface
+        /// stands over the yard, metres (low plinths under a straddle beam; portals tall enough for cars that
+        /// hang under a suspended rail).
+        /// </summary>
+        public string DepotForm = "traverser";
+        public int DepotBays = 8;
+        public long DepotCents = 1_800_000_000;
+        public long DepotUpkeepYearCents = 50_000_000;
+        public float DepotRunningHeightM = 1.2f;
+
+        /// <summary>The form of <see cref="DepotForm"/>.</summary>
+        public MonorailDepotForm DepotFormOf => DepotForm == "fan" ? MonorailDepotForm.Fan : MonorailDepotForm.Traverser;
+
+        /// <summary>
         /// Models the line is drawn with, full asset ids (<c>package/asset</c>);
         /// null draws simple shapes. A car's origin is its middle on the
         /// running surface (the beam's top, or the rail of a suspended line),

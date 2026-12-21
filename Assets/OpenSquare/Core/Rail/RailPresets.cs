@@ -19,6 +19,8 @@ namespace OpenSquare.Core.Rail
     /// Third-rail metro also comes equipped for rubber-tyred trains (#1189), its
     /// id ending "-rubber" (<see cref="RubberWord"/>), and the vacuum tube also
     /// glass-topped (#1179), its id ending "-glazed" (<see cref="GlazedWord"/>).
+    /// Maglev track also comes laid as a trough (#1178), its id ending "-trough"
+    /// (<see cref="TroughWord"/>).
     /// Packages may register more, like road presets. Written for right-hand
     /// running; <see cref="Get(string, TrafficSides)"/> mirrors for the kind's side.
     /// </summary>
@@ -263,9 +265,10 @@ namespace OpenSquare.Core.Rail
         /// segment and a save and the same choices always give the same id. Ids
         /// that fit are as they always were.
         /// </summary>
-        public static string IdOf(RailKind kind, int tracks, Electrification e, PowerSystem power, string gauge, string rack = null, bool rubberTyred = false, bool glazed = false) =>
+        public static string IdOf(RailKind kind, int tracks, Electrification e, PowerSystem power, string gauge, string rack = null, bool rubberTyred = false, bool glazed = false, bool trough = false) =>
             Fit(Prefix + kind.IdPart() + "-" + TracksWord(tracks) + "-" + e.IdPart() + (e == Electrification.None ? string.Empty : "-" + power.IdPart) + "-" + gauge,
-                (string.IsNullOrEmpty(rack) ? string.Empty : "-" + rack) + (rubberTyred ? "-" + RubberWord : string.Empty) + (glazed ? "-" + GlazedWord : string.Empty));
+                (string.IsNullOrEmpty(rack) ? string.Empty : "-" + rack) + (rubberTyred ? "-" + RubberWord : string.Empty) + (glazed ? "-" + GlazedWord : string.Empty)
+                + (trough ? "-" + TroughWord : string.Empty));
 
         /// <summary>
         /// The word that ends the id of a glass-topped vacuum tube (#1179), and that picks it in
@@ -281,6 +284,19 @@ namespace OpenSquare.Core.Rail
         /// </summary>
         public static bool OffersGlazed(RailKind kind, RailRules rules) =>
             rules.Kind(kind).Look == TrackLook.Tube && Allowed(kind, Electrification.None, rules);
+
+        /// <summary>
+        /// The word that ends the id of maglev track laid as a trough (#1178), and that picks it in
+        /// the rail tool's words ("maglev double trough"); "beam" picks the T-shaped beam.
+        /// </summary>
+        public const string TroughWord = "trough";
+
+        /// <summary>
+        /// Whether the rules offer a kind's track laid as a trough (#1178): a kind drawn as a
+        /// maglev's guideway (<see cref="TrackLook.Guideway"/>), in a single gauge.
+        /// </summary>
+        public static bool OffersTrough(RailKind kind, RailRules rules, int secondGaugeMm = 0) =>
+            rules.LookOf(kind) == TrackLook.Guideway && secondGaugeMm == 0;
 
         /// <summary>
         /// The word that ends the id of track equipped for rubber-tyred trains (#1189), and that
@@ -403,6 +419,11 @@ namespace OpenSquare.Core.Rail
                                 {
                                     yield return Compose(kind, tracks, e, rules, gauge, second, power, glazed: true);   // #1179
                                 }
+
+                                if (OffersTrough(kind, rules, second))
+                                {
+                                    yield return Compose(kind, tracks, e, rules, gauge, second, power, trough: true);   // #1178
+                                }
                             }
                         }
                     }
@@ -445,7 +466,8 @@ namespace OpenSquare.Core.Rail
         /// run one each way; three put a reversible track between them; four
         /// are paired by direction, slow outside and fast inside, with an
         /// interspace for masts between the pairs when wired. Overhead wire
-        /// widens the cess for masts. <paramref name="rubberTyred"/> equips the
+        /// widens the cess for masts. <paramref name="trough"/> lays a maglev's
+        /// track as a trough (#1178) where the rules offer it. <paramref name="rubberTyred"/> equips the
         /// tracks for rubber-tyred trains (#1189) where the rules offer it
         /// (<see cref="OffersRubberTyred"/>); elsewhere it is ignored. A gauge of 0 lays light rail with a
         /// central guide rail (#1283), its tracks as close as the type's (<see cref="CentralRail.LaneMetres"/>);
@@ -453,10 +475,11 @@ namespace OpenSquare.Core.Rail
         /// makes a vacuum tube glass-topped (#1179, <see cref="OffersGlazed"/>); elsewhere it is ignored.
         /// </summary>
         public static RailCrossSection Compose(RailKind kind, int tracks, Electrification e, RailRules rules, int gaugeMm = TrackGauges.Unset, int secondGaugeMm = 0, PowerSystem power = default,
-            RackSystemRules rack = null, bool rubberTyred = false, bool glazed = false)
+            RackSystemRules rack = null, bool rubberTyred = false, bool glazed = false, bool trough = false)
         {
             rubberTyred = rubberTyred && OffersRubberTyred(kind, e, rules, secondGaugeMm);
             glazed = glazed && e == Electrification.None && OffersGlazed(kind, rules);
+            trough = trough && OffersTrough(kind, rules, secondGaugeMm);   // #1178
             if (kind == RailKind.Rack && rack == null && rules.RackSystems.Count > 0)
             {
                 rack = rules.RackSystems[0];
@@ -535,13 +558,14 @@ namespace OpenSquare.Core.Rail
 
             float clearance = e == Electrification.Overhead ? k.OverheadClearance : k.Clearance;
             (string kindName, _, _) = NameParts(kind, tracks, e);
-            return new RailCrossSection(IdOf(kind, tracks, e, power, GaugeWord(gauge, secondGaugeMm, rules), rack?.Key, rubberTyred, glazed),
+            return new RailCrossSection(IdOf(kind, tracks, e, power, GaugeWord(gauge, secondGaugeMm, rules), rack?.Key, rubberTyred, glazed, trough),
                 rack?.Name ?? (glazed ? GlazedName : kindName), kind, e, power, speed, clearance, strips)
             {
                 RackSystem = rack?.Key,
                 // #1150: the region's rules say; rubber-tyred track returns the current through its rails (#1189).
                 ReturnRail = e == Electrification.ThirdRail && k.ReturnRail && !rubberTyred,
                 RubberTyred = rubberTyred, // #1189
+                Trough = trough, // #1178
                 ThirdRailSide = k.ThirdRailSide, // #1177
                 ThirdRailContact = k.ThirdRailContact, // #1177
                 Catenary = k.Catenary, // #967

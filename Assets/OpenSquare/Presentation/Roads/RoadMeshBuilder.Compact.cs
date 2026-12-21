@@ -36,7 +36,7 @@ namespace OpenSquare.Presentation.Roads
             mesh.subMeshCount = used.Count;
             for (int k = 0; k < used.Count; k++)
             {
-                mesh.SetTriangles(m_Triangles[used[k]], k, calculateBounds: false);
+                mesh.SetTriangles(NearTriangles(used[k]), k, calculateBounds: false);   // the near level of detail (#1178)
             }
 
             mesh.RecalculateBounds();

@@ -84,7 +84,8 @@ namespace OpenSquare.Tests
             // Light rail with a central guide rail (#1283): none + three overhead systems, 1 to 4 tracks, no third rail.
             // Rubber-tyred metro (#1189): third-rail metro's two systems in its two single gauges, 1 to 4 tracks.
             // The glass-topped vacuum tube (#1179): 1 or 2 tracks.
-            Assert.That(ids.Count, Is.EqualTo((5 * 6 + 5 * 9 + 5 * 3 + 6 * 5 + 6 * 5 + 3 * 3) * 4 + 3 * 2 * 2 * 4 + 1 * 2 + 1 * 2 + 2 * 2 * 4 + 4 * 4 + 1 * 2));
+            // Maglev laid as a trough (#1178): 1 or 2 tracks.
+            Assert.That(ids.Count, Is.EqualTo((5 * 6 + 5 * 9 + 5 * 3 + 6 * 5 + 6 * 5 + 3 * 3) * 4 + 3 * 2 * 2 * 4 + 1 * 2 + 1 * 2 + 2 * 2 * 4 + 4 * 4 + 1 * 2 + 1 * 2));
             Assert.That(ids, Does.Contain("core.rail.commuter-double-overhead-1.5kv-dc-cape"));
             Assert.That(ids, Does.Contain("core.rail.light-rail-double-overhead-750v-dc-900mm"));
             Assert.That(ids, Does.Contain("core.rail.light-rail-double-overhead-600v-dc-standard"));

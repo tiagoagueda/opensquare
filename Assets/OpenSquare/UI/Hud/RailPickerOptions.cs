@@ -145,6 +145,24 @@ namespace OpenSquare.UI
                     rail => rail.Glazed == glazed, pick, era);
             }
 
+            // A maglev's T-shaped beam or trough (#1178): shown where the rules offer the kind both (maglev).
+            foreach (bool laidAsTrough in new[] { false, true })
+            {
+                bool trough = laidAsTrough;
+                Axis(trough ? "guideway.trough" : "guideway.beam", "rail-guideway", trough ? 146 : 145,
+                    trough
+                        // TRANSLATORS: Tracks menu, maglev guideway form (#1178): a U-shaped trough with coils in its side walls, as Japan's superconducting maglev.
+                        ? Translations.Mark("Trough guideway: the train floats between two side walls, as Japan's superconducting maglev; only trough maglevs run here")
+                        // TRANSLATORS: Tracks menu, maglev guideway form (#1178): a beam with a T-shaped top that the train wraps round, as the Transrapid.
+                        : Translations.Mark("T-shaped beam: the train wraps round its top, as the Transrapid; only beam maglevs run here"),
+                    trough ? "fold-horizontal" : "train-front",
+                    null, // a pictogram, named on mouse-over
+                    rail => RailPresets.OffersTrough(rail.Kind, RailRules.Current, rail.SecondGaugeMm)
+                        ? RailPicker.With(rail, RailRules.Current, trough: trough)
+                        : null,
+                    rail => rail.Trough == trough, pick, era);
+            }
+
             // Every region's gauges too (#1151): a button shows only where the rules in force offer it.
             List<(int gauge, int second)> gauges = RailPicker.GaugesAnywhere(rules);
             for (int i = 0; i < gauges.Count; i++)
