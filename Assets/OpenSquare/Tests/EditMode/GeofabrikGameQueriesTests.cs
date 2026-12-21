@@ -25,6 +25,7 @@ namespace OpenSquare.Tests.EditMode
                 OpenSquare.Core.Territory.AdminBoundaries.OverpassQuery(bounds.x, bounds.y, bounds.z, bounds.w, 38.71, -9.15),
                 OpenSquare.Core.Transit.OsmTransitRoutes.OverpassQuery(bounds.x, bounds.y, bounds.z, bounds.w),
                 OpenSquare.Core.Roads.Osm.OsmStreetNetwork.StreetsAndRailsQuery(-9.2, 38.7, -9.15, 38.75),
+                OpenSquare.Core.Roads.Osm.OsmStreetNetwork.TollsQuery(-9.2, 38.7, -9.15, 38.75),
                 OsmBuildings.OverpassQuery(-9.2, 38.7, -9.15, 38.75),
                 RealPlots.OverpassQuery(-9.2, 38.7, -9.15, 38.75),
             };

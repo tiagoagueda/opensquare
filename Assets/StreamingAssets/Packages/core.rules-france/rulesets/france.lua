@@ -399,7 +399,11 @@ return {
       { id = "voie_express", name = "Route express (2x2 voies)", owner = "state", speed_limit = 110, heavy_speed_limit = 80, design_speed = 110, max_grade = 0.06, min_curve_radius = 400, min_clearance = 4.75 },
       { id = "autoroute", name = "Autoroute",               owner = "state", game_class = "motorway", speed_limit = 130, heavy_speed_limit = 90, design_speed = 130, max_grade = 0.05, min_clearance = 4.75,
         link_max_grade = 0.07, link_design_speed = 60,   -- its bretelles (#1244): steeper and slower than the road
-        lorry_offside_ban_from = 3 },   -- R412-25: over 3.5 t, not in the leftmost lane with three or more each way
+        lorry_offside_ban_from = 3,   -- R412-25: over 3.5 t, not in the leftmost lane with three or more each way
+        -- An imported péage or flux libre portique (#1369), until there is a toll policy: about what a car pays
+        -- at a barrière de péage on a short stretch, estimated; 12 s to pay at a booth. Routes départementales
+        -- charge no toll, so the rd class names none.
+        toll = 3.00, toll_stop = 12 },
     },
   },
 

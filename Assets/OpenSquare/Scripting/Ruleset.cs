@@ -813,6 +813,9 @@ namespace OpenSquare.Scripting
                     KeyValuePair<long, long> linkMatch = radii.FirstOrDefault(p => p.Key >= rc.LinkDesignSpeedKmh);
                     rc.LinkMinCurveRadiusCm = linkMatch.Key != 0 ? linkMatch.Value : radii.Count > 0 ? radii.Last().Value : 0;
                 }
+                // An imported toll's default charge and stop on roads of the class (#1369); left out, nothing to pay and the game's stop.
+                rc.TollCents = c.Fixed("toll", 100, 0, 0, 100_000);
+                rc.TollStopMs = (int)c.Fixed("toll_stop", 1000, 0, 0, 300_000);
                 classes.Add(rc);
             }
 

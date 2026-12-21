@@ -646,6 +646,7 @@ namespace OpenSquare.UI
             }
 
             ReportCutRoads();
+            CheckTolls();
             m_RoadEnds = null;
             m_OsmEnds = null;
             m_FalseJoins = null;
@@ -655,6 +656,72 @@ namespace OpenSquare.UI
             for (int d = 0; d < degrees.Length; d++) histogram.Add((d == ManyArms + 1 ? ">" + ManyArms : d.ToString(CultureInfo.InvariantCulture)) + ": " + degrees[d]);
             Line("Nodes by arms: " + string.Join(", ", histogram) + $"; dead ends {deadEnds}");
             Line("Acute arms: {0} gores (one-way arms, one in and two out or two in and one out) left alone", m_GoresSkipped);
+        }
+
+        /// <summary>
+        /// The tolls (#1369): the game's toll barriers and electronic tolls counted against OSM's toll booths and
+        /// gantries in the map, as the import kept them (<see cref="CityImportRecord.OsmTolls"/>). Each OSM toll on a
+        /// motorway or trunk road with no toll of the game's at its place is a <c>toll-not-imported</c> warning, each
+        /// the import left out (a car park's booth on a service road) a <c>toll-left-out</c> note.
+        /// </summary>
+        void CheckTolls()
+        {
+            int barriers = 0, gantries = 0;
+            for (int n = 0; n < m_NodeCount; n++)
+            {
+                JunctionSettings s = JunctionEditor.Get(m_Em, m_NodeEntity[n]);
+                if (!s.IsToll) continue;
+                if (s.Control == IntersectionControl.TollBarrier) barriers++;
+                else gantries++;
+            }
+
+            IReadOnlyList<OsmToll> tolls = CityImport.Last?.OsmTolls;
+            int missing = 0;
+            if (tolls != null)
+            {
+                foreach (OsmToll toll in tolls)
+                {
+                    if (toll.LeftOut != null)
+                    {
+                        Report("toll-left-out", AuditSeverity.Info, -1, toll.At.X, 0f, toll.At.Y,
+                            $"OSM {AuditTolls.Name(toll.Kind)} (node {toll.Node.ToString(CultureInfo.InvariantCulture)}) {toll.LeftOut}");
+                        continue;
+                    }
+
+                    // The game's node nearest the toll's place, across the ground.
+                    int best = -1;
+                    float bestDistance = AuditTolls.Reach;
+                    for (int n = 0; n < m_NodeCount; n++)
+                    {
+                        float d = math.distance(m_NodePos[n].xz, new float2(toll.At.X, toll.At.Y));
+                        if (d <= bestDistance)
+                        {
+                            bestDistance = d;
+                            best = n;
+                        }
+                    }
+
+                    var there = new AuditTolls.There();
+                    if (best >= 0)
+                    {
+                        JunctionSettings s = JunctionEditor.Get(m_Em, m_NodeEntity[best]);
+                        there = new AuditTolls.There
+                        {
+                            Node = true, VehicleArms = Commands.JunctionArms.VehicleArms(m_Em, m_NodeEntity[best]), Override = s.Override, Control = s.Control,
+                        };
+                    }
+
+                    string why = AuditTolls.Missing(toll, there);
+                    if (why == null) continue;
+                    missing++;
+                    float y = best >= 0 ? m_NodePos[best].y : 0f;
+                    Report("toll-not-imported", AuditSeverity.Warning, best >= 0 ? m_NodeEntity[best].Index : -1, toll.At.X, y, toll.At.Y, why);
+                }
+            }
+
+            Line(tolls != null
+                ? AuditTolls.Summary(tolls, barriers, gantries, missing)
+                : string.Format(CultureInfo.InvariantCulture, "Tolls (#1369): the game has {0} toll barriers and {1} electronic tolls; OSM's not known (no import this session)", barriers, gantries));
         }
 
         /// <summary>Whether a node's arms make a gore (#1240): three one-way car roads, one in and two out, or two in and one out.</summary>

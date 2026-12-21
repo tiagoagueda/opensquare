@@ -524,11 +524,15 @@ return {
       { id = "avenida",    name = "Avenida",                 owner = "municipality", urban = true, game_class = "arterial", speed_limit = 50,  design_speed = 60,  max_grade = 0.08 },
       { id = "em",         name = "Estrada municipal",       owner = "municipality", game_class = "rural", speed_limit = 90,  heavy_speed_limit = 80, design_speed = 60,  max_grade = 0.08 },
       { id = "en",         name = "Estrada nacional",        owner = "state",        game_class = "trunk", speed_limit = 90,  heavy_speed_limit = 80, design_speed = 80,  max_grade = 0.07,
-        link_max_grade = 0.08, link_design_speed = 50 },   -- ramos de ligação (#1244): steeper and slower than the road
+        link_max_grade = 0.08, link_design_speed = 50,   -- ramos de ligação (#1244): steeper and slower than the road
+        toll = 1.00, toll_stop = 12 },   -- an imported portagem on one (#1369), until there is a toll policy: estimated
       { id = "ic",         name = "Itinerário complementar", owner = "state",        speed_limit = 100, heavy_speed_limit = 80, design_speed = 100, max_grade = 0.05 },
       { id = "autoestrada", name = "Autoestrada",            owner = "state",        game_class = "motorway",        speed_limit = 120, heavy_speed_limit = 90, design_speed = 120, max_grade = 0.04, min_clearance = 5.0,
         link_max_grade = 0.08, link_design_speed = 60,   -- ramos de nó (#1244): about 8 %, designed for 60 km/h
-        lorry_offside_ban_from = 3 },   -- pesados de mercadorias keep out of the leftmost lane with three or more each way
+        lorry_offside_ban_from = 3,   -- pesados de mercadorias keep out of the leftmost lane with three or more each way
+        -- An imported portagem or Via Verde pórtico (#1369), until there is a toll policy: about what a class 1 car
+        -- pays at a plaza near Lisbon (the Ponte 25 de Abril about 2 €), estimated; 12 s to pay at a booth.
+        toll = 2.00, toll_stop = 12 },
     },
   },
 

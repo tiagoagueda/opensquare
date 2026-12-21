@@ -388,7 +388,9 @@ namespace OpenSquare.Core.Terrain.Import
         /// with the railways of the same squares (issue #206) in the same file.
         /// Streets and railways of a square come in one query (issue #1082,
         /// <see cref="Roads.Osm.OsmStreetNetwork.StreetsAndRailsFileName"/>);
-        /// a square cached before then as two files is used as it is.
+        /// a square cached before then as two files is used as it is. Its toll
+        /// booths and gantries come apart (#1369,
+        /// <see cref="Roads.Osm.OsmStreetNetwork.TollsFileName"/>).
         /// A square that cannot be downloaded is skipped.
         /// </summary>
         void ImportStreets(double4 bounds, string outputFolder, CancellationToken cancel)
@@ -440,6 +442,28 @@ namespace OpenSquare.Core.Terrain.Import
                     if (File.Exists(streets)) files.Add(streets);
                     if (File.Exists(rails)) files.Add(rails);
                 }
+            }
+
+            // The toll booths and gantries of each square (#1369), in a small answer of their own: squares cached before keep serving.
+            for (int i = 0; i < tiles.Count; i++)
+            {
+                (double west, double south, double east, double north) = tiles[i];
+                cancel.ThrowIfCancellationRequested();
+                string tolls = Path.Combine(folder, Roads.Osm.OsmStreetNetwork.TollsFileName(west, south));
+                if (!HaveOverpass(tolls))
+                {
+                    Status?.Invoke($"Downloading tolls from OpenStreetMap ({i + 1} of {tiles.Count})");
+                    try
+                    {
+                        DownloadOverpass(Roads.Osm.OsmStreetNetwork.TollsQuery(west, south, east, north), tolls, cancel);
+                    }
+                    catch (IOException e) when (!(e is OverpassUnavailableException))
+                    {
+                        Status?.Invoke($"Some tolls are missing ({e.GetBaseException().Message})");
+                    }
+                }
+
+                if (File.Exists(tolls)) files.Add(tolls);
             }
 
             int ways = Roads.Osm.OsmStreetNetwork.Merge(files, Path.Combine(outputFolder, Roads.Osm.OsmStreetNetwork.FileName), highways);

@@ -262,6 +262,7 @@ namespace OpenSquare.UI
                 Last.SkippedWays = streets.SkippedWays;
                 Last.MergedJunctions = streets.MergedJunctions;
                 if (KeepForAudit) Last.OsmPieces = m_Pieces.Select(p => p.Copy()).ToList();   // as OSM has them: the landmarks' decks move some (OsmDeckJoins)
+                if (KeepForAudit) Last.OsmTolls = streets.Tolls;   // OSM's toll booths and gantries in the map, for the audit (#1369)
             }
 
             if (buildingsError != null) m_Problems.Add(Translations.T("Could not read the map's buildings: {0}", buildingsError));
@@ -575,5 +576,8 @@ namespace OpenSquare.UI
 
         /// <summary>The pieces it was given, while <see cref="CityImport.KeepForAudit"/> (where OSM's ways end and meet); null otherwise.</summary>
         public IReadOnlyList<OsmStreetPiece> OsmPieces;
+
+        /// <summary>OSM's toll booths and gantries in the map and what the import made of them (#1369), while <see cref="CityImport.KeepForAudit"/>; null otherwise.</summary>
+        public IReadOnlyList<OsmToll> OsmTolls;
     }
 }

@@ -141,5 +141,21 @@ namespace OpenSquare.Tests
                 Assert.That(Rules.LinkCurvesOf(r)(RoadClass.Motorway), Is.Not.Null, id);
             }
         }
+
+        [Test]
+        public void TheShippedRulesetsGiveImportedTollsADefaultPerClass()
+        {
+            // #1369: until there is a toll policy, an imported toll charges its road class's default.
+            using Ruleset pt = LoadShipped("core.rules-portugal");
+            Assert.That((pt.RoadClass("autoestrada").TollCents, pt.RoadClass("autoestrada").TollStopMs), Is.EqualTo((200L, 12_000)));
+            Assert.That(Rules.TollsOf(pt)(RoadClass.Motorway), Is.EqualTo((200, 12_000)));
+            Assert.That(Rules.TollsOf(pt)(RoadClass.Trunk), Is.EqualTo((100, 12_000)));
+            Assert.That(Rules.TollsOf(pt)(RoadClass.Local), Is.Null, "no toll named");
+            using Ruleset fr = LoadShipped("core.rules-france");
+            Assert.That(Rules.TollsOf(fr)(RoadClass.Motorway), Is.EqualTo((300, 12_000)));
+            Assert.That(Rules.TollsOf(fr)(RoadClass.Trunk), Is.Null, "routes départementales charge none");
+            using Ruleset def = LoadShipped("core.rules");
+            Assert.That(Rules.TollsOf(def)(RoadClass.Motorway), Is.EqualTo((200, 12_000)));
+        }
     }
 }

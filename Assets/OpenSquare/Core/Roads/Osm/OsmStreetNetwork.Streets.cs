@@ -5,9 +5,9 @@ using OpenSquare.Core.Roads.Lanes;
 
 namespace OpenSquare.Core.Roads.Osm
 {
-    /// <summary>What an OSM node says the street does there (issue #566): traffic signals, a pedestrian crossing.</summary>
+    /// <summary>What an OSM node says the street does there (issue #566): traffic signals, a pedestrian crossing, a toll (#1369).</summary>
     [Flags]
-    public enum OsmStreetControl : byte
+    public enum OsmStreetControl : ushort
     {
         None = 0,
 
@@ -22,6 +22,17 @@ namespace OpenSquare.Core.Roads.Osm
 
         /// <summary>A railway crossover between two tracks of the formation through this node (issue #1116, OsmStreetNetwork.Rail.cs).</summary>
         Crossover = 8,
+
+        // 16 to 128 are a crossover's own flags (ImportCrossovers).
+
+        /// <summary>A toll booth (<c>barrier=toll_booth</c>, #1369): on a motorway or trunk road, a toll barrier where every vehicle stops and pays.</summary>
+        TollBooth = 256,
+
+        /// <summary>An electronic toll gantry (<c>highway=toll_gantry</c>, #1369): on a motorway or trunk road, vehicles pay without stopping.</summary>
+        TollGantry = 512,
+
+        /// <summary>Either toll.</summary>
+        Toll = TollBooth | TollGantry,
     }
 
     /// <summary>
@@ -56,7 +67,11 @@ namespace OpenSquare.Core.Roads.Osm
         /// <summary>The control a node's tags give, <see cref="OsmStreetControl.None"/> for none.</summary>
         public static OsmStreetControl ControlOf(IReadOnlyDictionary<string, string> tags)
         {
-            if (tags == null || !tags.TryGetValue("highway", out string highway)) return OsmStreetControl.None;
+            if (tags == null) return OsmStreetControl.None;
+            // Tolls (#1369): a booth is a barrier, a gantry a highway node; a booth wins where a node is tagged both.
+            if (tags.TryGetValue("barrier", out string barrier) && barrier == "toll_booth") return OsmStreetControl.TollBooth;
+            if (!tags.TryGetValue("highway", out string highway)) return OsmStreetControl.None;
+            if (highway == "toll_gantry") return OsmStreetControl.TollGantry;
             tags.TryGetValue("crossing", out string crossing);
             tags.TryGetValue("crossing:markings", out string markings);
             if (highway == "traffic_signals") return OsmStreetControl.Signals;

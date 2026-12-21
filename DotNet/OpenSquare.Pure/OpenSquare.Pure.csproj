@@ -75,6 +75,7 @@
     <Compile Include="$(OsDir)Core\Roads\RoadWorksRules.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadWear.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadCurves.cs" />
+    <Compile Include="$(OsDir)Core\Roads\TollDefaults.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadEngineering.cs" />
     <Compile Include="$(OsDir)Core\Roads\ImportCurves.cs" />
     <Compile Include="$(OsDir)Core\Roads\ImportGores.cs" />
@@ -130,6 +131,7 @@
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Under.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Passes.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Placement.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Osm\OsmStreetNetwork.Tolls.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\ImportPlacement.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\OsmDeckJoins.cs" />
     <Compile Include="$(OsDir)Core\Roads\Osm\ImportSinks.cs" />
