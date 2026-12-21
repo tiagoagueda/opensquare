@@ -1983,8 +1983,13 @@ and eight hex digits, a hash of its units' ids; `Type` finds it again by
 trying the formations the catalog's units can make (`Core/Transit/CoupledFormations.cs`,
 tested by `CoupledUnitsTests` in .NET). Each unit is drawn as its own model,
 its end cars at its ends (`AgentProfile.FormationId`). The platform check
-and the step fewer work on formations as on units of one model. A tilting
-unit behind a front unit that does not tilt is drawn upright.
+and the step fewer work on formations as on units of one model.
+
+**Tilt in mixed trains** (#933). A train leans into curves only where every
+one of its units tilts: a tilting unit coupled to one that does not has its
+tilt locked out for the whole train, as railways do, whichever unit leads
+(`BodyTilt.TrainLeans`, tested by `TrainTiltLockoutTests` in .NET). Each
+unit's pantographs are found whichever unit leads, not only the front one's.
 
 **Later.** Coupled versions of the country packs'
 high-speed trains with names of their own; a station model as long as
@@ -2016,6 +2021,15 @@ at its end in its running time, so timetables and running times follow
 either way (`TrainBrakingRunTests`). A few dozen route steps a train a
 tick; nothing for other vehicles.
 
+**Until the last car is clear** (#1002). A train keeps to a lower speed
+until its last car has left it, not only until its front has: a
+restriction, a switch or slower track that any of its length is still on
+holds it down, and it speeds up once its tail is off
+(`TrafficSim.FindTrainTail`, the trams' `SpeedStretches` of #1308). A
+coupled train is held for its whole length. A train moved by events runs
+the lane after it at the one speed that takes as long, its first train
+length at the restriction's speed counted in (`TrainBrakingRunTests`).
+
 **On a stretch of track.** The track inspector shows the line speed and
 any restriction, with a step slower and a step faster
 (`SetTrackRestrictionCommand`, addressed by position; the roads office
@@ -2036,8 +2050,13 @@ drawn under the ring (`SetTrackRestrictionCommand` with a radius).
 stretch is entered at another speed than the railways it comes from, a
 board of its speed beside the track a little in, on the side trains run on,
 facing them (`TrackRestrictions.NeedsBoard`, drawn by the junction
-furniture). The road speed signs' look stands in for rail boards until a
-region's pack has some; a speed it has no sign for is not drawn.
+furniture). The board is a rail speed board of its own (#1002): a plain white
+board with black figures, in km/h or, where the player reads miles, in mph
+(`Core/Rail/RailBoardStyles.cs`, tested by `RailBoardStylesTests` in .NET;
+the models in `core.europe-signs`, docs/ASSETS.md). A region kit may name
+boards of its own (`[rail_boards]`; the United States kit's are the plain
+board in mph). A speed with no board of its own, such as a 120 km/h line read
+in mph, shows the highest board below it; nothing is drawn below the lowest.
 
 **On a line.** The lines panel shows a train line's top speed beside its
 units, a step lower and a step higher (`SetLineTopSpeedCommand`), below
@@ -2045,8 +2064,8 @@ the fastest of its trains; its trains' profiles keep to it, so running
 times and the timetable's vehicles follow. Saved with the line
 (`transport.facilities` version 16).
 
-**Later.** Rail speed boards of their own in the region packs; trains
-keeping to a restriction until their last car has left it.
+**Later.** Warning boards ahead of a restriction; boards of other
+national looks (Germany's Lf 7, for one) in region kits.
 
 **Platforms beside the track** (#1121). A surface station's platforms are
 laid in 20 m sections along its front, each beside the railway that runs
@@ -2659,7 +2678,16 @@ counted in the leg times the line learns. It reads only the vehicles' saved
 state, so every machine holds the same and no saved format changed. Cost: one
 pass over the line's vehicles at each stop call.
 
-Not yet: the player turning it off.
+**Turning it off** (#718). The line's timetable section has one toggle, a
+picture of three of its vehicles evenly spaced: lit while its vehicles are
+held to spread out, dark when each runs on its own and may bunch
+(`SetLineHeadwayHoldingCommand`, `TransportEditor.SetLineHeadwayHolding`,
+`BusLine.HoldingOff`). It is on for new lines and for every line of an older
+save, so a loaded city runs as it did; it is offered only for the modes
+holding applies to. A line turned off is saved (`transport.facilities`
+version 18); `SaveLoadTests.HeadwayHoldingTurnedOffComesBackOff` checks it.
+Turning it off does not change the terminus queue (#1332): vehicles still
+leave their terminus in the order they came, a headway apart.
 
 ### Ridership (issue #674)
 

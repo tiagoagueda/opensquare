@@ -46,7 +46,10 @@ namespace OpenSquare.Tests
                 "speed-limit-mph-65", "speed-limit-mph-70", "speed-limit-mph-75", "speed-limit-mph-80", "zone-20", "zone-30", "zone-40", "zone-50",
                 "turn-left-ahead", "turn-right-ahead", "warning-bend-right", "warning-danger",
                 "warning-pedestrian-crossing", "warning-roundabout", "warning-roundabout-lh", "warning-traffic-signals",
-            },
+            }
+            // Rail speed boards (#1002): found by their style's prefix and the speed, as the road limit signs are.
+            .Concat(Enumerable.Range(1, 20).Select(i => "rail-speed-" + i * 10))
+            .Concat(Enumerable.Range(1, 25).Select(i => "rail-speed-mph-" + i * 5)).ToArray(),
             ["core.europe-starter"] = new[]
             {
                 "advertising-column", "bollard", "cycle-stands", "pillar-box", "recycling-bins", "tree-cypress", "tree-spruce", "tree-stone-pine",

@@ -2572,6 +2572,15 @@ left where traffic keeps left), no turn on red (`no-turn-on-red`, a red light
 over a turning arrow struck through in a red ring) and the bus gate of a
 modal filter (`bus-gate`, a white bus on a blue disc).
 
+**Rail speed boards** (#1002). Lineside boards for speed restrictions on
+railway track: black figures on a white board with a black border, on a post
+with the board's lower edge 1.6 m up, wider for three figures. One plain look
+for every region, in km/h every 10 from 10 to 200 (`rail-speed-10` to
+`rail-speed-200`) and in mph every 5 from 5 to 125 (`rail-speed-mph-5` to
+`rail-speed-mph-125`), as `RailBoardStyles` names them; a region kit may name
+boards of its own (`[rail_boards]`, docs/MODDING.md). Drawn at each end of a
+restriction by `JunctionFurniturePresenter` (docs/TRANSIT.md, "Signs").
+
 The faces are flat coloured plates stacked a few millimetres apart (border,
 fill, symbol), so they need no textures; digits and letters are drawn from
 straight strokes, like a segment display. They are ordinary `prop` assets

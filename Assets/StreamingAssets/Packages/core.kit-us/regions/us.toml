@@ -14,6 +14,12 @@ model_prefix = "core.europe-signs/speed-limit-mph-"
 limits = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80]
 lane_signs = false
 
+# Lineside speed boards on railway track (#1002): the plain board's figures, in miles an hour.
+[rail_boards]
+id = "us-rail"
+model_prefix = "core.europe-signs/rail-speed-mph-"
+limits = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125]
+
 [markings]
 centre_colour = "yellow"
 dash_length = 3.0

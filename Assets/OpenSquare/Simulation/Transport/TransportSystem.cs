@@ -281,6 +281,7 @@ namespace OpenSquare.Simulation.Transport
                     Buses = line.Buses,
                     Mix = em.HasBuffer<BusLineVehicleMix>(e) ? BusLineVehicleMix.ToShares(em.GetBuffer<BusLineVehicleMix>(e, true)) : null,
                     TopSpeedKmh = line.TopSpeedKmh, // #1002
+                    HoldingOff = !line.HoldsHeadways, // #718
                 };
                 var called = new List<Entity>();
                 foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true))

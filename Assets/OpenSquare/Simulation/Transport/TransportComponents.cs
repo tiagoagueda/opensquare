@@ -137,6 +137,17 @@ namespace OpenSquare.Simulation.Transport
         /// </summary>
         public ushort TopSpeedKmh;
 
+        /// <summary>
+        /// Whether the player turned headway holding off for the line (#718,
+        /// <see cref="Core.Transit.HeadwayBalancing"/>): 0, the default for new lines
+        /// and for every line of an older save, holds a vehicle close behind another;
+        /// 1 lets each run on its own.
+        /// </summary>
+        public byte HoldingOff;
+
+        /// <summary>Whether its vehicles are held to spread out (#718): <see cref="HoldingOff"/> is not set.</summary>
+        public readonly bool HoldsHeadways => HoldingOff == 0;
+
         /// <summary>Whether the line runs out of the map through an external connection.</summary>
         public readonly bool LeavesMap => OutsideKm > 0;
 
