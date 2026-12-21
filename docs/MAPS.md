@@ -434,7 +434,11 @@ in, a large flow (16 times what makes a river) at the middle of that side
 (`ProceduralHeightSource.SideInputs`, `DrainageInputs`). The chosen rivers
 then find their own way down the ground to the sea, the lake's outlet or
 another open side, and more streams and lakes form, their number following
-the water slider as on maps laid out by the seed. With no sea, the lake's
+the water slider as on maps laid out by the seed (with a sea side the slider
+also widens the sea, which takes land the streams would run on). Where a
+hollow against a river side fills as a lake up to the edge, the river still
+rises where it comes in and runs into that lake, however short it is
+(`TerrainDrainage.ComesIn`, #958). With no sea, the lake's
 outlet side (or, with no lake, the side the layout opens) is the way out;
 were every side closed, all are opened again. The layout's own carved river
 courses and fixed lake level are kept only for maps of `Shape` 2 and before.

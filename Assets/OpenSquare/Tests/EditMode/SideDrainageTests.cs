@@ -88,7 +88,9 @@ namespace OpenSquare.Tests
         public void MoreWaterMakesMoreStreams()
         {
             MapDefinition d = Map;
-            ProceduralSettings dry = Sides(7, "lrls");
+            // No sea side: on a map with one the water level also sets how far the sea reaches (MapLayouts.SeaShore),
+            // and a wetter map's wider sea takes the land its streams would run on.
+            ProceduralSettings dry = Sides(7, "lrll");
             dry.SeaShare = 0.05f;
             ProceduralSettings wet = dry;
             wet.SeaShare = 0.9f;

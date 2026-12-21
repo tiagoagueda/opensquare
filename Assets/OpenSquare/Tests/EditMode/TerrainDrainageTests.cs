@@ -370,6 +370,29 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ARiverComingInBesideAHollowAgainstItsEdgeStillRisesWhereItComesIn()
+        {
+            // Ground rising from the open west edge to the closed east edge, with a bowl against the east edge where the
+            // river comes in: the water fills it as a lake up to the edge. The river still comes in where it was put (#958).
+            const int w = 60, l = 48;
+            var raw = new float[w * l];
+            for (int j = 0; j < l; j++)
+            {
+                for (int i = 0; i < w; i++)
+                {
+                    float r = (float)Math.Sqrt((w - 1 - i) * (w - 1 - i) + (j - l / 2) * (j - l / 2));
+                    raw[j * w + i] = 10f + i * 0.6f - (r < 16f ? 15f * (1f - r / 16f) : 0f);
+                }
+            }
+
+            DrainageOptions o = Options();
+            o.ErosionSteps = 0; // the bowl as it is: the water does not wear its rim away first
+            TerrainDrainage d = TerrainDrainage.Build(w, l, Cell, 0f, raw, o, EastRiver(w, l, 16f * o.RiverArea, out int entry));
+            Assert.That(d.LakeOf[entry], Is.GreaterThanOrEqualTo(0), "the bowl is a lake up to the edge");
+            Assert.That(d.Rivers.Exists(r => r.Cells[0] == entry), Is.True, "a river rises where the side's river comes in");
+        }
+
+        [Test]
         public void EveryEdgeClosedWithNoSeaOpensThemAfterAll()
         {
             const int w = 40, l = 40;

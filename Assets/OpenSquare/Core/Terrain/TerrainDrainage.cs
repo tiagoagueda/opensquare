@@ -275,6 +275,9 @@ namespace OpenSquare.Core.Terrain
         /// <summary>How much higher than the cell it came from the water routed over a hollow stands, metres: so every cell has a way down.</summary>
         const float Epsilon = 1e-3f;
 
+        /// <summary>Whether water comes in at a cell from beyond the map (#958, <see cref="DrainageInputs.Inflow"/>).</summary>
+        bool ComesIn(int c) => m_Inflow != null && m_Inflow[c] > 0f;
+
         bool IsOutlet(int c)
         {
             if (Ground[c] <= SeaLevel) return true;
@@ -520,7 +523,8 @@ namespace OpenSquare.Core.Terrain
             var river = new bool[n];
             for (int c = 0; c < n; c++)
             {
-                river[c] = receiver[c] >= 0 && LakeOf[c] < 0 && Ground[c] > SeaLevel && area[c] >= Options.RiverArea;
+                // A river coming in from beyond the map (#958) is a river where it comes in, even where a lake stands against that edge.
+                river[c] = receiver[c] >= 0 && (LakeOf[c] < 0 || ComesIn(c)) && Ground[c] > SeaLevel && area[c] >= Options.RiverArea;
             }
 
             var main = new int[n];
@@ -558,7 +562,7 @@ namespace OpenSquare.Core.Terrain
                 if (!river[source] || main[source] >= 0) continue;
                 cells.Clear();
                 var r = new DrainageRiver();
-                if (fromLake[source] >= 0)
+                if (fromLake[source] >= 0 && !ComesIn(source))
                 {
                     cells.Add(fromLake[source]);
                     r.FromLake = LakeOf[fromLake[source]];
@@ -629,7 +633,8 @@ namespace OpenSquare.Core.Terrain
             for (int k = 0; k < Rivers.Count; k++)
             {
                 DrainageRiver r = Rivers[k];
-                bool drop = joined[k] == 0 && r.FromLake < 0 && r.Cells.Length < Options.MinRiverCells;
+                // A river that comes in from beyond the map stays however short: it is where the player put a river (#958).
+                bool drop = joined[k] == 0 && r.FromLake < 0 && r.Cells.Length < Options.MinRiverCells && !ComesIn(r.Cells[0]);
                 newIndex[k] = drop ? -1 : kept.Count;
                 if (!drop) kept.Add(r);
             }
