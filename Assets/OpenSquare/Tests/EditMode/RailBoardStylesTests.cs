@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using OpenSquare.Core.Rail;
+using OpenSquare.Core.Regions;
 using OpenSquare.Core.Setup;
 
 namespace OpenSquare.Tests
@@ -11,6 +12,20 @@ namespace OpenSquare.Tests
     public class RailBoardStylesTests
     {
         const float Mile = 1.609344f;
+
+        // The running game's region kits (core.kit-us's mph boards) put their own styles ahead of the built-in ones;
+        // these tests are about the built-in ones, so they run without kits and put the game's back after.
+        RegionKitCatalog m_Kits;
+
+        [SetUp]
+        public void WithoutRegionKits()
+        {
+            m_Kits = RegionKitCatalog.Current;
+            RegionKitCatalog.Use(null);
+        }
+
+        [TearDown]
+        public void PutRegionKitsBack() => RegionKitCatalog.Use(m_Kits);
 
         [Test]
         public void TheBuiltInStylesCoverEveryRestrictionStep()
