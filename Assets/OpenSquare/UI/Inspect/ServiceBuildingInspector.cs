@@ -248,12 +248,14 @@ namespace OpenSquare.UI
             VisualElement row = view.Row(IconKind.Plus, title, refusal != null ? Translations.T(refusal) : explain, full ? FactTone.Warning : FactTone.Normal);
             // TRANSLATORS: Button on a service building's card: builds an extension onto the building (a school, a clinic). A verb.
             Button expand = Ui.Button("Extend", () => CommandQueue.Enqueue(new ExpandServiceBuildingCommand(id)));
+            expand.name = "inspect.extend"; // for scripted runs
             // TRANSLATORS: Tooltip of the Extend button of a service building. {0} is the price of the extension, with its currency.
             expand.tooltip = refusal != null ? Translations.T(refusal) : Translations.T("Extend it: {0}", DisplayUnits.Money(price / 100.0));
             expand.SetEnabled(refusal == null);
             row.Add(expand);
             // TRANSLATORS: Button on a service building's card: takes its last extension away and gives half its price back. A verb.
             Button shrink = Ui.Button("Take one away", () => CommandQueue.Enqueue(new RemoveServiceWingCommand(id)));
+            shrink.name = "inspect.take-one-away"; // for scripted runs
             string noWing = ServiceGrowth.RemovalRefusal(type, b.Wings);
             // TRANSLATORS: Tooltip of the button that takes an extension off a service building. {0} is the money given back, with its currency.
             shrink.tooltip = noWing != null ? Translations.T(noWing) : Translations.T("Take the last extension away: {0} back", DisplayUnits.Money(ServiceOwnership.CityCost(type.CategoryId, ServiceGrowth.RefundCents(type)) / 100.0));

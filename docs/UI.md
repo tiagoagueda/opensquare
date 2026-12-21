@@ -2820,7 +2820,7 @@ middle of a street drawn between them), and any of them `+dx,dz` for metres off 
 | `dump file.txt` | Every HUD tool and option now, with its group, row and lock: to write scripts from |
 | `expect-zone point zone` | Land within 60 m of the point is zoned that way (`residential_low`, `commercial`, `industrial_heavy`...): what a strip or brush click did |
 | `lines` | Each transport line: its vehicles and how many are on the move; since the game was opened, departures from its termini, stop calls and km run on its track (not the day's figures, which start again every midnight: two minutes of movement in a new game, #1332); its headway now, or that there is no service at this hour; and whether it is suspended: to see that lines really run |
-| `economy` | The economy in one line: firms by industry and who works there, the premises firms wanted and did not find, and the demand developers build to |
+| `economy` | The economy in one line: firms by industry and who works there, the premises firms wanted and did not find, and the demand developers build to (with the full-demand cheat: full, with no limit) |
 | `plots <point> [radius]` | The plots within the radius (150 m if left out) by zone, how many are built and free, and for a few free ones each part of a developer's daily chance and whether the ground is too steep; to see why nothing grows on zoned land. Never fails |
 | `asks` | The city's proposals (a loan, a fee, a line) and where each stands, and the requests to the state (asked, accepted, building, built, refused), with the state's money left this year |
 | `dump-vehicles file.txt` | Every line vehicle: its mode, gauge, whether it is on order today and its builds to other gauges |
@@ -2844,6 +2844,11 @@ the coin beside it, for the share the city offers. Meeting the government about 
 a second one of the kind; a name ending in `*` presses the first one whose name starts so
 (`state.meet.core.rail.commuter*`). A `click` says when a text field holds the keyboard (most tools stand still
 then) or when the view's ray finds no ground under the pointer.
+
+A service building's card names its extension buttons `inspect.extend` and
+`inspect.take-one-away` (#740); the lines panel's headway-holding toggle is
+`lines.holding` (#718), and the statistics window's Growth tab plays its
+timelapse with `growth.play` (#712).
 
 In a script, a name that starts with a dot is a style class, not a name: the
 first shown element with it. Use it only for what has no name yet.

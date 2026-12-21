@@ -59,6 +59,7 @@ namespace OpenSquare.UI
 
             var controls = Ui.Box("os-row", "os-growth-controls");
             m_Play = Ui.IconButton(IconKind.Play, "Play the city's growth", Toggle, "os-quiet");
+            m_Play.name = "growth.play"; // for scripted runs
             m_PlayIcon = m_Play.Q<Icon>();
             controls.Add(m_Play);
             m_Slider = new Slider(0f, 1f) { value = 1f };

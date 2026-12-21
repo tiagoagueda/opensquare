@@ -19,6 +19,7 @@ namespace OpenSquare.UI
             bool on = info.Line.HoldsHeadways;
             var row = Ui.Box("os-row", "os-lines-section");
             var button = new Button(() => CommandQueue.Enqueue(new SetLineHeadwayHoldingCommand(number, !on)));
+            button.name = "lines.holding"; // for scripted runs
             button.AddToClassList("os-row");
             button.EnableInClassList("os-on", on);
             IconKind mode = ModeIcon(info.Type);
