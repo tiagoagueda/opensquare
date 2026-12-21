@@ -775,8 +775,8 @@ namespace OpenSquare.Core.Terrain
             return px * px + pz * pz;
         }
 
-        // Where a river meets its side: the middle of the edge, moved along it by the seed.
-        static (float x, float z) EdgePoint(uint seed, MapSides side, float width, float length)
+        /// <summary>Where a side's river enters or leaves the map: near the middle of the side, moved along it by the seed.</summary>
+        public static (float x, float z) EdgePoint(uint seed, MapSides side, float width, float length)
         {
             float along = Wiggle(seed ^ (0xED6Eu + (uint)side), 0.5f) * 0.15f * Cross(side, width, length);
             return side switch

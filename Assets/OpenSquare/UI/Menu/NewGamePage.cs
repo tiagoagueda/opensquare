@@ -70,7 +70,7 @@ namespace OpenSquare.UI
         Texture2D m_PreviewTexture;
 
         // The ground of a generated map (issue #892): water level, layout, hills and mountains; the seed is the setup's.
-        ProceduralSettings m_GenGround = ProceduralSettings.Default(0);
+        ProceduralSettings m_GenGround = ProceduralSettings.PageDefault(0);
 
         // What the screen reads from the installed packages, kept between visits until the package folders change (issue #813).
         static readonly PackageListingCache s_Listings = new PackageListingCache();
@@ -572,8 +572,7 @@ namespace OpenSquare.UI
             {
                 ProceduralSettings ground = m_GenGround;
                 ground.Seed = m_Setup.Seed;
-                ground.Shape = ProceduralSettings.CurrentShape; // worn by water, with rivers and lakes (#958, #959)
-                if (ground.Layout == MapLayout.Sides) ground.BaseElevation = 0f; // for maps laid out by the seed only (#960)
+                ground.Shape = ProceduralSettings.CurrentShape; // worn by water, with rivers and lakes (#958, #959), laid out by side too
                 return ground;
             }
         }
@@ -662,6 +661,8 @@ namespace OpenSquare.UI
         {
             var textures = new List<Texture2D>();
             var sideButtons = new List<(MapSides side, SideKind kind, Button button)>();
+            var seaPictures = new List<(MapSides side, Image image)>(); // drawn again in the coast chosen (#960)
+            CoastKind picturedCoast = CoastKind.Beach;
 
             Button PictureButton(ProceduralSettings picture, int size, string name, string tooltip, Action clicked, string cls)
             {
@@ -686,6 +687,7 @@ namespace OpenSquare.UI
                         Translations.T("{0}: {1}", Translations.T(sideName), Translations.T(kindName)),
                         () => ChooseSide(s, k), "os-side-choice");
                     sideButtons.Add((side, kind, button));
+                    if (kind == SideKind.Sea) seaPictures.Add((side, button.Q<Image>()));
                     picker.Add(button);
                 }
 
@@ -718,14 +720,28 @@ namespace OpenSquare.UI
                 "os-layout-choice");
             frame.Add(Ui.Box("os-row", "os-side-row").With(any, lake));
 
-            VisualElement baseRow = null; // the base elevation, for maps laid out by the seed only (#960)
             void Show()
             {
                 bool sides = m_GenGround.Layout == MapLayout.Sides;
-                if (baseRow != null)
+                if (m_GenGround.Coast != picturedCoast)
                 {
-                    baseRow.SetEnabled(!sides);
-                    baseRow.tooltip = sides ? Translations.T("Base elevation is only for maps laid out by the seed, not by side.") : string.Empty;
+                    // The sea sides' pictures show the coast chosen (#960): cliffs, a rocky shore or inlets.
+                    picturedCoast = m_GenGround.Coast;
+                    foreach ((MapSides side, Image image) in seaPictures)
+                    {
+                        if (image == null) continue;
+                        ProceduralSettings picture = SidePicture(side, SideKind.Sea);
+                        picture.Coast = picturedCoast;
+                        Texture2D texture = MapCreation.PreviewTexture(MapCreation.LayoutPicture(picture, 28));
+                        if (image.image is Texture2D old)
+                        {
+                            textures.Remove(old);
+                            DropPicture(old);
+                        }
+
+                        textures.Add(texture);
+                        image.image = texture;
+                    }
                 }
 
                 any.SetSelected(!sides);
@@ -783,7 +799,7 @@ namespace OpenSquare.UI
             body.Add(Ui.Field("Terrain scale", SliderRow("newgame.scale", ProceduralSettings.MinFeatureSize, ProceduralSettings.MaxFeatureSize,
                 () => m_GenGround.FeatureSize, v => m_GenGround.FeatureSize = v, v => DisplayUnits.Length(Mathf.Round(v / 100f) * 100f))));
             // TRANSLATORS: label of a slider on the new-game page: how high a generated map's land stands above the sea, inland.
-            baseRow = Ui.Field("Base elevation", SliderRow("newgame.base", 0f, ProceduralSettings.MaxBaseElevation,
+            VisualElement baseRow = Ui.Field("Base elevation", SliderRow("newgame.base", 0f, ProceduralSettings.MaxBaseElevation,
                 () => m_GenGround.BaseElevation, v => m_GenGround.BaseElevation = v, v => DisplayUnits.Height(Mathf.Round(v / 10f) * 10f)));
             body.Add(baseRow);
             VisualElement coast = Ui.Segmented(new List<(CoastKind, string)>
@@ -799,7 +815,7 @@ namespace OpenSquare.UI
             }, () => m_GenGround.Coast, v =>
             {
                 m_GenGround.Coast = v;
-                changed();
+                GroundChanged(); // the sea sides' pictures too
             });
             coast.name = "newgame.coast";
             // TRANSLATORS: label of a row of choices on the new-game page: what the generated map's shores are like (beach, cliffs...).
@@ -839,6 +855,23 @@ namespace OpenSquare.UI
             woods.name = "newgame.woods";
             // TRANSLATORS: label of a row of choices on the new-game page: how much of the generated map starts as woods, heath and other natural land.
             body.Add(Ui.Field("Woods", woods));
+            // How much of the natural land is a nature reserve (issue #956): protected, as on real maps.
+            VisualElement reserves = Ui.Segmented(new List<(ReserveAmount, string)>
+            {
+                // TRANSLATORS: a choice on the new-game page for how many nature reserves the generated map has: none at all.
+                (ReserveAmount.None, "None"),
+                // TRANSLATORS: a choice on the new-game page for how many nature reserves the generated map has: a few, out of town.
+                (ReserveAmount.AFew, "A few"),
+                // TRANSLATORS: a choice on the new-game page for how many nature reserves the generated map has: many.
+                (ReserveAmount.Many, "Many"),
+            }, () => m_GenGround.Reserves, v =>
+            {
+                m_GenGround.Reserves = v;
+                changed();
+            });
+            reserves.name = "newgame.reserves";
+            // TRANSLATORS: label of a row of choices on the new-game page: how much of the generated map's natural land is protected as nature reserves, where nothing may be built.
+            body.Add(Ui.Field("Nature reserves", reserves));
             Show();
         }
 

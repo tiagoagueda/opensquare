@@ -2954,6 +2954,22 @@ other packs (checks without warnings, sizes, the `.osmod` reads back).
 
 Each has a review page and tests like the other packs.
 
+## The base game's nature (issue #956)
+
+`core.nature` (`Tools/assets/nature.py`) holds what grows wild on every
+map's woods, heath, marsh and bare rock, drawn by the thousand
+(`WoodsPresenter`, [MAPS.md](MAPS.md) "Woods drawn"), so each model is
+low-poly (24 to about 220 triangles): wild spruce, Scots pine and juniper;
+oak, beech and birch, each with `-autumn` and `-winter` looks (`season`,
+`variant_of`); holm oak, eucalyptus, laurel, a rainforest tree, a wild palm
+and an acacia; heather and gorse, scrub, a desert saltbush and reeds; a
+boulder, a rock slab and an outcrop. Universal: nothing in it belongs to one
+country. The same script writes the package's `vegetation/*.toml`, the seven
+biomes that say which of these stand for each climate's conifers,
+broadleaves, lone trees, shrubs, reeds and rocks; a package may add its own
+biomes or replace one by its id. They are props too, so a player may place
+them by hand. Tests: `NaturePackTests`, `VegetationTests`.
+
 ## The base game's creatures
 
 `core.creatures` (`Tools/assets/creatures.py`) holds the giant monsters of
@@ -4062,7 +4078,7 @@ achievement that allows asset packages.
 | `Core/Assets/AssetLandmark.cs` | `AssetLocation` (real-world position, projection onto a map) and `BroadcastSpec` (TV, radio and mobile services, radio horizon) |
 | `UI/GameFlow.cs` | `PlaceRealWorldAssets`: a new game on a real map places the landmarks that stand on it |
 | `Tests/EditMode/LandmarksPackTests.cs` | The Portuguese landmarks, unique placement data, locations, coverage and their checks |
-| `Tools/assets/` | The generators of `core.europe-starter`, `core.europe-vehicles`, `core.europe-city`, `core.europe-construction`, `core.europe-signs`, `core.europe-utilities`, `core.europe-blocks`, `core.europe-transit`, `core.europe-catenary`, `core.europe-underground`, `core.europe-people`, `core.europe-services`, `core.europe-parks`, `core.europe-waste`, `core.europe-workplaces`, `core.europe-ports`, `core.europe-airports`, `core.europe-railways`, `core.europe-landmarks`, `core.landmarks-portugal`, `core.landmarks-uk`, `core.landmarks-spain`, `core.landmarks-france`, `core.landmarks-germany`, `core.landmarks-mediterranean`, `core.landmarks-central-europe`, `core.landmarks-north-europe`, `core.landmarks-east-europe` and the world landmark packs (`landmarks_us.py` to `landmarks_oceania.py`, with `landmarks_caribbean.py`, `landmarks_central_asia.py`, `landmarks_caucasus.py` and `landmarks_ma.py`; docs/LANDMARKS_WORLD.md) |
+| `Tools/assets/` | The generators of `core.europe-starter`, `core.europe-vehicles`, `core.europe-city`, `core.europe-construction`, `core.europe-signs`, `core.europe-utilities`, `core.europe-blocks`, `core.europe-transit`, `core.europe-catenary`, `core.europe-underground`, `core.europe-people`, `core.europe-services`, `core.europe-parks`, `core.europe-waste`, `core.europe-workplaces`, `core.europe-ports`, `core.europe-airports`, `core.europe-railways`, `core.europe-landmarks`, `core.landmarks-portugal`, `core.landmarks-uk`, `core.landmarks-spain`, `core.landmarks-france`, `core.landmarks-germany`, `core.landmarks-mediterranean`, `core.landmarks-central-europe`, `core.landmarks-north-europe`, `core.landmarks-east-europe`, `core.nature` and the world landmark packs (`landmarks_us.py` to `landmarks_oceania.py`, with `landmarks_caribbean.py`, `landmarks_central_asia.py`, `landmarks_caucasus.py` and `landmarks_ma.py`; docs/LANDMARKS_WORLD.md) |
 
 glTF models load through Unity's glTFast package (Apache-2.0). Its URP
 shader graphs are added to the always-included shaders for the asset

@@ -437,6 +437,7 @@ namespace OpenSquare.UI
             const float Map = 8000f;
             List<RiverPath> rivers = MapLayouts.RiverPaths(settings, Map, Map);
             float riverHalf = Mathf.Max(0.5f * MapLayouts.RiverWidth(settings), Map / side * 0.6f);
+            float pixel = Map / side;
             var pixels = new Color32[side * side];
             for (int j = 0; j < side; j++)
             {
@@ -444,17 +445,33 @@ namespace OpenSquare.UI
                 {
                     float x = ((i + 0.5f) / side - 0.5f) * Map, z = ((j + 0.5f) / side - 0.5f) * Map;
                     float shore = settings.Layout == MapLayout.Sides ? MapLayouts.Shore(settings, Map, Map, x, z) : AnyPicture(x, z);
+                    // The coast chosen (#960): inlets cut long bays into the shore; cliffs and rocky shores a band of rock along it.
+                    if (settings.Coast == CoastKind.Inlets && shore >= 0f) shore -= 1400f * InletPicture(x, z) * Mathf.Clamp01(1f - shore / 1600f);
                     if (shore >= 0f && rivers.Count > 0 && MapLayouts.RiverDistance(rivers, x, z) < riverHalf) shore = -1f;
                     float ridge = MapLayouts.Ridge(settings, Map, Map, x, z);
                     float height = shore < 0f ? Mathf.Max(-60f, shore * 0.05f) - 2f : 30f + Mathf.Min(60f, shore * 0.02f) + ridge * 900f;
-                    pixels[j * side + i] = ReliefColour(height, 1f);
+                    float shade = 1f;
+                    if (shore >= 0f && shore < pixel * 1.6f && (settings.Coast == CoastKind.Cliffs || settings.Coast == CoastKind.Rocky))
+                    {
+                        height = settings.Coast == CoastKind.Cliffs ? 700f : 520f;
+                        shade = settings.Coast == CoastKind.Cliffs ? 0.7f : 0.9f;
+                    }
+
+                    pixels[j * side + i] = ReliefColour(height, shade);
                 }
             }
 
             return new PreviewImage { Width = side, Height = side, Pixels = pixels };
         }
 
-        // "Wherever the seed puts it": a coast that bends across a corner.
+        // The bays of the inlets coast in the pictures: narrow lines across the shore, 0 to 1.
+        static float InletPicture(float x, float z)
+        {
+            float line = Mathf.Abs(Mathf.Sin((x - z) * 0.0011f + 0.7f * Mathf.Sin((x + z) * 0.0007f)));
+            return Mathf.Pow(Mathf.Clamp01(1f - line * 4f), 2f);
+        }
+
+                // "Wherever the seed puts it": a coast that bends across a corner.
         static float AnyPicture(float x, float z) => (x + z) * 0.7f + 1400f * Mathf.Sin(x * 0.0009f) + 900f;
 
         /// <summary>The picture of <paramref name="image"/>; main thread only. The caller destroys it.</summary>

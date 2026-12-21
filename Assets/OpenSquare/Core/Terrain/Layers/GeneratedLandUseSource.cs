@@ -10,6 +10,8 @@ namespace OpenSquare.Core.Terrain.Layers
     /// (<see cref="LandCover"/>) is woods, heath, wetland or rock, unplanned elsewhere. Worked out from the seed,
     /// the ground, the geology and the map's climate whenever a tile is first read, so only the changes made since are
     /// saved, as with the geology. Forest stands, tree cover and wildfire then read it as they read a real map's.
+    /// Natural land where <see cref="LandCover.ReserveAt"/> lays a reserve is planned Protected instead, and
+    /// <see cref="Reserves"/> marks it a nature reserve in the protected-areas layer, as a real map's are (#956).
     /// </summary>
     public sealed class GeneratedLandUseSource : ICategorySource
     {
@@ -27,6 +29,14 @@ namespace OpenSquare.Core.Terrain.Layers
 
         /// <summary>True when a map with these settings starts with its land cover in the plan.</summary>
         public static bool Applies(in ProceduralSettings s) => s.Woods != WoodsAmount.Bare;
+
+        /// <summary>True when a map with these settings starts with nature reserves (#956); maps made before have none.</summary>
+        public static bool HasReserves(in ProceduralSettings s) => Applies(s) && s.Reserves != ReserveAmount.None;
+
+        ReserveSource m_Reserves;
+
+        /// <summary>The protected-areas layer's start on this map: <see cref="ProtectedKind.Nature"/> on its reserves.</summary>
+        public ICategorySource Reserves => m_Reserves ??= new ReserveSource(this);
 
         LandCoverGround Ground()
         {
@@ -64,7 +74,22 @@ namespace OpenSquare.Core.Terrain.Layers
             return LandCover.At(x, z, s.Seed, s.Woods, m_Climate, height, grade, g.WaterDistanceAt(x, z), fertility, unit, g.WaterAt(x, z));
         }
 
-        public void FillTile(CategoryLayer layer, TileKey key, byte[] cells)
+        /// <summary>True where the land at a point is natural and lies in a nature reserve.</summary>
+        public bool ReserveAt(float x, float z) => PlanAt(x, z) == (byte)LandUse.Protected;
+
+        byte PlanAt(float x, float z)
+        {
+            byte plan = LandCover.PlanClass(CoverAt(x, z));
+            if (plan != (byte)LandUse.Natural) return plan;
+            ProceduralSettings s = m_Source.Settings;
+            if (s.Reserves == ReserveAmount.None) return plan;
+            MapDefinition d = m_Map.Definition;
+            return LandCover.ReserveAt(x, z, s.Seed, s.Reserves, d.Min.x, d.Min.y, d.Width, d.Length) ? (byte)LandUse.Protected : plan;
+        }
+
+        public void FillTile(CategoryLayer layer, TileKey key, byte[] cells) => Fill(layer, key, cells, false);
+
+        void Fill(CategoryLayer layer, TileKey key, byte[] cells, bool reserves)
         {
             int size = CategoryLayer.Size;
             int i0 = key.X * size, j0 = key.Z * size;
@@ -73,11 +98,20 @@ namespace OpenSquare.Core.Terrain.Layers
                 for (int i = 0; i < size; i++)
                 {
                     float2 p = layer.CellPosition(key.Level, math.min(i0 + i, layer.CellsX(key.Level) - 1), math.min(j0 + j, layer.CellsZ(key.Level) - 1));
-                    cells[j * size + i] = LandCover.PlanClass(CoverAt(p.x, p.y));
+                    byte plan = PlanAt(p.x, p.y);
+                    cells[j * size + i] = !reserves ? plan : plan == (byte)LandUse.Protected ? (byte)ProtectedKind.Nature : (byte)0;
                 }
             }
         }
 
         public void Dispose() { }
+
+        sealed class ReserveSource : ICategorySource
+        {
+            readonly GeneratedLandUseSource m_Owner;
+            public ReserveSource(GeneratedLandUseSource owner) => m_Owner = owner;
+            public void FillTile(CategoryLayer layer, TileKey key, byte[] cells) => m_Owner.Fill(layer, key, cells, true);
+            public void Dispose() { }
+        }
     }
 }

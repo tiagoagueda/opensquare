@@ -110,6 +110,7 @@ namespace OpenSquare.Presentation
             AddIfMissing<Buildings.BuildingPresenter>(city);
             AddIfMissing<Buildings.FieldPresenter>(city);   // farm fields and their crops (#310)
             AddIfMissing<Assets.PlacedAssetPresenter>(city);
+            AddIfMissing<WoodsPresenter>(city);   // wild trees, shrubs, reeds and rocks of the land cover, and its tint from afar (#956)
             AddIfMissing<Assets.ServiceBuildingPresenter>(city);
             AddIfMissing<PropTool>(city);
             AddIfMissing<ServiceTool>(city);

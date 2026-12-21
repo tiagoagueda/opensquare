@@ -299,7 +299,7 @@ namespace OpenSquare.UI
         public GameSetup LastSetup = GameSetup.ForNewGame();
 
         /// <summary>The layout of the last generated map (issue #892): the four sides, the middle and the sliders; its seed is not used.</summary>
-        public Core.Terrain.ProceduralSettings LastGround = Core.Terrain.ProceduralSettings.Default(0);
+        public Core.Terrain.ProceduralSettings LastGround = Core.Terrain.ProceduralSettings.PageDefault(0); // some woods, a few reserves (#956)
 
         /// <summary>Last real place picked: latitude, longitude, width and length in metres.</summary>
         public double LastLatitude = 38.7223;
@@ -387,6 +387,12 @@ namespace OpenSquare.UI
                 JsonUtility.FromJsonOverwrite(json, settings);
                 // Settings from before the window mode (#1268) have only the full-screen checkbox.
                 settings.WindowMode = ScreenStart.Migrate(ScreenStart.HasWindowMode(json), settings.WindowMode, settings.Fullscreen);
+                // Settings from before nature reserves (#956) offer a few, as a first game does.
+                if (!json.Contains("\"" + nameof(Core.Terrain.ProceduralSettings.Reserves) + "\""))
+                {
+                    settings.LastGround.Reserves = Core.Terrain.ReserveAmount.AFew;
+                }
+
                 // Settings from before the construction speed (#633) offer the new game's default.
                 if (settings.LastSetup != null && !json.Contains("\"" + nameof(GameSetup.ConstructionSpeed) + "\""))
                 {

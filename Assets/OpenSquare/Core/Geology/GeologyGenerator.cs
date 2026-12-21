@@ -18,6 +18,13 @@ namespace OpenSquare.Core.Geology
         public readonly float SeaLevel;
         readonly GeologyModel.HeightFunc m_Height;
 
+        /// <summary>
+        /// How high the land of the map stands away from its shores, metres (an invented map's base elevation, issue
+        /// #960): the valley, upland and mountain rules read the height above it, so a plateau is not all mountain
+        /// rock. The coast's rules still read the height above the sea. 0 for every map made before it.
+        /// </summary>
+        public float Base { get; set; }
+
         /// <summary>Spacing of province centres, metres.</summary>
         public const double ProvinceSize = 18_000.0;
 
@@ -114,21 +121,24 @@ namespace OpenSquare.Core.Geology
             float mean = 0.25f * (m_Height(x + ValleyProbe, z) + m_Height(x - ValleyProbe, z) + m_Height(x, z + ValleyProbe) + m_Height(x, z - ValleyProbe));
             float relief = h - mean;
 
+            // The landscape's rules read the height above the land's base (#960); the coast's above the sea.
+            float upland = Base > 0f ? Math.Max(0f, above - Base) : above;
+
             // Valley floors below a few hundred metres fill with river deposits.
-            if (relief < -6f && above < 400f && Slope(x, z, h) < 0.05f)
+            if (relief < -6f && upland < 400f && Slope(x, z, h) < 0.05f)
             {
                 return GeologyUnit.Alluvium;
             }
 
             // High mountains: the soft cover has eroded away.
-            if (above > 900f && IsSoftCover(province))
+            if (upland > 900f && IsSoftCover(province))
             {
                 return GeoNoise.Value(seed ^ 0x2Bu, x / 6_000.0, z / 6_000.0) < 0.5 ? GeologyUnit.Granite : GeologyUnit.Schist;
             }
 
             // Wet, flat uplands on impermeable ground grow blanket bog.
             if ((province == GeologyUnit.GlacialTill || province == GeologyUnit.Granite || province == GeologyUnit.Schist) &&
-                above > 200f && above < 800f && Math.Abs(relief) < 5f && GeoNoise.Value(seed ^ 0x9Fu, x / 2_000.0, z / 2_000.0) > 0.72)
+                upland > 200f && upland < 800f && Math.Abs(relief) < 5f && GeoNoise.Value(seed ^ 0x9Fu, x / 2_000.0, z / 2_000.0) > 0.72)
             {
                 return GeologyUnit.PeatBog;
             }
