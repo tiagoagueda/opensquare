@@ -337,8 +337,10 @@ return {
         dual_gauge = { "irish+metre" },
       },
       -- Australia: standard gauge across, 1600 mm in Victoria and South Australia, 1067 mm in Queensland.
-      australia = { countries = { "AU" }, commuter = "standard", heavy = "standard", offered = { "irish" },
+      australia = { countries = { "AU" }, commuter = "standard", heavy = "standard", offered = { "irish", "cape" },
         dual_gauge = { "irish+standard" } },
+      -- Oceania (#974): New Zealand's main lines and suburban lines are 1067 mm; Fiji's cane lines are narrower and the Pacific has little rail.
+      new_zealand = { countries = { "NZ" }, commuter = "cape", heavy = "cape", offered = { "standard" } },
       -- South Asia and the southern cone: 1676 mm main lines; Kolkata's first metro line and Delhi's first
       -- lines are 1676 mm, the newer metros standard gauge.
       indian = {
