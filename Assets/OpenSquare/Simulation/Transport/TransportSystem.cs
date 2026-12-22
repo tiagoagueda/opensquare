@@ -373,6 +373,11 @@ namespace OpenSquare.Simulation.Transport
             // Underground malls' passages into their stations (issue #572): their stair pavilions are ways in too.
             Underground.UndergroundMallEditor.AddPassageAccess(em, keys, Buses.StopAccess);
 
+            // Drawn stations' walk graphs and the accessibility mark on every station's card (#1391).
+            Buses.DrawnStations.Clear();
+            global::OpenSquare.Simulation.Stations.StationWalks.AddTo(em, Buses.DrawnStations);
+            global::OpenSquare.Simulation.Stations.StationWalks.RefreshMarks(em);
+
             Buses.FreightBook = freight?.Rail;
             Buses.Rebuild(sim, lines, tick);
             DescribeCuts(keys, sim != null);

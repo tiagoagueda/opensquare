@@ -76,6 +76,7 @@ namespace OpenSquare.UI
             view.Lens("transit.lines");
             NeedsChecklist.Transport(em, stop, facility, type, view);   // issue #609
             ShuttleTerminalCard.Fill(em, stop, type, view);              // a car-shuttle terminal's queue (#1197)
+            StationAccessCard.Fill(em, StationAccessCard.StationOfFacility(em, stop), view); // step-free or not (#1391)
 
             view.Section(IconKind.BusLine, Translations.T("Lines calling here"));
             List<(Entity e, BusLine line)> lines = TransportEditor.Lines(em);
