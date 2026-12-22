@@ -129,17 +129,29 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void TheLeftHandCountriesSayTheyDriveOnTheLeft()
+        public void TheKitsNameTheRegionThePictureAndTheSideTheTrafficKeeps()
         {
-            string[] files = Directory.GetFiles(Path.Combine(Packages(), Kits, "regions"), "*.toml");
-            if (!files.Any(f => File.ReadAllText(f).Contains("traffic = "))) Assert.Ignore("the kits get their traffic key once the gating lane's loader reads it (GATING_KIT_KEYS in the generator)");
-            foreach (string file in files)
+            var seen = new List<string>();
+            foreach (string file in Directory.GetFiles(Path.Combine(Packages(), Kits, "regions"), "*.toml"))
             {
-                string text = File.ReadAllText(file);
-                string country = Regex.Match(text, "countries = \\[\"([A-Z]{2})\"\\]").Groups[1].Value;
-                string side = LeftHand.Contains(country) ? "left" : "right";
-                Assert.That(text, Does.Contain($"traffic = \"{side}\""), country);
+                var errors = new List<string>();
+                RegionKit kit = RegionKit.Parse(file, File.ReadAllText(file), errors);
+                Assert.That(errors, Is.Empty, string.Join("\n", errors));
+                string country = kit.Countries[0];
+                Assert.That(kit.Region, Is.EqualTo(Region), country);
+                Assert.That(kit.Traffic, Is.EqualTo(LeftHand.Contains(country) ? OpenSquare.Core.Setup.TrafficSide.Left : OpenSquare.Core.Setup.TrafficSide.Right), country);
+                Assert.That(kit.Picture, Is.EqualTo(Pack + "/sea-shophouse"));
+                Assert.That(kit.Models["lamp"], Is.EqualTo(Pack + "/sea-street-lamp"));
+                Assert.That(kit.Models["distribution_pole"], Is.EqualTo(Pack + "/sea-utility-pole"));
+                foreach (string model in kit.Models.Values.Concat(new[] { kit.Picture }))
+                {
+                    Assert.That(Directory.Exists(Path.Combine(Packages(), model.Substring(0, model.IndexOf('/')), "assets", model.Substring(model.IndexOf('/') + 1))), Is.True, model);
+                }
+
+                seen.Add(country);
             }
+
+            Assert.That(seen, Is.EquivalentTo(Countries));
         }
 
         [Test]

@@ -1705,9 +1705,10 @@ the high-rise zones (`residential_tower`, `business_district`) are in the defaul
 
 `core.kit-south-east-asia` holds one region kit for each of the eleven countries
 (`regions/th.toml`, `my`, `sg`, `id`, `vn`, `ph`, `kh`, `la`, `mm`, `bn`, `tl`): metric units, round
-limit signs, the side the traffic keeps (`traffic = "left"` for TH, MY, SG, ID, BN and TL), the
-`[models]` table (the region's street lamp and utility pole), the `SouthEastAsia` building tradition, local
-currencies and a names culture. The pack's `names/` holds four cultures: Thai (`th`), Malay and Indonesian
+limit signs, the world region (`region = "south-east-asia"`) and its new-game picture (the shophouse), the
+side the traffic keeps (`traffic = "left"` for TH, MY, SG, ID, BN and TL), the `[models]` table (the
+region's street lamp and utility pole), the `SouthEastAsia` building tradition, local currencies and a
+names culture. The pack's `names/` holds four cultures: Thai (`th`), Malay and Indonesian
 (`ms`), Vietnamese (`vi`) and Filipino (`fil`).
 
 ### Nature
