@@ -188,31 +188,32 @@ namespace OpenSquare.Core.Transit
             return StationPricing.PartCents(key, new PartMeasure(length: l, area: l * w, rise: rise), 0, factors, costs);
         }
 
-        /// <summary>A platform's edge and deck, cents, by its height (<see cref="StationPricing.PlatformCents"/> on the ground); what carries it is <see cref="StructureCents"/>.</summary>
-        public static long PlatformCents(float length, float width, int heightMm, PriceFactors factors = null, StationPartCosts costs = null) =>
-            StationPricing.PlatformCents(length, width, heightMm, StationLevel.Surface, 0f, factors, costs);
+        /// <summary>A platform of <paramref name="kind"/>'s edge and deck, cents, by its height (<see cref="StationPricing.PlatformCents(PlatformKind, float, float, int, StationLevel, PriceFactors, StationPartCosts, PlatformRules)"/> on the ground); what carries it is <see cref="StructureCents"/>.</summary>
+        public static long PlatformCents(PlatformKind kind, float length, float width, int heightMm, PriceFactors factors = null, StationPartCosts costs = null, PlatformRules rules = null) =>
+            StationPricing.PlatformCents(kind, length, width, heightMm, StationLevel.Surface, factors, costs, rules);
 
         /// <summary>
         /// What carries a preset's platforms, cents: for the platforms beside one stretch of track (<c>group</c>: their
         /// segment) at one level, one viaduct widening or one station box with its systems, as long as the longest and as
         /// wide as their widths together, so two side platforms of an underground station share one box and one set of
-        /// systems (X6) instead of paying twice. Nothing on the ground.
+        /// systems (X6) instead of paying twice. The box is the first platform's kind's (<c>box_depth</c>,
+        /// <c>box_extra_width</c>, #1390: <see cref="StationBox.For"/>). Nothing on the ground.
         /// </summary>
-        public static long StructureCents(IEnumerable<(long group, StationLevel level, float length, float width)> platforms,
-            PriceFactors factors = null, StationPartCosts costs = null)
+        public static long StructureCents(IEnumerable<(long group, PlatformKind kind, StationLevel level, float length, float width)> platforms,
+            PriceFactors factors = null, StationPartCosts costs = null, PlatformRules rules = null)
         {
-            var sizes = new SortedDictionary<(long, StationLevel), (float length, float width)>();
-            foreach ((long group, StationLevel level, float length, float width) in platforms)
+            var sizes = new SortedDictionary<(long, StationLevel), (PlatformKind kind, float length, float width)>();
+            foreach ((long group, PlatformKind kind, StationLevel level, float length, float width) in platforms)
             {
                 if (level == StationLevel.Surface) continue;
-                sizes.TryGetValue((group, level), out (float length, float width) s);
-                sizes[(group, level)] = (math.max(s.length, length), s.width + width);
+                bool known = sizes.TryGetValue((group, level), out (PlatformKind kind, float length, float width) s);
+                sizes[(group, level)] = (known ? s.kind : kind, math.max(s.length, length), s.width + width);
             }
 
             long cents = 0;
-            foreach (KeyValuePair<(long group, StationLevel level), (float length, float width)> s in sizes)
+            foreach (KeyValuePair<(long group, StationLevel level), (PlatformKind kind, float length, float width)> s in sizes)
             {
-                cents += StationPricing.StructureCents(s.Key.level, s.Value.length, s.Value.width, 0f, factors, costs);
+                cents += StationPricing.StructureCents(s.Value.kind, s.Key.level, s.Value.length, s.Value.width, factors, costs, rules);
             }
 
             return cents;

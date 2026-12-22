@@ -283,8 +283,8 @@ namespace OpenSquare.Simulation.Stations
 
                 StationLevel level = LevelOf(em, segment, road, (check.T0 + check.T1) * 0.5f);
                 int height = check.HeightMm > 0 ? check.HeightMm : (PlatformRules.Current.Kind(check.Kind).DefaultHeight());
-                long cents = PresetPricing.PlatformCents(check.Length, check.Width, height, factors, costs);
-                structures.Add(((long)segment.Index << 32 | (uint)segment.Version, level, check.Length, check.Width));
+                long cents = PresetPricing.PlatformCents(check.Kind, check.Length, check.Width, height, factors, costs);
+                structures.Add(((long)segment.Index << 32 | (uint)segment.Version, check.Kind, level, check.Length, check.Width));
                 plan.Platforms.Add(new PresetPlan.PlatformPiece { Segment = segment, Plan = check, Reversed = reversed, Level = level, Cents = cents, Station = o.Station });
                 plan.Cents += cents;
             }

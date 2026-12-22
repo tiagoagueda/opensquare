@@ -240,11 +240,13 @@ namespace OpenSquare.Tests
         {
             var costs = StationPartCosts.Default();
             var factors = new PriceFactors();
-            long both = PresetPricing.StructureCents(new[] { (1L, StationLevel.Underground, 120f, 4f), (1L, StationLevel.Underground, 120f, 4f) }, factors, costs);
-            Assert.That(both, Is.EqualTo(StationPricing.StructureCents(StationLevel.Underground, 120f, 8f, 0f, factors, costs)));
-            long apart = PresetPricing.StructureCents(new[] { (1L, StationLevel.Underground, 120f, 4f), (2L, StationLevel.Underground, 120f, 4f) }, factors, costs);
+            const PlatformKind metro = PlatformKind.Metro;
+            long both = PresetPricing.StructureCents(new[] { (1L, metro, StationLevel.Underground, 120f, 4f), (1L, metro, StationLevel.Underground, 120f, 4f) }, factors, costs);
+            Assert.That(both, Is.EqualTo(StationPricing.StructureCents(metro, StationLevel.Underground, 120f, 8f, factors, costs)), "one box of the kind's box_depth and box_extra_width (#1390)");
+            Assert.That(both, Is.EqualTo(StationBox.For(metro, 120f, 8f).DigCents(factors, costs) + StationPricing.StationSystemsCents(120f, factors, costs)));
+            long apart = PresetPricing.StructureCents(new[] { (1L, metro, StationLevel.Underground, 120f, 4f), (2L, metro, StationLevel.Underground, 120f, 4f) }, factors, costs);
             Assert.That(apart, Is.GreaterThan(both), "beside two stretches of track: two boxes");
-            Assert.That(PresetPricing.StructureCents(new[] { (1L, StationLevel.Surface, 120f, 4f) }, factors, costs), Is.EqualTo(0));
+            Assert.That(PresetPricing.StructureCents(new[] { (1L, metro, StationLevel.Surface, 120f, 4f) }, factors, costs), Is.EqualTo(0));
         }
 
         // ---- the shipped presets ----
