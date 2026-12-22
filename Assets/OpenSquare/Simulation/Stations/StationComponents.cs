@@ -52,7 +52,15 @@ namespace OpenSquare.Simulation.Stations
         /// <summary>What it cost to build, cents (0 when free, an import or legacy).</summary>
         public long CostCents;
 
+        /// <summary>
+        /// For one face of an island platform (#1397): the other face, on the track across the island; null for a side
+        /// platform. Each face is half the island wide (<see cref="Width"/>, from its edge to the island's middle) and is
+        /// judged with the island's widths. Saved by the <c>platforms.island</c> block (<see cref="PlatformIslandBlock"/>).
+        /// </summary>
+        public Entity Island;
+
         public readonly float Length => To - From;
+        public readonly bool IsIsland => Island != Entity.Null;
         public readonly bool Exempt => (Flags & PlatformFlags.Exempt) != 0;
         public readonly bool Legacy => (Flags & PlatformFlags.Legacy) != 0;
     }

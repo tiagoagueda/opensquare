@@ -180,6 +180,7 @@ namespace OpenSquare.Simulation.Stations
             Legacy = p.Legacy,
             HeightMm = p.HeightMm,
             EndWidth = p.EndWidth,
+            Island = p.IsIsland,   // #1397: a face of an island is judged with the island's widths
         };
 
         /// <summary>A built platform checked again as it stands (its geometry: edge, back, outline; and what it breaks now).</summary>
@@ -233,7 +234,7 @@ namespace OpenSquare.Simulation.Stations
 
         public static Judgement WidthAtSpeed(in Platform p, float speedKmh, PlatformKind? kind = null, bool mixedTraffic = false)
         {
-            Judgement j = PlatformPlan.WidthAtSpeed(kind ?? p.Kind, p.Width, speedKmh, mixedTraffic);
+            Judgement j = PlatformPlan.WidthAtSpeed(kind ?? p.Kind, p.Width, speedKmh, mixedTraffic, p.IsIsland);
             return p.Exempt && j.IsRefused ? new Judgement(LimitVerdict.Warn, j.Reason, j.Value, j.Bound) : j;
         }
 
