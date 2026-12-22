@@ -66,6 +66,9 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>A two-way cycle route in gravel, 3 m, 25 km/h (#1138).</summary>
         public const string GravelRoute = "core.gravel-route";
 
+        /// <summary>An airport's apron service road (issue #1417 follow-up, AG3): two 3.5 m concrete lanes at 25 km/h, the ground vehicles' way to the stands.</summary>
+        public const string ApronServiceRoad = "core.apron-service-road";
+
         /// <summary>The preset the road tool starts with.</summary>
         public const string Default = LocalStreet;
 
@@ -487,6 +490,12 @@ namespace OpenSquare.Core.Roads.Lanes
             yield return new CrossSection(GravelRoute, Translations.Mark("Gravel cycle route"), RoadClass.Footway, 25f * Kmh, new[]
             {
                 L(LaneType.Biking, B, 1.5f, Surface.Gravel), L(LaneType.Biking, F, 1.5f, Surface.Gravel),
+            });
+
+            // TRANSLATORS: The name of a road preset: the road on an airport's apron that the ground vehicles drive to the stands (#1417). Short text: keep the translation short too
+            yield return new CrossSection(ApronServiceRoad, Translations.Mark("Apron service road"), RoadClass.Local, 25f * Kmh, new[]
+            {
+                L(LaneType.Driving, B, 3.5f, Surface.Concrete), L(LaneType.Driving, F, 3.5f, Surface.Concrete),
             });
         }
     }
