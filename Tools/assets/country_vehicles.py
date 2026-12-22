@@ -537,6 +537,7 @@ def emu(country, vid, name, description, *, cars, speed, gauge, power, liv, L=25
                price=2_500_000, life_y=35, life_km=6_000_000, maint_km=0.8, maint_y=25_000, mdbf=60_000, noise=82)
     if diesel:
         fig.update(primary="diesel", per_km=round(0.5 * cars, 2), range_km=1000, noise=85, **diesel_emissions(0.5 * cars))  # 1.0 l/km for two cars (#1373)
+        fig.update(maint_km=1.12, maint_y=35_000)  # 1.4 times the electric car's 0.8 and 25 000: engines, transmissions, fuel system (#1374)
     else:
         fig.update(primary="third_rail" if third_rail else "overhead_wire", per_km=round(kwh_car * cars, 1))
     fig.update(f)

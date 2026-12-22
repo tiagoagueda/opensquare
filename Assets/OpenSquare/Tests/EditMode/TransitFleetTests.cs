@@ -168,6 +168,8 @@ namespace OpenSquare.Tests.EditMode
         {
             TransitVehicleType metro = TransitVehicleCatalog.Type("metro.4car");
             Assert.That(metro.Spec.MaintenanceEurosPerKm, Is.EqualTo(4 * 0.6).Within(1e-9), "four cars of 0.6 a km, not 4.0");
+            Assert.That(TransitVehicleCatalog.Type("regional.dmu2").Spec.MaintenanceEurosPerKm / TransitVehicleCatalog.Type("commuter.emu4").Spec.MaintenanceEurosPerKm * 2,
+                Is.EqualTo(1.4).Within(0.02), "a diesel car costs about 1.4 times an electric one to maintain");
             TransitVehicleType hs = TransitVehicleCatalog.Type("highspeed.8car");
             Assert.That(hs.Spec.MaintenanceEurosPerKm, Is.EqualTo(3.5).Within(0.05), "about EUR 3.5 a train-km, as the Talgo-Renfe contract");
             Assert.That(hs.Spec.MaintenanceEurosPerYear, Is.EqualTo(150_000).Within(1));
