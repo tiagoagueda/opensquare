@@ -153,8 +153,10 @@ namespace OpenSquare.UI
             {
                 (float x, float z) = b.Middle;
                 // TRANSLATORS: Console output in the sea console commands. {0} is the base's number; {1} is its name; {2} is x; {3} is z; {4} is the waterlane m; {5} is the berths; {6} is the night flag
+                // TRANSLATORS: Added after a seaplane base's line in the sea console command's list when the base is lit for flights after dark.
+                string night = b.NightOps ? Translations.T(" · night flights") : string.Empty;
                 sb.Append(Translations.T("Base {0}: {1} at {2}, {3} · waterlane {4:0} m, {5} berths{6}", b.Id, string.IsNullOrEmpty(b.Name) ? Translations.T("seaplane base") : b.Name,
-                    (int)x, (int)z, b.LongestLaneM, b.Berths, b.NightOps ? Translations.T(" · night flights") : string.Empty)).Append('\n');
+                    (int)x, (int)z, b.LongestLaneM, b.Berths, night)).Append('\n');
             }
 
             foreach (SeaplaneLine l in system.Lines.Lines)

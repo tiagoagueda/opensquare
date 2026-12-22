@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Setup;
 
 namespace OpenSquare.Core.Air
 {
@@ -61,9 +62,11 @@ namespace OpenSquare.Core.Air
                     case AirportPartKind.TurningBasin:
                     {
                         if (p.Value < rules.TurningBasinLimitM)
-                            list.Add(new AirportFinding(FindingLevel.Refuse, Translations.Mark("A turning basin is at least {0} m across."), p.Id, (int)Math.Ceiling(rules.TurningBasinLimitM)));
+                            // TRANSLATORS: A check of the seaplane tool: a turning basin is too small to turn in; {0} is its least diameter, a distance.
+                            list.Add(new AirportFinding(FindingLevel.Refuse, Translations.Mark("A turning basin is at least {0} across."), p.Id, DisplayUnits.Height(Math.Ceiling(rules.TurningBasinLimitM))));
                         else if (narrowest > 0f && p.Value < narrowest * rules.TurningBasinWidthFactor)
-                            list.Add(new AirportFinding(FindingLevel.Warn, Translations.Mark("A turning basin should be twice the waterlane's width: {0} m."), p.Id, (int)Math.Ceiling(narrowest * rules.TurningBasinWidthFactor)));
+                            // TRANSLATORS: A check of the seaplane tool: a turning basin is smaller than recommended; {0} is the diameter it should have, a distance.
+                            list.Add(new AirportFinding(FindingLevel.Warn, Translations.Mark("A turning basin should be twice the waterlane's width: {0}."), p.Id, DisplayUnits.Height(Math.Ceiling(narrowest * rules.TurningBasinWidthFactor))));
                         (float cx, float cz) = p.At;
                         float r = Math.Max(0f, p.Value) * 0.5f;
                         float least = Least(depthAt, new[] { (cx, cz), (cx + r, cz), (cx - r, cz), (cx, cz + r), (cx, cz - r) });
@@ -110,13 +113,17 @@ namespace OpenSquare.Core.Air
             if (p.Points.Count < 2) return;
             float length = p.Length;
             float width = p.WidthM > 0f ? p.WidthM : rules.WidthPreferredM;
-            if (width < rules.WidthLimitM) list.Add(new AirportFinding(FindingLevel.Refuse, Translations.Mark("A waterlane is at least {0} m wide."), p.Id, (int)Math.Ceiling(rules.WidthLimitM)));
-            else if (width < rules.WidthPreferredM) list.Add(new AirportFinding(FindingLevel.Warn, Translations.Mark("A waterlane should be {0} m wide."), p.Id, (int)Math.Ceiling(rules.WidthPreferredM)));
+            // TRANSLATORS: A check of the seaplane tool: a waterlane (a stretch of water seaplanes take off from and land on) is too narrow; {0} is the least width, a distance.
+            if (width < rules.WidthLimitM) list.Add(new AirportFinding(FindingLevel.Refuse, Translations.Mark("A waterlane is at least {0} wide."), p.Id, DisplayUnits.Height(Math.Ceiling(rules.WidthLimitM))));
+            // TRANSLATORS: A check of the seaplane tool: a waterlane is narrower than recommended; {0} is the recommended width, a distance.
+            else if (width < rules.WidthPreferredM) list.Add(new AirportFinding(FindingLevel.Warn, Translations.Mark("A waterlane should be {0} wide."), p.Id, DisplayUnits.Height(Math.Ceiling(rules.WidthPreferredM))));
             if (design.Tod50WaterM > 0)
             {
                 double limit = design.Tod50WaterM * rules.LengthFactorLimit, preferred = design.Tod50WaterM * rules.LengthFactorPreferred;
-                if (length < limit) list.Add(new AirportFinding(FindingLevel.Refuse, Translations.Mark("The design aircraft needs a waterlane of at least {0} m."), p.Id, (int)Math.Ceiling(limit)));
-                else if (length < preferred) list.Add(new AirportFinding(FindingLevel.Warn, Translations.Mark("The design aircraft takes off more safely from a waterlane of {0} m."), p.Id, (int)Math.Ceiling(preferred)));
+                // TRANSLATORS: A check of the seaplane tool: the waterlane is too short for the largest aircraft the base is built for; {0} is the least length, a distance.
+                if (length < limit) list.Add(new AirportFinding(FindingLevel.Refuse, Translations.Mark("The design aircraft needs a waterlane of at least {0}."), p.Id, DisplayUnits.Length(Math.Ceiling(limit))));
+                // TRANSLATORS: A check of the seaplane tool: the waterlane is shorter than recommended for the largest aircraft the base is built for; {0} is the recommended length, a distance.
+                else if (length < preferred) list.Add(new AirportFinding(FindingLevel.Warn, Translations.Mark("The design aircraft takes off more safely from a waterlane of {0}."), p.Id, DisplayUnits.Length(Math.Ceiling(preferred))));
             }
 
             // Depth over the lane's whole width: the centre line and both edges.
@@ -155,14 +162,17 @@ namespace OpenSquare.Core.Air
             if (onRiver && closest > 0f) list.Add(new AirportFinding(FindingLevel.Warn, Translations.Mark("This waterlane lies on a river that boats use: they will have to give way."), p.Id));
 
             if (closest <= 0f) list.Add(new AirportFinding(FindingLevel.Refuse, Translations.Mark("A waterlane may not cross a shipping channel."), p.Id));
-            else if (closest < rules.ShippingBufferM) list.Add(new AirportFinding(FindingLevel.Warn, Translations.Mark("This waterlane is {0} m from a shipping channel: boats will cross it."), p.Id, (int)Math.Round(closest)));
+            // TRANSLATORS: A check of the seaplane tool: a waterlane lies close to a channel ships use; {0} is the distance between them.
+            else if (closest < rules.ShippingBufferM) list.Add(new AirportFinding(FindingLevel.Warn, Translations.Mark("This waterlane is {0} from a shipping channel: boats will cross it."), p.Id, DisplayUnits.Length(Math.Round(closest))));
         }
 
         static void CheckTaxiChannel(AirportPart p, List<AirportFinding> list, Func<float, float, float> depthAt, IReadOnlyList<ShipChannel> channels, SeaplaneRules rules, float depthLimit)
         {
             float width = p.WidthM > 0f ? p.WidthM : rules.TaxiChannelPreferredM;
-            if (width < rules.TaxiChannelLimitM) list.Add(new AirportFinding(FindingLevel.Refuse, Translations.Mark("A taxi channel is at least {0} m wide."), p.Id, (int)Math.Ceiling(rules.TaxiChannelLimitM)));
-            else if (width < rules.TaxiChannelPreferredM) list.Add(new AirportFinding(FindingLevel.Warn, Translations.Mark("A taxi channel should be {0} m wide."), p.Id, (int)Math.Ceiling(rules.TaxiChannelPreferredM)));
+            // TRANSLATORS: A check of the seaplane tool: a taxi channel (the water seaplanes taxi along to their berths) is too narrow; {0} is the least width, a distance.
+            if (width < rules.TaxiChannelLimitM) list.Add(new AirportFinding(FindingLevel.Refuse, Translations.Mark("A taxi channel is at least {0} wide."), p.Id, DisplayUnits.Height(Math.Ceiling(rules.TaxiChannelLimitM))));
+            // TRANSLATORS: A check of the seaplane tool: a taxi channel is narrower than recommended; {0} is the recommended width, a distance.
+            else if (width < rules.TaxiChannelPreferredM) list.Add(new AirportFinding(FindingLevel.Warn, Translations.Mark("A taxi channel should be {0} wide."), p.Id, DisplayUnits.Height(Math.Ceiling(rules.TaxiChannelPreferredM))));
             var samples = new List<(float x, float z)>();
             for (int i = 0; i < p.Points.Count; i++)
             {
@@ -190,11 +200,14 @@ namespace OpenSquare.Core.Air
         static void Depth(List<AirportFinding> list, int partId, float least, float limit, float preferred)
         {
             if (!(least > 0f)) list.Add(new AirportFinding(FindingLevel.Refuse, Translations.Mark("Part of it lies on dry land."), partId));
-            else if (least < limit) list.Add(new AirportFinding(FindingLevel.Refuse, Translations.Mark("The water is too shallow: {0} m is the least here, and it needs {1} m."), partId, Round1(least), Round1(limit)));
-            else if (least < preferred) list.Add(new AirportFinding(FindingLevel.Warn, Translations.Mark("The water is shallow: {0} m is the least here, {1} m is better."), partId, Round1(least), Round1(preferred)));
+            // TRANSLATORS: A check of the seaplane tool: the water under a part is too shallow for seaplanes; {0} is the least depth found, {1} the depth needed, both distances.
+            else if (least < limit) list.Add(new AirportFinding(FindingLevel.Refuse, Translations.Mark("The water is too shallow: {0} is the least here, and it needs {1}."), partId, Depth(least), Depth(limit)));
+            // TRANSLATORS: A check of the seaplane tool: the water under a part is shallower than recommended; {0} is the least depth found, {1} the recommended depth, both distances.
+            else if (least < preferred) list.Add(new AirportFinding(FindingLevel.Warn, Translations.Mark("The water is shallow: {0} is the least here, {1} is better."), partId, Depth(least), Depth(preferred)));
         }
 
-        static string Round1(float v) => (Math.Floor(v * 10f) / 10f).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+        // A depth, down to the tenth below, in the player's units.
+        static string Depth(float v) => DisplayUnits.Height(Math.Floor(v * 10f) / 10f);
 
         static float Least(Func<float, float, float> depthAt, IEnumerable<(float x, float z)> points)
         {
