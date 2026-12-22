@@ -11,8 +11,8 @@ width_m = 2.95
 depth_m = 14.5
 height_m = 3.2
 storeys = 1
-regions = ["middle-east"]
 available = "1970"
+regions = ["middle-east"]
 
 [vehicle]
 mode = "rail"

@@ -11,9 +11,9 @@ width_m = 26.3
 depth_m = 20.3
 height_m = 20.8
 storeys = 3
-regions = ["middle-east"]
 available = "1965"
 icon = "shield"
+regions = ["middle-east"]
 
 [capacity]
 households = 0

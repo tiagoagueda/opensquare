@@ -11,9 +11,9 @@ width_m = 2.96
 depth_m = 2.96
 height_m = 3.1
 storeys = 1
-regions = ["middle-east"]
 available = "1000"
 icon = "store"
+regions = ["middle-east"]
 
 [capacity]
 households = 0

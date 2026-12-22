@@ -11,9 +11,9 @@ width_m = 46.27
 depth_m = 36.86
 height_m = 34.0
 storeys = 3
+available = "1920"
 regions = ["middle-east"]
 countries = ["MA", "TN", "JO", "EG", "SA"]
-available = "1920"
 
 [capacity]
 households = 0

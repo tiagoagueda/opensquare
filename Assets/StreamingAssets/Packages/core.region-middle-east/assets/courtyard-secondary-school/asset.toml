@@ -11,9 +11,9 @@ width_m = 56.4
 depth_m = 42.2
 height_m = 13.2
 storeys = 3
-regions = ["middle-east"]
 available = "1960"
 icon = "graduation-cap"
+regions = ["middle-east"]
 
 [capacity]
 households = 0

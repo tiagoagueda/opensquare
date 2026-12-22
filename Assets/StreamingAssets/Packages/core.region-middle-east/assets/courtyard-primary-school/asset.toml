@@ -11,9 +11,9 @@ width_m = 40.4
 depth_m = 30.2
 height_m = 9.0
 storeys = 2
-regions = ["middle-east"]
 available = "1950"
 icon = "backpack"
+regions = ["middle-east"]
 
 [capacity]
 households = 0

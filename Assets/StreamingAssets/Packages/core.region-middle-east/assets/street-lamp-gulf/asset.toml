@@ -11,9 +11,9 @@ width_m = 4.43
 depth_m = 0.63
 height_m = 9.23
 storeys = 1
-regions = ["middle-east"]
 available = "1980"
 icon = "lamp-floor"
+regions = ["middle-east"]
 
 [capacity]
 households = 0

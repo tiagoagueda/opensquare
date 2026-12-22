@@ -11,9 +11,9 @@ width_m = 4.2
 depth_m = 2.0
 height_m = 3.3
 storeys = 1
-regions = ["middle-east"]
 available = "2005"
 icon = "bus"
+regions = ["middle-east"]
 
 [capacity]
 households = 0

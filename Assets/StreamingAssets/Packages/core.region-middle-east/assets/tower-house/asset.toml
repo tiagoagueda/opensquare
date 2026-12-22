@@ -11,9 +11,9 @@ width_m = 8.6
 depth_m = 8.6
 height_m = 18.2
 storeys = 5
+available = "1200"
 regions = ["middle-east"]
 countries = ["YE", "SA", "OM"]
-available = "1200"
 
 [capacity]
 households = 3

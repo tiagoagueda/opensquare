@@ -11,8 +11,8 @@ width_m = 17.2
 depth_m = 21.4
 height_m = 33.7
 storeys = 10
-regions = ["middle-east"]
 available = "1975"
+regions = ["middle-east"]
 
 [capacity]
 households = 32

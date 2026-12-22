@@ -11,10 +11,10 @@ width_m = 24.6
 depth_m = 33.1
 height_m = 28.0
 storeys = 2
-regions = ["middle-east"]
-countries = ["MA", "DZ", "TN", "LY"]
 available = "1200"
 icon = "moon-star"
+regions = ["middle-east"]
+countries = ["MA", "DZ", "TN", "LY"]
 
 [capacity]
 households = 0

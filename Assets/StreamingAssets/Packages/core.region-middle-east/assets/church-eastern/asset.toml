@@ -11,9 +11,9 @@ width_m = 20.2
 depth_m = 35.7
 height_m = 17.0
 storeys = 2
-regions = ["middle-east"]
 available = "1500"
 icon = "church"
+regions = ["middle-east"]
 
 [capacity]
 households = 0

@@ -11,9 +11,9 @@ width_m = 40.6
 depth_m = 26.3
 height_m = 32.6
 storeys = 4
-regions = ["middle-east"]
 available = "1930"
 icon = "landmark"
+regions = ["middle-east"]
 
 [capacity]
 households = 0

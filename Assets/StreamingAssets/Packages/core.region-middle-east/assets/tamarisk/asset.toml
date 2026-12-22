@@ -11,10 +11,10 @@ width_m = 5.05
 depth_m = 4.32
 height_m = 5.9
 storeys = 1
-regions = ["middle-east"]
 available = "1000"
 icon = "trees"
 props_menu = true
+regions = ["middle-east"]
 
 [capacity]
 households = 0

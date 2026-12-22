@@ -11,9 +11,9 @@ width_m = 14.3
 depth_m = 17.05
 height_m = 22.4
 storeys = 6
+available = "1900"
 regions = ["middle-east"]
 countries = ["EG", "SA", "SY", "LB", "JO", "IQ"]
-available = "1900"
 
 [capacity]
 households = 10

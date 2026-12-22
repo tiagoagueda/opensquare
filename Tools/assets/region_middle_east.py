@@ -667,18 +667,6 @@ PACK_NAME = "Region pack: Middle East and North Africa"
 PACK_DESCRIPTION = ("Trains, trams, buses, cars, taxis, lorries and service vehicles, courtyard houses, villas, apartment blocks, "
                     "towers, souks, offices, factories, schools, hospitals, mosques, farm buildings, street furniture and Arabic "
                     "signs in the manner of the Middle East and North Africa, from Morocco to Iran. Generic designs, no real makes or operators.")
-GATING_LINE = f'regions = ["{REGION}"]'
-
-
-def tagged(toml, after, extra=()):
-    """Puts the region (and `extra` lines) after the `after` line: the shared writers gain an argument for it with the gating lane."""
-    out = []
-    for line in toml.split("\n"):
-        out.append(line)
-        if line == after:
-            out.append(GATING_LINE)
-            out.extend(extra)
-    return "\n".join(out)
 
 
 def manifest():
@@ -721,16 +709,15 @@ def write_asset(folder, glb_mesh, aid, toml):
 
 
 def city_toml(a, lo, hi):
-    toml = ec.asset_toml(a, lo, hi, SCRIPT)
+    toml = ec.asset_toml(a, lo, hi, SCRIPT, regions=[REGION], countries=a["countries"])
     lines = toml.split("\n")
     extra = []
-    if a["countries"]:
-        extra.append("countries = [" + ", ".join(quote(c) for c in a["countries"]) + "]")
     if a["available"]:
         extra.append(f'available = "{a["available"]}"')
     if a["discontinued"]:
         extra.append(f'discontinued = "{a["discontinued"]}"')
-    toml = tagged(toml, next(l for l in lines if l.startswith("storeys = ")), extra)
+    after = next(l for l in lines if l.startswith("storeys = "))
+    toml = "\n".join(line for l in lines for line in ([l] + extra if l == after else [l]))
     if a["id"] == "bus-stop-ac":
         toml = toml.rstrip("\n") + "\n\n[transport]\nstop_bays = 1\n"
     return toml
@@ -781,7 +768,7 @@ def write_pack(out, listing):
         v["build"](m)
         check_doors(v["id"], m)
         lo, hi = m.bounds()
-        toml = tagged(vehicle_toml(v, lo, hi, moving_parts(m), sections_toml(m)), "storeys = 1")
+        toml = vehicle_toml(v, lo, hi, moving_parts(m), sections_toml(m), regions=[REGION])
         write_asset(os.path.join(assets_dir, v["id"]), m, v["id"], toml)
         if listing:
             print(f"{v['id']:28} {hi[0]-lo[0]:6.2f} w {hi[2]-lo[2]:7.2f} l {hi[1]-max(0, lo[1]):6.2f} h  {m.triangles():6d} tris")
@@ -1041,6 +1028,10 @@ name = {quote(name)}
 countries = ["{code.upper()}"]
 units = "metric"
 culture = "{culture}"            # {PACK_ID}/names/{culture}.toml
+buildings = "MiddleEast"        # the building tradition generated buildings are drawn in
+region = "{REGION}"             # the world region (#962): its assets grow and are offered here
+traffic = "right"               # the side new games on these maps keep to
+picture = "{PACK_ID}/courtyard-house"
 packages = ["core.europe-signs", "{PACK_ID}", "core.names"]
 
 [signs]
@@ -1048,6 +1039,11 @@ id = "{code}"
 model_prefix = "core.europe-signs/speed-limit-"
 limits = [{", ".join(str(x) for x in LIMITS)}]
 lane_signs = false
+
+# The models the game places by itself, in this region's own designs (#962).
+[models]
+lamp = "{PACK_ID}/street-lamp-gulf"
+stop = "{PACK_ID}/sign-stop-ar"
 
 [markings]
 centre_colour = "white"

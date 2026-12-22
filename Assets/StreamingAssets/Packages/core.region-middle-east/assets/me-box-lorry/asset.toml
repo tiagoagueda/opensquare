@@ -11,8 +11,8 @@ width_m = 2.51
 depth_m = 8.64
 height_m = 3.7
 storeys = 1
-regions = ["middle-east"]
 available = "1985"
+regions = ["middle-east"]
 
 [vehicle]
 mode = "road"

@@ -5,6 +5,10 @@ name = "Tunisia"
 countries = ["TN"]
 units = "metric"
 culture = "ar-maghreb"            # core.region-middle-east/names/ar-maghreb.toml
+buildings = "MiddleEast"        # the building tradition generated buildings are drawn in
+region = "middle-east"             # the world region (#962): its assets grow and are offered here
+traffic = "right"               # the side new games on these maps keep to
+picture = "core.region-middle-east/courtyard-house"
 packages = ["core.europe-signs", "core.region-middle-east", "core.names"]
 
 [signs]
@@ -12,6 +16,11 @@ id = "tn"
 model_prefix = "core.europe-signs/speed-limit-"
 limits = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130]
 lane_signs = false
+
+# The models the game places by itself, in this region's own designs (#962).
+[models]
+lamp = "core.region-middle-east/street-lamp-gulf"
+stop = "core.region-middle-east/sign-stop-ar"
 
 [markings]
 centre_colour = "white"

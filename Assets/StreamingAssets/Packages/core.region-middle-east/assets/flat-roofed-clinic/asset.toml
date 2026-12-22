@@ -11,9 +11,9 @@ width_m = 30.3
 depth_m = 28.15
 height_m = 9.6
 storeys = 2
-regions = ["middle-east"]
 available = "1975"
 icon = "stethoscope"
+regions = ["middle-east"]
 
 [capacity]
 households = 0

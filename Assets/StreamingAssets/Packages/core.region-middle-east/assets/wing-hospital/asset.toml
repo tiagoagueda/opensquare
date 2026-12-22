@@ -11,9 +11,9 @@ width_m = 68.0
 depth_m = 54.8
 height_m = 31.2
 storeys = 7
-regions = ["middle-east"]
 available = "1975"
 icon = "hospital"
+regions = ["middle-east"]
 
 [capacity]
 households = 0

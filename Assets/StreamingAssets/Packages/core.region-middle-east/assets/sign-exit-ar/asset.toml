@@ -11,9 +11,9 @@ width_m = 1.0
 depth_m = 0.1
 height_m = 2.7
 storeys = 1
-regions = ["middle-east"]
 available = "1960"
 icon = "signpost"
+regions = ["middle-east"]
 
 [capacity]
 households = 0
