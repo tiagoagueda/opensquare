@@ -2390,8 +2390,9 @@ platform between two tracks: a press between them picks the nearer track and
 the side the pointer is on, and the next railway or tram track across from that
 side's platform edge, within 30 m (`IslandBuilds.FarTrack`); a drag along it
 sets the stretch; the release builds it as one `DrawIslandCommand`. Both
-tracks must be separate segments of the same kind of track (a double track
-laid as one segment, and faces of two kinds, A13, wait for later).
+tracks must be of the same kind of track (faces of two kinds, A13, wait for
+later); a press between the two tracks of a double track laid as one segment
+splits it (below).
 
 - **Two faces.** An island is two `Platform`s, one beside each track, each
   half the island wide and facing the other, in one station; each names the
@@ -2420,6 +2421,34 @@ laid as one segment, and faces of two kinds, A13, wait for later).
   stretch is cut out and the three new pieces laid with the track's own
   cross-section and vertical mode; if a piece cannot be laid the old stretch
   is laid again.
+- **A double track as one segment (#1397).** An island between the two
+  tracks of one segment (the usual main-line preset,
+  `RailPresets.Compose(Heavy, 2, …)`) splits that stretch into two single
+  tracks, one per track (`TrackSplit`: the same kind, gauge, power, rack,
+  speed and the rest of the cross-section, `TrackSplit.SectionWith`). Both
+  leave the double track's centre line with S-bends of the same length, so
+  they part and meet again at the same two nodes, where the double track goes
+  on as before and its junctions at the ends stay; each runs along the island
+  at its own track's offset, moved out by half of what the island needs more,
+  else the one that can by all of it (`IslandPlan.CheckSplit`). The island's
+  first face is the right-hand track's. The same refusals as a spread apply
+  (structures, junctions inside the stretch, a platform on it, room). The
+  draw is one undo, as any island; undo leaves the split track as it is. The
+  two single tracks take each its own direction from the setup (both ways);
+  the double's own directions per track are not carried over.
+- **Resizing (#1397).** In island mode the handles reshape an island, both
+  faces together: an end drags the length along the track, the middle the
+  width (`ResizeIslandCommand`), with the same live preview and price as
+  drawing. The tracks are laid again as they were before the island
+  (`IslandBuilds.BaseOf`: the moved pieces back to one line, through plain
+  nodes into the rest of the track where no other platform stands, a split
+  back to the double track) and moved or split again for the new island; an
+  island between tracks as they lie is reshaped in place. It is refused with
+  the reason when parts stand on an island whose tracks are laid again, and
+  when the new island would not fit; if laying again fails part way, the faces
+  are put back on the nearest track (else the island is removed). Shrinking gives nothing back; growing
+  pays the larger faces and any new move. A resize is not undone. Side
+  platforms keep their own handles outside island mode.
 - **Lines.** A line calls at either face; of the two, it picks the one on the
   track its trains keep to in this game (`CallPlatform.RunningSide`,
   `LineCalls.OnRunningSide`, the kind's running side from the setup), then
@@ -2433,18 +2462,20 @@ laid as one segment, and faces of two kinds, A13, wait for later).
   while lines call at either face). Each drag is one undo as a platform
   (`UndoKind.Platform`): the island goes with its faces' price back; the
   tracks stay where they were moved, and what moving them cost is not given
-  back. Island faces are not reshaped by the handles: remove the island and
-  draw it again.
-- **Saved** in the platform's block `platforms.island` ([SAVES.md](SAVES.md));
+  back.
+- **Saved** in the platform's block `platforms.island` ([SAVES.md](SAVES.md):
+  the other face and whether its track was moved or split, version 2);
   a face whose other face did not load becomes a side platform.
 
 Tested by `IslandPlanTests` (.NET: the reverse curves, their length, radius and
 price, both tracks or one moved, the far face, the island widths, refusals,
-the line's choice, parts across an island).
+the line's choice, parts across an island, the split of a double track) and
+`IslandCommandTests` (EditMode: built, saved and removed whole, tracks moved,
+a double track split, resized shorter in place and longer and wider with its
+tracks moved again).
 
-Not yet: islands within one segment of double track (the segment split into
-two tracks first); faces of two kinds (A13); resizing an island; speed
-restrictions on the stretch laid again are not carried over.
+Not yet: faces of two kinds (A13); speed restrictions on the stretch laid
+again are not carried over; a resize is not undone.
 
 ## Old stations and imported ones as platforms (#1396)
 

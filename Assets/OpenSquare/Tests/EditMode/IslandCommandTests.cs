@@ -17,7 +17,8 @@ namespace OpenSquare.Tests
 {
     /// <summary>
     /// Island platforms built (#1397): between two single tracks far enough apart the island fills the gap, its two faces
-    /// name each other, are saved and go together; between two that are too close the tracks are moved apart first.
+    /// name each other, are saved and go together; between two that are too close the tracks are moved apart first; on
+    /// a double track laid as one segment it is split; and an island is resized, its tracks moved again.
     /// The geometry and the refusals are in <see cref="IslandPlanTests"/> (.NET).
     /// </summary>
     public class IslandCommandTests
@@ -52,6 +53,21 @@ namespace OpenSquare.Tests
             section.SpeedLimit = 80f / 3.6f;
             int built = RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0f, 0f, z), new float3(TrackLength, 0f, z)), section, TerraformContext.ScenarioEditor, out _);
             Assert.That(built, Is.GreaterThan(0));
+        }
+
+        /// <summary>A double main-line track at 80 km/h along +x at z 0, one segment.</summary>
+        void DoubleTrack()
+        {
+            CrossSection section = RailSections.FromRail(RailPresets.Compose(RailKind.Heavy, 2, Electrification.None, RailRules.Current));
+            section.SpeedLimit = 80f / 3.6f;
+            int built = RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(float3.zero, new float3(TrackLength, 0f, 0f)), section, TerraformContext.ScenarioEditor, out _);
+            Assert.That(built, Is.GreaterThan(0));
+        }
+
+        int TracksAt(float3 p)
+        {
+            Entity segment = RoadNetworkEditor.FindSegment(Em, p, RoadSpec.SnapRadius, out _);
+            return segment == Entity.Null ? 0 : TrackSpread.TracksOf(SegmentCrossSection.Read(Em, segment));
         }
 
         DrawIslandCommand Draw(float farZ, float width)
@@ -91,6 +107,65 @@ namespace OpenSquare.Tests
             remove.Apply(Em, 1);
             Assert.That(remove.Removed, Is.True, remove.Reason);
             Assert.That(StationQueries.Platforms(Em), Is.Empty, "both faces went");
+        }
+
+        [Test]
+        public void AnIslandOnADoubleTrackSplitsItIntoTwoSingleTracks()
+        {
+            DoubleTrack();
+            var command = new DrawIslandCommand(new float3(340f, 0f, 0f), new float3(340f, 0f, 0f), From, To, Right, 8f, 0,
+                TerraformContext.ScenarioEditor, editor: true);
+            command.Apply(Em, 1);
+            Assert.That(command.Platform, Is.Not.EqualTo(Entity.Null), command.Reason);
+            Entity far = IslandFaces.Other(Em, command.Platform);
+            Assert.That(far, Is.Not.EqualTo(Entity.Null));
+            Assert.That(TrackSpread.TracksOf(SegmentCrossSection.Read(Em, P(command.Platform).Segment)), Is.EqualTo(1), "a single track each");
+            Assert.That(TrackSpread.TracksOf(SegmentCrossSection.Read(Em, P(far).Segment)), Is.EqualTo(1));
+            Assert.That(P(command.Platform).IslandMade & IslandFaces.Split, Is.Not.Zero);
+            Assert.That(TracksAt(new float3(40f, 0f, 0f)), Is.EqualTo(2), "the double track before the island stays double");
+            Assert.That(TracksAt(new float3(560f, 0f, 0f)), Is.EqualTo(2), "and after it");
+            Assert.That(P(command.Platform).Width * 2f, Is.EqualTo(8f).Within(0.05f));
+        }
+
+        [Test]
+        public void AnIslandBetweenTracksAsTheyLieIsMadeShorter()
+        {
+            Track(0f);
+            Track(-14f);
+            DrawIslandCommand draw = Draw(-14f, 6f);
+            Assert.That(draw.Platform, Is.Not.EqualTo(Entity.Null), draw.Reason);
+            float width = P(draw.Platform).Width * 2f;
+            var resize = new ResizeIslandCommand(PlatformBuilds.DeckMiddle(Em, draw.Platform), 300f, 380f, width, TerraformContext.ScenarioEditor, editor: true);
+            Assert.That(resize.Validate(), Is.Null);
+            resize.Apply(Em, 1);
+            Assert.That(resize.Platform, Is.Not.EqualTo(Entity.Null), resize.Reason);
+            Assert.That(P(draw.Platform).From, Is.EqualTo(300f).Within(0.5f));
+            Assert.That(P(draw.Platform).To, Is.EqualTo(380f).Within(0.5f));
+            Entity far = IslandFaces.Other(Em, draw.Platform);
+            Assert.That(P(far).Length, Is.EqualTo(80f).Within(1f), "both faces together");
+        }
+
+        [Test]
+        public void AnIslandWhoseTracksWereMovedIsMadeLongerAndWider()
+        {
+            Track(0f);
+            Track(-7f);
+            DrawIslandCommand draw = Draw(-7f, 8f);
+            Assert.That(draw.Platform, Is.Not.EqualTo(Entity.Null), draw.Reason);
+            IslandBase before = IslandBuilds.BaseOf(Em, draw.Platform);
+            Assert.That(before.Refusal, Is.Null);
+            Assert.That(before.Relays, Is.True, "its track was moved");
+            Assert.That(before.NearTrack.Length, Is.EqualTo(TrackLength).Within(1f), "the track before the island, end to end");
+
+            float from = before.From - 20f, to = before.To + 20f;
+            var resize = new ResizeIslandCommand(PlatformBuilds.DeckMiddle(Em, draw.Platform), from, to, 9f, TerraformContext.ScenarioEditor, editor: true);
+            resize.Apply(Em, 1);
+            Assert.That(resize.Platform, Is.Not.EqualTo(Entity.Null), resize.Reason);
+            Entity near = resize.Platform, far = IslandFaces.Other(Em, near);
+            Assert.That(far, Is.Not.EqualTo(Entity.Null), "still one island");
+            Assert.That(P(near).Length, Is.EqualTo(to - from).Within(1f));
+            Assert.That(P(near).Width * 2f, Is.EqualTo(9f).Within(0.05f));
+            Assert.That(StationQueries.Platforms(Em).Count, Is.EqualTo(2));
         }
 
         [Test]
