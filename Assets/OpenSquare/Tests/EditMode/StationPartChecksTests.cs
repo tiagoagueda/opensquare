@@ -300,5 +300,25 @@ namespace OpenSquare.Tests
             ground.Link(g, bench);
             Assert.That(ground.Removal(bench).IsOk, Is.True, "a platform on the ground is reached from the ground");
         }
+
+        [Test]
+        public void EveryPlaceablePartHasAModelSlotANameAndAPicture()
+        {
+            var ids = new HashSet<string>();
+            foreach (StationPartKind kind in StationPartChecks.Placeable)
+            {
+                Assert.That(StationPartChecks.IsPlaceable(kind), Is.True, kind.ToString());
+                string id = StationPartCatalog.ModelId(kind);
+                Assert.That(id, Does.StartWith("core.europe-transit/station-part-"), kind.ToString());
+                Assert.That(id, Does.Not.Contain("_"), "catalog ids use dashes");
+                Assert.That(ids.Add(id), Is.True, "one model slot per kind: " + id);
+                Assert.That(StationPartCatalog.Name(kind), Is.Not.Empty.And.Not.EqualTo("Station part"), kind.ToString());
+                Assert.That(StationPartCatalog.Icon(kind), Is.Not.Empty, kind.ToString());
+                Assert.That(StationPartCatalog.TwoClicks(kind), Is.EqualTo(StationPartChecks.IsCrossing(kind) || kind == StationPartKind.ConcourseOverTracks));
+            }
+
+            Assert.That(StationPartCatalog.ModelId(StationPartKind.StreetEntranceStairs), Is.EqualTo("core.europe-transit/station-part-street-entrance-stairs"));
+            Assert.That(StationPartChecks.IsPlaceable(StationPartKind.StationBox), Is.False, "the box comes with its platform");
+        }
     }
 }

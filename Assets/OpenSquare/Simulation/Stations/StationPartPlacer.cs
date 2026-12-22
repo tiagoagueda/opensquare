@@ -282,6 +282,18 @@ namespace OpenSquare.Simulation.Stations
             return math.length(math.max(new float2(along, across), 0f));
         }
 
+        /// <summary>A point in the middle of a platform's walkway, at its top (a link to it is found there).</summary>
+        public static float3 PointOn(EntityManager em, Entity platform)
+        {
+            Platform p = em.GetComponentData<Platform>(platform);
+            if (p.Segment == Entity.Null || !em.Exists(p.Segment) || !em.HasComponent<RoadSegment>(p.Segment)) return float3.zero;
+            Bezier3 curve = em.GetComponentData<RoadSegment>(p.Segment).Curve;
+            float t = new ArcLength(curve).TAt((p.From + p.To) * 0.5f);
+            float edge = PlatformGeometry.EdgeOffset(SegmentCrossSection.Read(em, p.Segment), p.Side);
+            if (float.IsNaN(edge)) edge = PlatformGeometry.TrackToEdge;
+            return PlatformGeometry.Beside(curve, t, p.Side * (edge + p.Width * 0.5f), p.HeightMm / 1000f);
+        }
+
         /// <summary>A platform or part standing at a point: the platform there first, else the nearest part.</summary>
         public static Entity ThingAt(EntityManager em, float3 point)
         {
