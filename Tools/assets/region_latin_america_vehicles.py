@@ -139,7 +139,7 @@ def la_bus(m, L, liv, *, W=2.55, H=3.1, floor=0.8, doors=(), side=-1, both=False
     hl = L / 2
     if articulated:
         joint = hl - 8.0
-        bodies = split(m, [joint], [(hl - 2.6, joint + 1.7), (-hl + 2.2,)])
+        bodies = split(m, [joint], [(hl - 2.6, joint + 1.7), (-hl + 2.2,)], cut=0.45)
         zones = [(joint + 0.35, hl), (-hl, joint - 0.35)]
         bellows(m, 1, joint, 0.7, W / 2 - 0.1, floor + 0.1, H - 0.2, rings=7)
     else:
