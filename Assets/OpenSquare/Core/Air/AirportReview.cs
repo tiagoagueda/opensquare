@@ -478,7 +478,7 @@ namespace OpenSquare.Core.Air
             ApproachCategory best = ApproachCategory.Visual;
             foreach (RunwayEndAtc e in atc.Ends)
             {
-                if (e.RunwayId == runway.Id && e.Category > best) best = e.Category;
+                if (e.PartId == runway.Id && e.Category > best) best = e.Category;
             }
 
             int runwayMovements = parallel

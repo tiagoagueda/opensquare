@@ -175,7 +175,7 @@ namespace OpenSquare.Core.Air
             // ---- each runway end's approach against its kit
             foreach (RunwayEndAtc e in status.Ends)
             {
-                if (e.Missing.Length > 0) Warn(e.Missing, e.RunwayId);
+                if (e.Missing.Length > 0) Warn(e.Missing, e.PartId);
             }
 
             // ---- the runway-end kit's places

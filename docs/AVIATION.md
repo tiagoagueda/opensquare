@@ -518,9 +518,10 @@ once its kit is open:
 `AtcStatus.Of(plan, day, survey)` gives each end its category, minima and
 take-off visibility (400 m; 125 m with low-visibility kit: CAT II lights and
 two RVR sensors under a tower; 5 000 m without instrument service), and
-what it lacks (`Missing`, shown by the checks). Each end is its own
-`RunwayEndAtc`, worked out and never saved; the runway's approach flags stay
-where they were.
+what it lacks (`Missing`, shown by the checks): a table of `RunwayEndAtc`
+rows keyed by (`PartId`, `End`), as the layout's runway ends are (#1419),
+worked out and never saved; the runway's approach flags stay where they
+were.
 
 **Weather minima** (decision AX1). The map's weather (`WeatherReport`) gives
 the visibility and a ceiling (`AtcWeather.From`: in fog its top, a tenth of

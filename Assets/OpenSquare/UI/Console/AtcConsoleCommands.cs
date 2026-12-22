@@ -99,12 +99,12 @@ namespace OpenSquare.UI
             foreach (RunwayEndAtc e in s.Ends)
             {
                 // TRANSLATORS: Console output of the atc command. {0} is the runway part; {1} the end (A or B); {2} the approach category; {3} the decision height; {4} the visibility needed; {5} the take-off visibility
-                sb.Append(Translations.T("Runway {0} end {1}: {2}, minima {3} and {4}, take-off {5}.", e.RunwayId, e.End == 0 ? "A" : "B", CategoryName(e.Category),
+                sb.Append(Translations.T("Runway {0} end {1}: {2}, minima {3} and {4}, take-off {5}.", e.PartId, e.End == 0 ? "A" : "B", CategoryName(e.Category),
                     Core.Setup.DisplayUnits.Height(e.DecisionHeightM), Core.Setup.DisplayUnits.Length(e.VisibilityM), Core.Setup.DisplayUnits.Length(e.TakeOffVisibilityM)));
                 if (e.Missing.Length > 0) sb.Append(" ").Append(Translations.T(e.Missing));
-                RunwayWeather now = s.Weather(e.RunwayId, e.End, w, gate?.IsNight ?? false);
+                RunwayWeather now = s.Weather(e.PartId, e.End, w, gate?.IsNight ?? false);
                 // TRANSLATORS: Console output of the atc command. {0} is whether it is open now; {1} the gap between arrivals, seconds
-                sb.Append(' ').Append(Translations.T("Now {0}, arrivals {1:0} s apart.", WeatherName(now), s.GapS(e.RunwayId, e.End, w))).Append('\n');
+                sb.Append(' ').Append(Translations.T("Now {0}, arrivals {1:0} s apart.", WeatherName(now), s.GapS(e.PartId, e.End, w))).Append('\n');
             }
 
             if (a.AtcSurvey != null)

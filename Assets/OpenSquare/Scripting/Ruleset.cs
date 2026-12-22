@@ -786,13 +786,6 @@ namespace OpenSquare.Scripting
             var regions = new List<Core.Air.AerodromeRegion>();
             foreach ((string key, LuaValue value) in t.Entries())
             {
-                if (key == "atc")
-                {
-                    // The atc sub-table (issue #1418): its fields as "atc.<name>".
-                    AerodromeSubTable(t.Child(value, key), key, fields);
-                    continue;
-                }
-
                 if (key != "regions")
                 {
                     fields.Add(new KeyValuePair<string, string>(key, AerodromeText(t, key, value)));
@@ -811,13 +804,7 @@ namespace OpenSquare.Scripting
                     var r = new Core.Air.AerodromeRegion(name, region.Strings("countries"));
                     foreach ((string field, LuaValue v) in region.Entries())
                     {
-                        if (field == "atc")
-                        {
-                            var sub = new List<KeyValuePair<string, string>>();
-                            AerodromeSubTable(region.Child(v, field), field, sub);
-                            foreach (KeyValuePair<string, string> kv in sub) r.Set(kv.Key, kv.Value);
-                        }
-                        else if (field != "countries")
+                        if (field != "countries")
                         {
                             r.Set(field, AerodromeText(region, field, v));
                         }
@@ -834,15 +821,6 @@ namespace OpenSquare.Scripting
             catch (FormatException e)
             {
                 throw t.Error(e.Message);
-            }
-        }
-
-        /// <summary>A sub-table of <c>aerodrome_rules</c> (issue #1418's <c>atc</c>): each field as "&lt;sub&gt;.&lt;name&gt;".</summary>
-        static void AerodromeSubTable(LuaTableReader sub, string name, List<KeyValuePair<string, string>> into)
-        {
-            foreach ((string key, LuaValue value) in sub.Entries())
-            {
-                into.Add(new KeyValuePair<string, string>(name + "." + key, AerodromeText(sub, key, value)));
             }
         }
 

@@ -103,14 +103,17 @@ namespace OpenSquare.Core.Air
         public override string ToString() => $"visibility {VisibilityM:0} m, ceiling {(double.IsInfinity(CeilingM) ? "none" : CeilingM.ToString("0") + " m")}";
     }
 
-    /// <summary>One runway end's approach (decision AC10): what is declared (its zones), what its kit gives, the minima and what is missing.</summary>
+    /// <summary>
+    /// A row of air traffic control's table of runway ends (decision AC10),
+    /// keyed by (<see cref="PartId"/>, <see cref="End"/>) as the layout's runway
+    /// ends are (#1419's <c>RunwayEnd</c>, which keeps the end's place, heading,
+    /// designator and declared approach): what the end's kit gives, its minima
+    /// and what is missing. Worked out (<see cref="AtcStatus.Of"/>), never saved.
+    /// </summary>
     public struct RunwayEndAtc
     {
-        /// <summary>The runway's part id, and the end (0: A, 1: B).</summary>
-        public int RunwayId, End;
-
-        /// <summary>The approach the end is declared for: its strip and height cones apply at once.</summary>
-        public ApproachKind Declared;
+        /// <summary>The runway's part id, and the end (0: A, 1: B): the key, as the runway end's.</summary>
+        public int PartId, End;
 
         /// <summary>The best its installed kit gives, no better than declared.</summary>
         public ApproachCategory Category;
@@ -217,7 +220,8 @@ namespace OpenSquare.Core.Air
         static RunwayEndAtc EndOf(AirportPlan plan, AirportPart runway, int end, Func<AirportPart, bool> open, AtcStatus s, bool gbas, bool vor, bool controlled,
             AtcSurvey survey, AtcRules r)
         {
-            var e = new RunwayEndAtc { RunwayId = runway.Id, End = end, Declared = runway.Approach(end), Gbas = gbas, Missing = string.Empty };
+            ApproachKind declared = runway.Approach(end);
+            var e = new RunwayEndAtc { PartId = runway.Id, End = end, Gbas = gbas, Missing = string.Empty };
             bool rnav = false;
             foreach (AirportPart p in plan.Parts)
             {
@@ -238,9 +242,9 @@ namespace OpenSquare.Core.Air
             if (!s.Instrument)
             {
                 // TRANSLATORS: Why a runway end cannot use its instrument approach: an uncontrolled field has no air traffic service for it.
-                if (e.Declared != ApproachKind.Visual) e.Missing = Translations.Mark("Instrument approaches need an AFIS unit or a tower.");
+                if (declared != ApproachKind.Visual) e.Missing = Translations.Mark("Instrument approaches need an AFIS unit or a tower.");
             }
-            else if (e.Declared == ApproachKind.Precision && precisionKit)
+            else if (declared == ApproachKind.Precision && precisionKit)
             {
                 cat = ApproachCategory.CatI;
                 if (e.LightsGrade >= AtcParts.CatIILights && e.RvrSensors >= 2 && controlled)
@@ -249,17 +253,17 @@ namespace OpenSquare.Core.Air
                     if (e.Ils && e.RvrSensors >= 3 && s.GroundRadar) cat = ApproachCategory.CatIII;
                 }
             }
-            else if (e.Declared != ApproachKind.Visual && nonPrecisionKit)
+            else if (declared != ApproachKind.Visual && nonPrecisionKit)
             {
                 cat = ApproachCategory.NonPrecision;
             }
 
-            if (e.Missing.Length == 0 && e.Declared != ApproachKind.Visual)
+            if (e.Missing.Length == 0 && declared != ApproachKind.Visual)
             {
                 // TRANSLATORS: Why a runway end cannot use its instrument approach: it needs the weather station's observations.
                 if (!s.Met) e.Missing = Translations.Mark("An instrument approach needs a weather station.");
                 // TRANSLATORS: Why a runway end declared for precision approaches flies only a lesser one.
-                else if (e.Declared == ApproachKind.Precision && !precisionKit) e.Missing = Translations.Mark("A precision approach needs an ILS at this end or a GBAS station.");
+                else if (declared == ApproachKind.Precision && !precisionKit) e.Missing = Translations.Mark("A precision approach needs an ILS at this end or a GBAS station.");
                 // TRANSLATORS: Why a runway end declared for instrument approaches flies none.
                 else if (cat == ApproachCategory.Visual) e.Missing = Translations.Mark("An instrument approach needs an RNAV procedure, a VOR, an ILS or a GBAS station.");
             }
@@ -302,11 +306,11 @@ namespace OpenSquare.Core.Air
         {
             foreach (RunwayEndAtc e in Ends)
             {
-                if ((runwayId <= 0 || e.RunwayId == runwayId) && e.End == end) return e;
+                if ((runwayId <= 0 || e.PartId == runwayId) && e.End == end) return e;
             }
 
             AtcRules r = Rules;
-            return new RunwayEndAtc { RunwayId = runwayId, End = end, DecisionHeightM = r.VisualCeilingM, VisibilityM = r.VisualVisibilityM, TakeOffVisibilityM = r.VisualVisibilityM, Missing = string.Empty };
+            return new RunwayEndAtc { PartId = runwayId, End = end, DecisionHeightM = r.VisualCeilingM, VisibilityM = r.VisualVisibilityM, TakeOffVisibilityM = r.VisualVisibilityM, Missing = string.Empty };
         }
 
         /// <summary>What the weather (and the night) leaves open at an end (decision AX1).</summary>
