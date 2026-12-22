@@ -638,6 +638,7 @@ namespace OpenSquare.Core.Roads.Osm
             // Dual carriageways into one divided street, and the streets trams run along (issue #566).
             MergeDualCarriageways(ways, positions);
             Lap("dual carriageways");
+            MakeStubsOneWay(ways);   // a two-way motorway or trunk stub that only one way can be driven (#1238, OsmStreetNetwork.Streets.cs)
             MarkTrams(ways, trams, positions);
             Lap("trams");
 

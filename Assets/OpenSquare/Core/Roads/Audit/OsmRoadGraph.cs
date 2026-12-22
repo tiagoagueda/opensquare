@@ -180,6 +180,7 @@ namespace OpenSquare.Core.Roads.Audit
         bool MayFollow(int edge, int next, bool skipRefused)
         {
             if (skipRefused && m_EdgeRefused[next]) return false;
+            if (RoundTheGore(edge, next)) return false;
             if (next != m_EdgeTwin[edge]) return true;
             foreach (int other in m_Leaving[m_EdgeTo[edge]])
             {
@@ -187,6 +188,40 @@ namespace OpenSquare.Core.Roads.Audit
             }
 
             return !m_EdgeNoTurningRound[edge]; // a dead end: turning round is the only way on, but not on a motorway or trunk road
+        }
+
+        /// <summary>Two halves of a split this far off straight on from the two-way road, at most, are its halves (as the game's lanes have it).</summary>
+        static readonly double s_HalfCos = Math.Cos(75.0 * Math.PI / 180.0);
+
+        /// <summary>
+        /// Whether a car would turn from the one-way road into a node where a two-way motorway or trunk road splits into a one-way road
+        /// in and a one-way road out, round the gore between them, into the road out: it would turn back on itself through the split,
+        /// and the game's lanes have no such turn (#1238, <c>LaneNetworkBuilder.SplitHalves</c>). At Ashford a route turned so where the
+        /// A28's two carriageways end on the bridge road.
+        /// </summary>
+        bool RoundTheGore(int edge, int next)
+        {
+            int n = m_EdgeTo[edge];
+            if (m_EdgeTwin[edge] >= 0 || m_EdgeTwin[next] >= 0 || !m_EdgeNoTurningRound[edge] || !m_EdgeNoTurningRound[next]) return false;
+            if (m_LinkEnds[n] + m_RoadEnds[n] != 3 || m_EdgePiece[edge] == m_EdgePiece[next]) return false;
+            int twoWay = -1;
+            foreach (int e in m_Leaving[n])
+            {
+                if (e == next) continue;
+                if (m_EdgeTwin[e] < 0 || !m_EdgeNoTurningRound[e] || twoWay >= 0) return false;
+                twoWay = e;
+            }
+
+            if (twoWay < 0) return false;
+            double tx = m_X[m_EdgeTo[twoWay]] - m_X[n], tz = m_Z[m_EdgeTo[twoWay]] - m_Z[n];
+            return Opposite(m_EdgeFrom[edge]) && Opposite(m_EdgeTo[next]);
+
+            bool Opposite(int other)
+            {
+                double ox = m_X[other] - m_X[n], oz = m_Z[other] - m_Z[n];
+                double lengths = Math.Sqrt((tx * tx + tz * tz) * (ox * ox + oz * oz));
+                return lengths > 1e-6 && -(tx * ox + tz * oz) / lengths >= s_HalfCos;
+            }
         }
 
         /// <summary>

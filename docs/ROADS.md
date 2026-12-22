@@ -1268,6 +1268,9 @@ where the lanes lie a little way out, else the kerb side, so left-hand traffic i
   beside it, in order across the way, one to one.
 - Where a two-way motorway or trunk road splits into a one-way road in and a one-way road out (#1238, Strood, onto a
   roundabout), no car turns from the road in round the gore into the road out: it would turn back on itself through the split.
+  The network audit's route check holds to the same rule (`OsmRoadGraph`): at a node of just those three ends, the two
+  one-way roads pointing back within 75 degrees of the way the two-way road leaves, it finds no route round the gore either
+  (#1238, Ashford: the A28's carriageways ending on the two-way bridge road), so it does not ask the lanes for one.
 
 The control stays as it was (#1243). `MotorwayForks.Events` says how a node of four or more such roads would split into forks a
 few metres apart (joins first, nearest first; then exits, furthest out first); those nodes keep every turn for now.
@@ -2872,6 +2875,15 @@ carriageways beyond, with lanes that came in and had no turn out, and
 surfaces lying over each other (#1201). The rule is by road class
 (`OsmStreetNetwork.KeptAsCarriageways`); town dual carriageways (primary
 and below) still merge.
+
+A two-way motorway or trunk way that only one way can be driven is made
+one-way, keeping its lanes (`OsmStreetNetwork.MakeStubsOneWay`): where roads
+meet it at an end but none of them brings traffic to its start, or none takes
+traffic from its end, the lanes the other way had no way in or no way out
+(#1238, Ashford: a two-lane stub of the bridge road between the ends of the
+A28's carriageways, where the only road on is the one-way road away; its lane
+back had no turn in, and the junction was drawn as plates and loose slabs).
+A way that both ways can be driven, or neither, is left as it is.
 
 Where OSM splits the two carriageways at different places, so that neither
 lies beside the other for 80 % of its nodes, each is first cut at the ends

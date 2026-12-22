@@ -989,6 +989,86 @@ namespace OpenSquare.Core.Roads.Osm
             return width;
         }
 
+        // ---------------------------------------------------------------- two-way stubs one way only
+
+        /// <summary>Two-way motorway and trunk ways made one-way because no road could bring traffic into one of their ways (#1238).</summary>
+        public int OneWayStubs;
+
+        /// <summary>
+        /// A two-way motorway or trunk way that ends where other roads meet, none of which brings traffic to that node (or takes it
+        /// away), is one-way, with all its lanes the way that can be driven (#1238, Ashford: the A28's two-way stub between the bridge
+        /// road and the dual carriageway, which only leaves that node; its lane the other way had no turn into it, and its two-way end
+        /// drew loose slabs). Nothing where both ways could be driven, or where neither could.
+        /// </summary>
+        void MakeStubsOneWay(List<Way> ways)
+        {
+            var arrive = new Dictionary<long, int>();
+            var leave = new Dictionary<long, int>();
+            foreach (Way way in ways)
+            {
+                Ways(way.Profile, out bool forward, out bool backward);
+                for (int i = 0; i < way.Nodes.Count; i++)
+                {
+                    bool first = i == 0, last = i == way.Nodes.Count - 1;
+                    if (forward && !first || backward && !last) Add(arrive, way.Nodes[i]);
+                    if (forward && !last || backward && !first) Add(leave, way.Nodes[i]);
+                }
+            }
+
+            foreach (Way way in ways)
+            {
+                OsmStreetProfile p = way.Profile;
+                if (p.Rail != null || !KeptAsCarriageways(p.Class) || way.Nodes.Count < 2 || way.Nodes[0] == way.Nodes[way.Nodes.Count - 1]) continue;
+                Ways(p, out bool forward, out bool backward);
+                if (!forward || !backward || HasBoth(p)) continue;
+                // Counted without this way's own lanes at each end: it brings to its last node forwards and takes away backwards.
+                long start = way.Nodes[0], end = way.Nodes[way.Nodes.Count - 1];
+                int inAtStart = Of(arrive, start) - 1, outAtStart = Of(leave, start) - 1, inAtEnd = Of(arrive, end) - 1, outAtEnd = Of(leave, end) - 1;
+                bool startMet = inAtStart + outAtStart > 0, endMet = inAtEnd + outAtEnd > 0;
+                // Forwards is driven from the start, where something must arrive, to the end, where something must leave.
+                bool forwardDead = startMet && inAtStart == 0 || endMet && outAtEnd == 0;
+                bool backwardDead = endMet && inAtEnd == 0 || startMet && outAtStart == 0;
+                if (forwardDead == backwardDead) continue;
+                LaneDirection kept = forwardDead ? LaneDirection.Backward : LaneDirection.Forward;
+                OsmStreetProfile one = Copy(p);
+                for (int i = 0; i < one.Lanes.Count; i++)
+                {
+                    OsmLane lane = one.Lanes[i];
+                    if (lane.Direction == LaneDirection.Both || !lane.Type.IsForMovingVehicles() || lane.Type == LaneType.Biking) continue;
+                    lane.Direction = kept;
+                    one.Lanes[i] = lane;
+                }
+
+                way.Profile = one;
+                OneWayStubs++;
+            }
+
+            static void Add(Dictionary<long, int> counts, long node) => counts[node] = Of(counts, node) + 1;
+            static int Of(Dictionary<long, int> counts, long node) => counts.TryGetValue(node, out int n) ? n : 0;
+
+            static void Ways(OsmStreetProfile p, out bool forward, out bool backward)
+            {
+                forward = backward = false;
+                if (p.Rail != null) return;
+                foreach (OsmLane lane in p.Lanes)
+                {
+                    if (!lane.Type.IsForMovingVehicles() || lane.Type == LaneType.Biking) continue;
+                    forward |= lane.Direction == LaneDirection.Forward || lane.Direction == LaneDirection.Both;
+                    backward |= lane.Direction == LaneDirection.Backward || lane.Direction == LaneDirection.Both;
+                }
+            }
+
+            static bool HasBoth(OsmStreetProfile p)
+            {
+                foreach (OsmLane lane in p.Lanes)
+                {
+                    if (lane.Type.IsForMovingVehicles() && lane.Direction == LaneDirection.Both) return true;
+                }
+
+                return false;
+            }
+        }
+
         static OsmStreetProfile Copy(OsmStreetProfile p)
         {
             var c = new OsmStreetProfile
