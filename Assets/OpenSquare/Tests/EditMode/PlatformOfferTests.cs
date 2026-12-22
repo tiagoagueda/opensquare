@@ -153,6 +153,21 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AResizedPlatformKeepsWhatItsCuttingCostBefore()
+        {
+            PlatformPlan plan = Plan();
+            PlatformOffer nothingLeft = PlatformOffers.WithCutAlready(PlatformOffers.For(plan, default, Eu), 50_000_000, 1_250f);
+            Assert.That(nothingLeft.Carrier, Is.EqualTo(PlatformCarrier.Cutting), "already cut back: still a cutting");
+            Assert.That(nothingLeft.StructureCents, Is.EqualTo(50_000_000));
+            PlatformOffer more = PlatformOffers.WithCutAlready(PlatformOffers.For(plan, new PlatformSite { CutDepth = 3f, CutVolume = 100f }, Eu), 50_000_000, 1_250f);
+            Assert.That(more.StructureCents, Is.EqualTo(50_000_000 + 100L * 40_000));
+            Assert.That(more.VolumeM3, Is.EqualTo(1_350f));
+            PlatformOffer viaduct = PlatformOffers.For(plan, new PlatformSite { Level = StationLevel.Elevated }, Eu);
+            long before = viaduct.StructureCents;
+            Assert.That(PlatformOffers.WithCutAlready(viaduct, 50_000_000, 1_250f).StructureCents, Is.EqualTo(before), "only a cutting carries its cut over");
+        }
+
+        [Test]
         public void UpkeepIsThePlatformsShareAndTheCarriers()
         {
             PlatformPlan plan = Plan();

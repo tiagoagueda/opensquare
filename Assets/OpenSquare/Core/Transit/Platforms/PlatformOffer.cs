@@ -148,6 +148,22 @@ namespace OpenSquare.Core.Transit
             return offer;
         }
 
+        /// <summary>
+        /// A platform resized beside a cutting already cut back for it: the ground it dug before (<paramref name="cents"/>,
+        /// <paramref name="volumeM3"/>) counts with what is left to dig, so the platform's price stays what all its cutting
+        /// cost (a resize charges the new price past what was paid). Where nothing is left to dig it is still a cutting.
+        /// Other carriers are left as they are.
+        /// </summary>
+        public static PlatformOffer WithCutAlready(PlatformOffer offer, long cents, float volumeM3, StationPartCosts costs = null, PriceFactors factors = null)
+        {
+            if (offer == null || (offer.Carrier != PlatformCarrier.Cutting && offer.Carrier != PlatformCarrier.Ground)) return offer;
+            offer.Carrier = PlatformCarrier.Cutting;
+            offer.StructureCents += Math.Max(0L, cents);
+            offer.VolumeM3 += Math.Max(0f, volumeM3);
+            offer.StructureUpkeepCentsPerYear += (costs ?? StationPartCosts.Current).Part(StationPartKeys.Cutting).UpkeepCentsPerYear(Math.Max(0L, cents), factors);
+            return offer;
+        }
+
         static long Priced(PlatformOffer offer, string key, in PartMeasure measure, PriceFactors factors, StationPartCosts costs)
         {
             PartCost part = costs.Part(key);
