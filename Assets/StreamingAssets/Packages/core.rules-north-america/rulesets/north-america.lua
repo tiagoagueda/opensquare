@@ -166,14 +166,16 @@ return {
 
     -- Downtown residential towers, to about 200 m (60 storeys): the
     -- residential_tower of the default rules, with a deeper floor area ratio.
+    -- Downtowns ask little parking (many have dropped their minimums): a
+    -- 38-storey point tower could not dig enough for one space a flat.
     { id = "residential_tower", name = "Residential towers", group = "residential", icon = "building-2", colour = "#1f6e1c",
-      other_use_share = 0.15, front_setback_m = 3, parking_per_100m2 = 0.6,  -- short summary for systems that read only these
+      other_use_share = 0.15, front_setback_m = 3, parking_per_100m2 = 0.4,  -- short summary for systems that read only these
       max_height_m = 200, max_floor_area_ratio = 12, max_site_coverage = 0.6,
       setbacks_m = { front = 3, side = 6, rear = 6 },
       plot_m = { min_frontage = 30, max_frontage = 60, min_depth = 35, max_depth = 60 },
       main_use = "housing",
       uses = { housing = { min = 0.7, max = 1 }, shops = 0.3, offices = 0.2 },
-      parking = { per_home = 1, per_100m2_shops = 2, per_100m2_offices = 1.5 } },
+      parking = { per_home = 0.4, per_100m2_shops = 1, per_100m2_offices = 0.5 } },
 
     -- Main Street: two- to six-storey blocks to the sidewalk, shops below, flats or offices above.
     { id = "na_main_street", name = "Main Street", group = "mixed", icon = "blocks", colour = "#c878d2", plan = { "residential", "commercial" },
@@ -205,15 +207,16 @@ return {
       uses = { shops = 1, offices = 1, housing = 0.2 },
       parking = { per_home = 1, per_100m2_shops = 3, per_100m2_offices = 2 } },
 
-    -- The central business district: office and mixed towers to about 350 m, built to the sidewalk.
+    -- The central business district: office and mixed towers to about 350 m, built to the sidewalk,
+    -- most of its workers coming by train and bus, so little parking (a 52-storey tower: 120 spaces).
     { id = "business_district", name = "Business district", group = "commercial", icon = "building-2", colour = "#2f5fc8",
-      other_use_share = 0.3, parking_per_100m2 = 0.5,  -- short summary for systems that read only these
+      other_use_share = 0.3, parking_per_100m2 = 0.2,  -- short summary for systems that read only these
       max_height_m = 350, max_floor_area_ratio = 15, max_site_coverage = 0.7,
       setbacks_m = { front = 0, side = 0, rear = 3 },
       plot_m = { min_frontage = 30, max_frontage = 70, min_depth = 30, max_depth = 70 },
       main_use = "offices",
       uses = { offices = 1, shops = 1, housing = 0.5 },
-      parking = { per_home = 0.5, per_100m2_shops = 0.5, per_100m2_offices = 0.5 } },
+      parking = { per_home = 0.3, per_100m2_shops = 0.2, per_100m2_offices = 0.2 } },
 
     { id = "na_light_industry", name = "Light industry", group = "industrial", icon = "warehouse", colour = "#e6c83c",
       other_use_share = 0.1, front_setback_m = 10, parking_per_100m2 = 1,  -- short summary for systems that read only these

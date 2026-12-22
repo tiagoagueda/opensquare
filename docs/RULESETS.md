@@ -351,11 +351,11 @@ Ambler (1926): each zone allows one use, with few others mixed in.
 | `na_townhouse` | residential | 16 m | 1.4 | 3 m | row houses, no side gaps |
 | `na_garden_apartments` | residential | 15 m | 1.0 | 6 m | low blocks set in lawns and car parks |
 | `na_apartments` | residential | 45 m | 3.5 | 3 m | mid-rise flats |
-| `residential_tower` | residential | 200 m | 12 | 3 m | residential towers |
+| `residential_tower` | residential | 200 m | 12 | 3 m | residential towers, 0.4 parking places a flat |
 | `na_main_street` | mixed | 25 m | 3.0 | 0 m | shops below flats on the street line |
 | `na_highway_commercial` | commercial | 15 m | 0.5 | 12 m | the strip: shops behind a car park, four places per 100 m² |
 | `na_general_commercial` | commercial | 30 m | 2.0 | 3 m | shops and offices |
-| `business_district` | commercial | 350 m | 15 | 0 m | downtown office towers |
+| `business_district` | commercial | 350 m | 15 | 0 m | downtown office towers, 0.2 parking places per 100 m² of offices |
 | `na_light_industry` | industrial | 20 m | 1.0 | 10 m | pollution class 1 |
 | `na_heavy_industry` | industrial | 50 m | 0.8 | 15 m | pollution class 3 |
 
