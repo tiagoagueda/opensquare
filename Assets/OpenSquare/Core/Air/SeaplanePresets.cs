@@ -5,53 +5,6 @@ using OpenSquare.Core.Localization;
 namespace OpenSquare.Core.Air
 {
     /// <summary>
-    /// A ready-made seaplane base (issue #1424, decision AP1): what it is called, the aircraft it
-    /// is designed for, the length of its waterlane and what it is made of.
-    /// <see cref="SeaplanePresets.Build"/> lays it out as true parts the player can change round
-    /// a waterlane the player draws; its price is the sum of them. Package data: the
-    /// <c>seaplane-presets</c> catalogue of the transport files (keys the fields in snake_case,
-    /// docs/MODDING.md "Transport types"); the base game's are
-    /// <c>core.transport/transport/seaplane-presets.toml</c>. (Heliport presets, #1423, have their
-    /// own; the airports' are <see cref="AirportPreset"/>.)
-    /// </summary>
-    public sealed class SeaplanePreset
-    {
-        public string Id;
-
-        /// <summary>English, translated when shown.</summary>
-        public string Name;
-
-        /// <summary>The aircraft it is designed for, as &lt;package id&gt;/&lt;asset id&gt;.</summary>
-        public string DesignAircraft;
-
-        /// <summary>The waterlane's range and the length it is drawn at without one given, metres (a design aircraft's take-off distance times <see cref="SeaplaneRules.LengthFactorPreferred"/>, rounded up to 10 m).</summary>
-        public int MinLaneM, MaxLaneM, DefaultLaneM;
-
-        /// <summary>The waterlane's width, metres (0: the rules' preferred).</summary>
-        public int LaneWidthM;
-
-        /// <summary>How many parallel waterlanes, and the distance between them, metres.</summary>
-        public int Lanes = 1;
-        public int LaneSpacingM = 400;
-
-        /// <summary>Floating berths, the widest span each takes (metres), and a ramp and a fuel dock (its places; 0: none).</summary>
-        public int Berths, BerthSpanM = SeaplanePartCatalog.DefaultBerthSpanM;
-        public bool Ramp;
-        public int FuelDockPlaces;
-
-        /// <summary>Turning basins at the ends of the taxi channel: 0 to 2.</summary>
-        public int TurningBasins = 2;
-
-        /// <summary>The terminal's busy-hour passengers (0: none), a hangar, a windsock.</summary>
-        public int TerminalPassengersPerHour;
-        public bool Hangar;
-        public bool Windsock = true;
-
-        /// <summary>Whether it flies at night (its lane's buoys lit).</summary>
-        public bool NightOps;
-    }
-
-    /// <summary>
     /// The ready-made seaplane bases (decision AP1; generic layouts patterned on real sites, the
     /// research's section C4: a harbour flight centre, a lake base, a lagoon hub, a city river dock).
     /// Laid out in the waterlane's frame: the waterlanes on the water side, a taxi channel along
@@ -61,11 +14,11 @@ namespace OpenSquare.Core.Air
     public static class SeaplanePresets
     {
         /// <summary>The presets in play, in catalogue order.</summary>
-        public static IReadOnlyList<SeaplanePreset> All => Transport.TransportContent.Current.SeaplanePresets.All;
+        public static IReadOnlyList<AirportPreset> All => AirportPresets.OfKind(AirportPresetKind.SeaplaneBase);
 
-        public static SeaplanePreset Find(string id)
+        public static AirportPreset Find(string id)
         {
-            foreach (SeaplanePreset p in All)
+            foreach (AirportPreset p in All)
             {
                 if (string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase)) return p;
             }
@@ -77,15 +30,16 @@ namespace OpenSquare.Core.Air
         public const int MaxBerths = 120;
 
         /// <summary>What is wrong with a preset read from a file, appended to <paramref name="problems"/>.</summary>
-        public static void Check(SeaplanePreset p, List<string> problems)
+        public static void Check(AirportPreset p, List<string> problems)
         {
             if (string.IsNullOrEmpty(p.DesignAircraft) || p.DesignAircraft.IndexOf('/') <= 0) problems.Add("'design_aircraft' is <package id>/<asset id>");
-            if (!(p.MinLaneM >= 300 && p.MinLaneM <= p.DefaultLaneM && p.DefaultLaneM <= p.MaxLaneM && p.MaxLaneM <= 6_000))
-                problems.Add("lane lengths must be 300 <= min_lane_m <= default_lane_m <= max_lane_m <= 6000");
+            if (!(p.MinRunwayM >= 300 && p.MinRunwayM <= p.DefaultRunwayM && p.DefaultRunwayM <= p.MaxRunwayM && p.MaxRunwayM <= 6_000))
+                problems.Add("lane lengths must be 300 <= min_runway_m <= default_runway_m <= max_runway_m <= 6000");
             if (p.Lanes < 1 || p.Lanes > 8) problems.Add("'lanes' is 1 to 8");
             if (p.LaneSpacingM < 150 || p.LaneSpacingM > 2_000) problems.Add("'lane_spacing_m' is 150 to 2000");
             if (p.LaneWidthM != 0 && (p.LaneWidthM < 30 || p.LaneWidthM > 300)) problems.Add("'lane_width_m' is 0 (the rules') or 30 to 300");
             if (p.Berths < 0 || p.Berths > MaxBerths) problems.Add($"'berths' is 0 to {MaxBerths}");
+            if (p.Kind != AirportPresetKind.SeaplaneBase) problems.Add("not a seaplane base");
             if (p.Berths == 0 && !p.Ramp) problems.Add("a base needs berths or a ramp");
             if (p.BerthSpanM < 5 || p.BerthSpanM > 60) problems.Add("'berth_span_m' is 5 to 60");
             if (p.FuelDockPlaces < 0 || p.FuelDockPlaces > 10) problems.Add("'fuel_dock_places' is 0 to 10");
@@ -94,10 +48,10 @@ namespace OpenSquare.Core.Air
         }
 
         /// <summary>A waterlane length for a preset: whole 10 m within its range.</summary>
-        public static int ClampLane(SeaplanePreset preset, float lengthM)
+        public static int ClampLane(AirportPreset preset, float lengthM)
         {
-            float l = lengthM > 0f ? lengthM : preset.DefaultLaneM;
-            return (int)Math.Round(Math.Max(preset.MinLaneM, Math.Min(preset.MaxLaneM, l)) / 10f) * 10;
+            float l = lengthM > 0f ? lengthM : preset.DefaultRunwayM;
+            return (int)Math.Round(Math.Max(preset.MinRunwayM, Math.Min(preset.MaxRunwayM, l)) / 10f) * 10;
         }
 
         /// <summary>
@@ -106,7 +60,7 @@ namespace OpenSquare.Core.Air
         /// opening <see cref="SeaplanePartCatalog.BuildDays"/> after <paramref name="today"/>
         /// (<see cref="long.MinValue"/>: open at once). The base's night flag starts from the preset's.
         /// </summary>
-        public static SeaplaneBase Build(SeaplanePreset preset, in AirportRunway lane, int side, long today = long.MinValue, SeaplaneRules rules = null)
+        public static SeaplaneBase Build(AirportPreset preset, in AirportRunway lane, int side, long today = long.MinValue, SeaplaneRules rules = null)
         {
             if (preset == null) throw new ArgumentNullException(nameof(preset));
             rules ??= SeaplaneRules.Current;

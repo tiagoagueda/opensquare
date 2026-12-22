@@ -106,9 +106,8 @@ namespace OpenSquare.Core.Transport
         /// <summary>Passenger helicopter shuttles and air taxis (issue #425).</summary>
         public const string HelicoptersCatalog = "helicopters";
 
-        /// <summary>Seaplane services, the twin of the helicopters' (issue #1424, <see cref="SeaplaneServiceType"/>), and ready-made seaplane bases (<see cref="SeaplanePreset"/>).</summary>
+        /// <summary>Seaplane services, the twin of the helicopters' (issue #1424, <see cref="SeaplaneServiceType"/>). The seaplane bases' presets are in the airport-presets catalogue, kind seaplane-base.</summary>
         public const string SeaplaneServicesCatalog = "seaplane-services";
-        public const string SeaplanePresetsCatalog = "seaplane-presets";
 
         /// <summary>Transit systems: bus, tram, metro... (issue #434, <see cref="TransitSystem"/>).</summary>
         public const string SystemsCatalog = TransitSystems.Catalog;
@@ -129,7 +128,6 @@ namespace OpenSquare.Core.Transport
         public readonly TransportTypeList<TankerType> Tankers = new TransportTypeList<TankerType>(t => t.Id);
         public readonly TransportTypeList<HelicopterServiceType> Helicopters = new TransportTypeList<HelicopterServiceType>(t => t.Id);
         public readonly TransportTypeList<SeaplaneServiceType> SeaplaneServices = new TransportTypeList<SeaplaneServiceType>(t => t.Id);
-        public readonly TransportTypeList<SeaplanePreset> SeaplanePresets = new TransportTypeList<SeaplanePreset>(t => t.Id);
 
         /// <summary>The transit systems the files give (issue #434); <see cref="TransitSystemSet"/> has them with the built-in ones the files leave out.</summary>
         public readonly TransportTypeList<TransitSystem> Systems = new TransportTypeList<TransitSystem>(t => t.Id);
@@ -471,7 +469,7 @@ namespace OpenSquare.Core.Transport
             Aircraft.Sort(a => (int)a.Class);
             foreach (AirportPreset p in AirportPresets.All)
             {
-                if (Airports.Find(p.TypeId) == null) errors.Add($"airport preset {p.Id}: 'type_id' {p.TypeId} is no airports type");
+                if (p.Kind == AirportPresetKind.Airport && Airports.Find(p.TypeId) == null) errors.Add($"airport preset {p.Id}: 'type_id' {p.TypeId} is no airports type");
             }
 
             m_SystemSet = TransitSystems.Compose(Systems.All, errors);
@@ -605,7 +603,7 @@ namespace OpenSquare.Core.Transport
                         p.Add("runway lengths must be 0 < min_runway_m <= default_runway_m <= max_runway_m");
                     if (t.CodeNumber < 1 || t.CodeNumber > 4) p.Add("'code_number' must be 1 to 4");
                 }),
-            [AirportPresetsCatalog] = Of<AirportPreset>(new[] { "name", "type_id", "min_runway_m", "max_runway_m", "default_runway_m", "letter" },
+            [AirportPresetsCatalog] = Of<AirportPreset>(new[] { "name", "min_runway_m", "max_runway_m", "default_runway_m" },
                 (c, t) => c.AirportPresets.Add(t), OpenSquare.Core.Air.AirportPresets.Check),
             [MobilityCatalog] = Of<MobilityServiceType>(new[] { "name", "kind" }, (c, t) => c.Mobility.Add(t), (t, p) =>
             {
@@ -638,8 +636,6 @@ namespace OpenSquare.Core.Transport
                 Positive(p, ("seats", t.Seats), ("cruise_speed_ms", t.CruiseSpeedMs), ("headway_minutes", t.HeadwayMinutes));
                 OpeningHours(p, t.OpenMinute, t.CloseMinute);
             }),
-            [SeaplanePresetsCatalog] = Of<SeaplanePreset>(new[] { "name", "design_aircraft", "min_lane_m", "max_lane_m", "default_lane_m" },
-                (c, t) => c.SeaplanePresets.Add(t), OpenSquare.Core.Air.SeaplanePresets.Check),
             [AircraftCatalog] = new Catalog
             {
                 Type = typeof(AircraftCategory),

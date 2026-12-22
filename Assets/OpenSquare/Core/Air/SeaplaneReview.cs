@@ -10,6 +10,9 @@ namespace OpenSquare.Core.Air
         public readonly List<(float x, float z)> Points = new List<(float x, float z)>();
         public float WidthM;
 
+        /// <summary>A natural river boats use rather than a channel drawn for them: a waterlane over it warns (boats will cross it) instead of being refused.</summary>
+        public bool WarnOnly;
+
         public ShipChannel(IEnumerable<(float x, float z)> points, float widthM)
         {
             if (points != null) Points.AddRange(points);
@@ -141,11 +144,15 @@ namespace OpenSquare.Core.Air
             Depth(list, p.Id, Least(depthAt, samples), depthLimit, depthPreferred);
             if (channels == null) return;
             float closest = float.PositiveInfinity;
+            bool onRiver = false;
             foreach (ShipChannel c in channels)
             {
                 float gap = Gap(p.Points, width, c);
-                closest = Math.Min(closest, gap);
+                if (c.WarnOnly) onRiver |= gap <= 0f;
+                else closest = Math.Min(closest, gap);
             }
+
+            if (onRiver && closest > 0f) list.Add(new AirportFinding(FindingLevel.Warn, Translations.Mark("This waterlane lies on a river that boats use: they will have to give way."), p.Id));
 
             if (closest <= 0f) list.Add(new AirportFinding(FindingLevel.Refuse, Translations.Mark("A waterlane may not cross a shipping channel."), p.Id));
             else if (closest < rules.ShippingBufferM) list.Add(new AirportFinding(FindingLevel.Warn, Translations.Mark("This waterlane is {0} m from a shipping channel: boats will cross it."), p.Id, (int)Math.Round(closest)));

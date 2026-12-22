@@ -58,6 +58,9 @@ namespace OpenSquare.Scripting
 
         /// <summary>The aerodrome rules (issue #1415, <c>aerodrome_rules</c>: docs/AVIATION.md "Rules"); null when the ruleset has none (the ICAO defaults).</summary>
         public Core.Air.AerodromeRules Aerodromes { get; private set; }
+
+        /// <summary>The seaplane rules (issue #1424, <c>aerodrome_rules.seaplane</c>: docs/AVIATION.md "Seaplane bases"); null when the ruleset has none (the defaults).</summary>
+        public Core.Air.SeaplaneRules Seaplane { get; private set; }
         public DebtRules Debt { get; private set; }
 
         /// <summary>Costs and parking charges of car parks, bus depots and stops (owners come from <see cref="NetworkOwner"/>).</summary>
@@ -275,7 +278,8 @@ namespace OpenSquare.Scripting
                 r.Rivers = ReadRivers(reader);
                 r.RegionalCostShareBp = (int)(reader.Table("regional_networks")?.Fixed("cost_share", 10_000, 0, 0, 10_000) ?? 0);
                 r.Traffic = ReadTraffic(reader);
-                r.Aerodromes = ReadAerodromeRules(reader); // issue #1415
+                r.Aerodromes = ReadAerodromeRules(reader, out Core.Air.SeaplaneRules seaplane); // issue #1415
+                r.Seaplane = seaplane; // issue #1424
                 r.Debt = ReadDebt(reader);
                 r.TransportFacilities = ReadTransportFacilities(reader);
                 r.Rail = ReadRail(reader);
@@ -774,8 +778,9 @@ namespace OpenSquare.Scripting
         /// true/false), and <c>regions</c>, each a table of <c>countries</c> and
         /// the fields that differ there. Wrong names and values are refused here.
         /// </summary>
-        static Core.Air.AerodromeRules ReadAerodromeRules(LuaTableReader root)
+        static Core.Air.AerodromeRules ReadAerodromeRules(LuaTableReader root, out Core.Air.SeaplaneRules seaplane)
         {
+            seaplane = null;
             LuaTableReader t = root.Table("aerodrome_rules");
             if (t == null)
             {
@@ -786,6 +791,12 @@ namespace OpenSquare.Scripting
             var regions = new List<Core.Air.AerodromeRegion>();
             foreach ((string key, LuaValue value) in t.Entries())
             {
+                if (key == "seaplane")
+                {
+                    seaplane = ReadSeaplaneRules(t.Child(value, key)); // issue #1424
+                    continue;
+                }
+
                 if (key != "regions")
                 {
                     fields.Add(new KeyValuePair<string, string>(key, AerodromeText(t, key, value)));
@@ -817,6 +828,54 @@ namespace OpenSquare.Scripting
             try
             {
                 return Core.Air.AerodromeRules.Read(fields, regions);
+            }
+            catch (FormatException e)
+            {
+                throw t.Error(e.Message);
+            }
+        }
+
+        /// <summary>
+        /// <c>aerodrome_rules.seaplane</c> (issue #1424): the same shape as its parent: fields by their
+        /// names and its own <c>regions</c>, each a table of <c>countries</c> and the fields that differ there.
+        /// </summary>
+        static Core.Air.SeaplaneRules ReadSeaplaneRules(LuaTableReader t)
+        {
+            var fields = new List<KeyValuePair<string, string>>();
+            var regions = new List<Core.Air.AerodromeRegion>();
+            foreach ((string key, LuaValue value) in t.Entries())
+            {
+                if (key != "regions")
+                {
+                    fields.Add(new KeyValuePair<string, string>(key, AerodromeText(t, key, value)));
+                    continue;
+                }
+
+                LuaTableReader all = t.Child(value, key);
+                foreach ((string name, LuaValue body) in all.Entries())
+                {
+                    LuaTableReader region = all.Child(body, name);
+                    if (!region.Has("countries"))
+                    {
+                        throw region.Error("a seaplane-rules region needs 'countries'");
+                    }
+
+                    var r = new Core.Air.AerodromeRegion(name, region.Strings("countries"));
+                    foreach ((string field, LuaValue v) in region.Entries())
+                    {
+                        if (field != "countries")
+                        {
+                            r.Set(field, AerodromeText(region, field, v));
+                        }
+                    }
+
+                    regions.Add(r);
+                }
+            }
+
+            try
+            {
+                return Core.Air.SeaplaneRules.Read(fields, regions);
             }
             catch (FormatException e)
             {

@@ -57,6 +57,18 @@ namespace OpenSquare.Core.Air
 
         public bool DeIcingPad, Hangar;
 
+        // ---- Seaplane bases (kind = "seaplane-base", #1424): see SeaplanePresets. The lane's range is min_runway_m, max_runway_m and default_runway_m.
+
+        /// <summary>The aircraft it is designed for, as &lt;package id&gt;/&lt;asset id&gt;.</summary>
+        public string DesignAircraft;
+
+        /// <summary>The waterlane's width, metres (0: the rules' preferred); how many parallel lanes and the distance between them.</summary>
+        public int LaneWidthM, Lanes = 1, LaneSpacingM = 400;
+
+        /// <summary>Floating berths and the widest wingspan each takes; a ramp; the fuel dock's places (0: none); turning basins (0 to 2); a windsock; night flights.</summary>
+        public int Berths, BerthSpanM = SeaplanePartCatalog.DefaultBerthSpanM, FuelDockPlaces, TurningBasins = 2;
+        public bool Ramp, Windsock = true, NightOps;
+
         /// <summary>Every stand it lays out.</summary>
         public int Stands => ContactStands + MarsStands + WalkOutStands + RemoteStands;
     }
@@ -75,7 +87,19 @@ namespace OpenSquare.Core.Air
     public static class AirportPresets
     {
         /// <summary>The presets in play, in catalogue order (what the airport tool offers).</summary>
-        public static IReadOnlyList<AirportPreset> All => OpenSquare.Core.Transport.TransportContent.Current.AirportPresets.All;
+        public static IReadOnlyList<AirportPreset> All => OfKind(AirportPresetKind.Airport);
+
+        /// <summary>The presets of a kind in play, in catalogue order (airports, or seaplane bases: #1424).</summary>
+        public static IReadOnlyList<AirportPreset> OfKind(AirportPresetKind kind)
+        {
+            var list = new List<AirportPreset>();
+            foreach (AirportPreset p in OpenSquare.Core.Transport.TransportContent.Current.AirportPresets.All)
+            {
+                if (p.Kind == kind) list.Add(p);
+            }
+
+            return list;
+        }
 
         public static AirportPreset Find(string id)
         {
@@ -100,7 +124,14 @@ namespace OpenSquare.Core.Air
         /// </summary>
         public static void Check(AirportPreset p, List<string> problems)
         {
-            if (p.Kind != AirportPresetKind.Airport) problems.Add("only 'airport' presets are built yet (heliports are #1423, seaplane bases #1424)");
+            if (p.Kind == AirportPresetKind.SeaplaneBase)
+            {
+                SeaplanePresets.Check(p, problems);
+                return;
+            }
+
+            if (p.Kind != AirportPresetKind.Airport) problems.Add("only 'airport' presets are built yet (heliports are #1423; seaplane bases are kind seaplane-base)");
+            if (string.IsNullOrEmpty(p.TypeId)) problems.Add("an airport preset needs 'type_id'");
             if (!(p.MinRunwayM >= Airports.RunwayStepM * 2 && p.MinRunwayM <= p.DefaultRunwayM && p.DefaultRunwayM <= p.MaxRunwayM && p.MaxRunwayM <= 6_000))
                 problems.Add($"runway lengths must be {Airports.RunwayStepM * 2} <= min_runway_m <= default_runway_m <= max_runway_m <= 6000");
             int code = AerodromeCode.NumberOfLength(Math.Max(1, p.MinRunwayM));
