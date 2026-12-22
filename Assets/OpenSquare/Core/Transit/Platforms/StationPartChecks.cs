@@ -66,6 +66,11 @@ namespace OpenSquare.Core.Transit
         public StationLevel Level;
         /// <summary>A landmark or imported platform (X1): its limits warn but never refuse.</summary>
         public bool Exempt;
+        /// <summary>
+        /// An island (#1397): <see cref="Width"/> is the whole island, edge to edge, and a part keeps clear of both edges
+        /// (<see cref="PartSpot.FromEdge"/> from the face it stands on).
+        /// </summary>
+        public bool Island;
 
         public float Length => To - From;
     }
@@ -351,6 +356,14 @@ namespace OpenSquare.Core.Transit
                     ObstacleClass obstacle = ObstacleOf(spot.Kind, costs);
                     Judgement fits = PlatformChecks.Fits(platform.Kind, obstacle, platform.Width, spot.FromEdge, spot.Width,
                         platform.SpeedKmh, platform.MixedTraffic, platform.ScreenDoors, rules);
+                    if (platform.Island)
+                    {
+                        // #1397: trains run past the far edge of an island too.
+                        float fromFar = platform.Width - spot.FromEdge - spot.Width;
+                        fits = Judgement.Worst(fits, PlatformChecks.Fits(platform.Kind, obstacle, platform.Width, fromFar, spot.Width,
+                            platform.SpeedKmh, platform.MixedTraffic, platform.ScreenDoors, rules));
+                    }
+
                     // Off the platform's width is never waived; the clear width only on a landmark's platform.
                     if (fits.IsRefused && fits.Reason == PlatformChecks.OffPlatform) plan.Add(PartCheck.Platform, fits);
                     else plan.Add(PartCheck.ClearWidth, fits);

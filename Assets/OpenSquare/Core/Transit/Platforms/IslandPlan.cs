@@ -410,6 +410,9 @@ namespace OpenSquare.Core.Transit
                 return plan;
             }
 
+            // Faces of two kinds on one island wait for mixed faces (#1366, A13).
+            if (near.Kind != far.Kind) plan.Refuse(MixedKinds);
+
             (plan.FarFrom, plan.FarTo, plan.FarSide) = FarFace(near, from, to, side, far);
             float2 gap = Gap(near, from, to, side, far, plan.FarSide);
             plan.GapMin = gap.x;
@@ -492,5 +495,6 @@ namespace OpenSquare.Core.Transit
         public static readonly string NotParallel = Translations.Mark("The two tracks do not run side by side along the island.");
         public static readonly string NotAlongside = Translations.Mark("The other track does not run beside this stretch.");
         public static readonly string TooClose = Translations.Mark("The tracks are too close for an island.");
+        public static readonly string MixedKinds = Translations.Mark("The two tracks are of different kinds: an island serves one kind for now.");
     }
 }

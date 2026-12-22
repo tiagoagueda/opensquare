@@ -145,12 +145,13 @@ namespace OpenSquare.Simulation.Stations
                 Kind = p.Kind,
                 From = p.From,
                 To = p.To,
-                Width = width,
+                Width = p.IsIsland ? 2f * width : width,   // #1397: a part on an island's face may reach across the island
                 HeightMm = p.HeightMm,
                 SpeedKmh = StationQueries.Track(em, p.Segment)?.SpeedKmh ?? 0f,
                 ScreenDoors = HasScreenDoors(em, platform),
                 Level = LevelOf(em, platform),
                 Exempt = p.Exempt,
+                Island = p.IsIsland,
             };
         }
 

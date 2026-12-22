@@ -133,9 +133,11 @@ namespace OpenSquare.Simulation.Stations
                 length = kind == StationPartKind.EndRamp ? StationPartChecks.EndRampLength(p.HeightMm, m_Rules) : 0.3f;
             }
 
+            // #1397: an island has no back, so its columns and parts stand down the middle.
             float fromEdge = !float.IsNaN(m_Request.FromEdge) ? m_Request.FromEdge
-                : kind == StationPartKind.Canopy ? math.max(0f, pp.Width - StationPartChecks.CanopyColumnsFromBack)
+                : kind == StationPartKind.Canopy ? (pp.Island ? pp.Width * 0.5f : math.max(0f, pp.Width - StationPartChecks.CanopyColumnsFromBack))
                 : StationPartChecks.OnEdge(kind) || StationPartChecks.AtPlatformEnd(kind) ? 0f
+                : pp.Island ? math.max(0f, (pp.Width - width) * 0.5f)
                 : math.max(0f, pp.Width - width);
 
             var others = new List<PartSpot>();

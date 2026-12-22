@@ -246,6 +246,29 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TracksOfTwoKindsAreRefusedForNow()
+        {
+            PlatformTrack near = Track(0f);
+            PlatformTrack far = PlatformTrack.Of(Bezier3.Line(new float3(0f, 0f, -12f), new float3(600f, 0f, -12f)), Single(RailKind.Metro));
+            IslandPlan plan = IslandPlan.Check(near, 200f, 320f, -1, far, 8f, rules: Rules);
+            Assert.That(plan.Allowed, Is.False);
+            Assert.That(plan.Reason, Is.EqualTo(IslandPlan.MixedKinds));
+        }
+
+        [Test]
+        public void APartOnAnIslandKeepsClearOfBothEdges()
+        {
+            var side = new PartPlatform { Kind = PlatformKind.Heavy, From = 10f, To = 170f, Width = 6f, HeightMm = 760, SpeedKmh = 100f };
+            PartPlatform island = side;
+            island.Island = true;
+            var stairs = new PartSpot { Kind = StationPartKind.Stairs, From = 50f, To = 70f, FromEdge = 4.0f, Width = 1.9f };
+            Assert.That(StationPartChecks.CheckOnPlatform(side, stairs, rules: Rules).Allowed, Is.True, "a side platform's back is a wall");
+            Assert.That(StationPartChecks.CheckOnPlatform(island, stairs, rules: Rules).Allowed, Is.False, "an island's far edge has trains too");
+            stairs.FromEdge = 2.05f;
+            Assert.That(StationPartChecks.CheckOnPlatform(island, stairs, rules: Rules).Allowed, Is.True, "down the middle");
+        }
+
+        [Test]
         public void AnIslandStartsAtTheKindsPreferredIslandWidth()
         {
             Limit island = Rules.WidthLimit(PlatformKind.Metro, island: true);
