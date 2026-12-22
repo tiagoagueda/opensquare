@@ -303,6 +303,65 @@ namespace OpenSquare.Core.Roads
             return true;
         }
 
+        /// <summary>
+        /// How a road into a knot and the road out of it on the same side meet, beside the other two at their inner side
+        /// <paramref name="inner"/> (+1 right, -1 left; both seen along the traffic, #1238: <c>MotorwayRibbons</c>' knots). Their driving
+        /// lanes are matched from the inner edge, which neither moves: anything there that grew or shrank along a taper came nearer the
+        /// other two, which lie against it, faster than the roads part, and lay over them. Lanes only one has run out at the outer side, and
+        /// the strips beyond the lanes there are as wide as the mean of the two where both have them, else nothing; the strips at the inner
+        /// side stay as they are. <paramref name="width"/> is how wide their lanes are where they meet. False where a road's lanes are not
+        /// all together. A taper is null where that road ends as it is.
+        /// </summary>
+        public static bool FromInnerEdge(CrossSection into, CrossSection outOf, int inner, out LaneTaper forIn, out LaneTaper forOut, out float width)
+        {
+            forIn = forOut = null;
+            width = 0f;
+            if (into == null || outOf == null || inner == 0 || !DrivingRun(into, out int a0, out int a1) || !DrivingRun(outOf, out int b0, out int b1)) return false;
+            int shared = Math.Min(a1 - a0, b1 - b0) + 1;
+            // The lines between the lanes, from the inner edge outward, each lane as wide as the mean of the two.
+            var lines = new float[shared + 1];
+            for (int j = 0; j < shared; j++)
+            {
+                float2 ea = into.LaneEdges(inner > 0 ? a1 - j : a0 + j), eb = outOf.LaneEdges(inner > 0 ? b1 - j : b0 + j);
+                lines[j + 1] = lines[j] - inner * 0.5f * ((ea.y - ea.x) + (eb.y - eb.x));
+            }
+
+            width = Math.Abs(lines[shared]);
+            forIn = FromInner(into, outOf, a0, a1, b0, b1, inner, lines);
+            forOut = FromInner(outOf, into, b0, b1, a0, a1, inner, lines);
+            return true;
+        }
+
+        /// <summary>Where each strip of <paramref name="s"/> ends for <see cref="FromInnerEdge"/>: <paramref name="lines"/> are offsets from its inner driving edge.</summary>
+        static LaneTaper FromInner(CrossSection s, CrossSection other, int s0, int s1, int o0, int o1, int inner, float[] lines)
+        {
+            int n = s.Lanes.Count, shared = lines.Length - 1, lanes = s1 - s0 + 1;
+            var target = new float2[n];
+            for (int i = 0; i < n; i++) target[i] = s.LaneEdges(i);
+            float edge = inner > 0 ? target[s1].y : target[s0].x;
+            for (int j = 0; j < lanes; j++)
+            {
+                int k = inner > 0 ? s1 - j : s0 + j;
+                float a = edge + lines[Math.Min(j, shared)], b = edge + lines[Math.Min(j + 1, shared)];
+                target[k] = new float2(Math.Min(a, b), Math.Max(a, b));
+            }
+
+            // Beyond the lanes at the outer side: the strips both have, as wide as the mean of the two.
+            int step = -inner;
+            float at = edge + lines[shared];
+            bool same = true;
+            for (int i = inner > 0 ? s0 - 1 : s1 + 1, o = inner > 0 ? o0 - 1 : o1 + 1; i >= 0 && i < n; i += step, o += step)
+            {
+                same &= o >= 0 && o < other.Lanes.Count && other.Lanes[o].Type == s.Lanes[i].Type;
+                float width = same ? 0.5f * (s.Lanes[i].Width + other.Lanes[o].Width) : 0f;
+                target[i] = step < 0 ? new float2(at - width, at) : new float2(at, at + width);
+                at += step * width;
+            }
+
+            int ending = lanes - shared;
+            return Make(s, target, ending > 0 ? (inner > 0 ? s0 : s1 - ending + 1) : 0, ending);
+        }
+
         /// <summary>How far the lanes that go on are from the other piece's, all together.</summary>
         static float Apart(CrossSection wide, CrossSection narrow, int[] onward, int n0)
         {

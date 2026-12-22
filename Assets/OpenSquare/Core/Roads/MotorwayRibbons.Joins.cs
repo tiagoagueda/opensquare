@@ -32,6 +32,12 @@ namespace OpenSquare.Core.Roads
         const float MergeReach = 28f;
 
         /// <summary>
+        /// The roads of a knot are led to their places over this many metres (<see cref="JoinKnot"/>): each turns by up to half the
+        /// angle between the road in and the road out on its side, 45 degrees at Ashford, and over less it bent more sharply than the map.
+        /// </summary>
+        const float KnotReach = 40f;
+
+        /// <summary>
         /// At a landmark's deck over their whole last piece, up to this many metres: the import bends a map's carriageways, which lie as far
         /// apart as the deck's halves, over that piece to the one node at the deck's end, and undoing it over less would wind them in and out.
         /// </summary>
@@ -289,6 +295,101 @@ namespace OpenSquare.Core.Roads
                 }
 
                 return first >= 0;
+            }
+        }
+
+        // ---------------------------------------------------------------- knots: two roads in and two out, side by side
+
+        /// <summary>
+        /// Where a knot's two roads in meet its two roads out at one node (<see cref="IsKnot"/>): the map's short merge and diverge, a
+        /// weave of a few metres (#1238, Ashford: three loops of the M20's junction 9, where it is 2 to 6 m long, which the import makes
+        /// one node of). Each road in goes on as the road out on its own side, in line with it, their lanes matched from the side the
+        /// other two lie on (<see cref="LaneTaper.FromInnerEdge"/>): lanes that end or open lie at the outer side. The two pairs lie side by
+        /// side across one line at the node, their surfaces touching there, so they meet like two roads that touch at a point and part
+        /// again: no plate, the edge and lane lines of each run on through the node, and nothing of one lies over the other. All four are
+        /// led to their places along the line, square to it, over <see cref="KnotReach"/>. Nothing where a road's lanes are not together.
+        /// </summary>
+        void JoinKnot(int n)
+        {
+            List<(int piece, bool atStart)> arms = m_Arms[n];
+            var ins = new List<int>(2);
+            var outs = new List<int>(2);
+            float2 along = float2.zero;
+            for (int i = 0; i < arms.Count; i++)
+            {
+                (int piece, bool atStart) = arms[i];
+                if (!OneWay(Seen(piece, atStart), out bool leaving)) return;
+                (leaving ? outs : ins).Add(i);
+                along += leaving ? Away(piece, atStart) : -Away(piece, atStart);
+            }
+
+            if (ins.Count != 2 || outs.Count != 2 || math.lengthsq(along) < 1e-4f) return;
+            along = math.normalizesafe(along);
+            float2 right = RightOf(along), at = Nodes[n].Position.xz;
+            float Across(int i)
+            {
+                (int piece, bool atStart) = arms[i];
+                float2 driving = LaneTaper.DrivingEdges(Seen(piece, atStart));
+                return math.dot(MotorwayForks.AheadOnCurve(Pieces[piece].Curve, Pieces[piece].Length, atStart, (driving.x + driving.y) * 0.5f) - at, right);
+            }
+
+            ins.Sort((x, y) => Across(x).CompareTo(Across(y)));
+            outs.Sort((x, y) => Across(x).CompareTo(Across(y)));
+
+            // Each pair seen along the traffic, the one on the left (pair 0) lying against the other at its right.
+            var plans = new LaneTaper[arms.Count];
+            var edge = new float[arms.Count];
+            var widths = new float[2];
+            float ins0 = 0f, outs0 = 0f;
+            for (int pair = 0; pair < 2; pair++)
+            {
+                int inner = pair == 0 ? 1 : -1;
+                (int ip, bool ia) = arms[ins[pair]];
+                (int op, bool oa) = arms[outs[pair]];
+                CrossSection into = Seen(ip, ia).Reversed(), outOf = Seen(op, oa);
+                if (!LaneTaper.FromInnerEdge(into, outOf, inner, out plans[ins[pair]], out plans[outs[pair]], out widths[pair])) return;
+                edge[ins[pair]] = InnerEdge(into, inner, out float inStrips);
+                edge[outs[pair]] = InnerEdge(outOf, inner, out float outStrips);
+                ins0 += inStrips;
+                outs0 += outStrips;
+            }
+
+            // The pairs' lanes lie apart by the strips between them, of the roads in or of those out, whichever are wider; and where the
+            // road that has to be moved furthest is moved least (each is led from its own line to the node's).
+            float gap = math.max(ins0, outs0), least = float.MaxValue, most = float.MinValue;
+            for (int pair = 0; pair < 2; pair++)
+            {
+                foreach (int i in new[] { ins[pair], outs[pair] })
+                {
+                    float moved = (pair == 0 ? 0f : gap) - edge[i];
+                    least = math.min(least, moved);
+                    most = math.max(most, moved);
+                }
+            }
+
+            float between = -0.5f * (least + most);
+            float[] lanesEdge = { between, between + gap };
+            Open[n] = m_Squared[n] = true;
+            m_Across[n] = right;
+            for (int pair = 0; pair < 2; pair++)
+            {
+                foreach (int i in new[] { ins[pair], outs[pair] })
+                {
+                    (int piece, bool atStart) = arms[i];
+                    bool leaving = i == outs[pair];
+                    // Seen along the traffic: as the piece runs where it leaves from its Start or comes in at its End.
+                    SetTaper(piece, atStart, leaving == atStart ? plans[i] : plans[i]?.Reversed());
+                    OpenEnd(piece, atStart);
+                    m_Merges.Add(new Merge { Out = new Way(piece, atStart), At = at + right * (lanesEdge[pair] - edge[i]), Along = leaving ? -along : along, Reach = KnotReach });
+                }
+            }
+
+            // A road's driving edge at its inner side, as an offset to the right of its line, and how wide its strips beyond it are.
+            static float InnerEdge(CrossSection s, int inner, out float strips)
+            {
+                float2 driving = LaneTaper.DrivingEdges(s);
+                strips = inner > 0 ? s.LaneEdges(s.Lanes.Count - 1).y - driving.y : driving.x - s.LaneEdges(0).x;
+                return inner > 0 ? driving.y : driving.x;
             }
         }
 

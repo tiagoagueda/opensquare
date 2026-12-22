@@ -231,10 +231,42 @@ namespace OpenSquare.Tests.JunctionFixtures
         {
             if (!laid.StripOf(turn.FromLane, out PaintedLanes.Strip from)) return false;
             MotorwayRibbons.Piece p = laid.Ribbons.Pieces[from.Piece];
-            if (laid.Ribbons.Forks[from.To > from.From ? p.End : p.Start] != null) return false;
+            int node = from.To > from.From ? p.End : p.Start;
+            if (laid.Ribbons.Forks[node] != null || AcrossAKnot(laid, turn, node)) return false;
             TrafficNetwork net = laid.Junction.Traffic;
             float2 along = math.normalizesafe(net.PathOf(turn.ToLane).DirectionAt(0f).xz), over = turn.Path.End.xz - turn.Path.Start.xz;
             return math.abs(along.x * over.y - along.y * over.x) < 0.5f;
+        }
+
+        /// <summary>
+        /// Whether a turn through a knot (two one-way roads in, two out, laid with no plate, docs/ROADS.md)
+        /// goes from one road in to the road out on the other side: the lane it comes from ends off every lane of that road.
+        /// Each road in leads into both roads out, and they are painted side by side in pairs, so such a turn moves over by
+        /// the pairs' gap as it would through a fork. Its built line running straight is chance: every road was built centred
+        /// on the node.
+        /// </summary>
+        static bool AcrossAKnot(Laid laid, Turn turn, int node)
+        {
+            var arms = new List<(int piece, bool atStart)>();
+            for (int i = 0; i < laid.Ribbons.Pieces.Count; i++)
+            {
+                if (laid.Ribbons.Pieces[i].Start == node) arms.Add((i, true));
+                if (laid.Ribbons.Pieces[i].End == node) arms.Add((i, false));
+            }
+
+            if (!MotorwayRibbonFixtureTests.IsKnot(laid.Ribbons, arms) || !laid.StripOf(turn.FromLane, out PaintedLanes.Strip from) || !laid.StripOf(turn.ToLane, out PaintedLanes.Strip to)) return false;
+            float2 end = laid.Middle(from, from.To, out _);
+            MotorwayRibbons.Piece onto = laid.Ribbons.Pieces[to.Piece];
+            for (int k = 0; k < onto.Section.Lanes.Count; k++)
+            {
+                if (!LaneTaper.Moving(onto.Section.Lanes[k].Type)) continue;
+                PaintedLanes.Strip lane = to;
+                lane.Index = k;
+                float2 middle = laid.Middle(lane, to.From, out float width);
+                if (math.distance(end, middle) <= width * 0.5f + 0.3f) return false;
+            }
+
+            return true;
         }
 
         [Test]

@@ -11,9 +11,10 @@ namespace OpenSquare.Tests.JunctionFixtures
     /// Drawing faults of the Kent acceptance run of the motorway plan (#1238, phase 4.2, gate 2), with traffic on the left as in
     /// Kent and on the right: the same faults showed both ways. Clips cut from the frozen Kent extract of 17 Dec 2026.
     /// <list type="bullet">
-    /// <item>At the M20's junction 9 at Ashford two one-way roads touch at one node and part again (the slip road and the A20
-    /// at the lights): the plate's fan cut each pair of roads leaving side by side far back, and their ends stood as offset slabs.
-    /// Such a node is one surface, as the nodes of a crossroads are (<see cref="MotorwayRibbons.TouchDegrees"/>).</item>
+    /// <item>At the M20's junction 9 at Ashford two one-way roads come into one node and two leave it, where the map has a merge and
+    /// a diverge a few metres apart (a knot of the loops): drawn as a plate, then as one crossroads' surface, it stayed a dark
+    /// unmarked plate with overlapping chunks and lines crossing. The roads in and out lie side by side with no plate
+    /// (<see cref="MotorwayRibbons.IsKnot"/>), and what is drawn is checked: no plate, no road on another, no line across another.</item>
     /// <item>On the A2070 a two-lane road opens into a dual carriageway of two lanes each way, a lane of a one-way road turns
     /// into a cycle lane, and a one-way road with a cycle lane joins a two-way road with one: each ended square, with a
     /// plate between.</item>
@@ -27,8 +28,17 @@ namespace OpenSquare.Tests.JunctionFixtures
         /// <summary>Round 15 (#1238): the A28's dual carriageway ending on the bridge road; the knot of a loop at the M20's junction 9; the slip road from the M25 to the M26 at Chevening.</summary>
         const string DualEnd = "dual-end-m20-ashford", LoopKnot = "loop-knot-m20-ashford", Chevening = "loop-stub-m25-m26-chevening";
 
+        /// <summary>
+        /// Round 16 (#1238): the knot of two loops of the M20's junction 9 where a slip road comes in (the dark plate of junctions 17 and
+        /// 20 of the round-15 run); the link that leaves another such knot and drops a lane 37 m on (the square slab of junction 10).
+        /// </summary>
+        const string LoopMeet = "loop-meet-m20-ashford", LaneDrop = "lane-drop-m20-ashford";
+
         /// <summary>Where the two trunk carriageways of the loop meet over a 2 m piece, two in and two out, about 50 degrees apart.</summary>
         const long Knot = 26761087;
+
+        /// <summary>Where the two-lane link out of the A20's knot goes on with one lane.</summary>
+        const long LinkDropsALane = 1826358818;
 
         /// <summary>Where the A28's carriageways end on the two-way bridge road at the lights: its two nodes and the two-way road's.</summary>
         const long DualEndsIn = 6769171022, DualEndsOut = 26693767, BridgeRoad = 6383670869;
@@ -39,7 +49,10 @@ namespace OpenSquare.Tests.JunctionFixtures
         /// <summary>Where the slip road to the M26 leaves the M25's two lanes, which have no hard shoulder.</summary>
         const long CheveningDiverge = 273690;
 
-        /// <summary>Where the slip road (four lanes) and the A20 (three) come in and the A20 (two and three) goes on; where the A20's four and three lanes come in and the slip road (two) and the A20 (three) go on.</summary>
+        /// <summary>
+        /// Knots of the loops: where the slip road (four lanes) and the loop (three) come in, 6 m before the A20 (two) and the loop
+        /// (three) go on; where the A20's four lanes and the loop's three come in, 6 m before the link (two) and the loop (three) go on.
+        /// </summary>
         const long SlipRoadAtTheLights = 26689379, A20AtTheLights = 1826358811;
 
         /// <summary>The two-lane road opening into a dual carriageway; a lane turning into a cycle lane; the one-way road with a cycle lane into the two-way road with one.</summary>
@@ -67,52 +80,312 @@ namespace OpenSquare.Tests.JunctionFixtures
             return arms;
         }
 
-        static bool Inside(List<NVector2> ring, float2 p, float within)
-        {
-            for (int i = 0; i < ring.Count; i++)
-            {
-                NVector2 a = ring[i], b = ring[(i + 1) % ring.Count];
-                float2 ab = new float2(b.X - a.X, b.Y - a.Y), ap = new float2(p.x - a.X, p.y - a.Y);
-                // Counter-clockwise: the inside is to the left of every edge.
-                if ((ab.x * ap.y - ab.y * ap.x) / math.max(1e-4f, math.length(ab)) < -within) return false;
-            }
+        /// <summary>How far from a knot its roads are looked at for what is drawn, metres.</summary>
+        const float KnotReach = 45f;
 
-            return true;
-        }
-
+        [TestCase(LoopKnot, Knot, false)]
+        [TestCase(LoopKnot, Knot, true)]
+        [TestCase(LoopMeet, SlipRoadAtTheLights, false)]
+        [TestCase(LoopMeet, SlipRoadAtTheLights, true)]
+        [TestCase(LaneDrop, A20AtTheLights, false)]
+        [TestCase(LaneDrop, A20AtTheLights, true)]
         [TestCase(Gyratory, SlipRoadAtTheLights, false)]
         [TestCase(Gyratory, SlipRoadAtTheLights, true)]
         [TestCase(Gyratory, A20AtTheLights, false)]
         [TestCase(Gyratory, A20AtTheLights, true)]
-        [TestCase(LoopKnot, Knot, false)]
-        [TestCase(LoopKnot, Knot, true)]
-        public void WhereOneWayRoadsTouchAndPartTheJunctionIsOneSurfaceUnderEveryRoadsEnd(string clip, long osmNode, bool leftHand)
+        public void AKnotIsLaidWithNoPlateTheRoadsInAndOutSideBySide(string clip, long osmNode, bool leftHand)
         {
             ImportedJunction j = ImportedJunction.Of(clip, leftHand);
             MotorwayRibbons ribbons = MotorwayRibbonFixtureTests.Lay(j, out _);
             int n = NodeOf(j, osmNode);
             Assert.That(n, Is.GreaterThanOrEqualTo(0), "a node stands at OSM's");
             List<(int piece, bool atStart)> arms = Arms(ribbons, n);
-            Assert.That(arms, Has.Count.EqualTo(4), "two roads in, two out");
-            Assert.That(ribbons.Open[n], Is.False);
-            Assert.That(ribbons.Crossroads[n], Is.EqualTo(n), "a crossroads of its own");
+            Assert.That(MotorwayRibbonFixtureTests.IsKnot(ribbons, arms), Is.True, "two roads in, two out");
+            Assert.That(ribbons.Open[n], Is.True, "no plate");
+            Assert.That(ribbons.Crossroads[n], Is.EqualTo(-1), "no crossroads' surface");
+            Assert.That(ribbons.Forks[n], Is.Null);
 
-            List<NVector2> ring = ribbons.CrossroadsOutline(n);
+            // Each edge of a road in is an edge of a road out; the two roads in touch at a corner of their surfaces, or the two out do.
+            var ends = new List<(float2 left, float2 right, bool leaving, int piece, bool atStart)>();
             foreach ((int piece, bool atStart) in arms)
             {
-                MotorwayRibbons.Piece p = ribbons.Pieces[piece];
-                float trim = atStart ? p.StartTrim : p.EndTrim;
-                float t = math.saturate(trim / math.max(0.1f, p.Length));
-                float3 at = p.Curve.Position(atStart ? t : 1f - t), right = math.normalizesafe(p.Curve.Right(atStart ? t : 1f - t));
-                float2 driving = LaneTaper.DrivingEdges(p.Section);
-                foreach (float side in new[] { driving.x, 0f, driving.y })
+                MotorwayRibbonFixtureTests.End(ribbons, piece, atStart, out float2 left, out float2 right, out _);
+                MotorwayRibbons.OneWay(atStart ? ribbons.Pieces[piece].Section : ribbons.Pieces[piece].Section.Reversed(), out bool leaving);
+                ends.Add((left, right, leaving, piece, atStart));
+            }
+
+            foreach (var e in ends)
+            {
+                foreach (float2 corner in new[] { e.left, e.right })
                 {
-                    float2 point = at.xz + right.xz * side;
-                    Assert.That(Inside(ring, point, 0.6f), Is.True, $"piece {piece}'s end at {side:0.0} m across lies on the surface");
+                    float other = float.MaxValue;
+                    foreach (var f in ends)
+                    {
+                        if (f.leaving != e.leaving) other = math.min(other, math.min(math.distance(corner, f.left), math.distance(corner, f.right)));
+                    }
+
+                    Assert.That(other, Is.LessThan(0.02f), $"piece {e.piece}'s corner at {corner.x:0.0},{corner.y:0.0} is a corner of a road the other way");
                 }
             }
+
+            float touchIn = Touch(ribbons, ends.FindAll(e => !e.leaving)), touchOut = Touch(ribbons, ends.FindAll(e => e.leaving));
+            Assert.That(math.min(touchIn, touchOut), Is.LessThan(0.05f), "the two pairs touch");
+            Assert.That(math.max(touchIn, touchOut), Is.LessThan(1f), "and are no more than a strip's width apart at the other side");
+            Assert.That(DrawingFaults(ribbons, arms, Nodes(ribbons, n, KnotReach)), Is.Empty);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void WhereTheLinkFromAKnotDropsALaneThereIsNoPlateAndItsEdgesMeet(bool leftHand)
+        {
+            ImportedJunction j = ImportedJunction.Of(LaneDrop, leftHand);
+            MotorwayRibbons ribbons = MotorwayRibbonFixtureTests.Lay(j, out _);
+            int n = NodeOf(j, LinkDropsALane), knot = NodeOf(j, A20AtTheLights);
+            Assert.That(n, Is.GreaterThanOrEqualTo(0));
+            List<(int piece, bool atStart)> arms = Arms(ribbons, n);
+            Assert.That(arms, Has.Count.EqualTo(2));
+            Assert.That(ribbons.Open[n], Is.True, "no plate");
+            MotorwayRibbonFixtureTests.End(ribbons, arms[0].piece, arms[0].atStart, out float2 aLeft, out float2 aRight, out _);
+            MotorwayRibbonFixtureTests.End(ribbons, arms[1].piece, arms[1].atStart, out float2 bLeft, out float2 bRight, out _);
+            Assert.That(math.max(math.distance(aLeft, bRight), math.distance(aRight, bLeft)), Is.LessThan(0.02f), "the edges meet");
+            (int piece, bool atStart) two = arms.Find(a => ribbons.Pieces[a.piece].Section.Count(LaneType.Driving, LaneDirection.Forward) == 2);
+            LaneTaper taper = two.atStart ? ribbons.Ribbons[two.piece]?.StartTaper : ribbons.Ribbons[two.piece]?.EndTaper;
+            Assert.That(taper?.EndsCount ?? 0, Is.EqualTo(1), "the lane that ends runs out along a taper");
+
+            // From the drop back to the knot and the roads there: nothing drawn lies over anything else, and no plate.
+            var near = Nodes(ribbons, n, 60f);
+            Assert.That(near, Does.Contain(knot));
+            var pieces = new List<(int piece, bool atStart)>();
+            foreach (int m in near) pieces.AddRange(Arms(ribbons, m));
+            Assert.That(DrawingFaults(ribbons, pieces, near), Is.Empty);
+        }
+
+        /// <summary>How far apart the nearest corners of two roads' surfaces are where they end at a node, metres.</summary>
+        static float Touch(MotorwayRibbons ribbons, List<(float2 left, float2 right, bool leaving, int piece, bool atStart)> two)
+        {
+            float best = float.MaxValue;
+            SurfaceEnd(ribbons, two[0].piece, two[0].atStart, out float2 a0, out float2 a1);
+            SurfaceEnd(ribbons, two[1].piece, two[1].atStart, out float2 b0, out float2 b1);
+            foreach (float2 a in new[] { a0, a1 })
+            {
+                foreach (float2 b in new[] { b0, b1 }) best = math.min(best, math.distance(a, b));
+            }
+
+            return best;
+        }
+
+        /// <summary>The two corners of a piece's whole surface at one end, as laid.</summary>
+        static void SurfaceEnd(MotorwayRibbons ribbons, int piece, bool atStart, out float2 low, out float2 high)
+        {
+            MotorwayRibbons.Piece p = ribbons.Pieces[piece];
+            float s = atStart ? 0f : p.Length, lowest = float.MaxValue, highest = float.MinValue;
+            for (int strip = 0; strip < p.Section.Lanes.Count; strip++)
+            {
+                float2 e = Edges(ribbons, piece, strip, s);
+                lowest = math.min(lowest, e.x);
+                highest = math.max(highest, e.y);
+            }
+
+            low = Laid(ribbons, piece, s, lowest);
+            high = Laid(ribbons, piece, s, highest);
+        }
+
+        /// <summary>The nodes within <paramref name="reach"/> of node <paramref name="n"/> that two or more roads meet at.</summary>
+        static List<int> Nodes(MotorwayRibbons ribbons, int n, float reach)
+        {
+            var near = new List<int>();
+            for (int m = 0; m < ribbons.Nodes.Count; m++)
+            {
+                if (Arms(ribbons, m).Count >= 2 && math.distance(ribbons.Nodes[m].Position.xz, ribbons.Nodes[n].Position.xz) <= reach) near.Add(m);
+            }
+
+            return near;
+        }
+
+        /// <summary>
+        /// What the road meshes draw wrong around some nodes, as they lay the roads (each strip's edges with its tapers, moved by
+        /// <see cref="MotorwayRibbons.Ribbon.Lay"/>, less what its cuts take away): a plate at a node (drawn dark and unmarked);
+        /// a lane of one road on another's surface (overlapping chunks); a painted line of one road across another's.
+        /// </summary>
+        static List<string> DrawingFaults(MotorwayRibbons ribbons, List<(int piece, bool atStart)> arms, List<int> nodes)
+        {
+            var faults = new List<string>();
+            foreach (int m in nodes)
+            {
+                if (!ribbons.Open[m] || ribbons.Crossroads[m] >= 0) faults.Add($"node {m} at {ribbons.Nodes[m].Position.x:0},{ribbons.Nodes[m].Position.z:0} has a plate");
+            }
+
+            var pieces = new List<int>();
+            foreach ((int piece, bool _) in arms)
+            {
+                if (!pieces.Contains(piece)) pieces.Add(piece);
+            }
+
+            var lines = new Dictionary<int, List<List<float2>>>();
+            var centres = new Dictionary<int, List<float2>>();
+            var surfaces = new Dictionary<int, List<(float2 left, float2 right)>>();
+            foreach (int piece in pieces)
+            {
+                MotorwayRibbons.Piece p = ribbons.Pieces[piece];
+                int count = math.max(2, (int)math.ceil(p.Length / 0.5f) + 1);
+                var surface = new List<(float2, float2)>();
+                var probes = new List<float2>();
+                var own = new List<List<float2>>();
+                List<int> lanes = DrivingLanes(p.Section);
+                for (int k = 0; k <= lanes.Count; k++) own.Add(new List<float2>());
+                for (int i = 0; i < count; i++)
+                {
+                    float s = p.Length * i / (count - 1), lowest = float.MaxValue, highest = float.MinValue;
+                    for (int strip = 0; strip < p.Section.Lanes.Count; strip++)
+                    {
+                        float2 e = Edges(ribbons, piece, strip, s);
+                        lowest = math.min(lowest, e.x);
+                        highest = math.max(highest, e.y);
+                    }
+
+                    surface.Add((Laid(ribbons, piece, s, lowest), Laid(ribbons, piece, s, highest)));
+                    for (int k = 0; k < lanes.Count; k++)
+                    {
+                        float2 e = Edges(ribbons, piece, lanes[k], s);
+                        if (e.y - e.x > 0.5f) probes.Add(Laid(ribbons, piece, s, 0.5f * (e.x + e.y)));
+                        own[k].Add(Laid(ribbons, piece, s, e.x));
+                        if (k == lanes.Count - 1) own[k + 1].Add(Laid(ribbons, piece, s, e.y));
+                    }
+                }
+
+                foreach (List<float2> line in own) probes.AddRange(line);
+                surfaces[piece] = surface;
+                centres[piece] = probes;
+                lines[piece] = own;
+            }
+
+            foreach (int a in pieces)
+            {
+                foreach (int b in pieces)
+                {
+                    if (a == b) continue;
+                    // Overlapping chunks: a lane or a line of a's, clear of where the two meet, on b's surface as drawn.
+                    foreach (float2 c in centres[a])
+                    {
+                        if (Cut(ribbons, a, c) || Cut(ribbons, b, c) || NearEnds(ribbons, a, b, c, 1f)) continue;
+                        if (OnSurface(surfaces[b], c, 0.3f)) faults.Add($"piece {a}'s lane or line at {c.x:0.0},{c.y:0.0} lies on piece {b}");
+                    }
+
+                    if (a > b) continue;
+                    // Lines crossing: a painted line of a's across one of b's, clear of where their ends meet.
+                    foreach (List<float2> la in lines[a])
+                    {
+                        foreach (List<float2> lb in lines[b])
+                        {
+                            if (Crossing(la, lb, out float2 x) && !NearEnds(ribbons, a, b, x, 0.3f) && !Cut(ribbons, a, x) && !Cut(ribbons, b, x))
+                            {
+                                faults.Add($"a line of piece {a} crosses one of piece {b} at {x.x:0.0},{x.y:0.0}");
+                            }
+                        }
+                    }
+                }
+            }
+
+            return faults;
+        }
+
+        /// <summary>A strip's edges <paramref name="s"/> metres from a piece's Start, its tapers applied as the mesh applies them.</summary>
+        static float2 Edges(MotorwayRibbons ribbons, int piece, int strip, float s)
+        {
+            MotorwayRibbons.Piece p = ribbons.Pieces[piece];
+            MotorwayRibbons.Ribbon r = ribbons.Ribbons[piece];
+            float2 e = p.Section.LaneEdges(strip);
+            if (r?.StartTaper != null && s < r.StartTaperLength + (r.StartTaper.From != null ? 0.01f : 0f)) e = r.StartTaper.At(strip, e, s, r.StartTaperLength);
+            if (r?.EndTaper != null && p.Length - s < r.EndTaperLength + (r.EndTaper.From != null ? 0.01f : 0f)) e = r.EndTaper.At(strip, e, p.Length - s, r.EndTaperLength);
+            return e;
+        }
+
+        /// <summary>Where the mesh lays a point <paramref name="across"/> metres right of a piece's line, <paramref name="s"/> metres from its Start.</summary>
+        static float2 Laid(MotorwayRibbons ribbons, int piece, float s, float across)
+        {
+            MotorwayRibbons.Piece p = ribbons.Pieces[piece];
+            float t = math.saturate(s / p.Length);
+            float2 point = p.Curve.Position(t).xz + math.normalizesafe(p.Curve.Right(t).xz) * across;
+            return ribbons.Ribbons[piece]?.Lay(point) ?? point;
+        }
+
+        /// <summary>Whether a piece's surface is cut away at a point (<see cref="MotorwayRibbons.Ribbon.Cuts"/>).</summary>
+        static bool Cut(MotorwayRibbons ribbons, int piece, float2 p)
+        {
+            MotorwayRibbons.Ribbon r = ribbons.Ribbons[piece];
+            if (r == null) return false;
+            foreach (MotorwayRibbons.Cut c in r.Cuts)
+            {
+                if (c.Beyond(p) < 0f) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Whether a point is within <paramref name="within"/> of a corner of either piece's end at a node both end at, where they meet edge to edge.</summary>
+        static bool NearEnds(MotorwayRibbons ribbons, int a, int b, float2 p, float within)
+        {
+            MotorwayRibbons.Piece pa = ribbons.Pieces[a], pb = ribbons.Pieces[b];
+            foreach (int m in new[] { pa.Start, pa.End })
+            {
+                if (m != pb.Start && m != pb.End) continue;
+                MotorwayRibbonFixtureTests.End(ribbons, a, pa.Start == m, out float2 l, out float2 r, out _);
+                MotorwayRibbonFixtureTests.End(ribbons, b, pb.Start == m, out float2 l2, out float2 r2, out _);
+                foreach (float2 corner in new[] { l, r, l2, r2 })
+                {
+                    if (math.distance(p, corner) < within) return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Whether a point lies on a surface, at least <paramref name="inside"/> metres in from its edges.</summary>
+        static bool OnSurface(List<(float2 left, float2 right)> surface, float2 p, float inside)
+        {
+            for (int i = 0; i + 1 < surface.Count; i++)
+            {
+                float2 a = surface[i].left, b = surface[i].right, c = surface[i + 1].right, d = surface[i + 1].left;
+                if (math.distance(a, c) < 1e-3f && math.distance(b, d) < 1e-3f) continue;
+                float least = float.MaxValue;
+                float area = Cross(b - a, c - a) + Cross(c - a, d - a);
+                float sign = area >= 0f ? 1f : -1f;
+                foreach ((float2 from, float2 to) in new[] { (a, b), (b, c), (c, d), (d, a) })
+                {
+                    float2 dir = to - from;
+                    float l = math.length(dir);
+                    if (l < 1e-4f) continue;
+                    least = math.min(least, sign * Cross(dir, p - from) / l);
+                }
+
+                if (least > inside) return true;
+            }
+
+            return false;
+        }
+
+        static float Cross(float2 a, float2 b) => a.x * b.y - a.y * b.x;
+
+        /// <summary>Whether two lines cross (not merely touch), and where first.</summary>
+        static bool Crossing(List<float2> a, List<float2> b, out float2 at)
+        {
+            at = default;
+            for (int i = 0; i + 1 < a.Count; i++)
+            {
+                for (int k = 0; k + 1 < b.Count; k++)
+                {
+                    float2 p = a[i], r = a[i + 1] - a[i], q = b[k], s = b[k + 1] - b[k];
+                    float d = Cross(r, s);
+                    if (math.abs(d) < 1e-6f) continue;
+                    float t = Cross(q - p, s) / d, u = Cross(q - p, r) / d;
+                    if (t <= 1e-3f || t >= 1f - 1e-3f || u <= 1e-3f || u >= 1f - 1e-3f) continue;
+                    at = p + r * t;
+                    return true;
+                }
+            }
+
+            return false;
+        }
         [TestCase(false)]
         [TestCase(true)]
         public void ALaneThatBecomesACycleLaneTapersWithNoPlate(bool leftHand)
@@ -166,76 +439,6 @@ namespace OpenSquare.Tests.JunctionFixtures
             }
 
             return lanes;
-        }
-
-        /// <summary>A point's place across a piece's first <paramref name="reach"/> metres from a node: how far along and how far right of its line, the nearest of its points.</summary>
-        static bool Across(MotorwayRibbons.Piece p, bool atStart, float2 point, float reach, out float along, out float across)
-        {
-            along = across = 0f;
-            float best = float.MaxValue;
-            int count = math.max(2, (int)math.ceil(math.min(reach, p.Length) / 0.5f) + 1);
-            for (int k = 0; k < count; k++)
-            {
-                float s = math.min(reach, p.Length) * k / (count - 1);
-                float t = atStart ? s / p.Length : 1f - s / p.Length;
-                float2 at = p.Curve.Position(t).xz, right = math.normalizesafe(p.Curve.Right(t).xz);
-                float d = math.distancesq(at, point);
-                if (d >= best) continue;
-                best = d;
-                along = s;
-                across = math.dot(point - at, right);
-            }
-
-            return best < float.MaxValue;
-        }
-
-        [TestCase(SlipRoadAtTheLights, false)]
-        [TestCase(SlipRoadAtTheLights, true)]
-        [TestCase(A20AtTheLights, false)]
-        [TestCase(A20AtTheLights, true)]
-        public void WhereTwoRoadsLeaveATouchingNodeSideBySideTheLesserIsCutAtTheOthersEdge(long osmNode, bool leftHand)
-        {
-            ImportedJunction j = ImportedJunction.Of(Gyratory, leftHand);
-            MotorwayRibbons ribbons = MotorwayRibbonFixtureTests.Lay(j, out _);
-            int n = NodeOf(j, osmNode);
-            Assert.That(n, Is.GreaterThanOrEqualTo(0));
-            List<(int piece, bool atStart)> arms = Arms(ribbons, n);
-            List<NVector2> ring = ribbons.CrossroadsOutline(n);
-            float close = (float)System.Math.Cos(MotorwayRibbons.TouchDegrees * System.Math.PI / 180.0);
-            int pairs = 0;
-            for (int a = 0; a < arms.Count; a++)
-            {
-                for (int b = 0; b < arms.Count; b++)
-                {
-                    if (a == b) continue;
-                    MotorwayRibbons.Piece greater = ribbons.Pieces[arms[a].piece], lesser = ribbons.Pieces[arms[b].piece];
-                    float3 ga = arms[a].atStart ? greater.Curve.Direction(0f) : -greater.Curve.Direction(1f);
-                    float3 la = arms[b].atStart ? lesser.Curve.Direction(0f) : -lesser.Curve.Direction(1f);
-                    if (math.dot(math.normalizesafe(ga.xz), math.normalizesafe(la.xz)) <= close) continue;
-                    if (DrivingLanes(greater.Section).Count <= DrivingLanes(lesser.Section).Count) continue;
-                    pairs++;
-                    MotorwayRibbons.Ribbon r = ribbons.Ribbons[arms[b].piece];
-                    float2 band = LaneTaper.DrivingEdges(greater.Section);
-                    // The lesser's lane centres over its first 40 m: none outside the surface lies on the greater's lanes uncut.
-                    for (float s = 0f; s <= math.min(40f, lesser.Length); s += 1f)
-                    {
-                        float t = arms[b].atStart ? s / lesser.Length : 1f - s / lesser.Length;
-                        float2 at = lesser.Curve.Position(t).xz, right = math.normalizesafe(lesser.Curve.Right(t).xz);
-                        foreach (int lane in DrivingLanes(lesser.Section))
-                        {
-                            float2 e = lesser.Section.LaneEdges(lane);
-                            float2 point = at + right * (0.5f * (e.x + e.y));
-                            if (Inside(ring, point, 0f) || !Across(greater, arms[a].atStart, point, 60f, out float along, out float across)) continue;
-                            if (along < 0.5f || across < band.x + 0.5f || across > band.y - 0.5f) continue;
-                            bool cut = false;
-                            foreach (MotorwayRibbons.Cut c in r?.Cuts ?? new List<MotorwayRibbons.Cut>()) cut |= c.Beyond(point) < 0f;
-                            Assert.That(cut, Is.True, $"piece {arms[b].piece}'s lane {lane} at {s:0} m lies on piece {arms[a].piece}'s lanes, {across:0.0} m across, uncut");
-                        }
-                    }
-                }
-            }
-
-            Assert.That(pairs, Is.GreaterThan(0), "two roads leave or come in side by side");
         }
 
         [TestCase(false)]

@@ -1,0 +1,346 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Map data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). -->
+<!-- lane-drop-m20-ashford: a two-lane link dropping to one 37 m past a loop's knot at M20 junction 9, Ashford, Kent, left-hand traffic (#1238 round 15: a square slab stuck out where the ramps meet and the lane lines crossed). Cut by Tools/osm/cut_clips.py from kent-2026-12-17.osm.pbf: motorway, trunk and link ways with a node within 90 m of 51.16066, 0.86639 (issue #1242). -->
+<osm version="0.6" generator="OpenSquare cut_clips.py">
+  <bounds minlat="51.1598495" minlon="0.8650968" maxlat="51.1614665" maxlon="0.8676752"/>
+  <node id="308081" lat="51.1629886" lon="0.8636066"/>
+  <node id="308083" lat="51.1639491" lon="0.8624439">
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="name" v="Drovers"/>
+    <tag k="ref" v="9"/>
+  </node>
+  <node id="308086" lat="51.1611013" lon="0.8670247"/>
+  <node id="26689380" lat="51.1598384" lon="0.8676473"/>
+  <node id="26689385" lat="51.1650267" lon="0.8604196"/>
+  <node id="26726802" lat="51.1595500" lon="0.8655685"/>
+  <node id="26816006" lat="51.1610288" lon="0.8671649"/>
+  <node id="26816009" lat="51.1603692" lon="0.8685031"/>
+  <node id="242192260" lat="51.1618816" lon="0.8655436"/>
+  <node id="242193229" lat="51.1597958" lon="0.8663001"/>
+  <node id="242193523" lat="51.1611825" lon="0.8658239"/>
+  <node id="242193524" lat="51.1609058" lon="0.8661604"/>
+  <node id="303571512" lat="51.1599519" lon="0.8664852"/>
+  <node id="1826358768" lat="51.1596981" lon="0.8660701"/>
+  <node id="1826358773" lat="51.1598576" lon="0.8672855"/>
+  <node id="1826358776" lat="51.1598710" lon="0.8664155"/>
+  <node id="1826358788" lat="51.1598877" lon="0.8671221"/>
+  <node id="1826358793" lat="51.1599629" lon="0.8669315"/>
+  <node id="1826358799" lat="51.1600676" lon="0.8667543">
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="traffic_signals" v="traffic_lights"/>
+    <tag k="traffic_signals:direction" v="forward"/>
+  </node>
+  <node id="1826358801" lat="51.1600540" lon="0.8665436">
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="traffic_signals" v="traffic_lights"/>
+    <tag k="traffic_signals:direction" v="forward"/>
+  </node>
+  <node id="1826358803" lat="51.1601593" lon="0.8666705"/>
+  <node id="1826358805" lat="51.1601596" lon="0.8665604"/>
+  <node id="1826358806" lat="51.1602924" lon="0.8665884"/>
+  <node id="1826358811" lat="51.1603493" lon="0.8665805"/>
+  <node id="1826358815" lat="51.1604769" lon="0.8686379"/>
+  <node id="1826358816" lat="51.1605316" lon="0.8664648"/>
+  <node id="1826358817" lat="51.1605259" lon="0.8666138"/>
+  <node id="1826358818" lat="51.1606576" lon="0.8663865"/>
+  <node id="1826358819" lat="51.1606599" lon="0.8666886"/>
+  <node id="1826358821" lat="51.1607713" lon="0.8662915"/>
+  <node id="1826358824" lat="51.1608075" lon="0.8668224"/>
+  <node id="1826358828" lat="51.1609640" lon="0.8670185"/>
+  <node id="1826358829" lat="51.1610440" lon="0.8660042"/>
+  <node id="1826358831" lat="51.1611361" lon="0.8673019"/>
+  <node id="1826358837" lat="51.1612079" lon="0.8671607"/>
+  <node id="1826358840" lat="51.1613018" lon="0.8674450"/>
+  <node id="1826358848" lat="51.1615954" lon="0.8678087">
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="traffic_signals" v="traffic_lights"/>
+    <tag k="traffic_signals:direction" v="forward"/>
+  </node>
+  <node id="1826358855" lat="51.1615892" lon="0.8664248"/>
+  <node id="1826358858" lat="51.1616710" lon="0.8679142"/>
+  <node id="1826358863" lat="51.1617434" lon="0.8680428"/>
+  <node id="1826358876" lat="51.1619896" lon="0.8656747"/>
+  <node id="1826358895" lat="51.1626437" lon="0.8642060"/>
+  <node id="1826358899" lat="51.1627229" lon="0.8644075"/>
+  <node id="1826358905" lat="51.1632085" lon="0.8632544"/>
+  <node id="1826358907" lat="51.1632877" lon="0.8634535"/>
+  <node id="1925894990" lat="51.1615790" lon="0.8652483"/>
+  <node id="8606528910" lat="51.1598409" lon="0.8674532"/>
+  <node id="9327099393" lat="51.1608040" lon="0.8679658"/>
+  <node id="9327099394" lat="51.1606961" lon="0.8678246"/>
+  <node id="9975898976" lat="51.1598794" lon="0.8664227"/>
+  <node id="10141638574" lat="51.1657508" lon="0.8593354"/>
+  <way id="4379306">
+    <nd ref="1826358818"/>
+    <nd ref="1826358821"/>
+    <nd ref="242193524"/>
+    <nd ref="1826358829"/>
+    <nd ref="242193523"/>
+    <nd ref="1925894990"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M20"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="4379643">
+    <nd ref="1826358773"/>
+    <nd ref="1826358788"/>
+    <nd ref="1826358793"/>
+    <nd ref="1826358799"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="junction" v="circular"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="name" v="Drovers Interchange"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through;right|right"/>
+  </way>
+  <way id="4390302">
+    <nd ref="308086"/>
+    <nd ref="242192260"/>
+    <nd ref="1826358895"/>
+    <nd ref="308081"/>
+    <nd ref="1826358905"/>
+    <nd ref="26689385"/>
+    <nd ref="10141638574"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="carriageway_ref" v="B"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 15"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="no"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M20"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="4390304">
+    <nd ref="26816009"/>
+    <nd ref="9327099394"/>
+    <nd ref="26816006"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="carriageway_ref" v="B"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 15"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="no"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M20"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="4390305">
+    <nd ref="1826358837"/>
+    <nd ref="1826358831"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="carriageway_ref" v="A"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 15"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="no"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M20"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="4390307">
+    <nd ref="1826358831"/>
+    <nd ref="9327099393"/>
+    <nd ref="1826358815"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="carriageway_ref" v="A"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 15"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="no"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M20"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="25599879">
+    <nd ref="26726802"/>
+    <nd ref="1826358768"/>
+    <nd ref="242193229"/>
+    <nd ref="1826358776"/>
+    <nd ref="9975898976"/>
+    <nd ref="303571512"/>
+    <nd ref="1826358801"/>
+    <nd ref="1826358805"/>
+    <nd ref="1826358806"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="maxspeed:type" v="sign"/>
+    <tag k="name" v="Fougeres Way"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A20"/>
+    <tag k="source:name" v="OS_OpenData_Locator"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="left|through|through|through"/>
+  </way>
+  <way id="351136326">
+    <nd ref="1826358824"/>
+    <nd ref="1826358828"/>
+    <nd ref="1826358840"/>
+    <nd ref="1826358848"/>
+    <nd ref="1826358858"/>
+    <nd ref="1826358863"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="junction" v="circular"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="name" v="Drovers Interchange"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through;right|right"/>
+  </way>
+  <way id="927684312">
+    <nd ref="1826358806"/>
+    <nd ref="1826358811"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="junction" v="circular"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="name" v="Drovers Interchange"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="1018515478">
+    <nd ref="1826358811"/>
+    <nd ref="1826358816"/>
+    <nd ref="1826358818"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M20"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="1018515480">
+    <nd ref="308083"/>
+    <nd ref="1826358907"/>
+    <nd ref="1826358899"/>
+    <nd ref="1826358876"/>
+    <nd ref="1826358855"/>
+    <nd ref="1826358837"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="carriageway_ref" v="A"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 15"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="no"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M20"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="1018515485">
+    <nd ref="1826358811"/>
+    <nd ref="1826358817"/>
+    <nd ref="1826358819"/>
+    <nd ref="1826358824"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="junction" v="circular"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="name" v="Drovers Interchange"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="1018515486">
+    <nd ref="26689380"/>
+    <nd ref="8606528910"/>
+    <nd ref="1826358773"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="junction" v="circular"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="name" v="Drovers Interchange"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="1018515487">
+    <nd ref="1826358799"/>
+    <nd ref="1826358803"/>
+    <nd ref="1826358806"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="junction" v="circular"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="name" v="Drovers Interchange"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="1109074226">
+    <nd ref="26816006"/>
+    <nd ref="308086"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="carriageway_ref" v="B"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 15"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="no"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M20"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+</osm>

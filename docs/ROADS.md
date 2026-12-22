@@ -1397,6 +1397,29 @@ Players' roads are never among them.
   road is laid as the others are: a lane that turns into a cycle lane tapers,
   and a one-way road with one runs into its half of a two-way road with no
   plate (#1238, Kent). How the lanes join is the lane network's, unchanged.
+- **Knots**: a node of two one-way roads in and two out, the two in within 60
+  degrees of each other and the two out too, is where the map has a merge and a
+  diverge a few metres apart, which the import makes one node of (#1238,
+  Ashford: three loops of the M20's junction 9, 2 to 6 m apart, two trunk
+  carriageways or a slip road and a loop in, a loop and the A20, the A28 or a
+  link out). It has no plate. Each road in goes on as the road out on its own
+  side across the traffic, in line with it: their lanes are matched from the
+  side the other two lie on, which neither moves, and lanes only one has run
+  out or open at the outer side; the strips beyond the lanes there are as wide
+  as the mean of the two. The two pairs lie side by side across one line at the
+  node, their surfaces touching there and their lanes as little off the map's
+  lines as can be, like two roads that touch at a point and part again: the
+  edge and lane lines of each pair run on through the node, none crosses
+  another, and nothing of one lies over the other. All four roads are led to
+  their places, square to the line, over 40 m (a road turns by up to half the
+  angle between its road in and out there, 45 degrees at Ashford). A vehicle
+  that goes from a road in to the road out on the other side is painted moving
+  over by the pairs' gap after the node, as through a fork. Drawn as a
+  plate, and then as one crossroads' surface, such a node stayed a dark
+  unmarked plate with overlapping chunks and crossing lines; anything at the
+  inner side that widened along a taper (lanes that end there, or a hard
+  shoulder from none) came nearer the other pair faster than the two part,
+  and lay over it.
 - **Crossroads**: junctions with a plate joined by pieces of 20 m or less, or
   of 10 m or less between the two junctions' trimmed ends, all on the ground,
   are one plain surface, with no islands or scraps of road. A two-way road may
@@ -1414,10 +1437,7 @@ Players' roads are never among them.
   So is a single node of four or more roads where two of them leave
   it within 40 degrees of each other: carriageways that touch at one point and
   part again (#1238, Kent: the M20's slip road and the A20 at Ashford, two
-  roads in and two out at the lights); and a knot, two one-way roads in and
-  two out, the two in within 60 degrees of each other and the two out too
-  (#1238, Ashford: two trunk carriageways of a loop of the M20's junction 9
-  meet over a 2 m piece, about 50 degrees apart). A plate's fan cut each such pair back
+  roads in and two out at the lights), unless it is a knot (below). A plate's fan cut each such pair back
   far and left each road's end as a slab of its own. The two that leave (or come
   in) side by side lie over each other well past the surface, as the map has
   them cross at a point (15 to 32 degrees apart, overlapping 18 to 30 m along at

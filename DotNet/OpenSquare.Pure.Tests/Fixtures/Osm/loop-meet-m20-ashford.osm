@@ -1,0 +1,171 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Map data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). -->
+<!-- loop-meet-m20-ashford: a four-lane slip road meets a three-lane loop 6 m before it parts into two at M20 junction 9, Ashford, Kent, left-hand traffic (#1238 round 15: overlapping chunks, crossing lines and a dark plate). Cut by Tools/osm/cut_clips.py from kent-2026-12-17.osm.pbf: motorway, trunk and link ways with a node within 60 m of 51.15985, 0.86773 (issue #1242). -->
+<osm version="0.6" generator="OpenSquare cut_clips.py">
+  <bounds minlat="51.1593070" minlon="0.8668696" maxlat="51.1603850" maxlon="0.8685884"/>
+  <node id="26689379" lat="51.1598460" lon="0.8677294"/>
+  <node id="26689380" lat="51.1598384" lon="0.8676473"/>
+  <node id="26728535" lat="51.1606625" lon="0.8690282"/>
+  <node id="26816006" lat="51.1610288" lon="0.8671649"/>
+  <node id="26816009" lat="51.1603692" lon="0.8685031"/>
+  <node id="31015019" lat="51.1609883" lon="0.8693876"/>
+  <node id="303571511" lat="51.1596443" lon="0.8665043"/>
+  <node id="599667672" lat="51.1598287" lon="0.8681952">
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="traffic_signals" v="traffic_lights"/>
+    <tag k="traffic_signals:direction" v="forward"/>
+  </node>
+  <node id="599669651" lat="51.1597653" lon="0.8673104"/>
+  <node id="1826358767" lat="51.1594888" lon="0.8658599"/>
+  <node id="1826358770" lat="51.1597010" lon="0.8667982"/>
+  <node id="1826358773" lat="51.1598576" lon="0.8672855"/>
+  <node id="1826358788" lat="51.1598877" lon="0.8671221"/>
+  <node id="1826358790" lat="51.1598882" lon="0.8678851"/>
+  <node id="1826358793" lat="51.1599629" lon="0.8669315"/>
+  <node id="1826358795" lat="51.1599750" lon="0.8681296">
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="traffic_signals" v="traffic_lights"/>
+    <tag k="traffic_signals:direction" v="forward"/>
+  </node>
+  <node id="1826358799" lat="51.1600676" lon="0.8667543">
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="traffic_signals" v="traffic_lights"/>
+    <tag k="traffic_signals:direction" v="forward"/>
+  </node>
+  <node id="1826358808" lat="51.1603031" lon="0.8686411"/>
+  <node id="1826358826" lat="51.1609006" lon="0.8693206"/>
+  <node id="8606528910" lat="51.1598409" lon="0.8674532"/>
+  <node id="8606545149" lat="51.1600630" lon="0.8682740"/>
+  <node id="8606545150" lat="51.1602581" lon="0.8685234"/>
+  <node id="8606545151" lat="51.1595482" lon="0.8692449"/>
+  <node id="8606545152" lat="51.1598039" lon="0.8683839"/>
+  <node id="9327099394" lat="51.1606961" lon="0.8678246"/>
+  <way id="4379450">
+    <nd ref="26689380"/>
+    <nd ref="599669651"/>
+    <nd ref="1826358770"/>
+    <nd ref="303571511"/>
+    <nd ref="1826358767"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="maxspeed:type" v="sign"/>
+    <tag k="name" v="Fougeres Way"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A20"/>
+    <tag k="source:name" v="OS_OpenData_Locator"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="4379643">
+    <nd ref="1826358773"/>
+    <nd ref="1826358788"/>
+    <nd ref="1826358793"/>
+    <nd ref="1826358799"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="junction" v="circular"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="name" v="Drovers Interchange"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through;right|right"/>
+  </way>
+  <way id="4390301">
+    <nd ref="1826358808"/>
+    <nd ref="26816009"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="carriageway_ref" v="B"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 15"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="no"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M20"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="4390304">
+    <nd ref="26816009"/>
+    <nd ref="9327099394"/>
+    <nd ref="26816006"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="carriageway_ref" v="B"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 15"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="no"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M20"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="182252979">
+    <nd ref="8606545151"/>
+    <nd ref="8606545152"/>
+    <nd ref="599667672"/>
+    <nd ref="26689379"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="destination" v="Ashford;Canterbury;Tenterden;Faversham"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="A20"/>
+    <tag k="source:destination" v="http://www.autobahn-bilder.de"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="left|left|through|through"/>
+  </way>
+  <way id="351136328">
+    <nd ref="31015019"/>
+    <nd ref="1826358826"/>
+    <nd ref="26728535"/>
+    <nd ref="8606545150"/>
+    <nd ref="8606545149"/>
+    <nd ref="1826358795"/>
+    <nd ref="1826358790"/>
+    <nd ref="26689379"/>
+    <nd ref="26689380"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="junction" v="circular"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="name" v="Drovers Interchange"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through;right|right"/>
+  </way>
+  <way id="1018515486">
+    <nd ref="26689380"/>
+    <nd ref="8606528910"/>
+    <nd ref="1826358773"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="junction" v="circular"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="name" v="Drovers Interchange"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+</osm>

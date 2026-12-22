@@ -77,10 +77,24 @@ namespace OpenSquare.Tests.JunctionFixtures
             if (!atStart) (left, right) = (right, left);
         }
 
+        /// <summary>Four one-way roads at a node, two in and two out (<see cref="MotorwayRibbons.IsKnot"/>'s count; its angles are its own).</summary>
+        internal static bool IsKnot(MotorwayRibbons ribbons, List<(int piece, bool atStart)> arms)
+        {
+            if (arms.Count != 4) return false;
+            int leavingCount = 0;
+            foreach ((int piece, bool atStart) in arms)
+            {
+                if (!MotorwayRibbons.OneWay(atStart ? ribbons.Pieces[piece].Section : ribbons.Pieces[piece].Section.Reversed(), out bool leaving)) return false;
+                if (leaving) leavingCount++;
+            }
+
+            return leavingCount == 2;
+        }
+
         [Test]
         public void PiecesMeetOnTheSameEdgesAtEveryNodeWithNoPlate()
         {
-            int forks = 0, inLine = 0, open = 0, plated = 0, halves = 0, sideBySide = 0;
+            int forks = 0, inLine = 0, open = 0, plated = 0, halves = 0, sideBySide = 0, knots = 0;
             var wrong = new List<string>();
             foreach (string name in ImportedJunction.Names())
             {
@@ -121,6 +135,37 @@ namespace OpenSquare.Tests.JunctionFixtures
                     }
 
                     MotorwayRibbons.ForkPlan fork = ribbons.Forks[n];
+                    if (fork == null && IsKnot(ribbons, arms))
+                    {
+                        // Two roads in and two out side by side (#1238, Ashford): each edge of a road in is an edge of a road out.
+                        knots++;
+                        var ends = new List<(float2 left, float2 right, bool leaving)>();
+                        foreach ((int piece, bool atStart) in arms)
+                        {
+                            End(ribbons, piece, atStart, out float2 endLeft, out float2 endRight, out _);
+                            MotorwayRibbons.OneWay(atStart ? ribbons.Pieces[piece].Section : ribbons.Pieces[piece].Section.Reversed(), out bool leaving);
+                            ends.Add((endLeft, endRight, leaving));
+                        }
+
+                        float off = 0f;
+                        foreach ((float2 left, float2 right, bool leaving) e in ends)
+                        {
+                            foreach (float2 corner in new[] { e.left, e.right })
+                            {
+                                float other = float.MaxValue;
+                                foreach ((float2 left, float2 right, bool leaving) f in ends)
+                                {
+                                    if (f.leaving != e.leaving) other = math.min(other, math.min(math.distance(corner, f.left), math.distance(corner, f.right)));
+                                }
+
+                                off = math.max(off, other);
+                            }
+                        }
+
+                        if (off > 0.02f) wrong.Add($"{name} node {n}: {off:0.00} m off at a knot");
+                        continue;
+                    }
+
                     if (fork == null && arms.Count > 2)
                     {
                         // One-way roads side by side into one: the outermost two end on its edges, and together they are as wide as it.
@@ -174,7 +219,7 @@ namespace OpenSquare.Tests.JunctionFixtures
                 }
             }
 
-            TestContext.WriteLine($"{forks} forks, {inLine} in line, {open} open, {halves} into a two-way road, {sideBySide} side by side into one, {plated} of two or three arms with a plate");
+            TestContext.WriteLine($"{forks} forks, {inLine} in line, {open} open, {halves} into a two-way road, {sideBySide} side by side into one, {knots} knots, {plated} of two or three arms with a plate");
             foreach (string w in wrong) TestContext.WriteLine(w);
             Assert.That(wrong, Is.Empty);
             Assert.That(forks, Is.GreaterThan(50));
@@ -186,7 +231,7 @@ namespace OpenSquare.Tests.JunctionFixtures
         {
             // How much a carriageway's laid line turns over two steps (4 m at most), along it and through the nodes it goes on through.
             var wrong = new List<string>();
-            float furthest = 0f, sharpest = 0f;
+            float furthest = 0f, sharpest = 0f, atKnots = 0f;
             string place = null;
             void Turn(string what, string where, float2 was, float2 now, float onTheMap)
             {
@@ -205,8 +250,14 @@ namespace OpenSquare.Tests.JunctionFixtures
                     if (r == null || ribbons.Pieces[i].Section.Link) continue;
                     for (int k = 0; k < r.To.Length; k++)
                     {
-                        float moved = math.distance(r.To[k], r.From[k]);
-                        if (moved > furthest) (furthest, place) = (moved, $"{name} piece {i} at {r.From[k].x:0},{r.From[k].y:0}");
+                        float moved = math.distance(r.To[k], r.From[k]), knot = KnotRoom(ribbons, i);
+                        if (knot > 0f)
+                        {
+                            // Into a knot the roads are laid side by side where the map has their lines meet at a point.
+                            atKnots = math.max(atKnots, moved);
+                            if (moved > knot) wrong.Add($"{name} piece {i} at {r.From[k].x:0},{r.From[k].y:0}: moved {moved:0.00} m, more than {knot:0.00} into a knot");
+                        }
+                        else if (moved > furthest) (furthest, place) = (moved, $"{name} piece {i} at {r.From[k].x:0},{r.From[k].y:0}");
                         if (k < 2) continue;
                         Turn($"{name} piece {i}", $" at {r.From[k].x:0},{r.From[k].y:0}", math.normalizesafe(r.To[k - 1] - r.To[k - 2]), math.normalizesafe(r.To[k] - r.To[k - 1]),
                             math.abs(r.FromRight[k].x * r.FromRight[k - 2].y - r.FromRight[k].y * r.FromRight[k - 2].x) * 0.5f);
@@ -231,10 +282,42 @@ namespace OpenSquare.Tests.JunctionFixtures
                 }
             }
 
-            TestContext.WriteLine($"moved {furthest:0.00} m at most ({place}), turns {sharpest:0.000} at most");
+            TestContext.WriteLine($"moved {furthest:0.00} m at most ({place}), {atKnots:0.00} m into a knot, turns {sharpest:0.000} at most");
             foreach (string w in wrong) TestContext.WriteLine(w);
             Assert.That(wrong, Is.Empty);
             Assert.That(furthest, Is.LessThan(6f), "where several forks follow each other within metres; elsewhere under half of that");
+        }
+
+        /// <summary>
+        /// How far a piece with an end at a knot (<see cref="IsKnot"/>) may be moved, metres: half as far as the two roads in, or the two
+        /// out, are wide together, whichever is more, as their lines meet at the node and they are laid side by side there. 0 for a piece
+        /// at no knot.
+        /// </summary>
+        static float KnotRoom(MotorwayRibbons ribbons, int piece)
+        {
+            float room = 0f;
+            foreach (int n in new[] { ribbons.Pieces[piece].Start, ribbons.Pieces[piece].End })
+            {
+                var arms = new List<(int piece, bool atStart)>();
+                for (int i = 0; i < ribbons.Pieces.Count; i++)
+                {
+                    if (ribbons.Pieces[i].Start == n) arms.Add((i, true));
+                    if (ribbons.Pieces[i].End == n) arms.Add((i, false));
+                }
+
+                if (!ribbons.Open[n] || ribbons.Forks[n] != null || !IsKnot(ribbons, arms)) continue;
+                float ins = 0f, outs = 0f;
+                foreach ((int i, bool atStart) in arms)
+                {
+                    MotorwayRibbons.OneWay(atStart ? ribbons.Pieces[i].Section : ribbons.Pieces[i].Section.Reversed(), out bool leaving);
+                    if (leaving) outs += ribbons.Pieces[i].Section.TotalWidth;
+                    else ins += ribbons.Pieces[i].Section.TotalWidth;
+                }
+
+                room = math.max(room, 0.5f * math.max(ins, outs));
+            }
+
+            return room;
         }
 
         /// <summary>

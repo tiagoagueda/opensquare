@@ -76,7 +76,7 @@ namespace OpenSquare.Tests.JunctionFixtures
         static readonly HashSet<string> s_LeftHand = new HashSet<string>(StringComparer.Ordinal)
         {
             "split-a2-roundabout-strood", "teardrop-m2-strood", "gyratory-m20-j9-ashford", "widening-a2070-ashford", "dual-end-m20-ashford", "loop-knot-m20-ashford",
-            "loop-stub-m25-m26-chevening",
+            "loop-stub-m25-m26-chevening", "lane-drop-m20-ashford", "loop-meet-m20-ashford",
         };
 
         /// <summary>The side traffic keeps to where a clip was cut.</summary>

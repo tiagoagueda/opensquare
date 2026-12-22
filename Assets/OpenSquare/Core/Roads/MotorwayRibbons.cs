@@ -514,7 +514,8 @@ namespace OpenSquare.Core.Roads
         /// <summary>
         /// Whether a node is a knot: two one-way carriageways come into it and two leave it, the two in close together and the two
         /// out too, so it merges and parts again at one point (#1238, Ashford: a loop of the M20's junction 9 where the map joins two
-        /// trunk carriageways over a 2 m piece, three and two lanes in, four and two out, about 50 degrees apart). It is a crossroads.
+        /// trunk carriageways over a 2 m piece, three and two lanes in, four and two out, about 50 degrees apart). It is laid with no plate
+        /// (<see cref="JoinKnot"/>); one whose roads do not go together that way is a crossroads.
         /// </summary>
         bool IsKnot(int n)
         {
@@ -1081,6 +1082,12 @@ namespace OpenSquare.Core.Roads
             if (arms.Count == 2)
             {
                 JoinInLine(n, arms[0], arms[1]);
+                return;
+            }
+
+            if (IsKnot(n))
+            {
+                JoinKnot(n);
                 return;
             }
 
