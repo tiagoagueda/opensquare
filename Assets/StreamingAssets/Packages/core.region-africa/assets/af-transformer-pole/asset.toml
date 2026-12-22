@@ -12,6 +12,7 @@ depth_m = 0.74
 height_m = 10.25
 storeys = 1
 icon = "zap"
+props_menu = true
 available = "1930"
 regions = ["africa"]
 

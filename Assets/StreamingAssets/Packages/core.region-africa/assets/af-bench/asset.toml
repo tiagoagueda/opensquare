@@ -12,6 +12,7 @@ depth_m = 0.62
 height_m = 0.9
 storeys = 1
 icon = "armchair"
+props_menu = true
 available = "1960"
 regions = ["africa"]
 

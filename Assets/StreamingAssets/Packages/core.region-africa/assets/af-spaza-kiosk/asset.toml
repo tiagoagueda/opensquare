@@ -12,6 +12,7 @@ depth_m = 6.1
 height_m = 2.9
 storeys = 1
 icon = "store"
+props_menu = true
 available = "1990"
 regions = ["africa"]
 

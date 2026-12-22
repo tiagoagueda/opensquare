@@ -12,6 +12,7 @@ depth_m = 0.62
 height_m = 1.04
 storeys = 1
 icon = "trash-2"
+props_menu = true
 available = "1950"
 regions = ["africa"]
 

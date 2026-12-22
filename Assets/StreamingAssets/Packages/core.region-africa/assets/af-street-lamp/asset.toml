@@ -12,6 +12,7 @@ depth_m = 2.3
 height_m = 8.45
 storeys = 1
 icon = "lamp-floor"
+props_menu = true
 available = "2010"
 regions = ["africa"]
 

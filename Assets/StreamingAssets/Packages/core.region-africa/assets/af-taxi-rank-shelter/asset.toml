@@ -12,6 +12,7 @@ depth_m = 2.4
 height_m = 2.8
 storeys = 1
 icon = "bus"
+props_menu = true
 available = "1985"
 regions = ["africa"]
 

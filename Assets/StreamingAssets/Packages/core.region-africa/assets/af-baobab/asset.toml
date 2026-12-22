@@ -12,6 +12,7 @@ depth_m = 9.49
 height_m = 13.0
 storeys = 1
 icon = "trees"
+props_menu = true
 available = "1500"
 regions = ["africa"]
 

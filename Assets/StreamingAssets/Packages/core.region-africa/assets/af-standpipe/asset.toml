@@ -12,6 +12,7 @@ depth_m = 3.0
 height_m = 1.8
 storeys = 1
 icon = "droplets"
+props_menu = true
 available = "1950"
 regions = ["africa"]
 

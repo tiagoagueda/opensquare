@@ -69,6 +69,13 @@ return {
       range = 2500, travel = "walk", minutes = 20,
       effects = { worship = 70, quality = 2 } },
 
+    { id = "civic.market.africa", name = "Covered market", category = "civic",
+      assets = { P .. "af-market" },
+      demand = "residents", capacity = 40000, staff = 100,
+      upkeep = 40000, build_cost = 1500000,
+      range = 3000, travel = "walk", minutes = 25,
+      effects = { quality = 3 } },
+
     { id = "civic.town_hall.africa", name = "Town hall", category = "civic",
       assets = { P .. "af-town-hall" },
       demand = "residents", capacity = 200000, staff = 90,

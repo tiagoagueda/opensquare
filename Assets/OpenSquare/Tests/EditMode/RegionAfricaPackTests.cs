@@ -172,7 +172,7 @@ namespace OpenSquare.Tests
                 Assert.That(ids, Has.Member(m.Groups[1].Value));
             }
 
-            Assert.That(found, Is.AtLeast(9));
+            Assert.That(found, Is.AtLeast(10));
         }
     }
 }

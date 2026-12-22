@@ -1815,6 +1815,8 @@ def write_buildings(out, listing):
         m = Mesh()
         a["build"](m)
         centre(m)
+        if a["type"] == "prop":
+            a["props_menu"] = True          # street furniture and trees are placed from the props menu
         lo, hi = m.bounds()
         w, d, h = hi[0] - lo[0], hi[2] - lo[2], hi[1] - max(0.0, lo[1])
         share = {}
@@ -2059,6 +2061,13 @@ return {
       upkeep = 3500, build_cost = 800000,
       range = 2500, travel = "walk", minutes = 20,
       effects = { worship = 70, quality = 2 } },
+
+    { id = "civic.market.africa", name = "Covered market", category = "civic",
+      assets = { P .. "af-market" },
+      demand = "residents", capacity = 40000, staff = 100,
+      upkeep = 40000, build_cost = 1500000,
+      range = 3000, travel = "walk", minutes = 25,
+      effects = { quality = 3 } },
 
     { id = "civic.town_hall.africa", name = "Town hall", category = "civic",
       assets = { P .. "af-town-hall" },
