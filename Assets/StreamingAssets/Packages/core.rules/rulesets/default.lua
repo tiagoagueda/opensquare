@@ -747,6 +747,18 @@ return {
     half_barrier_max_speed = 160, ground_frame_hold = 240, interlocking_reach = 500,
   },
 
+  -- Station staff and running (#1377): parts give posts on duty (station_part_costs.posts); jobs = posts x hours open a
+  -- year / fte_hours. A station is open from open_before_first minutes before its first call to its last. Wages
+  -- come from the labour market on top of upkeep (no staff share); cleaners and guards are city jobs unless
+  -- cleaning = "contract". Old stations hire their type's flat jobs (legacy_underground_jobs where it sets none).
+  station_staff = {
+    fte_hours = 1650, open_before_first = 30, cleaning = "city",
+    skills = { basic = 450, skilled = 400, professional = 120, expert = 30 },
+    cleaning_m2_open = 6000, cleaning_m2_enclosed = 2000, manager_from_posts = 4,
+    passengers_per_counter = 20000, passengers_per_guard = 30000, legacy_underground_jobs = 10,
+    kwh_m2_open = 20, kwh_m2_enclosed = 100, kwh_m2_underground = 200, cooling = 1.0,
+  },
+
   -- Road code ---------------------------------------------------------------
   -- Follows Portugal (see core.rules-portugal), the game's reference country.
   traffic = {

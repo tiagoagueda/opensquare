@@ -76,7 +76,7 @@ namespace OpenSquare.Simulation.Stations
         /// <summary>The accessibility mark on its card (the walk lane works it out).</summary>
         public StationAccess Access;
 
-        /// <summary>Staffing state (the staff lane, #1377: 0 none set).</summary>
+        /// <summary>Staffing state, a <see cref="StationStaffState"/> (#1377): worked out by <see cref="StationStaffSystem"/>; 0 none or no line calls.</summary>
         public byte Staffing;
 
         /// <summary>For an old station's legacy platforms (A4): the transport facility it stands for; null for a drawn station.</summary>

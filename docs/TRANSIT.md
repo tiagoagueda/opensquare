@@ -846,9 +846,9 @@ Each bus leaves its depot for the first terminus and serves the round:
    the old figures at busy stops: check headways of busy lines. Not yet:
    fares by medium, luggage and prams, the crowding curve, regional pace and
    wheelchair times at the door (left out of the simplified model); the
-   +60 s of assisted boarding (X14) waits for the staff lane's wheelchair
-   riders. At a drawn platform the line passes its height and screen-door
-   time in `StopBoarding` (#1392, "Lines at drawn platforms").
+   +60 s of assisted boarding (X14) waits for the lines lane to read the
+   station's staff state (#1377). At a drawn platform the line passes its
+   height and screen-door time in `StopBoarding` (#1392, "Lines at drawn platforms").
 3. **At a terminus** a bus rests at least its layover, then leaves only at the
    headway the timetable gives for the current calendar hour. Extra buses
    wait there off-peak; nobody leaves while the line is not running (at
@@ -2250,9 +2250,74 @@ reshaping are priced and undone as the station tool's (below). Saved in
 ([SAVES.md](SAVES.md)). Tested by `PlatformPlanTests` (.NET) and
 `StationPlatformTests` (Unity).
 
-Not yet: placing parts, walking through stations, staff, converting old stations, presets (the rest of #1346's
+Not yet: placing parts, walking through stations, converting old stations,
+presets (the rest of #1346's
 phase 2); a platform along more than one segment; joining two segments into
 one (no editor does yet: `StationEditor.CarryOverJoin` is ready for it).
+
+## Station staff (#1377, #1394)
+
+Stations have staff and running costs as ports have (`PortBudget`). Before this
+the `jobs` of a station's type were never hired or paid.
+
+**Posts, not jobs.** A part says how many people are on duty at once while
+the station is open (`station_part_costs.<part>.posts`: a staff point 1, a
+control room 1, a gate 0.1, so one post for a line of ten gates). The
+station's jobs are its posts × the hours it is open in a year ÷ the region's
+full-time hours (`station_staff.fte_hours`, default 1650, D1), rounded, with
+one more job for a manager from four posts (`StationStaffing.Plan`). Cleaning
+posts come from the area (one post for 6 000 m² of open platform, 2 000 m² of
+hall); riders a day, where counted, add a counter post per 20 000 and a guard
+per 30 000. Cleaners and guards are city jobs; `cleaning = "contract"` makes
+them upkeep instead (D4). Signalling has no jobs (S8).
+
+**Hours** come from the lines calling at the station: from 30 minutes before
+the earliest first departure to the latest end of service, for weekdays,
+Saturdays and Sundays (`StationStaffing.Opening`, D2). The staff work those
+hours (`PublicPost.Hours`), so shifts spread over the day as a service's do.
+A station no line calls at has none open and no jobs.
+
+**Wages on top of upkeep** (X11, as ports). The recurring cost
+`transport.stations` ("Stations: upkeep, staff and energy") books the drawn
+stations' parts' upkeep (no staff share), their energy and the wages of the
+staff actually hired (`StationBudget`, worked out by `StationStaffSystem`
+about every two seconds and kept in `StationStaffBook`). Energy is the parts'
+power × duty × the hours open, plus the area's kWh a year (open 20, enclosed
+100, underground 200 × `cooling`) at the ruleset's one electricity price.
+The staff's skill mix is 450/400/120/30 (cleaners, security and platform
+staff; ticket and customer staff and technicians; supervisors and
+controllers; managers). An old station's own upkeep stays in the transport
+facilities' cost; the underground station's fell from €1.2 million to
+€0.45 million a year when its wages came on top.
+
+**Old stations hire their flat jobs** (X10): their type's `jobs`, 6 for a
+rail, main and high-speed station and 20 for the vacuum tube's, and
+`legacy_underground_jobs` (10) for an underground station, which sets none.
+They are hired for real and paid until the station is converted to parts.
+
+**Staffed, unstaffed, closed** (`StationStaffState`, saved in the station's
+`Staffing` byte, read with `StationStaffBook.StateOf`). A drawn station is
+staffed when it has a staff point or a control room and somebody is hired for
+it; the gate posts and the rest are hired only then, so a station with gates
+and no staff point has none to check them. An old station is staffed while its
+flat jobs are filled. A station no line calls at has no state (`None`). The
+state decides:
+
+- *assisted step-free* works while the station is staffed, or on a line with a
+  guard or conductor where the region lets the train's crew assist
+  (`PlatformRules.StepFree.OnboardAssist`, X9): `StationStaffing.AssistAvailable`;
+- *an unstaffed underground station is closed* (D3) unless a driverless line
+  with remote supervision calls there; surface stations stay open;
+- *gates stay open when nobody is there* (D5): `GatesChecked` is false, and
+  the fares code adds `EvasionBonusBp` (15 %) to the evasion of those lines;
+- *lifts and escalators work whatever the staffing* (D7,
+  `StationStaffing.LiftsNeedStaff`).
+
+Tested by `StationStaffingTests` (.NET) and `StationStaffTests` (Unity). Not
+yet: the lines, walk and fares lanes read the state (it is on the station and
+in `StationStaffBook`; nothing refuses a call at a closed station or opens a
+gate until they do); riders a day are not counted per station; freight yards'
+posts (D8, #1363); regional full-time hours beyond the ruleset's one figure.
 
 ## The station tool draws platforms (#1389)
 
@@ -2543,8 +2608,8 @@ time. A station whose stair heads are far from its middle so serves a wider
 catchment, and a deep one costs its riders minutes.
 
 **Price.** The ruleset's fit-out (`transport_facilities.rail_station_underground`;
-by default €25 million: platforms, systems, signalling; upkeep €1.2 million
-a year), plus the box at €600 a m³ scaled by the ground from its roof to its
+by default €25 million: platforms, systems, signalling; upkeep €0.45 million
+a year, the staff's wages on top: see "Station staff"), plus the box at €600 a m³ scaled by the ground from its roof to its
 base (`Excavation.GroundFactorBp`: rock and water dearer), plus €1.5 million
 a stair head (stairs, escalators, lift), plus moving the lines in its way.
 A shallow two-track station is some €60 million.
@@ -2608,7 +2673,7 @@ from them. Moving blocks for metros come with #205.
   tunnel" when hovered.
 - Stair heads are kept, not moved, when roads change later; a road drawn
   over one is not refused yet. No lifts or step-free routes are told apart.
-- No station staff (the stair head model has no jobs), no ticket halls
+- The station hires 10 staff (#1377, "Station staff"); no ticket halls
   shared between lines, no transfers between stations by passage beyond the
   transfer walk.
 
