@@ -70,6 +70,26 @@ namespace OpenSquare.Core.Air
         /// (<see cref="AirportPart.Count"/>) and the tankers of its fleet (<see cref="AirportPart.Value"/>).
         /// </summary>
         FuelRack = 61,
+
+        // ---- Seaplane bases (#1424): 100 to 109, kept apart from the other lanes' kinds. See SeaplaneBase.
+
+        /// <summary>A waterlane (water runway): two points, its ends; width (<see cref="AirportPart.WidthM"/>, 0: the rules' preferred).</summary>
+        Waterlane = 100,
+
+        /// <summary>A taxi channel: a polyline of its centre line; width.</summary>
+        TaxiChannel = 101,
+
+        /// <summary>A turning basin: one point, its middle; its diameter in <see cref="AirportPart.Value"/>, metres.</summary>
+        TurningBasin = 102,
+
+        /// <summary>A floating berth: one point and the heading of the aircraft's nose; the longest aircraft it takes, its wingspan in <see cref="AirportPart.Value"/> (m).</summary>
+        FloatingBerth = 103,
+
+        /// <summary>A ramp for amphibians: two points, the shore end then the toe in the water; width.</summary>
+        Ramp = 104,
+
+        /// <summary>A fuel dock: one point and a heading; takes <see cref="AirportPart.Count"/> aircraft at once.</summary>
+        FuelDock = 105,
     }
 
     /// <summary>The kinds of stand (decision AR6). Part of the save format (by value).</summary>

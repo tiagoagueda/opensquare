@@ -30,4 +30,5 @@ transport = [
   "transport/mobility.toml",
   "transport/tankers.toml",
   "transport/helicopters.toml",
+  "transport/seaplane-services.toml",
 ]

@@ -622,6 +622,89 @@ the old layout. A save without the section has no airports.
 - The gradient and stand-slope rules are read but the survey still uses the
   old fixed values.
 
+### Seaplane bases (issue #1424)
+
+A seaplane base is its own thing, not an airport: `SeaplaneBook`
+(`Core/Air/SeaplaneBase.cs`, `SeaplaneSystem.Of(world).Book`), each
+`SeaplaneBase` with a number, a name, a night flag, a design aircraft and a
+plan of parts (`AirportPlan`, so parts keep the airports' format; the plan's
+version stays 1). Its water parts are `AirportPartKind` 100 to 105, kept
+apart from the other lanes' kinds; it also takes the terminal, hangar and
+windsock kinds.
+
+| Kind | Geometry | Price [E] | Build days |
+| --- | --- | --- | --- |
+| Waterlane (100) | two points (its ends); width (0: 75 m) | €400/m (buoys, markers, survey) | 20 + 1 a 100 m |
+| Taxi channel (101) | polyline; width (0: 45 m) | €120/m | 10 |
+| Turning basin (102) | one point; diameter in `Value` | €60 000 | 15 |
+| Floating berth (103) | one point, nose heading; widest span in `Value` (m) | €9 000 a metre of dock (0.7 span + 6 m) | 20 |
+| Ramp (104) | shore end, toe; width | €350 000 | 60 |
+| Fuel dock (105) | one point; places in `Count` | €1.2 M + €0.3 M a place | 120 |
+
+Upkeep is 3 % of the price a year (5 % for the fuel dock), paid daily while
+the base is open.
+
+**Checks (`SeaplaneReview.Check`, decision AW1: depth only in version 1).**
+A preferred value warns, a limit refuses; the rules are
+`aerodrome_rules.seaplane`:
+
+| Key | Default | What |
+| --- | --- | --- |
+| `width_preferred_m`, `width_limit_m` | 75, 60 | waterlane width (ICAO APAC 60 m; the FAA's 200 ft is 61: a region sets it) |
+| `length_factor_preferred`, `length_factor_limit` | 1.3, 1.0 | waterlane length over the design aircraft's take-off distance to 50 ft over water (`tod50_water_m`) |
+| `depth_preferred_m`, `depth_limit_m` | 1.8, 1.2 | the least depth over the lane's whole width, from the map's sea floor (#1266); an aircraft's own `min_depth_m` raises the limit |
+| `taxi_channel_preferred_m`, `taxi_channel_limit_m` | 45, 38 | taxi channel width |
+| `turning_basin_limit_m`, `turning_basin_width_factor` | 60, 2 | basin diameter: at least 60 m, twice the lane's width preferred |
+| `shipping_buffer_m` | 150 | a waterlane nearer than this to a drawn ship channel warns; crossing one is refused (AW3) |
+| `berth_reach_m` | 150 | a berth, ramp or dock farther than this from every channel, basin and lane warns it is cut off |
+| `night_ops` | false | whether new bases fly at night |
+| `day_open_minute`, `day_close_minute` | 420, 1140 | the day-only hours |
+
+The table has its own `regions` (countries and the fields that differ).
+**The waterlane length rule** is the research's table C2 (1.3 times
+preferred, 1.0 the limit); the 1.15 of its B2 is not used. Ship channels are
+the water network's canals and fairways (refused) and natural rivers boats
+use (a warning only: `ShipChannel.WarnOnly`). Currents, waves and water level
+come later.
+
+**Who may fly a base** (`SeaplaneReview.Refusal`): a water aircraft (from its
+asset's `[vehicle_aircraft]`: `tod50_water_m`, `min_depth_m`, `amphibian`;
+the floatplane); an open waterlane at least `length_factor_limit` times its
+take-off run, wide and deep enough; an open berth that takes its span, or, for
+an amphibian, an open ramp.
+
+**Presets** are `kind = "seaplane-base"` entries of the `airport-presets`
+catalogue (`airport-presets.toml`): `city-dock`, `lake-base`,
+`harbour-flight-centre`, `lagoon-hub`. The lane's range is `min_runway_m`,
+`max_runway_m` and `default_runway_m`; the water keys are `design_aircraft`,
+`lane_width_m`, `lanes`, `lane_spacing_m`, `berths`, `berth_span_m`, `ramp`,
+`fuel_dock_places`, `turning_basins`, `windsock`, `night_ops` (plus
+`terminal_passengers_per_hour` and `hangar`). `SeaplanePresets.Build` lays
+them out in the waterlane's frame: lanes on the water side, a taxi channel
+along the first lane's 30 m strip, a basin at each end, berths in rows
+nose to the water 15 m apart wingtip to wingtip, fuel dock and ramp at the
+row's ends, then the terminal, hangar and windsock.
+`AirportPresets.All` lists the airports only; `AirportPresets.OfKind` the rest.
+
+**Lines (AW2)** work like helicopter lines: `SeaplaneLineSet`
+(`Core/Transit/SeaplaneLines.cs`) between two bases, on a `seaplane-services`
+type (`seaplane-services.toml`: `sea.shuttle`, `sea.charter`), flown every
+calendar day with `HeliShuttles.Day`'s economics; the water decides which
+types may fly a line, and a water-taxi leg at each end (the taxi to the
+lane's far end at 20 km/h) lengthens a flight. Flights run by day only (the
+rules' day hours) unless both bases have `NightOps`. Fares and costs go to
+the budget as `fee:seaplane_fares` and `transport:seaplanes`; upkeep
+`transport:seaplane_bases`. Console: `sea` (see [COMMANDS.md](COMMANDS.md)).
+
+**Saved** in its own section `transport.seaplanes` (version 1, Order 570):
+the book (next number; each base's number, name, preset, design aircraft,
+night flag, passengers flag, plan) and the lines (their own format 1).
+
+Not yet: a HUD tool and drawing of the bases (the console places them), a
+base inside an airport boundary feeding its flights, seaplane noise
+contours (#1422), air-traffic control of water aerodromes (#1418), currents,
+waves and water level (AW1 later), flying boats of code E.
+
 ## Flights (issue #220)
 
 Planes fly in from the map's edge, land, taxi to a stand, turn round, push
