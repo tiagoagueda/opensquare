@@ -55,6 +55,7 @@ namespace OpenSquare.UI
                 for (int i = 0; i < platforms.Count; i++)
                 {
                     Platform p = em.GetComponentData<Platform>(platforms[i]);
+                    // TRANSLATORS: "old station" marks a platform kept from a station placed before drawn platforms; "exempt" marks a landmark's or imported platform the platform rules do not apply to. Both are short tags in a console list.
                     string flags = p.Legacy ? Translations.T("old station") : p.Exempt ? Translations.T("exempt") : string.Empty;
                     // TRANSLATORS: Console output of platform list. {0} is the platform's number at its station; {1} its length; {2} its side of the track; {3} its kind; {4} its height in millimetres; {5} what it is, if old or exempt.
                     text.AppendLine(Translations.T("  Platform {0}: {1} long, {2}, {3}, {4} mm {5}", (i + 1).ToString(CultureInfo.InvariantCulture), DisplayUnits.Length(p.Length),
@@ -100,6 +101,7 @@ namespace OpenSquare.UI
 
                 var position = Em.GetComponentData<TransportFacility>(s.Facility).Position;
                 CommandQueue.Enqueue(new ConvertStationCommand(position, 1f));
+                // TRANSLATORS: Console reply when an old station is rebuilt from station parts; {0} is the station's number in "platform list".
                 return Translations.T("Converting station {0} to its preset.", number.ToString(CultureInfo.InvariantCulture));
             }
 

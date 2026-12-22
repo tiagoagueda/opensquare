@@ -26585,10 +26585,12 @@ msgstr ""
 msgid "Station {0}: {1}"
 msgstr ""
 
+#. "old station" marks a platform kept from a station placed before drawn platforms; "exempt" marks a landmark's or imported platform the platform rules do not apply to. Both are short tags in a console list.
 #: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
 msgid "old station"
 msgstr ""
 
+#. "old station" marks a platform kept from a station placed before drawn platforms; "exempt" marks a landmark's or imported platform the platform rules do not apply to. Both are short tags in a console list.
 #: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
 msgid "exempt"
 msgstr ""
@@ -26627,6 +26629,7 @@ msgstr ""
 msgid "No preset rebuilds this old station, or it is converted already."
 msgstr ""
 
+#. Console reply when an old station is rebuilt from station parts; {0} is the station's number in "platform list".
 #: Assets/OpenSquare/UI/Console/StationConsoleCommands.cs
 #, csharp-format
 msgid "Converting station {0} to its preset."
@@ -27137,6 +27140,7 @@ msgstr ""
 msgid "Stop {0}: no drawn platforms"
 msgstr ""
 
+#. "pinned": the player chose this platform for the line's stop, so the game will not pick another. A short tag in a console list.
 #: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 msgid "pinned"
 msgstr ""

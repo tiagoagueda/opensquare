@@ -569,6 +569,7 @@ namespace OpenSquare.UI
                 }
 
                 string Name(Entity p, bool pinned) => p == Entity.Null ? "-" : "#" + (platforms.IndexOf(p) + 1).ToString(CultureInfo.InvariantCulture) + " (" +
+                    // TRANSLATORS: "pinned": the player chose this platform for the line's stop, so the game will not pick another. A short tag in a console list.
                     DisplayUnits.Length(Em.GetComponentData<Simulation.Stations.Platform>(p).Length) + (pinned ? ", " + Translations.T("pinned") : string.Empty) + ")";
                 // TRANSLATORS: Console output of bus platforms. {0} is the number of a stop on the line; {1} its number of drawn platforms; {2} the platform the line's trains stand at; {3} the one on the way back.
                 text.AppendLine(Translations.T("Stop {0}, {1} platforms: {2}, way back {3}", i + 1, platforms.Count,
