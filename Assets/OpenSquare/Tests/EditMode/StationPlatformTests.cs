@@ -228,16 +228,31 @@ namespace OpenSquare.Tests
         [Test]
         public void RaisingTheSpeedPastThePlatformsWidthIsRefused()
         {
-            Entity segment = Track();
-            Draw(segment, NarrowestWidth(segment));
-            CrossSection same = SegmentCrossSection.Read(Em, segment);
-            Assert.That(PlatformGuard.SectionRefusal(Em, segment, same), Is.Null, "the same track");
-            CrossSection faster = MainLine(300f);
-            Assert.That(PlatformGuard.SectionRefusal(Em, segment, faster), Is.Not.Null);
-            Assert.That(RoadNetworkEditor.SetCrossSection(Em, segment, faster, TerraformContext.ScenarioEditor, out _), Is.False);
-            Assert.That(SegmentCrossSection.Read(Em, segment).SpeedLimit, Is.EqualTo(80f / 3.6f).Within(0.01f));
-            Assert.That(PlatformGuard.SpeedRefusal(Em, segment, 300f), Is.Not.Null, "a line running at 300 km/h is refused too");
-            Assert.That(PlatformGuard.SpeedRefusal(Em, segment, 80f), Is.Null);
+            // The default rules keep one danger zone at every speed; France's widens it with speed (core.rules-france).
+            PlatformRules rules = PlatformRules.Default();
+            rules.DangerZone = new[] { (120f, 0.6f), (160f, 1.1f), (250f, 1.4f) };
+            PlatformRules.Current = rules;
+            try
+            {
+                Entity segment = Track();
+                Draw(segment, NarrowestWidth(segment));
+                CrossSection same = SegmentCrossSection.Read(Em, segment);
+                Assert.That(PlatformGuard.SectionRefusal(Em, segment, same), Is.Null, "the same track");
+                CrossSection faster = MainLine(300f);
+                Platform drawn = P(StationQueries.PlatformsOn(Em, segment)[0]);
+                Assert.That(PlatformGuard.SectionRefusal(Em, segment, faster), Is.Not.Null,
+                    $"width {drawn.Width} m, kind {drawn.Kind}, the track's {same.SpeedLimit * 3.6f:0} km/h, the faster kind {PlatformTrack.KindOf(faster)}, " +
+                    $"at 300 km/h {PlatformPlan.WidthAtSpeed(drawn.Kind, drawn.Width, 300f).Verdict}, same track {PlatformGuard.SameTrack(same, faster)}, " +
+                    $"speed refusal {PlatformGuard.SpeedRefusal(Em, segment, 300f) ?? "none"}");
+                Assert.That(RoadNetworkEditor.SetCrossSection(Em, segment, faster, TerraformContext.ScenarioEditor, out _), Is.False);
+                Assert.That(SegmentCrossSection.Read(Em, segment).SpeedLimit, Is.EqualTo(80f / 3.6f).Within(0.01f));
+                Assert.That(PlatformGuard.SpeedRefusal(Em, segment, 300f), Is.Not.Null, "a line running at 300 km/h is refused too");
+                Assert.That(PlatformGuard.SpeedRefusal(Em, segment, 80f), Is.Null);
+            }
+            finally
+            {
+                PlatformRules.Current = null;
+            }
         }
 
         [Test]

@@ -94,7 +94,7 @@ namespace OpenSquare.Tests
         public void ACallsPlatformKnowsItsPlaceInTheWalkGraph()
         {
             Entity a = Draw(Track(0f), 0f);
-            Entity b = Draw(Track(8f), 8f);
+            Entity b = Draw(Track(30f), 30f); // two double tracks 30 m apart: their platforms within the merge distance (50 m)
             Entity station = StationOf(a);
             Assume.That(StationOf(b), Is.EqualTo(station), "within the merge distance: one station");
             var order = new List<Entity>();

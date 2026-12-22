@@ -114,6 +114,23 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AFootbridgeLinkedToItsPlatformsReachesThemByStairs()
+        {
+            // The station tool links a footbridge to the platforms at its ends: that is its own stairs, not a level walk.
+            var platforms = new[] { Platform(0, -10, PlatformKind.Commuter, 760), Platform(0, 10, PlatformKind.Commuter, 760) };
+            var parts = new List<WalkPart>
+            {
+                Part(StationPartKind.Footbridge, 0, 0, new[] { 0, 1 }, level: 1, rise: 6f),
+                Part(StationPartKind.Lift, -5, -10, new[] { 0 }, rise: 6f),
+            };
+            StationWalk walk = StationWalk.Build(platforms, parts, Rules);
+            Assert.That(walk.StepFreeRoute(0), Is.True, "the lift");
+            Assert.That(walk.Reachable(1), Is.True, "over the footbridge");
+            Assert.That(walk.StepFreeRoute(1), Is.False, "the footbridge's stairs");
+            Assert.That(StepFreeBoarding.Mark(walk), Is.EqualTo(StationAccess.Partial));
+        }
+
+        [Test]
         public void AFootbridgeJoinsThePlatformsAndTheMarkFollowsTheLifts()
         {
             StationWalk partly = Footbridge(false);

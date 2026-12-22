@@ -543,7 +543,7 @@ namespace OpenSquare.Simulation.Stations
 
         /// <summary>
         /// Pins the platform a line calls at at its call <paramref name="call"/> (from 0), the way there or the way back
-        /// (A1); a null platform takes the pin away, so the game picks again. Null when done, else why not (English,
+        /// (A1); a null platform takes the pin away, and the call keeps its platform while that still takes the line. Null when done, else why not (English,
         /// marked for translation): the platform is not at that stop, or it refuses the line (the reason it gives).
         /// </summary>
         public static string Pin(EntityManager em, Entity line, int call, Entity platform, bool back = false)
@@ -571,12 +571,13 @@ namespace OpenSquare.Simulation.Stations
             LineCall pinned = calls[call];
             if (back)
             {
-                pinned.PlatformBack = platform;
+                // Unpinned, the call keeps the platform it has while it takes the line (A1); only the pin goes.
+                if (platform != Entity.Null) pinned.PlatformBack = platform;
                 pinned.Flags = platform != Entity.Null ? pinned.Flags | LineCallFlags.PinnedBack : pinned.Flags & ~LineCallFlags.PinnedBack;
             }
             else
             {
-                pinned.Platform = platform;
+                if (platform != Entity.Null) pinned.Platform = platform;
                 pinned.Flags = platform != Entity.Null ? pinned.Flags | LineCallFlags.Pinned : pinned.Flags & ~LineCallFlags.Pinned;
             }
 

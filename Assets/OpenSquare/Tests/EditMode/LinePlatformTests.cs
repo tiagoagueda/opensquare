@@ -37,7 +37,45 @@ namespace OpenSquare.Tests
         public void SetUp() => m_World = new World("line platforms");
 
         [TearDown]
-        public void TearDown() => m_World.Dispose();
+        public void TearDown()
+        {
+            if (m_Sloped) MapSession.Close();
+            m_Sloped = false;
+            m_World.Dispose();
+        }
+
+        bool m_Sloped;
+
+        /// <summary>Ground rising evenly along x, <c>grade</c> metres a metre: the road builder takes its heights from the ground.</summary>
+        sealed class Incline : IHeightSource
+        {
+            readonly float m_Grade;
+
+            public Incline(float grade) => m_Grade = grade;
+
+            public void FillTile(in MapDefinition map, TileKey key, float[] heights)
+            {
+                int step = 1 << key.Level;
+                for (int j = 0; j < HeightTile.Size; j++)
+                for (int i = 0; i < HeightTile.Size; i++)
+                {
+                    int gi = math.min(((key.X << HeightTile.Shift) + i) * step, map.SamplesX - 1);
+                    int gj = math.min(((key.Z << HeightTile.Shift) + j) * step, map.SamplesZ - 1);
+                    float2 at = map.Min + new float2(gi, gj) * map.CellSize;
+                    heights[(j << HeightTile.Shift) + i] = 20f + m_Grade * at.x;
+                }
+            }
+
+            public void Dispose()
+            {
+            }
+        }
+
+        void Slope(float grade)
+        {
+            MapSession.Open(new TerrainMap(MapDefinition.Create(2048f, 2048f, 8f), new Incline(grade)), "Incline");
+            m_Sloped = true;
+        }
 
         static CrossSection MainLine()
         {
@@ -202,11 +240,15 @@ namespace OpenSquare.Tests
         [Test]
         public void ALineCannotEndAtAPlatformTooSteepForTrainsToStand()
         {
-            Track(0f, rise: 12f); // 20 ‰: past the main line's 2.5 ‰ parking grade
-            Entity a = Draw(0f, Left, y: 6.5f);
+            Slope(0.01f); // 10 ‰: within the main line's grade, past its 2.5 ‰ parking grade
+            Track(0f);
+            Entity segment = RoadNetworkEditor.FindSegment(Em, new float3(325f, 23.25f, 0f), RoadSpec.SnapRadius, out _);
+            Entity a = Draw(0f, Left, y: 23.25f);
             Entity station = StationOf(a);
             string ends = LinePlatforms.Refusal(Em, new List<Entity> { station }, new[] { Train(150f) }, LineShape.Loop, Entity.Null, out _);
-            Assert.That(ends, Is.Not.Null, "a terminus there is refused (A7)");
+            Bezier3 laid = Em.GetComponentData<RoadSegment>(segment).Curve;
+            Assert.That(ends, Is.Not.Null, $"a terminus there is refused (A7): the platform's grade {StationQueries.Plan(Em, a).Grade * 1000f:0.0} ‰, " +
+                $"the track from {laid.A.y:0.00} to {laid.D.y:0.00} m, kind {Em.GetComponentData<Platform>(a).Kind}, at platforms {LinePlatforms.AtPlatforms(Em, station)}");
             StringAssert.Contains(LineCalls.TooSteepToEnd, ends);
         }
 

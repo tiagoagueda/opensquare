@@ -358,7 +358,8 @@ namespace OpenSquare.Core.Transit
         /// <item>street entrances (and end ramps) are ways in at their place, joined to what they link by their own way
         /// (level for an entrance, stairs for a stair head, a ramp for an end ramp);</item>
         /// <item>spaces (footbridges, underpasses, concourses, buildings, halls) are nodes joined on the level to what they
-        /// link; one at street level (level 0) that is not over the tracks is also a way in;</item>
+        /// link; one at street level (level 0) that is not over the tracks is also a way in; a footbridge, underpass or
+        /// concourse over the tracks reaches a platform it links itself by its own stairs, never step-free;</item>
         /// <item>a climb (stairs, escalator, lift, ramp) joins the first two things it links; with one link only, it leads
         /// from that one to the street at its own place (a stair down from a road bridge);</item>
         /// <item>a foot crossing joins every pair of things it links, at the walk across plus the wait for its lights.</item>
@@ -488,7 +489,24 @@ namespace OpenSquare.Core.Transit
 
                 int own = partNode[i];
                 if (own < 0) continue;
-                foreach (int n in links) walk.AddWay(own, n, WalkTimes.Level(distance(own, n)), distance(own, n), true, StationPartKind.None);
+                // A space over or under the tracks reaches a platform it links itself (the station tool's footbridge) by its
+                // own stairs, its rise high: not step-free, so only a lift or ramp makes such a platform step-free.
+                bool offLevel = part.Kind == StationPartKind.Footbridge || part.Kind == StationPartKind.Underpass || part.Kind == StationPartKind.ConcourseOverTracks;
+                var platformNodes = new HashSet<int>();
+                foreach (int p in part.Platforms ?? Array.Empty<int>())
+                {
+                    int n = nodeOf(p);
+                    if (n >= 0) platformNodes.Add(n);
+                }
+
+                foreach (int n in links)
+                {
+                    float d = distance(own, n);
+                    if (offLevel && platformNodes.Contains(n))
+                        walk.AddWay(own, n, WalkTimes.Stairs(rise, rules.Stairs) + WalkTimes.Level(d), d, false, StationPartKind.Stairs);
+                    else
+                        walk.AddWay(own, n, WalkTimes.Level(d), d, true, StationPartKind.None);
+                }
             }
 
             // An old station's platform that no part reaches is reached as today, at its middle and step-free (X18).
