@@ -54,7 +54,7 @@ namespace OpenSquare.UI
             into.Add(Ui.Raw(Translations.T("The state looks at our requests on the first day of each quarter, best first, while its money lasts."),
                 "os-small", "os-dim"));
 
-            bool canLobby = GovernanceSession.LocalMay(Permissions.PoliticsLobby) && (w.PlayerIsMayor || w.PlayerActsAsState);
+            bool canLobby = GovernanceSession.LocalMay(Permissions.PoliticsLobby) && (w.PlayerIsMayor || w.ActsAsState(GovernanceSession.LocalPlayer));
             if (!canLobby)
             {
                 into.Add(Ui.Text("Only the mayor's office lobbies the state.", "os-dim"));

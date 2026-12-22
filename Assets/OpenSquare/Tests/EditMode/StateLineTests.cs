@@ -252,7 +252,7 @@ namespace OpenSquare.Tests
         public void TheStatesLinesAreSavedAndOlderSavesHaveNone()
         {
             PoliticsWorld a = World();
-            a.PlayerActsAsState = true;   // granted at once
+            a.StateRoles = StatePlayers.Local;   // granted at once
             LobbyRequest r = a.RequestFromState(new LobbySpec { Kind = LobbyKind.Line, Target = "commuter_rail", CostCents = 1_000_00 }, out _);
             Assert.That(r.Stage, Is.EqualTo(LobbyStage.Granted));
             Assert.That(a.RecordStateLine(r.Id, 7), Is.True);

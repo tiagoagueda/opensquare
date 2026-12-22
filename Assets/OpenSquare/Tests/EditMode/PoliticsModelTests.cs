@@ -292,7 +292,7 @@ namespace OpenSquare.Tests
             rules.Approvals[Decisions.Loan] = new ApprovalRule { By = Approver.State };
             PoliticsWorld w = World(out _, rules: rules);
             Assert.AreNotEqual(ProposalStage.Enacted, w.Submit(PlayerRequests.Loan(w.PlayerPartyId, 10_000, 5, null)).Stage, "the state decides");
-            w.PlayerActsAsState = true;
+            w.StateRoles = StatePlayers.Local;
             Assert.AreEqual(ProposalStage.Enacted, w.Submit(PlayerRequests.Loan(w.PlayerPartyId, 10_000, 5, null)).Stage, "god mode: the player is the state");
         }
 
@@ -328,7 +328,7 @@ namespace OpenSquare.Tests
             Assert.AreEqual(ProposalStage.AwaitingDecision, p.Stage, "waiting for the state");
             Assert.IsFalse(w.DecideAsState(p.Id, false), "outside god mode the game's state decides");
 
-            w.PlayerActsAsState = true;
+            w.StateRoles = StatePlayers.Local;
             Assert.IsFalse(w.DecideAsMayor(p.Id, false), "not the mayor's to decide");
             Assert.IsTrue(w.DecideAsState(p.Id, false));
             Assert.AreEqual(ProposalStage.Rejected, p.Stage);
@@ -345,7 +345,7 @@ namespace OpenSquare.Tests
             Assert.AreEqual(ProposalStage.StateOpinion, p.Stage);
             Assert.IsFalse(w.GiveStateOpinion(p.Id, false), "outside god mode the game's state gives it");
 
-            w.PlayerActsAsState = true;
+            w.StateRoles = StatePlayers.Local;
             Assert.IsTrue(w.GiveStateOpinion(p.Id, false));
             Assert.AreEqual(-1, p.StateOpinion, "the state objects");
             Assert.AreNotEqual(ProposalStage.StateOpinion, p.Stage, "the proposal moves on");
@@ -626,7 +626,7 @@ namespace OpenSquare.Tests
             rules.Approvals[Decisions.Merger] = new ApprovalRule { By = Approver.State };
             PoliticsWorld w = World(out _, rules: rules, player: new Ideology(100, -100, 100, -100));
             w.PlayerKeepsOffice = true;
-            w.PlayerActsAsState = true;
+            w.StateRoles = StatePlayers.Local;
             w.PlayerParty.TrustBp = 500;
             Assert.AreEqual(ProposalStage.Enacted, w.Submit(new ProposalRequest { Kind = Decisions.Merger, Title = "Merge with the next town", SponsorParty = w.PlayerPartyId }).Stage);
             RunUntil(w, w.NextElectionDay);

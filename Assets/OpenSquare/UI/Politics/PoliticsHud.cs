@@ -697,7 +697,7 @@ namespace OpenSquare.UI
             }
 
             // God mode: the state's say is the player's (state.oversight, issue #329).
-            bool asState = w.PlayerActsAsState && Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateOversight);
+            bool asState = w.ActsAsState(Core.Politics.GovernanceSession.LocalPlayer) && Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateOversight);
             if (asState && p.Stage == ProposalStage.StateOpinion)
             {
                 actions.Add(Ui.IconButton(IconKind.ThumbsUp, "The state supports it", () => Act(new GiveStateOpinionCommand(id, true))));

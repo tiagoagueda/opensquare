@@ -295,8 +295,10 @@ namespace OpenSquare.Core.Multiplayer
         /// hierarchy. People may be seated in neighbours the lobby lists
         /// (<see cref="LobbyChangeKind.ListMunicipality"/>): each such neighbour
         /// gets a government of its own when the game starts (issue #442).
+        /// With <paramref name="godMode"/> the god-mode offices (the ministers,
+        /// issue #1413) may be seated too.
         /// </summary>
-        public List<string> StartProblems(Politics.GovernanceDefinition definition = null)
+        public List<string> StartProblems(Politics.GovernanceDefinition definition = null, bool godMode = false)
         {
             var problems = new List<string>();
             int coordinator = Coordinator;
@@ -331,7 +333,7 @@ namespace OpenSquare.Core.Multiplayer
             {
                 foreach (LobbySeat s in m_Seats)
                 {
-                    string why = SeatProblem(definition, s.Municipality, s.Office, s.Territory, s.Player);
+                    string why = SeatProblem(definition, s.Municipality, s.Office, s.Territory, s.Player, godMode);
                     if (why != null)
                     {
                         problems.Add(why);
@@ -343,15 +345,18 @@ namespace OpenSquare.Core.Multiplayer
             return problems;
         }
 
-        public bool CanStart(Politics.GovernanceDefinition definition = null) => StartProblems(definition).Count == 0;
+        public bool CanStart(Politics.GovernanceDefinition definition = null, bool godMode = false) => StartProblems(definition, godMode).Count == 0;
 
         /// <summary>
         /// Why a seat is not valid in the ruleset's hierarchy, or null: the
         /// office must exist and be playable, not be held ex officio, have a
         /// free place (its <c>MaxHolders</c>, per district for a territorial
         /// one, which needs a district). The head office counts as the empty id.
+        /// With <paramref name="godMode"/> an office playable in god mode (a
+        /// minister, issue #1413) is playable too, but not the state's head
+        /// office, which goes with the municipality's head.
         /// </summary>
-        public string SeatProblem(Politics.GovernanceDefinition definition, byte municipality, string office, byte territory, int player)
+        public string SeatProblem(Politics.GovernanceDefinition definition, byte municipality, string office, byte territory, int player, bool godMode = false)
         {
             if (definition == null || string.IsNullOrEmpty(office))
             {
@@ -369,7 +374,7 @@ namespace OpenSquare.Core.Multiplayer
                 return Translations.Mark("Seat the head of government as the municipality's head.");
             }
 
-            if (o.Playable != Politics.Playability.Yes)
+            if (o.Playable != Politics.Playability.Yes && !(godMode && LobbyRoles.IsMinister(definition, o)))
             {
                 return Translations.Mark("That office cannot be played.");
             }

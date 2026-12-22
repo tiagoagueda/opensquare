@@ -92,7 +92,7 @@ namespace OpenSquare.Core.Politics
             o.Write(MayorTerms);
             o.Write(NextElectionDay);
             o.Write(PlayerKeepsOffice);
-            o.Write(PlayerActsAsState);
+            o.Write(false);   // once the world-wide god-mode flag; who acts as the state now follows the offices, which are saved (issue #1413)
             o.Write(Scandals);
             o.Write(m_NextProposalId);
             o.Write(m_NextPromiseId);
@@ -394,7 +394,7 @@ namespace OpenSquare.Core.Politics
             w.MayorTerms = i.ReadInt32();
             w.NextElectionDay = i.ReadInt64();
             w.PlayerKeepsOffice = i.ReadBoolean();
-            w.PlayerActsAsState = i.ReadBoolean();
+            i.ReadBoolean();   // the old world-wide god-mode flag: the game sets StateRoles from the government (issue #1413)
             w.Scandals = i.ReadInt32();
             w.m_NextProposalId = i.ReadInt32();
             w.m_NextPromiseId = i.ReadInt32();

@@ -419,7 +419,7 @@ namespace OpenSquare.Core.Politics
                 return null;
             }
 
-            if (!aiMayor && !PlayerIsMayor && !PlayerActsAsState)
+            if (!aiMayor && !PlayerIsMayor && !AnyoneActsAsState)
             {
                 refusal = Translations.Mark("Only the mayor's office lobbies the state.");
                 return null;
@@ -469,9 +469,9 @@ namespace OpenSquare.Core.Politics
                 Payload = spec.Payload,
             };
             m_Lobbies.Add(r);
-            if (PlayerActsAsState || StateGrantsRequests)
+            if (AnyoneActsAsState || StateGrantsRequests)
             {
-                // God mode (the player is the state too) or the state's favour: granted at once, outside the normal process (and its budget's limit).
+                // God mode (people play the state, issue #1413) or the state's favour: granted at once, outside the normal process (and its budget's limit).
                 Grant(r);
                 return r;
             }
@@ -918,7 +918,7 @@ namespace OpenSquare.Core.Politics
             r.Stage = LobbyStage.Granted;
             r.DecidedDay = Day;
             Charge(r, r.StateShareCents);
-            if (!PlayerActsAsState && !r.FromState)
+            if (!AnyoneActsAsState && !r.FromState)
             {
                 // Bringing the state's money home is the mayor's success.
                 Party mayor = MayorParty;

@@ -162,7 +162,8 @@ namespace OpenSquare.Core.Multiplayer
             {
                 OfficeDefinition o = d.Office(s.Office);
                 bool full = o != null && state.HoldersIn(o.Id, o.Territorial ? s.Territory : (byte)0).Count >= o.MaxHolders;
-                if (o == null || o.Id == d.HeadOffice || o.Filling == OfficeFilling.ExOfficio || o.Playable != Playability.Yes ||
+                // A god-mode office (a minister, issue #1413) only in a god-mode game; the state's head office goes with the head.
+                if (o == null || o.Id == d.HeadOffice || o.Id == d.StateOffice || o.Filling == OfficeFilling.ExOfficio || !state.IsPlayableBy(o.Id, s.Player) ||
                     (o.Territorial && s.Territory == 0) || full)
                 {
                     skipped.Add(s.Player + ":" + s.Office);
