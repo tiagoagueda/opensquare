@@ -15339,6 +15339,34 @@ msgstr ""
 msgid "The trains cannot stand at this platform going this way."
 msgstr ""
 
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
+msgid "The viaduct's deck is widened for it."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
+msgid "The slope beside it is cut back."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
+msgid "A cut-and-cover station box is dug round it."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
+msgid "The track is too deep for a box: a station cavern is mined round it."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
+msgid "This bridge's deck cannot be widened for a platform: only viaducts and girder bridges can."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
+msgid "This deck is shared with another road or railway: it cannot be widened for a platform."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
+msgid "The cutting is too deep to make room for a platform here."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformPlan.cs
 msgid "A platform needs track beside it."
 msgstr ""
