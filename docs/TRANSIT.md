@@ -2243,17 +2243,73 @@ platforms it links; its jobs, upkeep and noise come from its kind
 - A line whose top speed would make a platform too narrow is refused
   (`PlatformGuard.SpeedRefusal`, for the lines).
 
-The commands `DrawPlatformCommand` and `RemovePlatformCommand` draw and remove
-a platform without a price or undo (for tests and the other lanes; the
-platform tool's own command adds those). Saved in `transport.stations`,
-`transport.platforms` and `transport.parts` ([SAVES.md](SAVES.md)). Tested by
-`PlatformPlanTests` (.NET) and `StationPlatformTests` (Unity).
+The commands `DrawPlatformCommand`, `ResizePlatformCommand` and
+`RemovePlatformCommand` draw, reshape and remove a platform; drawing and
+reshaping are priced and undone as the station tool's (below). Saved in
+`transport.stations`, `transport.platforms` and `transport.parts`
+([SAVES.md](SAVES.md)). Tested by `PlatformPlanTests` (.NET) and
+`StationPlatformTests` (Unity).
 
-Not yet: the platform tool, placing parts, models, walking through stations,
-lines calling at drawn platforms, boarding, staff, prices and upkeep,
-converting old stations, presets (the rest of #1346's phase 2); a platform
-along more than one segment; joining two segments into one (no editor does
-yet: `StationEditor.CarryOverJoin` is ready for it).
+Not yet: placing parts, walking through stations, lines calling at drawn
+platforms, staff, converting old stations, presets (the rest of #1346's
+phase 2); a platform along more than one segment; joining two segments into
+one (no editor does yet: `StationEditor.CarryOverJoin` is ready for it).
+
+## The station tool draws platforms (#1389)
+
+There is one station tool (#1362) for every kind of train and tram on track of
+its own (metro, main line, commuter, high-speed, maglev, vacuum tube, light
+rail and trams) at every level: on the ground, on a viaduct or in a tunnel.
+Track inside a road's cross-section takes the street stop tool instead (C5):
+pointed at a street, the tool says so. Its tile is in the Rail tab and is shown
+in the Metro and light rail and the Trams tabs too; its row of pictures, with
+the names on mouse-over, picks drawing, the platform's height (the region's
+heights for the kind of track last pointed at, A5; none where the height is the
+vehicle's floor, as for a maglev), narrower, wider or the kind's preferred
+width again, removing a platform, and station parts (greyed until the parts
+step, #1390, fills that mode: `StationTool.Mode.Parts`).
+
+- **Drawing.** A press beside a track picks its segment and the side (the sign
+  of (pointer − curve) · `Right(t)`, `PlatformGeometry.SideOf`); a drag along
+  it sets the stretch; the release builds it. A platform starts at its kind's
+  preferred width at the track's speed (`PlatformDrawing.StartWidth`); Ctrl and
+  the wheel, or the row's buttons, change the width of the next ones. One width
+  all along; the ends may taper (`EndWidth`).
+- **Handles.** A built platform's outer edge is its width handle: drag it to
+  widen or narrow the platform. Its ends drag along the track. An old
+  station's platforms and landmark platforms are not reshaped.
+- **What the preview says (E3).** The preview is the check the command runs
+  (`StationQueries.Check`). Each stretch is green, amber where it warns and
+  red where it is refused (a tight curve, a grade, a switch, too narrow for
+  the speed, a height the region does not build). The card by the cursor gives
+  the length and width, the price, the upkeep a year and the reason for the
+  stretch under the pointer. Two platforms on one side of a track never overlap.
+- **Price.** `StationPricing.PlatformCents` for the platform's length, its
+  mean width (the tapered ends taken off) and its height, at its level: in a
+  tunnel anywhere along it it pays the station box and systems, on a viaduct
+  the widening (`PlatformBuilds.LevelOf`; the box depth is
+  `StationPricing.DefaultBoxDepth` until the parts step's `box_depth` key). The
+  city pays it; the scenario editor builds for nothing. A bigger platform pays
+  the difference over what was paid; a smaller one gives nothing back.
+- **Undo.** Each drag is one undo (`UndoKind.Platform`, 8): a drawn platform
+  goes with its price back (refused while station parts stand on it or link
+  to it); a reshape goes back to the shape before, with what it cost. The
+  undo finds the platform by its deck's middle and the calendar millisecond it
+  was built or reshaped (`NetworkBuilt` and a `PlatformResize` buffer on the
+  platform, not saved: undo lasts a minute and is forgotten on load).
+- **Drawn as a solid.** New platforms are drawn as a deck swept along the
+  edge at their height, with a light coping strip and sides down below the
+  rails (`PlatformSweep`, `PlatformView`), instead of the 20 m model sections,
+  which old stations keep. Beside a maglev the deck stands at the cars' floor;
+  where it is a metre or more above the ground (beside a viaduct, an elevated
+  guideway) concrete columns carry it. Every 20 m of a drawn platform counts as
+  a section for the doors and third rail (`TransportView.PlatformMiddles`,
+  #1192, #1177).
+
+Tested by `PlatformDrawingTests` (.NET: the side, the stretch, the widths, the
+verdict under the pointer, prices by level, resizes, handles, the swept deck)
+and `StationToolCommandTests` (Unity: the charge, the editor, overlaps, the
+undo of a draw and of a reshape, an old station's platform).
 
 **Pricing functions (#1395, #1378 on station track).** `Core/Transit/StationPricing.cs`
 turns the tables into prices, in cents at the 2024 EU level made regional

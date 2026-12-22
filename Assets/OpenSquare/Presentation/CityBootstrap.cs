@@ -92,6 +92,8 @@ namespace OpenSquare.Presentation
             AddIfMissing<FishingFleetView>(city);   // trawlers going out and back (#218)
             AddIfMissing<StreetLiftView>(city);
             AddIfMissing<TransportTool>(city);
+            AddIfMissing<PlatformView>(city);   // platforms drawn with the station tool (#1389)
+            AddIfMissing<StationTool>(city);   // the one station tool (#1362, #1389)
             AddIfMissing<RopewayView>(city);
             AddIfMissing<RopewayTool>(city);
             AddIfMissing<SkiRunTool>(city); // ski runs (#426)
