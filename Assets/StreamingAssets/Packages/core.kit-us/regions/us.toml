@@ -36,6 +36,18 @@ buffer_edge = "solid"
 give_way_teeth = true
 mouth_edge = "none"
 
+# The models the game places by itself here (#962, #965), each drawn in the frame of the one it stands in for:
+# the cobra-head street light, the MUTCD stop, yield, no-turn-on-red and road-closed signs, the timber utility
+# pole and the interlocking tower. Turn on red is allowed unless signed, so that slot keeps the game's own.
+[models]
+lamp = "core.region-north-america/na-cobra-head-lamp"
+stop = "core.region-north-america/na-sign-stop"
+give_way = "core.region-north-america/na-sign-yield"
+no_turn_on_red = "core.region-north-america/na-sign-no-turn-on-red"
+road_closed = "core.region-north-america/na-sign-road-closed"
+distribution_pole = "core.region-north-america/na-wood-pole"
+signal_box = "core.region-north-america/na-signal-tower"
+
 [currency]
 code = "USD"
 symbol = "$"

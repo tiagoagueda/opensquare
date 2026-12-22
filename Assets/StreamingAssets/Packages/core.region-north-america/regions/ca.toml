@@ -1,5 +1,5 @@
-# Canada as a region kit (issues #771, #779, #965): metric units and km/h limit
-# signs, yellow centre lines as in the United States, North American buildings
+# Canada as a region kit (issues #771, #779, #965): metric units (its km/h limit
+# plates wait, see [signs] below), yellow centre lines as in the United States, North American buildings
 # and vehicles, Canadian dollars, and English and French names. One kit for the
 # whole country, its signs in English (Quebec's ARRÊT signs are not drawn yet).
 id = "ca"
@@ -9,14 +9,19 @@ units = "metric"
 culture = "canada"              # names/canada.toml in this package
 buildings = "NorthAmerica"      # the building tradition generated buildings are drawn in
 ruleset = "core.rules-north-america/north-america"
+region = "north-america"        # the world region (#962): its assets grow and are offered here
+traffic = "right"               # the side new games on Canadian maps keep to (#962)
 packages = ["core.region-north-america", "core.rules-north-america", "core.vehicles-united-states", "core.europe-signs", "core.names"]
 
-# The white MAXIMUM plates in km/h, after the Manual of Uniform Traffic Control Devices for Canada (Rb-1).
-[signs]
-id = "ca"
-model_prefix = "core.region-north-america/na-ca-speed-limit-"
-limits = [30, 40, 50, 60, 70, 80, 90, 100, 110, 120]
-lane_signs = false
+# No [signs] yet: the game takes a kit's sign style for every map of its units, not only the kit's own
+# (SpeedSignStyles.For), so a metric Canadian style would put Canada's plates and yellow centre lines on
+# every metric map. Once styles follow the kit in force, add the white MAXIMUM plates in km/h of
+# core.region-north-america (na-ca-speed-limit-30 to -120, after the MUTCD for Canada's Rb-1):
+#   [signs]
+#   id = "ca"
+#   model_prefix = "core.region-north-america/na-ca-speed-limit-"
+#   limits = [30, 40, 50, 60, 70, 80, 90, 100, 110, 120]
+#   lane_signs = false
 
 [markings]
 centre_colour = "yellow"
@@ -29,6 +34,18 @@ parking_edge = "none"
 buffer_edge = "solid"
 give_way_teeth = true
 mouth_edge = "none"
+
+# The models the game places by itself here (#962, #965), each drawn in the frame of the one it stands in for:
+# the cobra-head street light, the MUTCD stop, yield, no-turn-on-red and road-closed signs, the timber utility
+# pole and the interlocking tower. Turn on red is allowed unless signed, so that slot keeps the game's own.
+[models]
+lamp = "core.region-north-america/na-cobra-head-lamp"
+stop = "core.region-north-america/na-sign-stop"
+give_way = "core.region-north-america/na-sign-yield"
+no_turn_on_red = "core.region-north-america/na-sign-no-turn-on-red"
+road_closed = "core.region-north-america/na-sign-road-closed"
+distribution_pole = "core.region-north-america/na-wood-pole"
+signal_box = "core.region-north-america/na-signal-tower"
 
 [currency]
 code = "CAD"
