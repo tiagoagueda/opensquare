@@ -95,10 +95,14 @@ namespace OpenSquare.Core.Assets
             return true;
         }
 
-        /// <summary>Whether the asset is offered on <paramref name="today"/>: the rules first, then its dates.</summary>
+        /// <summary>
+        /// Whether the asset is offered on <paramref name="today"/>: its world regions first (#962,
+        /// <see cref="Regions.ActiveRegions"/>; no rule lifts them), then the rules, then its dates.
+        /// </summary>
         public static bool IsAvailable(CatalogAsset asset, CalendarDate today)
         {
             if (asset == null) return true;
+            if (!Regions.ActiveRegions.Shows(asset.Definition)) return false;
             foreach (IAssetDateRule rule in s_Rules)
             {
                 AssetDateVerdict verdict = rule.Judge(asset, today);
@@ -112,6 +116,7 @@ namespace OpenSquare.Core.Assets
         public static bool IsAvailableWithout(CatalogAsset asset, CalendarDate today, IAssetDateRule except)
         {
             if (asset == null) return true;
+            if (!Regions.ActiveRegions.Shows(asset.Definition)) return false;
             foreach (IAssetDateRule rule in s_Rules)
             {
                 if (ReferenceEquals(rule, except)) continue;
@@ -167,6 +172,7 @@ namespace OpenSquare.Core.Assets
         {
             CalendarDate today = GameCalendar.ToDate(calendarMs);
             if (IsAvailable(asset, today)) return null;
+            if (!Regions.ActiveRegions.Shows(asset.Definition)) return new AssetDateBlock(AssetDateBlockKind.Region, default);
             AssetDefinition d = asset.Definition;
             AssetDate? available = d.Available, discontinued = d.Discontinued;
             foreach (IAssetDateRule rule in s_Rules)
@@ -193,6 +199,9 @@ namespace OpenSquare.Core.Assets
         NotYet,
         Discontinued,
         Rule,
+
+        /// <summary>Not of the game's world regions (#962).</summary>
+        Region,
     }
 
     /// <summary>Why the calendar does not offer an asset (<see cref="AssetAvailability.WhyNot"/>).</summary>

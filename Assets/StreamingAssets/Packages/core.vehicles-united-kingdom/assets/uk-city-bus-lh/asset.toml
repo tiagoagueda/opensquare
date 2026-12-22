@@ -13,6 +13,8 @@ height_m = 3.05
 storeys = 1
 traffic_side = "left"
 available = "1995"
+regions = ["europe"]
+countries = ["GB"]
 
 [vehicle]
 mode = "road"
