@@ -52,6 +52,9 @@ namespace OpenSquare.Core.Undo
 
         /// <summary>A copy or a saved blueprint put down: its roads, lines, buildings and props together (issue #688).</summary>
         Blueprint = 18,
+
+        /// <summary>A station preset put down: its platforms, parts and units, with any track and buildings it brought (#1381; the number kept for it).</summary>
+        StationPreset = 12,
     }
 
     /// <summary>
@@ -217,6 +220,8 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.CanalLock: return Translations.T("the canal lock");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (#688). {0} is the count of pieces
                 case UndoKind.Blueprint: return Translations.N(count, "the blueprint ({0} piece)", "the blueprint ({0} pieces)");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (#1381). {0} is the count of platforms and parts
+                case UndoKind.StationPreset: return Translations.N(count, "the station ({0} piece)", "the station ({0} pieces)");
                 default: return Translations.T("the last thing built");
             }
         }
@@ -242,6 +247,7 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.AreaClearCanals: return "waves";
                 case UndoKind.CanalLock: return "ship";
                 case UndoKind.Blueprint: return "copy";
+                case UndoKind.StationPreset: return "train-front";
                 default: return "undo-2";
             }
         }
