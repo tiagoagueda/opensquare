@@ -32,6 +32,9 @@ namespace OpenSquare.Core.Regions
         /// <summary>A real map's country (ISO 3166), which narrows assets that name <c>countries</c>; empty elsewhere.</summary>
         public static string Country => s_Country;
 
+        /// <summary>The world regions the ruleset in force names (its <c>region</c>), set when it is activated; empty for none.</summary>
+        public static IReadOnlyList<string> RulesetRegions { get; set; } = Array.Empty<string>();
+
         /// <summary>Changes with every <see cref="Set"/> that changes something, so cached lists know to refilter.</summary>
         public static int Version { get; private set; }
 

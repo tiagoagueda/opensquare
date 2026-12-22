@@ -189,6 +189,7 @@ namespace OpenSquare.Commands
 
             foreach (CatalogAsset v in AssetCatalog.Current.VehiclesFor("car"))
             {
+                if (!Core.Regions.ActiveRegions.Shows(v.Definition)) continue; // only the game's world regions' cars (#962)
                 VehicleSpec spec = v.Definition.Spec;
                 if (spec != null && spec.Primary == EnergySource.Battery && spec.PrimaryPerKm > 0 && spec.PrimaryRangeKm > 0)
                 {

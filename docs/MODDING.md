@@ -1352,6 +1352,9 @@ culture = "us"                   # the names culture below; left out, the countr
 buildings = "NorthAmerica"       # a building tradition: Generic, Iberian, LowCountries, British, Nordic, CentralEurope, Mediterranean, NorthAmerica
 ruleset = "core.rules/default"   # optional: the ruleset the region plays by, as "package/ruleset"
 packages = ["core.europe-signs", "core.vehicles-united-states"]   # packages the kit's models and vehicles come from
+region = "north-america"         # optional (#962): the world region the kit is of; left out, the region of its countries
+picture = "core.kit-us/strip-mall"   # optional (an example id): an asset whose picture stands for the region on the new-game page
+traffic = "right"                # optional: "left" or "right", the side a new game on the kit's country drives on
 
 [signs]                          # speed limit signs (SpeedSignStyle)
 id = "us"                        # left out: the kit's id
@@ -1378,6 +1381,12 @@ code = "USD"
 symbol = "$"
 format = "{symbol}{amount}"
 price_scale = 1.1                # how many of it one unit of the simulation's money is shown as
+
+[models]                         # optional (#962): the models the game places by itself, as full asset ids (these ids are examples)
+lamp = "core.kit-us/cobra-head-lamp"
+stop = "core.kit-us/stop-sign"
+# give_way, turn_on_red, no_turn_on_red, bus_gate, road_closed, bollard,
+# distribution_pole, pylon_132kv, pylon_400kv, buffer_stop, signal_box
 ```
 
 - **Checked when loaded.** An unknown key, a number out of its range, a list over 200 entries, a
@@ -1397,11 +1406,22 @@ price_scale = 1.1                # how many of it one unit of the simulation's m
   and culture of names (`ja` from
   `core.names`; `zh`, `ko`, `zh-tw`, `mn` and `zh-hk` from the pack's own `names/`). The pack
   writes them from `Tools/assets/region_east_asia_data.py`.
-- **Choosing a kit** for a map's place, a ruleset's country or the player's choice is the region
-  rules' job (#962, not built yet): `RegionKitCatalog.Current.ForCountry("US")` finds the kit, and
+- **The kit in force** (#962) is chosen when a game starts or loads: the kit of the map's country
+  (or the ruleset's), else the kit of the game's first active region (`id` equal to the region's,
+  else the last kit naming that region with no countries). `RegionKitCatalog.InForce` holds it, and
   `CultureFor(country)` gives the culture to name things in.
-- **Not in a kit yet:** the active-region choice, vehicles and buildings by region (`regions = [...]`
-  on assets, #962), and rail gauges. A kit lists the packages it needs but does not switch assets.
+- **`[models]`.** A slot names the model the game places by itself: a street `lamp`, the `stop` and
+  `give_way` signs, `turn_on_red` and `no_turn_on_red` plates, `bus_gate`, `road_closed`, `bollard`,
+  the `distribution_pole` and the `pylon_132kv` and `pylon_400kv` towers, the `buffer_stop` and the
+  `signal_box`. The model must be in a loaded package; otherwise the game's own is placed. The
+  model's frame is the game's own model's: the same origin, facing and size class. An unknown slot
+  leaves the kit out.
+- **`traffic`.** A new game on the kit's country drives on that side when the player left the
+  sides at their defaults. A save keeps its own sides.
+- **One country, one kit.** No two shipped kits list the same country. A kit for a whole region
+  names no countries.
+- **Not in a kit yet:** rail gauges and sign conventions as data. Which assets show is the asset's
+  own `regions` and `countries` (ASSETS.md, "Worldwide content"), not the kit's `packages`.
 
 ### Names per culture
 
