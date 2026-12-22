@@ -847,8 +847,8 @@ Each bus leaves its depot for the first terminus and serves the round:
    fares by medium, luggage and prams, the crowding curve, regional pace and
    wheelchair times at the door (left out of the simplified model); the
    +60 s of assisted boarding (X14) waits for the staff lane's wheelchair
-   riders; the lines lane passes the drawn platform's height and screen-door
-   flag in `StopBoarding`.
+   riders. At a drawn platform the line passes its height and screen-door
+   time in `StopBoarding` (#1392, "Lines at drawn platforms").
 3. **At a terminus** a bus rests at least its layover, then leaves only at the
    headway the timetable gives for the current calendar hour. Extra buses
    wait there off-peak; nobody leaves while the line is not running (at
@@ -2239,10 +2239,77 @@ platform tool's own command adds those). Saved in `transport.stations`,
 `PlatformPlanTests` (.NET) and `StationPlatformTests` (Unity).
 
 Not yet: the platform tool, placing parts, models, walking through stations,
-lines calling at drawn platforms, boarding, staff, prices and upkeep,
-converting old stations, presets (the rest of #1346's phase 2); a platform
-along more than one segment; joining two segments into one (no editor does
-yet: `StationEditor.CarryOverJoin` is ready for it).
+boarding, staff, prices and upkeep, converting old stations, presets (the
+rest of #1346's phase 2); a platform along more than one segment; joining
+two segments into one (no editor does yet: `StationEditor.CarryOverJoin` is
+ready for it).
+
+### Lines at drawn platforms (#1392)
+
+A line's call still names a station: a drawn station, or an old station's
+facility whose station has platforms (the legacy platforms, A4). Clicking a
+drawn platform with the line tool (or giving a command its point) takes its
+station. For each call the line keeps the platform its trains stand at
+(`LineCall`, beside the line's stops and in their order,
+`Simulation/Stations/LinePlatforms.cs`; the Unity-free rules are
+`Core/Transit/Platforms/LineCalls.cs`):
+
+- **The game picks** (A1) a platform that takes the line's trains and lies on
+  their route (its track runs the way the trains come through the station:
+  a train going east does not stand at the westbound track's platform), the
+  freest first (fewest other lines), then the shortest that fits (longer
+  ones stay free for longer trains), then the first drawn. It **keeps** it
+  while it still takes the line; one removed, or no longer taking the line
+  (longer trains, a new end), is chosen again when the lines are next built.
+  A line there and back has a platform for each way at every stop but its
+  ends.
+- **The player pins** another (`PinLinePlatformCommand`, `bus pin`): kept
+  whatever happens to the others, until unpinned; a pin the platform refuses
+  is refused with its reason.
+- **What a platform must take** (`LineCalls.Judge`): trains no longer than
+  it (with the 0.5 m allowance for buffers); a line of another kind than the
+  platform's track judged by its own kind's limits too (A6: a high-speed line
+  at a main-line platform on a tighter curve than high-speed platforms take
+  is refused there); where the line ends (its first stop, and the last of a
+  line there and back) the platform no steeper than the parking grade of
+  either kind (A7: a warning while drawing, a refusal now, as for freight);
+  airlocks for a vacuum tube line (A17: an airlock part on or linked to the
+  platform); and screen doors laid out for the platform's first line (P2:
+  the lowest-numbered line calling there; a line whose cars are another
+  length, by more than half a metre, or have another number of doors is
+  refused). A landmark's or imported platform (exempt) warns instead.
+- **The line tool checks every platform** of every stop when a line is made,
+  its stops or vehicle change, a unit is coupled or a mix is set: it says the
+  longest train the line can take and which stop's platform sets it, and
+  refuses longer trains ("Stop 3: The trains are longer than the platform.").
+  The lines panel shows it beside the train's units: a ruler and the length,
+  amber when the line's own trains are longer; the stop that sets it on
+  mouse-over; the button coupling one more unit is refused before the click
+  where that limit is passed. `RailStations.Fits` stays only for stations
+  without drawn platforms.
+- **A raised top speed** (A8) is refused where a platform the line stands at,
+  or another beside that track, would be too narrow for trains passing at
+  the new speed (no faster than the track's own limit).
+- **Where trains stand**: centred on the platform's middle, on the track
+  beside it (its edge's own track), so every door is at the platform
+  (`BusService.Platforms.cs`); not on the station's point. Stops without
+  drawn platforms (bus and tram stops in the street, old stations not yet
+  given platforms) are not touched, so their vehicles stand where they did.
+- **Boarding**: the platform's height (its own, or its kind's default; an
+  old station's platform keeps today's answer, X18) and its screen doors'
+  time (`psd_dwell`) go into each stop's `StopBoarding`, for the steps and the
+  dwell, and into the timetable's planned stop.
+- `bus platforms <line>` lists the platform of each call and the longest
+  train; `bus pin` pins one ([COMMANDS.md](COMMANDS.md)). Saved with the
+  lines (`transport.facilities` version 19, [SAVES.md](SAVES.md)); older
+  lines pick theirs when the lines are next built. Tested by
+  `LineCallsTests` (.NET) and `LinePlatformTests` (Unity).
+
+Not yet: a panel to pin a platform with the mouse (the console and the
+command do it); trains calling at a drawn station on the way back of a
+street line (the stops across the street are a street stop's, #1321);
+walking to the chosen platform (the walk lane, P5): riders still walk to the
+station's point.
 
 **Pricing functions (#1395, #1378 on station track).** `Core/Transit/StationPricing.cs`
 turns the tables into prices, in cents at the 2024 EU level made regional
