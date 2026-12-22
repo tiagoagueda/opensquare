@@ -13,15 +13,15 @@ using UnityEngine;
 namespace OpenSquare.UI
 {
     /// <summary>The <c>airport</c> console command: airports (see docs/COMMANDS.md and docs/AVIATION.md).</summary>
-    static class AirportConsoleCommands
+    static partial class AirportConsoleCommands
     {
         internal static void Register()
         {
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "airport",
-                Usage = "[regional | international [heading] [length] [left | right] | preset <id> [heading] [length] [left | right] | presets | parts | check | convert | owner city|concession | removepart <id> | remove]",
-                Help = "Lists the airports, builds one with its runway's middle where the camera looks (a heading in degrees, a length in metres, the terminal to the left or right of the heading), builds a ready-made airport of parts, lists the presets, lists or checks the parts of the airport there, converts an old airport there to parts, sets who runs it, takes a part away, or closes the one there.",
+                Usage = "[regional | international [heading] [length] [left | right] | preset <id> [heading] [length] [left | right] | presets | parts | check | convert | owner city|concession | removepart <id> | handling | handler add licensed|self [name] [#rrggbb] | handler remove <id> | handler colour <id> #rrggbb | yard <id> [handler <id>] [electric <%>] [fleet <%>] | remove]",
+                Help = "Lists the airports, builds one with its runway's middle where the camera looks (a heading in degrees, a length in metres, the terminal to the left or right of the heading), builds a ready-made airport of parts, lists the presets, lists or checks the parts of the airport there, converts an old airport there to parts, sets who runs it, takes a part away, lists its ground handlers and vehicle yards, licenses or withdraws a handler or sets its colour, sets a yard's handler, electric share and fleet, or closes the one there.",
                 Run = Run,
             });
         }
@@ -76,6 +76,9 @@ namespace OpenSquare.UI
                 case "convert":
                 case "owner":
                 case "removepart":
+                case "handling":
+                case "handler":
+                case "yard":
                 {
                     float3 at = ViewCentre();
                     Airport a = AirportEditor.Book(Em).FindAt(at.x, at.z);
@@ -84,7 +87,7 @@ namespace OpenSquare.UI
                         return Translations.T("No airport where the camera looks.");
                     }
 
-                    return Here(word, a, args);
+                    return IsHandling(word) ? Handling(word, a, args) : Here(word, a, args);
                 }
 
                 case "regional":
