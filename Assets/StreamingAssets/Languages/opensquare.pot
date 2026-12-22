@@ -1160,7 +1160,7 @@ msgstr ""
 msgid "There is no agreement with that number."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/AirTourCommands.cs Assets/OpenSquare/Commands/AirportCommands.cs Assets/OpenSquare/Commands/ContaminationCommands.cs Assets/OpenSquare/Commands/ExpropriationCommands.cs Assets/OpenSquare/Commands/FerryCommands.cs Assets/OpenSquare/Commands/FunicularCommands.cs Assets/OpenSquare/Commands/GalleryCommands.cs Assets/OpenSquare/Commands/HubCommands.cs Assets/OpenSquare/Commands/MallCommands.cs Assets/OpenSquare/Commands/MonorailCommands.cs Assets/OpenSquare/Commands/NationalAssetCommands.cs Assets/OpenSquare/Commands/OpenPitCommands.cs Assets/OpenSquare/Commands/ResourceSurveyCommands.cs Assets/OpenSquare/Commands/RopewayCommands.cs Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/Commands/SkiRunCommands.cs Assets/OpenSquare/Commands/SocialHousingCommands.cs Assets/OpenSquare/Commands/StreetLiftCommands.cs Assets/OpenSquare/Commands/TerraformCommand.cs Assets/OpenSquare/Commands/TerraformSlopeCommand.cs Assets/OpenSquare/Commands/TransportCommands.cs Assets/OpenSquare/Commands/UtilityCommands.cs Assets/OpenSquare/Commands/WaterworksCommands.cs Assets/OpenSquare/Core/Economy/WaysOut.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Transport/TransportSystem.cs Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
+#: Assets/OpenSquare/Commands/AirTourCommands.cs Assets/OpenSquare/Commands/AirportCommands.cs Assets/OpenSquare/Commands/ContaminationCommands.cs Assets/OpenSquare/Commands/ExpropriationCommands.cs Assets/OpenSquare/Commands/FerryCommands.cs Assets/OpenSquare/Commands/FunicularCommands.cs Assets/OpenSquare/Commands/GalleryCommands.cs Assets/OpenSquare/Commands/HubCommands.cs Assets/OpenSquare/Commands/MallCommands.cs Assets/OpenSquare/Commands/MonorailCommands.cs Assets/OpenSquare/Commands/NationalAssetCommands.cs Assets/OpenSquare/Commands/OpenPitCommands.cs Assets/OpenSquare/Commands/ResourceSurveyCommands.cs Assets/OpenSquare/Commands/RopewayCommands.cs Assets/OpenSquare/Commands/SeaplaneCommands.cs Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/Commands/SkiRunCommands.cs Assets/OpenSquare/Commands/SocialHousingCommands.cs Assets/OpenSquare/Commands/StreetLiftCommands.cs Assets/OpenSquare/Commands/TerraformCommand.cs Assets/OpenSquare/Commands/TerraformSlopeCommand.cs Assets/OpenSquare/Commands/TransportCommands.cs Assets/OpenSquare/Commands/UtilityCommands.cs Assets/OpenSquare/Commands/WaterworksCommands.cs Assets/OpenSquare/Core/Economy/WaysOut.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Transport/TransportSystem.cs Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
 msgid "The city cannot afford it."
 msgstr ""
 
@@ -2432,6 +2432,18 @@ msgstr ""
 msgid "Under the state's recovery programme municipal taxes stay at their maximum."
 msgstr ""
 
+#: Assets/OpenSquare/Commands/SeaplaneCommands.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.cs
+msgid "Unknown seaplane base."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/SeaplaneCommands.cs Assets/OpenSquare/Core/Transit/SeaplaneLines.cs
+msgid "There is no such seaplane service."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/SeaplaneCommands.cs
+msgid "There is no seaplane base there."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/ServiceAreaCommands.cs Assets/OpenSquare/Core/Transit/OnDemand.cs
 msgid "There is no such on-demand service."
 msgstr ""
@@ -3564,6 +3576,117 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Air/Airports.cs
 msgid "The ground is too uneven for a runway here: level it first."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneBase.cs
+msgid "The city has as many seaplane bases as it can run."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+msgid "A seaplane base needs a waterlane."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+msgid "No aircraft can stop here: the base needs a floating berth or a ramp."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+#, csharp-format
+msgid "A turning basin is at least {0} m across."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+#, csharp-format
+msgid "A turning basin should be twice the waterlane's width: {0} m."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+msgid "No taxi channel, basin or waterlane reaches this part."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+#, csharp-format
+msgid "A waterlane is at least {0} m wide."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+#, csharp-format
+msgid "A waterlane should be {0} m wide."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+#, csharp-format
+msgid "The design aircraft needs a waterlane of at least {0} m."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+#, csharp-format
+msgid "The design aircraft takes off more safely from a waterlane of {0} m."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+msgid "This waterlane lies on a river that boats use: they will have to give way."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+msgid "A waterlane may not cross a shipping channel."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+#, csharp-format
+msgid "This waterlane is {0} m from a shipping channel: boats will cross it."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+#, csharp-format
+msgid "A taxi channel is at least {0} m wide."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+#, csharp-format
+msgid "A taxi channel should be {0} m wide."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+msgid "This taxi channel lies in a shipping channel: boats will hold the aircraft up."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+msgid "Part of it lies on dry land."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+#, csharp-format
+msgid "The water is too shallow: {0} m is the least here, and it needs {1} m."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+#, csharp-format
+msgid "The water is shallow: {0} m is the least here, {1} m is better."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+msgid "That aircraft cannot take off from water."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+msgid "No waterlane here is long enough for that aircraft."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+msgid "No waterlane here is wide enough."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+msgid "The water is too shallow here for that aircraft."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+msgid "This base has no open waterlane."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+msgid "This base has no open berth that takes that aircraft."
 msgstr ""
 
 #. An asset check message in the asset checks. Short text: keep the translation short too
@@ -15418,6 +15541,14 @@ msgstr ""
 msgid "The rope cannot be strung between these stations: try them further apart or closer together."
 msgstr ""
 
+#: Assets/OpenSquare/Core/Transit/SeaplaneLines.cs
+msgid "There are as many seaplane lines as a city can run."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/SeaplaneLines.cs
+msgid "A seaplane of that kind already flies between these bases."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Transit/SkiRuns.cs
 msgid "A ski run needs a top and a foot."
 msgstr ""
@@ -18570,7 +18701,7 @@ msgstr ""
 msgid "Locked: {0}."
 msgstr ""
 
-#: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/FunicularLines.cs Assets/OpenSquare/Simulation/Transport/MonorailDepotEditor.cs Assets/OpenSquare/Simulation/Transport/MonorailEditor.cs Assets/OpenSquare/Simulation/Transport/SkiRunEditor.cs Assets/OpenSquare/Simulation/Transport/StreetLiftEditor.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Underground/UndergroundMallEditor.cs Assets/OpenSquare/Simulation/Underground/UndergroundStationEditor.cs Assets/OpenSquare/Simulation/Underground/UtilityGalleryEditor.cs Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
+#: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/FunicularLines.cs Assets/OpenSquare/Simulation/Transport/MonorailDepotEditor.cs Assets/OpenSquare/Simulation/Transport/MonorailEditor.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.cs Assets/OpenSquare/Simulation/Transport/SkiRunEditor.cs Assets/OpenSquare/Simulation/Transport/StreetLiftEditor.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Underground/UndergroundMallEditor.cs Assets/OpenSquare/Simulation/Underground/UndergroundStationEditor.cs Assets/OpenSquare/Simulation/Underground/UtilityGalleryEditor.cs Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
 msgid "Outside the map."
 msgstr ""
 
@@ -20661,7 +20792,7 @@ msgstr ""
 msgid "The terminal's forecourt, on the side away from the runway, needs a road."
 msgstr ""
 
-#: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/UI/Console/AirTourConsoleCommands.cs Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs Assets/OpenSquare/UI/Console/CableCarConsoleCommands.cs Assets/OpenSquare/UI/Console/FerryConsoleCommands.cs Assets/OpenSquare/UI/Console/FunicularConsoleCommands.cs Assets/OpenSquare/UI/Console/HeliConsoleCommands.cs Assets/OpenSquare/UI/Console/MallConsoleCommands.cs Assets/OpenSquare/UI/Console/MonorailConsoleCommands.cs Assets/OpenSquare/UI/Console/ParallelConsoleCommands.cs Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs Assets/OpenSquare/UI/Console/RobotaxiConsoleCommands.cs Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs Assets/OpenSquare/UI/Console/StreetLiftConsoleCommands.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs Assets/OpenSquare/UI/Console/UndergroundConsoleCommands.cs Assets/OpenSquare/UI/Hud/BlueprintMenu.cs Assets/OpenSquare/UI/Hud/PropsHud.cs Assets/OpenSquare/UI/Hud/ZoningHud.cs
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.cs Assets/OpenSquare/UI/Console/AirTourConsoleCommands.cs Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs Assets/OpenSquare/UI/Console/CableCarConsoleCommands.cs Assets/OpenSquare/UI/Console/FerryConsoleCommands.cs Assets/OpenSquare/UI/Console/FunicularConsoleCommands.cs Assets/OpenSquare/UI/Console/HeliConsoleCommands.cs Assets/OpenSquare/UI/Console/MallConsoleCommands.cs Assets/OpenSquare/UI/Console/MonorailConsoleCommands.cs Assets/OpenSquare/UI/Console/ParallelConsoleCommands.cs Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs Assets/OpenSquare/UI/Console/RobotaxiConsoleCommands.cs Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs Assets/OpenSquare/UI/Console/StreetLiftConsoleCommands.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs Assets/OpenSquare/UI/Console/UndergroundConsoleCommands.cs Assets/OpenSquare/UI/Hud/BlueprintMenu.cs Assets/OpenSquare/UI/Hud/PropsHud.cs Assets/OpenSquare/UI/Hud/ZoningHud.cs
 msgid "No city is open."
 msgstr ""
 
@@ -23056,7 +23187,8 @@ msgstr ""
 #. Console output in the cable car console commands. {0} is the args
 #. Console output in the ferry console commands. {0} is the args
 #. Console output in the funicular console commands. {0} is the args
-#: Assets/OpenSquare/UI/Console/AirTourConsoleCommands.cs Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs Assets/OpenSquare/UI/Console/CableCarConsoleCommands.cs Assets/OpenSquare/UI/Console/FerryConsoleCommands.cs Assets/OpenSquare/UI/Console/FunicularConsoleCommands.cs
+#. Console output in the sea console commands. {0} is what was typed
+#: Assets/OpenSquare/UI/Console/AirTourConsoleCommands.cs Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs Assets/OpenSquare/UI/Console/CableCarConsoleCommands.cs Assets/OpenSquare/UI/Console/FerryConsoleCommands.cs Assets/OpenSquare/UI/Console/FunicularConsoleCommands.cs Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
 #, csharp-format
 msgid "'{0}' is not a number."
 msgstr ""
@@ -24647,7 +24779,7 @@ msgid "Line {0}: {1}, pads {2} to {3}{4} · last day {5} flights, {6} passengers
 msgstr ""
 
 #. Console output in the heli console commands. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Console/HeliConsoleCommands.cs
+#: Assets/OpenSquare/UI/Console/HeliConsoleCommands.cs Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
 msgid " (not flying)"
 msgstr ""
 
@@ -25930,6 +26062,97 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Console/RooftopSolarConsole.cs
 msgid "The city pays no subsidy."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+msgid "Lists the seaplane bases and lines, lists the ready-made bases, builds one with its first waterlane's middle where the camera looks (a heading in degrees, a length in metres, the shore to the left or right of the heading), checks the base there (the water's depth, the waterlane's length and width, the shipping channels), turns its night flights on or off, takes a base down, opens a line between two bases or closes one."
+msgstr ""
+
+#. Console output in the sea console commands. {0} is the base's name; {1} is the waterlane's length m; {2} is the berths; {3} is an amount of money
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+#, csharp-format
+msgid "Building a {0}: waterlane {1:0} m, {2} berths, for {3}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+msgid "Use: sea remove <base>."
+msgstr ""
+
+#. Console output in the sea console commands. {0} is the base's number
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+#, csharp-format
+msgid "Closing seaplane base {0}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+msgid "No seaplane base where the camera looks."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+msgid "Use: sea night on|off."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+msgid "Night flights are on at this base: its lines may fly after dark when both bases are lit."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+msgid "Night flights are off at this base: day only."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+msgid "Nothing wrong with this seaplane base."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+msgid "Use: sea line <from base> <to base> [<type>]."
+msgstr ""
+
+#. Console output in the sea console commands. {0} is the from base; {1} is the to base
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+#, csharp-format
+msgid "Opening a seaplane line between bases {0} and {1}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+msgid "Use: sea closeline <number>."
+msgstr ""
+
+#. Console output in the sea console commands. {0} is the line's number
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+#, csharp-format
+msgid "Closing seaplane line {0}."
+msgstr ""
+
+#. Console output in the sea console commands. {0} is the preset's id; {1} is its name; {2} is the waterlanes; {3} is the berths
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+#, csharp-format
+msgid "{0}: {1}, {2} waterlanes, {3} berths"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+msgid "No seaplane bases. Use: sea preset <id>."
+msgstr ""
+
+#. Console output in the sea console commands. {0} is the base's number; {1} is its name; {2} is x; {3} is z; {4} is the waterlane m; {5} is the berths; {6} is the night flag
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+#, csharp-format
+msgid "Base {0}: {1} at {2}, {3} · waterlane {4:0} m, {5} berths{6}"
+msgstr ""
+
+#. Console output in the sea console commands. {0} is the base's number; {1} is its name; {2} is x; {3} is z; {4} is the waterlane m; {5} is the berths; {6} is the night flag
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+msgid "seaplane base"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+msgid " · night flights"
+msgstr ""
+
+#. Console output in the sea console commands. {0} is the line's number; {1} is the type; {2} is the from base; {3} is the to base; {4} is the not-flying note; {5} is the departures; {6} is the passengers; {7} is the fares; {8} is the costs
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+#, csharp-format
+msgid "Line {0}: {1}, bases {2} to {3}{4} · last day {5} flights, {6} passengers, {7} in fares, {8} in costs"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
@@ -59585,6 +59808,26 @@ msgstr ""
 msgid "Hub airport (starter)"
 msgstr ""
 
+#. name of the transport type city-dock (airport-presets).
+#: Assets/StreamingAssets/Packages/core.transport/transport/airport-presets.toml
+msgid "City river seaplane dock"
+msgstr ""
+
+#. name of the transport type lake-base (airport-presets).
+#: Assets/StreamingAssets/Packages/core.transport/transport/airport-presets.toml
+msgid "Lake seaplane base"
+msgstr ""
+
+#. name of the transport type harbour-flight-centre (airport-presets).
+#: Assets/StreamingAssets/Packages/core.transport/transport/airport-presets.toml
+msgid "Harbour flight centre"
+msgstr ""
+
+#. name of the transport type lagoon-hub (airport-presets).
+#: Assets/StreamingAssets/Packages/core.transport/transport/airport-presets.toml
+msgid "Lagoon seaplane hub"
+msgstr ""
+
 #. name of the transport type mobility.ride-hail (mobility).
 #: Assets/StreamingAssets/Packages/core.transport/transport/mobility.toml
 msgid "Ride-hailing app"
@@ -59633,6 +59876,16 @@ msgstr ""
 #. name of the transport type heli.charter (helicopters).
 #: Assets/StreamingAssets/Packages/core.transport/transport/helicopters.toml
 msgid "Helicopter charter"
+msgstr ""
+
+#. name of the transport type sea.shuttle (seaplane-services).
+#: Assets/StreamingAssets/Packages/core.transport/transport/seaplane-services.toml
+msgid "Seaplane shuttle"
+msgstr ""
+
+#. name of the transport type sea.charter (seaplane-services).
+#: Assets/StreamingAssets/Packages/core.transport/transport/seaplane-services.toml
+msgid "Seaplane charter"
 msgstr ""
 
 #. name of the asset core.vehicles-airport/gse-ambulift.
