@@ -58,11 +58,15 @@ namespace OpenSquare.Core.Politics
     // 13 adds the state's books for those lines (issue #893, StateLedger): the
     // month its trains' fixed costs were booked to, then its entries (line,
     // month, trains, running, fares); older saves have none.
+    // 14 adds, after that, who answers the town's waiting requests for the
+    // state (issue #1413: a minister, or the head of government, in god
+    // mode): each one's id and the person; older saves have none, and their
+    // waiting requests go to the state's review.
 
     public sealed partial class PoliticsWorld
     {
         /// <summary>The layout version of <see cref="Write"/>; bump it when the layout changes.</summary>
-        public const int SaveVersion = 13;
+        public const int SaveVersion = 14;
 
         readonly List<string> m_LoadWarnings = new List<string>();
 
@@ -148,6 +152,7 @@ namespace OpenSquare.Core.Politics
             WriteProgramme(o); // version 11: the national transport programme (#887)
             WriteStateLines(o); // version 12: the lines the state runs at the town's request (#893)
             StateLedger.Write(o); // version 13: the state's books for those lines (#893)
+            WriteLobbyAnswerers(o); // version 14: who answers the town's requests for the state (#1413)
         }
 
         void WriteReferendumReasons(BinaryWriter o)
@@ -507,6 +512,11 @@ namespace OpenSquare.Core.Politics
             if (version >= 13)
             {
                 w.StateLedger.Read(i);
+            }
+
+            if (version >= 14)
+            {
+                w.ReadLobbyAnswerers(i);
             }
 
             // The open index, and (a save from before version 6) proposals settled long ago into the history.

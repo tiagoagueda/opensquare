@@ -444,8 +444,13 @@ of office the player cannot lobby) and the national government decides.
   unless the whole project (state plus city) is reported spent on the tag
   within 24 months, like the rules' grants ([ECONOMY.md](ECONOMY.md)).
 - *God mode*: the player is the state, and a request is granted at once,
-  outside the budget's limit (in god-mode co-op: while any player holds a
-  state office, issue #1413).
+  outside the budget's limit. In god-mode co-op (issue #1413) a request
+  goes instead to the minister of its sector (roads, railways and big
+  transport, telecoms, energy), else the head of government, who grants or
+  turns it down from the state tab (`AnswerLobbyCommand`); it is granted at
+  once only when that person heads the town too, and the review shelves it
+  if left two years. See "Ministers answer the town's requests" in
+  [GOVERNANCE.md](GOVERNANCE.md#god-mode-ministers).
 - *A service the state runs* (issue #579, `LobbyKind.Service`,
   `LobbyForServiceCommand`): a hospital, a police station, a court, at a
   place the mayor names, priced at its building cost. Granted, the state

@@ -37,6 +37,7 @@ namespace OpenSquare.UI
 
         void StateTab(VisualElement into, PoliticsWorld w)
         {
+            ToAnswerForTheState(into, w); // god mode: the town's requests this player answers for the state (issue #1413)
             StateBudget b = w.National.Budget;
             var top = Ui.Box("os-row", "os-politics-stats"); // wraps in the panel's width (#829)
             top.Add(Stat(IconKind.Money, Euros(b.YearCents), "The state's money for the town this year"));
@@ -103,6 +104,57 @@ namespace OpenSquare.UI
             foreach (LobbyRequest r in w.Lobbies.Where(r => r.IsWaiting || w.Day - r.DecidedDay <= 365).OrderByDescending(r => r.IsWaiting).ThenByDescending(r => r.SubmittedDay))
             {
                 into.Add(LobbyCard(w, r, canLobby));
+            }
+        }
+
+        /// <summary>
+        /// God mode (issue #1413): the town's requests that wait for this
+        /// player to answer for the state, as the minister of their sector or
+        /// the head of government. A picture of the sector, the title, and
+        /// grant or turn down; what it costs on mouse-over.
+        /// </summary>
+        void ToAnswerForTheState(VisualElement into, PoliticsWorld w)
+        {
+            var asked = w.RequestsFor(GovernanceSession.LocalPlayer).ToList();
+            if (asked.Count == 0)
+            {
+                return;
+            }
+
+            // TRANSLATORS: A label in the politics hud (element os-h3): the town's requests a minister answers for the state. Short text: keep the translation short too
+            into.Add(Ui.Text("For the state to answer", "os-h3"));
+            foreach (LobbyRequest r in asked)
+            {
+                var row = Ui.Box("os-row", "os-politics-card");
+                row.Add(new Icon(SectorIcon(r)).Classes("os-icon-sm", "os-lead"));
+                VisualElement title = Ui.Raw(r.Title.ToString(), "os-grow", "os-small");
+                // TRANSLATORS: A tooltip in the politics hud, on a request the state answers. {0} is the euros; {1} is the euros; {2} is the euros; {3} is a date
+                title.tooltip = Translations.T("About {0}: the state {1}, the town {2}; asked on {3}", Euros(r.CostCents), Euros(r.StateShareCents), Euros(r.CityShareCents), Date(r.SubmittedDay));
+                row.Add(title);
+                int id = r.Id;
+                // TRANSLATORS: A button label in the politics hud, beside the check icon. Short text: keep the translation short too
+                Button grant = Ui.IconButton(IconKind.Check, "Grant it for the state", () => Act(new AnswerLobbyCommand(id, true)));
+                grant.name = "state.answer.grant." + r.Id; // for scripted runs (-osuiscript)
+                row.Add(grant);
+                // TRANSLATORS: A button label in the politics hud, beside the close icon. Short text: keep the translation short too
+                Button refuse = Ui.IconButton(IconKind.Close, "Turn it down", () => Act(new AnswerLobbyCommand(id, false)), "os-quiet");
+                refuse.name = "state.answer.refuse." + r.Id;
+                row.Add(refuse);
+                into.Add(row);
+            }
+        }
+
+        /// <summary>The picture of a request's sector: roads, railways and big transport, the grid, the telecom backbone, a service, co-funding.</summary>
+        static IconKind SectorIcon(LobbyRequest r)
+        {
+            switch (PoliticsWorld.StatePermissionOf(r.Kind, r.Target))
+            {
+                case Permissions.StateRoads: return IconKind.Road;
+                case Permissions.StateRail: return IconKind.Train;
+                case Permissions.StateTelecom: return IconKind.RadioTower;
+                case Permissions.StateGrid: return IconKind.PowerLine;
+                case Permissions.StateServices: return IconKind.Hospital;
+                default: return IconKind.Grant;
             }
         }
 

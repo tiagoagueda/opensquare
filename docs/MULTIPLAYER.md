@@ -1712,7 +1712,11 @@ governed municipality: `LobbyRoles.List(..., godMode)`, `SeatProblem` and
 mode, else the god-mode cheat of the coordinator's last new game), and the
 game start seats a minister only if the game really is in god mode
 (otherwise that player watches, reported as skipped). Each player acts as
-the state through their own office ([GOVERNANCE.md](GOVERNANCE.md#god-mode-ministers)).
+the state through their own office ([GOVERNANCE.md](GOVERNANCE.md#god-mode-ministers)),
+and the town's requests to the state wait for the minister of their sector
+(else the head of government) to answer them with `AnswerLobbyCommand`, a
+command like any other, so every machine grants or refuses alike; who
+answers a waiting request is in the politics save.
 `GovernanceSystem.Begin` also restores the
 plan's local player, since tearing down a world on the way
 (`GovernanceSession.EndGame`) resets it. Single player is unchanged: with no

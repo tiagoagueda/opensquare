@@ -266,7 +266,7 @@ namespace OpenSquare.Tests
 
             // A save from before (version 11) ends before the list; as the save section upgrades it, an empty one.
             Assert.That(Load(saved, 11).Lobby(r.Id).LineNumber, Is.Zero);
-            byte[] upgraded = saved.Take(saved.Length - 12 - 8).Concat(new byte[4 + 8]).ToArray();   // the list and the (empty) ledger after it
+            byte[] upgraded = saved.Take(saved.Length - 12 - 8 - 4).Concat(new byte[4 + 8 + 4]).ToArray();   // the list, and the (empty) ledger and people answering after it
             Assert.That(Load(upgraded, PoliticsWorld.SaveVersion).Lobby(r.Id).LineNumber, Is.Zero);
         }
 
@@ -338,9 +338,10 @@ namespace OpenSquare.Tests
             Assert.That(b.StateLedger.Of(5, month).FaresCents, Is.EqualTo(7_00));
 
             // Version 12 ends before the ledger; the save section gives it no month booked and no entries.
-            int ledger = 8 + 2 * (4 + 4 + 3 * 8);
+            // (Version 14's people answering, an empty list, come after it.)
+            int ledger = 8 + 2 * (4 + 4 + 3 * 8) + 4;
             Assert.That(Load(saved, 12).StateLedger.IsEmpty, Is.True);
-            byte[] upgraded = saved.Take(saved.Length - ledger).Concat(new byte[8]).ToArray();
+            byte[] upgraded = saved.Take(saved.Length - ledger).Concat(new byte[8 + 4]).ToArray();
             PoliticsWorld migrated = Load(upgraded, PoliticsWorld.SaveVersion);
             Assert.That(migrated.StateLedger.IsEmpty, Is.True);
             Assert.That(migrated.StateLedger.FixedBookedMonth, Is.Zero);

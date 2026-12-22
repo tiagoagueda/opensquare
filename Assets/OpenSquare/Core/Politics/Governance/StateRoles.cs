@@ -23,6 +23,16 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>True when the person heading the municipality acts as the state too, so the state's approval of the town's own proposals is theirs at once.</summary>
         bool HeadActsAsState { get; }
+
+        /// <summary>
+        /// Who answers the town's request to the state in the sector of
+        /// <paramref name="permission"/> (issue #1413, "ministers answer"):
+        /// the person in the ministry whose office grants it, else the
+        /// person heading the government. <see cref="GovernanceActors.Ai"/>
+        /// when no person does, or when it would be the town's own head
+        /// (single-player god mode: the request is granted at once).
+        /// </summary>
+        int AnswererFor(string permission);
     }
 
     /// <summary>A fixed list of people who act as the state, the head among them or not: for tests and tools.</summary>
@@ -30,6 +40,9 @@ namespace OpenSquare.Core.Politics
     {
         readonly SortedSet<int> m_Players;
         readonly int m_Head;
+
+        /// <summary>Who answers a request by its permission (tests): none by default, so requests are granted at once.</summary>
+        public Func<string, int> Answerer;
 
         /// <summary><paramref name="players"/> act as the state; the municipality's head is <paramref name="head"/>.</summary>
         public StatePlayers(int head, params int[] players)
@@ -46,6 +59,12 @@ namespace OpenSquare.Core.Politics
         public bool AnyoneActsAsState => m_Players.Count > 0;
 
         public bool HeadActsAsState => m_Players.Contains(m_Head);
+
+        public int AnswererFor(string permission)
+        {
+            int answerer = Answerer?.Invoke(permission) ?? GovernanceActors.Ai;
+            return answerer == m_Head || !ActsAsState(answerer) || !GovernanceActors.IsHuman(answerer) ? GovernanceActors.Ai : answerer;
+        }
     }
 
     public sealed partial class GovernanceState : IStateRoles
@@ -55,6 +74,54 @@ namespace OpenSquare.Core.Politics
 
         /// <inheritdoc/>
         public bool HeadActsAsState => ActsAsState(Head);
+
+        /// <inheritdoc/>
+        public int AnswererFor(string permission)
+        {
+            int answerer = StateAnswererFor(permission);
+            return answerer == Head ? GovernanceActors.Ai : answerer;
+        }
+
+        /// <summary>
+        /// The person who answers for the state in the sector of
+        /// <paramref name="permission"/>, whoever heads the town: the lowest
+        /// numbered person acting as the state in a god-mode ministry whose
+        /// office grants it, else in the state office (the head of
+        /// government), else <see cref="GovernanceActors.Ai"/>.
+        /// </summary>
+        public int StateAnswererFor(string permission)
+        {
+            if (!GodMode || string.IsNullOrEmpty(permission))
+            {
+                return GovernanceActors.Ai;
+            }
+
+            int minister = LowestStatePlayer(Definition.Offices.Where(o => o.Playable == Playability.GodMode && o.Id != Definition.StateOffice
+                && Permissions.AnyCovers(o.Grants, permission)));
+            if (minister != GovernanceActors.Ai)
+            {
+                return minister;
+            }
+
+            return LowestStatePlayer(Definition.Offices.Where(o => o.Id == Definition.StateOffice));
+        }
+
+        int LowestStatePlayer(IEnumerable<OfficeDefinition> offices)
+        {
+            int best = GovernanceActors.Ai;
+            foreach (OfficeDefinition o in offices)
+            {
+                foreach (OfficeHolder h in HoldersOf(o.Id))
+                {
+                    if (ActsAsState(h.Player) && (best == GovernanceActors.Ai || h.Player < best))
+                    {
+                        best = h.Player;
+                    }
+                }
+            }
+
+            return best;
+        }
     }
 
     /// <summary>
@@ -105,6 +172,22 @@ namespace OpenSquare.Core.Politics
                 GovernanceState town = GovernanceSession.For(m_Municipality) ?? home;
                 return home.ActsAsState(town.Head);
             }
+        }
+
+        /// <summary>
+        /// Only the home town's requests go to a person (the panel and the
+        /// answer are the home town's): a neighbour's are granted at once, as
+        /// before ministers answered.
+        /// </summary>
+        public int AnswererFor(string permission)
+        {
+            GovernanceState home = GovernanceSession.Current;
+            if (home == null || m_Municipality != GovernanceSession.HomeMunicipality)
+            {
+                return GovernanceActors.Ai;
+            }
+
+            return home.AnswererFor(permission);
         }
     }
 }

@@ -306,8 +306,33 @@ split into offices that several players can share:
   state approves is enacted at once only when the municipality's head acts
   as the state too, otherwise it waits for a state player's decision (or
   the game's national government at the end of its days). While anyone
-  acts as the state, the town's requests to it are granted at once and the
-  game's own state builds no services of its own, as god mode did.
+  acts as the state, the game's own state builds no services of its own,
+  as god mode did.
+- **Ministers answer the town's requests.** While anyone acts as the
+  state, a request the town makes to it (lobbying, [POLITICS.md](POLITICS.md))
+  goes to the person answering for its sector: the minister whose office
+  grants the request's state permission (`PoliticsWorld.StatePermissionOf`:
+  `state.roads` for roads, `state.rail` for railways, big transport and
+  the state's lines, `state.telecom` for its telecom lines and stations,
+  `state.grid` for the rest of its grid), else the head of government
+  (services and co-funding are theirs: `state.services`, `state.taxes`),
+  the lowest-numbered person when several hold the office
+  (`GovernanceState.AnswererFor`). When that person is the town's own head
+  (single player, or a mayor who heads the government with the ministry
+  empty) the request is granted at once, as before; when nobody plays the
+  state it goes to the state's review as outside god mode. The person
+  answering sees it at the top of the politics panel's state tab (a
+  picture of the sector, its title, what it costs on mouse-over) and
+  grants or turns it down with `AnswerLobbyCommand`, which needs the
+  sector's permission and is refused to anyone else; it is final, with no
+  undo, like the state's review. The town hears the answer as from the
+  review ("The state grants ...", the mayor's credit, "The state turns
+  down ..."). A request whose minister leaves passes to whoever answers
+  its sector then (`PoliticsWorld.AnswererOf`), back to the review when
+  that is nobody; the quarterly review leaves the others to their person
+  and only shelves those left unanswered for two years. Only the home
+  town's requests go to people; a neighbour's are granted at once as
+  before. Who answers a waiting request is saved (politics version 14).
 - **Saves and multiplayer.** Who holds which ministry is in the government
   every machine holds alike and saves (layout 5 adds `GodMode`; an older
   save is in god mode when it had a god-mode player). Nothing per player

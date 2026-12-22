@@ -4,6 +4,7 @@ using System.Linq;
 using Lua;
 using Lua.Standard;
 using NUnit.Framework;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.Multiplayer;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Utilities;
@@ -299,6 +300,230 @@ namespace OpenSquare.Tests
             Assert.That(god.Holds(Friend, "minister_transport"), Is.True);
             Assert.That(god.Holds(Me, "head_of_government"), Is.True, "the head of government stays the head's");
             Assert.That(god.ActsAsState(Friend), Is.True);
+        }
+
+        // ---- ministers answer the town's requests ------------------------------------------
+
+        sealed class City : ICityReadings
+        {
+            public long MoneyCents => 1_000_000_000_00;
+            public long DebtCents => 0;
+            public int UnemploymentRateBp => 700;
+            public int TaxRateBp(string taxId) => 40;
+        }
+
+        static readonly long AskFrom = Core.Calendar.GameCalendar.ToMilliseconds(2026, 1, 1);
+
+        static PoliticsServices LobbyServices() => new PoliticsServices { Voters = new StubVoters { Count = () => 800, Seed = 5 }, City = new City() };
+
+        static PoliticsWorld Lobbying(IStateRoles roles)
+        {
+            var w = new PoliticsWorld(new SimpleRules(), LobbyServices(), 5, AskFrom);
+            w.StepDay(AskFrom);
+            w.StateRoles = roles;
+            return w;
+        }
+
+        static void RunDays(PoliticsWorld w, int days)
+        {
+            long until = w.Day + days;
+            while (w.Day < until) w.StepDay((w.Day + 1) * Core.Calendar.GameCalendar.MsPerDay);
+        }
+
+        /// <summary>God mode in co-op: I am mayor and head of government, my friend the transport minister, a stranger the energy minister.</summary>
+        static GovernanceState Cabinet()
+        {
+            var s = new GovernanceState(Generic(), VacancyPolicy.Ai);
+            s.SetGodMode(Me);
+            s.SyncElection(Me, true);
+            s.TakeOffice(Friend, "minister_transport");
+            s.TakeOffice(Stranger, "minister_energy");
+            return s;
+        }
+
+        static LobbySpec Motorway() => new LobbySpec { Kind = LobbyKind.Works, Target = "motorway", CostCents = 2_000_000_00, CityShareBp = 1_000 };
+
+        [Test]
+        public void EachRequestGoesToTheMinisterOfItsSector()
+        {
+            GovernanceState s = Cabinet();
+            Assert.That(s.AnswererFor(Permissions.StateRoads), Is.EqualTo(Friend));
+            Assert.That(s.AnswererFor(Permissions.StateRail), Is.EqualTo(Friend));
+            Assert.That(s.AnswererFor(Permissions.StateGrid), Is.EqualTo(Stranger));
+            Assert.That(s.StateAnswererFor(Permissions.StateTelecom), Is.EqualTo(Me), "an empty ministry: the head of government answers");
+            Assert.That(s.AnswererFor(Permissions.StateTelecom), Is.EqualTo(GovernanceActors.Ai), "who heads the town too, so it is granted at once");
+            Assert.That(s.AnswererFor(Permissions.StateTaxes), Is.EqualTo(GovernanceActors.Ai));
+
+            Assert.That(PoliticsWorld.StatePermissionOf(LobbyKind.Works, "motorway"), Is.EqualTo(Permissions.StateRoads));
+            Assert.That(PoliticsWorld.StatePermissionOf(LobbyKind.Works, "rail.double"), Is.EqualTo(Permissions.StateRail));
+            Assert.That(PoliticsWorld.StatePermissionOf(LobbyKind.Transport, "tram.depot"), Is.EqualTo(Permissions.StateRail));
+            Assert.That(PoliticsWorld.StatePermissionOf(LobbyKind.Line, "commuter_rail"), Is.EqualTo(Permissions.StateRail));
+            Assert.That(PoliticsWorld.StatePermissionOf(LobbyKind.Grid, "power.substation_400"), Is.EqualTo(Permissions.StateGrid));
+            Assert.That(PoliticsWorld.StatePermissionOf(LobbyKind.Grid, "fibre.exchange"), Is.EqualTo(Permissions.StateTelecom));
+            Assert.That(PoliticsWorld.StatePermissionOf(LobbyKind.Grid, "fibre.cable_96"), Is.EqualTo(Permissions.StateTelecom));
+            Assert.That(PoliticsWorld.StatePermissionOf(LobbyKind.Service, "hospital"), Is.EqualTo(Permissions.StateServices));
+            Assert.That(PoliticsWorld.StatePermissionOf(LobbyKind.Funding, ProjectTags.Roads), Is.EqualTo(Permissions.StateTaxes));
+
+            PoliticsWorld w = Lobbying(s);
+            LobbyRequest road = w.RequestFromState(Motorway(), out string refusal);
+            Assert.That(road, Is.Not.Null, refusal);
+            Assert.That(road.Stage, Is.EqualTo(LobbyStage.Waiting), "no longer granted at once");
+            Assert.That(road.AnsweredBy, Is.EqualTo(Friend));
+            LobbyRequest grid = w.RequestFromState(new LobbySpec { Kind = LobbyKind.Grid, Target = "power.substation_400", CostCents = 1_000_000_00 }, out _);
+            Assert.That(w.AnswererOf(grid), Is.EqualTo(Stranger));
+            LobbyRequest funding = w.RequestFromState(new LobbySpec { Kind = LobbyKind.Funding, Target = ProjectTags.Water, CostCents = 500_000_00, CityShareBp = 3_000 }, out _);
+            Assert.That(funding.Stage, Is.EqualTo(LobbyStage.Granted), "the head of government's own, and they head the town: at once, as before");
+
+            Assert.That(w.RequestsFor(Friend).Select(r => r.Id), Is.EqualTo(new[] { road.Id }));
+            Assert.That(w.RequestsFor(Stranger).Select(r => r.Id), Is.EqualTo(new[] { grid.Id }));
+            Assert.That(w.RequestsFor(Me), Is.Empty);
+        }
+
+        [Test]
+        public void AnEmptyMinistryLeavesItToTheHeadOfGovernment()
+        {
+            // The game heads the town (an AI mayor); I head the government, nobody holds transport.
+            var s = new GovernanceState(Generic(), VacancyPolicy.Ai);
+            s.SetGodMode(GovernanceActors.Ai);
+            s.TakeOffice(Me, "head_of_government");
+            s.TakeOffice(Stranger, "minister_energy");
+            Assert.That(s.AnswererFor(Permissions.StateRoads), Is.EqualTo(Me));
+            Assert.That(s.AnswererFor(Permissions.StateGrid), Is.EqualTo(Stranger));
+
+            PoliticsWorld w = Lobbying(s);
+            LobbyRequest r = w.RequestFromState(Motorway(), out string refusal);
+            Assert.That(r, Is.Not.Null, refusal);
+            Assert.That(w.AnswererOf(r), Is.EqualTo(Me), "the town's request waits for the head of government");
+
+            // When nobody plays the state at all, the state's review decides, as it always has.
+            var nobody = new GovernanceState(Generic(), VacancyPolicy.Ai);
+            nobody.SetGodMode(GovernanceActors.Ai);
+            Assert.That(nobody.AnswererFor(Permissions.StateRoads), Is.EqualTo(GovernanceActors.Ai));
+        }
+
+        [Test]
+        public void SinglePlayerGodModeStillGrantsAtOnce()
+        {
+            var s = new GovernanceState(Generic());
+            s.SetGodMode(Me);
+            s.SyncElection(Me, true);
+            PoliticsWorld w = Lobbying(s);
+            LobbyRequest r = w.RequestFromState(Motorway(), out _);
+            Assert.That(r.Stage, Is.EqualTo(LobbyStage.Granted));
+            Assert.That(r.AnsweredBy, Is.EqualTo(GovernanceActors.Ai));
+            Assert.That(w.News.Items.Any(i => i.Headline == "The state grants {0}"), Is.False, "the player granted it to themselves: no credit, as before");
+        }
+
+        [Test]
+        public void OnlyTheMinisterAnswersAndTheTownHearsIt()
+        {
+            PoliticsWorld w = Lobbying(Cabinet());
+            LobbyRequest road = w.RequestFromState(Motorway(), out _);
+            LobbyRequest grid = w.RequestFromState(new LobbySpec { Kind = LobbyKind.Grid, Target = "power.substation_400", CostCents = 1_000_000_00 }, out _);
+            Assert.That(w.News.Items.Any(i => i.Headline == "The mayor asks the state for {0}"), Is.True, "the town asks as of old");
+
+            Assert.That(w.AnswerLobby(road.Id, true, Stranger, out string refusal), Is.False, "the energy minister has no say on roads");
+            Assert.That(refusal, Is.Not.Null);
+            Assert.That(w.AnswerLobby(road.Id, true, Me, out _), Is.False, "nor the head of government, while the minister answers");
+            Assert.That(road.IsWaiting, Is.True);
+
+            long trust = w.MayorParty.TrustBp;
+            long granted = w.National.Budget.GrantedCents;
+            var carriedOut = new List<int>();
+            w.LobbyGranted += r => carriedOut.Add(r.Id);
+            Assert.That(w.AnswerLobby(road.Id, true, Friend, out refusal), Is.True, refusal);
+            Assert.That(road.Stage, Is.EqualTo(LobbyStage.Granted));
+            Assert.That(carriedOut, Is.EqualTo(new[] { road.Id }), "the works are carried out as for any grant");
+            Assert.That(w.National.Budget.GrantedCents, Is.EqualTo(granted + road.StateShareCents), "the state pays its share");
+            Assert.That(w.News.Items.Any(i => i.Headline == "The state grants {0}"), Is.True, "the town hears the answer as from the state's review");
+            Assert.That(w.MayorParty.TrustBp, Is.GreaterThan(trust));
+            Assert.That(w.AnswerLobby(road.Id, false, Friend, out _), Is.False, "answered once");
+
+            Assert.That(w.AnswerLobby(grid.Id, false, Stranger, out refusal), Is.True, refusal);
+            Assert.That(grid.Stage, Is.EqualTo(LobbyStage.Refused));
+            Assert.That(w.News.Items.Any(i => i.Headline == "The state turns down {0}"), Is.True);
+            Assert.That(w.RequestsFor(Friend), Is.Empty);
+            Assert.That(w.RequestsFor(Stranger), Is.Empty);
+        }
+
+        [Test]
+        public void TheReviewLeavesAPersonsRequestToThemButStillShelvesIt()
+        {
+            PoliticsWorld w = Lobbying(Cabinet());
+            LobbyRequest road = w.RequestFromState(Motorway(), out _);
+            RunDays(w, 200);
+            Assert.That(road.IsWaiting, Is.True, "the quarterly reviews do not decide it for the minister");
+            RunDays(w, PoliticsWorld.LobbyShelfDays);
+            Assert.That(road.Stage, Is.EqualTo(LobbyStage.Refused), "left too long, it is shelved as the AI state would");
+        }
+
+        [Test]
+        public void AMinisterWhoLeavesPassesTheirRequestsOn()
+        {
+            GovernanceState s = Cabinet();
+            PoliticsWorld w = Lobbying(s);
+            LobbyRequest road = w.RequestFromState(Motorway(), out _);
+            Assert.That(s.Resign(Friend, "minister_transport").IsDone, Is.True);
+            Assert.That(w.AnswererOf(road), Is.EqualTo(GovernanceActors.Ai), "the head of government heads the town too: the state's review decides it");
+
+            GovernanceState t = Cabinet();
+            PoliticsWorld v = Lobbying(t);
+            LobbyRequest rail = v.RequestFromState(new LobbySpec { Kind = LobbyKind.Transport, Target = "tram.depot", CostCents = 1_000_000_00 }, out _);
+            Assert.That(rail.AnsweredBy, Is.EqualTo(Friend));
+            t.TakeOffice(3, "minister_transport");
+            Assert.That(t.ActsAsState(Friend), Is.False);
+            Assert.That(v.AnswererOf(rail), Is.EqualTo(3), "the new minister takes it on");
+            Assert.That(v.AnswerLobby(rail.Id, true, Friend, out _), Is.False, "the old one no longer may");
+            Assert.That(v.AnswerLobby(rail.Id, true, 3, out string refusal), Is.True, refusal);
+        }
+
+        [Test]
+        public void WhoAnswersIsSavedWhileTheRequestWaits()
+        {
+            GovernanceState s = Cabinet();
+            PoliticsWorld a = Lobbying(s);
+            LobbyRequest road = a.RequestFromState(Motorway(), out _);
+            LobbyRequest grid = a.RequestFromState(new LobbySpec { Kind = LobbyKind.Grid, Target = "power.substation_400", CostCents = 1_000_000_00 }, out _);
+            a.AnswerLobby(grid.Id, false, Stranger, out _);
+
+            byte[] saved = SavePolitics(a);
+            PoliticsWorld b = LoadPolitics(saved, PoliticsWorld.SaveVersion);
+            CollectionAssert.AreEqual(saved, SavePolitics(b), "a loaded game saves to the same bytes");
+            Assert.That(b.Lobby(road.Id).AnsweredBy, Is.EqualTo(Friend));
+            Assert.That(b.Lobby(grid.Id).AnsweredBy, Is.EqualTo(GovernanceActors.Ai), "answered: nobody left to answer it");
+            b.StateRoles = s;
+            Assert.That(b.RequestsFor(Friend).Select(r => r.Id), Is.EqualTo(new[] { road.Id }));
+
+            // Version 13 ends before the list; the save section gives it none, so the state's review decides.
+            Assert.That(LoadPolitics(saved, 13).Lobby(road.Id).AnsweredBy, Is.EqualTo(GovernanceActors.Ai));
+            byte[] upgraded = saved.Take(saved.Length - (4 + 8)).Concat(new byte[4]).ToArray();
+            Assert.That(LoadPolitics(upgraded, PoliticsWorld.SaveVersion).Lobby(road.Id).AnsweredBy, Is.EqualTo(GovernanceActors.Ai));
+
+            // A hostile count is refused.
+            byte[] bad = (byte[])saved.Clone();
+            int count = bad.Length - (4 + 8);
+            bad[count] = 0xFF;
+            bad[count + 1] = 0xFF;
+            bad[count + 2] = 0xFF;
+            bad[count + 3] = 0x7F;
+            Assert.Throws<InvalidDataException>(() => LoadPolitics(bad, PoliticsWorld.SaveVersion));
+        }
+
+        static byte[] SavePolitics(PoliticsWorld w)
+        {
+            using var bytes = new MemoryStream();
+            using (var o = new BinaryWriter(bytes))
+            {
+                w.Write(o);
+            }
+
+            return bytes.ToArray();
+        }
+
+        static PoliticsWorld LoadPolitics(byte[] saved, int version)
+        {
+            using var reader = new BinaryReader(new MemoryStream(saved));
+            return PoliticsWorld.Read(reader, new SimpleRules(), LobbyServices(), version);
         }
 
         // ---- telecoms -----------------------------------------------------------------
