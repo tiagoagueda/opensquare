@@ -66,7 +66,8 @@ namespace OpenSquare.Tests
                 ("IE", RailKind.Heavy, 1600), ("BR", RailKind.Metro, 1600),
                 ("IN", RailKind.Heavy, 1676), ("AR", RailKind.Commuter, 1676), ("IN", RailKind.Metro, 1435),
                 ("ES", RailKind.Heavy, 1668), ("ES", RailKind.HighSpeed, 1435),
-                ("FR", RailKind.Heavy, 1435), ("JP", RailKind.Heavy, 1435),
+                ("FR", RailKind.Heavy, 1435), ("JP", RailKind.Heavy, 1067), ("JP", RailKind.Commuter, 1067), ("JP", RailKind.HighSpeed, 1435),
+                ("TW", RailKind.Heavy, 1067), ("TW", RailKind.HighSpeed, 1435),
             };
             foreach ((string country, RailKind kind, int mm) in cases)
             {
