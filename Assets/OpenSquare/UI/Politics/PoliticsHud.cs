@@ -526,6 +526,11 @@ namespace OpenSquare.UI
             }
         }
 
+        /// <summary>A proposal's stage in words; its opinion stage names the region when it waits for the region's (issue #1408).</summary>
+        internal static string StageName(Proposal p) =>
+            // TRANSLATORS: A proposal's stage in the politics panel: the region's opinion is asked before the decision (issue #1408)
+            p.AwaitsRegion ? Translations.T("Waiting for the region's opinion") : StageName(p.Stage);
+
         internal static string StageName(ProposalStage s)
         {
             switch (s)
@@ -568,7 +573,7 @@ namespace OpenSquare.UI
         {
             var card = Ui.Box("os-politics-card", "os-col");
             var row = Ui.Box("os-row");
-            var stage = new Icon(StageIcon(p.Stage)) { tooltip = StageName(p.Stage) }.Classes("os-lead");
+            var stage = new Icon(StageIcon(p.Stage)) { tooltip = StageName(p) }.Classes("os-lead");
             stage.pickingMode = PickingMode.Position;
             row.Add(stage);
             Party sponsor = p.SponsorParty >= 0 && p.SponsorParty < w.Parties.Count ? w.Parties[p.SponsorParty] : w.MayorParty;
@@ -698,7 +703,7 @@ namespace OpenSquare.UI
 
             // God mode: the state's say is the player's (state.oversight, issue #329).
             bool asState = w.PlayerActsAsState && Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateOversight);
-            if (asState && p.Stage == ProposalStage.StateOpinion)
+            if (asState && p.Stage == ProposalStage.StateOpinion && !p.AwaitsRegion)
             {
                 actions.Add(Ui.IconButton(IconKind.ThumbsUp, "The state supports it", () => Act(new GiveStateOpinionCommand(id, true))));
                 actions.Add(Ui.IconButton(IconKind.ThumbsDown, "The state objects to it", () => Act(new GiveStateOpinionCommand(id, false))));
@@ -708,6 +713,24 @@ namespace OpenSquare.UI
             {
                 actions.Add(Ui.IconButton(IconKind.Check, "Approve as the state", () => Act(new DecideAsStateCommand(id, true))));
                 actions.Add(Ui.IconButton(IconKind.Close, "Reject as the state", () => Act(new DecideAsStateCommand(id, false))));
+            }
+
+            // The region's say is its president's (region.opinion, issue #1408).
+            bool asRegion = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.RegionOpinion) && Core.Politics.RegionalOffice.Played(Core.Politics.Permissions.RegionOpinion);
+            if (asRegion && p.AwaitsRegion)
+            {
+                // TRANSLATORS: A button tooltip in the politics panel: the regional president gives the region's opinion (issue #1408)
+                actions.Add(Ui.IconButton(IconKind.ThumbsUp, "The region supports it", () => Act(new GiveRegionOpinionCommand(id, true))));
+                // TRANSLATORS: A button tooltip in the politics panel: the regional president gives the region's opinion (issue #1408)
+                actions.Add(Ui.IconButton(IconKind.ThumbsDown, "The region objects to it", () => Act(new GiveRegionOpinionCommand(id, false))));
+            }
+
+            if (asRegion && p.Stage == ProposalStage.AwaitingDecision && p.Rule.By == Approver.Region)
+            {
+                // TRANSLATORS: A button tooltip in the politics panel: the regional president decides a proposal left to the region (issue #1408)
+                actions.Add(Ui.IconButton(IconKind.Check, "Approve as the region", () => Act(new DecideAsRegionCommand(id, true))));
+                // TRANSLATORS: A button tooltip in the politics panel: the regional president decides a proposal left to the region (issue #1408)
+                actions.Add(Ui.IconButton(IconKind.Close, "Reject as the region", () => Act(new DecideAsRegionCommand(id, false))));
             }
 
             if (p.SponsorParty == w.PlayerPartyId && p.Stage < ProposalStage.ChallengeWindow)

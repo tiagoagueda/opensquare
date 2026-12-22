@@ -161,6 +161,35 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheRegionsPresidentHearsTheRequestsAndTheRegionalNetworks()
+        {
+            // Issue #1408: the town under a region whose president my friend plays.
+            GovernanceDefinition d = GovernanceReader.Read(new DataTable(Map(
+                ("id", "region"),
+                ("levels", List(Map(("id", "region"), ("kind", "region")), Map(("id", "town"), ("kind", "municipality"), ("parent", "region")))),
+                ("bodies", List(Map(("id", "council"), ("level", "town")))),
+                ("offices", List(
+                    Office("president", "Regional president", ("level", "region"), ("filled_by", "election"), ("head", true), ("playable", true),
+                        ("permissions", List("region.funding", "region.networks", "region.opinion"))),
+                    Office("mayor", "Mayor", ("head", true), ("playable", true), ("body", "council"), ("elected_by", "council"),
+                        ("permissions", List("politics.*", "team.*", "services.*", "finance.budget"))),
+                    Office("transport", "Public transport manager", ("appointed_by", "mayor"), ("playable", true),
+                        ("permissions", List("transport.*", "politics.vote"))))),
+                ("opposition_office", "mayor")), "test"), "test");
+            var s = new GovernanceState(d, VacancyPolicy.Ai);
+            s.SyncElection(Me, true);
+            s.TakeOffice(Friend, "president");
+
+            Assert.That(CoopRoles.FixersOf("politics.region_funding", NotificationArea.Politics), Is.EqualTo(new[] { Permissions.RegionFunding }));
+            Assert.That(CoopRoles.FixersOf("transport.crowding", NotificationArea.Transport), Has.Member(Permissions.RegionNetworks));
+            Assert.That(CoopRoles.FixersOf("utilities.water", NotificationArea.Utilities), Has.Member(Permissions.RegionNetworks));
+            Assert.That(CoopRoles.Hears(s, Friend, "politics.region_funding", NotificationArea.Politics, 1), Is.EqualTo(AdvisorHearing.Heard));
+            Assert.That(CoopRoles.Hears(s, Me, "politics.region_funding", NotificationArea.Politics, 1), Is.EqualTo(AdvisorHearing.NotHeard), "the president's to answer");
+            Assert.That(CoopRoles.Hears(s, Friend, "transport.crowding", NotificationArea.Transport, 1), Is.EqualTo(AdvisorHearing.Heard));
+            Assert.That(CoopRoles.Hears(s, Friend, "finance.deficit", NotificationArea.Finance, 1), Is.EqualTo(AdvisorHearing.NotHeard));
+        }
+
+        [Test]
         public void ChecksWithoutAnEntryTakeTheirAreasGrants()
         {
             Assert.That(CoopRoles.FixersOf("utilities.power", NotificationArea.Utilities), Has.Member(Permissions.UtilitiesBuild));

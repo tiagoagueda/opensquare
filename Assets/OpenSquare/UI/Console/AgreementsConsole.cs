@@ -18,7 +18,8 @@ namespace OpenSquare.UI
         const string UsageText =
             "Usage: agreements | partners | propose <partner> waste take|send <tonnes> <euros a tonne> <months> | propose <partner> transit <share %> <months> | " +
             "propose <partner> cover give|get <euros a month> <months> | propose <partner|region> costs roads|transport|utilities|services <share %> <ceiling euros> <months> | " +
-            "accept <talks> | end <agreement>";
+            "accept <talks> | end <agreement> | take <region offer> | answer <request> yes|no | " +
+            "offer roads|transport|utilities|services <share %> <ceiling euros> <months> [request]";
 
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
@@ -27,8 +28,8 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "agreements",
-                Usage = "| partners | propose <partner> <kind> ... | accept <talks> | end <agreement>",
-                Help = "Lists the agreements with neighbouring municipalities and the region, and the talks under way; lists the partners with their relations and what each would open with; proposes an agreement (waste disposal, shared public transport, emergency cover, cost sharing with a neighbour, co-funding from the region), which the partner accepts, counters or refuses; accepts a counter-proposal or an offer; or ends an agreement early.",
+                Usage = "| partners | propose <partner> <kind> ... | accept <talks> | end <agreement> | take <region offer> | answer <request> yes|no | offer <kind> <share %> <ceiling euros> <months> [request]",
+                Help = "Lists the agreements with neighbouring municipalities and the region, and the talks under way; lists the partners with their relations and what each would open with; proposes an agreement (waste disposal, shared public transport, emergency cover, cost sharing with a neighbour, co-funding from the region), which the partner accepts, counters or refuses; accepts a counter-proposal or an offer; or ends an agreement early. Takes up an offer of the region's. As the regional president: answers the town's requests for co-funding, or offers co-funding (as a counter to a request, with its number).",
                 Run = Run,
             });
         }
@@ -47,6 +48,15 @@ namespace OpenSquare.UI
                     return Propose(args);
                 case "accept":
                     return Accept(args, clock);
+                case "take":
+                    return TakeRegionOffer(args, clock);
+                case "answer":
+                    if (args.Length < 3 || !int.TryParse(args[1], NumberStyles.Integer, Inv, out int ask) || (args[2] != "yes" && args[2] != "no")) return UsageText;
+                    CommandQueue.Enqueue(new AnswerRegionalFundingCommand(ask, args[2] == "yes"));
+                    // TRANSLATORS: Console output: the regional president's answer to a request is sent (issue #1408)
+                    return Translations.T("Answered from the next tick; the answer goes to the timeline.");
+                case "offer":
+                    return OfferAsRegion(args);
                 case "end":
                     if (args.Length < 2 || !int.TryParse(args[1], NumberStyles.Integer, Inv, out int id)) return UsageText;
                     CommandQueue.Enqueue(new EndAgreementCommand(id));
@@ -60,7 +70,7 @@ namespace OpenSquare.UI
         static string List(SimClock clock)
         {
             AgreementBook book = AgreementSession.Of(MapSession.Current);
-            if (book == null || book.All.Count == 0 && book.Talks.Count == 0) return Translations.T("No agreements with the neighbours or the region. See 'agreements partners'.");
+            if (book == null || book.All.Count == 0 && book.Talks.Count == 0 && book.RegionAsks.Count == 0 && book.RegionOffers.Count == 0) return Translations.T("No agreements with the neighbours or the region. See 'agreements partners'.");
             long month = GameCalendar.MonthNumber(clock.CalendarMs);
             NeighbourSet neighbours = NeighbourSession.Of(MapSession.Current);
             var sb = new StringBuilder();
@@ -92,7 +102,49 @@ namespace OpenSquare.UI
                 }
             }
 
+            // The region's president (issue #1408): requests waiting for them, the region's offers.
+            foreach (RegionAsk ask in book.RegionAsks)
+            {
+                // TRANSLATORS: Console output: a request for regional co-funding waiting for the regional president (issue #1408). {0} is its number; {1} is the terms; {2} is the months left to answer
+                sb.Append(Translations.T("Request {0} to the region: {1}; the regional president answers within {2} months ('agreements answer {0} yes|no')",
+                    ask.Id, Agreements.Describe(ask.Terms), System.Math.Max(0, ask.Month + AgreementBook.RegionAnswerMonths - month))).Append('\n');
+            }
+
+            foreach (RegionOffer offer in book.RegionOffers)
+            {
+                // TRANSLATORS: Console output: an offer of regional co-funding the town has not taken up (issue #1408). {0} is its number; {1} is the terms; {2} is the months it still stands
+                sb.Append(Translations.T("Offer {0} from the region: {1}; stands {2} more months ('agreements take {0}')",
+                    offer.Id, Agreements.Describe(offer.Terms), System.Math.Max(0, offer.UntilMonth - month))).Append('\n');
+            }
+
             return sb.ToString().TrimEnd('\n');
+        }
+
+        static string TakeRegionOffer(string[] args, SimClock clock)
+        {
+            AgreementBook book = AgreementSession.Of(MapSession.Current);
+            if (args.Length < 2 || !int.TryParse(args[1], NumberStyles.Integer, Inv, out int id)) return UsageText;
+            RegionOffer offer = book?.FindRegionOffer(id);
+            // TRANSLATORS: Console output: there is no standing offer of the region's with that number (issue #1408)
+            if (offer == null || GameCalendar.MonthNumber(clock.CalendarMs) >= offer.UntilMonth) return Translations.T("The region has no such offer standing.");
+            CommandQueue.Enqueue(new NegotiateAgreementCommand(offer.Terms));
+            return Translations.T("Accepted from the next tick; the agreement may still need the city's vote.");
+        }
+
+        // As the regional president (issue #1408): an offer of co-funding, or a counter to a request.
+        static string OfferAsRegion(string[] args)
+        {
+            if (args.Length < 5 || !TryPermille(args[2], out int share) || !TryCents(args[3], out long ceiling) || !int.TryParse(args[4], NumberStyles.Integer, Inv, out int months)) return UsageText;
+            int answering = 0;
+            if (args.Length > 5 && !int.TryParse(args[5], NumberStyles.Integer, Inv, out answering)) return UsageText;
+            var t = new AgreementTerms
+            {
+                Kind = AgreementKind.RegionalFunding, Partner = AgreementBook.Region, Side = AgreementSide.CityProvides,
+                Tag = args[1].ToLowerInvariant(), SharePermille = share, Quantity = ceiling, Months = months,
+            };
+            CommandQueue.Enqueue(new OfferRegionalFundingCommand(t, answering));
+            // TRANSLATORS: Console output: the regional president's offer of co-funding is sent (issue #1408)
+            return Translations.T("Offered from the next tick; the offer goes to the timeline.");
         }
 
         static string Partners(SimClock clock)

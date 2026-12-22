@@ -89,9 +89,12 @@ saves and replays do not change.
 the decision kind and cost says who decides:
 
 1. Public consultation for `consultation_days`, if any.
-2. The national government's opinion, if `state_opinion`.
+2. The region's opinion, if `region_opinion` (30 days; its president's,
+   or the game's, which goes with the town's voters; issue #1408), then
+   the national government's, if `state_opinion`.
 3. A vote of the body (after a week on the agenda), a local referendum
-   (45 days), the mayor, or the state.
+   (45 days), the mayor, the state, or the region (`by = "region"`, 60
+   days; [GOVERNANCE.md](GOVERNANCE.md#above-the-town)).
 4. If approved and contested (or a plan change, expropriation, heritage
    demolition or annexation): 30 days in which opponents may go to court;
    a case takes 6 to 18 months and may annul the approval.
@@ -643,6 +646,13 @@ Each payment goes on the budget line `agreement:waste`, `agreement:transit`,
 Terms run 6 to 120 months; one agreement of a kind and side (and kind of
 construction) with a partner at a time. A neighbour governed with the city
 (issue #305) needs none.
+
+While a player holds the region (issue #1408, `region.funding`), a
+request for regional co-funding is not answered by the formula: it waits
+for the regional president, who grants it, refuses it or offers other
+terms; the town signs an offer by proposing its terms. Unanswered after two
+months, the formula answers it; an offer stands six months
+([GOVERNANCE.md](GOVERNANCE.md#above-the-town)).
 
 Negotiation: each partner has a limit for each kind, the best terms for
 the city it still signs: the ordinary price or share, moved by its own lean

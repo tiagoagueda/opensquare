@@ -97,6 +97,7 @@ namespace OpenSquare.UI
                 }
 
                 Talks(into, book, neighbours, month);
+                RegionCards(into, book, month);
             }
 
             Propose(into, book ?? new AgreementBook(clock.WorldSeed), neighbours, month);
@@ -139,6 +140,61 @@ namespace OpenSquare.UI
                     card.Add(Ui.Raw(who, "os-small", "os-wrap"));
                 }
 
+                into.Add(card);
+            }
+        }
+
+        /// <summary>
+        /// The region's president (issue #1408): the region's offers, each with Accept, and the
+        /// town's requests waiting for an answer; the president grants or refuses them here.
+        /// </summary>
+        void RegionCards(VisualElement into, AgreementBook book, long month)
+        {
+            if (book.RegionOffers.Count == 0 && book.RegionAsks.Count == 0) return;
+            // TRANSLATORS: A heading in the politics panel's agreements: the regional president's offers and the requests waiting for them (issue #1408). Short text: keep the translation short too
+            into.Add(Ui.Text("The region", "os-h3"));
+            bool president = GovernanceSession.LocalMay(Permissions.RegionFunding) && RegionalOffice.Played(Permissions.RegionFunding);
+            foreach (RegionOffer o in book.RegionOffers)
+            {
+                if (month >= o.UntilMonth) continue;
+                var card = Ui.Box("os-politics-card");
+                var row = Ui.Box("os-row");
+                row.Add(new Icon(KindIcon(o.Terms.Kind)).Classes("os-lead"));
+                // TRANSLATORS: A text in the politics panel: an offer of the region's stands this many more months (issue #1408). {0} is the count
+                row.Add(Ui.Raw(Translations.N(o.UntilMonth - month, "Offer: {0} month left", "Offer: {0} months left"), "os-grow", "os-tiny"));
+                AgreementTerms terms = o.Terms;
+                // TRANSLATORS: A button tooltip in the politics panel: the town takes up the region's offer of co-funding (issue #1408)
+                Button accept = Ui.IconButton(IconKind.Check, "Accept the region's offer", () => Act(new NegotiateAgreementCommand(terms)));
+                accept.name = "agreement.region.offer." + o.Id; // for scripted runs (-osuiscript)
+                row.Add(accept);
+                card.Add(row);
+                card.tooltip = Agreements.Describe(o.Terms);
+                into.Add(card);
+            }
+
+            foreach (RegionAsk a in book.RegionAsks)
+            {
+                var card = Ui.Box("os-politics-card");
+                var row = Ui.Box("os-row");
+                row.Add(new Icon(KindIcon(a.Terms.Kind)).Classes("os-lead"));
+                long left = Math.Max(0, a.Month + AgreementBook.RegionAnswerMonths - month);
+                // TRANSLATORS: A text in the politics panel: a request for regional co-funding waits this many more months for the regional president (issue #1408). {0} is the count
+                row.Add(Ui.Raw(Translations.N(left, "Asked: {0} month to answer", "Asked: {0} months to answer"), "os-grow", "os-tiny"));
+                if (president)
+                {
+                    int id = a.Id;
+                    // TRANSLATORS: A button tooltip in the politics panel: the regional president grants the town's request (issue #1408)
+                    Button grant = Ui.IconButton(IconKind.Check, "Grant the request", () => Act(new AnswerRegionalFundingCommand(id, true)));
+                    grant.name = "agreement.region.grant." + id;
+                    row.Add(grant);
+                    // TRANSLATORS: A button tooltip in the politics panel: the regional president refuses the town's request (issue #1408)
+                    Button refuse = Ui.IconButton(IconKind.Close, "Refuse the request", () => Act(new AnswerRegionalFundingCommand(id, false)));
+                    refuse.name = "agreement.region.refuse." + id;
+                    row.Add(refuse);
+                }
+
+                card.Add(row);
+                card.tooltip = Agreements.Describe(a.Terms);
                 into.Add(card);
             }
         }

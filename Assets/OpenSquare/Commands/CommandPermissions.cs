@@ -266,6 +266,11 @@ namespace OpenSquare.Commands
             // God mode: the state's say on local decisions (issue #329).
             { typeof(DecideAsStateCommand), Permissions.StateOversight },
             { typeof(GiveStateOpinionCommand), Permissions.StateOversight },
+            // The region above the town (issue #1408): its president's say and its co-funding.
+            { typeof(DecideAsRegionCommand), Permissions.RegionOpinion },
+            { typeof(GiveRegionOpinionCommand), Permissions.RegionOpinion },
+            { typeof(AnswerRegionalFundingCommand), Permissions.RegionFunding },
+            { typeof(OfferRegionalFundingCommand), Permissions.RegionFunding },
             // God mode buying and selling national assets (issue #330) names its own (state.roads,
             // state.rail, state.grid or state.services, by the asset): TransferNationalAssetCommand.
 

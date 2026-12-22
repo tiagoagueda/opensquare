@@ -193,6 +193,8 @@ namespace OpenSquare.Simulation.Advisors
 
             AdvisorGather.Transit(r, TransportSystem.Of(World)?.Buses?.Book);
             AdvisorGather.Politics(r, PoliticsSession.Current);
+            AdvisorGather.Region(r, OpenSquare.Core.Terrain.MapSession.HasMap ? AgreementSession.Of(OpenSquare.Core.Terrain.MapSession.Current) : null, GameCalendar.MonthNumber(r.CalendarMs),
+                RegionalOffice.Played(Permissions.RegionFunding));
         }
 
         /// <summary>On the first run of a month, what was "over this month" becomes "over the month before" (the budget closed a month).</summary>
