@@ -579,7 +579,7 @@ def metro(country, vid, name, description, *, cars, speed, gauge, power, liv, L=
 
 
 def tram(country, vid, name, description, *, sections, speed, gauge, liv, W=2.65, H=3.45, power=("750V DC",),
-         seats=60, standing=140, doors_per_section=1, kind="tram", hung=None, **f):
+         seats=60, standing=140, doors_per_section=1, kind="tram", hung=None, floor=0.35, **f):
     """A tram of one or more body sections. Which of them stand on a bogie is the types' own arrangement (#1330):
     "alternating wheeled and suspended sections" in the multi-articulated low-floor trams (Wikipedia, "Siemens
     Combino"), so five sections on three bogies (Poznan's Combinos, the same article; CAF's Urbos 100, "5-car sets
@@ -594,7 +594,7 @@ def tram(country, vid, name, description, *, sections, speed, gauge, liv, W=2.65
                price=round(105_000 * length, -4), life_y=30, life_km=2_500_000, maint_km=1.2, maint_y=25_000, mdbf=25_000, noise=74)
     fig.update(f)
     add(country, vid, name, description, "tram", speed,
-        lambda m: tram_car(m, sections, W, H, liv, gauge, doors_per_section=doors_per_section, hung=hung), **fig)
+        lambda m: tram_car(m, sections, W, H, liv, gauge, floor=floor, doors_per_section=doors_per_section, hung=hung), **fig)
 
 
 def high_speed(country, prefix, name, description, *, cars, speed, gauge, power, liv, L_end=25.0, L_mid=24.5, W=2.95, H=3.9,
@@ -1875,7 +1875,8 @@ tram(PT, "pt-tram", "Articulated tram, Portugal", "A 32 m five-section low-floor
 # Lisbon's 900 mm trams (#568): the rebuilt two-axle cars of the hill lines, and the three-section articulated cars of the riverside line.
 tram(PT, "pt-lisbon-two-axle-tram", "Two-axle tram, Lisbon", "A 9 m two-axle tram rebuilt from the 1930s cars, in yellow and white, for the 900 mm hill lines of the old town, 600 V.",
      sections=[8.9], speed=50, gauge=LISBON, power=("600V DC",), W=2.33, H=3.3, seats=20, standing=38,
-     liv=dict(body="yellow_paint", lower="paint_white", front="yellow_paint"), turn=12.0, grade=13.5, acc=1.0, available="1995")
+     liv=dict(body="yellow_paint", lower="paint_white", front="yellow_paint"), turn=12.0, grade=13.5, acc=1.0, available="1995",
+     floor=0.87)  # a high-floor car, ~850-900 with two steps (#1371)
 tram(PT, "pt-lisbon-articulated-tram", "Articulated tram, Lisbon", "A 24 m three-section articulated tram for Lisbon's 900 mm riverside line, 600 V.",
      sections=[9.0, 6.0, 9.0], speed=70, gauge=LISBON, power=("600V DC",), W=2.4, H=3.4, seats=40, standing=110,
      liv=dict(body="paint_white", lower="yellow_paint", front="yellow_paint"), turn=15.0, grade=8.0, available="1995")
@@ -2881,7 +2882,7 @@ hauled(US, "us-commuter-loco", "Commuter diesel locomotive", "A four-axle diesel
        coach_liv=dict(body="livery_stainless", band="blue_paint", roof="paint_grey"), coach_double=True, coach_H=4.85, coach_W=3.2,
        coach_seats=140, loco_dates=("1994", None), coach_dates=("1978", None), push_pull=True)
 emu(US, "us-commuter-emu", "Commuter electric unit, United States", "A 26 m electric commuter car for overhead wire and third rail, run in married pairs up to twelve.",
-    cars=8, speed=160, gauge=STANDARD, power=["12.5kV 60Hz", "700V DC"], L=25.9, W=3.2, H=4.1, doors=2, door_w=1.3,
+    cars=8, speed=160, gauge=STANDARD, power=["12.5kV 60Hz", "700V DC"], L=25.9, W=3.2, H=4.1, doors=2, door_w=1.3, floor=1.295,  # M7 51 in (#1371)
     liv=dict(body="livery_stainless", band="livery_red", front="livery_stainless"), secondary="third_rail", s_km=3.0, s_range=0,
     powertrain="dual_mode", seats=110, standing=60, empty=60.0, gross=72.0, available="2002")
 hauled(US, "us-intercity-loco", "Intercity diesel locomotive", "A four-axle 200 km/h diesel locomotive for long-distance trains.",
