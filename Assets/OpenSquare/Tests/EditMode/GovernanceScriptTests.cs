@@ -67,15 +67,21 @@ namespace OpenSquare.Tests
             Assert.That(d.Office("district_manager").Territorial, Is.True, "a sub_municipal office serves one district");
             Assert.That(d.Office("mayor").Territorial, Is.False);
 
-            // Alone, the mayor has every tool of the town and none of the state's.
+            // Alone, the mayor has every tool of the town and none of the state's or the region's.
             var s = new GovernanceState(d);
             s.SyncElection(Me, true);
-            foreach (string p in Permissions.Builtin.Where(p => !p.StartsWith("state.")))
+            foreach (string p in Permissions.Builtin.Where(p => !p.StartsWith("state.") && !p.StartsWith("region.")))
             {
                 Assert.That(s.Allows(Me, p), Is.True, p);
             }
 
             Assert.That(s.Allows(Me, Permissions.StateRoads), Is.False);
+            Assert.That(s.Allows(Me, Permissions.RegionFunding), Is.False);
+
+            // The regional president can be played (issue #1408): co-funding, the regional networks, the region's opinion.
+            OfficeDefinition president = d.Office("regional_president");
+            Assert.That(president.Playable, Is.EqualTo(Playability.Yes));
+            Assert.That(president.Grants, Is.EquivalentTo(new[] { Permissions.StateOversight, Permissions.RegionFunding, Permissions.RegionNetworks, Permissions.RegionOpinion }));
 
             // The public transport manager has the transport tools and nothing else of the town's.
             var coop = new GovernanceState(d, VacancyPolicy.Ai);
@@ -112,7 +118,8 @@ namespace OpenSquare.Tests
             // The presidente sits ex officio on the CIM's council.
             Assert.That(s.Holds(Me, "membro_conselho_cim"), Is.True);
             Assert.That(d.Office("primeiro_ministro").Playable, Is.EqualTo(Playability.GodMode));
-            Assert.That(d.Office("presidente_ccdr").Playable, Is.EqualTo(Playability.No));
+            Assert.That(d.Office("presidente_ccdr").Playable, Is.EqualTo(Playability.Yes), "the CCDR's presidente can be played (issue #1408)");
+            Assert.That(d.Office("presidente_ccdr").Grants, Does.Contain(Permissions.RegionFunding));
         }
 
         [Test]
@@ -135,6 +142,10 @@ namespace OpenSquare.Tests
             // The préfet is the État's: nobody plays it outside god mode.
             Assert.That(s.Appoint(GovernanceActors.Rules, "prefet", Friend).Reason, Is.EqualTo("This office is run by the game"));
             Assert.That(d.Office("prefet").Grants, Is.EqualTo(new[] { Permissions.StateOversight }));
+
+            // The président du conseil régional can be played (issue #1408).
+            Assert.That(d.Office("president_region").Playable, Is.EqualTo(Playability.Yes));
+            Assert.That(d.Office("president_region").Grants, Is.EquivalentTo(new[] { Permissions.RegionFunding, Permissions.RegionNetworks, Permissions.RegionOpinion }));
         }
 
         [Test]

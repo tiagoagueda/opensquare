@@ -150,20 +150,23 @@ namespace OpenSquare.Core.Multiplayer
                 state.SetElected(d.HeadOffice, plan.Head);
             }
 
-            SeatRoles(state, plan.Roles, skipped);
+            SeatRoles(state, plan.Roles, skipped, true);
             return skipped;
         }
 
         // Each co-op role by player; the seats the hierarchy does not allow go to `skipped` as "player:office".
-        static void SeatRoles(GovernanceState state, IEnumerable<LobbySeat> roles, List<string> skipped)
+        // Above the town (issue #1408) only a level's head, and only in the main municipality (`aboveTown`).
+        static void SeatRoles(GovernanceState state, IEnumerable<LobbySeat> roles, List<string> skipped, bool aboveTown)
         {
             GovernanceDefinition d = state.Definition;
             foreach (LobbySeat s in roles)
             {
                 OfficeDefinition o = d.Office(s.Office);
                 bool full = o != null && state.HoldersIn(o.Id, o.Territorial ? s.Territory : (byte)0).Count >= o.MaxHolders;
+                OfficeLevelPlace place = LobbyRoles.PlaceOf(d, o);
+                bool level = place == OfficeLevelPlace.Elsewhere || (place == OfficeLevelPlace.AboveTown && (!aboveTown || !o.Head));
                 if (o == null || o.Id == d.HeadOffice || o.Filling == OfficeFilling.ExOfficio || o.Playable != Playability.Yes ||
-                    (o.Territorial && s.Territory == 0) || full)
+                    (o.Territorial && s.Territory == 0) || full || level)
                 {
                     skipped.Add(s.Player + ":" + s.Office);
                     continue;
@@ -212,7 +215,7 @@ namespace OpenSquare.Core.Multiplayer
                 }
 
                 GovernanceSession.SetElectionPlayer(n, head);   // its own elections are about its head
-                SeatRoles(state, roles, skipped);
+                SeatRoles(state, roles, skipped, false);
                 foreach (LobbySeat s in seats.OrderBy(x => x.Player))
                 {
                     GovernanceSession.SeatIn(s.Player, n);

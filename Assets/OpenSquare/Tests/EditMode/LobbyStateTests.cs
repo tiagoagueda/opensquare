@@ -50,6 +50,29 @@ namespace OpenSquare.Tests
                 ("opposition_office", "councillor")), "test"), "test");
         }
 
+        /// <summary>Issue #1408: a region above the town, with its president and a clerk, and a county on another branch.</summary>
+        static GovernanceDefinition RegionAndTown()
+        {
+            IReadOnlyDictionary<string, object> Map(params (string key, object value)[] e) => e.ToDictionary(x => x.key, x => x.value);
+            IReadOnlyList<object> List(params object[] items) => items;
+            return GovernanceReader.Read(new DataTable(Map(
+                ("id", "region"),
+                ("levels", List(
+                    Map(("id", "region"), ("kind", "region")),
+                    Map(("id", "county"), ("kind", "intermunicipal"), ("parent", "region")),
+                    Map(("id", "town"), ("kind", "municipality"), ("parent", "region")))),
+                ("bodies", List(Map(("id", "council"), ("level", "town")))),
+                ("offices", List(
+                    Map(("id", "president"), ("level", "region"), ("filled_by", "election"), ("head", true), ("playable", true),
+                        ("permissions", List("region.funding", "region.networks", "region.opinion"))),
+                    Map(("id", "region_clerk"), ("level", "region"), ("appointed_by", "president"), ("playable", true), ("permissions", List("region.opinion"))),
+                    Map(("id", "county_head"), ("level", "county"), ("filled_by", "election"), ("head", true), ("playable", true), ("permissions", List("region.funding"))),
+                    Map(("id", "mayor"), ("level", "town"), ("head", true), ("playable", true), ("body", "council"), ("elected_by", "council"),
+                        ("permissions", List("politics.*", "team.*"))),
+                    Map(("id", "treasurer"), ("level", "town"), ("appointed_by", "mayor"), ("playable", true), ("permissions", List("finance.*"))))),
+                ("opposition_office", "mayor")), "test"), "test");
+        }
+
         // ---- the model and its rules ---------------------------------------------
 
         [Test]
@@ -530,6 +553,63 @@ namespace OpenSquare.Tests
                 GovernanceSession.EndGame();
                 GovernanceSession.NextVacancies = VacancyPolicy.AppointerActs;
             }
+        }
+
+        // ---- above the town (issue #1408) --------------------------------------------
+
+        [Test]
+        public void TheRegionsPresidentIsListedAboveTheTownOnce()
+        {
+            GovernanceDefinition d = RegionAndTown();
+            Assert.That(LobbyRoles.PlaceOf(d, d.Office("president")), Is.EqualTo(OfficeLevelPlace.AboveTown));
+            Assert.That(LobbyRoles.PlaceOf(d, d.Office("county_head")), Is.EqualTo(OfficeLevelPlace.Elsewhere));
+            Assert.That(LobbyRoles.PlaceOf(d, d.Office("treasurer")), Is.EqualTo(OfficeLevelPlace.Town));
+            Assert.That(LobbyRoles.AboveTown(d).Select(o => o.Id), Is.EqualTo(new[] { "president" }), "only a level's head, on the town's own path");
+
+            List<LobbyRole> roles = LobbyRoles.List(Mesh(), d);
+            List<LobbyRole> above = roles.Where(r => r.Section == LobbyRoleSection.AboveTown).ToList();
+            Assert.That(above.Select(r => (r.Municipality, r.Office)), Is.EqualTo(new[] { (Home, "president") }), "over the main municipality, not its neighbours");
+            Assert.That(roles.Any(r => r.Office == "region_clerk" || r.Office == "county_head"), Is.False);
+            Assert.That(roles.IndexOf(above[0]), Is.LessThan(roles.FindIndex(r => r.Municipality == North)), "before the neighbours");
+        }
+
+        [Test]
+        public void AboveTheTownOnlyALevelsHeadIsSeatedAndOnlyInTheMainMunicipality()
+        {
+            GovernanceDefinition d = RegionAndTown();
+            LobbyState s = WithPlayers(3);
+            Assert.That(s.SeatProblem(d, Home, "president", 0, 1), Is.Null);
+            Assert.That(s.SeatProblem(d, Home, "region_clerk", 0, 1), Is.Not.Null, "not a level's head");
+            Assert.That(s.SeatProblem(d, North, "president", 0, 1), Is.Not.Null, "one region, over the main municipality");
+            Assert.That(s.SeatProblem(d, Home, "county_head", 0, 1), Is.Not.Null, "another branch of the hierarchy");
+
+            Ok(s, LobbyChange.Seat(0, 1, Home, "president"));
+            Ok(s, LobbyChange.Seat(0, 2, Home, "region_clerk"));
+            var state = new GovernanceState(d, VacancyPolicy.Ai);
+            List<string> skipped = LobbyStart.ApplyToGovernance(state, LobbyStart.Plan(s, 0));
+            Assert.That(skipped, Is.EqualTo(new[] { "2:region_clerk" }));
+            Assert.That(state.Holds(1, "president"), Is.True);
+            Assert.That(state.Allows(1, Permissions.RegionFunding), Is.True);
+            Assert.That(state.Allows(0, Permissions.RegionFunding), Is.False, "the mayor is not the region");
+            Assert.That(RegionalOffice.Played(state, Permissions.RegionFunding), Is.True);
+            Assert.That(RegionalOffice.Holders(state, Permissions.RegionNetworks), Is.EqualTo(new[] { 1 }));
+        }
+
+        [Test]
+        public void WhileNobodyHoldsTheRegionTheGameRunsIt()
+        {
+            GovernanceDefinition d = RegionAndTown();
+            var state = new GovernanceState(d, VacancyPolicy.Ai);
+            state.SyncElection(0, true);
+            Assert.That(RegionalOffice.Played(state, Permissions.RegionFunding), Is.False, "vacant: the formula answers");
+            Assert.That(state.Allows(GovernanceActors.Ai, Permissions.RegionOpinion), Is.True, "the game acts with the vacant office's powers");
+            Assert.That(RegionalOffice.Played(state, Permissions.FinanceTaxes), Is.False, "a grant of everything is not the region");
+            Assert.That(RegionalOffice.Played(null, Permissions.RegionFunding), Is.False);
+
+            state.TakeOffice(1, "president");
+            Assert.That(RegionalOffice.Played(state, Permissions.RegionOpinion), Is.True);
+            Assert.That(state.Drop(1), Is.True);
+            Assert.That(RegionalOffice.Played(state, Permissions.RegionOpinion), Is.False, "the game runs it while its holder is away");
         }
     }
 }

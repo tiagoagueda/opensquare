@@ -277,8 +277,9 @@ namespace OpenSquare.UI
         /// The roles a player can be given (<see cref="LobbyRoles.List"/>):
         /// watching, the head, the hierarchy's playable offices, each
         /// territorial office by district (issue #451; the loaded map's
-        /// districts, and the next one to be drawn), then the head and roles
-        /// of each neighbour the lobby lists (issue #442).
+        /// districts, and the next one to be drawn), the offices above the
+        /// town (issue #1408), then the head and roles of each neighbour the
+        /// lobby lists (issue #442).
         /// </summary>
         List<LobbyRole> Roles(LobbyState s) => LobbyRoles.List(s, Definition, Districts());
 
@@ -304,6 +305,9 @@ namespace OpenSquare.UI
                 // TRANSLATORS: "{0}, {1}": A text in the lobby screen. {0} is the office; {1} is the is null or empty | "district {0}": A text in the lobby screen. {0} is the territory
                 office = Translations.T("{0}, {1}", office, string.IsNullOrEmpty(r.DistrictName) ? Translations.T("district {0}", r.Territory) : r.DistrictName);
             }
+
+            // TRANSLATORS: A role in the lobby's list above the town's own (issue #1408): the regional president. {0} is the office
+            if (r.Section == LobbyRoleSection.AboveTown) return Translations.T("Above the town: {0}", office);
 
             LobbyMunicipality m = s.Municipality(r.Municipality);
             // TRANSLATORS: A text in the lobby screen. {0} is the office; {1} is the neighbour name

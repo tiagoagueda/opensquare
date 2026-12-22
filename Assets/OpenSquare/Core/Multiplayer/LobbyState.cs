@@ -350,6 +350,10 @@ namespace OpenSquare.Core.Multiplayer
         /// office must exist and be playable, not be held ex officio, have a
         /// free place (its <c>MaxHolders</c>, per district for a territorial
         /// one, which needs a district). The head office counts as the empty id.
+        /// Levels (issue #1408): an office of the player's level or below it is
+        /// a town's role; above it only a level's head is played, and only in
+        /// the main municipality (one region over it); an office on another
+        /// branch of the hierarchy is never seated.
         /// </summary>
         public string SeatProblem(Politics.GovernanceDefinition definition, byte municipality, string office, byte territory, int player)
         {
@@ -382,6 +386,16 @@ namespace OpenSquare.Core.Multiplayer
             if (o.Territorial && territory == 0)
             {
                 return Translations.Mark("That office serves a district; choose one.");
+            }
+
+            switch (LobbyRoles.PlaceOf(definition, o))
+            {
+                case OfficeLevelPlace.AboveTown when !o.Head:
+                    return Translations.Mark("Above the town, only the head of a level can be played.");
+                case OfficeLevelPlace.AboveTown when municipality != GovernedMunicipality:
+                    return Translations.Mark("The levels above the town are played from the main municipality.");
+                case OfficeLevelPlace.Elsewhere:
+                    return Translations.Mark("That office is not played from this town.");
             }
 
             byte t = o.Territorial ? territory : (byte)0;

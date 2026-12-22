@@ -157,9 +157,12 @@ closer to real countries (Portugal, France).
   (councillor, vereador, conseiller municipal) with voting, petitions,
   motions and campaigning, and no building tools.
 - **Playable by default:** the head of the municipality, the team it
-  appoints, the opposition seats and sub-municipal heads. Region,
-  intermunicipal bodies and the state are run by the game; the state's head
-  office (and the French préfet) only in god mode.
+  appoints, the opposition seats and sub-municipal heads, and the region's
+  head (issue #1408: co-funding, the intermunicipal networks, the region's
+  opinion; [GOVERNANCE.md](../GOVERNANCE.md#above-the-town)), run by the
+  game while nobody holds it. Other intermunicipal bodies and the state are
+  run by the game; the state's head office (and the French préfet) only in
+  god mode.
 - **Built:** the team panel (pictograms; see
   [GOVERNANCE.md](../GOVERNANCE.md), "The team panel"), so the `gov`
   console command is for developers. Territory for sub-municipal offices

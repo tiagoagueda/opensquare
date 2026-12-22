@@ -81,6 +81,14 @@ namespace OpenSquare.Core.Politics
         public const string StateTaxes = "state.taxes";
         public const string StateOversight = "state.oversight";
 
+        // The region above the town (issue #1408): played by its regional president, run by the game while nobody holds it.
+        /// <summary>Answer the town's requests for regional co-funding and offer the region's own (partner 0 of the agreements).</summary>
+        public const string RegionFunding = "region.funding";
+        /// <summary>Build and run what the ruleset gives an intermunicipal owner (regional buses, bulk water, regional roads).</summary>
+        public const string RegionNetworks = "region.networks";
+        /// <summary>Decide what the ruleset leaves to the region (an approval <c>by = "region"</c>) and give the region's opinion (<c>region_opinion</c>).</summary>
+        public const string RegionOpinion = "region.opinion";
+
         // The game itself (pace, weather): the host's, whatever office they hold.
         public const string GamePace = "game.pace";
         public const string GameWeather = "game.weather";
@@ -97,6 +105,7 @@ namespace OpenSquare.Core.Politics
             PoliticsVote, PoliticsPropose, PoliticsDecide, PoliticsReferendum, PoliticsPetition, PoliticsCoalition, PoliticsCampaign, PoliticsMotion, PoliticsTerritory, PoliticsLobby, PoliticsAgreements,
             TeamAppoint, TeamDismiss, TeamDelegate,
             StateRoads, StateRail, StateGrid, StateServices, StateTaxes, StateOversight,
+            RegionFunding, RegionNetworks, RegionOpinion,
             GamePace, GameWeather, GameRoles,
         };
 

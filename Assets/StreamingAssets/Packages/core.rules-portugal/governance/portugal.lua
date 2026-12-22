@@ -13,8 +13,8 @@
 -- Mapping to the game: the player governs the município as Presidente da
 -- Câmara. Vereadores are elected on the câmara lists; the presidente hands
 -- areas (pelouros) to some of them, which is how co-op roles work here. The
--- intermunicipal, regional and national tiers are run by the game (the
--- national one is playable in god mode). Districts (distritos) are left out:
+-- intermunicipal and national tiers are run by the game (the national one is
+-- playable in god mode); the CCDR's presidente may be a player's. Districts (distritos) are left out:
 -- since 2011 they have no government of their own.
 --
 -- Format: docs/GOVERNANCE.md. Icons are Lucide names. Office names are
@@ -62,9 +62,12 @@ return {
       permissions = { "state.*", "politics.*", "team.*" } },
 
     -- Região: the CCDR plans regional funds and gives opinions on plans.
+    -- Playable from the lobby (docs/GOVERNANCE.md, "Above the town"); it
+    -- also runs what the rules give the intermunicipal level, as the CIM
+    -- is not played.
     { id = "presidente_ccdr", name = "Presidente da CCDR", icon = "map", level = "regiao",
-      filled_by = "election", elected_by = "conselho_ccdr", head = true, playable = false,
-      permissions = { "state.oversight" } },
+      filled_by = "election", elected_by = "conselho_ccdr", head = true, playable = true,
+      permissions = { "state.oversight", "region.funding", "region.networks", "region.opinion" } },
 
     -- CIM or área metropolitana: the presidentes of its câmaras meet in the
     -- conselho; one of them presides. Transport authority in the AML/AMP.

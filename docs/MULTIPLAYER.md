@@ -1464,6 +1464,14 @@ is no player and holds no municipality or role.
   free place, and a territorial one names its district. People may be
   seated in a neighbour the lobby lists: it gets a government of its own
   when the game starts ("Neighbours governed by players" below, issue #442).
+- **Above the town** (issue #1408). The roles list ends the main
+  municipality's roles with the heads of the levels above it that the
+  hierarchy marks playable (the regional president: `LobbyRoles.AboveTown`,
+  labelled "Above the town: …"). Above the town only a level's head is
+  seated, and only in the main municipality: one region over it, none for
+  the neighbours (`SeatProblem`; at the start `LobbyStart` skips such a seat
+  elsewhere). Nobody seated there: the game runs the region. What the seat
+  gives: "Above the town" in [GOVERNANCE.md](GOVERNANCE.md#above-the-town).
 
 **Changes are broadcast, not private.** Every peer keeps a copy of the
 lobby and changes it only by applying `LobbyChange`s (`Join`, `Leave`,

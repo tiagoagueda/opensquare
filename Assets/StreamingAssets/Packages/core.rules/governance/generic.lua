@@ -34,10 +34,14 @@ return {
       filled_by = "election", elected_by = "parliament", head = true, playable = "god_mode",
       permissions = { "state.*", "politics.*" } },
 
-    -- The region is run by the game: it gives opinions and funds.
+    -- The region: it co-funds what the town builds, builds and runs the
+    -- intermunicipal networks, and gives its opinion where the approvals ask
+    -- for it (docs/GOVERNANCE.md, "Above the town"). A player may hold it
+    -- from the lobby; the game runs it while nobody does, and wins its
+    -- elections (one game holds one town, not the region's voters).
     { id = "regional_president", name = "Regional president", icon = "map", level = "region",
-      filled_by = "election", head = true, playable = false,
-      permissions = { "state.oversight" } },
+      filled_by = "election", head = true, playable = true,
+      permissions = { "state.oversight", "region.funding", "region.networks", "region.opinion" } },
 
     -- The mayor: head of the list that wins the assembly. Leads the team,
     -- decides what is the mayor's to decide, deals with the other parties.

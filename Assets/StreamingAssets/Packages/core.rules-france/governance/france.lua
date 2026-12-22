@@ -15,8 +15,9 @@
 -- Mapping to the game: the player governs the commune as maire. Adjoints and
 -- conseillers délégués are the co-op roles: the maire picks them, the council
 -- confirms adjoints, and what each may do is what the maire delegates.
--- Département, région and the EPCI are run by the game; the État is playable
--- in god mode, and its préfet oversees the commune.
+-- Département and the EPCI are run by the game; the région's président may
+-- be a player's; the État is playable in god mode, and its préfet oversees
+-- the commune.
 --
 -- Format: docs/GOVERNANCE.md. Icons are Lucide names. Office names are
 -- French proper names and are not translated.
@@ -65,10 +66,12 @@ return {
       appointed_by = "premier_ministre", playable = "god_mode",
       permissions = { "state.oversight" } },
 
-    -- Région, département, EPCI: run by the game.
+    -- Région: co-funds, runs the regional transport (TER, interurban
+    -- coaches) and gives opinions; playable from the lobby (docs/GOVERNANCE.md,
+    -- "Above the town"). Département and EPCI: run by the game.
     { id = "president_region", name = "Président du conseil régional", icon = "map", level = "region",
-      filled_by = "election", elected_by = "conseil_regional", head = true, playable = false,
-      permissions = {} },
+      filled_by = "election", elected_by = "conseil_regional", head = true, playable = true,
+      permissions = { "region.funding", "region.networks", "region.opinion" } },
     { id = "president_departement", name = "Président du conseil départemental", icon = "map-pin", level = "departement",
       filled_by = "election", elected_by = "conseil_departemental", head = true, playable = false,
       permissions = {} },
