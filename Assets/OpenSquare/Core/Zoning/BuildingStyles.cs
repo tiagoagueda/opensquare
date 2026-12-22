@@ -294,14 +294,16 @@ namespace OpenSquare.Core.Zoning
             },
             new BuildingStyle
             {
-                // south-asia: white, saffron, pink, pale green, sky blue, sandstone; terracotta, grey flat roofs.
+                // south-asia: white, saffron, pink, pale green, sky blue, sandstone, turquoise and butter yellow (the washes of the
+                // region's streets, as core.region-south-asia paints them); terracotta tile under the old hipped roofs, grey concrete
+                // flats after 1947 (wave 15, #971).
                 Region = BuildingRegion.SouthAsia, Id = "south-asia",
-                Walls = new uint[] { 0xF2F0EA, 0xE8A440, 0xE39AB0, 0xB5D3A0, 0x9CC3E0, 0xC99566 },
+                Walls = new uint[] { 0xF2F0EA, 0xE8A440, 0xE39AB0, 0xB5D3A0, 0x9CC3E0, 0xC99566, 0x4DAAA8, 0xEBCB60 },
                 TileRoof = 0xA85A3A, FlatRoof = 0xA09C92,
                 Eras = new[]
                 {
-                    Era("traditional", 0, 1947, new[] { 5, 1, 2, 0 }, StyleRoof.Flat, 0f, 0.2f, 0.8f),
-                    Era("modern", 1947, 0, new[] { 0, 1, 2, 3, 4 }, StyleRoof.Flat, 0f, 0.3f, 0.75f),
+                    Era("traditional", 0, 1947, new[] { 5, 1, 2, 0 }, StyleRoof.Hipped, 0.3f, 0.2f, 0.8f),
+                    Era("modern", 1947, 0, new[] { 0, 1, 2, 3, 4, 6, 7 }, StyleRoof.Flat, 0f, 0.3f, 0.75f),
                 },
             },
             new BuildingStyle
