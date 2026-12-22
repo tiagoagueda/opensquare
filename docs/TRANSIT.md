@@ -2462,9 +2462,11 @@ splits it (below).
   else the one that can by all of it (`IslandPlan.CheckSplit`). The island's
   first face is the right-hand track's. The same refusals as a spread apply
   (structures, junctions inside the stretch, a platform on it, room). The
-  draw is one undo, as any island; undo leaves the split track as it is. The
-  two single tracks take each its own direction from the setup (both ways);
-  the double's own directions per track are not carried over.
+  draw is one undo, as any island; undo leaves the split track as it is. Each
+  single track keeps the direction its track had in the double track
+  (`TrackSplit.TrackDirections`): one way each as before, so running side and
+  signalling stay as they were; a two-way double track's tracks stay two-way.
+  Laying the double track again for a resize keeps them too.
 - **Resizing (#1397).** In island mode the handles reshape an island, both
   faces together: an end drags the length along the track, the middle the
   width (`ResizeIslandCommand`), with the same live preview and price as

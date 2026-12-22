@@ -43,6 +43,66 @@ namespace OpenSquare.Core.Transit
         }
 
         /// <summary>
+        /// Which way trains run on each of a section's tracks, looking along the segment, left track first; empty for a
+        /// section without track. A double track's are kept when it is split for an island, each on its own single track
+        /// (#1397: one-way per track stays one-way, a two-way double track's tracks stay two-way).
+        /// </summary>
+        public static List<TrackDirection> TrackDirections(CrossSection section)
+        {
+            var found = new List<(float offset, TrackDirection direction)>();
+            if (section != null)
+            {
+                for (int i = 0; i < section.Lanes.Count; i++)
+                {
+                    LaneSpec lane = section.Lanes[i];
+                    if (lane.Type == LaneType.Rail || lane.Type == LaneType.LightRail) found.Add((section.LaneOffset(i), Of(lane.Direction)));
+                }
+            }
+
+            found.Sort((a, b) => a.offset.CompareTo(b.offset));
+            var directions = new List<TrackDirection>(found.Count);
+            foreach ((float _, TrackDirection direction) in found) directions.Add(direction);
+            return directions;
+        }
+
+        /// <summary>The same direction seen from the other end of the track.</summary>
+        public static TrackDirection Reversed(TrackDirection direction) =>
+            direction == TrackDirection.Forward ? TrackDirection.Backward : direction == TrackDirection.Backward ? TrackDirection.Forward : TrackDirection.Both;
+
+        static TrackDirection Of(LaneDirection direction) =>
+            direction == LaneDirection.Forward ? TrackDirection.Forward : direction == LaneDirection.Backward ? TrackDirection.Backward : TrackDirection.Both;
+
+        static LaneDirection Of(TrackDirection direction) =>
+            direction == TrackDirection.Forward ? LaneDirection.Forward : direction == TrackDirection.Backward ? LaneDirection.Backward : LaneDirection.Both;
+
+        /// <summary>
+        /// <see cref="SectionWith(CrossSection,int,RailRules)"/> with its tracks running the given ways, left track first
+        /// (<see cref="TrackDirections"/>); a list of another length leaves the preset's.
+        /// </summary>
+        public static CrossSection SectionWith(CrossSection section, int tracks, IReadOnlyList<TrackDirection> directions, RailRules rules = null)
+        {
+            CrossSection made = SectionWith(section, tracks, rules);
+            if (made == null || directions == null) return made;
+            var order = new List<(float offset, int index)>();
+            for (int i = 0; i < made.Lanes.Count; i++)
+            {
+                LaneType type = made.Lanes[i].Type;
+                if (type == LaneType.Rail || type == LaneType.LightRail) order.Add((made.LaneOffset(i), i));
+            }
+
+            if (order.Count != directions.Count) return made;
+            order.Sort((a, b) => a.offset.CompareTo(b.offset));
+            for (int k = 0; k < order.Count; k++)
+            {
+                LaneSpec lane = made.Lanes[order[k].index];
+                lane.Direction = Of(directions[k]);
+                made.Lanes[order[k].index] = lane;
+            }
+
+            return made;
+        }
+
+        /// <summary>
         /// A railway section like <paramref name="section"/> with <paramref name="tracks"/> tracks: its kind, gauges, power,
         /// rack, rubber tyres, glazing, trough and line speed kept. Null for track that is no railway's (a tram's in a street).
         /// </summary>

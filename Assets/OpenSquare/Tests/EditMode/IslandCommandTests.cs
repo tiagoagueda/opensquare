@@ -125,6 +125,17 @@ namespace OpenSquare.Tests
             Assert.That(TracksAt(new float3(40f, 0f, 0f)), Is.EqualTo(2), "the double track before the island stays double");
             Assert.That(TracksAt(new float3(560f, 0f, 0f)), Is.EqualTo(2), "and after it");
             Assert.That(P(command.Platform).Width * 2f, Is.EqualTo(8f).Within(0.05f));
+            Assert.That(WayAlongX(P(command.Platform).Segment), Is.EqualTo(TrackDirection.Forward), "the right-hand track keeps its direction");
+            Assert.That(WayAlongX(P(far).Segment), Is.EqualTo(TrackDirection.Backward), "and the left-hand one its own");
+        }
+
+        /// <summary>Which way trains run on a single track's segment, looking towards +x.</summary>
+        TrackDirection WayAlongX(Entity segment)
+        {
+            List<TrackDirection> ways = TrackSplit.TrackDirections(SegmentCrossSection.Read(Em, segment));
+            Assert.That(ways.Count, Is.EqualTo(1));
+            bool towardsX = Em.GetComponentData<RoadSegment>(segment).Curve.Direction(0.5f).x >= 0f;
+            return towardsX ? ways[0] : TrackSplit.Reversed(ways[0]);
         }
 
         [Test]

@@ -295,6 +295,34 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void EachTrackOfASplitDoubleTrackKeepsItsDirection()
+        {
+            CrossSection twin = Double().Section;
+            List<TrackDirection> ways = TrackSplit.TrackDirections(twin);
+            Assert.That(ways, Is.EqualTo(new[] { TrackDirection.Backward, TrackDirection.Forward }), "left track first, one way each");
+
+            CrossSection left = TrackSplit.SectionWith(twin, 1, new[] { ways[0] });
+            CrossSection right = TrackSplit.SectionWith(twin, 1, new[] { ways[1] });
+            Assert.That(TrackSplit.TrackDirections(left), Is.EqualTo(new[] { TrackDirection.Backward }));
+            Assert.That(TrackSplit.TrackDirections(right), Is.EqualTo(new[] { TrackDirection.Forward }));
+            Assert.That(TrackSplit.TrackDirections(TrackSplit.SectionWith(twin, 1)), Is.EqualTo(new[] { TrackDirection.Both }),
+                "without directions a single track is two-way, as the preset");
+            Assert.That(TrackSplit.TrackDirections(TrackSplit.SectionWith(left, 2, new[] { TrackDirection.Backward, TrackDirection.Forward })),
+                Is.EqualTo(ways), "and back to the double track as it was");
+
+            CrossSection twoWay = TrackSplit.SectionWith(twin, 2, new[] { TrackDirection.Both, TrackDirection.Both });
+            Assert.That(TrackSplit.TrackDirections(twoWay), Is.EqualTo(new[] { TrackDirection.Both, TrackDirection.Both }));
+            List<TrackDirection> both = TrackSplit.TrackDirections(twoWay);
+            Assert.That(TrackSplit.TrackDirections(TrackSplit.SectionWith(twoWay, 1, new[] { both[1] })), Is.EqualTo(new[] { TrackDirection.Both }),
+                "a two-way double track's tracks stay two-way");
+
+            Assert.That(TrackSplit.Reversed(TrackDirection.Forward), Is.EqualTo(TrackDirection.Backward));
+            Assert.That(TrackSplit.Reversed(TrackDirection.Both), Is.EqualTo(TrackDirection.Both));
+            Assert.That(TrackSplit.TrackDirections(TrackSplit.SectionWith(twin, 1, new[] { TrackDirection.Forward, TrackDirection.Forward })),
+                Is.EqualTo(new[] { TrackDirection.Both }), "a list of another length leaves the preset's");
+        }
+
+        [Test]
         public void AnIslandOnADoubleTrackPartsItsTracksAtTheSamePoints()
         {
             PlatformTrack track = Double();
