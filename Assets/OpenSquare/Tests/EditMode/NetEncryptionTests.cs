@@ -156,12 +156,17 @@ namespace OpenSquare.Tests
         [Test]
         public void ProofsAreBoundToTheirConnection()
         {
-            byte[] nonce = new byte[ChallengeMessage.NonceBytes];
+            byte[] salt = new byte[Spake2.SaltBytes];
             byte[] one = Enumerable.Repeat((byte)1, 32).ToArray();
             byte[] two = Enumerable.Repeat((byte)2, 32).ToArray();
-            Assert.That(LockstepSession.PasswordProof("pw", nonce, one), Is.Not.EqualTo(LockstepSession.PasswordProof("pw", nonce, two)));
-            Assert.That(LockstepSession.AdminProof("pw", nonce, one), Is.Not.EqualTo(LockstepSession.AdminProof("pw", nonce, two)));
-            Assert.That(LockstepSession.HostProof("pw", nonce, one), Is.Not.EqualTo(LockstepSession.PasswordProof("pw", nonce, one)), "the host's proof is not the joiner's");
+            var a = new Spake2.Exchange(LockstepSession.JoinerSecret("pw", salt));
+            var b = new Spake2.Exchange(LockstepSession.CoordinatorSecret("pw", salt));
+            Assert.That(a.TryFinish(b.Share, LockstepSession.PasswordAad(one), out Spake2.Keys k1), Is.True);
+            Assert.That(a.TryFinish(b.Share, LockstepSession.PasswordAad(two), out Spake2.Keys k2), Is.True);
+            Assert.That(a.TryFinish(b.Share, LockstepSession.AdminAad(one), out Spake2.Keys k3), Is.True);
+            Assert.That(k1.ConfirmA, Is.Not.EqualTo(k2.ConfirmA), "SPAKE2's confirmations are bound to the connection (#1164)");
+            Assert.That(k1.ConfirmA, Is.Not.EqualTo(k3.ConfirmA), "and to what the secret is for");
+            Assert.That(k1.ConfirmB, Is.Not.EqualTo(k1.ConfirmA), "the host's confirmation is not the joiner's");
 
             // A mesh joiner's PeerHello too (#1090).
             byte[] link = LockstepSession.LinkProof(new byte[] { 9, 9 }, 3);
@@ -504,7 +509,8 @@ namespace OpenSquare.Tests
             {
                 LockstepSession joiner = LockstepSession.Join("127.0.0.1:" + listener.Port, Me("One", "open sesame"), new TcpNetDialer());
                 INetConnection c = null;
-                byte[] nonce = Enumerable.Range(1, ChallengeMessage.NonceBytes).Select(i => (byte)i).ToArray();
+                byte[] salt = Enumerable.Range(1, Spake2.SaltBytes).Select(i => (byte)i).ToArray();
+                var exchange = new Spake2.Exchange(LockstepSession.CoordinatorSecret("open sesame", salt));
                 bool challenged = false;
                 bool welcomed = false;
                 var watch = Stopwatch.StartNew();
@@ -522,20 +528,21 @@ namespace OpenSquare.Tests
                         if (m is HelloMessage && !challenged)
                         {
                             challenged = true;
-                            c.Send(NetCodec.Encode(new ChallengeMessage { Nonce = nonce, PasswordNeeded = true }));
+                            c.Send(NetCodec.Encode(new ChallengeMessage { Salt = salt, PasswordShare = exchange.Share }));
                         }
                         else if (m is ProofMessage proof && !welcomed)
                         {
                             welcomed = true;
                             byte[] binding = ((ISecureNetConnection)c).ChannelBinding;
-                            Assert.That(proof.Password, Is.EqualTo(LockstepSession.PasswordProof("open sesame", nonce, binding)), "the joiner's proof is bound to this connection");
+                            Assert.That(exchange.TryFinish(proof.PasswordShare, LockstepSession.PasswordAad(binding), out Spake2.Keys keys), Is.True);
+                            Assert.That(proof.PasswordConfirm, Is.EqualTo(keys.ConfirmA), "the joiner's confirmation is bound to this connection");
                             c.Send(NetCodec.Encode(new WelcomeMessage
                             {
                                 Player = 1,
                                 Token = new byte[16],
                                 Settings = new SessionSettings { Kind = SessionKind.Star },
                                 Coordinator = 0,
-                                HostProof = proves ? LockstepSession.HostProof("open sesame", nonce, binding) : Array.Empty<byte>(),
+                                HostProof = proves ? keys.ConfirmB : Array.Empty<byte>(),
                             }));
                         }
                     }

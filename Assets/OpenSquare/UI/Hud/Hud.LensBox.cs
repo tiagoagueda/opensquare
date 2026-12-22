@@ -44,11 +44,13 @@ namespace OpenSquare.UI
             box.ExpandedChanged += OnLensBoxExpanded;
             box.FavouriteRequested = ToggleLensFavourite;
 
+            // TRANSLATORS: A text in the hud, beside the mountain icon. Short text: keep the translation short too
             box.AddLayerToggle(LensLayers.Contours, IconKind.Mountain, "Contour lines", () => TerrainContours.Enabled, on => TerrainContours.Enabled = on);
             box.AddLayerToggle(LensLayers.Underground, IconKind.Underground, "See through the ground",
                 () => UndergroundView.Mode != UndergroundViewMode.Off,
                 on => UndergroundView.SetMode(on ? UndergroundViewMode.XRay : UndergroundViewMode.Off));
             box.AddLayerToggle(LensLayers.NoWater, IconKind.Water, "Hide the water, to see the beds (Shift+I)", () => WaterView.Hidden, WaterView.SetHidden);
+            // TRANSLATORS: A text in the hud, beside the district icon. Short text: keep the translation short too
             box.AddLayerToggle(LensLayers.DistrictNames, IconKind.District, "District names", () => DistrictsHud.NamesLayer, on => DistrictsHud.NamesLayer = on);
 
             if (m_Minimap == null) m_Minimap = new Minimap();

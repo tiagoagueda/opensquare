@@ -39,6 +39,7 @@ namespace OpenSquare.UI
         {
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A text in the land value overlay, beside the land value icon. Short text: keep the translation short too
                 Id = "landvalue", Name = "Land value", Icon = IconKind.LandValue,
                 IsShown = () => Shown,
                 Show = Show,
@@ -48,6 +49,7 @@ namespace OpenSquare.UI
             s_Ramp ??= NumberRamp.Goodness(high: 2f * LandValue.ReferenceEurosPerM2, low: 0f);
             if (s_Legend == null)
             {
+                // TRANSLATORS: A map lens title in the land value overlay, beside the land value icon. Short text: keep the translation short too
                 s_Legend = new MapLegend(IconKind.LandValue, "Land value", () => Show(false), lens: "landvalue");
                 s_Legend.SetEntries(NumberLegend.Entries(s_Ramp, Label, rows: 5, hiddenName: Translations.T("No road near: not building land")));
                 // The why glyph (#664): where the camera looks, every factor as a bar.
@@ -108,10 +110,12 @@ namespace OpenSquare.UI
             float2 at = ViewCentre();
             float here = layer.Sample(at.x, at.y);
             if (!(here > 0f)) return Translations.T("Where the camera looks: no road near, so no building land.");
+            // TRANSLATORS: A text in the land value overlay. {0} is the price per area; {1} is a percentage
             string note = Translations.T("Where the camera looks: {0}, {1} of an ordinary plot. Rents and what developers pay follow it.",
                 DisplayUnits.PricePerArea(here), DisplayUnits.Permille((int)math.round(here / LandValue.ReferenceEurosPerM2 * 1000f)));
             LandValueExplanation why = Why(at);
             if (why == null || why.Places == 0) return note;
+            // TRANSLATORS: A text in the land value overlay. {0} is a length
             return note + "\n" + Translations.T("Main factors within {0}, as things stand now:", DisplayUnits.Length(AreaHalfMetres))
                 + "\n" + FactorLines(why);
         }
@@ -159,6 +163,7 @@ namespace OpenSquare.UI
             return string.Join("\n", main.Select(FactorText));
         }
 
+        // TRANSLATORS: A text in the land value overlay. {0} is the factor name; {1} is a value
         /// <summary>"Water in view: +25 %", for the legend and the building's card.</summary>
         public static string FactorText(LandValueFactor factor) => Translations.T("{0}: {1}", FactorName(factor),
             (factor.Permille > 0 ? "+" : "−") + DisplayUnits.Permille(math.abs(factor.Permille)));

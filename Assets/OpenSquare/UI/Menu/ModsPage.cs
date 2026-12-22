@@ -33,13 +33,17 @@ namespace OpenSquare.UI
         public static VisualElement Build()
         {
             var page = Ui.Box("os-col", "os-grow");
+            // TRANSLATORS: A label in the mods page (element os-h2). Short text: keep the translation short too
             page.Add(Ui.Text("Content", "os-h2"));
             page.Add(Ui.Text("Packages add maps, buildings, vehicles, rules and plugins. The game's own content is a package too, always on. Community packages go in the content folder (named Mods on disk).", "os-note"));
 
             var sections = new List<(Section, string)>
             {
+                // TRANSLATORS: A name or label in the mods page. Short text: keep the translation short too
                 (Section.Installed, Translations.Mark("Installed")),
+                // TRANSLATORS: A name or label in the mods page. Short text: keep the translation short too
                 (Section.Repositories, Translations.Mark("Browse repositories")),
+                // TRANSLATORS: A name or label in the mods page. Short text: keep the translation short too
                 (Section.Git, Translations.Mark("Git")),
             };
             TabView view = Ui.TabView(sections, Section.Installed, (section, body) =>
@@ -83,6 +87,7 @@ namespace OpenSquare.UI
                     Directory.CreateDirectory(ModPaths.UserModsFolder);
                     Application.OpenURL("file:///" + ModPaths.UserModsFolder.Replace('\\', '/'));
                 }),
+                // TRANSLATORS: A button label in the mods page (element os-row). Short text: keep the translation short too
                 Ui.Button("Refresh", () => Fill(list, status)));
             installedTab.Add(toolbar);
             // Jobs started from an item here ("Update to", "Update now") or when the game started report here.
@@ -120,11 +125,13 @@ namespace OpenSquare.UI
                     t.SaveAsPlayer();
                     refresh();
                 });
+                // TRANSLATORS: A tooltip in the mods page. {0} is the key; {1} is the fingerprint
                 trust.tooltip = Translations.T("Trust every package signed with key {0} ({1}). Check the key with its author first.", signature.Key, fingerprint);
                 item.Actions.Add(trust);
             }
             else if (!ModTrust.Current.IsGameKey(fingerprint))
             {
+                // TRANSLATORS: A button label in the mods page. Short text: keep the translation short too
                 Button forget = Ui.Button("Stop trusting", () =>
                 {
                     ModTrust t = ModTrust.Current;
@@ -132,6 +139,7 @@ namespace OpenSquare.UI
                     t.SaveAsPlayer();
                     refresh();
                 });
+                // TRANSLATORS: A tooltip in the mods page. {0} is the key
                 forget.tooltip = Translations.T("Stop trusting key {0}; its packages show as signed by an unknown key.", signature.Key);
                 item.Actions.Add(forget);
             }
@@ -202,7 +210,9 @@ namespace OpenSquare.UI
             List<ModVerificationResult> failed = done.Where(d => !d.Passed).ToList();
             s_VerifiedNoteBad = failed.Count > 0;
             s_VerifiedNote = failed.Count == 0
+                // TRANSLATORS: A text in the mods page. {0} is a list of names, joined with commas
                 ? Translations.T("Checked on this game version: {0}.", string.Join(", ", done.Select(d => d.Id + " " + d.Version)))
+                // TRANSLATORS: A text in the mods page. {0} is a list of names, joined with commas
                 : Translations.T("Failed the check on this game version: {0}. See the package for why.", string.Join(", ", failed.Select(d => d.Id + " " + d.Version)));
             return true;
         }
@@ -288,12 +298,14 @@ namespace OpenSquare.UI
                 {
                     // Only the outcome on screen (#408); the order goes to the log.
                     status.RemoveFromClassList("os-error");
+                    // TRANSLATORS: A label in the mods page. {0} is the count
                     status.text = Translations.N(resolution.LoadOrder.Count, "{0} package will load.", "{0} packages will load.", resolution.LoadOrder.Count);
                     Debug.Log("OpenSquare: the enabled content loads in this order: " + string.Join(", ", resolution.LoadOrder.Select(p => p.ToString())));
                 }
                 else
                 {
                     status.AddToClassList("os-error");
+                    // TRANSLATORS: A label in the mods page. {0} is a list of names, joined with commas
                     status.text = Translations.T("This set cannot load: {0}", string.Join(" ", resolution.Errors));
                 }
             }
@@ -326,6 +338,7 @@ namespace OpenSquare.UI
                 var tabsHost = Ui.Box("os-col", "os-grow");
                 list.Add(tabsHost);
 
+                // TRANSLATORS: A name or label in the mods page. Short text: keep the translation short too
                 var tabs = new List<(ModCategory?, string)> { (null, Translations.Mark("All")) };
                 tabs.AddRange(counts.Select(c => ((ModCategory?)c.Category, ModCategories.EnglishName(c.Category))));
                 if (s_LastTab.HasValue && !counts.Any(c => c.Category == s_LastTab.Value))
@@ -408,6 +421,7 @@ namespace OpenSquare.UI
                     Check();
                 });
                 item.SetSelected(toggle.value);
+                // TRANSLATORS: A label in the mods page (element os-badge). Short text: keep the translation short too
                 if (itemOrigin == ModOrigin.Folder) item.Badges.Add(Ui.Text("content folder", "os-badge")); // git and repository add their own badges
                 GitContentPanel.Decorate(item, group, () => Fill(list, status));
                 RepositoryPanel.Decorate(item, group, () => Fill(list, status)); // #362
@@ -415,6 +429,7 @@ namespace OpenSquare.UI
                 TrustedPluginPanel.Decorate(item, () => Fill(list, status)); // #368: permission for C# code
                 LuaPluginPermissionsPanel.Decorate(item); // #587: what its Lua plugins may ask to do
                 ModPackage checkedPackage = badge.Package;
+                // TRANSLATORS: A button label in the mods page. Short text: keep the translation short too
                 Button check = Ui.Button("Check", () =>
                 {
                     // #409: load its content against this build and keep the result for these files and this game version.

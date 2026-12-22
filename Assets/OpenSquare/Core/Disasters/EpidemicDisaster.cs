@@ -30,6 +30,7 @@ namespace OpenSquare.Core.Disasters
 
         public override string Id => DisasterIds.Epidemic;
 
+        // TRANSLATORS: A name or label in the epidemic disaster. Short text: keep the translation short too
         public override string Name => Translations.Mark("Epidemic");
 
         public override DisasterHazard Hazards => DisasterHazard.Disease;

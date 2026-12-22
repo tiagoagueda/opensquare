@@ -302,6 +302,7 @@ namespace OpenSquare.Core.Rules
 
             if (StartDate is ScenarioDay start && !start.IsValid)
             {
+                // TRANSLATORS: A text in the scenario draft. {0} is the start
                 problems.Add(Translations.T("The start date {0} is not a day of the calendar.", start));
             }
 
@@ -317,16 +318,20 @@ namespace OpenSquare.Core.Rules
                 string name = string.IsNullOrEmpty(u.Feature) ? "?" : u.Feature;
                 if (!IsValidFeature(u.Feature))
                 {
+                    // TRANSLATORS: A text in the scenario draft. {0} is a name
                     problems.Add(Translations.T("Unlock {0}: a feature id is a kind and a name, such as \"service.fire\" or \"transport.bus\".", name));
                 }
                 else if (!seenFeatures.Add(u.Feature))
                 {
+                    // TRANSLATORS: A text in the scenario draft. {0} is a name
                     problems.Add(Translations.T("Unlock {0} is listed twice.", name));
                 }
 
+                // TRANSLATORS: A text in the scenario draft. {0} is a name
                 CheckCondition(u.Condition, Translations.T("Unlock {0}", name), locked, isKnownStat, problems);
                 if (u.Condition.After.Contains(u.Feature))
                 {
+                    // TRANSLATORS: A text in the scenario draft. {0} is a name
                     problems.Add(Translations.T("Unlock {0} waits for itself.", name));
                 }
             }
@@ -334,6 +339,7 @@ namespace OpenSquare.Core.Rules
             string cycle = FindCycle();
             if (cycle != null)
             {
+                // TRANSLATORS: A text in the scenario draft. {0} is the cycle
                 problems.Add(Translations.T("Unlocks wait for each other in a circle and never unlock: {0}.", cycle));
             }
 
@@ -343,18 +349,22 @@ namespace OpenSquare.Core.Rules
                 string name = string.IsNullOrEmpty(o.Id) ? "?" : o.Id;
                 if (!IsValidId(o.Id))
                 {
+                    // TRANSLATORS: A text in the scenario draft. {0} is a name
                     problems.Add(Translations.T("Objective {0}: the id must be lower-case letters, digits, '-' or '_'.", name));
                 }
                 else if (!seenObjectives.Add(o.Id))
                 {
+                    // TRANSLATORS: A text in the scenario draft. {0} is a name
                     problems.Add(Translations.T("Objective {0} is listed twice.", name));
                 }
 
                 if (o.By is ScenarioDay by && !by.IsValid)
                 {
+                    // TRANSLATORS: A text in the scenario draft. {0} is a name; {1} is a value
                     problems.Add(Translations.T("Objective {0}: the deadline {1} is not a day of the calendar.", name, by));
                 }
 
+                // TRANSLATORS: A text in the scenario draft. {0} is a name
                 CheckCondition(o.Condition, Translations.T("Objective {0}", name), locked, isKnownStat, problems);
             }
 
@@ -365,6 +375,7 @@ namespace OpenSquare.Core.Rules
         {
             if (c.IsEmpty)
             {
+                // TRANSLATORS: A text in the scenario draft. {0} is the what
                 problems.Add(Translations.T("{0} needs a condition: statistics, features unlocked first or a date.", what));
                 return;
             }
@@ -378,6 +389,7 @@ namespace OpenSquare.Core.Rules
                     {
                         if (isKnownStat != null && !isKnownStat(stat))
                         {
+                            // TRANSLATORS: A text in the scenario draft. {0} is the what; {1} is the stat
                             problems.Add(Translations.T("{0}: there is no statistic called '{1}'.", what, stat));
                         }
                     }
@@ -392,12 +404,14 @@ namespace OpenSquare.Core.Rules
             {
                 if (!locked.Contains(after))
                 {
+                    // TRANSLATORS: A text in the scenario draft. {0} is the what; {1} is the after
                     problems.Add(Translations.T("{0} waits for {1}, which the scenario never locks.", what, after));
                 }
             }
 
             if (c.From is ScenarioDay from && !from.IsValid)
             {
+                // TRANSLATORS: A text in the scenario draft. {0} is the what; {1} is the from
                 problems.Add(Translations.T("{0}: {1} is not a day of the calendar.", what, from));
             }
         }

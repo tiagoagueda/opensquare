@@ -214,22 +214,34 @@ namespace OpenSquare.Core.People
 
         /// <summary>A grade in words (marked for translation): very good, good, average, poor, very poor.</summary>
         public static string GradeLabel(float grade) =>
+            // TRANSLATORS: A name or label in the wellbeing. Short text: keep the translation short too
             grade >= 0.5f ? Translations.Mark("Very good")
+            // TRANSLATORS: A name or label in the wellbeing. Short text: keep the translation short too
             : grade >= 0.15f ? Translations.Mark("Good")
+            // TRANSLATORS: A name or label in the wellbeing. Short text: keep the translation short too
             : grade > -0.15f ? Translations.Mark("Average")
+            // TRANSLATORS: A name or label in the wellbeing. Short text: keep the translation short too
             : grade > -0.5f ? Translations.Mark("Poor")
+            // TRANSLATORS: A name or label in the wellbeing. Short text: keep the translation short too
             : Translations.Mark("Very poor");
 
         /// <summary>A part's name (marked for translation).</summary>
         public static string PartLabel(WellbeingPart part) => part switch
         {
+            // TRANSLATORS: A name or label in the wellbeing. Short text: keep the translation short too
             WellbeingPart.Environment => Translations.Mark("Environment"),
             WellbeingPart.Access => Translations.Mark("Access on foot"),
+            // TRANSLATORS: A name or label in the wellbeing. Short text: keep the translation short too
             WellbeingPart.Services => Translations.Mark("Public services"),
+            // TRANSLATORS: A name or label in the wellbeing. Short text: keep the translation short too
             WellbeingPart.Safety => Translations.Mark("Safety"),
+            // TRANSLATORS: A name or label in the wellbeing. Short text: keep the translation short too
             WellbeingPart.Green => Translations.Mark("Green space"),
+            // TRANSLATORS: A name or label in the wellbeing. Short text: keep the translation short too
             WellbeingPart.Heat => Translations.Mark("Heat"),
+            // TRANSLATORS: A name or label in the wellbeing. Short text: keep the translation short too
             WellbeingPart.Signal => Translations.Mark("Phone signal"),
+            // TRANSLATORS: A name or label in the wellbeing. Short text: keep the translation short too
             _ => Translations.Mark("Neighbours' satisfaction"),
         };
 

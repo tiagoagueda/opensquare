@@ -103,20 +103,27 @@ namespace OpenSquare.UI
             }
 
             if (city.NoPower.Count > 0)
+                // TRANSLATORS: A text in the next goals. {0} is the where
                 Add(new NextGoal("power", "zap", Translations.T("Connect electricity to {0}", Where(city.NoPower)), city.NoPower));
             if (city.NoWater.Count > 0)
+                // TRANSLATORS: A text in the next goals. {0} is the where
                 Add(new NextGoal("water", "droplet", Translations.T("Connect water to {0}", Where(city.NoWater)), city.NoWater));
             if (city.NoSewer.Count > 0)
+                // TRANSLATORS: A text in the next goals. {0} is the where
                 Add(new NextGoal("sewers", "waves", Translations.T("Connect sewers to {0}", Where(city.NoSewer)), city.NoSewer));
 
             if (city.PowerSupplied < Enough)
+                // TRANSLATORS: A text in the next goals. {0} is a percentage
                 Add(new NextGoal("power.more", "zap", Translations.T("Make more electricity: {0}% of demand is met", Percent(city.PowerSupplied))));
             if (city.WaterSupplied < Enough)
+                // TRANSLATORS: A text in the next goals. {0} is a percentage
                 Add(new NextGoal("water.more", "droplet", Translations.T("Supply more water: {0}% of demand is met", Percent(city.WaterSupplied))));
             if (city.SewageCollected < Enough)
+                // TRANSLATORS: A text in the next goals. {0} is a percentage
                 Add(new NextGoal("sewers.more", "waves", Translations.T("Improve the sewers: {0}% of wastewater is carried away", Percent(city.SewageCollected))));
 
             if (city.Residents >= 200 && city.Unemployment > 0.1)
+                // TRANSLATORS: A text in the next goals. {0} is a percentage
                 Add(new NextGoal("jobs", "briefcase", Translations.T("Make room for jobs: {0}% are looking for work", Percent(city.Unemployment))));
 
             if (city.Residents >= 300 && !city.HasFire) Add(new NextGoal("fire", "flame", Translations.T("Build a fire station")));
@@ -133,6 +140,7 @@ namespace OpenSquare.UI
                 foreach (int target in s_Populations)
                 {
                     if (city.Residents >= target) continue;
+                    // TRANSLATORS: A text in the next goals. {0} is a number
                     var goal = new NextGoal("population." + target, "users", Translations.T("Reach {0} residents", DisplayUnits.Count(target)));
                     if (dismissed == null || !dismissed.Contains(goal.Id)) population = goal;
                     break;

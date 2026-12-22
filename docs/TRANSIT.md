@@ -218,10 +218,30 @@ train of another gauge that cannot even leave the depot says nothing of where
 the track is cut. Trains with no gauge of their own are tried in every gauge
 the kind's track is laid to (#619); a standard-gauge train is also tried on new
 bogies in a broad gauge whose loading gauge its body fits (#1151: the Russian
-and Indian ones), as its id with `@1520` or `@1676`. A surface station is also refused, at the cursor, when a
+and Indian ones, and the Irish and Iberian, #966), as its id with `@1520`, `@1676`, `@1600` or `@1668`. A surface station is also refused, at the cursor, when a
 street crosses its platform on the level: no track lies in a level crossing,
 so no train could stand there (`StationRules.StreetCrossesPlatform`; not in the
 editor, and not for a street on a bridge or in a tunnel above or below it).
+
+**Loading gauge** (#966, #1151). Track has a loading gauge, the widest and tallest
+body a train may have (`rail.loading_gauges`, metres; `RailRules.LoadingGaugeOf`):
+Russian 3.75 by 5.3, Indian 3.66 by 4.27, Irish 3.2 by 4.3 and Iberian 3.2 by 5.2
+(Spanish and Portuguese bodies are 3.0 to 3.1 m wide), whatever the map, and on
+standard gauge by region, where the game's country has one (`core.rules`: Britain
+2.9 by 4.7, North America 3.4 by 6.1, Japan 3.4 by 4.5, and 3.0 by 4.9 on cape
+gauge). The heights count a raised pantograph, as the models'. A train whose model
+is wider or taller than the loading gauge of its own gauge is **refused** on that
+track (`TransitVehicleCatalog.LoadingGaugeRefusal`, checked where a line's train
+is checked, so a new line passes over it to the next vehicle and the automatic
+choice, the vehicle cards, mixed fleets, renewals and the state's lines agree):
+the line panel greys its card and the reason is on mouse-over ("Too big for this
+track's loading gauge: the body is 3.2 m wide and 4.2 m tall, the track takes
+2.9 m by 4.7 m"). Nothing is refused where the rules give the gauge no loading
+gauge (a map with no such region), for a body of unknown size, a guided tram, or
+a tram on street track. A region that only has a loading gauge (`british`,
+`north_american`, `japanese`) keeps the rules' gauges. The same check is what
+allows standard-gauge stock on new bogies in a broad gauge (above); a loading gauge
+of standard gauge only limits, it never rebuilds stock to standard gauge.
 
 ### Transit systems (issue #434)
 
@@ -1963,8 +1983,13 @@ and eight hex digits, a hash of its units' ids; `Type` finds it again by
 trying the formations the catalog's units can make (`Core/Transit/CoupledFormations.cs`,
 tested by `CoupledUnitsTests` in .NET). Each unit is drawn as its own model,
 its end cars at its ends (`AgentProfile.FormationId`). The platform check
-and the step fewer work on formations as on units of one model. A tilting
-unit behind a front unit that does not tilt is drawn upright.
+and the step fewer work on formations as on units of one model.
+
+**Tilt in mixed trains** (#933). A train leans into curves only where every
+one of its units tilts: a tilting unit coupled to one that does not has its
+tilt locked out for the whole train, as railways do, whichever unit leads
+(`BodyTilt.TrainLeans`, tested by `TrainTiltLockoutTests` in .NET). Each
+unit's pantographs are found whichever unit leads, not only the front one's.
 
 **Later.** Coupled versions of the country packs'
 high-speed trains with names of their own; a station model as long as
@@ -1996,6 +2021,15 @@ at its end in its running time, so timetables and running times follow
 either way (`TrainBrakingRunTests`). A few dozen route steps a train a
 tick; nothing for other vehicles.
 
+**Until the last car is clear** (#1002). A train keeps to a lower speed
+until its last car has left it, not only until its front has: a
+restriction, a switch or slower track that any of its length is still on
+holds it down, and it speeds up once its tail is off
+(`TrafficSim.FindTrainTail`, the trams' `SpeedStretches` of #1308). A
+coupled train is held for its whole length. A train moved by events runs
+the lane after it at the one speed that takes as long, its first train
+length at the restriction's speed counted in (`TrainBrakingRunTests`).
+
 **On a stretch of track.** The track inspector shows the line speed and
 any restriction, with a step slower and a step faster
 (`SetTrackRestrictionCommand`, addressed by position; the roads office
@@ -2016,8 +2050,13 @@ drawn under the ring (`SetTrackRestrictionCommand` with a radius).
 stretch is entered at another speed than the railways it comes from, a
 board of its speed beside the track a little in, on the side trains run on,
 facing them (`TrackRestrictions.NeedsBoard`, drawn by the junction
-furniture). The road speed signs' look stands in for rail boards until a
-region's pack has some; a speed it has no sign for is not drawn.
+furniture). The board is a rail speed board of its own (#1002): a plain white
+board with black figures, in km/h or, where the player reads miles, in mph
+(`Core/Rail/RailBoardStyles.cs`, tested by `RailBoardStylesTests` in .NET;
+the models in `core.europe-signs`, docs/ASSETS.md). A region kit may name
+boards of its own (`[rail_boards]`; the United States kit's are the plain
+board in mph). A speed with no board of its own, such as a 120 km/h line read
+in mph, shows the highest board below it; nothing is drawn below the lowest.
 
 **On a line.** The lines panel shows a train line's top speed beside its
 units, a step lower and a step higher (`SetLineTopSpeedCommand`), below
@@ -2025,8 +2064,8 @@ the fastest of its trains; its trains' profiles keep to it, so running
 times and the timetable's vehicles follow. Saved with the line
 (`transport.facilities` version 16).
 
-**Later.** Rail speed boards of their own in the region packs; trains
-keeping to a restriction until their last car has left it.
+**Later.** Warning boards ahead of a restriction; boards of other
+national looks (Germany's Lf 7, for one) in region kits.
 
 **Platforms beside the track** (#1121). A surface station's platforms are
 laid in 20 m sections along its front, each beside the railway that runs
@@ -2639,7 +2678,16 @@ counted in the leg times the line learns. It reads only the vehicles' saved
 state, so every machine holds the same and no saved format changed. Cost: one
 pass over the line's vehicles at each stop call.
 
-Not yet: the player turning it off.
+**Turning it off** (#718). The line's timetable section has one toggle, a
+picture of three of its vehicles evenly spaced: lit while its vehicles are
+held to spread out, dark when each runs on its own and may bunch
+(`SetLineHeadwayHoldingCommand`, `TransportEditor.SetLineHeadwayHolding`,
+`BusLine.HoldingOff`). It is on for new lines and for every line of an older
+save, so a loaded city runs as it did; it is offered only for the modes
+holding applies to. A line turned off is saved (`transport.facilities`
+version 18); `SaveLoadTests.HeadwayHoldingTurnedOffComesBackOff` checks it.
+Turning it off does not change the terminus queue (#1332): vehicles still
+leave their terminus in the order they came, a headway apart.
 
 ### Ridership (issue #674)
 
@@ -2860,7 +2908,8 @@ does not run on into it (`GaugeChangers`, preset id
 a railway in hand, rows of named buttons change one thing and keep the
 rest: tracks (single to quadruple), electrification (none, overhead wire,
 third rail), power system, steel or rubber-tyred (third-rail metro only,
-#1189, below), and gauge (the dual pairs among them). The
+#1189, below), a closed or glass-topped tube (the vacuum tube only, #1179,
+in "Maglev and vacuum tubes"), and gauge (the dual pairs among them). The
 gauges are the kind's own and those of the game's region (#1151: a game in
 Russia builds to 1520 mm and offers standard gauge and 1524 mm too; see
 RULESETS.md, "Railways"). A row
@@ -3250,8 +3299,17 @@ reads. The map mode "Goods on their way" (`cargo-flows`, `CargoLensMap` in
 colours the ground within 150 m of where a load starts or ends a trip by the
 tonnes touching it; its legend gives the tonnes leaving and arriving where the
 camera looks, the tonnes by carrier and the heaviest flow. It is built at most
-every five seconds of real time. Not yet: the flows drawn as lines between
-places, and a choice of one kind of goods or carrier.
+every five seconds of real time. While the map mode is up the 30 heaviest flows
+are also drawn as straight lines between the centres of their two squares
+(`CargoLensMap.Lines`, `UI/Hud/FlowLinesOverlay.cs`; wave 12): coloured by
+carrier (orange lorries, blue freight trains, teal ships, purple planes, grey
+pipelines), as wide as their tonnes (by square root), with a head at the end the
+goods go to. Lines between a square and itself are left out. The legend has a
+row for each carrier on its way, in the carrier's colour with its tonnes: click
+it to hide or show that carrier's lines and colours; and a row that goes through
+the goods on their way, one at a time, then all again. The choice
+(`CargoFilter`) lasts the session and is never saved. Not yet: lines that follow
+the roads, rails and sea lanes instead of running straight.
 
 The economy's rail shipments (imports and exports by a railway leaving the
 map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,
@@ -3359,7 +3417,9 @@ load (`load-*` parts, docs/ASSETS.md "Moving parts", #939) are drawn as full
 as the goods aboard make them, filled one after another from the wagon behind
 the locomotive as it leaves the yard; at a call they are drawn emptied and
 filled wagon by wagon over the handling time (`WagonLoads`; the call is kept
-by the run, `Run.FreightCall`, and not saved).
+by the run, `Run.FreightCall`, and not saved). A wagon whose load changes at a call also opens its doors or
+hatches (sliding doors, tank lids, roof hatches) a few seconds before the yard works it and shuts them after
+(#944, `WagonLoads.Working`).
 
 **Later**: goods by commodity in the right wagons (tank and
 hopper wagons are in the pack); trains run to demand rather than to a fixed
@@ -3934,8 +3994,8 @@ vehicle the calendar offers, so vacuum tubes come only in games from 2045
 2034.
 
 **Drawn** by the kind's look (`RailKindRules.Look`, `TrackLook`;
-`RoadMeshBuilder.Guideways.cs`): a vacuum tube as a closed steel tube on
-saddles every 25 m, instead of rails on sleepers. A maglev's guideway
+`RoadMeshBuilder.Guideways.cs`): a vacuum tube as a round tube
+(#1179), instead of rails on sleepers. A maglev's guideway
 (#1178, `MaglevGuideway`, `RoadMeshBuilder.Maglev.cs`) is a concrete beam
 for each track with a T-shaped top 2.8 m wide that the vehicle wraps round,
 the long-stator packs under the top's edges and the guidance rails on them;
@@ -3957,8 +4017,66 @@ it on the ground, steel heads on their own columns in the air); a crossover
 is a switch beam on each track. A dead end is closed by a concrete end
 block on the last 3 m of each beam, standing 0.9 m over the running
 surface, and gets no buffer stop (`TrackEnds.EndPieceFor`; a package can
-still set one). Not yet: the Japanese trough guideway, and lower levels of
-detail (the road meshes have none yet). **Airlocks:** a
+still set one).
+
+**Trough guideway** (#1178, `MaglevGuideway.TroughOutline`,
+`RoadMeshBuilder.AddMaglevTrough`): maglev track also comes laid as a
+U-shaped trough, after Japan's superconducting maglev (Yamanashi, the Chūō
+Shinkansen): a channel 4.2 m across whose walls rise 1.1 m over its floor,
+the levitation, guidance and propulsion coils as dark panels on their inner
+faces. Its floor is at the beam's running surface, so piers, decks and
+trains stand as they do for the beam; in the air it is a U-shaped box beam
+on the same piers, with wider crossheads. The track menu's guideway row
+(beam or trough) picks it; its presets are the maglev ones with `-trough`
+on the end, and a package's rail preset can say `trough = true`. Each
+maglev names its guideway in its file (`running_gear = "trough"` for one
+that floats in a trough; the default wraps round a T-beam): the Japanese
+maglev runs only in a trough, the Chinese one and the others only on a
+T-beam (`TrainRoutes.CanRun`), as with rubber-tyred metros. **Far off**
+(#1178) each maglev beam or trough is drawn as one plain box swept in 12 m
+steps, without stators, rails, coils, joints or drives: the road meshes'
+chunks that hold maglev track get a second, coarse mesh and a LOD group
+that swaps it in below 12 % of the screen's height (`RoadMeshPiece.LodRuns`,
+`RoadMeshPresenter`). **Platforms** (#1178) beside maglev track stand at
+the cars' floor, 1.7 m over the track's line (`MaglevGuideway.CarFloorHeight`,
+the height the generated maglev cars are built to), clear of the beam's
+train or the trough's walls (`MaglevGuideway.PlatformEdgeOffset`), on
+columns where they stand a metre or more over the ground. Not yet: levels
+of detail for other track and roads; platforms the player draws (#1346).
+**The glass-topped tube (#1179).** Every vacuum-tube preset has a twin
+whose tube's upper half is glass, its id ending `-glazed`
+(`core.rail.vacuum-tube-double-none-standard-glazed`, named "Vacuum tube,
+glass-topped"; `RailPresets.OffersGlazed`: a kind drawn as a tube). It
+costs half as much again a metre to build and to keep
+(`RailKindRules.GlazedPremiumBp`, 5 000 basis points; the ruleset's
+`glazed_premium`). The Tracks menu's tube row (two pictograms, a closed
+tube and an eye) and the `rail` console command (`glazed`, `closed`) switch
+between them. The flag lives on the preset (`RailCrossSection.Glazed`), so
+a segment keeps it through its preset id: saves, undo and multiplayer
+carry it with no new field, and older saves load with closed tubes. A
+package's rail preset sets it with `glazed = true` (vacuum tube only).
+**Pods seen (#1179).** The pods are seen running through a glass-topped
+tube and docked at a station; in a closed tube they are not drawn, though
+they run all the same. Glass is for the open air: the track tool refuses a
+glass-topped tube in a tunnel, bored or dug, and where the slope mode would
+take it under the ground (`TubeView.GlazedUnderground`), and rebuilding a
+tunnelled tube as glass-topped is refused the same way; underground the
+line is a closed tube. Each lane is marked when the lanes are built
+(`TubeView.HidesPods`, `Lane.InTube`, `Lane.ClosedTube`), so the drawing
+reads one flag a vehicle a frame; the stock is modelled standing on the
+tube's floor at the running level, so it rides in the tube as drawn. A pod standing at a station is always drawn; one
+waiting short of it in a closed tube is not.
+**Station airlocks (#1179).** Where the tube meets a vacuum tube station,
+an airlock stands just beyond each end of the platform: a chamber wider
+than the tube, round the tube the platform serves and round its twin across
+the line, with a door at each end (`TubeView.AirlockCentres`,
+`TransportView.Airlocks.cs`, drawn instanced with the platforms). Between
+them the pod docks: a train stands centred on its station, so a pod
+lies wholly beside the 60 m platform (`TubeView.Docked`). There, between the
+airlocks, the tube is drawn with its upper half glass even on a closed line,
+so the docked pod is seen (`TubeView.DockOnCurve`, `RoadMeshBuilder.TubeDocks`;
+`RoadMeshPresenter.TubeDocks.cs` finds each station's stretch on the segments
+beside its platform, again when the stations or the railways change). **Airlocks:** a
 vacuum tube's pods dock only at stations with airlocks
 (`RailKindRules.Airlocks`, the station's `airlocks`; `RailStations.CallsAt`):
 the vacuum tube station (`tube.station`, 60 m platform, four airlocks,
@@ -3975,6 +4093,49 @@ vacuum tubes from 2045. The track menu greys a preset before its year
 ("Not built anywhere yet in this year"; the scenario editor offers all);
 the road editor itself does not refuse one laid by the console or a
 script. The vehicles' dates gate the lines as before.
+
+**The vacuum tube's look (#1179).** Each track is a round steel tube
+(`TubeProfile`, `RoadMeshBuilder.Tubes.cs`): 4.4 m across (`Radius` 2.2 m),
+2.05 m clear inside (`InnerRadius`, what vehicles are checked against: a
+container on a flat wagon fits), its centre 1.9 m over the running level
+where the vehicles stand (`CentreHeight`), the twin tubes the rules' track
+spacing apart (`Spacing`, 6 m, leaving 1.6 m between them). Smooth, 16
+sides; a ring stiffener about every 6 m, a seam along the top, and an
+expansion joint, a wider collar, about every 300 m. The glass tube
+(`RailCrossSection.Glazed`) is glass over its upper half, with the
+stiffeners carried over it as frames, so the pods are seen running on its
+floor; an ordinary tube hides them. A dead end is closed by a domed cap,
+not a buffer stop (`TrackEnds.EndPieceFor` gives none for a tube). Where
+one tube branches into two, a widened tube holds both from the switch's
+toe until the tubes part, its length set by the switch's curve
+(`TubeSwitch`, drawn by `RailSwitchPresenter`; about 300 m on a 10 km
+curve). The road meshes have no levels of detail, so the tube has one, kept
+cheap: its rings share their vertices and stand only at the stiffeners,
+about 16 vertices a metre of twin tube.
+
+**Pylons and parts along the tube** (#1179). The track tool starts a
+vacuum tube elevated, 7 m above the ground (`TubeLineParts.ToolElevation`;
+the slope mode becomes "Constant slope, elevated where high" unless it
+already elevates or tunnels), so the line is a viaduct: roads pass under it
+(the 4.5 m clearance plus the 1.5 m deck fit under 7 m) and the ground
+beneath stays free. The player can still lower it to the ground or into a
+tunnel with [ and ]; taking up other track gives back the height and mode
+from before. The tube has no deck and no track bed: on a viaduct twin tubes
+rest in saddles on shared pylons (a cross-head on one column, or a portal
+under a pair wider than 14 m), standing where the bridge designer leaves
+room for piers, about every 25 to 30 m, each reaching its own ground, so on
+tilted ground they grow and shrink while the tube keeps its grade. A span
+of another type (a girder over a wide road, an arch, cables) keeps its own
+structure with a slab under the tubes. Near the ground the tubes lie on a
+low concrete plinth; in a round bored tunnel the lining's ring stands out of
+the portal round each bore. Along the line, a vacuum pump station (a small
+house beside the line, joined to the tube by a pipe) about every 4 km and
+an emergency exit (an airlock door with a stair down from the pylons, or a
+ladder down from the plinth) about every km, never within 40 m of a
+junction or station. Nothing is placed by the player: the parts are in the
+price a metre. Where they go is `TubeLineParts` (Unity-free, tested in
+`TubeLinePartsTests`); `RoadMeshBuilder.TubeSupports.cs` draws them in the
+segment's mesh, batched with the road chunks as piers are.
 
 
 ## Funiculars
@@ -4804,6 +4965,43 @@ EUR 3 M (1.5 M) built and 60 000 (40 000) a year to keep, 25 m (15 m) long,
   lines panel counts a line's switches and loops and names the lines it
   shares beams with.
 
+**Depots** (issue #1145, `Core/Transit/MonorailDepots.cs`,
+`MonorailDepotEditor`). Real monorails keep and service their trains in a
+depot reached through a switch: an access beam ramps down from the line to
+a yard on the ground (Tokyo Monorail's at Shōwajima, Chongqing's, Las
+Vegas's maintenance facility, Wuppertal's at Vohwinkel). The "Monorail
+depot" tool (and `monorail depot <x> <z> <yard x> <yard z>`): click the
+line's beam where the switch goes, then where the yard goes. The switch is
+checked as a branch's (straight beam, clear of platforms and other
+switches; at an end station the beam may instead carry straight on past the
+platforms, a straddle line's only); the access beam bends off on the type's
+least radius, level, then ramps down at its steepest grade (6 %, 4 %
+suspended: about 150 m from a beam 10 m up, `MonorailDepots.RampMetres`) to
+the yard, which must lie past the ramp's foot on ground within 2.5 m of
+level, on the map, out of the water and protected land, and clear of
+buildings, roads, other monorails and other depots (the ramp may cross
+roads in the air, not land on one). A straddle line's yard (`depot_form =
+"traverser"`) has a traverser, a table carrying a train-long section of
+beam sideways across a pit to each stabling beam; a suspended line's
+(`"fan"`) a fan of switches in the hanging rail, as at Vohwinkel. Each
+type sets the yard's bays (8 or 10 trains), its price (EUR 18 or 12
+million) and upkeep (EUR 500 000 or 400 000 a year) and the stabling
+beams' height (`depot_*` in `monorails.toml`); the switch, the access beam
+and its piers are paid as on a line. **Required:** a line runs only the
+trains its depots have room for, the depots on its beams or on the beams
+of the lines it shares them with, the lines taking their bays in order of
+number (`MonorailDepots.InService`); a line with no room runs no trains and
+carries nobody. A line from a save made before depots (`MonorailLine.NoDepot`)
+keeps running all its trains with none. A line cannot be taken down while a
+depot leaves its beams; "Take down a monorail" takes down a depot clicked
+on its yard or ramp. Drawn: the switch, the access beam on its piers, the
+yard's slab, stabling beams under an open shed with a back wall, and the
+traverser's pit and table or the fan; while a line is closed its trains
+stand on the depots' stabling beams. The lines panel shows a line's depot
+bays, or how many trains wait for room, or "No depot" for an old line; the
+click tools mark depots' switches and access beams. Saved in
+`transport.monorails` v4 (`MonorailDepot`, `MonorailDepotPoint`).
+
 **Trains.** A new line gets enough trains for one every 5 (4) minutes or
 better; `SetMonorailTrainsCommand` (permission `transport.lines`) sets how
 many it runs, from one to a train every 2 minutes (90 s) round its cycle,
@@ -4861,8 +5059,10 @@ or more (`SetMonorailTrainsCommand`) and taking it down.
 
 **Not yet.** No crowding
 (the trains' places do not limit the riders), curves do not slow the trains,
-no depots (trains are kept nowhere; a depot reached through a switch, with
-a pivot or traverser, is still to do, #1145), no
+trains do not run in and out of the depots each morning and evening (they
+appear on the line and in the depot), depots have no workers or power of
+their own and do not limit repairs, a depot's pivot switch is not offered
+(traverser or fan only), no
 operators or
 concessions, no ruleset part of its own (types and prices are package data,
 `core.transport/transport/monorails.toml`;
@@ -5018,8 +5218,9 @@ Alpine car trains, the Sylt shuttle and the old motorail trains work the
 same way. Code: `Core/Transit/CarShuttles.cs` (the carriers, terminals,
 queues, loading and unloading, quotes and the save; tested by
 `CarShuttleTests`), `Simulation/Transport/CarShuttleSystem.cs`,
-`CarShuttleSaveSection.cs`, `TransitDemandSystem.Shuttles.cs`, console
-`shuttle`.
+`CarShuttleSaveSection.cs`, `TransitDemandSystem.Shuttles.cs`,
+`CarShuttleJourneys.cs`, `BusService.Shuttles.cs`,
+`UI/Inspect/ShuttleTerminalCard.cs`, console `shuttle`.
 
 **The line.** Any two-way rail line whose trains have vehicle carriers is a
 car shuttle: wagons whose asset lists `carries_vehicles`
@@ -5058,8 +5259,8 @@ running or a train that does not take cars gives no quote, with its reason.
 A trip that takes the shuttle books its cars (the sampled trip's weight) at
 the terminal, arriving after the drive there, and pays the fare (EUR 30 a
 car, 150 a coach, 120 a lorry, people included) to the line
-(`BusService.ChargeFare`, the line's operator's terms). Its trip reports back
-at once with the quoted time, as a car ferry's does.
+(`BusService.ChargeFare`, the line's operator's terms). Since #1197's
+terminals its trip reports back when it arrives (below), not at once.
 
 **Saves and multiplayer.** The queues, the vehicles on each train's carriers
 and the totals are saved (`transport.car_shuttles`, [SAVES.md](SAVES.md));
@@ -5069,15 +5270,74 @@ shuttle trains (removed, given other trains) is closed after 30 seconds and
 its vehicles left behind (counted). Undoing the line's removal opens a new
 shuttle with empty queues.
 
-**Not yet.** No terminal building or tool of its own (the terminal is the
-line's end station; its check-in, lanes and ramps are figures, not drawn);
-the drives to and from the terminals are not driven through traffic (the
-vehicles appear in the lanes and leave the train without road vehicles on
-the streets); coaches and lorries do not book shuttles yet (only people's
-car trips do; the queues and trains take them); no panel or map layer shows
-the queues (console `shuttle` lists them); a train's dwell does not wait for
-its loading; fares and terminal figures are the same everywhere, not set by
-the ruleset.
+**Terminals (#1197).** Vehicles board only at a car-shuttle terminal: the
+facility `rail.shuttle.terminal` (Rail, "Car shuttles" in the HUD; model
+`core.europe-railways/shuttle-terminal`, from 1930), a rail station with
+an 800 m platform whose `shuttle_booths`, `shuttle_lane_metres` and
+`shuttle_loading_lanes` (6, 2 500 m, 2) set its check-in, its queueing
+lanes and how many vehicles drive on or off at once
+(`TransportFacilityType.IsShuttleTerminal`; a type that sets some of them
+but not all, or is not a rail station, is refused with its reason). Its
+road gate, on the side away from the railway, must face a road. Both ends
+of a line must be terminals: a shuttle train between a terminal and an
+ordinary station runs empty, and vehicles waiting at an end rebuilt as an
+ordinary station are left behind. Terminals are not ordinary stations for
+the people on foot (`RailStations.Surface` leaves them out). Clicking
+anywhere on a terminal opens its card (`ShuttleTerminalCard`): pictures of
+the cars, coaches and lorries queueing, the booths and lanes, and each
+train standing or under way with how full it is and which way it goes,
+the numbers on mouse-over.
+
+**Driven through traffic (#1197).** Every vehicle that takes a shuttle
+drives there and on: a journey (`CarShuttleJourneys`, one ticket each) is
+a traffic agent from where it starts to the terminal's road gate, is
+booked there with its ticket (check-in, lanes), rides, and when the last
+of its vehicles drives off at the other end (`ShuttleRelease`) drives on
+from that terminal's gate to where it was going. The ticket follows the
+vehicles onto their carrier (`ShuttleRun.Tickets`), so a booking is
+released only when its own vehicles are off. A car trip then reports back
+with the whole time it took (the people model's car time and charge), not
+the quote. Vehicles left behind (a train taken off, the line closed, an
+end no longer a terminal) end their journey there: the trip reports as
+failed; a lorry's load is still delivered then (it goes the long way, as
+an estimate would).
+
+**Lorries and coaches (#1197).** A freight shipment's road load
+(`TrafficFreightCarrier`) takes a lorry shuttle when its quote, the fare at
+the value of time, beats the road; vans never do. It drives to the
+terminal as a lorry, rides, and is unloaded where it was going after the
+drive on; the shipment counts it delivered then. A coach line whose way
+crosses a shuttle (its stops on either side of a line that takes coaches)
+drives its coaches on: the coach leaves its stop for the terminal's gate,
+waits there until it is through check-in and carried, and goes on from the
+far terminal to its next stop (`BusService.Shuttles.cs`). The coach line's
+routing counts the crossing as a leg (`BusService.CoachBridge`). The coach
+pays the coach fare to the shuttle's line.
+
+**Beyond the map edge (#1197).** A shuttle line whose far end is beyond the
+map (a line out of the map, `OutsideIndex`) needs a terminal only on the
+map; the far one is the rules'. While a train is away beyond, what it
+carried there has left the map and what waited there comes in on it
+(`CarShuttles.CarryBeyond`). Its terminal's road gate is a road gateway for
+the outside world: visitors from beyond whose car trip starts or ends at it
+come and go by the shuttle
+(`OutsideVisitorSystem`, `CarShuttleSystem.TakeBeyond`). Trips across the
+map do not take such a line.
+
+**Boarding closes (#1197).** At a terminus the train leaves at its
+timetable's time; boarding closes `boarding_closes_seconds` (120) before,
+and vehicles through check-in after that wait for the next train.
+
+**Ruleset (#1197).** The `[car_shuttles]` table of a ruleset
+([RULESETS.md](RULESETS.md)) sets `check_in_seconds`, `drive_on_seconds`,
+`drive_off_seconds`, `boarding_closes_seconds` and the fares `car_fare`,
+`coach_fare`, `lorry_fare` (euros a vehicle). The terminal's booths, lanes and loading
+lanes are its facility type's.
+
+**Not yet.** A train's dwell does not wait for its loading (it leaves on
+time, boarding closing before); the terminal's ramps and lanes are drawn
+on its model but the vehicles queueing are not shown in them (the card
+counts them); vehicles from beyond the map are not drawn on the train.
 
 ## Real lines from GTFS and OpenStreetMap
 

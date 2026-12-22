@@ -12,13 +12,13 @@ namespace OpenSquare.Core.Net
     /// from a set of <see cref="SetSize"/>, the game's password in a form
     /// players can read aloud and click. The host's game draws it with the
     /// system's cryptographic generator; nobody makes one up. It travels as a
-    /// password does (the proofs in LockstepSession.Admission), keyed on its
+    /// password does (SPAKE2 in LockstepSession.Admission), keyed on its
     /// canonical form, <see cref="ToPassword"/>: nothing on the wire changes.
     /// <para>
-    /// 8 from 256 is 64 bits, which holds against guessing offline at
-    /// <see cref="LockstepSession.KeyIterations"/> rounds; with a
-    /// password-authenticated key exchange (#1164) it could be shorter, so
-    /// the length and the set's size are these two constants only.
+    /// 6 from 256 is 48 bits (#1164): with SPAKE2 (<see cref="Spake2"/>)
+    /// nobody can guess a code offline, only one try per connection, and the
+    /// per-address limits count those, so 48 bits are far beyond reach. The
+    /// length and the set's size are these two constants only.
     /// </para>
     /// <para>
     /// The pictures are Noto Emoji images (Apache 2.0) the game ships as one
@@ -34,7 +34,7 @@ namespace OpenSquare.Core.Net
     public static class SessionCode
     {
         /// <summary>Pictures in a code.</summary>
-        public const int Length = 8;
+        public const int Length = 6;
 
         /// <summary>Pictures in the set; at most 256 (a code's index is drawn from a byte).</summary>
         public const int SetSize = 256;

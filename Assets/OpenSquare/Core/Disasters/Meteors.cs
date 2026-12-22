@@ -749,6 +749,7 @@ namespace OpenSquare.Core.Disasters
 
         public override string Id => DisasterIds.Meteor;
 
+        // TRANSLATORS: A name or label in the meteor kind. Short text: keep the translation short too
         public override string Name => Translations.Mark("Meteor");
 
         public override DisasterHazard Hazards => DisasterHazard.Impact | DisasterHazard.Shaking | DisasterHazard.Fire;

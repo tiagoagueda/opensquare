@@ -12,7 +12,12 @@ namespace OpenSquare.Simulation.Transport
     /// costs this month and last, and its beam as built (stations, piers and
     /// points of curves), then (version 2, issue #1145) the line it starts on,
     /// how many of its beam points are that line's and how it joins it, then
-    /// (version 3) the same for the line it ends on.
+    /// (version 3) the same for the line it ends on, then (version 4, issue
+    /// #1145) whether it was built before depots; then the next depot number and
+    /// every depot by persistent id with its number, type, the line it leaves,
+    /// its switch, yard, bays, lengths and cost, and its access beam. A line
+    /// read from a save before version 4 is marked as built before depots, so it
+    /// keeps running all its trains.
     /// Trains' places are not saved: they follow from the clock. A save
     /// without the section opens with none.
     /// </summary>
@@ -20,12 +25,12 @@ namespace OpenSquare.Simulation.Transport
     public sealed class MonorailSaveSection : SaveSection
     {
         public override string Id => "transport.monorails";
-        public override int Version => 3;
+        public override int Version => 4;
 
         /// <summary>After the transport facilities (160) and the cable cars (161).</summary>
         public override int Order => 163;
 
-        public override ComponentType[] OwnedComponents => new[] { ComponentType.ReadOnly<MonorailLine>() };
+        public override ComponentType[] OwnedComponents => new[] { ComponentType.ReadOnly<MonorailLine>(), ComponentType.ReadOnly<MonorailDepot>() };
 
         public override void Write(SaveWriter w)
         {
@@ -67,6 +72,40 @@ namespace OpenSquare.Simulation.Transport
                 w.Out.Write(line.EndHost);
                 w.Out.Write(line.EndShared);
                 w.Out.Write(line.EndJoin);
+                w.Out.Write(line.NoDepot);
+            }
+
+            // Version 4 (#1145): the depots.
+            w.Out.Write(network.NextDepot);
+            List<Entity> depots = w.Owned(ComponentType.ReadOnly<MonorailDepot>());
+            w.Out.Write(depots.Count);
+            foreach (Entity e in depots)
+            {
+                MonorailDepot d = em.GetComponentData<MonorailDepot>(e);
+                w.WriteOwned(e);
+                w.Out.Write(d.Number);
+                w.Out.Write(d.Type.ToString());
+                w.Out.Write(d.Line);
+                w.Out.Write(d.Switch);
+                w.Write(d.SwitchPosition);
+                w.Write(d.SwitchDirection);
+                w.Out.Write(d.Side);
+                w.Write(d.Yard);
+                w.Out.Write(d.YardY);
+                w.Write(d.YardDirection);
+                w.Out.Write(d.YardLength);
+                w.Out.Write(d.YardWidth);
+                w.Out.Write(d.Bays);
+                w.Out.Write(d.AccessMetres);
+                w.Out.Write(d.RampMetres);
+                w.Out.Write(d.CostCents);
+                DynamicBuffer<MonorailDepotPoint> access = em.GetBuffer<MonorailDepotPoint>(e, true);
+                w.Out.Write(access.Length);
+                foreach (MonorailDepotPoint p in access)
+                {
+                    w.Write(p.Position);
+                    w.Out.Write(p.Pier);
+                }
             }
         }
 
@@ -74,12 +113,13 @@ namespace OpenSquare.Simulation.Transport
         {
             EntityManager em = r.EntityManager;
             Entity network = MonorailEditor.GetOrCreateNetwork(em);
-            em.SetComponentData(network, new MonorailNetwork
+            var net = new MonorailNetwork
             {
                 Version = r.In.ReadUInt32(),
                 NextNumber = r.In.ReadInt32(),
                 Month = r.In.ReadInt64(),
-            });
+                NextDepot = 1,
+            };
 
             int count = r.In.ReadInt32();
             for (int i = 0; i < count; i++)
@@ -122,6 +162,9 @@ namespace OpenSquare.Simulation.Transport
                     line.EndJoin = r.In.ReadByte();
                 }
 
+                // Lines from before depots (#1145) keep running all their trains.
+                line.NoDepot = r.Version >= 4 ? r.In.ReadBoolean() : true;
+
                 em.AddComponentData(e, line);
                 DynamicBuffer<MonorailBeamPoint> buffer = em.AddBuffer<MonorailBeamPoint>(e);
                 foreach (MonorailBeamPoint p in beam)
@@ -130,13 +173,56 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
+            if (r.Version >= 4)
+            {
+                net.NextDepot = r.In.ReadInt32();
+                int depots = r.In.ReadInt32();
+                for (int i = 0; i < depots; i++)
+                {
+                    Entity e = r.ReadEntity();
+                    var d = new MonorailDepot
+                    {
+                        Number = r.In.ReadInt32(),
+                        Type = new FixedString32Bytes(r.In.ReadString()),
+                        Line = r.In.ReadInt32(),
+                        Switch = r.In.ReadBoolean(),
+                        SwitchPosition = r.ReadFloat3(),
+                        SwitchDirection = r.ReadFloat2(),
+                        Side = r.In.ReadSingle(),
+                        Yard = r.ReadFloat3(),
+                        YardY = r.In.ReadSingle(),
+                        YardDirection = r.ReadFloat2(),
+                        YardLength = r.In.ReadSingle(),
+                        YardWidth = r.In.ReadSingle(),
+                        Bays = r.In.ReadInt32(),
+                        AccessMetres = r.In.ReadSingle(),
+                        RampMetres = r.In.ReadSingle(),
+                        CostCents = r.In.ReadInt64(),
+                    };
+                    int points = r.In.ReadInt32();
+                    var access = new List<MonorailDepotPoint>(points);
+                    for (int p = 0; p < points; p++)
+                    {
+                        access.Add(new MonorailDepotPoint { Position = r.ReadFloat3(), Pier = r.In.ReadBoolean() });
+                    }
+
+                    em.AddComponentData(e, d);
+                    DynamicBuffer<MonorailDepotPoint> buffer = em.AddBuffer<MonorailDepotPoint>(e);
+                    foreach (MonorailDepotPoint p in access)
+                    {
+                        buffer.Add(p);
+                    }
+                }
+            }
+
+            em.SetComponentData(network, net);
             MonorailSystem.Of(em.World)?.Invalidate();
         }
 
         public override void ReadMissing(SaveReader r)
         {
             EntityManager em = r.EntityManager;
-            em.SetComponentData(MonorailEditor.GetOrCreateNetwork(em), new MonorailNetwork { NextNumber = 1 });
+            em.SetComponentData(MonorailEditor.GetOrCreateNetwork(em), new MonorailNetwork { NextNumber = 1, NextDepot = 1 });
             MonorailSystem.Of(em.World)?.Invalidate();
         }
     }

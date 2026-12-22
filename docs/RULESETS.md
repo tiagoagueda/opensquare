@@ -547,6 +547,12 @@ transit = {
     flag_fall = 3.25, per_km = 0.50, per_hour = 15.00,   -- euros
     max_wait_minutes = 15, max_pickup_km = 4,
   },
+  car_shuttles = {              -- issue #1197: trains that carry road vehicles; each terminal's booths and lanes are its building's
+    check_in_seconds = 30,      -- a vehicle at a booth
+    drive_on_seconds = 8, drive_off_seconds = 5,   -- a lane's vehicle a move
+    boarding_closes_seconds = 120,   -- before the train leaves its terminus
+    car_fare = 30, coach_fare = 150, lorry_fare = 120,   -- euros a vehicle, people included
+  },
   bike_share = {
     operator = "municipal",     -- or "concession" / "authority": private, the city neither earns nor pays
     bike_unlock = 0, bike_per_minute = 0.10,          -- euros
@@ -610,6 +616,9 @@ minute), how the stations are stocked and how often vans rebalance them; and
 the defaults for ride-hailing, robotaxis, car sharing and self-driving cars
 before any policy (see "On-demand mobility" in [TRANSIT.md](TRANSIT.md));
 the services themselves are content (core.transport's `mobility.toml`).
+`car_shuttles` sets the car shuttles' check-in, how fast vehicles drive on
+and off, when boarding closes and the fares (issue #1197; see "Car shuttles"
+in [TRANSIT.md](TRANSIT.md)).
 `helicopters` sets where passenger helicopter lines may fly over the town:
 what is dense built-up, the height over it, and whether a line with no
 corridor round it is refused or flies higher at a cost (see "Passenger
@@ -665,8 +674,8 @@ The Portuguese ruleset gives Programa de Apoio a Edifícios Mais Sustentáveis
 
 ```lua
 rail = {
-  gauges = { metre = 1000, cape = 1067, standard = 1435, russian = 1520, iberian = 1668, ["762mm"] = 762 },   -- every gauge by name (mm), for ids and the console
-  offered_gauges = { "metre", "cape", "standard", "iberian" },   -- what kinds with no other_gauges are offered; left out, every one in gauges
+  gauges = { metre = 1000, cape = 1067, standard = 1435, russian = 1520, iberian = 1668, ["600mm"] = 600, ["762mm"] = 762 },   -- every gauge by name (mm), for ids and the console
+  offered_gauges = { "600mm", "762mm", "metre", "cape", "standard", "iberian" },   -- what kinds with no other_gauges are offered; left out, every one in gauges
   dual_gauge = { "iberian+standard" },             -- gauges that can share a track (a third rail)
   gauge_families = { "russian+finnish", "standard+1432+1445" },   -- gauges whose trains run on each other's track (#1151)
   loading_gauges = { russian = { width = 3.75, height = 5.3 } },  -- metres: the widest and tallest body on a family's lines
@@ -715,8 +724,12 @@ maglev and vacuum tubes #420). What a kind is can be retuned too:
   metro = { joins_with = { "commuter" } },                   -- a link track the rail editor allows though no train runs on both (#433)
   -- metro = { return_rail = true },                         -- its third-rail track has a fourth rail, the return rail, between the running rails (London; #1150)
   -- metro = { third_rail_side = "inner" },                  -- its conductor rail lies between the two tracks: outer (default), inner, left, right or away-from-platform (#1177)
+  -- metro = { third_rail_contact = "bottom" },              -- how its trains' shoes touch the conductor rail: top (default), side or bottom (#1177); the player can change both per stretch
+  -- commuter = { catenary = "us-bridge" },                  -- the family of its catenary masts: auto (default, by the power system), ac-50hz, ac-16hz7, dc-3kv, dc-1500v or us-bridge (#967)
   -- commuter = { foot_crossings = true },                   -- footpaths may cross its third-rail track on the level, the rail gapped (Britain; #1150)
   vacuum_tube = { airlocks = true, available_from = 2045 },  -- calls only at stations with airlocks; offered from 2045
+  -- vacuum_tube = { glazed_premium = 0.5 },                 -- the glass-topped tube costs this share more to build and keep (#1179)
+  -- vacuum_tube = { track_spacing = 6.0 },                  -- between the twin tubes' centres: 4.4 m tubes, 1.6 m clear between them (#1179)
   -- Rack systems (#427), one rack preset each: retune or add (speed km/h, cost_premium a share of the track's price).
   rack_systems = { locher = { max_grade = 0.48, speed = 12, cost_premium = 0.8 }, abt = { max_grade = 0.25 } },
   -- Heaviest axle rolling stock may carry, tonnes, by the place its package is made for (#919).
@@ -750,7 +763,9 @@ gauges by their width: `600mm`, `610mm`, `750mm`, `760mm`, `762mm`, `891mm`,
 the track menu; a line the map import finds in another named gauge is still
 built to it. Trains run on track of their gauge or of its family in
 `gauge_families` (core.rules: 1520 and 1524 mm, 1668 and 1672 mm, 1432, 1435
-and 1445 mm); 1676 mm is its own. Light rail is
+and 1445 mm, 760 and 762 mm); 1676 mm is its own. `offered_gauges` in core.rules
+includes 600 and 762 mm (#966), with a loading gauge each, so the narrow-gauge
+stock has commuter and main-line track to run on. Light rail is
 offered the tram gauges by default (#1260, TRANSIT.md "Tram gauges and what they allow"):
 tram track of a gauge with figures of its own (narrow gauge, and 1445 to 1588 mm) may curve tighter and climb steeper than
 the kind's `min_radius` and `max_grade`, by gauge. `regions`: a game takes the region of its
@@ -762,9 +777,14 @@ Finland, Ireland, Brazil, Australia, the 1676 mm countries, Spain and Italy
 (950 mm offered beside standard gauge, #1277). A
 train of standard gauge is also offered in the gauge of a family with a
 `loading_gauges` entry its body fits (new bogies, as for Russian and Indian
-lines, and on Irish lines, whose loading gauge core.rules sets from an
-estimate); Iberian gauge has none, so a train of standard gauge is not rebuilt
-for it; narrow-gauge trains stay on their own gauge. The gauge changers the
+lines, on Irish lines, whose loading gauge core.rules sets from an
+estimate, and on Iberian lines, #966); narrow-gauge trains stay on their own gauge.
+A `loading_gauges` key `"standard@british"` is the gauge's loading gauge in one
+region only (a region's key from `regions`; a region may name no gauges, as
+core.rules' `british`, `north_american` and `japanese`); a bare key is for every
+region and the region's own entry wins. A train whose model is wider or taller
+than the loading gauge of its track's gauge is refused on it, with the reason
+(TRANSIT.md, "Loading gauge"); track with no loading gauge takes any body. The gauge changers the
 track menu offers follow the `dual_gauge` pairs in force (see TRANSIT.md).
 `axle_loads` sets the heaviest axle the asset checks allow a rail vehicle:
 the region whose key or country list matches the `country` of the vehicle's
@@ -1346,6 +1366,20 @@ calendar stops for three minutes, fails with exit code 2 and says where
 it stopped. Copy `<out>/maps`, `<out>/cities` and `<out>/pictures` into
 `Assets/StreamingAssets/Packages/core.scenarios/` and let the editor make
 their `.meta` files.
+
+Mill town (issue #1170) plans 8 000 residents again: on 16 December 2026
+its valley held 4 968, for its steep plots stayed empty; homes now take
+hillsides up to 60 %, split-level, with their lower-ground floors lived in,
+and dense zones grow denser buildings. Every town is rebuilt after such a
+change. If Mill town's rebuild falls more than 15 % short of its plan, its
+plan and its scenario's text are cut to what it reached. Its first rebuild,
+on 21 December 2026, held 6 454: its grid, centred on the end of the road to
+the outside, reached into a bend of the river, and a street that crosses
+water is refused whole, so half its blocks were never closed and had no
+plots. The builder now moves a grid laid on the road's end (a town with no
+twist, or Mill town's and its works) until nothing within 70 m of it is water
+or off the map (`ScenarioTowns.ClearOfWater`), leads the road on to it, and
+logs any streets of a grid it could not build. The rebuild held 8 035.
 
 The island's town has no bridge to the mainland: its scenario locks
 `tool.bridge` until the town has 8 000 people. While `tool.bridge` is

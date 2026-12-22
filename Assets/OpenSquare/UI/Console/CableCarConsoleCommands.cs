@@ -57,6 +57,7 @@ namespace OpenSquare.UI
                         if (!float.TryParse(args[i], NumberStyles.Float, CultureInfo.InvariantCulture, out float x)
                             || !float.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out float z))
                         {
+                            // TRANSLATORS: Console output in the cable car console commands. {0} is the args
                             return Translations.T("'{0}' is not a number.", args[i] + " " + args[i + 1]);
                         }
 
@@ -71,6 +72,7 @@ namespace OpenSquare.UI
                     }
 
                     CommandQueue.Enqueue(new AddSkiRunCommand(points, snow));
+                    // TRANSLATORS: Console output in the cable car console commands. {0} is the t; {1} is the length metres; {2} is the drop metres; {3} is an amount of money
                     return Translations.T("Laying a {0}: {1:0} m long, {2:0} m drop, for {3}.", Translations.T(SkiRuns.Name(plan.Grade)), plan.LengthMetres, plan.DropMetres,
                         MunicipalBudget.Money(plan.BuildCents));
                 }
@@ -82,6 +84,7 @@ namespace OpenSquare.UI
                     }
 
                     CommandQueue.Enqueue(new RemoveSkiRunCommand(run));
+                    // TRANSLATORS: Console output in the cable car console commands. {0} is the run
                     return Translations.T("Removing ski run {0}.", run);
                 case "remove":
                     if (args.Length != 2 || !int.TryParse(args[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int number))
@@ -91,10 +94,12 @@ namespace OpenSquare.UI
 
                     if (RopewayEditor.FindLine(Em, number) == Entity.Null)
                     {
+                        // TRANSLATORS: Console output in the cable car console commands. {0} is the number
                         return Translations.T("There is no cable car {0}.", number);
                     }
 
                     CommandQueue.Enqueue(new RemoveCableCarLineCommand(number));
+                    // TRANSLATORS: Console output in the cable car console commands. {0} is the number
                     return Translations.T("Taking down cable car {0}.", number);
                 default:
                 {
@@ -119,6 +124,7 @@ namespace OpenSquare.UI
                         if (!float.TryParse(bend ? args[i].Substring(1) : args[i], NumberStyles.Float, CultureInfo.InvariantCulture, out float x)
                             || !float.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out float z))
                         {
+                            // TRANSLATORS: Console output in the cable car console commands. {0} is the args
                             return Translations.T("'{0}' is not a number.", args[i] + " " + args[i + 1]);
                         }
 
@@ -134,6 +140,7 @@ namespace OpenSquare.UI
                     }
 
                     CommandQueue.Enqueue(new AddCableCarLineCommand(type.Id, stations, bends, Core.GameSession.IsScenarioEditor));
+                    // TRANSLATORS: Console output in the cable car console commands. {0} is the t; {1} is the rope metres; {2} is the towers; {3} is the capacity per hour; {4} is an amount of money
                     return Translations.T("Building a {0}: {1:0} m of rope, {2} towers, {3} people an hour each way, for {4}.",
                         Translations.T(type.Name), layout.RopeMetres, layout.Towers, type.CapacityPerHour, MunicipalBudget.Money(layout.BuildCents(type)));
                 }
@@ -152,11 +159,13 @@ namespace OpenSquare.UI
                 }
 
                 RopewayLayout built = RopewayLayout.Of(RopewayEditor.Supports(Em, e));
+                // TRANSLATORS: Console output in the cable car console commands. {0} is the number; {1} is the t; {2} is the stations; {3} is the rope metres; {4} is the towers; {5} is the riders this month; {6} is the riders last month; {7} is an amount of money
                 sb.Append(Translations.T("Cable car {0}, {1}: {2} stations, {3:0} m, {4} towers; {5} riders this month ({6} last month), fares {7} this month.",
                     line.Number, Translations.T(type.Name), built.Stations, built.RopeMetres, built.Towers, line.RidersThisMonth, line.RidersLastMonth,
                     MunicipalBudget.Money(line.FaresThisMonthCents)));
                 if (type.IsSkiLift)
                 {
+                    // TRANSLATORS: Console output in the cable car console commands. {0} is the t; {1} is the t
                     // The run down beside it, and whether it runs now: the wind, and the snow for a lift on it (#426).
                     sb.Append(' ').Append(Translations.T("The run beside it is a {0}; the lift is {1}.",
                         Translations.T(SkiRuns.Name(SkiRuns.BesideLift(built, Core.Terrain.MapSession.GroundHeight))), Translations.T(RopewayOperation.Describe(RopewaySystem.StatusNow(Em, type, e)))));
@@ -167,7 +176,9 @@ namespace OpenSquare.UI
 
             foreach ((Entity _, SkiRun run) in SkiRunEditor.Runs(Em))
             {
+                // TRANSLATORS: Console output in the cable car console commands. {0} is the number; {1} is the t; {2} is the length metres
                 sb.Append(Translations.T("Ski run {0}: a {1}, {2:0} m.", run.Number, Translations.T(SkiRuns.Name((PisteGrade)run.Grade)), run.LengthMetres));
+                // TRANSLATORS: Console output in the cable car console commands. Short text: keep the translation short too
                 if (run.Snowmaking) sb.Append(' ').Append(Translations.T("With snowmaking."));
                 sb.Append('\n');
             }

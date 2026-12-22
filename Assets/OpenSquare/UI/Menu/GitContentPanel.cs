@@ -37,6 +37,7 @@ namespace OpenSquare.UI
             var installer = new GitInstaller(ModPaths.UserModsFolder, git, CredentialStores.ForThisSystem());
             // Git LFS (#416): the game downloads LFS files itself, from the repository's own host only.
             var lfs = new GitLfs(new HttpLfsTransport());
+            // TRANSLATORS: A text in the git content panel. {0} is a value; {1} is a value
             lfs.Progress = (done, total) => Report(Translations.T("Downloading Git LFS files: {0} of {1} MB...",
                 (done / (1024.0 * 1024.0)).ToString("0.0"), (total / (1024.0 * 1024.0)).ToString("0.0")), false);
             // ssh addresses log in to LFS over the same ssh login; https LFS servers that want a login git did not ask the player's credential helpers.
@@ -46,6 +47,7 @@ namespace OpenSquare.UI
                 lfs.CredentialHelper = endpoint => GitLfsLogin.FromCredentialHelper(process, endpoint);
             }
 
+            // TRANSLATORS: A text in the git content panel. {0} is the phase name; {1} is the percent
             // Clone and fetch progress as a percentage (#586).
             git.Progress = (phase, percent) => Report(Translations.T("git: {0} {1}%", PhaseName(phase), percent), false);
             installer.Lfs = lfs;
@@ -55,10 +57,15 @@ namespace OpenSquare.UI
         /// <summary>git's own phase names, in the player's language where known.</summary>
         static string PhaseName(string phase) => phase switch
         {
+            // TRANSLATORS: A text in the git content panel. Short text: keep the translation short too
             "Receiving objects" => Translations.T("receiving"),
+            // TRANSLATORS: A text in the git content panel. Short text: keep the translation short too
             "Resolving deltas" => Translations.T("unpacking"),
+            // TRANSLATORS: A text in the git content panel. Short text: keep the translation short too
             "Counting objects" => Translations.T("counting"),
+            // TRANSLATORS: A text in the git content panel. Short text: keep the translation short too
             "Compressing objects" => Translations.T("compressing"),
+            // TRANSLATORS: A text in the git content panel. Short text: keep the translation short too
             "Updating files" => Translations.T("writing files"),
             _ => phase,
         };
@@ -79,6 +86,7 @@ namespace OpenSquare.UI
                 s_Answered.Reset();
             }
 
+            // TRANSLATORS: A text in the git content panel. {0} is the files; {1} is a value; {2} is a value
             Report(Translations.T("The repository keeps {0} files ({1} MB) in Git LFS; {2} MB to download. Download them?",
                 plan.Files, (plan.Bytes / (1024.0 * 1024.0)).ToString("0.0"), (plan.DownloadBytes / (1024.0 * 1024.0)).ToString("0.0")), false);
             bool answered = s_Answered.Wait(TimeSpan.FromMinutes(10));
@@ -161,6 +169,7 @@ namespace OpenSquare.UI
         public static Task<string> CheckOutForPreflight(string id, string commit)
         {
             GitSource source = SourceOfPackage(id);
+            // TRANSLATORS: A text in the git content panel. {0} is a value
             if (source == null || Busy) return Task.FromResult(Translations.T("{0} was not installed from git.", id));
             var job = Task.Run(() =>
             {
@@ -179,6 +188,7 @@ namespace OpenSquare.UI
         public static Task<string> UpdateForPreflight(string id)
         {
             GitSource source = SourceOfPackage(id);
+            // TRANSLATORS: A text in the git content panel. {0} is a value
             if (source == null || Busy) return Task.FromResult(Translations.T("{0} was not installed from git.", id));
             var job = Task.Run(() =>
             {
@@ -195,7 +205,9 @@ namespace OpenSquare.UI
         {
             GitLfsResult r = Installer.Lfs?.LastResult;
             if (r == null || !r.Success || r.Files == 0) return string.Empty;
+            // TRANSLATORS: A text in the git content panel. {0} is the files; {1} is a value
             string text = " " + Translations.T("{0} files ({1} MB) came from Git LFS.", r.Files, (r.Bytes / (1024.0 * 1024.0)).ToString("0.0"));
+            // TRANSLATORS: A text in the git content panel. {0} is a list of names, joined with commas
             if (r.OtherHosts.Count > 0) text += " " + Translations.T("Served by {0} for the repository's host.", string.Join(", ", r.OtherHosts));
             return text;
         }
@@ -228,6 +240,7 @@ namespace OpenSquare.UI
             Run(() =>
             {
                 List<GitUpdateResult> results = Installer.UpdateAll((i, n, source) =>
+                    // TRANSLATORS: A text in the git content panel. {0} is the folder; {1} is a value; {2} is a value
                     Report(Translations.T("Updating content from git: {0} ({1} of {2})...", source.Folder, i + 1, n), false));
                 lock (s_Lock)
                 {
@@ -244,7 +257,9 @@ namespace OpenSquare.UI
                 }
 
                 Report(failed > 0
+                    // TRANSLATORS: A text in the git content panel. {0} is the updated; {1} is the failed
                     ? Translations.T("Content from git: {0} updated, {1} could not be updated (the installed versions stay).", updated, failed)
+                    // TRANSLATORS: A text in the git content panel. {0} is the updated
                     : Translations.T("Content from git: {0} updated, the rest up to date.", updated), failed > 0);
             });
         }
@@ -258,6 +273,7 @@ namespace OpenSquare.UI
 
             var url = new TextField { value = string.Empty, maxLength = 2048 };
             var reference = new TextField { value = string.Empty, maxLength = 200 };
+            // TRANSLATORS: A text in the git content panel. Short text: keep the translation short too
             box.Add(Ui.Field("Repository address", url));
             box.Add(Ui.Field("Branch or tag (empty: the default branch)", reference));
 
@@ -268,9 +284,11 @@ namespace OpenSquare.UI
             box.Add(Ui.Field("User name (private repositories, optional)", username));
             box.Add(Ui.Field("Access token (private https repositories, optional)", token));
             box.Add(Installer.CredentialStore != null
+                // TRANSLATORS: A label in the git content panel (element os-tiny). {0} is a name (of the credential store)
                 ? Ui.Raw(Translations.T("A token is saved in {0} and used only for its repository.", Installer.CredentialStore.Name), "os-tiny", "os-faint")
                 : Ui.Text("This system has no credential store the game can use: a token is kept only until the game closes.", "os-tiny", "os-faint"));
 
+            // TRANSLATORS: A button label in the git content panel. Short text: keep the translation short too
             Button install = Ui.Button("Install", () =>
             {
                 if (Busy) return;
@@ -284,12 +302,14 @@ namespace OpenSquare.UI
 
                 if (!Installer.Git.IsAvailable(out string detail))
                 {
+                    // TRANSLATORS: A text in the git content panel. {0} is the detail
                     Report(Translations.T("Installing from git needs git on this computer: {0}", detail), true);
                     return;
                 }
 
                 var credential = string.IsNullOrEmpty(token.value) ? null : new GitCredential(username.value, token.value);
                 token.value = string.Empty; // never shown again
+                // TRANSLATORS: A text in the git content panel. {0} is a value
                 Report(Translations.T("Downloading {0}...", u), false);
                 RunAsking(() =>
                 {
@@ -297,7 +317,9 @@ namespace OpenSquare.UI
                     if (result.Success) QueueChecks(result.Source); // #409
                     string text = !result.Success ? result.Error
                         : result.Manifests.Count == 1
+                            // TRANSLATORS: A text in the git content panel. {0} is the manifest; {1} is the version; {2} is the folder
                             ? Translations.T("Installed {0} {1} into the folder {2}. Switch it on in the Installed tab to use it.", result.Manifest.Id, result.Manifest.Version, result.Source.Folder) + LfsSummary()
+                            // TRANSLATORS: A text in the git content panel. {0} is the count; {1} is the folder; {2} is a list of names, joined with commas
                             : Translations.T("Installed {0} packages into the folder {1}: {2}. Switch on the ones you want in the Installed tab.", result.Manifests.Count, result.Source.Folder,
                                 string.Join(", ", result.Manifests.Select(m => m.Id + " " + m.Version))) + LfsSummary();
                     if (result.CredentialPersisted == false) text += " " + Translations.T("The token is kept only until the game closes.");
@@ -337,6 +359,7 @@ namespace OpenSquare.UI
             var status = Ui.Raw(string.Empty, "os-note");
             Button cancel = Ui.Button("Stop the download", () => Installer.Lfs?.Cancel());
             Ui.LocaliseTooltip(cancel, "Stops downloading Git LFS files; what was downloaded is kept, and the next try goes on from there.");
+            // TRANSLATORS: A button label in the git content panel (element os-primary). Short text: keep the translation short too
             Button approve = Ui.Button("Download", () => Answer(true), "os-primary");
             Button decline = Ui.Button("Do not download", () => Answer(false));
             VisualElement approval = Ui.Box("os-row").With(approve, decline);
@@ -388,11 +411,14 @@ namespace OpenSquare.UI
             if (source == null) return;
 
             item.Badges.Add(Ui.Raw("git", "os-badge")); // i18n-ignore: a name
+            // TRANSLATORS: A text in the git content panel. Short text: keep the translation short too
             string branch = string.IsNullOrEmpty(source.Ref) ? Translations.T("default branch") : source.Ref;
+            // TRANSLATORS: A text in the git content panel (element os-tiny). {0} is the url; {1} is the branch; {2} is the short
             item.Details.Add(Ui.Raw(Translations.T("From {0} ({1}), commit {2}", source.Url, branch, GitAddress.Short(source.Commit)), "os-tiny", "os-faint"));
             int packages = PackageFoldersOf(source).Count;
             if (packages > 1)
             {
+                // TRANSLATORS: A text in the git content panel (element os-tiny). {0} is the count
                 // #921: one repository, several packages; each is switched on by itself, but they update and go together.
                 item.Details.Add(Ui.Raw(Translations.N(packages, "{0} package from this repository; Update now and Remove act on all of them.",
                     "{0} packages from this repository; Update now and Remove act on all of them."), "os-tiny", "os-faint"));
@@ -406,6 +432,7 @@ namespace OpenSquare.UI
             if (Installer.HasCredential(source))
             {
                 item.Details.Add(Ui.Text("Signs in with a saved token.", "os-tiny", "os-faint"));
+                // TRANSLATORS: A button label in the git content panel. Short text: keep the translation short too
                 item.Actions.Add(Ui.Button("Forget token", () =>
                 {
                     Installer.SetCredential(source, null);
@@ -419,14 +446,17 @@ namespace OpenSquare.UI
             }
 
             string pinned = Translations.Mark("Pinned: not updated when the game starts.");
+            // TRANSLATORS: A text in the git content panel. Short text: keep the translation short too
             var pin = Ui.Checkbox("Pin", value: source.Pinned);
             pin.RegisterValueChangedCallback(e => Installer.SetPinned(source, e.newValue));
             Ui.LocaliseTooltip(pin, pinned);
             item.Actions.Add(pin);
 
+            // TRANSLATORS: A button label in the git content panel. Short text: keep the translation short too
             item.Actions.Add(Ui.Button("Update now", () =>
             {
                 if (Busy) return;
+                // TRANSLATORS: A text in the git content panel. {0} is the folder
                 Report(Translations.T("Updating {0}...", source.Folder), false);
                 RunAsking(() =>
                 {
@@ -437,6 +467,7 @@ namespace OpenSquare.UI
                         s_LastResults[source.Folder] = r;
                     }
 
+                    // TRANSLATORS: A text in the git content panel. {0} is the folder
                     Report(r.Outcome == GitUpdateOutcome.UpToDate ? Translations.T("{0} is up to date.", source.Folder) : r.Message ?? string.Empty,
                         r.Outcome == GitUpdateOutcome.Failed || r.Outcome == GitUpdateOutcome.Refused);
                 });
@@ -445,6 +476,7 @@ namespace OpenSquare.UI
             // Two clicks to delete a folder.
             bool armed = false;
             Button remove = null;
+            // TRANSLATORS: A button label in the git content panel. Short text: keep the translation short too
             remove = Ui.Button("Remove", () =>
             {
                 if (Busy) return;
@@ -455,6 +487,7 @@ namespace OpenSquare.UI
                     return;
                 }
 
+                // TRANSLATORS: A text in the git content panel. {0} is the folder
                 Report(Installer.Remove(source, out string error) ? Translations.T("Removed {0}.", source.Folder) : error, error != null);
                 refresh?.Invoke();
             });
@@ -511,6 +544,7 @@ namespace OpenSquare.UI
                 }
                 catch (Exception e)
                 {
+                    // TRANSLATORS: A text in the git content panel. {0} is the message
                     Report(Translations.T("Something went wrong with content from git: {0}", e.Message), true);
                     Debug.LogException(e);
                 }

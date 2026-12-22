@@ -86,17 +86,22 @@ namespace OpenSquare.UI
             long now = CalendarNow(em);
             var centre = new float3(b.Footprint.Centre.x, b.GroundLevel, b.Footprint.Centre.y);
 
+            // TRANSLATORS: A text in the building inspector. {0} is the count
             string storeys = Translations.N(b.Floors, "{0} storey", "{0} storeys");
             if (b.BasementLevels > 0)
             {
+                // TRANSLATORS: "{0}, {1} below ground": A text in the building inspector. {0} is the storeys; {1} is the n | "{0} level": A text in the building inspector. {0} is the count
                 storeys = Translations.T("{0}, {1} below ground", storeys, Translations.N(b.BasementLevels, "{0} level", "{0} levels"));
             }
 
+            // TRANSLATORS: A text in the building inspector. Short text: keep the translation short too
             // Its address (issue #627) when it fronts a named street, with what it is under it.
             string kind = zone != null ? Translations.T(zone.Name) : Translations.T("Building");
             float2 front = b.Footprint.Point(new float2(0f, b.Footprint.HalfSize.y));
             string address = Addresses.Of(em, new float3(front.x, b.GroundLevel, front.y), centre);
+            // TRANSLATORS: A text in the building inspector. {0} is the t; {1} is the storeys
             string facts = Translations.T("{0} · {1}", Translations.T(BuildingFacts.Use((int)b.MainUse)), storeys);
+            // TRANSLATORS: A heading in the building inspector. {0} is the kind; {1} is the facts
             view.Title(UseIcon(b.MainUse), address ?? kind, address != null ? Translations.T("{0} · {1}", kind, facts) : facts);
 
             // The selected card's actions and tabs (issue #458): its stage and floors on top, the rest a tab each.
@@ -108,9 +113,11 @@ namespace OpenSquare.UI
             NeedsChecklist.Fill(centre, math.cmax(b.Footprint.HalfSize), view);
             view.Tab("Homes and jobs");
             HomesAndJobs(em, e, b, view);
+            // TRANSLATORS: A text in the building inspector. Short text: keep the translation short too
             view.Tab("Services");
             Services(em, e, view);
             BelowTheWaterTable(b, view);
+            // TRANSLATORS: A text in the building inspector. Short text: keep the translation short too
             view.Tab("Surroundings");
             Surroundings(b, centre, view);
             LandValueWhy(em, b, view);
@@ -122,6 +129,7 @@ namespace OpenSquare.UI
             LandValueExplanation why = Simulation.Zoning.LandValueSession.Explain(em, b.Footprint.Centre, math.max(4f, math.cmax(b.Footprint.HalfSize)));
             NumberLayer layer = MapSession.HasMap ? MapSession.Current.NumberLayers.Get(LandValue.LayerName) : null;
             if (why == null || layer == null || why.Places == 0) return;
+            // TRANSLATORS: A row in a panel in the building inspector, beside the land value icon. {0} is a percentage
             view.Row(IconKind.LandValue, Translations.T("Land value: {0} of an ordinary plot", DisplayUnits.Permille(Simulation.Zoning.LandValueSession.PlotPermille(layer, b.Footprint))),
                 Translations.T("Rents and what developers pay follow it. The map is worked out each month; what moves it is as things stand now."));
             foreach (LandValueFactor factor in why.Main())
@@ -151,10 +159,12 @@ namespace OpenSquare.UI
                         Translations.T("If the pumps lose power, the basement floods."));
                     break;
                 case WorksWaterState.Seeping:
+                    // TRANSLATORS: A row in a panel in the building inspector, beside the groundwater icon. {0} is the millimetres
                     view.Row(IconKind.Groundwater, Translations.T("Groundwater seeping into the basement: {0}", Millimetres(works.WaterMm(key))),
                         Translations.T("The water table is above the basement and nothing pumps it out."), FactTone.Warning);
                     break;
                 case WorksWaterState.Flooded:
+                    // TRANSLATORS: A row in a panel in the building inspector, beside the groundwater icon. {0} is the millimetres
                     view.Row(IconKind.Groundwater, Translations.T("Basement flooded: {0} of water", Millimetres(works.WaterMm(key))),
                         Translations.T("Its pumps have stopped or the water table rose above it."), FactTone.Bad);
                     break;
@@ -169,6 +179,7 @@ namespace OpenSquare.UI
                 return;
             }
 
+            // TRANSLATORS: A text in the building inspector. {0} is the millimetres
             string text = Translations.T("The ground has sunk {0}", Millimetres(sunk / 1000));
             string detail = cls switch
             {
@@ -190,7 +201,9 @@ namespace OpenSquare.UI
                 UnderDemolition site = em.GetComponentData<UnderDemolition>(e);
                 float progress = site.Progress(now);
                 SiteLook look = SiteStages.Demolition(b.SiteShape, progress, site.StandingHeight);
+                // TRANSLATORS: A row in a panel in the building inspector, beside the demolish icon. {0} is the t; {1} is a percentage
                 view.Row(IconKind.Demolish, Translations.T("Being demolished: {0}, {1}", Translations.T(BuildingFacts.Demolition(look.Demolition)), DisplayUnits.Permille((int)(progress * 1000f))),
+                    // TRANSLATORS: A row in a panel in the building inspector, beside the demolish icon. {0} is the day
                     Translations.T("Gone on {0}. Nobody lives or works in it meanwhile.", GameDates.Day(site.EndMs)), FactTone.Warning);
             }
             else if (em.HasComponent<UnderConstruction>(e))
@@ -200,13 +213,16 @@ namespace OpenSquare.UI
                 {
                     // The developer waits for the building permit before work starts (issue #323).
                     view.Row(IconKind.Construction, Translations.T("Waiting for its building permit"),
+                        // TRANSLATORS: A row in a panel in the building inspector, beside the construction icon. {0} is the day; {1} is the day
                         Translations.T("Permit due on {0}; finished on {1}", GameDates.Day(site.StartMs), GameDates.Day(site.EndMs)), FactTone.Normal);
                 }
                 else
                 {
                     float progress = site.Progress(now);
                     SiteLook look = SiteStages.Construction(b.SiteShape, progress);
+                    // TRANSLATORS: A row in a panel in the building inspector, beside the construction icon. {0} is the t; {1} is a percentage
                     view.Row(IconKind.Construction, Translations.T("Being built: {0}, {1}", Translations.T(BuildingFacts.Phase(look.Phase)), DisplayUnits.Permille((int)(progress * 1000f))),
+                        // TRANSLATORS: A row in a panel in the building inspector, beside the construction icon. {0} is the day
                         Translations.T("Finished on {0}", GameDates.Day(site.EndMs)), FactTone.Warning);
                 }
             }
@@ -214,6 +230,7 @@ namespace OpenSquare.UI
             {
                 // Its state of repair (issue #269).
                 BuildingCondition condition = em.GetComponentData<BuildingCondition>(e);
+                // TRANSLATORS: A text in the building inspector. {0} is the renovated year
                 string detail = condition.RenovatedYear > 0 ? Translations.T("Last renovated in {0}", condition.RenovatedYear) : null;
                 switch (condition.Level)
                 {
@@ -221,12 +238,15 @@ namespace OpenSquare.UI
                         view.Row(IconKind.Vacant, Translations.T("Abandoned: nobody lives or works in it"), detail, FactTone.Bad);
                         break;
                     case ConditionLevel.Derelict:
+                        // TRANSLATORS: A row in a panel in the building inspector, beside the warning icon. {0} is the percent
                         view.Row(IconKind.Warning, Translations.T("Derelict: condition {0} of 100", condition.Percent), detail, FactTone.Bad);
                         break;
                     case ConditionLevel.Worn:
+                        // TRANSLATORS: A row in a panel in the building inspector, beside the building icon. {0} is the percent
                         view.Row(IconKind.Building, Translations.T("Worn: condition {0} of 100", condition.Percent), detail, FactTone.Warning);
                         break;
                     default:
+                        // TRANSLATORS: A row in a panel in the building inspector, beside the building icon. {0} is the percent
                         view.Row(IconKind.Building, Translations.T("Condition {0} of 100", condition.Percent), detail);
                         break;
                 }
@@ -242,6 +262,7 @@ namespace OpenSquare.UI
             bool listed = Simulation.Zoning.HeritageProtection.IsListed(em, e);
             if (!listed && !Simulation.Zoning.HeritageProtection.InHeritageArea(em, e)) return;
             string detail = listed && em.GetComponentData<HeritageListed>(e).ListedYear > 0
+                // TRANSLATORS: A text in the building inspector. {0} is the heritage listed
                 ? Translations.T("Listed in {0}", em.GetComponentData<HeritageListed>(e).ListedYear)
                 : null;
             view.Row(IconKind.Notable,
@@ -255,8 +276,11 @@ namespace OpenSquare.UI
             if (!em.HasComponent<Simulation.Zoning.BuildingOwner>(e)) return;
             Simulation.Zoning.BuildingOwner owner = em.GetComponentData<Simulation.Zoning.BuildingOwner>(e);
             string who = owner.Kind == OwnerKind.Landlord && owner.OwnerId > 0
+                // TRANSLATORS: A text in the building inspector. {0} is the owner id
                 ? Translations.T("Owner: landlord no. {0}", owner.OwnerId)
+                // TRANSLATORS: A text in the building inspector. {0} is the t
                 : Translations.T("Owner: {0}", Translations.T(BuildingOwnership.Describe(owner.Kind)));
+            // TRANSLATORS: A text in the building inspector. {0} is an amount of money; {1} is an amount of money
             string detail = Translations.T("Rents {0} a month, upkeep {1}", MunicipalBudget.Money(owner.RentCents + owner.PremisesRentCents),
                 MunicipalBudget.Money(owner.CostsCents));
             view.Row(IconKind.Building, who, detail);
@@ -264,25 +288,31 @@ namespace OpenSquare.UI
 
         static void Floors(in Building b, InspectView view)
         {
+            // TRANSLATORS: A text in the building inspector, beside the building icon. {0} is an area
             view.Section(IconKind.Building, Translations.T("Floor area: {0}", DisplayUnits.Area(b.FloorArea)));
             for (int u = 0; u < ZoneRules.UseCount; u++)
             {
                 float area = b.Area((BuildingUse)u);
                 if (area <= 0f) continue;
+                // TRANSLATORS: A row in a panel in the building inspector. {0} is the t; {1} is an area
                 view.Row(UseIcon((BuildingUse)u), Translations.T("{0}: {1}", Translations.T(BuildingFacts.Use(u)), DisplayUnits.Area(area)));
             }
 
             if (b.BasementArea > 0f)
             {
+                // TRANSLATORS: A row in a panel in the building inspector, beside the underground icon. {0} is an area
                 view.Row(IconKind.Underground, Translations.T("Below ground: {0}", DisplayUnits.Area(b.BasementArea)), Translations.T("Storage, plant rooms and parking"));
             }
 
             if (b.ParkingRequired > 0 || b.ParkingSurface > 0 || b.ParkingUnderground > 0)
             {
+                // TRANSLATORS: A row in a panel in the building inspector, beside the surface parking icon. {0} is the parking surface; {1} is the parking underground
                 view.Row(IconKind.SurfaceParking, Translations.T("Parking: {0} in the yard, {1} underground", b.ParkingSurface, b.ParkingUnderground),
+                    // TRANSLATORS: A row in a panel in the building inspector, beside the surface parking icon. {0} is the count
                     Translations.N(b.ParkingRequired, "The zone requires {0} space", "The zone requires {0} spaces"));
             }
 
+            // TRANSLATORS: A row in a panel in the building inspector, beside the ruler icon. {0} is a length; {1} is a length; {2} is a height
             view.Row(IconKind.Ruler, Translations.T("{0} × {1}, {2} high", DisplayUnits.Length(b.Footprint.HalfSize.x * 2f), DisplayUnits.Length(b.Footprint.HalfSize.y * 2f), DisplayUnits.Height(b.Height)),
                 Translations.T("Footprint and height to the top of the roof"));
         }
@@ -291,10 +321,12 @@ namespace OpenSquare.UI
         {
             if (b.Homes > 0)
             {
+                // TRANSLATORS: A text in the building inspector, beside the home icon. {0} is the count
                 view.Section(IconKind.Home, Translations.N(b.Homes, "{0} home", "{0} homes"));
                 if (em.HasComponent<Core.Saving.PersistentId>(e)
                     && Simulation.People.SocialHousingOps.Contains(em, HomeIds.ForBuilding(em.GetComponentData<Core.Saving.PersistentId>(e).Value)))
                 {
+                    // TRANSLATORS: A row in a panel in the building inspector, beside the home icon. Short text: keep the translation short too
                     // Issue #267: municipal homes, let by income.
                     view.Row(IconKind.Home, Translations.T("Social housing"),
                         Translations.T("Municipal homes, let to households under the income ceiling at a rent from their income"));
@@ -308,6 +340,7 @@ namespace OpenSquare.UI
                 return;
             }
 
+            // TRANSLATORS: A text in the building inspector, beside the jobs icon. {0} is the count
             view.Section(IconKind.Jobs, Translations.N(b.Jobs, "{0} job", "{0} jobs"));
             if (!em.HasComponent<FirmSiteSlot>(e))
             {
@@ -330,7 +363,9 @@ namespace OpenSquare.UI
 
             // A link to the firm's own panel (issue #91).
             int firmId = firm.Id;
+            // TRANSLATORS: A row in a panel in the building inspector, beside the briefcase icon. Short text: keep the translation short too
             UnityEngine.UIElements.VisualElement firmRow = view.Row(IconKind.Briefcase, firm.Industry != null ? Translations.T(firm.Industry.Name) : Translations.T("Firm"),
+                // TRANSLATORS: "Closed": A row in a panel in the building inspector, beside the briefcase icon. Short text: keep the translation short too | "Founded on {0}. Click to look ": A row in a panel in the building inspector, beside the briefcase icon. {0} is the day
                 firm.State == FirmState.Closed ? Translations.T("Closed") : Translations.T("Founded on {0}. Click to look at the firm.", GameDates.Day(firm.FoundedMs)),
                 firm.State == FirmState.Closed ? FactTone.Bad : FactTone.Normal);
             firmRow.Add(new Icon(IconKind.Next).Classes("os-lead-sm"));
@@ -343,12 +378,16 @@ namespace OpenSquare.UI
                 else commuters++;
             }
 
+            // TRANSLATORS: A row in a panel in the building inspector, beside the work icon. {0} is the workers; {1} is the target workers
             view.Row(IconKind.Work, Translations.T("{0} of {1} workers", firm.Workers, firm.TargetWorkers),
+                // TRANSLATORS: A row in a panel in the building inspector, beside the work icon. {0} is the residents; {1} is the commuters
                 Translations.T("Who works here: {0} living in the city, {1} commuting in from outside", residents, commuters),
                 firm.Workers < firm.TargetWorkers ? FactTone.Warning : FactTone.Normal);
 
             long profit = firm.LastMonth.Profit;
+            // TRANSLATORS: A row in a panel in the building inspector, beside the money icon. {0} is an amount of money
             view.Row(IconKind.Money, Translations.T("Last month: {0} profit", DisplayUnits.Money(profit / 100.0)),
+                // TRANSLATORS: A row in a panel in the building inspector, beside the money icon. {0} is an amount of money; {1} is an amount of money; {2} is an amount of money; {3} is an amount of money
                 Translations.T("Sales {0}, wages {1}, rent {2}, taxes {3}", DisplayUnits.Money(firm.LastMonth.Revenue / 100.0),
                     DisplayUnits.Money(firm.LastMonth.Wages / 100.0), DisplayUnits.Money(firm.LastMonth.Rent / 100.0), DisplayUnits.Money(firm.LastMonth.Taxes / 100.0)),
                 profit < 0 ? FactTone.Bad : FactTone.Normal);
@@ -356,12 +395,14 @@ namespace OpenSquare.UI
             string hindered = BuildingFacts.FirmHindrance(firm.Hindered);
             if (hindered != null)
             {
+                // TRANSLATORS: A row in a panel in the building inspector, beside the warning icon. {0} is a percentage
                 view.Row(IconKind.Warning, Translations.T(hindered), Translations.T("Doing {0} of its usual work", DisplayUnits.Permille(firm.WorkPermille)), FactTone.Warning);
             }
         }
 
         static void Services(EntityManager em, Entity e, InspectView view)
         {
+            // TRANSLATORS: A text in the building inspector, beside the utilities icon. Short text: keep the translation short too
             view.Section(IconKind.Utilities, Translations.T("Utilities"));
             if (!em.HasComponent<UtilityService>(e) || UtilityStatus.SolvedAtMs == 0)
             {
@@ -371,9 +412,12 @@ namespace OpenSquare.UI
 
             UtilityService s = em.GetComponentData<UtilityService>(e);
             HookupNetworks missing = em.HasComponent<UtilityHookup>(e) ? em.GetComponentData<UtilityHookup>(e).Missing : HookupNetworks.None;
+            // TRANSLATORS: A row in a panel in the building inspector, beside the electric icon. Short text: keep the translation short too
             view.Row(IconKind.Electric, BuildingFacts.Power(s.Power, (missing & HookupNetworks.Power) != 0), Translations.T("Electricity"));
             view.Row(IconKind.Water, BuildingFacts.Water(s.Water, (missing & HookupNetworks.Water) != 0),
+                // TRANSLATORS: "Water, at {0} kPa": A row in a panel in the building inspector, beside the water icon. {0} is the water pressure kpa | "Water": A row in a panel in the building inspector, beside the water icon. Short text: keep the translation short too
                 s.WaterPressureKpa > 0 ? Translations.T("Water, at {0} kPa", s.WaterPressureKpa) : Translations.T("Water"));
+            // TRANSLATORS: A row in a panel in the building inspector, beside the sewage icon. Short text: keep the translation short too
             view.Row(IconKind.Sewage, BuildingFacts.Sewage(s.Sewage, (missing & HookupNetworks.Sewage) != 0), Translations.T("Sewage"));
             if (em.HasComponent<UtilityConsumer>(e))
             {
@@ -389,29 +433,37 @@ namespace OpenSquare.UI
                     : Translations.T(fact.English, DisplayUnits.Money(flood.ChargedCents / 100.0), daysLeft);
                 view.Row(IconKind.Rain, text, Translations.T("Repairs paid by the households living here, the firm in the premises, or the city for its own buildings"), fact.Tone);
             }
+            // TRANSLATORS: A row in a panel in the building inspector, beside the district heat icon. Short text: keep the translation short too
             view.Row(IconKind.DistrictHeat, BuildingFacts.Heating((int)s.HeatedBy, s.HeatCut), Translations.T("Heating"));
+            // TRANSLATORS: A row in a panel in the building inspector, beside the gas icon. Short text: keep the translation short too
             if (s.Gas != PowerService.NotConnected) view.Row(IconKind.Gas, BuildingFacts.Line(s.Gas), Translations.T("Gas"));
+            // TRANSLATORS: A row in a panel in the building inspector, beside the district heat icon. Short text: keep the translation short too
             if (s.Heat != PowerService.NotConnected) view.Row(IconKind.DistrictHeat, BuildingFacts.Line(s.Heat), Translations.T("District heating"));
 
             // Broadband and television.
             TelecomTechnologySpec data = Telecom.SpecOf(s.Data);
             if (data == null || s.DataKbps <= 0)
             {
+                // TRANSLATORS: "No internet": A row in a panel in the building inspector, beside the fibre icon. Short text: keep the translation short too | "Broadband": A row in a panel in the building inspector, beside the fibre icon. Short text: keep the translation short too
                 view.Row(IconKind.Fibre, Translations.T("No internet"), Translations.T("Broadband"), FactTone.Bad);
             }
             else
             {
                 (double value, string format) = BuildingFacts.Speed(Telecom.Felt(s.Data, s.DataKbps));
                 long expected = UtilityStatus.Telecom.ExpectedKbps;
+                // TRANSLATORS: A row in a panel in the building inspector, beside the fibre icon. {0} is the t; {1} is the t
                 view.Row(IconKind.Fibre, Translations.T("{0}: {1}", Translations.T(data.Name), Translations.T(format, DisplayUnits.Number(value, "0.#"))),
                     s.BroadbandShort
+                        // TRANSLATORS: A row in a panel in the building inspector, beside the fibre icon. {0} is the expected text
                         ? Translations.T("Broadband slower than people expect this year ({0})", ExpectedText(expected))
                         : Translations.T("Broadband at the busy hour"),
                     s.BroadbandShort ? FactTone.Warning : FactTone.Good);
             }
 
             TelecomTechnologySpec tv = Telecom.SpecOf(s.Television);
+            // TRANSLATORS: "No television": A row in a panel in the building inspector, beside the television icon. Short text: keep the translation short too | "Television": A row in a panel in the building inspector, beside the television icon. Short text: keep the translation short too
             view.Row(IconKind.Television, tv != null ? Translations.T(tv.Name) : Translations.T("No television"), Translations.T("Television"));
+            // TRANSLATORS: A row in a panel in the building inspector, beside the phone icon. Short text: keep the translation short too
             if (s.Copper != PowerService.NotConnected) view.Row(IconKind.Phone, BuildingFacts.Line(s.Copper), Translations.T("Telephone line"));
         }
 
@@ -423,22 +475,28 @@ namespace OpenSquare.UI
 
         static void Surroundings(in Building b, float3 centre, InspectView view)
         {
+            // TRANSLATORS: A text in the building inspector, beside the environment icon. Short text: keep the translation short too
             view.Section(IconKind.Environment, Translations.T("Surroundings"));
             if (MapSession.HasMap)
             {
                 var use = (LandUse)MapSession.Current.LandUsePlan.At(new float2(centre.x, centre.z));
+                // TRANSLATORS: A row in a panel in the building inspector, beside the land use icon. {0} is the name
                 view.Row(IconKind.LandUse, Translations.T("Land-use plan: {0}", LandUseLegend.Name(use)), Translations.T("What the plan allows where it stands"));
             }
 
+            // TRANSLATORS: A row in a panel in the building inspector, beside the opinion icon. {0} is the quality of life
             view.Row(IconKind.Opinion, Translations.T("Quality of life: {0} of 100", CityMarkets.Life.QualityOfLife(centre)),
                 Translations.T("Services, pollution, noise, safety and parks around it, as the people living here feel them"));
+            // TRANSLATORS: A row in a panel in the building inspector, beside the health icon. {0} is the healthcare access
             view.Row(IconKind.Health, Translations.T("Healthcare: {0} of 100", CityMarkets.Life.HealthcareAccess(centre)),
                 Translations.T("How good and how close healthcare is"));
 
             HomeHazards hazards = CityMarkets.Hazards.At(centre);
             if (hazards.QualityPenalty > 0 || hazards.HealthPenalty > 0 || hazards.LandValuePermille < 1000)
             {
+                // TRANSLATORS: A row in a panel in the building inspector, beside the sewage icon. {0} is a percentage
                 view.Row(IconKind.Sewage, Translations.T("Sewage and floods nearby: worth {0}", DisplayUnits.Permille(hazards.LandValuePermille)),
+                    // TRANSLATORS: A row in a panel in the building inspector, beside the sewage icon. {0} is the quality penalty; {1} is the health penalty
                     Translations.T("Quality of life {0} points lower and health {1} points lower than in clean, dry streets", hazards.QualityPenalty, hazards.HealthPenalty),
                     FactTone.Bad);
             }

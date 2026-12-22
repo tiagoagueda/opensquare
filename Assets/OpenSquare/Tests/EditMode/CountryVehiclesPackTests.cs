@@ -127,6 +127,68 @@ namespace OpenSquare.Tests
             }
         }
 
+        /// <summary>The generic narrow-gauge stock (#966): a locomotive and wagons at 600 and 762 mm, small enough for their track.</summary>
+        [Test]
+        public void TheNarrowGaugePackHasALocomotiveAndWagonsAt600And762Mm()
+        {
+            using ModPackage package = ModPackage.Open(Path.Combine(PackagesFolder(), PackId("narrow-gauge")));
+            Assert.That(package.Id, Is.EqualTo("core.vehicles-narrow-gauge"));
+            Dictionary<string, AssetDefinition> v = ReadAssets(package).ToDictionary(a => a.Id);
+            foreach (int gauge in new[] { 600, 762 })
+            {
+                var of = v.Values.Where(a => a.Spec.GaugeMm == gauge).ToList();
+                Assert.That(of.Count(a => FreightTrains.IsWagon(a)), Is.GreaterThanOrEqualTo(2), $"{gauge} mm: wagons");
+                Assert.That(of.Count(a => a.Role == "locomotive"), Is.EqualTo(1), $"{gauge} mm: a locomotive");
+                foreach (AssetDefinition a in of)
+                {
+                    Assert.That(a.WidthMetres, Is.LessThan(2.1), $"{a.Id}: no wider than the track suits");
+                    Assert.That(a.MaxSpeedKmh, Is.LessThanOrEqualTo(30), a.Id);
+                }
+            }
+
+            Assert.That(v.Values.All(a => RailRules.Default().GaugesWork(a.Spec.GaugeMm, a.Spec.GaugeMm)), Is.True);
+            Assert.That(RailRules.Default().GaugeName(600), Is.EqualTo("600mm"));
+            Assert.That(RailRules.Default().GaugeName(762), Is.EqualTo("762mm"));
+        }
+
+        /// <summary>
+        /// Every narrow-gauge unit of every core.vehicles pack has track to run on (#966): some kind of track is
+        /// offered in its gauge or one of its family, somewhere (a region's gauges, the tram gauges), so stock is
+        /// never shipped that no one can lay track for, as the 600 and 762 mm stock once was.
+        /// </summary>
+        [Test]
+        public void EveryNarrowGaugeUnitHasTrackOfferedInItsGauge()
+        {
+            RailRules rules = RailRules.Default();
+            Assert.That(NarrowGaugesWithoutTrack(rules), Is.Empty);
+            Assert.That(rules.GaugesOf(RailKind.Heavy), Has.Member(600).And.Member(762));
+            Assert.That(rules.GaugesOf(RailKind.Commuter), Has.Member(600).And.Member(762));
+            Assert.That(rules.GaugesOf(RailKind.HighSpeed), Has.No.Member(600).And.No.Member(762));
+        }
+
+        /// <summary>The narrow-gauge units of the core.vehicles packs whose gauge no track is offered in under <paramref name="rules"/>: "pack/asset (mm)".</summary>
+        internal static List<string> NarrowGaugesWithoutTrack(RailRules rules)
+        {
+            var offered = new HashSet<int>(RailPicker.GaugesAnywhere(rules).SelectMany(g => new[] { g.gauge, g.second }).Where(g => g > 0));
+            offered.UnionWith(RailPicker.TramGauges(rules));
+            var missing = new List<string>();
+            int narrow = 0;
+            foreach (string folder in Directory.GetDirectories(PackagesFolder(), "core.vehicles-*").OrderBy(f => f, StringComparer.Ordinal))
+            {
+                using ModPackage package = ModPackage.Open(folder);
+                foreach (AssetDefinition a in ReadAssets(package))
+                {
+                    int g = a.Spec.GaugeMm;
+                    if (!TrackGauges.IsSet(g) || CentralRail.Is(g) || g >= RailRules.MinStandardFamilyMm) continue;
+                    narrow++;
+                    if (!offered.Any(o => rules.GaugesWork(o, g))) missing.Add($"{package.Id}/{a.Id} ({g} mm)");
+                }
+            }
+
+            Assert.That(narrow, Is.GreaterThanOrEqualTo(8), "the narrow-gauge stock is read");
+            return missing;
+        }
+
         [Test]
         public void TrainsCarryWhatTheRouteRulesCheck()
         {
@@ -666,7 +728,7 @@ namespace OpenSquare.Tests
         {
             string[] none = { "-tank-wagon", "-tank-car", "-covered-wagon", "-covered-hopper", "-boxcar", "-cargowaggon", "-works-flat" };
             int shown = 0, unseen = 0;
-            foreach (string c in Countries.Concat(new[] { "channel-tunnel", "future" }))
+            foreach (string c in Countries.Concat(new[] { "channel-tunnel", "future", "narrow-gauge" }))
             {
                 using ModPackage package = ModPackage.Open(Path.Combine(PackagesFolder(), PackId(c)));
                 foreach (AssetDefinition w in ReadAssets(package).Where(FreightTrains.IsWagon))
@@ -699,6 +761,34 @@ namespace OpenSquare.Tests
 
             Assert.That(shown, Is.GreaterThan(40), "the wagons that show a load");
             Assert.That(unseen, Is.GreaterThan(15), "the wagons that carry what cannot be seen");
+        }
+
+        /// <summary>
+        /// Every freight wagon that carries what cannot be seen has doors or hatches that open while it loads (#944): the covered
+        /// wagons' and boxcars' sliding doors and walls, the tank wagons' dome lids and the covered hoppers' roof hatches. Only the
+        /// works flat, which has nothing to open, has none.
+        /// </summary>
+        [Test]
+        public void EveryWagonThatHidesItsLoadOpensWhileItLoads()
+        {
+            string[] hidden = { "-tank-wagon", "-tank-car", "-covered-wagon", "-covered-hopper", "-boxcar", "-cargowaggon" };
+            int opening = 0;
+            foreach (string c in Countries.Concat(new[] { "channel-tunnel", "future" }))
+            {
+                using ModPackage package = ModPackage.Open(Path.Combine(PackagesFolder(), PackId(c)));
+                foreach (AssetDefinition w in ReadAssets(package).Where(FreightTrains.IsWagon))
+                {
+                    GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{w.Id}/{w.Model}"));
+                    int parts = model.NodeNames.Count(n => ModelMotion.FromNodeName(n) is PartMotion.DoorPlusZ or PartMotion.DoorMinusZ or PartMotion.HingeX);
+                    if (hidden.Any(k => w.Id.EndsWith(k, StringComparison.Ordinal)))
+                    {
+                        Assert.That(parts, Is.GreaterThan(0), $"{w.Id}: doors or hatches open while it loads");
+                        opening++;
+                    }
+                }
+            }
+
+            Assert.That(opening, Is.GreaterThan(20), "the wagons whose doors or hatches open");
         }
 
         /// <summary>A stanchion wagon's load in four layers, each named for the share of a full load it shows from (#939).</summary>

@@ -60,16 +60,23 @@ namespace OpenSquare.Core.Utilities
         /// <summary>The bidders' names, in English marked for translation: generic, from no country.</summary>
         static readonly string[] s_Names =
         {
+            // TRANSLATORS: A name or label in the concession bids. Short text: keep the translation short too
             Translations.Mark("Cornerstone Infrastructure"),
+            // TRANSLATORS: A name or label in the concession bids. Short text: keep the translation short too
             Translations.Mark("Riverside Works"),
+            // TRANSLATORS: A name or label in the concession bids. Short text: keep the translation short too
             Translations.Mark("Keystone Utilities"),
+            // TRANSLATORS: A name or label in the concession bids. Short text: keep the translation short too
             Translations.Mark("Meridian Partners"),
+            // TRANSLATORS: A name or label in the concession bids. Short text: keep the translation short too
             Translations.Mark("Summit Concessions"),
+            // TRANSLATORS: A name or label in the concession bids. Short text: keep the translation short too
             Translations.Mark("Greenfield Holdings"),
         };
 
         /// <summary>A bidder's name, in English marked for translation; "A concessionaire" for none named.</summary>
         public static string BidderName(int bidder) =>
+            // TRANSLATORS: A name or label in the concession bids. Short text: keep the translation short too
             bidder >= 1 && bidder <= s_Names.Length ? s_Names[bidder - 1] : Translations.Mark("A concessionaire");
 
         /// <summary>

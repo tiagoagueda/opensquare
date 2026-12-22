@@ -71,21 +71,28 @@ namespace OpenSquare.UI
             view.Lens(HarvestOverlay.Id);
 
             int age = (int)Math.Round(s.AgeYears);
+            // TRANSLATORS: A text in the stand inspector, beside the trees icon. Short text: keep the translation short too
             view.Section(IconKind.Trees, Translations.T("Growth"));
+            // TRANSLATORS: A row in a panel in the stand inspector, beside the calendar icon. {0} is the count
             view.Row(IconKind.Calendar, Translations.N(age, "{0} year old", "{0} years old"), Translations.T("Years since it was planted, or began to grow back after a felling or a fire."));
             if (s.Use == StandUse.Managed)
             {
                 float rotation = TreeKinds.RotationYears(s.Kind);
                 bool ready = ForestStands.IsMature(s);
                 view.Row(ready ? IconKind.Check : IconKind.Clock,
+                    // TRANSLATORS: "Ready to fell, from {0} years": A row in a panel in the stand inspector, beside the check icon. {0} is a value | "Felled from {0} years": A row in a panel in the stand inspector, beside the check icon. {0} is a value
                     ready ? Translations.T("Ready to fell, from {0} years", (int)rotation) : Translations.T("Felled from {0} years", (int)rotation),
                     Translations.T("Yards fell a stand once it reaches the age where the wood grows most a year."), ready ? FactTone.Good : FactTone.Normal);
                 view.Add(HarvestCards.Bar((int)Math.Round(Math.Min(1f, HarvestLens.RotationShare(s)) * 1000f),
+                    // TRANSLATORS: A text in the stand inspector. {0} is a percentage
                     Translations.T("How near it is to the age it is felled at: {0}", DisplayUnits.Permille((int)Math.Round(Math.Min(1f, HarvestLens.RotationShare(s)) * 1000f)))));
             }
 
+            // TRANSLATORS: A text in the stand inspector, beside the resources icon. Short text: keep the translation short too
             view.Section(IconKind.Resources, Translations.T("Timber"));
+            // TRANSLATORS: A row in a panel in the stand inspector, beside the resources icon. {0} is a mass
             view.Row(IconKind.Resources, Translations.T("{0} standing here", DisplayUnits.Mass(HarvestLens.StandTonnes(s), "#,0")),
+                // TRANSLATORS: A row in a panel in the stand inspector, beside the resources icon. {0} is a volume; {1} is an area
                 Translations.T("{0} a hectare, in a cell of {1}", DisplayUnits.Volume(s.VolumePerHa), DisplayUnits.Area(ForestStands.CellMetres * ForestStands.CellMetres)));
             if (s.VolumePerHa <= 0f) view.Note(Translations.T("Nothing is standing: it was felled or burnt, and the trees are growing back."));
 
@@ -104,10 +111,12 @@ namespace OpenSquare.UI
                 if (firm.Industry == null || firm.Industry.Resource != ForestStands.Resource) continue;
                 if (!HarvestLens.YardReaches(firm.Position.X, firm.Position.Z, firm.FloorAreaM2, x, z)) continue;
                 count++;
+                // TRANSLATORS: A row in a panel in the stand inspector, beside the factory icon. {0} is the count
                 if (count <= 4) view.Row(IconKind.Factory, Translations.T(firm.Industry.Name), Translations.N(firm.Workers, "{0} worker", "{0} workers"));
             }
 
             if (count == 0) view.Note(Translations.T("No yard reaches it: a sawmill or a timber yard must stand within reach of the wood."));
+            // TRANSLATORS: A text in the stand inspector. {0} is the count
             else if (count > 4) view.Note(Translations.N(count - 4, "and {0} more yard", "and {0} more yards"));
         }
     }

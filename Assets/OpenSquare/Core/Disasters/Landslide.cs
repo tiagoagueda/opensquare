@@ -718,6 +718,7 @@ namespace OpenSquare.Core.Disasters
     {
         public override string Id => DisasterIds.Landslide;
 
+        // TRANSLATORS: A name or label in the landslide kind. Short text: keep the translation short too
         public override string Name => Translations.Mark("Landslide");
 
         public override DisasterHazard Hazards => DisasterHazard.Ground;

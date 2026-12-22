@@ -510,6 +510,7 @@ namespace OpenSquare.Core.Disasters
     {
         public override string Id => DisasterIds.Monster;
 
+        // TRANSLATORS: A name or label in the monster kind. Short text: keep the translation short too
         public override string Name => Localization.Translations.Mark("Giant monster");
 
         public override DisasterHazard Hazards => DisasterHazard.Impact;

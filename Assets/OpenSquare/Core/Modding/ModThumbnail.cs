@@ -111,21 +111,25 @@ namespace OpenSquare.Core.Modding
 
             if (bytes.Length > MaxBytes)
             {
+                // TRANSLATORS: A text in the mod thumbnail. {0} is a value; {1} is the max bytes
                 problems.Add(Translations.T("The thumbnail is {0:N0} KB; the most is {1:N0} KB.", (bytes.Length + 1023) / 1024, MaxBytes / 1024));
             }
 
             if (w > MaxWidth || h > MaxHeight)
             {
+                // TRANSLATORS: A text in the mod thumbnail. {0} is a value; {1} is a value; {2} is the max width; {3} is the max height
                 problems.Add(Translations.T("The thumbnail is {0}×{1} pixels; the most is {2}×{3}.", w, h, MaxWidth, MaxHeight));
             }
             else if (w < MinWidth || h < MinHeight)
             {
+                // TRANSLATORS: A text in the mod thumbnail. {0} is a value; {1} is a value; {2} is the min width; {3} is the min height
                 problems.Add(Translations.T("The thumbnail is {0}×{1} pixels; the least is {2}×{3}.", w, h, MinWidth, MinHeight));
             }
 
             double aspect = w / (double)h, wanted = 16.0 / 9.0;
             if (Math.Abs(aspect - wanted) > AspectTolerance * wanted)
             {
+                // TRANSLATORS: A text in the mod thumbnail. {0} is the max width; {1} is the max height
                 problems.Add(Translations.T("The thumbnail must be 16:9 wide, such as {0}×{1} pixels.", MaxWidth, MaxHeight));
             }
 

@@ -255,5 +255,58 @@ price_scale = 160
                 RegionKitCatalog.Use(before);
             }
         }
+
+        [Test]
+        public void TheShippedKitHasRailSpeedBoardsInMilesAnHourThatExist()
+        {
+            // #1002: the United States signs its railways in mph, on the game's plain board.
+            RegionKit kit = Us();
+            Assert.That(kit.RailBoards, Is.Not.Null);
+            Assert.That(kit.RailBoards.Units, Is.EqualTo(UnitSystem.Imperial));
+            Assert.That(kit.RailBoards.ModelFor(79f * 1.609344f), Is.EqualTo("core.europe-signs/rail-speed-mph-75"), "79 mph shows the board below");
+            Assert.That(kit.RailBoards.ModelFor(50f * 1.609344f), Is.EqualTo("core.europe-signs/rail-speed-mph-50"));
+            string packages = Packages();
+            foreach (int limit in kit.RailBoards.Limits)
+            {
+                string model = kit.RailBoards.ModelPrefix + limit;
+                string asset = model.Substring(model.IndexOf('/') + 1);
+                Assert.That(Directory.Exists(Path.Combine(packages, model.Substring(0, model.IndexOf('/')), "assets", asset)), Is.True, model);
+            }
+        }
+
+        [TestCase("[rail_boards]\nmodel_prefix = \"a/b-\"\n", "'limits'")]
+        [TestCase("[rail_boards]\nlimits = [10]\n", "model_prefix")]
+        [TestCase("[rail_boards]\nmodel_prefix = \"a/b-\"\nlimits = [0, 10]\n", "'limits'")]
+        [TestCase("[rail_boards]\nmodel_prefix = \"a/b-\"\nlimits = [10]\nsize = 2\n", "unknown key 'size'")]
+        public void AKitsRailBoardsThatAreNotSoundAreRefused(string boards, string reason)
+        {
+            RegionKit kit = Parse("id = \"xx\"\nname = \"X\"\n" + boards, out List<string> errors);
+            Assert.That(kit, Is.Null);
+            Assert.That(string.Join("\n", errors), Does.Contain(reason));
+        }
+
+        [Test]
+        public void UsingACatalogRegistersItsRailBoardsAndTakesThemAway()
+        {
+            RegionKitCatalog before = RegionKitCatalog.Current;
+            RegionKitCatalog.Use(null);
+            int boards = Core.Rail.RailBoardStyles.All.Count;
+            try
+            {
+                var catalog = new RegionKitCatalog();
+                catalog.Add(Us());
+                RegionKitCatalog.Use(catalog);
+                Assert.That(Core.Rail.RailBoardStyles.All.Count, Is.EqualTo(boards + 1));
+                Assert.That(Core.Rail.RailBoardStyles.For(UnitSystem.Imperial), Is.SameAs(catalog.Get("us").RailBoards));
+                Assert.That(Core.Rail.RailBoardStyles.For(UnitSystem.Metric), Is.SameAs(Core.Rail.RailBoardStyles.Metric));
+                RegionKitCatalog.Use(null);
+                Assert.That(Core.Rail.RailBoardStyles.All.Count, Is.EqualTo(boards));
+                Assert.That(Core.Rail.RailBoardStyles.For(UnitSystem.Imperial), Is.SameAs(Core.Rail.RailBoardStyles.Imperial));
+            }
+            finally
+            {
+                RegionKitCatalog.Use(before);
+            }
+        }
     }
 }

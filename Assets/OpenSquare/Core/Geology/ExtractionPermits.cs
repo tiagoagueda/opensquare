@@ -178,6 +178,7 @@ namespace OpenSquare.Core.Geology
             return null;
         }
 
+        // TRANSLATORS: A label in the extraction permits. {0} is a value
         /// <summary>The headline posted when a permit is granted (issue #614).</summary>
         public static LocalText GrantedNotice(string resource) => new LocalText("Environmental permit granted for {0}", new LocalText(Label(resource)));
 
@@ -190,7 +191,9 @@ namespace OpenSquare.Core.Geology
             if (p == null || p.Kind != Decisions.EnvironmentalPermit) return null;
             return p.Stage switch
             {
+                // TRANSLATORS: A heading in the extraction permits. {0} is a value
                 ProposalStage.Rejected => new LocalText("Environmental permit refused: {0}", p.Title),
+                // TRANSLATORS: A heading in the extraction permits. {0} is a value
                 ProposalStage.StruckDown => new LocalText("Environmental permit annulled by a court: {0}", p.Title),
                 _ => null,
             };
@@ -199,13 +202,16 @@ namespace OpenSquare.Core.Geology
         /// <summary>The English name of what a resource's site is, marked for translation ("a quarry").</summary>
         public static string Label(string resource) => resource switch
         {
+            // TRANSLATORS: A name or label in the extraction permits. Short text: keep the translation short too
             "aggregates" => Translations.Mark("a quarry"),
             "clay" => Translations.Mark("a clay pit"),
             "metal_ore" => Translations.Mark("a metal mine"),
             "coal" => Translations.Mark("a coal mine"),
             "salt" => Translations.Mark("a salt mine"),
             "oil_gas" => Translations.Mark("an oil and gas field"),
+            // TRANSLATORS: A name or label in the extraction permits. Short text: keep the translation short too
             "geothermal" => Translations.Mark("geothermal wells"),
+            // TRANSLATORS: A name or label in the extraction permits. Short text: keep the translation short too
             _ => Translations.Mark("extraction"),
         };
 
@@ -268,6 +274,7 @@ namespace OpenSquare.Core.Geology
             return new ProposalRequest
             {
                 Kind = Decisions.EnvironmentalPermit,
+                // TRANSLATORS: A label in the extraction permits. {0} is a value; {1} is a value
                 Title = "An environmental permit for {0} over {1}",
                 TitleArgs = new object[] { new LocalText(Label(resource)), LocalText.Area(hectares * 10_000) },
                 HasLocation = true,

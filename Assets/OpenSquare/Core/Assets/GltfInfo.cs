@@ -309,12 +309,14 @@ namespace OpenSquare.Core.Assets
 
                 if (index < 0 || index >= nodes.Count)
                 {
+                    // TRANSLATORS: A text in the gltf info. {0} is the index
                     AddProblem(Translations.T("Node {0} does not exist.", index));
                     continue;
                 }
 
                 if (!visiting.Add(index))
                 {
+                    // TRANSLATORS: A text in the gltf info. {0} is the index
                     AddProblem(Translations.T("Node {0} is its own ancestor.", index));
                     continue;
                 }
@@ -373,6 +375,7 @@ namespace OpenSquare.Core.Assets
                 if (!overBudget)
                 {
                     overBudget = true;
+                    // TRANSLATORS: A text in the gltf info. {0} is the max visits
                     m_Problems.Add(Translations.T("The model reaches more than {0} nodes and parts, repeating some; only those were measured.", MaxVisits));
                 }
 
@@ -444,6 +447,7 @@ namespace OpenSquare.Core.Assets
             string path = Uri.UnescapeDataString(uri).Replace('\\', '/');
             if (path.Contains(":") || path.StartsWith("/", StringComparison.Ordinal) || path.Split('/').Any(s => s == ".."))
             {
+                // TRANSLATORS: A text in the gltf info. {0} is the uri
                 AddProblem(Translations.T("'{0}' points outside the model's folder; export as .glb or keep its files next to it.", uri));
                 return;
             }

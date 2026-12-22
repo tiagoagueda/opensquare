@@ -59,6 +59,12 @@ namespace OpenSquare.Core.Roads
         /// <summary>A fourth rail between the running rails of its third-rail track (issue #1150; saved by the core.junctions section, version 11).</summary>
         public bool ReturnRail;
 
+        /// <summary>
+        /// Its third-rail track's conductor rail side and contact as the player chose them (issue #1177,
+        /// <see cref="CrossSection.ThirdRailSideChoice"/>; saved by the core.junctions section, version 15): 0 for the kind's rule.
+        /// </summary>
+        public byte ThirdRailSide, ThirdRailContact;
+
         /// <summary>A slip road, an OSM <c>*_link</c> way (issue #1244, <see cref="CrossSection.Link"/>; saved by the core.junctions section, version 13).</summary>
         public bool Link;
     }
@@ -104,6 +110,8 @@ namespace OpenSquare.Core.Roads
                 Lamps = info.Lamps,
                 CentreLine = info.CentreLine,
                 ReturnRail = info.ReturnRail,
+                ThirdRailSideChoice = info.ThirdRailSide, // #1177
+                ThirdRailContactChoice = info.ThirdRailContact,
                 Link = info.Link,
             };
 
@@ -178,6 +186,8 @@ namespace OpenSquare.Core.Roads
                 Lamps = section.Lamps,
                 CentreLine = section.CentreLine,
                 ReturnRail = section.HasReturnRail,
+                ThirdRailSide = (section.Overhead & OverheadWires.ThirdRail) != 0 ? section.ThirdRailSideChoice : (byte)0, // #1177
+                ThirdRailContact = (section.Overhead & OverheadWires.ThirdRail) != 0 ? section.ThirdRailContactChoice : (byte)0,
                 Link = section.Link,
             };
 

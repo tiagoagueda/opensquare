@@ -1256,8 +1256,10 @@ namespace OpenSquare.Core.Transport
             foreach (PortBerth b in f.Berths)
             {
                 parts.Add(b.Usable
+                    // TRANSLATORS: A text in the port facilities. {0} is the index; {1} is a height; {2} is a height
                     ? Translations.T("Berth {0}: {1} deep at low tide, ships up to {2} draught.", b.Index + 1,
                         DisplayUnits.Height(b.DepthMetres), DisplayUnits.Height(b.MaxDraughtMetres))
+                    // TRANSLATORS: A text in the port facilities. {0} is the index; {1} is a height
                     : Translations.T("Berth {0}: {1} deep at low tide, too shallow.", b.Index + 1, DisplayUnits.Height(b.DepthMetres)));
             }
 

@@ -83,6 +83,7 @@ namespace OpenSquare.Scripting
             byte[] bytes = digest.ToBytes();
             if (bytes.Length > NetLimits.MaxDigestBytes)
             {
+                // TRANSLATORS: A text in the multiplayer content. {0} is a value
                 errors?.Add(Core.Localization.Translations.T("Too many packages are switched on for a multiplayer game ({0}). Switch some off on the Content page.", digest.Entries.Count));
                 return false;
             }

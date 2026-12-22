@@ -519,12 +519,14 @@ namespace OpenSquare.Core.Modding
 
                     if (!response.IsSuccessStatusCode)
                     {
+                        // TRANSLATORS: A text in the http repository transport. {0} is a value; {1} is the reason phrase
                         error = Translations.T("The server answered {0} {1}.", (int)response.StatusCode, response.ReasonPhrase ?? string.Empty);
                         return false;
                     }
 
                     if (response.Content.Headers.ContentLength is long length && length > maxBytes)
                     {
+                        // TRANSLATORS: A text in the http repository transport. {0} is the max bytes
                         error = Translations.T("The file is larger than {0} MB.", maxBytes / (1024 * 1024));
                         return false;
                     }
@@ -546,6 +548,7 @@ namespace OpenSquare.Core.Modding
 
                             if (total > maxBytes)
                             {
+                                // TRANSLATORS: A text in the http repository transport. {0} is the max bytes
                                 error = Translations.T("The file is larger than {0} MB.", maxBytes / (1024 * 1024));
                                 return false;
                             }
@@ -907,6 +910,7 @@ namespace OpenSquare.Core.Modding
                     }
                     else
                     {
+                        // TRANSLATORS: A text in the repository client. {0} is the url; {1} is the error
                         errors.Add(Translations.T("{0} could not be reached: {1}", url, error));
                         fromCache = true;
                     }
@@ -1001,6 +1005,7 @@ namespace OpenSquare.Core.Modding
 
             if (!listed)
             {
+                // TRANSLATORS: A text in the repository client. {0} is a value
                 plan.Errors.Add(Translations.T("No repository lists {0}.", id));
                 return plan;
             }
@@ -1048,11 +1053,13 @@ namespace OpenSquare.Core.Modding
             if (!pins.TryGetValue(v.Id, out RepositoryInstall pin)) return null;
             if (!string.IsNullOrEmpty(pin.Repository) && RepositoryAddress.Canonical(pin.Repository) != RepositoryAddress.Canonical(v.Package.Index.Url))
             {
+                // TRANSLATORS: A text in the repository client. {0} is a value; {1} is the repository; {2} is the url
                 return Translations.T("{0} was installed from {1}; {2} also lists it, but it is not taken as an update. Remove the installed one first to switch.", v.Id, pin.Repository, v.Package.Index.Url);
             }
 
             if (!string.IsNullOrEmpty(pin.Key) && !string.IsNullOrEmpty(v.Key) && v.Key != pin.Key)
             {
+                // TRANSLATORS: A text in the repository client. {0} is a value; {1} is the version; {2} is the short fingerprint; {3} is the short fingerprint
                 return Translations.T("{0} {1} names the signing key {2}, but the installed {0} is signed with {3}. Remove the installed one first to change publisher.", v.Id, v.Version, ModPublicKey.ShortFingerprint(v.Key), ModPublicKey.ShortFingerprint(pin.Key));
             }
 
@@ -1072,12 +1079,14 @@ namespace OpenSquare.Core.Modding
             result.Plan = plan;
             if (!plan.Success)
             {
+                // TRANSLATORS: A text in the repository client. {0} is a value; {1} is a list of names, joined with commas
                 result.Error = Translations.T("{0} cannot be installed: {1}", id, string.Join(" ", plan.Errors));
                 return result;
             }
 
             if (plan.Downloads.Count == 0)
             {
+                // TRANSLATORS: A text in the repository client. {0} is a value; {1} is the target
                 result.Error = Translations.T("{0} {1} is already installed.", id, plan.Target?.Version.ToString() ?? string.Empty);
                 return result;
             }
@@ -1104,11 +1113,13 @@ namespace OpenSquare.Core.Modding
                         string final = RepositoryRegistry.PathInside(ModsFolder, download.FileName);
                         if (final == null)
                         {
+                            // TRANSLATORS: A text in the repository client. {0} is the download
                             throw new RepositoryException(Translations.T("{0} has a version that cannot be a file name; it was not installed.", download));
                         }
 
                         if (File.Exists(final) || Directory.Exists(final))
                         {
+                            // TRANSLATORS: A text in the repository client. {0} is the file name
                             throw new RepositoryException(Translations.T("{0} is already in the content folder but could not be read; remove it first.", download.FileName));
                         }
 
@@ -1147,6 +1158,7 @@ namespace OpenSquare.Core.Modding
                     }
 
                     result.Installed.Clear();
+                    // TRANSLATORS: A text in the repository client. {0} is the message
                     result.Error = e is RepositoryException ? e.Message : Translations.T("The package could not be written to the content folder: {0}", e.Message);
                 }
                 finally
@@ -1174,6 +1186,7 @@ namespace OpenSquare.Core.Modding
             if (pinned.Length == 0) return v.Key ?? string.Empty;
             if (!string.IsNullOrEmpty(v.Key) && v.Key != pinned)
             {
+                // TRANSLATORS: A text in the repository client. {0} is a value; {1} is the version; {2} is the short fingerprint; {3} is the short fingerprint
                 conflict = Translations.T("{0} {1} names the signing key {2}, but the installed {0} is signed with {3}; it was not installed. Remove the installed one first to change publisher.", v.Id, v.Version, ModPublicKey.ShortFingerprint(v.Key), ModPublicKey.ShortFingerprint(pinned));
             }
 
@@ -1199,18 +1212,21 @@ namespace OpenSquare.Core.Modding
         {
             if (!m_Transport.Download(v.Url, file, Math.Min(v.Size, RepositoryIndex.MaxPackageBytes), out string error))
             {
+                // TRANSLATORS: A text in the repository client. {0} is a value; {1} is the error
                 throw new RepositoryException(Translations.T("{0} could not be downloaded: {1}", v, error));
             }
 
             long size = new FileInfo(file).Length;
             if (size != v.Size)
             {
+                // TRANSLATORS: A text in the repository client. {0} is a value
                 throw new RepositoryException(Translations.T("{0} is not the file the repository lists (its size differs); it was not installed.", v));
             }
 
             string sha = Sha256Of(file);
             if (sha != v.Sha256)
             {
+                // TRANSLATORS: A text in the repository client. {0} is a value
                 throw new RepositoryException(Translations.T("{0} is not the file the repository lists (its checksum differs); it was not installed.", v));
             }
 
@@ -1221,6 +1237,7 @@ namespace OpenSquare.Core.Modding
                 {
                     if (package.Id != v.Id || package.Version != v.Version)
                     {
+                        // TRANSLATORS: A text in the repository client. {0} is a value; {1} is the package
                         throw new RepositoryException(Translations.T("The repository lists {0}, but the file holds {1}; it was not installed.", v, package));
                     }
 
@@ -1229,18 +1246,22 @@ namespace OpenSquare.Core.Modding
             }
             catch (ModException e)
             {
+                // TRANSLATORS: A text in the repository client. {0} is a value; {1} is the message
                 throw new RepositoryException(Translations.T("{0} is not a valid package: {1}", v, e.Message));
             }
 
             if (signature.Status == ModSignatureStatus.Invalid)
             {
+                // TRANSLATORS: A text in the repository client. {0} is a value; {1} is the problem
                 throw new RepositoryException(Translations.T("{0} has a signature that does not match its files ({1}); it was not installed.", v, signature.Problem));
             }
 
             if (!string.IsNullOrEmpty(requiredKey) && signature.Fingerprint != requiredKey)
             {
                 throw new RepositoryException(signature.Status == ModSignatureStatus.Unsigned
+                    // TRANSLATORS: A text in the repository client. {0} is a value; {1} is the short fingerprint
                     ? Translations.T("{0} should be signed with the key {1} but is not signed; it was not installed.", v, ModPublicKey.ShortFingerprint(requiredKey))
+                    // TRANSLATORS: A text in the repository client. {0} is a value; {1} is the short fingerprint; {2} is the short fingerprint
                     : Translations.T("{0} should be signed with the key {1} but is signed with {2}; it was not installed.", v, ModPublicKey.ShortFingerprint(requiredKey), ModPublicKey.ShortFingerprint(signature.Fingerprint)));
             }
 
@@ -1352,6 +1373,7 @@ namespace OpenSquare.Core.Modding
                 }
                 catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
                 {
+                    // TRANSLATORS: A text in the repository client. {0} is the message
                     error = Translations.T("The file could not be deleted: {0}", e.Message);
                     return false;
                 }

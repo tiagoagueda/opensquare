@@ -53,6 +53,21 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ClassifiesWhatCoversTheLand()
+        {
+            // Issue #956: a real map's cover layer, drawn as woods, heath, marsh and rock.
+            Assert.That(LandUseFeatures.ClassifyCover(new Dictionary<string, string> { { "landuse", "forest" } }), Is.EqualTo(LandCoverKind.Woods));
+            Assert.That(LandUseFeatures.ClassifyCover(new Dictionary<string, string> { { "natural", "wood" } }), Is.EqualTo(LandCoverKind.Woods));
+            Assert.That(LandUseFeatures.ClassifyCover(new Dictionary<string, string> { { "natural", "heath" } }), Is.EqualTo(LandCoverKind.Heath));
+            Assert.That(LandUseFeatures.ClassifyCover(new Dictionary<string, string> { { "natural", "scrub" } }), Is.EqualTo(LandCoverKind.Heath));
+            Assert.That(LandUseFeatures.ClassifyCover(new Dictionary<string, string> { { "natural", "wetland" } }), Is.EqualTo(LandCoverKind.Wetland));
+            Assert.That(LandUseFeatures.ClassifyCover(new Dictionary<string, string> { { "natural", "scree" } }), Is.EqualTo(LandCoverKind.Rock));
+            Assert.That(LandUseFeatures.ClassifyCover(new Dictionary<string, string> { { "natural", "grassland" } }), Is.EqualTo(LandCoverKind.Open));
+            Assert.That(LandUseFeatures.ClassifyCover(new Dictionary<string, string> { { "landuse", "residential" } }), Is.Null);
+            Assert.That(LandCover.LayerName, Is.EqualTo("cover"));
+        }
+
+        [Test]
         public void SmallerAreasWinAndProtectedAreasWinOverAll()
         {
             MapDefinition d = Map();

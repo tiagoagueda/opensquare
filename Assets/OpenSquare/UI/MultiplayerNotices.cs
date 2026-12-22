@@ -121,6 +121,7 @@ namespace OpenSquare.UI
             switch (s.Phase)
             {
                 case SessionPhase.Joining:
+                    // TRANSLATORS: A text in the multiplayer notices. Short text: keep the translation short too
                     return Translations.T("Connecting…");
                 case SessionPhase.Linking:
                     return Translations.T("Connecting to the other players…");
@@ -154,6 +155,7 @@ namespace OpenSquare.UI
 
                 if (Time.unscaledTime - m_WaitingSince >= WaitShownAfterSeconds)
                 {
+                    // TRANSLATORS: A text in the multiplayer notices. {0} is the names
                     return Translations.T("Waiting for {0}…", Names(s.WaitingFor));
                 }
             }
@@ -170,6 +172,7 @@ namespace OpenSquare.UI
             var names = new List<string>();
             foreach (int p in players)
             {
+                // TRANSLATORS: A text in the multiplayer notices. Short text: keep the translation short too
                 names.Add(p == LockstepSession.NoPlayer ? Translations.T("the server") : PlayerNames.Of(p));
             }
 
@@ -202,8 +205,10 @@ namespace OpenSquare.UI
             switch (reason)
             {
                 case SessionEndReason.Refused:
+                    // TRANSLATORS: A text in the multiplayer notices. {0} is the text
                     return Translations.T("The game refused to let you in: {0}", text);
                 case SessionEndReason.ConnectionFailed:
+                    // TRANSLATORS: A text in the multiplayer notices. {0} is the text
                     return Translations.T("Could not connect: {0}", text) + "\n" +
                            Translations.T("Check the address. From another network the game's port must be forwarded on its router, or every player on one VPN (NetBird, Tailscale, ZeroTier); in a game with a server, only the server must be reachable.");
                 case SessionEndReason.ServerLost:
@@ -213,6 +218,7 @@ namespace OpenSquare.UI
                 case SessionEndReason.Diverged:
                     return Translations.T("This machine's city no longer matches the others'. Join again to get theirs.");
                 case SessionEndReason.ProtocolError:
+                    // TRANSLATORS: A text in the multiplayer notices. {0} is the text
                     return Translations.T("The connection broke: {0}", text);
                 default:
                     return null;

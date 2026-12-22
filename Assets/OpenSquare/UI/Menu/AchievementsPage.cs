@@ -19,6 +19,7 @@ namespace OpenSquare.UI
         public static VisualElement Build()
         {
             var page = Ui.Box("os-col", "os-grow");
+            // TRANSLATORS: A label in the achievements page (element os-h2). Short text: keep the translation short too
             page.Add(Ui.Text("Achievements", "os-h2"));
             page.Add(Ui.Text("Unlocked as you play, checked on the first day of each month, and kept for you across games. Cheats and community packages chosen for a game turn off the achievements that do not allow them.", "os-note"));
 
@@ -39,6 +40,7 @@ namespace OpenSquare.UI
 
             AchievementProfile profile = AchievementProfile.Local;
             int unlockedCount = catalog.All.Count(a => profile.IsUnlocked(a.FullId));
+            // TRANSLATORS: A text in the achievements page (element os-note). {0} is the unlocked count; {1} is the count
             page.Add(Ui.Raw(Translations.T("{0} of {1} unlocked", unlockedCount, catalog.Count), "os-note"));
 
             var list = new ScrollView(ScrollViewMode.Vertical);
@@ -77,6 +79,7 @@ namespace OpenSquare.UI
             item.Add(tile);
             var text = Ui.Box("os-col", "os-grow");
             var title = Ui.Box("os-row", "os-achievement-title").With(Ui.Raw(Translations.TP(a.PackageId, a.Name), "os-list-item-title"));
+            // TRANSLATORS: "unlocked": A label in the achievements page (element os-badge). Short text: keep the translation short too | "locked": A label in the achievements page (element os-badge). Short text: keep the translation short too
             title.Add(unlocked ? Ui.Text("unlocked", "os-badge", "os-badge--core") : Ui.Text("locked", "os-badge"));
             text.Add(title);
             if (!string.IsNullOrEmpty(a.Description))
@@ -86,6 +89,7 @@ namespace OpenSquare.UI
 
             if (unlocked)
             {
+                // TRANSLATORS: A text in the achievements page (element os-tiny). {0} is the to local time; {1} is the day
                 text.Add(Ui.Raw(Translations.T("Unlocked on {0}, in game on {1}.",
                     unlock.UnlockedUtc.ToLocalTime().ToString("d", Translations.Culture), GameDates.Day(unlock.CalendarMs)), "os-tiny", "os-faint"));
             }
@@ -93,6 +97,7 @@ namespace OpenSquare.UI
             text.Add(Ui.Raw(Allows(a), "os-tiny", "os-faint"));
             if (a.Unlocks.Count > 0)
             {
+                // TRANSLATORS: A text in the achievements page (element os-tiny). {0} is a list of names, joined with commas
                 // What it unlocks in the games started after it (docs/ACHIEVEMENTS.md "Unlocks").
                 text.Add(Ui.Raw(Translations.T("Unlocks: {0}", string.Join(", ", a.Unlocks.Select(GameAchievements.UnlockName))), "os-tiny"));
             }
@@ -115,11 +120,15 @@ namespace OpenSquare.UI
                 }
             }
 
+            // TRANSLATORS: A text in the achievements page. Short text: keep the translation short too
             if ((a.AllowedModKinds & ModKind.Assets) != 0) allowed.Add(Translations.T("asset packages"));
+            // TRANSLATORS: A text in the achievements page. Short text: keep the translation short too
             if ((a.AllowedModKinds & ModKind.Lua) != 0) allowed.Add(Translations.T("Lua packages"));
+            // TRANSLATORS: A text in the achievements page. Short text: keep the translation short too
             if ((a.AllowedModKinds & ModKind.CSharp) != 0) allowed.Add(Translations.T("C# packages"));
             return allowed.Count == 0
                 ? Translations.T("Counts only without cheats or community packages.")
+                // TRANSLATORS: A text in the achievements page. {0} is a list of names, joined with commas
                 : Translations.T("Also counts with: {0}", string.Join(", ", allowed));
         }
     }

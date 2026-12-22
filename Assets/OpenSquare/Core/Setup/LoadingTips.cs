@@ -109,11 +109,13 @@ namespace OpenSquare.Core.Setup
             if (r == null) return;
             if (!string.IsNullOrEmpty(r.Description))
             {
+                // TRANSLATORS: A text in the loading tips. {0} is the t; {1} is the t
                 tips.Add(Translations.T("{0}: {1}", Translations.T(r.Name), Translations.T(r.Description)));
             }
 
             if (r.ElectionTermYears > 0)
             {
+                // TRANSLATORS: A text in the loading tips. {0} is the count
                 tips.Add(Translations.N(r.ElectionTermYears, "Under these rules there is a local election every year.",
                     "Under these rules there is a local election every {0} years."));
             }
@@ -135,6 +137,7 @@ namespace OpenSquare.Core.Setup
 
             if (r.DebtMultipleMilli > 0)
             {
+                // TRANSLATORS: A text in the loading tips. {0} is the debt multiple milli
                 tips.Add(Translations.T("Borrowing is limited to {0:0.##} times a year's revenue.", r.DebtMultipleMilli / 1000.0));
             }
         }

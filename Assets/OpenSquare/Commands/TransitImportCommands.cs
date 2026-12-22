@@ -140,6 +140,7 @@ namespace OpenSquare.Commands
 
             if (Notify)
             {
+                // TRANSLATORS: A text in the import transit lines command. {0} is the opened; {1} is the refused
                 string body = Translations.T("{0} public transport lines opened, {1} could not run.", Opened, Refused);
                 if (LeftOut.Count > 0) body += " " + RealLines.Describe(LeftOut);
                 NotificationFeed.Post(RulesCommandUtil.CalendarMs(entityManager), NotificationArea.Planning, Importance.Notable,

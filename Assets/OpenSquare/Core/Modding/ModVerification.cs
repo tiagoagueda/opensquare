@@ -420,8 +420,11 @@ namespace OpenSquare.Core.Modding
         {
             switch (evidence)
             {
+                // TRANSLATORS: A name or label in the mod verification. Short text: keep the translation short too
                 case ModCompatibilityEvidence.Verified: return Translations.Mark("Verified");
+                // TRANSLATORS: A name or label in the mod verification. Short text: keep the translation short too
                 case ModCompatibilityEvidence.FailedCheck: return Translations.Mark("Failed check");
+                // TRANSLATORS: A name or label in the mod verification. Short text: keep the translation short too
                 default: return Translations.Mark("Declared");
             }
         }

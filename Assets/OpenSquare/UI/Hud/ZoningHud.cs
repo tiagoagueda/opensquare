@@ -119,6 +119,7 @@ namespace OpenSquare.UI
                 Toggle = () => tool.Toggle(mode),
                 Hint = () => tool.Hint(),
             });
+            // TRANSLATORS: A text in the zoning hud, beside the bulldoze icon. Short text: keep the translation short too
             Action("zoning.erase", "Remove zoning", IconKind.Bulldoze, ZoningTool.Mode.Erase);
             Action("zoning.build", "Start a building", IconKind.Construction, ZoningTool.Mode.Place);
             Action("zoning.demolish", "Demolish a building", IconKind.Demolish, ZoningTool.Mode.Demolish);
@@ -127,6 +128,7 @@ namespace OpenSquare.UI
 
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A text in the zoning hud, beside the zoning icon. Short text: keep the translation short too
                 Id = "zoning", Name = "Zoning", Icon = IconKind.Zoning,
                 IsShown = () => tool != null && tool.ZoningShown,
                 Show = shown => tool.ShowZoning(shown),
@@ -146,6 +148,7 @@ namespace OpenSquare.UI
         {
             // Registered again (a new HUD or ruleset): the old key leaves the screen.
             s_Zones?.Root.RemoveFromHierarchy();
+            // TRANSLATORS: A map lens title in the zoning hud, beside the zoning icon. Short text: keep the translation short too
             var legend = new MapLegend(IconKind.Zoning, "Zoning", () => tool?.ShowZoning(false), lens: "zoning");
             s_Zones = legend;
             MapModeLegend.Host(legend, "zoning.legend", () => tool != null && tool.ZoningShown, ZoneRows);
@@ -217,6 +220,7 @@ namespace OpenSquare.UI
             // Registered again (a new HUD or ruleset): the old indicator leaves the screen.
             s_Demand?.Root.RemoveFromHierarchy();
             bool closed = false, wasWanted = false;
+            // TRANSLATORS: A map lens title in the zoning hud, beside the construction icon. Short text: keep the translation short too
             var legend = new MapLegend(IconKind.Construction, "Demand", () => closed = true, lens: "demand");
             s_Demand = legend;
 
@@ -281,10 +285,15 @@ namespace OpenSquare.UI
                 string level = DisplayUnits.Permille(demand.Permille[u]);
                 string name = u switch
                 {
+                    // TRANSLATORS: A text in the zoning hud. {0} is the level; {1} is a number
                     DevelopmentDemand.Housing => Translations.T("Homes: {0} ({1} homes wanted)", level, DisplayUnits.Count(demand.Shortfall[u])),
+                    // TRANSLATORS: A text in the zoning hud. {0} is the level; {1} is an area
                     DevelopmentDemand.Shops => Translations.T("Shops: {0} ({1} wanted)", level, DisplayUnits.Area(demand.Shortfall[u])),
+                    // TRANSLATORS: A text in the zoning hud. {0} is the level; {1} is an area
                     DevelopmentDemand.Offices => Translations.T("Offices: {0} ({1} wanted)", level, DisplayUnits.Area(demand.Shortfall[u])),
+                    // TRANSLATORS: A text in the zoning hud. {0} is the level; {1} is an area
                     DevelopmentDemand.Industry => Translations.T("Industry: {0} ({1} wanted)", level, DisplayUnits.Area(demand.Shortfall[u])),
+                    // TRANSLATORS: A text in the zoning hud. {0} is the level; {1} is an area
                     _ => Translations.T("Farms: {0} ({1} wanted)", level, DisplayUnits.Area(demand.Shortfall[u])),
                 };
                 Color c = demandColours[u];
@@ -318,6 +327,7 @@ namespace OpenSquare.UI
         {
             if (demand == null) return Translations.T("Developers look at the city once a day.");
             if (demand.Unconstrained) return Translations.T("Nobody lives here yet: developers build whatever the zones allow.");
+            // TRANSLATORS: A text in the zoning hud. {0} is a number
             return Translations.T("How much of what is wanted nothing yet supplies. Homes: {0} households would move in this month, plus the homeless and a few empty homes for moves, less the homes empty or being built. Businesses: the floor space firms looked for and did not find, and room to employ job seekers, less the premises empty or being built.",
                 DisplayUnits.Count(demand.WouldBeArrivals));
         }
@@ -360,6 +370,7 @@ namespace OpenSquare.UI
                         ? $"{z.Id}: {Translations.T(z.Name)}, {DisplayUnits.Length(z.MaxHeight)}, FAR {z.MaxFloorAreaRatio.ToString("0.##", CultureInfo.InvariantCulture)}, " +
                           $"{(z.MaxSiteCoverage * 100f).ToString("0", CultureInfo.InvariantCulture)} %, " +
                           string.Join(" ", z.Uses.Select(u => $"{u.Use.ToString().ToLowerInvariant()} {u.MinMilli / 10}-{u.MaxMilli / 10} %"))
+                        // TRANSLATORS: Console output in the zoning console. Short text: keep the translation short too
                         : $"{z.Id}: {Translations.T(z.Name)}, {Translations.T("no building")}"));
                 },
             });
@@ -374,8 +385,10 @@ namespace OpenSquare.UI
                         return Translations.T("Usage: zone <zone|none> <x> <z> [radius]");
                     float radius = args.Length > 3 && TryFloat(args[3], out float r) ? r : 50f;
                     string id = args[0].ToLowerInvariant() == "none" ? null : args[0];
+                    // TRANSLATORS: Console output in the zoning console. {0} is a value
                     if (id != null && ZoneCatalog.Find(id) == null) return Translations.T("Unknown zone '{0}'. Type zones for the list.", id);
                     CommandQueue.Enqueue(new PaintZoneCommand(new float2(x, z), radius, id));
+                    // TRANSLATORS: Console output in the zoning console. Short text: keep the translation short too
                     return Translations.T("Zoning queued.");
                 },
             });
@@ -388,6 +401,7 @@ namespace OpenSquare.UI
                     if (args.Length < 2 || !TryFloat(args[0], out float x) || !TryFloat(args[1], out float z))
                         return Translations.T("Usage: build <x> <z>");
                     CommandQueue.Enqueue(new PlaceBuildingCommand(new float2(x, z)));
+                    // TRANSLATORS: Console output in the zoning console. Short text: keep the translation short too
                     return Translations.T("Building queued.");
                 },
             });
@@ -439,6 +453,7 @@ namespace OpenSquare.UI
 
                     PlotLayout layout = MapSession.HasMap ? PlotService.Get(em, MapSession.Current) : null;
                     int plots = layout?.Plots.Count ?? 0;
+                    // TRANSLATORS: Console output in the zoning console. {0} is the length; {1} is the sites; {2} is the homes; {3} is the jobs; {4} is the occupied count; {5} is the demolitions
                     return Translations.T("{0} buildings, {1} of them building sites and {5} coming down; {2} homes and {3} jobs finished; {4} free plots.",
                         all.Length, sites, homes, jobs, plots - PlotService.OccupiedCount, demolitions);
                 },

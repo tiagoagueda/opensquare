@@ -64,6 +64,7 @@ namespace OpenSquare.Commands
             if (!ChallengeBookState.Of(em).Offer(Id, ChallengeCommandUtil.Month(em), RewardCents, DeadlineMonths, CooldownYears)) return;
             NotificationFeed.Post(RulesCommandUtil.CalendarMs(em), NotificationArea.Finance, Importance.Notable,
                 Translations.T("The state offers a challenge"),
+                // TRANSLATORS: A text in the offer challenge command. {0} is the words; {1} is an amount of money
                 Translations.T("{0}. Reward {1}. Accept it on the goal card or in the budget's grants.",
                     ChallengeCommandUtil.Words(Name, Id), MunicipalBudget.Money(RewardCents)), source: "challenges");
         }
@@ -107,11 +108,13 @@ namespace OpenSquare.Commands
                 // Paid with unlimited money too, and ignored there, as everything else is.
                 EconomySession.Current?.Budget.Receive(ChallengeCommandUtil.LinePrefix + Id, settled.RewardCents);
                 NotificationFeed.Post(now, NotificationArea.Finance, Importance.Notable,
+                    // TRANSLATORS: A text in the challenge result command. {0} is an amount of money
                     Translations.T("Challenge met: {0}", MunicipalBudget.Money(settled.RewardCents)), words, source: "challenges");
             }
             else if (Outcome == ChallengeState.Missed)
             {
                 NotificationFeed.Post(now, NotificationArea.Finance, Importance.Info,
+                    // TRANSLATORS: "Challenge missed": A text in the challenge result command. Short text: keep the translation short too | "{0}. It costs nothing; the sta": A text in the challenge result command. {0} is the words
                     Translations.T("Challenge missed"), Translations.T("{0}. It costs nothing; the state may offer it again in a few years.", words), source: "challenges");
             }
         }
@@ -142,6 +145,7 @@ namespace OpenSquare.Commands
             string why = Validate() != null ? "There is no such offer." : ChallengeBookState.Of(em).Accept(Id, ChallengeCommandUtil.Month(em));
             if (why == null) return;
             Error = Translations.T(why);
+            // TRANSLATORS: A text in the accept challenge command. Short text: keep the translation short too
             NotificationFeed.Post(RulesCommandUtil.CalendarMs(em), NotificationArea.Finance, Importance.Warning, Translations.T("Not done"), Error, null, "finance");
         }
     }
@@ -164,6 +168,7 @@ namespace OpenSquare.Commands
         {
             if (Validate() == null && ChallengeBookState.Of(em).Close(Id, ChallengeState.Declined, ChallengeCommandUtil.Month(em)) != null) return;
             Error = Translations.T("There is no such offer.");
+            // TRANSLATORS: A text in the decline challenge command. Short text: keep the translation short too
             NotificationFeed.Post(RulesCommandUtil.CalendarMs(em), NotificationArea.Finance, Importance.Warning, Translations.T("Not done"), Error, null, "finance");
         }
     }

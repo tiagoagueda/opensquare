@@ -58,10 +58,12 @@ namespace OpenSquare.UI
         /// <summary>A granted permit's terms in words.</summary>
         public static string Terms(ExtractionPermit p)
         {
+            // TRANSLATORS: A label in the extraction permits view. {0} is a value; {1} is the t; {2} is a length; {3} is the centre; {4} is the centre
             string what = Translations.T("Permit {0}: {1} within {2} of ({3}, {4}).", p.Id, Translations.T(ExtractionPermits.Label(p.Resource)),
                 DisplayUnits.Length(p.RadiusM), p.Centre.X, p.Centre.Z);
             string since = p.Grandfathered
                 ? Translations.T("Given to a site already working before permits.")
+                // TRANSLATORS: A text in the extraction permits view. {0} is the day
                 : Translations.T("Granted on {0}.", GameDates.Day(p.GrantedDay * GameCalendar.MsPerDay));
             return what + " " + since;
         }
@@ -73,8 +75,10 @@ namespace OpenSquare.UI
         /// <summary>A request still with politics, in words.</summary>
         static string Waiting(Proposal p, RequestExtractionPermitCommand c)
         {
+            // TRANSLATORS: A heading in the extraction permits view. {0} is the to string; {1} is the stage name
             string text = Translations.T("Waiting: {0}. {1}.", p.Title.ToString(), PoliticsHud.StageName(p.Stage));
             if (c == null) return text;
+            // TRANSLATORS: A label in the extraction permits view. {0} is the t; {1} is a length; {2} is a value; {3} is a value
             return text + " " + Translations.T("For {0} within {1} of ({2}, {3}).", Translations.T(ExtractionPermits.Label(c.Resource)),
                 DisplayUnits.Length(c.RadiusM), (int)c.Centre.x, (int)c.Centre.y);
         }
@@ -156,6 +160,7 @@ namespace OpenSquare.UI
                 }
             })
             {
+                // TRANSLATORS: A button label in the extraction permits view. Short text: keep the translation short too
                 text = sure ? Translations.T("Click again to give it up") : Translations.T("Give up"),
                 tooltip = refusal ?? CommonTerms(),
             });
@@ -168,6 +173,7 @@ namespace OpenSquare.UI
         public static VisualElement LegendSection(GeologyTool tool)
         {
             var section = Ui.Box("os-col", "os-mt-s");
+            // TRANSLATORS: A label in the extraction permits view (element os-h3). Short text: keep the translation short too
             section.Add(Ui.Text("Extraction permits", "os-h3"));
             Label why = Ui.Raw(string.Empty, "os-note", "os-legend-note");
             section.Add(why);
@@ -186,11 +192,13 @@ namespace OpenSquare.UI
                 tool.PickPermit(tool.PermitResource == null ? resources[math.max(0, choice.index)] : null), "os-quiet", "os-grow");
             ask.name = "permit.ask";
             row.Add(ask);
+            // TRANSLATORS: A button label in the extraction permits view, beside the minus icon
             Button smaller = Ui.IconButton(IconKind.Minus, "Smaller area ([)", () => tool.ResizePermit(false), "os-quiet");
             smaller.name = "permit.smaller";
             row.Add(smaller);
             Label radius = Ui.Raw(string.Empty, "os-legend-name");
             row.Add(radius);
+            // TRANSLATORS: A button label in the extraction permits view, beside the plus icon
             Button larger = Ui.IconButton(IconKind.Plus, "Larger area (])", () => tool.ResizePermit(true), "os-quiet");
             larger.name = "permit.larger";
             row.Add(larger);

@@ -43,6 +43,7 @@ namespace OpenSquare.UI
                 var fold = new Button(toggleMore) { name = "dock.card.more" };
                 fold.AddToClassList("os-dock-card-more");
                 fold.Add(new Icon(more ? "chevron-up" : "chevron-down"));
+                // TRANSLATORS: "Less": A label in the options card (element os-dock-card-more-text). Short text: keep the translation short too | "More": A label in the options card (element os-dock-card-more-text). Short text: keep the translation short too
                 fold.Add(Ui.Text(more ? "Less" : "More", "os-dock-card-more-text"));
                 card.Add(fold);
             }

@@ -66,6 +66,7 @@ namespace OpenSquare.UI
                 FindUpdates(installed);
                 int n;
                 lock (s_Lock) n = s_Updates.Count;
+                // TRANSLATORS: A text in the repository panel. {0} is a value
                 Report(n > 0 ? Translations.T("{0} updates are available from the repositories.", n) : string.Empty, false);
             });
         }
@@ -111,6 +112,7 @@ namespace OpenSquare.UI
         public static VisualElement Build(Action refresh)
         {
             var box = Ui.Box("os-col", "os-mt-m");
+            // TRANSLATORS: A label in the repository panel (element os-h3). Short text: keep the translation short too
             box.Add(Ui.Text("Repositories", "os-h3"));
             box.Add(Ui.Text("Repositories list packages you can install with a click. Each download is checked against the repository's checksum and the package's signature before it goes into the content folder. Nothing installed is switched on until you do it.", "os-note"));
 
@@ -138,7 +140,9 @@ namespace OpenSquare.UI
                 {
                     RepositoryIndex index = Client.Indexes.FirstOrDefault(i => RepositoryAddress.Canonical(i.Url) == RepositoryAddress.Canonical(url));
                     string label = index == null ? url
+                        // TRANSLATORS: A text in the repository panel. {0} is a name (of the index); {1} is the count
                         : index.FromCache ? Translations.T("{0} ({1} packages, offline copy)", index.Name, index.Packages.Count)
+                        // TRANSLATORS: A text in the repository panel. {0} is a name (of the index); {1} is the count
                         : Translations.T("{0} ({1} packages)", index.Name, index.Packages.Count);
                     var row = Ui.Box("os-row");
                     var text = Ui.Raw(label, "os-grow", "os-wrap");
@@ -146,6 +150,7 @@ namespace OpenSquare.UI
                     text.style.flexShrink = 1;
                     text.tooltip = url;
                     row.Add(text);
+                    // TRANSLATORS: A button label in the repository panel. Short text: keep the translation short too
                     row.Add(Ui.Button("Remove", () =>
                     {
                         if (Busy) return;
@@ -195,10 +200,13 @@ namespace OpenSquare.UI
                     if (item.Badges.childCount > 0) item.Badges.RemoveAt(item.Badges.childCount - 1);
                     if (!string.IsNullOrEmpty(newest.Key))
                     {
+                        // TRANSLATORS: A text in the repository panel (element os-badge). {0} is the short fingerprint
                         Label signed = Ui.Raw(Translations.T("Signed: key {0}", ModPublicKey.ShortFingerprint(newest.Key)), "os-badge");
+                        // TRANSLATORS: A tooltip in the repository panel. {0} is the key
                         signed.tooltip = Translations.T("The repository says this package is signed with the key {0}; a download signed otherwise, or not at all, is refused.", newest.Key);
                         item.Badges.Add(signed);
                     }
+                    // TRANSLATORS: A text in the repository panel (element os-tiny). {0} is a name (of the index); {1} is a value
                     item.Details.Add(Ui.Raw(Translations.T("From {0} · {1} MB", newest.Package.Index.Name, (newest.Size / (1024.0 * 1024.0)).ToString("0.0")), "os-tiny", "os-faint"));
                     ModPackage installedNewest = installed.FirstOrDefault(p => p.Id == id && p.Version == newest.Version);
                     ModVerificationResult localCheck = installedNewest == null ? null : (checksCache ??= ModVerificationStore.Load(ModPaths.UserModsFolder)).Find(installedNewest);
@@ -206,6 +214,7 @@ namespace OpenSquare.UI
                     if (!string.IsNullOrEmpty(newest.Package.Homepage))
                     {
                         string page = newest.Package.Homepage;
+                        // TRANSLATORS: A button label in the repository panel. Short text: keep the translation short too
                         item.Actions.Add(Ui.Button("Web page", () => Application.OpenURL(page)));
                     }
 
@@ -214,27 +223,34 @@ namespace OpenSquare.UI
                     if (update != null)
                     {
                         if (update.AddsCode) item.Details.Add(Ui.Text("The new version adds C# code, which is not sandboxed.", "os-tiny", "os-package-reason"));
+                        // TRANSLATORS: A text in the repository panel (element os-dim). {0} is the have
                         item.Actions.Add(Ui.Raw(Translations.T("Installed: {0}", have?.Version.ToString() ?? update.Installed.ToString()), "os-dim"));
+                        // TRANSLATORS: A button label in the repository panel. Short text: keep the translation short too
                         item.Actions.Add(Ui.Button("Update", () => StartUpdate(id, refresh)));
                     }
                     else if (have != null)
                     {
+                        // TRANSLATORS: A text in the repository panel (element os-dim). {0} is the version
                         item.Actions.Add(Ui.Raw(Translations.T("Installed: {0}", have.Version), "os-dim"));
                     }
                     else
                     {
+                        // TRANSLATORS: A button label in the repository panel. Short text: keep the translation short too
                         item.Actions.Add(Ui.Button("Install", () => StartInstall(id, refresh)));
                     }
 
                     results.Add(item);
                 }
 
+                // TRANSLATORS: A text in the repository panel (element os-faint). {0} is the max shown; {1} is the count
                 if (matches.Count > MaxShown) results.Add(Ui.Raw(Translations.T("Showing {0} of {1}; search to narrow the list.", MaxShown, matches.Count), "os-faint"));
                 if (matches.Count == 0) results.Add(Ui.Text("No packages match.", "os-faint"));
                 updateAll?.SetShown(updates.Count > 0);
+                // TRANSLATORS: A label in the repository panel. {0} is the count
                 if (updateAll != null) updateAll.text = Translations.T("Update all ({0})", updates.Count);
             }
 
+            // TRANSLATORS: A button label in the repository panel. Short text: keep the translation short too
             Button add = Ui.Button("Add", () =>
             {
                 if (Busy) return;
@@ -249,6 +265,7 @@ namespace OpenSquare.UI
                 StartRefresh();
             });
 
+            // TRANSLATORS: A button label in the repository panel. Short text: keep the translation short too
             Button check = Ui.Button("Check repositories", StartRefresh);
             updateAll = Ui.Plain(new Button(() =>
             {
@@ -262,12 +279,14 @@ namespace OpenSquare.UI
                     var messages = new List<string>();
                     foreach (string id in ids)
                     {
+                        // TRANSLATORS: A text in the repository panel. {0} is a value
                         Report(Translations.T("Updating {0}...", id), false);
                         RepositoryInstallResult r = Client.Update(id, installed);
                         QueueCheck(r);
                         if (!r.Success) messages.Add(r.Error);
                     }
 
+                    // TRANSLATORS: A text in the repository panel. {0} is the count
                     Report(messages.Count == 0 ? Translations.T("Updated {0} packages.", ids.Count) : string.Join(" ", messages), messages.Count > 0);
                 }, refreshList: true);
             }));
@@ -288,6 +307,7 @@ namespace OpenSquare.UI
 
             box.Add(Ui.Box("os-row").With(add, check, updateAll));
             box.Add(Ui.Field("Check the repositories for updates when the game starts", auto));
+            // TRANSLATORS: A text in the repository panel. Short text: keep the translation short too
             box.Add(Ui.Field("Search", search));
             search.RegisterValueChangedCallback(_ => ShowResults());
             box.Add(status);
@@ -341,18 +361,22 @@ namespace OpenSquare.UI
             }
 
             if (source == null) return;
+            // TRANSLATORS: A label in the repository panel (element os-badge). Short text: keep the translation short too
             item.Badges.Add(Ui.Text("repository", "os-badge"));
+            // TRANSLATORS: A text in the repository panel (element os-tiny). {0} is the repository
             item.Details.Add(Ui.Raw(Translations.T("Installed from {0}", source.Repository), "os-tiny", "os-faint"));
             RepositoryUpdate update;
             lock (s_Lock) update = s_Updates.FirstOrDefault(u => u.Id == source.Id);
             if (update != null)
             {
+                // TRANSLATORS: A button label in the repository panel. {0} is the version
                 item.Actions.Add(Ui.Plain(new Button(() => StartUpdate(source.Id, refresh)) { text = Translations.T("Update to {0}", update.Available.Version) }));
             }
 
             // Two clicks to delete a file.
             bool armed = false;
             Button remove = null;
+            // TRANSLATORS: A button label in the repository panel. Short text: keep the translation short too
             remove = Ui.Button("Remove", () =>
             {
                 if (Busy) return;
@@ -375,6 +399,7 @@ namespace OpenSquare.UI
                     }
                 }
 
+                // TRANSLATORS: A text in the repository panel. {0} is the source
                 if (ok) Report(Translations.T("Removed {0}.", source.Id), false);
                 refresh?.Invoke();
             });
@@ -401,13 +426,16 @@ namespace OpenSquare.UI
             RepositoryPlan plan = Client.Plan(id, installed);
             CaptureTrust();
             Report(plan.Success
+                // TRANSLATORS: A text in the repository panel. {0} is a value; {1} is the count; {2} is a value
                 ? Translations.T("Downloading {0} ({1} packages, {2} MB)...", id, plan.Downloads.Count, (plan.TotalBytes / (1024.0 * 1024.0)).ToString("0.0"))
+                // TRANSLATORS: A text in the repository panel. {0} is a value
                 : Translations.T("Downloading {0}...", id), false);
             Run(() =>
             {
                 RepositoryInstallResult r = Client.Install(id, installed);
                 QueueCheck(r);
                 Report(r.Success
+                    // TRANSLATORS: A text in the repository panel. {0} is a list of names, joined with commas
                     ? Translations.T("Installed {0}. Switch it on in the Installed tab to use it.", string.Join(", ", r.Installed.Select(i => i.Id + " " + i.Version)))
                     : r.Error, !r.Success);
             }, refreshList: true);
@@ -418,12 +446,14 @@ namespace OpenSquare.UI
             if (Busy) return;
             List<ModPackage> installed = Installed();
             CaptureTrust();
+            // TRANSLATORS: A text in the repository panel. {0} is a value
             Report(Translations.T("Updating {0}...", id), false);
             Run(() =>
             {
                 RepositoryInstallResult r = Client.Update(id, installed);
                 QueueCheck(r);
                 Report(r.Success
+                    // TRANSLATORS: A text in the repository panel. {0} is a list of names, joined with commas
                     ? Translations.T("Updated {0}.", string.Join(", ", r.Installed.Select(i => i.Id + " " + i.Version)))
                     : r.Error, !r.Success);
             }, refreshList: true);
@@ -462,7 +492,9 @@ namespace OpenSquare.UI
             RepositoryVerificationStatus status = check.Check(trust);
             if (status == RepositoryVerificationStatus.UnknownKey)
             {
+                // TRANSLATORS: A text in the repository panel (element os-tiny). {0} is the signer
                 Label note = Ui.Raw(Translations.T("Checked by {0}, whose key you have not trusted.", check.Signer), "os-tiny", "os-faint");
+                // TRANSLATORS: A tooltip in the repository panel. {0} is the fingerprint
                 note.tooltip = Translations.T("Its key {0} is not one you trust, so its check does not count. Once you trust that key (\"Trust this signer\" on a package signed with it), its checks show here.", check.Fingerprint);
                 item.Details.Add(note);
                 return;
@@ -473,9 +505,13 @@ namespace OpenSquare.UI
             string date = check.CheckedUtc.ToString("yyyy-MM-dd");
             bool thisGame = check.Game == GameVersion.Current;
             Label badge = check.Passed
+                // TRANSLATORS: A text in the repository panel (element os-badge). {0} is a name; {1} is the game
                 ? Ui.Raw(Translations.T("Verified by {0} on {1}", name, check.Game), "os-badge", thisGame ? "os-badge--compatible" : "os-badge--untested")
+                // TRANSLATORS: A text in the repository panel (element os-badge). {0} is a name; {1} is the game
                 : Ui.Raw(Translations.T("Failed check by {0} on {1}", name, check.Game), "os-badge", "os-badge--incompatible");
+            // TRANSLATORS: A text in the repository panel. {0} is a name; {1} is the game; {2} is the date; {3} is the short fingerprint
             var lines = new List<string> { Translations.T("{0} checked this file on game version {1} on {2} and signed the result with the key {3}.", name, check.Game, date, ModPublicKey.ShortFingerprint(check.Fingerprint)) };
+            // TRANSLATORS: A text in the repository panel. {0} is the current
             if (!thisGame) lines.Add(Translations.T("This game is version {0}; \"Check\" after installing tests it here.", GameVersion.Current));
             lines.AddRange(check.Failures);
             badge.tooltip = string.Join("\n", lines);
@@ -517,6 +553,7 @@ namespace OpenSquare.UI
         public static Task<string> GetForPreflight(string id, VersionRange range)
         {
             RepositoryVersion best = Best(id, range);
+            // TRANSLATORS: A text in the repository panel. {0} is a value
             if (best == null || Busy) return Task.FromResult(Translations.T("No repository lists a version of {0} that fits.", id));
             List<ModPackage> installed = Installed();
             CaptureTrust();
@@ -561,6 +598,7 @@ namespace OpenSquare.UI
                 }
                 catch (Exception e)
                 {
+                    // TRANSLATORS: A text in the repository panel. {0} is the message
                     Report(Translations.T("Something went wrong with a repository: {0}", e.Message), true);
                     Debug.LogException(e);
                 }

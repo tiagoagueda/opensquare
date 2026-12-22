@@ -24,6 +24,7 @@ namespace OpenSquare.UI
         {
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A text in the traffic hud, beside the traffic icon. Short text: keep the translation short too
                 Id = "traffic", Name = "Traffic", Icon = IconKind.Traffic,
                 IsShown = () => TrafficFlowView.Shown,
                 Show = shown => TrafficFlowView.Shown = shown,
@@ -31,6 +32,7 @@ namespace OpenSquare.UI
 
             // Registered again (a new HUD): the old legend leaves the screen.
             s_Legend?.Root.RemoveFromHierarchy();
+            // TRANSLATORS: A map lens title in the traffic hud, beside the traffic icon. Short text: keep the translation short too
             var legend = new MapLegend(IconKind.Traffic, "Traffic", () => TrafficFlowView.Shown = false, lens: "traffic");
             s_Legend = legend;
             string language = null;
@@ -63,6 +65,7 @@ namespace OpenSquare.UI
                 string note = Summary(TrafficFlowView.Flow);
                 if (TrafficFlowView.GridlockPlaces > 0)
                 {
+                    // TRANSLATORS: A text in the traffic hud. {0} is the gridlock vehicles; {1} is the gridlock places
                     note += "\n" + Translations.T("Gridlocks in the last hour: {0} vehicles taken off at {1} places; they try again a few minutes later.",
                         TrafficFlowView.GridlockVehicles, TrafficFlowView.GridlockPlaces);
                 }
@@ -79,10 +82,15 @@ namespace OpenSquare.UI
         /// <summary>A level's name in the player's language, with the share of free speed it stands for.</summary>
         public static string Name(TrafficFlowLevel level) => level switch
         {
+            // TRANSLATORS: A text in the traffic hud. {0} is a percentage
             TrafficFlowLevel.Free => Translations.T("Flowing ({0} % of free speed or more)", Percent(TrafficFlowMap.FreeFrom)),
+            // TRANSLATORS: A text in the traffic hud. {0} is a percentage; {1} is a percentage
             TrafficFlowLevel.Busy => Translations.T("Busy ({0}-{1} %)", Percent(TrafficFlowMap.BusyFrom), Percent(TrafficFlowMap.FreeFrom)),
+            // TRANSLATORS: A text in the traffic hud. {0} is a percentage; {1} is a percentage
             TrafficFlowLevel.Slow => Translations.T("Slow ({0}-{1} %)", Percent(TrafficFlowMap.SlowFrom), Percent(TrafficFlowMap.BusyFrom)),
+            // TRANSLATORS: A text in the traffic hud. {0} is a percentage
             TrafficFlowLevel.Jammed => Translations.T("Jammed (under {0} %)", Percent(TrafficFlowMap.SlowFrom)),
+            // TRANSLATORS: A text in the traffic hud. Short text: keep the translation short too
             _ => Translations.T("No traffic"),
         };
 
@@ -96,6 +104,7 @@ namespace OpenSquare.UI
             }
 
             int slow = flow.LanesAt(TrafficFlowLevel.Slow) + flow.LanesAt(TrafficFlowLevel.Jammed);
+            // TRANSLATORS: A text in the traffic hud. {0} is the vehicles; {1} is a percentage; {2} is the slow
             return how + "\n" + Translations.T("{0} vehicles on the roads at {1} % of their free speed; {2} lanes slow or jammed.",
                 flow.Vehicles, Percent(flow.MeanRatio), slow);
         }
@@ -125,6 +134,7 @@ namespace OpenSquare.UI
             {
                 if (shown++ == ListedLinks)
                 {
+                    // TRANSLATORS: A text in the traffic hud. {0} is the listed links
                     text.Append('\n').Append(Translations.T("... and {0} more roads leaving the map.", connections.Links.Count - ListedLinks));
                     break;
                 }
@@ -132,6 +142,7 @@ namespace OpenSquare.UI
                 OpenSquare.Core.Economy.ExternalLink used = ExternalLinkMarkers.EconomyLink(link.Id);
                 long tonnes = (used?.UsedKgToday ?? 0) / 1000;
                 int commuters = used?.Commuters ?? 0;
+                // TRANSLATORS: A text in the traffic hud. {0} is the count; {1} is the class name; {2} is the lanes out; {3} is the freight; {4} is the freight; {5} is the commuters; {6} is the max
                 text.Append('\n').Append(Translations.N(link.LanesIn, "{1} ({0} lane in, {2} out): {3} of {4} of freight today; {5} of {6} in-commuters.",
                     "{1} ({0} lanes in, {2} out): {3} of {4} of freight today; {5} of {6} in-commuters.",
                     ClassName(link.Class), link.LanesOut,Freight(tonnes), Freight(link.CapacityKgPerDay / 1000), commuters, System.Math.Max(0, link.CommutersPerDay)));
@@ -141,6 +152,7 @@ namespace OpenSquare.UI
             foreach (OpenSquare.Simulation.Traffic.RailLinkInfo link in connections.RailLinks)
             {
                 OpenSquare.Core.Economy.ExternalLink used = ExternalLinkMarkers.EconomyLink(link.Id);
+                // TRANSLATORS: A text in the traffic hud. {0} is the tracks; {1} is the lines; {2} is the freight; {3} is the freight; {4} is the used; {5} is the max
                 text.Append('\n').Append(Translations.T("Railway ({0} tracks, {1} lines out of the map): {2} of {3} of freight today; {4} of {5} in-commuters.",
                     link.Tracks, link.Lines, Freight((used?.UsedKgToday ?? 0) / 1000), Freight(System.Math.Max(0L, link.CapacityKgPerDay) / 1000), used?.Commuters ?? 0, System.Math.Max(0, link.CommutersPerDay)));
             }
@@ -149,6 +161,7 @@ namespace OpenSquare.UI
             foreach (OpenSquare.Simulation.Traffic.SeaLinkInfo link in connections.SeaLinks)
             {
                 OpenSquare.Core.Economy.ExternalLink used = ExternalLinkMarkers.EconomyLink(link.Id);
+                // TRANSLATORS: A text in the traffic hud. {0} is the cargo berths; {1} is the passenger berths; {2} is the freight; {3} is the freight; {4} is the max
                 text.Append('\n').Append(Translations.T("Port ({0} cargo berths, {1} passenger berths): {2} of {3} of freight today; room for {4} passengers a day.",
                     link.CargoBerths, link.PassengerBerths, Freight((used?.UsedKgToday ?? 0) / 1000), Freight(System.Math.Max(0L, link.CapacityKgPerDay) / 1000), System.Math.Max(0, link.PassengersPerDay)));
             }
@@ -156,6 +169,7 @@ namespace OpenSquare.UI
             foreach (OpenSquare.Simulation.Traffic.AirLinkInfo link in connections.AirLinks)
             {
                 OpenSquare.Core.Economy.ExternalLink used = ExternalLinkMarkers.EconomyLink(link.Id);
+                // TRANSLATORS: A text in the traffic hud. {0} is the runways; {1} is a height; {2} is the freight; {3} is the freight; {4} is the max
                 text.Append('\n').Append(Translations.T("Airport ({0} runways, longest {1}): {2} of {3} of air freight today; room for {4} passengers a day.",
                     link.Runways, Core.Setup.DisplayUnits.Height(link.LongestRunwayM), Freight((used?.UsedKgToday ?? 0) / 1000), Freight(System.Math.Max(0L, link.CapacityKgPerDay) / 1000), System.Math.Max(0, link.PassengersPerDay)));
             }
@@ -168,11 +182,17 @@ namespace OpenSquare.UI
         /// <summary>A road class's name in the player's language.</summary>
         static string ClassName(OpenSquare.Core.Roads.Lanes.RoadClass roadClass) => roadClass switch
         {
+            // TRANSLATORS: A text in the traffic hud. Short text: keep the translation short too
             OpenSquare.Core.Roads.Lanes.RoadClass.Motorway => Translations.T("Motorway"),
+            // TRANSLATORS: A text in the traffic hud. Short text: keep the translation short too
             OpenSquare.Core.Roads.Lanes.RoadClass.Trunk => Translations.T("Trunk road"),
+            // TRANSLATORS: A text in the traffic hud. Short text: keep the translation short too
             OpenSquare.Core.Roads.Lanes.RoadClass.Arterial => Translations.T("Arterial road"),
+            // TRANSLATORS: A text in the traffic hud. Short text: keep the translation short too
             OpenSquare.Core.Roads.Lanes.RoadClass.Rural => Translations.T("Rural road"),
+            // TRANSLATORS: A text in the traffic hud. Short text: keep the translation short too
             OpenSquare.Core.Roads.Lanes.RoadClass.Collector => Translations.T("Collector road"),
+            // TRANSLATORS: A text in the traffic hud. Short text: keep the translation short too
             _ => Translations.T("Local street"),
         };
     }

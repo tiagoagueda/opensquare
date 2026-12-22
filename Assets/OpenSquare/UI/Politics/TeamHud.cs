@@ -59,6 +59,7 @@ namespace OpenSquare.UI
 
         void Start()
         {
+            // TRANSLATORS: A text in the team hud, beside the team icon. Short text: keep the translation short too
             // A frame in the Manage slot (#456, #457); its title is the team's name once there is one.
             m_Frame = new PanelFrame(PanelId, HudSlot.Manage, IconKind.Team, "Team");
             m_Frame.SetHelp();
@@ -79,6 +80,7 @@ namespace OpenSquare.UI
             HudRegistry.Register(new HudPanel { Id = PanelId, Root = m_Root });
             HudRegistry.Register(new HudTool
             {
+                // TRANSLATORS: A text in the team hud, beside the team icon. Short text: keep the translation short too
                 Id = ToolId, Group = "Politics", Order = 61, Name = "Team", Icon = IconKind.Team,
                 IsActive = () => m_Open,
                 Toggle = () => SetOpen(!m_Open),
@@ -159,6 +161,7 @@ namespace OpenSquare.UI
 
             if (s.CanChangeParty(me) && PoliticsSession.Current != null)
             {
+                // TRANSLATORS: A button label in the team hud, beside the party icon. Short text: keep the translation short too
                 Button party = Ui.IconButton(IconKind.Party, "Change party", () =>
                 {
                     m_PickingParty = !m_PickingParty;
@@ -196,7 +199,9 @@ namespace OpenSquare.UI
                 b.Add(new Icon(IconKind.Party).Classes("os-lead-sm"));
                 b.Add(Ui.Raw(p.ShortName));
                 b.tooltip = s.TeamOfficesOf(me).Any()
+                    // TRANSLATORS: A tooltip in the team hud. {0} is a name
                     ? Translations.T("Join {0} (you leave the team)", p.Name)
+                    // TRANSLATORS: A tooltip in the team hud. {0} is a name
                     : Translations.T("Join {0}", p.Name);
                 pick.Add(b);
             }
@@ -211,6 +216,7 @@ namespace OpenSquare.UI
         static string DistrictName(byte id)
         {
             Core.Districts.District d = Core.Terrain.MapSession.HasMap ? Core.Terrain.MapSession.Current.Districts.Find(id) : null;
+            // TRANSLATORS: "no district": A text in the team hud. Short text: keep the translation short too | "district {0}": A text in the team hud. {0} is a value
             return d != null ? d.Name : id == 0 ? Translations.T("no district") : Translations.T("district {0}", id);
         }
 
@@ -252,6 +258,7 @@ namespace OpenSquare.UI
             GovernanceState s = GovernanceSession.Local;   // the local player's municipality's team (issue #442)
             if (s == null)
             {
+                // TRANSLATORS: A heading in the team hud. Short text: keep the translation short too
                 m_Frame.SetTitle(Translations.T("Team"));
                 m_Body.Add(Ui.Text("No government yet: start or load a game.", "os-dim"));
                 return;
@@ -264,6 +271,7 @@ namespace OpenSquare.UI
             var mine = Ui.Box("os-row", "os-team-card", "os-team-mine");
             mine.Add(new Icon(IconKind.Person).Classes("os-lead"));
             mine.Add(Areas(s.PermissionsOf(me)));
+            // TRANSLATORS: A tooltip in the team hud. {0} is a list of names, joined with commas
             mine.tooltip = Translations.T("You may: {0}", string.Join(", ", s.PermissionsOf(me).Select(GovernanceText.Name)));
             OwnPolitics(s, me, mine);
             m_Body.Add(mine);
@@ -301,11 +309,13 @@ namespace OpenSquare.UI
             top.Add(name);
 
             var areas = Areas(t.Permissions);
+            // TRANSLATORS: A tooltip in the team hud. {0} is a list of names, joined with commas
             areas.tooltip = Translations.T("May: {0}", string.Join(", ", t.Permissions.Select(GovernanceText.Name)));
             top.Add(areas);
 
             if (t.CanAppoint)
             {
+                // TRANSLATORS: A name or label in the team hud. Short text: keep the translation short too
                 string tip = t.AppointNeedsVote ? Translations.Mark("Appoint someone (goes to a vote)") : Translations.Mark("Appoint someone");
                 Button appoint = Ui.IconButton(IconKind.Appoint, tip, () =>
                 {
@@ -324,7 +334,9 @@ namespace OpenSquare.UI
                 vacant.Add(new Icon(t.RunByGame ? IconKind.RunByGame : IconKind.Vacant).Classes("os-lead-sm"));
                 vacant.Add(Ui.Raw(t.Acting.Count > 0 ? string.Join(", ", t.Acting.Select(Who)) : "-", "os-dim"));
                 vacant.tooltip = t.Acting.Count > 0
+                    // TRANSLATORS: A tooltip in the team hud. {0} is a list of names, joined with commas
                     ? Translations.T("vacant, run by {0}", string.Join(", ", t.Acting.Select(Who)))
+                    // TRANSLATORS: A tooltip in the team hud. Short text: keep the translation short too
                     : Translations.T("vacant");
                 card.Add(vacant);
             }
@@ -355,7 +367,9 @@ namespace OpenSquare.UI
                         b.Add(new Icon(GovernanceActors.IsHuman(target) ? IconKind.Person : IconKind.RunByGame).Classes("os-lead-sm"));
                         b.Add(Ui.Raw(Who(target)));
                         b.tooltip = o.Territorial
+                            // TRANSLATORS: A tooltip in the team hud. {0} is the who; {1} is a name; {2} is the district name
                             ? Translations.T("Appoint {0} as {1} in {2}", Who(target), o.Name, DistrictName(district))
+                            // TRANSLATORS: A tooltip in the team hud. {0} is the who; {1} is a name
                             : Translations.T("Appoint {0} as {1}", Who(target), o.Name);
                         pick.Add(b);
                     }
@@ -379,7 +393,9 @@ namespace OpenSquare.UI
             {
                 // A party colleague the game plays: how loyal they are to the head (issue #328).
                 row.tooltip = loyalty < GovernanceState.SpeakOutBelowBp
+                    // TRANSLATORS: A tooltip in the team hud. {0} is the loyalty
                     ? Translations.T("Loyalty {0}%: unhappy, may speak out or quit", loyalty / 100)
+                    // TRANSLATORS: A tooltip in the team hud. {0} is the loyalty
                     : Translations.T("Loyalty {0}%", loyalty / 100);
             }
 
@@ -395,6 +411,7 @@ namespace OpenSquare.UI
 
             if (seat.CanDismiss && !seat.IsViewer)
             {
+                // TRANSLATORS: A name or label in the team hud. Short text: keep the translation short too
                 string tip = t.DismissNeedsVote ? Translations.Mark("Dismiss (goes to a vote)") : Translations.Mark("Dismiss");
                 row.Add(Ui.IconButton(IconKind.Dismiss, tip, () => Act(new DismissCommand(o.Id, seat.Player, seat.Territory)), "os-lines-small"));
             }
@@ -418,6 +435,7 @@ namespace OpenSquare.UI
                     b.Add(new Icon(GovernanceTeam.AreaIcon(p)));
                     b.SetSelected(given);
                     b.SetEnabled(seat.CanDelegate && t.Delegable.Contains(p));
+                    // TRANSLATORS: "Given: {0}": A tooltip in the team hud. {0} is the name | "Not given: {0}": A tooltip in the team hud. {0} is the name
                     b.tooltip = given ? Translations.T("Given: {0}", GovernanceText.Name(p)) : Translations.T("Not given: {0}", GovernanceText.Name(p));
                     line.Add(b);
                 }

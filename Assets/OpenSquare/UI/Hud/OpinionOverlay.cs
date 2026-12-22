@@ -38,6 +38,7 @@ namespace OpenSquare.UI
         {
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A text in the opinion overlay, beside the opinion icon. Short text: keep the translation short too
                 Id = "opinion", Name = "Opinion", Icon = IconKind.Opinion,
                 IsShown = () => Shown,
                 Show = Show,
@@ -45,6 +46,7 @@ namespace OpenSquare.UI
 
             if (s_Legend == null)
             {
+                // TRANSLATORS: A map lens title in the opinion overlay, beside the opinion icon. Short text: keep the translation short too
                 s_Legend = new MapLegend(IconKind.Opinion, "Opinion", () => Show(false), lens: "opinion");
                 s_Legend.Root.schedule.Execute(Refresh).Every(250);
                 s_Legend.Root.SetShown(false);
@@ -132,10 +134,15 @@ namespace OpenSquare.UI
         static IEnumerable<MapLegend.Entry> Entries()
         {
             bool approval = s_Measure == OpinionMap.Approval;
+            // TRANSLATORS: "Strongly approve": A map lens title in the opinion overlay. Short text: keep the translation short too | "Very happy": A map lens title in the opinion overlay. Short text: keep the translation short too
             yield return new MapLegend.Entry { Colour = Swatch(1), Name = approval ? Translations.T("Strongly approve") : Translations.T("Very happy") };
+            // TRANSLATORS: "Approve": A map lens title in the opinion overlay. Short text: keep the translation short too | "Happy": A map lens title in the opinion overlay. Short text: keep the translation short too
             yield return new MapLegend.Entry { Colour = Swatch(0.5), Name = approval ? Translations.T("Approve") : Translations.T("Happy") };
+            // TRANSLATORS: "Undecided": A map lens title in the opinion overlay. Short text: keep the translation short too | "Indifferent": A map lens title in the opinion overlay. Short text: keep the translation short too
             yield return new MapLegend.Entry { Colour = Swatch(0), Name = approval ? Translations.T("Undecided") : Translations.T("Indifferent") };
+            // TRANSLATORS: "Disapprove": A map lens title in the opinion overlay. Short text: keep the translation short too | "Unhappy": A map lens title in the opinion overlay. Short text: keep the translation short too
             yield return new MapLegend.Entry { Colour = Swatch(-0.5), Name = approval ? Translations.T("Disapprove") : Translations.T("Unhappy") };
+            // TRANSLATORS: "Strongly disapprove": A map lens title in the opinion overlay. Short text: keep the translation short too | "Very unhappy": A map lens title in the opinion overlay. Short text: keep the translation short too
             yield return new MapLegend.Entry { Colour = Swatch(-1), Name = approval ? Translations.T("Strongly disapprove") : Translations.T("Very unhappy") };
             yield return new MapLegend.Entry { Colour = UiColours.Clear, Name = Translations.T("Nobody lives here") };
 
@@ -144,6 +151,7 @@ namespace OpenSquare.UI
             yield return new MapLegend.Entry
             {
                 Colour = UiColours.Clear,
+                // TRANSLATORS: A map lens title in the opinion overlay. {0} is the shows
                 Name = Translations.T("Showing: {0} (click for the next)", shows),
                 IsPicked = () => false,
                 Pick = () => s_Measure = s_Measure + 1 >= Topics.Count ? OpinionMap.Approval : s_Measure + 1,
@@ -156,9 +164,11 @@ namespace OpenSquare.UI
             if (s_Map == null || s_Map.Households == 0) return Translations.T("No households yet.");
             if (s_Measure == OpinionMap.Approval)
             {
+                // TRANSLATORS: A text in the opinion overlay. {0} is a value
                 return Translations.T("{0} % of electors approve of the mayor.", (world.ApprovalBp + 50) / 100);
             }
 
+            // TRANSLATORS: A text in the opinion overlay. {0} is a value
             return Translations.T("Satisfaction in town: {0} %.", (world.Electorate.TopicSatisfaction[s_Measure] + 50) / 100);
         }
 

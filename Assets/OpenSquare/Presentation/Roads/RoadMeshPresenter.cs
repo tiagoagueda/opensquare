@@ -24,7 +24,7 @@ namespace OpenSquare.Presentation.Roads
     /// one per segment and junction (about 27,000 on the 78 km motorway map).
     /// Reads simulation data, never writes it.
     /// </summary>
-    public sealed class RoadMeshPresenter : MonoBehaviour
+    public sealed partial class RoadMeshPresenter : MonoBehaviour
     {
         sealed class View
         {
@@ -56,6 +56,7 @@ namespace OpenSquare.Presentation.Roads
         EntityQuery m_NetworkQuery;
         EntityQuery m_SegmentQuery;
         EntityQuery m_NodeQuery;
+        EntityQuery m_WeatherQuery;
         uint m_BuiltVersion;
         Material[] m_Materials;
         Transform m_ChunkRoot;
@@ -88,7 +89,24 @@ namespace OpenSquare.Presentation.Roads
             CityMaterials.Lit(new Color(0.95f, 0.78f, 0.12f), 0.3f),   // yellow markings
             CityMaterials.Lit(new Color(0.60f, 0.56f, 0.52f)),          // block pavers (#1134): warmer than concrete
             CityMaterials.Lit(new Color(0.86f, 0.84f, 0.79f)),          // calçada: pale limestone, its basalt in the pattern
+            TubeGlass(),                                                // the glass tube's glass (#1179)
         });
+
+        static Material s_TubeGlass;
+
+        /// <summary>
+        /// The glass tube's glass (#1179): see-through, tinted, more mirror-like at a grazing
+        /// look, so the pods are seen inside (Resources/Shaders/TubeGlass, kept in player builds
+        /// by Resources). A flat pale blue if the shader is missing.
+        /// </summary>
+        static Material TubeGlass()
+        {
+            if (s_TubeGlass != null) return s_TubeGlass;
+            Shader shader = Resources.Load<Shader>("Shaders/TubeGlass");
+            if (shader == null) return CityMaterials.Lit(new Color(0.62f, 0.74f, 0.80f), 0.9f);
+            s_TubeGlass = new Material(shader) { name = "Tube glass", enableInstancing = true };
+            return s_TubeGlass;
+        }
 
         static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
         static Texture2D s_Setts;
@@ -227,8 +245,11 @@ namespace OpenSquare.Presentation.Roads
                 m_NetworkQuery = em.CreateEntityQuery(typeof(RoadNetwork));
                 m_SegmentQuery = em.CreateEntityQuery(typeof(RoadSegment));
                 m_NodeQuery = em.CreateEntityQuery(typeof(RoadNode), typeof(NodeSegment));
+                m_WeatherQuery = em.CreateEntityQuery(typeof(WeatherNow));
                 m_BuiltVersion = 0;
             }
+
+            TintMud();
 
             // The lanes are rebuilt a frame after a road edit: when they change, the junctions draw their track again.
             if (LaneNetworkSystem.Get(em)?.Network != m_LanesFor)
@@ -238,6 +259,12 @@ namespace OpenSquare.Presentation.Roads
 
             // A movable span opening or shut again (#564): its segment is drawn again with or without its deck.
             if (OpenSpansChanged())
+            {
+                m_BuiltVersion = 0;
+            }
+
+            // A vacuum tube station built or gone (#1179): its tube is drawn again, glazed beside the platform.
+            if (TubeDocksChanged(em))
             {
                 m_BuiltVersion = 0;
             }
@@ -310,6 +337,50 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
+        // ------------------------------------------------------------ mud on unpaved surfaces (#1138)
+
+        Color m_DirtDry, m_GravelDry;
+        bool m_MudBased;
+        float m_MudLevel = -1f;
+
+        /// <summary>
+        /// Darkens the dirt and gravel materials by the mud level (<see cref="RoadMud.Level"/>, from the saved
+        /// weather): every dirt and gravel carriageway, path, plate and trail shares the one material each, so
+        /// they all go dark and wet together, gravel a quarter as much. The materials change in place, so
+        /// no mesh is built again; only when the level moves a step.
+        /// </summary>
+        void TintMud()
+        {
+            if (m_Materials == null || !m_WeatherQuery.TryGetSingleton(out WeatherNow now))
+            {
+                return;
+            }
+
+            if (!m_MudBased)
+            {
+                m_DirtDry = m_Materials[RoadMeshBuilder.DirtSubMesh].GetColor(BaseColorId);
+                m_GravelDry = m_Materials[RoadMeshBuilder.GravelSubMesh].GetColor(BaseColorId);
+                m_MudBased = true;
+            }
+
+            float level = RoadMud.Level(now.State);
+            if (level == m_MudLevel)
+            {
+                return;
+            }
+
+            m_MudLevel = level;
+            m_Materials[RoadMeshBuilder.DirtSubMesh].SetColor(BaseColorId, Wet(m_DirtDry, RoadMud.ColourFactor(level, MudClass.Dirt)));
+            m_Materials[RoadMeshBuilder.GravelSubMesh].SetColor(BaseColorId, Wet(m_GravelDry, RoadMud.ColourFactor(level, MudClass.Gravel)));
+        }
+
+        static Color Wet(Color dry, float factor)
+        {
+            Color wet = dry * factor; // darker in every channel, alpha kept
+            wet.a = dry.a;
+            return wet;
+        }
+
         void SetSnow(View view, int step)
         {
             if (view.Snow == step) return;
@@ -327,6 +398,8 @@ namespace OpenSquare.Presentation.Roads
             // On the carriageway's own surface: gravel, setts and earth roads whiten too, not only asphalt (#589).
             Material bare = surface >= 0 && surface < m_Materials.Length ? m_Materials[surface] : m_Materials[0];
             Color colour = bare != null && bare.HasProperty(BaseColorId) ? bare.GetColor(BaseColorId) : AsphaltColor;
+            if (m_MudBased && surface == RoadMeshBuilder.DirtSubMesh) colour = m_DirtDry; // snow lies on dry colours, not the mud's
+            else if (m_MudBased && surface == RoadMeshBuilder.GravelSubMesh) colour = m_GravelDry;
             material = new Material(bare) { name = bare.name + " snow " + step };
             material.SetColor(BaseColorId, Color.Lerp(colour, SnowColor, 0.85f * SnowSteps.Cover(step)));
             m_SnowMaterials.Add(key, material);
@@ -344,11 +417,13 @@ namespace OpenSquare.Presentation.Roads
             }
 
             CollectPockets(em);
+            CollectTubeDocks(em); // RoadMeshPresenter.TubeDocks.cs (#1179)
             for (int i = 0; i < entities.Length; i++)
             {
                 View view = GetOrCreate(m_Segments, entities[i]);
                 view.Seen = true;
                 int pockets = PocketsOf(entities[i]) * 31 + GapsOf(em, entities[i], segments[i]);
+                pockets = pockets * 31 + DocksOf(entities[i]); // the tube's glazed docks (#1179)
                 // The tram stops its lanes run round (#1286): drawn again when one comes, goes or moves.
                 m_StopShapes.TryGetValue(entities[i], out OpenSquare.Core.Transit.TramStopShape stops);
                 if (stops != null) pockets = unchecked(pockets * 31 + stops.Stamp);
@@ -364,6 +439,7 @@ namespace OpenSquare.Presentation.Roads
                 if (m_PocketCuts.TryGetValue(entities[i], out List<RoadMeshBuilder.PocketCut> cuts)) m_Builder.Pockets.AddRange(cuts);
                 m_Builder.DeckGaps.Clear();
                 m_Builder.DeckGaps.AddRange(m_Gaps);
+                DocksTo(m_Builder, entities[i]);
                 // Sharp angles drawn as forks (#1125): drawn between the fork's trims, pushed aside near the node.
                 if (m_Forks.Segment(em, entities[i], s, m_Builder.ForkWarps, out float forkStart, out float forkEnd))
                 {
@@ -395,6 +471,7 @@ namespace OpenSquare.Presentation.Roads
                     // A landmark's deck (#591): the landmark's model is the bridge, so nothing of the road is drawn.
                     m_Builder.Pockets.Clear();
                     m_Builder.DeckGaps.Clear();
+                    m_Builder.TubeDocks.Clear();
                     Apply(view);
                     view.Revision = math.max(1u, s.Revision);
                     continue;
@@ -439,6 +516,10 @@ namespace OpenSquare.Presentation.Roads
 
                         m_Builder.AddSharedDeck(path, spans, section.HalfWidth, share.Level, share.Offset, SegmentCrossSection.HalfWidth(em, share.Host));
                     }
+                    else if (RoadMeshBuilder.IsTube(section))
+                    {
+                        m_Builder.AddTubeBridges(path, spans, section); // a vacuum tube's pylons where piers would stand (#1179)
+                    }
                     else
                     {
                         m_Builder.AddBridges(path, spans, section.HalfWidth);
@@ -447,6 +528,7 @@ namespace OpenSquare.Presentation.Roads
 
                 m_Builder.Pockets.Clear();
                 m_Builder.DeckGaps.Clear();
+                m_Builder.TubeDocks.Clear();
                 Apply(view);
                 view.Revision = math.max(1u, s.Revision);
             }
@@ -602,8 +684,9 @@ namespace OpenSquare.Presentation.Roads
                     continue;
                 }
 
-                // A maglev's beam or a vacuum tube runs on through a joint of its own kind (#837).
+                // A maglev's beam or a vacuum tube runs on through a joint of its own kind (#837); of glass where all its arms are (#1179).
                 OpenSquare.Core.Rail.TrackLook look = OpenSquare.Core.Rail.TrackLook.Ballasted;
+                bool glazed = buffer.Length > 0;
                 bool anyDeck = false, anyTrack = false;
                 float bias = 0f;
                 for (int k = 0; k < buffer.Length; k++)
@@ -614,6 +697,7 @@ namespace OpenSquare.Presentation.Roads
                     CrossSection section = SegmentCrossSection.Read(em, buffer[k].Segment);
                     OpenSquare.Core.Rail.TrackLook armLook = RoadMeshBuilder.TrackLookOf(section);
                     look = k == 0 || armLook == look ? armLook : OpenSquare.Core.Rail.TrackLook.Ballasted;
+                    glazed &= RoadMeshBuilder.GlazedOf(section);
                     float2 carriageway = section.CarriagewayEdges();
                     float half = section.HalfWidth;
                     anyTrack |= section.Network != TrackNetwork.Road;
@@ -656,7 +740,9 @@ namespace OpenSquare.Presentation.Roads
                 if (!inTheAir) m_Forks.AddGores(em, entities[i], m_Builder, m_Arms.Count);
                 if (m_LanesFor != null && m_JunctionOf.TryGetValue(entities[i], out int markedJunction)) m_Builder.AddJunctionMarkings(m_LanesFor, markedJunction, inTheAir);
                 // On a viaduct's joint the track runs on at the deck's height, not on the ground below (#837).
-                AddTrackThrough(entities[i], inTheAir, look);
+                AddTrackThrough(entities[i], inTheAir, look, glazed);
+                // A vacuum tube's dead end: a domed cap on each tube, not a buffer stop (#1179).
+                if (m_Arms.Count == 1 && look == OpenSquare.Core.Rail.TrackLook.Tube) m_Builder.AddTubeEnds(m_Arms[0].End, m_Arms[0].Direction, m_Arms[0].Section, inTheAir);
                 Apply(view);
                 view.Revision = math.max(1u, nodes[i].Revision);
                 view.Lanes = lanes;
@@ -700,7 +786,7 @@ namespace OpenSquare.Presentation.Roads
         }
 
         /// <summary>Rails (and sleepers, or crossing panels) along every railway and tram turn through the node's junction.</summary>
-        void AddTrackThrough(Entity node, bool deck, OpenSquare.Core.Rail.TrackLook look)
+        void AddTrackThrough(Entity node, bool deck, OpenSquare.Core.Rail.TrackLook look, bool glazed = false)
         {
             if (m_LanesFor == null || !m_JunctionOf.TryGetValue(node, out int j))
             {
@@ -719,13 +805,15 @@ namespace OpenSquare.Presentation.Roads
             if (!anyRoad && look == OpenSquare.Core.Rail.TrackLook.Guideway)
             {
                 m_GuidewayTurns.Clear();
+                bool trough = false;
                 for (int t = junction.TurnStart; t < junction.TurnStart + junction.TurnCount; t++)
                 {
                     NetTurn turn = m_LanesFor.Turns[t];
                     if (m_LanesFor.Lanes[turn.From].Type == LaneType.Rail && m_LanesFor.Lanes[turn.To].Type == LaneType.Rail) m_GuidewayTurns.Add((turn.Curve, turn.Diverging));
+                    trough |= m_LanesFor.Lanes[turn.From].Trough;   // a trough's switch (#1178)
                 }
 
-                m_Builder.AddMaglevThrough(m_GuidewayTurns, deck);
+                m_Builder.AddMaglevThrough(m_GuidewayTurns, deck, trough);
                 return;
             }
 
@@ -786,7 +874,7 @@ namespace OpenSquare.Presentation.Roads
                 }
 
                 m_Builder.AddTrackThrough(turn.Curve, gauge, onBallast: from.Type == LaneType.Rail && !anyRoad, crossing: from.Type == LaneType.Rail && anyRoad,
-                    deck, from.Type == LaneType.Rail && !anyRoad ? look : OpenSquare.Core.Rail.TrackLook.Ballasted);
+                    deck, from.Type == LaneType.Rail && !anyRoad ? look : OpenSquare.Core.Rail.TrackLook.Ballasted, glazed);
             }
         }
 
@@ -876,7 +964,22 @@ namespace OpenSquare.Presentation.Roads
             public GameObject GameObject;
             public Mesh Mesh;
             public MeshRenderer Renderer;
+
+            /// <summary>
+            /// Its far level of detail (#1178), only while one of its roads draws parts near and far
+            /// differently (a maglev's guideway): a child renderer of the plain stand-ins, and the
+            /// group that switches between the two by the chunk's size on the screen.
+            /// </summary>
+            public Mesh FarMesh;
+            public MeshRenderer FarRenderer;
+            public LODGroup Lod;
         }
+
+        /// <summary>
+        /// Below this share of the screen's height a chunk with levels of detail draws its far mesh (#1178): a 256 m chunk
+        /// about 1.5 km off with the default camera, scaled by the graphics settings' object detail (<c>QualitySettings.lodBias</c>).
+        /// </summary>
+        const float FarChunkScreenHeight = 0.12f;
 
         /// <summary>While a city import's streets are coming, its chunks are put together at most this often, seconds (issue #1100).</summary>
         const float HeldChunkSeconds = 1f;
@@ -943,14 +1046,69 @@ namespace OpenSquare.Presentation.Roads
             m_ChunkVertices.Clear();
             m_ChunkNormals.Clear();
             m_ChunkUvs.Clear();
-            foreach (List<int> part in m_Parts.Values) part.Clear();
+            bool levels = false;
             for (int m = 0; m < members.Count; m++)
             {
                 RoadMeshPiece piece = members[m].Piece;
-                int first = m_ChunkVertices.Count;
                 m_ChunkVertices.AddRange(piece.Vertices);
                 m_ChunkNormals.AddRange(piece.Normals);
                 m_ChunkUvs.AddRange(piece.Uvs);
+                levels |= piece.LodRuns.Length > 0;
+            }
+
+            // Near (or the only level), then the far one where a road has levels of detail (#1178).
+            FillParts(members, far: false);
+            WriteChunkMesh(chunk.Mesh, chunk.Renderer);
+            if (levels)
+            {
+                if (chunk.FarRenderer == null)
+                {
+                    var far = new GameObject("Far");
+                    far.transform.SetParent(chunk.GameObject.transform, false);
+                    chunk.FarMesh = new Mesh { name = chunk.GameObject.name + " far" };
+                    chunk.FarMesh.MarkDynamic();
+                    far.AddComponent<MeshFilter>().sharedMesh = chunk.FarMesh;
+                    chunk.FarRenderer = far.AddComponent<MeshRenderer>();
+                    chunk.FarRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    chunk.Lod = chunk.GameObject.AddComponent<LODGroup>();
+                }
+
+                FillParts(members, far: true);
+                WriteChunkMesh(chunk.FarMesh, chunk.FarRenderer);
+                chunk.FarRenderer.gameObject.SetActive(true);
+                chunk.Lod.enabled = true;
+                chunk.Lod.SetLODs(new[]
+                {
+                    new LOD(FarChunkScreenHeight, new Renderer[] { chunk.Renderer }),
+                    new LOD(0f, new Renderer[] { chunk.FarRenderer }),
+                });
+                chunk.Lod.RecalculateBounds();
+            }
+            else if (chunk.Lod != null)
+            {
+                // No road here draws levels of detail any more: the near mesh alone, always.
+                chunk.Lod.SetLODs(new[] { new LOD(0f, new Renderer[] { chunk.Renderer }) });
+                chunk.Lod.enabled = false;
+                chunk.FarRenderer.gameObject.SetActive(false);
+                chunk.FarMesh.Clear();
+                chunk.Renderer.enabled = true;
+            }
+
+            ChunksBuilt++;
+        }
+
+        /// <summary>
+        /// Gathers the members' triangles into <see cref="m_Parts"/>, a part for each material (the carriageways under
+        /// snow in their step's part), as drawn near or far off (#1178: a piece's runs for the other level left out).
+        /// </summary>
+        void FillParts(IReadOnlyList<View> members, bool far)
+        {
+            foreach (List<int> part in m_Parts.Values) part.Clear();
+            int first = 0;
+            for (int m = 0; m < members.Count; m++)
+            {
+                RoadMeshPiece piece = members[m].Piece;
+                bool runs = piece.LodRuns.Length > 0;
                 for (int k = 0; k < piece.SubMeshes.Length; k++)
                 {
                     int surface = piece.SubMeshes[k];
@@ -958,10 +1116,22 @@ namespace OpenSquare.Presentation.Roads
                     int partKey = surface * 16 + step;
                     if (!m_Parts.TryGetValue(partKey, out List<int> part)) m_Parts[partKey] = part = new List<int>();
                     int[] triangles = piece.Triangles[k];
-                    for (int t = 0; t < triangles.Length; t++) part.Add(first + triangles[t]);
+                    for (int t = 0; t < triangles.Length; t += 3)
+                    {
+                        if (runs && !piece.DrawnAt(k, t, far)) continue;
+                        part.Add(first + triangles[t]);
+                        part.Add(first + triangles[t + 1]);
+                        part.Add(first + triangles[t + 2]);
+                    }
                 }
-            }
 
+                first += piece.Vertices.Length;
+            }
+        }
+
+        /// <summary>The chunk's vertices and <see cref="m_Parts"/> into one mesh, a submesh for each material, and the renderer's materials.</summary>
+        void WriteChunkMesh(Mesh chunkMesh, MeshRenderer renderer)
+        {
             m_PartKeys.Clear();
             foreach (KeyValuePair<int, List<int>> pair in m_Parts)
             {
@@ -969,7 +1139,6 @@ namespace OpenSquare.Presentation.Roads
             }
 
             m_PartKeys.Sort();
-            Mesh chunkMesh = chunk.Mesh;
             chunkMesh.Clear();
             chunkMesh.indexFormat = m_ChunkVertices.Count > 65000
                 ? UnityEngine.Rendering.IndexFormat.UInt32
@@ -989,14 +1158,14 @@ namespace OpenSquare.Presentation.Roads
             }
 
             chunkMesh.RecalculateBounds();
-            chunk.Renderer.sharedMaterials = materials;
-            ChunksBuilt++;
+            renderer.sharedMaterials = materials;
         }
 
         static void DestroyChunk(Chunk chunk)
         {
             Destroy(chunk.GameObject);
             Destroy(chunk.Mesh);
+            if (chunk.FarMesh != null) Destroy(chunk.FarMesh);
         }
 
         void ClearAll()

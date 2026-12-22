@@ -623,9 +623,11 @@ Code: `Core/Zoning` (rules, plots, building generator), `Simulation/Zoning`
 - **Density** (issue #1170). A zone made for blocks grows blocks: where a package model uses at least 65 % of the floor area the zone allows on its plot, models that use less (one-home terraces in a dense zone) are left out, both when plots are cut to model widths and when one is picked. A plot cut to a model may be up to twice the zone's widest frontage. Generated buildings build at least 75 % of the storeys the rules allow. A 100 m row of plots held about 45 homes in the default apartment zone, 16 in France's UB and 16 in Portugal's "habitacional" before, and about 69, 31 and 28 now (`ConstructionDensityTests`).
 
 - **Slopes** (issue #262, `Core.Zoning.SlopedSite`). Each kind of building
-  takes plots up to a steepest slope, by its main use: homes 45 %, offices
+  takes plots up to a steepest slope, by its main use: homes 60 %, offices
   30 %, shops 25 %, farm buildings 20 %, industry 15 % (rise over run
-  across the footprint). On a steeper plot nothing grows. The ground floor
+  across the footprint). On a steeper plot nothing grows; the zoning tool
+  outlines such free plots in red and says on hover how steep the plot is
+  and what its zone's buildings take (issue #1170). The ground floor
   is level with the street (the higher front corner), so the entrance is on
   the street side; where the hill rises behind, the building is dug in at
   most a storey (3 m) and the floor rises above that, with steps up from
@@ -644,7 +646,21 @@ Code: `Core/Zoning` (rules, plots, building generator), `Simulation/Zoning`
   earthworks cost nobody money; the 8 m terrain grid blurs pads (the
   detail layer in the roadmap's "Adaptive terrain resolution" would sharpen
   them); a pad can lift or lower a neighbour's ground by up to one cell's
-  interpolation; lower-ground floors are drawn but add no floor area.
+  interpolation; the split level is drawn as the stepped base, not as floors set back
+  down the hill.
+
+- **Split-level homes** (issue #1170, `SlopedSite.LowerGroundArea`,
+  `SlopedSite.HomesWithLowerGround`, used by `BuildingPlacement.Place`).
+  On a hillside a home steps down the slope: the lower-ground floors its
+  base shows on the low side (each strip's full 3 m storeys, read from the
+  ground after the pad is graded, as they are drawn) are floor area, and
+  they are lived in. A block of flats gains a flat for each 85 m² of them,
+  beyond the zone's floor area ratio, as many planning codes leave floors
+  set into a hill out of it; a house stays one, bigger, house. With this
+  and homes taking plots up to 60 %, a hillside row of plots holds at least
+  as many homes as a flat one up to 55 %, and a dense one more
+  (`ConstructionDensityTests` prints homes per 100 m row from flat to 55 %
+  for each zone it measures).
 
 - **Merging and splitting plots** (issue #260, `Core.Zoning.PlotChanges`,
   used by `DevelopmentSystem`). When a developer picks a free plot, a roll

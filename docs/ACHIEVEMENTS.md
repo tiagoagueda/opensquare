@@ -162,7 +162,7 @@ allows_cheats = ["god_mode_disasters"]   # so do disasters by hand
 
 | Key | Names |
 |---|---|
-| `allows_cheats` | `unlimited_money`, `unlimited_resources`, `take_municipality_without_election`, `instant_construction`, `god_mode_disasters`, `god_mode_government`, `any_era_assets`, `fill_buildings`, `rule_by_decree`, `state_grants_requests`, `full_demand`, `unlock_everything`; `god_mode` for both god-mode cheats; `all` |
+| `allows_cheats` | `unlimited_money`, `unlimited_resources`, `take_municipality_without_election`, `instant_construction`, `god_mode_disasters`, `god_mode_government`, `any_era_assets`, `fill_buildings`, `rule_by_decree`, `state_grants_requests`, `full_demand`, `unlock_everything`, `always_popular`, `no_debt_limit`, `ignore_design_rules`, `ignore_planning_limits`, `free_terraform`, `no_fires`, `utilities_everywhere`; `god_mode` for both god-mode cheats; `all` |
 | `allows_mods` | `assets`, `lua`, `csharp` (the package kinds of a manifest); `all` |
 
 Both take a list or a single name. Leaving a key out allows nothing, so an
@@ -171,10 +171,41 @@ even asset packages). God mode is a cheat like the others: it turns off every
 achievement that does not list it. An unknown name is an error and the
 achievement is left out.
 
+**More cheats** (issue #894), all chosen at the start: `always_popular` and
+`no_debt_limit` (see POLITICS.md), `ignore_design_rules` (grade and curve limits,
+NETWORKS.md), `ignore_planning_limits` (height limits and protected areas
+refuse nothing), `free_terraform` (earthworks cost nothing and each stroke moves
+up to 20 m instead of 5), `no_fires` (no building catches fire by itself) and
+`utilities_everywhere` (every building has power, water, sewage and drainage;
+the networks are still solved and billed as they are), and `no_traffic`. No traffic
+means no private car, motorcycle or taxi trip (ride-hailing included) and no
+lorry or van driven. We chose to take the cars out of the mode choice
+(`CarAvailable` and `TaxiAvailable` off in `TransitDemandSystem`, the car
+branch of `HouseholdTraffic.TryHandOver` refusing), so people make the same trip
+on foot (short ones), by bike or by transit, and the city keeps its life
+instead of people stranding or vanishing. Road freight goes by the existing
+estimate (`TrafficEconomy`): goods still arrive, after the time a lorry would
+take, and the bays still book handling. Buses, trams, trains, ships, planes and
+the city's own service vehicles (fire, ambulance, refuse, snow) still run, since
+turning them off would break other rules. It is decided from the game's setup at
+each decision, in the simulation's own tick, so it is the same on every machine.
+
+**Console tools** (issue #894). A tool that changes the game, given by a
+player outside the scenario editor, marks the game for good:
+`time` (skip time), `people settle` and stub homes (unless `fill_buildings`
+is on, then they are that cheat's), `traffic clear`, a forced `weather`, a
+traffic detail setting, the pause menu's skip a day, a week or a month and its
+money grants. `GameSetup.UsedConsoleTools` is set (saved from version 9 of
+`core.game`; the cheats badge on the status bar shows it) and every achievement
+stops counting, whatever its `allows_cheats`: it is no cheat flag, so `all`
+does not forgive it (`AchievementBlock.Console`). The city import and the
+scenario's own events do not mark a game. The new cheats of the same issue
+are chosen at the start like the others; nothing turns a cheat on in a game.
+
 The check happens when an achievement would be earned: `AchievementTracker.Check`
 skips the ones that do not count (`Achievement.CountsWith`), and
 `Achievement.BlockedBy` says why one is off (`AchievementBlock.Cheats`,
-`AchievementBlock.Mods`). `GameAchievements.Blocked` says what may turn off a
+`AchievementBlock.Mods`, `AchievementBlock.Console`). `GameAchievements.Blocked` says what may turn off a
 running game's achievements (any cheat, any community package), and
 `AchievementTracker.CountTurnedOff` how many it does. The list in the main
 menu shows what each achievement also counts with.

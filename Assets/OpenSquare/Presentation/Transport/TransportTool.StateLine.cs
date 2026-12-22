@@ -161,11 +161,15 @@ namespace OpenSquare.Presentation.Transport
         {
             if (!StateLineDrawn) return null;
             string what = m_Replaces > 0
+                // TRANSLATORS: A text in the transport tool. {0} is the replaces
                 ? Translations.T("A change to line {0}, asked of the state: click its stations in order. Right click takes one back.", m_Replaces)
+                // TRANSLATORS: A text in the transport tool. {0} is the count
                 : Translations.N(m_Stops.Count, "Click the state's stations in order ({0} so far). Right click takes one back.",
                     "Click the state's stations in order ({0} so far). Right click takes one back.", m_Stops.Count);
+            // TRANSLATORS: A text in the transport tool. {0} is the headway minutes
             what += " " + Translations.T("A train every {0} min ([ and ] change it).", m_HeadwayMinutes);
             what += " " + (m_PeakMinutes > 0
+                // TRANSLATORS: A text in the transport tool. {0} is the peak minutes
                 ? Translations.T("At weekday rush hours, every {0} min (Shift+[ and ] change it).", m_PeakMinutes)
                 : Translations.T("No more trains at rush hours (Shift+] asks for them)."));
             what += " " + Translations.T(LineKinds.Name(m_StateKind));

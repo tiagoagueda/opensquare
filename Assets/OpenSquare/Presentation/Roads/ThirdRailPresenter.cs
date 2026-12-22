@@ -46,6 +46,9 @@ namespace OpenSquare.Presentation.Roads
         readonly GroundWatch m_Ground = new GroundWatch();
         LaneNetwork m_BuiltLanes;
 
+        /// <summary>The platforms the rail was laid beside (#1177: the away-from-platform side), as <see cref="OpenSquare.Presentation.Transport.TransportView.PlatformVersion"/> counts them.</summary>
+        int m_BuiltPlatforms = -1;
+
         /// <summary>Waits for the lanes to follow a road edit before the rail is laid again (issue #1124).</summary>
         readonly LaneLag m_LaneLag = new LaneLag();
 
@@ -78,12 +81,14 @@ namespace OpenSquare.Presentation.Roads
             LaneNetworkSingleton lanes = LaneNetworkSystem.Get(em);
             // A road edit builds once, when its lanes have followed it, not again a tick later (issue #1124).
             bool build = m_LaneLag.ShouldBuild(version != m_BuiltVersion, lanes?.Network != m_BuiltLanes,
-                lanes?.Network != null && lanes.Network.RoadVersion != version, Time.frameCount) || m_Ground.Moved(map); // the ground, where it was read (issue #1028)
+                lanes?.Network != null && lanes.Network.RoadVersion != version, Time.frameCount) || m_Ground.Moved(map) // the ground, where it was read (issue #1028)
+                || m_BuiltPlatforms != OpenSquare.Presentation.Transport.TransportView.PlatformVersion; // a station's platforms, which a rail may keep away from (#1177)
             // Every road at once: that waits for a city import's last batch of streets (issue #1100).
             if (build && !OpenSquare.Simulation.Roads.RoadImport.Holding(em))
             {
                 m_BuiltVersion = version;
                 m_BuiltLanes = lanes?.Network;
+                m_BuiltPlatforms = OpenSquare.Presentation.Transport.TransportView.PlatformVersion;
                 using (m_Ground.Watching(map)) Rebuild(em, lanes);
             }
 
@@ -148,6 +153,17 @@ namespace OpenSquare.Presentation.Roads
             return longest;
         }
 
+        /// <summary>Whether the conductor rail of <paramref name="segment"/> lies on another side, or has another contact, than that of <paramref name="next"/>, which meets it at <paramref name="node"/> (#1177).</summary>
+        static bool RailChanges(EntityManager em, Entity segment, Entity next, Entity node)
+        {
+            CrossSection a = SegmentCrossSection.Read(em, segment), b = SegmentCrossSection.Read(em, next);
+            if (a == null || b == null) return false;
+            RoadSegment sa = em.GetComponentData<RoadSegment>(segment), sb = em.GetComponentData<RoadSegment>(next);
+            // Drawn the same way when one ends where the other starts.
+            bool sameWay = (sa.End == node) == (sb.Start == node);
+            return ThirdRailChoices.ChangesAt(ThirdRailChoices.DrawnSide(a), ThirdRailChoices.Contact(a), ThirdRailChoices.DrawnSide(b), ThirdRailChoices.Contact(b), sameWay);
+        }
+
         /// <summary>Which segments are railway and which footpaths, for telling a junction from a foot crossing (#1150).</summary>
         struct Nodes
         {
@@ -180,23 +196,47 @@ namespace OpenSquare.Presentation.Roads
             }
 
             bool runsOn = railway == 2 && next != Entity.Null && powered.Contains(next);
+            // Where the line runs straight on but its conductor rail moves to another side or contact (#1177), a short ramped gap.
+            if (runsOn && others == 0 && RailChanges(em, segment, next, node)) return ThirdRailLayout.SideChangeHalfGap;
             switches.TryGetValue(node, out float switchLength);
             return ThirdRailLayout.HalfGapAt(railway, others, runsOn, footways, switchLength);
         }
 
-        /// <summary>The least distance between two neighbouring tracks of a section, metres; a large one where it has a single track.</summary>
-        static float TrackSpacing(CrossSection section)
+        /// <summary>
+        /// The platforms beside one track of a segment (#1177), from the platform sections laid now: metres along the segment
+        /// where each lies, and its side of the track (-1 left, +1 right). A platform counts for the track nearest it on its
+        /// side, no other track between them, within <see cref="OpenSquare.Core.Assets.ModelMotion"/>'s reach of a platform.
+        /// </summary>
+        static List<(float from, float to, int side)> PlatformsBeside(in Bezier3 curve, float length, float centre, List<float> tracks)
         {
-            float least = float.MaxValue, previous = float.NaN;
-            for (int lane = 0; lane < section.Lanes.Count; lane++)
+            var result = new List<(float, float, int)>();
+            IReadOnlyList<(float x, float z)> middles = OpenSquare.Presentation.Transport.TransportView.PlatformMiddles;
+            for (int i = 0; i < middles.Count; i++)
             {
-                if (section.Lanes[lane].Type != LaneType.Rail) continue;
-                float centre = section.LaneOffset(lane);
-                if (!float.IsNaN(previous)) least = math.min(least, math.abs(centre - previous));
-                previous = centre;
+                var p = new float3(middles[i].x, 0f, middles[i].z);
+                float t = curve.ClosestT(p);
+                float3 at = curve.Position(t);
+                float3 offset = p - at;
+                offset.y = 0f;
+                float across = math.dot(offset, curve.Right(t));
+                // Beyond either end of the segment: another segment's platform.
+                if (math.lengthsq(offset) > across * across + 4f) continue;
+                float d = across - centre;
+                float away = math.abs(d);
+                if (away < OpenSquare.Core.Assets.ModelMotion.PlatformNearMetres || away > OpenSquare.Core.Assets.ModelMotion.PlatformFarMetres) continue;
+                bool between = false;
+                foreach (float other in tracks)
+                {
+                    if (other != centre && (other - centre) * (other - across) < 0f) between = true;
+                }
+
+                if (between) continue;
+                float along = t * length;
+                float half = (float)OpenSquare.Core.Transport.StationPlatforms.SectionMetres * 0.5f;
+                result.Add((along - half, along + half, d > 0f ? 1 : -1));
             }
 
-            return least;
+            return result;
         }
 
         void AddSegment(CrossSection section, in Bezier3 curve, float gapStart, float gapEnd)
@@ -209,12 +249,14 @@ namespace OpenSquare.Presentation.Roads
             // the line runs east (then north), so a through line does not change sides at each node.
             float3 chord = curve.D - curve.A;
             int fallback = chord.x > 0f || (chord.x == 0f && chord.z >= 0f) ? 1 : -1;
-            float railOffset = ThirdRailLayout.RailOffset(section.TrackGaugeMm);
             RailCrossSection kind = RailSections.RailOf(section);
             bool rubberTyred = kind != null && kind.RubberTyred;
-            // Which side of the track the conductor rail lies (#1177): the kind's rule; the inner side only where the tracks leave room for it.
-            ThirdRailPlacement placement = kind != null ? kind.ThirdRailSide : ThirdRailPlacement.Outer;
-            if (placement == ThirdRailPlacement.Inner && !ThirdRailLayout.InnerFits(TrackSpacing(section), section.TrackGaugeMm)) placement = ThirdRailPlacement.Outer;
+            // Which side of the track the conductor rail lies and how the shoes touch it (#1177): the stretch's own choice, else
+            // its kind's rule; the inner side only where the tracks leave room for it.
+            ThirdRailContact contact = ThirdRailChoices.Contact(section);
+            ThirdRailPlacement placement = ThirdRailChoices.DrawnSide(section);
+            float railOffset = ThirdRailLayout.RailOffset(section.TrackGaugeMm, contact);
+            List<float> tracks = placement == ThirdRailPlacement.AwayFromPlatform ? ThirdRailChoices.TrackOffsets(section) : null;
             for (int lane = 0; lane < section.Lanes.Count; lane++)
             {
                 if (section.Lanes[lane].Type != LaneType.Rail) continue;
@@ -233,8 +275,26 @@ namespace OpenSquare.Presentation.Roads
                 }
 
                 int side = ThirdRailLayout.Side(centre, fallback, placement);
-                foreach (ThirdRailPiece piece in pieces) AddPiece(curve, length, piece, centre + side * railOffset, side);
-                foreach ((float from, float to) span in ThirdRailLayout.JumperSpans(length, gapStart, gapEnd)) AddJumper(curve, length, span, centre + side * railOffset);
+                if (placement == ThirdRailPlacement.AwayFromPlatform)
+                {
+                    // Along a platform the rail moves to the side away from it, through a ramped gap at each change (#1177).
+                    side = ThirdRailLayout.Side(centre, fallback);
+                    List<ThirdRailLayout.SidedPiece> sided = ThirdRailLayout.AwayFromPlatforms(pieces, side, PlatformsBeside(curve, length, centre, tracks));
+                    foreach (ThirdRailLayout.SidedPiece p in sided) AddPiece(curve, length, p.Piece, centre + p.Side * railOffset, p.Side, contact);
+                    // The jumpers at the junction gaps run from the rail's side at each end.
+                    int first = sided.Count > 0 ? sided[0].Side : side, last = sided.Count > 0 ? sided[sided.Count - 1].Side : side;
+                    foreach ((float from, float to) span in ThirdRailLayout.JumperSpans(length, gapStart, gapEnd))
+                    {
+                        int at = span.from <= 0f ? first : last;
+                        AddJumper(curve, length, span, centre + at * railOffset);
+                    }
+                }
+                else
+                {
+                    foreach (ThirdRailPiece piece in pieces) AddPiece(curve, length, piece, centre + side * railOffset, side, contact);
+                    foreach ((float from, float to) span in ThirdRailLayout.JumperSpans(length, gapStart, gapEnd)) AddJumper(curve, length, span, centre + side * railOffset);
+                }
+
                 if (!section.HasReturnRail) continue;
                 // A four-rail system (#1150): the return rail midway between the running rails, gapped and ramped as the conductor rail is.
                 foreach (ThirdRailPiece piece in ThirdRailLayout.ReturnRailPieces(length, gapStart, gapEnd)) AddReturnRail(curve, length, piece, centre + ThirdRailLayout.ReturnRailOffset);
@@ -386,11 +446,17 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
-        void AddPiece(in Bezier3 curve, float length, in ThirdRailPiece piece, float across, int side)
+        /// <summary>
+        /// One length of conductor rail (#1150) and its cover as its contact has it (#1177): top contact a board held over the
+        /// rail on brackets, reaching past its outer side; side contact a board lying on the rail; bottom contact a hood over
+        /// its top and down its outer side, the rail hung higher from brackets on that side.
+        /// </summary>
+        void AddPiece(in Bezier3 curve, float length, in ThirdRailPiece piece, float across, int side, ThirdRailContact contact)
         {
-            float top = RunningRailTop + ThirdRailLayout.TopAboveRunningRail;
-            float coverWidth = ThirdRailLayout.ConductorWidth * 0.5f + ThirdRailLayout.CoverOverhang;
-            float coverCentre = across + side * coverWidth * 0.5f;
+            float top = RunningRailTop + ThirdRailLayout.TopAbove(contact);
+            ThirdRailLayout.CoverShape cover = ThirdRailLayout.CoverFor(contact);
+            float coverCentre = across + side * cover.Outward;
+            float skirtAt = across + side * (ThirdRailLayout.ConductorWidth * 0.5f + 0.03f);
 
             // The rail and its cover, in short boxes that follow the curve; shorter along a ramp, where the rail's height changes.
             float at = piece.From;
@@ -413,24 +479,37 @@ namespace OpenSquare.Presentation.Roads
                     if (drop <= 0f)
                     {
                         float3 c = Point(curve, tm, coverCentre);
-                        float coverBase = pm.y + top + ThirdRailLayout.CoverAbove;
-                        m_Builder.AddBoxAt(Cover, c, coverBase, yaw, new float3(coverWidth, ThirdRailLayout.CoverThickness, run + 0.02f));
+                        float coverBase = pm.y + top + cover.Above;
+                        m_Builder.AddBoxAt(Cover, c, coverBase, yaw, new float3(cover.Width, cover.Thickness, run + 0.02f));
+                        if (cover.Skirt > 0f)
+                        {
+                            float3 k = Point(curve, tm, skirtAt);
+                            m_Builder.AddBoxAt(Cover, k, coverBase - cover.Skirt, yaw, new float3(0.025f, cover.Skirt, run + 0.02f));
+                        }
                     }
                 }
 
                 at = next;
             }
 
-            // Insulators under the rail, each with a bracket up to the cover board.
+            // Insulators under the rail (beside it, on its outer side, for a hooded rail hung from above), each with a bracket to the cover.
             foreach (float d in ThirdRailLayout.Insulators(piece))
             {
                 float t = d / length;
                 float3 p = Point(curve, t, across);
                 float yaw = math.atan2(curve.Direction(t).x, curve.Direction(t).z);
                 float railBottom = p.y + top - ThirdRailLayout.ConductorHeight;
+                if (contact == ThirdRailContact.Bottom)
+                {
+                    // A bracket outside the hood, from the sleepers up to the hood's top: the shoe needs the rail's underside clear.
+                    float3 b = Point(curve, t, across + side * (ThirdRailLayout.ConductorWidth * 0.5f + 0.09f));
+                    m_Builder.AddBoxAt(Insulator, b, p.y + RunningRailTop - 0.05f, yaw, new float3(0.06f, top - RunningRailTop + cover.Above + 0.08f, 0.08f));
+                    continue;
+                }
+
                 m_Builder.AddBoxAt(Insulator, p, railBottom - ThirdRailLayout.InsulatorHeight, yaw,
                     new float3(ThirdRailLayout.InsulatorHalfWidth * 2f, ThirdRailLayout.InsulatorHeight, ThirdRailLayout.InsulatorHalfWidth * 2f));
-                if (ThirdRailLayout.Drop(piece, d) <= 0f)
+                if (contact == ThirdRailContact.Top && ThirdRailLayout.Drop(piece, d) <= 0f)
                 {
                     float3 b = Point(curve, t, across + side * (ThirdRailLayout.ConductorWidth * 0.5f + 0.02f));
                     m_Builder.AddBoxAt(Insulator, b, p.y + top, yaw, new float3(0.03f, ThirdRailLayout.CoverAbove, 0.05f));

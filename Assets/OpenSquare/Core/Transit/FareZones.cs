@@ -125,6 +125,7 @@ namespace OpenSquare.Core.Transit
             {
                 if (float.IsNaN(r) || float.IsInfinity(r) || r < last + MinRingMetres)
                 {
+                    // TRANSLATORS: A text in the fare zones. {0} is a length
                     return Translations.T("Each fare zone ring must be at least {0} wider than the one inside it.", Setup.DisplayUnits.Length(MinRingMetres));
                 }
 

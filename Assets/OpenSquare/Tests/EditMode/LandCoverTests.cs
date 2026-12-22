@@ -152,5 +152,53 @@ namespace OpenSquare.Tests
                 Assert.That(a.WaterDistanceAt(x, 777f), Is.EqualTo(b.WaterDistanceAt(x, 777f)));
             }
         }
+
+        static float ReserveShare(ReserveAmount amount, uint seed)
+        {
+            int hits = 0, n = 0;
+            for (float z = 0f; z < 16000f; z += 80f)
+            for (float x = 0f; x < 16000f; x += 80f)
+            {
+                n++;
+                if (LandCover.ReserveAt(x, z, seed, amount, 0f, 0f, 16000f, 16000f)) hits++;
+            }
+
+            return hits / (float)n;
+        }
+
+        [Test]
+        public void AFewReservesLieOutOfTownAndManyMore()
+        {
+            for (uint seed = 1; seed <= 4; seed++)
+            {
+                Assert.That(ReserveShare(ReserveAmount.None, seed), Is.EqualTo(0f), "none");
+                float few = ReserveShare(ReserveAmount.AFew, seed), many = ReserveShare(ReserveAmount.Many, seed);
+                Assert.That(few, Is.GreaterThan(0.01f).And.LessThan(0.2f), $"a few, seed {seed}");
+                Assert.That(many, Is.GreaterThan(few * 1.4f).And.LessThan(0.4f), $"many, seed {seed}");
+            }
+
+            float clear = LandCover.ReserveClearance(16000f, 16000f);
+            for (float a = 0f; a < 6.28f; a += 0.05f)
+            for (float r = 0f; r < clear; r += 100f)
+            {
+                float x = 8000f + r * (float)Math.Cos(a), z = 8000f + r * (float)Math.Sin(a);
+                Assert.That(LandCover.ReserveAt(x, z, 3, ReserveAmount.Many, 0f, 0f, 16000f, 16000f), Is.False, "none where the town grows");
+            }
+        }
+
+        [Test]
+        public void ReservesAreTheSameForTheSameSeed()
+        {
+            int same = 0, n = 0;
+            for (float x = 0f; x < 16000f; x += 97f)
+            {
+                n++;
+                bool a = LandCover.ReserveAt(x, 1500f, 9, ReserveAmount.AFew, 0f, 0f, 16000f, 16000f);
+                Assert.That(LandCover.ReserveAt(x, 1500f, 9, ReserveAmount.AFew, 0f, 0f, 16000f, 16000f), Is.EqualTo(a));
+                if (a == LandCover.ReserveAt(x, 1500f, 10, ReserveAmount.AFew, 0f, 0f, 16000f, 16000f)) same++;
+            }
+
+            Assert.That(same, Is.LessThan(n), "another seed lays them elsewhere");
+        }
     }
 }

@@ -83,39 +83,46 @@ namespace OpenSquare.Core.Farming
     {
         static readonly CropDef[] s_All =
         {
+            // TRANSLATORS: A name or label in the crops. Short text: keep the translation short too
             new CropDef { Kind = CropKind.Fallow, Id = "fallow", Name = Translations.Mark("Fallow") },
             new CropDef
             {
+                // TRANSLATORS: A name or label in the crops. Short text: keep the translation short too
                 Kind = CropKind.WinterWheat, Id = "winter_wheat", Name = Translations.Mark("Winter wheat"), WinterSown = true, CashCrop = true,
                 SowTemperature = 13f, BaseTemperature = 0f, DegreeDays = 2000f, SeasonDays = 300, FrostTemperature = -18f, HeatLimit = 27f,
                 DryMm = 400f, WetMm = 1000f, DroughtSensitivity = 0.6f, WearPerYear = 0.03f,
             },
             new CropDef
             {
+                // TRANSLATORS: A name or label in the crops. Short text: keep the translation short too
                 Kind = CropKind.SpringBarley, Id = "spring_barley", Name = Translations.Mark("Spring barley"), CashCrop = true,
                 SowTemperature = 6f, BaseTemperature = 0f, DegreeDays = 1500f, SeasonDays = 150, FrostTemperature = -6f, HeatLimit = 26f,
                 DryMm = 350f, WetMm = 1000f, DroughtSensitivity = 0.6f, WearPerYear = 0.025f,
             },
             new CropDef
             {
+                // TRANSLATORS: A name or label in the crops. Short text: keep the translation short too
                 Kind = CropKind.Maize, Id = "maize", Name = Translations.Mark("Maize"), CashCrop = true,
                 SowTemperature = 12f, BaseTemperature = 10f, DegreeDays = 1300f, SeasonDays = 170, FrostTemperature = -1f, HeatLimit = 32f,
                 DryMm = 600f, WetMm = 1400f, DroughtSensitivity = 1f, WearPerYear = 0.045f,
             },
             new CropDef
             {
+                // TRANSLATORS: A name or label in the crops. Short text: keep the translation short too
                 Kind = CropKind.Potatoes, Id = "potatoes", Name = Translations.Mark("Potatoes"), CashCrop = true,
                 SowTemperature = 8f, BaseTemperature = 7f, DegreeDays = 1100f, SeasonDays = 150, FrostTemperature = -1f, HeatLimit = 24f,
                 DryMm = 550f, WetMm = 1200f, DroughtSensitivity = 1f, WearPerYear = 0.05f,
             },
             new CropDef
             {
+                // TRANSLATORS: A name or label in the crops. Short text: keep the translation short too
                 Kind = CropKind.Sorghum, Id = "sorghum", Name = Translations.Mark("Sorghum"), CashCrop = true,
                 SowTemperature = 16f, BaseTemperature = 10f, DegreeDays = 1800f, SeasonDays = 150, FrostTemperature = 0f, HeatLimit = 37f,
                 DryMm = 300f, WetMm = 1000f, DroughtSensitivity = 0.3f, WearPerYear = 0.035f,
             },
             new CropDef
             {
+                // TRANSLATORS: A name or label in the crops. Short text: keep the translation short too
                 Kind = CropKind.Vegetables, Id = "vegetables", Name = Translations.Mark("Vegetables"), Repeats = true, CashCrop = true,
                 SowTemperature = 9f, BaseTemperature = 5f, DegreeDays = 900f, SeasonDays = 100, FrostTemperature = -2f, HeatLimit = 30f,
                 // Market gardens water their beds: dry spells hurt little.
@@ -123,12 +130,14 @@ namespace OpenSquare.Core.Farming
             },
             new CropDef
             {
+                // TRANSLATORS: A name or label in the crops. Short text: keep the translation short too
                 Kind = CropKind.Grass, Id = "grass", Name = Translations.Mark("Grass"), Perennial = true, CashCrop = true,
                 SowTemperature = 5f, BaseTemperature = 5f, DegreeDays = 550f, SeasonDays = 365, FrostTemperature = -25f, HeatLimit = 25f,
                 DryMm = 600f, WetMm = 2000f, DroughtSensitivity = 0.8f, WearPerYear = 0.005f,
             },
             new CropDef
             {
+                // TRANSLATORS: A name or label in the crops. Short text: keep the translation short too
                 Kind = CropKind.Clover, Id = "clover", Name = Translations.Mark("Clover ley"),
                 SowTemperature = 7f, BaseTemperature = 5f, DegreeDays = 900f, SeasonDays = 160, FrostTemperature = -10f, HeatLimit = 27f,
                 DryMm = 500f, WetMm = 1500f, DroughtSensitivity = 0.7f, WearPerYear = -0.02f,

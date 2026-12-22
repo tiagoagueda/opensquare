@@ -68,14 +68,17 @@ namespace OpenSquare.UI
 
             TerritorySet territory = map.Territory;
             var sb = new StringBuilder();
+            // TRANSLATORS: Console output in the territory console. Short text: keep the translation short too
             string governed = TerritoryLayer.NameOf(map, TerritorySet.Governed) ?? Translations.T("the municipality");
             switch (territory.Kind)
             {
                 case TerritoryKind.Imported:
+                    // TRANSLATORS: Console output in the territory console. {0} is the governed; {1} is the admin level; {2} is the is null or empty
                     sb.Append(Translations.T("Governed: {0} (OpenStreetMap admin_level {1}, {2}).", governed, territory.AdminLevel,
                         string.IsNullOrEmpty(territory.Country) ? "?" : territory.Country));
                     break;
                 case TerritoryKind.Default:
+                    // TRANSLATORS: Console output in the territory console. {0} is the governed
                     sb.Append(Translations.T("Governed: {0}, with four neighbours around it.", governed));
                     break;
                 default:
@@ -88,6 +91,7 @@ namespace OpenSquare.UI
             {
                 if (m.Number == TerritorySet.Governed) continue;
                 sb.Append('\n').Append("  ").Append(m.Number.ToString(Inv)).Append(": ")
+                    // TRANSLATORS: Console output in the territory console. Short text: keep the translation short too
                     .Append(string.IsNullOrEmpty(m.Name) ? Translations.T("Neighbouring municipality") : m.Name);
                 if (neighbours != null && neighbours.IsGoverned(m.Number)) sb.Append(' ').Append(Translations.T("(governed, simulated in full)"));
                 else if (neighbours != null && neighbours.Find(m.Number) == null) sb.Append(' ').Append(Translations.T("(merged into the municipality)"));
@@ -95,8 +99,11 @@ namespace OpenSquare.UI
 
             byte here = TerritoryLayer.At(map, at);
             string where = here == TerritorySet.Governed ? governed
+                // TRANSLATORS: Console output in the territory console. Short text: keep the translation short too
                 : here == TerritorySet.Outside ? Translations.T("no municipality")
+                // TRANSLATORS: Console output in the territory console. Short text: keep the translation short too
                 : TerritoryLayer.NameOf(map, here) ?? Translations.T("Neighbouring municipality");
+            // TRANSLATORS: Console output in the territory console. {0} is the to string; {1} is the to string; {2} is the where
             sb.Append('\n').Append(Translations.T("At {0}, {1}: {2}.", at.x.ToString("0", Inv), at.y.ToString("0", Inv), where));
             return sb.ToString();
         }
@@ -126,6 +133,7 @@ namespace OpenSquare.UI
             }
 
             CommandQueue.Enqueue(new PaintTerritoryCommand(new float2(x, z), radius, value));
+            // TRANSLATORS: Console output in the territory console. {0} is the to string; {1} is the to string; {2} is the to string
             return Translations.T("Redrawing the boundary within {0} m of {1}, {2}.", radius.ToString("0", Inv), x.ToString("0", Inv), z.ToString("0", Inv));
         }
 
@@ -147,13 +155,17 @@ namespace OpenSquare.UI
 
             if (map.Territory.Find(number) == null)
             {
+                // TRANSLATORS: Console output in the territory console. {0} is the to string
                 return Translations.T("There is no neighbour {0}.", number.ToString(Inv));
             }
 
             CommandQueue.Enqueue(new GovernNeighbourCommand(number, govern, residents, jobs));
+            // TRANSLATORS: Console output in the territory console. Short text: keep the translation short too
             string name = TerritoryLayer.NameOf(map, number) ?? Translations.T("Neighbouring municipality");
             return govern
+                // TRANSLATORS: Console output in the territory console. {0} is a name
                 ? Translations.T("{0} will be governed and simulated in full.", name)
+                // TRANSLATORS: Console output in the territory console. {0} is a name
                 : Translations.T("{0} will be summed again.", name);
         }
 
@@ -167,13 +179,16 @@ namespace OpenSquare.UI
 
             if (map.Territory.Find(number) == null)
             {
+                // TRANSLATORS: Console output in the territory console. {0} is the to string
                 return Translations.T("There is no neighbour {0}.", number.ToString(Inv));
             }
 
+            // TRANSLATORS: Console output in the territory console. Short text: keep the translation short too
             string name = TerritoryLayer.NameOf(map, number) ?? Translations.T("Neighbouring municipality");
             if (args[0].ToLowerInvariant() == "merge")
             {
                 CommandQueue.Enqueue(new MergeNeighbourCommand(number));
+                // TRANSLATORS: Console output in the territory console. {0} is a name
                 return Translations.T("Proposing to merge with {0}.", name);
             }
 
@@ -189,6 +204,7 @@ namespace OpenSquare.UI
             }
 
             CommandQueue.Enqueue(new AnnexTerritoryCommand(number, new float2(x, z), radius));
+            // TRANSLATORS: Console output in the territory console. {0} is a name; {1} is the to string; {2} is the to string; {3} is the to string
             return Translations.T("Proposing to annex the land of {0} within {1} m of {2}, {3}.", name, radius.ToString("0", Inv), x.ToString("0", Inv), z.ToString("0", Inv));
         }
 

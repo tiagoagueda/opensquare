@@ -64,6 +64,7 @@ namespace OpenSquare.Core.Underground
         {
             UndergroundViewMode.XRay => Translations.Mark("See through the ground"),
             UndergroundViewMode.Slice => Translations.Mark("Cut the ground away to a depth"),
+            // TRANSLATORS: A name or label in the underground slice. Short text: keep the translation short too
             _ => Translations.Mark("Above ground"),
         };
 

@@ -132,6 +132,7 @@ namespace OpenSquare.Presentation.Traffic
             m_Parking = World.DefaultGameObjectInjectionWorld.GetExistingSystemManaged<Simulation.Transport.TransportSystem>()?.Parking;
             RefreshModels();
             m_RoadFreight = system.Freight;
+            m_Tick = sim.Tick;
 
             // The player's roads draw themselves; only the demo grid needs its lanes drawn.
             if (system.DemoActive)
@@ -161,9 +162,19 @@ namespace OpenSquare.Presentation.Traffic
                     continue;
                 }
 
+                // A pod in a closed vacuum tube or a tunnel is not seen (#1179, TrafficPresenter.Tubes.cs); it runs all the same.
+                bool closedTube = false;
+                bool tube = agent.IsVehicle && agent.Spawned && InTube(sim.Network, agent.CurrentStep.Traversable, out closedTube);
+                if (closedTube)
+                {
+                    if (m_Odometers.TryGetValue(id, out (double travelled, float3 last) kept)) m_OdometersNext[id] = kept;
+                    continue;
+                }
+
                 sim.GetDrawPose(agent, out float3 position, out float3 direction); // a queue's distances worked out once a frame (#554)
                 // On the ground, follow it; up on a viaduct or down in a tunnel, the lane's own height.
                 position = OnGround(position, sim.Network.OnSurface(agent.CurrentStep.Traversable));
+                if (tube) position = Lifted(position);   // a pod rides in the middle of its tube (#1179)
                 bool skewed = false;
                 if (agent.IsVehicle && sim.IsStoppedByIncident(agent)) direction = Wrecked(sim, agent, position, direction, out skewed); // TrafficPresenter.Wrecks.cs (#580)
                 var heading = Quaternion.LookRotation(new Vector3(direction.x, 0f, direction.z).normalized + new Vector3(0f, 0f, 1e-4f));
@@ -210,7 +221,8 @@ namespace OpenSquare.Presentation.Traffic
                         if (DrawConsist(agent.Profile, pushKey, back =>
                         {
                             sim.GetDrawPoseBehind(train, back, out float3 p, out float3 dir, out int traversable);
-                            return (OnGround(p, sim.Network.OnSurface(traversable)), dir);
+                            float3 at = OnGround(p, sim.Network.OnSurface(traversable));
+                            return (tube ? Lifted(at) : at, dir);
                         }, pose, pans, agent.Speed, tilt, mirrors, loads, carrierShare)) continue;
                     }
 
@@ -248,6 +260,7 @@ namespace OpenSquare.Presentation.Traffic
             (m_Odometers, m_OdometersNext) = (m_OdometersNext, m_Odometers);
             m_OdometersNext.Clear();
             DrawStanding(sim);
+            DrawLoadingLorries(sim);
             DrawHazardLights();
 
             Draw(m_Cars, CityMaterials.Lit(CarColor));
@@ -405,9 +418,13 @@ namespace OpenSquare.Presentation.Traffic
                     Simulation.Transport.BusService.Run run = line.Runs[i];
                     if (run.Agent >= 0 || (run.At < 0 && !run.ShortLeg) || run.Lane < 0 || run.Lane >= lanes.Count || sim.Tick >= run.ReadyTick || line.IsAway(run)) continue;
                     Polyline path = lanes[run.Lane].Path;
+                    // A pod is seen docked at a station (#1179), but not waiting short of one in a closed tube.
+                    bool tube = lanes[run.Lane].InTube;
+                    if (tube && run.ShortLeg && lanes[run.Lane].ClosedTube) continue;
                     // In its bay in a row of them, or queuing behind for one (#194).
                     float d = math.clamp(run.Distance - buses.StandBack(line, run), 0f, path.Length);
                     float3 front = OnGround(path.PointAt(d), lanes[run.Lane].OnSurface);
+                    if (tube) front = Lifted(front);   // in the middle of its tube
                     // A train waiting at a passing place short of its stop keeps its doors shut.
                     float doors = run.ShortLeg || run.WaitingForBay ? 0f : ModelMotion.DoorOpening(sim.Tick, run.ArrivedTick, run.ReadyTick, SimConstants.TicksPerSecond);
                     // Its own train: a mixed fleet's type (#190), or the timber train its yard made it up as (#939).
@@ -431,7 +448,8 @@ namespace OpenSquare.Presentation.Traffic
                         DrawConsist(profile, RunKey(line.Number, i), back =>
                         {
                             float b = math.clamp(d - back, 0f, path.Length);
-                            return (OnGround(path.PointAt(b), lanes[run.Lane].OnSurface), path.DirectionAt(b));
+                            float3 at = OnGround(path.PointAt(b), lanes[run.Lane].OnSurface);
+                            return (tube ? Lifted(at) : at, path.DirectionAt(b));
                         }, pose, pans, mirrors: mirrors, loads: loads, carrierShare: carrierShare, carrierStop: carrierStop);
                         continue;
                     }
@@ -481,16 +499,32 @@ namespace OpenSquare.Presentation.Traffic
                 m_PantographsFor = AssetCatalog.Current;
             }
 
-            if (Has(profile.AssetKey) || (profile.MiddleAssetKey != null && Has(profile.MiddleAssetKey))) return true;
-            // Or a car of its formation (#932: a tilting unit's pantographs are on two of its middle cars).
-            string[] formation = FormationKeys(AssetCatalog.Current.Find(profile.AssetKey));
-            if (formation == null) return false;
-            foreach (string car in formation)
+            if (UnitHas(profile.AssetKey, profile.MiddleAssetKey)) return true;
+            // Units of different models coupled (#933): any unit's pantographs, not only the front one's.
+            if (profile.FormationId != null)
             {
-                if (Has(car)) return true;
+                foreach (Core.Transit.TransitVehicleType unit in Core.Transit.TransitVehicleCatalog.UnitsIn(Core.Transit.TransitVehicleCatalog.Type(profile.FormationId)))
+                {
+                    if (UnitHas(unit.AssetId, unit.MiddleAssetId)) return true;
+                }
             }
 
             return false;
+
+            bool UnitHas(string end, string middle)
+            {
+                if (end == null) return false;
+                if (Has(end) || (middle != null && Has(middle))) return true;
+                // Or a car of its formation (#932: a tilting unit's pantographs are on two of its middle cars).
+                string[] formation = FormationKeys(AssetCatalog.Current.Find(end));
+                if (formation == null) return false;
+                foreach (string car in formation)
+                {
+                    if (Has(car)) return true;
+                }
+
+                return false;
+            }
 
             bool Has(string key)
             {
@@ -602,21 +636,41 @@ namespace OpenSquare.Presentation.Traffic
                 m_PantographsFor = AssetCatalog.Current;
             }
 
-            if (!m_Tilting.TryGetValue(profile.AssetKey, out bool tilts))
+            string trainKey = profile.FormationId ?? profile.AssetKey;
+            if (!m_Tilting.TryGetValue(trainKey, out bool tilts))
             {
-                tilts = Leans(profile.AssetKey) || (profile.MiddleAssetKey != null && Leans(profile.MiddleAssetKey));
-                string[] formation = FormationKeys(AssetCatalog.Current.Find(profile.AssetKey));
-                if (formation != null)
+                // Units of different models coupled (#933): the train leans only where every unit does; else its tilt is locked out.
+                System.Collections.Generic.List<Core.Transit.TransitVehicleType> units = profile.FormationId == null ? null
+                    : Core.Transit.TransitVehicleCatalog.UnitsIn(Core.Transit.TransitVehicleCatalog.Type(profile.FormationId));
+                if (units != null && units.Count >= 2)
                 {
-                    foreach (string car in formation) tilts |= Leans(car);
+                    var each = new System.Collections.Generic.List<bool>(units.Count);
+                    foreach (Core.Transit.TransitVehicleType unit in units) each.Add(UnitLeans(unit.AssetId, unit.MiddleAssetId));
+                    tilts = BodyTilt.TrainLeans(each);
+                }
+                else
+                {
+                    tilts = UnitLeans(profile.AssetKey, profile.MiddleAssetKey);
                 }
 
-                m_Tilting[profile.AssetKey] = tilts;
+                m_Tilting[trainKey] = tilts;
             }
 
             return tilts;
 
-            static bool Leans(string key) => AssetCatalog.Current.Find(key)?.Definition.Spec.TiltMaxDegrees > 0;
+            bool UnitLeans(string end, string middle)
+            {
+                bool leans = Leans(end) || (middle != null && Leans(middle));
+                string[] formation = FormationKeys(AssetCatalog.Current.Find(end));
+                if (formation != null)
+                {
+                    foreach (string car in formation) leans |= Leans(car);
+                }
+
+                return leans;
+            }
+
+            static bool Leans(string key) => key != null && AssetCatalog.Current.Find(key)?.Definition.Spec.TiltMaxDegrees > 0;
         }
 
         /// <summary>The catalog keys of the cars a unit's formation names (#932, <c>formation</c>), front to back; null for none.</summary>

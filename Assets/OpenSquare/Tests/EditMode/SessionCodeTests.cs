@@ -8,18 +8,18 @@ using OpenSquare.Core.Net;
 namespace OpenSquare.Tests
 {
     /// <summary>
-    /// A game's picture code (#1165): 8 pictures from a set of 256, drawn by
+    /// A game's picture code (#1165): 6 pictures from a set of 256 (#1164), drawn by
     /// the cryptographic generator, read back from any form a player pastes,
     /// and the same password on the host and the joiner. Plain C#.
     /// </summary>
     public class SessionCodeTests
     {
         [Test]
-        public void ACodeHasSixtyFourBits()
+        public void ACodeHasFortyEightBits()
         {
-            Assert.That(SessionCode.Length, Is.EqualTo(8));
+            Assert.That(SessionCode.Length, Is.EqualTo(6));
             Assert.That(SessionCode.SetSize, Is.EqualTo(256));
-            Assert.That(SessionCode.Bits, Is.EqualTo(64).Within(1e-9), "8 pictures from 256: 64 bits, enough against guessing offline at today's rounds");
+            Assert.That(SessionCode.Bits, Is.EqualTo(48).Within(1e-9), "6 pictures from 256: 48 bits; with SPAKE2 (#1164) only one guess per connection counts");
             Assert.That(SessionCode.Pictures.Count, Is.EqualTo(SessionCode.SetSize));
         }
 
@@ -71,9 +71,9 @@ namespace OpenSquare.Tests
                 }
             }
 
-            // 32,000 draws, 125 a picture on average: every one comes up, none far off.
-            Assert.That(counts.Min(), Is.GreaterThan(60));
-            Assert.That(counts.Max(), Is.LessThan(200));
+            // 24,000 draws, about 94 a picture on average: every one comes up, none far off.
+            Assert.That(counts.Min(), Is.GreaterThan(40));
+            Assert.That(counts.Max(), Is.LessThan(160));
             Assert.That(SessionCode.Draw(), Is.Not.EqualTo(SessionCode.Draw()), "two codes differ");
         }
 
@@ -108,9 +108,9 @@ namespace OpenSquare.Tests
         [Test]
         public void NamesAndEmojiMayBeMixed()
         {
-            int[] code = { 0, 1, 2, 3, 4, 5, 6, 7 };
+            int[] code = { 0, 1, 2, 3, 4, 5 };
             IReadOnlyList<SessionCode.Picture> set = SessionCode.Pictures;
-            string mixed = set[0].Name + set[1].Emoji + " " + set[2].Name.ToUpperInvariant() + " - " + set[3].Emoji + set[4].Emoji + set[5].Name + set[6].Name + "\n" + set[7].Emoji;
+            string mixed = set[0].Name + set[1].Emoji + " " + set[2].Name.ToUpperInvariant() + " - " + set[3].Emoji + set[4].Name + "\n" + set[5].Emoji;
             Assert.That(SessionCode.TryParse(mixed, out int[] back), Is.True, mixed);
             Assert.That(back, Is.EqualTo(code));
         }
@@ -118,7 +118,7 @@ namespace OpenSquare.Tests
         [Test]
         public void TranslatedNamesAreReadToo()
         {
-            int[] code = { 10, 20, 30, 40, 50, 60, 70, 80 };
+            int[] code = { 10, 20, 30, 40, 50, 60 };
             Func<string, string> shout = english => "Le " + english.ToUpperInvariant() + "é";
             string text = SessionCode.ToNames(code, shout);
             Assert.That(SessionCode.TryParse(text, out _), Is.False, "not without the language");
@@ -132,9 +132,10 @@ namespace OpenSquare.Tests
         public void AnythingElseIsATypedPassword()
         {
             IReadOnlyList<SessionCode.Picture> set = SessionCode.Pictures;
-            string seven = string.Join(" ", set.Take(7).Select(p => p.Name));
-            string nine = string.Join(" ", set.Take(9).Select(p => p.Name));
-            foreach (string text in new[] { "", "   ", "open sesame", seven, nine, seven + " unicornz", seven + " 7", "pictures:00", "pictures:zz00000000000000", seven + " ☕☕", null })
+            string fewer = string.Join(" ", set.Take(SessionCode.Length - 1).Select(p => p.Name));
+            string more = string.Join(" ", set.Take(SessionCode.Length + 1).Select(p => p.Name));
+            string eight = string.Join(" ", set.Take(8).Select(p => p.Name));
+            foreach (string text in new[] { "", "   ", "open sesame", fewer, more, eight, fewer + " unicornz", fewer + " 7", "pictures:00", "pictures:zz0000000000", "pictures:0000000000000000", fewer + " ☕☕", null })
             {
                 Assert.That(SessionCode.TryParse(text, out int[] code), Is.False, text ?? "null");
                 Assert.That(code, Is.Null);
@@ -143,7 +144,7 @@ namespace OpenSquare.Tests
 
             Assert.That(SessionCode.TryParse(new string('a', SessionCode.MaxTextChars + 1), out _), Is.False, "long text is no code");
             Assert.Throws<ArgumentException>(() => SessionCode.ToPassword(new[] { 1, 2, 3 }));
-            Assert.Throws<ArgumentException>(() => SessionCode.ToPassword(new[] { 0, 0, 0, 0, 0, 0, 0, 256 }));
+            Assert.Throws<ArgumentException>(() => SessionCode.ToPassword(new[] { 0, 0, 0, 0, 0, 256 }));
         }
 
         [Test]
@@ -153,9 +154,14 @@ namespace OpenSquare.Tests
             int[] code = SessionCode.Draw();
             string host = SessionCode.ToPassword(code);
             string joiner = LockstepSession.CleanSecret(SessionCode.Normalise(" " + SessionCode.ToNames(code).ToUpperInvariant() + " "));
-            byte[] nonce = new byte[ChallengeMessage.NonceBytes];
-            byte[] binding = Enumerable.Repeat((byte)3, 32).ToArray();
-            Assert.That(LockstepSession.PasswordProof(joiner, nonce, binding), Is.EqualTo(LockstepSession.PasswordProof(host, nonce, binding)));
+            Assert.That(joiner, Is.EqualTo(host));
+            byte[] salt = new byte[Spake2.SaltBytes];
+            byte[] aad = LockstepSession.PasswordAad(Enumerable.Repeat((byte)3, 32).ToArray());
+            var a = new Spake2.Exchange(LockstepSession.JoinerSecret(joiner, salt));
+            var b = new Spake2.Exchange(LockstepSession.CoordinatorSecret(host, salt));
+            Assert.That(a.TryFinish(b.Share, aad, out Spake2.Keys ka), Is.True);
+            Assert.That(b.TryFinish(a.Share, aad, out Spake2.Keys kb), Is.True);
+            Assert.That(ka.ConfirmA, Is.EqualTo(kb.ConfirmA), "SPAKE2 agrees (#1164)");
         }
     }
 }

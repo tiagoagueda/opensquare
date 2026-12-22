@@ -60,6 +60,12 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>A paved path shared by people walking and cycling: a walk beside a two-way cycle lane.</summary>
         public const string SharedPath = "core.shared-path";
 
+        /// <summary>A beaten-earth footpath, 2.4 m, 5 km/h; mud in the rain (#1138).</summary>
+        public const string Trail = "core.trail";
+
+        /// <summary>A two-way cycle route in gravel, 3 m, 25 km/h (#1138).</summary>
+        public const string GravelRoute = "core.gravel-route";
+
         /// <summary>The preset the road tool starts with.</summary>
         public const string Default = LocalStreet;
 
@@ -267,6 +273,7 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>The built-in presets, right-hand traffic, left to right looking forward.</summary>
         public static IEnumerable<CrossSection> BuiltIn()
         {
+            // TRANSLATORS: A name or label in the road presets. Short text: keep the translation short too
             // 12 m: the dimensions of the original single road type (RoadSpec).
             yield return new CrossSection(LocalStreet, Translations.Mark("Local street"), RoadClass.Local, 50f * Kmh, new[]
             {
@@ -284,6 +291,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 L(LaneType.Sidewalk, Both, 2.5f), L(LaneType.Driving, F, 3.5f), L(LaneType.Parking, F, 2.2f), L(LaneType.Sidewalk, Both, 2.5f),
             });
 
+            // TRANSLATORS: A name or label in the road presets. Short text: keep the translation short too
             yield return new CrossSection(Collector, Translations.Mark("Collector road"), RoadClass.Collector, 50f * Kmh, new[]
             {
                 L(LaneType.Sidewalk, Both, 3f), L(LaneType.Biking, B, 1.6f), L(LaneType.Driving, B, 3.5f),
@@ -291,6 +299,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 L(LaneType.Driving, F, 3.5f), L(LaneType.Biking, F, 1.6f), L(LaneType.Sidewalk, Both, 3f),
             });
 
+            // TRANSLATORS: A name or label in the road presets. Short text: keep the translation short too
             yield return new CrossSection(Avenue, Translations.Mark("Avenue"), RoadClass.Arterial, 50f * Kmh, new[]
             {
                 L(LaneType.Sidewalk, Both, 4f, Surface.Calcada), L(LaneType.Planting, Both, 1.5f), L(LaneType.Biking, B, 1.8f),
@@ -300,16 +309,19 @@ namespace OpenSquare.Core.Roads.Lanes
                 L(LaneType.Biking, F, 1.8f), L(LaneType.Planting, Both, 1.5f), L(LaneType.Sidewalk, Both, 4f, Surface.Calcada),
             });
 
+            // TRANSLATORS: A name or label in the road presets. Short text: keep the translation short too
             yield return new CrossSection(RuralRoad, Translations.Mark("Rural road"), RoadClass.Rural, 90f * Kmh, new[]
             {
                 L(LaneType.Shoulder, Both, 1f), L(LaneType.Driving, B, 3.5f), L(LaneType.Driving, F, 3.5f), L(LaneType.Shoulder, Both, 1f),
             });
 
+            // TRANSLATORS: A name or label in the road presets. Short text: keep the translation short too
             yield return new CrossSection(CountryLane, Translations.Mark("Country lane"), RoadClass.Rural, 50f * Kmh, new[]
             {
                 L(LaneType.Driving, B, 2.75f, Surface.Gravel), L(LaneType.Driving, F, 2.75f, Surface.Gravel),
             });
 
+            // TRANSLATORS: A name or label in the road presets. Short text: keep the translation short too
             yield return new CrossSection(Motorway, Translations.Mark("Motorway"), RoadClass.Motorway, 120f * Kmh, new[]
             {
                 L(LaneType.Shoulder, Both, 3f), L(LaneType.Driving, B, 3.75f), L(LaneType.Driving, B, 3.75f), L(LaneType.Shoulder, Both, 1f),
@@ -317,6 +329,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 L(LaneType.Shoulder, Both, 1f), L(LaneType.Driving, F, 3.75f), L(LaneType.Driving, F, 3.75f), L(LaneType.Shoulder, Both, 3f),
             });
 
+            // TRANSLATORS: A name or label in the road presets. Short text: keep the translation short too
             // 29 m between the parapets of a long viaduct: three 3.5 m lanes each way, a 2.2 m hard shoulder, a 0.5 m
             // strip by the central barrier and its 2.6 m (issue #946, the Ponte Vasco da Gama's deck).
             yield return new CrossSection(MotorwayViaduct, Translations.Mark("Motorway viaduct"), RoadClass.Motorway, 120f * Kmh, new[]
@@ -326,11 +339,13 @@ namespace OpenSquare.Core.Roads.Lanes
                 L(LaneType.Driving, F, 3.5f), L(LaneType.Driving, F, 3.5f), L(LaneType.Driving, F, 3.5f), L(LaneType.Shoulder, Both, 2.2f),
             });
 
+            // TRANSLATORS: A name or label in the road presets. Short text: keep the translation short too
             yield return new CrossSection(PedestrianStreet, Translations.Mark("Pedestrian street"), RoadClass.Footway, 10f * Kmh, new[]
             {
                 L(LaneType.Sidewalk, Both, 3f, Surface.Calcada), L(LaneType.Sidewalk, Both, 3f, Surface.Calcada),
             });
 
+            // TRANSLATORS: A name or label in the road presets. Short text: keep the translation short too
             // 9 m: an old-town street, 30 km/h, setts.
             yield return new CrossSection(NarrowStreet, Translations.Mark("Narrow street"), RoadClass.Local, 30f * Kmh, new[]
             {
@@ -350,6 +365,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
             yield return serviced;
 
+            // TRANSLATORS: A name or label in the road presets. Short text: keep the translation short too
             // 24.4 m: two lanes each way and parking, no median.
             yield return new CrossSection(WideStreet, Translations.Mark("Wide street"), RoadClass.Arterial, 50f * Kmh, new[]
             {
@@ -410,12 +426,14 @@ namespace OpenSquare.Core.Roads.Lanes
                 L(LaneType.Sidewalk, Both, 1.5f),
             }).WithOverhead(OverheadWires.TramCatenary, true);
 
+            // TRANSLATORS: A name or label in the road presets. Short text: keep the translation short too
             // A national road between towns (Portugal's estrada nacional): wide lanes and paved shoulders.
             yield return new CrossSection(TrunkRoad, Translations.Mark("Trunk road"), RoadClass.Trunk, 90f * Kmh, new[]
             {
                 L(LaneType.Shoulder, Both, 2.5f), L(LaneType.Driving, B, 3.75f), L(LaneType.Driving, F, 3.75f), L(LaneType.Shoulder, Both, 2.5f),
             });
 
+            // TRANSLATORS: A name or label in the road presets. Short text: keep the translation short too
             // A dual-carriageway trunk road (itinerário complementar), 100 km/h.
             yield return new CrossSection(Expressway, Translations.Mark("Expressway"), RoadClass.Trunk, 100f * Kmh, new[]
             {
@@ -424,18 +442,21 @@ namespace OpenSquare.Core.Roads.Lanes
                 L(LaneType.Shoulder, Both, 0.75f), L(LaneType.Driving, F, 3.5f), L(LaneType.Driving, F, 3.5f), L(LaneType.Shoulder, Both, 2.5f),
             });
 
+            // TRANSLATORS: A name or label in the road presets. Short text: keep the translation short too
             yield return new CrossSection(GravelRoad, Translations.Mark("Gravel road"), RoadClass.Rural, 60f * Kmh, new[]
             {
                 L(LaneType.Shoulder, Both, 0.75f, Surface.Gravel), L(LaneType.Driving, B, 3f, Surface.Gravel),
                 L(LaneType.Driving, F, 3f, Surface.Gravel), L(LaneType.Shoulder, Both, 0.75f, Surface.Gravel),
             });
 
+            // TRANSLATORS: A name or label in the road presets. Short text: keep the translation short too
             // Unpaved: earth, 30 km/h, just wide enough for two cars to pass slowly.
             yield return new CrossSection(DirtTrack, Translations.Mark("Unpaved track"), RoadClass.Rural, 30f * Kmh, new[]
             {
                 L(LaneType.Driving, B, 2.75f, Surface.Dirt), L(LaneType.Driving, F, 2.75f, Surface.Dirt),
             });
 
+            // TRANSLATORS: A name or label in the road presets. Short text: keep the translation short too
             // A two-way cycle track on its own alignment, 3 m: the parallel tool lays it beside streets.
             yield return new CrossSection(CycleTrack, Translations.Mark("Cycle track"), RoadClass.Footway, 30f * Kmh, new[]
             {
@@ -448,10 +469,24 @@ namespace OpenSquare.Core.Roads.Lanes
                 L(LaneType.Sidewalk, Both, 1.2f, Surface.Gravel), L(LaneType.Sidewalk, Both, 1.2f, Surface.Gravel),
             });
 
+            // TRANSLATORS: A name or label in the road presets. Short text: keep the translation short too
             // A 5 m path shared by people walking and cycling, paved: a 2 m walk beside a two-way cycle lane.
             yield return new CrossSection(SharedPath, Translations.Mark("Shared path"), RoadClass.Footway, 20f * Kmh, new[]
             {
                 L(LaneType.Sidewalk, Both, 2f), L(LaneType.Biking, B, 1.5f), L(LaneType.Biking, F, 1.5f),
+            });
+
+            // A 2.4 m dirt footpath through woods and fields: no step-free access, and mud in the rain (#1138).
+            // TRANSLATORS: The name of a road preset: a dirt footpath across country (#1138). Short text: keep the translation short too
+            yield return new CrossSection(Trail, Translations.Mark("Trail"), RoadClass.Footway, 5f * Kmh, new[]
+            {
+                L(LaneType.Sidewalk, Both, 1.2f, Surface.Dirt), L(LaneType.Sidewalk, Both, 1.2f, Surface.Dirt),
+            });
+
+            // A two-way gravel cycle route on its own alignment, 3 m (#1138).
+            yield return new CrossSection(GravelRoute, Translations.Mark("Gravel cycle route"), RoadClass.Footway, 25f * Kmh, new[]
+            {
+                L(LaneType.Biking, B, 1.5f, Surface.Gravel), L(LaneType.Biking, F, 1.5f, Surface.Gravel),
             });
         }
     }

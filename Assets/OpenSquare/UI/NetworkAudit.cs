@@ -181,8 +181,7 @@ namespace OpenSquare.UI
             }
 
             Debug.Log(LogPrefix + "quitting (-osnetauditquit)");
-            if (code == 0) GameFlow.Quit();
-            else Application.Quit(code);
+            GameFlow.Quit(code);
         }
 
         // ---------- Waiting ----------

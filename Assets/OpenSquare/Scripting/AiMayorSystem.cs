@@ -186,6 +186,7 @@ namespace OpenSquare.Scripting
                 if (PublicWorks.MayorsOwn(politics, -1, cost)
                     || PoliticsSession.Gate(PublicWorks.Request(politics.MayorPartyId, type.Name, cost, x, z, 300, approved), out _))
                 {
+                    // TRANSLATORS: A text in the ai mayor system. {0} is a name (of the type)
                     Send(approved, Translations.T("The mayor builds: {0}", type.Name));
                 }
 

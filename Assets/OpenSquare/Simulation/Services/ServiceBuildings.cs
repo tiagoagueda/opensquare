@@ -187,6 +187,16 @@ namespace OpenSquare.Simulation.Services
             return true;
         }
 
+        /// <summary>Takes one extension off a building (issue #740); false when there is none with that id or it has none.</summary>
+        public static bool RemoveWing(EntityManager em, int id)
+        {
+            if (!TryFind(em, id, out Entity e, out ServiceBuilding b) || b.Wings <= 0) return false;
+            b.Wings--;
+            em.SetComponentData(e, b);
+            Bump(em);
+            return true;
+        }
+
         /// <summary>Every service building, by id.</summary>
         public static List<ServiceBuilding> All(EntityManager em)
         {

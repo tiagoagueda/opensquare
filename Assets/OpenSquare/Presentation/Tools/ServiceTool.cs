@@ -266,6 +266,7 @@ namespace OpenSquare.Presentation.Tools
         {
             if (asset != null || !HasAnyAsset(type)) return null;
 
+            // TRANSLATORS: A text in the service tool. {0} is the hint
             // Kept back by an achievement alone: say which unlocks it, not that it is out of date (#828).
             if (LockedHint(type) is string hint) return Translations.T("Locked: {0}.", hint);
 
@@ -508,6 +509,7 @@ namespace OpenSquare.Presentation.Tools
                 case PlaceServiceBuildingCommand place when place.Placed != 0 || place.Reason != null:
                     LastMessage = place.Reason != null
                         ? Translations.T(place.Reason)
+                        // TRANSLATORS: A text in the service tool. {0} is an amount of money
                         : place.CostCents > 0 ? Translations.T("Built for {0}.", DisplayUnits.Money(place.CostCents / 100.0)) : null;
                     m_Pending = null;
                     break;
@@ -588,20 +590,24 @@ namespace OpenSquare.Presentation.Tools
             if (m_Sites == null || m_AreaType != type.Key) return null;
             if (m_Coverage.CityWide) return Translations.T("It serves the whole city, not the homes near it.");
             if (m_Coverage.Households == 0) return Translations.T("No households in its reach that it could serve.");
+            // TRANSLATORS: A text in the service tool. {0} is a number; {1} is the t; {2} is a number
             string text = Translations.T("Households in reach: {0}; new to {1}: {2}.",
                 DisplayUnits.Count(m_Coverage.Households), Translations.T(CategoryName(type)), DisplayUnits.Count(m_Coverage.NewHouseholds));
             if (type.Demand != ServiceDemand.Households)
             {
+                // TRANSLATORS: A text in the service tool. {0} is the clients name; {1} is a number; {2} is a number; {3} is a number
                 text += " " + Translations.T("{0} in reach: {1}, new: {2}; it has room for {3}.", ClientsName(type.Demand),
                     DisplayUnits.Count(m_Coverage.Clients), DisplayUnits.Count(m_Coverage.NewClients), DisplayUnits.Count(type.Capacity));
             }
             else
             {
+                // TRANSLATORS: A text in the service tool. {0} is a number
                 text += " " + Translations.T("It has room for {0} households.", DisplayUnits.Count(type.Capacity));
             }
 
             if (m_Coverage.WaitingHouseholds > 0)
             {
+                // TRANSLATORS: A text in the service tool. {0} is a number
                 text += " " + Translations.T("Households another one reaches but has no place for: {0}.", DisplayUnits.Count(m_Coverage.WaitingHouseholds));
             }
 
@@ -621,11 +627,14 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>What a demand's clients are called, translated.</summary>
         static string ClientsName(ServiceDemand demand) => demand switch
         {
+            // TRANSLATORS: A text in the service tool. Short text: keep the translation short too
             ServiceDemand.Pupils => Translations.T("Pupils"),
             ServiceDemand.PrimaryPupils => Translations.T("Pupils in basic education"),
             ServiceDemand.SecondaryPupils => Translations.T("Pupils in upper secondary"),
+            // TRANSLATORS: A text in the service tool. Short text: keep the translation short too
             ServiceDemand.Students => Translations.T("Students"),
             ServiceDemand.Infants => Translations.T("Infants in day care"),
+            // TRANSLATORS: A text in the service tool. Short text: keep the translation short too
             _ => Translations.T("Residents"),
         };
 
@@ -740,9 +749,11 @@ namespace OpenSquare.Presentation.Tools
                     ServiceType type = Type;
                     if (type == null) return Translations.T("No public services in the loaded packages.");
                     string heading = Yaw.ToString("0.#", CultureInfo.InvariantCulture) + "°";
+                    // TRANSLATORS: A text in the service tool. {0} is the shown
                     what = Translations.T("{0}: click to place. R turns it, O faces it to the nearest road.", NameUnits.Shown(type.Name)) +
                            $" ({heading})";
                     bool editor = GameSession.IsScenarioEditor;
+                    // TRANSLATORS: A text in the service tool. {0} is a length
                     // The price and the upkeep are on the card by the cursor (#463).
                     what += "\n" + Translations.T("Serves within {0}.", DisplayUnits.Length(type.RangeMetres));
                     if (!editor && !GameSetup.Current.Has(Cheats.GodModeGovernment) &&

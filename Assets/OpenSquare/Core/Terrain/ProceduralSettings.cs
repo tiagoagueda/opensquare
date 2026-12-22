@@ -111,7 +111,9 @@ namespace OpenSquare.Core.Terrain
         /// Which generator made the ground (issues #958, #959): 0 for every map made before it, raw noise, rivers
         /// only on maps laid out by side; from 1 (<see cref="CurrentShape"/>), a map laid out by the seed is worn by
         /// water once (<see cref="TerrainDrainage"/>) and gets rivers and lakes where its water drains; from 2, the
-        /// water also lays its sediment down where it slows. Old maps keep their number, so their ground never changes.
+        /// water also lays its sediment down where it slows; from 3, a map laid out by side is worn by water too, its
+        /// rivers following the drainage, and it may stand at a base elevation, from which the geology's uplands are
+        /// reckoned. Old maps keep their number, so their ground never changes.
         /// </summary>
         public int Shape;
 
@@ -130,8 +132,14 @@ namespace OpenSquare.Core.Terrain
         /// </summary>
         public WoodsAmount Woods;
 
+        /// <summary>
+        /// How much of the natural land is protected as nature reserves (issue #956): reserves in the land-use plan
+        /// and nature in the protected areas, as on real maps (<see cref="LandCover.ReserveAt"/>). None before the choice.
+        /// </summary>
+        public ReserveAmount Reserves;
+
         /// <summary>The <see cref="Shape"/> new maps are made with.</summary>
-        public const int CurrentShape = 2;
+        public const int CurrentShape = 3;
 
         /// <summary>
         /// The settings of a map made from now on: <see cref="Default"/> with the current <see cref="Shape"/>.
@@ -142,6 +150,16 @@ namespace OpenSquare.Core.Terrain
             ProceduralSettings s = Default(seed);
             s.Shape = CurrentShape;
             s.Woods = WoodsAmount.Some;
+            s.Reserves = ReserveAmount.AFew;
+            return s;
+        }
+
+        /// <summary>What the New game page offers first: <see cref="Default"/> with some woods and a few reserves (issue #956).</summary>
+        public static ProceduralSettings PageDefault(uint seed)
+        {
+            ProceduralSettings s = Default(seed);
+            s.Woods = WoodsAmount.Some;
+            s.Reserves = ReserveAmount.AFew;
             return s;
         }
 

@@ -36,13 +36,17 @@ namespace OpenSquare.UI
             {
                 var text = new StringBuilder();
                 (int away, int sheltered, int elsewhere, int stayed) = ledger.Count();
+                // TRANSLATORS: Console output in the evacuation console. {0} is a number; {1} is a number; {2} is a number; {3} is a number
                 text.Append(Translations.T("{0} people away from home: {1} in shelters, {2} with family or out of town; {3} stayed.",
                     DisplayUnits.Count(away), DisplayUnits.Count(sheltered), DisplayUnits.Count(elsewhere), DisplayUnits.Count(stayed)));
                 foreach (EvacuationZone z in ledger.Zones)
                 {
                     text.Append('\n');
+                    // TRANSLATORS: Console output in the evacuation console. Short text: keep the translation short too
                     string why = string.IsNullOrEmpty(z.Reason) ? Translations.T("Evacuation") : Translations.T(z.Reason);
+                    // TRANSLATORS: Console output in the evacuation console. {0} is the to string; {1} is the why; {2} is the in force; {3} is a number; {4} is a number; {5} is a number; {6} is a number; {7} is a number
                     text.Append(Translations.T("{0}: {1}, {2}; {3} households, {4} people: {5} to shelters, {6} elsewhere, {7} stayed.",
+                        // TRANSLATORS: "in force": Console output in the evacuation console. Short text: keep the translation short too | "lifted": Console output in the evacuation console. Short text: keep the translation short too
                         z.Id.ToString(Inv), why, z.InForce ? Translations.T("in force") : Translations.T("lifted"),
                         DisplayUnits.Count(z.Households), DisplayUnits.Count(z.People), DisplayUnits.Count(z.Sheltered),
                         DisplayUnits.Count(z.Elsewhere), DisplayUnits.Count(z.Stayed)));
@@ -55,6 +59,7 @@ namespace OpenSquare.UI
             {
                 if (args.Length < 2 || !int.TryParse(args[1], NumberStyles.Integer, Inv, out int id)) return UsageText;
                 CommandQueue.Enqueue(new LiftEvacuationCommand(id));
+                // TRANSLATORS: Console output in the evacuation console. {0} is the to string
                 return Translations.T("Evacuation {0} is lifted at the next step.", id.ToString(Inv));
             }
 
@@ -70,7 +75,9 @@ namespace OpenSquare.UI
             if (args.Length >= 4 && !int.TryParse(args[3], NumberStyles.Integer, Inv, out hours)) return UsageText;
             CommandQueue.Enqueue(new OrderEvacuationCommand(x, zz, radius, hours));
             return hours > 0
+                // TRANSLATORS: Console output in the evacuation console. {0} is a length; {1} is the to string
                 ? Translations.T("The homes within {0} are evacuated from the next step, for {1} hours.", DisplayUnits.Length(radius), hours.ToString(Inv))
+                // TRANSLATORS: Console output in the evacuation console. {0} is a length
                 : Translations.T("The homes within {0} are evacuated from the next step, until the order is lifted.", DisplayUnits.Length(radius));
         }
     }

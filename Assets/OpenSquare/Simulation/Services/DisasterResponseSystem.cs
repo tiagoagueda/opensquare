@@ -213,6 +213,7 @@ namespace OpenSquare.Simulation.Services
             PoliticsWorld politics = PoliticsSession.Current;
             if (politics == null) return;
             string name = DisasterRegistry.Default.Get(o.Kind)?.Name ?? o.Kind;
+            // TRANSLATORS: A text in the disaster response system. {0} is a value
             politics.ReportFailure(FailureKind.DisasterResponse, new LocalText("the response to the {0}", new LocalText(name)),
                 DisasterResponseRules.ExpectedQualityBp, o.QualityBp, new MapPoint((int)o.X, (int)o.Z));
         }

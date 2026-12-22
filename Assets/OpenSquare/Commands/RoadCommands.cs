@@ -495,6 +495,14 @@ namespace OpenSquare.Commands
             CrossSection old = SegmentCrossSection.Read(entityManager, segment);
             CrossSection becomes = free || AsState ? Section : OpenSquare.Simulation.Utilities.UtilityEditor.KeepStateModules(old, Section);
             becomes = becomes.WithMappedTracksOf(old); // track added to an imported street follows the tram grade limit (#1319)
+            // No glass-topped vacuum tube in a tunnel (#1179), as the track tool refuses to lay one there.
+            if (RailSections.RailOf(becomes) is Core.Rail.RailCrossSection { Glazed: true } &&
+                OpenSquare.Simulation.Underground.UndergroundTunnels.IsInTunnel(entityManager, segment))
+            {
+                Reason = Core.Rail.TubeView.GlazedUnderground;
+                return;
+            }
+
             long cents = free ? 0 : RoadCosts.Upgrade(old, becomes, entityManager.GetComponentData<RoadSegment>(segment).Length).Total;
 
             // The whole bill (issue #886): the extra earthworks, the wider deck and the walls are paid after the
@@ -846,6 +854,7 @@ namespace OpenSquare.Commands
             if (RoadNetworkEditor.IsLandmarkDeck(entityManager, segment))
             {
                 RefusedLandmark = RoadNetworkEditor.LandmarkNameOf(entityManager, segment);
+                // TRANSLATORS: A text in the bulldoze road command. {0} is the refused landmark
                 Reason = Translations.T("Part of {0}: remove the landmark to remove its road.", RefusedLandmark);
                 return;
             }
@@ -1041,6 +1050,7 @@ namespace OpenSquare.Commands
             {
                 Reason = SegmentsCreated == 0
                     ? Translations.Mark("None of the grid's streets can be built there.")
+                    // TRANSLATORS: A text in the build road grid command. {0} is the streets refused; {1} is the count
                     : Translations.T("{0} of the grid's {1} streets could not be built there.", StreetsRefused, streets.Count);
             }
         }

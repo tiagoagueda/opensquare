@@ -44,19 +44,23 @@ namespace OpenSquare.Core.Assets
 
             if (bytes.Length > MaxBytes)
             {
+                // TRANSLATORS: A text in the asset pictures. {0} is a value; {1} is the max bytes
                 problems.Add(Translations.T("The picture is {0:N0} KB; the most is {1:N0} KB.", (bytes.Length + 1023) / 1024, MaxBytes / 1024));
             }
 
             if (Math.Abs(w / (double)h - 1.0) > AspectTolerance)
             {
+                // TRANSLATORS: A text in the asset pictures. {0} is a value; {1} is a value; {2} is a number
                 problems.Add(Translations.T("The picture is {0}×{1} pixels; it must be square, such as {2}×{2}.", w, h, 256));
             }
             else if (w > MaxSize)
             {
+                // TRANSLATORS: A text in the asset pictures. {0} is a value; {1} is a value; {2} is the max size
                 problems.Add(Translations.T("The picture is {0}×{1} pixels; the most is {2}×{2}.", w, h, MaxSize));
             }
             else if (w < MinSize)
             {
+                // TRANSLATORS: A text in the asset pictures. {0} is a value; {1} is a value; {2} is the min size
                 problems.Add(Translations.T("The picture is {0}×{1} pixels; the least is {2}×{2}.", w, h, MinSize));
             }
 
@@ -137,6 +141,7 @@ namespace OpenSquare.Core.Assets
             string path = Path.Combine(assetFolder, asset.Picture.Replace('/', Path.DirectorySeparatorChar));
             if (!File.Exists(path))
             {
+                // TRANSLATORS: A text in the asset pictures. {0} is the picture
                 results.Add(new CheckResult(CheckSeverity.Warning, Key, Translations.T("The picture {0} is missing; the game renders one from the model.", asset.Picture)));
                 return results;
             }

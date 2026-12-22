@@ -227,6 +227,7 @@ namespace OpenSquare.Simulation.Utilities
             if (now > was)
             {
                 NotificationFeed.Post(nowMs, NotificationArea.Transport, Importance.Warning, Translations.T("Roads closed ahead of the flood"),
+                    // TRANSLATORS: A text in the dam safety session. {0} is the now
                     Translations.T("{0} road stretches in the flood's path below the dam are closed until the water has gone.", now), null);
             }
             else if (now == 0)
@@ -276,7 +277,9 @@ namespace OpenSquare.Simulation.Utilities
             if (count == 0) return;
             int minutes = (int)math.max(1, math.round(soonestS / 60d));
             NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Critical,
+                // TRANSLATORS: A text in the dam safety session. {0} is the count
                 Translations.N(count, "Flood water reaches {0} building soon", "Flood water reaches {0} buildings soon", count),
+                // TRANSLATORS: A text in the dam safety session. {0} is the count
                 Translations.N(minutes, "The dam break's wave reaches them in about {0} minute; their people are told to get to high ground now.",
                     "The dam break's wave reaches them in about {0} minutes; their people are told to get to high ground now.", minutes),
                 new float3(first.X, 0f, first.Z), alert: AlertKind.DisasterWarning);
@@ -323,6 +326,7 @@ namespace OpenSquare.Simulation.Utilities
                 {
                     case DamAlertKind.Release:
                         NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Warning, Translations.T("Dam release warning"),
+                            // TRANSLATORS: A text in the dam safety session. {0} is a name; {1} is a flow; {2} is a number; {3} is a length
                             Translations.T("{0} is about to let {1} down the river, {2} times its usual flow. The banks for {3} below are on alert: keep away from the water.",
                                 name, Core.Setup.DisplayUnits.Flow(e.FlowM3s), Core.Setup.DisplayUnits.Number(e.TimesMean, "0.#"),
                                 Core.Setup.DisplayUnits.Length(e.LengthM)),
@@ -330,21 +334,27 @@ namespace OpenSquare.Simulation.Utilities
                         break;
                     case DamAlertKind.ReleaseOver:
                         NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Info, Translations.T("Dam release over"),
+                            // TRANSLATORS: A text in the dam safety session. {0} is a name
                             Translations.T("{0}: the river below is back within its banks; the alert is lifted.", name), where);
                         break;
                     case DamAlertKind.Failing:
+                        // TRANSLATORS: A text in the dam safety session. Short text: keep the translation short too
                         NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Critical, Translations.T("Dam failing"),
+                            // TRANSLATORS: A text in the dam safety session. {0} is a name; {1} is a length
                             Translations.T("{0} may break: the valley below is being evacuated, {1} down from the wall.", name, Core.Setup.DisplayUnits.Length(e.LengthM)),
                             where, alert: AlertKind.DisasterWarning);
                         break;
                     case DamAlertKind.Forecast:
                         NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Warning, Translations.T("Dam release forecast"),
+                            // TRANSLATORS: A text in the dam safety session. {0} is a name; {1} is a flow; {2} is a number
                             Translations.T("{0}: tomorrow's rain may bring a flood of {1}, {2} times the river's usual flow, more than its reservoir can hold. A large release down the river is likely: keep away from the banks below.",
                                 name, Core.Setup.DisplayUnits.Flow(e.FlowM3s), Core.Setup.DisplayUnits.Number(e.TimesMean, "0.#")),
                             where);
                         break;
                     case DamAlertKind.FailingOver:
+                        // TRANSLATORS: A text in the dam safety session. Short text: keep the translation short too
                         NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Notable, Translations.T("Dam held"),
+                            // TRANSLATORS: A text in the dam safety session. {0} is a name
                             Translations.T("{0} held and the water is back under its crest: the valley's evacuation is lifted. The dam will be inspected.", name), where);
                         break;
                 }
@@ -369,26 +379,32 @@ namespace OpenSquare.Simulation.Utilities
                 switch (e.Kind)
                 {
                     case DamSafetyEventKind.Overtopping:
+                        // TRANSLATORS: A text in the dam safety session. Short text: keep the translation short too
                         NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Critical, Translations.T("Dam overtopping"),
                             e.Type == DamType.Embankment
+                                // TRANSLATORS: A text in the dam safety session. {0} is a name
                                 ? Translations.T("{0}: the flood is larger than its spillway and goes over the crest. An embankment can wash away: be ready to warn the valley below.", name)
+                                // TRANSLATORS: A text in the dam safety session. {0} is a name
                                 : Translations.T("{0}: the flood is larger than its spillway and goes over the crest.", name),
                             where);
                         break;
                     case DamSafetyEventKind.Broke:
                         DamBreakWave w = e.Wave;
+                        // TRANSLATORS: A text in the dam safety session. {0} is a name; {1} is the t; {2} is a height; {3} is a length
                         string body = Translations.T("{0} has broken ({1}). A flood wave {2} deep is going down {3} of the valley below.", name,
                             Translations.T(DamSafetyReadout.CauseName(w.Cause)), Core.Setup.DisplayUnits.Height(w.Stations.Count > 0 ? w.Stations[0].DepthM : 0),
                             Core.Setup.DisplayUnits.Length(w.LengthM));
                         body += " " + (w.Warned
                             ? Translations.T("The sirens have sounded: evacuate the valley below now.")
                             : Translations.T("There was no warning plan: the valley below had no warning."));
+                        // TRANSLATORS: A text in the dam safety session. Short text: keep the translation short too
                         NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Critical, Translations.T("Dam break"), body, where,
                             alert: AlertKind.DisasterWarning);
                         Disasters.DamBreakKind.Record(e.DamId, w, nowMs);   // so warnings, response and damage hear of it (issue #342)
                         break;
                     case DamSafetyEventKind.SlideWave:
                         NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Critical, Translations.T("Landslide into a reservoir"),
+                            // TRANSLATORS: A text in the dam safety session. {0} is a name; {1} is a height
                             Translations.T("{0}: a landslide into the reservoir sent a wave {1} over the crest. The dam held; it will be inspected.", name,
                                 Core.Setup.DisplayUnits.Height(e.WaveM)),
                             where);
@@ -396,12 +412,15 @@ namespace OpenSquare.Simulation.Utilities
                     case DamSafetyEventKind.GatesOpened:
                         // A release warning (#584): the river below rises before the flood itself arrives.
                         NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Warning, Translations.T("Dam gates opened"),
+                            // TRANSLATORS: A text in the dam safety session. {0} is a name; {1} is a flow
                             Translations.T("{0}: a flood is coming and the gates are open to make room for it. The river below carries {1}: keep away from its banks.",
                                 name, Core.Setup.DisplayUnits.Flow(e.FlowM3s)),
                             where);
                         break;
                     case DamSafetyEventKind.Inspected:
+                        // TRANSLATORS: A text in the dam safety session. Short text: keep the translation short too
                         NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Info, Translations.T("Dam inspected"),
+                            // TRANSLATORS: A text in the dam safety session. {0} is a name; {1} is an amount of money
                             Translations.T("{0} was inspected and repaired for {1}.", name, Core.Setup.DisplayUnits.Money(e.Cents / 100.0)), where);
                         break;
                 }

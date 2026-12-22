@@ -188,5 +188,33 @@ namespace OpenSquare.Tests
             rail.AddJunction(new float3(0f, height, 0f), arms, deck: true);
             Assert.That(rail.Vertices.Count, Is.EqualTo(0));
         }
+            [Test]
+        public void ATroughIsDrawnAsAUAndEveryBeamHasAFarStandIn()
+        {
+            // #1178: a trough's walls rise over the running surface; far off each beam is one plain box.
+            const float height = 10f, length = 100f;
+            CrossSection trough = RoadPresets.Get(RailPresets.DefaultId(RailKind.Maglev, 2, Electrification.None, RailRules.Current) + "-" + RailPresets.TroughWord);
+            Assume.That(trough, Is.Not.Null);
+            Assert.That(RoadMeshBuilder.IsTrough(trough), Is.True);
+            Assert.That(RoadMeshBuilder.IsTrough(Maglev()), Is.False);
+
+            var mesh = new RoadMeshBuilder();
+            mesh.AddSegment(Bezier3.Line(new float3(0f, height, 0f), new float3(0f, height, length)), length, trough, deck: true);
+            Heights(mesh, RoadMeshBuilder.ConcreteSubMesh, out float low, out float high);
+            float running = height + RoadMeshBuilder.AsphaltY + MaglevGuideway.RunningHeight;
+            Assert.That(high, Is.EqualTo(running + MaglevGuideway.TroughWallRise).Within(0.01f), "the walls' tops");
+            Assert.That(low, Is.EqualTo(running - MaglevGuideway.BeamDepth).Within(0.01f));
+            Assert.That(mesh.TrianglesOf(RoadMeshBuilder.RailSubMesh).Count, Is.GreaterThan(0), "the coils");
+            Assert.That(mesh.HasLevelsOfDetail, Is.True);
+
+            var beam = new RoadMeshBuilder();
+            beam.AddSegment(Bezier3.Line(new float3(0f, height, 0f), new float3(0f, height, length)), length, Maglev(), deck: true);
+            Assert.That(beam.HasLevelsOfDetail, Is.True, "the T-beam too");
+
+            // A road has none.
+            var road = new RoadMeshBuilder();
+            road.AddSegment(Bezier3.Line(float3.zero, new float3(0f, 0f, length)), length, RoadPresets.Get("core.motorway"), deck: false);
+            Assert.That(road.HasLevelsOfDetail, Is.False);
+        }
     }
 }

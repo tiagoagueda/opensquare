@@ -111,6 +111,7 @@ namespace OpenSquare.UI
             {
                 int trend = YearReview.Trend(grade, before);
                 Label arrow = Ui.Raw(trend > 0 ? "↑" : trend < 0 ? "↓" : "=", trend > 0 ? "os-econ-good" : trend < 0 ? "os-econ-bad" : "os-note");
+                // TRANSLATORS: A tooltip in the year in review panel. {0} is the letter
                 arrow.tooltip = Translations.T("Last year: {0}", Letter(before));
                 row.Add(arrow);
             }
@@ -133,6 +134,7 @@ namespace OpenSquare.UI
             var all = new List<YearReview>(chronicle.PastReviews);
             if (chronicle.LastReview != null) all.Add(chronicle.LastReview);
             if (all.Count < 2) return;
+            // TRANSLATORS: A label in the year in review panel (element os-h3). Short text: keep the translation short too
             body.Add(Ui.Text("Past years", "os-h3"));
             var row = Ui.Box("os-row", "os-wrap-items");
             for (int i = all.Count - 1; i >= 0; i--)
@@ -141,6 +143,7 @@ namespace OpenSquare.UI
                 YearReview target = review;
                 var button = Ui.Plain(new Button(() => Open(target)) { text = review.Year + "  " + Letter(review.OverallGrade) });
                 button.AddToClassList(review == shown ? "os-primary" : "os-quiet");
+                // TRANSLATORS: A tooltip in the year in review panel. {0} is the year
                 button.tooltip = Translations.T("The review of {0}", review.Year);
                 row.Add(button);
             }
@@ -152,6 +155,7 @@ namespace OpenSquare.UI
         {
             YearReview r = m_Shown;
             if (r == null) return;
+            // TRANSLATORS: A heading in the year in review panel, beside the calendar icon. {0} is the year
             m_Frame.SetTitle(IconKind.Calendar, Translations.T("{0} in review", r.Year),
                 r.Partial ? Translations.T("The record began part way through the year.") : null);
             m_Frame.ClearBody();
@@ -161,19 +165,24 @@ namespace OpenSquare.UI
             bool has = before != null;
 
             Graded(body, r.OverallGrade, IconKind.Statistics, Translations.T("The year as a whole"), has ? before.OverallGrade : Grade.None, has);
+            // TRANSLATORS: A text in the year in review panel, beside the residents icon. {0} is a number; {1} is the change
             Graded(body, r.PopulationGrade, IconKind.Residents, Translations.T("Population: {0} residents ({1} over the year)",
                 DisplayUnits.Count(r.EndResidents), Change(r.EndResidents - (long)r.StartResidents)), has ? before.PopulationGrade : Grade.None, has);
 
             Graded(body, r.BudgetGrade, IconKind.Money, r.HasBudget
+                // TRANSLATORS: A text in the year in review panel, beside the money icon. {0} is the cash text; {1} is the cash text; {2} is the cash text
                 ? Translations.T("Budget: took in {0}, spent {1}, leaving {2}", CashText(r.IncomeCents), CashText(r.SpendingCents), CashText(r.NetCents))
                 : Translations.T("Budget: no month of the year was closed"), has ? before.BudgetGrade : Grade.None, has);
+            // TRANSLATORS: A text in the year in review panel. {0} is the cash text
             if (!r.UnlimitedMoney) Line(body, Translations.T("In the bank at the end of the year: {0}", CashText(r.BalanceCents)));
 
             string approval;
             if (r.EndApprovalBp < 0) approval = Translations.T("Approval: no politics in this game");
+            // TRANSLATORS: A text in the year in review panel. {0} is a percentage
             else if (r.StartApprovalBp < 0) approval = Translations.T("Approval of the mayor: {0}", DisplayUnits.Permille(r.EndApprovalBp / 10));
             else
             {
+                // TRANSLATORS: A text in the year in review panel. {0} is a percentage; {1} is a percentage
                 approval = Translations.T("Approval of the mayor: {0}, from {1}", DisplayUnits.Permille(r.EndApprovalBp / 10),
                     DisplayUnits.Permille(r.StartApprovalBp / 10));
             }
@@ -182,17 +191,20 @@ namespace OpenSquare.UI
 
             if (r.ObjectivesMet + r.ObjectivesMissed > 0)
             {
+                // TRANSLATORS: A text in the year in review panel, beside the check circle icon. {0} is the objectives met; {1} is the objectives missed
                 Graded(body, r.ObjectivesGrade, IconKind.CheckCircle, Translations.T("Objectives: {0} met, {1} missed", r.ObjectivesMet, r.ObjectivesMissed),
                     has ? before.ObjectivesGrade : Grade.None, has);
             }
 
             if (r.HasBest)
             {
+                // TRANSLATORS: A text in the year in review panel. {0} is a name (of the best); {1} is the satisfaction
                 Line(body, Translations.T("Happiest district: {0} (satisfaction {1} of 100)", r.Best.Name, r.Best.Satisfaction));
             }
 
             if (r.HasWorst)
             {
+                // TRANSLATORS: A text in the year in review panel. {0} is a name (of the worst); {1} is the satisfaction
                 Line(body, Translations.T("Unhappiest district: {0} (satisfaction {1} of 100)", r.Worst.Name, r.Worst.Satisfaction));
             }
             else if (!r.HasBest)
@@ -205,18 +217,21 @@ namespace OpenSquare.UI
             if (events.Count == 0) body.Add(Ui.Text("A quiet year: no elections, disasters, policy changes or big builds.", "os-note", "os-wrap"));
             for (int i = 0; i < events.Count && i < MaxEventLines; i++)
             {
+                // TRANSLATORS: A text in the year in review panel. {0} is the month name; {1} is the describe
                 Line(body, Translations.T("{0}: {1}", GameDates.MonthName(Core.Calendar.GameCalendar.ToDate(events[i].CalendarMs).Month),
                     events[i].Describe()));
             }
 
             if (events.Count > MaxEventLines)
             {
+                // TRANSLATORS: A text in the year in review panel. {0} is the count
                 Line(body, Translations.N(events.Count - MaxEventLines, "and {0} more event", "and {0} more events"));
             }
 
             AddPastReviews(body, r);
 
             var buttons = Ui.Box("os-row", "os-wrap-items");
+            // TRANSLATORS: A button label in the year in review panel (element os-primary). Short text: keep the translation short too
             buttons.Add(Ui.Button("Close", m_Frame.Close, "os-primary"));
             if (UserSettings.Current.YearInReview)
             {

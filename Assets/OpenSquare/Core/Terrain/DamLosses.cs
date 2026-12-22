@@ -174,6 +174,7 @@ namespace OpenSquare.Core.Terrain
             return new ProposalRequest
             {
                 Kind = Decisions.ContestedProject,
+                // TRANSLATORS: "A {0} dam flooding {1} and {2}": A heading in the dam approval. {0} is a value; {1} is a value; {2} is a value | "A {0} dam flooding {1}": A heading in the dam approval. {0} is a value; {1} is a value
                 Title = l.Households > 0 ? "A {0} dam flooding {1} and {2} homes" : "A {0} dam flooding {1}",
                 TitleArgs = new object[] { LocalText.Length(heightM), LocalText.Area(hectares * 10_000), l.Households },
                 CostCents = Math.Max(0, costCents),

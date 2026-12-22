@@ -108,15 +108,35 @@ A school or a clinic can be extended in place instead of another being built
 three) adds half of the type's own capacity, staff, beds and monthly upkeep
 and costs 40 % of its build cost, so it is the cheaper way to the same room
 where the site allows it. Only types that count residents, households,
-pupils or infants can grow; others (landfills, courts, graves, students,
-warning systems) are refused with the reason. `ServiceGrowth.Of(type,
+pupils, infants, students, court cases, prison places, graves or cremations
+can grow (#740, wave 12: courts, cemeteries, crematoria, prisons and higher
+education grow like schools; the justice, deathcare and higher-education
+systems read the grown type through `ServicePoint.Wings`); others
+(landfills, warning systems) are refused with the reason. `ServiceGrowth.Of(type,
 wings)` gives the type as such a building has it; coverage, staffing,
 upkeep, beds and the staffing report read it through `ServicePoint.Wings`.
 The building's card shows its extensions, warns when it is full and has the
 **Extend** button with the price on mouse-over; where it cannot, the button
-is off and says why. Saved in `services.buildings` version 2. **Not yet:**
-the building does not look bigger; extensions are not taken away again; the
-other capacities (courts, cemeteries, higher education) do not grow.
+is off and says why. Saved in `services.buildings` version 2.
+
+**Looks and taking one away (#740).** Each extension is drawn as a smaller
+copy (0.6 of the width, depth and height) of the building's own model beside
+it, alternating right, left, right (`ServiceGrowth.WingOffsetX`,
+`ServiceBuildingPresenter`), so a bigger building looks bigger; the stand-in
+boxes follow. The **Take one away** button beside Extend
+(`RemoveServiceWingCommand`, same permission as Extend) takes the last
+extension off and gives back half of what it cost (`refund:services`); its
+room, staff and upkeep go with it, and clients above the smaller room are
+turned away at the next monthly assignment.
+
+**Room for it (#740).** An extension is refused when its footprint
+(`ServiceGrowth.WingFootprint`, the building's footprint at 0.6 beside it)
+would overlap another public service or its extensions, a zoned building, a
+utility, a transport facility, a placed building or landmark, or a road,
+tram track or railway (`ServiceExtensionSite.Refusal`). The Extend button is
+off with the reason on mouse-over, and `ExpandServiceBuildingCommand` refuses
+the same way, so the console and other players agree. Terrain (slope, water)
+is not checked for an extension.
 
 ## Placing them: the services menu (#278)
 
@@ -1484,9 +1504,10 @@ corridors, deaths).
 beds taken and free (green, yellow near full, red over it), the patients in
 the corridor, the calls waiting and ambulances out city-wide, the month's
 emergencies and deaths, and how many were reached in time (`HealthFacts`).
+That is the whole of the issue: the card is the health service's view
+(decided with #742, wave 12: no separate city-wide panel).
 
-**Saved** in `services.health` (docs/SAVES.md). **Not yet:** no panel for
-the whole health service apart from the hospitals' cards, and no history of
+**Saved** in `services.health` (docs/SAVES.md). **Not yet:** no history of
 the month's numbers; no ambulance stations
 apart from hospitals (no model; the air ambulance heliport, #221, is the
 one other base); health centres have no waiting lists

@@ -55,15 +55,25 @@ namespace OpenSquare.Core.Modding
 
         static readonly string[] s_Names =
         {
+            // TRANSLATORS: A name or label in the mod categories. Short text: keep the translation short too
             Translations.Mark("Maps"),
+            // TRANSLATORS: A name or label in the mod categories. Short text: keep the translation short too
             Translations.Mark("Buildings"),
+            // TRANSLATORS: A name or label in the mod categories. Short text: keep the translation short too
             Translations.Mark("Vehicles"),
+            // TRANSLATORS: A name or label in the mod categories. Short text: keep the translation short too
             Translations.Mark("Transport"),
+            // TRANSLATORS: A name or label in the mod categories. Short text: keep the translation short too
             Translations.Mark("Props"),
+            // TRANSLATORS: A name or label in the mod categories. Short text: keep the translation short too
             Translations.Mark("Sounds"),
+            // TRANSLATORS: A name or label in the mod categories. Short text: keep the translation short too
             Translations.Mark("Rules"),
+            // TRANSLATORS: A name or label in the mod categories. Short text: keep the translation short too
             Translations.Mark("Scenarios"),
+            // TRANSLATORS: A name or label in the mod categories. Short text: keep the translation short too
             Translations.Mark("Plugins"),
+            // TRANSLATORS: A name or label in the mod categories. Short text: keep the translation short too
             Translations.Mark("Other"),
         };
 

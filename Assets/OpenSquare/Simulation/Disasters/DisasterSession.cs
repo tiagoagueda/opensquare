@@ -123,23 +123,29 @@ namespace OpenSquare.Simulation.Disasters
             {
                 case DisasterEventKind.Warned:
                     long left = Math.Max(0, d.ImpactMs - e.NowMs);
+                    // TRANSLATORS: A text in the disaster session. {0} is a name
                     NotificationFeed.Post(e.NowMs, NotificationArea.Environment, Importance.Critical, Translations.T("{0} warning", name),
+                        // TRANSLATORS: A text in the disaster session. {0} is a name; {1} is a number
                         Translations.T("{0} is expected to strike in about {1} hours.", name, DisplayUnits.Number(left / (double)DisasterTime.Hour, "0.#")), where,
                         alert: AlertKind.DisasterWarning);
                     break;
                 case DisasterEventKind.Impact:
                     // Struck without a warning: this is the first the player hears of it (the auto-pause rules, #709).
                     NotificationFeed.Post(e.NowMs, NotificationArea.Environment, Importance.Critical, name,
+                        // TRANSLATORS: "{0} set off by hand has struck": A text in the disaster session. {0} is a name | "{0} has struck.": A text in the disaster session. {0} is a name
                         d.Origin == DisasterOrigin.ByHand ? Translations.T("{0} set off by hand has struck.", name) : Translations.T("{0} has struck.", name), where,
                         alert: d.Warned ? AlertKind.None : AlertKind.DisasterWarning);
                     break;
                 case DisasterEventKind.Over:
                     DisasterToll t = d.Toll;
                     string body = t.IsZero
+                        // TRANSLATORS: A text in the disaster session. {0} is a name
                         ? Translations.T("{0} is over.", name)
+                        // TRANSLATORS: A text in the disaster session. {0} is a name; {1} is a number; {2} is a number; {3} is a number; {4} is a number; {5} is an amount of money
                         : Translations.T("{0} is over: {1} buildings damaged, {2} destroyed, {3} dead, {4} injured; damage {5}.", name,
                             DisplayUnits.Count(t.Damaged), DisplayUnits.Count(t.Destroyed), DisplayUnits.Count(t.Deaths), DisplayUnits.Count(t.Injured),
                             DisplayUnits.Money(t.CostCents / 100.0));
+                    // TRANSLATORS: A text in the disaster session. {0} is a name
                     NotificationFeed.Post(e.NowMs, NotificationArea.Environment, Importance.Info, Translations.T("{0} is over", name), body, where);
                     break;
             }

@@ -203,18 +203,22 @@ namespace OpenSquare.Presentation.Tools
             string text = null;
             if (!Closed)
             {
+                // TRANSLATORS: A text in the measure tool. {0} is a length; {1} is a length
                 text = Translations.T("Distance: {0} on the map, {1} along the ground.",
                     DisplayUnits.Length(m.PlanLength), DisplayUnits.Length(m.GroundLength));
+                // TRANSLATORS: A text in the measure tool. {0} is the signed; {1} is a percentage; {2} is a length
                 text += "\n" + Translations.T("Height difference, first to last point: {0} (slope {1}); {2} straight through the air.",
                     Signed(m.HeightDifference), DisplayUnits.Permille((int)System.Math.Round(m.Grade * 1000)), DisplayUnits.Length(m.Direct));
             }
 
+            // TRANSLATORS: A text in the measure tool. {0} is a height; {1} is a height; {2} is a height
             text = (text == null ? string.Empty : text + "\n") + Translations.T("On the way: {0} of climbing, {1} of falling; {2} between the lowest and highest ground.",
                 DisplayUnits.Height(m.Climb), DisplayUnits.Height(m.Fall), DisplayUnits.Height(m.Highest - m.Lowest));
             if (m_Measured.Count >= 3)
             {
                 text += "\n" + (m.Crosses
                     ? Translations.T("The outline crosses itself, so it has no area.")
+                    // TRANSLATORS: A text in the measure tool. {0} is the survey area; {1} is a length
                     : Translations.T("Area inside the outline: {0}; {1} round it.", DisplayUnits.SurveyArea(m.Area), DisplayUnits.Length(m.Perimeter)));
             }
 

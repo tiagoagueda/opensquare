@@ -26,13 +26,16 @@ namespace OpenSquare.UI
             switch (kind)
             {
                 case "landslide":
+                    // TRANSLATORS: "Landslide watch": A text in the hud script. Short text: keep the translation short too | "Landslide threat": A text in the hud script. Short text: keep the translation short too | "Landslide": A text in the hud script. Short text: keep the translation short too
                     return new[] { Translations.T("Landslide watch"), Translations.T("Landslide threat"), Translations.T("Landslide") };
                 case "meteor":
+                    // TRANSLATORS: "Meteor coming": A text in the hud script. Short text: keep the translation short too | "Meteor strike": A text in the hud script. Short text: keep the translation short too
                     return new[] { Translations.T("Meteor coming"), Translations.T("Meteor strike") };
                 case "volcano":
                     return new[]
                     {
                         Translations.T("Volcano unrest: alert yellow"), Translations.T("Volcano alert orange"), Translations.T("Volcano alert red"),
+                        // TRANSLATORS: A text in the hud script. Short text: keep the translation short too
                         Translations.T("Volcanic eruption"), Translations.T("Lava and ash damage"),
                     };
                 case "tsunami":
@@ -47,8 +50,11 @@ namespace OpenSquare.UI
         {
             switch (kind)
             {
+                // TRANSLATORS: A text in the hud script. Short text: keep the translation short too
                 case "landslide": return Translations.T("Landslide");
+                // TRANSLATORS: A text in the hud script. Short text: keep the translation short too
                 case "meteor": return Translations.T("Meteor strike");
+                // TRANSLATORS: A text in the hud script. Short text: keep the translation short too
                 case "volcano": return Translations.T("Volcanic eruption");
                 case "tsunami": return TsunamiReadout.Title(TsunamiNotice.FirstWave);
                 default: return null;

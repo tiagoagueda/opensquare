@@ -363,25 +363,44 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>English name for tooltips (translated by the UI).</summary>
         public static string Name(RoadSupplement supplement) => supplement switch
         {
+            // TRANSLATORS: A name or label in the road supplements. Short text: keep the translation short too
             RoadSupplement.WaterMain => Translations.Mark("Water main"),
+            // TRANSLATORS: A name or label in the road supplements. Short text: keep the translation short too
             RoadSupplement.GasMain => Translations.Mark("Gas main"),
             RoadSupplement.Fibre => Translations.Mark("Fibre optic ducts"),
+            // TRANSLATORS: A name or label in the road supplements. Short text: keep the translation short too
             RoadSupplement.Telephone => Translations.Mark("Telephone cables"),
+            // TRANSLATORS: A name or label in the road supplements. Short text: keep the translation short too
             RoadSupplement.CableTv => Translations.Mark("Cable television"),
+            // TRANSLATORS: A name or label in the road supplements. Short text: keep the translation short too
             RoadSupplement.LowVoltage => Translations.Mark("Low-voltage cable"),
+            // TRANSLATORS: A name or label in the road supplements. Short text: keep the translation short too
             RoadSupplement.MediumVoltage => Translations.Mark("Medium-voltage cable"),
+            // TRANSLATORS: A name or label in the road supplements. Short text: keep the translation short too
             RoadSupplement.Sewer => Translations.Mark("Sewer"),
+            // TRANSLATORS: A name or label in the road supplements. Short text: keep the translation short too
             RoadSupplement.StormDrain => Translations.Mark("Storm drain"),
+            // TRANSLATORS: A name or label in the road supplements. Short text: keep the translation short too
             RoadSupplement.DistrictHeating => Translations.Mark("District heating"),
+            // TRANSLATORS: A name or label in the road supplements. Short text: keep the translation short too
             RoadSupplement.KerbParking => Translations.Mark("Kerbside parking"),
+            // TRANSLATORS: A name or label in the road supplements. Short text: keep the translation short too
             RoadSupplement.BikeLanes => Translations.Mark("Cycle lanes"),
+            // TRANSLATORS: A name or label in the road supplements. Short text: keep the translation short too
             RoadSupplement.BusLanes => Translations.Mark("Bus lanes"),
+            // TRANSLATORS: A name or label in the road supplements. Short text: keep the translation short too
             RoadSupplement.WideSidewalks => Translations.Mark("Wide pavements"),
+            // TRANSLATORS: A name or label in the road supplements. Short text: keep the translation short too
             RoadSupplement.NarrowSidewalks => Translations.Mark("Narrow pavements"),
+            // TRANSLATORS: A name or label in the road supplements. Short text: keep the translation short too
             RoadSupplement.Trees => Translations.Mark("Street trees"),
+            // TRANSLATORS: A name or label in the road supplements. Short text: keep the translation short too
             RoadSupplement.TramTracks => Translations.Mark("Tram tracks"),
+            // TRANSLATORS: A name or label in the road supplements. Short text: keep the translation short too
             RoadSupplement.TrolleybusWires => Translations.Mark("Trolleybus wires"),
+            // TRANSLATORS: A name or label in the road supplements. Short text: keep the translation short too
             RoadSupplement.NoiseWalls => Translations.Mark("Noise walls"),
+            // TRANSLATORS: A name or label in the road supplements. Short text: keep the translation short too
             RoadSupplement.StreetLights => Translations.Mark("Street lighting"),
             _ => supplement.ToString(),
         };
@@ -492,8 +511,11 @@ namespace OpenSquare.Core.Roads.Lanes
 
         public static string LayoutName(ParkingLayout layout) => layout switch
         {
+            // TRANSLATORS: A name or label in the kerb parking choices. Short text: keep the translation short too
             ParkingLayout.Angled => Translations.Mark("Angled parking"),
+            // TRANSLATORS: A name or label in the kerb parking choices. Short text: keep the translation short too
             ParkingLayout.Perpendicular => Translations.Mark("Perpendicular parking"),
+            // TRANSLATORS: A name or label in the kerb parking choices. Short text: keep the translation short too
             _ => Translations.Mark("Parallel parking"),
         };
 
@@ -507,11 +529,16 @@ namespace OpenSquare.Core.Roads.Lanes
         public static string UseName(BayUse use) => use switch
         {
             BayUse.Disabled => Translations.Mark("Bays for disabled drivers"),
+            // TRANSLATORS: A name or label in the kerb parking choices. Short text: keep the translation short too
             BayUse.EvCharging => Translations.Mark("Charging bays"),
+            // TRANSLATORS: A name or label in the kerb parking choices. Short text: keep the translation short too
             BayUse.Loading => Translations.Mark("Loading bays"),
             BayUse.Taxi => Translations.Mark("Taxi rank"),
+            // TRANSLATORS: A name or label in the kerb parking choices. Short text: keep the translation short too
             BayUse.Police => Translations.Mark("Police bays"),
+            // TRANSLATORS: A name or label in the kerb parking choices. Short text: keep the translation short too
             BayUse.Ambulance => Translations.Mark("Ambulance bays"),
+            // TRANSLATORS: A name or label in the kerb parking choices. Short text: keep the translation short too
             _ => Translations.Mark("Parking bays"),
         };
 

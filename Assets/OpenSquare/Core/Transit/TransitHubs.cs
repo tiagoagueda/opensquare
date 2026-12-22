@@ -95,6 +95,7 @@ namespace OpenSquare.Core.Transit
         /// <summary>Its members by kind, then key.</summary>
         public IReadOnlyList<HubMember> Members => m_Members;
 
+        // TRANSLATORS: A text in the transit hub. {0} is a value
         /// <summary>Its name, or "Hub n" when it has none (translated).</summary>
         public string DisplayName => string.IsNullOrEmpty(Name) ? Translations.T("Hub {0}", Id) : Name;
 

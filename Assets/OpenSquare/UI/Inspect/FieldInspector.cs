@@ -67,10 +67,12 @@ namespace OpenSquare.UI
             // The last harvest against what this soil and climate give in an ordinary year.
             NumberLayer soil = SoilFertilitySession.Layer();
             int expected = FarmingSession.Current.Expected(f, SkySession.Climate, soil?.Mean(f.Bounds) ?? SoilFertility.Prime);
+            // TRANSLATORS: A text in the field inspector, beside the farm icon. Short text: keep the translation short too
             view.Section(IconKind.Farm, Translations.T("Harvest"));
             if (f.Harvests > 0)
             {
                 bool poor = HarvestLens.IsPoor(f);
+                // TRANSLATORS: A row in a panel in the field inspector, beside the warning icon. {0} is a percentage
                 view.Row(poor ? IconKind.Warning : IconKind.Check, Translations.T("Last harvest: {0} of the best farmland's", DisplayUnits.Permille(f.LastYieldPermille)),
                     Translations.T("Against the best farmland in a good year. A poor harvest comes from drought, frost, a wet year or worn soil."),
                     poor ? FactTone.Bad : FactTone.Normal);
@@ -80,24 +82,30 @@ namespace OpenSquare.UI
                 view.Row(IconKind.Clock, Translations.T("Not harvested yet"), Translations.T("The first harvest sets the farm's output."));
             }
 
+            // TRANSLATORS: A row in a panel in the field inspector, beside the statistics icon. {0} is a percentage
             view.Row(IconKind.Statistics, Translations.T("Expected in an ordinary year: {0}", DisplayUnits.Permille(expected)),
                 Translations.T("What this soil and climate give this crop, against the best farmland in a good year."));
+            // TRANSLATORS: A text in the field inspector. {0} is a percentage
             if (f.Stage != FieldStage.Bare) view.Add(HarvestCards.Bar(f.ConditionPermille, Translations.T("The crop's health: {0}. Frost, drought and downpours take from it.", DisplayUnits.Permille(f.ConditionPermille))));
 
+            // TRANSLATORS: A text in the field inspector, beside the water icon. Short text: keep the translation short too
             view.Section(IconKind.Water, Translations.T("Water"));
             if (f.Irrigated)
             {
+                // TRANSLATORS: A row in a panel in the field inspector, beside the water icon. {0} is a percentage
                 view.Row(IconKind.Water, Translations.T("Irrigated: {0} of its need watered", DisplayUnits.Permille(f.WaterPermille)),
                     Translations.T("Yesterday's share of what the crop needed, from its irrigation scheme."), f.WaterPermille < FarmFields.WateredPermille ? FactTone.Warning : FactTone.Good);
             }
             else
             {
+                // TRANSLATORS: "Rain-fed: {0} warm dry day in ": A row in a panel in the field inspector, beside the rain icon. {0} is the count | "Rain-fed": A row in a panel in the field inspector, beside the rain icon. Short text: keep the translation short too
                 view.Row(IconKind.Rain, f.DryDays > 0 ? Translations.N(f.DryDays, "Rain-fed: {0} warm dry day in a row", "Rain-fed: {0} warm dry days in a row") : Translations.T("Rain-fed"),
                     Translations.T("Only the rain waters it."));
             }
 
             if (HarvestCards.TryFindBuilding(em, f.FarmId, out Entity farm))
             {
+                // TRANSLATORS: A row in a panel in the field inspector, beside the building icon. Short text: keep the translation short too
                 VisualElement row = view.Row(IconKind.Building, Translations.T("The farm"), Translations.T("Open the farm's card"));
                 HarvestCards.Link(row, () => HarvestCards.OpenBuilding(farm));
             }
@@ -166,10 +174,12 @@ namespace OpenSquare.UI
             ulong id = em.GetComponentData<PersistentId>(building).Value;
             FarmFields fields = FarmingSession.Current;
             if (!fields.HasFields(id)) return;
+            // TRANSLATORS: A text in the harvest cards, beside the farm icon. Short text: keep the translation short too
             view.Section(IconKind.Farm, Translations.T("Fields"));
             foreach (FarmField f in fields.FieldsOf(id))
             {
                 ulong fieldId = f.Id;
+                // TRANSLATORS: A row in a panel in the harvest cards, beside the farm icon. {0} is the crop; {1} is the stage
                 VisualElement row = view.Row(IconKind.Farm, Translations.T("{0}, {1}", HarvestText.Crop(f), HarvestText.Stage(f.Stage)),
                     Translations.T("Open the field's card"), HarvestLens.IsPoor(f) ? FactTone.Bad : FactTone.Normal);
                 Link(row, () => OpenField(fieldId));

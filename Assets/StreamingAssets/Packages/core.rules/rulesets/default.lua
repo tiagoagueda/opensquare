@@ -277,12 +277,14 @@ return {
       metre = 1000, cape = 1067, standard = 1435, russian = 1520, finnish = 1524, irish = 1600,
       iberian = 1668, ["iberian-old"] = 1672, indian = 1676,
     },
-    -- What kinds with no other_gauges are offered everywhere; a region below adds its own.
-    offered_gauges = { "metre", "cape", "standard", "iberian" },
+    -- What kinds with no other_gauges are offered everywhere; a region below adds its own. 600 and 762 mm for
+    -- the narrow-gauge stock (#966): estate, forest and tourist lines.
+    offered_gauges = { "600mm", "762mm", "metre", "cape", "standard", "iberian" },
     dual_gauge = { "iberian+standard" },   -- a third rail; costs 150 % more
     -- Gauges whose trains run on each other's track: Russia's and Finland's, Spain's new and old broad
-    -- gauge, standard gauge and its small metro variations (Madrid's 1445 mm). India's 1676 mm is its own.
-    gauge_families = { "russian+finnish", "iberian+iberian-old", "standard+1432+1445" },
+    -- gauge, standard gauge and its small metro variations (Madrid's 1445 mm), Bosnian 760 mm and 2 ft 6 in
+    -- (Austria's 760 mm stock runs on the Welshpool and Llanfair's 762 mm, #966). India's 1676 mm is its own.
+    gauge_families = { "russian+finnish", "iberian+iberian-old", "standard+1432+1445", "760mm+762mm" },
     -- Wider and taller trains on Russian and Indian lines (metres): Russia's T profile (GOST 9238) and
     -- India's broad-gauge moving dimensions (12 ft by 14 ft). Standard-gauge stock that fits them is
     -- offered on their gauge too, with new bogies.
@@ -290,6 +292,18 @@ return {
       russian = { width = 3.75, height = 5.3 },
       indian = { width = 3.66, height = 4.27 },
       irish = { width = 3.2, height = 4.3 },   -- an estimate: Irish Rail's coaches are 2.9 m wide, its freight about 3.2 m
+      iberian = { width = 3.2, height = 5.2 },   -- Spanish and Portuguese bodies are 3.0 to 3.1 m wide (#966)
+      -- Standard gauge has one loading gauge in each of these regions (#966): none elsewhere, where any body runs. Heights
+      -- count a raised pantograph, as the models' do. Britain's is the smaller (W6 to W12 stock is 2.8 m wide), North
+      -- America's the larger (AAR Plate H and above), and Japan's cape gauge narrower than its Shinkansen.
+      ["standard@british"] = { width = 2.9, height = 4.7 },
+      ["standard@north_american"] = { width = 3.4, height = 6.1 },
+      ["standard@japanese"] = { width = 3.4, height = 4.5 },
+      ["cape@japanese"] = { width = 3.0, height = 4.9 },
+      -- The narrow gauges offered everywhere (#966), estimates: 600 mm stock is about 2 m wide (the Ffestiniog's
+      -- coaches, Decauville wagons), 762 mm stock up to 2.5 m (India's and Austria's 760 mm coaches).
+      ["600mm"] = { width = 2.1, height = 2.9 },
+      ["762mm"] = { width = 2.5, height = 3.3 },
     },
     -- Where the railways are built to another gauge (#1151): a game takes the region of its ruleset's
     -- country, else its map's, when it starts. Each kind named is built to that gauge there, still
@@ -332,6 +346,10 @@ return {
         commuter = "indian", heavy = "indian", metro = "standard",
         offered = { "indian" },
       },
+      -- Regions that keep their gauges and have only a loading gauge of their own (#966), above in 'loading_gauges'.
+      british = { countries = { "GB", "UK" } },
+      north_american = { countries = { "US", "CA", "MX" } },
+      japanese = { countries = { "JP" } },
       -- Spain: Iberian main lines, standard-gauge high speed, the older 1672 mm (Barcelona's metro line 1)
       -- and metre gauge in the north, with dual Iberian and metre-gauge track.
       spain = {

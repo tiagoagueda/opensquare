@@ -87,12 +87,16 @@ namespace OpenSquare.Presentation.Audio
             {
                 Worker w = s_Worker;
                 if (s_Source == MusicSource.Game) return Translations.T("Off: the controls play the game's music.");
+                // TRANSLATORS: A text in the system media. Short text: keep the translation short too
                 if (w == null || !w.Ready) return Translations.T("Starting.");
+                // TRANSLATORS: A text in the system media. {0} is the problem
                 if (!w.Available) return Translations.T("Not available ({0}); the game's music plays instead.", w.Problem ?? "?");
                 if (!w.KnowsWhatIsPlaying)
                 {
                     return w.Problem == null
+                        // TRANSLATORS: A text in the system media. {0} is the backend
                         ? Translations.T("{0}: the buttons work, but the system does not say what plays.", w.Backend)
+                        // TRANSLATORS: A text in the system media. {0} is the backend; {1} is the problem
                         : Translations.T("{0}: the buttons work, but the system does not say what plays ({1}).", w.Backend, w.Problem);
                 }
 

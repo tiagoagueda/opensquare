@@ -29,17 +29,32 @@ namespace OpenSquare.Simulation.Transport
             return q;
         }
 
-        /// <summary>Books a car trip's cars onto its shuttle and charges their fares to the line (#1197); false when it no longer has room.</summary>
-        bool TakeShuttle(in ShuttleQuote q, int weight, ulong nowTick, BusService buses)
+        /// <summary>
+        /// Sends a car trip by its shuttle (#1197): it drives to the terminal through traffic, is booked
+        /// there, rides and drives on; the fares of its cars go to the line. False when the shuttle is gone.
+        /// </summary>
+        bool TakeShuttle(in ShuttleQuote q, in TripRequest trip, int weight, ulong nowTick, BusService buses)
         {
             CarShuttleSystem shuttles = CarShuttleSystem.Of(World);
-            if (shuttles == null || !shuttles.TakeCar(q, weight, nowTick))
+            if (shuttles == null || !shuttles.TakeCar(q, trip, nowTick))
             {
                 return false;
             }
 
             buses?.ChargeFare(q.Line, q.FareCents * weight);
             return true;
+        }
+
+        /// <summary>
+        /// A car trip of someone from outside who came in, or leaves, by a car shuttle to beyond the
+        /// map edge (#1197): one of its ends is that shuttle's road gate. It goes by the shuttle with no
+        /// mode choice (they are in their car on the train); true when it does.
+        /// </summary>
+        bool ShuttleBeyond(in TripRequest t, ulong nowTick)
+        {
+            if (t.CarAvailable == 0 || (t.PersonId & OutsideVisitors.PersonTag) == 0) return false;
+            CarShuttleSystem shuttles = CarShuttleSystem.Of(World);
+            return shuttles != null && shuttles.Shuttles.Lines.Count > 0 && shuttles.TakeBeyond(t, nowTick);
         }
     }
 }

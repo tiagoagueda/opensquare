@@ -183,12 +183,14 @@ namespace OpenSquare.Presentation.Terrain
 
             ProceduralSettings ground = ProceduralSettings.Fresh(seed); // worn by water, with rivers and lakes (#959)
             ground.Woods = WoodsAmount.Bare; // scripted maps stay bare unless the woods part asks (#956)
+            ground.Reserves = ReserveAmount.None; // and without reserves unless the reserves part asks
             string[] layout = spec?.Split(',');
             if (layout != null && layout.Length > 3 && !MapLayoutSpec.TryParse(layout, 3, ref ground, out string layoutError))
             {
                 Debug.LogWarning($"OpenSquare: -osnewmap layout ignored: {layoutError}");
                 ground = ProceduralSettings.Fresh(seed);
                 ground.Woods = WoodsAmount.Bare;
+                ground.Reserves = ReserveAmount.None;
             }
 
             MapDefinition definition = MapDefinition.Create(width, length);
@@ -199,6 +201,7 @@ namespace OpenSquare.Presentation.Terrain
             };
             // Named for the year the city starts; the seed is in the map's settings, not its name.
             int year = Core.Calendar.GameCalendar.YearOf(Core.Setup.GameSetup.Current.StartCalendarMs);
+            // TRANSLATORS: A text in the map bootstrap. {0} is the year
             MapSession.Open(map, Translations.T("Established {0}", year));
             // The city itself gets a proper name (#626), when the packages' styles are loaded by now.
             Core.Setup.GameSetup setup = Core.Setup.GameSetup.Current;

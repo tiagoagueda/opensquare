@@ -56,6 +56,7 @@ namespace OpenSquare.UI
             m_Root = Ui.CreateDocument(gameObject, 100);
             m_Panel = Ui.Box("os-panel", "os-console", "os-hidden");
             var header = Ui.Box("os-row");
+            // TRANSLATORS: Console output in the game console (element os-h3). Short text: keep the translation short too
             header.Add(Ui.Text("Console", "os-h3", "os-grow"));
             header.Add(Ui.Raw("Ctrl+Shift+C", "os-tiny", "os-faint")); // i18n-ignore: key names
             m_Panel.Add(header);

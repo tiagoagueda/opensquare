@@ -42,6 +42,7 @@ namespace OpenSquare.UI
             }
 
             element.AddToClassList("os-custom");
+            // TRANSLATORS: A text in the hud. {0} is the package name
             string from = Translations.T("Custom, from {0}", PackageName(package));
             Tooltips.SetExtra(element, () =>
             {

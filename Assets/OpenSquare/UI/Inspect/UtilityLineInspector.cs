@@ -102,10 +102,12 @@ namespace OpenSquare.UI
                 view.Role(toolId);
             }
 
+            // TRANSLATORS: A row in a panel in the utility line inspector, beside the ruler icon. {0} is a length
             view.Row(IconKind.Ruler, Translations.T("{0} long", DisplayUnits.Length(data.Length)));
             if (type != null)
             {
                 view.Row(type.Overhead ? IconKind.PowerLine : IconKind.Underground,
+                    // TRANSLATORS: A row in a panel in the utility line inspector, beside the power line icon. Short text: keep the translation short too
                     type.Overhead ? Translations.T("Overhead, on poles or pylons") : Translations.T("Buried"));
                 NetworkPieceCard.OwnerRow(view, Transmission.StateOwns(UtilityRules.Current, type),
                     Translations.T("Part of the state's network: the state builds and runs it."));
@@ -120,6 +122,7 @@ namespace OpenSquare.UI
                 }
                 else
                 {
+                    // TRANSLATORS: A row in a panel in the utility line inspector, beside the statistics icon. {0} is a percentage
                     view.Row(IconKind.Statistics, Translations.T("{0} of what it can carry", DisplayUnits.Permille(status.LoadPermille)),
                         type != null && Measured(kind) ? Flow(kind, status.Flow) + " / " + Flow(kind, type.Capacity) : null,
                         status.LoadPermille >= 1000 ? FactTone.Bad : status.LoadPermille >= 850 ? FactTone.Warning : FactTone.Normal);
@@ -127,6 +130,7 @@ namespace OpenSquare.UI
 
                 if (kind == UtilityKind.Water && status.PressureKpa > 0)
                 {
+                    // TRANSLATORS: A row in a panel in the utility line inspector, beside the water icon. {0} is a number
                     view.Row(IconKind.Water, Translations.T("Pressure {0} kPa", DisplayUnits.Number(status.PressureKpa)));
                 }
 
@@ -141,6 +145,7 @@ namespace OpenSquare.UI
             bool landmark = em.HasComponent<Simulation.Roads.LandmarkUtilityRun>(line);
             if (!landmark)
             {
+                // TRANSLATORS: A button label in the utility line inspector. Short text: keep the translation short too
                 var remove = Ui.Button("Remove", () =>
                 {
                     m_Sent = new RemoveUtilityCommand(middle, RemoveRadius);
@@ -183,6 +188,7 @@ namespace OpenSquare.UI
             List<LineType> voltages = UtilityLineChange.VoltageOptions(em, line);
             if (type == null || sizes.Count + voltages.Count == 0) return;
 
+            // TRANSLATORS: A text in the utility line inspector. Short text: keep the translation short too
             view.Tab("Upgrade");
             NetworkEditScope.For(em, line);
             List<Entity> pieces = NetworkEditScope.Pieces();
@@ -208,7 +214,9 @@ namespace OpenSquare.UI
                     if (!editor) cents += UtilityLineChange.CostCents(em, piece, to);
                 }
 
+                // TRANSLATORS: A text in the utility line inspector. {0} is a flow
                 string carries = Measured(kind) ? Translations.T("Carries {0}", Flow(kind, to.Capacity)) : to.ShownName;
+                // TRANSLATORS: A tooltip in the utility line inspector. {0} is the carries; {1} is an amount of money
                 button.tooltip = refusal != null ? Translations.T(refusal) : Translations.T("{0}; costs {1}", carries, DisplayUnits.Money(cents / 100.0));
                 button.SetEnabled(refusal == null);
             }

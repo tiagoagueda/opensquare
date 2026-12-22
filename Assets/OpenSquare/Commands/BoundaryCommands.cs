@@ -95,7 +95,9 @@ namespace OpenSquare.Commands
             if (leaving.Count > 0) PopulationStatsSystem.RecountNow = true;
             CellsCeded = cells.Count;
             NotificationFeed.Post(change.NowMs, NotificationArea.Planning, Importance.Notable,
+                // TRANSLATORS: A text in the cede territory command. {0} is an area; {1} is the name text
                 Translations.T("The municipality ceded {0} to {1}", Core.Setup.DisplayUnits.Area(BoundaryChanges.Hectares(cells.Count, layer.CellSize) * 10_000), change.NameText),
+                // TRANSLATORS: A text in the cede territory command. {0} is the residents; {1} is the name text
                 Translations.T("{0} residents live in {1} now.", residents, change.NameText), new float3(Centre.x, 0f, Centre.y), "territory");
         }
 
@@ -172,6 +174,7 @@ namespace OpenSquare.Commands
                     CommandQueue.EnqueueFromRules(annex);
                 }
 
+                // TRANSLATORS: A text in the boundary offers. {0} is the name text
                 Post(change, Translations.T("{0} offers land to the municipality", change.NameText));
             }
             else
@@ -183,6 +186,7 @@ namespace OpenSquare.Commands
                     CommandQueue.EnqueueFromRules(cede);
                 }
 
+                // TRANSLATORS: A text in the boundary offers. {0} is the name text
                 Post(change, Translations.T("{0} asks for land of the municipality", change.NameText));
             }
         }

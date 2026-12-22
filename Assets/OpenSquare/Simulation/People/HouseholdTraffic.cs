@@ -711,7 +711,12 @@ namespace OpenSquare.Simulation.People
             }
             else if (mode == PeopleMode.Car)
             {
-                if (visitor)
+                // The no-traffic cheat (issue #894): no private car is driven, whoever asks; they walk or take transit instead.
+                if (Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.NoTraffic) ?? false)
+                {
+                    car = null;
+                }
+                else if (visitor)
                 {
                     // A car from beyond the map comes in at the road it starts from (or the visitor's car never parked in town).
                     if (trip.CarAvailable != 0) car = new StandingCar { HomeId = -1, At = from };

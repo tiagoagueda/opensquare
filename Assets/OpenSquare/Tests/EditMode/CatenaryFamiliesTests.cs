@@ -39,5 +39,46 @@ namespace OpenSquare.Tests
                 foreach (CatenaryPart p in System.Enum.GetValues(typeof(CatenaryPart)))
                     Assert.IsTrue(seen.Add(CatenaryFamilies.ModelId(f, p)));
         }
+
+        [Test]
+        public void AKindsRuleChoosesTheFamilyOverThePowerSystem()
+        {
+            Assert.AreEqual(CatenaryFamily.Dc3kV, CatenaryFamilies.For(PowerSystem.Dc3kV, null), "no rule: the power system's");
+            Assert.AreEqual(CatenaryFamily.UsBridge, CatenaryFamilies.For(PowerSystem.Ac25kV50Hz, CatenaryFamily.UsBridge), "the US bridges only by a rule");
+        }
+
+        [Test]
+        public void FamilyWordsReadBack()
+        {
+            foreach (CatenaryFamily f in System.Enum.GetValues(typeof(CatenaryFamily)))
+            {
+                Assert.IsTrue(CatenaryFamilies.TryParse(CatenaryFamilies.Word(f), out CatenaryFamily back));
+                Assert.AreEqual(f, back);
+            }
+
+            Assert.IsTrue(CatenaryFamilies.TryParse("US-Bridge", out CatenaryFamily us));
+            Assert.AreEqual(CatenaryFamily.UsBridge, us);
+            Assert.IsFalse(CatenaryFamilies.TryParse("pantograph", out _));
+        }
+
+        [Test]
+        public void BeamPortalFamiliesHangTwoTracksFromAPortal()
+        {
+            Assert.IsTrue(CatenaryFamilies.PrefersPortal(CatenaryFamily.Dc1500V));
+            Assert.IsTrue(CatenaryFamilies.PrefersPortal(CatenaryFamily.UsBridge));
+            Assert.IsFalse(CatenaryFamilies.PrefersPortal(CatenaryFamily.Ac50Hz));
+            Assert.IsFalse(CatenaryFamilies.PrefersPortal(CatenaryFamily.Ac16Hz7));
+        }
+
+        [Test]
+        public void AComposedPresetCarriesItsKindsFamily()
+        {
+            RailRules rules = RailRules.Default();
+            RailCrossSection plain = RailPresets.Compose(RailKind.Commuter, 2, Electrification.Overhead, rules, power: PowerSystem.Dc3kV);
+            Assert.AreEqual(CatenaryFamily.Dc3kV, plain.MastFamily);
+            rules.Kind(RailKind.Commuter).Catenary = CatenaryFamily.UsBridge;
+            RailCrossSection us = RailPresets.Compose(RailKind.Commuter, 2, Electrification.Overhead, rules, power: PowerSystem.Dc3kV);
+            Assert.AreEqual(CatenaryFamily.UsBridge, us.MastFamily);
+        }
     }
 }

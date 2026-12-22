@@ -45,15 +45,20 @@ namespace OpenSquare.Core.Guide
         public static GuideFacts From(TipRuleset rules)
         {
             if (rules == null) return None;
+            // TRANSLATORS: "the state": A text in the guide facts. Short text: keep the translation short too | "the city": A text in the guide facts. Short text: keep the translation short too
             string State(bool state) => state ? Translations.T("the state") : Translations.T("the city");
             return new GuideFacts(new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 [ElectionTerm] = rules.ElectionTermYears > 0
+                    // TRANSLATORS: A text in the guide facts. {0} is the count
                     ? Translations.N(rules.ElectionTermYears, "{0} year", "{0} years")
                     : Translations.T("no fixed term"),
                 [DebtLimit] = rules.DebtMultipleMilli > 0
+                    // TRANSLATORS: A text in the guide facts. {0} is the debt multiple milli
                     ? Translations.T("{0:0.##} times a year's revenue", rules.DebtMultipleMilli / 1000.0)
+                    // TRANSLATORS: A text in the guide facts. Short text: keep the translation short too
                     : Translations.T("no limit"),
+                // TRANSLATORS: A text in the guide facts. Short text: keep the translation short too
                 [TaxApprover] = rules.TaxNeedsAssembly ? Translations.T("the assembly's vote") : Translations.T("the mayor"),
                 [HeavyRailOwner] = State(rules.StateOwnsHeavyRail),
                 [PowerGridOwner] = State(rules.StateOwnsPowerGrid),

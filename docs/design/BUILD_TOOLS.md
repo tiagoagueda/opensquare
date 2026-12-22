@@ -290,6 +290,16 @@ Costs are O(1) per building. Effort M, assets included.
 
 ### #688 Copy, paste and blueprints (L)
 
+**Built (wave 12, #688).** The copy tool of the props menu is the selection:
+a click takes what is in reach, a drag a rectangle (R turns it). Save,
+share as text, paste from text and delete are buttons of the props menu's
+blueprint row, and the blueprints are tiles in its tray, not a new tab
+under More. M mirrors (KeyIds.PropMirror, as #706 had it), not X. Paste is
+`PasteBlueprintCommand` with typed arrays of the ordinary commands, not a
+`List<ISimCommand>`, so only those kinds can travel in it; one undo
+(`UndoKind.Blueprint`). Not yet: red marks on the ghost, snapping ends to
+roads, Ctrl+C and Ctrl+V, zoning and grown buildings (an M15 issue).
+
 **The player** takes "Select area" in a new Blueprints tab under More. A
 rectangle drag (turnable, as the area bulldoze) lights up what it takes.
 The card offers copy (Ctrl+C), save as a blueprint, and bulldoze, which

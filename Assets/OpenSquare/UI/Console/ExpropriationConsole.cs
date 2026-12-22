@@ -75,7 +75,9 @@ namespace OpenSquare.UI
             string money = MunicipalBudget.Money(Expropriation.CompensationCents(b.FloorArea, b.Plot.Area));
             CommandQueue.Enqueue(new ExpropriateBuildingCommand(at, demolish));
             return demolish
+                // TRANSLATORS: Console output in the expropriation console. {0} is the money
                 ? Translations.T("Expropriating the building to pull it down, for {0}: politics decides (see the proposals).", money)
+                // TRANSLATORS: Console output in the expropriation console. {0} is the money
                 : Translations.T("Expropriating the building, for {0}: politics decides (see the proposals).", money);
         }
 

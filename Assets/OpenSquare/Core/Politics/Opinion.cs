@@ -100,9 +100,13 @@ namespace OpenSquare.Core.Politics
         {
             switch (theme)
             {
+                // TRANSLATORS: A name or label in the poll themes. Short text: keep the translation short too
                 case PollTheme.Housing: return Translations.Mark("Housing");
+                // TRANSLATORS: A name or label in the poll themes. Short text: keep the translation short too
                 case PollTheme.Traffic: return Translations.Mark("Traffic");
+                // TRANSLATORS: A name or label in the poll themes. Short text: keep the translation short too
                 case PollTheme.Safety: return Translations.Mark("Safety");
+                // TRANSLATORS: A name or label in the poll themes. Short text: keep the translation short too
                 default: return Translations.Mark("Environment");
             }
         }
@@ -341,7 +345,7 @@ namespace OpenSquare.Core.Politics
             {
                 HouseholdOpinion o = m_Opinions[i];
                 VoterHousehold v = m_Voters[i];
-                o.ApprovalBp = ApprovalOf(o, v, world).Approval;
+                o.ApprovalBp = world.AlwaysPopular ? 10_000 : ApprovalOf(o, v, world).Approval; // the always-popular cheat (#894)
 
                 int e = Math.Max(0, v.Electors);
                 total += e;

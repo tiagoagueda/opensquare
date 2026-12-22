@@ -60,6 +60,7 @@ namespace OpenSquare.UI
             Upscaler.Bilinear => Translations.Mark("Bilinear"),
             Upscaler.Fsr => "FSR 1",
             Upscaler.Stp => "STP",
+            // TRANSLATORS: A name or label in the settings page. Short text: keep the translation short too
             _ => Translations.Mark("Automatic"),
         };
 

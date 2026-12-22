@@ -39,6 +39,7 @@ namespace OpenSquare.UI
             ScenarioDraft draft = ScenarioDraft.Current;
             GameSetup setup = GameSetup.Current;
             string name = !string.IsNullOrWhiteSpace(draft?.Name) ? draft.Name
+                // TRANSLATORS: A text in the scenario exporter. Short text: keep the translation short too
                 : Scenarios.Current?.Name ?? MapSession.Name ?? Translations.T("My scenario");
             string slug = ScenarioPackage.Slug(name);
             var export = new ScenarioExport
@@ -91,12 +92,14 @@ namespace OpenSquare.UI
             string target = TargetFolder(export);
             if (Directory.Exists(target) && !replace)
             {
+                // TRANSLATORS: A text in the scenario exporter. {0} is the trim; {1} is the trim
                 errors.Add(Translations.T("Version {0} of {1} is already in the content folder.", export.Version.Trim(), export.PackageId.Trim()));
                 return null;
             }
 
             if (MapSession.Folder != null && IsInside(MapSession.Folder, target))
             {
+                // TRANSLATORS: A text in the scenario exporter. {0} is the trim
                 // The open map reads its tiles from there: replacing it would pull the ground from under the city.
                 errors.Add(Translations.T("The open map belongs to version {0} of this package. Export as a new version to keep both.", export.Version.Trim()));
                 return null;
@@ -168,6 +171,7 @@ namespace OpenSquare.UI
             catch (Exception e)
             {
                 Debug.LogException(e);
+                // TRANSLATORS: A text in the scenario exporter. {0} is the message
                 errors.Add(Translations.T("Could not export: {0}", e.Message));
                 return null;
             }
@@ -225,12 +229,14 @@ namespace OpenSquare.UI
             string target = Path.Combine(ModPaths.UserModsFolder, $"{export.PackageId.Trim()}-{export.Version.Trim()}");
             if (Directory.Exists(target) && !replace)
             {
+                // TRANSLATORS: A text in the scenario exporter. {0} is the trim; {1} is the trim
                 errors.Add(Translations.T("Version {0} of {1} is already in the content folder.", export.Version.Trim(), export.PackageId.Trim()));
                 return null;
             }
 
             if (MapSession.Folder != null && IsInside(MapSession.Folder, target))
             {
+                // TRANSLATORS: A text in the scenario exporter. {0} is the trim
                 errors.Add(Translations.T("The open map belongs to version {0} of this package. Export as a new version to keep both.", export.Version.Trim()));
                 return null;
             }
@@ -255,6 +261,7 @@ namespace OpenSquare.UI
 
                     if (check.Count > 0)
                     {
+                        // TRANSLATORS: A text in the scenario exporter. {0} is a list of names, joined with commas
                         errors.Add(Translations.T("The exported map does not load: {0}", string.Join(" ", check)));
                         return null;
                     }
@@ -269,6 +276,7 @@ namespace OpenSquare.UI
             catch (Exception e)
             {
                 Debug.LogException(e);
+                // TRANSLATORS: A text in the scenario exporter. {0} is the message
                 errors.Add(Translations.T("Could not export: {0}", e.Message));
                 return null;
             }
@@ -315,6 +323,7 @@ namespace OpenSquare.UI
             loaded.ForEach(s => s.Dispose());
             problems.RemoveAll(p => !p.StartsWith(package.Id, StringComparison.Ordinal)); // other packages' problems are not this export's
             if (found && problems.Count == 0) return true;
+            // TRANSLATORS: A text in the scenario exporter. {0} is the count
             errors.Add(Translations.T("The exported scenario does not load: {0}", problems.Count > 0 ? string.Join(" ", problems) : export.ScenarioPath));
             return false;
         }

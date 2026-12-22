@@ -35,6 +35,9 @@ namespace OpenSquare.Simulation.Transport
             public double CycleSeconds;
             public int Headway;
             public float BeamMetres;
+
+            /// <summary>The trains in service: those its depots have room for (#1145).</summary>
+            public int Trains;
         }
 
         uint m_Version = uint.MaxValue;
@@ -165,7 +168,13 @@ namespace OpenSquare.Simulation.Transport
                 }
 
                 double cycle = built.CycleSeconds(type);
-                int trains = Monorails.ClampTrains(type, cycle, line.Trains);
+                // Only the trains its depots have room for run (#1145); with none, the line does not run.
+                int trains = MonorailDepotEditor.InService(em, line.Number);
+                if (trains <= 0)
+                {
+                    continue;
+                }
+
                 m_Lines[line.Number] = new Running
                 {
                     Entity = e,
@@ -173,6 +182,7 @@ namespace OpenSquare.Simulation.Transport
                     CycleSeconds = cycle,
                     Headway = Monorails.HeadwaySeconds(cycle, trains),
                     BeamMetres = built.BeamMetres,
+                    Trains = trains,
                 };
                 g.AddLine(Monorails.GraphLine(PeopleMovers.LineId(PeopleMoverKind.Monorail, line.Number), type, keys, built.SectionMetres, 0));
             }
@@ -231,7 +241,7 @@ namespace OpenSquare.Simulation.Transport
                 }
 
                 MonorailLine line = l;
-                int trains = Monorails.ClampTrains(r.Type, r.CycleSeconds, line.Trains);
+                int trains = r.Trains;
                 long cost = 0;
                 for (long h = from + 1; h <= to; h++)
                 {
@@ -308,6 +318,7 @@ namespace OpenSquare.Simulation.Transport
 
             m_Budget = budget;
             m_Upkeep = MonorailEditor.MonthlyUpkeepCents(EntityManager);
+            // TRANSLATORS: A name or label in the monorail system. Short text: keep the translation short too
             budget.SetRecurring(UpkeepId, Translations.Mark("Monorails"), m_Upkeep);
         }
 

@@ -207,8 +207,11 @@ namespace OpenSquare.Core.Multiplayer
         /// <summary>"Name (role): text". Show it as plain text, never as rich text.</summary>
         public string Line => IsPrivate
             ? Own
+                // TRANSLATORS: "{0}: {1}": A text in the chat message. {0} is the t; {1} is the text | "To {0} (private)": A text in the chat message. {0} is the to name
                 ? Translations.T("{0}: {1}", Translations.T("To {0} (private)", ToName), Text)
+                // TRANSLATORS: "{0}: {1}": A text in the chat message. {0} is the t; {1} is the text | "{0} ({1}, private)": A text in the chat message. {0} is a name; {1} is the role
                 : Translations.T("{0}: {1}", Translations.T("{0} ({1}, private)", Name, Role), Text)
+            // TRANSLATORS: "{0}: {1}": A text in the chat message. {0} is the t; {1} is the text | "{0} ({1})": A text in the chat message. {0} is a name; {1} is the role
             : Translations.T("{0}: {1}", Translations.T("{0} ({1})", Name, Role), Text);
     }
 
@@ -353,17 +356,22 @@ namespace OpenSquare.Core.Multiplayer
                 List<string> offices = government.OfficesOf(player)
                     .OrderBy(o => o.Id == government.Definition.HeadOffice ? 0 : 1)
                     .Select(o => o.Name).ToList();
+                // TRANSLATORS: A text in the chat roles. Short text: keep the translation short too
                 return offices.Count > 0 ? string.Join(", ", offices) : Translations.T("Watching");
             }
 
             LobbySeat seat = lobby?.SeatOf(player);
+            // TRANSLATORS: A text in the chat roles. Short text: keep the translation short too
             if (seat == null) return Translations.T("Watching");
             string office = seat.IsHead
+                // TRANSLATORS: A text in the chat roles. Short text: keep the translation short too
                 ? definition?.Office(definition.HeadOffice)?.Name ?? Translations.T("Mayor")
                 : definition?.Office(seat.Office)?.Name ?? seat.Office;
             if (seat.Municipality == LobbyState.GovernedMunicipality) return office;
             string where = ChatText.Clean(lobby.Municipality(seat.Municipality)?.Name, LobbyState.MaxMunicipalityNameChars)
+                           // TRANSLATORS: A text in the chat roles. {0} is the municipality
                            ?? Translations.T("Neighbour {0}", seat.Municipality - 1);
+            // TRANSLATORS: A text in the chat roles. {0} is the office; {1} is the where
             return Translations.T("{0}, {1}", office, where);
         }
     }

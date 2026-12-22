@@ -118,6 +118,7 @@ namespace OpenSquare.Simulation.Utilities
             {
                 if (!ServiceSpot(em, xs, zs, type, out plan.Service, out plan.ServiceYaw))
                 {
+                    // TRANSLATORS: A text in the solar plants. {0} is a length
                     plan.Reason = Translations.T("Draw the site next to a road: its service building needs one within {0}.", Core.Setup.DisplayUnits.Length(40));
                     return plan;
                 }

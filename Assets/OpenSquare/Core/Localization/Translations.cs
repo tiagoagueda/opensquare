@@ -302,59 +302,97 @@ namespace OpenSquare.Core.Localization
 
         static readonly HashSet<string> s_Guarded = new HashSet<string>(StringComparer.Ordinal)
         {
+            // TRANSLATORS: "C# allowed": A name or label in the translations. Short text: keep the translation short too | "C# blocked": A name or label in the translations. Short text: keep the translation short too
             // The C# permission card and its badges (UI/Menu/TrustedPluginPanel.cs).
             Mark("C# allowed"), Mark("C# needs your permission"), Mark("C# blocked"), Mark("No C# code"),
+            // TRANSLATORS: A name or label in the translations. {0} is a value; {1} is a value
             Mark("You allowed this code. It loads when a game starts."), Mark("C# code {0}: {1}"),
             Mark("This build of the game cannot load C# plugins."),
             Mark("This package runs C# code outside the sandbox. It can do anything your user account can: read and change your files, use the network and run other programs. Allow it only if you trust whoever made and signed it."),
+            // TRANSLATORS: A name or label in the translations. {0} is a value; {1} is a value
             Mark("Signed by {0}, key {1}."),
+            // TRANSLATORS: A name or label in the translations. {0} is a value
             Mark("Your permission covers exactly this code ({0}) from this signer. An update, or another signer, asks again. It takes effect when the next game starts."),
+            // TRANSLATORS: A name or label in the translations. Short text: keep the translation short too
             Mark("Allow and load it"), Mark("Cancel"), Mark("Allow its C# code..."), Mark("Revoke C# permission"),
+            // TRANSLATORS: A name or label in the translations. {0} is a value; {1} is a value
             Mark("Lua plugin {0} could not be read: {1}"),
+            // TRANSLATORS: A name or label in the translations. {0} is a value
             Mark("Lua plugin {0} has not been read yet: its permissions show when this page is opened again in a moment."),
+            // TRANSLATORS: A name or label in the translations. {0} is a value
             Mark("Lua plugin {0} asks for no permissions: it can only read the city and post notifications."),
+            // TRANSLATORS: A name or label in the translations. {0} is a value; {1} is a value
             Mark("Lua plugin {0} may ask to: {1}"),
 
+            // TRANSLATORS: "game": A name or label in the translations. Short text: keep the translation short too | "Version {0}:": A name or label in the translations. {0} is a value | "Made for this game version ({0": A name or label in the translations. {0} is a value
             // A package's badges and their explanations (UI/Menu/PackageListItem.cs, ModCompatibility, ModVerification).
             Mark("game"), Mark("Version {0}:"), Mark("Made for this game version ({0}), with everything it needs installed."),
+            // TRANSLATORS: "Checked on game version {0} on": A name or label in the translations. {0} is a value; {1} is a value | "Checked on game version {0} on": A name or label in the translations. {0} is a value; {1} is a value
             Mark("Checked on game version {0} on {1}."), Mark("Checked on game version {0} on {1}; it failed:"),
             Mark("Its manifest says it works with this game version, but it has not been checked here. \"Check\" loads its content to make sure."),
+            // TRANSLATORS: "Signed: {0}": A name or label in the translations. {0} is a value | "Signed by a key you trust, and": A name or label in the translations. {0} is a value; {1} is a value
             Mark("Signed: {0}"), Mark("Signed by a key you trust, and unchanged since. Signer: {0}. Key {1}."), Mark("Signed, unknown key"),
+            // TRANSLATORS: A name or label in the translations. {0} is a value; {1} is a value
             Mark("Unchanged since it was signed, but by a key you have not trusted. The signer calls itself {0}; anyone can use that name. Key {1}."),
+            // TRANSLATORS: A name or label in the translations. Short text: keep the translation short too
             Mark("Signature broken"), Mark("Its files do not match its signature, so it may have been tampered with. It will not load."),
+            // TRANSLATORS: A name or label in the translations. Short text: keep the translation short too
             Mark("Unsigned"), Mark("Nobody vouches for this package: it has no signature. Its files may have been changed by anyone who passed it on."),
             Mark("C#, not sandboxed"), Mark("C#, not sandboxed, not from a trusted signer"),
             Mark("C# code runs with full access to your computer. It is signed by a key you trust."),
             Mark("C# code runs with full access to your computer. The game runs C# only from packages signed by a key you trust."),
+            // TRANSLATORS: "Compatible": A name or label in the translations. Short text: keep the translation short too | "Missing dependencies": A name or label in the translations. Short text: keep the translation short too | "Incompatible": A name or label in the translations. Short text: keep the translation short too
             Mark("Compatible"), Mark("Untested on this version"), Mark("Missing dependencies"), Mark("Incompatible"),
+            // TRANSLATORS: "Verified": A name or label in the translations. Short text: keep the translation short too | "Failed check": A name or label in the translations. Short text: keep the translation short too | "Declared": A name or label in the translations. Short text: keep the translation short too
             Mark("Verified"), Mark("Failed check"), Mark("Declared"),
 
+            // TRANSLATORS: A name or label in the translations. {0} is a value
             // Why C# code does or does not load (Core/Modding/TrustedCode.cs).
             Mark("{0} says it has C# code but lists no assemblies, so none loads."),
+            // TRANSLATORS: A name or label in the translations. {0} is a value; {1} is a value
             Mark("{0} lists the assembly {1}, which is not in the package."),
+            // TRANSLATORS: A name or label in the translations. {0} is a value; {1} is a value
             Mark("{0}: {1} is not a .NET assembly."),
+            // TRANSLATORS: A name or label in the translations. {0} is a value
             Mark("{0}'s signature does not match its files: it may have been changed after it was signed. Its C# code will not load."),
+            // TRANSLATORS: A name or label in the translations. {0} is a value
             Mark("{0} is not signed. The game runs C# code only from packages signed by a key you trust."),
+            // TRANSLATORS: A name or label in the translations. {0} is a value; {1} is a value
             Mark("{0} is signed by a key you have not trusted ({1}). Trust its signer first, then allow its C# code."),
+            // TRANSLATORS: A name or label in the translations. {0} is a value
             Mark("{0} runs C# code that is not sandboxed. It does not load until you allow it."),
+            // TRANSLATORS: A name or label in the translations. {0} is a value; {1} is a value; {2} is a value
             Mark("{0} is signed by another key ({1}) than the one you allowed ({2}). Allow it again only if you trust the new signer."),
+            // TRANSLATORS: A name or label in the translations. {0} is a value; {1} is a value
             Mark("{0}'s C# code changed since you allowed version {1}. Allow it again to load it."),
 
+            // TRANSLATORS: A name or label in the translations. Short text: keep the translation short too
             // Trusting a signer (UI/Menu/ModsPage.cs) and what repositories say about signatures and checks (UI/Menu/RepositoryPanel.cs).
             Mark("Trust this signer"), Mark("Stop trusting"),
+            // TRANSLATORS: A name or label in the translations. {0} is a value; {1} is a value
             Mark("Trust every package signed with key {0} ({1}). Check the key with its author first."),
+            // TRANSLATORS: A name or label in the translations. {0} is a value
             Mark("Stop trusting key {0}; its packages show as signed by an unknown key."),
+            // TRANSLATORS: A name or label in the translations. {0} is a value
             Mark("Signed: key {0}"),
+            // TRANSLATORS: A name or label in the translations. {0} is a value
             Mark("The repository says this package is signed with the key {0}; a download signed otherwise, or not at all, is refused."),
             Mark("The new version adds C# code, which is not sandboxed."),
+            // TRANSLATORS: A name or label in the translations. {0} is a value
             Mark("Checked by {0}, whose key you have not trusted."),
+            // TRANSLATORS: A name or label in the translations. {0} is a value
             Mark("Its key {0} is not one you trust, so its check does not count. Once you trust that key (\"Trust this signer\" on a package signed with it), its checks show here."),
+            // TRANSLATORS: A name or label in the translations. {0} is a value; {1} is a value
             Mark("Verified by {0} on {1}"),
+            // TRANSLATORS: A name or label in the translations. {0} is a value; {1} is a value; {2} is a value; {3} is a value
             Mark("{0} checked this file on game version {1} on {2} and signed the result with the key {3}."),
 
+            // TRANSLATORS: A name or label in the translations. {0} is a value
             // Updates from git that change who signed a package or add code (Core/Modding/GitSources.cs).
             Mark("The new version adds C# code to {0}, which is not sandboxed; update it by hand with \"Update now\" if you trust it."),
+            // TRANSLATORS: A name or label in the translations. {0} is a value
             Mark("The new version of {0} is not signed with the key the installed one was signed with (#361), so it may not come from the same author; it was not installed."),
+            // TRANSLATORS: A name or label in the translations. {0} is a value
             Mark("The new version removes a signed package and adds {0}, which is not signed with the same key, so it may not come from the same author; it was not installed."),
         };
 

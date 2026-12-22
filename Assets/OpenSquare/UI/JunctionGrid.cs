@@ -42,7 +42,7 @@ namespace OpenSquare.UI
     ///
     /// The kinds (issue #1129) are road or rail preset ids; <c>line:&lt;type&gt;</c> for a utility line type drawn on its
     /// own; <c>&lt;road&gt;+&lt;supplement&gt;</c> for a road carrying a supplement (a water main, tram tracks, trolleybus
-    /// wires). Shorthands: <c>all</c> (the built-in roads), <c>rail</c> (every rail preset), <c>lines</c> (every utility
+    /// wires). Shorthands: <c>all</c> (the built-in roads), <c>rail</c> (every rail preset), <c>gauges</c> (the metro and main line in every gauge and dual pair of every region, and each gauge changer, #1151), <c>lines</c> (every utility
     /// line type), <c>supplements@&lt;road&gt;</c> (every supplement on that road).
     ///
     /// <c>&lt;a&gt;*&lt;b&gt;</c> is a crossing: two straight lines through the cell's centre, built the way a player
@@ -187,8 +187,7 @@ namespace OpenSquare.UI
             Busy = false;
             if (DevCommandLine.Has("-osnetaudit") || !DevCommandLine.Has("-osjunctionquit")) return;
             Debug.Log(LogPrefix + "quitting (-osjunctionquit)");
-            if (code == 0) GameFlow.Quit();
-            else Application.Quit(code);
+            GameFlow.Quit(code);
         }
 
         static int Number(string flag, int otherwise) =>
@@ -366,12 +365,18 @@ namespace OpenSquare.UI
                 else if (IsOil(part)) kinds.Add(FullOil(part));
                 else if (part == "all") kinds.AddRange(RoadPresets.Ids.Where(id => id.StartsWith("core.", StringComparison.Ordinal)));
                 else if (part == "rail") kinds.AddRange(RailPresets.Ids);
+                else if (part == "gauges") kinds.AddRange(GaugeKinds());
                 else if (part == "tramcorners") kinds.AddRange(JunctionGridChecks.TramCornerKinds);
                 else if (part == "lines") kinds.AddRange(UtilityCatalog.Lines.Select(l => "line:" + l.Id));
                 else if (part.StartsWith("supplements@", StringComparison.Ordinal))
                 {
                     string road = Full(part.Substring("supplements@".Length));
                     foreach (RoadSupplement supplement in (RoadSupplement[])Enum.GetValues(typeof(RoadSupplement))) kinds.Add(road + "+" + supplement);
+                }
+                else if (part.StartsWith("thirdrail@", StringComparison.Ordinal))
+                {
+                    // The third-rail kind with its conductor rail on each side and each contact (#1177).
+                    kinds.AddRange(JunctionGridChecks.ThirdRailKinds(Side(part.Substring("thirdrail@".Length))));
                 }
                 else if (part.StartsWith("tramsurfaces@", StringComparison.Ordinal))
                 {
@@ -385,6 +390,34 @@ namespace OpenSquare.UI
             }
 
             return kinds;
+        }
+
+        /// <summary>
+        /// What <c>gauges</c> stands for (#1151): the metro and the main line in every gauge and dual-gauge pair any region
+        /// of the rules offers, and every gauge changer between two gauges, so a junction of each can be looked at.
+        /// </summary>
+        static List<string> GaugeKinds()
+        {
+            RailRules rules = RailRules.Current;
+            var ids = new List<string>();
+            foreach (RailKind kind in new[] { RailKind.Metro, RailKind.Heavy })
+            {
+                RailCrossSection start = RailPresets.Get(RailPresets.DefaultId(kind, 2, RailPresets.Allowed(kind, Electrification.Overhead, rules) ? Electrification.Overhead : Electrification.None, rules));
+                if (start == null) continue;
+                foreach ((int gauge, int second) in RailPicker.GaugesAnywhere(rules))
+                {
+                    string id = RailPicker.With(start, rules, gauge: (gauge, second));
+                    if (id != null && RailPresets.Get(id) != null && !ids.Contains(id)) ids.Add(id);
+                }
+            }
+
+            foreach ((int first, int second) in rules.AllDualGauges())
+            {
+                string id = GaugeChangers.Id(first, second);
+                if (RoadPresets.Get(id) != null && !ids.Contains(id)) ids.Add(id);
+            }
+
+            return ids;
         }
 
         /// <summary>Where a kind's arms run: on the ground, down into a tunnel, or up onto a viaduct.</summary>
@@ -538,6 +571,17 @@ namespace OpenSquare.UI
                 {
                     if (badGauge != null) return null;
                     section = section.WithTrackGauge(gaugeMm);
+                    continue;
+                }
+
+                // thirdrail:inner:side lays the conductor rail as the track picker would (#1177).
+                if (JunctionGridChecks.TryParseThirdRail(parts[i], out ThirdRailPlacement side, out ThirdRailContact? contact, out string badThirdRail))
+                {
+                    if (badThirdRail != null || !ThirdRailChoices.Offers(section)) return null;
+                    if (contact.HasValue) section = section.WithThirdRailContact(contact);
+                    CrossSection sided = section.WithThirdRailSide(side);
+                    if (sided.ThirdRailSideChoice == 0) Debug.LogWarning(LogPrefix + $"{kind}: the third rail cannot lie {ThirdRailLayout.SideWord(side)} here ({ThirdRailChoices.Refusal(section, side, ThirdRailChoices.Contact(section))}); it follows the kind's rule");
+                    section = sided;
                     continue;
                 }
 
@@ -1141,7 +1185,7 @@ namespace OpenSquare.UI
         /// <summary>The grade a funicular bend cell climbs at, percent: within both base types' limits.</summary>
         const float FunicularBendGrade = 20f;
 
-        /// <summary><c>monorail</c>, <c>cablecar</c> or <c>funicular</c> for a kind written <c>monorail:&lt;type&gt;[@station|@branch]</c>, <c>cablecar:&lt;type&gt;</c> or <c>funicular:&lt;type&gt;</c>; null for any other.</summary>
+        /// <summary><c>monorail</c>, <c>cablecar</c> or <c>funicular</c> for a kind written <c>monorail:&lt;type&gt;[@station|@branch|@depot]</c>, <c>cablecar:&lt;type&gt;</c> or <c>funicular:&lt;type&gt;</c>; null for any other.</summary>
         static string Mover(string kind)
         {
             foreach (string mode in new[] { "monorail", "cablecar", "funicular" })
@@ -1158,7 +1202,9 @@ namespace OpenSquare.UI
         /// more line from the centre out along each further arm, starting at the same place, as a player would lay
         /// branches from one station (they share its platforms, #1145). <c>monorail:&lt;type&gt;@branch</c>: the first line
         /// runs straight through the centre and each further arm branches off its beam there at a switch, at the arm's
-        /// angle; every monorail line has a crossover (a loop, suspended) at each end. A funicular cell: a ridge raised
+        /// angle; every monorail line has a crossover (a loop, suspended) at each end. <c>@depot</c> (#1145): the first
+        /// line straight through the centre, and for each further arm a depot whose switch is at the centre and whose
+        /// yard lies at the arm's end. A funicular cell: a ridge raised
         /// to the cell's grade, a funicular up one side to a top station on the crest and a second down the other side
         /// from the same place. <c>@bend</c> (#1144): a cable car turns at the centre on a tower with deflection sheaves
         /// or, where the turn is larger, at an angle station without passengers; a funicular climbs a ramp at
@@ -1172,6 +1218,8 @@ namespace OpenSquare.UI
             if (atStation) type = type.Substring(0, type.Length - "@station".Length);
             bool branch = mode == "monorail" && type.EndsWith("@branch", StringComparison.Ordinal);
             if (branch) type = type.Substring(0, type.Length - "@branch".Length);
+            bool depot = mode == "monorail" && type.EndsWith("@depot", StringComparison.Ordinal);
+            if (depot) type = type.Substring(0, type.Length - "@depot".Length);
             // A bend at the centre (#1144): a cable car's turning tower or angle station without passengers, a funicular's curve.
             bool bend = mode != "monorail" && type.EndsWith("@bend", StringComparison.Ordinal);
             if (bend) type = type.Substring(0, type.Length - "@bend".Length);
@@ -1208,11 +1256,11 @@ namespace OpenSquare.UI
             float3 centre = Ground(cell.Centre);
             var lines = new List<(float3[] points, bool[] stations)>
             {
-                branch
+                branch || depot
                     ? (new[] { ends[0], centre, Ground(centre * 2f - ends[0]) }, new[] { true, false, true })
                     : (new[] { ends[0], centre, ends[1] }, new[] { true, (mode == "cablecar" && !bend) || atStation, true }),
             };
-            for (int k = branch ? 1 : 2; k < ends.Count; k++) lines.Add((new[] { centre, ends[k] }, new[] { true, true }));
+            for (int k = branch ? 1 : 2; k < ends.Count && !depot; k++) lines.Add((new[] { centre, ends[k] }, new[] { true, true }));
 
             foreach ((float3[] points, bool[] stations) in lines)
             {
@@ -1226,6 +1274,13 @@ namespace OpenSquare.UI
                     var add = new AddCableCarLineCommand(type, points, System.Array.ConvertAll(stations, station => !station), true);
                     QueueOther(cell, add, () => add.Line != Entity.Null, () => add.Reason);
                 }
+            }
+
+            // A depot off the line's beam at the centre toward each further arm's end (#1145).
+            for (int k = 1; depot && k < ends.Count; k++)
+            {
+                var add = new AddMonorailDepotCommand(type, centre, ends[k], true);
+                QueueOther(cell, add, () => add.Number > 0, () => add.Reason);
             }
 
             return true;

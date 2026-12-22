@@ -110,6 +110,13 @@ namespace OpenSquare.UI
         /// </summary>
         public static string Save(string title, List<string> errors, bool autosave = false, Action<string, Exception> done = null)
         {
+            if (NoSaves.Active)
+            {
+                // -osnoautosave (#975): a scripted run leaves nothing in the Saves folder.
+                errors.Add(Translations.T("Saving is switched off by -osnoautosave."));
+                return null;
+            }
+
             World world = World.DefaultGameObjectInjectionWorld;
             if (world == null || !world.IsCreated || !MapSession.HasMap)
             {
@@ -156,6 +163,7 @@ namespace OpenSquare.UI
                 {
                     Debug.LogException(job.Error);
                     s_SavedTick = null; // nothing on disk holds what was marked saved
+                    // TRANSLATORS: A text in the save games. {0} is the message
                     errors.Add(Translations.T("Could not save: {0}", job.Error.Message));
                     return null;
                 }
@@ -165,6 +173,7 @@ namespace OpenSquare.UI
             catch (Exception e)
             {
                 Debug.LogException(e);
+                // TRANSLATORS: A text in the save games. {0} is the message
                 errors.Add(Translations.T("Could not save: {0}", e.Message));
                 return null;
             }

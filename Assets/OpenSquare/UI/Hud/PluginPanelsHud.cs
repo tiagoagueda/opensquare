@@ -79,6 +79,7 @@ namespace OpenSquare.UI
 
             if (s_Entries.Count > 0 && HudRegistry.MenuOf(Group) == null)
             {
+                // TRANSLATORS: A text in the plugin panels hud, beside the package icon. Short text: keep the translation short too
                 HudRegistry.Register(new HudMenu { Group = Group, Name = "Plugins", Icon = IconKind.Package });
             }
         }
@@ -273,6 +274,7 @@ namespace OpenSquare.UI
 
         static void Fail(Entry e, string message)
         {
+            // TRANSLATORS: A label in the plugin panels hud. {0} is the message
             e.Error.text = Translations.T("This plugin's panel failed: {0}", message);
             e.Error.SetShown(true);
             if (!s_Reported.Add(message)) return;

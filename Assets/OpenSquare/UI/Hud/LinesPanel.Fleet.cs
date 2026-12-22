@@ -88,6 +88,7 @@ namespace OpenSquare.UI
                 head.Add(Ui.Raw(name, "os-grow"));
                 if (type != null) Hud.MarkCustomVehicle(head, type.Id); // M13 w3 B4
                 head.Add(Ui.Raw(s.Owned.ToString(Translations.Culture), "os-stat-value"));
+                // TRANSLATORS: A tooltip in the lines panel. {0} is a name; {1} is the in service; {2} is the spare; {3} is the idle; {4} is the held; {5} is a number; {6} is the average condition bp; {7} is the count; {8} is an amount of money
                 head.tooltip = Translations.T("{0}: {1} in service, {2} spare, {3} idle, {4} in the workshop or charging; {5} years old on average, condition {6} %, {7} past their service life; worth {8}",
                     name, s.InService, s.Spare, s.Idle, s.Held, DisplayUnits.Number(s.AverageAgeYears, "0.0"), s.AverageConditionBp / 100, s.PastLife.Count,
                     MunicipalBudget.Money(s.ValueCents));
@@ -95,6 +96,7 @@ namespace OpenSquare.UI
 
                 var row = Ui.Box("os-row", "os-lines-section");
                 row.style.flexWrap = Wrap.Wrap;
+                // TRANSLATORS: A text in the lines panel (element os-note). {0} is the in service; {1} is the idle
                 row.Add(Ui.Raw(Translations.T("{0} in service, {1} idle", s.InService, s.Idle), "os-note"));
                 row.Add(Ui.Box("os-grow"));
                 if (type != null && OnSale(type, today)) row.Add(BuyButton(type));
@@ -117,6 +119,7 @@ namespace OpenSquare.UI
             if (pastLife.Count > 0)
             {
                 var old = Ui.Box("os-row", "os-lines-section");
+                // TRANSLATORS: A text in the lines panel (element os-grow). {0} is the count
                 old.Add(Ui.Raw(Translations.T("{0} past their service life", pastLife.Count), "os-grow"));
                 int[] ids = pastLife.ToArray();
                 Button sell = Ui.Button("Sell them all", () => CommandQueue.Enqueue(new SellTransitVehiclesCommand(ids)));
@@ -152,6 +155,7 @@ namespace OpenSquare.UI
             buy.AddToClassList("os-row");
             buy.Add(new Icon(IconKind.Plus).Classes("os-icon-sm"));
             buy.Add(Ui.Raw(Short(type.PurchaseCents), "os-vehicle-card-small"));
+            // TRANSLATORS: A tooltip in the lines panel. {0} is the t; {1} is an amount of money
             buy.tooltip = Translations.T("Buy one {0} for {1}", Translations.T(type.Name), MunicipalBudget.Money(type.PurchaseCents));
             return buy;
         }

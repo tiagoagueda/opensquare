@@ -49,6 +49,7 @@ namespace OpenSquare.UI.Economy
                 string unit = g.Unit;
                 string Q(long mu) => DisplayUnits.Money(mu / 1000.0);
                 m_Body.Add(Line(new Icon(g.Icon),
+                    // TRANSLATORS: A text in the economy panels (element os-econ-strong). {0} is the t; {1} is the unit
                     Translations.T("{0} ({1})", Translations.T(g.Name), unit),
                     Cell(st.AveragePriceCents > 0 ? Money(st.AveragePriceCents) : "–", "os-econ-strong"),
                     Cell(Q(st.ProducedMu)), Cell(Q(st.ConsumedMu), "os-dim"),
@@ -70,6 +71,7 @@ namespace OpenSquare.UI.Economy
         static string NeighbourName(TerrainMap map, byte number)
         {
             string name = TerritoryLayer.NameOf(map, number);
+            // TRANSLATORS: A text in the economy panels. {0} is the number
             return string.IsNullOrEmpty(name) ? Translations.T("Neighbouring municipality {0}", number) : name;
         }
 
@@ -77,7 +79,9 @@ namespace OpenSquare.UI.Economy
 
         /// <summary>Electricity is priced a MWh, water a m³ (as the console shows them).</summary>
         static string UnitPrice(UtilityKind kind, long millicents) => kind == UtilityKind.Power
+            // TRANSLATORS: A text in the economy panels. {0} is an amount of money
             ? Translations.T("{0} a MWh", MunicipalBudget.Money(millicents))
+            // TRANSLATORS: A text in the economy panels. {0} is an amount of money
             // units-ignore: water is traded and priced by the cubic metre in every unit system, as the console shows it
             : Translations.T("{0} a m³", MunicipalBudget.Money((millicents + 500) / 1000));
 
@@ -103,7 +107,9 @@ namespace OpenSquare.UI.Economy
                 {
                     int id = c.Id;
                     bool buying = c.Direction == TradeDirection.Import;
+                    // TRANSLATORS: A text in the economy panels. {0} is the neighbour name; {1} is the amount; {2} is the unit price
                     string tip = Translations.T("{0}: up to {1} at {2}", NeighbourName(map, c.Neighbour), Amount(c.Kind, c.Capacity), UnitPrice(c.Kind, c.PriceMillicents))
+                                 // TRANSLATORS: A text in the economy panels. {0} is the count
                                  + "\n" + Translations.N(c.EndMonth - System.Math.Max(month, c.StartMonth), "{0} month left", "{0} months left");
                     VisualElement row = Line(new Icon(UtilityIcon(c.Kind)), tip,
                         Cell(NeighbourName(map, c.Neighbour)),
@@ -143,6 +149,7 @@ namespace OpenSquare.UI.Economy
                 byte number = n.Number;
                 TradeOffer buy = UtilityTrade.Offer(n, kind, TradeDirection.Import, 12, RoadCostRules.Current, book, month);
                 TradeOffer sell = UtilityTrade.Offer(n, kind, TradeDirection.Export, 12, RoadCostRules.Current, book, month);
+                // TRANSLATORS: A text in the economy panels. {0} is the neighbour name; {1} is the amount; {2} is the unit price; {3} is the amount; {4} is the unit price
                 string tip = Translations.T("{0}: sells up to {1} at {2}, buys up to {3} at {4} (a year's contract)", NeighbourName(map, number),
                     Amount(kind, buy.MaxCapacity), UnitPrice(kind, buy.PriceMillicents), Amount(kind, sell.MaxCapacity), UnitPrice(kind, sell.PriceMillicents));
                 Button take = Small(IconKind.Import, "Buy from them: a year's contract for the most they sell",
@@ -173,6 +180,7 @@ namespace OpenSquare.UI.Economy
                 b.AddToClassList("os-icon-button");
                 b.AddToClassList("os-econ-small");
                 b.Add(new Icon(IconKind.Gas));
+                // TRANSLATORS: A tooltip in the economy panels. {0} is the label
                 b.tooltip = Translations.T("Lay a pipeline: {0}", t.Label);
                 b.name = "pipeline.lay." + t.Id;
                 lay.Add(b);
@@ -193,8 +201,10 @@ namespace OpenSquare.UI.Economy
 
             foreach (PipelineNetwork n in pipelines.Networks)
             {
+                // TRANSLATORS: A text in the economy panels, beside the gas icon. {0} is the count
                 m_Body.Add(Line(new Icon(IconKind.Gas), Translations.N(n.Segments.Count, "{0} pipeline joined", "{0} pipelines joined"),
                     Cell(DisplayUnits.Length(n.LengthM), "os-econ-strong"),
+                    // TRANSLATORS: A text in the economy panels, beside the gas icon. {0} is a mass
                     Cell(Translations.T("{0} a day", DisplayUnits.Mass(n.CapacityKgPerDay / 1000.0, "#,0")), "os-econ-right")));
             }
 
@@ -206,6 +216,7 @@ namespace OpenSquare.UI.Economy
                 if (pipelines.AtEdge(s.A) || pipelines.AtEdge(s.B)) tip += "\n" + Translations.T("It leaves the map.");
                 VisualElement row = Line(new Icon(IconKind.Gas), tip,
                     Cell(s.Type.Label), Cell(DisplayUnits.Length(s.LengthM), "os-dim"), Ui.Box("os-grow"),
+                    // TRANSLATORS: "Go to": A text in the economy panels, beside the gas icon. Short text: keep the translation short too
                     Small(IconKind.Focus, "Go to", () => UnityEngine.Object.FindAnyObjectByType<RtsCameraController>()?.JumpTo(middle)),
                     Small(IconKind.Remove, "Take it out", () => CommandQueue.Enqueue(new RemoveOilPipelineCommand(id))));
                 row.name = "pipeline-" + id;

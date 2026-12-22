@@ -329,6 +329,7 @@ namespace OpenSquare.Core.Modding
                 check.Verdict = TrustedCodeVerdict.NoCode;
                 if (package != null && (package.Manifest.Kind & ModKind.CSharp) != 0)
                 {
+                    // TRANSLATORS: A text in the trusted code. {0} is the package
                     check.Reasons.Add(Translations.T("{0} says it has C# code but lists no assemblies, so none loads.", package));
                 }
 
@@ -343,6 +344,7 @@ namespace OpenSquare.Core.Modding
             {
                 if (!package.Exists(path))
                 {
+                    // TRANSLATORS: A text in the trusted code. {0} is the package; {1} is the path
                     check.Reasons.Add(Translations.T("{0} lists the assembly {1}, which is not in the package.", package, path));
                     continue;
                 }
@@ -350,6 +352,7 @@ namespace OpenSquare.Core.Modding
                 byte[] bytes = package.ReadBytes(path);
                 if (bytes.Length < 2 || bytes.Length > MaxAssemblyBytes || bytes[0] != (byte)'M' || bytes[1] != (byte)'Z')
                 {
+                    // TRANSLATORS: A text in the trusted code. {0} is the package; {1} is the path
                     check.Reasons.Add(Translations.T("{0}: {1} is not a .NET assembly.", package, path));
                     continue;
                 }
@@ -370,14 +373,17 @@ namespace OpenSquare.Core.Modding
             {
                 case CodeSignatureState.Invalid:
                     check.Verdict = TrustedCodeVerdict.Blocked;
+                    // TRANSLATORS: A text in the trusted code. {0} is the package
                     check.Reasons.Add(Translations.T("{0}'s signature does not match its files: it may have been changed after it was signed. Its C# code will not load.", package));
                     return check;
                 case CodeSignatureState.Unsigned:
                     check.Verdict = TrustedCodeVerdict.Blocked;
+                    // TRANSLATORS: A text in the trusted code. {0} is the package
                     check.Reasons.Add(Translations.T("{0} is not signed. The game runs C# code only from packages signed by a key you trust.", package));
                     return check;
                 case CodeSignatureState.UntrustedKey:
                     check.Verdict = TrustedCodeVerdict.Blocked;
+                    // TRANSLATORS: A text in the trusted code. {0} is the package; {1} is the short fingerprint
                     check.Reasons.Add(Translations.T("{0} is signed by a key you have not trusted ({1}). Trust its signer first, then allow its C# code.", package, ModPublicKey.ShortFingerprint(check.Signature.KeyId)));
                     return check;
             }
@@ -393,15 +399,18 @@ namespace OpenSquare.Core.Modding
             check.Verdict = TrustedCodeVerdict.NeedsConsent;
             if (consent == null)
             {
+                // TRANSLATORS: A text in the trusted code. {0} is the package
                 check.Reasons.Add(Translations.T("{0} runs C# code that is not sandboxed. It does not load until you allow it.", package));
             }
             else if (consent.SignerKeyId != signer)
             {
+                // TRANSLATORS: A text in the trusted code. {0} is the package; {1} is the short fingerprint; {2} is the short fingerprint
                 check.Reasons.Add(Translations.T("{0} is signed by another key ({1}) than the one you allowed ({2}). Allow it again only if you trust the new signer.", package,
                     ModPublicKey.ShortFingerprint(signer), ModPublicKey.ShortFingerprint(consent.SignerKeyId)));
             }
             else
             {
+                // TRANSLATORS: A text in the trusted code. {0} is the package; {1} is the version
                 check.Reasons.Add(Translations.T("{0}'s C# code changed since you allowed version {1}. Allow it again to load it.", package, consent.Version));
             }
 

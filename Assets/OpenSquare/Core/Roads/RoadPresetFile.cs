@@ -656,9 +656,31 @@ namespace OpenSquare.Core.Roads
                 }
             }
 
+            // A glass-topped tube (#1179): only a kind drawn as a tube (the vacuum tube).
+            bool glazed = false;
+            if (table.TryGetValue("glazed", out object glass))
+            {
+                glazed = glass as bool? ?? throw new FormatException("glazed must be true or false");
+                if (glazed && RailRules.Current.Kind(kind).Look != TrackLook.Tube)
+                {
+                    throw new FormatException("glazed is for a vacuum tube only: other track has no tube to glaze");
+                }
+            }
+
+            // A maglev's track laid as a trough (#1178).
+            bool trough = false;
+            if (table.TryGetValue("trough", out object troughValue))
+            {
+                trough = troughValue as bool? ?? throw new FormatException("trough must be true or false");
+                if (trough && kind != RailKind.Maglev)
+                {
+                    throw new FormatException("trough track needs kind = \"maglev\": it is a maglev's guideway");
+                }
+            }
+
             float clearance = table.ContainsKey("clearance") ? (float)Number(table, "clearance", true) : 0f;
             return new RailCrossSection(id, Text(table, "name", false) ?? id, kind, electrification, power,
-                (float)Number(table, "speed", true) * Kmh, clearance, strips) { RubberTyred = rubberTyred };
+                (float)Number(table, "speed", true) * Kmh, clearance, strips) { RubberTyred = rubberTyred, Glazed = glazed, Trough = trough };
         }
 
         /// <summary>Reads "cess 4.5", "interspace 1.5" or "track forward main 4.5 1668" (a dual-gauge track "1668+1435").</summary>
@@ -780,6 +802,11 @@ namespace OpenSquare.Core.Roads
                 if (rail.Clearance > 0f)
                 {
                     sb.Append("clearance = ").Append(Metres(rail.Clearance)).Append('\n');
+                }
+
+                if (rail.Glazed)
+                {
+                    sb.Append("glazed = true\n");   // a glass-topped tube (#1179)
                 }
 
                 var strips = new List<string>();

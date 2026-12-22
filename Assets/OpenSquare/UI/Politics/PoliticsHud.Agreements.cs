@@ -32,8 +32,10 @@ namespace OpenSquare.UI
 
         static string PartnerName(NeighbourSet neighbours, byte number)
         {
+            // TRANSLATORS: A text in the politics hud. Short text: keep the translation short too
             if (number == AgreementBook.Region) return Translations.T("the region");
             string name = neighbours?.Find(number)?.Name;
+            // TRANSLATORS: A text in the politics hud. {0} is the number
             return string.IsNullOrEmpty(name) ? Translations.T("neighbouring municipality {0}", number) : name;
         }
 
@@ -81,6 +83,7 @@ namespace OpenSquare.UI
                     row.Add(new Icon(KindIcon(a.Terms.Kind)).Classes("os-lead"));
                     row.Add(Ui.Raw(PartnerName(neighbours, a.Terms.Partner), "os-politics-name", "os-grow"));
                     long left = a.EndMonth - Math.Max(month, a.StartMonth);
+                    // TRANSLATORS: A text in the politics hud (element os-tiny). {0} is the count
                     row.Add(Ui.Raw(Translations.N(left, "{0} month left", "{0} months left"), "os-tiny", "os-dim"));
                     int id = a.Id;
                     row.Add(Ui.IconButton(IconKind.Close, "End this agreement early", () => Act(new EndAgreementCommand(id)), "os-lines-small"));
@@ -107,6 +110,7 @@ namespace OpenSquare.UI
             {
                 bool cooling = month < t.CooldownUntil;
                 if (!cooling && !t.HasOffer) continue;
+                // TRANSLATORS: A label in the politics hud (element os-h3). Short text: keep the translation short too
                 if (!any) into.Add(Ui.Text("Talks", "os-h3"));
                 any = true;
                 var card = Ui.Box("os-politics-card");
@@ -115,6 +119,7 @@ namespace OpenSquare.UI
                 row.Add(Ui.Raw(PartnerName(neighbours, t.Partner), "os-politics-name", "os-grow"));
                 if (cooling)
                 {
+                    // TRANSLATORS: A text in the politics hud (element os-tiny). {0} is the count
                     row.Add(Ui.Raw(Translations.N(t.CooldownUntil - month, "Broken off: {0} month before they talk again", "Broken off: {0} months before they talk again"),
                         "os-tiny", "os-dim"));
                     card.Add(row);
@@ -127,7 +132,9 @@ namespace OpenSquare.UI
                     row.Add(accept);
                     card.Add(row);
                     string who = t.OfferUntil != 0
+                        // TRANSLATORS: A text in the politics hud. {0} is the describe
                         ? Translations.T("They offer: {0}", Agreements.Describe(t.Offer))
+                        // TRANSLATORS: A text in the politics hud. {0} is the round; {1} is the counter rounds; {2} is the describe
                         : Translations.T("They counter (round {0} of {1}): {2}", t.Round, AgreementBook.CounterRounds, Agreements.Describe(t.Offer));
                     card.Add(Ui.Raw(who, "os-small", "os-wrap"));
                 }
@@ -185,6 +192,7 @@ namespace OpenSquare.UI
                 Refresh();
             });
             partnerField.name = "agreement.partner";
+            // TRANSLATORS: A text in the politics hud. Short text: keep the translation short too
             card.Add(Ui.Field("Partner", partnerField));
 
             // The kind, as pictures.
@@ -249,14 +257,17 @@ namespace OpenSquare.UI
                     m_Draft.Tag = Agreements.Tags[i];
                     Refresh();
                 });
+                // TRANSLATORS: A text in the politics hud. Short text: keep the translation short too
                 card.Add(Ui.Field("Construction", tagField));
             }
 
+            // TRANSLATORS: A text in the politics hud, beside the calendar icon. {0} is the count
             card.Add(TermStepper(IconKind.Calendar, Translations.N(m_Draft.Months, "{0} month", "{0} months"), "How long it runs",
                 () => m_Draft = AgreementDraft.MoveMonths(m_Draft, -1), () => m_Draft = AgreementDraft.MoveMonths(m_Draft, 1), "agreement.months"));
 
             card.Add(Ui.Raw(Agreements.Describe(m_Draft), "os-small", "os-dim", "os-wrap"));
             AgreementTerms terms = m_Draft;
+            // TRANSLATORS: A button label in the politics hud. Short text: keep the translation short too
             Button propose = Ui.Button("Propose", () => Act(new NegotiateAgreementCommand(terms)));
             propose.name = "agreement.propose";
             string refusal = book.Check(terms, partner, month);
@@ -271,6 +282,7 @@ namespace OpenSquare.UI
         {
             var row = Ui.Box("os-row");
             row.Add(new Icon(icon).Classes("os-lead"));
+            // TRANSLATORS: A button label in the politics hud, beside the minus icon. Short text: keep the translation short too
             Button minus = Ui.IconButton(IconKind.Minus, "Less", () =>
             {
                 less();
@@ -279,6 +291,7 @@ namespace OpenSquare.UI
             minus.name = name + ".less";
             row.Add(minus);
             row.Add(Ui.Raw(value, "os-politics-name"));
+            // TRANSLATORS: A button label in the politics hud, beside the plus icon. Short text: keep the translation short too
             Button plus = Ui.IconButton(IconKind.Plus, "More", () =>
             {
                 more();

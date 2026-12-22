@@ -132,10 +132,10 @@ namespace OpenSquare.Core.Dock
         /// Whether a row of options picks what to build, so its options are
         /// tiles in the tray rather than settings in the card: road and track
         /// presets, props, a service category's buildings, parallel templates,
-        /// rail packages.
+        /// rail packages, blueprints (#688).
         /// </summary>
         public static bool IsTileRow(string row) =>
-            row is "presets" or "assets" or "templates" or "rail-packages"
+            row is "presets" or "assets" or "templates" or "rail-packages" or "blueprints"
             || (row != null && row.StartsWith("category.", StringComparison.Ordinal));
 
         /// <summary>How the card draws a row whose options are so.</summary>

@@ -179,7 +179,13 @@ namespace OpenSquare.Presentation.Roads
         uint m_RosetteKey, m_PullOffKey;
         readonly List<(uint key, Matrix4x4 world)> m_TramPoles = new List<(uint, Matrix4x4)>();
         readonly List<(Vector3 position, float yaw)> m_Masts = new List<(Vector3, float)>();
-        readonly List<(Vector3 position, float yaw)> m_RailMasts = new List<(Vector3, float)>();
+        readonly List<(uint key, Vector3 position, float yaw)> m_RailMasts = new List<(uint, Vector3, float)>();
+
+        /// <summary>The railway mast models of each family (#967), by family and part: the family's own, or the original set's where its pack lacks it.</summary>
+        readonly uint[,] m_FamilyKeys = new uint[5, 5];
+
+        /// <summary>The family whose masts the railway now being drawn hangs from (#967).</summary>
+        OpenSquare.Core.Rail.CatenaryFamily m_Family;
 
         /// <summary>Railway portals, twin and tension masts and trolleybus bracket poles (#436).</summary>
         readonly List<(uint key, Matrix4x4 world)> m_Placed = new List<(uint, Matrix4x4)>();
@@ -340,11 +346,17 @@ namespace OpenSquare.Presentation.Roads
             m_TramCentreKey = catalog?.Find(TramCentrePoleModel)?.Key ?? 0;
             CatalogAsset mast = catalog?.Find(MastModel);
             m_MastKey = mast?.Key ?? 0;
-            m_RailMastKey = catalog?.Find(RailMastModel)?.Key ?? 0;
-            m_TwinKey = catalog?.Find(TwinMastModel)?.Key ?? 0;
-            m_Portal2Key = catalog?.Find(Portal2Model)?.Key ?? 0;
-            m_Portal4Key = catalog?.Find(Portal4Model)?.Key ?? 0;
-            m_TensionKey = catalog?.Find(TensionMastModel)?.Key ?? 0;
+            // Each family's railway masts (#967); a family the pack lacks a part of takes the original set's.
+            foreach (OpenSquare.Core.Rail.CatenaryFamily family in (OpenSquare.Core.Rail.CatenaryFamily[])System.Enum.GetValues(typeof(OpenSquare.Core.Rail.CatenaryFamily)))
+            {
+                foreach (OpenSquare.Core.Rail.CatenaryPart part in (OpenSquare.Core.Rail.CatenaryPart[])System.Enum.GetValues(typeof(OpenSquare.Core.Rail.CatenaryPart)))
+                {
+                    string id = OpenSquare.Core.Rail.CatenaryFamilies.Resolve(family, part, model => catalog?.Find(model) != null);
+                    m_FamilyKeys[(int)family, (int)part] = catalog?.Find(id)?.Key ?? 0;
+                }
+            }
+
+            UseFamily(OpenSquare.Core.Rail.CatenaryFamily.Ac50Hz);
             m_BracketKey = catalog?.Find(BracketPoleModel)?.Key ?? 0;
             m_RosetteKey = catalog?.Find(WallRosetteModel)?.Key ?? 0;
             m_PullOffKey = catalog?.Find(CurvePullOffModel)?.Key ?? 0;
@@ -415,7 +427,7 @@ namespace OpenSquare.Presentation.Roads
 
             m_Supports.Clear();
             foreach ((Vector3 position, float yaw) in m_Masts) m_Supports.Add(m_MastKey, position, yaw);
-            foreach ((Vector3 position, float yaw) in m_RailMasts) m_Supports.Add(m_RailMastKey, position, yaw);
+            foreach ((uint key, Vector3 position, float yaw) in m_RailMasts) m_Supports.Add(key, position, yaw);
             foreach ((uint key, Matrix4x4 pole) in m_TramPoles) m_Supports.Add(key, pole);
             foreach ((uint key, Matrix4x4 world) in m_Placed) m_Supports.Add(key, world);
         }
@@ -1280,6 +1292,8 @@ namespace OpenSquare.Presentation.Roads
         /// </summary>
         void AddRailMast(float3 centre, float3 across, CrossSection section, Mount mount, bool tension)
         {
+            // The masts of the family the line's power system, or its kind's rules, give it (#967).
+            UseFamily(RailSections.RailOf(section)?.MastFamily ?? OpenSquare.Core.Rail.CatenaryFamily.Ac50Hz);
             var tracks = new List<float>();
             for (int i = 0; i < section.Lanes.Count; i++)
             {
@@ -1314,13 +1328,25 @@ namespace OpenSquare.Presentation.Roads
                 {
                     // The model's mast stands behind its origin: the origin goes that far towards the track, so the cantilever ends over it.
                     float3 origin = foot + toward * CantileverMastBehindOrigin;
-                    m_RailMasts.Add((new Vector3(origin.x, centre.y, origin.z), AssetModels.YawOf(toward.xz)));
+                    m_RailMasts.Add((m_RailMastKey, new Vector3(origin.x, centre.y, origin.z), AssetModels.YawOf(toward.xz)));
                 }
                 else
                 {
                     m_Builder.AddBoxAt(Mast, foot, centre.y, math.atan2(across.z, -across.x), new float3(0.3f, MastHeight, 0.3f));
                 }
             }
+        }
+
+        /// <summary>Takes a family's railway mast models (#967) for the masts placed next.</summary>
+        void UseFamily(OpenSquare.Core.Rail.CatenaryFamily family)
+        {
+            m_Family = family;
+            int f = (int)family;
+            m_RailMastKey = m_FamilyKeys[f, (int)OpenSquare.Core.Rail.CatenaryPart.Cantilever];
+            m_TwinKey = m_FamilyKeys[f, (int)OpenSquare.Core.Rail.CatenaryPart.TwinCantilever];
+            m_Portal2Key = m_FamilyKeys[f, (int)OpenSquare.Core.Rail.CatenaryPart.Portal2];
+            m_Portal4Key = m_FamilyKeys[f, (int)OpenSquare.Core.Rail.CatenaryPart.Portal4];
+            m_TensionKey = m_FamilyKeys[f, (int)OpenSquare.Core.Rail.CatenaryPart.Tension];
         }
 
         /// <summary>
@@ -1340,7 +1366,9 @@ namespace OpenSquare.Presentation.Roads
             at.y = centre.y;
             uint key = 0;
             float stretch = 0f;
-            if (n == 2 && m_TwinKey != 0 && spread / TwinSpacing >= TwinStretchMin && spread / TwinSpacing <= TwinStretchMax)
+            // A family that hangs two tracks from a portal (#967: Japan's beam portals, the US corridor's bridges) takes it where it fits.
+            bool portalFirst = OpenSquare.Core.Rail.CatenaryFamilies.PrefersPortal(m_Family) && m_Portal2Key != 0 && spread / TwinSpacing >= PortalStretchMin && spread / TwinSpacing <= PortalStretchMax;
+            if (n == 2 && !portalFirst && m_TwinKey != 0 && spread / TwinSpacing >= TwinStretchMin && spread / TwinSpacing <= TwinStretchMax)
             {
                 key = m_TwinKey;
                 stretch = spread / TwinSpacing;

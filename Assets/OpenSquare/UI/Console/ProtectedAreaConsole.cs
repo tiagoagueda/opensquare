@@ -57,9 +57,11 @@ namespace OpenSquare.UI
             }
 
             ProtectedKind kinds = ProtectedAreas.At(map, at);
+            // TRANSLATORS: Console output in the protected area console. {0} is the to string; {1} is the to string
             string where = Translations.T("At {0}, {1}", at.x.ToString("0", Inv), at.y.ToString("0", Inv));
             if (kinds == ProtectedKind.None)
             {
+                // TRANSLATORS: Console output in the protected area console. {0} is the where
                 return Translations.T("{0}: not protected.", where);
             }
 
@@ -69,6 +71,7 @@ namespace OpenSquare.UI
                 if ((kinds & kind) != 0) names.Add(Translations.T(ProtectedAreaRules.Label(kind)));
             }
 
+            // TRANSLATORS: Console output in the protected area console. {0} is the where; {1} is a list of names, joined with commas
             string text = Translations.T("{0}: {1}.", where, string.Join(", ", names));
             string homes = ProtectedAreaRules.ZoneRefusal(kinds, "residential");
             string services = ProtectedAreaRules.BuildingRefusal(kinds, ProtectedBuilding.PublicService);
@@ -99,7 +102,9 @@ namespace OpenSquare.UI
 
             CommandQueue.Enqueue(new PaintProtectedAreaCommand(new float2(x, z), radius, kind, add));
             return add
+                // TRANSLATORS: Console output in the protected area console. {0} is the t; {1} is the to string; {2} is the to string; {3} is the to string
                 ? Translations.T("Protecting ({0}) within {1} m of {2}, {3}.", Translations.T(ProtectedAreaRules.Label(kind)), radius.ToString("0", Inv), x.ToString("0", Inv), z.ToString("0", Inv))
+                // TRANSLATORS: Console output in the protected area console. {0} is the t; {1} is the to string; {2} is the to string; {3} is the to string
                 : Translations.T("Lifting protection ({0}) within {1} m of {2}, {3}.", Translations.T(ProtectedAreaRules.Label(kind)), radius.ToString("0", Inv), x.ToString("0", Inv), z.ToString("0", Inv));
         }
 

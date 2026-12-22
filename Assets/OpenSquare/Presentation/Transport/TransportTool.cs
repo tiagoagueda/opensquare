@@ -92,12 +92,14 @@ namespace OpenSquare.Presentation.Transport
                 foreach (TransportFacilityType t in Core.Transit.DepotYards.DepotsFor(kind.Value, TransportCatalog.Types)) names.Add(NameUnits.Shown(t.Name));
                 return names.Count == 0
                     ? Translations.T("No depot runs this kind of line yet.")
+                    // TRANSLATORS: A text in the transport tool. {0} is a list of names, joined with commas
                     : Translations.T("Depots for this kind of line: {0}.", string.Join(", ", names));
             }
 
             if (depot == null) return null;
             var kinds = new List<string>();
             foreach (Core.Transit.TransitMode m in Core.Transit.DepotYards.KindsOf(depot)) kinds.Add(Translations.T(Core.Transit.LineKinds.Name(m)));
+            // TRANSLATORS: A text in the transport tool. {0} is a list of names, joined with commas
             return kinds.Count == 0 ? null : Translations.T("This depot runs: {0}.", string.Join(", ", kinds));
         }
         readonly List<float3> m_Stops = new List<float3>();
@@ -469,7 +471,7 @@ namespace OpenSquare.Presentation.Transport
                     {
                         if (!m_ManualYaw)
                         {
-                            m_Yaw = TransportEditor.FaceNearestRoad(em, ground, math.max(type.Width, type.Depth) * 0.5f + TransportEditor.EntranceReach, m_Yaw);
+                            m_Yaw = TransportEditor.FaceNearestGate(em, type, ground, math.max(type.Width, type.Depth) * 0.5f + TransportEditor.EntranceReach, m_Yaw);
                         }
 
                         m_Reason = TransportEditor.Check(em, type, ground, m_Yaw, editor, type.IsUnderground ? Levels : 0);
@@ -627,6 +629,7 @@ namespace OpenSquare.Presentation.Transport
                     m_Pending = null;
                     break;
                 case AddBusLineCommand line when line.Line != Entity.Null || line.Reason != null:
+                    // TRANSLATORS: A text in the transport tool. {0} is the number
                     LastMessage = line.Reason != null ? Translations.T(line.Reason) : Translations.T("Line {0} is open.", line.Number);
                     m_Pending = null;
                     break;
@@ -804,15 +807,18 @@ namespace OpenSquare.Presentation.Transport
                     what += " " + NameUnits.Shown(type.Name);
                     if (type.IsUnderground || type.IsUndergroundStation)
                     {
+                        // TRANSLATORS: A text in the transport tool. {0} is the t
                         what += " " + Translations.T("Below the water table: {0} (M changes it).", Translations.T(Core.Underground.GroundMitigations.Name(Mitigation)));
                     }
 
                     if (type.IsUndergroundStation && m_HasHover && m_HasStation)
                     {
                         float depth = m_Station.RailDepth;
+                        // TRANSLATORS: A text in the transport tool. {0} is a length
                         what += " " + Translations.T("Rails {0} below ground.", DisplayUnits.Length(depth));
                         if (m_Reason == null)
                         {
+                            // TRANSLATORS: A text in the transport tool. {0} is the count
                             what += " " + Translations.N(m_Station.Entrances.Count, "{0} entrance.", "{0} entrances.", m_Station.Entrances.Count);
                         }
 
@@ -821,6 +827,7 @@ namespace OpenSquare.Presentation.Transport
 
                     if (type.IsUnderground)
                     {
+                        // TRANSLATORS: A text in the transport tool. {0} is the count; {1} is the levels; {2} is the spaces
                         what += " " + Translations.N(Levels, "{0} basement level, {1} spaces, {2} deep ([ and ] change it).",
                             "{0} basement levels, {1} spaces, {2} deep ([ and ] change it).", Levels, type.Spaces(Levels), DisplayUnits.Height(type.DepthBelowGround(Levels)));
                     }
@@ -838,8 +845,10 @@ namespace OpenSquare.Presentation.Transport
 
                     what = !m_Depot.HasValue
                         ? Translations.T("Click the depot the line runs from.")
+                        // TRANSLATORS: A text in the transport tool. {0} is the count
                         : Translations.N(m_Stops.Count, "Click the stops in order ({0} so far); Enter opens the line. Right click takes a stop back.",
                             "Click the stops in order ({0} so far); Enter opens the line. Right click takes a stop back.", m_Stops.Count);
+                    // TRANSLATORS: A text in the transport tool. {0} is the count
                     what += " " + Translations.N(Buses, "{0} bus ([ and ] change it).", "{0} buses ([ and ] change it).", Buses);
                     what += " " + (LineKind.HasValue ? Translations.T(Core.Transit.LineKinds.Name(LineKind.Value)) : Translations.T("Kind of line: automatic, from the depot and the track."));
                     if (LineKind.HasValue && Core.Transit.LineNeeds.Hint(LineKind.Value) is string lineNeeds) what += "\n" + lineNeeds; // issue #829
@@ -847,6 +856,7 @@ namespace OpenSquare.Presentation.Transport
                     if (!string.IsNullOrEmpty(note)) what += "\n" + note;
                     if (m_Depot.HasValue && m_CatchStops.Count > 0)
                     {
+                        // TRANSLATORS: A text in the transport tool. {0} is a length; {1} is a number; {2} is a number
                         what += "\n" + Translations.T("Households within a {0} walk of these stops: {1}; not near any line yet: {2}.",
                             DisplayUnits.Length(m_CatchReach), DisplayUnits.Count(m_Catchment.Households), DisplayUnits.Count(m_Catchment.NewHouseholds)); // issue #724
                     }

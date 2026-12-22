@@ -33,10 +33,15 @@ namespace OpenSquare.UI
 
         static readonly (DistrictMeasure measure, string english)[] s_Columns =
         {
+            // TRANSLATORS: A name or label in the district compare hud. Short text: keep the translation short too
             (DistrictMeasure.Residents, Translations.Mark("Residents")),
+            // TRANSLATORS: A name or label in the district compare hud. Short text: keep the translation short too
             (DistrictMeasure.Happiness, Translations.Mark("Happiness")),
+            // TRANSLATORS: A name or label in the district compare hud. Short text: keep the translation short too
             (DistrictMeasure.Crime, Translations.Mark("Crime")),
+            // TRANSLATORS: A name or label in the district compare hud. Short text: keep the translation short too
             (DistrictMeasure.LandValue, Translations.Mark("Land value")),
+            // TRANSLATORS: A name or label in the district compare hud. Short text: keep the translation short too
             (DistrictMeasure.Coverage, Translations.Mark("Service coverage")),
         };
 
@@ -50,6 +55,7 @@ namespace OpenSquare.UI
             s_Pick = pick;
             if (s_Frame == null)
             {
+                // TRANSLATORS: A text in the district compare hud, beside the district icon. Short text: keep the translation short too
                 s_Frame = new PanelFrame("district_compare", HudSlot.Manage, IconKind.District, "Compare districts");
                 s_Frame.SetHelp("districts.compare");
                 s_Frame.Root.AddToClassList("os-compare-frame");
@@ -145,6 +151,7 @@ namespace OpenSquare.UI
             DistrictComparison.Sort(rows, s_SortBy);
 
             var head = Ui.Box("os-row", "os-compare-row");
+            // TRANSLATORS: A label in the district compare hud (element os-compare-name). Short text: keep the translation short too
             head.Add(Ui.Text("District", "os-compare-name"));
             foreach ((DistrictMeasure measure, string english) in s_Columns)
             {
@@ -219,6 +226,7 @@ namespace OpenSquare.UI
             {
                 if (!comparison.Counts(i) || double.IsNaN(row.ByService[i])) continue;
                 if (text.Length > 0) text.Append('\n');
+                // TRANSLATORS: A text in the district compare hud. {0} is the t; {1} is a percentage
                 text.Append(Translations.T("{0}: {1}", Translations.T(services[i].Name), DisplayUnits.Permille((int)Math.Round(row.ByService[i] * 1000))));
             }
 

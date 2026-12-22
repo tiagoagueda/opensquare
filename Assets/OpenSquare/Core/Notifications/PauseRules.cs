@@ -50,11 +50,14 @@ namespace OpenSquare.Core.Notifications
         {
             if (string.IsNullOrEmpty(reason))
             {
+                // TRANSLATORS: A text in the pause banner. Short text: keep the translation short too
                 return mayResume ? Translations.T("Paused: press Space to run") : Translations.T("Paused");
             }
 
             return mayResume
+                // TRANSLATORS: A text in the pause banner. {0} is the reason
                 ? Translations.T("Paused ({0}): press Space to run", reason)
+                // TRANSLATORS: A text in the pause banner. {0} is the reason
                 : Translations.T("Paused ({0})", reason);
         }
     }

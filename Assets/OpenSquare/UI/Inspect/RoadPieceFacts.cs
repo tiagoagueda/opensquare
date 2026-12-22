@@ -42,9 +42,13 @@ namespace OpenSquare.UI
             if (sim == null) return;
             AccidentsNear near = AccidentsNear.Of(sim.Incidents.History.Records, points, radius);
             if (near.Count == 0) return;
+            // TRANSLATORS: A text in the road piece facts. {0} is the crashes; {1} is the with injuries; {2} is the fatal
             string tip = near.Fatal > 0 ? Translations.T("{0} crashes, {1} with people hurt, {2} deadly", near.Crashes, near.WithInjuries, near.Fatal)
+                // TRANSLATORS: A text in the road piece facts. {0} is the crashes; {1} is the with injuries
                 : near.WithInjuries > 0 ? Translations.T("{0} crashes, {1} with people hurt", near.Crashes, near.WithInjuries)
+                // TRANSLATORS: A text in the road piece facts. {0} is the crashes
                 : Translations.T("{0} crashes; the rest, vehicles stalled in floods", near.Crashes);
+            // TRANSLATORS: A row in a panel in the road piece facts, beside the warning icon. {0} is the count
             view.Row(IconKind.Warning, Translations.T("{0} incidents here lately", near.Count), tip,
                 AccidentHistory.LevelOf(near.Count) == AccidentSpotLevel.Blackspot || near.Fatal > 0 ? FactTone.Bad
                 : AccidentHistory.LevelOf(near.Count) == AccidentSpotLevel.Repeated ? FactTone.Warning : FactTone.Normal);
@@ -55,6 +59,7 @@ namespace OpenSquare.UI
         {
             RoadWearCell cell = RoadWearSession.CellOf(segment);
             float condition = RoadWear.Condition(cell);
+            // TRANSLATORS: A text in the road piece facts. {0} is a number
             string value = Translations.T("Surface {0} % sound", DisplayUnits.Number(math.round(condition * 100f), "0"));
             if (cell.Repairing)
             {
@@ -63,6 +68,7 @@ namespace OpenSquare.UI
             }
 
             int loss = RoadWearSession.SpeedLossPermilleOf(segment);
+            // TRANSLATORS: A text in the road piece facts. {0} is a number
             string tip = loss > 0 ? Translations.T("Worn: traffic goes {0} % slower on it", DisplayUnits.Number(loss / 10.0, "0")) : null;
             if (RoadWear.NeedsRepair(cell)) tip = (tip != null ? tip + "\n" : string.Empty) + Translations.T("Due for resurfacing by the roads department.");
             view.Row(IconKind.Road, value, tip, RoadWear.NeedsRepair(cell) ? FactTone.Bad : loss > 0 ? FactTone.Warning : FactTone.Normal);
@@ -93,6 +99,7 @@ namespace OpenSquare.UI
                 chip.enableRichText = false; // a player's text, shown as typed
                 chip.style.backgroundColor = UiColours.FromFloats(r, g, b);
                 chip.style.color = UiColours.OnGround(LineColours.Dark(found.line.ColourRgb));
+                // TRANSLATORS: A tooltip in the road piece facts. {0} is the to string
                 chip.tooltip = string.IsNullOrEmpty(name) ? Translations.T("Line {0}", number.ToString(Translations.Culture)) : name;
                 badges.Add(chip);
             }

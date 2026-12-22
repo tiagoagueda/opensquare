@@ -8,6 +8,8 @@ using UnityEngine.Rendering;
 
 namespace OpenSquare.Presentation.Terrain
 {
+    using ChunkKey = OpenSquare.Core.Terrain.TerrainChunkKey;
+
     /// <summary>
     /// Draws the map's ground as a quadtree of chunks around the camera. Every
     /// chunk is 64 by 64 cells of one pyramid level, so near chunks are 8 m
@@ -35,15 +37,6 @@ namespace OpenSquare.Presentation.Terrain
         [SerializeField] float m_BuildBudgetMs = 6f;
         [SerializeField] int m_MaxCachedMeshes = 2000;
 
-        readonly struct ChunkKey : System.IEquatable<ChunkKey>
-        {
-            public readonly int Level, X, Z;
-            public ChunkKey(int level, int x, int z) { Level = level; X = x; Z = z; }
-            public bool Equals(ChunkKey o) => Level == o.Level && X == o.X && Z == o.Z;
-            public override bool Equals(object obj) => obj is ChunkKey o && Equals(o);
-            public override int GetHashCode() => (int)math.hash(new int3(Level, X, Z));
-        }
-
         sealed class Chunk
         {
             public Mesh Mesh;
@@ -67,6 +60,7 @@ namespace OpenSquare.Presentation.Terrain
         readonly List<ChunkKey> m_Wanted = new List<ChunkKey>();
         readonly List<ChunkKey> m_Draw = new List<ChunkKey>();
         readonly HashSet<ChunkKey> m_DrawSet = new HashSet<ChunkKey>();
+        readonly HashSet<ChunkKey> m_Uncovered = new HashSet<ChunkKey>();
         readonly List<ChunkKey> m_Evict = new List<ChunkKey>();
 
         TerrainMap m_Map;
@@ -425,39 +419,8 @@ namespace OpenSquare.Presentation.Terrain
 
         void CollectDrawList()
         {
-            m_Draw.Clear();
-            m_DrawSet.Clear();
-            foreach (ChunkKey wanted in m_Wanted)
-            {
-                // Until a chunk is built, its nearest built ancestor stands in.
-                ChunkKey key = wanted;
-                while (!m_Chunks.ContainsKey(key) && key.Level < m_Map.LevelCount - 1)
-                {
-                    key = new ChunkKey(key.Level + 1, key.X >> 1, key.Z >> 1);
-                }
-
-                if (m_Chunks.ContainsKey(key) && m_DrawSet.Add(key))
-                {
-                    m_Draw.Add(key);
-                }
-            }
-
-            // A stand-in ancestor covers its built children too; drop those to avoid z-fighting.
-            m_Draw.RemoveAll(k => HasAncestorIn(k, m_DrawSet));
-        }
-
-        bool HasAncestorIn(ChunkKey key, HashSet<ChunkKey> set)
-        {
-            for (int level = key.Level + 1; level < m_Map.LevelCount; level++)
-            {
-                int shift = level - key.Level;
-                if (set.Contains(new ChunkKey(level, key.X >> shift, key.Z >> shift)))
-                {
-                    return true;
-                }
-            }
-
-            return false;
+            // Until a chunk is built, its nearest built ancestor stands in, or else its built descendants.
+            TerrainStandIns.Collect(m_Wanted, m_Chunks, m_Map.LevelCount - 1, m_Draw, m_DrawSet, m_Uncovered);
         }
 
         void Draw(Camera camera)

@@ -100,6 +100,7 @@ namespace OpenSquare.UI
             m_Text.text = n.Title;
             string go = n.HasLocation ? Translations.T("Click to look") : Translations.T("Click for the timeline");
             m_Line.tooltip = string.IsNullOrEmpty(n.Body) ? go : n.Body + "\n" + go;
+            // TRANSLATORS: A tooltip in the news ticker strip. {0} is the area name
             m_MuteArea.tooltip = Translations.T("No more news about {0} on the ticker (Settings turns it back on)", SettingsPage.AreaName(n.Area));
         }
 

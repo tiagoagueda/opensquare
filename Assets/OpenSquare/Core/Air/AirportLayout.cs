@@ -275,8 +275,11 @@ namespace OpenSquare.Core.Air
             for (int i = 0; i < n; i++)
             {
                 float along = -half + RunwayPieceM * (i + 0.5f);
+                // TRANSLATORS: A text in the airport layout. Short text: keep the translation short too
                 if (i == 0) Add(AirportPieceKind.RunwayThreshold, pack + "runway-threshold", along, 0f, h + 90f);
+                // TRANSLATORS: A text in the airport layout. Short text: keep the translation short too
                 else if (i == n - 1) Add(AirportPieceKind.RunwayThreshold, pack + "runway-threshold", along, 0f, h - 90f);
+                // TRANSLATORS: A text in the airport layout. Short text: keep the translation short too
                 else Add(AirportPieceKind.RunwaySection, pack + "runway-section", along, 0f, alongYaw);
             }
 
@@ -284,6 +287,7 @@ namespace OpenSquare.Core.Air
             int m = Math.Max(1, (int)Math.Ceiling(Runway.LengthM / TaxiwayPieceM - 0.001));
             for (int i = 0; i < m; i++)
             {
+                // TRANSLATORS: A text in the airport layout. Short text: keep the translation short too
                 Add(AirportPieceKind.Taxiway, pack + "taxiway-section", -m * TaxiwayPieceM * 0.5f + TaxiwayPieceM * (i + 0.5f), TaxiwayAcross, alongYaw);
             }
 
@@ -294,6 +298,7 @@ namespace OpenSquare.Core.Air
             {
                 for (int i = 0; i < links; i++)
                 {
+                    // TRANSLATORS: A text in the airport layout. Short text: keep the translation short too
                     Add(AirportPieceKind.Taxiway, pack + "taxiway-section", along, linkTo - TaxiwayPieceM * (i + 0.5f), acrossYaw);
                 }
             }
@@ -319,6 +324,7 @@ namespace OpenSquare.Core.Air
             {
                 (float along, bool contact) = standsAlong[i];
                 apronHalf = Math.Max(apronHalf, Math.Abs(along) + StandWidthM * 0.5f);
+                // TRANSLATORS: A text in the airport layout. Short text: keep the translation short too
                 Add(AirportPieceKind.Stand, pack + "aircraft-stand", along, StandsAcross, facingRunway);
                 (float x, float z) = Point(along, StandsAcross);
                 (float sx, float sz) = Point(along, StandsAcross + StopBarM);
@@ -333,18 +339,23 @@ namespace OpenSquare.Core.Air
                 float bridgeAcross = TerminalAcross - JetBridgeSetbackM;
                 foreach ((float along, bool contact) in standsAlong)
                 {
+                    // TRANSLATORS: A text in the airport layout. Short text: keep the translation short too
                     if (contact) Add(AirportPieceKind.JetBridge, pack + "jet-bridge", along, bridgeAcross, facingRunway);
                 }
             }
 
+            // TRANSLATORS: A text in the airport layout. Short text: keep the translation short too
             // The tower and the fire station at the ends of the apron, the hangar beyond the tower, the windsock across from end A's touchdown zone.
             Add(AirportPieceKind.ControlTower, pack + "control-tower", apronHalf + 60f, StandsAcross + 10f, facingRunway);
+            // TRANSLATORS: A text in the airport layout. Short text: keep the translation short too
             Add(AirportPieceKind.FireStation, pack + "airport-fire-station", -(apronHalf + 60f), StandsAcross, facingRunway);
             if (Type.Hangar)
             {
+                // TRANSLATORS: A text in the airport layout. Short text: keep the translation short too
                 Add(AirportPieceKind.Hangar, pack + "hangar", apronHalf + 200f, TaxiwayAcross + TaxiwayHalfM + 32f, facingRunway);
             }
 
+            // TRANSLATORS: A text in the airport layout. Short text: keep the translation short too
             Add(AirportPieceKind.Windsock, pack + "windsock", -half + 300f, -(Type.StripHalfWidthM - 15f), 0f);
         }
 

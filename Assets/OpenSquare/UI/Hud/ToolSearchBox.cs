@@ -71,6 +71,7 @@ namespace OpenSquare.UI
             m_Field.RegisterValueChangedCallback(e => Show(e.newValue));
             m_Field.RegisterCallback<KeyDownEvent>(OnKey, TrickleDown.TrickleDown);
             top.Add(m_Field);
+            // TRANSLATORS: A button label in the tool search box, beside the close icon. Short text: keep the translation short too
             top.Add(Ui.IconButton(IconKind.Close, "Close", Close, "os-quiet"));
             Root.Add(top);
             m_Results = Ui.Box("os-col");
@@ -147,6 +148,7 @@ namespace OpenSquare.UI
             List<HudSearchEntry> found = HudSearch.Find(Entries(), query, Limit);
             if (found.Count == 0)
             {
+                // TRANSLATORS: A label in the tool search box (element os-note). Short text: keep the translation short too
                 m_Results.Add(Ui.Text("Nothing found.", "os-note"));
                 return;
             }
@@ -220,7 +222,9 @@ namespace OpenSquare.UI
                 {
                     HudBlock.None => null,
                     HudBlock.Locked => Hud.LockedBecause(translatedName, Scripting.GameAchievements.WhyLocked(world.EntityManager, feature)),
+                    // TRANSLATORS: A text in the tool search box. {0} is the translated name; {1} is the t
                     HudBlock.Refused => Translations.T("{0} ({1})", translatedName, Translations.T(refusal)),
+                    // TRANSLATORS: A text in the tool search box. {0} is the translated name
                     HudBlock.States => Translations.T("{0} (the state's)", translatedName),
                     _ => Hud.NotYoursTool(translatedName, toolId),
                 };
@@ -267,6 +271,7 @@ namespace OpenSquare.UI
                 string name = Translations.T(overlay.Name);
                 entries.Add(new HudSearchEntry
                 {
+                    // TRANSLATORS: A text in the tool search box. Short text: keep the translation short too
                     Kind = HudSearchKind.Overlay, Id = overlay.Id, Name = name, EnglishName = overlay.Name, Group = Translations.T("Overlays"),
                     Locked = overlay.Available ? null : Translations.T(overlay.Coming), Target = overlay,
                 });
@@ -280,6 +285,7 @@ namespace OpenSquare.UI
                 });
             }
 
+            // TRANSLATORS: A text in the tool search box. Short text: keep the translation short too
             // The pages of the game guide (#673): the "Guide" group, found by title, keyword and summary.
             string guideGroup = Translations.T("Guide");
             foreach (GuidePage page in GuideHud.Catalog.All)

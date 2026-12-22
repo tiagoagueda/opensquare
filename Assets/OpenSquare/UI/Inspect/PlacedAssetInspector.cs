@@ -66,16 +66,22 @@ namespace OpenSquare.UI
 
         static string OwnerName(AttractionOwner owner) => owner switch
         {
+            // TRANSLATORS: A text in the placed asset inspector. Short text: keep the translation short too
             AttractionOwner.State => Translations.T("the state"),
             AttractionOwner.Private => Translations.T("a private owner"),
+            // TRANSLATORS: A text in the placed asset inspector. Short text: keep the translation short too
             _ => Translations.T("the city"),
         };
 
         static string KindName(CommerceKind kind) => kind switch
         {
+            // TRANSLATORS: A text in the placed asset inspector. Short text: keep the translation short too
             CommerceKind.Restaurant => Translations.T("Restaurant"),
+            // TRANSLATORS: A text in the placed asset inspector. Short text: keep the translation short too
             CommerceKind.Cafe => Translations.T("Café"),
+            // TRANSLATORS: A text in the placed asset inspector. Short text: keep the translation short too
             CommerceKind.Bar => Translations.T("Bar"),
+            // TRANSLATORS: A text in the placed asset inspector. Short text: keep the translation short too
             _ => Translations.T("Shop"),
         };
 
@@ -85,6 +91,7 @@ namespace OpenSquare.UI
             AssetDefinition def = AssetCatalog.Current?.Find(placed.AssetKey)?.Definition;
             if (def == null)
             {
+                // TRANSLATORS: A heading in the placed asset inspector, beside the notable icon. Short text: keep the translation short too
                 view.Title(IconKind.Notable, Translations.T("Placed asset"));
                 return;
             }
@@ -94,7 +101,9 @@ namespace OpenSquare.UI
             if (def.Structure != null && def.Structure.IsSet)
             {
                 view.Section(IconKind.Road, Translations.T("Networks it carries"));
+                // TRANSLATORS: A row in a panel in the placed asset inspector, beside the road icon. {0} is a speed
                 if (def.Structure.RoadSpeedKmh > 0) view.Row(IconKind.Road, Translations.T("Road: {0}", DisplayUnits.Speed(def.Structure.RoadSpeedKmh)));
+                // TRANSLATORS: A row in a panel in the placed asset inspector, beside the train icon. {0} is a speed
                 if (def.Structure.RailSpeedKmh > 0) view.Row(IconKind.Train, Translations.T("Railway: {0}", DisplayUnits.Speed(def.Structure.RailSpeedKmh)));
             }
 
@@ -103,10 +112,13 @@ namespace OpenSquare.UI
 
             if (def.Broadcast != null && def.Broadcast.IsSet)
             {
+                // TRANSLATORS: A text in the placed asset inspector, beside the radio tower icon. Short text: keep the translation short too
                 view.Section(IconKind.RadioTower, Translations.T("Transmitter"));
                 foreach (BroadcastService s in def.Broadcast.Services.Where(s => s.IsSet))
                 {
+                    // TRANSLATORS: "Television": A text in the placed asset inspector. Short text: keep the translation short too | "Radio": A text in the placed asset inspector. Short text: keep the translation short too | "Mobile phones": A text in the placed asset inspector. Short text: keep the translation short too
                     string what = s.Kind == BroadcastKind.Tv ? Translations.T("Television") : s.Kind == BroadcastKind.Radio ? Translations.T("Radio") : Translations.T("Mobile phones");
+                    // TRANSLATORS: A row in a panel in the placed asset inspector, beside the radio tower icon. {0} is the what; {1} is the kilometres
                     view.Row(IconKind.RadioTower, Translations.T("{0}: {1}", what, DisplayUnits.Kilometres(s.RangeKm * 1000.0)),
                         Translations.T("It covers its area whether visitors come or not."));
                 }
@@ -115,25 +127,32 @@ namespace OpenSquare.UI
             AttractionSpec spec = AssetAttraction.Of(def);
             if (spec != null)
             {
+                // TRANSLATORS: A text in the placed asset inspector, beside the ticket icon. Short text: keep the translation short too
                 view.Section(IconKind.Ticket, Translations.T("Visitors"));
+                // TRANSLATORS: A row in a panel in the placed asset inspector, beside the clock icon. {0} is the to string
                 view.Row(IconKind.Clock, Translations.T("Open {0}", spec.Hours.ToString()));
                 view.Row(IconKind.Ticket, spec.TicketCents > 0
+                    // TRANSLATORS: A row in a panel in the placed asset inspector, beside the ticket icon. {0} is an amount of money; {1} is the owner name
                     ? Translations.T("Ticket {0}, run by {1}", DisplayUnits.Money(spec.TicketCents / 100.0), OwnerName(spec.Owner))
+                    // TRANSLATORS: A row in a panel in the placed asset inspector, beside the ticket icon. {0} is the owner name
                     : Translations.T("Free, run by {0}", OwnerName(spec.Owner)),
                     spec.Owner == AttractionOwner.Municipal ? Translations.T("Its tickets come in on the city's budget.") : Translations.T("Its tickets are its owner's, not the city's."));
                 AttractionTotals totals = TourismSystem.Log(em).Of(-(long)placed.Id - 1);
+                // TRANSLATORS: A row in a panel in the placed asset inspector, beside the residents icon. {0} is a number; {1} is an amount of money
                 view.Row(IconKind.Residents, Translations.T("{0} visitors so far, {1} in tickets", DisplayUnits.Number(totals.Visitors), DisplayUnits.Money(totals.TicketCents / 100.0)));
                 if (spec.ClosesInStorms) view.Note(Translations.T("It closes on days of storms."));
                 if (def.Structure != null && def.Structure.IsSet) view.Note(Translations.T("Works that close its roads close its visits too."));
             }
             else if (def.Attraction != null && def.Attraction.None)
             {
+                // TRANSLATORS: A text in the placed asset inspector, beside the ticket icon. Short text: keep the translation short too
                 view.Section(IconKind.Ticket, Translations.T("Visitors"));
                 view.Row(IconKind.EyeOff, Translations.T("Not open to visitors"));
             }
 
             if (def.Commerce != null)
             {
+                // TRANSLATORS: A text in the placed asset inspector, beside the shop icon. {0} is the owner name
                 view.Section(IconKind.Shop, Translations.T("Businesses inside, let by {0}", OwnerName(def.Commerce.Owner)));
                 EconomyWorld economy = EconomySession.Current;
                 List<CommerceUnit> units = AssetCommerceUnits.Of(em, target.Entity);
@@ -142,7 +161,9 @@ namespace OpenSquare.UI
                 {
                     Firm firm = u.FirmId >= 0 ? economy?.FirmById(u.FirmId) : null;
                     view.Row(IconKind.Shop, firm != null
+                        // TRANSLATORS: A row in a panel in the placed asset inspector, beside the shop icon. {0} is the kind name; {1} is an area; {2} is the t
                         ? Translations.T("{0}, {1}: {2}", KindName(u.Kind), DisplayUnits.Area(u.FloorAreaM2), Translations.T(firm.Industry.Name))
+                        // TRANSLATORS: A row in a panel in the placed asset inspector, beside the shop icon. {0} is the kind name; {1} is an area
                         : Translations.T("{0}, {1}: vacant", KindName(u.Kind), DisplayUnits.Area(u.FloorAreaM2)));
                 }
             }

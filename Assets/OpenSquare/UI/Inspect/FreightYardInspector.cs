@@ -132,6 +132,7 @@ namespace OpenSquare.UI
             foreach (int gauge in FreightTrains.YardGauges(Core.Rail.RailRules.Current))
             {
                 int g = gauge;
+                // TRANSLATORS: A text in the freight yard inspector. {0} is a value
                 // A length of track, its rails as far apart as the gauge; the number on mouse-over.
                 // units-ignore: a gauge is named by its millimetres everywhere, as on the track tools.
                 Button tile = Tile(new Icon(Core.Pictures.GlyphNames.Gauge(g)), null, Translations.T("{0} mm gauge", g), trackSet && track.GaugeMm == g,
@@ -150,7 +151,9 @@ namespace OpenSquare.UI
                 row.Add(Tile(icon, null, name, trackSet && track.Wired == wired && track.ThirdRail == thirdRail,
                     () => CommandQueue.Enqueue(new SetFreightYardTrackCommand(at, false, track.GaugeMm, wired, thirdRail))));
             Add(IconKind.Ban, Translations.T("No wires: diesel locomotives only"), false, false);
+            // TRANSLATORS: A text in the freight yard inspector, beside the power line icon. Short text: keep the translation short too
             Add(IconKind.PowerLine, Translations.T("Overhead wires"), true, false);
+            // TRANSLATORS: A text in the freight yard inspector, beside the cable icon. Short text: keep the translation short too
             Add(IconKind.Cable, Translations.T("Third rail"), false, true);
             return row;
         }
@@ -202,10 +205,15 @@ namespace OpenSquare.UI
                 row.Add(tile);
             }
 
+            // TRANSLATORS: A text in the freight yard inspector (element os-yard-crane). {0} is the count
             Add("os-yard-crane", yard.Cranes, Translations.N(yard.Cranes, "{0} crane or reach stacker, for containers", "{0} cranes or reach stackers, for containers"));
+            // TRANSLATORS: A text in the freight yard inspector (element os-yard-hopper). {0} is the count
             Add("os-yard-hopper", yard.Hoppers, Translations.N(yard.Hoppers, "{0} track hopper, for bulk", "{0} track hoppers, for bulk"));
+            // TRANSLATORS: A text in the freight yard inspector (element os-yard-pump). {0} is the count
             Add("os-yard-pump", yard.Pumps, Translations.N(yard.Pumps, "{0} pump, for liquids", "{0} pumps, for liquids"));
+            // TRANSLATORS: A text in the freight yard inspector (element os-yard-forklift). {0} is the count
             Add("os-yard-forklift", yard.Forklifts, Translations.N(yard.Forklifts, "{0} forklift, for goods", "{0} forklifts, for goods"));
+            // TRANSLATORS: A text in the freight yard inspector (element os-yard-ramp). {0} is the count
             Add("os-yard-ramp", yard.Ramps, Translations.N(yard.Ramps, "{0} ramp, for vehicles", "{0} ramps, for vehicles"));
             return row;
         }

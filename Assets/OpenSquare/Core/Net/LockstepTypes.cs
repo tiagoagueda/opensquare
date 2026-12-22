@@ -100,7 +100,7 @@ namespace OpenSquare.Core.Net
 
         /// <summary>
         /// The game's password (#1058): the host's choice, a joiner's answer.
-        /// Never sent: a joiner proves it (<see cref="LockstepSession.PasswordProof"/>).
+        /// Never sent: a joiner proves it by SPAKE2 (<see cref="Spake2"/>, #1164).
         /// Empty: an open game, which takes players from the local network only.
         /// </summary>
         public string Password = "";

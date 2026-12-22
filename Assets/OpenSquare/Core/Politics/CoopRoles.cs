@@ -252,6 +252,7 @@ namespace OpenSquare.Core.Politics
                 {
                     string office = OfficeFor(state, p, grants)?.Name;
                     string who = GovernanceText.Who(p, local);
+                    // TRANSLATORS: A text in the coop roles. {0} is the who; {1} is the office
                     return office == null ? who : Translations.T("{0} ({1})", who, office);
                 }));
             }
@@ -345,6 +346,7 @@ namespace OpenSquare.Core.Politics
             string who = Holders(state, local, grants);
             return who == null
                 ? Translations.T("Not your office's to change: you can look, but its decisions are another role's.")
+                // TRANSLATORS: A text in the coop roles. {0} is the who
                 : Translations.T("Not your office's to change: you can look, but its decisions are for {0}.", who);
         }
 
@@ -352,6 +354,7 @@ namespace OpenSquare.Core.Politics
         public static string SummaryNote(GovernanceState state, int local, string checkId, NotificationArea area)
         {
             string who = Holders(state, local, FixersOf(checkId, area));
+            // TRANSLATORS: A text in the coop roles. {0} is the who
             return who == null ? string.Empty : Translations.T("{0} is responsible for this; you hear it because it is getting worse.", who);
         }
 

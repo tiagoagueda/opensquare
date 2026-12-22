@@ -536,8 +536,10 @@ namespace OpenSquare.Core.Multiplayer
         {
             Politics.GovernanceState government = Started && Politics.GovernanceSession.Current != null ? Politics.GovernanceSession.GovernmentOf(from) : null;
             Chat.Add(new ChatMessage(from,
+                // TRANSLATORS: A text in the lobby controller. {0} is the from
                 ChatText.Clean(name, LobbyState.MaxNameChars) ?? Translations.T("Player {0}", from + 1),
                 ChatRoles.Of(from, State, government, RoleDefinition),
+                // TRANSLATORS: A text in the lobby controller. {0} is a value
                 text, own, to, to == ChatMessage.Everyone ? null : ChatText.Clean(toName, LobbyState.MaxNameChars) ?? Translations.T("Player {0}", to + 1)));
         }
 

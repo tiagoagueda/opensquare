@@ -19,6 +19,7 @@ namespace OpenSquare.UI
                 return;
             }
 
+            // TRANSLATORS: A name or label in the ropeway hud. Short text: keep the translation short too
             // The same group as the bus, tram and train tools (TransportHud).
             string group = Translations.Mark("Buses");
 
@@ -72,6 +73,7 @@ namespace OpenSquare.UI
                 Hint = () => runs.Hint(),
             });
 
+            // TRANSLATORS: A name or label in the ropeway hud. Short text: keep the translation short too
             Run("plain", Translations.Mark("Ski run"), false);
             Run("snowmaking", Translations.Mark("Ski run with snowmaking"), true);
             HudRegistry.Register(new HudTool

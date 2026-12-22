@@ -113,13 +113,21 @@ namespace OpenSquare.Core.Politics
         {
             switch (t)
             {
+                // TRANSLATORS: A name or label in the topics. Short text: keep the translation short too
                 case Topic.Commute: return Translations.Mark("Commute");
+                // TRANSLATORS: A name or label in the topics. Short text: keep the translation short too
                 case Topic.Housing: return Translations.Mark("Housing costs");
+                // TRANSLATORS: A name or label in the topics. Short text: keep the translation short too
                 case Topic.Services: return Translations.Mark("Public services");
+                // TRANSLATORS: A name or label in the topics. Short text: keep the translation short too
                 case Topic.Pollution: return Translations.Mark("Pollution");
+                // TRANSLATORS: A name or label in the topics. Short text: keep the translation short too
                 case Topic.Noise: return Translations.Mark("Noise");
+                // TRANSLATORS: A name or label in the topics. Short text: keep the translation short too
                 case Topic.Safety: return Translations.Mark("Safety");
+                // TRANSLATORS: A name or label in the topics. Short text: keep the translation short too
                 case Topic.Jobs: return Translations.Mark("Jobs");
+                // TRANSLATORS: A name or label in the topics. Short text: keep the translation short too
                 default: return Translations.Mark("Taxes");
             }
         }

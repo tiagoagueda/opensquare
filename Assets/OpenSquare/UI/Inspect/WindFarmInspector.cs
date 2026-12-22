@@ -122,6 +122,7 @@ namespace OpenSquare.UI
             NeedsChecklist.Facility(em, target.Entity, facility, type, view);
 
             long upkeepCents = Difficulty.Upkeep(type.CostCents * UtilityCosts.UpkeepBp(type) / 10_000);
+            // TRANSLATORS: A row in a panel in the wind farm inspector, beside the money icon. {0} is an amount of money; {1} is an amount of money
             view.Row(IconKind.Money, Translations.T("Built for {0}; upkeep {1} a year", DisplayUnits.Money(type.CostCents / 100.0), DisplayUnits.Money(upkeepCents / 100.0)));
 
             float3 at = facility.Position;
@@ -141,9 +142,11 @@ namespace OpenSquare.UI
             // A facility under a project concession: the contract is bought back first, at the price now (M13 wave 3).
             string cannotPay = ProjectRemoval.Refusal(em, at, 2f, Core.GameSession.IsScenarioEditor, out long buyOut);
             VisualElement remove = buyOut > 0
+                // TRANSLATORS: A row in a panel in the wind farm inspector, beside the bulldoze icon. {0} is an amount of money
                 ? view.Row(IconKind.Bulldoze, Translations.T("Pull it down: buys the concession back first, for {0}", DisplayUnits.Money(buyOut / 100.0)),
                     cannotPay != null ? Translations.T(cannotPay) : null, cannotPay != null ? FactTone.Warning : FactTone.Normal)
                 : view.Row(IconKind.Bulldoze, Translations.T("Pull it down"));
+            // TRANSLATORS: A button label in the wind farm inspector. Short text: keep the translation short too
             Button pull = Ui.Button("Pull down", () => CommandQueue.Enqueue(new RemoveUtilityCommand(at, 2f) { AsState = asState }));
             pull.SetEnabled(cannotPay == null);
             remove.Add(pull);
@@ -153,11 +156,14 @@ namespace OpenSquare.UI
         {
             bool offshore = WindFarms.IsOffshore(type);
             view.Title(IconKind.Wind, Translations.T(type.Name),
+                // TRANSLATORS: A heading in the wind farm inspector, beside the wind icon. {0} is a height; {1} is a length
                 Translations.T("Hub {0} up, rotor {1} across", DisplayUnits.Height(type.HubHeightM), DisplayUnits.Length(type.RotorDiameterM)));
 
             UtilityStatus.Facilities.TryGetValue(e, out FacilityStatus status);
             bool solved = UtilityStatus.WindTurbines.TryGetValue(e, out WindTurbineStatus turbine);
+            // TRANSLATORS: A row in a panel in the wind farm inspector, beside the power line icon. {0} is the megawatts; {1} is the megawatts
             view.Row(IconKind.PowerLine, Translations.T("Now: {0}, of {1} in this wind", Megawatts(status.Output), Megawatts(status.Available)),
+                // TRANSLATORS: A row in a panel in the wind farm inspector, beside the power line icon. {0} is the megawatts
                 Translations.T("Rated {0}. The power solver takes what the grid needs, up to what the wind at the hub gives.", Megawatts(type.Capacity)));
             if (!solved)
             {
@@ -166,11 +172,14 @@ namespace OpenSquare.UI
             }
 
             WindTurbineReading reading = turbine.Reading;
+            // TRANSLATORS: A row in a panel in the wind farm inspector, beside the wind icon. {0} is a speed; {1} is the wind from
             view.Row(IconKind.Wind, Translations.T("Wind at the hub: {0}, from the {1}", Speed(reading.Speed), WindFrom(UtilityStatus.Wind.WindFrom)),
+                // TRANSLATORS: A row in a panel in the wind farm inspector, beside the wind icon. {0} is a speed; {1} is a speed; {2} is a speed
                 Translations.T("The hour's mean wind at the height of its hub: nothing below {0}, full output from {1}, stopped from {2}.",
                     Speed(WindField.CutInSpeed), Speed(WindField.RatedSpeed), Speed(WindField.CutOutSpeed)));
             if (reading.WakePermille < 1000)
             {
+                // TRANSLATORS: A row in a panel in the wind farm inspector, beside the wind icon. {0} is a number
                 view.Row(IconKind.Wind, Translations.T("The turbines upwind take {0} % of its wind", DisplayUnits.Number((1000 - reading.WakePermille) / 10.0, "0.#")),
                     Translations.T("Each turbine leaves a wake of slower air downwind; space them further apart along the wind to lose less."), FactTone.Warning);
             }
@@ -185,12 +194,16 @@ namespace OpenSquare.UI
                 int change = (int)Math.Round((exposure - 1f) * 100f);
                 if (change > 0)
                 {
+                    // TRANSLATORS: A row in a panel in the wind farm inspector, beside the mountain icon. {0} is a height; {1} is the change
                     view.Row(IconKind.Mountain, Translations.T("Stands {0} above the ground round it: {1} % more wind", DisplayUnits.Height(turbine.ReliefMetres), change),
+                        // TRANSLATORS: A row in a panel in the wind farm inspector, beside the mountain icon. {0} is a length
                         Translations.T("Measured against the mean of the ground within {0}.", DisplayUnits.Length(WindFarms.ReliefRadius)));
                 }
                 else if (change < 0)
                 {
+                    // TRANSLATORS: A row in a panel in the wind farm inspector, beside the mountain icon. {0} is a height; {1} is the change
                     view.Row(IconKind.Mountain, Translations.T("Stands {0} below the ground round it: {1} % less wind", DisplayUnits.Height(-turbine.ReliefMetres), -change),
+                        // TRANSLATORS: A row in a panel in the wind farm inspector, beside the mountain icon. {0} is a length
                         Translations.T("Measured against the mean of the ground within {0}.", DisplayUnits.Length(WindFarms.ReliefRadius)), FactTone.Warning);
                 }
             }
@@ -212,6 +225,7 @@ namespace OpenSquare.UI
             }
 
             UtilityStatus.WindFarms.TryGetValue(turbine.Farm, out WindFarmSummary farm);
+            // TRANSLATORS: A row in a panel in the wind farm inspector, beside the transformer icon. {0} is the turbines; {1} is the megawatts; {2} is the megawatts
             view.Row(IconKind.Transformer, Translations.T("In a wind farm of {0} turbines: {1} now of {2}", farm.Turbines, Megawatts(farm.OutputWatts), Megawatts(farm.RatedWatts)));
             if (status.Available > 0 && status.Output <= 0)
             {
@@ -222,18 +236,24 @@ namespace OpenSquare.UI
         static void FillSubstation(Entity e, FacilityType type, InspectView view)
         {
             UtilityStatus.WindFarms.TryGetValue(e, out WindFarmSummary farm);
+            // TRANSLATORS: A heading in the wind farm inspector, beside the transformer icon. {0} is the turbines
             view.Title(IconKind.Transformer, Translations.T(type.Name), Translations.T("Wind farm of {0} turbines", farm.Turbines));
 
+            // TRANSLATORS: A row in a panel in the wind farm inspector, beside the power line icon. {0} is the megawatts; {1} is the megawatts
             view.Row(IconKind.PowerLine, Translations.T("Now: {0}, of {1} in this wind", Megawatts(farm.OutputWatts), Megawatts(farm.AvailableWatts)),
+                // TRANSLATORS: A row in a panel in the wind farm inspector, beside the power line icon. {0} is the megawatts
                 Translations.T("Rated {0}. The power solver takes what the grid needs, up to what the wind at the hub gives.", Megawatts(farm.RatedWatts)));
             if (farm.RatedWatts > 0)
             {
+                // TRANSLATORS: A row in a panel in the wind farm inspector, beside the wind icon. {0} is a number
                 view.Row(IconKind.Wind, Translations.T("The wind lets the farm give {0} % of its rating now", DisplayUnits.Number(100.0 * farm.AvailableWatts / farm.RatedWatts, "0")),
+                    // TRANSLATORS: A row in a panel in the wind farm inspector, beside the wind icon. {0} is a speed; {1} is the wind from; {2} is a height
                     Translations.T("Wind: {0}, from the {1}, measured {2} above the ground.", Speed(UtilityStatus.Wind.WindSpeed), WindFrom(UtilityStatus.Wind.WindFrom), DisplayUnits.Height(10)));
             }
 
             if (farm.RatedWatts > type.Capacity)
             {
+                // TRANSLATORS: A row in a panel in the wind farm inspector, beside the warning icon. {0} is the megawatts
                 view.Row(IconKind.Warning, Translations.T("Its turbines together are rated above its {0}: build another substation, or fewer turbines.", Megawatts(type.Capacity)),
                     null, FactTone.Warning);
             }
@@ -250,9 +270,11 @@ namespace OpenSquare.UI
             }
             else if (farm.AvailableWatts > 0 && farm.OutputWatts <= 0)
             {
+                // TRANSLATORS: A row in a panel in the wind farm inspector, beside the warning icon. {0} is the kilovolts
                 view.Row(IconKind.Warning, Translations.T("It gives nothing to the grid: join it to a {0} line, or nothing needs the power.", Kilovolts(type.Rating)), null, FactTone.Warning);
             }
 
+            // TRANSLATORS: A text in the wind farm inspector. {0} is the kilovolts
             view.Note(Translations.T("Turbines are cabled to its 30 kV side; its other side takes a {0} line to the grid.", Kilovolts(type.Rating)));
         }
 
@@ -286,13 +308,21 @@ namespace OpenSquare.UI
         {
             switch (AirPollution.CompassPoint(degrees) / 2 % 8)
             {
+                // TRANSLATORS: A text in the wind farm inspector. Short text: keep the translation short too
                 case 0: return Translations.T("north");
+                // TRANSLATORS: A text in the wind farm inspector. Short text: keep the translation short too
                 case 1: return Translations.T("north-east");
+                // TRANSLATORS: A text in the wind farm inspector. Short text: keep the translation short too
                 case 2: return Translations.T("east");
+                // TRANSLATORS: A text in the wind farm inspector. Short text: keep the translation short too
                 case 3: return Translations.T("south-east");
+                // TRANSLATORS: A text in the wind farm inspector. Short text: keep the translation short too
                 case 4: return Translations.T("south");
+                // TRANSLATORS: A text in the wind farm inspector. Short text: keep the translation short too
                 case 5: return Translations.T("south-west");
+                // TRANSLATORS: A text in the wind farm inspector. Short text: keep the translation short too
                 case 6: return Translations.T("west");
+                // TRANSLATORS: A text in the wind farm inspector. Short text: keep the translation short too
                 default: return Translations.T("north-west");
             }
         }

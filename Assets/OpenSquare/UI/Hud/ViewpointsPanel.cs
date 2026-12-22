@@ -31,6 +31,7 @@ namespace OpenSquare.UI
         public static void Register(RtsCameraController camera)
         {
             s_Frame?.Dispose();
+            // TRANSLATORS: A text in the viewpoints panel, beside the eye icon. Short text: keep the translation short too
             var frame = new PanelFrame(ToolId, HudSlot.Manage, IconKind.Eye, "Viewpoints");
             s_Frame = frame;
 
@@ -60,6 +61,7 @@ namespace OpenSquare.UI
             HudRegistry.Register(new HudPanel { Id = ToolId, Root = frame.Root });
             HudRegistry.Register(new HudTool
             {
+                // TRANSLATORS: A text in the viewpoints panel, beside the eye icon. Short text: keep the translation short too
                 Id = ToolId, Group = "Camera", Order = 90, Name = "Viewpoints", Icon = IconKind.Eye,
                 IsActive = () => frame.IsOpen,
                 Toggle = () =>
@@ -95,6 +97,7 @@ namespace OpenSquare.UI
             CommandQueue.Enqueue(new AddViewpointCommand(point, name, view.Yaw, view.Distance, view.Tilt));
         }
 
+        // TRANSLATORS: A text in the viewpoints panel. {0} is a value
         static string NameOf(in Viewpoint v) => string.IsNullOrEmpty(v.Name) ? Translations.T("Viewpoint {0}", v.Id) : v.Name;
 
         static void Fill(VisualElement list, RtsCameraController camera)

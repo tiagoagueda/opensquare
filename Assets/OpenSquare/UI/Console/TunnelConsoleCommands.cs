@@ -94,6 +94,7 @@ namespace OpenSquare.UI
             if (args.Length < 2)
             {
                 TunnelAdr now = TunnelOperationsSystem.CategoryOf(tunnel);
+                // TRANSLATORS: Console output in the tunnel console commands. {0} is the letter; {1} is the auto; {2} is the t
                 return Translations.T("Dangerous goods category {0} ({1}): {2}.", TunnelDangerousGoods.Letter(now),
                     tunnel.Built.Adr == TunnelAdr.Auto ? Translations.T("as the tunnel rules suggest") : Translations.T("set by the traffic office"),
                     Translations.T(TunnelDangerousGoods.Meaning(now)));
@@ -105,6 +106,7 @@ namespace OpenSquare.UI
             }
 
             CommandQueue.Enqueue(new SetTunnelDangerousGoodsCommand(tunnel.At, adr));
+            // TRANSLATORS: Console output in the tunnel console commands. {0} is the letter; {1} is the t
             return Translations.T("Dangerous goods category {0} asked for: {1}.", TunnelDangerousGoods.Letter(adr), Translations.T(TunnelDangerousGoods.Meaning(adr)));
         }
 
@@ -113,6 +115,7 @@ namespace OpenSquare.UI
         {
             if (args.Length < 2 || !int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int days) || days < 1 || days > CloseTunnelForWorksCommand.MaxDays)
             {
+                // TRANSLATORS: Console output in the tunnel console commands. {0} is the max days
                 return Translations.T("Give the days of works, 1 to {0}.", CloseTunnelForWorksCommand.MaxDays);
             }
 
@@ -124,6 +127,7 @@ namespace OpenSquare.UI
 
             bool half = args.Length > 2 && args[2].ToLowerInvariant() == "half";
             CommandQueue.Enqueue(new CloseTunnelForWorksCommand(tunnel.At, days, half));
+            // TRANSLATORS: "Closing half the tunnel's lane": Console output in the tunnel console commands. {0} is the days | "Closing the tunnel for {0} day": Console output in the tunnel console commands. {0} is the days
             return half ? Translations.T("Closing half the tunnel's lanes for {0} days of works.", days) : Translations.T("Closing the tunnel for {0} days of works.", days);
         }
 
@@ -149,6 +153,7 @@ namespace OpenSquare.UI
             }
 
             CommandQueue.Enqueue(new StartTunnelFireCommand(tunnel.At, kind));
+            // TRANSLATORS: Console output in the tunnel console commands. {0} is the t
             return Translations.T("{0} in the tunnel.", Translations.T(TunnelFires.Name(kind)));
         }
 
@@ -207,6 +212,7 @@ namespace OpenSquare.UI
                 }
                 else if (!Shape(w, ref shape) && !Layout(w, ref layout))
                 {
+                    // TRANSLATORS: Console output in the tunnel console commands. {0} is the args
                     return Translations.T("Unknown word '{0}'.", args[i]);
                 }
             }
@@ -239,6 +245,7 @@ namespace OpenSquare.UI
                 }
                 else if (!Shape(w, ref shape) && !Layout(w, ref layout))
                 {
+                    // TRANSLATORS: Console output in the tunnel console commands. {0} is the args
                     return Translations.T("Unknown word '{0}'.", args[i]);
                 }
             }
@@ -249,12 +256,17 @@ namespace OpenSquare.UI
         static string Describe(in TunnelSection s, TunnelShape shape)
         {
             string size = shape == TunnelShape.Circular
+                // TRANSLATORS: Console output in the tunnel console commands. {0} is a length; {1} is a length
                 ? Translations.T("{0} inside, {1} dug", DisplayUnits.Length(s.InnerWidth), DisplayUnits.Length(s.OuterWidth))
+                // TRANSLATORS: Console output in the tunnel console commands. {0} is a length; {1} is a length; {2} is a length; {3} is a length
                 : Translations.T("{0} by {1} inside, {2} by {3} outside", DisplayUnits.Length(s.InnerWidth), DisplayUnits.Length(s.InnerHeight),
                     DisplayUnits.Length(s.OuterWidth), DisplayUnits.Length(s.OuterHeight));
             string bores = s.Bores >= 2
+                // TRANSLATORS: Console output in the tunnel console commands. {0} is the per bore; {1} is a length; {2} is a length
                 ? Translations.T("Twin bores, {0} each, centres {1} apart, {2} wide in all.", s.PerBore, DisplayUnits.Length(s.BoreSpacing), DisplayUnits.Length(s.TotalWidth))
+                // TRANSLATORS: Console output in the tunnel console commands. {0} is the per bore
                 : Translations.T("One bore, {0} in it.", s.PerBore);
+            // TRANSLATORS: Console output in the tunnel console commands. {0} is the to string
             return size + ". " + bores + " " + Translations.T("Free area {0} m².", s.FreeArea.ToString("0", CultureInfo.InvariantCulture));
         }
 
@@ -305,19 +317,24 @@ namespace OpenSquare.UI
             var parts = new List<string>();
             foreach (KeyValuePair<DigMethod, int> m in methods)
             {
+                // TRANSLATORS: Console output in the tunnel console commands. {0} is the t; {1} is the value
                 parts.Add(Translations.T("{0}: {1}", Translations.T(DigPlanner.Name(m.Key)), m.Value));
             }
 
             parts.Sort(System.StringComparer.Ordinal);
+            // TRANSLATORS: Console output in the tunnel console commands. {0} is the length; {1} is a length
             string text = Translations.T("{0} tunnelled road segments, {1} of road.", segments.Length, DisplayUnits.Length(length)) + " " + string.Join(", ", parts) + ". "
+                // TRANSLATORS: Console output in the tunnel console commands. {0} is the to string; {1} is an amount of money
                 + Translations.T("They draw {0} kW (lighting, fans, pumps, safety systems) and cost {1} a year to keep.", kw.ToString("0", CultureInfo.InvariantCulture), DisplayUnits.Money(upkeep / 100.0));
             if (dark > 0)
             {
+                // TRANSLATORS: Console output in the tunnel console commands. {0} is the dark
                 text += " " + Translations.T("{0} without power: dark, fans and pumps stopped.", dark);
             }
 
             if (building > 0)
             {
+                // TRANSLATORS: Console output in the tunnel console commands. {0} is the building
                 text += " " + Translations.T("{0} under construction, closed to traffic:", building) + "\n" + string.Join("\n", works);
             }
 
@@ -333,20 +350,25 @@ namespace OpenSquare.UI
             {
                 if (!t.Road || t.UnderConstruction || lines.Count >= 12) continue;
                 RoadTunnel first = em.GetComponentData<RoadTunnel>(t.Segments[0]);
+                // TRANSLATORS: Console output in the tunnel console commands. {0} is a length; {1} is the letter
                 string line = Translations.T("Tunnel of {0}: dangerous goods category {1}.", DisplayUnits.Length(t.Length), TunnelDangerousGoods.Letter(TunnelOperationsSystem.CategoryOf(t)));
                 if (first.ClosedByFire)
                 {
+                    // TRANSLATORS: Console output in the tunnel console commands. {0} is a value
                     line += " " + Translations.T("Closed by a fire for {0} more hours.", ((first.ClosedUntilMs - now) / (double)Core.Calendar.GameCalendar.MsPerHour).ToString("0.#", CultureInfo.InvariantCulture));
                 }
                 else if (em.HasComponent<RoadWorks>(t.Segments[0]))
                 {
                     RoadWorks w = em.GetComponentData<RoadWorks>(t.Segments[0]);
                     line += " " + (w.Kind == Core.Roads.RoadWorksKind.TunnelFireRepair
+                        // TRANSLATORS: Console output in the tunnel console commands. {0} is the days left
                         ? Translations.T("Closed for repairs after a fire, {0} days to go.", w.DaysLeft(now))
+                        // TRANSLATORS: Console output in the tunnel console commands. {0} is the days left
                         : Translations.T("Closed for works, {0} days to go.", w.DaysLeft(now)));
                 }
                 else if (first.NextMaintenanceDay > today)
                 {
+                    // TRANSLATORS: Console output in the tunnel console commands. {0} is the today
                     line += " " + Translations.T("Next maintenance in {0} days.", first.NextMaintenanceDay - today);
                 }
 
@@ -357,6 +379,7 @@ namespace OpenSquare.UI
             string text = lines.Count > 0 ? "\n" + string.Join("\n", lines) : string.Empty;
             if (fires[(int)TunnelFireKind.Car] + fires[(int)TunnelFireKind.Lorry] + fires[(int)TunnelFireKind.Major] > 0)
             {
+                // TRANSLATORS: Console output in the tunnel console commands. {0} is the fires; {1} is the fires; {2} is the fires; {3} is an amount of money
                 text += "\n" + Translations.T("Fires so far: {0} cars, {1} lorries, {2} major; repairs have cost {3}.", fires[(int)TunnelFireKind.Car],
                     fires[(int)TunnelFireKind.Lorry], fires[(int)TunnelFireKind.Major], DisplayUnits.Money(TunnelOperationsSession.RepairsPaidCents / 100.0));
             }
@@ -368,12 +391,15 @@ namespace OpenSquare.UI
         static string WorksText(EntityManager em, Entity segment, in RoadTunnel t, long now)
         {
             TunnelConstructionState state = TunnelConstructionSystem.State(em, segment, now);
+            // TRANSLATORS: Console output in the tunnel console commands. {0} is the t; {1} is the t; {2} is a percentage; {3} is the days left
             string text = Translations.T("{0}, {1}: {2} done, {3} days to go.", Translations.T(DigPlanner.Name(t.Method)),
                 Translations.T(TunnelConstruction.PhaseName(state.Phase)), DisplayUnits.Permille((int)math.round(state.Progress * 1000f)), state.DaysLeft);
             if (state.Phase == TunnelConstructionPhase.Digging)
             {
                 text += " " + (TunnelConstruction.Faces(t.Method) == 2
+                    // TRANSLATORS: Console output in the tunnel console commands. {0} is a percentage; {1} is a length
                     ? Translations.T("{0} dug from both portals, {1} a day at each face.", DisplayUnits.Permille((int)math.round(state.Dug * 1000f)), DisplayUnits.Length(state.MetresPerDay))
+                    // TRANSLATORS: Console output in the tunnel console commands. {0} is a percentage; {1} is a length
                     : Translations.T("{0} dug from the start portal, {1} a day.", DisplayUnits.Permille((int)math.round(state.Dug * 1000f)), DisplayUnits.Length(state.MetresPerDay)));
             }
 
@@ -388,6 +414,7 @@ namespace OpenSquare.UI
         static string RulesText()
         {
             TunnelRules r = TunnelRules.Current;
+            // TRANSLATORS: Console output in the tunnel console commands. {0} is a percentage; {1} is a length; {2} is a length; {3} is a length; {4} is a length; {5} is a length; {6} is a speed; {7} is a speed
             return Translations.T("Road tunnels: grade up to {0}, two-way in one bore up to {1}, lit from {2}, jet fans from {3}, shafts beyond {4}, exits every {5}, speed {6} one-way and {7} two-way.",
                 DisplayUnits.Permille((int)math.round(r.RoadMaxGrade * 1000f)), DisplayUnits.Length(r.SingleBoreTwoWayMaxLength),
                 DisplayUnits.Length(r.LightingFrom), DisplayUnits.Length(r.MechanicalVentilationFrom), DisplayUnits.Length(r.VentilationShaftFrom),

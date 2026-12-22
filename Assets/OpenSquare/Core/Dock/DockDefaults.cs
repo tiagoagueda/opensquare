@@ -51,6 +51,7 @@ namespace OpenSquare.Core.Dock
             TransportTabsAndSections(dock);
             ZoneTabs(dock);
             UtilityTabs(dock);
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             dock.Add(DockTabOf(Services, "services", "Public services", "hospital", 0, "Services"));
             LandscapeTabs(dock);
             MoreTabs(dock);
@@ -59,12 +60,18 @@ namespace OpenSquare.Core.Dock
 
         static void Categories(DockCatalog dock)
         {
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             dock.Add(DockCategoryOf(Roads, "Roads", "route", 0));
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             dock.Add(DockCategoryOf(Transport, "Transport", "train-front", 1));
             dock.Add(DockCategoryOf(Zones, "Zones and plan", "layout-grid", 2));
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             dock.Add(DockCategoryOf(Utilities, "Utilities", "utility-pole", 3));
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             dock.Add(DockCategoryOf(Services, "Services", "hospital", 4));
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             dock.Add(DockCategoryOf(Landscape, "Landscape", "trees", 5));
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             dock.Add(DockCategoryOf(More, "More", "ellipsis-vertical", 6));
         }
 
@@ -89,20 +96,29 @@ namespace OpenSquare.Core.Dock
             // The tools that serve every system: shown in each tab where they are of use.
             string[] shared = { "transport.bus.line", "transport.lines.panel", "transport.remove.Buses" };
 
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockTab rail = DockTabOf(Transport, Rail, "Rail", "train-front", 0, "Tracks");
             rail.Also.AddRange(shared);
             dock.Add(rail);
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockSectionOf(dock, Rail, "heavy", "Passenger rail", "train-front", 0, new[] { "heavy-rail", "commuter-rail" },
                 "transport.rail.station", "transport.rail.station.main", "transport.rail.station.underground", "transport.rail.depot");
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockSectionOf(dock, Rail, "high-speed", "High-speed rail", "gauge", 1, new[] { "high-speed-rail" }, "transport.rail.station.highspeed");
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockSectionOf(dock, Rail, "freight", "Freight", "warehouse", 2, new[] { "freight" }, "transport.rail.freight.*", "transport.rail.goods.*");
             DockSectionOf(dock, Rail, "future", "Maglev and vacuum tube", "wind", 3, new[] { "maglev", "vacuum-tube" }, "transport.maglev.*", "transport.tube.*");
+            // Car shuttles (#1197): the terminal where road vehicles drive onto the trains.
+            // TRANSLATORS: A section of the transport dock: car-shuttle terminals, where road vehicles drive onto trains (#1197). Short text: keep the translation short too
+            DockSectionOf(dock, Rail, "shuttles", "Car shuttles", "car", 4, null, "transport.rail.shuttle.*");
 
             DockTab metro = DockTabOf(Transport, Metro, "Metro and light rail", "zap", 1);
             metro.Also.AddRange(shared);
             metro.Also.Add("track.*");
             dock.Add(metro);
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockSectionOf(dock, Metro, "metro", "Metro", "zap", 0, new[] { "metro" }, "transport.metro.*");
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockSectionOf(dock, Metro, "light-rail", "Light rail", "tram-front", 1, new[] { "light-rail" }, "transport.lightrail.*", "transport.metro.lightrail.*", "transport.metro.tram.*");
             DockSectionOf(dock, Metro, "monorail", "Monorails and people movers", "train-front", 2, new[] { "monorail" }, "transport.monorail.*");
 
@@ -110,12 +126,17 @@ namespace OpenSquare.Core.Dock
             trams.Also.AddRange(shared);
             trams.Also.Add("track.*");
             dock.Add(trams);
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockSectionOf(dock, Trams, "trams", "Trams", "tram-front", 0, new[] { "tram" }, "transport.tram.*");
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockSectionOf(dock, Trams, "trolleybuses", "Trolleybuses", "zap", 1, new[] { "trolleybus" });
 
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             dock.Add(DockTabOf(Transport, Buses, "Buses", "bus", 3, "Buses"));
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockSectionOf(dock, Buses, "buses", "Buses", "bus", 0, new[] { "bus" }, "transport.bus.*");
             DockSectionOf(dock, Buses, "brt", "Bus rapid transit", "bus-front", 1, null, "transport.bus.brt");
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockSectionOf(dock, Buses, "coaches", "Coaches", "bus-front", 2, new[] { "coach" }, "transport.coach.*");
 
             DockTab individual = DockTabOf(Transport, Individual, "Taxis and individual vehicles", "car-taxi-front", 4);
@@ -124,18 +145,24 @@ namespace OpenSquare.Core.Dock
             DockSectionOf(dock, Individual, "sharing", "Car and bike sharing", "bike", 1, null, "transport.car-share-station");
             DockSectionOf(dock, Individual, "taxis", "Taxis and robotaxis", "car-taxi-front", 2, null, "transport.robotaxi.*");
 
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockTab air = DockTabOf(Transport, Air, "Air", "plane-takeoff", 5);
             dock.Add(air);
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockSectionOf(dock, Air, "airports", "Airports", "plane-takeoff", 0, null, "transport.airport.*");
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockSectionOf(dock, Air, "helicopters", "Helicopters", "plane-landing", 1, null, "transport.heli.*");
             DockSectionOf(dock, Air, "tours", "Balloons and airships", "cloud-sun", 2, null, "transport.air.*");
 
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockTab water = DockTabOf(Transport, Water, "Water", "waves", 6);
             dock.Add(water);
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockSectionOf(dock, Water, "ferries", "Ferries", "waves", 0, new[] { "ferry" }, "transport.ferry.*");
             // Tankers (#428, #592): the tanker jetty and the tank farm that fills from it are placed assets, listed here and not under props.
             DockSectionOf(dock, Water, "cargo", "Cargo ships and ports", "package", 1, null,
                 "props.asset.core.europe-ports/tanker-jetty", "props.asset.core.europe-ports/tank-farm");
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockSectionOf(dock, Water, "cruise", "Cruise ships", "sun", 2, null);
 
             DockTab cable = DockTabOf(Transport, CableCars, "Cable cars and ski lifts", "cable-car", 7);
@@ -145,18 +172,25 @@ namespace OpenSquare.Core.Dock
 
             DockTab funiculars = DockTabOf(Transport, Funiculars, "Funiculars and lifts", "mountain", 8);
             dock.Add(funiculars);
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockSectionOf(dock, Funiculars, "funiculars", "Funiculars", "mountain", 0, new[] { "funicular" }, "transport.funicular.*");
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockSectionOf(dock, Funiculars, "lifts", "Public lifts", "arrow-up-from-line", 1, null, "transport.lift.*");
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockSectionOf(dock, Funiculars, "rack", "Rack railways", "cog", 2, new[] { "rack-railway" });
         }
 
         static void ZoneTabs(DockCatalog dock)
         {
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             dock.Add(DockTabOf(Zones, "zones", "Zones", "layout-grid", 0, "Zoning", "ZoningShape"));
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             dock.Add(DockTabOf(Zones, "plan", "Land-use plan", "map", 1, "Planning"));
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockTab districts = DockTabOf(Zones, "districts", "Districts", "map-pinned", 2);
             districts.Tools.Add("planning.districts");
             dock.Add(districts);
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockTab protectedAreas = DockTabOf(Zones, "protected", "Protected areas", "shield", 3);
             protectedAreas.Tools.Add("planning.protected-views");
             dock.Add(protectedAreas);
@@ -164,21 +198,30 @@ namespace OpenSquare.Core.Dock
 
         static void UtilityTabs(DockCatalog dock)
         {
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             dock.Add(DockTabOf(Utilities, "electricity", "Electricity", "zap", 0, "Electricity"));
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             dock.Add(DockTabOf(Utilities, "water", "Water", "droplet", 1, "Water"));
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             dock.Add(DockTabOf(Utilities, "sewage", "Sewage", "droplets", 2, "Sewage"));
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             dock.Add(DockTabOf(Utilities, "storm", "Storm drains", "cloud-rain", 3, "Storm drains"));
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             dock.Add(DockTabOf(Utilities, "gas", "Gas", "flame", 4, "Gas"));
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             dock.Add(DockTabOf(Utilities, "telecom", "Telecommunications", "radio-tower", 5, "Telecommunications"));
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             dock.Add(DockTabOf(Utilities, "heating", "District heating", "heater", 6, "District heating"));
             dock.Add(DockTabOf(Utilities, "parallel", "Networks in parallel", "rows-3", 7, "Parallel"));
         }
 
         static void LandscapeTabs(DockCatalog dock)
         {
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             dock.Add(DockTabOf(Landscape, "terrain", "Terrain", "mountain", 0, "Terrain"));
             dock.Add(DockTabOf(Landscape, "waterworks", "Walls and canals", "waves", 1, "Walls and canals"));
             dock.Add(DockTabOf(Landscape, "props", "Trees and props", "trees", 2, "Props"));
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockTab geology = DockTabOf(Landscape, "geology", "Geology", "gem", 3);
             geology.Tools.Add("terrain.geology");
             dock.Add(geology);
@@ -187,15 +230,21 @@ namespace OpenSquare.Core.Dock
         static void MoreTabs(DockCatalog dock)
         {
             dock.Add(DockTabOf(More, "city", "City", "building-2", 0, "City"));
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             dock.Add(DockTabOf(More, "politics", "Politics", "vote", 1, "Politics"));
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             dock.Add(DockTabOf(More, "underground", "Underground", "layers", 2, "Underground"));
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockTab disasters = DockTabOf(More, "disasters", "Disasters", "siren", 3);
             disasters.Tools.Add("god.disasters");
             dock.Add(disasters);
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockTab scenario = DockTabOf(More, "scenario", "Scenario editor", "trophy", 4);
             scenario.Tools.Add("scenario.editor");
             dock.Add(scenario);
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             dock.Add(DockTabOf(More, "camera", "Camera", "camera", 5, "Camera"));
+            // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             dock.Add(DockTabOf(More, DockCatalog.FallbackTab, "Plugins", "package", 6, "Plugins"));
         }
 

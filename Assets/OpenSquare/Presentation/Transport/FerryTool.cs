@@ -217,13 +217,16 @@ namespace OpenSquare.Presentation.Transport
             else if (type != null)
             {
                 quote.Note = type.CarriesCars
+                    // TRANSLATORS: A text in the ferry tool. {0} is the passengers; {1} is the cars
                     ? Translations.T("{0} people and {1} cars a crossing.", type.Passengers, type.Cars)
+                    // TRANSLATORS: A text in the ferry tool. {0} is the passengers
                     : Translations.T("{0} people a crossing.", type.Passengers);
                 if (m_Route != null && m_Route.Ok)
                 {
                     ServicePlan plan = FerryService.Plan(type, m_Route.SectionMetres);
                     int minutes = (int)math.ceil(plan.RunningSeconds / 2f / 60f);
                     int vessels = FerryService.Vessels(type, m_Route.SectionMetres, FerryService.DefaultTimetable(type));
+                    // TRANSLATORS: A text in the ferry tool. {0} is a length; {1} is the minutes; {2} is the vessels
                     quote.Note += "\n" + Translations.T("{0} over the water, {1} min end to end, {2} vessels", DisplayUnits.Length(m_Route.Metres), minutes, vessels);
                     quote.CostCents = m_Cost;
                 }
@@ -276,10 +279,12 @@ namespace OpenSquare.Presentation.Transport
                 case AddFerryLineCommand add when add.Line != Entity.Null || add.Reason != null:
                     LastMessage = add.Reason != null
                         ? Translations.T(add.Reason)
+                        // TRANSLATORS: A text in the ferry tool. {0} is the number
                         : Translations.T("Ferry line {0} is open.", add.Number) + (add.CostCents > 0 ? " " + DisplayUnits.Money(add.CostCents / 100.0) : "");
                     m_Pending = null;
                     break;
                 case RemoveFerryLineCommand remove when remove.Removed:
+                    // TRANSLATORS: A text in the ferry tool. {0} is the number
                     LastMessage = Translations.T("Ferry line {0} was closed.", remove.Number);
                     m_Pending = null;
                     break;
@@ -390,6 +395,7 @@ namespace OpenSquare.Presentation.Transport
             switch (CurrentMode)
             {
                 case Mode.Build:
+                    // TRANSLATORS: A text in the ferry tool. {0} is the count
                     what = Translations.N(m_Piers.Count, "Click the piers in order at the water's edge ({0} so far); Enter opens the line. Right click takes a pier back.",
                         "Click the piers in order at the water's edge ({0} so far); Enter opens the line. Right click takes a pier back.", m_Piers.Count);
                     break;

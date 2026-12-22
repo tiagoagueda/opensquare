@@ -33,12 +33,14 @@ namespace OpenSquare.UI
             switch (check.Verdict)
             {
                 case TrustedCodeVerdict.Allowed:
+                    // TRANSLATORS: A label in the trusted plugin panel (element os-badge). Short text: keep the translation short too
                     badge = Ui.Text("C# allowed", "os-badge", "os-badge--compatible");
                     break;
                 case TrustedCodeVerdict.NeedsConsent:
                     badge = Ui.Text("C# needs your permission", "os-badge", "os-badge--untested");
                     break;
                 case TrustedCodeVerdict.Blocked:
+                    // TRANSLATORS: A label in the trusted plugin panel (element os-badge). Short text: keep the translation short too
                     badge = Ui.Text("C# blocked", "os-badge", "os-badge--incompatible");
                     break;
                 default:
@@ -58,6 +60,7 @@ namespace OpenSquare.UI
             // The signature itself is the item's own badge (#361).
             if (!string.IsNullOrEmpty(check.CodeHash))
             {
+                // TRANSLATORS: A text in the trusted plugin panel (element os-tiny). {0} is the short; {1} is a list of names, joined with commas
                 item.Details.Add(Ui.Raw(Translations.T("C# code {0}: {1}", TrustedCode.Short(check.CodeHash), string.Join(", ", check.Assemblies.Select(a => a.Path))), "os-tiny", "os-faint"));
             }
 
@@ -77,7 +80,9 @@ namespace OpenSquare.UI
                 var confirm = Ui.Box("os-col", "os-card");
                 confirm.style.display = DisplayStyle.None;
                 confirm.Add(Ui.Text("This package runs C# code outside the sandbox. It can do anything your user account can: read and change your files, use the network and run other programs. Allow it only if you trust whoever made and signed it.", "os-note"));
+                // TRANSLATORS: A text in the trusted plugin panel (element os-tiny). {0} is the signer name; {1} is the short fingerprint
                 confirm.Add(Ui.Raw(Translations.T("Signed by {0}, key {1}.", check.Signature.SignerName, ModPublicKey.ShortFingerprint(check.Signature.KeyId)), "os-tiny"));
+                // TRANSLATORS: A text in the trusted plugin panel (element os-tiny). {0} is the short
                 confirm.Add(Ui.Raw(Translations.T("Your permission covers exactly this code ({0}) from this signer. An update, or another signer, asks again. It takes effect when the next game starts.", TrustedCode.Short(check.CodeHash)), "os-tiny"));
                 confirm.Add(Ui.Box("os-row").With(
                     Ui.Button("Allow and load it", () =>
@@ -91,6 +96,7 @@ namespace OpenSquare.UI
 
                         refresh?.Invoke();
                     }),
+                    // TRANSLATORS: A button label in the trusted plugin panel (element os-row). Short text: keep the translation short too
                     Ui.Button("Cancel", () => confirm.style.display = DisplayStyle.None)));
                 item.Details.Add(confirm);
                 item.Actions.Add(Ui.Button("Allow its C# code...", () => confirm.style.display = DisplayStyle.Flex));
@@ -126,11 +132,15 @@ namespace OpenSquare.UI
             foreach (Plugin.Declaration d in Plugin.Declarations(package))
             {
                 string line = d.Pending
+                    // TRANSLATORS: A text in the lua plugin permissions panel. {0} is a name
                     ? Translations.T("Lua plugin {0} has not been read yet: its permissions show when this page is opened again in a moment.", d.Name)
                     : d.Error != null
+                    // TRANSLATORS: A text in the lua plugin permissions panel. {0} is a name; {1} is the error
                     ? Translations.T("Lua plugin {0} could not be read: {1}", d.Name, d.Error)
                     : d.Permissions.Count == 0
+                        // TRANSLATORS: A text in the lua plugin permissions panel. {0} is a name
                         ? Translations.T("Lua plugin {0} asks for no permissions: it can only read the city and post notifications.", d.Name)
+                        // TRANSLATORS: A text in the lua plugin permissions panel. {0} is a name; {1} is a list of names, joined with commas
                         : Translations.T("Lua plugin {0} may ask to: {1}", d.Name, string.Join(", ", d.Permissions));
                 item.Details.Add(Ui.Raw(line, "os-tiny", d.Error != null ? "os-package-reason" : "os-faint"));
             }

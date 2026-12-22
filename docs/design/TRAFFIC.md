@@ -1569,3 +1569,7 @@ game's cyclists ride since issue #174, see Cyclists). The
 first performance pass (issue #143) found the step within its budget and kept
 the engine in plain C# objects; why the hot loops are not Burst jobs yet, and
 what moving them would take, is in [PERFORMANCE.md](../PERFORMANCE.md).
+
+## No traffic cheat (issue #894)
+
+The `NoTraffic` cheat, chosen at the start, takes private cars, motorcycles, taxis, ride-hailing and driven road freight off the roads: the mode choice offers no car or taxi, so the trip is made on foot, by bike or by transit, and road freight goes by the same estimate as a shipment with no road. Transit, rail, sea and air, and the city's service vehicles, still run. See [ACHIEVEMENTS.md](../ACHIEVEMENTS.md) "Which games count".

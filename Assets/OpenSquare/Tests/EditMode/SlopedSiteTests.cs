@@ -38,8 +38,8 @@ namespace OpenSquare.Tests
         [Test]
         public void TheEntranceMeetsTheStreetWhenTheGroundFallsAwayBehind()
         {
-            // The street is at the top; the ground falls 6.6 m to the back (55 %, too steep for housing).
-            SlopeSurvey steep = Ground(13.4f, 13.4f, 20f, 20f);
+            // The street is at the top; the ground falls 8 m to the back (67 %, too steep even for split-level homes, issue #1170).
+            SlopeSurvey steep = Ground(12f, 12f, 20f, 20f);
             Assert.That(SlopedSite.Fits(steep, SlopedSite.MaxSlope(Housing)), Is.False);
 
             // 3.6 m over 12 m: 30 %, fine for houses, not for shops or industry.
@@ -161,6 +161,43 @@ namespace OpenSquare.Tests
             double ordinary = SlopedSite.EarthworksCost(100, 50);
             Assert.That(ordinary, Is.EqualTo(150 * 12.0).Within(1e-6));
             Assert.That(SlopedSite.EarthworksCost(100, 50, 24_000), Is.GreaterThan(ordinary), "rock costs more to cut");
+        }
+
+        [Test]
+        public void SplitLevelHomesTakeHillsidesUpToSixtyPercent()
+        {
+            // Issue #1170: 6.6 m over 12 m (55 %) was too steep for homes; a split-level block now takes it.
+            SlopeSurvey s = Ground(13.4f, 13.4f, 20f, 20f);
+            Assert.That(SlopedSite.Fits(s, SlopedSite.MaxSlope(Housing)), Is.True);
+            Assert.That(SlopedSite.MaxSlope(Housing), Is.EqualTo(0.60f));
+        }
+
+        [Test]
+        public void TheLowerGroundFloorsOnTheLowSideAreFloorArea()
+        {
+            // 9 m of fall over a 12 m deep, 10 m wide footprint, falling away from the street at the top.
+            SlopeSurvey s = Ground(11f, 11f, 20f, 20f);
+            float level = SlopedSite.GroundLevel(s);
+            Span<BaseStep> steps = stackalloc BaseStep[SlopedSite.MaxSteps];
+            int count = SlopedSite.Steps(s, level, steps);
+            float expected = 0f;
+            for (int k = 0; k < count; k++) expected += SlopedSite.LowerFloors(steps[k], level) * (steps[k].To - steps[k].From) * 120f;
+            float area = SlopedSite.LowerGroundArea(s, level, 120f);
+            Assert.That(area, Is.EqualTo(expected).Within(1e-3f));
+            Assert.That(area, Is.GreaterThan(120f), "more than a whole floor's worth down the slope");
+
+            // A plinth or level ground has none.
+            Assert.That(SlopedSite.LowerGroundArea(Ground(19f, 19f, 20f, 20f), 20f, 120f), Is.EqualTo(0f));
+            Assert.That(SlopedSite.LowerGroundArea(SlopeSurvey.Level(5f, 10f, 12f), 5f, 120f), Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void FlatsGainHomesDownTheSlopeAndAHouseStaysOneHome()
+        {
+            Assert.That(SlopedSite.HomesWithLowerGround(12, 250f, 85f), Is.EqualTo(14));
+            Assert.That(SlopedSite.HomesWithLowerGround(1, 250f, 85f), Is.EqualTo(1), "a bigger house");
+            Assert.That(SlopedSite.HomesWithLowerGround(0, 250f, 85f), Is.EqualTo(0));
+            Assert.That(SlopedSite.HomesWithLowerGround(12, 0f, 85f), Is.EqualTo(12));
         }
 
         [Test]

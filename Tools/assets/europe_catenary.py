@@ -11,6 +11,12 @@ arms, wall rosettes and curve pull-offs that hold tram wires round tight
 corners as in Lisbon (#1264), and trolleybus span-wire and bracket poles.
 Original, generic designs at true size.
 
+The railway masts come in families by the wire's power system (#967): the
+five railway parts below are the 25 kV 50/60 Hz family, and four more families
+(15 kV 16.7 Hz, 3 kV DC, 1.5 kV DC with beam portals, the US corridor's
+catenary bridges) have the same five parts named <prefix>rail-..., with the
+same wire points (see "mast families" in the code).
+
 Conventions
 -----------
 - Wires run along X. The track (or road lane) the wires hang over lies on the
@@ -321,12 +327,277 @@ def trolley_bracket(m):
     return {"mast": [(0.0, 0.0, 0.0)], "wires": [(0.0, TROLLEY_WIRES, 4.2), (0.0, TROLLEY_WIRES, 4.8)]}
 
 
+# ---------------------------------------------------------------- mast families (#967)
+#
+# The railway masts come in families by the wire's power system (CatenaryFamilies.cs): the five railway
+# parts above are the 25 kV 50/60 Hz family; each other family has the same five parts, named
+# <prefix>rail-..., with the same wire points in the same places after centring, so the game places any
+# family's part exactly as it places the original one. Wires are unchanged; only the masts differ.
+#
+#   ac-16hz7-   15 kV 16.7 Hz (Germany, Austria, Switzerland, Sweden, Norway): round spun-concrete masts,
+#               tubular swivel cantilevers with a diagonal stay, rigid box-beam portals.
+#   dc-3kv-     3 kV DC (Italy, Poland, Spain, Belgium, the former Soviet lines): four-legged lattice steel
+#               masts, heavy cantilevers, lattice portals with deep girders.
+#   dc-1500v-   1.5 kV DC (Japan, the Netherlands, southern France): slim steel-pipe poles, beam brackets,
+#               and portals of a triangular V-truss beam; the game prefers the portal over two tracks.
+#   us-bridge-  The US north-east corridor's catenary bridges: wide built-up lattice columns and deep
+#               lattice trusses across the tracks, a lattice cantilever over a lone track. Chosen by a
+#               ruleset (catenary = "us-bridge" in a kind's rail table), never from the power system alone.
+
+lowpoly.MATERIALS.update({
+    "spun_concrete": (0.62, 0.61, 0.58, 0.0, 0.85),
+    "bridge_steel": (0.36, 0.36, 0.35, 0.5, 0.6),
+})
+
+# Where each original part was centred: a family's part is moved the same way, so its wire points match.
+ORIGINAL_SHIFT = {}
+
+
+def concrete_mast(m, x, z, height, depth=2.4):
+    """A round spun-concrete mast tapering up, on a socket foundation; returns its half depth across the track."""
+    foundation(m, x, z, 0.8, 0.8, depth)
+    m.frustum("spun_concrete", x, z, 0.2, 0.13, 0.15, height, seg=12)
+    m.frustum("spun_concrete", x, z, 0.27, 0.22, 0.15, 0.45, seg=12)              # the socket collar
+    m.frustum("galvanised", x, z, 0.14, 0.14, height - 0.02, height + 0.06, seg=12)  # the cap
+    return 0.15
+
+
+def lattice_mast(m, x, z, height, depth=2.4, half=0.2, top_half=0.12, mat="galvanised"):
+    """A four-legged lattice mast of angles, braced zig-zag on each face, tapering up; returns its half depth."""
+    foundation(m, x, z, 0.8, 0.8, depth)
+    m.box("concrete", x - 0.3, x + 0.3, 0.15, 0.3, z - 0.3, z + 0.3)
+    legs = [(sx, sz) for sx in (-1, 1) for sz in (-1, 1)]
+    for sx, sz in legs:
+        m.beam(mat, (x + sx * half, 0.3, z + sz * half), (x + sx * top_half, height, z + sz * top_half), 0.05)
+    bays = max(2, int(height // 0.9))
+    for k in range(bays):
+        y0 = 0.3 + (height - 0.3) * k / bays
+        y1 = 0.3 + (height - 0.3) * (k + 1) / bays
+        h0 = half + (top_half - half) * (y0 - 0.3) / (height - 0.3)
+        h1 = half + (top_half - half) * (y1 - 0.3) / (height - 0.3)
+        s = 1 if k % 2 == 0 else -1
+        # One diagonal on each face, alternating: the zig-zag of a lattice mast.
+        m.beam(mat, (x - s * h0, y0, z - h0), (x + s * h1, y1, z - h1), 0.025)
+        m.beam(mat, (x - s * h0, y0, z + h0), (x + s * h1, y1, z + h1), 0.025)
+        m.beam(mat, (x - h0, y0, z - s * h0), (x - h1, y1, z + s * h1), 0.025)
+        m.beam(mat, (x + h0, y0, z - s * h0), (x + h1, y1, z + s * h1), 0.025)
+    m.box(mat, x - top_half, x + top_half, height - 0.05, height + 0.02, z - top_half, z + top_half)
+    return half
+
+
+def pipe_pole(m, x, z, height, depth=2.4):
+    """A slim galvanised steel-pipe pole, as Japanese lines use; returns its half depth."""
+    foundation(m, x, z, 0.8, 0.8, depth)
+    m.frustum("galvanised", x, z, 0.16, 0.16, 0.15, 0.5, seg=10)                  # base sleeve
+    m.frustum("galvanised", x, z, 0.12, 0.11, 0.15, height, seg=10)
+    m.frustum("galvanised", x, z, 0.13, 0.0, height, height + 0.15, seg=10)        # cap
+    return 0.12
+
+
+def column(m, x, z, height, depth=2.4):
+    """A US catenary bridge's built-up column: a lattice of four angles, wider across the tracks."""
+    return lattice_mast(m, x, z, height, depth=depth, half=0.3, top_half=0.22, mat="bridge_steel")
+
+
+def swivel_cantilever(m, x, z0, z1, contact, messenger):
+    """A tubular swivel cantilever: a top tube and a diagonal stay tube from the mast to the messenger, the
+    registration tube below to the contact wire, a steady arm; the German style."""
+    s = 1 if z1 > z0 else -1
+    zi = z0 + s * 0.35
+    insulator(m, (x, messenger + 0.4, z0), (x, messenger + 0.4, zi), 0.05)
+    insulator(m, (x, contact - 0.2, z0), (x, contact - 0.2, zi), 0.05)
+    m.tube("galvanised", (x, messenger + 0.4, zi), (x, messenger + 0.05, z1 + s * 0.1), 0.03, 0.03, seg=6)   # top tube
+    m.tube("galvanised", (x, contact - 0.2, zi), (x, messenger + 0.05, z1 - s * 0.2), 0.035, 0.035, seg=6)   # diagonal stay
+    m.tube("galvanised", (x, contact + 0.35, zi + s * 0.5), (x, contact + 0.25, z1 + s * 0.35), 0.025, 0.025, seg=6)  # registration
+    m.tube("galvanised", (x, contact + 0.25, z1 + s * 0.3), (x, contact + 0.02, z1), 0.015, 0.015, seg=6)   # steady arm
+    m.box("galvanised", x - 0.08, x + 0.08, messenger - 0.04, messenger + 0.06, z1 - 0.06, z1 + 0.06)
+
+
+def heavy_cantilever(m, x, z0, z1, contact, messenger):
+    """A heavy cantilever for the big DC currents: a braced pair of tubes held out level, a hanging
+    registration and a steady arm."""
+    s = 1 if z1 > z0 else -1
+    zi = z0 + s * 0.45
+    for y in (messenger + 0.35, contact + 0.3):
+        insulator(m, (x, y, z0), (x, y, zi), 0.06)
+        m.tube("galvanised", (x, y, zi), (x, y, z1 + s * 0.2), 0.04, 0.04, seg=6)
+    for k in range(3):
+        za = zi + (z1 - zi) * k / 3
+        zb = zi + (z1 - zi) * (k + 1) / 3
+        m.tube("galvanised", (x, contact + 0.3, za), (x, messenger + 0.35, zb), 0.02, 0.02, seg=4)          # truss braces
+    m.tube("galvanised", (x, contact + 0.3, z1 + s * 0.3), (x, contact + 0.02, z1), 0.015, 0.015, seg=6)
+    m.box("galvanised", x - 0.08, x + 0.08, messenger - 0.04, messenger + 0.35, z1 - 0.06, z1 + 0.06)
+
+
+def beam_bracket(m, x, z0, z1, contact, messenger):
+    """A level beam bracket from a pipe pole, the wires hung below it on an insulated drop: the Japanese style."""
+    s = 1 if z1 > z0 else -1
+    y = messenger + 0.5
+    m.tube("galvanised", (x, y, z0), (x, y, z1 + s * 0.3), 0.045, 0.045, seg=8)
+    m.tube("galvanised", (x, y - 0.9, z0), (x, y, z0 + (z1 - z0) * 0.6), 0.02, 0.02, seg=6)                 # brace
+    insulator(m, (x, y, z1), (x, messenger + 0.06, z1), 0.05)
+    m.box("galvanised", x - 0.08, x + 0.08, messenger - 0.04, messenger + 0.06, z1 - 0.06, z1 + 0.06)
+    m.tube("galvanised", (x, messenger - 0.05, z1), (x, contact + 0.2, z1 + s * 0.3), 0.02, 0.02, seg=6)
+    m.tube("galvanised", (x, contact + 0.2, z1 + s * 0.3), (x, contact + 0.02, z1), 0.015, 0.015, seg=6)
+
+
+def truss_cantilever(m, x, z0, z1, contact, messenger):
+    """A lattice cantilever truss from a column, as the US corridor has over a lone track."""
+    s = 1 if z1 > z0 else -1
+    lo, hi = messenger + 0.6, messenger + 1.3
+    for y in (lo, hi):
+        m.beam("bridge_steel", (x, y, z0), (x, y if y == lo else lo + 0.25, z1 + s * 0.3), 0.06)
+    n = 4
+    for k in range(n):
+        za = z0 + (z1 - z0) * k / n
+        zb = z0 + (z1 - z0) * (k + 1) / n
+        ya = hi + (lo + 0.25 - hi) * k / n
+        m.beam("bridge_steel", (x, lo, za), (x, ya, za), 0.03)
+        m.beam("bridge_steel", (x, lo, zb), (x, ya, za), 0.03)
+    insulator(m, (x, lo, z1), (x, messenger + 0.06, z1), 0.05)
+    m.box("galvanised", x - 0.08, x + 0.08, messenger - 0.04, messenger + 0.06, z1 - 0.06, z1 + 0.06)
+    m.tube("galvanised", (x, messenger - 0.05, z1), (x, contact + 0.2, z1 + s * 0.3), 0.02, 0.02, seg=6)
+    m.tube("galvanised", (x, contact + 0.2, z1 + s * 0.3), (x, contact + 0.02, z1), 0.015, 0.015, seg=6)
+
+
+def box_beam(m, z0, z1, y0, y1):
+    """A rigid welded box beam (a Joch) across the tracks."""
+    m.box("galvanised", -0.18, 0.18, y0 + 0.2, y1, z0, z1)
+    m.box("galvanised", -0.22, 0.22, y0 + 0.15, y0 + 0.22, z0, z1)
+
+
+def deep_lattice(m, z0, z1, y0, y1):
+    """A deep lattice girder with V bracing."""
+    lattice_beam(m, z0, z1, y0 - 0.3, y1, w=0.6, bay=1.0)
+
+
+def v_truss(m, z0, z1, y0, y1):
+    """A triangular V-truss beam: two top chords and one bottom chord of pipe, zig-zag braced."""
+    w = 0.25
+    for dx in (-w, w):
+        m.tube("galvanised", (dx, y1, z0), (dx, y1, z1), 0.04, 0.04, seg=6)
+    m.tube("galvanised", (0.0, y0 + 0.2, z0), (0.0, y0 + 0.2, z1), 0.04, 0.04, seg=6)
+    n = max(2, int(abs(z1 - z0) // 1.0))
+    for k in range(n):
+        za = z0 + (z1 - z0) * k / n
+        zb = z0 + (z1 - z0) * (k + 1) / n
+        for dx in (-w, w):
+            m.tube("galvanised", (0.0, y0 + 0.2, za), (dx, y1, zb), 0.018, 0.018, seg=4)
+        m.tube("galvanised", (-w, y1, za), (w, y1, za), 0.015, 0.015, seg=4)
+
+
+def bridge_truss(m, z0, z1, y0, y1):
+    """A US catenary bridge's truss: deep, painted, with a heavy top chord."""
+    lattice_beam(m, z0, z1, y0 - 0.5, y1 + 0.2, w=0.7, bay=1.4)
+    for z in (z0, z1):
+        m.box("bridge_steel", -0.4, 0.4, y1 + 0.2, y1 + 0.35, z - 0.4, z + 0.4)        # column caps
+
+
+# family prefix -> (mast, cantilever, beam, mast height, beam material)
+FAMILY_STYLES = {
+    "ac-16hz7-": dict(name="15 kV 16.7 Hz", mast=concrete_mast, arm=swivel_cantilever, beam=box_beam,
+                      look="a round spun-concrete mast with a tubular swivel cantilever"),
+    "dc-3kv-": dict(name="3 kV DC", mast=lattice_mast, arm=heavy_cantilever, beam=deep_lattice,
+                    look="a four-legged lattice steel mast with a heavy braced cantilever"),
+    "dc-1500v-": dict(name="1.5 kV DC", mast=pipe_pole, arm=beam_bracket, beam=v_truss,
+                      look="a slim steel-pipe pole with a level beam bracket"),
+    "us-bridge-": dict(name="US corridor", mast=column, arm=truss_cantilever, beam=bridge_truss,
+                       look="a built-up lattice column with a lattice cantilever truss"),
+}
+
+
+def family_cantilever(style):
+    def build(m):
+        face = style["mast"](m, 0.0, 0.0, 8.5)
+        style["arm"](m, 0.0, face, 3.0, CONTACT_RAIL, MESSENGER_RAIL)
+        return {"mast": [(0.0, 0.0, 0.0)], "contact": [(0.0, CONTACT_RAIL, 3.0)], "messenger": [(0.0, MESSENGER_RAIL, 3.0)]}
+    return build
+
+
+def family_twin(style):
+    def build(m):
+        face = style["mast"](m, 0.0, 0.0, 8.5)
+        style["arm"](m, 0.0, face, 2.25, CONTACT_RAIL, MESSENGER_RAIL)
+        style["arm"](m, 0.0, -face, -2.25, CONTACT_RAIL, MESSENGER_RAIL)
+        return {"mast": [(0.0, 0.0, 0.0)],
+                "contact": [(0.0, CONTACT_RAIL, -2.25), (0.0, CONTACT_RAIL, 2.25)],
+                "messenger": [(0.0, MESSENGER_RAIL, -2.25), (0.0, MESSENGER_RAIL, 2.25)]}
+    return build
+
+
+def family_portal(style, half_span, tracks):
+    def build(m):
+        for z in (-half_span, half_span):
+            style["mast"](m, 0.0, z, 8.6)
+        style["beam"](m, -half_span, half_span, 7.8, 8.6)
+        for z in tracks:
+            m.tube("galvanised", (0.0, 7.8, z), (0.0, MESSENGER_RAIL + 0.3, z), 0.04, 0.04, seg=6)
+            insulator(m, (0.0, MESSENGER_RAIL + 0.3, z), (0.0, MESSENGER_RAIL + 0.05, z), 0.05)
+            m.box("galvanised", -0.08, 0.08, MESSENGER_RAIL - 0.04, MESSENGER_RAIL + 0.06, z - 0.06, z + 0.06)
+            m.tube("galvanised", (0.0, MESSENGER_RAIL - 0.05, z), (0.0, CONTACT_RAIL + 0.15, z + 0.3), 0.02, 0.02, seg=6)
+            m.tube("galvanised", (0.0, CONTACT_RAIL + 0.15, z + 0.3), (0.0, CONTACT_RAIL + 0.02, z), 0.015, 0.015, seg=6)
+        return {"mast": [(0.0, 0.0, -half_span), (0.0, 0.0, half_span)],
+                "contact": [(0.0, CONTACT_RAIL, z) for z in tracks],
+                "messenger": [(0.0, MESSENGER_RAIL, z) for z in tracks]}
+    return build
+
+
+def family_tension(style):
+    def build(m):
+        style["mast"](m, 0.0, 0.0, 9.0, depth=2.9)
+        # The back-stay to its anchor block, and the balance weights hanging behind the mast on a wheel.
+        m.tube("galvanised", (0.0, 8.6, -0.14), (0.0, 0.2, -2.4), 0.02, 0.02, seg=6)
+        foundation(m, 0.0, -2.4, 0.5, 0.5, 1.5)
+        m.tube("galvanised", (0.0, 7.85, -0.45), (0.0, 7.85, -0.2), 0.3, 0.3, seg=12)
+        m.tube("galvanised", (0.0, 7.6, -0.45), (0.0, 3.6, -0.45), 0.012, 0.012, seg=4)
+        for k in range(10):
+            y = 1.6 + k * 0.2
+            m.box("weight_concrete", -0.22, 0.22, y, y + 0.18, -0.6, -0.3)
+        m.tube("galvanised", (0.0, 3.6, -0.45), (0.0, 1.6, -0.45), 0.02, 0.02, seg=4)
+        for y in (CONTACT_RAIL, MESSENGER_RAIL):
+            insulator(m, (0.0, y, 0.14), (0.0, y, 0.6), 0.05)
+            m.box("galvanised", -0.06, 0.06, y - 0.06, y + 0.06, 0.6, 0.7)
+        return {"mast": [(0.0, 0.0, 0.0)], "contact": [(0.0, CONTACT_RAIL, 0.7)], "messenger": [(0.0, MESSENGER_RAIL, 0.7)]}
+    return build
+
+
+def register_families():
+    for prefix, style in FAMILY_STYLES.items():
+        name, look = style["name"], style["look"]
+        parts = [
+            ("rail-cantilever-mast", f"Railway cantilever mast ({name})",
+             f"{look[0].upper()}{look[1:]} reaching 3 m over the track: contact wire at 5.5 m, messenger wire at 6.7 m.",
+             family_cantilever(style), 2.5),
+            ("rail-twin-cantilever-mast", f"Railway twin cantilever mast ({name})",
+             f"{look[0].upper()}{look[1:]} to each side, between two tracks 4.5 m apart: contact wires at 5.5 m, messenger wires at 6.7 m.",
+             family_twin(style), 2.5),
+            ("rail-portal-2-track", f"Railway portal over two tracks ({name})",
+             "Two masts 10 m apart and the beam between them, spanning two tracks 4.5 m apart: contact wires at 5.5 m, messenger wires at 6.7 m.",
+             family_portal(style, 5.0, (-2.25, 2.25)), 2.5),
+            ("rail-portal-4-track", f"Railway portal over four tracks ({name})",
+             "Two masts 20 m apart and the beam between them, spanning four tracks 4.5 m apart: contact wires at 5.5 m, messenger wires at 6.7 m.",
+             family_portal(style, 10.0, (-6.75, -2.25, 2.25, 6.75)), 2.5),
+            ("rail-tension-mast", f"Railway tension mast ({name})",
+             "The mast where a wire section ends, the wires anchored at 5.5 m and 6.7 m through a wheel to a stack of balance weights.",
+             family_tension(style), 3.0),
+        ]
+        for stem, title, description, fn, depth in parts:
+            PACK["assets"].append(dict(
+                id=prefix + stem, name=title, description=description, type="utility", zones=[], storeys=1,
+                households=0, jobs=0, visitors=0, basement_levels=0, depth_m=depth,
+                footing=None, centred=False, icon="cable", build=fn, original=stem))
+
+
+register_families()
+
+
 # ---------------------------------------------------------------- writing
 
-def centre(m):
-    """Moves the model across the ground so the middle of its bounds is on the origin; returns the shift."""
+def centre(m, shift=None):
+    """Moves the model across the ground so the middle of its bounds is on the origin, or by
+    <shift> (dx, dz) when given; returns the shift."""
     lo, hi = m.bounds()
-    dx, dz = round((lo[0] + hi[0]) / 2, 4), round((lo[2] + hi[2]) / 2, 4)
+    dx, dz = shift if shift is not None else (round((lo[0] + hi[0]) / 2, 4), round((lo[2] + hi[2]) / 2, 4))
     for pos, _, _ in m.parts.values():
         pos[:] = [(round(x - dx, 4), y, round(z - dz, 4)) for x, y, z in pos]
     return dx, dz
@@ -352,8 +623,19 @@ def build_all():
     for a in PACK["assets"]:
         m = Mesh()
         points = a["build"](m)
-        dx, dz = centre(m)
+        # A family's part (#967) is moved as its original was, so its wire points are where the game expects them.
+        original = a.get("original")
+        dx, dz = centre(m, ORIGINAL_SHIFT[original] if original else None)
+        if not original:
+            ORIGINAL_SHIFT[a["id"]] = (dx, dz)
         ATTACH[a["id"]] = {k: [(round(x - dx, 3), round(y, 3), round(z - dz, 3)) for x, y, z in v] for k, v in points.items()}
+        if original:
+            if ATTACH[a["id"]] != ATTACH[original]:
+                sys.exit(f"{a['id']}: its wire points {ATTACH[a['id']]} differ from {original}'s {ATTACH[original]}")
+            lo, hi = m.bounds()
+            # The asset checks want the origin within a metre of the footprint's middle.
+            if abs(lo[0] + hi[0]) / 2 > 0.9 or abs(lo[2] + hi[2]) / 2 > 0.9:
+                sys.exit(f"{a['id']}: its footprint's middle is too far from the origin ({(lo[0] + hi[0]) / 2:.2f}, {(lo[2] + hi[2]) / 2:.2f})")
         built.append((a, m))
     return built
 

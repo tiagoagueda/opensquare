@@ -176,6 +176,19 @@ namespace OpenSquare.Core.Transport
         /// <summary>A freight yard (<see cref="TransportFacilityKind.FreightYard"/>).</summary>
         public bool IsFreightYard => Kind == TransportFacilityKind.FreightYard;
 
+        /// <summary>
+        /// Rail stations that are car-shuttle terminals (issue #1197, docs/TRANSIT.md "Car shuttles"):
+        /// check-in booths, metres of queueing lane and lanes up to the trains (end-loading ramps).
+        /// Road vehicles board car shuttles only where a line ends at one; its back, the road gate,
+        /// must face a road, as a freight yard's lorry gates do. 0: an ordinary station.
+        /// </summary>
+        public int ShuttleBooths;
+        public int ShuttleLaneMetres;
+        public int ShuttleLoadingLanes;
+
+        /// <summary>A car-shuttle terminal (#1197): a rail station with check-in booths, queueing lanes and loading lanes.</summary>
+        public bool IsShuttleTerminal => Kind == TransportFacilityKind.RailStation && ShuttleBooths > 0 && ShuttleLaneMetres > 0 && ShuttleLoadingLanes > 0;
+
         /// <summary>A rail station underground (<see cref="BelowGround"/>), or an underground depot built the same way (issue #433, <see cref="IsUndergroundDepot"/>): a box round tunnelled track, placed and saved as a station's.</summary>
         public bool IsUndergroundStation => (Kind == TransportFacilityKind.RailStation || Kind == TransportFacilityKind.RailDepot) && BelowGround;
 
