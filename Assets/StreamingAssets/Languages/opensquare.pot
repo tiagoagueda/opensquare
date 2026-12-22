@@ -1180,7 +1180,7 @@ msgstr ""
 msgid "There is no agreement with that number."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/AirTourCommands.cs Assets/OpenSquare/Commands/AirportCommands.cs Assets/OpenSquare/Commands/ContaminationCommands.cs Assets/OpenSquare/Commands/ExpropriationCommands.cs Assets/OpenSquare/Commands/FerryCommands.cs Assets/OpenSquare/Commands/FunicularCommands.cs Assets/OpenSquare/Commands/GalleryCommands.cs Assets/OpenSquare/Commands/HubCommands.cs Assets/OpenSquare/Commands/MallCommands.cs Assets/OpenSquare/Commands/MonorailCommands.cs Assets/OpenSquare/Commands/NationalAssetCommands.cs Assets/OpenSquare/Commands/OpenPitCommands.cs Assets/OpenSquare/Commands/ResourceSurveyCommands.cs Assets/OpenSquare/Commands/RopewayCommands.cs Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/Commands/SkiRunCommands.cs Assets/OpenSquare/Commands/SocialHousingCommands.cs Assets/OpenSquare/Commands/StationCommands.cs Assets/OpenSquare/Commands/StationPartCommands.cs Assets/OpenSquare/Commands/StationPresetCommands.cs Assets/OpenSquare/Commands/StreetLiftCommands.cs Assets/OpenSquare/Commands/TerraformCommand.cs Assets/OpenSquare/Commands/TerraformSlopeCommand.cs Assets/OpenSquare/Commands/TransportCommands.cs Assets/OpenSquare/Commands/UtilityCommands.cs Assets/OpenSquare/Commands/WaterworksCommands.cs Assets/OpenSquare/Core/Economy/WaysOut.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Transport/TransportSystem.cs Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
+#: Assets/OpenSquare/Commands/AirTourCommands.cs Assets/OpenSquare/Commands/AirportCommands.cs Assets/OpenSquare/Commands/ContaminationCommands.cs Assets/OpenSquare/Commands/ExpropriationCommands.cs Assets/OpenSquare/Commands/FerryCommands.cs Assets/OpenSquare/Commands/FunicularCommands.cs Assets/OpenSquare/Commands/GalleryCommands.cs Assets/OpenSquare/Commands/HubCommands.cs Assets/OpenSquare/Commands/IslandCommands.cs Assets/OpenSquare/Commands/MallCommands.cs Assets/OpenSquare/Commands/MonorailCommands.cs Assets/OpenSquare/Commands/NationalAssetCommands.cs Assets/OpenSquare/Commands/OpenPitCommands.cs Assets/OpenSquare/Commands/ResourceSurveyCommands.cs Assets/OpenSquare/Commands/RopewayCommands.cs Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/Commands/SkiRunCommands.cs Assets/OpenSquare/Commands/SocialHousingCommands.cs Assets/OpenSquare/Commands/StationCommands.cs Assets/OpenSquare/Commands/StationPartCommands.cs Assets/OpenSquare/Commands/StationPresetCommands.cs Assets/OpenSquare/Commands/StreetLiftCommands.cs Assets/OpenSquare/Commands/TerraformCommand.cs Assets/OpenSquare/Commands/TerraformSlopeCommand.cs Assets/OpenSquare/Commands/TransportCommands.cs Assets/OpenSquare/Commands/UtilityCommands.cs Assets/OpenSquare/Commands/WaterworksCommands.cs Assets/OpenSquare/Core/Economy/WaysOut.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Transport/TransportSystem.cs Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
 msgid "The city cannot afford it."
 msgstr ""
 
@@ -1706,6 +1706,15 @@ msgstr ""
 msgid "No irrigation scheme there."
 msgstr ""
 
+#. What a drawn island platform is called in the city's list of projects (#1397).
+#: Assets/OpenSquare/Commands/IslandCommands.cs
+msgid "Island platform"
+msgstr ""
+
+#: Assets/OpenSquare/Commands/IslandCommands.cs Assets/OpenSquare/Commands/PlatformUndo.cs
+msgid "Parts stand on it now: remove them first."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/JunctionCommands.cs Assets/OpenSquare/Commands/LaneConnectorCommands.cs Assets/OpenSquare/Commands/ModalFilterCommands.cs
 msgid "There is no junction there."
 msgstr ""
@@ -2186,10 +2195,6 @@ msgstr ""
 msgid "Every road has its lamps as its kind's default already."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/PlatformUndo.cs
-msgid "Parts stand on it now: remove them first."
-msgstr ""
-
 #: Assets/OpenSquare/Commands/PolicyCommands.cs
 msgid "That value is outside what the policy allows."
 msgstr ""
@@ -2536,6 +2541,10 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/StationCommands.cs
 msgid "This platform belongs to a station as it was built: it cannot be reshaped."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/StationCommands.cs
+msgid "An island platform is resized with the island tool."
 msgstr ""
 
 #: Assets/OpenSquare/Commands/StationPartCommands.cs
@@ -15301,6 +15310,58 @@ msgstr ""
 msgid "Trains pass too fast for people to cross on the level"
 msgstr ""
 
+#: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
+msgid "No room to move the tracks apart: the curves would run past a junction or the end of the track."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
+msgid "The curves to move the tracks apart would be too tight here."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
+msgid "Other track is in the way of moving the tracks apart."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
+msgid "A road is in the way of moving the tracks apart."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
+msgid "A platform is in the way of moving the tracks apart."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
+msgid "A building is in the way of moving the tracks apart."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
+msgid "Track on a bridge, a viaduct or in a tunnel is not moved apart."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
+msgid "A platform stands beside the track that would move: remove it first."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
+msgid "An island needs track on both sides: draw it between two tracks."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
+msgid "The two tracks do not run side by side along the island."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
+msgid "The other track does not run beside this stretch."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
+msgid "The tracks are too close for an island."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/IslandPlan.cs
+msgid "The two tracks are of different kinds: an island serves one kind for now."
+msgstr ""
+
 #. Refusing to remove a drawn platform that lines stop at (#1392). {1} is the line numbers, e.g. "3" or "3 and 7"
 #: Assets/OpenSquare/Core/Transit/Platforms/LineCalls.cs
 #, csharp-format
@@ -15684,6 +15745,14 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/Platforms/StationRoutes.cs
 msgid "That is the last way to a platform: build another first."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/TrackSplit.cs
+msgid "Only a double track can be split for an island between its tracks."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/TrackSplit.cs
+msgid "This track cannot be split into two single tracks."
 msgstr ""
 
 #. A text in the power stops. {0} is the vehicles; {1} is the to string
@@ -19339,12 +19408,21 @@ msgstr ""
 msgid "{0} long, {1} wide"
 msgstr ""
 
+#. Under the size of an island platform being drawn, when the tracks beside it must be moved apart for it (#1397).
+#: Assets/OpenSquare/Presentation/Transport/StationTool.cs
+msgid "The tracks are moved apart for it."
+msgstr ""
+
 #: Assets/OpenSquare/Presentation/Transport/StationTool.cs
 msgid "Press beside a track and drag along it to draw a platform. Drag a platform's outer edge to widen it, or an end to lengthen it. Ctrl and the wheel change the width."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Transport/StationTool.cs
 msgid "Release to build it. Amber warns, red cannot be built. Right click to drop it."
+msgstr ""
+
+#: Assets/OpenSquare/Presentation/Transport/StationTool.cs
+msgid "Press between two tracks and drag along them to draw an island platform. Where they are too close they are moved apart. Drag an island's middle to widen it, or an end to lengthen it. Ctrl and the wheel change the width."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Transport/StationTool.cs
@@ -21008,6 +21086,10 @@ msgstr ""
 #: Assets/OpenSquare/Simulation/Shipping/CanalLockSession.cs
 #, csharp-format
 msgid "The locks of canal {0} use {1} a day, and the water it fills from gives {2} a day: its pounds run low and boats are delayed at its locks until they fill again. Fewer lockings, or a canal from a larger river, would do."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Stations/IslandBuilds.cs
+msgid "This is not an island platform."
 msgstr ""
 
 #. A text in the line tool. {0} is the number of a stop on the line (from 1); {1} why its station is not open.
@@ -37973,6 +38055,10 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/StationHud.cs
 msgid "Draw a platform"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/StationHud.cs
+msgid "Draw an island platform between two tracks"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/StationHud.cs
