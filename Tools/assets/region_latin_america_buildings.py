@@ -464,7 +464,7 @@ def torre_costera(m):
 
 @building("edificio-ondulado", "Serpentine apartment tower",
           "A thirty-two-storey slab bent in a wave on plan, its curved balconies in horizontal bands of concrete and a shopping gallery at its foot, a landmark type of the modernist cities of Brazil.",
-          "residential", storeys=32, households=330, jobs=40, visitors=100, zones=["residential", "mixed"], basement_levels=3, tower=True, available="1955")
+          "residential", storeys=32, households=200, jobs=40, visitors=100, zones=["residential"], basement_levels=3, tower=True, available="1955")
 def edificio_ondulado(m):
     st, n = 3.0, 32
     top = n * st
@@ -679,7 +679,7 @@ def banco_sucursal(m):
 
 @building("torre-corporativa", "Corporate tower",
           "A thirty-storey glass office tower on a stone podium, with a crown of mechanical floors, the headquarters tower of the region's financial districts.",
-          "office", storeys=30, jobs=3200, visitors=300, zones=["commercial", "mixed"], basement_levels=4, tower=True, available="1985")
+          "office", storeys=30, jobs=3200, visitors=300, zones=["commercial"], basement_levels=4, tower=True, available="1985")
 def torre_corporativa(m):
     w, d, st, n = 40.0, 40.0, 4.0, 30
     pod = 10.0
@@ -700,7 +700,7 @@ def torre_corporativa(m):
 
 @building("torre-reforma", "Tapered office tower",
           "A forty-storey office tower that narrows in setbacks to a pointed crown, with a lit spire, the tall tower of the avenues of Mexico City and Santiago.",
-          "office", storeys=40, jobs=4200, visitors=350, zones=["commercial", "mixed"], basement_levels=5, tower=True, available="2005", countries=["MX", "CL", "CO", "PE", "PA"])
+          "office", storeys=40, jobs=4200, visitors=350, zones=["commercial"], basement_levels=5, tower=True, available="2005", countries=["MX", "CL", "CO", "PE", "PA"])
 def torre_reforma(m):
     st = 3.9
     tiers = [(38.0, 12), (32.0, 12), (26.0, 10), (18.0, 6)]

@@ -1784,9 +1784,10 @@ real building copied), every one tagged `regions = ["latin-america"]`. It is wri
 | Buses, 9 | city bus and its left-hand twin, microbus and its twin, articulated BRT bus, colectivo, school bus, double-deck coach, *chiva* |
 | Road, 23 | cars, taxis, pickup, SUV, motorbike, scooter, mototaxi, vans, lorries up to a three-section bitrain, tanker, refuse truck, fire engine, police car, ambulance, tow truck |
 
-- **Towers** (5 residential and office towers) are listed for the high-rise zones that wave 15's
-  gating lane adds, at their real heights. They are exempt from the growth check below.
-- **Growth check.** Every other growable must fit some plot of every zone group it lists under
+- **Towers** (3 residential, 2 office) name the zone groups `residential` and `commercial`, so they grow in
+  the high-rise zones `residential_tower` (200 m) and `business_district` (350 m) at their real heights, not
+  in the lower zones.
+- **Growth check.** Every growable, towers included, must fit some plot of every zone group it lists under
   the default ruleset (the game's own `PackBuildings.TryFit`), or the generator stops. That is why
   the pasaje is three storeys in the mixed zone and the Copacabana block is a slim ten-storey slab.
 - **Gauges and loading gauges.** 1676 mm stock fits the Indian loading gauge, 1600 mm stock the

@@ -4,7 +4,7 @@ id = "edificio-ondulado"
 name = "Serpentine apartment tower"
 description = "A thirty-two-storey slab bent in a wave on plan, its curved balconies in horizontal bands of concrete and a shopping gallery at its foot, a landmark type of the modernist cities of Brazil."
 type = "residential"
-zones = ["residential", "mixed"]
+zones = ["residential"]
 model = "model.glb"
 model_units = "m"
 width_m = 46.0
@@ -15,7 +15,7 @@ regions = ["latin-america"]
 available = "1955"
 
 [capacity]
-households = 330
+households = 200
 jobs = 40
 visitors = 100
 

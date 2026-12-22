@@ -15,8 +15,7 @@ invented name lists for their cultures (names/*.toml) and the service types of t
 The models are drawn in region_latin_america_vehicles.py and region_latin_america_buildings.py; this
 script writes them. Rolling stock goes through country_vehicles.py's archetypes and writer helpers,
 buildings through europe_city.py's growth test, so a growable model is refused unless it grows on some
-plot of every zone group it lists under the default ruleset (towers, listed for the high-rise zones, are
-exempt). Deterministic, original work, MIT. See docs/ASSETS.md, "Latin America".
+plot of every zone group it lists under the default ruleset (towers too, against the high-rise zones). Deterministic, original work, MIT. See docs/ASSETS.md, "Latin America".
 """
 
 import argparse
@@ -136,12 +135,25 @@ def building_toml(a, lo, hi):
     return "\n".join(lines)
 
 
+# The high-rise zones of the default ruleset (default.lua, #962), in the shape of europe_workplaces.ZONES, so
+# the towers go through the same fit test as every other growable: residential towers up to 200 m and the
+# business district up to 350 m. The shared table does not hold them, so they are added here.
+HIGH_RISE_ZONES = {
+    "residential_tower": dict(group="residential", h=200, far=10.0, cov=0.5, set=(6, 8, 10), plot=(40, 80, 40, 80),
+                              uses=dict(housing=(0.7, 1), shops=(0, 0.3), offices=(0, 0.2)), park=(0.8, 0, 1.5, 1, 0)),
+    "business_district": dict(group="commercial", h=350, far=15.0, cov=0.7, set=(5, 5, 8), plot=(40, 90, 40, 90),
+                              uses=dict(offices=(0, 1), shops=(0, 1), housing=(0, 0.5)), park=(0.5, 0, 1, 0.5, 0)),
+}
+
+
 def check_growth(a, w, d, h):
-    """Refuses a growable model that fits no plot of a zone group it lists (a tower waits for the high-rise zones)."""
-    if a["type"] not in ("residential", "commercial", "office", "industrial", "agricultural") or a["tower"]:
+    """Refuses a growable model, towers included, that fits no plot of a zone group it lists."""
+    if a["type"] not in ("residential", "commercial", "office", "industrial", "agricultural"):
         return None
+    import europe_workplaces
+    europe_workplaces.ZONES.update(HIGH_RISE_ZONES)
+    ZONES = europe_workplaces.ZONES
     share = growth(dict(a, footing=None), w, d, h)
-    from europe_workplaces import ZONES
     bad = [g for g in a["zones"] if not any(v > 0 for z, v in share.items() if ZONES[z]["group"] == g)]
     if bad:
         sys.exit(f"{a['id']}: {w:.1f} x {d:.1f} x {h:.1f} m, {a['storeys']} storeys, fits no plot of the {bad} zones under the default rules")
@@ -170,8 +182,6 @@ def write_buildings(out, listing):
             grows = ""
             if share is not None:
                 grows = "  grows in " + (" ".join(f"{z}:{v:.0%}" for z, v in share.items() if v > 0) or "nothing")
-            elif a["tower"]:
-                grows = "  tower: high-rise zones"
             print(f"{a['id']:28} {w:6.2f} x {d:6.2f} x {h:6.2f} m  {m.triangles():6d} tris{grows}")
     return set(ids)
 
