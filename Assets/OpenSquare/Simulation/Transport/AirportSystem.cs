@@ -552,6 +552,38 @@ namespace OpenSquare.Simulation.Transport
             }
 
             m_Revision = Book.Revision;
+            UpdateInsulation(budget, map);
+        }
+
+        const string InsulationId = "transport.airports.insulation";
+        long m_InsulationDay = long.MinValue;
+        long m_InsulationCents = -1;
+        int m_InsulationPercent = -1;
+        MunicipalBudget m_InsulationBudget;
+
+        /// <summary>
+        /// The noise insulation programme (issue #1422, decision AX6): once a day, the homes inside the refusal level
+        /// of the airport contours are counted and the programme's monthly cost (the policy <c>airport_insulation</c>'s
+        /// share of them) is kept on the budget as the recurring cost <see cref="InsulationId"/>.
+        /// </summary>
+        void UpdateInsulation(MunicipalBudget budget, TerrainMap map)
+        {
+            if (budget == null || map == null || !SystemAPI.TryGetSingleton(out SimClock clock)) return;
+            int percent = AirportNoiseSession.InsulationPercent;
+            long day = clock.DayNumber;
+            bool counted = day != m_InsulationDay;
+            if (counted)
+            {
+                m_InsulationDay = day;
+                AirportNoiseSession.CountHomes(EntityManager, map.NumberLayers);
+            }
+
+            long cents = AirportNoiseZoning.MonthlyCents(AirportNoiseSession.HomesInside, percent, AerodromeRules.NoiseNow);
+            if (!counted && cents == m_InsulationCents && percent == m_InsulationPercent && ReferenceEquals(budget, m_InsulationBudget)) return;
+            budget.SetRecurring(InsulationId, Translations.Mark("Airports: noise insulation"), cents);
+            m_InsulationCents = cents;
+            m_InsulationPercent = percent;
+            m_InsulationBudget = budget;
         }
 
         /// <summary>Puts the airports into the external connections' sites, beside any ports already there.</summary>
