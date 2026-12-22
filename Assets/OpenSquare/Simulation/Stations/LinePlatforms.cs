@@ -749,6 +749,7 @@ namespace OpenSquare.Simulation.Stations
         /// none do. The remove command, the station tool's remove preview and the undo of a draw ask this; a platform
         /// taken by force (<see cref="PlatformGuard.NoticeForcedRemoval"/>) goes anyway, and its lines pick again.
         /// </summary>
-        public static string RemovalRefusal(EntityManager em, Entity platform) => LineCalls.RemovalRefusal(LinesAt(em, platform));
+        public static string RemovalRefusal(EntityManager em, Entity platform) =>
+            LineCalls.RemovalRefusal(LinesAt(em, platform)) ?? MonorailStations.RemovalRefusal(em, platform);   // #1400: monorail lines too
     }
 }

@@ -650,6 +650,7 @@ namespace OpenSquare.Simulation.Transport
                 beam.Add(new MonorailBeamPoint { Position = new float3(s.X, s.Y, s.Z), Station = s.Station, Pier = s.Pier });
             }
 
+            Stations.MonorailStations.Make(em, e, legacy: false);   // #1400: its stations, with their platforms, and its calls
             Bump(em);
             return e;
         }
@@ -747,6 +748,7 @@ namespace OpenSquare.Simulation.Transport
                 return false;
             }
 
+            Stations.MonorailStations.LineRemoved(em, e);   // #1400: its stations and their platforms go with it
             em.DestroyEntity(e);
             Bump(em);
             return true;

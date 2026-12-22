@@ -108,6 +108,16 @@ namespace OpenSquare.Simulation.Stations
         {
             railDepth = 0f;
             railLevel = 0f;
+            if (MonorailStations.IsBeam(em, segment))
+            {
+                // #1400: a monorail station stands up on its beam; the running surface is its rail level.
+                Bezier3 beam = em.GetComponentData<MonorailStationBeam>(segment).Curve;
+                float3 mid = beam.Position(new ArcLength(beam).TAt((from + to) * 0.5f));
+                railLevel = mid.y;
+                railDepth = (MapSession.HasMap ? MapSession.GroundHeight(mid.x, mid.z) : 0f) - mid.y;
+                return StationLevel.Elevated;
+            }
+
             if (segment == Entity.Null || !em.Exists(segment) || !em.HasComponent<RoadSegment>(segment)) return StationLevel.Surface;
             RoadSegment s = em.GetComponentData<RoadSegment>(segment);
             float t = new ArcLength(s.Curve).TAt((from + to) * 0.5f);
@@ -290,11 +300,8 @@ namespace OpenSquare.Simulation.Stations
         public static float3 PointOn(EntityManager em, Entity platform)
         {
             Platform p = em.GetComponentData<Platform>(platform);
-            if (p.Segment == Entity.Null || !em.Exists(p.Segment) || !em.HasComponent<RoadSegment>(p.Segment)) return float3.zero;
-            Bezier3 curve = em.GetComponentData<RoadSegment>(p.Segment).Curve;
+            if (!StationQueries.CurveOf(em, p.Segment, p.Side, out Bezier3 curve, out float edge)) return float3.zero;   // #1400: or a monorail beam
             float t = new ArcLength(curve).TAt((p.From + p.To) * 0.5f);
-            float edge = PlatformGeometry.EdgeOffset(SegmentCrossSection.Read(em, p.Segment), p.Side);
-            if (float.IsNaN(edge)) edge = PlatformGeometry.TrackToEdge;
             return PlatformGeometry.Beside(curve, t, p.Side * (edge + p.Width * 0.5f), p.HeightMm / 1000f);
         }
 

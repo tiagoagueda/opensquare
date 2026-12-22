@@ -131,6 +131,7 @@ namespace OpenSquare.Simulation.Stations
         /// </summary>
         public static PlatformTrack Track(EntityManager em, Entity segment)
         {
+            if (MonorailStations.IsBeam(em, segment)) return MonorailStations.Track(em, segment);   // #1400: a monorail station's beam
             if (segment == Entity.Null || !em.Exists(segment) || !em.HasComponent<RoadSegment>(segment)) return null;
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
             CrossSection section = SegmentCrossSection.Read(em, segment);
@@ -147,6 +148,30 @@ namespace OpenSquare.Simulation.Stations
                 StartDeadEnd = startArms <= 1,
                 EndDeadEnd = endArms <= 1,
             };
+        }
+
+        /// <summary>
+        /// The curve a platform stands beside and how far its edge is from it on <paramref name="side"/> (#1400): a track
+        /// segment's, or a monorail station's stretch of beam. False for neither (gone); the edge is then the default.
+        /// </summary>
+        public static bool CurveOf(EntityManager em, Entity segment, int side, out Bezier3 curve, out float edge)
+        {
+            curve = default;
+            edge = PlatformGeometry.TrackToEdge;
+            if (segment == Entity.Null || !em.Exists(segment)) return false;
+            if (em.HasComponent<MonorailStationBeam>(segment))
+            {
+                MonorailStationBeam b = em.GetComponentData<MonorailStationBeam>(segment);
+                curve = b.Curve;
+                edge = b.EdgeOffset;
+                return true;
+            }
+
+            if (!em.HasComponent<RoadSegment>(segment)) return false;
+            curve = em.GetComponentData<RoadSegment>(segment).Curve;
+            float e = PlatformGeometry.EdgeOffset(SegmentCrossSection.Read(em, segment), side);
+            if (!float.IsNaN(e)) edge = e;
+            return true;
         }
 
         /// <summary>How many segments meet at a node.</summary>
@@ -194,11 +219,8 @@ namespace OpenSquare.Simulation.Stations
         {
             Platform p = em.GetComponentData<Platform>(platform);
             var extent = new PlatformExtent { Segment = p.Segment, Length = p.Length };
-            if (p.Segment == Entity.Null || !em.Exists(p.Segment) || !em.HasComponent<RoadSegment>(p.Segment)) return extent;
-            Bezier3 curve = em.GetComponentData<RoadSegment>(p.Segment).Curve;
+            if (!CurveOf(em, p.Segment, p.Side, out Bezier3 curve, out float edge)) return extent;   // #1400: or a monorail beam
             var arc = new ArcLength(curve);
-            float edge = PlatformGeometry.EdgeOffset(SegmentCrossSection.Read(em, p.Segment), p.Side);
-            if (float.IsNaN(edge)) edge = PlatformGeometry.TrackToEdge;
             float rise = p.HeightMm / 1000f;
             extent.T0 = arc.TAt(p.From);
             extent.T1 = arc.TAt(p.To);
@@ -216,10 +238,7 @@ namespace OpenSquare.Simulation.Stations
         {
             Platform p = em.GetComponentData<Platform>(platform);
             var outline = new List<float2>();
-            if (p.Segment == Entity.Null || !em.Exists(p.Segment) || !em.HasComponent<RoadSegment>(p.Segment)) return outline;
-            Bezier3 curve = em.GetComponentData<RoadSegment>(p.Segment).Curve;
-            float edge = PlatformGeometry.EdgeOffset(SegmentCrossSection.Read(em, p.Segment), p.Side);
-            if (float.IsNaN(edge)) edge = PlatformGeometry.TrackToEdge;
+            if (!CurveOf(em, p.Segment, p.Side, out Bezier3 curve, out float edge)) return outline;   // #1400: or a monorail beam
             PlatformGeometry.Lines(curve, new ArcLength(curve), p.From, p.To, p.Side, edge, p.Width, p.EndWidth, 0f, null, null, outline);
             return outline;
         }

@@ -99,8 +99,7 @@ namespace OpenSquare.Simulation.Stations
         {
             StationPartKind kind = m_Request.Kind;
             Platform p = m_Em.GetComponentData<Platform>(platform);
-            RoadSegment segment = m_Em.GetComponentData<RoadSegment>(p.Segment);
-            Bezier3 curve = segment.Curve;
+            StationQueries.CurveOf(m_Em, p.Segment, p.Side, out Bezier3 curve, out float beside);   // #1400: track or a monorail beam
             var arc = new ArcLength(curve);
             float along = float.IsNaN(m_Request.Along) ? arc.DistanceAt(curve.ClosestT(m_Request.Point)) : m_Request.Along;
             StationLevel level = StationPartPlacer.LevelOf(m_Em, platform, out float railDepth, out float railLevel);
@@ -160,7 +159,7 @@ namespace OpenSquare.Simulation.Stations
             }
 
             // In the world: the middle of its footprint, at the platform's top.
-            float edge = PlatformGeometry.EdgeOffset(SegmentCrossSection.Read(m_Em, p.Segment), p.Side);
+            float edge = beside;
             if (float.IsNaN(edge)) edge = PlatformGeometry.TrackToEdge;
             float t = arc.TAt(math.clamp((from + to) * 0.5f, 0f, arc.Length));
             float across = StationPartChecks.AtPlatformEnd(kind) || kind == StationPartKind.Canopy ? pp.Width * 0.5f : fromEdge + width * 0.5f;

@@ -182,6 +182,12 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            if (MonorailStations.ReshapeRefusal(entityManager, platform) is string monorail)
+            {
+                Reason = monorail;   // #1400
+                return;
+            }
+
             PlatformOptions options = StationQueries.OptionsOf(p);
             options.EndWidth = EndWidth;
             PlatformTrack track = StationQueries.Track(entityManager, p.Segment);
