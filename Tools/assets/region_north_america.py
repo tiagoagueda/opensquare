@@ -1086,7 +1086,14 @@ road("na-cutaway-shuttle", "Cutaway shuttle", "A cutaway minibus on a van's chas
 # =============================================================================
 
 GROWABLE = ("residential", "commercial", "office", "industrial", "agricultural")
-RULESETS = (("north-america", buildings.NA_ZONES), ("default", DEFAULT_ZONES))
+# core.rules/rulesets/default.lua's high-rise zones (#962), which europe_workplaces.ZONES does not list.
+DEFAULT_TOWER_ZONES = {
+    "residential_tower": dict(group="residential", h=200, far=10.0, cov=0.5, set=(6, 8, 10), plot=(40, 80, 40, 80),
+                              uses=dict(housing=(0.7, 1), shops=(0, 0.3), offices=(0, 0.2)), park=(0.8, 0, 1.5, 1, 0)),
+    "business_district": dict(group="commercial", h=350, far=15.0, cov=0.7, set=(5, 5, 8), plot=(40, 90, 40, 90),
+                              uses=dict(offices=(0, 1), shops=(0, 1), housing=(0, 0.5)), park=(0.5, 0, 1, 0.5, 0)),
+}
+RULESETS = (("north-america", buildings.NA_ZONES), ("default", dict(DEFAULT_ZONES, **DEFAULT_TOWER_ZONES)))
 
 
 def growth(a, w, d, h):
