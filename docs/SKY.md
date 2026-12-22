@@ -80,8 +80,14 @@ on smoothly through the calendar's midnights. At a day or a week an hour the
 sky shows the calendar's own hour. It is a view of the movement clock, read
 only by the sky presenter: people's days, opening hours and everything else
 that is simulated keep the calendar's hour, so nothing saved or shared
-changes. The street clock starts at eight in the morning at tick 0, and
-changing the pace moves the shown hour once. Photo mode still shows the moment
+changes. The street clock starts at the calendar's hour (`StreetClockAnchor`):
+when a city opens, new or loaded, and whenever the pace turns from a slow one
+to a fast one, it is set to show the hour the top bar shows, then runs its own
+eight-minute day from there, so a saved town opened at four in the afternoon
+is in daylight, not in whatever hour its tick count would give. A new game
+therefore opens at the calendar's start hour (six in the morning, still dark
+in a northern January). Turning back to a slow pace shows the calendar's hour
+again; `-ostime` anchors the street clock to the hour it asks for. Photo mode still shows the moment
 it is given. Not yet: a setting to turn it off or to change the length of the
 street day.
 
