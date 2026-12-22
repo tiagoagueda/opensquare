@@ -196,9 +196,9 @@ cv.freight_loco(AF, "af-freight-diesel-metre", "Freight diesel locomotive, metre
                 speed=80, gauge=METRE, power=[], electric=False, kw=1700, mass=108.0, axles=6, per_km=4.8, train=(25, "af-container-flat-metre"),
                 available="1983", price=2_600_000)
 cv.freight_loco(AF, "af-heavy-haul-electric", "Heavy-haul electric locomotive, 25 kV",
-                "A six-axle 25 kV locomotive of 5 000 kW for the ore and coal lines that run 200-wagon trains to the coast on 1067 mm gauge.",
+                "A six-axle 25 kV locomotive of 5 000 kW for the ore and coal lines that run trains of a hundred wagons to the coast on 1067 mm gauge.",
                 cv.box_loco(21.0, 2.95, 4.2, dict(body="af_rust", band="paint_black", front="af_cream"), CAPE, COUPLER, trucks=(3, 3), r=0.52),
-                speed=90, gauge=CAPE, power=[A25], kw=5000, mass=144.0, axles=6, per_km=34.0, train=(100, "af-ore-wagon"), available="1976", price=5_200_000)
+                speed=90, gauge=CAPE, power=[A25], kw=5000, mass=144.0, axles=6, per_km=34.0, train=(99, "af-ore-wagon"), available="1976", price=5_200_000)
 cv.freight_loco(AF, "af-shunter", "Diesel shunter, Cape gauge",
                 "A four-axle diesel-electric shunter of 700 kW for yards, ports and mine sidings on 1067 mm gauge.",
                 cv.shunter(12.2, 2.9, 4.0, dict(body="af_ochre", front="paint_black", band="paint_black"), CAPE, COUPLER, cab="end", trucks=(2, 2), r=0.48),
@@ -646,7 +646,7 @@ road("af-boda-boda", "Motorbike taxi", "A 125 cc motorbike taxi with a rider and
      boda_boda, "motorcycle", "motorcycle", 90, **PETROL, seats=2, power_kw=8, empty=0.12, gross=0.3, price=1500, per_km=0.025, co2=58,
      range_km=250, noise=78, available="1995")
 road("af-keke", "Three-wheeled taxi", "A three-wheeled passenger taxi with a roof and open sides, after the keke and the tuk-tuk of West and East African towns.",
-     keke, "motorcycle", "taxi", 50, **PETROL, seats=4, power_kw=8, empty=0.4, gross=0.75, doors=0, boarding=4.0, price=3800,
+     keke, "motorcycle", "taxi", 50, **PETROL, seats=4, power_kw=8, empty=0.4, gross=0.75, doors=1, boarding=4.0, price=3800,
      per_km=0.04, co2=92, range_km=250, noise=80, cargo_m3=0.2, available="2005", axles=2)
 road("af-panel-van", "Panel van", "A tall panel van with a sliding door, the commonest light van in town.",
      van_hiace, "panel-van", "van", 130, **DIESEL, power_kw=100, empty=1.9, gross=3.0, price=30000, per_km=0.095, co2=250, nox=0.2, pm=4, available="1980")
@@ -1476,7 +1476,7 @@ def police_station(m):
     front_door(m, "front", w / 2, d / 2, 0.0, width=1.5, height=2.3, mat="paint_grey")
     win_rows(m, w, d, 1, 3.2, sill=1.0, ww=1.1, wh=1.2, sp=3.2, sides=("front", "back", "left", "right"), margin=1.4, frame="iron")
     block(m, "concrete_dark", 8.0, 6.0, 0, 3.0, cx=-w / 2 + 4.0, cz=-d / 2 - 3.0)
-    m.beam("steel", (w / 2 - 2.0, 3.4, -d / 2 + 2.0), (w / 2 - 2.0, 12.0, -d / 2 + 2.0), 0.12)
+    m.beam("steel", (w / 2 - 2.0, 3.4, -d / 2 + 2.0), (w / 2 - 2.0, 7.2, -d / 2 + 2.0), 0.12)
 
 
 @work("af-fire-station", "Fire station", "A two-bay fire station with roller doors, a hose-drying tower, a muster yard and the crew's quarters above the bays.",
@@ -1498,7 +1498,7 @@ def fire_station(m):
 
 
 @work("af-church", "Hall church", "A tall hall church with a corrugated gable roof, a square bell tower with a cross, a porch and a parish hall at its side, after the churches of the villages and the townships.",
-      "service", 1, jobs=4, visitors=500, available="1880")
+      "service", 3, jobs=4, visitors=500, available="1880")
 def church(m):
     w, d = 14.0, 22.0
     block(m, "whitewash", w, d, 0, 7.0, cx=0.0, cz=0.0)
@@ -1517,7 +1517,7 @@ def church(m):
 
 
 @work("af-mosque", "Mud-brick mosque", "A mosque after the Sudano-Sahelian tradition: a flat-roofed prayer hall of plastered mud brick with stepped buttresses ending in pinnacles, a tapering minaret with projecting timber beams and an ostrich-egg finial.",
-      "service", 1, jobs=6, visitors=600, available="1300", countries=["ML", "NE", "BF", "NG", "SN", "GH", "CI", "TD"])
+      "service", 3, jobs=6, visitors=600, available="1300", countries=["ML", "NE", "BF", "NG", "SN", "GH", "CI", "TD"])
 def mosque(m):
     w, d = 18.0, 16.0
     block(m, "mud_pale", w, d, 0, 8.0)
@@ -1538,7 +1538,7 @@ def mosque(m):
 
 
 @work("af-market", "Covered market", "A large covered market: a high corrugated roof on steel poles over rows of stalls with coloured awnings, with a loading yard, a water point and a gatehouse.",
-      "service", 1, jobs=300, visitors=1500, available="1920")
+      "service", 1, jobs=100, visitors=1500, available="1920")
 def market(m):
     w, d = 40.0, 30.0
     for i in range(6):

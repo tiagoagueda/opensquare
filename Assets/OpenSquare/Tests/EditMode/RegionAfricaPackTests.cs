@@ -154,9 +154,9 @@ namespace OpenSquare.Tests
                 Assert.That(style.Part("family").Length, Is.AtLeast(8), file);
                 Assert.That(style.Part("given_m").Length, Is.AtLeast(8), file);
                 Assert.That(style.Part("given_f").Length, Is.AtLeast(8), file);
-                Assert.That(style.For(CultureNameStyle.Person), Is.Not.Null, file);
-                Assert.That(style.For(CultureNameStyle.Firm), Is.Not.Null, file);
-                Assert.That(style.For(CultureNameStyle.District), Is.Not.Null, file);
+                Assert.That(style.For(CultureNameCatalog.Person), Is.Not.Null, file);
+                Assert.That(style.For(CultureNameCatalog.Firm), Is.Not.Null, file);
+                Assert.That(style.For(CultureNameCatalog.District), Is.Not.Null, file);
             }
         }
 

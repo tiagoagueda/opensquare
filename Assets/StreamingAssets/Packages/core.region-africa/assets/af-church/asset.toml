@@ -10,7 +10,7 @@ model_units = "m"
 width_m = 23.4
 depth_m = 27.1
 height_m = 19.2
-storeys = 1
+storeys = 3
 available = "1880"
 regions = ["africa"]
 

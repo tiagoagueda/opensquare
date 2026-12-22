@@ -16,7 +16,7 @@ regions = ["africa"]
 
 [capacity]
 households = 0
-jobs = 300
+jobs = 100
 visitors = 1500
 
 [underground]
