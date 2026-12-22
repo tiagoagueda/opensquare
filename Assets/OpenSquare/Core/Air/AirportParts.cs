@@ -57,22 +57,22 @@ namespace OpenSquare.Core.Air
         /// <summary>A windsock: one point.</summary>
         Windsock = 12,
 
-        // ---- Heliports and vertiports (#1423): the kinds are numbered from 60 so lanes adding kinds beside them keep their own numbers (see HeliportDesign for what each holds).
+        // ---- Heliports and vertiports (#1423): the kinds are numbered from 200 so lanes adding kinds beside them keep their own numbers (see HeliportDesign for what each holds).
 
         /// <summary>A heliport or vertiport pad: its take-off area, touchdown area and safety area round one point; the design helicopter's D in <see cref="AirportPart.SizeX"/>, its height above the ground in <see cref="AirportPart.SizeZ"/>, <see cref="HeliportDesign"/>'s flags in <see cref="AirportPart.Value"/>, the player's cap on movements an hour in <see cref="AirportPart.Count"/>.</summary>
-        HeliPad = 60,
+        HeliPad = 200,
 
         /// <summary>An approach and take-off path of a pad: the pad's part id in <see cref="AirportPart.Value"/>, the heading the helicopters fly in on (<see cref="AirportPart.HeadingDeg"/>).</summary>
-        HeliApproach = 61,
+        HeliApproach = 201,
 
         /// <summary>A helicopter stand: one point (a 1.2 D circle), the pad it serves in <see cref="AirportPart.Value"/> (0: any).</summary>
-        HeliStand = 62,
+        HeliStand = 202,
 
         /// <summary>The fire cover of a pad: one point; its category H0 to H3 in <see cref="AirportPart.Value"/>.</summary>
-        HeliFireCover = 63,
+        HeliFireCover = 203,
 
         /// <summary>A vertiport charger: one point; its power in kW in <see cref="AirportPart.Value"/>, the stand it serves in <see cref="AirportPart.Count"/> (0: any).</summary>
-        HeliCharger = 64,
+        HeliCharger = 204,
     }
 
     /// <summary>The kinds of stand (decision AR6). Part of the save format (by value).</summary>

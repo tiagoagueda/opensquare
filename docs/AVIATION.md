@@ -126,7 +126,7 @@ runway: `HeliportBook` (`HeliShuttleSystem.Heliports`) holds them, each a `Helip
 pads join the shuttle lines' (`HeliShuttleSystem.Pads`: ids from `HeliportBook.PadId`,
 an airport plan's from `HeliShuttleSystem.AirportPlanPadIdBase`).
 
-**Parts** (`AirportPartKind`, numbered from 60):
+**Parts** (`AirportPartKind`, numbered from 200):
 
 | Kind | Holds |
 | --- | --- |

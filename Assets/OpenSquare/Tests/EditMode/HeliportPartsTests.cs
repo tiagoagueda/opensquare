@@ -419,8 +419,8 @@ namespace OpenSquare.Tests
                 Assert.AreEqual(plan.Parts[i].CostCents, back.Parts[i].CostCents);
             }
 
-            Assert.AreEqual(60, (int)AirportPartKind.HeliPad, "the kinds are part of the save format");
-            Assert.AreEqual(64, (int)AirportPartKind.HeliCharger);
+            Assert.AreEqual(200, (int)AirportPartKind.HeliPad, "the kinds are part of the save format");
+            Assert.AreEqual(204, (int)AirportPartKind.HeliCharger);
         }
 
         [Test]
