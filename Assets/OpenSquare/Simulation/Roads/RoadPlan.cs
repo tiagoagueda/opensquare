@@ -105,6 +105,8 @@ namespace OpenSquare.Simulation.Roads
         public int Switches;
         public byte SwitchSize;
         public long SwitchCents;
+        /// <summary>Upkeep a year of those switches, cents (#1395, S5).</summary>
+        public long SwitchUpkeepCents;
         public float SwitchNeed, SwitchHave;
 
         /// <summary>For <see cref="Problem.TrackBend"/>: the turn in degrees, the length the curve needs along each arm and the most the shorter arm gives, metres.</summary>

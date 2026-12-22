@@ -448,6 +448,7 @@ namespace OpenSquare.Simulation.Roads
                 plan.Construction = OpenSquare.Simulation.Utilities.UtilityEditor.RoadBuildCost(section, flat, flat.Length());   // trenches by the ground (#233)
                 plan.Construction.Add(RoadCostItem.Railway, plan.SwitchCents);   // the switches where it branches off track (#1147)
                 plan.UpkeepPerYearCents = RoadCosts.UpkeepPerYear(section, flat.Length()).Total;
+                plan.UpkeepPerYearCents += plan.SwitchUpkeepCents;   // turnouts cost 3 % a year, point ends their own (#1395)
                 if (plan.Bridges.Count > 0)
                 {
                     plan.UpkeepPerYearCents += BridgeUpkeepPerYearCents(plan.Bridges, section.TotalWidth);   // #153
