@@ -85,8 +85,10 @@ when a city opens, new or loaded, and whenever the pace turns from a slow one
 to a fast one, it is set to show the hour the top bar shows, then runs its own
 eight-minute day from there, so a saved town opened at four in the afternoon
 is in daylight, not in whatever hour its tick count would give. A new game
-therefore opens at the calendar's start hour (six in the morning, still dark
-in a northern January). Turning back to a slow pace shows the calendar's hour
+therefore opens with its calendar and its sky at the same hour: new games,
+sandbox or scenario, start the calendar at eight in the morning
+(`GameCalendar.NewGameStartHour`), in daylight; a loaded save keeps its own
+hour. Turning back to a slow pace shows the calendar's hour
 again; `-ostime` anchors the street clock to the hour it asks for. Photo mode still shows the moment
 it is given. Not yet: a setting to turn it off or to change the length of the
 street day.
@@ -439,7 +441,7 @@ the details.
 
 ## Building at night
 
-A new city starts at 06:00 in January, and at night the ground, the roads and
+A new city starts at 08:00 in January (before #711 at 06:00, in the dark), and at night the ground, the roads and
 the work under the pointer were hard to read (#596). So, only on screen:
 
 - **The lift.** While a tool that works on the map is in hand (any but the

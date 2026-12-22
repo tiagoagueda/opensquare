@@ -1106,12 +1106,12 @@ landmarks and transit lines are not in blueprints.
 
 **Transport types.** Car parks, bus, tram and train depots, stops and
 stations, coach terminals and freight yards, ferries, monorails, cable cars,
-balloon fields and airship masts, street lifts, funiculars, airports and
-the airliners they plan for, and the figures tunnel bores are sized with,
+balloon fields and airship masts, street lifts, funiculars, airports, their
+ready-made layouts and the airliners they plan for, and the figures tunnel bores are sized with,
 are package data (issue #79): TOML files listed under `transport`. The base
 game's are the package `core.transport` (`transport/facilities.toml`,
 `ferries.toml`, `monorails.toml`, `cable-cars.toml`, `air-tours.toml`,
-`street-lifts.toml`, `funiculars.toml`, `airports.toml`, `aircraft.toml`,
+`street-lifts.toml`, `funiculars.toml`, `airports.toml`, `airport-presets.toml`, `aircraft.toml`,
 `tunnel-profiles.toml`, `mobility.toml`, `tankers.toml`, `helicopters.toml`). Every new game reads the base game's first, then
 each package's in load order (`TransportContent.Load`, called by
 `GameContent.StartGame`): a type whose id is already there replaces it where
@@ -1131,6 +1131,8 @@ monorails, cable cars, street lifts, funiculars and helicopter services have it.
 
 Each file names its catalogue (`facilities`, `ferries`, `monorails`,
 `cable-cars`, `air-tours`, `street-lifts`, `funiculars`, `airports`,
+`airport-presets` (`AirportPreset`, ready-made airports of parts, #1415:
+docs/AVIATION.md "Presets" has the keys and the code's rules a preset must keep),
 `aircraft`, `tunnel-profiles`, and `mobility` (`MobilityServiceType`:
 ride-hailing apps, robotaxi fleets, car sharing schemes, #422 to #424),
 `tankers` (`TankerType`, #428) and `helicopters` (`HelicopterServiceType`, #425))
@@ -1168,7 +1170,7 @@ jobs = 30
 ```
 
 Every type the tools build (all catalogues here but `aircraft`, `tunnel-profiles`,
-`mobility` and `tankers`) is listed on the toolbar from these files (#610),
+`mobility`, `tankers` and `airport-presets`, which the airport tool offers) is listed on the toolbar from these files (#610),
 so a package's type appears on its own: car parks in the Parking menu, the
 rest in the public transport menu, ordered by `group`: `rail`,
 `metro-and-light-rail`, `trams`, `buses`, `individual`, `air`, `water`,

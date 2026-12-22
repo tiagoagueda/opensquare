@@ -65,3 +65,11 @@ maintenance_growth_pct_per_year = 4.0
 mdbf_km = 10000.0
 wear_pct_per_year = 2.16
 wear_pct_per_100k_km = 1.8
+
+[vehicle_aircraft]
+code_letter = "B"
+length_m = 76.7
+fuselage_width_m = 21.8
+tail_height_m = 17.5
+wake_category = "L"
+boarding_doors = 1
