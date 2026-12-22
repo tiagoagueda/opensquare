@@ -261,7 +261,7 @@ namespace OpenSquare.Simulation.Stations
             ulong bestId = ulong.MaxValue;
             for (int i = 0; i < all.Length; i++)
             {
-                if (!boxes && data[i].Kind == StationPartKind.StationBox) continue;
+                if (!boxes && StationPartKinds.IsEnvelope(data[i].Kind)) continue;   // #1398: caverns as boxes
                 float d = DistanceToFootprint(data[i], point.xz);
                 ulong id = Core.Saving.PersistentIds.Of(em, all[i]);
                 if (d < bestD - 1e-4f || (math.abs(d - bestD) <= 1e-4f && id < bestId))
@@ -346,7 +346,7 @@ namespace OpenSquare.Simulation.Stations
             foreach (Entity part in parts)
             {
                 StationPart sp = em.GetComponentData<StationPart>(part);
-                if (sp.Kind == StationPartKind.StationBox) continue;
+                if (StationPartKinds.IsEnvelope(sp.Kind)) continue;
                 nodes[part] = routes.AddPart(sp.Kind);
             }
 
@@ -384,7 +384,7 @@ namespace OpenSquare.Simulation.Stations
         {
             if (part == Entity.Null || !em.Exists(part) || !em.HasComponent<StationPart>(part)) return null;
             StationPart sp = em.GetComponentData<StationPart>(part);
-            if (sp.Kind == StationPartKind.StationBox) return BoxGoesWithPlatform;
+            if (StationPartKinds.IsEnvelope(sp.Kind)) return BoxGoesWithPlatform;
             StationRoutes routes = Routes(em, sp.Station, out Dictionary<Entity, int> nodes);
             if (!nodes.TryGetValue(part, out int node)) return null;
             Judgement j = routes.Removal(node);

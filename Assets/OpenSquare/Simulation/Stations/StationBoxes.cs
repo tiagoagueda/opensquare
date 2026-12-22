@@ -20,19 +20,21 @@ namespace OpenSquare.Simulation.Stations
     /// old stations' boxes (<see cref="AddVolumes"/>, index source "76 drawn station boxes"). The player builds the way to
     /// the street; a station opens only when every platform has one (<see cref="StationPartPlacer.Opening"/>).
     /// Platforms of old placed stations (<see cref="PlatformFlags.Legacy"/>) keep their facility's box and get none.
+    /// A platform whose offer was a mined cavern (#1398, <see cref="PlatformStructure"/>: rails deeper than
+    /// <c>platforms.structures.cavern_below</c>) gets a <see cref="StationPartKind.Cavern"/> of the same envelope instead.
     /// </summary>
     public static class StationBoxes
     {
         /// <summary>The box's back wall stands this far behind the platform's back, m.</summary>
         public const float BackWall = 0.5f;
 
-        /// <summary>The box on a platform, or null.</summary>
+        /// <summary>The box (or the cavern, #1398) on a platform, or null.</summary>
         public static Entity BoxOf(EntityManager em, Entity platform)
         {
             if (platform == Entity.Null) return Entity.Null;
             foreach (Entity part in StationPartPlacer.PartsOn(em, platform))
             {
-                if (em.GetComponentData<StationPart>(part).Kind == StationPartKind.StationBox) return part;
+                if (StationPartKinds.IsEnvelope(em.GetComponentData<StationPart>(part).Kind)) return part;
             }
 
             return Entity.Null;
@@ -74,6 +76,14 @@ namespace OpenSquare.Simulation.Stations
             }
 
             StationPart part = Layout(em, p, platform, railLevel, rules);
+            // #1398: a mined cavern where the platform's offer was one; a box otherwise (and for platforms drawn before).
+            if (PlatformSites.CarrierOf(em, platform) == PlatformCarrier.Cavern) part.Kind = StationPartKind.Cavern;
+            if (box != Entity.Null && em.GetComponentData<StationPart>(box).Kind != part.Kind)
+            {
+                StationEditor.RemovePart(em, box);
+                box = Entity.Null;
+            }
+
             if (box == Entity.Null)
             {
                 box = StationEditor.AddPart(em, part);
@@ -122,7 +132,7 @@ namespace OpenSquare.Simulation.Stations
             new StationBox(box.Length, box.Width, box.Rise).Volume(id, box.Position.x, box.Position.z,
                 new System.Numerics.Vector2(math.sin(box.Yaw), math.cos(box.Yaw)), box.Position.y);
 
-        /// <summary>Index source (#1390): every drawn station box, by persistent id.</summary>
+        /// <summary>Index source (#1390): every drawn station box and cavern (#1398), by persistent id.</summary>
         public static void AddVolumes(EntityManager em, List<UndergroundVolume> into)
         {
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<StationPart>());
@@ -130,7 +140,7 @@ namespace OpenSquare.Simulation.Stations
             foreach (Entity e in UndergroundIndex.InOrder(em, entities))
             {
                 StationPart part = em.GetComponentData<StationPart>(e);
-                if (part.Kind == StationPartKind.StationBox && part.Length > 0f && part.Width > 0f) into.Add(Volume(UndergroundIndex.OwnerId(em, e), part));
+                if (StationPartKinds.IsEnvelope(part.Kind) && part.Length > 0f && part.Width > 0f) into.Add(Volume(UndergroundIndex.OwnerId(em, e), part));
             }
         }
     }
