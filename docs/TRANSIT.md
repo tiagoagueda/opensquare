@@ -2308,7 +2308,9 @@ state decides:
   guard or conductor where the region lets the train's crew assist
   (`PlatformRules.StepFree.OnboardAssist`, X9): `StationStaffing.AssistAvailable`;
 - *an unstaffed underground station is closed* (D3) unless a driverless line
-  with remote supervision calls there; surface stations stay open;
+  with remote supervision calls there; surface stations stay open, and so do
+  old stations not yet converted to parts, underground or not (they are only
+  unstaffed, `StationStaffing.LegacyState`; Tiago, 22 Dec 2026);
 - *gates stay open when nobody is there* (D5): `GatesChecked` is false, and
   the fares code adds `EvasionBonusBp` (15 %) to the evasion of those lines;
 - *lifts and escalators work whatever the staffing* (D7,

@@ -206,7 +206,7 @@ namespace OpenSquare.Tests
             Assert.That(StationStaffing.LegacyJobs(0, true), Is.EqualTo(10), "an underground station's flat figure");
             Assert.That(StationStaffing.LegacyJobs(0, false), Is.EqualTo(0));
             Assert.That(StationStaffing.LegacyState(6, -1, false, false, true), Is.EqualTo(StationStaffState.Staffed));
-            Assert.That(StationStaffing.LegacyState(10, 0, true, false, true), Is.EqualTo(StationStaffState.Closed), "nobody could be hired");
+            Assert.That(StationStaffing.LegacyState(10, 0, true, false, true), Is.EqualTo(StationStaffState.Unstaffed), "nobody could be hired, but an old station never closes");
         }
 
         [Test]

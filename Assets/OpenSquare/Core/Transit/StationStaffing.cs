@@ -304,13 +304,13 @@ namespace OpenSquare.Core.Transit
             return underground && !driverlessService ? StationStaffState.Closed : StationStaffState.Unstaffed;
         }
 
-        /// <summary>An old station's state: it hires its flat jobs, so it is staffed while somebody is hired (X10); an underground one with nobody closes.</summary>
+        /// <summary>An old station's state: it hires its flat jobs, so it is staffed while somebody is hired (X10). With nobody it is
+        /// unstaffed but never closed, underground or not: old stations stay open as they always were until converted (Tiago, 22 Dec 2026).</summary>
         public static StationStaffState LegacyState(int jobs, int workers, bool underground, bool driverlessService, bool hasService)
         {
             if (!hasService) return StationStaffState.None;
             bool hired = jobs > 0 && (workers < 0 || workers > 0);
-            if (hired) return StationStaffState.Staffed;
-            return underground && !driverlessService ? StationStaffState.Closed : StationStaffState.Unstaffed;
+            return hired ? StationStaffState.Staffed : StationStaffState.Unstaffed;
         }
 
         /// <summary>Whether a line's gates are checked at a station: not while it is unstaffed or closed (D5); evasion rises (<see cref="EvasionBonusBp"/>).</summary>
