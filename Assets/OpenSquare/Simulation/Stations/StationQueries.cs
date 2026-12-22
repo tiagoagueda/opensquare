@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Saving;
 using OpenSquare.Core.Transit;
 using Unity.Collections;
 using Unity.Entities;
@@ -38,15 +39,21 @@ namespace OpenSquare.Simulation.Stations
             return !q.IsEmptyIgnoreFilter;
         }
 
-        /// <summary>Every platform, in entity order.</summary>
+        /// <summary>Every platform, in persistent-id order (the same on every machine).</summary>
         public static List<Entity> Platforms(EntityManager em)
         {
             using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<Platform>());
             using NativeArray<Entity> all = q.ToEntityArray(Allocator.Temp);
-            var list = new List<Entity>(all.Length);
-            foreach (Entity e in all) list.Add(e);
-            list.Sort((a, b) => a.Index != b.Index ? a.Index.CompareTo(b.Index) : a.Version.CompareTo(b.Version));
-            return list;
+            return ById(em, all);
+        }
+
+        /// <summary>Entities sorted by persistent id (Entity.Index differs from one machine to the next).</summary>
+        static List<Entity> ById(EntityManager em, NativeArray<Entity> entities)
+        {
+            var order = new List<(ulong id, Entity e)>(entities.Length);
+            foreach (Entity e in entities) order.Add((PersistentIds.Of(em, e), e));
+            order.Sort((a, b) => a.id.CompareTo(b.id));
+            return order.ConvertAll(o => o.e);
         }
 
         /// <summary>Every station, by number.</summary>
@@ -55,30 +62,30 @@ namespace OpenSquare.Simulation.Stations
             using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<Station>());
             using NativeArray<Entity> all = q.ToEntityArray(Allocator.Temp);
             using NativeArray<Station> data = q.ToComponentDataArray<Station>(Allocator.Temp);
-            var order = new List<(int number, Entity e)>(all.Length);
-            for (int i = 0; i < all.Length; i++) order.Add((data[i].Number, all[i]));
-            order.Sort((a, b) => a.number != b.number ? a.number.CompareTo(b.number) : a.e.Index.CompareTo(b.e.Index));
+            var order = new List<(int number, ulong id, Entity e)>(all.Length);
+            for (int i = 0; i < all.Length; i++) order.Add((data[i].Number, PersistentIds.Of(em, all[i]), all[i]));
+            order.Sort((a, b) => a.number != b.number ? a.number.CompareTo(b.number) : a.id.CompareTo(b.id));
             return order.ConvertAll(o => o.e);
         }
 
         /// <summary>The platforms beside a segment, in order along it.</summary>
         public static List<Entity> PlatformsOn(EntityManager em, Entity segment)
         {
-            var list = new List<(float from, Entity e)>();
+            var list = new List<(float from, ulong id, Entity e)>();
             if (segment == Entity.Null) return new List<Entity>();
             using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<Platform>());
             using NativeArray<Entity> all = q.ToEntityArray(Allocator.Temp);
             using NativeArray<Platform> data = q.ToComponentDataArray<Platform>(Allocator.Temp);
             for (int i = 0; i < all.Length; i++)
             {
-                if (data[i].Segment == segment) list.Add((data[i].From, all[i]));
+                if (data[i].Segment == segment) list.Add((data[i].From, PersistentIds.Of(em, all[i]), all[i]));
             }
 
-            list.Sort((a, b) => a.from != b.from ? a.from.CompareTo(b.from) : a.e.Index.CompareTo(b.e.Index));
+            list.Sort((a, b) => a.from != b.from ? a.from.CompareTo(b.from) : a.id.CompareTo(b.id));
             return list.ConvertAll(x => x.e);
         }
 
-        /// <summary>A station's platforms, in entity order.</summary>
+        /// <summary>A station's platforms, in persistent-id order.</summary>
         public static List<Entity> PlatformsOf(EntityManager em, Entity station)
         {
             var list = new List<Entity>();
@@ -91,21 +98,20 @@ namespace OpenSquare.Simulation.Stations
             return list;
         }
 
-        /// <summary>A station's parts, in entity order.</summary>
+        /// <summary>A station's parts, in persistent-id order.</summary>
         public static List<Entity> PartsOf(EntityManager em, Entity station)
         {
-            var list = new List<Entity>();
-            if (station == Entity.Null) return list;
+            if (station == Entity.Null) return new List<Entity>();
             using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<StationPart>());
             using NativeArray<Entity> all = q.ToEntityArray(Allocator.Temp);
             using NativeArray<StationPart> data = q.ToComponentDataArray<StationPart>(Allocator.Temp);
+            using var mine = new NativeList<Entity>(Allocator.Temp);
             for (int i = 0; i < all.Length; i++)
             {
-                if (data[i].Station == station) list.Add(all[i]);
+                if (data[i].Station == station) mine.Add(all[i]);
             }
 
-            list.Sort((a, b) => a.Index.CompareTo(b.Index));
-            return list;
+            return ById(em, mine.AsArray());
         }
 
         /// <summary>The station a platform (or a part) belongs to; null when it is neither.</summary>
