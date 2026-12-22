@@ -281,11 +281,12 @@ namespace OpenSquare.Core.Roads.Osm
         /// <summary>
         /// Cache file of a square asked for with only some road classes (<c>-osrealmaphighways</c>, issue #1239): a
         /// file of its own, so a square cached with every class is never replaced by a partial one. Without a filter, <see cref="StreetsAndRailsFileName(double, double)"/>.
+        /// <c>hw2</c> since the links of the classes left out are asked for too (#1238): a square cached before has none.
         /// </summary>
         public static string StreetsAndRailsFileName(double west, double south, Terrain.Import.RealMapHighways highways) =>
             highways == null
                 ? StreetsAndRailsFileName(west, south)
-                : string.Format(CultureInfo.InvariantCulture, "streetsrail1_{0:0.000}_{1:0.000}_{2:0.###}_hw-{3}.osm", west, south, TileDegrees, highways.FileKey);
+                : string.Format(CultureInfo.InvariantCulture, "streetsrail1_{0:0.000}_{1:0.000}_{2:0.###}_hw2-{3}.osm", west, south, TileDegrees, highways.FileKey);
 
         /// <summary>
         /// One query for a square's toll booths and gantries (#1369): the nodes alone, with their tags. The streets'
@@ -313,6 +314,8 @@ namespace OpenSquare.Core.Roads.Osm
             "way[\"highway\"~\"^(" + (highways != null ? highways.QueryPattern :
             "motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|road|track|busway|" +
             "pedestrian|footway|path|cycleway|bridleway|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link") + ")$\"]" + box + ";" +
+            // With a filter, the links of the classes left out too: one that joins two kept roads is kept (#1238, RealMapHighways.Joins).
+            (highways?.JoiningLinksPattern != null ? "way[\"highway\"~\"^(" + highways.JoiningLinksPattern + ")$\"]" + box + ";" : string.Empty) +
             // Signals and crossings, and tram ways the streets carry (issue #566).
             "node[\"highway\"~\"^(traffic_signals|crossing)$\"]" + box + ";" +
             (highways != null && !highways.Rails ? string.Empty : "way[\"railway\"=\"tram\"]" + box + ";"); // no railways without rail in the list (#1239)
@@ -348,6 +351,7 @@ namespace OpenSquare.Core.Roads.Osm
         /// </summary>
         public static int Merge(IEnumerable<string> inputs, string output, Terrain.Import.RealMapHighways highways = null)
         {
+            HashSet<string> joining = highways != null ? JoiningLinks(inputs, highways) : null;
             var ways = new HashSet<string>();
             var nodes = new HashSet<string>();
             string partial = output + ".part";
@@ -383,7 +387,7 @@ namespace OpenSquare.Core.Roads.Osm
                                     if (child is XmlElement tag && tag.Name == "tag" && tag.GetAttribute("k") == "highway") highway = tag.GetAttribute("v");
                                 }
 
-                                if (highway == null ? highways.Rails : highways.Keeps(highway)) doc.DocumentElement.WriteTo(writer);
+                                if (highway == null ? highways.Rails : highways.Keeps(highway) || joining.Contains(id)) doc.DocumentElement.WriteTo(writer);
                                 else ways.Remove(id);
                             }
                             else writer.WriteNode(reader, true);
@@ -405,6 +409,77 @@ namespace OpenSquare.Core.Roads.Osm
             if (File.Exists(output)) File.Delete(output);
             File.Move(partial, output);
             return ways.Count;
+        }
+
+        /// <summary>
+        /// The ids of the links of classes left out by <paramref name="highways"/> that join two kept roads in these files
+        /// (<see cref="Terrain.Import.RealMapHighways.Joins"/>, #1238): a first reading, before <see cref="Merge"/> writes.
+        /// </summary>
+        static HashSet<string> JoiningLinks(IEnumerable<string> inputs, Terrain.Import.RealMapHighways highways)
+        {
+            var kept = new HashSet<long>();
+            var links = new Dictionary<long, List<long>>();
+            var places = new Dictionary<long, (double lat, double lon)>();
+            foreach (string input in inputs)
+            {
+                using XmlReader reader = XmlReader.Create(input, new XmlReaderSettings { IgnoreWhitespace = true, DtdProcessing = DtdProcessing.Ignore });
+                List<long> nodes = null;
+                long way = 0;
+                string highway = null;
+                while (reader.Read())
+                {
+                    if (reader.NodeType == XmlNodeType.Element)
+                    {
+                        switch (reader.Name)
+                        {
+                            case "node":
+                            case "nd":
+                                bool nd = reader.Name == "nd";
+                                if (TryLong(reader.GetAttribute(nd ? "ref" : "id"), out long id))
+                                {
+                                    if (nd && nodes != null) nodes.Add(id);
+                                    if (TryLonLat(reader, out double lon, out double lat)) places[id] = (lat, lon);
+                                }
+
+                                break;
+                            case "way":
+                                highway = null;
+                                nodes = reader.IsEmptyElement ? null : new List<long>();
+                                TryLong(reader.GetAttribute("id"), out way);
+                                break;
+                            case "tag" when nodes != null && reader.GetAttribute("k") == "highway":
+                                highway = reader.GetAttribute("v");
+                                break;
+                        }
+                    }
+                    else if (reader.NodeType == XmlNodeType.EndElement && reader.Name == "way" && nodes != null)
+                    {
+                        if (highways.Keeps(highway)) kept.UnionWith(nodes);
+                        else if (highways.MayJoin(highway) && nodes.Count >= 2) links[way] = nodes;
+                        nodes = null;
+                    }
+                }
+            }
+
+            var joining = new HashSet<string>();
+            foreach (KeyValuePair<long, List<long>> link in links)
+            {
+                double length = 0;
+                bool known = true;
+                for (int i = 1; i < link.Value.Count && known; i++)
+                {
+                    known = places.TryGetValue(link.Value[i - 1], out (double lat, double lon) a);
+                    known &= places.TryGetValue(link.Value[i], out (double lat, double lon) b);
+                    if (known) length += Vector2.Distance(Project(a.lat, a.lon, a.lon, a.lat), Project(a.lat, a.lon, b.lon, b.lat));
+                }
+
+                if (known && Terrain.Import.RealMapHighways.Joins(link.Value[0], link.Value[link.Value.Count - 1], length, kept))
+                {
+                    joining.Add(link.Key.ToString(CultureInfo.InvariantCulture));
+                }
+            }
+
+            return joining;
         }
 
         /// <summary>Map coordinates of a longitude and latitude, as water and land use are projected.</summary>
@@ -453,7 +528,11 @@ namespace OpenSquare.Core.Roads.Osm
             var controls = new Dictionary<long, OsmStreetControl>();
             var trams = new List<List<long>>();
             // -osrealmaphighways without rail in the list (#1239): no railway, tram way, switch or station is read.
-            bool railsIn = (options ?? OsmStreetOptions.Default).Highways?.Rails ?? true;
+            Terrain.Import.RealMapHighways filter = (options ?? OsmStreetOptions.Default).Highways;
+            bool railsIn = filter?.Rails ?? true;
+            // Links of the classes the filter leaves out, read whole and kept where they join two kept roads (#1238).
+            var joining = new HashSet<Way>();
+            OsmStreetOptions everyClass = null;
             long tagged = 0; // the node whose tags are being read
             Way current = null;
             while (xml.Read())
@@ -511,6 +590,13 @@ namespace OpenSquare.Core.Roads.Osm
                 else if (xml.NodeType == XmlNodeType.EndElement && xml.Name == "way" && current != null)
                 {
                     current.Profile = OsmStreetTags.Read(tags, leftHandTraffic, options) ?? RailProfile(tags, options ?? OsmStreetOptions.Default);
+                    if (current.Profile == null && filter != null && tags.TryGetValue("highway", out string highway) && filter.MayJoin(highway))
+                    {
+                        everyClass ??= (options ?? OsmStreetOptions.Default).WithEveryClass();
+                        current.Profile = OsmStreetTags.Read(tags, leftHandTraffic, everyClass);
+                        if (current.Profile != null) joining.Add(current);
+                    }
+
                     if (current.Profile != null && current.Profile.Rail == null) current.Profile.LaneControl = LaneControlTags.Read(tags); // issue #926
                     if (current.Profile != null && current.Nodes.Count >= 2) ways.Add(current);
                     else
@@ -524,9 +610,33 @@ namespace OpenSquare.Core.Roads.Osm
                 }
             }
 
+            if (joining.Count > 0)
+            {
+                var kept = new HashSet<long>();
+                foreach (Way w in ways)
+                {
+                    if (!joining.Contains(w) && w.Profile.Rail == null) kept.UnionWith(w.Nodes);
+                }
+
+                network.SkippedWays += ways.RemoveAll(w => joining.Contains(w) && !Joins(w, kept, positions));
+            }
+
             network.Lap("parse");
             network.Build(ways, positions, min, max, null, controls, trams);
             return network;
+        }
+
+        /// <summary>Whether a link of a class the filter leaves out joins two kept roads (<see cref="Terrain.Import.RealMapHighways.Joins"/>).</summary>
+        static bool Joins(Way link, HashSet<long> kept, Dictionary<long, Vector2> positions)
+        {
+            double length = 0;
+            for (int i = 1; i < link.Nodes.Count; i++)
+            {
+                if (!positions.TryGetValue(link.Nodes[i - 1], out Vector2 a) || !positions.TryGetValue(link.Nodes[i], out Vector2 b)) return false;
+                length += Vector2.Distance(a, b);
+            }
+
+            return Terrain.Import.RealMapHighways.Joins(link.Nodes[0], link.Nodes[link.Nodes.Count - 1], length, kept);
         }
 
         /// <summary>

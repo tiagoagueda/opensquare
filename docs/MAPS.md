@@ -666,7 +666,10 @@ Three more developer switches make a test of the road network repeatable
   list of regions and no age check, so two runs a month apart read the same
   data. Its cuts are kept in `Cache/osm-extracts/cuts/`.
 - `-osrealmaphighways motorway,trunk` keeps only those `highway` classes and
-  their `_link` ways. The street query asks for nothing else, and squares
+  their `_link` ways. A `_link` way of a class left out is kept where it
+  joins two kept roads end to end and is at most 50 m long (a slip road
+  that runs on through 15 m of `primary_link`, #1238). The street query asks
+  for nothing else but those links, and squares
   cached with every class are filtered again when they are read. A square
   asked for this way is cached under a name of its own, so it never replaces
   a whole one. Railways (with tram ways, switches and stations) are left out

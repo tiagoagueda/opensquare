@@ -230,6 +230,14 @@ namespace OpenSquare.Core.Roads.Osm
 
         /// <summary>The default options: the road-class filter of the command line, if there is one, else every class.</summary>
         public static OsmStreetOptions Default => new OsmStreetOptions { Highways = Terrain.Import.RealMapHighways.Current };
+
+        /// <summary>These options with no road-class filter: how a link kept for joining two kept roads is read (<see cref="Terrain.Import.RealMapHighways.Joins"/>).</summary>
+        public OsmStreetOptions WithEveryClass()
+        {
+            var every = (OsmStreetOptions)MemberwiseClone();
+            every.Highways = null;
+            return every;
+        }
     }
 
     /// <summary>

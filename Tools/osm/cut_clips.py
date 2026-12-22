@@ -11,6 +11,8 @@ uses, with their tags. Nothing else: no other roads, no railways, no buildings.
         --extract C:/path/to/portugal-2026-12-13.osm.pbf
     ... --only cloverleaf-a16-ic19-sintra     # just these boxes (repeat --only)
     ... --check                               # the clips on disk are what the extract gives
+    ... --boxes Tools/osm/class_clips.tsv --out DotNet/OpenSquare.Pure.Tests/Fixtures/Classes --every-highway
+                                              # every highway way, for the road-class filter's tests (#1238)
 
 It reads a local .osm.pbf only (pyosmium); it never downloads anything. The
 output is sorted by id with tags sorted by key, so cutting again from the
@@ -61,13 +63,14 @@ def read_boxes(path: Path) -> list[Box]:
     return boxes
 
 
-def read_extract(extract: Path, boxes: list[Box]):
-    """The motorway, trunk and link ways with a node in any box, and the nodes they use."""
+def read_extract(extract: Path, boxes: list[Box], every: bool = False):
+    """The motorway, trunk and link ways (every highway way with every) with a node in any box, and the nodes they use."""
     import osmium
     import osmium.filter as osm_filter
 
     ways = {}
-    for w in osmium.FileProcessor(str(extract), osmium.osm.WAY).with_filter(osm_filter.TagFilter(*[("highway", k) for k in KINDS])):
+    wanted = osm_filter.KeyFilter("highway") if every else osm_filter.TagFilter(*[("highway", k) for k in KINDS])
+    for w in osmium.FileProcessor(str(extract), osmium.osm.WAY).with_filter(wanted):
         ways[w.id] = ([n.ref for n in w.nodes], {t.k: t.v for t in w.tags})
     need = {n for refs, _ in ways.values() for n in refs}
     nodes = {}
@@ -77,13 +80,13 @@ def read_extract(extract: Path, boxes: list[Box]):
     return ways, nodes
 
 
-def clip(box: Box, ways, nodes, source: str) -> str:
+def clip(box: Box, ways, nodes, source: str, every: bool = False) -> str:
     kept = sorted(i for i, (refs, _) in ways.items() if any(r in nodes and box.holds(nodes[r][0], nodes[r][1]) for r in refs))
     used = sorted({r for i in kept for r in ways[i][0] if r in nodes})
     lines = [
         "<?xml version='1.0' encoding='UTF-8'?>",
         "<!-- Map data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). -->",
-        f"<!-- {box.name}: {box.what}. Cut by Tools/osm/cut_clips.py from {source}: motorway, trunk and link ways"
+        f"<!-- {box.name}: {box.what}. Cut by Tools/osm/cut_clips.py from {source}: {'every highway way' if every else 'motorway, trunk and link ways'}"
         f" with a node within {box.half:.0f} m of {box.lat:.5f}, {box.lon:.5f} (issue #1242). -->",
         '<osm version="0.6" generator="OpenSquare cut_clips.py">',
         f'  <bounds minlat="{box.south:.7f}" minlon="{box.west:.7f}" maxlat="{box.north:.7f}" maxlon="{box.east:.7f}"/>',
@@ -114,6 +117,7 @@ def main() -> int:
     ap.add_argument("--out", type=Path, default=OUT)
     ap.add_argument("--only", action="append", default=[], help="cut only this box (repeatable)")
     ap.add_argument("--check", action="store_true", help="fail when a clip on disk differs from a fresh cut")
+    ap.add_argument("--every-highway", action="store_true", help="every highway way, not only motorway, trunk and links (class_clips.tsv)")
     args = ap.parse_args()
 
     boxes = read_boxes(args.boxes)
@@ -122,11 +126,11 @@ def main() -> int:
         if unknown:
             sys.exit(f"cut_clips: no box named {', '.join(sorted(unknown))}")
         boxes = [b for b in boxes if b.name in args.only]
-    ways, nodes = read_extract(args.extract, boxes)
+    ways, nodes = read_extract(args.extract, boxes, args.every_highway)
     args.out.mkdir(parents=True, exist_ok=True)
     stale = 0
     for box in boxes:
-        text = clip(box, ways, nodes, args.extract.name)
+        text = clip(box, ways, nodes, args.extract.name, args.every_highway)
         size = len(text.encode("utf-8"))
         if size > MAX_BYTES:
             sys.exit(f"cut_clips: {box.name} is {size} bytes, over {MAX_BYTES}: make its box smaller")

@@ -1,0 +1,4 @@
+# Road-class filter fixtures (-osrealmaphighways, #1238): every highway way, cut by cut_clips.py --boxes Tools/osm/class_clips.tsv --out DotNet/OpenSquare.Pure.Tests/Fixtures/Classes --every-highway. Tab-separated; lines starting with # are notes.
+# name: the clip file name. lat, lon: the box centre. half_m: half its side, metres.
+name	lat	lon	half_m	what
+joining-link-a1-lesquin	50.582188	3.090893	80	a motorway link runs on into another through 15 m of primary_link (way 638615466) at a junction of the M655, A1 at Lesquin, Nord, right-hand traffic (#1238 round 15: with -osrealmaphighways motorway,trunk the primary_link was left out and the slip road broke off, ground in the gap)

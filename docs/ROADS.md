@@ -3289,6 +3289,9 @@ What it checks:
   60), dead ends (at the map's edge; where the OSM pieces the import was
   given end too, which with a class filter (`-osrealmaphighways`) names the
   classes kept, as OSM may go on there as a road of a class left out, #1238;
+  the filter keeps a link of a class left out, at most 50 m long, whose two
+  ends lie on kept roads, so a road that runs on through one is not cut in
+  two: `RealMapHighways.Joins`, #1238, Lesquin;
   where OSM joins two or more pieces and
   the game has one: `dead-end-lost-join`; where the piece that goes on was
   refused by the import, whose `import-refused-*` warning says why:

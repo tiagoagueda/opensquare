@@ -779,6 +779,8 @@
     <!-- Height fixtures (#1254): an OSM clip and the surface model under it (Tools/osm/height_clips.tsv). -->
     <Compile Include="HeightFixtures\*.cs" />
     <None Include="Fixtures\Heights\*.osm;Fixtures\Heights\*.ground" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Road-class filter fixtures (#1238): every highway way of a clip (Tools/osm/class_clips.tsv). -->
+    <None Include="Fixtures\Classes\*.osm" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

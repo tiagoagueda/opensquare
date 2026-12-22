@@ -1,0 +1,511 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Map data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). -->
+<!-- joining-link-a1-lesquin: a motorway link runs on into another through 15 m of primary_link (way 638615466) at a junction of the M655, A1 at Lesquin, Nord, right-hand traffic (#1238 round 15: with -osrealmaphighways motorway,trunk the primary_link was left out and the slip road broke off, ground in the gap). Cut by Tools/osm/cut_clips.py from nord-pas-de-calais-2026-12-17.osm.pbf: every highway way with a node within 80 m of 50.58219, 3.09089 (issue #1242). -->
+<osm version="0.6" generator="OpenSquare cut_clips.py">
+  <bounds minlat="50.5814694" minlon="3.0897612" maxlat="50.5829066" maxlon="3.0920248"/>
+  <node id="164470020" lat="50.5819165" lon="3.0920809"/>
+  <node id="164470026" lat="50.5824716" lon="3.0913461"/>
+  <node id="164470031" lat="50.5825913" lon="3.0914157"/>
+  <node id="252393757" lat="50.5822961" lon="3.0913524"/>
+  <node id="252393759" lat="50.5822048" lon="3.0914099"/>
+  <node id="252393761" lat="50.5826007" lon="3.0901241"/>
+  <node id="252393765" lat="50.5817854" lon="3.0929592"/>
+  <node id="252407239" lat="50.5817042" lon="3.0941361"/>
+  <node id="371179636" lat="50.5851277" lon="3.0925001"/>
+  <node id="394829090" lat="50.5822456" lon="3.0909580">
+    <tag k="highway" v="traffic_signals"/>
+  </node>
+  <node id="394829105" lat="50.5815907" lon="3.0896937"/>
+  <node id="394829106" lat="50.5816120" lon="3.0897897"/>
+  <node id="394829107" lat="50.5818096" lon="3.0903961"/>
+  <node id="394829108" lat="50.5819677" lon="3.0906107"/>
+  <node id="394829109" lat="50.5821386" lon="3.0908207">
+    <tag k="highway" v="traffic_signals"/>
+  </node>
+  <node id="394829301" lat="50.5827569" lon="3.0897261"/>
+  <node id="394830126" lat="50.5825805" lon="3.0895624"/>
+  <node id="394830209" lat="50.5824402" lon="3.0900283"/>
+  <node id="394830455" lat="50.5822762" lon="3.0905892"/>
+  <node id="394830456" lat="50.5822293" lon="3.0908253"/>
+  <node id="394830619" lat="50.5822032" lon="3.0906199"/>
+  <node id="394830620" lat="50.5820319" lon="3.0911863"/>
+  <node id="394830621" lat="50.5819138" lon="3.0917062"/>
+  <node id="394830674" lat="50.5821151" lon="3.0913226"/>
+  <node id="394830916" lat="50.5823291" lon="3.0910674">
+    <tag k="crossing:markings" v="zebra"/>
+    <tag k="crossing:signals" v="no"/>
+    <tag k="highway" v="crossing"/>
+  </node>
+  <node id="394830917" lat="50.5825428" lon="3.0912938"/>
+  <node id="394830918" lat="50.5826631" lon="3.0913960"/>
+  <node id="394831846" lat="50.5818852" lon="3.0906186"/>
+  <node id="394831847" lat="50.5819583" lon="3.0907505"/>
+  <node id="394831848" lat="50.5819953" lon="3.0908905"/>
+  <node id="394831849" lat="50.5820014" lon="3.0910603"/>
+  <node id="394831850" lat="50.5819898" lon="3.0911562"/>
+  <node id="394831852" lat="50.5818115" lon="3.0922303"/>
+  <node id="394832196" lat="50.5817384" lon="3.0934231"/>
+  <node id="394832201" lat="50.5818625" lon="3.0923735"/>
+  <node id="394834161" lat="50.5829078" lon="3.0915507"/>
+  <node id="1454777015" lat="50.5815997" lon="3.0951222"/>
+  <node id="1454777043" lat="50.5814886" lon="3.0958617"/>
+  <node id="1454777106" lat="50.5816943" lon="3.0943138"/>
+  <node id="1454777118" lat="50.5816779" lon="3.0945137"/>
+  <node id="1454777163" lat="50.5817231" lon="3.0937136"/>
+  <node id="4285812024" lat="50.5826794" lon="3.0900606"/>
+  <node id="5915839787" lat="50.5822568" lon="3.0914384"/>
+  <node id="5915839788" lat="50.5822394" lon="3.0914774"/>
+  <node id="5915839789" lat="50.5822238" lon="3.0914821"/>
+  <node id="5915839790" lat="50.5821979" lon="3.0915113"/>
+  <node id="5915839791" lat="50.5821675" lon="3.0915475"/>
+  <node id="5915839792" lat="50.5821252" lon="3.0916175"/>
+  <node id="5915839793" lat="50.5820919" lon="3.0917121"/>
+  <node id="5915839794" lat="50.5820578" lon="3.0918090"/>
+  <node id="5915839795" lat="50.5820266" lon="3.0919222"/>
+  <node id="5915839796" lat="50.5819577" lon="3.0921768"/>
+  <node id="5915839797" lat="50.5819184" lon="3.0923542"/>
+  <node id="5915839798" lat="50.5818798" lon="3.0925936"/>
+  <node id="5915839799" lat="50.5818737" lon="3.0926397"/>
+  <node id="5915839800" lat="50.5818650" lon="3.0927103"/>
+  <node id="5915839801" lat="50.5818502" lon="3.0928679"/>
+  <node id="5915839802" lat="50.5818398" lon="3.0930057"/>
+  <node id="5915839803" lat="50.5818227" lon="3.0931224"/>
+  <node id="5915839804" lat="50.5818064" lon="3.0932707"/>
+  <node id="5915839805" lat="50.5817961" lon="3.0934283"/>
+  <node id="5915839806" lat="50.5817886" lon="3.0935976"/>
+  <node id="5915839807" lat="50.5817879" lon="3.0937657"/>
+  <node id="5915839808" lat="50.5817931" lon="3.0938766"/>
+  <node id="5915839809" lat="50.5817990" lon="3.0939392">
+    <tag k="noexit" v="yes"/>
+  </node>
+  <node id="6018532233" lat="50.5816495" lon="3.0899593"/>
+  <node id="6266056786" lat="50.5822445" lon="3.0913818">
+    <tag k="crossing:markings" v="zebra"/>
+    <tag k="highway" v="crossing"/>
+  </node>
+  <node id="6381107794" lat="50.5821960" lon="3.0895856"/>
+  <node id="6429338453" lat="50.5815260" lon="3.0894869"/>
+  <node id="6429338454" lat="50.5815562" lon="3.0895745"/>
+  <node id="6429338456" lat="50.5816966" lon="3.0901235"/>
+  <node id="6429338457" lat="50.5817416" lon="3.0902508"/>
+  <node id="6429338458" lat="50.5817785" lon="3.0903347"/>
+  <node id="6429338460" lat="50.5818115" lon="3.0905039"/>
+  <node id="6429338461" lat="50.5819700" lon="3.0914417"/>
+  <node id="6429338462" lat="50.5819282" lon="3.0906846"/>
+  <node id="6429338463" lat="50.5819797" lon="3.0908148"/>
+  <node id="6429338464" lat="50.5820027" lon="3.0909732"/>
+  <node id="6429338467" lat="50.5822485" lon="3.0906847"/>
+  <node id="6429338468" lat="50.5822332" lon="3.0907550"/>
+  <node id="6429338469" lat="50.5824401" lon="3.0911887"/>
+  <node id="6429338470" lat="50.5825272" lon="3.0913707"/>
+  <node id="6429338471" lat="50.5826902" lon="3.0914927"/>
+  <node id="6429338472" lat="50.5827868" lon="3.0915583"/>
+  <node id="6429338474" lat="50.5827824" lon="3.0914770"/>
+  <node id="6429338601" lat="50.5821789" lon="3.0911370"/>
+  <node id="6429338602" lat="50.5825248" lon="3.0903040"/>
+  <node id="6429338603" lat="50.5823007" lon="3.0908216"/>
+  <node id="6429338604" lat="50.5822317" lon="3.0908962"/>
+  <node id="6429338605" lat="50.5823684" lon="3.0906643"/>
+  <node id="6429338606" lat="50.5820676" lon="3.0914713"/>
+  <node id="6429338607" lat="50.5823595" lon="3.0913357"/>
+  <node id="6429338608" lat="50.5824142" lon="3.0913319"/>
+  <node id="6429338609" lat="50.5821598" lon="3.0914612"/>
+  <node id="6429338610" lat="50.5821198" lon="3.0915229"/>
+  <node id="6429338611" lat="50.5820869" lon="3.0915922"/>
+  <node id="6429338612" lat="50.5818246" lon="3.0926471"/>
+  <node id="6429338613" lat="50.5817569" lon="3.0932182"/>
+  <node id="6440324011" lat="50.5816249" lon="3.0949630"/>
+  <node id="6440324012" lat="50.5815696" lon="3.0952728"/>
+  <node id="6440324147" lat="50.5814911" lon="3.0956498">
+    <tag k="crossing" v="marked"/>
+    <tag k="highway" v="crossing"/>
+  </node>
+  <node id="6678039344" lat="50.5819961" lon="3.0917474"/>
+  <node id="8629297210" lat="50.5816587" lon="3.0947126"/>
+  <node id="12097518720" lat="50.5819974" lon="3.0913286"/>
+  <node id="13027103812" lat="50.5823078" lon="3.0911178"/>
+  <node id="13027103814" lat="50.5827874" lon="3.0897552"/>
+  <node id="13027103815" lat="50.5826293" lon="3.0901515"/>
+  <node id="13027103816" lat="50.5823489" lon="3.0908982"/>
+  <node id="13027103817" lat="50.5823421" lon="3.0909260"/>
+  <node id="13027103818" lat="50.5823412" lon="3.0909475"/>
+  <node id="13027103819" lat="50.5823450" lon="3.0909716"/>
+  <node id="13027103820" lat="50.5823561" lon="3.0910035"/>
+  <node id="13027103822" lat="50.5822331" lon="3.0913294"/>
+  <way id="16207506">
+    <nd ref="164470020"/>
+    <nd ref="6429338611"/>
+    <nd ref="6429338610"/>
+    <nd ref="6429338609"/>
+    <nd ref="252393759"/>
+    <nd ref="6266056786"/>
+    <nd ref="252393757"/>
+    <nd ref="6429338607"/>
+    <nd ref="6429338608"/>
+    <nd ref="164470026"/>
+    <nd ref="6429338470"/>
+    <nd ref="164470031"/>
+    <nd ref="6429338471"/>
+    <nd ref="6429338472"/>
+    <nd ref="394834161"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="nat_ref" v="59A900120_4D"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="DIR Nord"/>
+    <tag k="operator:abbr" v="DIRN"/>
+    <tag k="operator:wikidata" v="Q27550886"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="34389294">
+    <nd ref="394830126"/>
+    <nd ref="394830209"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="cycleway:both" v="no"/>
+    <tag k="cycleway:right" v="no"/>
+    <tag k="highway" v="primary"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="M 655"/>
+    <tag k="ref:2007" v="N 355"/>
+    <tag k="ref:2018" v="D 655"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="slight_left|slight_left;through|through"/>
+  </way>
+  <way id="34389295">
+    <nd ref="252393761"/>
+    <nd ref="394829301"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="cycleway" v="no"/>
+    <tag k="highway" v="primary"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="M 655"/>
+    <tag k="ref:2007" v="N 355"/>
+    <tag k="ref:2018" v="D 655"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="34389346">
+    <nd ref="394830209"/>
+    <nd ref="394830455"/>
+    <nd ref="6429338467"/>
+    <nd ref="6429338468"/>
+    <nd ref="394830456"/>
+    <nd ref="6429338604"/>
+    <nd ref="394829090"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="primary_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="34389355">
+    <nd ref="394830209"/>
+    <nd ref="394830619"/>
+    <nd ref="394829109"/>
+    <tag k="cycleway" v="no"/>
+    <tag k="highway" v="primary"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="M 655"/>
+    <tag k="ref:2007" v="N 355"/>
+    <tag k="ref:2018" v="D 655"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="34389383">
+    <nd ref="394829090"/>
+    <nd ref="394830916"/>
+    <nd ref="6429338469"/>
+    <nd ref="394830917"/>
+    <nd ref="394830918"/>
+    <nd ref="6429338474"/>
+    <nd ref="394834161"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="nat_ref" v="59A900120_3D"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="DIR Nord"/>
+    <tag k="operator:abbr" v="DIRN"/>
+    <tag k="operator:wikidata" v="Q27550886"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="34389492">
+    <nd ref="394829107"/>
+    <nd ref="6429338460"/>
+    <nd ref="394831846"/>
+    <nd ref="6429338462"/>
+    <nd ref="394831847"/>
+    <nd ref="6429338463"/>
+    <nd ref="394831848"/>
+    <nd ref="6429338464"/>
+    <nd ref="394831849"/>
+    <nd ref="394831850"/>
+    <nd ref="12097518720"/>
+    <tag k="destination" v="Centre Régional de Transport; Lesquin"/>
+    <tag k="destination:ref" v="M 655"/>
+    <tag k="destination:symbol" v="airport"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="nat_ref" v="59A900120_2D"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="DIR Nord"/>
+    <tag k="operator:abbr" v="DIRN"/>
+    <tag k="operator:wikidata" v="Q27550886"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="34389991">
+    <nd ref="1454777043"/>
+    <nd ref="6440324147"/>
+    <nd ref="6440324012"/>
+    <nd ref="1454777015"/>
+    <nd ref="6440324011"/>
+    <nd ref="8629297210"/>
+    <nd ref="1454777118"/>
+    <nd ref="1454777106"/>
+    <nd ref="252407239"/>
+    <nd ref="1454777163"/>
+    <nd ref="394832196"/>
+    <nd ref="6429338613"/>
+    <nd ref="252393765"/>
+    <nd ref="6429338612"/>
+    <nd ref="394832201"/>
+    <nd ref="164470020"/>
+    <nd ref="6678039344"/>
+    <nd ref="6429338606"/>
+    <nd ref="394830674"/>
+    <nd ref="6429338601"/>
+    <nd ref="394829090"/>
+    <tag k="cycleway" v="no"/>
+    <tag k="highway" v="primary"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="name" v="Rue Jean Jaurès"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="M 655"/>
+    <tag k="ref:2007" v="N 355"/>
+    <tag k="ref:2018" v="D 655"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="429437793">
+    <nd ref="4285812024"/>
+    <nd ref="371179636"/>
+    <tag k="description" v="Vitesse limite régulée dynamiquement depuis Octobre 2022."/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 17"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="90"/>
+    <tag k="maxspeed:hgv" v="80"/>
+    <tag k="maxspeed:variable" v="peak_traffic;environment"/>
+    <tag k="name" v="Autoroute du Nord"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="DIR Nord"/>
+    <tag k="operator:abbr" v="DIRN"/>
+    <tag k="operator:wikidata" v="Q27550886"/>
+    <tag k="ref" v="A 1"/>
+    <tag k="smoothness" v="excellent"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+    <tag k="width" v="12"/>
+  </way>
+  <way id="626632935">
+    <nd ref="6266056786"/>
+    <nd ref="5915839787"/>
+    <nd ref="5915839788"/>
+    <nd ref="5915839789"/>
+    <nd ref="5915839790"/>
+    <nd ref="5915839791"/>
+    <nd ref="5915839792"/>
+    <nd ref="5915839793"/>
+    <nd ref="5915839794"/>
+    <nd ref="5915839795"/>
+    <nd ref="5915839796"/>
+    <nd ref="5915839797"/>
+    <nd ref="5915839798"/>
+    <nd ref="5915839799"/>
+    <nd ref="5915839800"/>
+    <nd ref="5915839801"/>
+    <nd ref="5915839802"/>
+    <nd ref="5915839803"/>
+    <nd ref="5915839804"/>
+    <nd ref="5915839805"/>
+    <nd ref="5915839806"/>
+    <nd ref="5915839807"/>
+    <nd ref="5915839808"/>
+    <nd ref="5915839809"/>
+    <tag k="highway" v="footway"/>
+    <tag k="lit" v="no"/>
+    <tag k="surface" v="ground"/>
+  </way>
+  <way id="638615466">
+    <nd ref="394829109"/>
+    <nd ref="394829090"/>
+    <tag k="highway" v="primary_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="638615470">
+    <nd ref="394829090"/>
+    <nd ref="6429338603"/>
+    <nd ref="6429338605"/>
+    <nd ref="6429338602"/>
+    <nd ref="252393761"/>
+    <tag k="cycleway" v="no"/>
+    <tag k="highway" v="primary"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="M 655"/>
+    <tag k="ref:2007" v="N 355"/>
+    <tag k="ref:2018" v="D 655"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="681404431">
+    <nd ref="6381107794"/>
+    <nd ref="4285812024"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="int_ref" v="E 17"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="no"/>
+    <tag k="maxspeed" v="90"/>
+    <tag k="maxspeed:hgv" v="80"/>
+    <tag k="maxspeed:variable" v="peak_traffic;environment"/>
+    <tag k="name" v="Autoroute du Nord"/>
+    <tag k="note" v="Vitesse limite régulée dynamiquement depuis Octobre 2022."/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="DIR Nord"/>
+    <tag k="operator:abbr" v="DIRN"/>
+    <tag k="operator:wikidata" v="Q27550886"/>
+    <tag k="ref" v="A 1"/>
+    <tag k="smoothness" v="excellent"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+    <tag k="width" v="12"/>
+  </way>
+  <way id="930674319">
+    <nd ref="6429338453"/>
+    <nd ref="6429338454"/>
+    <nd ref="394829105"/>
+    <nd ref="394829106"/>
+    <nd ref="6018532233"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="nat_ref" v="59A900120_1D"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="DIR Nord"/>
+    <tag k="operator:abbr" v="DIRN"/>
+    <tag k="operator:wikidata" v="Q27550886"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="none|through;right"/>
+  </way>
+  <way id="930674320">
+    <nd ref="6018532233"/>
+    <nd ref="6429338456"/>
+    <nd ref="6429338457"/>
+    <nd ref="6429338458"/>
+    <nd ref="394829107"/>
+    <tag k="destination" v="Faches-Th;Ronchin;Centre Commercial"/>
+    <tag k="destination:ref" v="M 655"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="nat_ref" v="59A900120_1D"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="DIR Nord"/>
+    <tag k="operator:abbr" v="DIRN"/>
+    <tag k="operator:wikidata" v="Q27550886"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="slight_left|slight_left|slight_right"/>
+  </way>
+  <way id="1306215066">
+    <nd ref="12097518720"/>
+    <nd ref="6429338461"/>
+    <nd ref="394830621"/>
+    <nd ref="394831852"/>
+    <tag k="highway" v="primary"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="name" v="Rue Jean Jaurès"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="M 655"/>
+    <tag k="ref:2007" v="N 355"/>
+    <tag k="ref:2018" v="D 655"/>
+  </way>
+  <way id="1306215067">
+    <nd ref="394829109"/>
+    <nd ref="394830620"/>
+    <nd ref="12097518720"/>
+    <tag k="cycleway" v="no"/>
+    <tag k="highway" v="primary"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="name" v="Rue Jean Jaurès"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="M 655"/>
+    <tag k="ref:2007" v="N 355"/>
+    <tag k="ref:2018" v="D 655"/>
+  </way>
+  <way id="1306215068">
+    <nd ref="394829107"/>
+    <nd ref="394829108"/>
+    <nd ref="394829109"/>
+    <tag k="destination" v="Faches-Th;Ronchin;Centre Commercial"/>
+    <tag k="destination:ref" v="M 655"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="nat_ref" v="59A900120_1D"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="DIR Nord"/>
+    <tag k="operator:abbr" v="DIRN"/>
+    <tag k="operator:wikidata" v="Q27550886"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="left|left"/>
+  </way>
+  <way id="1417600049">
+    <nd ref="13027103820"/>
+    <nd ref="394830916"/>
+    <nd ref="13027103812"/>
+    <nd ref="13027103822"/>
+    <nd ref="6266056786"/>
+    <tag k="highway" v="footway"/>
+  </way>
+  <way id="1417600051">
+    <nd ref="13027103815"/>
+    <nd ref="13027103814"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="footway" v="sidewalk"/>
+    <tag k="highway" v="footway"/>
+    <tag k="layer" v="1"/>
+  </way>
+  <way id="1417600052">
+    <nd ref="13027103820"/>
+    <nd ref="13027103819"/>
+    <nd ref="13027103818"/>
+    <nd ref="13027103817"/>
+    <nd ref="13027103816"/>
+    <nd ref="13027103815"/>
+    <tag k="footway" v="sidewalk"/>
+    <tag k="highway" v="footway"/>
+  </way>
+</osm>
