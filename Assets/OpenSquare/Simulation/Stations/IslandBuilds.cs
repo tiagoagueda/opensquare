@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OpenSquare.Core.Localization;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
@@ -31,6 +32,12 @@ namespace OpenSquare.Simulation.Stations
             return em.GetComponentData<Platform>(other).Island == platform ? other : Entity.Null;
         }
 
+        /// <summary>Bits of <see cref="Platform.IslandMade"/>: the face's track was moved apart for the island.</summary>
+        public const byte Moved = 1;
+
+        /// <summary>Bits of <see cref="Platform.IslandMade"/>: the face's track was split from a double track for the island.</summary>
+        public const byte Split = 2;
+
         /// <summary>Makes two platforms the faces of one island.</summary>
         public static void Link(EntityManager em, Entity a, Entity b)
         {
@@ -51,16 +58,69 @@ namespace OpenSquare.Simulation.Stations
                 Platform p = em.GetComponentData<Platform>(e);
                 if (p.Island == Entity.Null || Other(em, e) != Entity.Null) continue;
                 p.Island = Entity.Null;
+                p.IslandMade = 0;
                 em.SetComponentData(e, p);
             }
         }
     }
 
     /// <summary>
-    /// What the island tool and its command (#1397) ask of built track: the track across from a press (the far track),
-    /// the island's check with what the Core cannot see of moving track apart (<see cref="CheckSite"/>: bridges and
-    /// tunnels under it, platforms beside it, other track, roads, platforms and buildings in the way), and the move
-    /// itself (<see cref="Spread"/>: the old stretch cut out and the new one laid with the track's own cross-section).
+    /// Where a spread is checked (#1397): the segments the moving track is now (<see cref="Chain"/>: one, or the pieces
+    /// an earlier move laid), what the obstacles leave out (<see cref="Skip"/>: the island's other track), the island's
+    /// own faces (<see cref="Own"/>, when it is resized) and the line the spread is measured along (<see cref="Base"/>).
+    /// </summary>
+    public sealed class SpreadSite
+    {
+        public readonly List<Entity> Chain = new List<Entity>();
+        public readonly HashSet<Entity> Skip = new HashSet<Entity>();
+        public readonly HashSet<Entity> Own = new HashSet<Entity>();
+        public Bezier3 Base;
+
+        /// <summary>A built segment's own track, the island's other track <paramref name="other"/> left out.</summary>
+        public static SpreadSite Of(EntityManager em, Entity segment, Entity other)
+        {
+            var site = new SpreadSite();
+            if (segment == Entity.Null || !em.Exists(segment) || !em.HasComponent<RoadSegment>(segment)) return site;
+            site.Chain.Add(segment);
+            if (other != Entity.Null) site.Skip.Add(other);
+            site.Base = em.GetComponentData<RoadSegment>(segment).Curve;
+            return site;
+        }
+    }
+
+    /// <summary>
+    /// A built island as its tracks stood before the island moved them (#1397), for resizing it: each face's track as it
+    /// lies when it was not moved, else the line its moved pieces (the curve out, the stretch along, the curve back) left
+    /// and come back to, between their outer ends; for an island split from a double track, the double track's line.
+    /// </summary>
+    public sealed class IslandBase
+    {
+        /// <summary>The near face (the one held; on a split island the right-hand track's) and the far face.</summary>
+        public Entity Near, Far;
+        public bool Split;
+        /// <summary>The tracks before the island: the near face's (the double track on a split island) and the far face's (null when split).</summary>
+        public PlatformTrack NearTrack, FarTrack;
+        /// <summary>The segments laid again when the island is resized: the pieces of the earlier move; empty where the track was not moved.</summary>
+        public readonly List<Entity> NearChain = new List<Entity>(), FarChain = new List<Entity>();
+        public RoadVerticalMode NearMode, FarMode;
+        /// <summary>The near face's stretch along <see cref="NearTrack"/>, m, and its side there.</summary>
+        public float From, To;
+        public int Side;
+        /// <summary>Why the island cannot be resized (English, marked), or null.</summary>
+        public string Refusal;
+
+        /// <summary>Whether resizing lays track again (an earlier move is undone first).</summary>
+        public bool Relays => NearChain.Count > 0 || FarChain.Count > 0;
+
+        public static readonly string NotAnIsland = Translations.Mark("This is not an island platform.");
+    }
+
+    /// <summary>
+    /// What the island tool and its commands (#1397) ask of built track: the track across from a press (the far track),
+    /// the island's check with what the Core cannot see of moving track apart (<see cref="CheckSite(EntityManager, SpreadSite, TrackSpread)"/>:
+    /// bridges and tunnels under it, platforms beside it, other track, roads, platforms and buildings in the way), the
+    /// moves themselves (<see cref="Spread"/>, <see cref="Split"/>: the old stretch cut out and the new tracks laid), and
+    /// a built island's tracks as they stood before it (<see cref="BaseOf"/>, <see cref="Restore"/>) for resizing it.
     /// </summary>
     public static class IslandBuilds
     {
@@ -89,59 +149,114 @@ namespace OpenSquare.Simulation.Stations
             return Entity.Null;
         }
 
-        /// <summary>The island's check (the tool's preview and the command call it): <see cref="IslandPlan.Check"/> with the site's own refusals.</summary>
-        public static IslandPlan Check(EntityManager em, Entity near, Entity far, float from, float to, int side, float width, in PlatformOptions options = default)
+        /// <summary>
+        /// Whether a press at <paramref name="point"/> beside <paramref name="track"/> lies between the two tracks of a
+        /// double track laid as one segment: the island goes there, the segment split (#1397).
+        /// </summary>
+        public static bool BetweenItsTracks(PlatformTrack track, float3 point)
         {
-            PlatformTrack nearTrack = StationQueries.Track(em, near), farTrack = StationQueries.Track(em, far);
-            if (nearTrack == null || farTrack == null) return IslandPlan.Check(nearTrack, from, to, side, farTrack, width, options);
-            return IslandPlan.Check(nearTrack, from, to, side, farTrack, width, options, null,
-                (spread, isNear) => CheckSite(em, isNear ? near : far, isNear ? far : near, spread));
+            float2? offsets = TrackSplit.TrackOffsets(track?.Section);
+            if (offsets == null) return false;
+            float t = track.Curve.ClosestT(point, 64);
+            float3 d = point - track.Curve.Position(t);
+            float across = math.dot(new float2(d.x, d.z), track.Curve.Right(t).xz);
+            return across > offsets.Value.x && across < offsets.Value.y;
         }
 
         /// <summary>
-        /// What the Core cannot see of moving <paramref name="segment"/>'s track as <paramref name="spread"/> does: on a bridge,
-        /// a viaduct or in a tunnel there (not moved); a platform beside the stretch that moves; other track, roads,
-        /// platforms and buildings in the way of the new line. <paramref name="other"/> is the island's other track (left out).
+        /// The island's check (the tool's preview and the command call it): <see cref="IslandPlan.Check"/> with the site's
+        /// own refusals; with <paramref name="far"/> the same segment as <paramref name="near"/>, an island between the two
+        /// tracks of that double track (<see cref="CheckSplit"/>).
         /// </summary>
-        public static void CheckSite(EntityManager em, Entity segment, Entity other, TrackSpread spread)
+        public static IslandPlan Check(EntityManager em, Entity near, Entity far, float from, float to, int side, float width, in PlatformOptions options = default)
         {
-            if (!spread.Fits || segment == Entity.Null || !em.Exists(segment) || !em.HasComponent<RoadSegment>(segment)) return;
-            RoadSegment road = em.GetComponentData<RoadSegment>(segment);
-            var arc = new ArcLength(road.Curve);
+            if (near != Entity.Null && near == far) return CheckSplit(em, near, from, to, width, options);
+            PlatformTrack nearTrack = StationQueries.Track(em, near), farTrack = StationQueries.Track(em, far);
+            if (nearTrack == null || farTrack == null) return IslandPlan.Check(nearTrack, from, to, side, farTrack, width, options);
+            return IslandPlan.Check(nearTrack, from, to, side, farTrack, width, options, null,
+                (spread, isNear) => CheckSite(em, SpreadSite.Of(em, isNear ? near : far, isNear ? far : near), spread));
+        }
 
-            // Bridges, viaducts and tunnels stay as built.
-            float tunnelFrom = UndergroundTunnels.TunnelFrom(em, segment);
-            if (float.IsNegativeInfinity(tunnelFrom))
-            {
-                spread.Refuse(TrackSpread.OnStructure);
-                return;
-            }
+        /// <summary>An island between the two tracks of <paramref name="segment"/>, a double track split for it (#1397, <see cref="IslandPlan.CheckSplit"/>).</summary>
+        public static IslandPlan CheckSplit(EntityManager em, Entity segment, float from, float to, float width, in PlatformOptions options = default)
+        {
+            PlatformTrack track = StationQueries.Track(em, segment);
+            if (track == null) return IslandPlan.CheckSplit(null, from, to, width, options);
+            return IslandPlan.CheckSplit(track, from, to, width, options, null, (spread, right) => CheckSite(em, SpreadSite.Of(em, segment, Entity.Null), spread));
+        }
 
-            int samples = math.max(2, (int)math.ceil((spread.MoveTo - spread.MoveFrom) / 5f) + 1);
-            for (int i = 0; i < samples; i++)
+        /// <summary>The check for one built segment and the island's other track: <see cref="CheckSite(EntityManager, SpreadSite, TrackSpread)"/>.</summary>
+        public static void CheckSite(EntityManager em, Entity segment, Entity other, TrackSpread spread) => CheckSite(em, SpreadSite.Of(em, segment, other), spread);
+
+        /// <summary>
+        /// What the Core cannot see of moving the track at <paramref name="site"/> as <paramref name="spread"/> does: on a
+        /// bridge, a viaduct or in a tunnel there (not moved); a platform beside the stretch that moves (not the island's
+        /// own); other track, roads, platforms and buildings in the way of the new line.
+        /// </summary>
+        public static void CheckSite(EntityManager em, SpreadSite site, TrackSpread spread)
+        {
+            if (!spread.Fits || site == null || site.Chain.Count == 0) return;
+            foreach (Entity e in site.Chain)
             {
-                float t = arc.TAt(math.lerp(spread.MoveFrom, spread.MoveTo, i / (float)(samples - 1)));
-                float3 p = road.Curve.Position(t);
-                float ground = MapSession.HasMap ? MapSession.GroundHeight(p.x, p.z) : p.y;
-                if (road.OnStructureAt(t, ground) || road.InTunnelAt(t, ground, tunnelFrom))
+                if (!em.Exists(e) || !em.HasComponent<RoadSegment>(e)) return;
+                if (float.IsNegativeInfinity(UndergroundTunnels.TunnelFrom(em, e)))
                 {
                     spread.Refuse(TrackSpread.OnStructure);
                     return;
                 }
             }
 
-            // A platform beside the stretch that moves goes first (A8).
-            foreach (Entity p in StationQueries.PlatformsOn(em, segment))
+            // Bridges, viaducts and tunnels stay as built: sampled along the line, on the nearest piece of the track.
+            var arc = new ArcLength(site.Base);
+            int samples = math.max(2, (int)math.ceil((spread.MoveTo - spread.MoveFrom) / 5f) + 1);
+            for (int i = 0; i < samples; i++)
             {
-                Platform data = em.GetComponentData<Platform>(p);
-                if (data.From < spread.MoveTo && data.To > spread.MoveFrom)
+                float along = math.clamp(math.lerp(spread.MoveFrom, spread.MoveTo, i / (float)(samples - 1)), 0f, arc.Length);
+                float3 p = site.Base.Position(arc.TAt(along));
+                Entity nearest = Entity.Null;
+                float best = float.PositiveInfinity;
+                foreach (Entity e in site.Chain)
                 {
-                    spread.Refuse(TrackSpread.PlatformOnTrack);
+                    float d = em.GetComponentData<RoadSegment>(e).Curve.DistanceXZ(p);
+                    if (d < best)
+                    {
+                        best = d;
+                        nearest = e;
+                    }
+                }
+
+                RoadSegment road = em.GetComponentData<RoadSegment>(nearest);
+                float t = road.Curve.ClosestT(p);
+                float3 on = road.Curve.Position(t);
+                float ground = MapSession.HasMap ? MapSession.GroundHeight(on.x, on.z) : on.y;
+                if (road.OnStructureAt(t, ground) || road.InTunnelAt(t, ground, UndergroundTunnels.TunnelFrom(em, nearest)))
+                {
+                    spread.Refuse(TrackSpread.OnStructure);
                     return;
                 }
             }
 
-            spread.CheckObstacles(Obstacles(em, segment, other, spread));
+            // A platform beside the stretch that moves goes first (A8); the island's own faces move with it.
+            foreach (Entity e in site.Chain)
+            {
+                Bezier3 curve = em.GetComponentData<RoadSegment>(e).Curve;
+                var own = new ArcLength(curve);
+                foreach (Entity p in StationQueries.PlatformsOn(em, e))
+                {
+                    if (site.Own.Contains(p)) continue;
+                    Platform data = em.GetComponentData<Platform>(p);
+                    float3 middle = curve.Position(own.TAt((data.From + data.To) * 0.5f));
+                    float along = arc.DistanceAt(site.Base.ClosestT(middle));
+                    float half = (data.To - data.From) * 0.5f;
+                    if (along + half > spread.MoveFrom && along - half < spread.MoveTo)
+                    {
+                        spread.Refuse(TrackSpread.PlatformOnTrack);
+                        return;
+                    }
+                }
+            }
+
+            spread.CheckObstacles(Obstacles(em, site, spread));
         }
 
         /// <summary>Half the span of a section's tracks: from its centre line to its outermost track's centre, m.</summary>
@@ -152,8 +267,7 @@ namespace OpenSquare.Simulation.Stations
             {
                 LaneType type = section.Lanes[i].Type;
                 if (type != LaneType.Rail && type != LaneType.LightRail) continue;
-                float2 edges = section.LaneEdges(i);
-                most = math.max(most, math.abs((edges.x + edges.y) * 0.5f));
+                most = math.max(most, math.abs(section.LaneOffset(i)));
             }
 
             return most;
@@ -167,16 +281,16 @@ namespace OpenSquare.Simulation.Stations
         }
 
         /// <summary>
-        /// What lies near the new line: the centre lines of other segments on the ground (not the moved one, the island's
-        /// other track, the segments joining the moved one at its ends, nor what crosses the old line over or under it),
-        /// the outlines of platforms beside other track, and buildings' footprints.
+        /// What lies near the new line: the centre lines of other segments on the ground (not the moving track's, not those
+        /// left out, nor those joining the moving track at its nodes, nor what crosses the old line over or under it), the
+        /// outlines of platforms beside other track, and buildings' footprints. The new line is one track (a spread's, or
+        /// one of a split's), so its own half span is none.
         /// </summary>
-        static List<SpreadObstacle> Obstacles(EntityManager em, Entity segment, Entity other, TrackSpread spread)
+        static List<SpreadObstacle> Obstacles(EntityManager em, SpreadSite site, TrackSpread spread)
         {
             var list = new List<SpreadObstacle>();
-            RoadSegment road = em.GetComponentData<RoadSegment>(segment);
-            CrossSection mine = SegmentCrossSection.Read(em, segment);
-            float myHalfSpan = TrackHalfSpan(mine), myHalfWidth = mine.HalfWidth, spacing = Spacing(mine);
+            CrossSection mine = SegmentCrossSection.Read(em, site.Chain[0]);
+            float myHalfSpan = TrackSpread.TracksOf(mine) == 2 ? 0f : TrackHalfSpan(mine), myHalfWidth = mine.HalfWidth, spacing = Spacing(mine);
             float4 box = LineBox(spread.Line, 60f);
 
             var near = new List<Entity>();
@@ -187,18 +301,28 @@ namespace OpenSquare.Simulation.Stations
                 foreach (Entity e in segments) near.Add(e);
             }
 
-            var arc = new ArcLength(road.Curve);
-            Bezier3 old = road.Curve.Sub(arc.TAt(spread.MoveFrom), arc.TAt(spread.MoveTo));
+            var nodes = new HashSet<Entity>();
+            var mineSet = new HashSet<Entity>(site.Chain);
+            foreach (Entity e in site.Chain)
+            {
+                RoadSegment r = em.GetComponentData<RoadSegment>(e);
+                nodes.Add(r.Start);
+                nodes.Add(r.End);
+            }
+
+            var arc = new ArcLength(site.Base);
+            Bezier3 old = site.Base.Sub(arc.TAt(math.clamp(spread.MoveFrom, 0f, arc.Length)), arc.TAt(math.clamp(spread.MoveTo, 0f, arc.Length)));
+            List<float2> corridor = Corridor(old, 0.5f);
             foreach (Entity e in near)
             {
-                if (e == segment || e == other || !em.HasComponent<RoadSegment>(e)) continue;
+                if (mineSet.Contains(e) || site.Skip.Contains(e) || !em.HasComponent<RoadSegment>(e)) continue;
                 RoadSegment s = em.GetComponentData<RoadSegment>(e);
-                if (s.Start == road.Start || s.Start == road.End || s.End == road.Start || s.End == road.End) continue;
+                if (nodes.Contains(s.Start) || nodes.Contains(s.End)) continue;
                 if (PlatformGeometry.Gap(box, s.Curve.BoundsXZ()) > 0f) continue;
                 float3 middle = s.Curve.Position(0.5f);
                 float ground = MapSession.HasMap ? MapSession.GroundHeight(middle.x, middle.z) : middle.y;
                 if (s.OnStructureAt(0.5f, ground) || s.InTunnelAt(0.5f, ground, UndergroundTunnels.TunnelFrom(em, e))) continue;
-                if (PlatformGeometry.FirstCrossing(s.Curve, Corridor(old, 0.5f), 2f) >= 0f) continue;   // over or under the line already
+                if (PlatformGeometry.FirstCrossing(s.Curve, corridor, 2f) >= 0f) continue;   // over or under the line already
 
                 CrossSection section = SegmentCrossSection.Read(em, e);
                 bool track = section != null && section.Network != TrackNetwork.Road;
@@ -216,7 +340,7 @@ namespace OpenSquare.Simulation.Stations
             foreach (Entity p in StationQueries.Platforms(em))
             {
                 Platform data = em.GetComponentData<Platform>(p);
-                if (data.Segment == segment || data.Segment == other) continue;
+                if (site.Own.Contains(p) || mineSet.Contains(data.Segment) || site.Skip.Contains(data.Segment)) continue;
                 List<float2> outline = StationQueries.Outline(em, p);
                 if (outline.Count < 3 || PlatformGeometry.Gap(box, PlatformGeometry.Bounds(outline)) > 0f) continue;
                 list.Add(new SpreadObstacle { Kind = SpreadObstacleKind.Platform, Points = outline, Area = true, Clear = myHalfSpan + PlatformGeometry.TrackToEdge });
@@ -292,16 +416,19 @@ namespace OpenSquare.Simulation.Stations
 
         // ---- moving track apart ------------------------------------------------------------------------------
 
-        /// <summary>What a spread built: the new stretch along the island, and the earthworks.</summary>
+        /// <summary>What a spread or a split built: the new stretch along the island of each track, and the earthworks.</summary>
         public struct Moved
         {
-            /// <summary>The new segment along the island (null when nothing was built).</summary>
-            public Entity Along;
+            /// <summary>The new segment along the island of each track laid, in the order asked (empty when nothing was built).</summary>
+            public List<Entity> Alongs;
             public List<Entity> Segments;
             public TerraformResult Grading;
             public RoadGrading.StructureResult Structures;
             /// <summary>Why it could not be laid (English, marked for translation), or null.</summary>
             public string Refusal;
+
+            /// <summary>The first track's new stretch along the island, or null.</summary>
+            public readonly Entity Along => Alongs != null && Alongs.Count > 0 ? Alongs[0] : Entity.Null;
         }
 
         /// <summary>
@@ -310,14 +437,36 @@ namespace OpenSquare.Simulation.Stations
         /// back laid with the track's own cross-section and vertical mode, the ends joining the cuts. When a piece cannot be
         /// laid the new pieces go and the old stretch is laid again, and <see cref="Moved.Refusal"/> says why.
         /// </summary>
-        public static Moved Spread(EntityManager em, Entity segment, TrackSpread spread, TerraformContext context)
+        public static Moved Spread(EntityManager em, Entity segment, TrackSpread spread, TerraformContext context) =>
+            Relay(em, segment, new[] { spread }, new[] { SegmentCrossSection.Read(em, segment) }, context);
+
+        /// <summary>
+        /// Splits <paramref name="segment"/>, a double track, for an island between its tracks (<see cref="IslandPlan.CheckSplit"/>,
+        /// checked by the caller): the stretch between the two points where its tracks part and meet is taken up, and each
+        /// track is laid as a single track of the same kind, gauge, power and speed, the right-hand one first. The double
+        /// track's two ends stay as they were, junctions and all.
+        /// </summary>
+        public static Moved Split(EntityManager em, Entity segment, IslandPlan plan, TerraformContext context)
         {
-            var moved = new Moved { Segments = new List<Entity>() };
+            CrossSection single = TrackSplit.SectionWith(SegmentCrossSection.Read(em, segment), 1);
+            if (single == null || plan?.NearSpread == null || plan.FarSpread == null)
+            {
+                return new Moved { Alongs = new List<Entity>(), Segments = new List<Entity>(), Refusal = TrackSplit.CannotSplit };
+            }
+
+            return Relay(em, segment, new[] { plan.NearSpread, plan.FarSpread }, new[] { single, single }, context);
+        }
+
+        /// <summary>Lays each spread's pieces in place of the stretch of <paramref name="segment"/> they replace (all replace the same stretch).</summary>
+        static Moved Relay(EntityManager em, Entity segment, IReadOnlyList<TrackSpread> spreads, IReadOnlyList<CrossSection> sections, TerraformContext context)
+        {
+            var moved = new Moved { Alongs = new List<Entity>(), Segments = new List<Entity>() };
             RoadSegment road = em.GetComponentData<RoadSegment>(segment);
-            CrossSection section = SegmentCrossSection.Read(em, segment);
+            CrossSection oldSection = SegmentCrossSection.Read(em, segment);
             var arc = new ArcLength(road.Curve);
-            float3 a = road.Curve.Position(arc.TAt(spread.MoveFrom)), b = road.Curve.Position(arc.TAt(spread.MoveTo));
-            Bezier3 oldCurve = road.Curve.Sub(arc.TAt(spread.MoveFrom), arc.TAt(spread.MoveTo));
+            TrackSpread first = spreads[0];
+            float3 a = road.Curve.Position(arc.TAt(first.MoveFrom)), b = road.Curve.Position(arc.TAt(first.MoveTo));
+            Bezier3 oldCurve = road.Curve.Sub(arc.TAt(first.MoveFrom), arc.TAt(first.MoveTo));
             RoadVerticalMode mode = road.Vertical;
 
             Entity start = RoadNetworkEditor.NodeAt(em, a, CutReach);
@@ -330,35 +479,40 @@ namespace OpenSquare.Simulation.Stations
             }
 
             RoadNetworkEditor.Bulldoze(em, old);
-            for (int i = 0; i < spread.Pieces.Count; i++)
+            for (int k = 0; k < spreads.Count; k++)
             {
-                Bezier3 piece = spread.Pieces[i];
-                if (i == 0) piece = piece.WithEnds(a, piece.D);
-                if (i == spread.Pieces.Count - 1) piece = piece.WithEnds(piece.A, b);
-                var created = new List<Entity>();
-                TerraformResult g = default;
-                RoadGrading.StructureResult s = default;
-                int built = RoadNetworkEditor.WithEndpointSnap(CutReach,
-                    () => RoadNetworkEditor.BuildRoad(em, piece, section, mode, context, out g, out s, null, TunnelLayout.Auto, default, created));
-                if (built == 0 || created.Count == 0)
+                TrackSpread spread = spreads[k];
+                CrossSection section = sections[k];
+                for (int i = 0; i < spread.Pieces.Count; i++)
                 {
-                    moved.Refusal = RoadNetworkEditor.LastRefusedPlan != null ? RoadPlanText.Why(RoadNetworkEditor.LastRefusedPlan, section) : TrackSpread.NoRoom;
-                    foreach (Entity e in moved.Segments)
+                    Bezier3 piece = spread.Pieces[i];
+                    if (i == 0) piece = piece.WithEnds(a, piece.D);
+                    if (i == spread.Pieces.Count - 1) piece = piece.WithEnds(piece.A, b);
+                    var created = new List<Entity>();
+                    TerraformResult g = default;
+                    RoadGrading.StructureResult s = default;
+                    int built = RoadNetworkEditor.WithEndpointSnap(CutReach,
+                        () => RoadNetworkEditor.BuildRoad(em, piece, section, mode, context, out g, out s, null, TunnelLayout.Auto, default, created));
+                    if (built == 0 || created.Count == 0)
                     {
-                        if (em.Exists(e)) RoadNetworkEditor.Bulldoze(em, e);
+                        moved.Refusal = RoadNetworkEditor.LastRefusedPlan != null ? RoadPlanText.Why(RoadNetworkEditor.LastRefusedPlan, section) : TrackSpread.NoRoom;
+                        foreach (Entity e in moved.Segments)
+                        {
+                            if (em.Exists(e)) RoadNetworkEditor.Bulldoze(em, e);
+                        }
+
+                        // The old stretch again, joining the cuts.
+                        RoadNetworkEditor.WithEndpointSnap(CutReach, () => RoadNetworkEditor.BuildRoad(em, oldCurve, oldSection, mode, context, out _, out _));
+                        moved.Segments.Clear();
+                        moved.Alongs.Clear();
+                        return moved;
                     }
 
-                    // The old stretch again, joining the cuts.
-                    RoadNetworkEditor.WithEndpointSnap(CutReach, () => RoadNetworkEditor.BuildRoad(em, oldCurve, section, mode, context, out _, out _));
-                    moved.Segments.Clear();
-                    moved.Along = Entity.Null;
-                    return moved;
+                    moved.Grading = new TerraformResult { Volume = moved.Grading.Volume + g.Volume, Cost = moved.Grading.Cost + g.Cost };
+                    moved.Structures.Cost += s.Cost;
+                    moved.Segments.AddRange(created);
+                    if (i == 1) moved.Alongs.Add(Longest(em, created));
                 }
-
-                moved.Grading = new TerraformResult { Volume = moved.Grading.Volume + g.Volume, Cost = moved.Grading.Cost + g.Cost };
-                moved.Structures.Cost += s.Cost;
-                moved.Segments.AddRange(created);
-                if (i == 1) moved.Along = Longest(em, created);
             }
 
             return moved;
@@ -383,6 +537,357 @@ namespace OpenSquare.Simulation.Stations
             }
 
             return best;
+        }
+
+        /// <summary>
+        /// A face's stretch on <paramref name="along"/>, the new segment laid for <paramref name="piece"/> (the stretch along
+        /// the island): the piece's ends seen on the segment, and <paramref name="side"/> turned if the segment runs back.
+        /// </summary>
+        public static (Entity segment, float from, float to, int side) FaceOn(EntityManager em, Entity along, in Bezier3 piece, int side)
+        {
+            RoadSegment data = em.GetComponentData<RoadSegment>(along);
+            var arc = new ArcLength(data.Curve);
+            float a = arc.DistanceAt(data.Curve.ClosestT(piece.A)), b = arc.DistanceAt(data.Curve.ClosestT(piece.D));
+            bool same = math.dot(data.Curve.Direction(0.5f), piece.Direction(0.5f)) >= 0f;
+            return (along, math.min(a, b), math.max(a, b), same ? side : -side);
+        }
+
+        // ---- resizing a built island ---------------------------------------------------------------------------
+
+        /// <summary>
+        /// A built island's tracks as they stood before it (#1397), <paramref name="face"/> held. A face whose track was
+        /// moved (<see cref="Platform.IslandMade"/>) and whose segment carries on through plain nodes at both ends is taken
+        /// with the piece on each side, and its track before is the line from the outer end of one to the outer end of the
+        /// other, leaving and arriving as they do; on a split island both faces' pieces part at one node and meet at
+        /// another, and the track before is the double track. Otherwise a face's track is taken as it lies.
+        /// </summary>
+        public static IslandBase BaseOf(EntityManager em, Entity face)
+        {
+            var b = new IslandBase();
+            Entity other = IslandFaces.Other(em, face);
+            if (other == Entity.Null)
+            {
+                b.Refusal = IslandBase.NotAnIsland;
+                return b;
+            }
+
+            Platform p = em.GetComponentData<Platform>(face), q = em.GetComponentData<Platform>(other);
+            if ((p.IslandMade & IslandFaces.Split) != 0 && (q.IslandMade & IslandFaces.Split) != 0 &&
+                ChainOf(em, p.Segment, b.NearChain, out Bezier3 line, out Entity startNode, out Entity endNode) &&
+                ChainOf(em, q.Segment, b.FarChain, out _, out Entity farStart, out Entity farEnd) &&
+                (startNode == farStart && endNode == farEnd || startNode == farEnd && endNode == farStart))
+            {
+                var both = new List<Entity>(b.NearChain);
+                both.AddRange(b.FarChain);
+                Entity restA = DoubleAt(em, startNode, both), restB = DoubleAt(em, endNode, both);
+                CrossSection single = SegmentCrossSection.Read(em, p.Segment);
+                CrossSection twin = restA != Entity.Null ? SegmentCrossSection.Read(em, restA)
+                    : restB != Entity.Null ? SegmentCrossSection.Read(em, restB) : TrackSplit.SectionWith(single, 2);
+
+                // The rest of the double track the split was cut from, laid again with it.
+                float3 a = line.A, inA = math.normalizesafe(line.B - line.A), d = line.D, inD = math.normalizesafe(line.C - line.D);
+                if (Plain(em, restA, both, 2))
+                {
+                    Outer(em.GetComponentData<RoadSegment>(restA), startNode, out a, out inA, out startNode);
+                    b.NearChain.Insert(0, restA);
+                    both.Insert(0, restA);
+                }
+
+                if (Plain(em, restB, both, 2))
+                {
+                    Outer(em.GetComponentData<RoadSegment>(restB), endNode, out d, out inD, out endNode);
+                    b.NearChain.Add(restB);
+                    both.Add(restB);
+                }
+
+                line = LineBetween(a, inA, d, inD);
+                b.Split = true;
+                b.NearTrack = TrackOf(em, line, twin, startNode, endNode, both);
+                b.NearMode = em.GetComponentData<RoadSegment>(p.Segment).Vertical;
+                b.FarMode = b.NearMode;
+                // The near face is the right-hand track's (IslandPlan.CheckSplit).
+                bool held = RightOf(em, line, p.Segment);
+                b.Near = held ? face : other;
+                b.Far = held ? other : face;
+                if (!held)
+                {
+                    var swap = new List<Entity>(b.NearChain);
+                    b.NearChain.Clear();
+                    b.NearChain.AddRange(b.FarChain);
+                    b.FarChain.Clear();
+                    b.FarChain.AddRange(swap);
+                }
+
+                (b.From, b.To) = Stretch(em, em.GetComponentData<Platform>(b.Near), b.NearTrack);
+                b.Side = -1;
+                return b;
+            }
+
+            b.NearChain.Clear();
+            b.FarChain.Clear();
+            b.Near = face;
+            b.Far = other;
+            b.NearTrack = Before(em, p, b.NearChain, out b.NearMode);
+            b.FarTrack = Before(em, q, b.FarChain, out b.FarMode);
+            if (b.NearTrack == null || b.FarTrack == null)
+            {
+                b.Refusal = PlatformPlan.NoTrack;
+                return b;
+            }
+
+            (b.From, b.To) = Stretch(em, p, b.NearTrack);
+            RoadSegment s = em.GetComponentData<RoadSegment>(p.Segment);
+            float tb = b.NearTrack.Arc.TAt((b.From + b.To) * 0.5f);
+            float ts = s.Curve.ClosestT(b.NearTrack.Curve.Position(tb));
+            bool same = math.dot(s.Curve.Direction(ts), b.NearTrack.Curve.Direction(tb)) >= 0f;
+            b.Side = same ? p.Side : -p.Side;
+            return b;
+        }
+
+        /// <summary>A face's track before the island: the line its moved pieces replaced, else its segment as it lies.</summary>
+        static PlatformTrack Before(EntityManager em, in Platform p, List<Entity> chain, out RoadVerticalMode mode)
+        {
+            mode = em.Exists(p.Segment) && em.HasComponent<RoadSegment>(p.Segment) ? em.GetComponentData<RoadSegment>(p.Segment).Vertical : default;
+            if ((p.IslandMade & IslandFaces.Moved) != 0 && ChainOf(em, p.Segment, chain, out Bezier3 line, out Entity a, out Entity b))
+            {
+                return TrackOf(em, line, SegmentCrossSection.Read(em, p.Segment), a, b, chain);
+            }
+
+            chain.Clear();
+            return StationQueries.Track(em, p.Segment);
+        }
+
+        /// <summary>
+        /// The pieces of a move round <paramref name="segment"/> (the stretch along the island): it and the segment beyond
+        /// each of its ends where that end is a plain node (two arms), the curves out and back; beyond those, where the node
+        /// is plain again, the rest of the track the move was cut from (when no other platform stands on it), so the track
+        /// is laid again whole. <paramref name="line"/> is the line they replace, from the outer end of the first to the
+        /// outer end of the last, leaving and arriving in their directions; <paramref name="start"/> and
+        /// <paramref name="end"/> its outer nodes.
+        /// </summary>
+        static bool ChainOf(EntityManager em, Entity segment, List<Entity> chain, out Bezier3 line, out Entity start, out Entity end)
+        {
+            line = default;
+            start = end = Entity.Null;
+            chain.Clear();
+            if (segment == Entity.Null || !em.Exists(segment) || !em.HasComponent<RoadSegment>(segment)) return false;
+            RoadSegment s = em.GetComponentData<RoadSegment>(segment);
+            Entity before = Beyond(em, s.Start, segment), after = Beyond(em, s.End, segment);
+            if (before == Entity.Null || after == Entity.Null || before == after) return false;
+            Outer(em.GetComponentData<RoadSegment>(before), s.Start, out float3 a, out float3 inA, out start);
+            Outer(em.GetComponentData<RoadSegment>(after), s.End, out float3 d, out float3 inD, out end);
+            chain.Add(before);
+            chain.Add(segment);
+            chain.Add(after);
+
+            // The rest of the track the move was cut from, on both sides.
+            Entity rest = Beyond(em, start, before);
+            if (Plain(em, rest, chain, TrackSpread.TracksOf(SegmentCrossSection.Read(em, segment))))
+            {
+                Outer(em.GetComponentData<RoadSegment>(rest), start, out a, out inA, out start);
+                chain.Insert(0, rest);
+            }
+
+            rest = Beyond(em, end, after);
+            if (Plain(em, rest, chain, TrackSpread.TracksOf(SegmentCrossSection.Read(em, segment))))
+            {
+                Outer(em.GetComponentData<RoadSegment>(rest), end, out d, out inD, out end);
+                chain.Add(rest);
+            }
+
+            line = LineBetween(a, inA, d, inD);
+            return true;
+        }
+
+        /// <summary>The line from <paramref name="a"/> to <paramref name="d"/>, leaving and arriving along the given inward directions.</summary>
+        static Bezier3 LineBetween(float3 a, float3 inA, float3 d, float3 inD)
+        {
+            float handle = math.distance(a.xz, d.xz) / 3f;
+            return new Bezier3(a, a + inA * handle, d + inD * handle, d);
+        }
+
+        /// <summary>The far end of <paramref name="r"/> from <paramref name="inner"/>, the way into it from there, and its node there.</summary>
+        static void Outer(in RoadSegment r, Entity inner, out float3 p, out float3 inward, out Entity node)
+        {
+            if (r.End == inner)
+            {
+                p = r.Curve.A;
+                inward = r.Curve.Direction(0f);
+                node = r.Start;
+            }
+            else
+            {
+                p = r.Curve.D;
+                inward = -r.Curve.Direction(1f);
+                node = r.End;
+            }
+        }
+
+        /// <summary>Whether a segment may be laid again with the island's track: not already taken, as many tracks, no platform on it.</summary>
+        static bool Plain(EntityManager em, Entity segment, List<Entity> chain, int tracks) =>
+            segment != Entity.Null && em.Exists(segment) && em.HasComponent<RoadSegment>(segment) && !chain.Contains(segment) &&
+            TrackSpread.TracksOf(SegmentCrossSection.Read(em, segment)) == tracks && StationQueries.PlatformsOn(em, segment).Count == 0;
+
+        /// <summary>The other segment at a plain node (two arms), or null.</summary>
+        static Entity Beyond(EntityManager em, Entity node, Entity segment)
+        {
+            if (StationQueries.Arms(em, node) != 2) return Entity.Null;
+            foreach (NodeSegment n in em.GetBuffer<NodeSegment>(node, true))
+            {
+                if (n.Segment != segment) return n.Segment;
+            }
+
+            return Entity.Null;
+        }
+
+        /// <summary>The double track meeting <paramref name="node"/> other than <paramref name="chain"/>, or null.</summary>
+        static Entity DoubleAt(EntityManager em, Entity node, List<Entity> chain)
+        {
+            if (node == Entity.Null || !em.HasBuffer<NodeSegment>(node)) return Entity.Null;
+            foreach (NodeSegment n in em.GetBuffer<NodeSegment>(node, true))
+            {
+                if (chain.Contains(n.Segment)) continue;
+                if (TrackSpread.TracksOf(SegmentCrossSection.Read(em, n.Segment)) == 2) return n.Segment;
+            }
+
+            return Entity.Null;
+        }
+
+        /// <summary>Whether <paramref name="segment"/>'s middle lies right of <paramref name="line"/>.</summary>
+        static bool RightOf(EntityManager em, in Bezier3 line, Entity segment)
+        {
+            float3 m = em.GetComponentData<RoadSegment>(segment).Curve.Position(0.5f);
+            float t = line.ClosestT(m, 64);
+            float3 d = m - line.Position(t);
+            return math.dot(d.xz, line.Right(t).xz) > 0f;
+        }
+
+        /// <summary>A track as it would stand along <paramref name="line"/>, its ends junctions as they would be once <paramref name="chain"/> is one segment again.</summary>
+        static PlatformTrack TrackOf(EntityManager em, in Bezier3 line, CrossSection section, Entity start, Entity end, List<Entity> chain)
+        {
+            int ArmsAfter(Entity node)
+            {
+                int arms = StationQueries.Arms(em, node), mine = 0;
+                if (node != Entity.Null && em.HasBuffer<NodeSegment>(node))
+                {
+                    foreach (NodeSegment n in em.GetBuffer<NodeSegment>(node, true))
+                    {
+                        if (chain.Contains(n.Segment)) mine++;
+                    }
+                }
+
+                return arms - mine + 1;
+            }
+
+            int startArms = ArmsAfter(start), endArms = ArmsAfter(end);
+            float clear = PlatformTrack.SwitchClear(section);
+            return new PlatformTrack
+            {
+                Curve = line, Section = section,
+                StartJunction = startArms >= 3, EndJunction = endArms >= 3,
+                StartClear = clear, EndClear = clear,
+                StartDeadEnd = startArms <= 1, EndDeadEnd = endArms <= 1,
+            };
+        }
+
+        /// <summary>A face's stretch along <paramref name="track"/>: its ends seen on it.</summary>
+        static (float from, float to) Stretch(EntityManager em, in Platform p, PlatformTrack track)
+        {
+            RoadSegment s = em.GetComponentData<RoadSegment>(p.Segment);
+            var arc = new ArcLength(s.Curve);
+            float3 a = s.Curve.Position(arc.TAt(p.From)), b = s.Curve.Position(arc.TAt(p.To));
+            float fa = track.Arc.DistanceAt(track.Curve.ClosestT(a, 64)), fb = track.Arc.DistanceAt(track.Curve.ClosestT(b, 64));
+            return (math.min(fa, fb), math.max(fa, fb));
+        }
+
+        /// <summary>
+        /// The check for resizing island <paramref name="b"/> to <paramref name="from"/>–<paramref name="to"/> along its near
+        /// track before the island, <paramref name="width"/> wide (the tool's preview and the command call it): as drawing
+        /// it there afresh, the island's own faces and pieces left out of what stands in the way.
+        /// </summary>
+        public static IslandPlan CheckResize(EntityManager em, IslandBase b, float from, float to, float width, in PlatformOptions options = default)
+        {
+            if (b == null || b.Refusal != null || b.NearTrack == null)
+            {
+                return IslandPlan.Check(null, from, to, 1, null, width, options);
+            }
+
+            Platform near = em.GetComponentData<Platform>(b.Near), far = em.GetComponentData<Platform>(b.Far);
+            SpreadSite Site(bool isNear)
+            {
+                var site = new SpreadSite();
+                site.Own.Add(b.Near);
+                site.Own.Add(b.Far);
+                if (b.Split)
+                {
+                    site.Chain.AddRange(b.NearChain);
+                    site.Chain.AddRange(b.FarChain);
+                    site.Base = b.NearTrack.Curve;
+                    return site;
+                }
+
+                List<Entity> chain = isNear ? b.NearChain : b.FarChain, otherChain = isNear ? b.FarChain : b.NearChain;
+                if (chain.Count > 0) site.Chain.AddRange(chain);
+                else site.Chain.Add(isNear ? near.Segment : far.Segment);
+                foreach (Entity e in otherChain) site.Skip.Add(e);
+                site.Skip.Add(isNear ? far.Segment : near.Segment);
+                site.Base = (isNear ? b.NearTrack : b.FarTrack).Curve;
+                return site;
+            }
+
+            if (b.Split)
+            {
+                SpreadSite both = Site(true);
+                return IslandPlan.CheckSplit(b.NearTrack, from, to, width, options, null, (spread, right) => CheckSite(em, both, spread));
+            }
+
+            SpreadSite nearSite = Site(true), farSite = Site(false);
+            return IslandPlan.Check(b.NearTrack, from, to, b.Side, b.FarTrack, width, options, null,
+                (spread, isNear) => CheckSite(em, isNear ? nearSite : farSite, spread));
+        }
+
+        /// <summary>
+        /// Lays <paramref name="chain"/> (the pieces of an earlier move, checked by the caller) again as one segment along
+        /// <paramref name="line"/> with <paramref name="section"/>, joining the chain's outer nodes; the new segment, or null
+        /// with <paramref name="refusal"/> (the chain is then laid again as it was).
+        /// </summary>
+        public static Entity Restore(EntityManager em, IReadOnlyList<Entity> chain, in Bezier3 line, CrossSection section, RoadVerticalMode mode,
+            TerraformContext context, ref TerraformResult grading, ref RoadGrading.StructureResult structures, out string refusal)
+        {
+            refusal = null;
+            var was = new List<(Bezier3 curve, CrossSection section, RoadVerticalMode mode)>();
+            foreach (Entity e in chain)
+            {
+                if (!em.Exists(e) || !em.HasComponent<RoadSegment>(e)) continue;
+                RoadSegment s = em.GetComponentData<RoadSegment>(e);
+                was.Add((s.Curve, SegmentCrossSection.Read(em, e), s.Vertical));
+            }
+
+            foreach (Entity e in chain)
+            {
+                if (em.Exists(e)) RoadNetworkEditor.Bulldoze(em, e);
+            }
+
+            var created = new List<Entity>();
+            Bezier3 curve = line;
+            TerraformResult g = default;
+            RoadGrading.StructureResult st = default;
+            int built = RoadNetworkEditor.WithEndpointSnap(CutReach,
+                () => RoadNetworkEditor.BuildRoad(em, curve, section, mode, context, out g, out st, null, TunnelLayout.Auto, default, created));
+            if (built == 0 || created.Count == 0)
+            {
+                refusal = RoadNetworkEditor.LastRefusedPlan != null ? RoadPlanText.Why(RoadNetworkEditor.LastRefusedPlan, section) : TrackSpread.NoRoom;
+                foreach ((Bezier3 c, CrossSection sec, RoadVerticalMode m) in was)
+                {
+                    RoadNetworkEditor.WithEndpointSnap(CutReach, () => RoadNetworkEditor.BuildRoad(em, c, sec, m, context, out _, out _));
+                }
+
+                return Entity.Null;
+            }
+
+            grading = new TerraformResult { Volume = grading.Volume + g.Volume, Cost = grading.Cost + g.Cost };
+            structures.Cost += st.Cost;
+            return Longest(em, created);
         }
     }
 }

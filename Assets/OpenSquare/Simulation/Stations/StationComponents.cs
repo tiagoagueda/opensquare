@@ -61,6 +61,13 @@ namespace OpenSquare.Simulation.Stations
 
         public readonly float Length => To - From;
         public readonly bool IsIsland => Island != Entity.Null;
+
+        /// <summary>
+        /// How an island's face came to stand where it does (#1397, <see cref="IslandFaces.Moved"/>, <see cref="IslandFaces.Split"/>):
+        /// its track was moved apart for it, or split from a double track. Resizing the island lays that track again.
+        /// Saved by the <c>platforms.island</c> block (version 2).
+        /// </summary>
+        public byte IslandMade;
         public readonly bool Exempt => (Flags & PlatformFlags.Exempt) != 0;
         public readonly bool Legacy => (Flags & PlatformFlags.Legacy) != 0;
     }

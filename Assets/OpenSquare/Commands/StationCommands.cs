@@ -181,8 +181,8 @@ namespace OpenSquare.Commands
 
             if (p.IsIsland)
             {
-                // #1397: its two faces and the tracks beside them go together; remove it and draw it again.
-                Reason = Translations.Mark("An island platform cannot be reshaped: remove it and draw it again.");
+                // #1397: its two faces and the tracks beside them go together (ResizeIslandCommand).
+                Reason = Translations.Mark("An island platform is resized with the island tool.");
                 return;
             }
 
