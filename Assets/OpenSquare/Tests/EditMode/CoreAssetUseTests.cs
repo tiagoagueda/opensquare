@@ -34,6 +34,7 @@ namespace OpenSquare.Tests
                 "skate-park", "tree-cypress-row", "tree-date-palm", "tree-fan-palm", "tree-umbrella-pine-old",
             },
             ["core.europe-people"] = new[] { "seated-bench", "seated-reading", "waiting-older", "waiting-phone", "waiting-standing" },
+            ["core.region-europe-extra"] = new[] { "bike-shelter", "concrete-bus-shelter", "concrete-lamp-post", "courtyard-play-frame", "glazed-wind-shelter", "wayside-cross" },
             ["core.europe-ports"] = new[] { "container-block", "container-row", "marina-pontoon", "mooring-bollard", "quay-section" },
             ["core.europe-signs"] = new[]
             {
