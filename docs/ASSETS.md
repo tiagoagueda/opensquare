@@ -1658,7 +1658,8 @@ Nordic and so on) remain looks within it.
     colours, the pharmacy cross, hydrants;
   - railways: the station buildings, the signal box, the level-crossing look;
   - EU emergency liveries, pylon looks, the olive mill and winery, calçada paving.
-- **`core.region-north-america`** is the next region. It is built first because US speed
+- **`core.region-north-america`** is built (wave 15, #965; see "The North American region pack"
+  below). It was first because US speed
   signs, US rolling stock and a North American building region already exist. It needs:
   - the MUTCD sign set (stop, yield, one-way, diamond warnings, regulatory signs);
   - yellow centre lines, which needs a palette of road markings per region;
@@ -1732,6 +1733,36 @@ the move would change every key. Old ids are kept for good, in two ways:
 | 4 | **`core.region-north-america`**, about 65 models |
 | 5 and on | The other regions, about 40 to 60 models each, and the new rail gauges |
 | Ongoing | Catenary masts per power-system family |
+
+## The North American region pack (#965, #779)
+
+`core.region-north-america`, written by `Tools/assets/region_north_america.py` (with its helpers
+`region_north_america_buildings.py` and `region_north_america_signs.py`), holds 170 models of the
+United States and Canada, every one tagged `regions = ["north-america"]` (#962): they grow and are
+offered only where North America is active, and on invented maps (every region). All are generic
+types in the region's colours; none copies a real make, operator, livery or building.
+
+| Kind | Models |
+|---|---|
+| Rail (17) | stainless rail diesel car, regional diesel unit, commuter cowl diesel with gallery bilevels (push-pull), gallery electric unit (1.5 kV DC), corridor electric (25 kV and 12.5 kV 60 Hz, 12 kV 25 Hz) with corridor coaches, streamlined cab unit with streamliner coaches and dome cars (1939-1960), elevated car (600 V third rail), four-axle road switcher, caboose, refrigerator boxcar, centerbeam flat, piggyback flat, ore car |
+| Trams (3) | streamlined streetcar (1936-1960, trolley pole), interurban (1905-1940), low-floor light rail vehicle |
+| Buses (7) | conventional and flat-front school buses, 40 ft transit bus with bike rack, 60 ft articulated, trolleybus, 45 ft intercity coach, cutaway shuttle |
+| Road (27) | compact and mid-size sedans, crossover, full-size SUV, pickup, minivan, 1950s sedan, woodgrain wagon, yellow cab and accessible cab, cruiser motorcycle, postal van, cargo van, step van, box truck, flatbed, sleeper semi with dry van, doubles, fuel tanker, front-loader garbage truck, fire engine, tractor-drawn aerial, police cruiser and utility vehicle, ambulance, tow truck, snowplough |
+| Homes (21) | ranch, colonial revival, craftsman bungalow, Cape Cod, Queen Anne, 1990s suburban house, mobile home, brownstone, three-decker, garden apartments, townhouse row, courtyard apartments, mid-rise condo, tower in the park, glass condo tower (124 m), pre-war tower (78 m), concrete rental tower (90 m), and the mixed-use Main Street block, corner tenement, five-over-one and cast-iron loft |
+| Shops and offices (13) | strip mall, gas station, diner, drive-through, motel, supermarket, car dealership, big box, suburban office, mid-century office, Art Deco office, Art Deco skyscraper (190 m), glass skyscraper (240 m) |
+| Industry and farms (6) | distribution centre, brick mill, steel shop, grain elevator, gambrel barn, I-house farmhouse |
+| Services (10) | elementary and high schools, clinic, hospital, police station, firehouse, steepled meeting house, A-frame church, farmers' market, city hall; placed through the pack's own service types (`services/north-america.lua`) |
+| Street and railway (14) | cobra-head lamp, timber utility pole, transformer pole, H-frame, hydrant, mailbox, litter bin, bus stop sign, bus bench, mast-arm signal, hot dog cart, newspaper boxes, interlocking tower, crossing signal |
+| Signs (52) | 42 MUTCD-style signs (regulatory, warning, guide) and Canada's 10 km/h MAXIMUM plates |
+
+The growables fit the zones of `core.rules-north-america` (single-family, townhouse, garden
+apartments, apartments, residential towers, Main Street, highway and general commercial, the
+business district, light and heavy industry, farmland), many also the default ruleset's; the
+generator refuses one that fits no plot of a zone group it names, under either ruleset. The
+towers are drawn at real height for the `residential_tower` (200 m) and `business_district`
+(350 m) zones. The kits `core.kit-us/regions/us.toml` and `regions/ca.toml` put the lamp, the
+stop, yield, no-turn-on-red and road-closed signs, the utility pole and the interlocking tower
+in their `[models]` slots; each is drawn in the frame of the model it replaces.
 
 ## The base packs' dates
 
