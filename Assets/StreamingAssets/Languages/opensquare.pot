@@ -3463,33 +3463,6 @@ msgstr ""
 msgid "windsock"
 msgstr ""
 
-#. A ready-made airport in the airport tool: a small field for light aircraft. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Air/AirportPresets.cs
-msgid "General aviation airfield"
-msgstr ""
-
-#. A ready-made airport in the airport tool. Short text: keep the translation short too
-#. name of the transport type airport.regional (airports).
-#: Assets/OpenSquare/Core/Air/AirportPresets.cs Assets/StreamingAssets/Packages/core.transport/transport/airports.toml
-msgid "Regional airport"
-msgstr ""
-
-#. A ready-made airport in the airport tool: for budget airlines, walk-out stands and a plain terminal. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Air/AirportPresets.cs
-msgid "Low-cost airport"
-msgstr ""
-
-#. A ready-made airport in the airport tool. Short text: keep the translation short too
-#. name of the transport type airport.international (airports).
-#: Assets/OpenSquare/Core/Air/AirportPresets.cs Assets/StreamingAssets/Packages/core.transport/transport/airports.toml
-msgid "International airport"
-msgstr ""
-
-#. A ready-made airport in the airport tool: the start of a big airline's hub, to grow. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Air/AirportPresets.cs
-msgid "Hub airport (starter)"
-msgstr ""
-
 #: Assets/OpenSquare/Core/Air/AirportReview.cs
 msgid "An airport needs a runway."
 msgstr ""
@@ -59583,6 +59556,33 @@ msgstr ""
 #. name of the transport type funicular.hill (funiculars).
 #: Assets/StreamingAssets/Packages/core.transport/transport/funiculars.toml
 msgid "Hill funicular"
+msgstr ""
+
+#. name of the transport type airport.regional (airports).
+#. name of the transport type regional (airport-presets).
+#: Assets/StreamingAssets/Packages/core.transport/transport/airports.toml Assets/StreamingAssets/Packages/core.transport/transport/airport-presets.toml
+msgid "Regional airport"
+msgstr ""
+
+#. name of the transport type airport.international (airports).
+#. name of the transport type international (airport-presets).
+#: Assets/StreamingAssets/Packages/core.transport/transport/airports.toml Assets/StreamingAssets/Packages/core.transport/transport/airport-presets.toml
+msgid "International airport"
+msgstr ""
+
+#. name of the transport type ga-airfield (airport-presets).
+#: Assets/StreamingAssets/Packages/core.transport/transport/airport-presets.toml
+msgid "General aviation airfield"
+msgstr ""
+
+#. name of the transport type low-cost (airport-presets).
+#: Assets/StreamingAssets/Packages/core.transport/transport/airport-presets.toml
+msgid "Low-cost airport"
+msgstr ""
+
+#. name of the transport type hub-starter (airport-presets).
+#: Assets/StreamingAssets/Packages/core.transport/transport/airport-presets.toml
+msgid "Hub airport (starter)"
 msgstr ""
 
 #. name of the transport type mobility.ride-hail (mobility).
