@@ -743,6 +743,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\ResidentNamesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RegionKitTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WorldRegionsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RegionPlacesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PlacedPickingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ForestBrushTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RunPiecesTests.cs" />

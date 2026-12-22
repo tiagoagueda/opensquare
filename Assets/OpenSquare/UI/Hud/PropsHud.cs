@@ -278,6 +278,8 @@ namespace OpenSquare.UI
             AssetDateBlockKind.NotYet => Translations.T("{0} is not available until {1}.", name, block.Date.ToString()),
             // TRANSLATORS: Console output in the asset console. {0} is a name; {1} is the to string
             AssetDateBlockKind.Discontinued => Translations.T("{0} was discontinued in {1}.", name, block.Date.ToString()),
+            // TRANSLATORS: Console output in the asset console. {0} is a name. The asset belongs to other world regions than the map's (#962)
+            AssetDateBlockKind.Region => Translations.T("{0} is not of this map's world region.", name),
             // TRANSLATORS: Console output in the asset console. {0} is a name
             _ => Translations.T("{0} is not offered in this game.", name),
         };
