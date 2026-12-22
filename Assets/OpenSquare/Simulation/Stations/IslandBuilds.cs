@@ -448,13 +448,17 @@ namespace OpenSquare.Simulation.Stations
         /// </summary>
         public static Moved Split(EntityManager em, Entity segment, IslandPlan plan, TerraformContext context)
         {
-            CrossSection single = TrackSplit.SectionWith(SegmentCrossSection.Read(em, segment), 1);
-            if (single == null || plan?.NearSpread == null || plan.FarSpread == null)
+            CrossSection twin = SegmentCrossSection.Read(em, segment);
+            List<TrackDirection> ways = TrackSplit.TrackDirections(twin);
+            CrossSection right = ways.Count == 2 ? TrackSplit.SectionWith(twin, 1, new[] { ways[1] }) : null;
+            CrossSection left = ways.Count == 2 ? TrackSplit.SectionWith(twin, 1, new[] { ways[0] }) : null;
+            if (right == null || left == null || plan?.NearSpread == null || plan.FarSpread == null)
             {
                 return new Moved { Alongs = new List<Entity>(), Segments = new List<Entity>(), Refusal = TrackSplit.CannotSplit };
             }
 
-            return Relay(em, segment, new[] { plan.NearSpread, plan.FarSpread }, new[] { single, single }, context);
+            // Each single track keeps its track's direction (#1397); both are laid along the double track's direction.
+            return Relay(em, segment, new[] { plan.NearSpread, plan.FarSpread }, new[] { right, left }, context);
         }
 
         /// <summary>Lays each spread's pieces in place of the stretch of <paramref name="segment"/> they replace (all replace the same stretch).</summary>
@@ -580,9 +584,8 @@ namespace OpenSquare.Simulation.Stations
                 var both = new List<Entity>(b.NearChain);
                 both.AddRange(b.FarChain);
                 Entity restA = DoubleAt(em, startNode, both), restB = DoubleAt(em, endNode, both);
-                CrossSection single = SegmentCrossSection.Read(em, p.Segment);
                 CrossSection twin = restA != Entity.Null ? SegmentCrossSection.Read(em, restA)
-                    : restB != Entity.Null ? SegmentCrossSection.Read(em, restB) : TrackSplit.SectionWith(single, 2);
+                    : restB != Entity.Null ? SegmentCrossSection.Read(em, restB) : null;
 
                 // The rest of the double track the split was cut from, laid again with it.
                 float3 a = line.A, inA = math.normalizesafe(line.B - line.A), d = line.D, inD = math.normalizesafe(line.C - line.D);
@@ -601,12 +604,16 @@ namespace OpenSquare.Simulation.Stations
                 }
 
                 line = LineBetween(a, inA, d, inD);
+                // The near face is the right-hand track's (IslandPlan.CheckSplit).
+                bool held = RightOf(em, line, p.Segment);
+                // No double track left at either end: made again from the two single tracks, each keeping its direction.
+                twin ??= TrackSplit.SectionWith(SegmentCrossSection.Read(em, p.Segment), 2,
+                    held ? new[] { WayAlong(em, line, q.Segment), WayAlong(em, line, p.Segment) }
+                        : new[] { WayAlong(em, line, p.Segment), WayAlong(em, line, q.Segment) });
                 b.Split = true;
                 b.NearTrack = TrackOf(em, line, twin, startNode, endNode, both);
                 b.NearMode = em.GetComponentData<RoadSegment>(p.Segment).Vertical;
                 b.FarMode = b.NearMode;
-                // The near face is the right-hand track's (IslandPlan.CheckSplit).
-                bool held = RightOf(em, line, p.Segment);
                 b.Near = held ? face : other;
                 b.Far = held ? other : face;
                 if (!held)
@@ -642,6 +649,17 @@ namespace OpenSquare.Simulation.Stations
             bool same = math.dot(s.Curve.Direction(ts), b.NearTrack.Curve.Direction(tb)) >= 0f;
             b.Side = same ? p.Side : -p.Side;
             return b;
+        }
+
+        /// <summary>Which way trains run on a single track's <paramref name="segment"/>, looking along <paramref name="line"/>.</summary>
+        static TrackDirection WayAlong(EntityManager em, Bezier3 line, Entity segment)
+        {
+            List<TrackDirection> ways = TrackSplit.TrackDirections(SegmentCrossSection.Read(em, segment));
+            TrackDirection way = ways.Count == 1 ? ways[0] : TrackDirection.Both;
+            RoadSegment s = em.GetComponentData<RoadSegment>(segment);
+            float3 middle = s.Curve.Position(0.5f);
+            bool same = math.dot(s.Curve.Direction(0.5f), line.Direction(line.ClosestT(middle))) >= 0f;
+            return same ? way : TrackSplit.Reversed(way);
         }
 
         /// <summary>A face's track before the island: the line its moved pieces replaced, else its segment as it lies.</summary>
