@@ -20,7 +20,7 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "airport",
-                Usage = "[regional | international [heading] [length] [left | right] | preset <id> [heading] [length] [left | right] | presets | parts | check | convert | owner city|concession | removepart <id> | remove]",
+                Usage = "[regional | international [heading] [length] [left | right] | preset <id> [heading] [length] [left | right] | presets | parts | check | fuel | convert | owner city|concession | removepart <id> | remove]",
                 Help = "Lists the airports, builds one with its runway's middle where the camera looks (a heading in degrees, a length in metres, the terminal to the left or right of the heading), builds a ready-made airport of parts, lists the presets, lists or checks the parts of the airport there, converts an old airport there to parts, sets who runs it, takes a part away, or closes the one there.",
                 Run = Run,
             });
@@ -73,6 +73,7 @@ namespace OpenSquare.UI
 
                 case "parts":
                 case "check":
+                case "fuel":
                 case "convert":
                 case "owner":
                 case "removepart":
@@ -227,6 +228,22 @@ namespace OpenSquare.UI
             }
 
             var sb = new StringBuilder();
+            if (word == "fuel")
+            {
+                FuelStatus f = AirportFuel.Status(a.Plan, AirportEditor.Book(Em).Day);
+                if (f.Farms == 0)
+                {
+                    return Translations.T("This airport has no fuel farm: its fuel is not counted.");
+                }
+
+                // TRANSLATORS: Console output in the airport console commands. {0} is the fuel farms; {1} the tanks; {2} the stock in m³; {3} the usable storage in m³; {4} the days of cover ('no demand yet' before the first landing); {5} the state of the stock
+                sb.Append(Translations.T("{0} fuel farms, {1} tanks: {2} of {3} m³, cover {4} days, {5}.", f.Farms, f.Tanks, f.StockL / 1000, f.CapacityL / 1000,
+                    double.IsInfinity(f.CoverDays) ? "-" : f.CoverDays.ToString("0.0", CultureInfo.InvariantCulture), f.Level));
+                // TRANSLATORS: Console output in the airport console commands. {0} is the average m³ used a day; {1} the m³ a day the pipelines can bring; {2} the m³ a day the road tankers can bring; {3} the days the tanks have been empty
+                sb.Append('\n').Append(Translations.T("Uses {0} m³ a day; pipeline {1} m³, road tankers {2} m³ a day; {3} days empty.", f.DemandPerDayL / 1000, f.PipelineL / 1000, f.RoadL / 1000, f.DryDays));
+                return sb.ToString();
+            }
+
             if (word == "parts")
             {
                 foreach (AirportPart p in a.Plan.Parts)

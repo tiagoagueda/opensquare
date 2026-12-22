@@ -37,6 +37,12 @@ namespace OpenSquare.UI
             add(ApronTool(), group, 44, Translations.Mark("Airport: draw an apron"), IconKind.DrawArea, feature);
             // TRANSLATORS: The name of an airport tool, shown on mouse-over: places an aircraft stand on an airport of parts. Short text: keep the translation short too
             add(StandTool(), group, 44, Translations.Mark("Airport: place a stand"), IconKind.Arrivals, feature);
+            // TRANSLATORS: The name of an airport tool, shown on mouse-over: places a fuel farm (tanks in a bund) on an airport of parts. Short text: keep the translation short too
+            add(FuelFarmTool(), group, 44, Translations.Mark("Airport: place a fuel farm"), IconKind.Factory, feature);
+            // TRANSLATORS: The name of an airport tool, shown on mouse-over: draws a fuel pipeline from a fuel farm to the supplier. Short text: keep the translation short too
+            add(FuelPipelineTool(), group, 44, Translations.Mark("Airport: draw a fuel pipeline"), IconKind.CurvedRoad, feature);
+            // TRANSLATORS: The name of an airport tool, shown on mouse-over: places a rack where road tankers unload fuel at a fuel farm. Short text: keep the translation short too
+            add(FuelRackTool(), group, 44, Translations.Mark("Airport: place a tanker rack"), IconKind.Departures, feature);
             // TRANSLATORS: The name of an airport tool, shown on mouse-over: turns an old airport into parts the player can change. Short text: keep the translation short too
             add(ConvertAirport(), group, 45, Translations.Mark("Airport: convert to parts"), IconKind.RoadUpgrade, feature);
 
@@ -160,6 +166,33 @@ namespace OpenSquare.UI
                     HeadingDeg = AirportRunway.NormaliseDegrees(math.degrees(math.atan2(d.x, d.y))),
                     Bridges = (byte)(kind == StandKind.Contact ? (s_StandLetter >= CodeLetter.D ? 2 : 1) : kind == StandKind.Mars ? 2 : 0),
                 };
+                p.Points.Add((points[0].x, points[0].z));
+                return p;
+            });
+
+        static PathToolSpec FuelFarmTool() => PartTool("transport.airport.fuelfarm",
+            Translations.Mark("Click where the fuel farm goes, then the way its front faces: eight tanks of 3 000 m³ in a bund."),
+            2, 2, 40f, points =>
+            {
+                float2 d = points[1].xz - points[0].xz;
+                var p = new AirportPart
+                {
+                    Kind = AirportPartKind.FuelFarm, Value = 24_000, Count = 8, Flags = AirportPart.Bunded,
+                    HeadingDeg = AirportRunway.NormaliseDegrees(math.degrees(math.atan2(d.x, d.y))),
+                };
+                p.Points.Add((points[0].x, points[0].z));
+                return p;
+            });
+
+        static PathToolSpec FuelPipelineTool() => PartTool("transport.airport.fuelpipeline",
+            Translations.Mark("Click from the fuel farm out to the fuel supplier; Enter finishes it."),
+            2, 64, 3f, points => Shape(AirportPartKind.FuelPipeline, points));
+
+        static PathToolSpec FuelRackTool() => PartTool("transport.airport.fuelrack",
+            Translations.Mark("Click beside a fuel farm: a rack for road tankers, with four tankers."),
+            1, 1, 8f, points =>
+            {
+                var p = new AirportPart { Kind = AirportPartKind.FuelRack, Count = 1, Value = 4 };
                 p.Points.Add((points[0].x, points[0].z));
                 return p;
             });

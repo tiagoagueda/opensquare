@@ -27,6 +27,9 @@ namespace OpenSquare.Core.Air
         FuelFarm,
         HydrantPit,
         BowserBay,
+
+        /// <summary>A fuel tank in its bund beyond the three of a fuel farm's model (issue #1420).</summary>
+        FuelTank,
     }
 
     /// <summary>

@@ -198,6 +198,8 @@ namespace OpenSquare.Core.Air
             if (legacy) standLetter = CodeLetter.F;
             int fireCategory = fire.Category;
             f.Admits = t => AirportReview.Admits(layout, runway, standLetter, fireCategory, t.Design);
+            Func<AircraftType, bool> byParts = f.Admits;
+            f.Admits = t => byParts(t) && AirportFuel.Admits(plan, t.Design, day);   // with the tanks empty, the long-haul flights are cancelled first (#1420)
             Turnaround.Setting setting = AirportReview.SettingOf(plan, day);
             var supply = new Dictionary<int, FuelSupply>();
             foreach (AirportPart s in parts) supply[s.Id] = AirportReview.FuelOf(plan, s, day);
@@ -300,6 +302,7 @@ namespace OpenSquare.Core.Air
                 }
 
                 a.Today = day;
+                if (a.Plan != null) AirportFuel.Step(a.Plan, day);   // the day's fuel deliveries and demand (#1420)
             }
 
             if (changed) Revision++;
@@ -512,21 +515,26 @@ namespace OpenSquare.Core.Air
         /// airport's fuel supplier (it owns the airport and it has a fuel farm or a
         /// bowser bay): the city buys it at the region's price and sells it for that
         /// and the into-plane fee. Jet fuel, or avgas for a piston plane. Nothing at
-        /// an old airport (its fuel was never counted) or a concession's.
+        /// an old airport (its fuel was never counted) or a concession's. With a
+        /// fuel farm the litres come out of its stock (<see cref="AirportFuel.Draw"/>):
+        /// only what the farm gave is bought and sold, the airlines' own fuel is not.
         /// </summary>
         public static (long bought, long sold) BookFuel(Airport airport, MunicipalBudget budget, AircraftType type)
         {
-            if (airport?.Plan == null || type == null || airport.Plan.Ownership != AirportOwnership.City) return (0, 0);
-            bool supplier = false;
+            if (airport?.Plan == null || type == null) return (0, 0);
+            bool farm = AirportFuel.HasFarm(airport.Plan, airport.Today), supplier = farm;
             foreach (AirportPart p in airport.Plan.Parts)
             {
-                if ((p.Kind == AirportPartKind.FuelFarm || p.Kind == AirportPartKind.BowserBay) && p.IsOpenOn(airport.Today)) supplier = true;
+                if (p.Kind == AirportPartKind.BowserBay && p.IsOpenOn(airport.Today)) supplier = true;
             }
 
             if (!supplier) return (0, 0);
             AerodromeRules r = AerodromeRules.Current;
             AircraftDesign d = type.Design;
             double litres = Turnaround.FuelUplift(d, r);
+            // The stock is drawn whoever runs the airport; the money is the city's only when it does.
+            if (farm) litres = AirportFuel.Draw(airport.Plan, airport.Today, (long)Math.Round(litres), r);
+            if (airport.Plan.Ownership != AirportOwnership.City) return (0, 0);
             long price = d.Avgas ? r.AvgasCentsPerLitre : r.JetFuelCentsPerLitre;
             long bought = (long)Math.Round(litres * price);
             long sold = (long)Math.Round(litres * (price + r.IntoPlaneFeeCentsPerLitre));
