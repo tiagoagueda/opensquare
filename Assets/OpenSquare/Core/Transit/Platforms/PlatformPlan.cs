@@ -89,6 +89,12 @@ namespace OpenSquare.Core.Transit
         public bool Terminus;
         /// <summary>The platform stands in a street (a kind that follows the street's grade).</summary>
         public bool OnStreet;
+        /// <summary>
+        /// One face of an island platform (#1397): track on both sides. The width given is the face's half of the island,
+        /// from its edge to the island's middle; the island's widths judge twice that (A9, the kind's island table or two
+        /// danger zones), and the taper's end width likewise.
+        /// </summary>
+        public bool Island;
     }
 
     /// <summary>Which limit a judgement is about. Append only: the tool shows a picture per check.</summary>
@@ -324,12 +330,15 @@ namespace OpenSquare.Core.Transit
                 if (parking) plan.AddStretch(PlatformCheck.ParkingGrade, parked.Judge(g, TooSteepToPark, TooSteepToPark), a, b);
             }
 
-            // The width at the track's speed (A8, A9), the ends' taper, and the height (A5).
-            plan.Add(PlatformCheck.Width, rules.WidthLimit(kind, island: false, speedKmh, options.MixedTraffic).Judge(width, NarrowerThanPreferred, TooNarrow), plan.From, plan.To);
+            // The width at the track's speed (A8, A9), the ends' taper, and the height (A5). An island's face is half the
+            // island: the island's widths judge the whole (#1397).
+            bool island = options.Island;
+            float judged = island ? 2f * width : width;
+            plan.Add(PlatformCheck.Width, rules.WidthLimit(kind, island, speedKmh, options.MixedTraffic).Judge(judged, NarrowerThanPreferred, TooNarrow), plan.From, plan.To);
             if (plan.EndWidth > 0f && plan.EndWidth < width)
             {
-                float least = rules.EndWidth(kind, island: false, speedKmh, options.MixedTraffic);
-                plan.Add(PlatformCheck.EndWidth, Limit.AtLeast(least, least).Judge(plan.EndWidth, string.Empty, EndsTooNarrow), plan.From, plan.To);
+                float least = rules.EndWidth(kind, island, speedKmh, options.MixedTraffic);
+                plan.Add(PlatformCheck.EndWidth, Limit.AtLeast(least, least).Judge(island ? 2f * plan.EndWidth : plan.EndWidth, string.Empty, EndsTooNarrow), plan.From, plan.To);
             }
 
             if (plan.HeightMm > 0 && !k.AllowsHeight(plan.HeightMm, options.Legacy))
@@ -342,7 +351,11 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>The width check alone, at another speed (A8: a line's or a track's limit raised): Ok, warn or refuse.</summary>
         public static Judgement WidthAtSpeed(PlatformKind kind, float width, float speedKmh, bool mixedTraffic = false, PlatformRules rules = null) =>
-            (rules ?? PlatformRules.Current).WidthLimit(kind, island: false, speedKmh, mixedTraffic).Judge(width, NarrowerThanPreferred, TooNarrow);
+            WidthAtSpeed(kind, width, speedKmh, mixedTraffic, island: false, rules);
+
+        /// <summary>As above, for one face of an island (#1397): <paramref name="width"/> is the face's half, the island's widths judge twice it.</summary>
+        public static Judgement WidthAtSpeed(PlatformKind kind, float width, float speedKmh, bool mixedTraffic, bool island, PlatformRules rules = null) =>
+            (rules ?? PlatformRules.Current).WidthLimit(kind, island, speedKmh, mixedTraffic).Judge(island ? 2f * width : width, NarrowerThanPreferred, TooNarrow);
 
         /// <summary>Platforms are judged for radius and grade in stretches of about this length, m.</summary>
         public const float StretchLength = 5f;

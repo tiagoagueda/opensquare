@@ -1,0 +1,235 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using OpenSquare.Core.Rail;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Transit;
+using Unity.Mathematics;
+
+namespace OpenSquare.Tests
+{
+    /// <summary>
+    /// Island platforms and spreading tracks (#1397, plan I1, A11): the far face seen across from the near one, the gap
+    /// between the edges, each face judged with the island's widths, the tracks moved apart with reverse curves no
+    /// tighter than the line's radius, the cost, and the refusals (no room before a junction or the end, curves too
+    /// tight, other track in the way, tracks not side by side). Plain .NET.
+    /// </summary>
+    public class IslandPlanTests
+    {
+        static readonly PlatformRules Rules = PlatformRules.Default();
+
+        static CrossSection Single(RailKind kind = RailKind.Heavy, float speedKmh = 100f)
+        {
+            CrossSection section = RailSections.FromRail(RailPresets.Compose(kind, 1, Electrification.None, RailRules.Current, 1435));
+            section.SpeedLimit = speedKmh / 3.6f;
+            return section;
+        }
+
+        /// <summary>A straight single track along +x at <paramref name="z"/> (its right is −z), <paramref name="length"/> long.</summary>
+        static PlatformTrack Track(float z, float length = 600f, bool reversed = false, float skew = 0f)
+        {
+            var a = new float3(0f, 0f, z);
+            var d = new float3(length, 0f, z + skew);
+            return PlatformTrack.Of(reversed ? Bezier3.Line(d, a) : Bezier3.Line(a, d), Single());
+        }
+
+        static float Edge => PlatformGeometry.EdgeOffset(Single(), 1);
+
+        [Test]
+        public void AReverseCurveIsAsLongAsItsRadiusAndShiftNeed()
+        {
+            Assert.That(TrackSpread.CurveLengthFor(1.5f, 400f), Is.EqualTo(math.sqrt(6f * 400f * 1.5f)).Within(1e-3f));
+            Assert.That(TrackSpread.CurveLengthFor(-1.5f, 400f), Is.EqualTo(TrackSpread.CurveLengthFor(1.5f, 400f)), "either way");
+
+            TrackSpread spread = TrackSpread.Plan(Track(0f), 250f, 350f, 2f, 400f);
+            Assert.That(spread.Fits, Is.True, spread.Refusal);
+            Assert.That(spread.Pieces, Has.Count.EqualTo(3));
+            Assert.That(spread.CurveLength, Is.EqualTo(TrackSpread.CurveLengthFor(2f, 400f)).Within(1e-3f), "straight track: no lengthening");
+            Assert.That(RailSections.MinRadius(spread.Pieces[0], 64), Is.GreaterThanOrEqualTo(400f * 0.97f));
+            Assert.That(RailSections.MinRadius(spread.Pieces[2], 64), Is.GreaterThanOrEqualTo(400f * 0.97f));
+
+            // Out from the old line, along the island 2 m to the right (−z here), back onto it.
+            Assert.That(spread.Pieces[0].A.z, Is.EqualTo(0f).Within(1e-3f));
+            Assert.That(spread.Pieces[0].A.x, Is.EqualTo(250f - spread.CurveLength).Within(0.05f));
+            Assert.That(spread.Pieces[1].A.z, Is.EqualTo(-2f).Within(1e-3f));
+            Assert.That(spread.Pieces[1].D.z, Is.EqualTo(-2f).Within(1e-3f));
+            Assert.That(spread.Pieces[2].D.z, Is.EqualTo(0f).Within(1e-3f));
+            Assert.That(spread.Pieces[2].D.x, Is.EqualTo(350f + spread.CurveLength).Within(0.05f));
+            Assert.That(spread.NewLength, Is.GreaterThan(100f + 2f * spread.CurveLength - 0.5f));
+            Assert.That(spread.Cents, Is.EqualTo(StationPricing.SpreadTrackCents(spread.NewLength, RailKind.Heavy, 1)));
+            Assert.That(spread.Cents, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void OnCurvedTrackTheCurvesAreLengthenedUntilWideEnough()
+        {
+            // A gentle bend of 1 500 m: the S-bends add to it, so they come out longer than on straight track.
+            const float R = 1500f, K = 0.5522847f;
+            var c = new float3(R, 0f, 0f);
+            var quarter = new Bezier3(c + new float3(-R, 0f, 0f), c + new float3(-R, 0f, R * K), c + new float3(-R * K, 0f, R), c + new float3(0f, 0f, R));
+            var track = PlatformTrack.Of(quarter, Single());
+            TrackSpread spread = TrackSpread.Plan(track, 900f, 1100f, -3f, 600f);
+            Assert.That(spread.Fits, Is.True, spread.Refusal);
+            Assert.That(RailSections.MinRadius(spread.Pieces[0], 64), Is.GreaterThanOrEqualTo(600f * 0.97f));
+            Assert.That(RailSections.MinRadius(spread.Pieces[2], 64), Is.GreaterThanOrEqualTo(600f * 0.97f));
+            Assert.That(spread.CurveLength, Is.GreaterThanOrEqualTo(TrackSpread.CurveLengthFor(3f, 600f) - 1e-3f));
+            float3 mid = spread.Pieces[1].Position(0.5f);
+            Assert.That(math.distance(mid.xz, c.xz), Is.EqualTo(R + 3f).Within(0.1f), "moved 3 m to the left: out of the bend");
+        }
+
+        [Test]
+        public void TheCurvesTakeTheLinesOwnRadius()
+        {
+            float r100 = TrackSpread.RadiusFor(Single(speedKmh: 100f)), r160 = TrackSpread.RadiusFor(Single(speedKmh: 160f));
+            Assert.That(r100, Is.EqualTo(RailRules.Current.MinCurveRadius(RailKind.Heavy, 100f / 3.6f, 1435)).Within(0.01f));
+            Assert.That(r160, Is.GreaterThan(r100), "a faster line needs longer curves");
+        }
+
+        [Test]
+        public void TracksTooCloseAreMovedApartByHalfEach()
+        {
+            // Two single tracks 4 m apart: the gap between the edges is 4 − 2 × 1.7 m.
+            PlatformTrack near = Track(0f), far = Track(-4f);
+            IslandPlan plan = IslandPlan.Check(near, 250f, 350f, 1, far, 6.5f, default, Rules);
+            Assert.That(plan.GapMin, Is.EqualTo(4f - 2f * Edge).Within(0.01f));
+            Assert.That(plan.Allowed, Is.True, plan.Reason);
+            Assert.That(plan.Spreads, Is.True);
+            Assert.That(plan.Width, Is.EqualTo(6.5f).Within(1e-3f));
+            Assert.That(plan.FaceWidth, Is.EqualTo(3.25f).Within(1e-3f));
+
+            // Each track moves away from the island by half the shortfall.
+            float half = (6.5f - plan.GapMin) * 0.5f;
+            Assert.That(plan.NearSpread.Shift, Is.EqualTo(-half).Within(1e-3f), "the near track (island on its right) moves left");
+            Assert.That(plan.FarSpread.Shift, Is.EqualTo(half).Within(1e-3f), "the far track (island on its left) moves right");
+            Assert.That(plan.NearSpread.Pieces[1].A.z, Is.EqualTo(half).Within(0.01f));
+            Assert.That(plan.FarSpread.Pieces[1].A.z, Is.EqualTo(-4f - half).Within(0.01f));
+            Assert.That(plan.SpreadCents, Is.EqualTo(plan.NearSpread.Cents + plan.FarSpread.Cents));
+
+            // The far face stands on the far track's left, along the same stretch.
+            Assert.That(plan.FarSide, Is.EqualTo(-1));
+            Assert.That(plan.FarFrom, Is.EqualTo(250f).Within(0.1f));
+            Assert.That(plan.FarTo, Is.EqualTo(350f).Within(0.1f));
+            Assert.That(plan.Near.Width, Is.EqualTo(3.25f).Within(1e-3f));
+            Assert.That(plan.Far.Side, Is.EqualTo(-1));
+        }
+
+        [Test]
+        public void TheFarFaceFollowsTheFarTracksOwnDirection()
+        {
+            IslandPlan plan = IslandPlan.Check(Track(0f), 250f, 350f, 1, Track(-4f, reversed: true), 6.5f, default, Rules);
+            Assert.That(plan.Allowed, Is.True, plan.Reason);
+            Assert.That(plan.FarSide, Is.EqualTo(1), "run the other way, the island is on its right");
+            Assert.That(plan.FarFrom, Is.EqualTo(250f).Within(0.1f));
+            Assert.That(plan.FarTo, Is.EqualTo(350f).Within(0.1f));
+            Assert.That(plan.FarSpread.Pieces[1].A.z, Is.LessThan(-4f), "still moved away from the island");
+        }
+
+        [Test]
+        public void TracksFarEnoughApartStayWhereTheyAre()
+        {
+            IslandPlan plan = IslandPlan.Check(Track(0f), 250f, 350f, 1, Track(-10f), 6f, default, Rules);
+            Assert.That(plan.Allowed, Is.True, plan.Reason);
+            Assert.That(plan.Spreads, Is.False);
+            Assert.That(plan.Width, Is.EqualTo(10f - 2f * Edge).Within(0.01f), "the island fills the gap");
+            Assert.That(plan.SpreadCents, Is.Zero);
+        }
+
+        [Test]
+        public void EachFaceIsJudgedWithTheIslandsWidths()
+        {
+            // Too narrow an island: the island's limit, not the side platform's, refuses it.
+            Limit island = Rules.WidthLimit(PlatformKind.Heavy, island: true, 100f);
+            IslandPlan narrow = IslandPlan.Check(Track(0f), 250f, 350f, 1, Track(-4f), island.Hard - 0.4f, default, Rules);
+            Assert.That(narrow.Allowed, Is.False);
+            Assert.That(narrow.Near.Refusal?.Check, Is.EqualTo(PlatformCheck.Width));
+            Assert.That(narrow.Refusal, Is.EqualTo(PlatformPlan.TooNarrow));
+
+            // A face alone: twice its width is judged against the island's limits.
+            var options = new PlatformOptions { Island = true };
+            PlatformPlan face = PlatformPlan.Check(Track(0f), 250f, 350f, 1, island.Hard * 0.5f + 0.05f, options, Rules);
+            Assert.That(face.Judgements.Any(j => j.Check == PlatformCheck.Width && j.Judgement.IsRefused), Is.False);
+            PlatformPlan side = PlatformPlan.Check(Track(0f), 250f, 350f, 1, island.Hard * 0.5f + 0.05f, default, Rules);
+            Assert.That(side.Judgements.Any(j => j.Check == PlatformCheck.Width), Is.True, "the same width alone is judged as a side platform");
+
+            Assert.That(PlatformPlan.WidthAtSpeed(PlatformKind.Heavy, island.Hard * 0.5f + 0.05f, 100f, false, island: true, Rules).IsRefused, Is.False);
+            Assert.That(PlatformPlan.WidthAtSpeed(PlatformKind.Heavy, island.Hard * 0.5f - 0.2f, 100f, false, island: true, Rules).IsRefused, Is.True);
+        }
+
+        [Test]
+        public void NoRoomBeforeTheEndOrAJunctionIsRefused()
+        {
+            IslandPlan nearEnd = IslandPlan.Check(Track(0f), 20f, 120f, 1, Track(-4f), 6.5f, default, Rules);
+            Assert.That(nearEnd.Allowed, Is.False);
+            Assert.That(nearEnd.Refusal, Is.EqualTo(TrackSpread.NoRoom));
+            Assert.That(nearEnd.NearSpread, Is.Not.Null, "the curves are still shown");
+
+            PlatformTrack junction = Track(0f);
+            junction.StartJunction = true;
+            junction.StartClear = 150f;
+            PlatformTrack farJunction = Track(-4f);
+            farJunction.StartJunction = true;
+            farJunction.StartClear = 150f;
+            IslandPlan atJunction = IslandPlan.Check(junction, 200f, 300f, 1, farJunction, 6.5f, default, Rules);
+            Assert.That(atJunction.Refusal, Is.EqualTo(TrackSpread.NoRoom));
+            IslandPlan clear = IslandPlan.Check(junction, 300f, 400f, 1, farJunction, 6.5f, default, Rules);
+            Assert.That(clear.Allowed, Is.True, clear.Reason);
+        }
+
+        [Test]
+        public void WhereOneTrackCannotMoveTheOtherMovesAllTheWay()
+        {
+            // A third track 6 m beyond the near one: moving the near track towards it by half the shortfall leaves less than the track spacing.
+            var third = new SpreadObstacle
+            {
+                Kind = SpreadObstacleKind.Track, Points = new List<float2> { new float2(0f, 6f), new float2(600f, 6f) },
+                Clear = RailRules.Current.Kind(RailKind.Heavy).TrackSpacing,
+            };
+            void Site(TrackSpread spread, bool isNear)
+            {
+                if (isNear) spread.CheckObstacles(new[] { third });
+            }
+
+            IslandPlan plan = IslandPlan.Check(Track(0f), 250f, 350f, 1, Track(-4f), 8f, default, Rules, Site);
+            Assert.That(plan.Allowed, Is.True, plan.Reason);
+            Assert.That(plan.NearSpread, Is.Null, "the near track stays");
+            Assert.That(plan.FarSpread.Shift, Is.EqualTo(8f - plan.GapMin).Within(1e-3f), "the far track moves the whole way (to its right)");
+
+            // Both blocked: refused with the reason.
+            void Both(TrackSpread spread, bool isNear) => spread.CheckObstacles(new[] { third, new SpreadObstacle
+            {
+                Kind = SpreadObstacleKind.Structure, Area = true, Clear = 2f,
+                Points = new List<float2> { new float2(280f, -9f), new float2(320f, -9f), new float2(320f, -20f), new float2(280f, -20f) },
+            } });
+            IslandPlan blocked = IslandPlan.Check(Track(0f), 250f, 350f, 1, Track(-4f), 8f, default, Rules, Both);
+            Assert.That(blocked.Allowed, Is.False);
+            Assert.That(blocked.Refusal, Is.EqualTo(TrackSpread.TrackInTheWay));
+        }
+
+        [Test]
+        public void TheSiteMayRefuseAMove()
+        {
+            IslandPlan plan = IslandPlan.Check(Track(0f), 250f, 350f, 1, Track(-4f), 6.5f, default, Rules, (s, _) => s.Refuse(TrackSpread.OnStructure));
+            Assert.That(plan.Allowed, Is.False);
+            Assert.That(plan.Refusal, Is.EqualTo(TrackSpread.OnStructure));
+        }
+
+        [Test]
+        public void TracksNotSideBySideAreRefused()
+        {
+            IslandPlan skewed = IslandPlan.Check(Track(0f), 200f, 400f, 1, Track(-4f, skew: -12f), 6.5f, default, Rules);
+            Assert.That(skewed.Refusal, Is.EqualTo(IslandPlan.NotParallel));
+
+            PlatformTrack same = Track(0f);
+            Assert.That(IslandPlan.Check(same, 200f, 300f, 1, same, 6.5f, default, Rules).Refusal, Is.EqualTo(IslandPlan.NoSecondTrack));
+        }
+
+        [Test]
+        public void AnIslandStartsAtTheKindsPreferredIslandWidth()
+        {
+            Limit island = Rules.WidthLimit(PlatformKind.Metro, island: true);
+            Assert.That(IslandPlan.StartWidth(PlatformKind.Metro, 0f, false, Rules), Is.EqualTo(PlatformDrawing.SnapWidth(island.Preferred)).Within(1e-3f));
+            Assert.That(IslandPlan.StartWidth(PlatformKind.Metro, 0f, false, Rules), Is.GreaterThan(PlatformDrawing.StartWidth(PlatformKind.Metro, 0f, false, Rules)));
+        }
+    }
+}
