@@ -22,7 +22,7 @@ namespace OpenSquare.Simulation.Transport
     /// world's <see cref="AirportBook"/>. Called by the commands, so edits
     /// replay the same.
     /// </summary>
-    public static class AirportEditor
+    public static partial class AirportEditor
     {
         /// <summary>The terminal's forecourt needs a road within this many metres.</summary>
         public const float ForecourtReachM = 80f;
@@ -180,7 +180,11 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
-            if (TransportEditor.OverlapsRoad(em, footprint))
+            // Air traffic control (#1418): a new airport's final approach crossing another airport's too low (one already built keeps its runway).
+            if (self == null && AirportAirspace.Refusal(em, layout, null) is string airspace) return airspace;
+
+            // Tunnels may pass under it: the railway to a station under the hall (issue #1416), a road under the runway.
+            if (OverlapsSurfaceRoad(em, footprint))
             {
                 return Translations.Mark("A road or railway runs through it.");
             }
@@ -198,6 +202,8 @@ namespace OpenSquare.Simulation.Transport
             foreach ((Entity _, TransportFacility f) in TransportEditor.Facilities(em))
             {
                 Core.Transport.TransportFacilityType ft = Core.Transport.TransportCatalog.Type(f.Type.ToString());
+                // A station in the hall or its rail hub is the terminal's own (issue #1416).
+                if (ft != null && ft.Kind == Core.Transport.TransportFacilityKind.RailStation && InTerminal(layout.Plan, f.Position.xz)) continue;
                 if (ft != null && Rect2.Overlap(footprint, f.Footprint(ft)))
                 {
                     return Translations.Mark("Something else stands here.");
@@ -211,13 +217,14 @@ namespace OpenSquare.Simulation.Transport
 
             (float fx, float fz) = layout.Forecourt;
             float fy = MapSession.HasMap ? MapSession.GroundHeight(fx, fz) : 0f;
-            bool terminal = layout.Plan == null || layout.Plan.Count(AirportPartKind.Terminal) > 0;
+            bool terminal = layout.Plan == null || AirportTerminals.MainBuilding(layout.Plan) != null;
             if (terminal && RoadNetworkEditor.FindSegment(em, new float3(fx, fy, fz), ForecourtReachM, out _, TrackNetwork.Road) == Entity.Null)
             {
                 return Translations.Mark("The terminal's forecourt, on the side away from the runway, needs a road.");
             }
 
-            return null;
+            // The kerb, car parks and the rest of the landside, outside the fence (issue #1416).
+            return CheckLandside(em, layout);
         }
 
         /// <summary>
@@ -416,6 +423,8 @@ namespace OpenSquare.Simulation.Transport
                 return 0;
             }
 
+            part = part.Clone();
+            AirportTerminals.Snap(part);   // a hall or satellite on whole bays (decision AC15)
             reason = CheckPart(em, a, part, editor);
             if (reason != null)
             {
@@ -434,8 +443,11 @@ namespace OpenSquare.Simulation.Transport
         public static string CheckPart(EntityManager em, Airport a, AirportPart part, bool editor)
         {
             if (a?.Plan == null || part == null) return Translations.Mark("There is no such airport.");
+            // Another runway (issue #1419): its ground surveyed along it, its ends' heights kept.
+            if (part.Kind == AirportPartKind.Runway && SurveyRunwayPart(part) is string ground) return ground;
             AirportPlan trial = a.Plan.Clone();
             AirportPart added = trial.Add(part.Clone());
+            AirportTerminals.Snap(added);
             var layout = new AirportLayout(a.Type, a.Runway, trial);
             foreach (AirportFinding f in AirportReview.Check(layout))
             {
@@ -443,6 +455,47 @@ namespace OpenSquare.Simulation.Transport
             }
 
             return CheckSite(em, layout, editor, a);
+        }
+
+        /// <summary>
+        /// Surveys the ground under a runway part (issue #1419): why it cannot be
+        /// built there (untranslated: the ground slopes too much), or null, and
+        /// the heights of its two ends kept on the part.
+        /// </summary>
+        static string SurveyRunwayPart(AirportPart part)
+        {
+            if (part.Points.Count < 2) return null;
+            (float ax, float az) = part.Points[0];
+            (float bx, float bz) = part.Points[1];
+            float dx = bx - ax, dz = bz - az;
+            int length = (int)Math.Round(Math.Sqrt(dx * dx + dz * dz));
+            var ground = new List<float>();
+            int steps = Math.Max(1, (int)Math.Ceiling(length / Airports.SurveyStepM));
+            for (int i = 0; i <= steps; i++)
+            {
+                float t = i / (float)steps;
+                ground.Add(MapSession.HasMap ? MapSession.GroundHeight(ax + dx * t, az + dz * t) : 0f);
+            }
+
+            string profile = Airports.CheckProfile(0, int.MaxValue, length, ground);
+            if (profile != null) return profile;
+            (float ea, float eb) = Airports.Grade(ground);
+            part.SetRunwayHeights(ea, eb);
+            return null;
+        }
+
+        /// <summary>
+        /// Sets what a runway of an airport of parts is used for (issue #1419):
+        /// arrivals and departures, or one of them. Why not (untranslated), or null.
+        /// </summary>
+        public static string SetRunwayUse(EntityManager em, int number, int partId, RunwayUse use)
+        {
+            AirportBook book = Book(em);
+            AirportPart part = book.Find(number)?.Plan?.Find(partId);
+            if (part == null || part.Kind != AirportPartKind.Runway) return Translations.Mark("There is no such part.");
+            part.Use = use;
+            book.Touch(book.Find(number));
+            return null;
         }
 
         /// <summary>Takes a part away from an airport of parts (not its runway). Whether it was there.</summary>
@@ -460,6 +513,13 @@ namespace OpenSquare.Simulation.Transport
             if (part.Kind == AirportPartKind.Runway && a.Plan.Count(AirportPartKind.Runway) == 1)
             {
                 reason = Translations.Mark("An airport needs a runway: close the airport instead.");
+                return false;
+            }
+
+            // The first runway is the frame the airport is laid out in (issue #1419): the others go first.
+            if (part == a.Plan.First(AirportPartKind.Runway))
+            {
+                reason = Translations.Mark("This is the airport's first runway: remove the others first.");
                 return false;
             }
 
@@ -531,8 +591,11 @@ namespace OpenSquare.Simulation.Transport
         {
             // Airports open when their construction time is over (#570).
             if (SystemAPI.TryGetSingleton(out SimClock clock)) Book.Advance(clock.DayNumber);
+            RefreshAccess(SystemAPI.TryGetSingleton(out SimClock today) ? today.DayNumber : long.MinValue);   // the stations at each terminal (#1416)
             ReportSites();
             EconomyWorld economy = EconomySession.Current;
+            // Air traffic control (#1418): the survey, the staffing and the flights' gate.
+            UpdateAtc(economy, clock.DayNumber);
             MunicipalBudget budget = economy?.Budget;
             TerrainMap map = MapSession.HasMap ? MapSession.Current : null;
             bool changed = Book.Revision != m_Revision;
@@ -552,6 +615,38 @@ namespace OpenSquare.Simulation.Transport
             }
 
             m_Revision = Book.Revision;
+            UpdateInsulation(budget, map);
+        }
+
+        const string InsulationId = "transport.airports.insulation";
+        long m_InsulationDay = long.MinValue;
+        long m_InsulationCents = -1;
+        int m_InsulationPercent = -1;
+        MunicipalBudget m_InsulationBudget;
+
+        /// <summary>
+        /// The noise insulation programme (issue #1422, decision AX6): once a day, the homes inside the refusal level
+        /// of the airport contours are counted and the programme's monthly cost (the policy <c>airport_insulation</c>'s
+        /// share of them) is kept on the budget as the recurring cost <see cref="InsulationId"/>.
+        /// </summary>
+        void UpdateInsulation(MunicipalBudget budget, TerrainMap map)
+        {
+            if (budget == null || map == null || !SystemAPI.TryGetSingleton(out SimClock clock)) return;
+            int percent = AirportNoiseSession.InsulationPercent;
+            long day = clock.DayNumber;
+            bool counted = day != m_InsulationDay;
+            if (counted)
+            {
+                m_InsulationDay = day;
+                AirportNoiseSession.CountHomes(EntityManager, map.NumberLayers);
+            }
+
+            long cents = AirportNoiseZoning.MonthlyCents(AirportNoiseSession.HomesInside, percent, AerodromeRules.NoiseNow);
+            if (!counted && cents == m_InsulationCents && percent == m_InsulationPercent && ReferenceEquals(budget, m_InsulationBudget)) return;
+            budget.SetRecurring(InsulationId, Translations.Mark("Airports: noise insulation"), cents);
+            m_InsulationCents = cents;
+            m_InsulationPercent = percent;
+            m_InsulationBudget = budget;
         }
 
         /// <summary>Puts the airports into the external connections' sites, beside any ports already there.</summary>
@@ -596,9 +691,26 @@ namespace OpenSquare.Simulation.Transport
                 bool precision = a.Plan != null ? a.Plan.First(AirportPartKind.Runway)?.BestApproach == ApproachKind.Precision : type.PrecisionApproach;
                 int code = a.Plan != null ? AerodromeCode.NumberOfLength(a.Runway.LengthM) : type.CodeNumber;
                 AerodromeClass kind = code >= 4 && precision ? AerodromeClass.International : AerodromeClass.Regional;
-                a.Runway.End(0, out float x0, out float z0, out float _);
-                a.Runway.End(1, out float x1, out float z1, out float _);
-                limits.SetAirport((ulong)a.Number, kind, a.Runway.Elevation, new[] { (x0, z0, x1, z1) });
+                // Every runway's surfaces (issue #1419), the first one's first.
+                var runways = new List<(float x0, float z0, float x1, float z1)>();
+                AirportLayout layout = a.Plan != null ? a.Layout : null;
+                if (layout != null)
+                {
+                    foreach (LaidRunway lr in layout.Runways)
+                    {
+                        lr.Geometry.End(0, out float ax, out float az, out float _);
+                        lr.Geometry.End(1, out float bx, out float bz, out float _);
+                        runways.Add((ax, az, bx, bz));
+                    }
+                }
+                else
+                {
+                    a.Runway.End(0, out float x0, out float z0, out float _);
+                    a.Runway.End(1, out float x1, out float z1, out float _);
+                    runways.Add((x0, z0, x1, z1));
+                }
+
+                limits.SetAirport((ulong)a.Number, kind, a.Runway.Elevation, runways);
                 now.Add(a.Number);
             }
 
@@ -612,7 +724,11 @@ namespace OpenSquare.Simulation.Transport
         }
 
         /// <summary>Look again at everything next update (a loaded game).</summary>
-        public void Resync() => m_Revision = uint.MaxValue;
+        public void Resync()
+        {
+            m_Revision = uint.MaxValue;
+            ResetAtc();
+        }
     }
 
     /// <summary>

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using OpenSquare.Commands;
@@ -13,15 +14,15 @@ using UnityEngine;
 namespace OpenSquare.UI
 {
     /// <summary>The <c>airport</c> console command: airports (see docs/COMMANDS.md and docs/AVIATION.md).</summary>
-    static class AirportConsoleCommands
+    static partial class AirportConsoleCommands
     {
         internal static void Register()
         {
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "airport",
-                Usage = "[regional | international [heading] [length] [left | right] | preset <id> [heading] [length] [left | right] | presets | parts | check | convert | owner city|concession | removepart <id> | remove]",
-                Help = "Lists the airports, builds one with its runway's middle where the camera looks (a heading in degrees, a length in metres, the terminal to the left or right of the heading), builds a ready-made airport of parts, lists the presets, lists or checks the parts of the airport there, converts an old airport there to parts, sets who runs it, takes a part away, or closes the one there.",
+                Usage = "[regional | international [heading] [length] [left | right] | preset <id> [heading] [length] [left | right] | presets | parts | check | fuel | convert | owner city|concession | removepart <id> | runways | runway <id> mixed|arrivals|departures | addrunway <offset> [stagger] | handling | handler add licensed|self [name] [#rrggbb] | handler remove <id> | handler colour <id> #rrggbb | yard <id> [handler <id>] [electric <%>] [fleet <%>] | remove]",
+                Help = "Lists the airports, builds one with its runway's middle where the camera looks (a heading in degrees, a length in metres, the terminal to the left or right of the heading), builds a ready-made airport of parts, lists the presets, lists or checks the parts of the airport there, converts an old airport there to parts, sets who runs it, takes a part away, lists its ground handlers and vehicle yards, licenses or withdraws a handler or sets its colour, sets a yard's handler, electric share and fleet, or closes the one there.",
                 Run = Run,
             });
         }
@@ -73,9 +74,16 @@ namespace OpenSquare.UI
 
                 case "parts":
                 case "check":
+                case "fuel":
                 case "convert":
                 case "owner":
                 case "removepart":
+                case "runways":
+                case "runway":
+                case "addrunway":
+                case "handling":
+                case "handler":
+                case "yard":
                 {
                     float3 at = ViewCentre();
                     Airport a = AirportEditor.Book(Em).FindAt(at.x, at.z);
@@ -84,7 +92,7 @@ namespace OpenSquare.UI
                         return Translations.T("No airport where the camera looks.");
                     }
 
-                    return Here(word, a, args);
+                    return IsHandling(word) ? Handling(word, a, args) : Here(word, a, args);
                 }
 
                 case "regional":
@@ -114,7 +122,7 @@ namespace OpenSquare.UI
                 }
 
                 default:
-                    return Translations.T("Use: airport, airport regional|international [heading] [length] [left|right], airport preset <id> [heading] [length] [left|right], airport presets|parts|check|convert, airport owner city|concession, airport removepart <id>, or airport remove.");
+                    return Translations.T("Use: airport, airport regional|international [heading] [length] [left|right], airport preset <id> [heading] [length] [left|right], airport presets|parts|check|convert, airport owner city|concession, airport removepart <id>, airport runways, airport runway <id> mixed|arrivals|departures, airport addrunway <offset> [stagger], or airport remove.");
             }
         }
 
@@ -178,6 +186,41 @@ namespace OpenSquare.UI
                 MunicipalBudget.Money(layout.Plan.CostCents));
         }
 
+        /// <summary>
+        /// An airport of parts' runways (issue #1419): each with its part's
+        /// number, designators, length and use, then how each pair works together
+        /// and the movements an hour they make.
+        /// </summary>
+        static string Runways(Airport a)
+        {
+            AirportLayout layout = a.WholeLayout;
+            var sb = new StringBuilder();
+            IReadOnlyList<LaidRunway> all = layout.Runways;
+            IReadOnlyList<RunwayEnd> ends = layout.RunwayEnds;
+            for (int i = 0; i < all.Count; i++)
+            {
+                LaidRunway r = all[i];
+                string names = ends.Count > 2 * i + 1 ? ends[2 * i].Designator + "/" + ends[2 * i + 1].Designator : "";
+                // TRANSLATORS: Console output of airport runways. {0} is a part's number; {1} the runway's designators (as 09L/27R); {2} its length, m; {3} mixed, arrivals or departures (not translated)
+                sb.Append(Translations.T("{0}: {1}, {2:0} m, {3}", r.PartId, names, r.Geometry.LengthM, r.Use.ToString().ToLowerInvariant())).Append('\n');
+            }
+
+            for (int i = 0; i < all.Count; i++)
+            {
+                for (int j = i + 1; j < all.Count; j++)
+                {
+                    RunwayPair pair = RunwayLayout.Pair(all[i].ToFlightRunway(), all[j].ToFlightRunway());
+                    // TRANSLATORS: Console output of airport runways. {0} and {1} are runway part numbers; {2} how they work together (not translated: Independent, Segregated, Dependent, Departures, Close, TooClose, Crossing, Converging); {3} metres apart
+                    sb.Append(Translations.T("{0} and {1}: {2}, {3:0} m apart", all[i].PartId, all[j].PartId, pair.Link, pair.SeparationM)).Append('\n');
+                }
+            }
+
+            AirportCapacity c = AirportReview.Capacity(layout);
+            // TRANSLATORS: Console output of airport runways. {0} is take-offs and landings an hour of all the runways together
+            sb.Append(Translations.T("Runway movements: {0} an hour.", c.RunwayMovementsPerHour));
+            return sb.ToString();
+        }
+
         /// <summary>The commands on the airport where the camera looks.</summary>
         static string Here(string word, Airport a, string[] args)
         {
@@ -226,7 +269,74 @@ namespace OpenSquare.UI
                 return Translations.T("This airport has the old fixed layout: airport convert turns it into parts.");
             }
 
+            switch (word)
+            {
+                case "runways":
+                    return Runways(a);
+                case "runway":
+                {
+                    RunwayUse use = args.Length > 2 ? args[2].ToLowerInvariant() switch
+                    {
+                        "mixed" => RunwayUse.Mixed,
+                        "arrivals" => RunwayUse.Arrivals,
+                        "departures" => RunwayUse.Departures,
+                        _ => (RunwayUse)255,
+                    } : (RunwayUse)255;
+                    if (args.Length < 3 || !int.TryParse(args[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) || (int)use == 255)
+                    {
+                        return Translations.T("Use: airport runway <id> mixed|arrivals|departures.");
+                    }
+
+                    CommandQueue.Enqueue(new SetRunwayUseCommand(a.Number, id, use));
+                    // TRANSLATORS: Console output in the airport console commands. {0} is a runway part's number; {1} the airport's; {2} mixed, arrivals or departures (not translated: the command's word)
+                    return Translations.T("Runway {0} of airport {1} now takes {2}.", id, a.Number, args[2].ToLowerInvariant());
+                }
+
+                case "addrunway":
+                {
+                    // A runway beside the first, offset across it (+ to its right) and staggered along it, as long as it (issue #1419).
+                    if (args.Length < 2 || !float.TryParse(args[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float offset))
+                    {
+                        return Translations.T("Use: airport addrunway <offset> [stagger].");
+                    }
+
+                    float stagger = 0f;
+                    if (args.Length > 2) float.TryParse(args[2], NumberStyles.Float, CultureInfo.InvariantCulture, out stagger);
+                    AirportRunway rw = a.Runway;
+                    var part = new AirportPart { Kind = AirportPartKind.Runway, Letter = a.Plan.First(AirportPartKind.Runway)?.Letter ?? CodeLetter.C };
+                    rw.ToWorld(-rw.LengthM * 0.5f + stagger, offset, out float x0, out float z0);
+                    rw.ToWorld(rw.LengthM * 0.5f + stagger, offset, out float x1, out float z1);
+                    part.Points.Add((x0, z0));
+                    part.Points.Add((x1, z1));
+                    string reason = AirportEditor.CheckPart(Em, a, part, Core.GameSession.IsScenarioEditor);
+                    if (reason != null)
+                    {
+                        return Translations.T(reason);
+                    }
+
+                    CommandQueue.Enqueue(new AddAirportPartCommand(a.Number, part));
+                    // TRANSLATORS: Console output in the airport console commands. {0} is the airport's number; {1} is a price
+                    return Translations.T("Adding a runway to airport {0}, for {1}.", a.Number, MunicipalBudget.Money(AirportPartCatalog.PriceCents(part)));
+                }
+            }
+
             var sb = new StringBuilder();
+            if (word == "fuel")
+            {
+                FuelStatus f = AirportFuel.Status(a.Plan, AirportEditor.Book(Em).Day);
+                if (f.Farms == 0)
+                {
+                    return Translations.T("This airport has no fuel farm: its fuel is not counted.");
+                }
+
+                // TRANSLATORS: Console output in the airport console commands. {0} is the fuel farms; {1} the tanks; {2} the stock in m³; {3} the usable storage in m³; {4} the days of cover ('no demand yet' before the first landing); {5} the state of the stock
+                sb.Append(Translations.T("{0} fuel farms, {1} tanks: {2} of {3} m³, cover {4} days, {5}.", f.Farms, f.Tanks, f.StockL / 1000, f.CapacityL / 1000,
+                    double.IsInfinity(f.CoverDays) ? "-" : f.CoverDays.ToString("0.0", CultureInfo.InvariantCulture), f.Level));
+                // TRANSLATORS: Console output in the airport console commands. {0} is the average m³ used a day; {1} the m³ a day the pipelines can bring; {2} the m³ a day the road tankers can bring; {3} the days the tanks have been empty
+                sb.Append('\n').Append(Translations.T("Uses {0} m³ a day; pipeline {1} m³, road tankers {2} m³ a day; {3} days empty.", f.DemandPerDayL / 1000, f.PipelineL / 1000, f.RoadL / 1000, f.DryDays));
+                return sb.ToString();
+            }
+
             if (word == "parts")
             {
                 foreach (AirportPart p in a.Plan.Parts)

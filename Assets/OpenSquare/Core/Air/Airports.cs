@@ -173,6 +173,9 @@ namespace OpenSquare.Core.Air
         public int RunwayMovementsPerHour;
         public int StandMovementsPerHour;
 
+        /// <summary>Several runways (issue #1419): the open runways counted, and how many of them add to the movements (a share above 0).</summary>
+        public int Runways, RunwaysAdding;
+
         /// <summary>Passengers an hour each part allows, both ways together.</summary>
         public int RunwayPassengersPerHour;
         public int StandPassengersPerHour;
@@ -181,6 +184,9 @@ namespace OpenSquare.Core.Air
         /// <summary>Passengers an hour, the least of the three, and what limits it.</summary>
         public int PassengersPerHour;
         public AirportLimit Limit;
+
+        /// <summary>A terminal of parts' capacity chain (issue #1416): each processor's passengers, the bottleneck among them; null for an old airport or one with no processor hall.</summary>
+        public TerminalChain Chain;
 
         /// <summary>Movements an hour at that (the passengers over the flights' loads, at most the runway's and the stands').</summary>
         public int MovementsPerHour;

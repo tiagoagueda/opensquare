@@ -27,6 +27,23 @@ namespace OpenSquare.Core.Air
         FuelFarm,
         HydrantPit,
         BowserBay,
+
+        /// <summary>An apron service road's stretch (#1417 follow-up), drawn as a slab of its width until the road kind has a model.</summary>
+        ServiceRoad,
+
+        /// <summary>A ground vehicle yard (#1417 follow-up), drawn as its paved footprint.</summary>
+        GseYard,
+
+        /// <summary>Air traffic control and navigation kit (issue #1418): an AFIS unit, a remote tower mast, an ILS, lights, sensors, radars.</summary>
+        Navaid,
+        /// <summary>Terminals from parts (issue #1416): a pier in pieces along its line, a connector, the kerb, a car park, a support building (the halls and satellites are <see cref="Terminal"/> pieces).</summary>
+        Pier,
+        Connector,
+        Kerb,
+        CarPark,
+        SupportBuilding,
+        /// <summary>A fuel tank in its bund beyond the three of a fuel farm's model (issue #1420).</summary>
+        FuelTank,
     }
 
     /// <summary>
@@ -268,6 +285,7 @@ namespace OpenSquare.Core.Air
             StandsAcross = TaxiwayAcross + TaxiwayHalfM + StandDepthM * 0.5f;
             TerminalAcross = StandsAcross + type.TerminalSetbackM;
             Build();
+            LegacyRunways(type.PrecisionApproach ? ApproachKind.Precision : ApproachKind.NonPrecision);
 
             float near = -type.StripHalfWidthM;
             float far = TerminalAcross + type.TerminalDepthM * 0.5f;

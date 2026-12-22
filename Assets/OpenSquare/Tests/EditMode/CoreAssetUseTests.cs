@@ -79,10 +79,7 @@ namespace OpenSquare.Tests
             // (PlacedAssetsLeaveTheNotPlacedList says which).
             ["core.europe-airports"] = new[]
             {
-                "adsb-mlat-mast", "afis-hut", "approach-lights", "cargo-shed", 
-                "fuel-tank", "ground-radar", "gse-chocks-cones", "gse-tail-stand", "ils-glide-path", "ils-localiser",
-                "met-station", "papi", "remote-tower-mast", "rvr-sensor", "surveillance-radar", "terminal-pier", "terminal-pier-wide",
-                "vor-beacon", "windsock-mast",
+                "cargo-shed",
             },
         };
 

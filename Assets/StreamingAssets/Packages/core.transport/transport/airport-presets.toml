@@ -7,7 +7,7 @@
 #
 # Keys are the preset's fields in snake_case (docs/MODDING.md "Transport
 # types"); keys left out keep the field's default (none of that part).
-#   kind            airport (heliport and seaplane-base are for #1423, #1424)
+#   kind            airport, or heliport (a heliport or vertiport, #1423; seaplane-base is for #1424)
 #   type_id         the airports type it is shown and charged as
 #   min_runway_m, max_runway_m, default_runway_m   the runway's range, metres
 #   letter          the runway's and main taxiways' code letter (a to f)
@@ -20,7 +20,34 @@
 #   fuel_farm_m3, hydrant, refuellers   fuel: the farm's storage, a hydrant
 #                   line to the contact and MARS stands, refuellers at a
 #                   bowser bay
+#   fuel_tankers, fuel_pipeline   how fuel reaches the farm (issue #1420):
+#                   road tankers (a rack for every four) and a pipeline of
+#                   2 km to the supplier; neither: the farm runs dry
 #   de_icing_pad, hangar   true or false
+#   navaids         the approach kit (issue #1418): none, rnav (a weather
+#                   station, RNAV procedures, PAPI), cat1 (an ILS and CAT I
+#                   lights at end A), cat2 (ILSs, CAT II lights and RVR at both
+#                   ends), cat3 (and a ground radar)
+#   radar           a surveillance radar and ADS-B/MLAT (true or false)
+#   afis            an AFIS unit where there is no tower (true or false)
+#   international   the terminal takes international flights: passport
+#                   control (#1416, decision AT2)
+#   rail_hub        a rail hub under the hall, for a station (#1416)
+#   car_park_spaces the car park's spaces (0: sized to the terminal)
+# The terminal (#1416) is a processor hall with its check-in, bag drops,
+# security, passport desks, reclaim belts and shops sized for
+# terminal_passengers_per_hour, a gate at each contact and MARS stand, ground
+# lounges and bus gates for the others, the kerb and a car park.
+#   Heliports and vertiports (kind = "heliport"; docs/AVIATION.md "Heliports and
+#   vertiports"): type_id and the runway keys are not used, and these are:
+#   pad_d_m         the design helicopter's length D with its rotors turning, metres
+#                   (the take-off area is 1.5 D, the touchdown area 0.83 D)
+#   pads, paths     how many pads, each with this many approach paths (at least 2)
+#   pad_height_m, host, lift, stair   a pad on a roof: its height, the facility it is a
+#                   face of (station, car-park, building or terminal) and its lift or stair core
+#   vertiport, heli_stands, charger_kw   a vertiport (the vertical box); its stands and
+#                   the charger at each (kW)
+#   fire_cover      a fire station of the category the pad's D needs
 # Names are English, translated when shown.
 
 catalog = "airport-presets"
@@ -56,7 +83,9 @@ terminal_passengers_per_hour = 400
 tower_m = 25
 fire_category = 6
 fuel_farm_m3 = 500
+fuel_tankers = 2
 refuellers = 2
+navaids = "rnav"
 
 # For budget airlines: eight walk-out stands, a plain terminal, a precision approach and a rapid exit.
 ["low-cost"]
@@ -73,7 +102,10 @@ terminal_passengers_per_hour = 1000
 tower_m = 30
 fire_category = 7
 fuel_farm_m3 = 2_000
+fuel_tankers = 6
 refuellers = 4
+navaids = "cat1"
+radar = true
 
 # An international airport: contact and MARS stands, remote stands, a hydrant, a de-icing pad and a hangar.
 ["international"]
@@ -91,11 +123,16 @@ remote_stands = 4
 terminal_passengers_per_hour = 1800
 tower_m = 44
 fire_category = 9
+international = true
 fuel_farm_m3 = 8_000
+fuel_tankers = 4
+fuel_pipeline = true
 hydrant = true
 refuellers = 3
 de_icing_pad = true
 hangar = true
+navaids = "cat2"
+radar = true
 
 # The start of a big airline's hub, to grow: code F runway, code E remote stands.
 ["hub-starter"]
@@ -114,8 +151,148 @@ remote_letter = "e"
 terminal_passengers_per_hour = 3000
 tower_m = 60
 fire_category = 10
+international = true
+rail_hub = true
 fuel_farm_m3 = 20_000
+fuel_tankers = 8
+fuel_pipeline = true
 hydrant = true
 refuellers = 4
 de_icing_pad = true
 hangar = true
+navaids = "cat3"
+radar = true
+
+# ---------------------------------------------------------------------------
+# Seaplane bases (kind = "seaplane-base", issue #1424, decision AP1,
+# docs/AVIATION.md "Seaplane bases"): generic layouts patterned on real sites
+# (the research's section C4), smallest first. Laid out round the waterlane the
+# player draws; the player puts it where the water is deep enough (checked on
+# the sea floor, #1266). Keys: min_runway_m, max_runway_m and default_runway_m are
+# the waterlane's length range and default (the design aircraft's take-off run
+# over water times 1.3, rounded up to 10 m); design_aircraft <package>/<asset>;
+# lane_width_m (0: the rules' 75 m), lanes, lane_spacing_m, berths, berth_span_m,
+# ramp, fuel_dock_places, turning_basins (0 to 2), terminal_passengers_per_hour,
+# hangar, windsock, night_ops. type_id and letter are not used.
+
+# A single floating dock on a city river (E 23rd St, New York): one berth, a short lane.
+["city-dock"]
+kind = "seaplane-base"
+name = "City river seaplane dock"
+design_aircraft = "core.europe-vehicles/floatplane"
+min_runway_m = 640
+max_runway_m = 1200
+default_runway_m = 640
+lanes = 1
+berths = 1
+turning_basins = 0
+terminal_passengers_per_hour = 40
+
+# A lake base (Lake Union, Lake Hood): shore docks, a ramp for amphibians, a hangar.
+["lake-base"]
+kind = "seaplane-base"
+name = "Lake seaplane base"
+design_aircraft = "core.europe-vehicles/floatplane"
+min_runway_m = 640
+max_runway_m = 1500
+default_runway_m = 800
+lanes = 1
+berths = 6
+ramp = true
+fuel_dock_places = 1
+turning_basins = 1
+terminal_passengers_per_hour = 60
+hangar = true
+
+# A harbour flight centre (Vancouver, Victoria): one long lane, a terminal beside the water, eight berths and a fuel dock.
+["harbour-flight-centre"]
+kind = "seaplane-base"
+name = "Harbour flight centre"
+design_aircraft = "core.europe-vehicles/floatplane"
+min_runway_m = 1000
+max_runway_m = 2000
+default_runway_m = 1500
+lanes = 1
+berths = 8
+fuel_dock_places = 2
+terminal_passengers_per_hour = 250
+
+# A lagoon hub (Velana, Maldives): four lanes, twenty berths, fuel docks, a terminal and a hangar; flown by day.
+["lagoon-hub"]
+kind = "seaplane-base"
+name = "Lagoon seaplane hub"
+design_aircraft = "core.europe-vehicles/floatplane"
+min_runway_m = 800
+max_runway_m = 2500
+default_runway_m = 1200
+lanes = 4
+lane_spacing_m = 300
+berths = 20
+fuel_dock_places = 3
+terminal_passengers_per_hour = 600
+hangar = true
+
+# ---- Heliports and vertiports (issue #1423, decision AP1) --------------------
+# D values: a light twin 13 m, the H145 and AW169 about 14 and 16 m, an eVTOL air
+# taxi about 12 m (Joby S4, Archer Midnight, VoloCity [S]).
+
+# A pad on the ground and a stand: the passenger heliport of a small town.
+["heliport-ground"]
+name = "Ground heliport"
+kind = "heliport"
+pad_d_m = 13.0
+pads = 1
+paths = 2
+heli_stands = 2
+fire_cover = true
+
+# A pad on the roof of a building, reached by a lift and a stair; it needs its fire cover.
+["heliport-roof"]
+name = "Rooftop heliport"
+kind = "heliport"
+pad_d_m = 13.0
+pads = 1
+paths = 2
+pad_height_m = 40.0
+host = "building"
+lift = true
+stair = true
+fire_cover = true
+
+# Two pads for a busy shuttle service, four stands and a fire station.
+["heliport-twin"]
+name = "Two-pad heliport"
+kind = "heliport"
+pad_d_m = 16.0
+pads = 2
+paths = 3
+heli_stands = 4
+fire_cover = true
+
+# One pad, three stands each with a charger: an eVTOL air taxi vertiport.
+["vertiport"]
+name = "Vertiport"
+kind = "heliport"
+pad_d_m = 12.0
+pads = 1
+paths = 2
+vertiport = true
+heli_stands = 3
+charger_kw = 350
+fire_cover = true
+
+# A vertiport on a car park's roof: one face of a hub, reached by a lift.
+["vertiport-roof"]
+name = "Rooftop vertiport"
+kind = "heliport"
+pad_d_m = 12.0
+pads = 1
+paths = 2
+pad_height_m = 18.0
+host = "car-park"
+lift = true
+stair = true
+vertiport = true
+heli_stands = 2
+charger_kw = 350
+fire_cover = true

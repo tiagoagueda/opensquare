@@ -34,8 +34,10 @@ namespace OpenSquare.Core.Air
             AirportPartKind.HydrantLine => Pack + "hydrant-pit",
             AirportPartKind.BowserBay => Pack + "bowser-bay",
             AirportPartKind.Hangar => Pack + "hangar",
-            AirportPartKind.Windsock => Pack + "windsock",
-            _ => string.Empty,
+            AirportPartKind.Windsock => part != null && part.Value > 0 ? AtcParts.LitWindsockAsset : Pack + "windsock",
+            // The apron roads and yards (#1417 follow-up) are drawn as slabs (SlabOf) until they have models.
+            // The terminal parts (#1416) and air traffic control parts (#1418) have their models; the heliport parts (#1423) none of their own yet: the view draws a plain slab or skips them.
+            _ => part != null && AirportTerminals.IsTerminalKind(kind) ? AirportTerminals.DefaultAsset(part) : part != null && AtcParts.Is(kind) ? AtcParts.DefaultAsset(part) : string.Empty,
         };
 
         /// <summary>A tower up to this tall, metres, is drawn as the small tower (27 m), a fire station up to this category as the two-bay one (#1425's models).</summary>
@@ -48,7 +50,7 @@ namespace OpenSquare.Core.Air
             AirportPartKind.FireStation => p.Value > 0 && p.Value <= SmallFireCategory ? (26f, 28f) : (48f, 34f),
             AirportPartKind.FuelFarm => (95f, 40f),
             AirportPartKind.BowserBay => (26f, 12f),
-            _ => DefaultSize(p),
+            _ => AirportTerminals.IsTerminalKind(p.Kind) ? AirportTerminals.ModelSize(p) : DefaultSize(p),
         };
 
         /// <summary>A building part's footprint when it gives none, metres (across its front, deep): the models' sizes.</summary>
@@ -58,12 +60,20 @@ namespace OpenSquare.Core.Air
             AirportPartKind.Tower => p.Value > 0 && p.Value <= SmallTowerM ? (15.16f, 10.08f) : (21.91f, 14.08f),
             AirportPartKind.FireStation => p.Value > 0 && p.Value <= SmallFireCategory ? (26f, 28f) : (48f, 34f),
             AirportPartKind.Hangar => (153f, 61.6f),
-            AirportPartKind.Windsock => (1.2f, 4.56f),
+            AirportPartKind.Windsock => p.Value > 0 ? (4.8f, 6.07f) : (1.2f, 4.56f),
             AirportPartKind.DeIcingPad => (AerodromeCode.StandWidth(p.Letter) + 20f, AerodromeCode.StandDepth(p.Letter) + 20f),
-            AirportPartKind.FuelFarm => FuelFarmSize(p.Value),
+            AirportPartKind.FuelFarm => AirportFuel.FarmSize(p),
             AirportPartKind.BowserBay => (26f, 12f),
-            _ => (0f, 0f),
+            AirportPartKind.GseYard => AirportHandling.YardSize(p.Value > 0 ? p.Value : AerodromeRules.Current.HandlingYardStands),
+            AirportPartKind.FuelRack => (14f, 22f),
+            _ => AirportTerminals.IsTerminalKind(p.Kind) ? AirportTerminals.DefaultSize(p) : AtcParts.Is(p.Kind) ? AtcParts.Size(p) : HeliportCatalog.Size(p),   // #1416, #1418, #1423
         };
+
+        /// <summary>The road kind (road preset) apron service roads are (decision AG3; core.roads' presets.toml).</summary>
+        public const string ServiceRoadPreset = "core.apron-service-road";
+
+        /// <summary>An apron road's width, metres: its own, else 7 for two lanes or 3.5 for one (<see cref="AirportPart.Count"/> 1).</summary>
+        public static float ServiceRoadWidth(AirportPart p) => p.WidthM > 0f ? p.WidthM : p.Count == 1 ? 3.5f : 7f;
 
         /// <summary>
         /// The plain block the view draws for a piece whose model is not there yet
@@ -79,29 +89,26 @@ namespace OpenSquare.Core.Air
                 case AirportPieceKind.Apron: return (50f * piece.ScaleX, 50f * piece.ScaleZ, 0.08f);
                 case AirportPieceKind.HoldingPosition: return (1.2f, 23f, 0.03f);
                 case AirportPieceKind.HydrantPit: return (1.5f, 1.5f, 0.1f);
+                case AirportPieceKind.Navaid: return part != null && part.Kind == AirportPartKind.Gbas ? (6f, 6f, 3f) : (0f, 0f, 0f);   // a GBAS station's cabinets (#1418)
                 case AirportPieceKind.DeIcingPad:
                 case AirportPieceKind.BowserBay:
                 case AirportPieceKind.FuelFarm:
+                case AirportPieceKind.GseYard:
                 {
                     if (part == null) return (0f, 0f, 0f);
                     (float x, float z) = Size(part);
                     return (x, z, piece.Kind == AirportPieceKind.FuelFarm ? 12f : piece.Kind == AirportPieceKind.BowserBay ? 3f : 0.1f);
                 }
-                default: return (0f, 0f, 0f);
+                // An apron road's stretch: its length along, its width across (the piece's scale, metres).
+                case AirportPieceKind.ServiceRoad: return (AirportLayout.ServiceRoadPieceM * piece.ScaleX, piece.ScaleZ, 0.12f);
+                default: return AirportTerminals.SlabOf(piece, part);
             }
-        }
-
-        /// <summary>A fuel farm's site for its storage, metres: tanks 15 m tall, a bund round them and room to drive [E].</summary>
-        public static (float x, float z) FuelFarmSize(int cubicMetres)
-        {
-            double area = Math.Max(1_600, cubicMetres * 0.8 + 1_200);
-            float side = (float)Math.Ceiling(Math.Sqrt(area));
-            return (side * 1.25f, side * 0.8f);
         }
 
         /// <summary>The footprint of a building part, metres (its own, or its kind's).</summary>
         public static (float x, float z) Size(AirportPart p)
         {
+            if (HeliportCatalog.IsHeliKind(p.Kind)) return HeliportCatalog.Size(p);
             (float dx, float dz) = DefaultSize(p);
             return (p.SizeX > 0f ? p.SizeX : dx, p.SizeZ > 0f ? p.SizeZ : dz);
         }
@@ -193,9 +200,20 @@ namespace OpenSquare.Core.Air
                     return (long)Math.Round(x * z * 1_500.0) * euro;
                 }
                 case AirportPartKind.Windsock:
-                    return 20_000 * euro;
+                    return (p.Value > 0 ? 40_000 : 20_000) * euro;
+                case AirportPartKind.ServiceRoad:
+                    // Apron pavement for vehicles, €120 a m² [E].
+                    return (long)Math.Round(p.Length * ServiceRoadWidth(p) * 120.0) * euro;
+                case AirportPartKind.GseYard:
+                {
+                    (float x, float z) = Size(p);
+                    return ((long)Math.Round(x * z * 200.0) + AirportHandling.YardBaseEuros + AirportHandling.ChargerEuros * Math.Max(0, p.Count)) * euro;
+                }
+                case AirportPartKind.FuelPipeline:
+                case AirportPartKind.FuelRack:
+                    return AirportFuel.PriceCents(p);
                 default:
-                    return 0;
+                    return AirportTerminals.IsTerminalKind(p.Kind) ? AirportTerminals.PriceCents(p) : AtcParts.Is(p.Kind) ? AtcParts.PriceCents(p) : HeliportCatalog.PriceCents(p);   // #1416, #1418, #1423
             }
         }
 
@@ -230,14 +248,20 @@ namespace OpenSquare.Core.Air
                 case AirportPartKind.BowserBay: return 30;
                 case AirportPartKind.Hangar: return 300;
                 case AirportPartKind.Windsock: return 3;
-                default: return 30;
+                case AirportPartKind.ServiceRoad: return 30 + (int)(p.Length / 100f);
+                case AirportPartKind.GseYard: return 120;
+                case AirportPartKind.FuelPipeline:
+                case AirportPartKind.FuelRack: return AirportFuel.BuildDays(p);
+                default: return AirportTerminals.IsTerminalKind(p.Kind) ? AirportTerminals.BuildDays(p) : AtcParts.Is(p.Kind) ? AtcParts.BuildDays(p) : HeliportCatalog.IsHeliKind(p.Kind) ? HeliportCatalog.BuildDays(p) : 30;
             }
         }
 
         /// <summary>Whether a part's upkeep is a mechanical system's (bridges, hydrants, fuel plant) rather than a building's or pavement's.</summary>
-        public static bool Mechanical(AirportPart p) =>
+        public static bool Mechanical(AirportPart p) => HeliportCatalog.Mechanical(p) ||
             p.Kind == AirportPartKind.FuelFarm || p.Kind == AirportPartKind.HydrantLine || p.Kind == AirportPartKind.BowserBay ||
-            (p.Kind == AirportPartKind.Stand && (p.Stand == StandKind.Contact || p.Stand == StandKind.Mars || p.Has(AirportPart.Hydrant)));
+            p.Kind == AirportPartKind.FuelPipeline || p.Kind == AirportPartKind.FuelRack ||
+            (p.Kind == AirportPartKind.Stand && (p.Stand == StandKind.Contact || p.Stand == StandKind.Mars || p.Has(AirportPart.Hydrant))) ||
+            AirportTerminals.Mechanical(p) || AtcParts.Mechanical(p);
 
         /// <summary>A part's yearly upkeep, cents: its price (or what it would cost, for a converted one) by the rules' rate.</summary>
         public static long UpkeepCentsPerYear(AirportPart p, AerodromeRules rules = null)
@@ -280,10 +304,18 @@ namespace OpenSquare.Core.Air
                 case AirportPartKind.HydrantLine: Add(AirportEmployer.Fuel, 2); break;
                 case AirportPartKind.BowserBay: Add(AirportEmployer.Fuel, 3 * Math.Max(1, p.Count)); break;
                 case AirportPartKind.Hangar: Add(AirportEmployer.Operator, 80); break;
+                case AirportPartKind.GseYard: Add(AirportEmployer.Handler, AirportHandling.YardPosts(p)); break;
+                case AirportPartKind.FuelPipeline:
+                case AirportPartKind.FuelRack: Add(AirportEmployer.Fuel, AirportFuel.Posts(p)); break;
+                default:
+                    if (AirportTerminals.IsTerminalKind(p.Kind)) AirportTerminals.AddPosts(p, into);
+                    else if (AtcParts.Is(p.Kind)) AtcParts.AddPosts(p, into);   // issue #1418
+                    else HeliportCatalog.AddPosts(p, into);
+                    break;
             }
         }
 
-        /// <summary>Whether the city pays an employer's wages (decision AC4): the operator, the handler and the fuel supplier when the city runs the airport; ATC only with a contract tower (#1418); never the shops or cargo firms.</summary>
+        /// <summary>Whether the city pays an employer's wages (decision AC4): the operator, the handler and the fuel supplier when the city runs the airport; ATC only with a contract tower (decision AC6, #1418: the state's service is paid by the landing instead); never the shops or cargo firms.</summary>
         public static bool CityPays(AirportEmployer e, AirportPlan plan)
         {
             bool city = plan == null || plan.Ownership == AirportOwnership.City;

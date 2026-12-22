@@ -16,6 +16,9 @@ namespace OpenSquare.Core.Air
     /// </summary>
     public sealed partial class AirportLayout
     {
+        /// <summary>The length of an apron road's drawn stretch, metres.</summary>
+        public const float ServiceRoadPieceM = 20f;
+
         float m_LinkA, m_LinkB;
         (float x, float z) m_Terminal, m_Forecourt;
         readonly List<(float x, float z)> m_Spine = new List<(float x, float z)>();
@@ -25,6 +28,9 @@ namespace OpenSquare.Core.Air
 
         /// <summary>The flights' taxiway (issue #220's single line): the network's way from the holding position near end A to the one near end B; empty without one. An old airport's: its parallel taxiway between the links.</summary>
         public IReadOnlyList<(float x, float z)> Spine => m_Spine;
+
+        /// <summary>The ground service of the open parts (issue #1417 follow-up): the apron roads, which stands they reach and open, the yards and their fleets (null for an old airport's layout).</summary>
+        public GroundService Ground { get; }
 
         /// <summary>The runway-holding distance from the centre line the network was built with, metres.</summary>
         public float HoldingM { get; }
@@ -49,7 +55,7 @@ namespace OpenSquare.Core.Air
 
             // The side: where the terminal stands, else the stands, else the right.
             (float x, float z)? anchor = null;
-            AirportPart terminal = plan.First(AirportPartKind.Terminal);
+            AirportPart terminal = AirportTerminals.MainBuilding(plan);   // the old single terminal, or a processor hall (#1416)
             if (terminal != null) anchor = terminal.At;
             else
             {
@@ -68,10 +74,14 @@ namespace OpenSquare.Core.Air
                 if (Open(p) && p.Points.Count >= 2) lines.Add((p.Points, p.Letter));
             }
 
-            Network = new TaxiNetwork(runway, lines, HoldingM);
+            // Every runway (issue #1419), the first on the airport's own; the others' centre lines join the network.
+            PlanRunways(plan, Open);
+            Network = new TaxiNetwork(runway, lines, HoldingM, OtherRunwaysForNetwork());
             MakeSpine(runway);
+            Ground = GroundService.For(plan, Open);
 
             BuildPlanPieces(runwayPart, code, Open);
+            BuildTerminalPieces(Open);
             BuildPlanStands(Open);
 
             // Where the terminal and its forecourt are, for the road check and the air routes.
@@ -172,22 +182,26 @@ namespace OpenSquare.Core.Air
         void BuildPlanPieces(AirportPart runwayPart, int code, Func<AirportPart, bool> open)
         {
             const string pack = AirportPartCatalog.Pack;
-            float h = Runway.HeadingDeg, half = Runway.LengthM * 0.5f;
+            float h = Runway.HeadingDeg;
 
-            // The runway: whole pieces, a threshold at each end with its bar facing out, as wide as its part.
-            if (runwayPart != null)
+            // Each runway (issue #1419: the others too): whole pieces, a threshold at each end with its bar facing out, as wide as its part.
+            foreach (LaidRunway lr in m_Runways)
             {
-                float scale = AirportPartCatalog.PavedWidthOf(runwayPart, code) / (RunwayHalfM * 2f);
-                int n = Math.Max(2, (int)Math.Round(Runway.LengthM / RunwayPieceM));
-                float piece = Runway.LengthM / n;
+                if (lr.Part == null || (!lr.Primary && !open(lr.Part))) continue;
+                AirportRunway g = lr.Geometry;
+                int c = lr.Primary ? code : AerodromeCode.NumberOfLength(g.LengthM);
+                float rh = g.HeadingDeg, rhalf = g.LengthM * 0.5f;
+                float scale = AirportPartCatalog.PavedWidthOf(lr.Part, c) / (RunwayHalfM * 2f);
+                int n = Math.Max(2, (int)Math.Round(g.LengthM / RunwayPieceM));
+                float piece = g.LengthM / n;
                 for (int i = 0; i < n; i++)
                 {
-                    float along = -half + piece * (i + 0.5f);
-                    (float x, float z) = Point(along, 0f);
+                    float along = -rhalf + piece * (i + 0.5f);
+                    g.ToWorld(along, 0f, out float x, out float z);
                     string asset = i == 0 || i == n - 1 ? pack + "runway-threshold" : pack + "runway-section";
-                    float yaw = i == 0 ? h + 90f : i == n - 1 ? h - 90f : h - 90f;
+                    float yaw = i == 0 ? rh + 90f : i == n - 1 ? rh - 90f : rh - 90f;
                     // Both models run along their X (the threshold turned end for end at end A).
-                    AddPiece(i == 0 || i == n - 1 ? AirportPieceKind.RunwayThreshold : AirportPieceKind.RunwaySection, asset, x, z, yaw, piece / RunwayPieceM, scale, runwayPart.Id);
+                    AddPiece(i == 0 || i == n - 1 ? AirportPieceKind.RunwayThreshold : AirportPieceKind.RunwaySection, asset, x, z, yaw, piece / RunwayPieceM, scale, lr.Part.Id);
                 }
             }
 
@@ -200,6 +214,13 @@ namespace OpenSquare.Core.Air
             }
 
             foreach (List<(float x, float z)> fillet in Network.Fillets) AddAlong(AirportPieceKind.Taxiway, pack + "taxiway-section", fillet, 12f, 0.7f, 0);
+
+            // The apron roads (#1417 follow-up): stretches of their width, the scale across them in metres (AirportPartCatalog.SlabOf).
+            foreach (AirportPart p in Plan.Of(AirportPartKind.ServiceRoad))
+            {
+                if (open(p) && p.Points.Count >= 2) AddAlong(AirportPieceKind.ServiceRoad, string.Empty, p.Points, ServiceRoadPieceM, AirportPartCatalog.ServiceRoadWidth(p), p.Id);
+            }
+
             foreach (HoldingPosition hp in Network.HoldingPositions) AddPiece(AirportPieceKind.HoldingPosition, pack + "holding-position", hp.X, hp.Z, hp.HeadingDeg, 1f, 1f, 0);
 
             // The aprons in 50 m tiles square to the runway, those whose middle is inside.
@@ -245,15 +266,39 @@ namespace OpenSquare.Core.Air
                     case AirportPartKind.DeIcingPad: kind = AirportPieceKind.DeIcingPad; break;
                     case AirportPartKind.FuelFarm: kind = AirportPieceKind.FuelFarm; break;
                     case AirportPartKind.BowserBay: kind = AirportPieceKind.BowserBay; break;
-                    default: continue;
+                    case AirportPartKind.GseYard: kind = AirportPieceKind.GseYard; break;
+                    default:
+                        if (AtcParts.Is(p.Kind)) BuildAtcPieces(p);   // issue #1418
+                        continue;
                 }
 
                 string asset = p.AssetId.Length > 0 ? p.AssetId : AirportPartCatalog.DefaultAsset(p.Kind, p);
+                if (p.Kind == AirportPartKind.FuelFarm)
+                {
+                    AddFuelFarm(p, asset);
+                    continue;
+                }
+
                 (float sx, float sz) = AirportPartCatalog.Size(p);
                 (float dx, float dz) = AirportPartCatalog.ModelSize(p);
                 (float x, float z) = p.At;
                 // A footprint other than the model's stretches it.
                 AddPiece(kind, asset, x, z, p.HeadingDeg, dx > 0f ? sx / dx : 1f, dz > 0f ? sz / dz : 1f, p.Id);
+            }
+        }
+
+        /// <summary>A fuel farm (issue #1420): its model (three tanks, the pump house and the tanker gantry) at the back of its site, unstretched, and a fuel tank for each tank beyond three in rows in front of it.</summary>
+        void AddFuelFarm(AirportPart p, string asset)
+        {
+            (float x, float z) = p.At;
+            (float _, float d) = AirportPartCatalog.Size(p);
+            double h = p.HeadingDeg * Math.PI / 180;
+            float fx = (float)Math.Sin(h), fz = (float)Math.Cos(h), rx = fz, rz = -fx;
+            float back = -d * 0.5f + 20f;
+            AddPiece(AirportPieceKind.FuelFarm, asset, x + fx * back, z + fz * back, p.HeadingDeg, 1f, 1f, p.Id);
+            foreach ((float across, float along) in AirportFuel.ExtraTanks(p))
+            {
+                AddPiece(AirportPieceKind.FuelTank, AirportPartCatalog.Pack + "fuel-tank", x + rx * across + fx * along, z + rz * across + fz * along, p.HeadingDeg, 1f, 1f, p.Id);
             }
         }
 
@@ -289,7 +334,8 @@ namespace OpenSquare.Core.Air
 
                 CodeLetter letter = p.Stand == StandKind.Mars ? (CodeLetter)Math.Max((int)CodeLetter.E, (int)p.Letter) : p.Letter;
                 // A stand still being built takes no plane (AO1); the flights leave it out and know the others by their part ids.
-                float maxSpan = !open(p) ? 0.01f : legacy ? 0f : AerodromeCode.MaxSpan(letter);
+                // So is one no apron road reaches (decision AG3, #1417 follow-up).
+                float maxSpan = !open(p) || !Ground.Opens(p) ? 0.01f : legacy ? 0f : AerodromeCode.MaxSpan(letter);
                 bool contact = p.Stand == StandKind.Contact || p.Stand == StandKind.Mars;
                 m_Stands.Add(new AirportStand(index++, x, z, AirportRunway.NormaliseDegrees(p.HeadingDeg), sx, sz, ex, ez, contact, maxSpan, p.Id));
                 if (!open(p)) continue;
@@ -340,9 +386,27 @@ namespace OpenSquare.Core.Air
             foreach (AirportPart p in Plan.Parts)
             {
                 float margin;
+                // Landside parts stand by the city's roads, outside the fence; their ground is checked on its own (#1416).
+                if (AirportTerminals.IsLandside(p.Kind)) continue;
                 switch (p.Kind)
                 {
-                    case AirportPartKind.Runway: continue;
+                    case AirportPartKind.Runway:
+                    {
+                        // The others' strips and clear ends (issue #1419); the first's are taken above.
+                        if (p == Plan.First(AirportPartKind.Runway) || p.Points.Count < 2) continue;
+                        float ms = AerodromeCode.StripHalfWidth(AerodromeCode.NumberOfLength(p.Length), p.BestApproach);
+                        AirportRunway? g = p.RunwayGeometry(runway.Elevation);
+                        if (!g.HasValue) continue;
+                        for (int end = 0; end < 2; end++)
+                        {
+                            g.Value.ToWorld((end == 0 ? -1f : 1f) * (g.Value.LengthM * 0.5f + EndClearM), 0f, out float ex, out float ez);
+                            Take(ex, ez, ms);
+                        }
+
+                        continue;
+                    }
+
+                    case AirportPartKind.FuelPipeline: continue;   // it runs out under the city: the airport's ground is not the pipe's
                     case AirportPartKind.Taxiway: margin = AirportPartCatalog.PavedWidthOf(p) * 0.5f; break;
                     case AirportPartKind.Stand:
                     {
@@ -354,8 +418,17 @@ namespace OpenSquare.Core.Air
                     case AirportPartKind.HydrantLine:
                         margin = 0f;
                         break;
+                    case AirportPartKind.ServiceRoad: margin = AirportPartCatalog.ServiceRoadWidth(p) * 0.5f; break;
+                    case AirportPartKind.Pier:
+                    case AirportPartKind.Connector:
+                        margin = AirportTerminals.PierWidth(p) * 0.5f;
+                        break;
                     default:
                     {
+                        // Radars, VORs and GBAS stand out on their own plots; approach lights take their ground out from the threshold (issue #1418).
+                        if (AtcParts.Remote(p)) continue;
+                        (float x, float z)? far = AtcFarPoint(p);
+                        if (far.HasValue) Take(far.Value.x, far.Value.z, 10f);
                         (float sx, float sz) = AirportPartCatalog.Size(p);
                         margin = Math.Max(sx, sz) * 0.5f;
                         break;

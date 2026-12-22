@@ -279,7 +279,7 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
-            if (Kind < 0 || Kind > (int)AirportPartKind.Windsock || Points == null || Points.Length == 0)
+            if (!AirportPartKinds.IsKnown(Kind) || Points == null || Points.Length == 0)
             {
                 Reason = Translations.Mark("There is no such part.");
                 return;
@@ -322,6 +322,80 @@ namespace OpenSquare.Commands
         {
             Removed = AirportEditor.RemovePart(entityManager, Number, PartId, out string reason);
             Reason = reason;
+        }
+    }
+
+    /// <summary>
+    /// Sets how many of a processor a terminal hall holds (issue #1416, decision
+    /// AT1; <see cref="AirportEditor.SetProcessors"/>): check-in desks, bag drops,
+    /// security lanes, passport desks, reclaim belts (letter D and up: wide-body
+    /// belts) or the shops' m². More are built and paid for; fewer are taken away.
+    /// </summary>
+    public sealed class SetAirportProcessorsCommand : ISimCommand, IGovernedCommand
+    {
+        public readonly int Number;
+        public readonly int HallId;
+        public readonly int Kind;
+        public readonly int Letter;
+        public readonly int Count;
+        [Net.RulesOnly] public readonly bool Editor;
+
+        public string Reason { get; private set; }
+        public long CostCents { get; private set; }
+        public bool Done { get; private set; }
+
+        public string Permission => Permissions.TransportFacilities;
+
+        public SetAirportProcessorsCommand(int number, int hallId, AirportPartKind kind, CodeLetter letter, int count)
+            : this(number, hallId, kind, letter, count, GameSession.IsScenarioEditor)
+        {
+        }
+
+        public SetAirportProcessorsCommand(int number, int hallId, AirportPartKind kind, CodeLetter letter, int count, bool editor)
+        {
+            Number = number;
+            HallId = hallId;
+            Kind = (int)kind;
+            Letter = (int)letter;
+            Count = count;
+            Editor = editor;
+        }
+
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            var kind = (AirportPartKind)System.Math.Max(0, System.Math.Min(255, Kind));
+            var letter = (CodeLetter)System.Math.Max(0, System.Math.Min(5, Letter));
+            MunicipalBudget budget = EconomySession.Current?.Budget;
+            Reason = AirportEditor.SetProcessors(entityManager, Number, HallId, kind, letter, Count, Editor, out long cost);
+            CostCents = cost;
+            Done = Reason == null;
+            if (Done && cost > 0 && budget != null) budget.Pay("construction:transport", cost);
+        }
+    }
+
+    /// <summary>Sets what a runway of an airport of parts is used for (issue #1419): mixed, arrivals or departures.</summary>
+    public sealed class SetRunwayUseCommand : ISimCommand, IGovernedCommand
+    {
+        public readonly int Number;
+        public readonly int PartId;
+        public readonly int Use;
+
+        public string Reason { get; private set; }
+
+        public string Permission => Permissions.TransportFacilities;
+
+        public SetRunwayUseCommand(int number, int partId, RunwayUse use)
+        {
+            Number = number;
+            PartId = partId;
+            Use = (int)use;
+        }
+
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            Reason = Use < 0 || Use > (int)RunwayUse.Departures
+                ? Translations.Mark("There is no such part.")
+                : AirportEditor.SetRunwayUse(entityManager, Number, PartId, (RunwayUse)Use);
         }
     }
 }

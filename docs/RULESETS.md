@@ -577,7 +577,7 @@ transit = {
   helicopters = {               -- issue #425: flight paths over the dense town
     dense_floor_area_ratio = 1.0,     -- a 200 m cell is dense built-up from this floor area to ground
     min_clearance_m = 300,      -- least height over the tallest building of a dense area
-    no_corridor = "fly_high",   -- or "refuse": where no corridor (water, main roads) goes round it
+    no_corridor = "refuse",     -- or "fly_high": where no corridor (water, main roads) goes round it (refuse by default, #1418)
     max_detour = 1.6,           -- longest a corridor's way may be, against the straight line
     climb_rate = 5,             -- m/s, for the longer climb of flying high
   },

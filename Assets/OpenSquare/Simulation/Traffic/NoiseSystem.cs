@@ -333,14 +333,15 @@ namespace OpenSquare.Simulation.Traffic
                 }
             }
 
-            // The flight paths (issue #220): take-off runs, climbs, final approaches and landing runs, from saved state.
-            OpenSquare.Simulation.Transport.AirTrafficSession.Traffic.NoiseLines(lines);
+            // The flight paths are not lines here any more (issue #1422): the airports' Lden contours (below) carry them, far past this layer's reach.
             // Helicopter shuttles' take-offs and landings at their pads (#425).
             OpenSquare.Simulation.Transport.HeliShuttleSystem.NoiseLines(World, lines);
             CollectWalls(segments, map);
             m_Screening.SetWalls(m_Walls);
             INoiseAttenuation attenuation = CombinedNoiseAttenuation.Of(m_Screening, NoiseSession.Attenuation);
             TrafficNoise.Build(lines, TrafficNoise.Field(map.NumberLayers), TrafficNoise.Near(map.NumberLayers), attenuation);
+            // The airports' Lden (DNL) contours from the planes' movements by hour of the day, with the city's curfew (issue #1422).
+            OpenSquare.Simulation.Transport.AirportNoiseSession.BuildContours(map.NumberLayers, SystemAPI.GetSingleton<SimClock>().CalendarMs);
             LineCount = lines.Count;
             m_BuiltSegments = segments;
             NoiseSession.Stale = false;

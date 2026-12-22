@@ -28,7 +28,7 @@ namespace OpenSquare.Core.Air
         /// <summary>English, translated when shown.</summary>
         public string Name;
 
-        /// <summary>What it lays out; only airports for now.</summary>
+        /// <summary>What it lays out: an airport, or a heliport or vertiport (#1423; <see cref="HeliportPresets.Build"/>).</summary>
         public AirportPresetKind Kind;
 
         /// <summary>The <see cref="AirportType"/> it is (its landing fees, group and menu place).</summary>
@@ -55,7 +55,61 @@ namespace OpenSquare.Core.Air
         public bool Hydrant;
         public int Refuellers;
 
+        /// <summary>How fuel reaches the farm (issue #1420): road tankers at a rack (0: no rack) and a pipeline of 2 km to the supplier.</summary>
+        public int FuelTankers;
+        public bool FuelPipeline;
+
         public bool DeIcingPad, Hangar;
+
+        /// <summary>Air traffic control and navigation aids (issue #1418): the approach kit (<see cref="AtcParts.AddKit"/>), a surveillance radar with ADS-B/MLAT, an AFIS unit where it has no tower.</summary>
+        public AtcKitLevel Navaids;
+        public bool Radar, Afis;
+        /// <summary>
+        /// Ground vehicle yards (issue #1417 follow-up): -1, the default, one for each
+        /// of the rules' yard stands (10) of the stands that need apron roads; 0 none.
+        /// Their fleets' electric share, percent (decision AG4).
+        /// </summary>
+        public int GseYards = -1;
+
+        public int GseElectricPct;
+
+        /// <summary>
+        /// The terminal of parts (issue #1416): whether its hall takes international
+        /// flights (passport control, decision AT2); a rail hub under the hall; the car
+        /// park's spaces (0: sized to the terminal's passengers). The hall, its
+        /// processors, the gates, the kerb and the car park are sized from
+        /// <see cref="TerminalPassengersPerHour"/>.
+        /// </summary>
+        public bool International, RailHub;
+        public int CarParkSpaces;
+
+        // ---- Seaplane bases (kind = "seaplane-base", #1424): see SeaplanePresets. The lane's range is min_runway_m, max_runway_m and default_runway_m.
+
+        /// <summary>The aircraft it is designed for, as &lt;package id&gt;/&lt;asset id&gt;.</summary>
+        public string DesignAircraft;
+
+        /// <summary>The waterlane's width, metres (0: the rules' preferred); how many parallel lanes and the distance between them.</summary>
+        public int LaneWidthM, Lanes = 1, LaneSpacingM = 400;
+
+        /// <summary>Floating berths and the widest wingspan each takes; a ramp; the fuel dock's places (0: none); turning basins (0 to 2); a windsock; night flights.</summary>
+        public int Berths, BerthSpanM = SeaplanePartCatalog.DefaultBerthSpanM, FuelDockPlaces, TurningBasins = 2;
+        public bool Ramp, Windsock = true, NightOps;
+
+        // ---- heliports and vertiports (#1423, kind heliport): what <see cref="HeliportPresets.Build"/> lays out.
+
+        /// <summary>The design helicopter's length D, metres, and how many pads (in a row across the first path), each with this many approach paths (spread over 180°).</summary>
+        public float PadDM = 13f;
+        public int Pads = 1, Paths = 2;
+
+        /// <summary>The pads' height above the ground, metres (0: on the ground), the facility whose roof they are (<see cref="HeliHost"/>) and its lift and stair core.</summary>
+        public float PadHeightM;
+        public HeliHost Host;
+        public bool Lift, Stair;
+
+        /// <summary>A vertiport (the vertical box, chargers), its stands (all pads together), the power of the charger at each (kW; 0: none) and fire cover of the category the pad's D needs.</summary>
+        public bool Vertiport;
+        public int HeliStands, ChargerKw;
+        public bool FireCover;
 
         /// <summary>Every stand it lays out.</summary>
         public int Stands => ContactStands + MarsStands + WalkOutStands + RemoteStands;
@@ -72,14 +126,29 @@ namespace OpenSquare.Core.Air
     /// terminal behind them; the tower and the fire station at the apron's
     /// ends; the fuel, de-icing pad and hangar beyond.
     /// </summary>
-    public static class AirportPresets
+    public static partial class AirportPresets
     {
-        /// <summary>The presets in play, in catalogue order (what the airport tool offers).</summary>
-        public static IReadOnlyList<AirportPreset> All => OpenSquare.Core.Transport.TransportContent.Current.AirportPresets.All;
+        /// <summary>The airport presets in play, in catalogue order (what the airport tool offers).</summary>
+        public static IReadOnlyList<AirportPreset> All => OfKind(AirportPresetKind.Airport);
+
+        /// <summary>The heliport and vertiport presets in play, in catalogue order (#1423).</summary>
+        public static IReadOnlyList<AirportPreset> Heliports => OfKind(AirportPresetKind.Heliport);
+
+        /// <summary>The presets of one kind, in catalogue order (airports, heliports: #1423, seaplane bases: #1424).</summary>
+        public static IReadOnlyList<AirportPreset> OfKind(AirportPresetKind kind)
+        {
+            var list = new List<AirportPreset>();
+            foreach (AirportPreset p in OpenSquare.Core.Transport.TransportContent.Current.AirportPresets.All)
+            {
+                if (p.Kind == kind) list.Add(p);
+            }
+
+            return list;
+        }
 
         public static AirportPreset Find(string id)
         {
-            foreach (AirportPreset p in All)
+            foreach (AirportPreset p in OpenSquare.Core.Transport.TransportContent.Current.AirportPresets.All)
             {
                 if (string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase)) return p;
             }
@@ -100,7 +169,20 @@ namespace OpenSquare.Core.Air
         /// </summary>
         public static void Check(AirportPreset p, List<string> problems)
         {
-            if (p.Kind != AirportPresetKind.Airport) problems.Add("only 'airport' presets are built yet (heliports are #1423, seaplane bases #1424)");
+            if (p.Kind == AirportPresetKind.SeaplaneBase)
+            {
+                SeaplanePresets.Check(p, problems);
+                return;
+            }
+
+            if (p.Kind == AirportPresetKind.Heliport)
+            {
+                HeliportPresets.Check(p, problems);
+                return;
+            }
+
+            if (p.Kind != AirportPresetKind.Airport) problems.Add("unknown preset kind");
+            if (string.IsNullOrEmpty(p.TypeId)) problems.Add("an airport preset needs 'type_id'");
             if (!(p.MinRunwayM >= Airports.RunwayStepM * 2 && p.MinRunwayM <= p.DefaultRunwayM && p.DefaultRunwayM <= p.MaxRunwayM && p.MaxRunwayM <= 6_000))
                 problems.Add($"runway lengths must be {Airports.RunwayStepM * 2} <= min_runway_m <= default_runway_m <= max_runway_m <= 6000");
             int code = AerodromeCode.NumberOfLength(Math.Max(1, p.MinRunwayM));
@@ -116,6 +198,16 @@ namespace OpenSquare.Core.Air
             if (p.TowerM > 150) problems.Add("'tower_m' is 0 to 150");
             if (p.Hydrant && (p.FuelFarmM3 <= 0 || p.ContactStands + p.MarsStands == 0)) problems.Add("a hydrant needs a fuel farm and contact or MARS stands");
             if (p.Refuellers > 50) problems.Add("'refuellers' is 0 to 50");
+            if (p.GseYards < -1 || p.GseYards > 20) problems.Add("'gse_yards' is -1 (by the stands), or 0 to 20");
+            if (p.GseElectricPct < 0 || p.GseElectricPct > 100) problems.Add("'gse_electric_pct' is 0 to 100");
+            // Issue #1418: an instrument kit needs an instrument runway, CAT II and III a precision one.
+            if (p.Navaids != AtcKitLevel.None && p.Approach == ApproachKind.Visual) problems.Add("'navaids' needs an instrument runway ('approach' non-precision or precision)");
+            if (p.Navaids >= AtcKitLevel.Cat1 && p.Approach != ApproachKind.Precision) problems.Add("'navaids' cat1 and up needs 'approach' precision");
+            if (p.Afis && p.TowerM > 0) problems.Add("'afis' is for an airport without a tower ('tower_m' 0)");
+            if (p.CarParkSpaces < 0 || p.CarParkSpaces > 100_000) problems.Add("'car_park_spaces' is 0 to 100000");
+            if ((p.International || p.RailHub || p.CarParkSpaces > 0) && p.TerminalPassengersPerHour <= 0) problems.Add("'international', 'rail_hub' and 'car_park_spaces' need a terminal (terminal_passengers_per_hour)");
+            if (p.FuelTankers < 0 || p.FuelTankers > 100) problems.Add("'fuel_tankers' is 0 to 100");
+            if ((p.FuelTankers > 0 || p.FuelPipeline) && p.FuelFarmM3 <= 0) problems.Add("'fuel_tankers' and 'fuel_pipeline' bring fuel to a farm: set 'fuel_farm_m3'");
         }
 
         /// <summary>A runway length for a preset: whole 60 m pieces within its range.</summary>
@@ -217,13 +309,12 @@ namespace OpenSquare.Core.Air
             if (rowDepth <= 0f) rowDepth = AerodromeCode.StandDepth(preset.ContactLetter);
 
             (float w, float d) terminal = (0f, 0f);
+            TerminalPlan hall = default;
             if (preset.TerminalPassengersPerHour > 0)
             {
-                // A terminal of about 25 m² a busy-hour passenger [E], as wide as the contact stands' row where it has one.
-                double area = Math.Max(800, preset.TerminalPassengersPerHour * 25.0);
-                float depth = preset.TerminalPassengersPerHour > 800 ? 75f : (float)Math.Max(20, Math.Min(42, Math.Sqrt(area / 2)));
-                float width = Math.Max(rowWidth, (float)(area / depth / (preset.TerminalPassengersPerHour > 800 ? 2 : 1)));
-                terminal = (width, depth);
+                // The processor hall (issue #1416), sized for the terminal's passengers and as wide as the contact stands' row.
+                hall = PlanHall(preset, rowWidth);
+                terminal = (hall.Width, hall.Depth);
             }
 
             var standAt = new List<(float along, (StandKind kind, CodeLetter letter) k)>();
@@ -278,11 +369,13 @@ namespace OpenSquare.Core.Air
 
             float behind = rowTail + rowDepth;
             float apronHalf = Math.Max(Math.Abs(left), Math.Abs(right));
+            // The head-of-stand apron road and the yards beyond the terminal's ends (#1417 follow-up).
+            float roadBand = HeadRoad(preset, plan, standParts, standAt, rowTail, Width, Depth, terminal.w, P, Add, facing);
             if (preset.TerminalPassengersPerHour > 0)
             {
-                var t = new AirportPart { Kind = AirportPartKind.Terminal, Value = preset.TerminalPassengersPerHour, HeadingDeg = facing, SizeX = terminal.w, SizeZ = terminal.d };
-                t.Points.Add(P(0f, behind + 5f + terminal.d * 0.5f));
-                Add(t);
+                var stands = new List<(float along, AirportPart stand)>();
+                for (int i = 0; i < standParts.Count; i++) stands.Add((standAt[i].along, standParts[i]));
+                LayOutTerminal(preset, hall, stands, behind + 5f + roadBand, facing, P, Add);
             }
 
             AirportPart Building(AirportPartKind kind, float along, float acrossM, Action<AirportPart> fill = null)
@@ -300,7 +393,23 @@ namespace OpenSquare.Core.Air
             float fuelAlong = -(apronHalf + 140f);
             if (preset.FuelFarmM3 > 0)
             {
-                AirportPart farm = Building(AirportPartKind.FuelFarm, fuelAlong - 60f, behind, b => b.Value = preset.FuelFarmM3);
+                // Its tanks (15 m) stay under the transitional surface, which rises 1 in 7 from the strip's edge: it is set back far enough (a limit, #1420).
+                float farmAcross = Math.Max(behind, AerodromeCode.StripHalfWidth(code, preset.Approach) + 15f * 7f + 10f);
+                AirportPart farm = Building(AirportPartKind.FuelFarm, fuelAlong - 60f, farmAcross, b =>
+                {
+                    b.Value = preset.FuelFarmM3;
+                    b.Set(AirportPart.Bunded, true);
+                });
+                if (preset.FuelTankers > 0) Building(AirportPartKind.FuelRack, fuelAlong - 125f, farmAcross, b => { b.Count = Math.Max(1, (preset.FuelTankers + 3) / 4); b.Value = preset.FuelTankers; });
+                if (preset.FuelPipeline)
+                {
+                    // The pipeline runs out behind the farm, away from the runway, to the supplier.
+                    var pipe = new AirportPart { Kind = AirportPartKind.FuelPipeline };
+                    pipe.Points.Add(farm.At);
+                    pipe.Points.Add(P(fuelAlong - 60f, farmAcross + 2_000f));
+                    Add(pipe);
+                }
+
                 if (preset.Hydrant)
                 {
                     // The hydrant line from the farm along the back of the stands to the far one.
@@ -316,10 +425,113 @@ namespace OpenSquare.Core.Air
             if (preset.DeIcingPad) Building(AirportPartKind.DeIcingPad, -half + 260f, sep + paved + 10f, b => b.Letter = preset.Letter >= CodeLetter.E ? CodeLetter.E : preset.Letter);
             if (preset.Hangar) Building(AirportPartKind.Hangar, apronHalf + 200f, clear + 10f);
             float strip = AerodromeCode.StripHalfWidth(code, preset.Approach);
-            var sock = new AirportPart { Kind = AirportPartKind.Windsock };
+            // A lit windsock on a mast where the airport works at night (issue #1418).
+            var sock = new AirportPart { Kind = AirportPartKind.Windsock, Value = preset.TowerM > 0 || preset.Afis ? 1 : 0 };
             sock.Points.Add(P(-half + 300f, -(strip - 15f)));
             Add(sock);
+
+            // Air traffic control and navigation aids (issue #1418).
+            if (preset.Afis && preset.TowerM <= 0) Building(AirportPartKind.AfisUnit, apronHalf + 60f, clear + 10f);
+            AtcParts.AddKit(preset.Navaids, preset.Radar, rw, r, s, P(apronHalf + 100f, clear + 10f), Add);
             return plan;
+        }
+
+        /// <summary>
+        /// Where a preset's apron road runs beyond the head of the stands, metres, and
+        /// how much room it takes before the terminal: one lane under the bridges, in
+        /// the 5 m between the deepest stand's head and the hall, so the bridges still
+        /// reach their gates (#1416's bridge reach).
+        /// </summary>
+        public const float HeadRoadM = 2.5f, HeadRoadBandM = 0f;
+
+        /// <summary>
+        /// A preset's ground handling (issue #1417 follow-up, decisions AG3, AG4): an
+        /// apron road along the heads of the stands that need one, stepping with their
+        /// depths, and yards (one for each of the rules' yard stands, unless the preset
+        /// says) just behind it beyond the terminal's ends, right then left, their
+        /// gates on the road. The room it takes before the terminal, metres (0 without a road).
+        /// </summary>
+        static float HeadRoad(AirportPreset preset, AirportPlan plan, List<AirportPart> standParts, List<(float along, (StandKind kind, CodeLetter letter) k)> standAt,
+            float rowTail, Func<(StandKind kind, CodeLetter letter), float> width, Func<(StandKind kind, CodeLetter letter), float> depth, float terminalWidth,
+            Func<float, float, (float x, float z)> at, Func<AirportPart, AirportPart> add, float facing)
+        {
+            AerodromeRules rules = AerodromeRules.Current;
+            int needing = 0;
+            foreach (AirportPart s in standParts)
+            {
+                if (GroundService.NeedsRoad(s, rules)) needing++;
+            }
+
+            if (needing == 0 || standAt.Count == 0) return 0f;
+            int yards = preset.GseYards >= 0 ? preset.GseYards : (needing + Math.Max(1, rules.HandlingYardStands) - 1) / Math.Max(1, rules.HandlingYardStands);
+            (float w, float d) yardSize = AirportHandling.YardSize(rules.HandlingYardStands);
+            var yardAlong = new List<float>();
+            float termHalf = terminalWidth * 0.5f;
+            for (int i = 0; i < yards; i++)
+            {
+                float off = termHalf + yardSize.w * 0.5f + 10f + (i / 2) * (yardSize.w + 10f);
+                yardAlong.Add(i % 2 == 0 ? off : -off);
+            }
+
+            // The road: across each stand at its head, stepping where the depth changes, on to the outermost yard.
+            var road = new AirportPart { Kind = AirportPartKind.ServiceRoad, Count = 1 };
+            float lo = standAt[0].along - width(standAt[0].k) * 0.5f, hi = standAt[standAt.Count - 1].along + width(standAt[standAt.Count - 1].k) * 0.5f;
+            foreach (float y in yardAlong)
+            {
+                lo = Math.Min(lo, y - yardSize.w * 0.5f);
+                hi = Math.Max(hi, y + yardSize.w * 0.5f);
+            }
+
+            float firstHead = rowTail + depth(standAt[0].k) + HeadRoadM, lastHead = rowTail + depth(standAt[standAt.Count - 1].k) + HeadRoadM;
+            road.Points.Add(at(lo, firstHead));
+            float prev = firstHead;
+            foreach ((float along, var k) in standAt)
+            {
+                float head = rowTail + depth(k) + HeadRoadM;
+                float a0 = along - width(k) * 0.5f, a1 = along + width(k) * 0.5f;
+                if (Math.Abs(head - prev) > 0.01f)
+                {
+                    road.Points.Add(at(a0, prev));
+                    road.Points.Add(at(a0, head));
+                }
+
+                prev = head;
+            }
+
+            road.Points.Add(at(hi, lastHead));
+            // Drop points on the straight between their neighbours.
+            for (int i = road.Points.Count - 2; i > 0; i--)
+            {
+                (float x0, float z0) = road.Points[i - 1];
+                (float x1, float z1) = road.Points[i];
+                (float x2, float z2) = road.Points[i + 1];
+                if (Math.Abs((x1 - x0) * (z2 - z0) - (z1 - z0) * (x2 - x0)) < 0.5f) road.Points.RemoveAt(i);
+            }
+
+            add(road);
+            int chargers = AirportHandling.ChargersFor(0, preset.GseElectricPct, rules);
+            foreach (float y in yardAlong)
+            {
+                // Its gate on the road's far side, facing the stands.
+                float head = HeadOf(y);
+                var yard = new AirportPart { Kind = AirportPartKind.GseYard, HeadingDeg = facing, Count = chargers };
+                yard.Points.Add(at(y, head + 1.75f + 2f + yardSize.d * 0.5f));
+                AirportPart placed = add(yard);
+                plan.SetYard(placed.Id, new YardSetting { HandlerId = 0, ElectricPct = preset.GseElectricPct, FleetPct = 100 });
+            }
+
+            return HeadRoadBandM;
+
+            float HeadOf(float along)
+            {
+                // The road's line across at that place: the stand there, else the nearer end's.
+                foreach ((float a, var k) in standAt)
+                {
+                    if (along >= a - width(k) * 0.5f && along <= a + width(k) * 0.5f) return rowTail + depth(k) + HeadRoadM;
+                }
+
+                return along < standAt[0].along ? firstHead : lastHead;
+            }
         }
 
         static AirportPart Line(AirportPartKind kind, CodeLetter letter, (float x, float z) a, (float x, float z) b)
@@ -420,6 +632,22 @@ namespace OpenSquare.Core.Air
             var bay = new AirportPart { Kind = AirportPartKind.BowserBay, Count = 2, HeadingDeg = facing };
             bay.Points.Add(layout.Point(apronHalf + 60f, layout.StandsAcross + 50f));
             plan.Add(bay);
+            // It keeps version 1's counted vehicles (no apron roads needed) until the player adds a yard (#1417 follow-up).
+            plan.Ground = AirportGround.Counted;
+
+            // The kit the old type took for granted (issue #1418): its windsock lit, a precision type an ILS and CAT I
+            // lights at end A, radar and ADS-B/MLAT; a non-precision one RNAV procedures and ADS-B/MLAT. Open and free.
+            foreach (AirportPart sock in plan.Of(AirportPartKind.Windsock)) sock.Value = 1;
+            int legacySide = layout.Side;
+            AtcParts.AddKit(type.PrecisionApproach ? AtcKitLevel.Cat1 : AtcKitLevel.Rnav, type.PrecisionApproach, rw, r, legacySide,
+                layout.Point(apronHalf + 100f, layout.StandsAcross), p => plan.Add(p));
+            if (!type.PrecisionApproach)
+            {
+                var mlat = new AirportPart { Kind = AirportPartKind.AdsbMlat };
+                mlat.Points.Add(layout.Point(-rw.LengthM * 0.25f, -(AerodromeCode.StripHalfWidth(AerodromeCode.NumberOfLength(rw.LengthM), approach) + 200f)));
+                plan.Add(mlat);
+            }
+
             return plan;
         }
     }
