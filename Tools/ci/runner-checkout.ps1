@@ -29,6 +29,14 @@ if (-not (Test-Path (Join-Path $dir '.git'))) {
   if ($LASTEXITCODE) { exit $LASTEXITCODE }
 }
 git @safe -C $dir config core.hooksPath $hooks
+# A cancelled run can be killed while git holds the index, leaving index.lock behind;
+# every later run on this runner then fails in seconds. A runner takes one job at a
+# time, so an index.lock older than half a minute belongs to no live git.
+$lock = Join-Path $dir '.git\index.lock'
+if ((Test-Path $lock) -and ((Get-Item $lock).LastWriteTime -lt (Get-Date).AddSeconds(-30))) {
+  "Removing a stale $lock from $((Get-Item $lock).LastWriteTime)"
+  Remove-Item -Force $lock
+}
 $refspec = '+' + $env:REF + ':refs/remotes/ci/head'
 git @safe -C $dir fetch --force --prune origin $refspec
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
