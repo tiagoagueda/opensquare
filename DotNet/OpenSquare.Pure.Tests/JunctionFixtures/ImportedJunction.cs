@@ -73,7 +73,10 @@ namespace OpenSquare.Tests.JunctionFixtures
         public static ImportedJunction Of(string name) => Of(name, SideOf(name));
 
         /// <summary>The clips cut where traffic keeps left (#1238: Kent); the others keep right.</summary>
-        static readonly HashSet<string> s_LeftHand = new HashSet<string>(StringComparer.Ordinal) { "split-a2-roundabout-strood", "teardrop-m2-strood" };
+        static readonly HashSet<string> s_LeftHand = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "split-a2-roundabout-strood", "teardrop-m2-strood", "gyratory-m20-j9-ashford", "widening-a2070-ashford",
+        };
 
         /// <summary>The side traffic keeps to where a clip was cut.</summary>
         public static TrafficSide SideOf(string name) => s_LeftHand.Contains(name) ? TrafficSide.Left : TrafficSide.Right;

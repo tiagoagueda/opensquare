@@ -2367,7 +2367,11 @@ its OSM line has a node, was joined to it too, as ends join by their place on th
 map alone. Now each piece carries the crossings of its line with streets of
 another level (`OsmStreetPiece.Passes`, `OsmStreetNetwork.Passes.cs`),
 whichever is built first, and neither its crossings nor its ends are
-joined to them (`RoadNetworkEditor.WithPasses`). A crossing within 8 m
+joined to them (`RoadNetworkEditor.WithPasses`). The crossings are found on
+the curves the editor builds, not on OSM's lines: on a long curving piece the
+two lie metres apart, and at Ashford with traffic on the left, where the
+carriageways are set to the other side of OSM's line, a crossing found on the
+line lay too far off the built road to be known there (#1238). A crossing within 8 m
 of a node that joins the two streets is that junction, at a bridge's end
 for instance, and is left to join. Two streets on the same level that
 cross with no node are still told by their heights. Just before a street

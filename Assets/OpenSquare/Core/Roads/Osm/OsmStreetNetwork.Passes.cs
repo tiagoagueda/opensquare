@@ -65,7 +65,7 @@ namespace OpenSquare.Core.Roads.Osm
             var lines = new Vector2[Pieces.Count][];
             for (int q = 0; q < Pieces.Count; q++)
             {
-                lines[q] = Stretched(LineOf(Pieces[q]), PassReach);
+                lines[q] = Stretched(BuiltLine(Pieces[q]), PassReach);
                 for (int s = 1; s < lines[q].Length; s++)
                 {
                     Cells(lines[q][s - 1], lines[q][s], cell, out int x0, out int z0, out int x1, out int z1);
@@ -130,6 +130,25 @@ namespace OpenSquare.Core.Roads.Osm
                 list.Add(pass);
                 return true;
             }
+        }
+
+        /// <summary>How far apart the points of a built curve are taken for its crossings, metres.</summary>
+        const float PassStep = 2f;
+
+        /// <summary>
+        /// A piece's line as the road editor builds it: its curve, not OSM's line. The two lie metres apart on a long curving piece, and
+        /// a crossing found on OSM's line lay too far off the built road for the editor to know it there (#1238, Ashford with traffic on the
+        /// left, where the carriageways are set on the other side of OSM's line).
+        /// </summary>
+        static Vector2[] BuiltLine(OsmStreetPiece p)
+        {
+            Vector2[] line = LineOf(p);
+            float length = 0f;
+            for (int i = 1; i < line.Length; i++) length += Vector2.Distance(line[i - 1], line[i]);
+            int count = Math.Max(2, (int)Math.Ceiling(length / PassStep) + 1);
+            var built = new Vector2[count];
+            for (int k = 0; k < count; k++) built[k] = Bezier(p.A, p.B, p.C, p.D, k / (float)(count - 1));
+            return built;
         }
 
         static OsmStreetPass PassOf(Vector2 at, Vector2 along, Vector2 across, bool over, OsmStreetPiece other) =>
