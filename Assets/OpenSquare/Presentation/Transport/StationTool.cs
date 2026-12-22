@@ -207,6 +207,7 @@ namespace OpenSquare.Presentation.Transport
             m_Phase = Phase.Idle;
             m_Plan = null;
             m_Island = null;
+            m_IslandBase = null;
             m_Far = Entity.Null;
             m_Asked = null;
             m_Platform = Entity.Null;
@@ -406,7 +407,7 @@ namespace OpenSquare.Presentation.Transport
         /// <summary>No drag yet: a handle of a platform under the pointer, else a ghost beside the nearest track; a press starts.</summary>
         void Hover(EntityManager em, float3 hit, bool pressed)
         {
-            m_HoverHandle = Is(Mode.Island) ? PlatformHandle.None : HandleUnder(em, hit, out m_HoverPlatform);
+            m_HoverHandle = HandleUnder(em, hit, out m_HoverPlatform);
             if (m_HoverHandle != PlatformHandle.None)
             {
                 m_Plan = null;
@@ -424,7 +425,11 @@ namespace OpenSquare.Presentation.Transport
             m_Width = DraftWidth ?? StartWidth(m_Track.SpeedKmh);
             m_EndWidth = 0f;
             // #1397: the track across, looked for again as the pointer moves until the press.
-            if (Is(Mode.Island)) m_Far = IslandBuilds.FarTrack(em, m_Segment, m_Track, m_Along, m_Side);
+            // Between the two tracks of a double track laid as one segment: the island splits it (the far track is the same).
+            if (Is(Mode.Island))
+            {
+                m_Far = IslandBuilds.BetweenItsTracks(m_Track, hit) ? m_Segment : IslandBuilds.FarTrack(em, m_Segment, m_Track, m_Along, m_Side);
+            }
             float half = GhostLength * 0.5f;
             float from = math.clamp(m_Along - half, 0f, math.max(0f, m_Track.Length - GhostLength)), to = math.min(m_Track.Length, from + GhostLength);
             Check(em, from, to);
@@ -508,7 +513,8 @@ namespace OpenSquare.Presentation.Transport
             if (platform == Entity.Null) return PlatformHandle.None;
             Platform p = em.GetComponentData<Platform>(platform);
             PlatformTrack track = StationQueries.Track(em, p.Segment);
-            if (p.Legacy || p.Exempt || track == null)
+            // #1397: an island's handles in island mode, a side platform's in platform mode.
+            if (p.Legacy || p.Exempt || track == null || p.IsIsland != Is(Mode.Island))
             {
                 platform = Entity.Null;
                 return PlatformHandle.None;
@@ -533,10 +539,107 @@ namespace OpenSquare.Presentation.Transport
             m_EndWidth = m_Before.EndWidth;
             m_Phase = Phase.Resizing;
             m_Asked = null;
+            m_IslandBase = null;
+            if (m_Before.IsIsland)
+            {
+                // #1397: both faces together, measured along the track as it stood before the island.
+                m_IslandBase = IslandBuilds.BaseOf(em, m_Platform);
+                m_Width = 2f * m_Before.Width;
+                if (m_IslandBase.Refusal != null || m_IslandBase.NearTrack == null)
+                {
+                    SentCommands.Tell(m_IslandBase.Refusal ?? PlatformPlan.NoTrack);
+                    Cancel();
+                }
+            }
+        }
+
+        // Resizing an island (#1397): its tracks before it, and the stretch and width as the handles leave them.
+        IslandBase m_IslandBase;
+        float m_IslandFrom, m_IslandTo;
+
+        void ResizingIsland(EntityManager em, float3 hit, bool released)
+        {
+            if (!em.Exists(m_Platform) || !em.Exists(m_Before.Segment))
+            {
+                Cancel();
+                return;
+            }
+
+            PlatformTrack baseTrack = m_IslandBase.NearTrack;
+            float from = m_IslandBase.From, to = m_IslandBase.To;
+            m_Width = 2f * m_Before.Width;
+            m_Along = PlatformDrawing.Along(baseTrack, hit);
+            switch (m_Handle)
+            {
+                case PlatformHandle.Back:
+                    // The island's middle line: twice its distance from the held face's edge is the new width.
+                    float edge = PlatformGeometry.EdgeOffset(m_Track.Section, m_Side);
+                    m_Width = PlatformDrawing.SnapWidth(2f * PlatformDrawing.WidthTo(m_Track.Curve, hit, m_Side, float.IsNaN(edge) ? PlatformGeometry.TrackToEdge : edge));
+                    break;
+                case PlatformHandle.Start:
+                case PlatformHandle.End:
+                    // The held face's ends, on the base track (the far face of a split island runs the same way).
+                    bool start = m_Handle == PlatformHandle.Start;
+                    RoadSegment s = em.GetComponentData<RoadSegment>(m_Before.Segment);
+                    var arc = new ArcLength(s.Curve);
+                    float3 a = s.Curve.Position(arc.TAt(m_Before.From)), d = s.Curve.Position(arc.TAt(m_Before.To));
+                    float fa = PlatformDrawing.Along(baseTrack, a), fd = PlatformDrawing.Along(baseTrack, d);
+                    // Which end of the base stretch the handle is: the one nearer the held end.
+                    bool low = math.abs((start ? fa : fd) - from) <= math.abs((start ? fa : fd) - to);
+                    if (low) from = math.clamp(m_Along, 0f, to - PlatformPlan.MinLength);
+                    else to = math.clamp(m_Along, from + PlatformPlan.MinLength, baseTrack.Length);
+                    break;
+            }
+
+            m_IslandFrom = from;
+            m_IslandTo = to;
+            CheckIslandResize(em, from, to);
+            if (!released) return;
+
+            bool changed = math.abs(from - m_IslandBase.From) > 0.05f || math.abs(to - m_IslandBase.To) > 0.05f || math.abs(m_Width - 2f * m_Before.Width) > 0.05f;
+            if (changed && m_Island != null && m_Island.Allowed && !m_Overlaps)
+            {
+                SentCommands.Send(new ResizeIslandCommand(m_HeldAt, from, to, m_Width));
+            }
+            else if (changed && m_Island != null)
+            {
+                SentCommands.Tell(m_Overlaps ? PlatformBuilds.Overlaps : m_Island.Refusal);
+            }
+
+            Cancel();
+        }
+
+        /// <summary>The resize's check, as <see cref="ResizeIslandCommand"/> runs it, and its price (what the faces cost over what was paid, and the track laid again).</summary>
+        void CheckIslandResize(EntityManager em, float from, float to)
+        {
+            string asked = m_Platform.Index + "|" + math.round(from * 4f) + "|" + math.round(to * 4f) + "|" + m_Width + "|resize";
+            if (asked == m_Asked && m_Island != null && m_Plan != null) return;
+            m_Asked = asked;
+            Platform near = em.GetComponentData<Platform>(m_IslandBase.Near), far = em.GetComponentData<Platform>(m_IslandBase.Far);
+            PlatformOptions options = StationQueries.OptionsOf(near);
+            options.Island = true;
+            options.EndWidth = 0f;
+            m_Island = IslandBuilds.CheckResize(em, m_IslandBase, from, to, m_Width, options);
+            m_Plan = m_Island.Near ?? StationQueries.Check(em, near.Segment, near.From, near.To, near.Side, near.Width, options);
+            bool relays = m_IslandBase.Relays || m_IslandBase.Split || m_Island.Spreads;
+            m_Overlaps = !relays && m_Island.Near != null && m_Island.Far != null &&
+                         (PlatformBuilds.Overlapping(em, near.Segment, m_Island.Near.Side, m_Island.Near.From, m_Island.Near.To, m_IslandBase.Near) != Entity.Null ||
+                          PlatformBuilds.Overlapping(em, far.Segment, m_Island.Far.Side, m_Island.Far.From, m_Island.Far.To, m_IslandBase.Far) != Entity.Null);
+            bool editor = Core.GameSession.IsScenarioEditor;
+            long price = (m_Island.Near != null ? PlatformBuilds.PriceCents(em, near.Segment, m_Island.Near) : 0) +
+                         (m_Island.Far != null ? PlatformBuilds.PriceCents(em, far.Segment, m_Island.Far) : 0);
+            PriceCents = editor ? 0 : PlatformDrawing.ResizeCents(near.CostCents + far.CostCents, price) + m_Island.SpreadCents;
+            m_UpkeepCents = 0;
         }
 
         void Resizing(EntityManager em, float3 hit, bool released)
         {
+            if (m_IslandBase != null)
+            {
+                ResizingIsland(em, hit, released);
+                return;
+            }
+
             if (m_Track == null || !em.Exists(m_Platform) || !em.Exists(m_Segment))
             {
                 Cancel();
@@ -679,7 +782,7 @@ namespace OpenSquare.Presentation.Transport
                         : Translations.T("Release to build it. Amber warns, red cannot be built. Right click to drop it.");
                 case Mode.Island:
                     return m_Phase == Phase.Idle
-                        ? Translations.T("Press between two tracks and drag along them to draw an island platform. Where they are too close they are moved apart. Ctrl and the wheel change the width.")
+                        ? Translations.T("Press between two tracks and drag along them to draw an island platform. Where they are too close they are moved apart. Drag an island's middle to widen it, or an end to lengthen it. Ctrl and the wheel change the width.")
                         : Translations.T("Release to build it. Amber warns, red cannot be built. Right click to drop it.");
                 case Mode.Remove:
                     return Translations.T("Click a platform to remove it.");
@@ -723,6 +826,8 @@ namespace OpenSquare.Presentation.Transport
             else if (m_HoverHandle != PlatformHandle.None && m_Phase == Phase.Idle && m_HoverPlatform != Entity.Null && em.Exists(m_HoverPlatform))
             {
                 AddBuilt(em, m_HoverPlatform, Held);
+                Entity otherFace = IslandFaces.Other(em, m_HoverPlatform);   // #1397: an island is resized whole
+                if (otherFace != Entity.Null) AddBuilt(em, otherFace, Held);
             }
             else if (m_Island != null)
             {
