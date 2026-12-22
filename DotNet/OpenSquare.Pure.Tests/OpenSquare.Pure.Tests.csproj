@@ -741,6 +741,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\CultureNamesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ResidentNamesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RegionKitTests.cs" />
+    <!-- Wave 15, east-asia lane (#969). -->
+    <Compile Include="$(OsDir)Tests\EditMode\RegionEastAsiaPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PlacedPickingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ForestBrushTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\RunPiecesTests.cs" />
