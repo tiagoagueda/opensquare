@@ -12,6 +12,17 @@ airliner (35.8 m span, 38.6 m long, 11.8 m tall) and the regional turboprop
 (27 m span), and the 75 m tourist airship (21.8 m wide, 17.5 m tall): its
 mast's nose cup faces +Z at 12 m, its hangar's door faces -Z.
 
+Airport parts of #1425 (navigation aids, surveillance, the tower tiers, fuel, cargo and
+piers) face +Z with their working side towards the aircraft they serve; the game turns
+them to the runway's heading. Navigation aids beside a runway are low and frangible:
+ils-localiser, ils-glide-path, papi, approach-lights, vor-beacon, surveillance-radar,
+ground-radar, met-station, rvr-sensor, adsb-mlat-mast. Tower tiers: windsock-mast, afis-hut,
+control-tower-small, control-tower, remote-tower-mast. Fuel: fuel-tank (with its bund),
+fuel-farm, hydrant-pit, bowser-bay. Also cargo-shed, terminal-pier (code C, 40 m gates),
+terminal-pier-wide (code E, 80 m gates), airport-fire-station-small, gse-chocks-cones and
+gse-tail-stand (drawn-only stand props). The ground vehicles are core.vehicles-airport
+(Tools/assets/airport_vehicles.py).
+
 Conventions
 -----------
 - A terminal's airside faces +Z, its forecourt -Z. The large terminal's
@@ -60,9 +71,9 @@ lowpoly.MATERIALS.update({
 AIRPORTS = Pack(
     "core.europe-airports",
     "European airport infrastructure",
-    "A regional and a large passenger terminal, a hangar, a control tower, an airport fire station, a jet bridge, a windsock, a balloon crew hut, an airship mast and hangar, and stands, taxiways and runway pieces with their markings, at true size.",
-    "Airports: terminals, hangar, control tower, fire station, jet bridge, windsock, balloon crew hut, airship mast and hangar, stand, taxiway and runway pieces.",
-    "1.2.0", "Tools/assets/europe_airports.py")
+    "A regional and a large passenger terminal and two piers, a hangar, control towers and the lower air traffic tiers, airport fire stations, a jet bridge, a windsock, navigation aids and radars, a fuel farm with its hydrant pit and bowser bay, a cargo shed, a balloon crew hut, an airship mast and hangar, and stands, taxiways and runway pieces with their markings, at true size.",
+    "Airports: terminals, piers, hangar, control towers, tower tiers, fire stations, jet bridge, windsock, navigation aids, radars, fuel parts, cargo shed, balloon crew hut, airship mast and hangar, stand, taxiway and runway pieces.",
+    "1.3.0", "Tools/assets/europe_airports.py")
 asset = AIRPORTS.asset
 
 GATE_SPACING = 40.0     # code C stand width (36 m span) and clearances
@@ -456,6 +467,413 @@ def runway_threshold(m):
     for i in range(12):
         z = -W / 2 + 1.5 + i * (W - 3.0) / 11
         edge_light(m, "light_green", -L / 2 + 0.6, z, 0.04)
+
+
+# ---------------------------------------------------------------- navigation aids and surveillance (#1425)
+# Each faces +Z with its working side towards the aircraft it serves (the view turns it to the runway's heading).
+# Everything beside a runway is frangible and low where the rules ask it (the localiser, the approach lights).
+
+def shelter(m, cx, cz, w=2.6, d=2.6, h=2.6, mat="paint_white"):
+    """A small equipment shelter with its door on +Z."""
+    m.box(mat, cx - w / 2, cx + w / 2, 0.0, h, cz - d / 2, cz + d / 2)
+    m.box("paint_grey", cx - w / 2 - 0.1, cx + w / 2 + 0.1, h, h + 0.12, cz - d / 2 - 0.1, cz + d / 2 + 0.1)
+    m.box("door", cx - 0.45, cx + 0.45, 0.0, 2.0, cz + d / 2, cz + d / 2 + 0.05)
+
+
+@asset("ils-localiser", "ILS localiser", "The localiser of an instrument landing system: a 30 m array of fourteen low dipoles on a rail behind the runway's far end, facing the approach, with its equipment shelter.",
+       "prop", depth_m=0.3, icon="radio-tower")
+def ils_localiser(m):
+    W = 30.0
+    m.box("concrete", -W / 2 - 1.0, W / 2 + 1.0, 0.0, 0.1, -1.0, 1.0)
+    m.box("steel", -W / 2, W / 2, 0.9, 1.0, -0.1, 0.1)                                   # the feeder rail
+    for i in range(14):
+        x = -W / 2 + 1.0 + i * (W - 2.0) / 13
+        m.frustum("paint_grey", x, 0.0, 0.05, 0.04, 0.1, 2.2, seg=6)
+        m.box("paint_white", x - 0.35, x + 0.35, 2.2, 2.5, -0.06, 0.06)                   # the dipole's panel
+    shelter(m, W / 2 + 4.0, -1.0, 2.4, 2.4, 2.4)
+
+
+@asset("ils-glide-path", "ILS glide path", "The glide path transmitter of an instrument landing system: a 14 m lattice mast with three antennas beside the runway, near the touchdown zone, and its equipment shelter.",
+       "prop", depth_m=0.4, icon="radio-tower")
+def ils_glide_path(m):
+    m.box("concrete", -1.2, 1.2, 0.0, 0.15, -1.2, 1.2)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            m.beam("paint_grey", (sx * 0.5, 0.15, sz * 0.5), (sx * 0.25, 14.0, sz * 0.25), 0.1)
+    for i, y in enumerate((2.5, 5.0, 7.5, 10.0, 12.5)):
+        w = 0.5 - 0.2 * y / 14.0
+        m.box("paint_grey", -w, w, y, y + 0.08, -w, w)
+    for y in (4.0, 8.0, 12.0):
+        m.box("paint_white", -0.5, 0.5, y, y + 0.9, 0.35, 0.45)                           # the antennas, facing +Z
+    m.box("beacon_red", -0.15, 0.15, 14.0, 14.3, -0.15, 0.15)
+    shelter(m, 3.5, 0.0, 2.4, 2.4, 2.4)
+
+
+@asset("papi", "PAPI lights", "A precision approach path indicator: four light units on legs across a 28 m line beside the runway at the touchdown end, each showing white above the glide path and red below it.",
+       "prop", depth_m=0.3, icon="lamp")
+def papi(m):
+    for i in range(4):
+        x = (i - 1.5) * 9.0
+        for dx in (-0.4, 0.4):
+            m.box("paint_grey", x + dx - 0.05, x + dx + 0.05, 0.0, 0.9, -0.05, 0.05)
+        m.box("paint_grey", x - 0.7, x + 0.7, 0.9, 2.1, -0.5, 0.5)                          # the housing
+        m.box("light_white", x - 0.55, x + 0.55, 1.5, 2.0, 0.5, 0.56)                       # upper lens: white above the path
+        m.box("marking_red", x - 0.55, x + 0.55, 1.0, 1.45, 0.5, 0.56)                      # lower lens: red below it
+    m.box("steel", -14.0, 14.0, 0.2, 0.3, -0.3, -0.2)                                       # the common rail
+
+
+@asset("approach-lights", "Approach lights", "A 60 m section of approach lighting that continues the runway centre line: a white barrette of five lights on a frangible post every 30 m, with a crossbar of lights at the middle.",
+       "prop", depth_m=0.3, icon="lamp")
+def approach_lights(m):
+    L = 60.0
+    for x in (-L / 4, L / 4):
+        m.frustum("paint_white", x, 0.0, 0.05, 0.05, 0.0, 1.4, seg=6)
+        m.box("paint_white", x - 0.05, x + 0.05, 1.3, 1.4, -2.0, 2.0)                       # the barrette's bar across the centre line
+        for k in range(5):
+            z = -1.6 + k * 0.8
+            m.frustum("light_white", x, z, 0.1, 0.08, 1.4, 1.55, seg=6)
+    for dz in (-9.0, -6.0, -3.0, 3.0, 6.0, 9.0):                                            # the crossbar at the middle
+        m.frustum("paint_grey", 0.0, dz, 0.04, 0.04, 0.0, 1.2, seg=6)
+        m.frustum("light_white", 0.0, dz, 0.1, 0.08, 1.2, 1.35, seg=6)
+    m.box("steel", -0.1, 0.1, 1.15, 1.2, -9.5, 9.5)
+    m.box("rubber", -L / 2, L / 2, 0.0, 0.02, -0.1, 0.1)                                    # the cable, so the section reads as one piece
+    m.box("rubber", -L / 2, -L / 2 + 0.2, 0.0, 0.6, -0.1, 0.1)
+    m.box("rubber", L / 2 - 0.2, L / 2, 0.0, 0.6, -0.1, 0.1)
+
+
+@asset("vor-beacon", "VOR beacon", "A Doppler VOR radio beacon: a 30 m round counterpoise on a low plinth, a ring of 48 small antennas on posts, and the central dome that sends the bearing signal, with its equipment shelter.",
+       "prop", depth_m=0.5, icon="satellite-dish")
+def vor_beacon(m):
+    m.frustum("concrete_light", 0.0, 0.0, 15.0, 15.0, 0.0, 0.5, seg=24)                   # the counterpoise
+    m.frustum("paint_white", 0.0, 0.0, 1.6, 1.4, 0.5, 2.6, seg=12)
+    m.frustum("paint_white", 0.0, 0.0, 1.4, 0.2, 2.6, 3.8, seg=12)                         # the dome
+    for i in range(24):
+        a = 2 * math.pi * i / 24
+        x, z = 11.0 * math.cos(a), 11.0 * math.sin(a)
+        m.frustum("paint_grey", x, z, 0.06, 0.06, 0.5, 1.5, seg=6)
+        m.box("paint_white", x - 0.25, x + 0.25, 1.5, 1.7, z - 0.25, z + 0.25)
+    shelter(m, 0.0, 19.0, 3.0, 3.0, 2.6)
+
+
+@asset("surveillance-radar", "Surveillance radar", "An airport surveillance radar: an 18 m round tower with its turning antenna array, a secondary radar above it and the equipment building at its foot.",
+       "prop", depth_m=1.0, icon="satellite-dish",
+       motion={"antenna": "the antenna array turns about the tower, 12 revolutions a minute"})
+def surveillance_radar(m):
+    m.box("render_grey", -4.0, 4.0, 0.0, 3.5, -3.0, 3.0)
+    m.box("door", -0.5, 0.5, 0.0, 2.2, 3.0, 3.05)
+    m.frustum("concrete_light", 0.0, 0.0, 2.2, 1.6, 3.5, 18.0, seg=12)
+    m.frustum("paint_white", 0.0, 0.0, 2.6, 2.6, 18.0, 19.0, seg=12)
+    a = m.child("antenna", (0.0, 19.0, 0.0))
+    a.box("paint_grey", -0.3, 0.3, 0.0, 1.2, -0.3, 0.3)
+    a.box("paint_grey", -5.0, 5.0, 1.2, 5.0, -0.2, 0.2)                                    # the main reflector, 10 by 3.8 m
+    a.box("paint_white", -0.8, 0.8, 5.0, 5.5, -0.15, 0.15)                                 # the secondary array on top
+
+
+@asset("ground-radar", "Ground movement radar", "A surface movement radar: a small turning antenna on a 16 m lattice mast near the apron, which shows aircraft and vehicles on the ground whatever the weather, with a cabinet at its foot.",
+       "prop", depth_m=0.5, icon="satellite-dish",
+       motion={"antenna": "the antenna turns about the mast, 60 revolutions a minute"})
+def ground_radar(m):
+    m.box("concrete", -1.5, 1.5, 0.0, 0.15, -1.5, 1.5)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            m.beam("steel", (sx * 0.7, 0.15, sz * 0.7), (sx * 0.35, 16.0, sz * 0.35), 0.1)
+    for y in (4.0, 8.0, 12.0):
+        w = 0.7 - 0.35 * y / 16.0
+        m.box("steel", -w, w, y, y + 0.06, -w, w)
+    m.box("paint_grey", -0.5, 0.5, 16.0, 16.4, -0.5, 0.5)
+    a = m.child("antenna", (0.0, 16.4, 0.0))
+    a.box("paint_white", -1.1, 1.1, 0.0, 0.7, -0.2, 0.2)
+    a.box("paint_grey", -0.2, 0.2, -0.3, 0.0, -0.2, 0.2)
+    m.box("beacon_red", -0.15, 0.15, 16.4 + 0.8, 16.4 + 1.1, -0.15, 0.15)
+    shelter(m, 3.5, 0.0, 2.2, 2.2, 2.4)
+
+
+@asset("met-station", "Weather station", "An automatic weather station beside the runway: a 10 m mast with wind sensors, a ceilometer for the cloud base, a pair of white screens for temperature and humidity, a rain gauge and a solar-powered cabinet.",
+       "prop", depth_m=0.4, icon="thermometer")
+def met_station(m):
+    m.box("concrete", -4.0, 4.0, 0.0, 0.08, -4.0, 4.0)
+    m.frustum("paint_grey", 0.0, 0.0, 0.1, 0.06, 0.08, 10.0, seg=8)
+    m.box("paint_grey", -0.8, 0.8, 10.0, 10.08, -0.04, 0.04)                               # the wind sensor's arm
+    m.tube("paint_white", (0.8, 10.04, 0.0), (0.8, 10.5, 0.0), 0.12, 0.12, seg=8)         # a cup anemometer
+    m.box("paint_white", -0.9, -0.7, 10.0, 10.5, -0.2, 0.2)                                # the wind vane
+    for x in (-2.8, -1.7):
+        m.box("paint_white", x - 0.3, x + 0.3, 1.2, 1.9, -0.3, 0.3)                        # the screens
+        for sx in (-1, 1):
+            m.box("paint_grey", x + sx * 0.25 - 0.03, x + sx * 0.25 + 0.03, 0.08, 1.2, -0.05, 0.05)
+    m.frustum("paint_white", 2.5, -2.5, 0.2, 0.2, 0.08, 0.7, seg=8)                         # the rain gauge
+    m.box("paint_grey", 1.5, 3.1, 0.0, 1.9, 1.5, 2.5)                                      # the cabinet
+    m.box("solar", 1.4, 3.2, 2.0, 2.2, 1.4, 2.6)
+    m.box("paint_white", -0.3, 0.3, 0.08, 1.0, 1.6, 2.0)                                   # the ceilometer
+
+
+@asset("rvr-sensor", "RVR sensor", "A runway visual range sensor: a transmissometer, with a transmitter and a receiver on short posts 15 m apart on either side of a clear line of sight, and a cabinet beside.",
+       "prop", depth_m=0.3, icon="eye")
+def rvr_sensor(m):
+    for x, mat in ((-7.5, "paint_grey"), (7.5, "paint_white")):
+        m.frustum("paint_grey", x, 0.0, 0.1, 0.08, 0.0, 2.2, seg=6)
+        m.box(mat, x - 0.35, x + 0.35, 2.2, 3.0, -0.3, 0.3)                                 # the head
+        m.tube("paint_black", (x, 2.6, -0.3 if x < 0 else 0.3), (x, 2.6, 0.0), 0.2, 0.2, seg=8)
+    m.box("paint_grey", -0.6, 0.6, 0.0, 1.1, 1.5, 2.4)
+    m.box("light_warm", -7.2, 7.2, 2.58, 2.62, -0.01, 0.01)                                 # the line of sight
+
+
+@asset("adsb-mlat-mast", "ADS-B and MLAT mast", "A 12 m mast for the airport's aircraft position receivers: a collinear antenna on top for ADS-B, a ring of multilateration antennas below, and a weather-proof cabinet.",
+       "prop", depth_m=0.3, icon="radio-tower")
+def adsb_mlat_mast(m):
+    m.box("concrete", -1.0, 1.0, 0.0, 0.12, -1.0, 1.0)
+    m.frustum("paint_grey", 0.0, 0.0, 0.12, 0.08, 0.12, 12.0, seg=8)
+    m.frustum("paint_white", 0.0, 0.0, 0.06, 0.06, 12.0, 14.2, seg=6)                       # the collinear antenna
+    for i, y in enumerate((9.5, 10.5, 11.5)):
+        for sx in (-1, 1):
+            m.beam("paint_grey", (0.0, y, 0.0), (sx * 0.8, y + 0.5, 0.0), 0.05)
+            m.box("paint_white", sx * 0.8 - 0.1, sx * 0.8 + 0.1, y + 0.5, y + 0.9, -0.05, 0.05)
+    m.box("paint_grey", 0.7, 1.7, 0.12, 1.6, -0.5, 0.5)
+    m.box("beacon_red", -0.12, 0.12, 14.2, 14.5, -0.12, 0.12)
+
+
+# ---------------------------------------------------------------- air traffic services by tier (#1418)
+
+@asset("windsock-mast", "Windsock mast", "The simplest air traffic tier: a 9 m mast with a lit windsock and a wind sensor, and a hut at its foot for a radio and the airfield's lights, for fields with no one on duty.",
+       "prop", depth_m=0.5, icon="wind",
+       motion={"vane": "turns about the mast to point downwind (+Z downwind)"})
+def windsock_mast(m):
+    m.box("concrete", -1.5, 1.5, 0.0, 0.2, -1.5, 1.5)
+    m.frustum("marking_white", 0.0, 0.0, 0.12, 0.08, 0.2, 9.0, seg=8)
+    v = m.child("vane", (0.0, 9.0, 0.0))
+    v.tube("steel", (0.0, 0.0, 0.2), (0.0, 0.0, 0.35), 0.55, 0.55, seg=12)
+    n, length = 5, 4.2
+    for i in range(n):
+        za, zb = 0.35 + length * i / n, 0.35 + length * (i + 1) / n
+        ra, rb = 0.52 - 0.28 * i / n, 0.52 - 0.28 * (i + 1) / n
+        v.tube("sock_orange" if i % 2 == 0 else "marking_white", (0.0, -0.28 * i / n, za), (0.0, -0.28 * (i + 1) / n, zb), ra, rb, seg=10)
+    m.box("beacon_red", -0.12, 0.12, 9.05, 9.3, -0.12, 0.12)
+    m.box("render_grey", 0.8, 3.2, 0.2, 2.6, -1.0, 1.0)                                      # the hut
+    m.gable_roof("zinc", 0.7, 3.3, -1.1, 1.1, 2.6, 0.5, along="z")
+    m.box("door", 1.5, 2.5, 0.2, 2.2, 1.0, 1.05)
+
+
+@asset("afis-hut", "AFIS hut", "A flight information service hut: a small building with a glazed lookout on stilts, from where one officer gives pilots traffic and weather information (not instructions), with its mast and aerials.",
+       "transport", storeys=2, jobs=3, depth_m=1.0, icon="eye")
+def afis_hut(m):
+    m.box("render_grey", -4.0, 4.0, 0.0, 3.0, -3.0, 3.0)
+    windows_band(m, -3.5, 3.5, 1.0, 2.4, 3.0, bay=2.0)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            m.frustum("steel", sx * 1.7, sz * 1.7, 0.1, 0.1, 3.0, 5.0, seg=6)               # the lookout's stilts
+    m.box("glass", -2.0, 2.0, 5.0, 7.0, -2.0, 2.0)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            m.beam("paint_black", (sx * 2.0, 5.0, sz * 2.0), (sx * 2.0, 7.0, sz * 2.0), 0.12)
+    m.box("paint_white", -2.5, 2.5, 7.0, 7.3, -2.5, 2.5)
+    m.frustum("steel", 1.5, 1.5, 0.05, 0.03, 7.3, 11.0, seg=6)
+    m.frustum("steel", -1.5, -1.5, 0.05, 0.03, 7.3, 10.0, seg=6)
+    m.box("concrete_light", -4.0, 4.0, 0.0, 0.1, 3.0, 8.0)
+
+
+@asset("control-tower-small", "Control tower, regional", "A 26 m control tower for a regional airport: a two-storey operations building, a round shaft and a glazed cab, one tier below the large tower.",
+       "transport", storeys=3, jobs=12, depth_m=2.0, icon="eye")
+def control_tower_small(m):
+    m.box("render_grey", -9.0, 5.0, 0.0, 6.0, -5.0, 5.0)
+    windows_band(m, -8.0, 4.0, 3.2, 5.2, 5.0, bay=3.0)
+    windows_band(m, -8.0, 4.0, 0.8, 2.6, 5.0, bay=3.0)
+    m.frustum("concrete_light", 2.0, 0.0, 2.4, 2.1, 0.0, 19.5, seg=12)
+    m.frustum("concrete", 2.0, 0.0, 3.0, 3.8, 19.5, 21.0, seg=8)
+    m.frustum("glass", 2.0, 0.0, 3.5, 4.2, 21.0, 24.0, seg=8)
+    for i in range(8):
+        a = 2 * math.pi * (i + 0.5) / 8
+        m.beam("paint_black", (2.0 + 3.5 * math.cos(a), 21.0, 3.5 * math.sin(a)), (2.0 + 4.2 * math.cos(a), 24.0, 4.2 * math.sin(a)), 0.12)
+    m.frustum("paint_white", 2.0, 0.0, 4.5, 3.6, 24.0, 24.8, seg=8)
+    m.frustum("steel", 2.0, 0.0, 0.1, 0.06, 24.8, 27.0, seg=6)
+    m.box("door", -2.0, -0.5, 0.0, 2.3, 5.0, 5.05)
+
+
+@asset("remote-tower-mast", "Remote tower mast", "A 20 m mast with a ring of fourteen cameras and a pan-tilt-zoom camera, which sends a live view of the airfield to controllers who work far away, with its equipment cabin.",
+       "transport", storeys=1, jobs=2, depth_m=1.0, icon="camera")
+def remote_tower_mast(m):
+    m.box("concrete", -1.8, 1.8, 0.0, 0.2, -1.8, 1.8)
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            m.beam("paint_grey", (sx * 0.7, 0.2, sz * 0.7), (sx * 0.35, 20.0, sz * 0.35), 0.12)
+    for y in (4.0, 8.0, 12.0, 16.0):
+        w = 0.7 - 0.35 * y / 20.0
+        m.box("paint_grey", -w, w, y, y + 0.06, -w, w)
+    m.frustum("paint_white", 0.0, 0.0, 0.9, 0.9, 20.0, 21.2, seg=14)                        # the ring of cameras
+    for i in range(14):
+        a = 2 * math.pi * i / 14
+        m.box("paint_black", 0.9 * math.cos(a) - 0.15, 0.9 * math.cos(a) + 0.15, 20.4, 20.9, 0.9 * math.sin(a) - 0.15, 0.9 * math.sin(a) + 0.15)
+    m.frustum("paint_grey", 0.0, 0.0, 0.25, 0.25, 21.2, 21.9, seg=8)
+    m.box("paint_white", -0.3, 0.3, 21.9, 22.4, -0.3, 0.3)                                    # the pan-tilt-zoom camera
+    m.box("beacon_red", -0.12, 0.12, 22.4, 22.7, -0.12, 0.12)
+    shelter(m, 5.0, 0.0, 3.0, 3.0, 2.6)
+
+
+@asset("airport-fire-station-small", "Airport fire station, small", "A two-bay airport fire station for a small airfield: two crash tenders under cover facing the apron, a crew room and a small watch room above.",
+       "service", storeys=2, jobs=10, depth_m=1.2, icon="flame")
+def airport_fire_station_small(m):
+    L, D, H = 26.0, 18.0, 7.0
+    m.box("render_grey", -L / 2, L / 2, 0.0, H, -D / 2, D / 2)
+    for i in range(2):
+        x = -L / 2 + 6.0 + i * 8.0
+        m.box("fire_red", x - 3.2, x + 3.2, 0.0, 5.6, D / 2, D / 2 + 0.06)
+        m.box("glass", x - 2.6, x + 2.6, 3.6, 4.4, D / 2 + 0.06, D / 2 + 0.08)
+    windows_band(m, L / 2 - 8.0, L / 2 - 1.0, 1.0, 2.6, D / 2, bay=2.0)
+    m.box("fire_red", -L / 2, L / 2, H - 0.7, H, D / 2, D / 2 + 0.12)
+    m.box("render_grey", L / 2 - 8.0, L / 2 - 1.5, H, H + 3.2, -3.0, 3.0)
+    windows_band(m, L / 2 - 8.0, L / 2 - 1.5, H + 0.8, H + 2.8, 3.0, bay=2.0)
+    m.box("paint_white", L / 2 - 8.5, L / 2 - 1.0, H + 3.2, H + 3.5, -3.5, 3.5)
+    m.box("concrete_light", -L / 2, L / 2, 0.0, 0.1, D / 2, D / 2 + 10.0)
+
+
+# ---------------------------------------------------------------- fuel (#1420)
+
+def tank(m, x, z, r=9.0, h=11.0, mat="paint_silver"):
+    m.frustum(mat, x, z, r, r, 0.3, h, seg=18)
+    m.frustum("paint_white", x, z, r, 0.4, h, h + 1.6, seg=18)                               # the cone roof
+    m.beam("steel", (x + r - 0.3, 0.3, z), (x + r - 0.3, h, z + 4.0), 0.25)                  # the stair stringer
+    m.frustum("paint_grey", x, z, r + 0.05, r + 0.05, 0.3, 0.9, seg=18)                      # the base ring
+    m.frustum("steel", x + 3.0, z + r + 0.4, 0.15, 0.15, 0.3, 3.0, seg=6)                    # the draw-off pipe
+
+
+@asset("fuel-tank", "Fuel tank", "A jet fuel storage tank: an 18 m steel tank with a cone roof, stair and filling pipe, standing in a 30 m square concrete bund that would hold all its fuel if it leaked.",
+       "prop", depth_m=0.5, icon="fuel")
+def fuel_tank(m):
+    S, T = 30.0, 0.4
+    m.box("concrete", -S / 2, S / 2, 0.0, 0.1, -S / 2, S / 2)
+    for a, b, c, d in ((-S / 2, S / 2, -S / 2, -S / 2 + T), (-S / 2, S / 2, S / 2 - T, S / 2), (-S / 2, -S / 2 + T, -S / 2, S / 2), (S / 2 - T, S / 2, -S / 2, S / 2)):
+        m.box("concrete_light", a, b, 0.0, 1.3, c, d)                                          # the bund wall
+    tank(m, 0.0, 0.0)
+
+
+@asset("fuel-farm", "Fuel farm", "An airport's fuel farm: three 18 m jet fuel tanks in one bund, a pump house, and a tanker gantry where road tankers deliver fuel or fill from the tanks; fuel is piped from here to the hydrant line or filled into bowsers.",
+       "transport", jobs=12, depth_m=1.0, icon="fuel")
+def fuel_farm(m):
+    W, D, T = 70.0, 40.0, 0.4
+    m.box("concrete", -W / 2, W / 2, 0.0, 0.1, -D / 2, D / 2)
+    for a, b, c, d in ((-W / 2, W / 2, -D / 2, -D / 2 + T), (-W / 2, W / 2, D / 2 - T, D / 2), (-W / 2, -W / 2 + T, -D / 2, D / 2), (W / 2 - T, W / 2, -D / 2, D / 2)):
+        m.box("concrete_light", a, b, 0.0, 1.3, c, d)
+    for i in range(3):
+        tank(m, -20.0 + i * 20.0, -4.0)
+    m.box("render_grey", -8.0, 8.0, 0.0, 4.0, 12.0, 18.0)                                      # the pump house
+    m.gable_roof("zinc", -8.5, 8.5, 11.5, 18.5, 4.0, 1.0, along="x")
+    m.box("door", -1.0, 1.0, 0.0, 2.2, 18.0, 18.05)
+    for x in (-20.0, 0.0, 20.0):
+        m.tube("steel", (x, 0.6, 5.0), (x, 0.6, 12.0), 0.2, 0.2, seg=8)                         # the pipes to the pump house
+    m.box("concrete", W / 2 + 1.0, W / 2 + 25.0, 0.0, 0.1, -9.0, 9.0)                         # the tanker bay
+    m.box("paint_white", W / 2 + 3.0, W / 2 + 20.0, 5.2, 5.5, -5.0, 5.0)                       # its canopy
+    for x in (W / 2 + 3.5, W / 2 + 19.5):
+        for z in (-4.5, 4.5):
+            m.frustum("steel", x, z, 0.15, 0.15, 0.1, 5.2, seg=6)
+    m.box("yellow_paint", W / 2 + 4.0, W / 2 + 19.0, 0.1, 0.12, -0.15, 0.15)
+
+
+@asset("hydrant-pit", "Hydrant pit", "A fuel hydrant pit in the apron: a hinged steel lid in a yellow ring over the coupling where a hydrant dispenser connects to the underground fuel line, with a marker post.",
+       "prop", depth_m=0.3, icon="fuel")
+def hydrant_pit(m):
+    m.box("apron_concrete", -2.0, 2.0, 0.0, 0.05, -2.0, 2.0)
+    paint(m, "marking_yellow", -1.0, 1.0, -1.0, 1.0, 0.05)
+    m.box("steel", -0.8, 0.8, 0.055, 0.1, -0.8, 0.8)                                           # the lid
+    m.box("paint_black", -0.1, 0.1, 0.1, 0.16, -0.1, 0.1)
+    m.frustum("marking_yellow", 1.4, 1.4, 0.05, 0.05, 0.05, 0.9, seg=6)                       # the marker post
+
+
+@asset("bowser-bay", "Bowser bay", "A bay for fuel bowsers: a bunded pad with a filling stand, an earthing point and a spill kit, where bowsers load from the fuel farm's line and park between turns, under a light canopy.",
+       "prop", depth_m=0.5, icon="fuel")
+def bowser_bay(m):
+    W, D = 26.0, 12.0
+    slab(m, "apron_concrete", -W / 2, W / 2, -D / 2, D / 2)
+    m.box("concrete_light", -W / 2, W / 2, 0.05, 0.25, -D / 2, -D / 2 + 0.3)                    # the kerb that holds a spill
+    for x in (-W / 2 + 0.3, W / 2 - 0.3):
+        m.box("concrete_light", x - 0.15, x + 0.15, 0.05, 0.25, -D / 2, D / 2)
+    for i in range(2):
+        cx = -6.5 + i * 13.0
+        paint(m, "marking_yellow", cx - 5.5, cx + 5.5, -D / 2 + 1.5, -D / 2 + 1.65)
+        paint(m, "marking_yellow", cx - 5.5, cx + 5.5, D / 2 - 1.65, D / 2 - 1.5)
+    m.box("paint_white", -W / 2 + 1.0, W / 2 - 1.0, 5.2, 5.4, -2.0, 2.0)                        # the canopy over the filling stand
+    for x in (-W / 2 + 1.5, W / 2 - 1.5):
+        for z in (-1.5, 1.5):
+            m.frustum("steel", x, z, 0.12, 0.12, 0.05, 5.2, seg=6)
+    m.box("fire_red", -0.3, 0.3, 0.05, 1.0, D / 2 - 0.6, D / 2 - 0.2)                            # spill kit
+
+
+# ---------------------------------------------------------------- cargo and piers (#1416, #1421)
+
+@asset("cargo-shed", "Cargo shed", "An air cargo shed: a 90 by 40 m low warehouse with sixteen dock doors for road trucks on the landside and a row of doors to the apron on the airside, with a loading canopy over each face.",
+       "transport", storeys=1, jobs=60, depth_m=1.0, icon="warehouse")
+def cargo_shed(m):
+    L, D, H = 90.0, 40.0, 12.0
+    m.box("cladding_silver", -L / 2, L / 2, 0.0, H, -D / 2, D / 2)
+    m.box("paint_grey", -L / 2 - 0.3, L / 2 + 0.3, H, H + 0.5, -D / 2 - 0.3, D / 2 + 0.3)
+    for i in range(16):
+        x = -L / 2 + 4.0 + i * 5.2
+        m.box("paint_black", x - 1.2, x + 1.2, 1.2, 4.2, -D / 2 - 0.05, -D / 2)                    # landside dock doors, raised to a lorry bed
+        m.box("rubber", x - 1.4, x + 1.4, 1.1, 4.4, -D / 2 - 0.5, -D / 2 - 0.05)
+    for i in range(8):
+        x = -L / 2 + 6.0 + i * 10.0
+        m.box("paint_black", x - 2.0, x + 2.0, 0.0, 4.5, D / 2, D / 2 + 0.05)                     # airside doors at dolly height
+    m.box("paint_white", -L / 2, L / 2, 5.0, 5.3, D / 2, D / 2 + 5.0)                          # the airside canopy
+    m.box("paint_white", -L / 2, L / 2, 5.0, 5.3, -D / 2 - 4.0, -D / 2)
+    for x in range(-40, 41, 20):
+        m.frustum("steel", x, D / 2 + 4.8, 0.2, 0.2, 0.0, 5.0, seg=6)
+        m.frustum("steel", x, -D / 2 - 3.8, 0.2, 0.2, 0.0, 5.0, seg=6)
+    windows_band(m, -L / 2 + 6.0, L / 2 - 6.0, 7.5, 10.0, D / 2, bay=4.0)
+    m.box("concrete_light", -L / 2 - 1.0, L / 2 + 1.0, 0.0, 0.1, -D / 2 - 10.0, -D / 2)          # the landside apron for trucks
+    m.box("apron_concrete", -L / 2 - 1.0, L / 2 + 1.0, 0.0, 0.1, D / 2, D / 2 + 12.0)           # the airside apron
+
+
+def pier(m, L, gate_x, wide):
+    """A terminal pier: a glazed corridor with a bridgehead and a gate on each long side at each gate_x. The corridor
+    runs along X, the two sides face +Z and -Z; its root end, at -X, joins the terminal."""
+    W, H = 24.0, 12.0
+    m.box("cladding_silver", -L / 2, L / 2, 0.0, H, -W / 2, W / 2)
+    windows_band(m, -L / 2 + 2.0, L / 2 - 2.0, 6.0, H - 1.0, W / 2, bay=6.0)
+    windows_band(m, -L / 2 + 2.0, L / 2 - 2.0, 6.0, H - 1.0, -W / 2, bay=6.0, facing=-1)
+    m.box("paint_white", -L / 2 - 1.0, L / 2 + 1.0, H, H + 0.8, -W / 2 - 1.0, W / 2 + 1.0)
+    m.box("glass", -L / 2 + 1.0, L / 2 - 1.0, H + 0.8, H + 2.0, -3.0, 3.0)                    # the rooflight
+    for x in gate_x:
+        for sz in (-1, 1):
+            z = sz * W / 2
+            z_out = z + sz * 2.0
+            m.box("cladding_silver", x - 2.5, x + 2.5, BRIDGEHEAD_Y - 0.4, BRIDGEHEAD_Y + 3.4, min(z, z_out), max(z, z_out))      # bridgehead
+            m.box("door", x - 0.8, x + 0.8, BRIDGEHEAD_Y, BRIDGEHEAD_Y + 2.2, min(z_out, z_out + sz * 0.05), max(z_out, z_out + sz * 0.05))
+            m.box("marking_yellow", x - 0.6, x + 0.6, BRIDGEHEAD_Y + 2.6, BRIDGEHEAD_Y + 3.2, min(z_out, z_out + sz * 0.06), max(z_out, z_out + sz * 0.06))   # gate number board
+
+
+@asset("terminal-pier", "Terminal pier", "A 100 m pier for code C aircraft: a glazed corridor reaching out from the terminal with two bridgeheads on each side, 40 m apart, for four jet bridges.",
+       "transport", storeys=2, jobs=60, visitors=600, depth_m=3.0, icon="plane-takeoff")
+def terminal_pier(m):
+    pier(m, 100.0, (-20.0, 20.0), False)
+
+
+@asset("terminal-pier-wide", "Terminal pier, wide-body", "A 200 m pier for code E aircraft: a glazed corridor with two bridgeheads on each side, 80 m apart, each placed to serve a wide-body's forward doors with two or three jet bridges.",
+       "transport", storeys=2, jobs=110, visitors=1100, depth_m=3.0, icon="plane-takeoff")
+def terminal_pier_wide(m):
+    pier(m, 200.0, (-40.0, 40.0), True)
+
+
+# ---------------------------------------------------------------- stand props (#1417)
+
+@asset("gse-chocks-cones", "Chocks and cones", "A set of wheel chocks and safety cones, laid out at a stand where an aircraft's nose and main wheels stop and its restraint line keeps vehicles off.",
+       "prop", depth_m=0.3, icon="traffic-cone")
+def gse_chocks_cones(m):
+    for sx in (-1, 1):
+        for z in (-0.5, 0.5):
+            x0, x1 = sx * 0.3 - 0.15, sx * 0.3 + 0.15                                       # a wedge, 0.3 m wide and 0.22 m high
+            m.solid("rubber", [(x0, 0.0, z - 0.1), (x1, 0.0, z - 0.1), (x1, 0.0, z + 0.1), (x0, 0.0, z + 0.1), (x0, 0.22, z + 0.1), (x1, 0.22, z + 0.1)],
+                    [(0, 1, 2, 3), (0, 1, 5, 4), (3, 2, 5, 4), (0, 3, 4), (1, 2, 5)])
+    for x, z in ((-1.5, -1.5), (1.5, -1.5), (-1.5, 1.5), (1.5, 1.5)):
+        m.frustum("paint_orange", x, z, 0.16, 0.04, 0.04, 0.7, seg=8)
+        m.box("paint_orange", x - 0.2, x + 0.2, 0.0, 0.04, z - 0.2, z + 0.2)
+        m.frustum("marking_white", x, z, 0.1, 0.07, 0.3, 0.4, seg=8)
+
+
+@asset("gse-tail-stand", "Tail stand", "A tail stand: a steel prop that holds a regional turboprop's tail down while its heavy load is unloaded at the stand, so it does not tip back onto its tail.",
+       "prop", depth_m=0.3, icon="traffic-cone")
+def gse_tail_stand(m):
+    m.box("iron", -0.5, 0.5, 0.0, 0.1, -0.5, 0.5)
+    for sx in (-1, 1):
+        m.beam("yellow_paint", (sx * 0.45, 0.1, 0.0), (sx * 0.1, 2.9, 0.0), 0.1)
+    m.box("yellow_paint", -0.4, 0.4, 1.2, 1.28, -0.08, 0.08)
+    m.box("rubber", -0.35, 0.35, 2.8, 3.0, -0.25, 0.25)                                          # the pad under the tail
 
 
 if __name__ == "__main__":

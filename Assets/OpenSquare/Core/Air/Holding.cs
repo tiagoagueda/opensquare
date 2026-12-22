@@ -8,12 +8,14 @@ namespace OpenSquare.Core.Air
     /// approach yet wait in a racetrack just beyond the map's edge, along the
     /// air route they come in by, stacked <see cref="LevelStepM"/> apart from
     /// the route's height (<see cref="FlightPlans.RouteHeightM"/> above the
-    /// runway) upwards. A stack is an airport's runway and one air route; the
-    /// lowest plane leaves first, at the fix, and the ones above then step down
-    /// a level. Across the stacks of one runway, the lowest waiting plane with
-    /// the smallest id goes first (a go-around, being older, comes before new
-    /// arrivals). Everything is worked out from saved fields, in id order.
-    /// Plain C#.
+    /// runway) upwards. A stack is an airport's and one air route's, whichever
+    /// runway its planes land on (issue #1419: an airport of several runways
+    /// has one stack a route, laid out on its longest runway, <see cref="StackRunway"/>,
+    /// and a plane takes its runway when it leaves); the lowest plane leaves
+    /// first, at the fix, and the ones above then step down a level. Across the
+    /// stacks of one airport, the lowest waiting plane with the smallest id goes
+    /// first (a go-around, being older, comes before new arrivals). Everything
+    /// is worked out from saved fields, in id order. Plain C#.
     /// </summary>
     public static class Holding
     {
@@ -31,6 +33,9 @@ namespace OpenSquare.Core.Air
 
         /// <summary>Pieces each half-circle turn of the racetrack is cut into.</summary>
         public const int TurnPieces = 16;
+
+        /// <summary>The runway an airport's stacks are laid out on (issue #1419): its longest (the first of equal ones).</summary>
+        public static Runway StackRunway(Airfield f) => f.Runways[Math.Max(0, f.LongestRunway)];
 
         /// <summary>The lowest level's height, metres above sea level: the air route's.</summary>
         public static double BaseHeight(in Runway r) => r.Elevation + FlightPlans.RouteHeightM;
@@ -109,16 +114,16 @@ namespace OpenSquare.Core.Air
             return track.PointAt(JoinDistance(track));
         }
 
-        /// <summary>Whether two planes wait in the same stack: one airport, one runway, one air route.</summary>
+        /// <summary>Whether two planes wait in the same stack: one airport, one air route (any runway, issue #1419).</summary>
         public static bool SameStack(Aircraft a, Aircraft b) =>
-            a.AirfieldId == b.AirfieldId && a.Runway == b.Runway && Math.Abs(a.RouteBearing - b.RouteBearing) < 1e-6;
+            a.AirfieldId == b.AirfieldId && Math.Abs(a.RouteBearing - b.RouteBearing) < 1e-6;
 
-        /// <summary>Whether any plane waits in a stack of this runway.</summary>
-        public static bool AnyWaiting(IReadOnlyList<Aircraft> planes, long airfieldId, int runway)
+        /// <summary>Whether any plane waits in a stack of this airport (<paramref name="runway"/> is no longer looked at: the stacks are the airport's, issue #1419).</summary>
+        public static bool AnyWaiting(IReadOnlyList<Aircraft> planes, long airfieldId, int runway = -1)
         {
             foreach (Aircraft b in planes)
             {
-                if (b.Phase == FlightPhase.Stack && b.AirfieldId == airfieldId && b.Runway == runway) return true;
+                if (b.Phase == FlightPhase.Stack && b.AirfieldId == airfieldId) return true;
             }
 
             return false;
@@ -189,7 +194,7 @@ namespace OpenSquare.Core.Air
         /// Whether a plane at its stack's fix may leave for the approach (the
         /// runway's spacing still to be checked): it is the lowest of its stack,
         /// down at the lowest level, and no lowest plane of another stack of the
-        /// runway has a smaller id. A lowest plane above a gap (a plane above
+        /// airport has a smaller id. <paramref name="r"/> is the stacks' runway (<see cref="StackRunway"/>). A lowest plane above a gap (a plane above
         /// it gone with its airport's stands) steps down a level instead.
         /// </summary>
         public static bool MayLeave(IReadOnlyList<Aircraft> planes, Aircraft a, in Runway r)
@@ -204,7 +209,7 @@ namespace OpenSquare.Core.Air
             if (Math.Abs(a.HoldHeight - BaseHeight(r)) > 1) return false;
             foreach (Aircraft b in planes)
             {
-                if (b.Id >= a.Id || b.Phase != FlightPhase.Stack || b.AirfieldId != a.AirfieldId || b.Runway != a.Runway || SameStack(a, b)) continue;
+                if (b.Id >= a.Id || b.Phase != FlightPhase.Stack || b.AirfieldId != a.AirfieldId || SameStack(a, b)) continue;
                 if (LowestOfStack(planes, b)) return false;
             }
 

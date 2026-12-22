@@ -102,6 +102,18 @@ namespace OpenSquare.Tests
             Assert.That(hour, Is.EqualTo((cal % GameCalendar.MsPerDay + GameCalendar.MsPerDay / 2) % GameCalendar.MsPerDay));
         }
 
+        [TestCase(CalendarPace.DayPerHour)]
+        [TestCase(CalendarPace.MonthPerHour)]
+        [TestCase(CalendarPace.QuarterPerHour)]
+        public void ANewGamesCalendarAndStreetClockBothReadEight(CalendarPace pace)
+        {
+            // #711: a new game's calendar starts at 08:00 on 1 January, so the first view is in daylight and the sky agrees with the top bar.
+            long start = new OpenSquare.Core.Setup.GameSetup().StartCalendarMs;
+            Assert.That(GameCalendar.ToDate(start), Is.EqualTo(new CalendarDate(2026, 1, 1, 8, 0)));
+            long shown = new StreetClockAnchor().Shown(start, pace, 0);
+            Assert.That(shown % GameCalendar.MsPerDay, Is.EqualTo(8 * GameCalendar.MsPerHour), "the street clock opens at the calendar's hour");
+        }
+
         [Test]
         public void TurningToAFastPaceStartsTheStreetClockAtTheCalendarsHour()
         {
