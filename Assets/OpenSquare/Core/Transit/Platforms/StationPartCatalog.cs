@@ -57,35 +57,63 @@ namespace OpenSquare.Core.Transit
         {
             switch (kind)
             {
-                // TRANSLATORS: Station parts the player places (#1390): names in the parts catalog's mouse-over.
+                // TRANSLATORS: A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
                 case StationPartKind.Stairs: return Translations.Mark("Stairs");
+                // TRANSLATORS: A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
                 case StationPartKind.Escalator: return Translations.Mark("Escalator");
+                // TRANSLATORS: A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
                 case StationPartKind.Lift: return Translations.Mark("Lift");
+                // TRANSLATORS: A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
                 case StationPartKind.Ramp: return Translations.Mark("Ramp");
+                // TRANSLATORS: A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
                 case StationPartKind.Footbridge: return Translations.Mark("Footbridge");
+                // TRANSLATORS: A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
                 case StationPartKind.Underpass: return Translations.Mark("Underpass");
+                // TRANSLATORS: A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
                 case StationPartKind.FootCrossing: return Translations.Mark("Foot crossing");
+                // TRANSLATORS: A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
                 case StationPartKind.Concourse: return Translations.Mark("Concourse");
+                // TRANSLATORS: A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
                 case StationPartKind.ConcourseOverTracks: return Translations.Mark("Concourse over the tracks");
+                // TRANSLATORS: A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
                 case StationPartKind.Building: return Translations.Mark("Station building");
+                // TRANSLATORS: A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
                 case StationPartKind.StreetEntrance: return Translations.Mark("Street entrance");
+                // TRANSLATORS: A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
                 case StationPartKind.StreetEntranceStairs: return Translations.Mark("Stairs from the street");
+                // TRANSLATORS: A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
                 case StationPartKind.Canopy: return Translations.Mark("Canopy");
+                // TRANSLATORS: A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
                 case StationPartKind.Bench: return Translations.Mark("Bench");
+                // TRANSLATORS: A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
                 case StationPartKind.EndBarrier: return Translations.Mark("End barrier");
+                // TRANSLATORS: A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
                 case StationPartKind.EndRamp: return Translations.Mark("End ramp");
+                // TRANSLATORS: A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
                 case StationPartKind.MiniHigh: return Translations.Mark("Mini-high platform");
+                // TRANSLATORS: A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
                 case StationPartKind.Airlock: return Translations.Mark("Airlock");
+                // TRANSLATORS: A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
                 case StationPartKind.ScreenDoorsHalf: return Translations.Mark("Half-height screen doors");
+                // TRANSLATORS: A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
                 case StationPartKind.ScreenDoorsFull: return Translations.Mark("Full-height screen doors");
+                // TRANSLATORS: A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
                 case StationPartKind.TicketGate: return Translations.Mark("Ticket gates");
+                // TRANSLATORS: A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
                 case StationPartKind.Validator: return Translations.Mark("Validator");
+                // TRANSLATORS: A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
                 case StationPartKind.TicketMachine: return Translations.Mark("Ticket machine");
+                // TRANSLATORS: A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
                 case StationPartKind.StaffPoint: return Translations.Mark("Staff point");
+                // TRANSLATORS: A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
                 case StationPartKind.ControlRoom: return Translations.Mark("Control room");
+                // TRANSLATORS: A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
                 case StationPartKind.VacuumPlant: return Translations.Mark("Vacuum plant");
+                // TRANSLATORS: A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
                 case StationPartKind.StationBox: return Translations.Mark("Station box");
+                // TRANSLATORS: A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
                 case StationPartKind.Cavern: return Translations.Mark("Station cavern");
+                // TRANSLATORS: A station part's name, on mouse-over in the station tool's parts row (#1390). Short text: keep the translation short too
                 default: return Translations.Mark("Station part");
             }
         }
