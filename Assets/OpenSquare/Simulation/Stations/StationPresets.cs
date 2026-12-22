@@ -248,7 +248,7 @@ namespace OpenSquare.Simulation.Stations
                 return plan;
             }
 
-            var structures = new List<(long group, StationLevel level, float length, float width)>();
+            var structures = new List<(long group, PlatformKind kind, StationLevel level, float length, float width)>();
             foreach (PresetPlatformOrder o in platforms)
             {
                 float3 mid = (o.A + o.B) * 0.5f;
