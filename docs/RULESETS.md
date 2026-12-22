@@ -882,6 +882,7 @@ The kinds are `bus`, `articulated_bus`, `coach`, `brt`, `tram`,
 | `boarding` | `level`, `ramp` (the vehicle's ramp from a kerb) or `lift` |
 | `ramp_min_kerb` | the lowest kerb a ramp boards from, mm |
 | `foot_crossings` | people may cross this kind's tracks on the level |
+| `box_depth`, `box_extra_width` | the cut-and-cover box a platform drawn on tunnel track brings (#1390): its height from the base slab under the rails to the roof's top, and what it adds across beside the platform's width (the track, the gap, the walls), m; it runs 15 m past each platform end, and is priced per m³ (`station_part_costs.station_box`) with the station's systems per metre. Kinds that set none take 12 m and 7 m; core.rules sets metro 12 / 6, commuter and main line 14 / 7.5, high speed 15 / 8, trams and light rail 11 / 6, maglev and vacuum tube 14 / 8; Portugal's metro 14 m (a concourse over the platforms), France's 10 m (estimates) |
 
 The other sections:
 

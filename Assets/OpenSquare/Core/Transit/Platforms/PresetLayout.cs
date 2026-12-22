@@ -190,7 +190,7 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>A platform's edge and deck, cents, by its height (<see cref="StationPricing.PlatformCents"/> on the ground); what carries it is <see cref="StructureCents"/>.</summary>
         public static long PlatformCents(float length, float width, int heightMm, PriceFactors factors = null, StationPartCosts costs = null) =>
-            StationPricing.PlatformCents(length, width, heightMm, StationLevel.Surface, StationPricing.DefaultBoxDepth, factors, costs);
+            StationPricing.PlatformCents(length, width, heightMm, StationLevel.Surface, 0f, factors, costs);
 
         /// <summary>
         /// What carries a preset's platforms, cents: for the platforms beside one stretch of track (<c>group</c>: their
@@ -212,7 +212,7 @@ namespace OpenSquare.Core.Transit
             long cents = 0;
             foreach (KeyValuePair<(long group, StationLevel level), (float length, float width)> s in sizes)
             {
-                cents += StationPricing.StructureCents(s.Key.level, s.Value.length, s.Value.width, StationPricing.DefaultBoxDepth, factors, costs);
+                cents += StationPricing.StructureCents(s.Key.level, s.Value.length, s.Value.width, 0f, factors, costs);
             }
 
             return cents;

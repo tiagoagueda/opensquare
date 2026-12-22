@@ -192,6 +192,7 @@ namespace OpenSquare.Simulation.Stations
             }
 
             RefreshKinds(em, station);
+            StationBoxes.Fit(em, e);   // #1390: a platform on tunnel track brings its box
             return e;
         }
 
@@ -204,6 +205,7 @@ namespace OpenSquare.Simulation.Stations
             p.Width = width;
             p.EndWidth = endWidth > 0f ? math.min(endWidth, width) : 0f;
             em.SetComponentData(platform, p);
+            StationBoxes.Fit(em, platform);   // #1390
         }
 
         /// <summary>
@@ -389,6 +391,8 @@ namespace OpenSquare.Simulation.Stations
                     sp.To = ps.OnLeft == span.OnLeft ? math.clamp(ps.To, p.From, p.To) : p.From;
                     em.SetComponentData(part, sp);
                 }
+
+                StationBoxes.Fit(em, t.Platform);   // #1390
             }
         }
 
@@ -423,6 +427,8 @@ namespace OpenSquare.Simulation.Stations
                         sp.To = ps.y;
                         em.SetComponentData(part, sp);
                     }
+
+                    StationBoxes.Fit(em, t.Platform);   // #1390
                 }
             }
 

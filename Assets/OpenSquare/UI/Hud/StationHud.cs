@@ -17,7 +17,7 @@ namespace OpenSquare.UI
     static class StationHud
     {
         public const string ToolId = "transport.stations.draw";
-        const string Group = "Tracks", Row = "station-tool";
+        const string Group = "Tracks", Row = "station-tool", PartsRow = "station-parts";
 
         /// <summary>How many height buttons the row has room for (a region lists up to five).</summary>
         const int HeightSlots = 6;
@@ -102,16 +102,30 @@ namespace OpenSquare.UI
                 IsSelected = () => tool.Is(StationTool.Mode.Remove),
                 Select = () => tool.SetMode(StationTool.Mode.Remove),
             });
-            // The parts lane (#1390) fills this mode with its catalogue; until then it says what is to come.
-            // TRANSLATORS: Tooltip of a button of the station tool: station parts (stairs, footbridges, canopies), coming with #1390.
+            // TRANSLATORS: Tooltip of a button of the station tool: station parts (stairs, footbridges, canopies), #1390.
             HudRegistry.Register(new HudMenuOption
             {
                 Id = ToolId + ".parts", Group = Group, Row = Row, Order = order, Name = "Station parts: stairs, lifts, footbridges, canopies",
                 LucideIcon = "signpost", Shown = On,
                 IsSelected = () => tool.Is(StationTool.Mode.Parts),
-                Refusal = () => Translations.Mark("Station parts are not built yet."),
                 Select = () => tool.SetMode(StationTool.Mode.Parts),
             });
+
+            // The parts catalogue (#1390), a row of its own while placing parts: pictures, the name on mouse-over, the
+            // price on the card by the cursor.
+            int partOrder = 500;
+            foreach (StationPartKind kind in StationPartsMode.Catalog)
+            {
+                StationPartKind k = kind;
+                HudRegistry.Register(new HudMenuOption
+                {
+                    Id = ToolId + ".part." + StationPartKinds.Key(k), Group = Group, Row = PartsRow, Order = partOrder++,
+                    Name = StationPartCatalog.EnglishName(k),
+                    LucideIcon = StationPartCatalog.Icon(k), Shown = () => tool.Is(StationTool.Mode.Parts),
+                    IsSelected = () => tool.Is(StationTool.Mode.Parts) && tool.Parts.Kind == k,
+                    Select = () => tool.ArmPart(k),
+                });
+            }
         }
     }
 }

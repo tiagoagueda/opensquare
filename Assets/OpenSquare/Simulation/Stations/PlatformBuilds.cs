@@ -26,7 +26,7 @@ namespace OpenSquare.Simulation.Stations
     /// <summary>
     /// What the station tool and its commands (#1389) ask of a platform drawn or resized on built track: the level it is
     /// priced at (in a tunnel, on a viaduct or on the ground, from the track's own vertical mode and the ground under
-    /// it) and its price (<see cref="PlatformDrawing.PriceCents(PlatformPlan, StationLevel, float, PriceFactors, StationPartCosts)"/>).
+    /// it) and its price (<see cref="PlatformDrawing.PriceCents(PlatformPlan, StationLevel, PriceFactors, StationPartCosts, PlatformRules)"/>).
     /// The preview and the command call the same functions, so the cost on the cursor is what is charged.
     /// </summary>
     public static class PlatformBuilds

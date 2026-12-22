@@ -76,9 +76,6 @@ namespace OpenSquare.Core.Transit
     /// </summary>
     public static class StationPricing
     {
-        /// <summary>How deep a station box is dug when the tool gives no depth, metres (platform level, concourse and cover).</summary>
-        public const float DefaultBoxDepth = 12f;
-
         // ---- Station parts ----
 
         /// <summary>
@@ -97,21 +94,49 @@ namespace OpenSquare.Core.Transit
             (costs ?? StationPartCosts.Current).Part(key).UpkeepCentsPerYear(priceCents, factors);
 
         /// <summary>
-        /// A platform's price, cents: edge and deck for its length and width by its height, and by <paramref name="level"/> the
-        /// viaduct widening under it (per m²) or the station box dug for it and its systems (X6: per metre, no signalling).
+        /// A platform of <paramref name="kind"/>'s price, cents: edge and deck for its length and width by its height, and by
+        /// <paramref name="level"/> the viaduct widening under it (per m²) or the cut-and-cover box it brings
+        /// (<see cref="StationBox.For"/>: the kind's <c>box_depth</c> and <c>box_extra_width</c>, #1390) and its systems
+        /// (X6: per metre, no signalling).
+        /// </summary>
+        public static long PlatformCents(PlatformKind kind, float length, float width, int heightMm, StationLevel level = StationLevel.Surface,
+            PriceFactors factors = null, StationPartCosts costs = null, PlatformRules rules = null)
+        {
+            costs ??= StationPartCosts.Current;
+            return costs.PlatformCents(length, width, heightMm, factors) + StructureCents(kind, level, length, width, factors, costs, rules);
+        }
+
+        /// <summary>
+        /// What carrying a platform of <paramref name="kind"/> at <paramref name="level"/> costs besides its parts, cents: 0
+        /// on the ground; the viaduct widening; underground its box (<see cref="StationBox"/>) and the systems.
+        /// </summary>
+        public static long StructureCents(PlatformKind kind, StationLevel level, float length, float width, PriceFactors factors = null,
+            StationPartCosts costs = null, PlatformRules rules = null)
+        {
+            if (level != StationLevel.Underground) return StructureCents(level, length, width, 0f, factors, costs);
+            costs ??= StationPartCosts.Current;
+            return StationBox.For(kind, length, width, rules).DigCents(factors, costs) + StationSystemsCents(length, factors, costs);
+        }
+
+        /// <summary>
+        /// A platform's price with a box of a given depth, cents: edge and deck for its length and width by its height, and by
+        /// <paramref name="level"/> the viaduct widening under it (per m²) or a box of the platform's own length and width,
+        /// <paramref name="boxDepth"/> deep (0: the main line's <c>box_depth</c>), and its systems. A platform drawn on
+        /// tunnel track is priced by its kind's box instead (the overload with a <see cref="PlatformKind"/>).
         /// </summary>
         public static long PlatformCents(float length, float width, int heightMm, StationLevel level = StationLevel.Surface,
-            float boxDepth = DefaultBoxDepth, PriceFactors factors = null, StationPartCosts costs = null)
+            float boxDepth = 0f, PriceFactors factors = null, StationPartCosts costs = null)
         {
             costs ??= StationPartCosts.Current;
             return costs.PlatformCents(length, width, heightMm, factors) + StructureCents(level, length, width, boxDepth, factors, costs);
         }
 
-        /// <summary>What carrying a station of this size at <paramref name="level"/> costs besides its parts, cents: 0 on the ground.</summary>
-        public static long StructureCents(StationLevel level, float length, float width, float boxDepth = DefaultBoxDepth,
+        /// <summary>What carrying a station of this size at <paramref name="level"/> costs besides its parts, cents: 0 on the ground (box depth 0: the main line's <c>box_depth</c>).</summary>
+        public static long StructureCents(StationLevel level, float length, float width, float boxDepth = 0f,
             PriceFactors factors = null, StationPartCosts costs = null)
         {
             costs ??= StationPartCosts.Current;
+            if (boxDepth <= 0f) boxDepth = PlatformRules.Current.Kind(PlatformKind.Heavy).BoxDepth;
             switch (level)
             {
                 case StationLevel.Elevated:

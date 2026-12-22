@@ -253,6 +253,26 @@ namespace OpenSquare.Tests
             Assert.That(r.SignallingCosts.DesignMarkupBp, Is.EqualTo(2_500));
         }
 
+        [Test]
+        public void UndergroundBoxSizesComeFromTheRuleset()
+        {
+            using Ruleset core = LoadShipped("core.rules");
+            Assert.That(core.Platforms.Kind(PlatformKind.Metro).BoxDepth, Is.EqualTo(12f));
+            Assert.That(core.Platforms.Kind(PlatformKind.Metro).BoxExtraWidth, Is.EqualTo(6f));
+            Assert.That(core.Platforms.Kind(PlatformKind.HighSpeed).BoxDepth, Is.EqualTo(15f));
+            Assert.That(core.Platforms.Kind(PlatformKind.Heavy).BoxExtraWidth, Is.EqualTo(7.5f).Within(1e-5));
+            using Ruleset portugal = LoadShipped("core.rules-portugal");
+            Assert.That(portugal.Platforms.Kind(PlatformKind.Metro).BoxDepth, Is.EqualTo(14f), "Lisbon's concourse over the platforms");
+            using Ruleset france = LoadShipped("core.rules-france");
+            Assert.That(france.Platforms.Kind(PlatformKind.Metro).BoxDepth, Is.EqualTo(10f), "Paris just under the street");
+            using Ruleset r = Read("platforms = { metro = { box_depth = 18, box_extra_width = 9.5 } }");
+            Assert.That(r.Platforms.Kind(PlatformKind.Metro).BoxDepth, Is.EqualTo(18f));
+            Assert.That(r.Platforms.Kind(PlatformKind.Metro).BoxExtraWidth, Is.EqualTo(9.5f));
+            Assert.That(StationBox.For(PlatformKind.Metro, 100f, 4f, r.Platforms).Depth, Is.EqualTo(18f), "the box takes it");
+        }
+
+        [TestCase("platforms = { metro = { box_depth = 1 } }", "a box too shallow to hold a platform")]
+        [TestCase("platforms = { metro = { box_extra_width = -1 } }", "a box narrower than its platform")]
         [TestCase("platforms = { wakway = 2 }", "an unknown field")]
         [TestCase("platforms = { trolley = { min_radius = 100 } }", "an unknown kind")]
         [TestCase("platforms = { metro = { min_radus = 100 } }", "an unknown kind field")]
