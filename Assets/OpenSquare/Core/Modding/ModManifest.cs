@@ -34,6 +34,7 @@ namespace OpenSquare.Core.Modding
     /// policies = ["policies/transport.lua"]
     /// plugins = ["plugins/hello.lua"]
     /// roads = ["roads/presets.toml"]
+    /// blueprints = ["blueprints"]       # issue #688: blueprint files, or folders of them
     /// assemblies = ["bin/Heavy.dll"]   # trusted C# plugin code (#368); implies kind csharp
     ///
     /// [dependencies]
@@ -109,6 +110,12 @@ namespace OpenSquare.Core.Modding
         public IReadOnlyList<string> Plugins => m_Plugins;
         /// <summary>TOML road and railway preset files inside the package (paths relative to its root). See docs/MODDING.md ("Road and rail presets").</summary>
         public IReadOnlyList<string> Roads => m_Roads;
+
+        /// <summary>
+        /// Blueprint files (issue #688, docs/MODDING.md "Blueprint files"): each a <c>.json</c>
+        /// file, or a folder whose <c>.json</c> files are all blueprints.
+        /// </summary>
+        public IReadOnlyList<string> Blueprints => m_Blueprints;
         /// <summary>C# assemblies of a trusted plugin (<c>assemblies</c>, paths relative to its root), loaded in this order once the player allows them. See <see cref="TrustedCode"/> and docs/MODDING.md ("Trusted C# plugins").</summary>
         public IReadOnlyList<string> Assemblies => m_Assemblies;
         public string Description { get; private set; } = string.Empty;
@@ -144,6 +151,7 @@ namespace OpenSquare.Core.Modding
         readonly List<string> m_Guide = new List<string>();
         readonly List<string> m_Plugins = new List<string>();
         readonly List<string> m_Roads = new List<string>();
+        readonly List<string> m_Blueprints = new List<string>();
         readonly List<string> m_Assemblies = new List<string>();
         readonly List<string> m_Replaces = new List<string>();
 
@@ -330,6 +338,15 @@ namespace OpenSquare.Core.Modding
                 foreach (string path in StringList(m.Id, "roads", roads))
                 {
                     m.m_Roads.Add(ModPaths.Normalise(path));
+                }
+            }
+
+            // Blueprints (issue #688): files or folders of them.
+            if (toml.TryGetValue("blueprints", out object blueprints))
+            {
+                foreach (string path in StringList(m.Id, "blueprints", blueprints))
+                {
+                    m.m_Blueprints.Add(ModPaths.Normalise(path.TrimEnd('/')));
                 }
             }
 

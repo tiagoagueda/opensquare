@@ -28,6 +28,57 @@ namespace OpenSquare.Core.Transit
     }
 
     /// <summary>
+    /// Which shipments the goods lens shows (issue #723): one good, and the carriers left out. The default
+    /// (<c>default(CargoFilter)</c>) lets everything through.
+    /// </summary>
+    public readonly struct CargoFilter
+    {
+        /// <summary>The good shown, as its catalogue index plus one; 0 shows every good.</summary>
+        public readonly int GoodPlusOne;
+
+        /// <summary>Carriers left out: bit <c>1 &lt;&lt; (int)TransportMode</c> set to hide that carrier.</summary>
+        public readonly int HiddenModes;
+
+        public CargoFilter(int goodPlusOne, int hiddenModes)
+        {
+            GoodPlusOne = Math.Max(0, goodPlusOne);
+            HiddenModes = hiddenModes;
+        }
+
+        public bool Any => GoodPlusOne != 0 || HiddenModes != 0;
+
+        public bool Allows(int good, TransportMode mode) =>
+            (GoodPlusOne == 0 || good == GoodPlusOne - 1) && (HiddenModes & (1 << (int)mode)) == 0;
+
+        public bool Allows(Shipment s) => Allows(s.Good, s.Mode);
+
+        /// <summary>The same filter showing one good (-1 for all goods).</summary>
+        public CargoFilter WithGood(int good) => new CargoFilter(good + 1, HiddenModes);
+
+        /// <summary>The same filter with a carrier shown or hidden.</summary>
+        public CargoFilter WithMode(TransportMode mode, bool shown) =>
+            new CargoFilter(GoodPlusOne, shown ? HiddenModes & ~(1 << (int)mode) : HiddenModes | (1 << (int)mode));
+    }
+
+    /// <summary>A flow drawn as a straight line between the centres of its two squares (issue #723).</summary>
+    public readonly struct CargoLine
+    {
+        public readonly float FromX, FromZ, ToX, ToZ;
+        public readonly TransportMode Mode;
+        public readonly long MassKg;
+
+        public CargoLine(float fromX, float fromZ, float toX, float toZ, TransportMode mode, long massKg)
+        {
+            FromX = fromX;
+            FromZ = fromZ;
+            ToX = toX;
+            ToZ = toZ;
+            Mode = mode;
+            MassKg = massKg;
+        }
+    }
+
+    /// <summary>
     /// The cargo flow lens (issue #723): the shipments on their way, added up by where they
     /// leave and arrive and how they travel, heaviest first. Reads the economy's shipments
     /// and changes nothing, so it is the same on every machine.
@@ -37,7 +88,35 @@ namespace OpenSquare.Core.Transit
         /// <summary>Side of the squares goods are grouped by, metres.</summary>
         public const int DefaultCellMetres = 500;
 
-        public static List<CargoFlow> Aggregate(IEnumerable<Shipment> shipments, int cellMetres = DefaultCellMetres, int top = 0)
+        /// <summary>The heaviest flows as lines between square centres, loops (both ends in one square) left out.</summary>
+        public static List<CargoLine> Lines(IEnumerable<CargoFlow> flows, int max, int cellMetres = DefaultCellMetres)
+        {
+            var lines = new List<CargoLine>();
+            if (flows == null) return lines;
+            foreach (CargoFlow f in flows)
+            {
+                if (lines.Count >= max) break;
+                if (f.FromCellX == f.ToCellX && f.FromCellZ == f.ToCellZ) continue;
+                lines.Add(new CargoLine((f.FromCellX + 0.5f) * cellMetres, (f.FromCellZ + 0.5f) * cellMetres,
+                    (f.ToCellX + 0.5f) * cellMetres, (f.ToCellZ + 0.5f) * cellMetres, f.Mode, f.MassKg));
+            }
+
+            return lines;
+        }
+
+        /// <summary>The goods in the shipments (catalogue indexes), lowest first.</summary>
+        public static List<int> GoodsIn(IEnumerable<Shipment> shipments)
+        {
+            var set = new SortedSet<int>();
+            if (shipments != null)
+            {
+                foreach (Shipment s in shipments) set.Add(s.Good);
+            }
+
+            return new List<int>(set);
+        }
+
+        public static List<CargoFlow> Aggregate(IEnumerable<Shipment> shipments, int cellMetres = DefaultCellMetres, int top = 0, CargoFilter filter = default)
         {
             cellMetres = Math.Max(1, cellMetres);
             var flows = new Dictionary<(int, int, int, int, bool, bool, TransportMode), CargoFlow>();
@@ -45,6 +124,7 @@ namespace OpenSquare.Core.Transit
             {
                 foreach (Shipment s in shipments)
                 {
+                    if (!filter.Allows(s)) continue;
                     bool fromOut = s.FromFirm < 0, toOut = s.ToFirm < 0;
                     int fx = Cell(s.From.X, cellMetres), fz = Cell(s.From.Z, cellMetres), tx = Cell(s.To.X, cellMetres), tz = Cell(s.To.Z, cellMetres);
                     var key = (fx, fz, tx, tz, fromOut, toOut, s.Mode);

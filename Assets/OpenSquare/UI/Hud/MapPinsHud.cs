@@ -42,6 +42,7 @@ namespace OpenSquare.UI
                 Hint = () => tool.Hint(),
             });
 
+            // TRANSLATORS: A text in the map pins hud, beside the bookmark icon. Short text: keep the translation short too
             var frame = new PanelFrame(PanelId, HudSlot.Selected, IconKind.Bookmark, "Map pins", pinnable: false, scroll: true);
             s_Frame = frame;
 

@@ -45,6 +45,7 @@ namespace OpenSquare.UI
                 if (args.Length > 6 && !float.TryParse(args[6], NumberStyles.Float, Inv, out halfWidth)) return Usage;
                 string name = args.Length > 7 ? string.Join(" ", args, 7, args.Length - 7) : string.Empty;
                 CommandQueue.Enqueue(new ProtectViewCommand(name, eye, target, height, halfWidth));
+                // TRANSLATORS: Console output in the height limit console. {0} is a number
                 return Translations.T("Protecting the view over {0}.", DisplayUnits.Number(math.distance(eye, target), "0") + " m");
             }
 
@@ -52,6 +53,7 @@ namespace OpenSquare.UI
             {
                 if (args.Length < 2 || !int.TryParse(args[1], NumberStyles.Integer, Inv, out int id)) return Usage;
                 CommandQueue.Enqueue(new RemoveProtectedViewCommand(id));
+                // TRANSLATORS: Console output in the height limit console. {0} is a value
                 return Translations.T("Lifting protected view {0}.", id);
             }
 
@@ -72,9 +74,11 @@ namespace OpenSquare.UI
             HeightLimitSet limits = MapSession.Current.HeightLimits;
             if (limits.IsEmpty) return Translations.T("No height limits: no airport runways and no protected views.");
             var text = new StringBuilder();
+            // TRANSLATORS: Console output in the height limit console. {0} is the count; {1} is the count
             text.Append(Translations.T("Height limits: {0} runways and {1} protected views.", limits.Runways.Count, limits.Views.Count));
             foreach (ProtectedView v in limits.Views)
             {
+                // TRANSLATORS: Console output in the height limit console. {0} is a value; {1} is a name; {2} is a number; {3} is a number; {4} is a number; {5} is a number; {6} is a number
                 text.Append('\n').Append(Translations.T("View {0} {1}: from ({2}, {3}) to ({4}, {5}), {6}", v.Id, v.Name,
                     DisplayUnits.Number(v.EyeX, "0"), DisplayUnits.Number(v.EyeZ, "0"), DisplayUnits.Number(v.TargetX, "0"), DisplayUnits.Number(v.TargetZ, "0"),
                     DisplayUnits.Number(v.Length, "0") + " m"));
@@ -90,7 +94,9 @@ namespace OpenSquare.UI
             if (float.IsPositiveInfinity(limit)) return Translations.T("No height limit here.");
             string room = DisplayUnits.Height(HeightLimits.Headroom(limit, MapSession.Current.HeightAt(at)));
             return limits.SourceAt(at.x, at.y) == HeightLimitSource.ProtectedView
+                // TRANSLATORS: Console output in the height limit console. {0} is the room
                 ? Translations.T("A protected view leaves {0} above the ground here.", room)
+                // TRANSLATORS: Console output in the height limit console. {0} is the room
                 : Translations.T("The airport's surfaces leave {0} above the ground here.", room);
         }
     }

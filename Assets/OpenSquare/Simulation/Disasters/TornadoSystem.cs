@@ -339,13 +339,21 @@ namespace OpenSquare.Simulation.Disasters
             int point = (int)Math.Round(heading / (Math.PI / 4)) & 7;
             switch (point)
             {
+                // TRANSLATORS: A text in the tornado system. Short text: keep the translation short too
                 case 0: return Translations.T("north");
+                // TRANSLATORS: A text in the tornado system. Short text: keep the translation short too
                 case 1: return Translations.T("north-east");
+                // TRANSLATORS: A text in the tornado system. Short text: keep the translation short too
                 case 2: return Translations.T("east");
+                // TRANSLATORS: A text in the tornado system. Short text: keep the translation short too
                 case 3: return Translations.T("south-east");
+                // TRANSLATORS: A text in the tornado system. Short text: keep the translation short too
                 case 4: return Translations.T("south");
+                // TRANSLATORS: A text in the tornado system. Short text: keep the translation short too
                 case 5: return Translations.T("south-west");
+                // TRANSLATORS: A text in the tornado system. Short text: keep the translation short too
                 case 6: return Translations.T("west");
+                // TRANSLATORS: A text in the tornado system. Short text: keep the translation short too
                 default: return Translations.T("north-west");
             }
         }
@@ -358,7 +366,9 @@ namespace OpenSquare.Simulation.Disasters
 
         static void NotifyWarning(Disaster d, Tornado t, long nowMs)
         {
+            // TRANSLATORS: A heading in the tornado system. Short text: keep the translation short too
             NotificationFeed.Post(nowMs, NotificationArea.Environment, Importance.Critical, Translations.T("Tornado warning"),
+                // TRANSLATORS: A heading in the tornado system. {0} is a length of time; {1} is the towards
                 Translations.T("A rotating storm is on the radar: a tornado is expected to touch down in about {0}, moving {1}. Take shelter on the lowest floor, in an inner room away from windows.",
                     WarningReadout.Duration(t.LeadSeconds), Towards(t.Heading)),
                 Where(t), alert: AlertKind.DisasterWarning);
@@ -366,13 +376,17 @@ namespace OpenSquare.Simulation.Disasters
 
         static void NotifyTouchdown(Disaster d, Tornado t, long nowMs)
         {
+            // TRANSLATORS: A heading in the tornado system. {0} is the rating name; {1} is a speed; {2} is the towards; {3} is a speed
             string body = Translations.T("A tornado ({0}, gusts up to {1}) has touched down and is moving {2} at {3}.",
                 t.RatingName, DisplayUnits.Speed(t.PeakMs * 3.6), Towards(t.Heading), DisplayUnits.Speed(t.SpeedMs * 3.6));
             body += " " + (t.LeadSeconds > WarningRules.UsefulLeadSeconds
+                // TRANSLATORS: A text in the tornado system. {0} is a length of time
                 ? Translations.T("The warning went out {0} before.", WarningReadout.Duration(t.LeadSeconds))
                 : t.LeadSeconds > 0
+                    // TRANSLATORS: A text in the tornado system. {0} is a length of time
                     ? Translations.T("The national notice came only {0} before: few near it could take shelter in time.", WarningReadout.Duration(t.LeadSeconds))
                     : Translations.T("There was no warning: people are caught where they are."));
+            // TRANSLATORS: A text in the tornado system. Short text: keep the translation short too
             NotificationFeed.Post(nowMs, NotificationArea.Environment, Importance.Critical, Translations.T("Tornado"), body, Where(t),
                 alert: t.LeadSeconds > 0 ? AlertKind.None : AlertKind.DisasterWarning);
         }
@@ -380,13 +394,16 @@ namespace OpenSquare.Simulation.Disasters
         static void NotifyLifted(Disaster d, Tornado t, long nowMs)
         {
             DisasterToll toll = d.Toll;
+            // TRANSLATORS: A text in the tornado system. {0} is the rating name; {1} is a length
             string body = Translations.T("The {0} tornado has lifted after {1} on the ground.", t.RatingName, DisplayUnits.Length(t.TravelledM));
             body += " " + (toll.Damaged + toll.Destroyed == 0
                 ? Translations.T("It did no damage to the city.")
+                // TRANSLATORS: A text in the tornado system. {0} is a number; {1} is a number; {2} is a number; {3} is a number; {4} is an amount of money
                 : Translations.T("{0} buildings damaged and {1} destroyed; {2} dead and {3} injured. Repairs: {4}.",
                     DisplayUnits.Count(toll.Damaged), DisplayUnits.Count(toll.Destroyed), DisplayUnits.Count(toll.Deaths), DisplayUnits.Count(toll.Injured),
                     DisplayUnits.Money(toll.CostCents / 100.0)));
             NotificationFeed.Post(nowMs, NotificationArea.Environment, toll.Destroyed > 0 || toll.Deaths > 0 ? Importance.Warning : Importance.Info,
+                // TRANSLATORS: A text in the tornado system. Short text: keep the translation short too
                 Translations.T("Tornado over"), body, Where(t));
         }
     }

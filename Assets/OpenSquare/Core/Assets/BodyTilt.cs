@@ -67,6 +67,25 @@ namespace OpenSquare.Core.Assets
             return curvature > 0f ? lean : -lean;
         }
 
+        /// <summary>
+        /// Whether a train of coupled units leans at all (#933): only where every unit
+        /// tilts. A tilting unit coupled to one that does not has its tilt locked out,
+        /// as railways do (a train runs at the speed of its slowest unit through
+        /// curves, and a car leaning beside an upright one would foul it at the
+        /// gangway): <paramref name="unitsTilt"/>, front to back, each whether that
+        /// unit's models lean. False for none.
+        /// </summary>
+        public static bool TrainLeans(System.Collections.Generic.IReadOnlyList<bool> unitsTilt)
+        {
+            if (unitsTilt == null || unitsTilt.Count == 0) return false;
+            for (int i = 0; i < unitsTilt.Count; i++)
+            {
+                if (!unitsTilt[i]) return false;
+            }
+
+            return true;
+        }
+
         /// <summary>A lean moved from <paramref name="current"/> towards <paramref name="target"/> over <paramref name="seconds"/>, at <see cref="DegreesPerSecond"/>.</summary>
         public static float Step(float current, float target, float seconds)
         {

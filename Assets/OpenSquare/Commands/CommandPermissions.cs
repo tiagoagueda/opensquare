@@ -128,6 +128,8 @@ namespace OpenSquare.Commands
             { typeof(RemoveMonorailLineCommand), Permissions.TransportRemove },
             { typeof(SetMonorailTrainsCommand), Permissions.TransportLines },
             { typeof(SetMonorailColourCommand), Permissions.TransportLines },
+            { typeof(AddMonorailDepotCommand), Permissions.TransportFacilities },   // #1145
+            { typeof(RemoveMonorailDepotCommand), Permissions.TransportRemove },
             // Balloon fields and airship masts (issue #222): transport facilities too.
             { typeof(AddAirTourSiteCommand), Permissions.TransportFacilities },
             { typeof(RemoveAirTourSiteCommand), Permissions.TransportRemove },
@@ -185,6 +187,7 @@ namespace OpenSquare.Commands
             { typeof(RemoveBusLineCommand), Permissions.TransportLines },
             { typeof(SetBusLineServiceCommand), Permissions.TransportLines },
             { typeof(SetLineTopSpeedCommand), Permissions.TransportLines }, // issue #1002
+            { typeof(SetLineHeadwayHoldingCommand), Permissions.TransportLines }, // issue #718
             { typeof(SetTransitLineNameCommand), Permissions.TransportLines }, // issue #721
             { typeof(SetBusLineTimetableCommand), Permissions.TransportLines },
             { typeof(SetBusLineMixCommand), Permissions.TransportLines },
@@ -386,6 +389,8 @@ namespace OpenSquare.Commands
             "BeginRulesCommand", "ClearTrafficCommand", "CreateMarkerCommand", "ObjectiveResultCommand", "PaintGeologyCommand", "PaintGeologyOverrideCommand", "RestoreGeologyCommand", "SeedContaminationCommand", "SeedOutbreakCommand", "PaintTerritoryCommand", "PaintProtectedAreaCommand",
             "PostNotificationCommand", "SetTrafficDetailCommand", "SetTrafficViewCommand", "SettleHouseholdsCommand", "SettleCensusCommand", "FillBuildingsCommand", "ImportOsmBuildingsCommand", "StartEconomyDemoCommand",
             "StartTrafficDemoCommand", "UnlockFeatureCommand", "PlayOnAfterScenarioCommand", "CareerMilestoneCommand",
+            // A one-off sum into the budget (issue #894): the HUD's money grant and the console's; a cheat of the host.
+            "AddMoneyCommand",
             // Asset date overrides come from policies once enacted (their proposal is what is governed) or the scenario.
             "SetAssetDateOverridesCommand", "RemoveAssetDateOverridesCommand",
             "AppointCommand", "DismissCommand", "DelegateCommand", "ResignCommand",
@@ -430,7 +435,8 @@ namespace OpenSquare.Commands
         /// </summary>
         public static readonly IReadOnlyDictionary<string, Core.Setup.Cheats> ChangesRules = new Dictionary<string, Core.Setup.Cheats>
         {
-            { "AddRandomTripsCommand", Core.Setup.Cheats.None }, { "AddStubHomesAndJobsCommand", Core.Setup.Cheats.None },
+            { "AddRandomTripsCommand", Core.Setup.Cheats.None }, { "AddStubHomesAndJobsCommand", Core.Setup.Cheats.FillBuildings },
+            { "AddMoneyCommand", Core.Setup.Cheats.None },
             { "AdvanceCalendarCommand", Core.Setup.Cheats.None }, { "AdvanceConstructionCommand", Core.Setup.Cheats.InstantConstruction },
             { "BeginRulesCommand", Core.Setup.Cheats.None }, { "ClearTrafficCommand", Core.Setup.Cheats.None },
             // The whole city's traffic detail, a console setting that changes trip times for everyone (issue #1044).
@@ -440,7 +446,7 @@ namespace OpenSquare.Commands
             { "PaintGeologyCommand", Core.Setup.Cheats.None }, { "PaintGeologyOverrideCommand", Core.Setup.Cheats.None },
             { "RestoreGeologyCommand", Core.Setup.Cheats.None }, { "SeedContaminationCommand", Core.Setup.Cheats.None },
             { "PaintTerritoryCommand", Core.Setup.Cheats.None }, { "PaintProtectedAreaCommand", Core.Setup.Cheats.None },
-            { "SettleHouseholdsCommand", Core.Setup.Cheats.None }, { "SettleCensusCommand", Core.Setup.Cheats.None },
+            { "SettleHouseholdsCommand", Core.Setup.Cheats.FillBuildings }, { "SettleCensusCommand", Core.Setup.Cheats.None },
             { "FillBuildingsCommand", Core.Setup.Cheats.FillBuildings },
             { "ImportOsmBuildingsCommand", Core.Setup.Cheats.None }, { "StartEconomyDemoCommand", Core.Setup.Cheats.None },
             { "StartTrafficDemoCommand", Core.Setup.Cheats.None },
@@ -455,6 +461,33 @@ namespace OpenSquare.Commands
             // The state's challenges (issue #651): the rules offer and settle them, never a player.
             { "OfferChallengeCommand", Core.Setup.Cheats.None }, { "ChallengeResultCommand", Core.Setup.Cheats.None },
         };
+
+        /// <summary>
+        /// What in <see cref="ChangesRules"/> is not a console tool that changes the game (issue #894): the
+        /// scenario's own bookkeeping and the city import, which a player's normal play may send.
+        /// </summary>
+        static readonly HashSet<string> NotConsoleTools = new HashSet<string>
+        {
+            "PlayOnAfterScenarioCommand", "ObjectiveResultCommand", "CareerMilestoneCommand", "PostNotificationCommand", "BeginRulesCommand",
+            "OfferChallengeCommand", "ChallengeResultCommand", "SetAssetDateOverridesCommand", "RemoveAssetDateOverridesCommand",
+            "SettleCensusCommand", "ImportOsmBuildingsCommand", "ImportTransitLinesCommand", "UnlockFeatureCommand",
+        };
+
+        /// <summary>
+        /// Whether giving <paramref name="command"/> marks the game as cheated (issue #894): a console tool that changes
+        /// the game (skip time, settle people, stub homes, clear traffic, a money grant, forced weather...) given by a
+        /// player outside the scenario editor. The game then stays marked, turning off achievements.
+        /// </summary>
+        public static bool UsesConsoleTool(ISimCommand command, int issuer)
+        {
+            if (command == null || !GovernanceActors.IsHuman(issuer) || Core.GameSession.IsScenarioEditor)
+            {
+                return false;
+            }
+
+            string name = command.GetType().Name;
+            return name == "SetWeatherCommand" || ChangesRules.ContainsKey(name) && !NotConsoleTools.Contains(name);
+        }
 
         /// <summary>
         /// Whether <paramref name="issuer"/> may give <paramref name="command"/>

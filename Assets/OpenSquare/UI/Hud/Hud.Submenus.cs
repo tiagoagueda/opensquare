@@ -205,6 +205,7 @@ namespace OpenSquare.UI
 
         /// <summary>An option's name as shown, with its price when it has one.</summary>
         static string OptionTooltip(HudMenuOption o) =>
+            // TRANSLATORS: A heading in the hud. {0} is the title; {1} is the price
             o.Price?.Invoke().Text() is string price ? Translations.T("{0}, {1}", o.Title(), price) : o.Title();
 
         // ---------- Co-op roles (issue #375) ----------
@@ -225,7 +226,9 @@ namespace OpenSquare.UI
             int local = Core.Politics.GovernanceSession.LocalPlayer;
             string holders = Core.Politics.CoopRoles.IsCoop(state, local) ? Core.Politics.CoopRoles.Holders(state, local, grants) : null;
             return holders == null
+                // TRANSLATORS: A text in the hud. {0} is the translated name
                 ? Translations.T("{0} (not your office's)", translatedName)
+                // TRANSLATORS: A text in the hud. {0} is the translated name; {1} is the holders
                 : Translations.T("{0} (not your office's: {1})", translatedName, holders);
         }
 
@@ -233,7 +236,9 @@ namespace OpenSquare.UI
 
         /// <summary>"Metro line (locked: achievement: …)": a locked thing says what unlocks it (docs/ACHIEVEMENTS.md).</summary>
         internal static string LockedBecause(string translatedName, string translatedWhy) => string.IsNullOrEmpty(translatedWhy)
+            // TRANSLATORS: A text in the hud. {0} is the translated name
             ? Translations.T("{0} (locked)", translatedName)
+            // TRANSLATORS: A text in the hud. {0} is the translated name; {1} is the translated why
             : Translations.T("{0} (locked: {1})", translatedName, translatedWhy);
 
         /// <summary>Rebuilds the toolbar when offices change hands (appointments, elections, AI cover), checked a few times a second.</summary>

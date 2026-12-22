@@ -161,12 +161,26 @@ namespace OpenSquare.Presentation.Tools
         /// The cross-section new roads are built with: a preset, maybe changed with
         /// <see cref="CrossSectionEdits"/>. Defaults to the default preset for the
         /// game's traffic side. Set by the road panel and the <c>road</c> console command.
+        /// Taking up a vacuum tube starts it elevated, 7 m up; leaving it for other
+        /// track gives back the slope mode and height from before (#1179, <see cref="Core.Rail.TubeLineParts.ToolOnPick"/>).
         /// </summary>
         public static CrossSection Section
         {
             get => s_Section ??= WithStarterLines(RoadNetworkEditor.DefaultCrossSection());
-            set => s_Section = value?.Clone();
+            set
+            {
+                bool wasTube = RoadMeshBuilder.IsTube(s_Section), isTube = RoadMeshBuilder.IsTube(value);
+                s_Section = value?.Clone();
+                if (wasTube == isTube) return;
+                (RoadVerticalMode mode, float elevation) = Core.Rail.TubeLineParts.ToolOnPick(wasTube, isTube, Vertical, s_Elevation, s_BeforeTube);
+                if (isTube) s_BeforeTube = (Vertical, s_Elevation);
+                if (mode != Vertical) SetVertical(mode);
+                s_Elevation = elevation;
+            }
         }
+
+        /// <summary>The slope mode and height before a vacuum tube was taken up, given back when it is left.</summary>
+        static (RoadVerticalMode mode, float elevation) s_BeforeTube;
 
         /// <summary>
         /// Whether a street picked from the roads menu comes with its starter
@@ -259,7 +273,9 @@ namespace OpenSquare.Presentation.Tools
 
         /// <summary>Where new road ends stand, in words: so far above or below the ground.</summary>
         public static string ElevationText() => Elevation < 0f
+            // TRANSLATORS: A text in the road tool. {0} is a length
             ? Translations.T("New road ends {0} below the ground.", DisplayUnits.Length(-Elevation))
+            // TRANSLATORS: A text in the road tool. {0} is a length
             : Translations.T("New road ends {0} above the ground.", DisplayUnits.Length(Elevation));
 
         static float s_Elevation;
@@ -317,7 +333,9 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>The layout's name, translated.</summary>
         public static string LayoutName(TunnelLayout layout) => layout switch
         {
+            // TRANSLATORS: A text in the road tool. Short text: keep the translation short too
             TunnelLayout.SingleBore => Translations.T("One bore"),
+            // TRANSLATORS: A text in the road tool. Short text: keep the translation short too
             TunnelLayout.TwinBore => Translations.T("Twin bores"),
             _ => Translations.T("Bores as the rules suggest"),
         };
@@ -337,6 +355,7 @@ namespace OpenSquare.Presentation.Tools
             Bridge = BridgeStyle.Auto;
             Walls = false;
             s_Elevation = 0f;
+            s_BeforeTube = (RoadVerticalMode.FollowTerrain, 0f);
             Dig = null;
             Picked = default;
             PickChanged = null;
@@ -522,6 +541,13 @@ namespace OpenSquare.Presentation.Tools
             return true;
         }
 
+        /// <summary>
+        /// Whether the road tool's mode keys (1, 2, 3, O, Shift+U, J) act: while the road tool is in hand, or while no
+        /// tool is, to take it up. Another tool in hand has its own keys, and the key map lets two tools share one
+        /// (<see cref="KeyContexts.Overlap"/>): O faces a service building to the road (#1348).
+        /// </summary>
+        public static bool TakesModeKeys(bool roadInHand, bool toolInHand) => roadInHand || !toolInHand;
+
         void Update()
         {
             Keyboard keyboard = ToolCoordinator.TextInputActive ? null : Keyboard.current;
@@ -532,13 +558,19 @@ namespace OpenSquare.Presentation.Tools
             }
 
             // The road tools' keys come from the key map (docs/UI.md "Keys"): the modes, the junction and upgrade tools, the vertical mode.
-            if (KeyInput.Pressed(KeyIds.RoadStraight, keyboard)) SetMode(Mode.StraightRoad);
-            if (KeyInput.Pressed(KeyIds.RoadCurved, keyboard)) SetMode(Mode.CurvedRoad);
-            if (KeyInput.Pressed(KeyIds.RoadBulldoze, keyboard)) SetMode(Mode.Bulldoze);
-            if (KeyInput.Pressed(KeyIds.RoadRoundabout, keyboard)) SetMode(m_Mode == Mode.Roundabout ? Mode.None : Mode.Roundabout);
+            // The mode keys are the road context's, so they wait while another tool is in hand: O there faces a service
+            // building to its road, and took the roundabout tool instead (#1348).
+            if (TakesModeKeys(m_Mode != Mode.None, ToolCoordinator.ToolInHand))
+            {
+                if (KeyInput.Pressed(KeyIds.RoadStraight, keyboard)) SetMode(Mode.StraightRoad);
+                if (KeyInput.Pressed(KeyIds.RoadCurved, keyboard)) SetMode(Mode.CurvedRoad);
+                if (KeyInput.Pressed(KeyIds.RoadBulldoze, keyboard)) SetMode(Mode.Bulldoze);
+                if (KeyInput.Pressed(KeyIds.RoadRoundabout, keyboard)) SetMode(m_Mode == Mode.Roundabout ? Mode.None : Mode.Roundabout);
+                if (KeyInput.Pressed(KeyIds.RoadUpgrade, keyboard)) SetMode(m_Mode == Mode.Upgrade ? Mode.None : Mode.Upgrade);
+                if (KeyInput.Pressed(KeyIds.RoadJunction, keyboard)) SetMode(m_Mode == Mode.Junction ? Mode.None : Mode.Junction);
+            }
+
             bool drawing = m_Mode == Mode.StraightRoad || m_Mode == Mode.CurvedRoad;
-            if (KeyInput.Pressed(KeyIds.RoadUpgrade, keyboard)) SetMode(m_Mode == Mode.Upgrade ? Mode.None : Mode.Upgrade);
-            if (KeyInput.Pressed(KeyIds.RoadJunction, keyboard)) SetMode(m_Mode == Mode.Junction ? Mode.None : Mode.Junction);
             if (KeyInput.Pressed(KeyIds.RoadVertical, keyboard) && drawing)
             {
                 SetVertical(NextVertical(Vertical));
@@ -777,6 +809,7 @@ namespace OpenSquare.Presentation.Tools
             if (m_HoverSegment == Entity.Null || !em.Exists(m_HoverSegment)) return null;
             if (RoadNetworkEditor.IsLandmarkDeck(em, m_HoverSegment))
             {
+                // TRANSLATORS: A text in the road tool. {0} is the landmark name of
                 return Translations.T("Part of {0}: remove the landmark to remove its road.", RoadNetworkEditor.LandmarkNameOf(em, m_HoverSegment));
             }
 
@@ -1140,6 +1173,7 @@ namespace OpenSquare.Presentation.Tools
                         ? Translations.T("Choose lights, signs and crossings in the junction panel. Esc to pick another.")
                         : Translations.T("Click a junction to change who goes first, or a road to put a toll or a crossing on it.");
                 default:
+                    // TRANSLATORS: A text in the road tool. {0} is the display
                     return Translations.T("Pick a tool. {0} debug overlay.", KeyInput.Display(KeyIds.DebugOverlay));
             }
         }
@@ -1154,6 +1188,7 @@ namespace OpenSquare.Presentation.Tools
         {
             RoundaboutSize size = RoundaboutSize;
             RoundaboutSpec spec = RoundaboutDesign.Spec(size);
+            // TRANSLATORS: A text in the road tool. {0} is the t; {1} is a length
             string what = Translations.T("{0}, {1} across.", Translations.T(RoundaboutDesign.Name(size)), DisplayUnits.Length(spec.InscribedDiameter));
             RoundaboutPlan plan = m_RoundaboutPlan;
             if (plan == null)
@@ -1176,11 +1211,14 @@ namespace OpenSquare.Presentation.Tools
                 : plan.Road != Entity.Null
                     ? Translations.T("Click to put a roundabout on this road.")
                     : Translations.T("Click to place a roundabout; draw roads to it later.");
+            // TRANSLATORS: A text in the road tool. {0} is the count
             string line = where + "\n" + what + " " + Translations.T("{0} roads join it.", plan.ArmAngles.Count);
             if (GameSession.TerraformContext != TerraformContext.ScenarioEditor)
             {
                 long whole = RoundaboutBill();   // with its earthworks (RoadTool.Prices.cs)
+                // TRANSLATORS: A text in the road tool. {0} is an amount of money
                 line += " " + Translations.T("Costs {0}.", DisplayUnits.Money((whole > 0 ? whole : plan.Construction.Total) / 100.0));
+                // TRANSLATORS: A text in the road tool. {0} is an amount of money
                 line += " " + Translations.T("Upkeep {0} a year.", DisplayUnits.Money(plan.UpkeepPerYearCents / 100.0));
             }
 
@@ -1209,10 +1247,15 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>The bridge choice's name, translated.</summary>
         public static string BridgeName(BridgeStyle style) => style switch
         {
+            // TRANSLATORS: A text in the road tool. Short text: keep the translation short too
             BridgeStyle.Viaduct => Translations.T("Viaduct bridges"),
+            // TRANSLATORS: A text in the road tool. Short text: keep the translation short too
             BridgeStyle.Girder => Translations.T("Girder bridges"),
+            // TRANSLATORS: A text in the road tool. Short text: keep the translation short too
             BridgeStyle.Arch => Translations.T("Arch bridges"),
+            // TRANSLATORS: A text in the road tool. Short text: keep the translation short too
             BridgeStyle.CableStayed => Translations.T("Cable-stayed bridges"),
+            // TRANSLATORS: A text in the road tool. Short text: keep the translation short too
             BridgeStyle.Suspension => Translations.T("Suspension bridges"),
             BridgeStyle.Bascule => Translations.T("Bascule bridges (open for boats)"),
             BridgeStyle.Swing => Translations.T("Swing bridges (open for boats)"),
@@ -1238,19 +1281,23 @@ namespace OpenSquare.Presentation.Tools
         /// </summary>
         string PlanLine()
         {
+            // TRANSLATORS: A text in the road tool. {0} is the vertical name; {1} is the display
             string mode = Translations.T("{0} ({1} to change).", VerticalName(Vertical), KeyInput.Display(KeyIds.RoadVertical));
             if (Vertical != RoadVerticalMode.FollowTerrain)
             {
+                // TRANSLATORS: A text in the road tool. {0} is the display; {1} is the display
                 mode += " " + ElevationText() + " " + Translations.T("({0} and {1} to change; below the ground in tunnel mode).", KeyInput.Display(KeyIds.StepLess), KeyInput.Display(KeyIds.StepMore));
             }
 
             if (Vertical.Elevates())
             {
+                // TRANSLATORS: A text in the road tool. {0} is the bridge name; {1} is the display
                 mode += " " + Translations.T("{0} ({1} to change).", BridgeName(Bridge), KeyInput.Display(KeyIds.RoadBridge));
             }
 
             if (SwitchKind != null)
             {
+                // TRANSLATORS: A text in the road tool. {0} is the switch name; {1} is the display
                 mode += " " + Translations.T("Switches: {0} ({1} to change).", SwitchName(SwitchChoice), KeyInput.Display(KeyIds.RoadSwitch));
             }
 
@@ -1270,10 +1317,12 @@ namespace OpenSquare.Presentation.Tools
                 return mode + " " + Problem(plan);
             }
 
+            // TRANSLATORS: A text in the road tool. {0} is a percentage; {1} is a percentage
             string line = mode + " " + Translations.T("Grade {0} (limit {1}).",
                 DisplayUnits.Permille((int)math.round(plan.Grade * 1000f)), DisplayUnits.Permille((int)math.round(plan.MaxGrade * 1000f)));
             if (plan.Earthworks.Volume > 1.0)
             {
+                // TRANSLATORS: A text in the road tool. {0} is a volume
                 line += " " + Translations.T("Earthworks {0}.", DisplayUnits.Volume(plan.Earthworks.Volume));
             }
 
@@ -1281,19 +1330,23 @@ namespace OpenSquare.Presentation.Tools
             {
                 BridgeSpan main = plan.MainSpan;
                 line += main.Length > 0f
+                    // TRANSLATORS: A text in the road tool. {0} is a length; {1} is a length; {2} is the bridge type name
                     ? " " + Translations.T("Bridge {0}, longest span {1} ({2}).", DisplayUnits.Length((float)plan.Structures.Length),
                         DisplayUnits.Length(main.Length), BridgeTypeName(main.Type).ToLowerInvariant())
+                    // TRANSLATORS: A text in the road tool. {0} is a length
                     : " " + Translations.T("Viaduct {0}.", DisplayUnits.Length((float)plan.Structures.Length));
             }
 
             if (plan.BuildDays > 0 && !GameSetup.Current.Has(Cheats.InstantConstruction))
             {
+                // TRANSLATORS: A text in the road tool. {0} is the build days
                 // Built over those days and closed meanwhile (RoadWorksSystem).
                 line += " " + Translations.T("Built in {0} days, closed until then.", plan.BuildDays);
             }
 
             if (plan.Tunnel.Length > 0.0)
             {
+                // TRANSLATORS: A text in the road tool. {0} is a length; {1} is the t; {2} is the has value; {3} is a number of days
                 line += " " + Translations.T("Tunnel {0} through {1}, {2}, {3} days (M to change).",
                     DisplayUnits.Length((float)plan.Tunnel.Length), Translations.T(GroundModel.Name(plan.Tunnel.Ground)).ToLowerInvariant(),
                     plan.Tunnel.Method.HasValue ? Translations.T(DigPlanner.Name(plan.Tunnel.Method.Value)).ToLowerInvariant() : "?",
@@ -1304,11 +1357,13 @@ namespace OpenSquare.Presentation.Tools
                     : Translations.T("Closed until built."));
                 if (plan.Tunnel.Wet > 1.0)
                 {
+                    // TRANSLATORS: A text in the road tool. {0} is a length
                     line += " " + Translations.T("{0} below the water table.", DisplayUnits.Length((float)plan.Tunnel.Wet));
                 }
 
                 if (plan.Tunnel.UnderWater > 1.0)
                 {
+                    // TRANSLATORS: A text in the road tool. {0} is a length
                     line += " " + Translations.T("{0} under water.", DisplayUnits.Length((float)plan.Tunnel.UnderWater));
                     if (!float.IsNaN(plan.Tunnel.CoverUnderWater))
                     {
@@ -1321,7 +1376,9 @@ namespace OpenSquare.Presentation.Tools
 
                 TunnelSection bores = plan.Tunnel.Section;
                 line += " " + (bores.Bores >= 2
+                    // TRANSLATORS: A text in the road tool. {0} is a length
                     ? Translations.T("Twin bores {0} across (Shift+M to change).", DisplayUnits.Length(bores.OuterWidth))
+                    // TRANSLATORS: A text in the road tool. {0} is a length
                     : Translations.T("One bore {0} across (Shift+M to change).", DisplayUnits.Length(bores.OuterWidth)));
                 string safety = SafetyLine(plan.Tunnel);
                 if (safety.Length > 0)
@@ -1331,11 +1388,13 @@ namespace OpenSquare.Presentation.Tools
 
                 if (plan.Tunnel.SpeedLimitKmh > 0)
                 {
+                    // TRANSLATORS: A text in the road tool. {0} is a speed
                     line += " " + Translations.T("Speed limit inside {0}.", DisplayUnits.Speed(plan.Tunnel.SpeedLimitKmh));
                 }
 
                 if (plan.Tunnel.LoadKw > 0.0)
                 {
+                    // TRANSLATORS: A text in the road tool. {0} is the to string; {1} is a length
                     line += " " + Translations.T("Draws {0} kW from the power network: connect it within {1} of an end.",
                         plan.Tunnel.LoadKw.ToString("0", System.Globalization.CultureInfo.InvariantCulture), DisplayUnits.Length(Simulation.Underground.TunnelPower.Reach));
                 }
@@ -1344,6 +1403,7 @@ namespace OpenSquare.Presentation.Tools
 
                 if (plan.Tunnel.RelocateCost > 0.0)
                 {
+                    // TRANSLATORS: A text in the road tool. {0} is an amount of money
                     line += " " + Translations.T("Moves utility lines in the way for {0}.", DisplayUnits.Money(plan.Tunnel.RelocateCost));
                 }
             }
@@ -1360,6 +1420,7 @@ namespace OpenSquare.Presentation.Tools
 
             if (plan.GradeSeparations > 0)
             {
+                // TRANSLATORS: A text in the road tool. {0} is the grade separations
                 line += " " + Translations.T("Passes over or under {0} roads.", plan.GradeSeparations);
             }
 
@@ -1371,17 +1432,20 @@ namespace OpenSquare.Presentation.Tools
 
             if (!float.IsInfinity(plan.AdvisedSpeedKmh))
             {
+                // TRANSLATORS: A text in the road tool. {0} is a length; {1} is a speed
                 line += " " + Translations.T("Tight curve ({0} radius): traffic slows to {1}.",
                     DisplayUnits.Length(plan.Radius), DisplayUnits.Speed(math.round(plan.AdvisedSpeedKmh)));
             }
 
             if (plan.TotalCost > 0.0)
             {
+                // TRANSLATORS: A text in the road tool. {0} is an amount of money
                 line += " " + Translations.T("Costs {0}.", DisplayUnits.Money(plan.TotalCost));
             }
 
             if (plan.UpkeepPerYearCents > 0)
             {
+                // TRANSLATORS: A text in the road tool. {0} is an amount of money
                 line += " " + Translations.T("Upkeep {0} a year.", DisplayUnits.Money(plan.UpkeepPerYearCents / 100.0));
             }
 
@@ -1422,12 +1486,18 @@ namespace OpenSquare.Presentation.Tools
         static string SafetyLine(in Simulation.Underground.UndergroundTunnels.Result t)
         {
             var parts = new System.Collections.Generic.List<string>();
+            // TRANSLATORS: A text in the road tool. {0} is the jet fan pairs
             if (t.JetFanPairs > 0) parts.Add(Translations.T("{0} jet fan pairs", t.JetFanPairs));
+            // TRANSLATORS: A text in the road tool. {0} is the ventilation shafts
             if (t.VentilationShafts > 0) parts.Add(Translations.T("{0} ventilation shafts", t.VentilationShafts));
+            // TRANSLATORS: A text in the road tool. {0} is the cross passages
             if (t.CrossPassages > 0) parts.Add(Translations.T("{0} cross-passages", t.CrossPassages));
+            // TRANSLATORS: A text in the road tool. {0} is the exit shafts
             if (t.ExitShafts > 0) parts.Add(Translations.T("{0} emergency exits", t.ExitShafts));
             if (t.EscapeGallery > 1.0) parts.Add(Translations.T("an escape gallery"));
+            // TRANSLATORS: A text in the road tool. {0} is the lay bys
             if (t.LayBys > 0) parts.Add(Translations.T("{0} lay-bys", t.LayBys));
+            // TRANSLATORS: A text in the road tool. {0} is a list of names, joined with commas
             return parts.Count == 0 ? "" : Translations.T("Safety: {0}.", string.Join(", ", parts));
         }
 

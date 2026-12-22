@@ -112,14 +112,22 @@ namespace OpenSquare.Core.Roads
 
         public static string Name(RoadCostItem item) => item switch
         {
+            // TRANSLATORS: A name or label in the road cost estimate. Short text: keep the translation short too
             RoadCostItem.Trees => Translations.Mark("Street trees"),
             RoadCostItem.Utilities => Translations.Mark("Pipes and cables"),
+            // TRANSLATORS: A name or label in the road cost estimate. Short text: keep the translation short too
             RoadCostItem.TramTrack => Translations.Mark("Tram track"),
+            // TRANSLATORS: A name or label in the road cost estimate. Short text: keep the translation short too
             RoadCostItem.Wires => Translations.Mark("Overhead wires"),
+            // TRANSLATORS: A name or label in the road cost estimate. Short text: keep the translation short too
             RoadCostItem.Chargers => Translations.Mark("Charge points"),
+            // TRANSLATORS: A name or label in the road cost estimate. Short text: keep the translation short too
             RoadCostItem.Railway => Translations.Mark("Railway"),
+            // TRANSLATORS: A name or label in the road cost estimate. Short text: keep the translation short too
             RoadCostItem.NoiseWalls => Translations.Mark("Noise walls"),
+            // TRANSLATORS: A name or label in the road cost estimate. Short text: keep the translation short too
             RoadCostItem.Lighting => Translations.Mark("Street lighting"),
+            // TRANSLATORS: A name or label in the road cost estimate. Short text: keep the translation short too
             _ => Translations.Mark("Paving"),
         };
 

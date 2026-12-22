@@ -65,10 +65,15 @@ namespace OpenSquare.UI
                 foreach (Disaster d in scheduler.Active)
                 {
                     if (d.KindId != DisasterIds.Storm || !(d.Data is StormRecord r)) continue;
+                    // TRANSLATORS: "Thunderstorm": Console output in the storm console. Short text: keep the translation short too | "Windstorm": Console output in the storm console. Short text: keep the translation short too
                     string kind = r.Type == StormType.Thunderstorm ? Translations.T("Thunderstorm") : Translations.T("Windstorm");
+                    // TRANSLATORS: Console output in the storm console. Short text: keep the translation short too
                     string phase = d.Phase == DisasterPhase.Warning ? Translations.T("forecast")
+                        // TRANSLATORS: Console output in the storm console. Short text: keep the translation short too
                         : d.Phase == DisasterPhase.Impact ? Translations.T("blowing")
+                        // TRANSLATORS: Console output in the storm console. Short text: keep the translation short too
                         : Translations.T("passed");
+                    // TRANSLATORS: Console output in the storm console. {0} is the kind; {1} is a number; {2} is the phase; {3} is a speed; {4} is a number; {5} is a number; {6} is a number; {7} is a number
                     text.AppendLine(Translations.T("{0} #{1}, {2}: gusts up to {3} for {4} hours; {5} lines down, {6} buildings damaged, {7} fires.",
                         kind, DisplayUnits.Count(d.Id), phase, DisplayUnits.Speed(r.PeakGustMs * 3.6), DisplayUnits.Count(r.Hours),
                         DisplayUnits.Count(r.LinesDown), DisplayUnits.Count(r.BuildingsDamaged), DisplayUnits.Count(r.Fires)));
@@ -76,9 +81,13 @@ namespace OpenSquare.UI
             }
 
             StormLines lines = StormSession.Lines;
+            // TRANSLATORS: Console output in the storm console. {0} is a number; {1} is a number
             text.AppendLine(Translations.T("Power lines down: {0}; mended so far: {1}.", DisplayUnits.Count(lines.Count), DisplayUnits.Count(lines.Mended)));
+            // TRANSLATORS: Console output in the storm console. {0} is the trimmed lines; {1} is the standby crews
             text.Append(Translations.T("Trees trimmed back from the lines: {0}. Line crews on standby: {1}.",
+                // TRANSLATORS: "yes": Console output in the storm console. Short text: keep the translation short too | "no": Console output in the storm console. Short text: keep the translation short too
                 lines.Readiness.TrimmedLines ? Translations.T("yes") : Translations.T("no"),
+                // TRANSLATORS: "yes": Console output in the storm console. Short text: keep the translation short too | "no": Console output in the storm console. Short text: keep the translation short too
                 lines.Readiness.StandbyCrews ? Translations.T("yes") : Translations.T("no")));
             return text.ToString();
         }

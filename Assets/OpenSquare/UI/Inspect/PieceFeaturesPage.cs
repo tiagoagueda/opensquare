@@ -106,11 +106,15 @@ namespace OpenSquare.UI
                 string refusal = Refusal(em, at, f, !has, editor);
                 string name = Translations.T(RoadSupplements.Name(f));
                 button.SetSelected(has);
+                // TRANSLATORS: A tooltip in the piece features page. {0} is a name; {1} is the t
                 button.tooltip = refusal != null ? Translations.T("{0}: {1}", name, Translations.T(refusal))
+                    // TRANSLATORS: A tooltip in the piece features page. {0} is the t; {1} is the t; {2} is an amount of money
                     : f == RoadSupplement.StreetLights ? Translations.T("{0}. Click: {1} ({2} a year when lit the whole way)",
                         Translations.T(LampChoices.Name(section.Lamps)), Translations.T(LampChoices.Name(LampChoices.Next(section.Lamps))),
                         DisplayUnits.Money(LightingPerYear(em, pieces) / 100.0))
+                    // TRANSLATORS: A tooltip in the piece features page. {0} is a name
                     : has ? Translations.T("{0}: take away", name)
+                    // TRANSLATORS: A tooltip in the piece features page. {0} is a name; {1} is an amount of money
                     : Translations.T("{0}: add, costs {1}", name, DisplayUnits.Money((editor ? 0 : Price(em, pieces, f)) / 100.0));
                 button.SetEnabled(refusal == null);
             }

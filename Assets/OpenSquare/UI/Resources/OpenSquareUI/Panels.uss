@@ -207,6 +207,9 @@
 
 /* Statistics window (UI/Hud/StatisticsWindow.cs): a tab per area. M12 I: a frame in the manage slot (#456), which places it; only its width is its own. */
 .os-stats-panel { width: 560px; }
+/* The timelapse of the city in the Growth tab (#712). */
+.os-growth-map { align-self: center; margin: 4px 0; border-width: 1px; border-color: var(--os-faint); border-radius: 3px; }
+.os-growth-controls { align-items: center; margin: 2px 0; }
 .os-root .os-stats-panel .os-tab-view .unity-tab-view__content-viewport { flex-grow: 1; flex-shrink: 1; }
 
 /* Charts (UI/Common/Chart.cs). The series' colours, the grid and the zero line are tokens of Common.uss (--os-chart-*), which follow the palette; the chart reads them. */

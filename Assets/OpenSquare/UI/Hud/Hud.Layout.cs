@@ -124,13 +124,18 @@ namespace OpenSquare.UI
             {
                 m_TimeOffset = offset;
                 m_TimeZoneId = zoneId;
+                // TRANSLATORS: A tooltip in the hud. {0} is the zone id; {1} is the offset text
                 m_Time.tooltip = Translations.T("Local time: {0} ({1})", zoneId, TimeZones.OffsetText(offset));
             }
             m_PaceLabel.text = clock.Pace switch
             {
+                // TRANSLATORS: A label in the hud. Short text: keep the translation short too
                 CalendarPace.WeekPerHour => Translations.T("1 wk/h"),
+                // TRANSLATORS: A label in the hud. Short text: keep the translation short too
                 CalendarPace.MonthPerHour => Translations.T("1 mo/h"),
+                // TRANSLATORS: A label in the hud. Short text: keep the translation short too
                 CalendarPace.QuarterPerHour => Translations.T("1 qtr/h"),
+                // TRANSLATORS: A label in the hud. Short text: keep the translation short too
                 _ => Translations.T("1 d/h"),
             };
 
@@ -141,12 +146,14 @@ namespace OpenSquare.UI
                 CalendarDate d = clock.Date;
                 bool newYear = d.Month == 1;
                 NotificationFeed.Post(clock.CalendarMs, NotificationArea.General, newYear ? Importance.Notable : Importance.Info,
+                    // TRANSLATORS: "Happy new year: {0}": A text in the hud. {0} is the year | "{0} {1} begins": A text in the hud. {0} is the month name; {1} is the year
                     newYear ? Translations.T("Happy new year: {0}", d.Year) : Translations.T("{0} {1} begins", GameDates.MonthName(d.Month), d.Year));
             }
 
             if (m_LastPace.HasValue && m_LastPace.Value != clock.Pace)
             {
                 NotificationFeed.Post(clock.CalendarMs, NotificationArea.General, Importance.Info,
+                    // TRANSLATORS: A text in the hud. {0} is the pace name
                     Translations.T("Time now runs at {0}.", GameFlow.PaceName(clock.Pace)),
                     GameFlow.PaceMeaning(clock.Pace) + "\n" + Translations.T("F6, or the clock button on the top bar, changes it again."));
             }
@@ -155,7 +162,9 @@ namespace OpenSquare.UI
             {
                 m_PaceTooltipShown = clock.Pace;
                 m_PaceTooltipConstruction = GameSetup.Current.ConstructionSpeed; // it says how long a house takes (#714)
+                // TRANSLATORS: A tooltip in the hud. {0} is the pace name
                 m_Pace.tooltip = Translations.T("Calendar pace: {0}.", GameFlow.PaceName(clock.Pace)) + "\n" + GameFlow.PaceMeaning(clock.Pace) + "\n" +
+                    // TRANSLATORS: A tooltip in the hud. {0} is the pace name
                     Translations.T("Click or press F6 for {0}.", GameFlow.PaceName(GameCalendar.NextPace(clock.Pace)));
             }
 
@@ -229,7 +238,9 @@ namespace OpenSquare.UI
             string target = SettingsPage.ImportanceName(UserSettings.Current.RunUntilMinimum);
             m_RunUntilButton.tooltip = (running
                 ? Translations.T("Running to the next notification. Click or press / to stop.")
+                // TRANSLATORS: A tooltip in the hud. {0} is the fastest
                 : Translations.T("Run to the next notification: {0}× until one arrives, then pause (/).", GameSpeed.Fastest))
+                // TRANSLATORS: A tooltip in the hud. {0} is the target
                 + "\n" + Translations.T("Stops at: {0}. Right-click to change.", target);
         }
 

@@ -40,13 +40,15 @@ namespace OpenSquare.Simulation.Transport
     /// older games keep the ruleset's); version 16 the top speed the player set for
     /// a train line (<see cref="BusLine.TopSpeedKmh"/>, issue #1002; older lines have none);
     /// version 17 a line's own stops for the way back (<see cref="BusLineReturnStop"/>, issue #1321; older
-    /// lines find the stops across the street when the lines are built, as new ones do).
+    /// lines find the stops across the street when the lines are built, as new ones do);
+    /// version 18 the lines the player turned headway holding off for (<see cref="BusLine.HoldingOff"/>,
+    /// issue #718; older lines hold, as they did).
     /// </summary>
     [SaveSection]
     public sealed class TransportSaveSection : SaveSection
     {
         public override string Id => "transport.facilities";
-        public override int Version => 17;
+        public override int Version => 18;
 
         /// <summary>After the roads and utilities they stand beside.</summary>
         public override int Order => 160;
@@ -199,6 +201,16 @@ namespace OpenSquare.Simulation.Transport
                 w.Out.Write(back.Length);
                 foreach (BusLineReturnStop s in back) w.WriteEntity(s.Stop);
             }
+
+            // Version 18: lines with headway holding off (#718), in line order.
+            var notHolding = new List<Entity>();
+            foreach (Entity e in lines)
+            {
+                if (!em.GetComponentData<BusLine>(e).HoldsHeadways) notHolding.Add(e);
+            }
+
+            w.Out.Write(notHolding.Count);
+            foreach (Entity e in notHolding) w.WriteEntity(e);
         }
 
         static void WriteFares(SaveWriter w, EntityManager em)
@@ -396,6 +408,11 @@ namespace OpenSquare.Simulation.Transport
                 ReadReturnStops(r);
             }
 
+            if (r.Version >= 18)
+            {
+                ReadHoldingOff(r);
+            }
+
             if (r.Version < 11)
             {
                 // The roads (and landmark decks) load before this section, so each stop's deck is there (#824).
@@ -439,6 +456,21 @@ namespace OpenSquare.Simulation.Transport
                 if (kmh > Core.Rail.RailSpeedLimits.MaxTopSpeedKmh) continue;
                 BusLine line = em.GetComponentData<BusLine>(e);
                 line.TopSpeedKmh = kmh < Core.Rail.RailSpeedLimits.MinKmh ? (ushort)0 : kmh;
+                em.SetComponentData(e, line);
+            }
+        }
+
+        /// <summary>Lines the player turned headway holding off for (#718); an entry on what is no line is dropped.</summary>
+        static void ReadHoldingOff(SaveReader r)
+        {
+            EntityManager em = r.EntityManager;
+            int count = r.ReadCount(8, what: "the lines not holding headways");
+            for (int i = 0; i < count; i++)
+            {
+                Entity e = r.ReadEntity();
+                if (e == Entity.Null || !em.Exists(e) || !em.HasComponent<BusLine>(e)) continue;
+                BusLine line = em.GetComponentData<BusLine>(e);
+                line.HoldingOff = 1;
                 em.SetComponentData(e, line);
             }
         }

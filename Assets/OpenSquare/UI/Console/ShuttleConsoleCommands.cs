@@ -8,7 +8,7 @@ namespace OpenSquare.UI
 {
     /// <summary>
     /// The <c>shuttle</c> console command (#1197; docs/COMMANDS.md, docs/TRANSIT.md "Car shuttles"):
-    /// the car-shuttle lines, their places, the vehicles queueing at each end and aboard, and their totals.
+    /// the car-shuttle lines, their places, the vehicles queueing at each end and aboard, their totals, and the journeys under way.
     /// </summary>
     static class ShuttleConsoleCommands
     {
@@ -34,7 +34,7 @@ namespace OpenSquare.UI
             if (system.Shuttles.Lines.Count == 0)
             {
                 // TRANSLATORS: console answer of the shuttle command when the city has no car shuttle (a rail line whose trains carry cars or lorries between two terminals).
-                return Translations.T("No car shuttles: open a rail line between two stations with a train that carries road vehicles (the Channel Tunnel's shuttles).");
+                return Translations.T("No car shuttles: open a rail line between two car-shuttle terminals with a train that carries road vehicles (the Channel Tunnel's shuttles).");
             }
 
             var sb = new StringBuilder();
@@ -47,8 +47,26 @@ namespace OpenSquare.UI
                 sb.Append(Translations.T("Line {0}: {1} places a train; queueing {2} and {3}; aboard {4}; driven on {5}, off {6}, left behind {7}{8}",
                     l.Number, places, l.Ends[0].Vehicles, l.Ends[1].Vehicles, aboard, l.Boarded, l.DrivenOff, l.Stranded,
                     // TRANSLATORS: added to a line of the shuttle console command when the shuttle does not run now; starts with a space.
-                    l.Running ? string.Empty : Translations.T(" (not running now)"))).Append('\n');
+                    l.Running ? string.Empty : Translations.T(" (not running now)")));
+                // Which ends are terminals (#1197): an ordinary station at an end takes nobody.
+                if (!l.Ends[0].IsTerminal || !l.Ends[1].IsTerminal)
+                {
+                    // TRANSLATORS: added to a line of the shuttle console command when one end of the car shuttle is an ordinary station, so its trains run empty; starts with a space.
+                    sb.Append(Translations.T(" (an end is not a car-shuttle terminal: nobody boards)"));
+                }
+                else if (l.Beyond >= 0)
+                {
+                    // TRANSLATORS: added to a line of the shuttle console command when one end of the car shuttle is beyond the map edge; starts with a space.
+                    sb.Append(Translations.T(" (to beyond the map)"));
+                }
+
+                sb.Append('\n');
             }
+
+            CarShuttleJourneys j = system.Journeys;
+            // TRANSLATORS: last line of the shuttle console command: journeys with car shuttles under way, {0} people's car trips, {1} lorries, {2} coaches (driving to a terminal, queueing, aboard or driving on).
+            sb.Append(Translations.T("Under way: {0} car trips, {1} lorries, {2} coaches",
+                j.CountOf(ShuttleRider.Trip), j.CountOf(ShuttleRider.Lorry), j.CountOf(ShuttleRider.Coach))).Append('\n');
 
             return sb.ToString().TrimEnd();
         }

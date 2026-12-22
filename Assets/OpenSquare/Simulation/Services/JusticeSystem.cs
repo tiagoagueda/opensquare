@@ -78,9 +78,9 @@ namespace OpenSquare.Simulation.Services
                 foreach ((int _, Entity e) in sorted)
                 {
                     ServiceBuilding b = em.GetComponentData<ServiceBuilding>(e);
-                    ServiceType type = registry.Find(b.TypeKey);
+                    ServiceType type = ServiceGrowth.Of(registry.Find(b.TypeKey), b.Wings);
                     if (type == null) continue;
-                    var p = new ServicePoint { Id = b.Id, TypeKey = b.TypeKey, Open = b.Open, StaffingBp = b.StaffingBp };
+                    var p = new ServicePoint { Id = b.Id, TypeKey = b.TypeKey, Open = b.Open, StaffingBp = b.StaffingBp, Wings = b.Wings };
                     if (type.Demand == ServiceDemand.Cases) courts.Add((e, JusticeCapacity.Room(type, p)));
                     else if (type.Demand == ServiceDemand.Inmates) prisons.Add((e, JusticeCapacity.Room(type, p)));
                 }

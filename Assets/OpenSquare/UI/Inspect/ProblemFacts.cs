@@ -189,26 +189,36 @@ namespace OpenSquare.UI
             RoadWorksKind.Construction => Translations.Mark("Road being built"),
             RoadWorksKind.Rebuild => Translations.Mark("Road being rebuilt"),
             RoadWorksKind.Repair => Translations.Mark("Road being repaired"),
+            // TRANSLATORS: A name or label in the problem facts. Short text: keep the translation short too
             RoadWorksKind.BridgeInspection => Translations.Mark("Bridge inspection"),
+            // TRANSLATORS: A name or label in the problem facts. Short text: keep the translation short too
             RoadWorksKind.BridgeRepair => Translations.Mark("Bridge repairs"),
+            // TRANSLATORS: A name or label in the problem facts. Short text: keep the translation short too
             RoadWorksKind.TunnelMaintenance => Translations.Mark("Tunnel maintenance"),
             RoadWorksKind.TunnelFireRepair => Translations.Mark("Tunnel repairs after a fire"),
             RoadWorksKind.DamageRepair => Translations.Mark("Damaged road being repaired"),
             RoadWorksKind.DebrisClearance => Translations.Mark("Blocked road being cleared"),
+            // TRANSLATORS: A name or label in the problem facts. Short text: keep the translation short too
             _ => Translations.Mark("Road works"),
         };
 
         /// <summary>The short name of one kind of problem, for the filter.</summary>
         public static string Name(BuildingProblem problem) => problem switch
         {
+            // TRANSLATORS: A name or label in the problem facts. Short text: keep the translation short too
             BuildingProblem.Abandoned => Translations.Mark("Abandoned"),
             BuildingProblem.NoRoadAccess => Translations.Mark("No road access"),
+            // TRANSLATORS: A name or label in the problem facts. Short text: keep the translation short too
             BuildingProblem.NoPower => Translations.Mark("No power"),
+            // TRANSLATORS: A name or label in the problem facts. Short text: keep the translation short too
             BuildingProblem.NoWater => Translations.Mark("Water problems"),
+            // TRANSLATORS: A name or label in the problem facts. Short text: keep the translation short too
             BuildingProblem.NoSewage => Translations.Mark("Sewage problems"),
             BuildingProblem.NoWorkers => Translations.Mark("Not enough workers"),
             BuildingProblem.NoCustomers => Translations.Mark("Too few customers"),
+            // TRANSLATORS: A name or label in the problem facts. Short text: keep the translation short too
             BuildingProblem.Crime => Translations.Mark("Crime"),
+            // TRANSLATORS: A name or label in the problem facts. Short text: keep the translation short too
             _ => Translations.Mark("No problems"),
         };
 
@@ -223,6 +233,7 @@ namespace OpenSquare.UI
             BuildingProblem.NoWorkers => new Fact(Translations.Mark("Short of workers: under half its jobs are filled"), FactTone.Warning),
             BuildingProblem.NoCustomers => new Fact(Translations.Mark("Too few customers: it sold little last month"), FactTone.Warning),
             BuildingProblem.Crime => new Fact(Translations.Mark("High crime in this area"), FactTone.Warning),
+            // TRANSLATORS: A name or label in the problem facts. Short text: keep the translation short too
             _ => new Fact(Translations.Mark("No problems"), FactTone.Good),
         };
     }

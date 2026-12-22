@@ -581,7 +581,12 @@ namespace OpenSquare.Tests
         [Test]
         public void NewcomersArriveWhenHomesAndJobsAreFree()
         {
-            Settle(600, 600, 50);
+            // A town past the daily phase of the first residents (EarlyNewcomers.SmallTownResidents, #975), whose
+            // newcomers the monthly step brings; the residents counted, as the game keeps them, so it knows.
+            Settle(1500, 1500, 400);
+            PopulationStatsSystem.RecountNow = true;
+            Tick();
+            Assert.That(Em.GetComponentData<PopulationStats>(People()).Residents, Is.GreaterThanOrEqualTo(EarlyNewcomers.SmallTownResidents), "past the daily phase");
             int before = CountResidents();
             CrossInto(GameCalendar.ToMilliseconds(2026, 2, 1));
             Tick();

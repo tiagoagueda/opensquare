@@ -1253,6 +1253,7 @@ namespace OpenSquare.Simulation.Utilities
                 coaxTotals = FlowTotals(flowResult[UtilityKind.Coax], consumers.Length);
             var telecomTotals = new TelecomTotals { Year = year, ExpectedKbps = Telecom.ExpectedKbps(year), Buildings = consumers.Length };
             int heatCuts = 0;
+            bool utilitiesEverywhere = Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.UtilitiesEverywhere) ?? false;
             for (int i = 0; i < consumers.Length; i++)
             {
                 UtilityService old = em.GetComponentData<UtilityService>(consumerEntities[i]);
@@ -1295,6 +1296,16 @@ namespace OpenSquare.Simulation.Utilities
                     HeatW = s.Heat == PowerService.On ? flows[UtilityKind.Heating].Graph.Consumers[heatConsumer[i]].Demand : 0,
                 };
                 s.Meter.SewerMlps = s.HasSewage ? s.Meter.WaterMlps : 0;
+                if (utilitiesEverywhere)
+                {
+                    // The utilities-everywhere cheat (issue #894): served whatever the networks reach.
+                    s.Power = PowerService.On;
+                    s.Water = WaterService.Ok;
+                    s.Sewage = DrainService.Ok;
+                    s.Storm = DrainService.Ok;
+                    s.PowerOutageSinceMs = s.WaterOutageSinceMs = s.SewageOutageSinceMs = 0;
+                }
+
                 em.SetComponentData(consumerEntities[i], s);
 
                 switch (s.Power)
@@ -1837,10 +1848,13 @@ namespace OpenSquare.Simulation.Utilities
             if (powerOut && !m_PowerOutage)
             {
                 string why = tripped > 0
+                    // TRANSLATORS: A text in the utility system. {0} is the tripped
                     ? Translations.T("Overloaded lines tripped: {0} buildings are dark.", tripped)
+                    // TRANSLATORS: A text in the utility system. {0} is the shed
                     : Translations.T("Not enough electricity: rolling blackouts in {0} buildings.", shed);
                 // What failed and what to do about it (issue #745).
                 why += CauseLines(UtilityKind.Power);
+                // TRANSLATORS: A text in the utility system. Short text: keep the translation short too
                 NotificationFeed.Post(now, NotificationArea.Utilities, Importance.Warning, Translations.T("Blackout"), why, dark);
             }
             else if (!powerOut && m_PowerOutage)
@@ -1851,6 +1865,7 @@ namespace OpenSquare.Simulation.Utilities
             bool waterOut = dry > 0;
             if (waterOut && !m_WaterOutage)
             {
+                // TRANSLATORS: A text in the utility system. {0} is the count
                 // One alert for them all, its number in the title; the timeline groups it with later ones (#679).
                 NotificationFeed.Post(now, NotificationArea.Utilities, Importance.Warning, Translations.N(dry, "{0} building without water", "{0} buildings without water"),
                     Translations.T("Taps running dry: they get too little water or none.") + CauseLines(UtilityKind.Water), dryAt);

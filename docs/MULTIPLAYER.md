@@ -161,16 +161,18 @@ Decision (#1058, #1165): **a picture code the game draws, a password chosen
 by the host, or a game open to the local network only.** The Host card's
 choice is "Picture code" (the default), "Password" or "This network only".
 
-- **A picture code** (#1165). The host's game draws 8 pictures from a set
+- **A picture code** (#1165). The host's game draws 6 pictures from a set
   of 256 with the system's cryptographic generator (`SessionCode.Draw`,
-  `RandomNumberGenerator`): 64 bits, which holds against guessing offline
-  at today's 100,000 rounds. The pictures are Noto Emoji images (Apache
+  `RandomNumberGenerator`): 48 bits. Since SPAKE2 (#1164) nobody can test a
+  guess offline, only one per connection, and the per-address limits count
+  those, so 48 bits are far out of reach (until #1164 it was 8 pictures, 64
+  bits, against guessing offline). The pictures are Noto Emoji images (Apache
   2.0) the game ships as one atlas (`StreamingAssets/SessionCode/pictures.png`,
   built from `SessionCode`'s table by `Tools/sessioncode/build_pictures.py`),
   the same on every system; each has a short name, translated, shown on
   mouse-over, so a code can be read aloud. The set has no look-alikes, skin
   tones, flags, or pictures that are rude or belong to one culture. The code
-  is the game's password: its canonical form (`pictures:` and the eight
+  is the game's password: its canonical form (`pictures:` and the six
   indices in hex, `SessionCode.ToPassword`) is what the proofs are keyed
   on, so nothing on the wire changes. The host and every player who joined
   see the pictures on the Multiplayer page, with a button that copies them
@@ -180,18 +182,18 @@ choice is "Picture code" (the default), "Password" or "This network only".
   case and spacing) or emoji (`SessionCode.TryParse`); `-ospassword` takes
   the same. Text that reads as a code counts as that code on the host and
   the joiner alike (`SessionCode.Normalise`). The length and the set's size
-  are `SessionCode.Length` and `SessionCode.SetSize`: with a
-  password-authenticated key exchange (#1164) a shorter code would do.
+  are `SessionCode.Length` and `SessionCode.SetSize`.
 - **A password.** The host may give the game a password (the Host card's
   Password, `-ospassword WORD`; at most 128 characters, spaces around it
   dropped). A joiner gives it in "Game password, to join" (or
-  `-ospassword`). It never travels: the coordinator answers a Hello with a
-  Challenge (16 random bytes), and the joiner answers with a Proof, an
-  HMAC-SHA256 of the challenge and the connection's binding keyed by the
-  password (`LockstepSession.PasswordProof`; "Encryption"), so a proof is
-  good on that one connection only. The coordinator then proves the
-  password too, in Welcome (`HostProof`); a joiner whose game cannot ends
-  ("the game did not prove it knows the password"). Without the password the joiner ends
+  `-ospassword`). It never travels, and nothing that does lets anyone test
+  a guess at it offline: the two sides run SPAKE2 ("Password-authenticated
+  key exchange", #1164). The coordinator answers a Hello with a Challenge
+  (the game's salt and its share), the joiner answers with a Proof (its
+  share and its confirmation, bound to the connection's binding, so good
+  on that one connection only), and the coordinator proves the password
+  too, with its own confirmation in Welcome (`HostProof`); a joiner whose
+  game cannot ends ("the game did not prove it knows the password"). Without the password the joiner ends
   with `PasswordNeeded`; with a wrong one, `WrongPassword`. The host sees the
   password on the Multiplayer page while it hosts, to pass on; so does every
   player who joined, since in a serverless game anyone may become the
@@ -205,7 +207,8 @@ choice is "Picture code" (the default), "Password" or "This network only".
   `-osserver` without `-ospassword` host such a game.
 - **A dedicated server's admin secret** (`-osadmin SECRET`, needed with a
   password). A joiner who also gives it (`-osadmin`, proved like the
-  password) is the server's admin (`LockstepSession.IsAdmin`): only an admin
+  password, in a SPAKE2 exchange of its own that the server opens in its
+  Challenge only when it has a secret, #1164) is the server's admin (`LockstepSession.IsAdmin`): only an admin
   is seated as head by the server's lobby, first come or by a plan
   ("Lobby"). On a dedicated server without an admin secret (so without a
   password: open to its own network only) anyone may head, as before.
@@ -221,20 +224,46 @@ choice is "Picture code" (the default), "Password" or "This network only".
   keyed by the link proof (`LockstepSession.BoundLinkProof`). The joiner
   sends its PeerHello once the link's key exchange is over, and a PeerHello
   heard and passed on over another connection is refused.
-- **Guessing offline costs work** (protocol 6, #1079). Whoever a joiner
-  dials sees its proof and the challenge, and could try passwords against
-  them without any more network. So the proofs are not keyed by the
-  password itself but by a key stretched from it: PBKDF2-HMAC-SHA256 (RFC
-  8018) of the password's UTF-8 bytes, salted with the label
-  `OpenSquare key 6` and the challenge's 16 bytes, 100,000 rounds
-  (`LockstepSession.KeyIterations`), 32 bytes. Every machine works out the
-  same key from the same password and challenge, so a joiner and a
-  coordinator agree whatever their systems; a test pins the proof for a
-  fixed password, challenge and binding. The cost is about 50 ms on a
-  desktop, once on the joiner and once on the coordinator for each join
-  (the last key is kept for the admin proof and the host's proof), and a
-  long, unusual password still matters most. A password-authenticated key
-  exchange would keep even that from an eavesdropper; it is left.
+- **Password-authenticated key exchange** (protocol 9, #1164). Decision
+  (#1164): SPAKE2 (RFC 9382), our own, on the platform's crypto, no new
+  library; the admin secret has its own exchange. Before it, whoever a
+  joiner dialled saw a proof it could try passwords against offline
+  (protocol 6 made each try cost 100,000 hashes, #1079). With SPAKE2 what
+  travels is a share masked by the password and a confirmation under a key
+  that needs both sides' secret exponents: someone who does not know the
+  password, in between or posing as the game, gets one guess per
+  connection, which the coordinator counts against the address ("Per
+  address") and a joiner sees fail.
+  - *Why our own.* The game's profile (.NET Standard 2.1 on Unity's Mono
+    and IL2CPP) has no elliptic curves, so no library's SPAKE2, CPace or
+    OPAQUE runs on it; BouncyCastle (MIT) has only J-PAKE, which needs one
+    more round trip and a 6 MB library, and SRP, which (like OPAQUE) is
+    for a server that stores a verifier: in a serverless game every player
+    may coordinate and knows the password, so the exchange is balanced.
+    `Spake2` (`NetPake.cs`) is the RFC's construction in the prime-order
+    subgroup of ffdhe3072, the group of the connection's own key exchange,
+    with `BigInteger`, SHA-256, HKDF and HMAC only.
+  - *The group*: the squares mod p (order q = (p-1)/2, generator 2,
+    cofactor 2), elements as 384 bytes big-endian. M and N are hashed from
+    the seeds `OpenSquare SPAKE2 ffdhe3072 M` and `... N` (HKDF-SHA256 to
+    400 bytes, mod p, squared), so nobody knows their logarithms.
+  - *w*: PBKDF2-HMAC-SHA256 of the cleaned secret's UTF-8 bytes, salted
+    with `OpenSquare spake2 9`, a zero byte and the game's salt (16 random
+    bytes the coordinator draws once), 100,000 rounds, 32 bytes
+    (`Spake2.SecretScalar`; the RFC asks for a slow hash). The coordinator
+    works it out once per game; a joiner once per join, about 50 ms each.
+  - *The exchange*: the joiner (A) sends pA = g^x·M^w, the coordinator (B)
+    pB = g^y·N^w, x and y 384 random bits (as RFC 7919 allows for this
+    group); K = ((pB·N^-w)^x)^2 = ((pA·M^-w)^y)^2, the square taking out
+    the cofactor. A share outside 2..p-2, or a K of 1, ends the exchange.
+  - *Keys*: the transcript, Ke, Ka, KcA, KcB and the confirmations are the
+    RFC's (section 4), with identities `OpenSquare joiner` and
+    `OpenSquare coordinator` and as associated data `OpenSquare password`
+    (or `admin`), a zero byte and the connection's binding. A test checks
+    the key schedule against the RFC's own vectors, another pins a whole
+    exchange worked out with another implementation.
+  - *Cost*: the coordinator's work per joiner is a few short powers, less
+    than the 100,000 hashes each Proof cost it before.
 - **Per address.** One address gets at most 4 new player numbers a minute
   (`MaxNewPlayersPerAddress`) and may give 5 wrong passwords, admin secrets
   or rejoin tokens a minute (`MaxBadProofsPerAddress`); past either it is
@@ -251,9 +280,8 @@ choice is "Picture code" (the default), "Password" or "This network only".
   (left during the save, never linked) gives its number back; a player who
   played keeps theirs for coming back.
 - **Limits.** The password is shared: anyone who has it can join and pass
-  it on. A coordinator a joiner dials could try passwords against its
-  answer offline, so a joiner should dial only games it means to join.
-  Switches are visible to other users of the same machine (a process list).
+  it on. A game a joiner dials that is not the one it meant gets one guess
+  at the password from it (#1164), nothing to guess with offline. Switches are visible to other users of the same machine (a process list).
   A password cannot start with `-` on the command line.
 
 ## Transport
@@ -351,8 +379,8 @@ is simply closed.
 
 **Limits.** The
 key of a game lasts as long as its listener; nothing is remembered between
-games. A password is still open to guessing offline by whoever a joiner
-dials, but each guess now costs 100,000 hashes ("Who may join"). Someone on the path can still cut a connection, or
+games. A password is no longer open to guessing offline, even by whoever a
+joiner dials (SPAKE2, protocol 9, #1164; "Who may join"). Someone on the path can still cut a connection, or
 delay it.
 
 ### A peer that falls behind
@@ -396,7 +424,7 @@ the in-memory network does the same for tests (`ABusyMeshPeerIsWaitedForNotDropp
 
 Every message is one frame: a kind byte (`NetMessageKind`) and a
 little-endian body, sealed on TCP ("Encryption"). `NetCodec.ProtocolVersion`
-(8) is in the key exchange and in Hello; peers of different versions refuse
+(9) is in the key exchange and in Hello; peers of different versions refuse
 each other there. Reading checks every bound
 (`NetLimits`): names 96 bytes, texts 512, a command 512 KiB, 1024 commands and
 768 KiB of commands per message, a save chunk 256 KiB, a save 512 MiB, 16
@@ -408,10 +436,10 @@ paths: commands, lobby data, mod digests and saves are opaque bytes here.
 | Message | From, to | Body |
 | --- | --- | --- |
 | Hello | joiner, anyone | magic `OSKY`, protocol, game version, name, mod-set digest, listen port, returning player |
-| Challenge | coordinator, joiner | 16 random bytes, whether a password is needed (sent when the game has a password or admin secret, or for a return) |
-| Proof | joiner, coordinator | password proof, admin proof, rejoin token (each 32 bytes at most; empty when not asked) |
+| Challenge | coordinator, joiner | the game's salt (16 bytes), its SPAKE2 share for the password and for the admin secret (384 bytes each; empty when the game has none) (sent when the game has a password or admin secret, or for a return; #1164) |
+| Proof | joiner, coordinator | SPAKE2 share and confirmation for the password, the same for the admin secret (384 and 32 bytes; empty when not asked or not known), rejoin token (32 bytes at most) |
 | KeyExchange | listener, dialler (first frame, in the clear) | magic, protocol, suite, its key share ("Encryption") |
-| Welcome | coordinator, joiner | player number, its new rejoin token, the coordinator's password proof (empty without a password), session settings (kind, ticks per turn, delay, players, heartbeat, timeout, base tick, hash interval, opaque game settings), coordinator, peers (number, name, address, rejoin check in a mesh, connect-to) |
+| Welcome | coordinator, joiner | player number, its new rejoin token, the coordinator's SPAKE2 confirmation for the password (empty without a password), session settings (kind, ticks per turn, delay, players, heartbeat, timeout, base tick, hash interval, opaque game settings), coordinator, peers (number, name, address, rejoin check in a mesh, connect-to) |
 | Refused | coordinator, joiner | reason (`NetRefusal`), text |
 | Redirect | mesh peer, joiner | the coordinator's address |
 | PeerHello | mesh joiner, peer (and back) | player, link proof bound to the connection (empty on the way back), listen port |

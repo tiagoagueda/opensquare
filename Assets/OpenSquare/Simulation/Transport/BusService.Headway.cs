@@ -63,7 +63,7 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>Seconds a vehicle serving place <paramref name="index"/> is held beyond its dwell (at a terminus, beyond its layover); 0 when it need not wait.</summary>
         float BalancingHold(Line line, Run run, int index, ulong tick)
         {
-            if (!HeadwayBalancing.Applies(line.Mode) || line.Freight || line.Runs.Count < 2 || index == line.OutsideIndex
+            if (line.HoldingOff || !HeadwayBalancing.Applies(line.Mode) || line.Freight || line.Runs.Count < 2 || index == line.OutsideIndex
                 || index < 0 || index >= line.LegSeconds.Count)
             {
                 return 0f;

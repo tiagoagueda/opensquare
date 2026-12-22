@@ -13,6 +13,14 @@
 # switch_throw_seconds to throw it, switch_length_m of moving beam and
 # switch_speed_ms through it; a suspended line turns round a loop of
 # loop_radius_m at each end instead of a crossover.
+# Depots (issue #1145): a line's trains are kept and serviced in a depot
+# reached through a switch on its beam (or on a beam it shares); depot_form
+# is "traverser" (a transfer table carrying a section of beam sideways to the
+# stabling beams, as on straddle lines) or "fan" (a fan of switches in the
+# hanging rail, as at Wuppertal's Vohwinkel depot); depot_bays the trains it
+# holds; depot_cents and depot_upkeep_year_cents its price and a year's
+# upkeep; depot_running_height_m the stabling beams' running surface over
+# the yard.
 
 catalog = "monorails"
 
@@ -57,6 +65,11 @@ switch_upkeep_year_cents = 6_000_000
 switch_throw_seconds = 20.0
 switch_length_m = 25.0
 switch_speed_ms = 7.0
+depot_form = "traverser"
+depot_bays = 8
+depot_cents = 1_800_000_000
+depot_upkeep_year_cents = 50_000_000
+depot_running_height_m = 1.2
 
 ["monorail.suspended"]
 name = "Suspended monorail"
@@ -102,3 +115,8 @@ switch_throw_seconds = 12.0
 switch_length_m = 15.0
 switch_speed_ms = 5.5
 loop_radius_m = 15.0
+depot_form = "fan"
+depot_bays = 10
+depot_cents = 1_200_000_000
+depot_upkeep_year_cents = 40_000_000
+depot_running_height_m = 6.0

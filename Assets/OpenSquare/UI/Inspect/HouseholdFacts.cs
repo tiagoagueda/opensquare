@@ -15,10 +15,14 @@ namespace OpenSquare.UI
         public static string Activity(int activity) => activity switch
         {
             0 => Translations.Mark("Under school age"),
+            // TRANSLATORS: A name or label in the household facts. Short text: keep the translation short too
             1 => Translations.Mark("At school"),
+            // TRANSLATORS: A name or label in the household facts. Short text: keep the translation short too
             2 => Translations.Mark("At university"),
+            // TRANSLATORS: A name or label in the household facts. Short text: keep the translation short too
             3 => Translations.Mark("Working"),
             4 => Translations.Mark("Looking for work"),
+            // TRANSLATORS: A name or label in the household facts. Short text: keep the translation short too
             _ => Translations.Mark("Retired"),
         };
 
@@ -34,19 +38,26 @@ namespace OpenSquare.UI
         /// <summary>The kind of household, as censuses count them (<c>HouseholdKind</c>).</summary>
         public static string Kind(int kind) => kind switch
         {
+            // TRANSLATORS: A name or label in the household facts. Short text: keep the translation short too
             0 => Translations.Mark("Single person"),
+            // TRANSLATORS: A name or label in the household facts. Short text: keep the translation short too
             1 => Translations.Mark("Couple"),
             2 => Translations.Mark("Couple with children"),
+            // TRANSLATORS: A name or label in the household facts. Short text: keep the translation short too
             3 => Translations.Mark("Single parent"),
+            // TRANSLATORS: A name or label in the household facts. Short text: keep the translation short too
             _ => Translations.Mark("Shared household"),
         };
 
         /// <summary>Highest education completed (<c>Education</c>).</summary>
         public static string Education(int education) => education switch
         {
+            // TRANSLATORS: A name or label in the household facts. Short text: keep the translation short too
             0 => Translations.Mark("No schooling"),
+            // TRANSLATORS: A name or label in the household facts. Short text: keep the translation short too
             1 => Translations.Mark("Basic school"),
             2 => Translations.Mark("Secondary school"),
+            // TRANSLATORS: A name or label in the household facts. Short text: keep the translation short too
             _ => Translations.Mark("University"),
         };
 
@@ -62,11 +73,17 @@ namespace OpenSquare.UI
         /// <summary>Why someone travels (<c>TripPurpose</c>), as "to ...".</summary>
         public static string Purpose(int purpose) => purpose switch
         {
+            // TRANSLATORS: A name or label in the household facts. Short text: keep the translation short too
             0 => Translations.Mark("To work"),
+            // TRANSLATORS: A name or label in the household facts. Short text: keep the translation short too
             1 => Translations.Mark("To school"),
+            // TRANSLATORS: A name or label in the household facts. Short text: keep the translation short too
             2 => Translations.Mark("Shopping"),
+            // TRANSLATORS: A name or label in the household facts. Short text: keep the translation short too
             3 => Translations.Mark("Going out"),
+            // TRANSLATORS: A name or label in the household facts. Short text: keep the translation short too
             6 => Translations.Mark("Evacuating"),
+            // TRANSLATORS: A name or label in the household facts. Short text: keep the translation short too
             _ => Translations.Mark("Back home"),
         };
 
@@ -75,7 +92,9 @@ namespace OpenSquare.UI
         /// leaving below 50 (see <c>HouseholdRules.LeaveChancePer10000</c>).
         /// </summary>
         public static Fact Satisfaction(int satisfaction) =>
+            // TRANSLATORS: A name or label in the household facts. Short text: keep the translation short too
             satisfaction >= 60 ? new Fact(Translations.Mark("Happy here"), FactTone.Good)
+            // TRANSLATORS: A name or label in the household facts. Short text: keep the translation short too
             : satisfaction >= 50 ? new Fact(Translations.Mark("Settled"), FactTone.Normal)
             : satisfaction >= 30 ? new Fact(Translations.Mark("Unhappy: may move away"), FactTone.Warning)
             : new Fact(Translations.Mark("Very unhappy: likely to leave the city"), FactTone.Bad);
@@ -100,6 +119,7 @@ namespace OpenSquare.UI
 
         /// <summary>A household's name on its card: "The Silva household", or null when no name is known.</summary>
         public static string HouseholdName(string familyName) =>
+            // TRANSLATORS: A text in the household facts. {0} is the family name
             string.IsNullOrWhiteSpace(familyName) ? null : Translations.T("The {0} household", familyName);
 
         /// <summary>A part of a whole in tenths of a percent (0 when the whole is not positive).</summary>

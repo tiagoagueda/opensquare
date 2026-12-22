@@ -65,29 +65,42 @@ namespace OpenSquare.Simulation.Utilities
             string name = p.District != 0 && MapSession.HasMap ? MapSession.Current.Districts.Find(p.District)?.Name : null;
             LocalText title = p.Kind switch
             {
+                // TRANSLATORS: A name or label in the utility system. {0} is a value
                 SinglePointKind.Substation => name != null ? new LocalText(Translations.Mark("{0} hangs on a single substation"), name)
                     : new LocalText(Translations.Mark("A neighbourhood hangs on a single substation")),
+                // TRANSLATORS: A name or label in the utility system. {0} is a value
                 SinglePointKind.Pump => name != null ? new LocalText(Translations.Mark("{0} hangs on a single pump"), name)
                     : new LocalText(Translations.Mark("A neighbourhood hangs on a single pump")),
+                // TRANSLATORS: A name or label in the utility system. {0} is a value
                 SinglePointKind.TreatmentWorks => name != null ? new LocalText(Translations.Mark("{0} hangs on a single treatment works"), name)
                     : new LocalText(Translations.Mark("A neighbourhood hangs on a single treatment works")),
+                // TRANSLATORS: A name or label in the utility system. {0} is a value
                 _ when kind == UtilityKind.Power => name != null ? new LocalText(Translations.Mark("{0} hangs on a single power line"), name)
                     : new LocalText(Translations.Mark("A neighbourhood hangs on a single power line")),
+                // TRANSLATORS: A name or label in the utility system. {0} is a value
                 _ when kind == UtilityKind.Gas => name != null ? new LocalText(Translations.Mark("{0} hangs on a single gas main"), name)
                     : new LocalText(Translations.Mark("A neighbourhood hangs on a single gas main")),
+                // TRANSLATORS: A name or label in the utility system. {0} is a value
                 _ when kind == UtilityKind.Heating => name != null ? new LocalText(Translations.Mark("{0} hangs on a single heating main"), name)
                     : new LocalText(Translations.Mark("A neighbourhood hangs on a single heating main")),
+                // TRANSLATORS: A name or label in the utility system. {0} is a value
                 _ when kind != UtilityKind.Water => name != null ? new LocalText(Translations.Mark("{0} hangs on a single telecom cable"), name)
                     : new LocalText(Translations.Mark("A neighbourhood hangs on a single telecom cable")),
+                // TRANSLATORS: A name or label in the utility system. {0} is a value
                 _ => name != null ? new LocalText(Translations.Mark("{0} hangs on a single water main"), name)
                     : new LocalText(Translations.Mark("A neighbourhood hangs on a single water main")),
             };
             string body = kind switch
             {
+                // TRANSLATORS: A text in the utility system. {0} is the units
                 UtilityKind.Power => Translations.T("If it fails, {0} homes and jobs lose electricity. A second way in keeps them on.", p.Units),
+                // TRANSLATORS: A text in the utility system. {0} is the units
                 UtilityKind.Gas => Translations.T("If it fails, {0} homes and jobs lose gas. A second way in keeps them supplied.", p.Units),
+                // TRANSLATORS: A text in the utility system. {0} is the units
                 UtilityKind.Heating => Translations.T("If it fails, {0} homes and jobs lose district heat. A second way in keeps them warm.", p.Units),
+                // TRANSLATORS: A text in the utility system. {0} is the units
                 UtilityKind.Fibre or UtilityKind.Copper or UtilityKind.Coax => Translations.T("If it fails, {0} homes and jobs lose their telecom line. A second way in keeps them connected.", p.Units),
+                // TRANSLATORS: A text in the utility system. {0} is the units
                 _ => Translations.T("If it fails, {0} homes and jobs lose water. A second way in keeps them supplied.", p.Units),
             };
             NotificationFeed.Post(now, NotificationArea.Utilities, Importance.Warning, title, body, at);

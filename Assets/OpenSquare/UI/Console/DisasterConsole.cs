@@ -45,11 +45,13 @@ namespace OpenSquare.UI
                 if (args.Length < 2 || !int.TryParse(args[1], NumberStyles.Integer, Inv, out int id)) return UsageText;
                 if (!s.Settings.GodMode) return Translations.T("Disasters can only be set off by hand in god mode.");
                 CommandQueue.Enqueue(new EndDisasterCommand(id));
+                // TRANSLATORS: Console output in the disaster console. {0} is the to string
                 return Translations.T("Disaster {0} ends at the next step.", id.ToString(Inv));
             }
 
             string kindId = args[0].ToLowerInvariant();
             DisasterKind kind = s.Registry.Get(kindId);
+            // TRANSLATORS: Console output in the disaster console. {0} is the kind id
             if (kind == null) return Translations.T("No disaster kind '{0}'. Try 'disaster' for the list.", kindId);
             string cannot = s.CannotTrigger(kindId);
             if (cannot != null) return Translations.T(cannot);
@@ -72,6 +74,7 @@ namespace OpenSquare.UI
             }
 
             CommandQueue.Enqueue(new TriggerDisasterCommand(kindId, severity, at));
+            // TRANSLATORS: Console output in the disaster console. {0} is the t
             return Translations.T("{0} strikes from the next step.", Translations.T(kind.Name));
         }
 
@@ -79,6 +82,7 @@ namespace OpenSquare.UI
         {
             var sb = new StringBuilder();
             sb.Append(s.Settings.Natural
+                // TRANSLATORS: Console output in the disaster console. {0} is a number
                 ? Translations.T("Disasters are on, at {0} times the realistic rate.", DisplayUnits.Number(s.Settings.Frequency, "0.0#"))
                 : Translations.T("Disasters are off: none happen by themselves."));
             if (s.Settings.GodMode) sb.Append(' ').Append(Translations.T("God mode: any of them can be set off by hand."));
@@ -89,8 +93,10 @@ namespace OpenSquare.UI
                 double rate = s.YearlyRate(k);
                 string often = k.GodModeOnly ? Translations.T("god mode only")
                     : !k.AllowedAt(s.Site) ? Translations.T("cannot happen on this map")
+                    // TRANSLATORS: Console output in the disaster console. {0} is a number
                     : rate > 0 ? Translations.T("once in {0} years", DisplayUnits.Number(1d / rate, "#,0.#"))
                     : Translations.T("never by itself");
+                // TRANSLATORS: Console output in the disaster console. {0} is a value; {1} is the t; {2} is the often
                 sb.Append(Translations.T("{0} ({1}): {2}.", k.Id, Translations.T(k.Name), often));
             }
 
@@ -101,6 +107,7 @@ namespace OpenSquare.UI
 
             foreach (Disaster d in s.Active)
             {
+                // TRANSLATORS: Console output in the disaster console. {0} is the to string; {1} is a name; {2} is a number; {3} is the phase name; {4} is a number; {5} is a length
                 sb.Append('\n').Append(Translations.T("Disaster {0}: {1}, severity {2}, {3}, at {4}, {5}.", d.Id.ToString(Inv), d.Name,
                     DisplayUnits.Number(d.Severity, "0.00"), PhaseName(d.Phase),
                     DisplayUnits.Number(d.Place.X, "0") + ", " + DisplayUnits.Number(d.Place.Z, "0"), DisplayUnits.Length(d.RadiusM)));
@@ -112,9 +119,12 @@ namespace OpenSquare.UI
 
         static string PhaseName(DisasterPhase phase) => phase switch
         {
+            // TRANSLATORS: Console output in the disaster console. Short text: keep the translation short too
             DisasterPhase.Warning => Translations.T("coming"),
+            // TRANSLATORS: Console output in the disaster console. Short text: keep the translation short too
             DisasterPhase.Impact => Translations.T("striking"),
             DisasterPhase.Aftermath => Translations.T("in its aftermath"),
+            // TRANSLATORS: Console output in the disaster console. Short text: keep the translation short too
             _ => Translations.T("over"),
         };
     }

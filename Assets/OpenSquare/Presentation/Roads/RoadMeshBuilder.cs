@@ -60,6 +60,7 @@ namespace OpenSquare.Presentation.Roads
             new List<int>(), new List<int>(), new List<int>(), new List<int>(), new List<int>(),
             new List<int>(), // 10: yellow markings (RoadMeshBuilder.Markings.cs)
             new List<int>(), new List<int>(), // 11, 12: block pavers and calçada (#1134)
+            new List<int>(), // 13: the glass tube's glass (#1179, RoadMeshBuilder.Tubes.cs)
         };
 
         /// <summary>While true, points carry their own heights (a viaduct deck) instead of being laid on the ground.</summary>
@@ -77,17 +78,20 @@ namespace OpenSquare.Presentation.Roads
             ForkWarps.Clear();
             SurfaceBias = 0f;
             m_PlateKind = NoPlate;
+            m_TubeRuns.Clear();
             foreach (List<int> list in m_Triangles)
             {
                 list.Clear();
             }
+
+            ClearLevelsOfDetail();   // #1178
         }
 
         /// <summary>The vertices built so far, laid on the ground (tests read the mesh without making a Unity mesh).</summary>
         public IReadOnlyList<Vector3> Vertices => m_Vertices;
 
         /// <summary>The triangles of one submesh so far, three indices into <see cref="Vertices"/> each.</summary>
-        public IReadOnlyList<int> TrianglesOf(int subMesh) => m_Triangles[subMesh];
+        public IReadOnlyList<int> TrianglesOf(int subMesh) => NearTriangles(subMesh);   // as drawn near (#1178)
 
         public void ToMesh(Mesh mesh)
         {
@@ -101,7 +105,7 @@ namespace OpenSquare.Presentation.Roads
             mesh.subMeshCount = m_Triangles.Length;
             for (int i = 0; i < m_Triangles.Length; i++)
             {
-                mesh.SetTriangles(m_Triangles[i], i, calculateBounds: false);
+                mesh.SetTriangles(NearTriangles(i), i, calculateBounds: false);   // the near level of detail (#1178)
             }
 
             mesh.RecalculateBounds();
@@ -139,8 +143,14 @@ namespace OpenSquare.Presentation.Roads
                     return;
                 }
 
-                AddSegmentStrips(centre, length, section);
-                if (deck)
+                // A vacuum tube has no track bed and no deck: its tubes stand on pylons or lie on a plinth (#1179, RoadMeshBuilder.TubeSupports.cs).
+                bool tube = IsTube(section);
+                AddSegmentStrips(centre, length, section, trackBed: !tube);
+                if (tube)
+                {
+                    AddTubeSupports(centre, length, section, piers);
+                }
+                else if (deck)
                 {
                     AddDeckUnderside(centre, length, section.HalfWidth);
                     if (piers)
@@ -155,7 +165,8 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
-        void AddSegmentStrips(in Bezier3 centre, float length, CrossSection section)
+        /// <summary>A section's strips, lines and track; without <paramref name="trackBed"/> only its track (a vacuum tube's tubes, #1179).</summary>
+        void AddSegmentStrips(in Bezier3 centre, float length, CrossSection section, bool trackBed = true)
         {
             PatternAlong(centre.D - centre.A);
             int lanes = section.Lanes.Count;
@@ -182,7 +193,7 @@ namespace OpenSquare.Presentation.Roads
                 float3 p = m_SliceP[i];
                 float3 r = m_SliceR[i];
                 // An open movable span leaves its stretch of the deck to the moving leaves (#564, RoadMeshBuilder.Pockets.cs).
-                if (i > 0 && !InDeckGap((i - 1) / (float)steps, t))
+                if (trackBed && i > 0 && !InDeckGap((i - 1) / (float)steps, t))
                 {
                     bool stops = StopShape != null; // a street round its tram stops (#1286, RoadMeshBuilder.Stops.cs)
                     if (stops) AddStopSlice(i, (i - 1) / (float)steps, t, edges, raised, subMesh);
@@ -208,11 +219,12 @@ namespace OpenSquare.Presentation.Roads
             if (Pockets.Count > 0) AddPocketMarkings(centre, length, edges);
 
             // Lines by the region's rules: centre, lane and edge lines (RoadMeshBuilder.Markings.cs, #1139).
-            AddLaneLines(centre, length, section, edges);
+            if (trackBed) AddLaneLines(centre, length, section, edges);
 
             // Track: two rails on every track, on sleepers where it is a railway.
             float gauge = OpenSquare.Core.Rail.TrackGauges.OrStandard(section.TrackGaugeMm) / 1000f;
             OpenSquare.Core.Rail.TrackLook look = TrackLookOf(section);
+            bool glazed = GlazedOf(section);
             for (int k = 0; k < lanes; k++)
             {
                 LaneType type = section.Lanes[k].Type;
@@ -226,7 +238,7 @@ namespace OpenSquare.Presentation.Roads
                 if (type == LaneType.Rail && look != OpenSquare.Core.Rail.TrackLook.Ballasted)
                 {
                     // A maglev's guideway beam or a vacuum tube (#420), not rails on sleepers.
-                    AddGuidewayTrack(centre, length, middle, look);
+                    AddGuidewayTrack(centre, length, middle, look, glazed, IsTrough(section));
                     continue;
                 }
                 Surface surface = section.Lanes[k].Surface;
@@ -287,7 +299,11 @@ namespace OpenSquare.Presentation.Roads
         /// air (a viaduct's joint, #837), and a maglev's beam or a vacuum tube
         /// instead of rails where <paramref name="look"/> says so, as along its segments.
         /// </summary>
-        public void AddTrackThrough(in Bezier3 curve, float gaugeMetres, bool onBallast, bool crossing, bool deck, OpenSquare.Core.Rail.TrackLook look)
+        public void AddTrackThrough(in Bezier3 curve, float gaugeMetres, bool onBallast, bool crossing, bool deck, OpenSquare.Core.Rail.TrackLook look) =>
+            AddTrackThrough(curve, gaugeMetres, onBallast, crossing, deck, look, glazed: false);
+
+        /// <summary>As above; a vacuum tube of glass above where <paramref name="glazed"/> (#1179), as along its segments.</summary>
+        public void AddTrackThrough(in Bezier3 curve, float gaugeMetres, bool onBallast, bool crossing, bool deck, OpenSquare.Core.Rail.TrackLook look, bool glazed)
         {
             bool onDeck = m_OnDeck;
             m_OnDeck = deck;
@@ -296,7 +312,7 @@ namespace OpenSquare.Presentation.Roads
                 float length = math.max(0.1f, curve.Length());
                 if (look != OpenSquare.Core.Rail.TrackLook.Ballasted)
                 {
-                    AddGuidewayTrack(curve, length, 0f, look);
+                    AddGuidewayTrack(curve, length, 0f, look, glazed);
                     return;
                 }
 

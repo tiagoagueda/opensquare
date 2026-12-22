@@ -148,8 +148,10 @@ namespace OpenSquare.Tests
             Assert.That(TransitVehicleCatalog.AtGauge(generic, TrainRoutes.GaugeOf(generic, RailRules.Current)), Is.SameAs(generic));
 
             TransitVehicleType ownGauge = TransitVehicleCatalog.Type("highspeed.8car");
-            Assert.That(TransitVehicleCatalog.AtGauge(ownGauge, RailRules.IberianGaugeMm), Is.Null, "a train with its own gauge is not rebuilt");
-            Assert.That(TransitVehicleCatalog.Type("highspeed.8car@1668"), Is.Null);
+            // A train of its own gauge is regauged only to a gauge with a loading gauge its body fits: Iberian gauge has one since #966.
+            TransitVehicleType regauged = TransitVehicleCatalog.AtGauge(ownGauge, RailRules.IberianGaugeMm);
+            Assert.That(regauged?.Id, Is.EqualTo("highspeed.8car@1668"), "new bogies for Iberian gauge (#966)");
+            Assert.That(TransitVehicleCatalog.AtGauge(ownGauge, RailRules.MetreGaugeMm), Is.Null, "a train with its own gauge is not rebuilt to a gauge with no loading gauge");
             Assert.That(TransitVehicleCatalog.AtGauge(TransitVehicleCatalog.DefaultFor(TransitMode.Bus), RailRules.IberianGaugeMm), Is.Null);
         }
 

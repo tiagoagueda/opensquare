@@ -121,6 +121,7 @@ namespace OpenSquare.UI
             m_OverlayButton = new Button(ToggleOverlayPopup) { name = "overlays" };
             m_OverlayButton.AddToClassList("os-tool");
             m_OverlayButton.Add(new Icon(IconKind.Layers));
+            // TRANSLATORS: A tooltip in the hud. Short text: keep the translation short too
             Ui.LocaliseTooltip(m_OverlayButton, "Overlays");
             overlays.Add(Ui.Box("os-tool-group-buttons").With(m_OverlayButton));
             overlays.AddToClassList("os-last");

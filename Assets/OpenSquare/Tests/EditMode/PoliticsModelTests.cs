@@ -1058,5 +1058,18 @@ namespace OpenSquare.Tests
             Assert.AreEqual(w.Scandals, b.Scandals);
             CollectionAssert.AreEqual(Save(w), Save(b));
         }
+
+        [Test]
+        public void AlwaysPopularKeepsApprovalFullAndTrustUp()
+        {
+            // Issue #894.
+            PoliticsWorld w = World(out _);
+            w.AlwaysPopular = true;
+            w.Electorate.UpdateApproval(w);
+            Assert.AreEqual(10_000, w.Electorate.ApprovalBp, "every household approves");
+            int trust = w.MayorParty.TrustBp;
+            RunDays(w, 200);
+            Assert.GreaterOrEqual(w.MayorParty.TrustBp, trust, "trust does not fall");
+        }
     }
 }

@@ -25,10 +25,14 @@ namespace OpenSquare.UI
         static readonly (LaneVehicles vehicle, string icon, string name)[] Users =
         {
             (LaneVehicles.Car, "car", Translations.Mark("Cars and vans")),
+            // TRANSLATORS: A name or label in the lane editor lane rules. Short text: keep the translation short too
             (LaneVehicles.Motorcycle, "motorbike", Translations.Mark("Motorcycles")),
+            // TRANSLATORS: A name or label in the lane editor lane rules. Short text: keep the translation short too
             (LaneVehicles.Lorry, "truck", Translations.Mark("Lorries")),
             (LaneVehicles.Bus, "bus", Translations.Mark("Buses and coaches")),
+            // TRANSLATORS: A name or label in the lane editor lane rules. Short text: keep the translation short too
             (LaneVehicles.Taxi, "car-taxi-front", Translations.Mark("Taxis")),
+            // TRANSLATORS: A name or label in the lane editor lane rules. Short text: keep the translation short too
             (LaneVehicles.Bike, "bike", Translations.Mark("Bicycles")),
         };
 

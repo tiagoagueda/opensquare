@@ -240,10 +240,45 @@ namespace OpenSquare.Tests
             Assert.That(rail.HandlingOf("general").MillisecondsPerTonne, Is.EqualTo(115_000), "a kind left out keeps its default");
         }
 
+        [Test]
+        public void ARulesetSetsTheCarShuttlesFaresAndCheckIn()
+        {
+            // Issue #1197: the [car_shuttles] table; keys left out keep their defaults.
+            const string source = "return { id = 'x', transit = { car_shuttles = { car_fare = 42.5, boarding_closes_seconds = 60, check_in_seconds = 20 } } }";
+            using Ruleset mod = Ruleset.FromSource("a.mod", source, "r.lua", Clock());
+            Core.Transit.ShuttleRules s = mod.Transit.CarShuttles;
+            Assert.That(s.CarFareCents, Is.EqualTo(4_250));
+            Assert.That(s.BoardingClosesSeconds, Is.EqualTo(60));
+            Assert.That(s.CheckInSeconds, Is.EqualTo(20));
+            Assert.That(s.LorryFareCents, Is.EqualTo(Core.Transit.ShuttleRules.Default.LorryFareCents));
+            Assert.That(s.CheckInBooths, Is.EqualTo(6), "the booths are the terminal's");
+            Assert.Throws<ScriptException>(() => Ruleset.FromSource("a.mod", "return { id = 'x', transit = { car_shuttles = { car_fare = -1 } } }", "r.lua", Clock()));
+        }
+
         [TestCase("freight_handling = { coal = { wagon_s = 1, per_tonne_s = 1 } }")]
         [TestCase("freight_handling = { chilled = { wagon_s = 10 } }")]
         [TestCase("freight_handling = { bulk = { wagon_s = -1 } }")]
         public void ABadFreightHandlingIsRefused(string rail)
+        {
+            Assert.Throws<ScriptException>(() => Rules.RailRulesOf(Ruleset.FromSource("a.mod", "return { id = 'x', rail = { " + rail + " } }", "r.lua", Clock())));
+        }
+
+        [Test]
+        public void AKindChoosesItsCatenaryFamilyAndThirdRailContact()
+        {
+            // #967: the US corridor's bridges only by a rule; #1177: how the shoes touch the conductor rail.
+            Core.Rail.RailRules rail = Rules.RailRulesOf(Ruleset.FromSource("a.mod",
+                "return { id = 'x', rail = { commuter = { catenary = 'us-bridge' }, metro = { third_rail_contact = 'bottom', third_rail_side = 'inner' } } }", "r.lua", Clock()));
+            Assert.That(rail.Kind(Core.Rail.RailKind.Commuter).Catenary, Is.EqualTo(Core.Rail.CatenaryFamily.UsBridge));
+            Assert.That(rail.Kind(Core.Rail.RailKind.Metro).Catenary, Is.Null, "the power system's family");
+            Assert.That(rail.Kind(Core.Rail.RailKind.Metro).ThirdRailContact, Is.EqualTo(Core.Rail.ThirdRailContact.Bottom));
+            Assert.That(rail.Kind(Core.Rail.RailKind.Commuter).ThirdRailContact, Is.EqualTo(Core.Rail.ThirdRailContact.Top), "top by default");
+            Assert.That(rail.Kind(Core.Rail.RailKind.Metro).ThirdRailSide, Is.EqualTo(Core.Rail.ThirdRailPlacement.Inner));
+        }
+
+        [TestCase("commuter = { catenary = 'gantry' }")]
+        [TestCase("metro = { third_rail_contact = 'under' }")]
+        public void ABadCatenaryOrContactIsRefused(string rail)
         {
             Assert.Throws<ScriptException>(() => Rules.RailRulesOf(Ruleset.FromSource("a.mod", "return { id = 'x', rail = { " + rail + " } }", "r.lua", Clock())));
         }

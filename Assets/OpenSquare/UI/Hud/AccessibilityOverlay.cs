@@ -54,12 +54,14 @@ namespace OpenSquare.UI
         {
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A text in the accessibility overlay, beside the jobs icon. Short text: keep the translation short too
                 Id = "accessibility", Name = "Accessibility", Icon = IconKind.Jobs,
                 IsShown = () => JobsShown,
                 Show = ShowJobs,
             });
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A text in the accessibility overlay, beside the person icon. Short text: keep the translation short too
                 Id = "walkability", Name = "Walkability", Icon = IconKind.Person,
                 IsShown = () => WalkabilityShown,
                 Show = ShowWalkability,
@@ -67,6 +69,7 @@ namespace OpenSquare.UI
 
             if (s_Jobs == null)
             {
+                // TRANSLATORS: A map lens title in the accessibility overlay, beside the jobs icon. Short text: keep the translation short too
                 s_Jobs = new MapLegend(IconKind.Jobs, "Accessibility", () => ShowJobs(false), lens: "accessibility");
                 s_Jobs.Root.schedule.Execute(Refresh).Every(500);
                 s_Jobs.Root.SetShown(false);
@@ -74,7 +77,9 @@ namespace OpenSquare.UI
 
             if (s_Walkability == null)
             {
+                // TRANSLATORS: A map lens title in the accessibility overlay, beside the person icon. Short text: keep the translation short too
                 s_Walkability = new MapLegend(IconKind.Person, "Walkability", () => ShowWalkability(false), lens: "walkability");
+                // TRANSLATORS: A text in the accessibility overlay. {0} is the round to int
                 s_Walkability.SetEntries(NumberLegend.Entries(s_WalkabilityRamp, v => Translations.T("{0} %", Mathf.RoundToInt(v * 100f)),
                     rows: 6, hiddenName: Translations.T("Nothing within a walk")));
                 s_Walkability.SetNote(Translations.T("Everyday needs within a 15-minute walk: work, shops, school, health and leisure."));
@@ -158,14 +163,18 @@ namespace OpenSquare.UI
                 s_Jobs.SetEntries(Entries());
             }
 
+            // TRANSLATORS: A text in the accessibility overlay. {0} is the mode name
             s_Jobs.SetNote(Translations.T("Jobs within 30 minutes door to door, {0}.", ModeName(s_Mode)));
             s_Jobs.Refresh();
         }
 
         static string ModeName(AccessMode mode) => mode switch
         {
+            // TRANSLATORS: A text in the accessibility overlay. Short text: keep the translation short too
             AccessMode.Walk => Translations.T("on foot"),
+            // TRANSLATORS: A text in the accessibility overlay. Short text: keep the translation short too
             AccessMode.Bike => Translations.T("by bike"),
+            // TRANSLATORS: A text in the accessibility overlay. Short text: keep the translation short too
             AccessMode.Car => Translations.T("by car"),
             _ => Translations.T("by public transport"),
         };
@@ -173,6 +182,7 @@ namespace OpenSquare.UI
         static IEnumerable<MapLegend.Entry> Entries()
         {
             var ramp = NumberRamp.Goodness(s_JobsHigh > 0f ? s_JobsHigh : 100f, 0f);
+            // TRANSLATORS: A map lens title in the accessibility overlay. {0} is the round to int
             foreach (MapLegend.Entry e in NumberLegend.Entries(ramp, v => Translations.T("{0} jobs", Mathf.RoundToInt(v)), rows: 5, hiddenName: Translations.T("Out of reach")))
             {
                 yield return e;
@@ -182,6 +192,7 @@ namespace OpenSquare.UI
             yield return new MapLegend.Entry
             {
                 Colour = UiColours.Clear,
+                // TRANSLATORS: A map lens title in the accessibility overlay. {0} is the mode name
                 Name = Translations.T("Showing: {0} (click for the next)", ModeName(s_Mode)),
                 IsPicked = () => false,
                 Pick = () =>

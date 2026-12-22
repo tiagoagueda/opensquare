@@ -105,6 +105,17 @@ namespace OpenSquare.Core.Terrain
 
         readonly Dictionary<string, CategoryLayer> m_Layers = new Dictionary<string, CategoryLayer>();
 
+        GeneratedLandUseSource m_GeneratedCover;
+
+        /// <summary>
+        /// An invented map's land cover (#956), shared by its plan, its nature reserves and the woods drawn on it;
+        /// null on real maps and on invented maps made bare.
+        /// </summary>
+        public GeneratedLandUseSource GeneratedCover =>
+            m_GeneratedCover ??= Source is ProceduralHeightSource invented && GeneratedLandUseSource.Applies(invented.Settings)
+                ? new GeneratedLandUseSource(this, invented)
+                : null;
+
         /// <summary>
         /// Per-map category layers by name, such as the land-use plan. Every map
         /// has a land-use plan; on maps made without one it starts unplanned.
@@ -129,8 +140,8 @@ namespace OpenSquare.Core.Terrain
                     int factor = name == PlanInfo.LayerName ? PlanInfo.CellFactor
                         : name == ZoningInfo.LayerName ? ZoningInfo.CellFactor : DistrictInfo.CellFactor;
                     // An invented map's plan starts with its woods, heath, wetland and rock (#956), if it has them.
-                    ICategorySource start = name == PlanInfo.LayerName && Source is ProceduralHeightSource invented && GeneratedLandUseSource.Applies(invented.Settings)
-                        ? new GeneratedLandUseSource(this, invented)
+                    ICategorySource start = name == PlanInfo.LayerName && GeneratedCover is GeneratedLandUseSource cover
+                        ? cover
                         : new UniformCategorySource();
                     layer = new CategoryLayer(name, Definition, factor, start);
                     m_Layers[name] = layer;
@@ -146,8 +157,12 @@ namespace OpenSquare.Core.Terrain
                 }
                 else if (name == ProtectedAreaRules.LayerName)
                 {
-                    // Maps made without protected areas have none (a sparse, empty layer).
-                    layer = new CategoryLayer(name, Definition, ProtectedAreaRules.CellFactor, new UniformCategorySource());
+                    // Maps made without protected areas have none (a sparse, empty layer); invented maps start with
+                    // their nature reserves (#956) if made with them.
+                    ICategorySource start = GeneratedCover is GeneratedLandUseSource cover && GeneratedLandUseSource.HasReserves(((ProceduralHeightSource)Source).Settings)
+                        ? cover.Reserves
+                        : new UniformCategorySource();
+                    layer = new CategoryLayer(name, Definition, ProtectedAreaRules.CellFactor, start);
                     m_Layers[name] = layer;
                 }
             }
@@ -221,7 +236,11 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>Invents geology for this map where it has none from real data.</summary>
         public GeologyGen GeologyGenerator =>
-            m_GeologyGenerator ??= new GeologyGen(GeologyLayer.SeedFor(this), Definition.SeaLevel, (x, z) => BaseHeightAt(new float2(x, z)));
+            m_GeologyGenerator ??= new GeologyGen(GeologyLayer.SeedFor(this), Definition.SeaLevel, (x, z) => BaseHeightAt(new float2(x, z)))
+            {
+                // A plateau's uplands and mountains are reckoned from its base (#960), on maps made since.
+                Base = Source is ProceduralHeightSource invented && invented.Settings.Shape >= 3 ? Math.Max(0f, invented.Settings.BaseElevation) : 0f,
+            };
 
         CategoryLayer m_Resources;
 

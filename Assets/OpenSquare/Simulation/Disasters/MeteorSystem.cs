@@ -122,6 +122,7 @@ namespace OpenSquare.Simulation.Disasters
             {
                 var zone = new EvacuationZone
                 {
+                    // TRANSLATORS: A name or label in the meteor system. Short text: keep the translation short too
                     Reason = Translations.Mark("Meteor"),
                     Source = EvacuationSource.Disaster,
                     SourceId = d.Id,
@@ -132,11 +133,15 @@ namespace OpenSquare.Simulation.Disasters
                 evacuating = m.EvacuationZoneId > 0;
             }
 
+            // TRANSLATORS: A text in the meteor system. {0} is a length; {1} is a number; {2} is a length
             string body = Translations.T("The sky surveys have found a body about {0} across that will strike near here in about {1} hours, within {2} of the point marked.",
                 DisplayUnits.Length(m.Body.DiameterM), DisplayUnits.Number(hours, "0.#"), DisplayUnits.Length(error));
             body += " " + (evacuating
+                // TRANSLATORS: A text in the meteor system. {0} is a length
                 ? Translations.T("Everyone within {0} of it is being evacuated.", DisplayUnits.Length(radius))
+                // TRANSLATORS: A text in the meteor system. {0} is a length
                 : Translations.T("Order the evacuation of everyone within {0} of it.", DisplayUnits.Length(radius)));
+            // TRANSLATORS: A text in the meteor system. Short text: keep the translation short too
             NotificationFeed.Post(nowMs, NotificationArea.Environment, Importance.Critical, Translations.T("Meteor coming"), body, new float3((float)px, 0f, (float)pz),
                 alert: AlertKind.DisasterWarning);
         }
@@ -272,11 +277,14 @@ namespace OpenSquare.Simulation.Disasters
             var where = new float3(d.Place.X, 0f, d.Place.Z);
             string size = DisplayUnits.Length(m.Body.DiameterM);
             string body = m.Airburst
+                // TRANSLATORS: A text in the meteor system. {0} is the size; {1} is a length; {2} is a number
                 ? Translations.T("A meteor about {0} across burst {1} up with the energy of {2} kilotonnes of TNT.", size,
                     DisplayUnits.Length(m.BurstAltitudeM), DisplayUnits.Number(m.EnergyKt, m.EnergyKt < 10 ? "0.#" : "#,0"))
+                // TRANSLATORS: A text in the meteor system. {0} is the size; {1} is a length
                 : Translations.T("A meteor about {0} across struck the ground, leaving a crater {1} across.", size, DisplayUnits.Length(m.CraterDiameterM));
             if (!toll.IsZero || m.Fires > 0)
             {
+                // TRANSLATORS: A text in the meteor system. {0} is a number; {1} is a number; {2} is a number; {3} is a number; {4} is a number
                 body += " " + Translations.T("{0} buildings destroyed, {1} damaged, {2} set on fire; {3} dead, {4} hurt.",
                     DisplayUnits.Count(Math.Max(toll.Destroyed, dugOut)), DisplayUnits.Count(toll.Damaged), DisplayUnits.Count(m.Fires),
                     DisplayUnits.Count(toll.Deaths), DisplayUnits.Count(toll.Injured));
@@ -288,6 +296,7 @@ namespace OpenSquare.Simulation.Disasters
 
             if (!d.Warned) body += " " + Translations.T("It came without warning.");
             Importance importance = toll.IsZero && m.Fires == 0 ? Importance.Info : Importance.Critical;
+            // TRANSLATORS: A text in the meteor system. Short text: keep the translation short too
             NotificationFeed.Post(nowMs, NotificationArea.Environment, importance, Translations.T("Meteor strike"), body, where,
                 alert: !d.Warned && importance == Importance.Critical ? AlertKind.DisasterWarning : AlertKind.None);
         }
@@ -299,6 +308,7 @@ namespace OpenSquare.Simulation.Disasters
             DisasterToll t = d.Toll;
             if (t.IsZero) return;
             NotificationFeed.Post(e.NowMs, NotificationArea.Environment, Importance.Info, Translations.T("Meteor strike: the toll"),
+                // TRANSLATORS: A text in the meteor system. {0} is a number; {1} is a number; {2} is a number; {3} is a number; {4} is an amount of money
                 Translations.T("The meteor strike is over: {0} buildings damaged, {1} destroyed, {2} dead, {3} hurt; damage {4}.",
                     DisplayUnits.Count(t.Damaged), DisplayUnits.Count(t.Destroyed), DisplayUnits.Count(t.Deaths), DisplayUnits.Count(t.Injured),
                     DisplayUnits.Money(t.CostCents / 100.0)),

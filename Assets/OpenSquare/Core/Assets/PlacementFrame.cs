@@ -84,6 +84,26 @@ namespace OpenSquare.Core.Assets
             return (px + rx * sx + fx * sz, baseY + y, pz + rz * sx + fz * sz);
         }
 
+        /// <summary>
+        /// The footprint of a <paramref name="width"/> by <paramref name="depth"/> model placed at (<paramref name="px"/>, <paramref name="pz"/>),
+        /// turned <paramref name="yawDegrees"/>, through the frame (issue #951): the unit direction of its depth axis and its half
+        /// width and half depth. The frame is close to a rotation, so the footprint stays a rectangle: its axes are the model's
+        /// front and right through the frame, its half sizes scaled by their lengths (the shear, under a hundredth, is left out).
+        /// The identity gives the rigid footprint.
+        /// </summary>
+        public (double ForwardX, double ForwardZ, double HalfWidth, double HalfDepth) Footprint(double yawDegrees, double width, double depth)
+        {
+            double a = yawDegrees * Math.PI / 180.0;
+            double fx = Math.Sin(a), fz = Math.Cos(a), rx = fz, rz = -fx;
+            // The model's +z (front) and +x (right) through the frame, then turned onto the map.
+            (double fsx, double fsz) = Apply(0.0, 1.0);
+            (double rsx, double rsz) = Apply(1.0, 0.0);
+            double frontLength = Math.Sqrt(fsx * fsx + fsz * fsz), rightLength = Math.Sqrt(rsx * rsx + rsz * rsz);
+            double wx = rx * fsx + fx * fsz, wz = rz * fsx + fz * fsz;
+            double n = Math.Sqrt(wx * wx + wz * wz);
+            return (wx / n, wz / n, width * 0.5 * rightLength, depth * 0.5 * frontLength);
+        }
+
         public bool Equals(PlacementFrame other) => Dxx == other.Dxx && Dxz == other.Dxz && Dzx == other.Dzx && Dzz == other.Dzz;
 
         public override bool Equals(object obj) => obj is PlacementFrame f && Equals(f);

@@ -331,5 +331,200 @@ namespace OpenSquare.Tests
                 w.Write(1); w.Write(0); w.Write((byte)5); w.Write(0UL); w.Write(0);
             }), "a third end");
         }
+
+        [Test]
+        public void BookingsAreReleasedWhenTheirLastVehicleDrivesOff()
+        {
+            (CarShuttles s, ShuttleLine line) = Line(Passenger());
+            Assert.That(s.Book(7, 0, C, 2, 0, Tps, ticket: 41), Is.True);
+            Assert.That(s.Book(7, 0, K, 1, 0, Tps, ticket: 42), Is.True);
+            Assert.That(s.Book(7, 0, C, 1, 0, Tps), Is.True, "a booking without a ticket is only counted");
+            ulong t = WorkUntilIdle(s, line, 0, 10_000);
+            ShuttleRun r = line.RunOf(0);
+            Assert.That(r.Aboard, Is.EqualTo(4));
+            Assert.That(r.Tickets.Count, Is.GreaterThanOrEqualTo(2));
+            Assert.That(s.Released, Is.Empty, "nobody is released while aboard");
+
+            WorkUntilIdle(s, line, 1, t + 20_000);
+            var released = new List<ShuttleRelease>();
+            s.TakeReleased(released);
+            Assert.That(released.Count, Is.EqualTo(2));
+            Assert.That(released.Exists(x => x.Ticket == 41 && x.Kind == C && x.End == 1 && !x.Lost && !x.Beyond), Is.True);
+            Assert.That(released.Exists(x => x.Ticket == 42 && x.Kind == K), Is.True);
+            Assert.That(r.Tickets, Is.Empty);
+            Assert.That(s.Released, Is.Empty, "taken once");
+        }
+
+        [Test]
+        public void VehiclesBoardOnlyBetweenTwoShuttleTerminals()
+        {
+            (CarShuttles s, ShuttleLine line) = Line(Passenger());
+            s.SetEnds(line, (6, 2500, 2), (0, 0, 0), -1, 0);
+            Assert.That(line.Ends[1].IsTerminal, Is.False);
+            ShuttleQuote q = s.Quote(line, 0, C, 1, 0, Tps);
+            Assert.That(q.Ok, Is.False, "an ordinary station at the far end: the train runs empty");
+            Assert.That(q.Reason, Is.EqualTo("Road vehicles board car shuttles only at shuttle terminals."));
+            Assert.That(s.Book(7, 1, C, 1, 0, Tps), Is.False);
+
+            // Booked while both were terminals, then the far one rebuilt as an ordinary station: left behind.
+            s.SetEnds(line, (6, 2500, 2), (6, 2500, 2), -1, 0);
+            Assert.That(s.Book(7, 1, C, 3, 0, Tps, ticket: 9), Is.True);
+            Assert.That(s.Book(7, 0, C, 1, 0, Tps, ticket: 10), Is.True);
+            s.SetEnds(line, (6, 2500, 2), (0, 0, 0), -1, 500);
+            Assert.That(line.Ends[1].Waiting, Is.Empty);
+            Assert.That(line.Stranded, Is.EqualTo(3));
+            var released = new List<ShuttleRelease>();
+            s.TakeReleased(released);
+            Assert.That(released.Count, Is.EqualTo(1));
+            Assert.That(released[0].Ticket, Is.EqualTo(9));
+            Assert.That(released[0].Lost, Is.True);
+            Assert.That(s.Work(line, 0, 0, 100_000, Tps), Is.Zero, "the car at the terminal does not board for an ordinary station");
+            Assert.That(line.Ends[0].Vehicles, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void TheTerminalsBoothsAndLanesSetCheckInAndRoom()
+        {
+            (CarShuttles s, ShuttleLine line) = Line(Passenger());
+            s.SetEnds(line, (2, 70, 1), (6, 2500, 2), -1, 0);
+            Assert.That(s.Book(7, 0, C, 4, 300, Tps), Is.True);
+            // Four cars through two booths at 30 s each: 60 s.
+            Assert.That(line.Ends[0].Waiting[0].ReadyTick, Is.EqualTo(300UL + 60UL * Tps));
+            // 70 m of lanes hold ten cars; four are queued.
+            Assert.That(s.Book(7, 0, C, 6, 300, Tps), Is.True);
+            Assert.That(s.Book(7, 0, C, 1, 300, Tps), Is.False);
+
+            // One loading lane: a car a move.
+            ulong ready = line.Ends[0].Waiting[1].ReadyTick;
+            Assert.That(s.Work(line, 0, 0, ready, Tps), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void BoardingClosesBeforeTheTrainLeaves()
+        {
+            (CarShuttles s, ShuttleLine line) = Line(Passenger());
+            s.Book(7, 0, C, 1, 0, Tps);
+            ulong ready = line.Ends[0].Waiting[0].ReadyTick;
+            ulong closes = (ulong)ShuttleRules.Default.BoardingClosesSeconds * Tps;
+            ulong departs = ready + closes;
+            Assert.That(s.Work(line, 0, 0, ready, Tps, departs), Is.Zero, "too late for this train");
+            Assert.That(line.Ends[0].Vehicles, Is.EqualTo(1));
+            Assert.That(s.Work(line, 0, 0, ready, Tps, departs + 60UL * Tps), Is.EqualTo(1), "in time for the next");
+        }
+
+        [Test]
+        public void ALineBeyondTheMapEdgeCarriesVehiclesOutAndIn()
+        {
+            (CarShuttles s, ShuttleLine line) = Line(Passenger());
+            s.SetEnds(line, (6, 2500, 2), (0, 0, 0), 1, 0);
+            Assert.That(line.Beyond, Is.EqualTo(1));
+            Assert.That(line.Ends[1].IsTerminal, Is.True, "the far terminal beyond the edge is the rules'");
+
+            // Out: they board on the map and leave it with the train.
+            s.Book(7, 0, C, 2, 0, Tps, ticket: 5);
+            ulong t = WorkUntilIdle(s, line, 0, 10_000);
+            Assert.That(line.RunOf(0).Aboard, Is.EqualTo(2));
+            // In: a car arriving from beyond waits at the far end.
+            s.Book(7, 1, C, 1, 0, Tps, ticket: 6);
+            Assert.That(s.CarryBeyond(line, 0, t + 1), Is.EqualTo(3), "two off, one on");
+            var released = new List<ShuttleRelease>();
+            s.TakeReleased(released);
+            Assert.That(released.Count, Is.EqualTo(1));
+            Assert.That(released[0].Ticket, Is.EqualTo(5));
+            Assert.That(released[0].Beyond, Is.True);
+            Assert.That(released[0].Lost, Is.False);
+            ShuttleRun r = line.RunOf(0);
+            Assert.That(r.Aboard, Is.EqualTo(1));
+            Assert.That(r.BoundFor, Is.EqualTo(0));
+
+            // And it drives off at the terminal on the map like any other.
+            WorkUntilIdle(s, line, 0, t + 10_000);
+            s.TakeReleased(released);
+            Assert.That(released.Exists(x => x.Ticket == 6 && x.End == 0 && !x.Beyond), Is.True);
+
+            // Trips across the map do not take a line to beyond it.
+            float Drive(float ax, float az, float bx, float bz) => (float)System.Math.Sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az)) / 10f;
+            Assert.That(s.BestTrip(-100f, 0f, 2100f, 0f, C, 1, Drive, 1200, 0, Tps).Ok, Is.False);
+        }
+
+        [Test]
+        public void VehiclesLeftBehindReleaseTheirBookingsAsLost()
+        {
+            (CarShuttles s, ShuttleLine line) = Line(Passenger());
+            s.Book(7, 0, C, 2, 0, Tps, ticket: 1);
+            WorkUntilIdle(s, line, 0, 10_000);
+            s.TrimRuns(line, 0, 20_000);
+            var released = new List<ShuttleRelease>();
+            s.TakeReleased(released);
+            Assert.That(released.Count, Is.EqualTo(1));
+            Assert.That(released[0].Ticket, Is.EqualTo(1));
+            Assert.That(released[0].Lost, Is.True);
+
+            s.Book(7, 1, C, 1, 30_000, Tps, ticket: 2);
+            Assert.That(s.Close(7), Is.True);
+            s.TakeReleased(released);
+            Assert.That(released.Exists(x => x.Ticket == 2 && x.Lost), Is.True, "a closed line leaves its queues behind");
+        }
+
+        [Test]
+        public void TheBookingsAboardAreSavedAndOldSavesStillRead()
+        {
+            (CarShuttles s, ShuttleLine line) = Line(Passenger());
+            s.Book(7, 0, C, 2, 0, Tps, ticket: 77);
+            s.Book(7, 0, C, 1, 0, Tps, ticket: 78);
+            WorkUntilIdle(s, line, 0, 10_000);
+            s.Book(7, 1, K, 1, 20_000, Tps, ticket: 79);
+
+            var bytes = new MemoryStream();
+            using (var w = new BinaryWriter(bytes, System.Text.Encoding.UTF8, true)) s.Write(w);
+            var read = new CarShuttles();
+            bytes.Position = 0;
+            using (var r = new BinaryReader(bytes)) read.Read(r, 50_000);
+            ShuttleLine back = read.Find(7);
+            Assert.That(back.RunOf(0).Tickets, Is.EqualTo(line.RunOf(0).Tickets));
+            Assert.That(back.Ends[1].Waiting[0].Ticket, Is.EqualTo(79));
+
+            // Driven off after the load, the bookings are released as before.
+            back.Train = line.Train;
+            back.HeadwaySeconds = line.HeadwaySeconds;
+            WorkUntilIdle(read, back, 1, 60_000);
+            var released = new List<ShuttleRelease>();
+            read.TakeReleased(released);
+            Assert.That(released.ConvertAll(x => x.Ticket), Is.EquivalentTo(new long[] { 77, 78 }));
+
+            // A save of the first layout (#1197 before the terminals): no tickets.
+            var old = new MemoryStream();
+            using (var w = new BinaryWriter(old, System.Text.Encoding.UTF8, true))
+            {
+                w.Write((byte)1); w.Write(3L); w.Write(1);
+                w.Write(7); w.Write(1L); w.Write(0L); w.Write(0L);
+                w.Write(0UL); w.Write(1); w.Write((byte)C); w.Write(2); w.Write(0UL); w.Write(0UL);
+                w.Write(0UL); w.Write(0);
+                w.Write(1); w.Write(0); w.Write((byte)1); w.Write(0UL); w.Write(1); w.Write(1); w.Write(0); w.Write(0);
+            }
+
+            var v1 = new CarShuttles();
+            old.Position = 0;
+            using (var r = new BinaryReader(old)) v1.Read(r, 0);
+            Assert.That(v1.Stranded, Is.EqualTo(3));
+            Assert.That(v1.Find(7).Ends[0].Waiting[0].Ticket, Is.Zero);
+            Assert.That(v1.Find(7).RunOf(0).Aboard, Is.EqualTo(1));
+            Assert.That(v1.Find(7).RunOf(0).Tickets, Is.Empty);
+
+            // A booking aboard on a carrier the train has not.
+            var bad = new MemoryStream();
+            using (var w = new BinaryWriter(bad, System.Text.Encoding.UTF8, true))
+            {
+                w.Write((byte)2); w.Write(0L); w.Write(1);
+                w.Write(7); w.Write(0L); w.Write(0L); w.Write(0L);
+                w.Write(0UL); w.Write(0);
+                w.Write(0UL); w.Write(0);
+                w.Write(1); w.Write(0); w.Write((byte)1); w.Write(0UL); w.Write(1); w.Write(1); w.Write(0); w.Write(0);
+                w.Write(1); w.Write(5L); w.Write((byte)C); w.Write(3); w.Write(1);
+            }
+
+            bad.Position = 0;
+            using (var r = new BinaryReader(bad)) Assert.Throws<InvalidDataException>(() => new CarShuttles().Read(r, 0));
+        }
     }
 }

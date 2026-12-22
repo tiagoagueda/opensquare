@@ -119,33 +119,48 @@ namespace OpenSquare.Core.Keys
 
             string G = KeyContexts.Global;
             Add(KeyIds.Pause, Translations.Mark("Pause or resume"), G, "Space");
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.Faster, Translations.Mark("Faster"), G, "Period");
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.Slower, Translations.Mark("Slower"), G, "Comma");
             Add(KeyIds.RunUntil, Translations.Mark("Run until something needs me"), G, "Slash");
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.CalendarPace, Translations.Mark("Calendar pace"), G, "F6");
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.QuickSave, Translations.Mark("Quick save"), G, "F5");
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.QuickLoad, Translations.Mark("Quick load"), G, "F8");
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.Menu, Translations.Mark("Menu"), G, "F10");
             Add(KeyIds.SearchTools, Translations.Mark("Search the tools"), G, "F", ctrl: true);
             Add(KeyIds.Undo, Translations.Mark("Undo the last build"), G, "Z", ctrl: true);
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.People, Translations.Mark("People"), G, "H");
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.Politics, Translations.Mark("Politics"), G, "P");
             Add(KeyIds.Lines, Translations.Mark("Lines and timetables"), G, "B");
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.ToolProps, Translations.Mark("Props"), G, "T");
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.ToolZoning, Translations.Mark("Zoning"), G, "Z");
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.ToolLandUse, Translations.Mark("Land-use plan"), G, "L");
             Add(KeyIds.PickCycle, Translations.Mark("Pick between what is under the cursor"), G, "Backquote", wired: false);
             Add(KeyIds.Lens1, Translations.Mark("First favourite lens"), G, "F1");
             Add(KeyIds.Lens2, Translations.Mark("Second favourite lens"), G, "F2");
             Add(KeyIds.Lens3, Translations.Mark("Third favourite lens"), G, "F3");
             Add(KeyIds.Lens4, Translations.Mark("Fourth favourite lens"), G, "F4");
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.DebugOverlay, Translations.Mark("Debug overlay"), G, "F3", ctrl: true);
             Add(KeyIds.Screenshot, Translations.Mark("Screenshot (with Shift, with the interface)"), G, "F12", anyShift: true);
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.PhotoMode, Translations.Mark("Photo mode"), G, "F11");
             Add(KeyIds.Follow, Translations.Mark("Follow what is under the cursor"), G, "F");
             Add(KeyIds.FollowView, Translations.Mark("Change the follow view"), G, "V");
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.CitizenCam, Translations.Mark("Citizen camera"), G, "C");
             Add(KeyIds.LevelCamera, Translations.Mark("Level the camera"), G, "Home");
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.Underground, Translations.Mark("Underground view"), G, "U");
             Add(KeyIds.SliceDeeper, Translations.Mark("Underground slice deeper"), G, "K");
             Add(KeyIds.SliceShallower, Translations.Mark("Underground slice shallower"), G, "I");
@@ -158,8 +173,11 @@ namespace OpenSquare.Core.Keys
             Add(KeyIds.TurnRight, Translations.Mark("Turn the camera right"), G, "E", wired: false);
             Add(KeyIds.TiltUp, Translations.Mark("Tilt the camera up"), G, "PageUp", wired: false);
             Add(KeyIds.TiltDown, Translations.Mark("Tilt the camera down"), G, "PageDown", wired: false);
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.ZoomOut, Translations.Mark("Zoom out"), G, "Minus", wired: false);
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.ZoomIn, Translations.Mark("Zoom in"), G, "Equals", wired: false);
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.Console, Translations.Mark("Console"), G, "C", ctrl: true, shift: true, wired: false);
 
             string D = KeyContexts.Dock;
@@ -179,15 +197,21 @@ namespace OpenSquare.Core.Keys
             Add(KeyIds.ToolHelp, Translations.Mark("Show tool help (hold)"), T, "F7", anyShift: true);
 
             string R = KeyContexts.Road;
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.RoadStraight, Translations.Mark("Straight road"), R, "Digit1");
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.RoadCurved, Translations.Mark("Curved road"), R, "Digit2");
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.RoadBulldoze, Translations.Mark("Bulldoze"), R, "Digit3");
             Add(KeyIds.RoadRoundabout, Translations.Mark("Roundabout"), R, "O");
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.RoadUpgrade, Translations.Mark("Upgrade"), R, "U", shift: true);
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.RoadJunction, Translations.Mark("Junction"), R, "J");
             Add(KeyIds.RoadVertical, Translations.Mark("Slope, bridge or tunnel mode"), R, "G");
             Add(KeyIds.RoadBridge, Translations.Mark("Kind of bridge"), R, "B", shift: true);
             Add(KeyIds.RoadDig, Translations.Mark("How a tunnel is dug"), R, "M");
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.RoadLayout, Translations.Mark("Tunnel layout"), R, "M", shift: true);
             Add(KeyIds.RoadSwitch, Translations.Mark("Size of the switches where a railway branches off"), R, "X");
 
@@ -197,12 +221,16 @@ namespace OpenSquare.Core.Keys
             Add(KeyIds.TerrainFlatten, Translations.Mark("Flatten the ground"), E, "Digit6");
             Add(KeyIds.TerrainSmooth, Translations.Mark("Smooth the ground"), E, "Digit7");
             Add(KeyIds.TerrainRestore, Translations.Mark("Restore the ground"), E, "Digit8");
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.ScenarioEditor, Translations.Mark("Scenario editor"), E, "F9");
 
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.UtilityOverhead, Translations.Mark("Overhead lines"), KeyContexts.Utility, "Digit9");
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.UtilityMains, Translations.Mark("Mains"), KeyContexts.Utility, "Digit0");
             Add(KeyIds.TransportMitigation, Translations.Mark("How an underground dig is kept dry"), KeyContexts.Transport, "M");
             Add(KeyIds.FaceRoad, Translations.Mark("Face the road"), KeyContexts.Service, "O");
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.PropGrid, Translations.Mark("Grid size"), KeyContexts.Props, "G");
             Add(KeyIds.PropMirror, Translations.Mark("Mirror the copy"), KeyContexts.Props, "M");
 
@@ -215,10 +243,13 @@ namespace OpenSquare.Core.Keys
             Add(KeyIds.DamFlood, Translations.Mark("Design flood of the spillway"), A, "P", shift: true);
 
             string P = KeyContexts.Parallel;
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.ToolParallel, Translations.Mark("Parallel strands"), G, "Y");
             Add(KeyIds.ParallelSave, Translations.Mark("Save the strands"), P, "S", ctrl: true);
             Add(KeyIds.ParallelSelect, Translations.Mark("Next strand (with Shift, the one before)"), P, "Tab", anyShift: true);
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.ParallelMirror, Translations.Mark("Mirror"), P, "M");
+            // TRANSLATORS: A name or label in the key map. Short text: keep the translation short too
             Add(KeyIds.ParallelReverse, Translations.Mark("Reverse"), P, "Backspace");
             Add(KeyIds.ParallelPreset, Translations.Mark("Next preset (with Shift, the one before)"), P, "N", anyShift: true);
             Add(KeyIds.ParallelDuplicate, Translations.Mark("Duplicate the strand"), P, "Insert");

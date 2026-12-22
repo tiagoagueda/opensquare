@@ -3,6 +3,7 @@ using OpenSquare.Core;
 using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Notifications;
+using OpenSquare.Core.Saving;
 using OpenSquare.Presentation.Tools;
 using OpenSquare.Simulation;
 using Unity.Entities;
@@ -64,7 +65,7 @@ namespace OpenSquare.UI
                 }
             }
 
-            int minutes = UserSettings.Current.AutosaveMinutes;
+            int minutes = NoSaves.Active ? 0 : UserSettings.Current.AutosaveMinutes; // -osnoautosave (#975): no autosave at all
             if (minutes <= 0 || GameSpeed.Paused)
             {
                 return;
@@ -86,10 +87,12 @@ namespace OpenSquare.UI
                 // Captured now, written in the background (#798): a failure is told when the writing ends.
                 string path = SaveGames.Autosave(errors, UserSettings.Current.AutosaveSlots, (_, failed) =>
                 {
+                    // TRANSLATORS: "Autosave failed": A message to the player in the save game controller. Short text: keep the translation short too | "Could not save: {0}": A message to the player in the save game controller. {0} is the message
                     if (failed != null) Notify(Importance.Warning, Translations.T("Autosave failed"), Translations.T("Could not save: {0}", failed.Message));
                 });
                 if (path == null)
                 {
+                    // TRANSLATORS: A message to the player in the save game controller. Short text: keep the translation short too
                     Notify(Importance.Warning, Translations.T("Autosave failed"), string.Join(" ", errors));
                 }
             }
@@ -101,7 +104,9 @@ namespace OpenSquare.UI
             // Captured now, written in the background (#798): told when the file is written.
             if (SaveGames.Save(SaveGames.QuicksaveTitle, errors, done: (_, failed) =>
                 {
+                    // TRANSLATORS: A message to the player in the save game controller. {0} is the quicksave title
                     if (failed == null) Notify(Importance.Info, Translations.T("Saved {0}", SaveGames.QuicksaveTitle));
+                    // TRANSLATORS: A message to the player in the save game controller. {0} is the message
                     else Notify(Importance.Warning, Translations.T("Could not save"), Translations.T("Could not save: {0}", failed.Message));
                 }) == null)
             {
@@ -121,6 +126,7 @@ namespace OpenSquare.UI
             var errors = new List<string>();
             if (!GameFlow.AskThenLoadGame(path, SaveGames.QuicksaveTitle, errors))
             {
+                // TRANSLATORS: A message to the player in the save game controller. {0} is the quicksave title
                 Notify(Importance.Warning, Translations.T("Could not open {0}", SaveGames.QuicksaveTitle), string.Join(" ", errors));
             }
         }

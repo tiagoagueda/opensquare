@@ -41,6 +41,7 @@ namespace OpenSquare.UI
             {
                 if (args.Length < 2 || !int.TryParse(args[1], NumberStyles.Integer, Inv, out int id)) return Usage;
                 CommandQueue.Enqueue(new RevokeExtractionPermitCommand(id));
+                // TRANSLATORS: Console output in the extraction permit console. {0} is a value
                 return Translations.T("Revoking permit {0}.", id);
             }
 
@@ -50,6 +51,7 @@ namespace OpenSquare.UI
             int radius = ExtractionPermits.DefaultRadiusM;
             if (args.Length > 3 && !int.TryParse(args[3], NumberStyles.Integer, Inv, out radius)) return Usage;
             CommandQueue.Enqueue(new RequestExtractionPermitCommand(resource, new float2(x, z), radius));
+            // TRANSLATORS: Console output in the extraction permit console. {0} is the t; {1} is a number
             return Translations.T("Asking for an environmental permit for {0} within {1} m.", Translations.T(ExtractionPermits.Label(resource)),
                 DisplayUnits.Number(ExtractionPermits.ClampRadius(radius), "0"));
         }
@@ -62,6 +64,7 @@ namespace OpenSquare.UI
             foreach (ExtractionPermit p in permits.All)
             {
                 if (text.Length > 0) text.Append('\n');
+                // TRANSLATORS: Console output in the extraction permit console. {0} is a value; {1} is the t; {2} is a number; {3} is the centre; {4} is the centre
                 text.Append(Translations.T("Permit {0}: {1} within {2} m of ({3}, {4})", p.Id, Translations.T(ExtractionPermits.Label(p.Resource)),
                     DisplayUnits.Number(p.RadiusM, "0"), p.Centre.X, p.Centre.Z));
                 if (p.Grandfathered) text.Append(' ').Append(Translations.T("(already working before permits)"));

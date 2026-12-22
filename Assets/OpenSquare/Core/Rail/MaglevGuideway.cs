@@ -145,6 +145,102 @@ namespace OpenSquare.Core.Rail
             by = RunningHeight - x * s + h * c;
         }
 
+        // ------------------------------------------------------------ the trough (#1178)
+
+        /// <summary>
+        /// A trough guideway, after Japan's superconducting maglev (the Yamanashi line and the
+        /// Chūō Shinkansen): a U-shaped concrete channel whose two side walls carry the
+        /// levitation, guidance and propulsion coils, the train floating between them. Its
+        /// floor is at <see cref="RunningHeight"/>, as the beam's running surface, so piers,
+        /// decks and trains stand as they do for the beam. Half the width between the walls'
+        /// inner faces and over their outer faces, metres.
+        /// </summary>
+        public const float TroughInnerHalfWidth = 1.75f, TroughOuterHalfWidth = 2.1f;
+
+        /// <summary>How far the side walls rise over the trough's floor, metres.</summary>
+        public const float TroughWallRise = 1.1f;
+
+        /// <summary>The coil panels on the walls' inner faces: from this far over the floor to that far, and how far they stand off the wall, metres.</summary>
+        public const float CoilLow = 0.25f, CoilHigh = 0.95f, CoilThickness = 0.03f;
+
+        /// <summary>The top of the trough's walls over the formation.</summary>
+        public static float TroughWallTop => RunningHeight + TroughWallRise;
+
+        /// <summary>
+        /// The trough's outline across the track, as <see cref="Outline"/>: up the left wall's
+        /// outer face, over its top, down its inner face, across the floor, up the right wall's
+        /// inner face, over its top and down its outer face. Elevated, a U-shaped box beam down
+        /// to <see cref="BeamDepth"/> under the floor; on the ground, standing on the formation.
+        /// </summary>
+        public static (float X, float Y)[] TroughOutline(bool elevated)
+        {
+            float bottom = elevated ? RunningHeight - BeamDepth : 0f, top = TroughWallTop;
+            return new[]
+            {
+                (-TroughOuterHalfWidth, bottom), (-TroughOuterHalfWidth, top), (-TroughInnerHalfWidth, top), (-TroughInnerHalfWidth, RunningHeight),
+                (TroughInnerHalfWidth, RunningHeight), (TroughInnerHalfWidth, top), (TroughOuterHalfWidth, top), (TroughOuterHalfWidth, bottom),
+            };
+        }
+
+        /// <summary>
+        /// The coil panels on one wall's inner face (<paramref name="side"/> -1 left, 1 right),
+        /// an open outline facing into the trough, as <see cref="Outline"/> runs.
+        /// </summary>
+        public static (float X, float Y)[] CoilPanel(int side)
+        {
+            float x = side * (TroughInnerHalfWidth - CoilThickness);
+            return side < 0
+                ? new[] { (x, RunningHeight + CoilHigh), (x, RunningHeight + CoilLow) }
+                : new[] { (x, RunningHeight + CoilLow), (x, RunningHeight + CoilHigh) };
+        }
+
+        /// <summary>Half the guideway's width at its widest: the beam's T top or the trough's walls, metres.</summary>
+        public static float HalfWidth(bool trough) => trough ? TroughOuterHalfWidth : TopHalfWidth;
+
+        // ------------------------------------------------------------ platforms (#1178)
+
+        /// <summary>
+        /// A maglev car's floor over the track's line, where trains stand (the formation is
+        /// <see cref="FormationOverLine"/> above it), and where the game lays a maglev station's
+        /// platforms: just over the running surface (the cars' models are built to it,
+        /// Tools/assets/country_vehicles.py MAGLEV_FLOOR), not a railway platform's height.
+        /// </summary>
+        public const float CarFloorHeight = 1.7f;
+
+        /// <summary>How far the formation (the guideway's base) lies over the track's line, metres (the road meshes' asphalt level).</summary>
+        public const float FormationOverLine = 0.25f;
+
+        /// <summary>
+        /// How much higher a platform stands beside maglev track than beside a railway's, metres:
+        /// a railway platform's top is <paramref name="railPlatformTop"/> over the track's line.
+        /// </summary>
+        public static float PlatformLift(float railPlatformTop) => Math.Max(0f, CarFloorHeight - railPlatformTop);
+
+        /// <summary>
+        /// How far a platform's edge stands from a maglev track's middle, metres: clear of a
+        /// T-beam train's skirts (a 3.7 m car wrapped round it) or of the trough's walls.
+        /// </summary>
+        public static float PlatformEdgeOffset(bool trough) => trough ? TroughOuterHalfWidth + 0.05f : 1.95f;
+
+        // ------------------------------------------------------------ levels of detail (#1178)
+
+        /// <summary>
+        /// Far off, each beam is drawn as one plain box (<see cref="CoarseOutline"/>) swept in
+        /// steps this long, metres, without its stators, guidance rails, joints, coils or drives.
+        /// </summary>
+        public const float CoarseStep = 12f;
+
+        /// <summary>
+        /// A beam or trough as one box across, for the far level of detail: as wide as its widest
+        /// part, from its underside (or the formation, on the ground) to its running surface or
+        /// the trough's walls.
+        /// </summary>
+        public static (float X, float Y)[] CoarseOutline(bool elevated, bool trough)
+        {
+            float bottom = elevated ? RunningHeight - BeamDepth : 0f, top = trough ? TroughWallTop : RunningHeight, w = HalfWidth(trough);
+            return new[] { (-w, bottom), (-w, top), (w, top), (w, bottom) };
+        }
+
         // ------------------------------------------------------------ switches and ends
 
         /// <summary>Two tracks through a junction whose ends come this close (metres, on the map) leave or meet at one switch.</summary>

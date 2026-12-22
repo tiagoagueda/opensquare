@@ -1309,6 +1309,7 @@ namespace OpenSquare.Simulation.Utilities
             if (!m_QuietAlarms && alarm && !m_IntakeAlarm)
             {
                 NotificationFeed.Post(now, NotificationArea.Utilities, Importance.Warning, Translations.T("Water intakes polluted"),
+                    // TRANSLATORS: A text in the utility system. {0} is the polluted
                     Translations.T("Sewage upstream: {0} intakes give less water, and treating it costs more.", polluted), at);
             }
             else if (!m_QuietAlarms && !alarm && m_IntakeAlarm)
@@ -1325,6 +1326,7 @@ namespace OpenSquare.Simulation.Utilities
             if (!m_QuietAlarms && sewage && !m_SewageAlarm)
             {
                 NotificationFeed.Post(now, NotificationArea.Utilities, Importance.Warning, Translations.T("Sewage backing up"),
+                    // TRANSLATORS: A text in the utility system. {0} is the no outlet
                     Translations.T("{0} buildings cannot get rid of their sewage.", d.BackedUp + d.NoOutlet), d.FirstBackedUp);
             }
             else if (!m_QuietAlarms && !sewage && m_SewageAlarm)
@@ -1335,7 +1337,9 @@ namespace OpenSquare.Simulation.Utilities
             bool flood = d.FloodedSegments.Count + d.FloodedBuildings > 0;
             if (!m_QuietAlarms && flood && !m_FloodAlarm)
             {
+                // TRANSLATORS: A text in the utility system. Short text: keep the translation short too
                 NotificationFeed.Post(now, NotificationArea.Utilities, Importance.Warning, Translations.T("Streets flooding"),
+                    // TRANSLATORS: A text in the utility system. {0} is the count; {1} is the flooded buildings
                     Translations.T("The drains cannot take the rain: {0} streets and {1} buildings flooded.", d.FloodedSegments.Count, d.FloodedBuildings), d.FirstFlooded);
             }
 
@@ -1343,6 +1347,7 @@ namespace OpenSquare.Simulation.Utilities
             if (!m_QuietAlarms && closed && !m_ClosedAlarm)
             {
                 NotificationFeed.Post(now, NotificationArea.Utilities, Importance.Warning, Translations.T("Streets closed by floods"),
+                    // TRANSLATORS: A text in the utility system. {0} is the closed segments
                     Translations.T("{0} streets are too deep in water for cars; traffic goes round them.", d.ClosedSegments), d.FirstFlooded);
             }
             else if (!m_QuietAlarms && !closed && m_ClosedAlarm)
@@ -1363,6 +1368,7 @@ namespace OpenSquare.Simulation.Utilities
             if (!m_QuietAlarms && wells && !m_WellAlarm)
             {
                 NotificationFeed.Post(now, NotificationArea.Utilities, Importance.Warning, Translations.T("Wells out of use"),
+                    // TRANSLATORS: A text in the utility system. {0} is the wells closed; {1} is the wells dry
                     Translations.T("{0} wells closed by polluted groundwater, {1} dry.", wellsClosed, wellsDry), wellAt);
             }
 

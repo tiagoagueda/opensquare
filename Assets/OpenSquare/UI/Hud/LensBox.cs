@@ -113,6 +113,7 @@ namespace OpenSquare.UI
             m_HeaderIcon.Clear();
             if (overlay == null)
             {
+                // TRANSLATORS: A heading in the lens box. Short text: keep the translation short too
                 Ui.Localise(m_HeaderName, "No lens");
                 m_HeaderName.tooltip = string.Empty;
                 return;

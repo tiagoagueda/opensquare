@@ -64,6 +64,7 @@ namespace OpenSquare.UI
             if (compatibility != null) Badges.Add(CompatibilityBadge(compatibility, versions.Count > 1));
             Label evidence = compatibility == null ? null : EvidenceBadge(compatibility);
             if (evidence != null) Badges.Add(evidence);
+            // TRANSLATORS: A label in the package list item (element os-badge). Short text: keep the translation short too
             if (m.IsCore) Badges.Add(Ui.Text("game", "os-badge", "os-badge--core"));
             if ((m.Kind & ModKind.Lua) != 0) Badges.Add(Ui.Raw("Lua", "os-badge")); // i18n-ignore: a name
             Signature = ModSigning.Verify(Newest);
@@ -99,8 +100,10 @@ namespace OpenSquare.UI
         {
             Label badge = Ui.Text(ModCompatibility.EnglishName(report.State), "os-badge", BadgeClass(report.State));
             var lines = new List<string>();
+            // TRANSLATORS: A text in the package list item. {0} is the version
             if (nameVersion) lines.Add(Translations.T("Version {0}:", report.Package.Version));
             lines.AddRange(report.Reasons.Count > 0 ? report.Reasons
+                // TRANSLATORS: A text in the package list item. {0} is the current
                 : new List<string> { Translations.T("Made for this game version ({0}), with everything it needs installed.", GameVersion.Current) });
             badge.tooltip = string.Join("\n", lines);
             return badge;
@@ -121,12 +124,14 @@ namespace OpenSquare.UI
                 case ModCompatibilityEvidence.Verified:
                 {
                     Label badge = Ui.Text(ModVerification.EnglishName(evidence), "os-badge", "os-badge--compatible");
+                    // TRANSLATORS: A tooltip in the package list item. {0} is the game; {1} is the to string
                     badge.tooltip = Translations.T("Checked on game version {0} on {1}.", check.Game, check.CheckedUtc.ToString("yyyy-MM-dd")) + "\n" + string.Join("\n", check.Log);
                     return badge;
                 }
                 case ModCompatibilityEvidence.FailedCheck:
                 {
                     Label badge = Ui.Text(ModVerification.EnglishName(evidence), "os-badge", "os-badge--incompatible");
+                    // TRANSLATORS: A tooltip in the package list item. {0} is the game; {1} is the to string
                     badge.tooltip = Translations.T("Checked on game version {0} on {1}; it failed:", check.Game, check.CheckedUtc.ToString("yyyy-MM-dd")) + "\n" + string.Join("\n", check.Failures);
                     return badge;
                 }
@@ -151,18 +156,23 @@ namespace OpenSquare.UI
             switch (report.Status)
             {
                 case ModSignatureStatus.Trusted:
+                    // TRANSLATORS: A text in the package list item (element os-badge). {0} is the trusted as
                     badge = Ui.Raw(Translations.T("Signed: {0}", report.TrustedAs), "os-badge", "os-badge--compatible");
+                    // TRANSLATORS: A tooltip in the package list item. {0} is the signer; {1} is the key
                     badge.tooltip = Translations.T("Signed by a key you trust, and unchanged since. Signer: {0}. Key {1}.", report.Signer, report.Key);
                     break;
                 case ModSignatureStatus.UnknownKey:
                     badge = Ui.Text("Signed, unknown key", "os-badge", "os-badge--untested");
+                    // TRANSLATORS: A tooltip in the package list item. {0} is the signer; {1} is the key
                     badge.tooltip = Translations.T("Unchanged since it was signed, but by a key you have not trusted. The signer calls itself {0}; anyone can use that name. Key {1}.", report.Signer, report.Key);
                     break;
                 case ModSignatureStatus.Invalid:
+                    // TRANSLATORS: A label in the package list item (element os-badge). Short text: keep the translation short too
                     badge = Ui.Text("Signature broken", "os-badge", "os-badge--incompatible");
                     badge.tooltip = Translations.T("Its files do not match its signature, so it may have been tampered with. It will not load.");
                     break;
                 default:
+                    // TRANSLATORS: A label in the package list item (element os-badge). Short text: keep the translation short too
                     badge = Ui.Text("Unsigned", "os-badge", "os-badge--untested");
                     badge.tooltip = Translations.T("Nobody vouches for this package: it has no signature. Its files may have been changed by anyone who passed it on.");
                     break;

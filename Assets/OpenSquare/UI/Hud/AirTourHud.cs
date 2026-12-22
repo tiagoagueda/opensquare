@@ -19,6 +19,7 @@ namespace OpenSquare.UI
                 return;
             }
 
+            // TRANSLATORS: A name or label in the air tour hud. Short text: keep the translation short too
             // The same group as the bus, tram, train and cable car tools (TransportHud).
             string group = Translations.Mark("Buses");
 

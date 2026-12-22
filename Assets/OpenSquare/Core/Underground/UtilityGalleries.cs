@@ -88,6 +88,7 @@ namespace OpenSquare.Core.Underground
             },
             new GalleryType
             {
+                // TRANSLATORS: A name or label in the utility galleries. Short text: keep the translation short too
                 Id = "gallery.standard", Name = Translations.Mark("Utility gallery"), Order = 10,
                 InnerWidth = 2.4f, InnerHeight = 2.5f, Space = 14, LargePipes = true, CostCentsPerMetre = 550_000,
             },

@@ -88,6 +88,13 @@ namespace OpenSquare.Core.Rail
         public int ElectrifiedUpkeepPremiumBp = 2_000;
 
         /// <summary>
+        /// How much dearer a glass-topped tube is than a closed one (issue #1179), basis points of its
+        /// track's cost and upkeep (5 000 = half as much again); only for a kind drawn as a tube
+        /// (<see cref="TrackLook.Tube"/>, <see cref="RailPresets.OffersGlazed"/>).
+        /// </summary>
+        public int GlazedPremiumBp;
+
+        /// <summary>
         /// The electrifications this kind's presets come in, or null for all
         /// three (third rail still only up to <see cref="RailRules.ThirdRailMaxSpeed"/>).
         /// A maglev guideway or a vacuum tube is offered unelectrified only:
@@ -113,6 +120,19 @@ namespace OpenSquare.Core.Rail
         /// Where the tracks are too close for the inner side, it is drawn outer.
         /// </summary>
         public ThirdRailPlacement ThirdRailSide;
+
+        /// <summary>
+        /// How the shoes of its trains touch the conductor rail (#1177): top contact by default; a region's
+        /// ruleset chooses side or bottom (<c>third_rail_contact</c>). The player can change it per stretch.
+        /// </summary>
+        public ThirdRailContact ThirdRailContact;
+
+        /// <summary>
+        /// The family of catenary masts its overhead wires hang from (#967), or null for the family the
+        /// wire's power system gives (<see cref="CatenaryFamilies.Of"/>). A region's ruleset chooses one
+        /// (<c>catenary</c>), the only way to the US corridor's bridges.
+        /// </summary>
+        public CatenaryFamily? Catenary;
 
         /// <summary>
         /// Whether a footpath may cross its third-rail track on the level (#1150), the conductor rail gapped
@@ -296,6 +316,13 @@ namespace OpenSquare.Core.Rail
         /// <summary>Tallest body above the rails, metres.</summary>
         public double Height;
 
+        /// <summary>
+        /// The region (<see cref="GaugeRegion.Key"/>) whose lines it is for, or empty for every region (#966): Britain's
+        /// standard-gauge lines take narrower trains than North America's. A region's own entry wins over an
+        /// entry for every region.
+        /// </summary>
+        public string Region = string.Empty;
+
         public LoadingGauge Clone() => (LoadingGauge)MemberwiseClone();
     }
 
@@ -352,6 +379,12 @@ namespace OpenSquare.Core.Rail
 
         /// <summary>Lisbon's tramways (#568): narrower than metre gauge, for steep and tight streets; light rail only.</summary>
         public const int LisbonGaugeMm = 900;
+
+        /// <summary>The narrowest gauge offered (#966): 600 mm, Decauville's field railways, estate and slate lines.</summary>
+        public const int NarrowestGaugeMm = 600;
+
+        /// <summary>762 mm (2 ft 6 in, #966): forest, estate and hill lines, India's narrow gauge and Bosnia's.</summary>
+        public const int NarrowGauge762Mm = 762;
 
         /// <summary>Broad gauges (#1151): Russian 1520 mm, Finnish 1524 mm (the two interwork), Irish 1600 mm, older Iberian 1672 mm (works with 1668 mm) and Indian 1676 mm.</summary>
         public const int RussianGaugeMm = 1520;
@@ -530,12 +563,29 @@ namespace OpenSquare.Core.Rail
         /// <summary>The loading gauge of a gauge's family, or null when the rules give it none.</summary>
         public LoadingGauge LoadingGaugeOf(int gaugeMm)
         {
+            LoadingGauge any = null;
             foreach (LoadingGauge l in m_LoadingGauges)
             {
-                if (GaugesWork(l.GaugeMm, gaugeMm)) return l;
+                if (!GaugesWork(l.GaugeMm, gaugeMm)) continue;
+                if (!string.IsNullOrEmpty(l.Region))
+                {
+                    if (string.Equals(l.Region, Region, StringComparison.OrdinalIgnoreCase)) return l;
+                }
+                else any ??= l;
             }
 
-            return null;
+            return any;
+        }
+
+        /// <summary>
+        /// Whether a body of <paramref name="width"/> by <paramref name="height"/> metres (0 when not known) fits the
+        /// loading gauge of track of <paramref name="gaugeMm"/> (#966, #1151). Track with no loading gauge in the
+        /// rules takes any body. <paramref name="limit"/> is the loading gauge that applies, or null.
+        /// </summary>
+        public bool FitsLoadingGauge(int gaugeMm, double width, double height, out LoadingGauge limit)
+        {
+            limit = LoadingGaugeOf(gaugeMm);
+            return limit == null || (width <= limit.Width + 1e-6 && height <= limit.Height + 1e-6);
         }
 
         /// <summary>
@@ -548,6 +598,7 @@ namespace OpenSquare.Core.Rail
         public bool Regauges(int fromMm, int toMm, double width, double height)
         {
             if (fromMm < MinStandardFamilyMm || toMm < MinStandardFamilyMm || GaugesWork(fromMm, toMm)) return false;
+            if (GaugesWork(toMm, StandardGaugeMm)) return false;   // the regional loading gauges of standard gauge limit stock; they do not rebuild it
             LoadingGauge l = LoadingGaugeOf(toMm);
             return l != null && width <= l.Width + 1e-6 && height <= l.Height + 1e-6;
         }
@@ -999,6 +1050,11 @@ namespace OpenSquare.Core.Rail
                 track += track * rack.CostPremiumBp / 10_000;
             }
 
+            if (section.Glazed)
+            {
+                track += track * k.GlazedPremiumBp / 10_000;   // the glass upper half (#1179)
+            }
+
             long perTrack = track + section.Electrification switch
             {
                 Electrification.Overhead => k.OverheadPerTrackMetreCents,
@@ -1021,6 +1077,11 @@ namespace OpenSquare.Core.Rail
             if (section.Electrification != Electrification.None)
             {
                 perTrack += k.UpkeepPerTrackKmCents * k.ElectrifiedUpkeepPremiumBp / 10_000;
+            }
+
+            if (section.Glazed)
+            {
+                perTrack += k.UpkeepPerTrackKmCents * k.GlazedPremiumBp / 10_000;   // the glass upper half (#1179)
             }
 
             return perTrack * section.TrackCount;
@@ -1084,8 +1145,9 @@ namespace OpenSquare.Core.Rail
                 ("metre", MetreGaugeMm), ("cape", CapeGaugeMm), ("standard", StandardGaugeMm), ("russian", RussianGaugeMm), ("finnish", FinnishGaugeMm),
                 ("irish", IrishGaugeMm), ("iberian", IberianGaugeMm), ("iberian-old", OldIberianGaugeMm), ("indian", IndianGaugeMm),
             });
-            // Offered everywhere to kinds with no gauges of their own; a region's rules add its own (#1151).
-            r.SetOfferedGauges(new[] { MetreGaugeMm, CapeGaugeMm, StandardGaugeMm, IberianGaugeMm });
+            // Offered everywhere to kinds with no gauges of their own; a region's rules add its own (#1151). The narrowest
+            // two of the generic narrow-gauge stock, 600 and 762 mm (#966: estate, forest and tourist lines), so it has track.
+            r.SetOfferedGauges(new[] { NarrowestGaugeMm, NarrowGauge762Mm, MetreGaugeMm, CapeGaugeMm, StandardGaugeMm, IberianGaugeMm });
             r.SetDualGauges(new[] { (IberianGaugeMm, StandardGaugeMm) });
             // Gauges whose trains run on each other's track (#1151). 1676 mm is its own: no train runs both on it and on 1668 mm.
             r.SetGaugeFamilies(new[]
@@ -1093,6 +1155,8 @@ namespace OpenSquare.Core.Rail
                 new[] { RussianGaugeMm, FinnishGaugeMm },
                 new[] { IberianGaugeMm, OldIberianGaugeMm },
                 new[] { 1432, StandardGaugeMm, 1445 },
+                // Bosnian 760 mm and 2 ft 6 in (762 mm), #966: Austria's 760 mm stock runs on Wales' Welshpool and Llanfair (762 mm).
+                new[] { 760, NarrowGauge762Mm },
             });
             // Loading gauges of the broad-gauge families (#1151): Russia's T profile (GOST 9238), 3.75 m wide and 5.3 m
             // tall; India's broad-gauge moving dimensions, 3.66 m (12 ft) wide and 4.27 m (14 ft) tall. Stock of
@@ -1103,6 +1167,18 @@ namespace OpenSquare.Core.Rail
                 new LoadingGauge { GaugeMm = IndianGaugeMm, Width = 3.66, Height = 4.27 },
                 // Ireland's, wider than Britain's (an estimate: Irish Rail's Mark 4 coaches are 2.9 m wide, its freight about 3.2 m).
                 new LoadingGauge { GaugeMm = IrishGaugeMm, Width = 3.2, Height = 4.3 },
+                // Iberian gauge's (#966): Spain's and Portugal's bodies are 3.0 to 3.1 m wide. Heights count a raised pantograph, as the models' do.
+                new LoadingGauge { GaugeMm = IberianGaugeMm, Width = 3.2, Height = 5.2 },
+                // Britain's smaller one (GB W6 to W12 stock is 2.8 m wide), North America's larger (AAR Plate H and above; a double-stack
+                // car is 6.1 m), and Japan's, narrower on cape gauge (3.0 m) than on its standard-gauge Shinkansen (3.4 m).
+                new LoadingGauge { GaugeMm = StandardGaugeMm, Region = "british", Width = 2.9, Height = 4.7 },
+                new LoadingGauge { GaugeMm = StandardGaugeMm, Region = "north_american", Width = 3.4, Height = 6.1 },
+                new LoadingGauge { GaugeMm = CapeGaugeMm, Region = "japanese", Width = 3.0, Height = 4.9 },
+                // The narrow gauges offered everywhere (#966), estimates: 600 mm stock is about 2 m wide (the Ffestiniog's
+                // coaches, Decauville wagons), 762 mm stock up to 2.5 m (India's and Austria's 760 mm coaches, 2.3 to 2.5 m).
+                new LoadingGauge { GaugeMm = NarrowestGaugeMm, Width = 2.1, Height = 2.9 },
+                new LoadingGauge { GaugeMm = NarrowGauge762Mm, Width = 2.5, Height = 3.3 },
+                new LoadingGauge { GaugeMm = StandardGaugeMm, Region = "japanese", Width = 3.4, Height = 4.5 },
             });
             r.SetKind(RailKind.LightRail, new RailKindRules
             {
@@ -1189,16 +1265,16 @@ namespace OpenSquare.Core.Rail
                 UpkeepPerTrackKmCents = 8_000_000,
             });
             // Vacuum tube (#420): twin low-pressure tubes for pods at 1000 km/h; curves of 21 km at full speed, 6 % at most.
-            // €35 000 a metre of tube (pylons, vacuum pumps, airlocks' share).
+            // €35 000 a metre of tube (pylons, vacuum pumps, airlocks' share); the glass-topped tube half as much again (#1179).
             r.SetKind(RailKind.VacuumTube, new RailKindRules
             {
                 OtherGauges = Array.Empty<int>(),
-                DesignSpeed = 1000f * Kmh, TrackSpacing = 5.0f, CessWidth = 1.0f, MastWidth = 0f, Interspace = 1.0f,
+                DesignSpeed = 1000f * Kmh, TrackSpacing = 6.0f, CessWidth = 1.0f, MastWidth = 0f, Interspace = 1.0f,
                 MaxGrade = 0.06f, AbsoluteMinRadius = 1500f, MaxCantMm = 250, MaxCantDeficiencyMm = 300,
                 Clearance = 4.5f, OverheadClearance = 4.5f, ContactWireHeight = 4.5f,
                 Electrifications = new[] { Electrification.None }, PoweredGuideway = true, LevelCrossings = false, MaxTracks = 2, Look = TrackLook.Tube, Airlocks = true, AvailableYear = 2045,
                 CostPerTrackMetreCents = 3_500_000, OverheadPerTrackMetreCents = 0, ThirdRailPerTrackMetreCents = 0,
-                UpkeepPerTrackKmCents = 12_000_000,
+                UpkeepPerTrackKmCents = 12_000_000, GlazedPremiumBp = 5_000,
             });
 
             // Rack systems (#427), Swiss practice: Abt's two offset bars the commonest (Brünig, Brienz Rothorn),

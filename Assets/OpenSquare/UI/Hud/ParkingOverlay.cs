@@ -29,6 +29,7 @@ namespace OpenSquare.UI
                 Data = ParkingLensSession.Current,
                 Paint = (lens, layer) => lens.PaintOccupancy(layer),
                 Ramp = _ => ParkingLens.OccupancyRamp(),
+                // TRANSLATORS: A text in the parking overlay, beside the surface parking icon. {0} is the round to int
                 Entries = (_, ramp) => NumberLegend.Entries(ramp, v => Translations.T("{0} % taken", Mathf.RoundToInt(v)), rows: 5,
                     hiddenName: Translations.T("No public parking near")),
                 Note = OccupancyNote,
@@ -52,6 +53,7 @@ namespace OpenSquare.UI
             yield return new MapLegend.Entry
             {
                 Colour = NumberLegend.ColourOf(ramp.Rgb(lens.NoSpaceValue)),
+                // TRANSLATORS: A map lens title in the parking overlay. {0} is a length
                 Name = Translations.T("No free space within {0}", DisplayUnits.Length(lens.MaxWalkMetres)),
             };
             for (int quarter = 4; quarter >= 0; quarter--)
@@ -79,12 +81,15 @@ namespace OpenSquare.UI
         static string OccupancyNote(ParkingLens lens, float2 at)
         {
             ParkingTotals totals = Totals(lens);
+            // TRANSLATORS: A text in the parking overlay. {0} is a number; {1} is a number; {2} is a number; {3} is a number
             string city = Translations.T("City: {0} of {1} public spaces taken or promised; in buildings' own yards and basements, {2} of {3}.",
                 DisplayUnits.Count(totals.Public.Taken), DisplayUnits.Count(totals.Public.Spaces),
                 DisplayUnits.Count(totals.Private.Taken), DisplayUnits.Count(totals.Private.Spaces));
             ParkingArea here = lens.AreaAt(at.x, at.y);
             string place = here.Spaces == 0
+                // TRANSLATORS: A text in the parking overlay. {0} is a length
                 ? Translations.T("Where the camera looks: no public parking within {0}.", DisplayUnits.Length(ParkingLens.AreaRadius))
+                // TRANSLATORS: A text in the parking overlay. {0} is the share percent; {1} is a number; {2} is a length
                 : Translations.T("Where the camera looks: {0} % of {1} public spaces taken within {2}.",
                     here.SharePercent, DisplayUnits.Count(here.Spaces), DisplayUnits.Length(ParkingLens.AreaRadius));
             return place + "\n" + city;
@@ -96,6 +101,7 @@ namespace OpenSquare.UI
             if (totals.Doors == 0) return Translations.T("No building to walk to yet.");
             string city = totals.DoorsServed == 0
                 ? Translations.T("City: no building has a free space within reach.")
+                // TRANSLATORS: A text in the parking overlay. {0} is a length; {1} is the unserved percent
                 : Translations.T("City: {0} on average from the car to the door; buildings with no free space within reach: {1} %.",
                     DisplayUnits.Length(totals.MeanWalkMetres), totals.UnservedPercent);
             ParkingDoor? door = lens.DoorNear(at.x, at.y, ParkingLens.AreaRadius);
@@ -105,6 +111,7 @@ namespace OpenSquare.UI
                 float? walk = lens.WalkFrom(door.Value);
                 place = (walk == null
                     ? Translations.T("Where the camera looks: a driver arriving now finds no space; cars cruise for one.")
+                    // TRANSLATORS: A text in the parking overlay. {0} is a length
                     : Translations.T("Where the camera looks: a driver arriving now walks {0} to the door.", DisplayUnits.Length(walk.Value))) + "\n";
             }
 

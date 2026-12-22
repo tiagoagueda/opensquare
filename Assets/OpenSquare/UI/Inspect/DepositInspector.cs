@@ -104,6 +104,7 @@ namespace OpenSquare.UI
         {
             if (!MapSession.HasMap) return;
             float2 at = At(target.Id);
+            // TRANSLATORS: A heading in the deposit inspector, beside the resources icon. {0} is a value; {1} is a value
             view.Title(IconKind.Resources, Translations.T("Under the ground here"), Translations.T("At ({0}, {1})", (int)at.x, (int)at.y));
             view.GoTo(new float3(at.x, MapSession.Current.HeightAt(at), at.y));
             view.Lens("resource-amounts");
@@ -118,8 +119,10 @@ namespace OpenSquare.UI
                     float amount = Amount(deposits, kind, at);
                     if (amount <= 0f) continue;
                     string shown = ResourceDeposits.UnitOf(kind) == ResourceUnit.MegawattHours
+                        // TRANSLATORS: A text in the deposit inspector. {0} is a number
                         ? Translations.T("{0} MWh", DisplayUnits.Number(amount, "#,0"))
                         : DisplayUnits.Mass(amount, "#,0");
+                    // TRANSLATORS: A row in a panel in the deposit inspector, beside the resources icon. {0} is the t; {1} is the shown; {2} is a length
                     view.Row(IconKind.Resources, Translations.T("{0}: {1} left in this {2} cell", Translations.T(GeologyUnits.Label(kind)), shown,
                         DisplayUnits.Length(deposits.Grid.CellSize)));
                     string resource = ExtractionPermits.ResourceFor(kind);
@@ -134,6 +137,7 @@ namespace OpenSquare.UI
         /// <summary>The permits over the spot, waiting or granted, and a button for each resource here that has neither.</summary>
         void Permits(float2 at, System.Collections.Generic.List<string> wanted, InspectView view)
         {
+            // TRANSLATORS: A text in the deposit inspector, beside the zoning icon. Short text: keep the translation short too
             view.Section(IconKind.Zoning, Translations.T("Extraction permits"));
             bool listed = false;
             foreach (ExtractionPermitsView.Item item in ExtractionPermitsView.Items())
@@ -154,6 +158,7 @@ namespace OpenSquare.UI
                 string r = resource;
                 var ask = Ui.Plain(new Button(() => SentCommands.Send(new RequestExtractionPermitCommand(r, at)))
                 {
+                    // TRANSLATORS: A tooltip in the deposit inspector. {0} is the t; {1} is a length
                     text = Translations.T("Ask for a permit for {0} ({1} around)", Translations.T(ExtractionPermits.Label(r)),
                         DisplayUnits.Length(ExtractionPermits.DefaultRadiusM)),
                     tooltip = refusal,
@@ -174,6 +179,7 @@ namespace OpenSquare.UI
             PitRestorationPlan fill = OpenPits.PlanRestoration(ground, at.x, at.y, PitRadius, PitRestoration.Fill, float.NaN, free);
             if (fill.Refusal != null) return;
 
+            // TRANSLATORS: A text in the deposit inspector, beside the restore icon. {0} is a length
             view.Section(IconKind.Restore, Translations.T("Dug ground within {0}", DisplayUnits.Length(PitRadius)));
             bool working = OpenPits.WorkingSiteWithin(EconomySession.Current?.Firms, at.x, at.y, PitRadius);
             string office = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.TerrainShape)
@@ -195,6 +201,7 @@ namespace OpenSquare.UI
             string why = office ?? (plan.Refusal != null ? Translations.T(plan.Refusal) : null);
             var button = Ui.Plain(new Button(() => SentCommands.Send(new RestorePitCommand(method, at, PitRadius)))
             {
+                // TRANSLATORS: A tooltip in the deposit inspector. {0} is a name; {1} is an amount of money
                 text = plan.Refusal != null ? name : Translations.T("{0}: {1}", name, DisplayUnits.Money(plan.CostCents / 100.0)),
                 tooltip = why,
             });

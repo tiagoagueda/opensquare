@@ -78,6 +78,25 @@ setts, gravel or dirt; a cycle lane asphalt, concrete, pavers, setts, gravel or
 dirt (#1138). Gravel and dirt slow cycling as they slow driving
 (`SurfaceInfo.SpeedFactor`: 0.60 and 0.45 of the limit) and cost less to lay. A
 
+**Trails, gravel routes and mud (#1138).** Two presets take the new surfaces:
+the *Trail* (`core.trail`, a 2.4 m dirt footpath, 5 km/h) and the *Gravel cycle
+route* (`core.gravel-route`, a two-way gravel cycle track, 3 m, 25 km/h). Dirt
+and gravel lanes turn to mud in the rain (`RoadMud`, `Core/Sky/RoadMud.cs`,
+pure, tested in plain .NET): the weather's ground wetness above 0.2 makes mud,
+at its worst from 0.8, none while the air is below freezing. In full mud cars,
+buses, cycles and people on foot keep half their speed on dirt, and gravel
+takes a quarter of that loss; trams and trains are not slowed. Nothing is
+stored: the level comes from the saved weather each tick
+(`TrafficNetwork.SetMudLevel`, `MudSpeedOf`, folded into `SnowSpeedOf`), so
+nothing is added to the save and every machine agrees. People on foot are also
+a little slower on dry dirt (0.8) and gravel (0.9), and a walking strip of dirt
+or gravel is not step-free for wheelchairs and prams (`RoadMud.StepFree`): the
+lane editor's mouse-over on those surfaces for a pavement or cycle lane says
+so, and says it turns to mud (`LaneStripChoices.SurfaceHint`). No simulated
+person uses a wheelchair or pram yet, so step-free is a rule and a hint for
+now. Mud is drawn too: `RoadMeshPresenter.TintMud` darkens the dirt and gravel materials with the mud level (dirt to 0.6 of its colour in full mud, gravel to 0.9), so every dirt or gravel carriageway, path and junction plate goes dark and wet together, and dries with the ground; snow lies on the dry colours.
+
+
 junction's plate takes the best-made surface of the roads meeting there
 (asphalt, then concrete, pavers, setts, calçada, gravel, dirt), so a gravel lane joining an
 asphalt road meets an asphalt junction; where only gravel roads meet, it is
@@ -331,8 +350,37 @@ for it on third-rail track.
 **Which side the conductor rail lies** (#1177): outer, away from the next track, unless a ruleset says
 otherwise for a kind (`third_rail_side` in its `rail` table: `outer`, `inner`, `left`, `right`
 or `away-from-platform`, docs/RULESETS.md). The inner side needs room for both rails and their
-clearances (`ThirdRailLayout.InnerFits`); on tracks too close together it is drawn outer. Choosing
-it per segment, in the track picker and the saves, and the platform side at stations, are not built yet.
+clearances (`ThirdRailLayout.InnerFits`); on tracks too close together it is drawn outer.
+
+**The conductor rail per stretch** (#1177): the player chooses its side and the shoes' contact for
+each stretch of third-rail track, in the Tracks menu's rail picker (two rows of pictograms beside
+the electrification and power system, shown while third-rail track is in hand) for track about to
+be laid, and in the lane editor for track already built, which takes the change in place like any
+other change of cross-section. The choice is kept on the cross-section
+(`CrossSection.ThirdRailSideChoice`, `ThirdRailContactChoice`, through `ThirdRailChoices`) as 0 for
+the kind's rules, else the choice, and saved by core.junctions (version 15); an older save, and
+every stretch nobody chose for, follows its kind's rules (`third_rail_side`, `third_rail_contact`),
+outer and top by default. The inner side is refused, greyed with the reason on mouse-over, where
+the tracks are too close for it with the chosen contact. Left and right are of the way the track
+was drawn, and swap when a stretch is turned round. **Away from the platform** moves the rail, along
+each platform beside its track and 10 m past its ends (`ThirdRailLayout.AwayFromPlatforms`, from the
+platform sections stations lay), to the side opposite the platform, through a ramped gap of about
+5 m at each change; elsewhere it lies outer, and where platforms flank a track on both sides it
+stays where it was. Where a line runs straight on from one stretch into another whose rail lies on
+another side or has another contact, the rail stops in the same short ramped gap at the joint
+(`ThirdRailChoices.ChangesAt`); at a switch it changes sides through the junction's own gap.
+**Contact** sets the rail's clearance (`ThirdRailLayout.RailOffset`) and its cover
+(`ThirdRailLayout.CoverFor`): top contact a board held over the rail on brackets, reaching past
+its outer side; side contact a board lying on the rail's top, the shoe pressing on its track
+side; bottom contact the rail hung higher (0.2 m over the running rails) under a hood over its
+top and down its outer side, on brackets from that side. The fence and the rule against level
+crossings are the same for every side and contact.
+The junction test grid shows each side and contact (`thirdrail@<kind>`, see "The junction test
+grid"); on 21 December 2026 the double-track 750 V metro, 2 arms every 30° and 3 arms every 60°:
+outer lies outside both tracks, inner between them, left and right on the same side of each track
+(between the tracks on one, outside on the other), and inner with side contact is refused on that
+kind's track spacing and lies outer, as the picker refuses it. Only the straight and 150° cells
+are built: the sharper bends have no room on 120 m arms (`TrackBend`).
 
 **Overhead wires** (`CrossSection.Overhead`, flags): trolleybus wires over
 driving or bus lanes, tram catenary over tram track. They are saved with the
@@ -3110,8 +3158,18 @@ state road is not refused for want of permission.
   `Calcada` or `Ballast` (tracks are laid where it has none, #1134).
   Shorthands: `all` (the built-in
   roads, the default), `rail` (every rail preset), `lines` (every utility
-  line type), `supplements@<road>` (every supplement on that road) and
+  line type), `gauges` (#1151: the metro and the main line in every gauge and
+  dual-gauge pair of every region, and each gauge changer between two gauges, so
+  a junction in a new gauge and a dual-gauge junction are looked at),
+  `supplements@<road>` (every supplement on that road) and
   `tramsurfaces@<road>` (its tram corridor in each of the seven surfaces).
+- `<kind>+thirdrail:<side>[:<contact>]` (#1177): a third-rail kind with
+  its conductor rail as the track picker would lay it, on `outer`,
+  `inner`, `left`, `right` or `away-from-platform` (outer here, for the
+  grid has no platforms), with `top`, `side` or `bottom` contact (the
+  kind's own when left out). A side the tracks are too close for is
+  logged and the kind's rule followed. `thirdrail@<kind>` stands for the
+  kind on each of the four sides with each contact, twelve kinds.
 - `<kind>+gauge:<mm>` (#1257): the kind's tram track laid to that gauge,
   500 to 2000 mm (`core.tram-street+gauge:900`, Lisbon's), or 0 for a central
   guide rail (#1307). `tramcorners`
@@ -3185,7 +3243,11 @@ state road is not refused for want of permission.
   turning more than 120°, or too near another switch, is refused with the
   reason; two arms leaving the same way to opposite sides share one
   three-way switch). Every monorail line has a crossover (a turning loop, suspended)
-  at each end.
+  at each end. `monorail:<type>@depot` (#1145): the first line runs
+  straight through the centre, and each further arm is a depot whose switch
+  is at the centre and whose yard lies at the arm's end, 400 m out (a depot
+  turning back along the line, or whose ramp has no room, is refused with
+  the reason).
 - `funicular:<type>`: a ridge raised along x to the cell's grade (shapes
   from the step to 60 %, one a cell), a funicular up the west side to a
   top station on the crest and a second from there down the east side.

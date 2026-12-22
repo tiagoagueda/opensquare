@@ -92,6 +92,10 @@ namespace OpenSquare.Presentation.Sky
         float m_Lift;
         float m_SkyLightScale = 1f;
 
+        // The street clock (#711), anchored to the calendar's hour when a city opens and when the pace turns fast;
+        // -ostime turns it to the asked time.
+        readonly StreetClockAnchor m_Street = new StreetClockAnchor();
+
         bool m_Preview;
         long m_PreviewMs;
         int m_PreviewWeather;
@@ -164,6 +168,7 @@ namespace OpenSquare.Presentation.Sky
             {
                 m_World = world;
                 m_ClockQuery = world.EntityManager.CreateEntityQuery(typeof(SimClock));
+                m_Street.Reset();
             }
 
             return m_ClockQuery.TryGetSingleton(out clock);
@@ -177,7 +182,7 @@ namespace OpenSquare.Presentation.Sky
             }
 
             // Photo mode may show another moment and weather; the simulation keeps its own.
-            long calendarMs = m_Preview ? m_PreviewMs : StreetClock.ShownMs(clock.CalendarMs, clock.Pace, clock.Tick, StreetClock.FirstHourMs);
+            long calendarMs = m_Preview ? m_PreviewMs : m_Street.Shown(clock.CalendarMs, clock.Pace, clock.Tick);
             SkyNow sky = SkySession.SkyAt(calendarMs);
             Sky = sky;
             WeatherState weather = WeatherReport.HasWeather ? WeatherReport.Current : new WeatherState { Visibility = 30000f, Temperature = 15f };
@@ -251,7 +256,9 @@ namespace OpenSquare.Presentation.Sky
             });
             PhotoModeControls.Register(new PhotoChoice
             {
+                // TRANSLATORS: A text in the sky presenter. Short text: keep the translation short too
                 Id = "weather", Name = "Weather", Icon = "cloud-sun", Order = 100,
+                // TRANSLATORS: "Clear": A text in the sky presenter. Short text: keep the translation short too | "Cloudy": A text in the sky presenter. Short text: keep the translation short too | "Rain": A text in the sky presenter. Short text: keep the translation short too | "Snow": A text in the sky presenter. Short text: keep the translation short too | "Fog": A text in the sky presenter. Short text: keep the translation short too
                 Options = new[] { "As it is", "Clear", "Cloudy", "Rain", "Snow", "Fog" },
                 Get = () => m_PreviewWeather, Set = i => m_PreviewWeather = Mathf.Clamp(i, 0, PhotoWeathers.Length - 1),
             });
@@ -560,6 +567,12 @@ namespace OpenSquare.Presentation.Sky
                 {
                     yield return null;
                 }
+            }
+
+            if (time != null && TryGetClock(out clock))
+            {
+                // At the fast paces the sky keeps the street clock's hour, not the calendar's: turn it to the time asked for.
+                m_Street.Anchor(clock.Tick, target % GameCalendar.MsPerDay);
             }
 
             if (weather != null && TryParseWeather(weather, out WeatherOverride kind))

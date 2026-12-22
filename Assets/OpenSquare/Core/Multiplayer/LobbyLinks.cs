@@ -124,6 +124,7 @@ namespace OpenSquare.Core.Multiplayer
                 initial = link.Dedicated
                     ? LobbyState.Create(LobbySessionKind.Server, null, new[] { (LobbyState.GovernedMunicipality, string.Empty) }, dedicated: true,
                         cityName: OpenSquare.Core.Setup.GameSetup.Current?.CityName)
+                    // TRANSLATORS: A text in the lobby session. {0} is a value
                     : LobbyState.Create(link.Kind, LobbyState.CleanName(localName) ?? Localization.Translations.T("Player {0}", Math.Max(0, link.LocalPlayer) + 1), new[] { (LobbyState.GovernedMunicipality, string.Empty) },
                         creatorNumber: Math.Max(0, link.LocalPlayer), cityName: OpenSquare.Core.Setup.GameSetup.Current?.CityName);
             }

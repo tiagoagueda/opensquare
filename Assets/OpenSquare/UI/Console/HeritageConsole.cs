@@ -65,19 +65,25 @@ namespace OpenSquare.UI
                 if (GameSession.IsScenarioEditor)
                 {
                     return verb == "list"
+                        // TRANSLATORS: Console output in the heritage console. {0} is the to string; {1} is the to string
                         ? Translations.T("Listing the building at {0}, {1}.", at.x.ToString("0", Inv), at.y.ToString("0", Inv))
+                        // TRANSLATORS: Console output in the heritage console. {0} is the to string; {1} is the to string
                         : Translations.T("Lifting the listing of the building at {0}, {1}.", at.x.ToString("0", Inv), at.y.ToString("0", Inv));
                 }
 
                 return verb == "list"
+                    // TRANSLATORS: Console output in the heritage console. {0} is the to string; {1} is the to string
                     ? Translations.T("Proposing to list the building at {0}, {1}: the urban plan changes through politics.", at.x.ToString("0", Inv), at.y.ToString("0", Inv))
+                    // TRANSLATORS: Console output in the heritage console. {0} is the to string; {1} is the to string
                     : Translations.T("Proposing to lift the listing of the building at {0}, {1}: decided like a heritage demolition.", at.x.ToString("0", Inv), at.y.ToString("0", Inv));
             }
 
+            // TRANSLATORS: Console output in the heritage console. {0} is the count
             string count = Translations.N(HeritageProtection.ListedCount(em), "{0} listed building.", "{0} listed buildings.");
             Entity e = HeritageProtection.BuildingAt(em, at);
             if (e == Entity.Null)
             {
+                // TRANSLATORS: Console output in the heritage console. {0} is the count; {1} is the to string; {2} is the to string
                 return Translations.T("{0} No building at {1}, {2}.", count, at.x.ToString("0", Inv), at.y.ToString("0", Inv));
             }
 
@@ -85,12 +91,15 @@ namespace OpenSquare.UI
             bool area = HeritageProtection.InHeritageArea(em, e);
             if (!listed && !area)
             {
+                // TRANSLATORS: Console output in the heritage console. {0} is the count; {1} is the to string; {2} is the to string
                 return Translations.T("{0} The building at {1}, {2} is not protected.", count, at.x.ToString("0", Inv), at.y.ToString("0", Inv));
             }
 
             string why = listed && area
                 ? Translations.T("listed, and in a protected heritage area")
+                // TRANSLATORS: Console output in the heritage console. Short text: keep the translation short too
                 : listed ? Translations.T("listed") : Translations.T("in a protected heritage area");
+            // TRANSLATORS: Console output in the heritage console. {0} is the count; {1} is the to string; {2} is the to string; {3} is the why
             return Translations.T("{0} The building at {1}, {2} is protected heritage ({3}).", count, at.x.ToString("0", Inv), at.y.ToString("0", Inv), why)
                    + "\n" + Translations.T(HeritageListing.DemolitionRefusal(listed));
         }

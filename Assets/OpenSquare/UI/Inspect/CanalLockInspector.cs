@@ -59,6 +59,7 @@ namespace OpenSquare.UI
 
         static string Money(long cents) => DisplayUnits.Money(cents / 100.0);
 
+        // TRANSLATORS: A text in the canal lock inspector. {0} is the max
         static string Minutes(float seconds) => Translations.T("{0} min", Mathf.Max(1, Mathf.RoundToInt(seconds / 60f)));
 
         public void Fill(EntityManager em, in InspectTarget target, InspectView view)
@@ -76,14 +77,17 @@ namespace OpenSquare.UI
             string lift = DisplayUnits.Height(l.RiseM);
             if (l.Navigable)
             {
+                // TRANSLATORS: "Lock {0} of canal {1}": A heading in the canal lock inspector, beside the ferry icon. {0} is the index; {1} is a value | "Lifts boats {0}": A heading in the canal lock inspector, beside the ferry icon. {0} is the lift
                 view.Title(IconKind.Ferry, Translations.T("Lock {0} of canal {1}", index + 1, c.Id), Translations.T("Lifts boats {0}", lift));
             }
             else
             {
+                // TRANSLATORS: "Weir {0} of canal {1}": A heading in the canal lock inspector, beside the water icon. {0} is the index; {1} is a value | "Drops the water {0}": A heading in the canal lock inspector, beside the water icon. {0} is the lift
                 view.Title(IconKind.Water, Translations.T("Weir {0} of canal {1}", index + 1, c.Id), Translations.T("Drops the water {0}", lift));
             }
 
             view.GoTo(new float3(l.X, MapSession.GroundHeight(l.X, l.Z), l.Z));
+            // TRANSLATORS: A row in a panel in the canal lock inspector, beside the raise icon. {0} is a height; {1} is a height
             view.Row(IconKind.Raise, Translations.T("Upper water {0}, lower water {1}", DisplayUnits.Height(l.Upper), DisplayUnits.Height(l.Lower)));
             if (l.ByHand) view.Row(IconKind.Construction, Translations.T("Placed by hand"), Translations.T("It can be taken out again where the canal stays navigable without it."));
             if (!l.Navigable)
@@ -94,6 +98,7 @@ namespace OpenSquare.UI
 
             if (l.Staircase)
             {
+                // TRANSLATORS: A row in a panel in the canal lock inspector, beside the construction icon. {0} is the chambers; {1} is a height
                 view.Row(IconKind.Construction, Translations.T("A staircase of {0} chambers, {1} each", l.Chambers, DisplayUnits.Height(l.ChamberRiseM)),
                     Translations.T("On ground this steep the chambers share their gates: a boat goes straight from one to the next."));
             }
@@ -103,31 +108,40 @@ namespace OpenSquare.UI
             }
 
             float width = CanalLockDesign.ChamberWidthM(Waterworks.WidthAt(c, l.Along));
+            // TRANSLATORS: A row in a panel in the canal lock inspector, beside the ruler icon. {0} is a length; {1} is a length
             view.Row(IconKind.Ruler, Translations.T("Chamber {0} by {1}", DisplayUnits.Length(CanalLockDesign.ChamberLengthM(width)), DisplayUnits.Length(width)));
 
+            // TRANSLATORS: A text in the canal lock inspector, beside the ferry icon. Short text: keep the translation short too
             // Its traffic (#842): the boats at it and its lockings.
             view.Section(IconKind.Ferry, Translations.T("Traffic"));
             CanalLockGate gate = CanalLockSession.Gate(canalId, index);
+            // TRANSLATORS: A row in a panel in the canal lock inspector, beside the clock icon. {0} is the minutes
             view.Row(IconKind.Clock, Translations.T("A locking takes {0}", Minutes(CanalLockDesign.PassageSeconds(l.RiseM, l.Chambers))),
                 Translations.T("Boats in, the gates worked, the chamber filled or emptied, boats out."));
             if (gate != null)
             {
                 FactTone busy = gate.Waiting > CanalLockDesign.MaxBoatsPerLocking ? FactTone.Warning : FactTone.Normal;
+                // TRANSLATORS: A row in a panel in the canal lock inspector, beside the ferry icon. {0} is the waiting; {1} is the in chamber
                 view.Row(IconKind.Ferry, Translations.T("{0} boats waiting, {1} in the chamber", gate.Waiting, gate.InChamber), null, busy);
+                // TRANSLATORS: A row in a panel in the canal lock inspector, beside the calendar icon. {0} is the lockings today; {1} is the boats today
                 view.Row(IconKind.Calendar, Translations.T("Today: {0} lockings, {1} boats through", gate.LockingsToday, gate.BoatsToday),
+                    // TRANSLATORS: A row in a panel in the canal lock inspector, beside the calendar icon. {0} is the lockings yesterday; {1} is the boats yesterday
                     Translations.T("Yesterday: {0} lockings, {1} boats through", gate.LockingsYesterday, gate.BoatsYesterday));
                 if (gate.Working)
                 {
                     view.Row(gate.ChamberUp ? IconKind.Lower : IconKind.Raise,
+                        // TRANSLATORS: "Emptying: {0} left": A row in a panel in the canal lock inspector, beside the lower icon. {0} is the minutes | "Filling: {0} left": A row in a panel in the canal lock inspector, beside the lower icon. {0} is the minutes
                         gate.ChamberUp ? Translations.T("Emptying: {0} left", Minutes(gate.LeftSeconds)) : Translations.T("Filling: {0} left", Minutes(gate.LeftSeconds)));
                 }
             }
 
+            // TRANSLATORS: A row in a panel in the canal lock inspector, beside the water icon. {0} is a volume
             // Its water (#842): each locking draws a chamber from the upper pound; the canal's source must give it.
             view.Row(IconKind.Water, Translations.T("Each locking uses {0} of water", DisplayUnits.Volume(Waterworks.LockingWaterM3(c, l))),
                 Translations.T("The chamber's area times the lift, let down from the upper pound to the lower."));
             if (Waterworks.IsShort(c))
             {
+                // TRANSLATORS: A row in a panel in the canal lock inspector, beside the warning icon. {0} is a volume; {1} is a volume
                 view.Row(IconKind.Warning, Translations.T("The canal is short of water: its locks use {0} a day, the water it fills from gives {1}",
                     DisplayUnits.Volume(Waterworks.NavigationDemandM3s(c) * 86_400d), DisplayUnits.Volume(c.SupplyM3s * 86_400d)), null, FactTone.Warning);
             }
@@ -135,6 +149,7 @@ namespace OpenSquare.UI
             // Short of water, a locking waits until the pounds hold its chamber again (#842).
             if (gate != null && gate.WaitingForWater)
             {
+                // TRANSLATORS: A row in a panel in the canal lock inspector, beside the clock icon. {0} is the minutes
                 view.Row(IconKind.Clock, Translations.T("Waiting for water: about {0}", Minutes(gate.WaterWaitSeconds)),
                     Translations.T("The pounds hold too little water for the next locking; the boats wait until the canal's source fills them."), FactTone.Warning);
             }
@@ -150,6 +165,7 @@ namespace OpenSquare.UI
                 VisualElement row = view.Row(IconKind.Critical, why, Translations.T("No boat passes until it is repaired."), FactTone.Bad);
                 row.Add(Ui.Box("os-grow"));
                 string price = c.StateOwned ? string.Empty : " " + Money(LockDamage.RepairCents(em, canalId, index));
+                // TRANSLATORS: A button label in the canal lock inspector. Short text: keep the translation short too
                 var repair = Ui.Plain(new Button(() => Send(new RepairCanalLockCommand(canalId, index), id)) { text = Translations.T("Repair") + price });
                 row.Add(repair);
             }
@@ -170,6 +186,7 @@ namespace OpenSquare.UI
             if (m_Pending == null || m_SaidFor != target) return;
             if (SentCommands.Result(m_Pending) is RepairCanalLockCommand r && (r.Reason != null || r.Repaired))
             {
+                // TRANSLATORS: A text in the canal lock inspector. Short text: keep the translation short too
                 m_Said = r.Reason != null ? Translations.T(r.Reason) : Translations.T("Repaired.") + (r.CostCents > 0 ? " " + Money(r.CostCents) : string.Empty);
                 m_Pending = null;
             }

@@ -168,6 +168,7 @@ namespace OpenSquare.UI
                     Refresh();
                 });
                 where.name = "policy.place." + id;
+                // TRANSLATORS: A text in the politics hud. Short text: keep the translation short too
                 card.Add(Ui.Field("Where", where));
             }
 
@@ -181,16 +182,19 @@ namespace OpenSquare.UI
                     Refresh();
                 });
                 value.name = "policy.value." + id;
+                // TRANSLATORS: A text in the politics hud. Short text: keep the translation short too
                 card.Add(Ui.Field("Which", value));
             }
             else if (d.Value.Has)
             {
+                // TRANSLATORS: A text in the politics hud, beside the gavel icon. Short text: keep the translation short too
                 card.Add(TermStepper(IconKind.Gavel, d.ValueText(m_PolicyValue), "Its value",
                     () => m_PolicyValue = PolicyDraft.Move(d, m_PolicyValue, -1), () => m_PolicyValue = PolicyDraft.Move(d, m_PolicyValue, 1), "policy.value." + id));
             }
 
             byte at = m_PolicyPlace;
             int? chosen = d.Value.Has ? m_PolicyValue : (int?)null;
+            // TRANSLATORS: A button label in the politics hud. Short text: keep the translation short too
             Button propose = Ui.Button("Propose", () =>
             {
                 m_PolicyDraft = null;
@@ -206,6 +210,7 @@ namespace OpenSquare.UI
 
         void PermitsTab(VisualElement into, PoliticsWorld w)
         {
+            // TRANSLATORS: A label in the politics hud (element os-h3). Short text: keep the translation short too
             into.Add(Ui.Text("Extraction permits", "os-h3"));
             List<ExtractionPermitsView.Item> items = ExtractionPermitsView.Items();
             if (items.Count == 0) into.Add(Ui.Text("No environmental permits: no quarry, mine or field can open.", "os-dim"));
@@ -217,6 +222,7 @@ namespace OpenSquare.UI
                 into.Add(card);
             }
 
+            // TRANSLATORS: A label in the politics hud (element os-h3). Short text: keep the translation short too
             into.Add(Ui.Text("Heritage", "os-h3"));
             Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
             int listed = world != null && world.IsCreated ? HeritageProtection.ListedCount(world.EntityManager) : 0;
@@ -257,6 +263,7 @@ namespace OpenSquare.UI
             var heritage = Ui.Box("os-row");
             heritage.Add(new Icon(listed || area ? IconKind.Notable : IconKind.Building).Classes("os-lead-sm"));
             string state = listed && area ? Translations.T("Listed, and in a protected heritage area")
+                // TRANSLATORS: "Listed": A text in the politics hud. Short text: keep the translation short too | "Not protected": A text in the politics hud. Short text: keep the translation short too
                 : listed ? Translations.T("Listed") : area ? Translations.T("In a protected heritage area") : Translations.T("Not protected");
             heritage.Add(Ui.Raw(state, "os-small", "os-grow"));
             Button change = listed

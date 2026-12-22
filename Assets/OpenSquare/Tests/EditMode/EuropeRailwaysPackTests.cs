@@ -120,7 +120,7 @@ namespace OpenSquare.Tests
                 ModPackage.Pack(PackageFolder(), output);
                 using ModPackage packed = ModPackage.Open(output);
                 Assert.That(packed.Id, Is.EqualTo(Railways));
-                Assert.That(ReadAssets(packed).Count, Is.EqualTo(16)); // with the tram signal heads (#1259, #1297) and the points indicator
+                Assert.That(ReadAssets(packed).Count, Is.EqualTo(17)); // with the tram signal heads (#1259, #1297), the points indicator and the car-shuttle terminal (#1197)
             }
             finally
             {

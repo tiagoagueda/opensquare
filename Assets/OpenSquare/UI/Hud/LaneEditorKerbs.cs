@@ -154,6 +154,7 @@ namespace OpenSquare.UI
 
         static void ExportAs(CrossSection section, string playerName)
         {
+            // TRANSLATORS: A text in the lane editor kerbs. Short text: keep the translation short too
             string name = string.IsNullOrEmpty(section.Name) ? Translations.T("Custom road") : Translations.T(section.Name);
             TrafficSide side = GameSetup.Current.TrafficSides.Road;
             var problems = new List<string>();
@@ -177,6 +178,7 @@ namespace OpenSquare.UI
             string where = Translations.T(PlayerContent.EnglishName);
             if (saved.AlreadySaved)
             {
+                // TRANSLATORS: A text in the lane editor kerbs. {0} is the where; {1} is the t
                 Toasts.Show(Translations.T("Already in {0}: {1}", where, Translations.T(saved.Name)));
                 return;
             }
@@ -186,16 +188,19 @@ namespace OpenSquare.UI
             if (saved.GitProblem != null)
             {
                 Debug.LogWarning("Road saved to " + content.Id + " but not committed: " + saved.GitProblem);
+                // TRANSLATORS: A text in the lane editor kerbs. {0} is the where; {1} is the git problem
                 Toasts.Show(Translations.T("Saved to {0}, not committed: {1}", where, saved.GitProblem), detail: saved.Id);
                 return;
             }
 
+            // TRANSLATORS: A text in the lane editor kerbs. {0} is the where; {1} is the t
             Toasts.Show(Translations.T("Saved to {0}: {1}", where, Translations.T(saved.Name)), detail: saved.Id);
         }
 
         static void Refuse(List<string> problems)
         {
             Debug.LogWarning("Road not saved: " + string.Join("; ", problems));
+            // TRANSLATORS: A text in the lane editor kerbs. {0} is the count
             Toasts.Show(Translations.T("This road cannot be saved: {0}", problems.Count > 0 ? problems[0] : string.Empty));
         }
 

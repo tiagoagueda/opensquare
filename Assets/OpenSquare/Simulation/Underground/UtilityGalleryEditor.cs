@@ -129,6 +129,7 @@ namespace OpenSquare.Simulation.Underground
             float length = math.distance(a.xz, b.xz);
             if (length < UtilityGalleries.MinLength)
             {
+                // TRANSLATORS: A name or label in the utility gallery editor. Short text: keep the translation short too
                 return Translations.Mark("Too short.");
             }
 

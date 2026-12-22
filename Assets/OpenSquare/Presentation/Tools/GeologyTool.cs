@@ -193,6 +193,7 @@ namespace OpenSquare.Presentation.Tools
         {
             if (m_Permit != null)
             {
+                // TRANSLATORS: A label in the geology tool. {0} is the t; {1} is a length
                 string ask = Translations.T("Click the middle of the ground to ask a permit for {0}, {1} around ([ and ] change it). Politics decides; Esc cancels.",
                     Translations.T(ExtractionPermits.Label(m_Permit)), DisplayUnits.Length(m_PermitRadius));
                 string numbers = PermitNumbers(m_Preview);

@@ -121,6 +121,7 @@ namespace OpenSquare.Scripting
             m_World.PlayerActsAsState = Rules.GodMode;
             m_World.RuleByDecree = GameSetup.Current.Has(Cheats.RuleByDecree);
             m_World.StateGrantsRequests = GameSetup.Current.Has(Cheats.StateGrantsRequests);
+            m_World.AlwaysPopular = GameSetup.Current.Has(Cheats.AlwaysPopular);
             m_World.News.Published += OnNews;
             m_World.Enacted += OnEnacted;
             m_World.Settled += OnSettled;

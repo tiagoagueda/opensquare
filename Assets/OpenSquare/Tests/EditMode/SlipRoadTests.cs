@@ -76,7 +76,7 @@ namespace OpenSquare.Tests
 
             var warnings = new List<string>();
             List<SaveChunk> chunks = WorldSaver.Capture(Em, Sections, warnings);
-            Assert.That(chunks.Find(c => c.Id == "core.junctions").Version, Is.EqualTo(14));
+            Assert.That(chunks.Find(c => c.Id == "core.junctions").Version, Is.EqualTo(15));
             WorldSaver.Restore(Em, chunks, Sections, warnings);
             Assert.That(warnings, Is.Empty);
             Assert.That(At(-300f).Link, Is.True, "loaded");
@@ -86,7 +86,7 @@ namespace OpenSquare.Tests
         [Test]
         public void AnOlderSaveHasNoLinks()
         {
-            // One road only, so the save's last byte is its link flag.
+            // One road only, so the save's last bytes are its link flag and (version 15, #1177) its conductor rail's side and contact.
             Build(new OsmStreetSections().For(Way("highway", "trunk_link", "oneway", "yes", "lanes", "1")), -1100f);
             var warnings = new List<string>();
             List<SaveChunk> chunks = WorldSaver.Capture(Em, Sections, warnings);
@@ -101,7 +101,7 @@ namespace OpenSquare.Tests
                     continue;
                 }
 
-                var data = new byte[c.Data.Length - 1];
+                var data = new byte[c.Data.Length - 3]; // and (version 15, #1177) the conductor rail's side and contact
                 System.Array.Copy(c.Data, data, data.Length);
                 older.Add(new SaveChunk(c.Id, 12, data));
             }

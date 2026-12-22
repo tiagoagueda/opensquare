@@ -32,6 +32,7 @@ namespace OpenSquare.AssetEditor
 
             var bar = Ui.Box("os-row");
             bar.Add(Ui.IconButton(IconKind.Restore, "Up one folder", Up, "os-quiet"));
+            // TRANSLATORS: A button label in the file browser, beside the home icon. Short text: keep the translation short too
             bar.Add(Ui.IconButton(IconKind.Home, "Documents", () => Show(StartFolder()), "os-quiet"));
             m_Path = new TextField();
             m_Path.AddToClassList("os-grow");
@@ -51,7 +52,9 @@ namespace OpenSquare.AssetEditor
 
             var footer = Ui.Box("os-row");
             footer.Add(Ui.Box("os-grow"));
+            // TRANSLATORS: A button label in the file browser. Short text: keep the translation short too
             footer.Add(Ui.Button("Cancel", Close));
+            // TRANSLATORS: A button label in the file browser (element os-primary). Short text: keep the translation short too
             m_Choose = Ui.Button("Choose", Choose, "os-primary");
             footer.Add(m_Choose);
             panel.Add(footer);

@@ -76,6 +76,7 @@ namespace OpenSquare.Core.Shipping
             });
             s_All.Add(new BoatType
             {
+                // TRANSLATORS: A name or label in the boat types. Short text: keep the translation short too
                 Id = "container-feeder", Name = Translations.Mark("Container feeder"), Kind = BoatKind.Cargo, Model = "core.europe-vehicles/container-feeder",
                 LengthM = 140f, BeamM = 23f, DraughtM = 8.5f, AirDraughtM = 28f, SpeedMs = 9.2f, AccelerationMs2 = 0.05f,
                 CargoTonnes = 12000f,
@@ -508,6 +509,7 @@ namespace OpenSquare.Core.Shipping
         {
             if (type == null || route == null || route.Points.Count == 0)
             {
+                // TRANSLATORS: A name or label in the boat traffic. Short text: keep the translation short too
                 return Refuse(Translations.Mark("No route."));
             }
 
@@ -584,6 +586,7 @@ namespace OpenSquare.Core.Shipping
             WaterwayNode node = Network?.Node(toNode);
             if (boat == null || node == null)
             {
+                // TRANSLATORS: A name or label in the boat traffic. Short text: keep the translation short too
                 Refuse(Translations.Mark("No route."));
                 return false;
             }

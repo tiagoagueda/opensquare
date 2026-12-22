@@ -141,6 +141,7 @@ namespace OpenSquare.Simulation.Transport
             int inside = TankerSession.SensitiveInside(em, f);
             if (inside > 0)
             {
+                // TRANSLATORS: A text in the port session. {0} is the inside
                 text += "\n" + Translations.T("{0} buildings with homes or shops stand inside its safety distance: their people will feel unsafe, the land will lose value and they will empty over the years.", inside);
             }
 

@@ -42,6 +42,7 @@ namespace OpenSquare.UI
             get
             {
                 if (SystemMedia.Controlling && !SystemMedia.KnowsWhatIsPlaying) return Translations.T("Play or pause");
+                // TRANSLATORS: "Play music": A text in the music controls. Short text: keep the translation short too | "Pause music": A text in the music controls. Short text: keep the translation short too
                 return Paused ? Translations.T("Play music") : Translations.T("Pause music");
             }
         }
@@ -52,11 +53,14 @@ namespace OpenSquare.UI
             string track = info.Track;
             if (track == null)
             {
+                // TRANSLATORS: "System media": A text in the music controls. Short text: keep the translation short too | "System media: {0}": A text in the music controls. {0} is the app name
                 return info.AppName == null ? Translations.T("System media") : Translations.T("System media: {0}", info.AppName);
             }
 
             return info.AppName == null
+                // TRANSLATORS: A text in the music controls. {0} is the track
                 ? Translations.T("Now playing: {0}", track)
+                // TRANSLATORS: A text in the music controls. {0} is the track; {1} is the app name
                 : Translations.T("Now playing: {0} ({1})", track, info.AppName);
         }
 
@@ -67,6 +71,7 @@ namespace OpenSquare.UI
             {
                 case MusicSource.System: return Translations.T("System media: the music another app plays");
                 case MusicSource.Automatic: return Translations.T("Automatic: another app's music while it plays, the game's otherwise");
+                // TRANSLATORS: A text in the music controls. Short text: keep the translation short too
                 default: return Translations.T("Game music");
             }
         }

@@ -19,6 +19,7 @@ namespace OpenSquare.UI
         {
             UserSettings settings = UserSettings.Current;
 
+            // TRANSLATORS: A label in the settings page (element os-h3). Short text: keep the translation short too
             scroll.Add(Ui.Text("CONTOUR LINES", "os-h3"));
 
             var intervals = Ui.Box("os-segmented");
@@ -42,6 +43,7 @@ namespace OpenSquare.UI
                     Changed();
                 }
 
+                // TRANSLATORS: A button label in the settings page. Short text: keep the translation short too
                 Button b = metres > 0f ? Ui.Button(string.Empty, Pick) : Ui.Button("Automatic", Pick);
                 if (metres > 0f) b.text = DisplayUnits.Height(metres);
                 intervals.Add(b);
@@ -49,9 +51,11 @@ namespace OpenSquare.UI
             }
 
             Refresh();
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(Ui.Field("Spacing", intervals));
             scroll.Add(Ui.Text("Automatic spaces the lines by the camera's height. Every fifth line is thicker.", "os-note"));
 
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(Volume("Strength",
                 () => settings.ContourOpacity,
                 v => settings.ContourOpacity = ContourIntervals.ClampOpacity(v),

@@ -220,11 +220,13 @@ namespace OpenSquare.Presentation.Tools
         public string WoodlandReason()
         {
             if (WoodlandWithoutPermit == 0) return null;
+            // TRANSLATORS: A text in the area bulldoze tool. {0} is the count
             string stays = Translations.N(WoodlandWithoutPermit, "{0} stand of natural woodland stays: clearing it needs a state permit.",
                 "{0} stands of natural woodland stay: clearing them needs a state permit.", DisplayUnits.Count(WoodlandWithoutPermit));
             // What asking costs (the replanting fee, per hectare, the ruleset's) and what the neighbours put up with, or why the state would refuse.
             string asking = WoodlandPermit.Refusal(WoodlandWithoutPermit) is string refusal
                 ? Translations.T(refusal)
+                // TRANSLATORS: A text in the area bulldoze tool. {0} is an amount of money
                 : Translations.T("Asking the state costs {0} in replanting, and homes nearby mind the bare ground while it regrows.",
                     DisplayUnits.Money(WoodlandPermit.FeeCents(WoodlandWithoutPermit) / 100.0));
             return stays + " " + asking;
@@ -245,21 +247,25 @@ namespace OpenSquare.Presentation.Tools
             // protected buildings; the woodland's replanting fee is in the permit's line.
             AreaBill bill = AreaBulldozeBill.Of(world.EntityManager, m_Chosen);
             quote.RefundCents = bill.NetCents;
+            // TRANSLATORS: A text in the area bulldoze tool. {0} is the count
             quote.Note = Translations.N(m_Chosen.Count, "{0} thing to clear", "{0} things to clear", DisplayUnits.Count(m_Chosen.Count));
             if (bill.Roads > 0)
             {
+                // TRANSLATORS: A text in the area bulldoze tool. {0} is the count; {1} is a number
                 quote.Note += "\n" + Translations.N(bill.Roads, "{0} road gives back {1}", "{0} roads give back {1}",
                     DisplayUnits.Count(bill.Roads), DisplayUnits.Money(bill.RoadRefundCents / 100.0));
             }
 
             if (bill.BuyBacks > 0)
             {
+                // TRANSLATORS: A text in the area bulldoze tool. {0} is the count; {1} is a number
                 quote.Note += "\n" + Translations.N(bill.BuyBacks, "Buying back {0} conceded facility costs {1}", "Buying back {0} conceded facilities costs {1}",
                     DisplayUnits.Count(bill.BuyBacks), DisplayUnits.Money(bill.BuyBackCents / 100.0));
             }
 
             if (bill.Heritage > 0)
             {
+                // TRANSLATORS: A text in the area bulldoze tool. {0} is the count; {1} is a number
                 quote.Note += "\n" + Translations.N(bill.Heritage, "Pulling down {0} protected building costs {1}", "Pulling down {0} protected buildings costs {1}",
                     DisplayUnits.Count(bill.Heritage), DisplayUnits.Money(bill.HeritageCents / 100.0));
             }
@@ -272,6 +278,7 @@ namespace OpenSquare.Presentation.Tools
         {
             if (Dragging)
             {
+                // TRANSLATORS: A text in the area bulldoze tool. {0} is a length; {1} is a length
                 return Translations.T("{0} by {1}. Let go to see what is inside.",
                     DisplayUnits.Length(m_Area.Width), DisplayUnits.Length(m_Area.Depth));
             }
@@ -280,12 +287,15 @@ namespace OpenSquare.Presentation.Tools
             if (Waiting && WoodlandWithoutPermit > 0)
             {
                 string asked = StateAsks.HintLine(this) is string line ? "\n" + line : string.Empty;
+                // TRANSLATORS: A text in the area bulldoze tool. {0} is the turn
                 return Translations.T("Press Enter or use the panel to remove what is lit. {0} turns the rectangle. Esc to drag again.", turn)
                     + "\n" + WoodlandReason() + asked;
             }
 
             return Waiting
+                // TRANSLATORS: A text in the area bulldoze tool. {0} is the turn
                 ? Translations.T("Press Enter or use the panel to remove what is lit. {0} turns the rectangle. Esc to drag again.", turn)
+                // TRANSLATORS: A text in the area bulldoze tool. {0} is a length; {1} is the turn
                 : Translations.T("Drag a rectangle over what to clear, up to {0} a side; {1} turns it. Nothing goes until you confirm.",
                     DisplayUnits.Length(AreaSelection.MaxSide), turn);
         }

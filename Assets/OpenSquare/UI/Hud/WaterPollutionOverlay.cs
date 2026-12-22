@@ -36,6 +36,7 @@ namespace OpenSquare.UI
         {
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A text in the water pollution overlay, beside the sewage icon. Short text: keep the translation short too
                 Id = "water-pollution", Name = "Water pollution", Icon = IconKind.Sewage,
                 IsShown = () => Shown,
                 Show = Show,
@@ -43,6 +44,7 @@ namespace OpenSquare.UI
 
             if (s_Legend == null)
             {
+                // TRANSLATORS: A map lens title in the water pollution overlay, beside the sewage icon. Short text: keep the translation short too
                 s_Legend = new MapLegend(IconKind.Sewage, "Water pollution", () => Show(false), lens: "water-pollution");
                 s_Legend.SetEntries(Entries());
                 s_Legend.Root.schedule.Execute(Refresh).Every(500);
@@ -86,6 +88,7 @@ namespace OpenSquare.UI
 
             long spilled = UtilityStatus.SewageOverflow;
             s_Legend.SetNote(spilled > 0
+                // TRANSLATORS: A text in the water pollution overlay. {0} is the small flow
                 ? Translations.T("Untreated sewage going into the water now: {0}.", Core.Setup.DisplayUnits.SmallFlow((spilled + 500) / 1000, "#,0"))
                 : Translations.T("No untreated sewage going into the water now."));
             s_Legend.Refresh();

@@ -14,17 +14,29 @@ namespace OpenSquare.UI
         /// <summary>The clients line with its two numbers ({0} served, {1} room), by what the type counts.</summary>
         public static string ClientsLine(ServiceDemand demand) => demand switch
         {
+            // TRANSLATORS: A name or label in the service facts. {0} is a value; {1} is a value
             ServiceDemand.Households => Translations.Mark("{0} of {1} households served"),
+            // TRANSLATORS: A name or label in the service facts. {0} is a value; {1} is a value
             ServiceDemand.Pupils or ServiceDemand.PrimaryPupils or ServiceDemand.SecondaryPupils => Translations.Mark("{0} of {1} pupils"),
+            // TRANSLATORS: A name or label in the service facts. {0} is a value; {1} is a value
             ServiceDemand.Infants => Translations.Mark("{0} of {1} children in day care"),
+            // TRANSLATORS: A name or label in the service facts. {0} is a value; {1} is a value
             ServiceDemand.Students => Translations.Mark("{0} of {1} students"),
+            // TRANSLATORS: A name or label in the service facts. {0} is a value; {1} is a value
             ServiceDemand.Cases => Translations.Mark("{0} of {1} cases heard last month"),
+            // TRANSLATORS: A name or label in the service facts. {0} is a value; {1} is a value
             ServiceDemand.Inmates => Translations.Mark("{0} prisoners in {1} places"),
+            // TRANSLATORS: A name or label in the service facts. {0} is a value; {1} is a value
             ServiceDemand.Mail => Translations.Mark("{0} of {1} items of mail sorted a month"),
+            // TRANSLATORS: A name or label in the service facts. {0} is a value; {1} is a value
             ServiceDemand.Graves => Translations.Mark("{0} of {1} graves taken"),
+            // TRANSLATORS: A name or label in the service facts. {0} is a value; {1} is a value
             ServiceDemand.Cremations => Translations.Mark("{0} of {1} cremations this month"),
+            // TRANSLATORS: A name or label in the service facts. {0} is a value; {1} is a value
             ServiceDemand.Waste => Translations.Mark("{0} of {1} of waste"),
+            // TRANSLATORS: A name or label in the service facts. {0} is a value; {1} is a value
             ServiceDemand.Evacuees => Translations.Mark("{0} of {1} places taken by evacuees"),
+            // TRANSLATORS: A name or label in the service facts. {0} is a value; {1} is a value
             _ => Translations.Mark("{0} of {1} residents served"),
         };
 
@@ -50,11 +62,15 @@ namespace OpenSquare.UI
         public static string EffectName(string key) => key switch
         {
             ServiceEffects.Quality => Translations.Mark("Quality of life"),
+            // TRANSLATORS: A name or label in the service facts. Short text: keep the translation short too
             ServiceEffects.Healthcare => Translations.Mark("Healthcare"),
+            // TRANSLATORS: A name or label in the service facts. Short text: keep the translation short too
             ServiceEffects.School => Translations.Mark("School places"),
+            // TRANSLATORS: A name or label in the service facts. Short text: keep the translation short too
             ServiceEffects.University => Translations.Mark("University places"),
             ServiceEffects.Leisure => Translations.Mark("Somewhere to go out"),
             ServiceEffects.Worship => Translations.Mark("A place of worship"),
+            // TRANSLATORS: A name or label in the service facts. Short text: keep the translation short too
             "safety" => Translations.Mark("Safety"),
             _ => key,
         };

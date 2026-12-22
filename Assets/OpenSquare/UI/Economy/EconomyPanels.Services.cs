@@ -133,7 +133,9 @@ namespace OpenSquare.UI.Economy
                 more.tooltip = refusal;
             }
 
+            // TRANSLATORS: A text in the economy panels. {0} is a percentage
             string tip = name + "\n" + Translations.T("Its level pays for {0} of the staff its buildings need.", Percent(row.LevelBp));
+            // TRANSLATORS: A text in the economy panels. {0} is the count
             if (row.Closed > 0) tip += "\n" + Translations.N(row.Closed, "{0} building is closed", "{0} buildings are closed");
             if (refusal != null) tip += "\n" + refusal;
 
@@ -141,15 +143,18 @@ namespace OpenSquare.UI.Economy
                 less, Cell(Percent(row.LevelBp), "os-econ-strong"), more,
                 Fig(IconKind.Team, StaffText(row), StaffTip(row), row.WorkersShort ? "os-econ-bad" : null));
             line.Add(StaffBar(row));
+            // TRANSLATORS: A text in the economy panels, beside the jobs icon. {0} is the count
             line.Add(Fig(IconKind.Jobs, DisplayUnits.Count(row.OpenPosts), Translations.N(row.OpenPosts, "{0} post open", "{0} posts open"), row.OpenPosts > 0 ? "os-econ-bad" : "os-dim"));
             line.Add(Fig(IconKind.Expense, Money(row.CostCents), Translations.T("What the city pays a month for it at this level, wages included"), null));
             line.Add(Fig(IconKind.Home, double.IsNaN(row.Served) ? "–" : DisplayUnits.Permille((int)System.Math.Round(row.Served * 1000.0)),
                 double.IsNaN(row.Served)
                     ? Translations.T("Households served: it serves the whole town, or no home here")
                     : Translations.T("Households served within its reach"), null));
+            // TRANSLATORS: A text in the economy panels, beside the clock icon. {0} is a number
             line.Add(Fig(IconKind.Clock, double.IsNaN(row.ResponseMinutes) ? "–" : Translations.T("{0} min", DisplayUnits.Number(row.ResponseMinutes, "0.#")),
                 double.IsNaN(row.ResponseMinutes)
                     ? Translations.T("No emergency calls answered here lately")
+                    // TRANSLATORS: A text in the economy panels, beside the clock icon. {0} is a number; {1} is a number
                     : Translations.T("Mean time from the call to the first vehicle there, over {0} calls ({1} unanswered)", DisplayUnits.Count(row.Calls), DisplayUnits.Count(row.Unanswered)),
                 row.Unanswered > 0 ? "os-econ-bad" : null));
             return line;
@@ -163,7 +168,9 @@ namespace OpenSquare.UI.Economy
         static string StaffTip(ServiceLevelRow row)
         {
             string tip = Translations.T("Staff at work against the posts its buildings have open");
+            // TRANSLATORS: A text in the economy panels. {0} is a number; {1} is a number
             if (row.LevelCutsStaff) tip += "\n" + Translations.T("The level cut its posts from {0} to {1}.", DisplayUnits.Count(row.FullPosts), DisplayUnits.Count(row.Posts));
+            // TRANSLATORS: A text in the economy panels. {0} is the count
             if (row.WorkersShort) tip += "\n" + Translations.N(row.OpenPosts, "{0} post stands empty: nobody with the right skills lives within commuting reach, or the pay is too low.",
                 "{0} posts stand empty: nobody with the right skills lives within commuting reach, or the pay is too low.");
             return tip;
@@ -177,6 +184,7 @@ namespace OpenSquare.UI.Economy
             var fill = Ui.Box("os-politics-bar-fill", permille >= 90 ? "os-politics-good" : permille >= 60 ? "os-politics-mid" : "os-politics-bad");
             fill.style.width = Length.Percent(Mathf.Clamp(permille / 10f, 0f, 100f));
             track.Add(fill);
+            // TRANSLATORS: A tooltip in the economy panels. {0} is a percentage
             track.tooltip = Translations.T("Staff at work: {0} of the posts", Percent(row.StaffedBp));
             return track;
         }

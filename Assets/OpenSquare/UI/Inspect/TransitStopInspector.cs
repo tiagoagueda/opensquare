@@ -41,6 +41,14 @@ namespace OpenSquare.UI
             {
                 TransportFacilityType type = TransportCatalog.Type(f.Type.ToString());
                 float d = math.distance(f.Position.xz, new float2(p.x, p.z));
+                if (type != null && type.IsShuttleTerminal)
+                {
+                    // A car-shuttle terminal is 800 m long (#1197): anywhere on its site picks it.
+                    float2 off = new float2(p.x, p.z) - f.Position.xz;
+                    float along = math.dot(off, f.Forward), across = math.dot(off, new float2(f.Forward.y, -f.Forward.x));
+                    if (math.abs(across) <= type.Width * 0.5f && math.abs(along) <= type.Depth * 0.5f) d = math.min(d, PickRadius * 0.5f);
+                }
+
                 if (type != null && type.IsStop && d < best)
                 {
                     best = d;
@@ -67,6 +75,7 @@ namespace OpenSquare.UI
             view.GoTo(facility.Position);
             view.Lens("transit.lines");
             NeedsChecklist.Transport(em, stop, facility, type, view);   // issue #609
+            ShuttleTerminalCard.Fill(em, stop, type, view);              // a car-shuttle terminal's queue (#1197)
 
             view.Section(IconKind.BusLine, Translations.T("Lines calling here"));
             List<(Entity e, BusLine line)> lines = TransportEditor.Lines(em);
@@ -166,7 +175,9 @@ namespace OpenSquare.UI
                 }
 
                 row.Add(Ui.Box("os-grow"));
+                // TRANSLATORS: A text in the transit stop inspector (element os-inspect-value). Short text: keep the translation short too
                 row.Add(Ui.Raw(o.TotalSeconds < 0f ? Translations.T("not running")
+                    // TRANSLATORS: A text in the transit stop inspector (element os-inspect-value). {0} is a number
                     : Translations.T("{0} min", DisplayUnits.Number(o.TotalSeconds / 60.0, "0.#")), "os-inspect-value"));
                 row.tooltip = o.WalkMetres > 0f
                     ? Translations.T("A change to this line: the walk to its nearest stop and half its headway, the wait of a rider arriving at random")
@@ -198,6 +209,7 @@ namespace OpenSquare.UI
         /// <summary>The next departures from this stop (issue #676, <see cref="DepartureBoard"/>), and the lines with none and why.</summary>
         static void Departures(EntityManager em, Entity stop, List<(Entity e, BusLine line)> lines, InspectView view)
         {
+            // TRANSLATORS: A text in the transit stop inspector, beside the clock icon. Short text: keep the translation short too
             view.Section(IconKind.Clock, Translations.T("Next departures"));
             BusService service = TransportSystem.Of(em.World)?.Buses;
             using EntityQuery clocks = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
@@ -219,6 +231,7 @@ namespace OpenSquare.UI
                 BusService.Line running = service.LineByNumber(line.Number);
                 if (running == null || running.Suspended)
                 {
+                    // TRANSLATORS: A text in the transit stop inspector. Short text: keep the translation short too
                     quiet.Add((line, running?.CutReason ?? Translations.T("not running")));
                     continue;
                 }
@@ -235,6 +248,7 @@ namespace OpenSquare.UI
                 {
                     int from = DepartureBoard.ServiceFrom(running.Def?.Timetable, day, minute);
                     quiet.Add((line, from < 0 ? Translations.T("no more service today")
+                        // TRANSLATORS: A text in the transit stop inspector. {0} is the from
                         : from > minute ? Translations.T("service from {0}", $"{from / 60:00}:{from % 60:00}")
                         : Translations.T("no vehicle on the way")));
                     continue;
@@ -254,11 +268,13 @@ namespace OpenSquare.UI
                 // A line there and back calls at most stops twice: say which way this one goes.
                 if (running.Def != null && running.Def.Shape == LineShape.TwoWay && running.Termini.Count > 1)
                 {
+                    // TRANSLATORS: "outbound": A text in the transit stop inspector (element os-note). Short text: keep the translation short too | "return": A text in the transit stop inspector (element os-note). Short text: keep the translation short too
                     row.Add(Ui.Raw(d.Place < running.Termini[1] ? Translations.T("outbound") : Translations.T("return"), "os-note"));
                 }
 
                 row.Add(Ui.Box("os-grow"));
                 int minutes = (int)(d.Seconds / 60f);
+                // TRANSLATORS: "now": A text in the transit stop inspector (element os-inspect-value). Short text: keep the translation short too | "{0} min": A text in the transit stop inspector (element os-inspect-value). {0} is the minutes
                 row.Add(Ui.Raw(minutes < 1 ? Translations.T("now") : Translations.T("{0} min", minutes), "os-inspect-value"));
                 row.tooltip = Translations.T("An estimate from where the vehicles are, in the same minutes as the headways and waits");
                 view.Add(row);
@@ -266,6 +282,7 @@ namespace OpenSquare.UI
 
             foreach ((BusLine line, string why) in quiet)
             {
+                // TRANSLATORS: A text in the transit stop inspector. {0} is the number; {1} is the why
                 view.Note(Translations.T("Line {0}: {1}", line.Number, why));
             }
         }

@@ -306,6 +306,20 @@ namespace OpenSquare.Simulation.Zoning
                 if (padWalls) OpenSquare.Simulation.Utilities.WaterworksSession.PadWalls(PadWallEdges(map, plot.Area, building.Footprint, building.GroundLevel), clock.CalendarMs, true);
                 TerraformResult pad = Terraformer.GradePad(map, plot.Area, building.Footprint, building.GroundLevel, TerraformContext.Game, walls: padWalls);
                 building.BuildDays += SlopedSite.EarthworksDays(pad.Volume, padDig);
+
+                // Split-level homes (issue #1170): on a hillside the base steps down the slope, and the lower-ground
+                // floors it shows on the low side, drawn with windows (BuildingMeshBuilder.AddBase, from the same
+                // graded ground), are lived in: flats beyond the zone's floor area ratio, or a bigger house.
+                if (building.MainUse == BuildingUse.Housing)
+                {
+                    float plate = outline != null ? outline.Area : building.Footprint.Area;
+                    float lower = SlopedSite.LowerGroundArea(Survey(map, building.Footprint), building.GroundLevel, plate);
+                    if (lower > 0f)
+                    {
+                        building.Homes = SlopedSite.HomesWithLowerGround(building.Homes, lower, BuildingGenerator.FlatArea);
+                        building.HousingArea += lower;
+                    }
+                }
             }
 
             // The year it goes up picks its regional style's era (Core.Zoning.BuildingStyles).

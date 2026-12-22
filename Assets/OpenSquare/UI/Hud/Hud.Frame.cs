@@ -161,6 +161,7 @@ namespace OpenSquare.UI
                     button.userData = refusal;
                     button.EnableInClassList("os-locked", !usable);
                     string tip = refusal != null
+                        // TRANSLATORS: A tooltip in the hud. {0} is the t; {1} is the t
                         ? Translations.T("{0} ({1})", Translations.T(tool.Name), Translations.T(refusal))
                         : LockedTooltip(tool.Name, tool.Feature, tool.Id);
                     button.tooltip = usable ? Ui.WithKey(tip, tool.Key) : tip;
@@ -229,7 +230,9 @@ namespace OpenSquare.UI
                         HudBlock.Locked => lockedWhy != null
                             ? LockedBecause(option.Title(), lockedWhy)
                             : LockedBecause(option.Title(), Scripting.GameAchievements.WhyLocked(world.EntityManager, option.Feature)),
+                        // TRANSLATORS: A tooltip in the hud. {0} is the title; {1} is the t
                         HudBlock.Refused => Translations.T("{0} ({1})", option.Title(), Translations.T(refusal)),
+                        // TRANSLATORS: A tooltip in the hud. {0} is the title
                         HudBlock.States => Translations.T("{0} (the state's)", option.Title()),
                         _ => NotYoursTool(option.Title(), option.Id),
                     };
@@ -260,6 +263,7 @@ namespace OpenSquare.UI
             bool neighbour = Core.Politics.LocalMunicipality.IsNeighbour;
             Core.Territory.NeighbourSet neighbours = neighbour ? Core.Territory.NeighbourSession.Current : null;
             m_CityName.text = neighbour
+                // TRANSLATORS: A label in the hud. {0} is the number
                 ? Core.Politics.LocalMunicipality.NeighbourName(neighbours) ?? Translations.T("Neighbour {0}", Core.Politics.LocalMunicipality.Number - 1)
                 : GameSetup.Current.CityNameOr(MapSession.Name) ?? Translations.T("City");
             // Texts are formatted again only when their figure or the language changes (issue #558).

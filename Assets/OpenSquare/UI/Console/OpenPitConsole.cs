@@ -40,6 +40,7 @@ namespace OpenSquare.UI
                 float radius = DefaultRadius;
                 if (args.Length > 4 && !float.TryParse(args[4], NumberStyles.Float, Inv, out radius)) return Usage;
                 CommandQueue.Enqueue(new RestorePitCommand(method, at, radius));
+                // TRANSLATORS: Console output in the open pit console. {0} is a number
                 return Translations.T("Restoring the pit within {0} m.", DisplayUnits.Number(radius, "0"));
             }
 
@@ -80,11 +81,13 @@ namespace OpenSquare.UI
             if (fill.Refusal != null) return Translations.T(fill.Refusal);
             PitRestorationPlan landscape = OpenPits.PlanRestoration(ground, at.x, at.y, radius, PitRestoration.Landscape, float.NaN, free);
             PitRestorationPlan lake = OpenPits.PlanRestoration(ground, at.x, at.y, radius, PitRestoration.Lake, RestorePitCommand.WaterTableAt(at), free);
+            // TRANSLATORS: Console output in the open pit console. {0} is a number; {1} is a number; {2} is an amount of money; {3} is a number; {4} is an amount of money
             string text = Translations.T("Pit floor at {0} m. Backfilling it ({1} m³) costs {2}; landscaping it ({3} m³) {4}.",
                 DisplayUnits.Number(fill.FloorY, "0.0"), DisplayUnits.Number((float)fill.FillCubicMetres, "0"), DisplayUnits.Money(fill.CostCents / 100.0),
                 DisplayUnits.Number((float)landscape.FillCubicMetres, "0"), DisplayUnits.Money(landscape.CostCents / 100.0));
             string lakeText = lake.Refusal != null
                 ? Translations.T(lake.Refusal)
+                // TRANSLATORS: Console output in the open pit console. {0} is a number; {1} is an amount of money
                 : Translations.T("A lake at {0} m costs {1}.", DisplayUnits.Number(lake.LakeLevel, "0.0"), DisplayUnits.Money(lake.CostCents / 100.0));
             return text + " " + lakeText;
         }

@@ -351,6 +351,7 @@ namespace OpenSquare.UI
                 else if (run.At >= 0 && run.At < spot.Line.Round.Count)
                 {
                     int stop = StopNumber(spot.Line, run.At);
+                    // TRANSLATORS: A row in a panel in the vehicle inspector, beside the bus stop icon. {0} is the stop
                     view.Row(IconKind.BusStop, stop > 0 ? Translations.T("At stop {0}", stop) : Translations.T("At a stop"),
                         Translations.T("Passengers get off and on while it stands"));
                 }
@@ -370,6 +371,7 @@ namespace OpenSquare.UI
             }
             else if (waiting != null)
             {
+                // TRANSLATORS: A row in a panel in the vehicle inspector, beside the wait icon. {0} is the kmh
                 view.Row(IconKind.Wait, Translations.T(waiting), Translations.T("Limit here: {0}", Kmh(limit)), FactTone.Warning);
             }
             else if (spot.Run != null && spot.Run.WaitingSince != BusService.NotWaiting && speed < VehicleFacts.Standing)
@@ -378,17 +380,21 @@ namespace OpenSquare.UI
             }
             else if (speed < VehicleFacts.Standing)
             {
+                // TRANSLATORS: A row in a panel in the vehicle inspector, beside the wait icon. {0} is the kmh
                 view.Row(IconKind.Wait, Translations.T("Standing in a queue"), Translations.T("Limit here: {0}", Kmh(limit)), FactTone.Warning);
             }
             else
             {
+                // TRANSLATORS: A row in a panel in the vehicle inspector, beside the pace icon. {0} is the kmh; {1} is the kmh
                 view.Row(IconKind.Pace, Translations.T("{0}, limit {1}", Kmh(speed), Kmh(limit)),
                     Translations.T("Its speed now, and the limit where it is for a vehicle like it"), VehicleFacts.SpeedTone(speed, limit));
             }
 
             float left = RemainingMetres(sim, agent);
             double seconds = sim.Tick > agent.SpawnTick ? (sim.Tick - agent.SpawnTick) / (double)SimConstants.TicksPerSecond : 0.0;
+            // TRANSLATORS: A row in a panel in the vehicle inspector, beside the ruler icon. {0} is a length
             view.Row(IconKind.Ruler, Translations.T("{0} still to go", DisplayUnits.Length(left)),
+                // TRANSLATORS: A row in a panel in the vehicle inspector, beside the ruler icon. {0} is a number
                 Translations.T("On its way for {0} min", DisplayUnits.Number(seconds / 60.0, "0")));
         }
 
@@ -449,18 +455,24 @@ namespace OpenSquare.UI
                 // A freight train (#207): the goods it carries, not a line's passengers.
                 long kg = TransportSystem.Of(world)?.Buses?.FreightAboardKg(line, run) ?? 0;
                 TransitVehicleType train = line.TypeOf(run);
+                // TRANSLATORS: A text in the vehicle inspector, beside the freight icon. Short text: keep the translation short too
                 view.Section(IconKind.Freight, Translations.T("Freight train"));
+                // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is a mass; {1} is a mass
                 view.Row(IconKind.Box, Translations.T("{0} of goods on board, room for {1}", DisplayUnits.Mass(kg / 1000.0), DisplayUnits.Mass(FreightTrains.CargoKg(train) / 1000.0)),
                     train == null || train.Id == RailFreight.TypeId
+                        // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the wagons
                         ? Translations.T("{0} container wagons; it runs between its yard in town and the railway out of the map", RailFreight.Wagons)
+                        // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the max
                         : Translations.T("{0} wagons behind its locomotive; it runs between its yard in town and the railway out of the map", System.Math.Max(0, train.Cars - 1)));
                 return;
             }
 
             string label = string.IsNullOrEmpty(line.Def?.Label) ? line.Number.ToString(Translations.Culture) : line.Def.Label;
+            // TRANSLATORS: A text in the vehicle inspector, beside the bus line icon. {0} is the of
             view.Section(IconKind.BusLine, Translations.T("Line {0}", LineLabels.Of(label, TransitLineNames.Get(world.EntityManager, NamedLineKind.Transit, line.Number))));
             if (line.Operator != null)
             {
+                // TRANSLATORS: A row in a panel in the vehicle inspector, beside the briefcase icon. {0} is the t
                 view.Row(IconKind.Briefcase, Translations.T("Run by: {0}", Translations.T(line.Operator.Name)));
             }
 
@@ -473,11 +485,14 @@ namespace OpenSquare.UI
                 int nextStop = StopNumber(line, next);
                 if (run.FromDepot && spot.Agent != null)
                 {
+                    // TRANSLATORS: A row in a panel in the vehicle inspector, beside the bus depot icon. {0} is the next stop
                     view.Row(IconKind.BusDepot, Translations.T("Out of the depot to stop {0}, empty", nextStop));
                 }
                 else if (nextStop > 0)
                 {
+                    // TRANSLATORS: A row in a panel in the vehicle inspector, beside the bus stop icon. {0} is the next stop
                     view.Row(IconKind.BusStop, Translations.T("Next: stop {0}", nextStop),
+                        // TRANSLATORS: A row in a panel in the vehicle inspector, beside the bus stop icon. {0} is the stop number
                         towards >= 0 ? Translations.T("Towards stop {0}", StopNumber(line, towards)) : null);
                 }
             }
@@ -486,12 +501,15 @@ namespace OpenSquare.UI
             int passengers = run.Load.Passengers;
             int seats = type?.Seats ?? 0;
             int capacity = type?.Capacity ?? 0;
+            // TRANSLATORS: "{0} on board, room for {1}": A row in a panel in the vehicle inspector, beside the residents icon. {0} is the passengers; {1} is the capacity | "{0} passenger on board": A row in a panel in the vehicle inspector, beside the residents icon. {0} is the count
             view.Row(IconKind.Residents, capacity > 0 ? Translations.T("{0} on board, room for {1}", passengers, capacity) : Translations.N(passengers, "{0} passenger on board", "{0} passengers on board"),
+                // TRANSLATORS: A row in a panel in the vehicle inspector, beside the residents icon. {0} is the seats
                 Translations.T("{0} seats; the rest stand", seats), VehicleFacts.LoadTone(passengers, seats, capacity));
 
             if (run.Battery.HasBattery)
             {
                 int permille = (int)((long)run.Battery.ChargeMetres * 1000 / run.Battery.RangeMetres);
+                // TRANSLATORS: A row in a panel in the vehicle inspector, beside the battery icon. {0} is a percentage; {1} is a length
                 view.Row(IconKind.Battery, Translations.T("Battery {0}, {1} off the wires", DisplayUnits.Permille(permille), DisplayUnits.Length(run.Battery.ChargeMetres)),
                     Translations.T("It charges under the overhead wires and runs on the battery where there are none"), VehicleFacts.BatteryTone(permille));
             }
@@ -514,6 +532,7 @@ namespace OpenSquare.UI
                 return;
             }
 
+            // TRANSLATORS: A text in the vehicle inspector, beside the freight icon. Short text: keep the translation short too
             view.Section(IconKind.Freight, Translations.T("Delivery"));
             EconomyWorld economy = EconomySession.Current;
             string goods = Translations.T(VehicleFacts.Cargo(load.Cargo));
@@ -523,7 +542,9 @@ namespace OpenSquare.UI
                 goods = Translations.T(economy.Catalog.Goods[shipment.Good].Name);
             }
 
+            // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the goods; {1} is a mass
             view.Row(IconKind.Box, Translations.T("{0}: {1}", goods, DisplayUnits.Mass(load.Load.MassKg / 1000.0)),
+                // TRANSLATORS: A row in a panel in the vehicle inspector, beside the box icon. {0} is the t; {1} is a mass
                 Translations.T("{0}, up to {1}", Translations.T(VehicleFacts.Cargo(load.Cargo)), DisplayUnits.Mass(Deliveries.PayloadKg(load.Load.Vehicle) / 1000.0)));
 
             Firm firm = null;
@@ -541,6 +562,7 @@ namespace OpenSquare.UI
 
             if (firm != null)
             {
+                // TRANSLATORS: "For: {0}": A row in a panel in the vehicle inspector, beside the briefcase icon. {0} is the null | "a firm": A row in a panel in the vehicle inspector, beside the briefcase icon. Short text: keep the translation short too
                 view.Row(IconKind.Briefcase, Translations.T("For: {0}", firm.Industry != null ? Translations.T(firm.Industry.Name) : Translations.T("a firm")));
             }
             else if (load.LinkId >= 0)
@@ -558,6 +580,7 @@ namespace OpenSquare.UI
                 return;
             }
 
+            // TRANSLATORS: A text in the vehicle inspector, beside the surface parking icon. Short text: keep the translation short too
             view.Section(IconKind.SurfaceParking, Translations.T("Trip"));
             if (trip.ChargingStop)
             {
@@ -570,6 +593,7 @@ namespace OpenSquare.UI
             if (trip.Car != null)
             {
                 int permille = trip.Car.Permille;
+                // TRANSLATORS: A row in a panel in the vehicle inspector, beside the battery icon. {0} is a percentage; {1} is a length
                 view.Row(IconKind.Battery, Translations.T("Battery {0}, {1} range", DisplayUnits.Permille(permille), DisplayUnits.Length(trip.Car.RangeMetres)),
                     Translations.T("Charge when it set off on this trip"), VehicleFacts.BatteryTone(permille));
                 if (trip.Strands)

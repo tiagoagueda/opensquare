@@ -81,6 +81,7 @@ namespace OpenSquare.UI
 
             TerrainMap map = MapSession.Current;
             TerritorySet territory = map.Territory;
+            // TRANSLATORS: A text in the territory view. Short text: keep the translation short too
             string governed = TerritoryLayer.NameOf(map, TerritorySet.Governed) ?? Translations.T("the municipality");
             var top = Ui.Box("os-row");
             top.Add(new Icon(IconKind.Mayor).Classes("os-lead"));
@@ -100,6 +101,7 @@ namespace OpenSquare.UI
                 NeighbourMunicipality n = neighbours?.Find(number);
                 var row = Ui.Box("os-row", "os-econ-line");
                 row.Add(new Icon(IconKind.District).Classes("os-lead-sm"));
+                // TRANSLATORS: A text in the territory view (element os-grow). Short text: keep the translation short too
                 row.Add(Ui.Raw(string.IsNullOrEmpty(m.Name) ? Translations.T("Neighbouring municipality") : m.Name, "os-grow"));
                 if (n == null)
                 {
@@ -109,6 +111,7 @@ namespace OpenSquare.UI
                 }
 
                 var people = Ui.Raw(DisplayUnits.Count(n.Population), "os-small");
+                // TRANSLATORS: A tooltip in the territory view. Short text: keep the translation short too
                 Ui.LocaliseTooltip(people, "Residents");
                 row.Add(people);
                 if (n.Governed)

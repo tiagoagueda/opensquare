@@ -66,16 +66,19 @@ namespace OpenSquare.UI
                 case "remove":
                     if (args.Length < 2 || !int.TryParse(args[1], NumberStyles.Integer, Inv, out int removeId)) return WallUsage;
                     CommandQueue.Enqueue(new RemoveWallCommand(removeId));
+                    // TRANSLATORS: Console output in the waterworks console. {0} is the remove id
                     return Translations.T("Removing wall {0}.", removeId);
                 case "repair":
                     if (args.Length < 2 || !int.TryParse(args[1], NumberStyles.Integer, Inv, out int repairId)) return WallUsage;
                     CommandQueue.Enqueue(new RepairWallCommand(repairId));
+                    // TRANSLATORS: Console output in the waterworks console. {0} is the repair id; {1} is an amount of money
                     return Translations.T("Repairing wall {0} for {1}.", repairId, DisplayUnits.Money(Waterworks.RepairCents(works.Wall(repairId)) / 100.0));
                 case "gate":
                     if (args.Length < 4 || !int.TryParse(args[1], NumberStyles.Integer, Inv, out int gateWall) || !TryPoint(args, 2, out float2 at)) return WallUsage;
                     float width = 10f;
                     if (args.Length > 4 && !float.TryParse(args[4], NumberStyles.Float, Inv, out width)) return WallUsage;
                     CommandQueue.Enqueue(new FloodGateCommand(gateWall, at, width));
+                    // TRANSLATORS: Console output in the waterworks console. {0} is a number; {1} is the gate wall
                     return Translations.T("Adding a gate {0} m wide to wall {1}.", DisplayUnits.Number(width, "0"), gateWall);
                 case "open":
                 case "close":
@@ -83,6 +86,7 @@ namespace OpenSquare.UI
                     int gate = -1;
                     if (args.Length > 2 && !int.TryParse(args[2], NumberStyles.Integer, Inv, out gate)) return WallUsage;
                     CommandQueue.Enqueue(new FloodGateCommand(gw, gate, verb == "close"));
+                    // TRANSLATORS: "Closing the gates of wall {0}.": Console output in the waterworks console. {0} is a value | "Opening the gates of wall {0}.": Console output in the waterworks console. {0} is a value
                     return verb == "close" ? Translations.T("Closing the gates of wall {0}.", gw) : Translations.T("Opening the gates of wall {0}.", gw);
                 case "flood":
                 case "levee":
@@ -126,10 +130,12 @@ namespace OpenSquare.UI
             if (plan == null) return Translations.T("No map is open.");
             if (plan.Reason != null) return Translations.T(plan.Reason);
             CommandQueue.Enqueue(command);
+            // TRANSLATORS: Console output in the waterworks console. {0} is the t; {1} is a length; {2} is a height; {3} is an amount of money
             string text = Translations.T("Building a {0} {1} long, up to {2} high, for {3}.", Translations.T(WaterworksSession.KindName(plan.Kind)).ToLowerInvariant(),
                 DisplayUnits.Length(plan.LengthM), DisplayUnits.Height(plan.MaxHeightM), DisplayUnits.Money(plan.CostCents / 100.0));
             if (plan.Kind == WallKind.Quay)
             {
+                // TRANSLATORS: Console output in the waterworks console. {0} is a height; {1} is the bollards
                 text += " " + Translations.T("Its berth has {0} of water at low tide; {1} bollards.", DisplayUnits.Height(plan.WaterY - plan.TideFallM - plan.FootY), plan.Bollards);
             }
 
@@ -143,16 +149,20 @@ namespace OpenSquare.UI
             foreach (WaterWall w in works.Walls)
             {
                 if (sb.Length > 0) sb.Append('\n');
+                // TRANSLATORS: Console output in the waterworks console. {0} is the t; {1} is a value; {2} is a length; {3} is a height; {4} is a height
                 sb.Append(Translations.T("{0} {1}: {2} long, crest at {3}, up to {4} high.", Translations.T(WaterworksSession.KindName(w.Kind)), w.Id,
                     DisplayUnits.Length(w.LengthM), DisplayUnits.Height(w.TopY), DisplayUnits.Height(w.MaxHeightM)));
                 if (w.Gates.Count > 0)
                 {
                     int closed = 0;
                     foreach (WallGate g in w.Gates) if (g.Closed) closed++;
+                    // TRANSLATORS: Console output in the waterworks console. {0} is the count; {1} is the closed
                     sb.Append(' ').Append(Translations.T("Gates: {0}, {1} closed.", w.Gates.Count, closed));
                 }
 
+                // TRANSLATORS: Console output in the waterworks console. Short text: keep the translation short too
                 if (w.Breached) sb.Append(' ').Append(Translations.T("Breached."));
+                // TRANSLATORS: Console output in the waterworks console. {0} is a height
                 if (w.Kind == WallKind.Quay) sb.Append(' ').Append(Translations.T("Moors vessels drawing up to {0}.", DisplayUnits.Height(w.MaxDraughtM)));
             }
 
@@ -170,6 +180,7 @@ namespace OpenSquare.UI
             {
                 if (args.Length < 2 || !int.TryParse(args[1], NumberStyles.Integer, Inv, out int id)) return CanalUsage;
                 CommandQueue.Enqueue(new RemoveCanalCommand(id));
+                // TRANSLATORS: Console output in the waterworks console. {0} is a value
                 return Translations.T("Removing canal {0}.", id);
             }
 
@@ -178,6 +189,7 @@ namespace OpenSquare.UI
             {
                 if (args.Length < 4 || !int.TryParse(args[1], NumberStyles.Integer, Inv, out int id) || !TryPoint(args, 2, out float2 at)) return CanalUsage;
                 CommandQueue.Enqueue(new CanalGateCommand(id, at));
+                // TRANSLATORS: Console output in the waterworks console. {0} is a value; {1} is an amount of money
                 return Translations.T("Adding gates across canal {0} for {1}.", id, DisplayUnits.Money(Waterworks.CanalGateCents(works?.Canal(id), at.x, at.y) / 100.0));
             }
 
@@ -187,6 +199,7 @@ namespace OpenSquare.UI
                 int gate = -1;
                 if (args.Length > 2 && !int.TryParse(args[2], NumberStyles.Integer, Inv, out gate)) return CanalUsage;
                 CommandQueue.Enqueue(new CanalGateCommand(id, gate, verb == "close"));
+                // TRANSLATORS: "Closing the gates of canal {0}": Console output in the waterworks console. {0} is a value | "Opening the gates of canal {0}": Console output in the waterworks console. {0} is a value
                 return verb == "close" ? Translations.T("Closing the gates of canal {0}.", id) : Translations.T("Opening the gates of canal {0}.", id);
             }
 
@@ -194,6 +207,7 @@ namespace OpenSquare.UI
             {
                 if (args.Length < 2 || !int.TryParse(args[1], NumberStyles.Integer, Inv, out int id)) return CanalUsage;
                 CommandQueue.Enqueue(new RepairCanalCommand(id));
+                // TRANSLATORS: Console output in the waterworks console. {0} is a value; {1} is an amount of money
                 return Translations.T("Repairing canal {0} for {1}.", id, DisplayUnits.Money(Waterworks.CanalRepairCents(works?.Canal(id)) / 100.0));
             }
 
@@ -218,6 +232,7 @@ namespace OpenSquare.UI
                 if (reshape == null) return Translations.T("No map is open.");
                 if (reshape.Reason != null) return Translations.T(reshape.Reason);
                 CommandQueue.Enqueue(new ReprofileCanalCommand(id, ws, ds));
+                // TRANSLATORS: Console output in the waterworks console. {0} is a value; {1} is an amount of money
                 return Translations.T("Reshaping canal {0} for {1}.", id, DisplayUnits.Money(reshape.CostCents / 100.0));
             }
 
@@ -243,20 +258,24 @@ namespace OpenSquare.UI
             if (plan == null) return Translations.T("No map is open.");
             if (plan.Reason != null) return Translations.T(plan.Reason);
             CommandQueue.Enqueue(new DigCanalCommand(line, widths, depths, bank, use));
+            // TRANSLATORS: Console output in the waterworks console. {0} is a length; {1} is the count; {2} is an amount of money
             return Translations.T("Digging a canal {0} long with {1} locks or weirs, for {2}.", DisplayUnits.Length(plan.LengthM), plan.Locks.Count,
                 DisplayUnits.Money(plan.CostCents / 100.0));
         }
 
         static string ListCanals(Waterworks works)
         {
+            // TRANSLATORS: Console output in the waterworks console. Short text: keep the translation short too
             if (works == null || works.Canals.Count == 0) return Translations.T("No canals.");
             var sb = new StringBuilder();
             foreach (WaterCanal c in works.Canals)
             {
                 if (sb.Length > 0) sb.Append('\n');
+                // TRANSLATORS: Console output in the waterworks console. {0} is a value; {1} is a length; {2} is the count; {3} is the count
                 sb.Append(Translations.T("Canal {0}: {1} long, {2} pounds, {3} locks or weirs.", c.Id, DisplayUnits.Length(c.LengthM), c.Pounds.Count, c.Locks.Count));
                 if (c.Navigable)
                 {
+                    // TRANSLATORS: Console output in the waterworks console. {0} is a height; {1} is a height; {2} is the waterway class
                     sb.Append(' ').Append(Translations.T("Boats up to {0} wide drawing {1} (waterway class {2}).", DisplayUnits.Height(c.MaxBeamM),
                         DisplayUnits.Height(c.MaxDraughtM), c.WaterwayClass));
                 }
@@ -265,9 +284,11 @@ namespace OpenSquare.UI
                 {
                     int closed = 0;
                     foreach (CanalGate g in c.Gates) if (g.Closed) closed++;
+                    // TRANSLATORS: Console output in the waterworks console. {0} is the count; {1} is the closed
                     sb.Append(' ').Append(Translations.T("Gates: {0}, {1} closed.", c.Gates.Count, closed));
                 }
 
+                // TRANSLATORS: Console output in the waterworks console. Short text: keep the translation short too
                 if (c.Breached) sb.Append(' ').Append(Translations.T("Breached."));
             }
 
@@ -286,6 +307,7 @@ namespace OpenSquare.UI
             if (args.Length > 5 && !float.TryParse(args[5], NumberStyles.Float, Inv, out radius)) return HighWaterUsage;
             HighWaterKind kind = kindText == "surge" ? HighWaterKind.StormSurge : HighWaterKind.RiverFlood;
             CommandQueue.Enqueue(new StartHighWaterCommand(kind, at, rise, hours, radius));
+            // TRANSLATORS: Console output in the waterworks console. {0} is a height; {1} is a number
             return Translations.T("The water rises by {0} for {1} hours.", DisplayUnits.Height(rise), DisplayUnits.Number(hours, "0"));
         }
 

@@ -33,6 +33,7 @@ namespace OpenSquare.UI
                 if (BridgeUpkeep.Condition(c) < worst) worst = BridgeUpkeep.Condition(c);
             }
 
+            // TRANSLATORS: Console output in the bridge upkeep console. {0} is the count; {1} is a number; {2} is an amount of money; {3} is a number; {4} is the inspecting; {5} is the due; {6} is the repairing; {7} is the waiting for money; {8} is an amount of money
             return Translations.T("Bridges: {0} segments, {1} m² of deck · the city's upkeep {2} a year · worst at {3} condition · {4} being inspected, {5} due for repair, {6} being repaired, {7} waiting for money · inspections and repairs paid so far {8}",
                 count, DisplayUnits.Number(BridgeUpkeepSession.DeckArea, "0"), DisplayUnits.Money(Difficulty.Upkeep(BridgeUpkeepSession.MunicipalUpkeepPerYearCents) / 100.0),
                 DisplayUnits.Number(worst * 100f, "0") + " %", inspecting, due, repairing, BridgeUpkeepSession.WaitingForMoney,

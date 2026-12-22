@@ -13,7 +13,9 @@ namespace OpenSquare.Tests
     /// <summary>
     /// How many homes a zoned block builds (issue #1170): one 100 m row of plots on one side of a street, laid out
     /// with the real frontage rule (<see cref="PlotLayout"/>) from the base game's own models, flat and on slopes of
-    /// 5, 10 and 15 %, for the default apartment zone and the French and Portuguese dense zones. Averaged over seeds.
+    /// 5 to 55 %, for the default apartment zone and the French and Portuguese dense zones. Averaged over seeds.
+    /// On a slope the ground falls away from the street; the pad is graded as the game grades it and the split-level
+    /// floors the stepped base shows on the low side are lived in (<see cref="SlopedSite.LowerGroundArea"/>).
     /// </summary>
     public class ConstructionDensityTests
     {
@@ -119,7 +121,7 @@ namespace OpenSquare.Tests
                     float w = b.Footprint.HalfSize.x * 2f, d = b.Footprint.HalfSize.y * 2f;
                     var ground = new SlopeSurvey(-grade * d, -grade * d, 0f, 0f, -grade * d * 0.5f, w, d);
                     if (!SlopedSite.Fits(ground, SlopedSite.MaxSlope((int)b.MainUse))) continue;
-                    homes += b.Homes;
+                    homes += HomesOnSlope(b, ground);
                 }
             }
 
@@ -127,7 +129,22 @@ namespace OpenSquare.Tests
             return (float)(homes / Seeds);
         }
 
-        static readonly float[] Grades = { 0f, 0.05f, 0.10f, 0.15f };
+        /// <summary>
+        /// The homes in a building on its ground, as <c>BuildingPlacement.Place</c> counts them: the pad graded under the
+        /// footprint (filled at most a metre), then the lower-ground floors of a home lived in (issue #1170).
+        /// </summary>
+        static int HomesOnSlope(in Building b, in SlopeSurvey natural)
+        {
+            float level = SlopedSite.GroundLevel(natural);
+            float Pad(float h) => SlopedSite.PadHeight(h, level, 0f, true);
+            var graded = new SlopeSurvey(Pad(natural.BackLeft), Pad(natural.BackRight), Pad(natural.FrontRight), Pad(natural.FrontLeft),
+                Pad(natural.Centre), natural.Width, natural.Depth);
+            if (b.MainUse != BuildingUse.Housing) return b.Homes;
+            float lower = SlopedSite.LowerGroundArea(graded, level, b.Footprint.Area);
+            return SlopedSite.HomesWithLowerGround(b.Homes, lower, BuildingGenerator.FlatArea);
+        }
+
+        static readonly float[] Grades = { 0f, 0.05f, 0.10f, 0.15f, 0.30f, 0.45f, 0.55f };
 
         [Test]
         public void HomesPerBlockRowFlatAndOnSlopes()
@@ -179,8 +196,9 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void SlopesOfFifteenPercentCostHousingNoHomes()
+        public void SlopesCostHousingNoHomes()
         {
+            // Up to 55 % a hillside row holds at least the homes of a flat one: split-level blocks gain flats down the slope (issue #1170).
             var opened = new List<ModPackage>();
             try
             {
@@ -188,9 +206,15 @@ namespace OpenSquare.Tests
                 foreach (ZoneRules zone in new[] { Apartments(), FranceUb(), PortugalHabitacional(), Houses() })
                 {
                     float flat = HomesPerRow(zone, c.Growables, 0f, out _);
-                    float sloped = HomesPerRow(zone, c.Growables, 0.15f, out _);
-                    Assert.That(sloped, Is.EqualTo(flat).Within(0.01f), zone.Id);
+                    foreach (float grade in new[] { 0.15f, 0.30f, 0.45f, 0.55f })
+                    {
+                        float sloped = HomesPerRow(zone, c.Growables, grade, out _);
+                        Assert.That(sloped, Is.GreaterThanOrEqualTo(flat - 0.01f), zone.Id + " at " + grade);
+                    }
                 }
+
+                // A dense hillside gains homes in its lower-ground floors.
+                Assert.That(HomesPerRow(Apartments(), c.Growables, 0.45f, out _), Is.GreaterThan(HomesPerRow(Apartments(), c.Growables, 0f, out _) * 1.03f));
             }
             finally
             {
@@ -210,7 +234,7 @@ namespace OpenSquare.Tests
         [Test]
         public void SteepestPlotsPerUseGrowWithHousingSteepestOfAll()
         {
-            Assert.That(SlopedSite.MaxSlope((int)BuildingUse.Housing), Is.GreaterThanOrEqualTo(0.45f));
+            Assert.That(SlopedSite.MaxSlope((int)BuildingUse.Housing), Is.GreaterThanOrEqualTo(0.60f));
             Assert.That(SlopedSite.MaxSlope((int)BuildingUse.Industry), Is.GreaterThanOrEqualTo(0.15f));
         }
     }

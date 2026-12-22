@@ -100,6 +100,7 @@ namespace OpenSquare.UI.Economy
             row.Add(new Icon(IconKind.Money).Classes("os-lead-lg"));
             Label balance = Ui.Raw(unlimited ? "∞" : MunicipalBudget.Money(b.BalanceCents), "os-tr-balance");
             balance.EnableInClassList("os-econ-bad", !unlimited && b.BalanceCents < 0);
+            // TRANSLATORS: A tooltip in the treasury view. Short text: keep the translation short too
             balance.tooltip = unlimited ? Translations.T("Unlimited money (cheat): only what is spent is counted.") : Translations.T("Municipal balance");
             row.Add(balance);
 
@@ -112,6 +113,7 @@ namespace OpenSquare.UI.Economy
                     var trend = Ui.Box("os-trend", up ? "os-trend-up" : "os-trend-down");
                     trend.Add(new Icon(up ? IconKind.MoveUp : IconKind.MoveDown));
                     trend.Add(Ui.Raw(Short(Math.Abs(daily.Value)), "os-trend-label"));
+                    // TRANSLATORS: A tooltip in the treasury view. {0} is a value
                     trend.tooltip = Translations.T("About {0} a day over the last month", (up ? "+" : "−") + MunicipalBudget.Money(Math.Abs(daily.Value)));
                     row.Add(trend);
                 }
@@ -120,12 +122,14 @@ namespace OpenSquare.UI.Economy
                 int? days = TreasuryHistory.DaysUntilEmpty(b.BalanceCents, daily);
                 if (days.HasValue && days.Value <= 366)
                 {
+                    // TRANSLATORS: "{0} d": A text in the treasury view. {0} is the value | "At this rate the money runs ou": A text in the treasury view. {0} is the value
                     row.Add(Warning(Translations.T("{0} d", days.Value), Translations.T("At this rate the money runs out in about {0} days.", days.Value)));
                 }
                 else if (forecast != null && forecast.RunsOut >= 0 && b.BalanceCents >= 0)
                 {
                     ForecastMonth m = forecast.Months[forecast.RunsOut];
                     string month = MonthAndYear(m.Year, m.Month);
+                    // TRANSLATORS: A text in the treasury view. {0} is the month
                     row.Add(Warning(month, Translations.T("As things stand, the money runs out in {0}.", month)));
                 }
             }
@@ -189,6 +193,7 @@ namespace OpenSquare.UI.Economy
             }
 
             var chart = new Chart { Format = v => DisplayUnits.Money(v), AxisFormat = v => Short((long)(v * 100)), IncludeZero = false };
+            // TRANSLATORS: A text in the treasury view. Short text: keep the translation short too
             chart.SetData(ChartKind.Line, labels, titles, new ChartSeries("Balance", values));
             Root.Add(chart);
         }
@@ -248,7 +253,9 @@ namespace OpenSquare.UI.Economy
                 string month = GameDates.MonthName(m.Month);
                 group.Add(Ui.Raw(month.Length > 3 ? month.Substring(0, 3) : month, "os-tr-month-name", "os-dim"));
                 string tip = MonthAndYear(m.Year, m.Month);
+                // TRANSLATORS: A text in the treasury view. {0} is an amount of money
                 if (!unlimited) tip += "\n" + Translations.T("Income: {0}", MunicipalBudget.Money(m.TotalIncome)) + Categories(income[i], IncomeName);
+                // TRANSLATORS: A text in the treasury view. {0} is an amount of money
                 tip += "\n" + Translations.T("Spending: {0}", MunicipalBudget.Money(m.TotalExpenses)) + Categories(spending[i], SpendingName);
                 group.tooltip = tip;
                 chart.Add(group);
@@ -333,6 +340,7 @@ namespace OpenSquare.UI.Economy
         static WhyParts CategoryWhy(MunicipalBudget b, BudgetMonth month, bool income, int category)
         {
             string name = income ? IncomeName(category) : SpendingName(category);
+            // TRANSLATORS: A heading in the treasury view. {0} is a name; {1} is the month and year
             var why = new WhyParts(Translations.T("{0}: {1}", name, MonthAndYear(month.Year, month.Month)), WhyUnit.Cents)
             {
                 TitlePlain = true,
@@ -352,11 +360,14 @@ namespace OpenSquare.UI.Economy
 
         static string IncomeName(IncomeCategory c) => c switch
         {
+            // TRANSLATORS: A text in the treasury view. Short text: keep the translation short too
             IncomeCategory.Taxes => Translations.T("Taxes"),
+            // TRANSLATORS: A text in the treasury view. Short text: keep the translation short too
             IncomeCategory.Fees => Translations.T("Fees"),
             IncomeCategory.Tariffs => Translations.T("Tariffs and concessions"),
             IncomeCategory.Grants => Translations.T("State transfers and grants"),
             IncomeCategory.Sales => Translations.T("Sales and rents"),
+            // TRANSLATORS: A text in the treasury view. Short text: keep the translation short too
             _ => Translations.T("Other income"),
         };
 
@@ -375,9 +386,11 @@ namespace OpenSquare.UI.Economy
         static string SpendingName(SpendingCategory c) => c switch
         {
             SpendingCategory.Upkeep => Translations.T("Running the city and its upkeep"),
+            // TRANSLATORS: A text in the treasury view. Short text: keep the translation short too
             SpendingCategory.Construction => Translations.T("Construction"),
             SpendingCategory.Loans => Translations.T("Loans and interest"),
             SpendingCategory.Programmes => Translations.T("Programmes and subsidies"),
+            // TRANSLATORS: A text in the treasury view. Short text: keep the translation short too
             _ => Translations.T("Other spending"),
         };
 
@@ -396,12 +409,14 @@ namespace OpenSquare.UI.Economy
             var row = Ui.Box("os-row", "os-wrap-items", "os-tr-projection");
             ForecastMonth first = forecast.Months[0];
             row.Add(Chip(IconKind.Calendar, Short(first.ClosingBalanceCents),
+                // TRANSLATORS: A text in the treasury view, beside the calendar icon. {0} is the month and year; {1} is an amount of money
                 Translations.T("At the end of {0}, as things stand: {1}", MonthAndYear(first.Year, first.Month), MunicipalBudget.Money(first.ClosingBalanceCents)),
                 first.ClosingBalanceCents < 0));
             ForecastMonth end = forecast.Months.FirstOrDefault(m => m.Month == 12) ?? forecast.Months[forecast.Months.Count - 1];
             if (end != first)
             {
                 row.Add(Chip(IconKind.Trophy, Short(end.ClosingBalanceCents),
+                    // TRANSLATORS: A text in the treasury view, beside the trophy icon. {0} is the month and year; {1} is an amount of money
                     Translations.T("At the end of {0}, as things stand: {1}", MonthAndYear(end.Year, end.Month), MunicipalBudget.Money(end.ClosingBalanceCents)),
                     end.ClosingBalanceCents < 0));
             }
@@ -416,7 +431,9 @@ namespace OpenSquare.UI.Economy
             if (b.Loans.Count > 0)
             {
                 long due = b.Loans.Sum(l => l.MonthlyPaymentCents);
+                // TRANSLATORS: A text in the treasury view. {0} is an amount of money
                 string tip = Translations.T("Loan payments due each month: {0}", MunicipalBudget.Money(due));
+                // TRANSLATORS: A text in the treasury view. {0} is an amount of money; {1} is the months left
                 foreach (Loan l in b.Loans) tip += "\n  " + Translations.T("{0} owed, {1} months to go", MunicipalBudget.Money(l.OutstandingCents), l.MonthsLeft);
                 row.Add(Chip(IconKind.Loan, Short(due), tip));
             }
@@ -424,6 +441,7 @@ namespace OpenSquare.UI.Economy
             if (b.Current.Uncollected > 0)
             {
                 row.Add(Chip(IconKind.Tax, Short(b.Current.Uncollected),
+                    // TRANSLATORS: A text in the treasury view, beside the tax icon. {0} is an amount of money
                     Translations.T("Taxes and fees owed this month and not collected: {0}", MunicipalBudget.Money(b.Current.Uncollected)), true));
             }
 
@@ -431,6 +449,7 @@ namespace OpenSquare.UI.Economy
             {
                 long interest = forecast != null ? forecast.Months[0].OverdraftCents : 0;
                 string tip = Translations.T("The account is overdrawn: interest is charged on it.");
+                // TRANSLATORS: A text in the treasury view. {0} is an amount of money
                 if (interest > 0) tip += "\n" + Translations.T("Overdraft interest this month: {0}", MunicipalBudget.Money(interest));
                 row.Add(Chip(IconKind.Warning, string.Empty, tip, true));
             }
@@ -508,8 +527,11 @@ namespace OpenSquare.UI.Economy
                 case "fee": return Translations.T(rules.Fees.FirstOrDefault(f => f.Id == id).Name ?? id);
                 case "transfer": return Translations.T(rules.Transfers.FirstOrDefault(t => t.Id == id).Name ?? id);
                 case "grant": return Translations.T(rules.Grants.FirstOrDefault(g => g.Id == id).Name ?? id);
+                // TRANSLATORS: A text in the treasury view. {0} is a value
                 case "loan": return Translations.T("Loan {0} received", id);
+                // TRANSLATORS: A text in the treasury view. {0} is a value
                 case "interest": return Translations.T("Interest on loan {0}", id);
+                // TRANSLATORS: A text in the treasury view. {0} is a value
                 case "principal": return Translations.T("Repayment of loan {0}", id);
                 case "upkeep": return Translations.T(b.RecurringCosts.FirstOrDefault(c => c.Id == id)?.Name ?? id);
                 case "construction": return Translations.T("Construction and terraforming");
@@ -526,7 +548,9 @@ namespace OpenSquare.UI.Economy
         static string Short(long cents) => DisplayUnits.ShortMoney(cents / 100.0, Shortened);
 
         static string Shortened(double amount) =>
+            // TRANSLATORS: A text in the treasury view. {0} is a number
             amount >= 1_000_000 ? Translations.T("{0}M", DisplayUnits.Number(amount / 1_000_000, "0.0"))
+            // TRANSLATORS: A text in the treasury view. {0} is a number
             : amount >= 1_000 ? Translations.T("{0}k", DisplayUnits.Number(amount / 1_000, "0"))
             : DisplayUnits.Number(amount, "0");
     }
@@ -549,6 +573,7 @@ namespace OpenSquare.UI.Economy
 
         public TreasuryPanel()
         {
+            // TRANSLATORS: A text in the treasury panel, beside the money icon. Short text: keep the translation short too
             m_Frame = new PanelFrame(ToolId, HudSlot.Manage, IconKind.Money, "Treasury");
             m_Frame.SetHelp("economy.budget"); // the treasury is a tab of the finances page
             m_Frame.Root.AddToClassList("os-treasury-frame");

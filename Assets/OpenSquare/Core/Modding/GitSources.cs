@@ -117,6 +117,7 @@ namespace OpenSquare.Core.Modding
                 || r.EndsWith("/", StringComparison.Ordinal) || r.EndsWith(".", StringComparison.Ordinal) || r.EndsWith(".lock", StringComparison.Ordinal)
                 || r.Contains("..") || r.Contains("//") || r.Split('/').Any(s => s.StartsWith(".", StringComparison.Ordinal)))
             {
+                // TRANSLATORS: A text in the git address. {0} is a value
                 error = Translations.T("'{0}' is not a branch or tag name.", r);
                 return false;
             }
@@ -523,6 +524,7 @@ namespace OpenSquare.Core.Modding
             }
             catch (Exception e) when (e is System.ComponentModel.Win32Exception || e is FileNotFoundException || e is InvalidOperationException)
             {
+                // TRANSLATORS: A text in the process git runner. {0} is the message
                 return GitResult.Failure(Translations.T("git is not installed or cannot be found ({0}).", e.Message));
             }
         }
@@ -939,18 +941,22 @@ namespace OpenSquare.Core.Modding
                 catch (ModException e)
                 {
                     return relative.Length == 0
+                        // TRANSLATORS: An asset check message in the git package check. {0} is the message
                         ? Translations.T("The package's manifest is not valid: {0}", e.Message)
+                        // TRANSLATORS: An asset check message in the git package check. {0} is the relative; {1} is the message
                         : Translations.T("The package in {0} is not valid: {1}", relative, e.Message);
                 }
 
                 // core.* ids are the game's own (#1047): one from a repository would load without being switched on.
                 if (manifest.IsCore)
                 {
+                    // TRANSLATORS: An asset check message in the git package check. {0} is the manifest
                     return Translations.T("The package {0} has an id starting with \"core.\", which only the game's own packages may use.", manifest.Id);
                 }
 
                 if (found.Any(m => m.Id == manifest.Id))
                 {
+                    // TRANSLATORS: An asset check message in the git package check. {0} is the manifest
                     return Translations.T("Two packages in the repository have the id {0}.", manifest.Id);
                 }
 
@@ -980,11 +986,13 @@ namespace OpenSquare.Core.Modding
                 {
                     if (!(dir == top && entry.Name == ".git") && ++count > MaxFiles)
                     {
+                        // TRANSLATORS: An asset check message in the git package check. {0} is the max files
                         return Translations.T("The repository has more than {0} files.", MaxFiles);
                     }
 
                     if ((entry.Attributes & FileAttributes.ReparsePoint) != 0)
                     {
+                        // TRANSLATORS: An asset check message in the git package check. {0} is a name (of the entry)
                         return Translations.T("The repository has a symbolic link ({0}); packages cannot have links.", entry.Name);
                     }
 
@@ -998,11 +1006,13 @@ namespace OpenSquare.Core.Modding
                     total += file.Length;
                     if (total > MaxBytes)
                     {
+                        // TRANSLATORS: An asset check message in the git package check. {0} is the max bytes
                         return Translations.T("The repository is larger than {0} MB.", MaxBytes / (1024 * 1024));
                     }
 
                     if (file.Length < 1024 && IsLfsPointer(file.FullName))
                     {
+                        // TRANSLATORS: An asset check message in the git package check. {0} is a name (of the file)
                         return Translations.T("The repository keeps {0} in Git LFS, which the game cannot download; its author can commit the file itself.", file.Name);
                     }
                 }
@@ -1312,6 +1322,7 @@ namespace OpenSquare.Core.Modding
                 GitSource same = registry.Sources.FirstOrDefault(s => GitAddress.Canonical(s.Url) == GitAddress.Canonical(url) && s.Ref == reference);
                 if (same != null)
                 {
+                    // TRANSLATORS: A text in the git installer. {0} is the folder
                     return new GitInstallResult { Error = Translations.T("This repository is already installed, in the folder {0}.", same.Folder), Source = same };
                 }
 
@@ -1334,6 +1345,7 @@ namespace OpenSquare.Core.Modding
                     GitResult clone = m_Git.Clone(url, reference, staging, new GitAuth(GitAuth.OriginOf(url), login, allowPrompts));
                     if (!clone.Ok)
                     {
+                        // TRANSLATORS: A text in the git installer. {0} is the explain
                         return new GitInstallResult { Error = Translations.T("The repository could not be downloaded: {0}", Explain(clone.Error, login)) };
                     }
 
@@ -1363,6 +1375,7 @@ namespace OpenSquare.Core.Modding
                 }
                 catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
                 {
+                    // TRANSLATORS: A text in the git installer. {0} is the clean
                     return new GitInstallResult { Error = Translations.T("The package could not be written to the content folder: {0}", GitRedact.Clean(e.Message, credential)) };
                 }
                 finally
@@ -1462,6 +1475,7 @@ namespace OpenSquare.Core.Modding
                 bool installed = before.TryGetValue(now.Key, out (bool Code, string Key) old);
                 if (installed && !manual && now.Value.Code && !old.Code)
                 {
+                    // TRANSLATORS: A text in the git installer. {0} is the key
                     return Translations.T("The new version adds C# code to {0}, which is not sandboxed; update it by hand with \"Update now\" if you trust it.", now.Key);
                 }
 
@@ -1469,6 +1483,7 @@ namespace OpenSquare.Core.Modding
                 bool recordChanged = signedBy != null && signedBy.TryGetValue(now.Key, out string recorded) && now.Value.Key != recorded;
                 if (keyChanged || recordChanged)
                 {
+                    // TRANSLATORS: A text in the git installer. {0} is the key
                     return Translations.T("The new version of {0} is not signed with the key the installed one was signed with (#361), so it may not come from the same author; it was not installed.", now.Key);
                 }
             }
@@ -1480,6 +1495,7 @@ namespace OpenSquare.Core.Modding
                 {
                     if (added.Value.Key == null || !goneKeys.Contains(added.Value.Key))
                     {
+                        // TRANSLATORS: A text in the git installer. {0} is the key
                         return Translations.T("The new version removes a signed package and adds {0}, which is not signed with the same key, so it may not come from the same author; it was not installed.", added.Key);
                     }
                 }
@@ -1558,7 +1574,9 @@ namespace OpenSquare.Core.Modding
         {
             if (undoError == null) return problem;
             return SetAside(registry, source, folder)
+                // TRANSLATORS: A text in the git installer. {0} is the problem; {1} is the undo error
                 ? Translations.T("{0} The installed version could not be put back ({1}), so the package was removed; install it again from the Content page.", problem, undoError)
+                // TRANSLATORS: A text in the git installer. {0} is the problem; {1} is the undo error
                 : Translations.T("{0} The installed version could not be put back ({1}); remove the package and install it again.", problem, undoError);
         }
 
@@ -1582,6 +1600,7 @@ namespace OpenSquare.Core.Modding
                 if (!GitAddress.IsValidCommit(commit))
                 {
                     result.Outcome = GitUpdateOutcome.Failed;
+                    // TRANSLATORS: A text in the git installer. {0} is the commit
                     result.Message = Translations.T("'{0}' is not a commit.", commit ?? string.Empty);
                     return result;
                 }
@@ -1589,6 +1608,7 @@ namespace OpenSquare.Core.Modding
                 if (!GitAddress.IsValidFolder(source.Folder) || !Directory.Exists(folder) || !registry.Sources.Contains(source))
                 {
                     result.Outcome = GitUpdateOutcome.Missing;
+                    // TRANSLATORS: A text in the git installer. {0} is the folder
                     result.Message = Translations.T("The folder {0} is gone; the game forgets where it came from.", source.Folder);
                     return result;
                 }
@@ -1613,6 +1633,7 @@ namespace OpenSquare.Core.Modding
 
                     if (!moved.Ok)
                     {
+                        // TRANSLATORS: A text in the git installer. {0} is the short; {1} is the explain
                         // A reset or fast-forward may stop part way: the old files go back whatever happened.
                         string message = Translations.T("Commit {0} could not be checked out; the installed version stays: {1}", GitAddress.Short(commit), Explain(moved.Error, login));
                         result.Outcome = GitUpdateOutcome.Failed;
@@ -1633,6 +1654,7 @@ namespace OpenSquare.Core.Modding
                     if (problem != null)
                     {
                         result.Outcome = GitUpdateOutcome.Refused;
+                        // TRANSLATORS: A text in the git installer. {0} is the short; {1} is the problem
                         result.Message = NotInstalled(registry, source, folder, Translations.T("Commit {0} was not installed: {1}", GitAddress.Short(commit), problem),
                             Undo(folder, old, source.Url, login));
                         return result;
@@ -1645,6 +1667,7 @@ namespace OpenSquare.Core.Modding
                     Save(registry);
                     result.Outcome = GitUpdateOutcome.Updated;
                     result.NewCommit = commit;
+                    // TRANSLATORS: A text in the git installer. {0} is the versions; {1} is the short
                     result.Message = Translations.T("Now at {0} {1}, pinned.", Versions(manifests), GitAddress.Short(commit));
                     return result;
                 }
@@ -1653,6 +1676,7 @@ namespace OpenSquare.Core.Modding
                     // Whatever throws once git has moved the files, the old version goes back (#1066).
                     result.Outcome = GitUpdateOutcome.Refused;
                     result.Message = NotInstalled(registry, source, folder,
+                        // TRANSLATORS: A text in the git installer. {0} is the short; {1} is the clean
                         Translations.T("Commit {0} was not installed: {1}", GitAddress.Short(commit), GitRedact.Clean(e.Message, login)), Undo(folder, old, source.Url, login));
                     return result;
                 }
@@ -1681,6 +1705,7 @@ namespace OpenSquare.Core.Modding
                 if (!GitAddress.IsValidFolder(source.Folder) || !Directory.Exists(folder))
                 {
                     result.Outcome = GitUpdateOutcome.Missing;
+                    // TRANSLATORS: A text in the git installer. {0} is the folder
                     result.Message = Translations.T("The folder {0} is gone; the game forgets where it came from.", source.Folder);
                     registry.Sources.Remove(source);
                     Save(registry);
@@ -1709,6 +1734,7 @@ namespace OpenSquare.Core.Modding
                     GitResult pull = m_Git.Pull(folder, source.Ref, new GitAuth(GitAuth.OriginOf(source.Url), login, manual));
                     if (!pull.Ok)
                     {
+                        // TRANSLATORS: A text in the git installer. {0} is the explain
                         // A fast-forward writes the files before it moves HEAD, and may stop part way:
                         // the old commit's files go back, always, never left half new (#1066).
                         string message = Translations.T("Could not update; the installed version stays: {0}", Explain(pull.Error, login));
@@ -1757,6 +1783,7 @@ namespace OpenSquare.Core.Modding
                     if (problem != null)
                     {
                         result.Outcome = GitUpdateOutcome.Refused;
+                        // TRANSLATORS: A text in the git installer. {0} is the problem
                         result.Message = NotInstalled(registry, source, folder, Translations.T("The new version was not installed: {0}", problem), Undo(folder, old, source.Url, login));
                         return result;
                     }
@@ -1765,6 +1792,7 @@ namespace OpenSquare.Core.Modding
                     Remember(source, packagesAfter);
                     result.Outcome = GitUpdateOutcome.Updated;
                     result.NewCommit = now;
+                    // TRANSLATORS: A text in the git installer. {0} is the versions; {1} is the short
                     result.Message = Translations.T("Updated to {0} {1}.", Versions(manifests), GitAddress.Short(now));
                     source.Commit = GitAddress.IsValidCommit(now) ? now : string.Empty;
                     Save(registry);
@@ -1774,6 +1802,7 @@ namespace OpenSquare.Core.Modding
                 {
                     // Whatever throws once git has moved the files (#1066): undone, never left in place unchecked.
                     result.Outcome = GitUpdateOutcome.Refused;
+                    // TRANSLATORS: A text in the git installer. {0} is the clean
                     result.Message = NotInstalled(registry, source, folder, Translations.T("The new version was not installed: {0}", GitRedact.Clean(e.Message, login)),
                         Undo(folder, old, source.Url, login));
                     return result;
@@ -1808,6 +1837,7 @@ namespace OpenSquare.Core.Modding
                     results.Add(new GitUpdateResult
                     {
                         Source = sources[i], Outcome = GitUpdateOutcome.Failed, OldCommit = sources[i].Commit, NewCommit = sources[i].Commit,
+                        // TRANSLATORS: A text in the git installer. {0} is the clean
                         Message = Translations.T("Could not update; the installed version stays: {0}", GitRedact.Clean(e.Message, CredentialFor(sources[i].Url))),
                     });
                 }
@@ -1858,6 +1888,7 @@ namespace OpenSquare.Core.Modding
                 }
                 catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
                 {
+                    // TRANSLATORS: A text in the git installer. {0} is the message
                     error = Translations.T("The folder could not be deleted: {0}", e.Message);
                     return false;
                 }

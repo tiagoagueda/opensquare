@@ -12,7 +12,7 @@ namespace OpenSquare.UI
     /// <summary>
     /// The rail picker's rows in the Tracks menu (issue #612): the number of
     /// tracks, the electrification, the power system, steel or rubber-tyred
-    /// track (#1189) and the gauge of the
+    /// track (#1189), a closed or glass-topped vacuum tube (#1179) and the gauge of the
     /// railway in hand, and the tram track's gauge (also in the Roads menu,
     /// for a street with tram track in it). A row offers only what the
     /// ruleset gives the kind of line (<see cref="RailPicker"/>), each choice a
@@ -75,6 +75,7 @@ namespace OpenSquare.UI
             for (int i = 0; i < systems.Count; i++)
             {
                 PowerSystem system = systems[i];
+                // TRANSLATORS: A name or label in the rail picker options. Short text: keep the translation short too
                 Axis("power." + system.IdPart, "rail-power", 130 + i, Translations.Mark("Power system"), "plug",
                     () => system.ToString(), rail => RailPicker.With(rail, RailRules.Current, power: system), rail => rail.Power == system, pick, era);
             }
@@ -95,6 +96,73 @@ namespace OpenSquare.UI
                     rail => rail.RubberTyred == rubberTyred, pick, era);
             }
 
+            // Third-rail track (#1177): which side of its tracks the conductor rail lies, and how the shoes touch it.
+            // Each changes only the track in hand; a side that does not fit between its tracks is greyed with the reason.
+            foreach (ThirdRailPlacement s in (ThirdRailPlacement[])Enum.GetValues(typeof(ThirdRailPlacement)))
+            {
+                ThirdRailPlacement side = s;
+                HudRegistry.Register(new HudMenuOption
+                {
+                    Id = "track.rail.third-rail-side." + ThirdRailLayout.SideWord(side), Group = Group, Row = "rail-third-rail-side", Order = 142 + (int)side,
+                    Name = ThirdRailSideName(side), LucideIcon = ThirdRailSideIcon(side),
+                    Shown = ThirdRailInHand,
+                    IsSelected = () => ThirdRailInHand() && ThirdRailChoices.Side(RoadTool.Section) == side,
+                    Refusal = () => ThirdRailInHand() ? ThirdRailChoices.Refusal(RoadTool.Section, side, ThirdRailChoices.Contact(RoadTool.Section)) : null,
+                    Select = () =>
+                    {
+                        if (ThirdRailInHand()) RoadTool.Section = RoadTool.Section.WithThirdRailSide(side);
+                    },
+                });
+            }
+
+            foreach (ThirdRailContact c in new[] { ThirdRailContact.Top, ThirdRailContact.Side, ThirdRailContact.Bottom })
+            {
+                ThirdRailContact contact = c;
+                HudRegistry.Register(new HudMenuOption
+                {
+                    Id = "track.rail.third-rail-contact." + ThirdRailLayout.ContactWord(contact), Group = Group, Row = "rail-third-rail-contact", Order = 147 + (int)contact,
+                    Name = ThirdRailContactName(contact), LucideIcon = ThirdRailContactIcon(contact),
+                    Shown = ThirdRailInHand,
+                    IsSelected = () => ThirdRailInHand() && ThirdRailChoices.Contact(RoadTool.Section) == contact,
+                    Select = () =>
+                    {
+                        if (ThirdRailInHand()) RoadTool.Section = RoadTool.Section.WithThirdRailContact(contact);
+                    },
+                });
+            }
+
+            // A closed or glass-topped tube (#1179): shown where the rules offer the kind both (the vacuum tube).
+            foreach (bool glass in new[] { false, true })
+            {
+                bool glazed = glass;
+                Axis(glazed ? "tube.glazed" : "tube.closed", "rail-tube", glazed ? 146 : 145,
+                    glazed
+                        ? Translations.Mark("Glass-topped tube: its upper half glass, so its pods are seen running; it costs more")
+                        : Translations.Mark("Closed steel tube: its pods are seen only at stations"),
+                    glazed ? "eye" : "cylinder",
+                    null, // a pictogram, named on mouse-over
+                    rail => RailPresets.OffersGlazed(rail.Kind, RailRules.Current) ? RailPicker.With(rail, RailRules.Current, glazed: glazed) : null,
+                    rail => rail.Glazed == glazed, pick, era);
+            }
+
+            // A maglev's T-shaped beam or trough (#1178): shown where the rules offer the kind both (maglev).
+            foreach (bool laidAsTrough in new[] { false, true })
+            {
+                bool trough = laidAsTrough;
+                Axis(trough ? "guideway.trough" : "guideway.beam", "rail-guideway", trough ? 146 : 145,
+                    trough
+                        // TRANSLATORS: Tracks menu, maglev guideway form (#1178): a U-shaped trough with coils in its side walls, as Japan's superconducting maglev.
+                        ? Translations.Mark("Trough guideway: the train floats between two side walls, as Japan's superconducting maglev; only trough maglevs run here")
+                        // TRANSLATORS: Tracks menu, maglev guideway form (#1178): a beam with a T-shaped top that the train wraps round, as the Transrapid.
+                        : Translations.Mark("T-shaped beam: the train wraps round its top, as the Transrapid; only beam maglevs run here"),
+                    trough ? "fold-horizontal" : "train-front",
+                    null, // a pictogram, named on mouse-over
+                    rail => RailPresets.OffersTrough(rail.Kind, RailRules.Current, rail.SecondGaugeMm)
+                        ? RailPicker.With(rail, RailRules.Current, trough: trough)
+                        : null,
+                    rail => rail.Trough == trough, pick, era);
+            }
+
             // Every region's gauges too (#1151): a button shows only where the rules in force offer it.
             List<(int gauge, int second)> gauges = RailPicker.GaugesAnywhere(rules);
             for (int i = 0; i < gauges.Count; i++)
@@ -102,7 +170,9 @@ namespace OpenSquare.UI
                 (int gauge, int second) = gauges[i];
                 Axis("gauge." + gauge + "." + second, "rail-gauge", 150 + i,
                     CentralRail.Is(gauge) ? CentralRailName // #1283: light rail for guided trams
+                    // TRANSLATORS: A name or label in the rail picker options. Short text: keep the translation short too
                     : second > 0 ? Translations.Mark("Dual gauge: three or four rails, for trains of either") : Translations.Mark("Track gauge"), "ruler",
+                    // TRANSLATORS: A text in the rail picker options. {0} is the millimetres; {1} is the millimetres
                     () => CentralRail.Is(gauge) ? Translations.T(CentralRailLabel) : second > 0 ? Translations.T("{0} + {1}", DisplayUnits.Millimetres(gauge), DisplayUnits.Millimetres(second)) : DisplayUnits.Millimetres(gauge),
                     rail => RailPicker.With(rail, RailRules.Current, gauge: (gauge, second)),
                     rail => rail.GaugeMm == gauge && rail.SecondGaugeMm == second, pick, era);
@@ -194,6 +264,46 @@ namespace OpenSquare.UI
         }
 
         static int Gauge(CrossSection section) => TrackGauges.OrStandard(section.TrackGaugeMm);
+
+        /// <summary>Third-rail track in hand, with a conductor rail to choose for (#1177).</summary>
+        static bool ThirdRailInHand() => ThirdRailChoices.Offers(RoadTool.Section);
+
+        /// <summary>A conductor rail side's name, on mouse-over (#1177); the lane editor shows the same.</summary>
+        public static string ThirdRailSideName(ThirdRailPlacement side) => side switch
+        {
+            // TRANSLATORS: Tracks menu and lane editor, third-rail track: the buttons that choose which side of the running rails the conductor rail (the live third rail) lies.
+            ThirdRailPlacement.Inner => Translations.Mark("Conductor rail between the tracks"),
+            ThirdRailPlacement.Left => Translations.Mark("Conductor rail on the left of the way the track was drawn"),
+            ThirdRailPlacement.Right => Translations.Mark("Conductor rail on the right of the way the track was drawn"),
+            ThirdRailPlacement.AwayFromPlatform => Translations.Mark("Conductor rail on the side away from the platforms at stations, else outside"),
+            _ => Translations.Mark("Conductor rail outside the tracks, away from the next one"),
+        };
+
+        /// <summary>A conductor rail side's pictogram (#1177).</summary>
+        public static string ThirdRailSideIcon(ThirdRailPlacement side) => side switch
+        {
+            ThirdRailPlacement.Inner => "fold-horizontal",
+            ThirdRailPlacement.Left => "os-turn-left",
+            ThirdRailPlacement.Right => "os-turn-right",
+            ThirdRailPlacement.AwayFromPlatform => "flip-horizontal-2",
+            _ => "unfold-horizontal",
+        };
+
+        /// <summary>A conductor rail contact's name, on mouse-over (#1177).</summary>
+        public static string ThirdRailContactName(ThirdRailContact contact) => contact switch
+        {
+            ThirdRailContact.Side => Translations.Mark("Side contact: the shoes press on the conductor rail's side, a board over its top"),
+            ThirdRailContact.Bottom => Translations.Mark("Bottom contact: the shoes run under a conductor rail hooded all round"),
+            _ => Translations.Mark("Top contact: the shoes slide on the conductor rail's top, a board held over it"),
+        };
+
+        /// <summary>A conductor rail contact's pictogram (#1177).</summary>
+        public static string ThirdRailContactIcon(ThirdRailContact contact) => contact switch
+        {
+            ThirdRailContact.Side => "move-right",
+            ThirdRailContact.Bottom => "arrow-up-from-line",
+            _ => "arrow-down-to-line",
+        };
 
         /// <summary>The central-rail button's label (#1261).</summary>
         // TRANSLATORS: Tracks and Roads menus, the gauge row of tram track: the button for track with one guide rail in the middle and no gauge (guided trams on rubber tyres, as Paris T5 and T6). Keep it short.

@@ -61,6 +61,7 @@ namespace OpenSquare.UI
         VisualElement BuildCityCluster()
         {
             var menu = Ui.Box("os-topbar-section", "os-cluster");
+            // TRANSLATORS: A button label in the hud, beside the menu icon. Short text: keep the translation short too
             // Every piece of the bar has a name, status.*, for scripted runs and tests (issue #908).
             Button menuButton = Ui.IconButton(IconKind.Menu, "Menu (Esc)", () => SetPauseMenu(true));
             menuButton.name = "status.menu";
@@ -76,6 +77,7 @@ namespace OpenSquare.UI
             // The role opens the team panel (TeamHud), like its toolbar button.
             m_PlayerRole.RegisterCallback<ClickEvent>(_ => ToggleTool(TeamHud.ToolId));
             menu.Add(m_PlayerRole);
+            // TRANSLATORS: A label in the hud (element os-cheats-badge). Short text: keep the translation short too
             m_CheatsBadge = Ui.Text("Cheats", "os-cheats-badge");
             m_CheatsBadge.name = "status.cheats";
             m_CheatsShown = Cheats.None;
@@ -234,6 +236,7 @@ namespace OpenSquare.UI
             if (music != null && string.IsNullOrEmpty(music.name)) music.name = "status.music";
             clock.Add(music);
 
+            // TRANSLATORS: A button label in the hud, beside the bell icon. Short text: keep the translation short too
             m_TimelineButton = Ui.IconButton(IconKind.Bell, "Notifications", () => m_Timeline.SetOpen(!m_Timeline.IsOpen));
             m_TimelineButton.name = "status.notifications";
             m_Unread = Ui.Raw(string.Empty, "os-unread");
@@ -320,20 +323,25 @@ namespace OpenSquare.UI
             int lit = paused ? -1 : multiplier >= GameSpeed.Steps[2] ? 2 : multiplier >= GameSpeed.Steps[1] ? 1 : 0;
             m_PauseButton.EnableInClassList("os-on", paused);
             m_PauseButton.EnableInClassList("os-paused", paused);
+            // TRANSLATORS: A tooltip in the hud. Short text: keep the translation short too
             m_PauseButton.tooltip = (paused ? Translations.T("Paused. Click or press Space to go on.") : Translations.T("Pause (Space)"))
                 + (may ? string.Empty : "\n" + GovernanceText.Missing(Permissions.GamePace));
+            // TRANSLATORS: "Normal speed": A text in the hud. Short text: keep the translation short too | "Fast": A text in the hud. Short text: keep the translation short too | "Fastest": A text in the hud. Short text: keep the translation short too
             string[] names = { Translations.T("Normal speed"), Translations.T("Fast"), Translations.T("Fastest") };
             for (int i = 0; i < 3; i++)
             {
                 m_SpeedButtons[i].EnableInClassList("os-on", i == lit);
+                // TRANSLATORS: A text in the hud. {0} is the names; {1} is the steps
                 string tooltip = Translations.T("{0}: {1}×. Comma and full stop slow down and speed up.", names[i], GameSpeed.Steps[i]);
                 bool figure = i == lit && (behind != null || multiplier > GameSpeed.Steps[2]);
                 m_SpeedFigures[i].text = figure ? (behind != null ? "~" + SpeedMeter.Figure(behind.Value) + "×" : SpeedName(multiplier)) : string.Empty;
                 m_SpeedFigures[i].SetShown(figure);
                 m_SpeedFigures[i].EnableInClassList("os-speed-behind", figure && behind != null);
+                // TRANSLATORS: A tooltip in the hud. {0} is the multiplier
                 if (i == lit && multiplier != GameSpeed.Steps[i]) tooltip += "\n" + Translations.T("Now {0}×.", multiplier);
                 if (i == lit && behind != null)
                 {
+                    // TRANSLATORS: A tooltip in the hud. {0} is the figure
                     tooltip += "\n" + Translations.T("The city reaches about {0}×: its ticks take longer than this speed allows.", SpeedMeter.Figure(behind.Value));
                 }
 
@@ -349,10 +357,12 @@ namespace OpenSquare.UI
             {
                 string who = GovernanceText.Who(requester, GovernanceSession.LocalPlayer);
                 m_PaceByName.text = who;
+                // TRANSLATORS: "{0} paused the game.": A tooltip in the hud. {0} is the who | "{0} set the speed to {1}×.": A tooltip in the hud. {0} is the who; {1} is the multiplier
                 m_PaceBy.tooltip = paused ? Translations.T("{0} paused the game.", who) : Translations.T("{0} set the speed to {1}×.", who, multiplier);
             }
         }
 
+        // TRANSLATORS: A text in the hud. Short text: keep the translation short too
         static string SpeedName(int? speed) => speed == null ? Translations.T("pause") : speed.Value + "×";
 
         // ---------- The vital figures ----------
@@ -381,6 +391,7 @@ namespace OpenSquare.UI
             if (m_PeopleTrend.TryGetChange(out long change, out int days))
             {
                 SetTrend(m_PeopleTrendBox, change, DisplayUnits.Count(Math.Abs(change)),
+                    // TRANSLATORS: A text in the hud. {0} is a value; {1} is the days
                     Translations.T("Residents: {0} over the last {1} days", (change > 0 ? "+" : "−") + DisplayUnits.Count(Math.Abs(change)), days));
             }
             else
@@ -398,6 +409,7 @@ namespace OpenSquare.UI
             if (daily.HasValue)
             {
                 SetTrend(m_MoneyTrend, daily.Value, ShortMoney(Math.Abs(daily.Value)),
+                    // TRANSLATORS: A text in the hud. {0} is a value
                     Translations.T("About {0} a day over the last month", (daily.Value > 0 ? "+" : "−") + MunicipalBudget.Money(Math.Abs(daily.Value))));
             }
             else
@@ -417,6 +429,7 @@ namespace OpenSquare.UI
                     m_ApprovalValue.text = DisplayUnits.Permille(approval / 10);
                     m_ApprovalValue.EnableInClassList("os-econ-good", approval >= 6_000);
                     m_ApprovalValue.EnableInClassList("os-econ-bad", approval < 4_000);
+                    // TRANSLATORS: A tooltip in the hud. {0} is a percentage
                     m_ApprovalBox.tooltip = Translations.T("Residents who approve of the mayor: {0}. Click for politics.", DisplayUnits.Permille(approval / 10));
                 }
             }
@@ -473,7 +486,9 @@ namespace OpenSquare.UI
         static string ShortMoney(long cents) => DisplayUnits.ShortMoney(cents / 100.0, Shortened);
 
         static string Shortened(double amount) =>
+            // TRANSLATORS: A text in the hud. {0} is a number
             amount >= 1_000_000 ? Translations.T("{0}M", DisplayUnits.Number(amount / 1_000_000, "0.0"))
+            // TRANSLATORS: A text in the hud. {0} is a number
             : amount >= 1_000 ? Translations.T("{0}k", DisplayUnits.Number(amount / 1_000, "0"))
             : DisplayUnits.Number(amount, "0");
 

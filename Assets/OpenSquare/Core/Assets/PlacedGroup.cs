@@ -8,7 +8,9 @@ namespace OpenSquare.Core.Assets
     /// props tool's copy (issue #706), Unity-free so it can be tested: each
     /// one's asset, its place from the group's middle, its heading and its size;
     /// with them the roads and tracks, utility lines and service buildings
-    /// within the reach (<see cref="Road"/>, <see cref="Wire"/>, <see cref="Service"/>).
+    /// within the reach (<see cref="Road"/>, <see cref="Wire"/>, <see cref="Service"/>), and the
+    /// utility facilities (<see cref="Facility"/>, issue #688). A saved blueprint (Core/Blueprints)
+    /// becomes one of these to be turned, mirrored and put down.
     /// The group turns about its middle and mirrors across its north–south line,
     /// and is put down anywhere. Mirroring flips the layout and the headings; a
     /// model itself is not mirrored (a lamp's arm still reaches the same way from
@@ -104,7 +106,24 @@ namespace OpenSquare.Core.Assets
             }
         }
 
+        /// <summary>A utility facility of the copy (a substation, a pump; issue #688): its type, its place from the group's middle, its height above the ground and its heading.</summary>
+        public readonly struct Facility
+        {
+            public readonly string Type;
+            public readonly float Dx, Dy, Dz, Yaw;
+
+            public Facility(string type, float dx, float dy, float dz, float yaw)
+            {
+                Type = type;
+                Dx = dx;
+                Dy = dy;
+                Dz = dz;
+                Yaw = yaw;
+            }
+        }
+
         readonly List<Item> m_Items = new List<Item>();
+        readonly List<Facility> m_Facilities = new List<Facility>();
         readonly List<Road> m_Roads = new List<Road>();
         readonly List<Wire> m_Wires = new List<Wire>();
         readonly List<Service> m_Services = new List<Service>();
@@ -117,11 +136,13 @@ namespace OpenSquare.Core.Assets
 
         public IReadOnlyList<Service> Services => m_Services;
 
+        public IReadOnlyList<Facility> Facilities => m_Facilities;
+
         /// <summary>Props, trees and placed buildings held.</summary>
         public int Count => m_Items.Count;
 
-        /// <summary>Roads, tracks, utility lines and service buildings held.</summary>
-        public int PieceCount => m_Roads.Count + m_Wires.Count + m_Services.Count;
+        /// <summary>Roads, tracks, utility lines, utility facilities and service buildings held.</summary>
+        public int PieceCount => m_Roads.Count + m_Wires.Count + m_Services.Count + m_Facilities.Count;
 
         /// <summary>Whether it holds nothing at all.</summary>
         public bool IsEmpty => Count == 0 && PieceCount == 0;
@@ -131,6 +152,12 @@ namespace OpenSquare.Core.Assets
 
         /// <summary>Whether it is mirrored from how it was picked up.</summary>
         public bool Mirrored { get; private set; }
+
+        /// <summary>Where the group's middle stood when it was copied, on the map (issue #688): a blueprint's picture is taken there.</summary>
+        public float OriginX { get; private set; }
+
+        /// <inheritdoc cref="OriginX"/>
+        public float OriginZ { get; private set; }
 
         /// <summary>
         /// The group of the assets given, each its full id, map position and heading:
@@ -160,7 +187,17 @@ namespace OpenSquare.Core.Assets
         public static PlacedGroup Of(IReadOnlyList<(string assetId, float x, float z, float yaw, float size)> placed,
             IReadOnlyList<(float[] points, int vertical, object section)> roads,
             IReadOnlyList<(string type, float ax, float ay, float az, float bx, float by, float bz)> wires,
-            IReadOnlyList<(string id, float x, float z, float yaw)> services)
+            IReadOnlyList<(string id, float x, float z, float yaw)> services) => Of(placed, roads, wires, services, null);
+
+        /// <summary>
+        /// As the other <c>Of</c>, with the utility facilities given too (type, x, height above the
+        /// ground, z, heading; issue #688), which count among the <see cref="MaxPieces"/>.
+        /// </summary>
+        public static PlacedGroup Of(IReadOnlyList<(string assetId, float x, float z, float yaw, float size)> placed,
+            IReadOnlyList<(float[] points, int vertical, object section)> roads,
+            IReadOnlyList<(string type, float ax, float ay, float az, float bx, float by, float bz)> wires,
+            IReadOnlyList<(string id, float x, float z, float yaw)> services,
+            IReadOnlyList<(string type, float x, float y, float z, float yaw)> facilities)
         {
             var g = new PlacedGroup();
             float minX = float.MaxValue, minZ = float.MaxValue, maxX = float.MinValue, maxZ = float.MinValue;
@@ -177,6 +214,7 @@ namespace OpenSquare.Core.Assets
             var roadList = new List<(float[] points, int vertical, object section)>();
             var wireList = new List<(string type, float ax, float ay, float az, float bx, float by, float bz)>();
             var serviceList = new List<(string id, float x, float z, float yaw)>();
+            var facilityList = new List<(string type, float x, float y, float z, float yaw)>();
             int pieces = 0;
             if (roads != null)
             {
@@ -216,8 +254,22 @@ namespace OpenSquare.Core.Assets
                 }
             }
 
+            if (facilities != null)
+            {
+                foreach (var f in facilities)
+                {
+                    if (pieces >= MaxPieces) break;
+                    if (string.IsNullOrEmpty(f.type)) continue;
+                    facilityList.Add(f);
+                    pieces++;
+                    Grow(f.x, f.z);
+                }
+            }
+
             if (items == 0 && pieces == 0) return g;
             float cx = (minX + maxX) * 0.5f, cz = (minZ + maxZ) * 0.5f;
+            g.OriginX = cx;
+            g.OriginZ = cz;
             for (int i = 0; i < items; i++)
             {
                 g.m_Items.Add(new Item(placed[i].assetId, placed[i].x - cx, placed[i].z - cz, Wrap(placed[i].yaw), placed[i].size > 0f ? placed[i].size : 1f));
@@ -238,6 +290,7 @@ namespace OpenSquare.Core.Assets
 
             foreach (var w in wireList) g.m_Wires.Add(new Wire(w.type, w.ax - cx, w.ay, w.az - cz, w.bx - cx, w.by, w.bz - cz));
             foreach (var s in serviceList) g.m_Services.Add(new Service(s.id, s.x - cx, s.z - cz, Wrap(s.yaw)));
+            foreach (var f in facilityList) g.m_Facilities.Add(new Facility(f.type, f.x - cx, f.y, f.z - cz, Wrap(f.yaw)));
             return g;
         }
 
@@ -281,6 +334,12 @@ namespace OpenSquare.Core.Assets
                 m_Services[i] = new Service(s.Id, s.Dx * cos + s.Dz * sin, -s.Dx * sin + s.Dz * cos, Wrap(s.Yaw + degrees));
             }
 
+            for (int i = 0; i < m_Facilities.Count; i++)
+            {
+                Facility f = m_Facilities[i];
+                m_Facilities[i] = new Facility(f.Type, f.Dx * cos + f.Dz * sin, f.Dy, -f.Dx * sin + f.Dz * cos, Wrap(f.Yaw + degrees));
+            }
+
             Turned = Wrap(Turned + degrees);
         }
 
@@ -311,6 +370,12 @@ namespace OpenSquare.Core.Assets
             {
                 Service s = m_Services[i];
                 m_Services[i] = new Service(s.Id, -s.Dx, s.Dz, Wrap(-s.Yaw));
+            }
+
+            for (int i = 0; i < m_Facilities.Count; i++)
+            {
+                Facility f = m_Facilities[i];
+                m_Facilities[i] = new Facility(f.Type, -f.Dx, f.Dy, f.Dz, Wrap(-f.Yaw));
             }
 
             Mirrored = !Mirrored;

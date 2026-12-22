@@ -301,6 +301,7 @@ namespace OpenSquare.Commands
                     // As the bulldozer refuses: a landmark's deck (#591), a road over another level's line (#818).
                     if (RoadNetworkEditor.IsLandmarkDeck(em, segment))
                     {
+                        // TRANSLATORS: A text in the undo build command. {0} is the landmark name of
                         Reason ??= Translations.T("Part of {0}: remove the landmark to remove its road.", RoadNetworkEditor.LandmarkNameOf(em, segment));
                         break;
                     }

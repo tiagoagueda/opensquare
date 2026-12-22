@@ -54,14 +54,17 @@ namespace OpenSquare.UI
             float length = math.distance(start, end);
             if (length > SlopeRun.MaxLength)
             {
+                // TRANSLATORS: A text in the ground hud. {0} is a length
                 return how + "\n" + Translations.T("Too long: at most {0}.", DisplayUnits.Length(SlopeRun.MaxLength));
             }
 
             double rise = terraform.Hover.y - MapSession.Current.HeightAt(start);
+            // TRANSLATORS: A text in the ground hud. {0} is a length; {1} is a length; {2} is the elevation; {3} is the elevation; {4} is a number
             return how + "\n" + Translations.T("{0} long, {1} wide, from {2} to {3}: a grade of {4}%.",
                        DisplayUnits.Length(length), DisplayUnits.Length(terraform.Radius * 2f),
                        DisplayUnits.Elevation(terraform.Hover.y - rise), DisplayUnits.Elevation(terraform.Hover.y),
                        DisplayUnits.Number(SlopeRun.Percent(rise, length), "+0.#;-0.#;0"))
+                   // TRANSLATORS: A text in the ground hud. {0} is a volume; {1} is an amount of money
                    + " " + Translations.T("Moves {0} for {1}.",
                        DisplayUnits.Volume(terraform.Estimate.Volume), DisplayUnits.Money(terraform.Estimate.Cost));
         }
@@ -77,6 +80,7 @@ namespace OpenSquare.UI
             string ground = Ground(terraform);
             if (terraform.LevelHeight is float)
             {
+                // TRANSLATORS: A text in the ground hud. {0} is a length; {1} is a volume; {2} is an amount of money
                 ground += " " + Translations.T("Brush {0}: each step moves {1} for {2}.",
                     DisplayUnits.Length(terraform.Radius), DisplayUnits.Volume(terraform.Estimate.Volume), DisplayUnits.Money(terraform.Estimate.Cost));
             }
@@ -85,6 +89,7 @@ namespace OpenSquare.UI
         }
 
         static string Ground(TerraformTool terraform) =>
+            // TRANSLATORS: A text in the ground hud. {0} is the elevation
             Translations.T("Ground here: {0}.", DisplayUnits.Elevation(terraform.Hover.y));
     }
 }

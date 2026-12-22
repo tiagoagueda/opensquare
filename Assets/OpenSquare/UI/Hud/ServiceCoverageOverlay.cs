@@ -43,6 +43,7 @@ namespace OpenSquare.UI
         {
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A text in the service coverage overlay, beside the health icon. Short text: keep the translation short too
                 Id = "services", Name = "Service coverage", Icon = IconKind.Health,
                 IsShown = () => Shown,
                 Show = Show,
@@ -50,6 +51,7 @@ namespace OpenSquare.UI
 
             if (s_Legend == null)
             {
+                // TRANSLATORS: A map lens title in the service coverage overlay, beside the health icon. Short text: keep the translation short too
                 s_Legend = new MapLegend(IconKind.Health, "Service coverage", () => Show(false), lens: "services");
                 s_Legend.Root.schedule.Execute(Refresh).Every(250);
                 s_Legend.Root.SetShown(false);
@@ -141,17 +143,20 @@ namespace OpenSquare.UI
         static string Note(ServiceCoverageMap map, ServiceCategory category, int buildings)
         {
             if (category == null) return Translations.T("No public services are declared by the loaded packages.");
+            // TRANSLATORS: A text in the service coverage overlay. {0} is the t
             if (buildings == 0) return Translations.T("Nothing open for {0} yet.", Translations.T(category.Name));
             EntityManager? em = Entities();
             if (!em.HasValue) return string.Empty;
             List<ServiceSite> sites = ServiceMonthSystem.Sites(em.Value);
             if (sites.Count == 0) return Translations.T("No households yet.");
             int share = ServiceCoverageLayer.ServedShareBp(map, sites, category.Id);
+            // TRANSLATORS: A text in the service coverage overlay. {0} is a value; {1} is the t
             return Translations.T("{1}: {0} % of households are served.", (share + 50) / 100, Translations.T(category.Name));
         }
 
         static IEnumerable<MapLegend.Entry> Entries()
         {
+            // TRANSLATORS: A map lens title in the service coverage overlay. {0} is the round to int
             foreach (MapLegend.Entry e in NumberLegend.Entries(s_Ramp, v => Translations.T("{0} % of full effect", Mathf.RoundToInt(v)), rows: 3,
                 hiddenName: Translations.T("Out of reach")))
             {
@@ -165,6 +170,7 @@ namespace OpenSquare.UI
             yield return new MapLegend.Entry
             {
                 Colour = UiColours.Clear,
+                // TRANSLATORS: A map lens title in the service coverage overlay. {0} is the t
                 Name = Translations.T("Showing: {0} (click for the next)", Translations.T(category.Name)),
                 IsPicked = () => false,
                 Pick = () => s_Category = (Mathf.Clamp(s_Category, 0, Categories.Count - 1) + 1) % Categories.Count,

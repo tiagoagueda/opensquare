@@ -56,6 +56,7 @@ namespace OpenSquare.UI
 
             if (!s_Commands.TryGetValue(words[0].ToLowerInvariant(), out ConsoleCommand command))
             {
+                // TRANSLATORS: Console output in the console commands. {0} is the words
                 return Translations.T("Unknown command '{0}'. Type help for the list.", words[0]);
             }
 
@@ -65,6 +66,7 @@ namespace OpenSquare.UI
             }
             catch (Exception e)
             {
+                // TRANSLATORS: Console output in the console commands. {0} is a name (of the command); {1} is the message
                 return Translations.T("{0} failed: {1}", command.Name, e.Message);
             }
         }
@@ -95,6 +97,7 @@ namespace OpenSquare.UI
             RailConsoleCommands.Register();
             ZoningConsole.Register();
             AssetConsole.Register();
+            BlueprintMenu.RegisterConsole();   // #688
 
             Register(new ConsoleCommand
             {
@@ -142,6 +145,7 @@ namespace OpenSquare.UI
                     }
 
                     Presentation.Debugging.SimDebugOverlay.Visible = on;
+                    // TRANSLATORS: "Developer overlay shown ({0} h": Console output in the console commands. {0} is the display | "Developer overlay hidden ({0} ": Console output in the console commands. {0} is the display
                     return on ? Translations.T("Developer overlay shown ({0} hides it).", Presentation.Tools.KeyInput.Display(Core.Keys.KeyIds.DebugOverlay)) : Translations.T("Developer overlay hidden ({0} shows it).", Presentation.Tools.KeyInput.Display(Core.Keys.KeyIds.DebugOverlay));
                 },
             });
@@ -154,6 +158,7 @@ namespace OpenSquare.UI
                     Cheats active = GameSetup.Current.Cheats;
                     string inGame = active == Cheats.None
                         ? Translations.T("This game has no cheats.")
+                        // TRANSLATORS: Console output in the console commands. {0} is the cheat list
                         : Translations.T("This game's cheats: {0}", GameFlow.CheatList(active));
                     return inGame + "\n" + Translations.T("Cheats are chosen on the new-game screen and stay for that game.");
                 },
@@ -168,10 +173,12 @@ namespace OpenSquare.UI
                     GameSpeed.TogglePause();
                     if (GameSpeed.Shared)
                     {
+                        // TRANSLATORS: Console output in the console commands. {0} is the multiplier
                         // In a multiplayer game the pace changes when the request applies, on every machine at once.
                         return pausing ? Translations.T("Asked to pause the game.") : Translations.T("Asked to run the game at {0}×.", GameSpeed.Multiplier);
                     }
 
+                    // TRANSLATORS: "Paused.": Console output in the console commands. Short text: keep the translation short too | "Running at {0}×.": Console output in the console commands. {0} is the multiplier
                     return GameSpeed.Paused ? Translations.T("Paused.") : Translations.T("Running at {0}×.", GameSpeed.Multiplier);
                 },
             });
@@ -183,6 +190,7 @@ namespace OpenSquare.UI
                 {
                     if (args.Length == 0 || !int.TryParse(args[0].TrimEnd('x', '×'), NumberStyles.Integer, CultureInfo.InvariantCulture, out int speed))
                     {
+                        // TRANSLATORS: Console output in the console commands. {0} is the multiplier
                         return Translations.T("Speed is {0}×. Use: speed 2", GameSpeed.Multiplier);
                     }
 
@@ -197,11 +205,13 @@ namespace OpenSquare.UI
                         }
 
                         GameSpeed.RequestPace(false, speed);
+                        // TRANSLATORS: Console output in the console commands. {0} is the speed
                         return Translations.T("Asked to run the game at {0}×.", speed);
                     }
 
                     GameSpeed.Multiplier = speed;
                     GameSpeed.Paused = false;
+                    // TRANSLATORS: Console output in the console commands. {0} is the multiplier
                     return Translations.T("Running at {0}×.", GameSpeed.Multiplier);
                 },
             });
@@ -222,12 +232,14 @@ namespace OpenSquare.UI
                     if (pace == null)
                     {
                         return TryGetClock(out SimClock clock)
+                            // TRANSLATORS: Console output in the console commands. {0} is the pace name
                             ? Translations.T("Time runs at {0}. Use: pace week", GameFlow.PaceName(clock.Pace)) + "\n" + GameFlow.PaceMeaning(clock.Pace)
                             : Translations.T("Use: pace day, pace week or pace month.");
                     }
 
                     // The pace changes simulation results, so it goes through the command queue.
                     CommandQueue.Enqueue(new SetCalendarPaceCommand(pace.Value));
+                    // TRANSLATORS: Console output in the console commands. {0} is the pace name
                     return Translations.T("Time will run at {0} from the next tick.", GameFlow.PaceName(pace.Value));
                 },
             });
@@ -259,6 +271,7 @@ namespace OpenSquare.UI
                     }
 
                     return RunUntil.Start(minimum.Value)
+                        // TRANSLATORS: Console output in the console commands. {0} is the fastest; {1} is the importance name
                         ? Translations.T("Running at {0}× until a notification of this importance or more: {1}.", GameSpeed.Fastest, SettingsPage.ImportanceName(minimum.Value))
                         : Translations.T("The game speed cannot be changed now.");
                 },
@@ -284,6 +297,7 @@ namespace OpenSquare.UI
 
                     TryGetClock(out SimClock clock);
                     NotificationFeed.Post(clock.CalendarMs, NotificationArea.General, importance, string.Join(" ", args.Skip(1)));
+                    // TRANSLATORS: Console output in the console commands. Short text: keep the translation short too
                     return Translations.T("Posted.");
                 },
             });
@@ -298,12 +312,14 @@ namespace OpenSquare.UI
                     List<string> available = Translations.Available(sources, includePseudo: true);
                     if (args.Length == 0)
                     {
+                        // TRANSLATORS: Console output in the console commands. {0} is the language; {1} is a list of names, joined with commas
                         return Translations.T("Language: {0}. Available: {1}", Translations.Language, string.Join(", ", available));
                     }
 
                     string code = UserSettings.NormaliseLanguage(args[0]);
                     if (!available.Contains(code))
                     {
+                        // TRANSLATORS: Console output in the console commands. {0} is the code; {1} is a list of names, joined with commas
                         return Translations.T("There is no {0} translation. Available: {1}", code, string.Join(", ", available));
                     }
 
@@ -311,6 +327,7 @@ namespace OpenSquare.UI
                     settings.Language = code;
                     settings.Apply();
                     settings.Save();
+                    // TRANSLATORS: Console output in the console commands. {0} is the native name; {1} is the code
                     return Translations.T("Language: {0} ({1}).", Translations.NativeName(code, sources), code);
                 },
             });

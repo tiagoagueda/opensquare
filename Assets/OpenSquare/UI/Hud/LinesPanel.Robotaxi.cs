@@ -79,10 +79,12 @@ namespace OpenSquare.UI
                 row.Add(Ui.Raw(Translations.T(t.Name), "os-grow"));
                 row.Add(Ui.Raw(area == null
                     ? Translations.T("the whole municipality")
+                    // TRANSLATORS: A text in the lines panel (element os-note). {0} is an area; {1} is a number
                     : Translations.T("{0}, {1} rides refused outside it", DisplayUnits.Area(area.SquareKm * 1_000_000d), DisplayUnits.Count(refused)), "os-note"));
                 if (area != null)
                 {
                     string id = t.Id;
+                    // TRANSLATORS: A button label in the lines panel. Short text: keep the translation short too
                     row.Add(Ui.Button("Whole municipality",
                         () => CommandQueue.Enqueue(new SetServiceAreaCommand(id, ServiceAreaEdit.WholeMunicipality, null))));
                 }

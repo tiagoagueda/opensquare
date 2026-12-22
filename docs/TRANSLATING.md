@@ -207,14 +207,20 @@ Translations.T("{0}: {1} residents", name, people);
 
 **The check.** `dotnet run --project DotNet/OpenSquare.I18n -- lint-notes`
 lists the texts that have a placeholder, or are at most two words, and have no
-note (a context counts as one). The texts that lack a note today are kept in
-`DotNet/OpenSquare.I18n/notes-baseline.txt`; the .NET tests fail on a text that
-is not in it, so a new text comes with its note and the old ones are worked off
-over time. After writing notes, shrink the baseline with
-`... -- lint-notes --write-baseline` and commit it. The count is printed at
-the top: that is the figure to quote, not the size of the template. Package
-files (assets, achievements, transport types, holidays) get a generated note
-and need none by hand.
+note (a context counts as one). Since #870 every such text has one: the
+baseline `DotNet/OpenSquare.I18n/notes-baseline.txt` is empty, so the .NET tests
+fail on any new text without a note. Write the note with the text. The count is
+printed at the top. Package files (assets, achievements, transport types,
+holidays) get a generated note and need none by hand.
+
+**The notes written in #870 are a first pass.** The 4,451 texts that had none
+got a note from a script that read the code around each text: the kind of place
+(button, tooltip, row, console output, asset check, message), the screen's
+class, the icon or element name beside it, and what each `{0}` is given
+(`DisplayUnits.Money(...)` is "an amount of money"). They say where a text
+shows and what it holds, but not which sense of a word is meant. When you
+touch a text, improve its note by hand (the sense of "grid" or "line", whether
+a number can be 1). The script is not kept in the repository.
 
 ## Glossary: European Portuguese (pt-PT)
 
@@ -414,6 +420,25 @@ same server:
   `.meta` file; Unity writes one the next time the project is opened, and it
   should be committed with the merge.
 
+### Weblate settings to fill in by hand (#870)
+
+These are in Weblate's own settings and are the maintainer's to apply; the
+repository holds the content:
+
+- **Glossary.** `docs/weblate-glossary.csv` holds the game's terms (district,
+  zone, grid, segment, junction, transit line, landmark, deck, gauge...) with
+  what each means here. Import it in the project's *Glossary* (Manage >
+  Glossaries > Import); per language, add the settled translation (the pt-PT
+  table above is the model).
+- **Source links.** In the component `opensquare/game`, *Settings > Version
+  control > Source code links* (`repoweb`): the Forgejo address of a file and
+  line, `https://<the Forgejo address>/<owner>/opensquare/src/branch/main/%(file)s#L%(line)s`
+  (the host and owner are those of the repository's own web address).
+- **Translation instructions.** *Project > Settings > Translation instructions*
+  (or the component's): say that `#.` notes explain each text, `{0}` stays
+  as it is, and the glossary decides the words.
+- **Screenshots.** The upload above, after a HUD run on a machine with Unity.
+
 ### Screenshots on Weblate
 
 Weblate can link a picture to the texts it shows (project, "Screenshots").
@@ -443,7 +468,7 @@ on the command line and reads no file, and never prints it. Use a project
 key that is limited to screenshots, not a translator's or admin's. Run it by
 hand after a HUD run, not on every push; the tool's test
 (`python3 Tools/weblate/test_upload_screenshots.py`) uses a fake server and
-needs no key. If the source language is not `en_GB` on the server, pass
+needs no key, and runs in CI with the `ci-tools` check of `Tools/ci/check.sh` (#870). If the source language is not `en_GB` on the server, pass
 `--source-language`.
 
 ## For maintainers
@@ -462,5 +487,6 @@ needs no key. If the source language is not `en_GB` on the server, pass
   translated nor clearly technical, to look over by hand.
 - `... -- lint-notes` lists the texts that want a translator note and have
   none; `--write-baseline` rewrites the list of the ones excused. Run
-  `extract` and `lint-notes --write-baseline` after merging branches that add
-  texts: the tests fail on a text with neither a note nor a baseline line.
+  `extract` after merging branches that add texts: the tests fail on a text
+  with no note (the baseline is empty since #870; `--write-baseline` still
+  exists for a deliberate exception).

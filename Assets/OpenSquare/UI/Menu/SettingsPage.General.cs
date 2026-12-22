@@ -20,6 +20,7 @@ namespace OpenSquare.UI
         {
             UserSettings settings = UserSettings.Current;
 
+            // TRANSLATORS: A label in the settings page (element os-h3). Short text: keep the translation short too
             scroll.Add(Ui.Text("LANGUAGE", "os-h3"));
             List<TranslationSource> sources = UserSettings.LanguageSources;
             // The made-up test language (console: language qps-ploc) is listed only while it is on.
@@ -36,9 +37,11 @@ namespace OpenSquare.UI
                     languageChanged?.Invoke();
                 });
             language.name = "language";
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(Ui.Field("Language", language));
             scroll.Add(Ui.Text("The game is written in British English. Translations are community files in the gettext PO format: put one in the Languages folder of the game's data folder, or install a package that brings one.", "os-note"));
 
+            // TRANSLATORS: A label in the settings page (element os-h3). Short text: keep the translation short too
             scroll.Add(Ui.Text("UNITS", "os-h3"));
             ToggleButtonGroup units = Ui.ToggleGroup(new List<(UnitSystem, string)>
                 {
@@ -50,18 +53,24 @@ namespace OpenSquare.UI
             scroll.Add(units);
             scroll.Add(Ui.Text("Display only: the city is always simulated in metres.", "os-note"));
 
+            // TRANSLATORS: A label in the settings page (element os-h3). Short text: keep the translation short too
             scroll.Add(Ui.Text("AUTOSAVE", "os-h3"));
             scroll.Add(Ui.Segmented(new List<(int, string)>
                 {
                     (0, "Off"),
+                    // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
                     (5, "5 min"),
+                    // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
                     (10, "10 min"),
+                    // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
                     (20, "20 min"),
+                    // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
                     (30, "30 min"),
                 },
                 () => settings.AutosaveMinutes, v => { settings.AutosaveMinutes = v; Changed(); }));
             scroll.Add(Ui.Text("Minutes of play between autosaves. The last three are kept in the saves folder.", "os-note"));
 
+            // TRANSLATORS: A label in the settings page (element os-h3). Short text: keep the translation short too
             scroll.Add(Ui.Text("ADVISORS", "os-h3"));
             scroll.Add(Ui.Text("Advisors warn about problems in their area and suggest fixes. Switch off the ones you do not want to hear from.", "os-note"));
             var advisors = Ui.Box("os-segmented");
@@ -82,34 +91,43 @@ namespace OpenSquare.UI
 
             scroll.Add(advisors);
 
+            // TRANSLATORS: A label in the settings page (element os-h3). Short text: keep the translation short too
             scroll.Add(Ui.Text("NOTIFICATIONS", "os-h3"));
             scroll.Add(Ui.Segmented(new List<(Importance, string)>
                 {
+                    // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
                     (Importance.Info, "Everything"),
                     (Importance.Notable, "Notable and up"),
                     (Importance.Warning, "Warnings and up"),
+                    // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
                     (Importance.Critical, "Critical only"),
                 },
                 () => settings.TimelineMinimum, v => { settings.TimelineMinimum = v; Changed(); }));
             scroll.Add(Ui.Text("What the timeline shows by default. You can change the filter in the timeline at any time.", "os-note"));
 
             scroll.Add(Ui.Text("PAUSE THE GAME FOR", "os-h3"));
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(Ui.Field("Disaster warnings", Check(() => settings.PauseOnDisasterWarnings, v => settings.PauseOnDisasterWarnings = v)));
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(Ui.Field("Elections", Check(() => settings.PauseOnElections, v => settings.PauseOnElections = v)));
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(Ui.Field("Bankruptcy warnings", Check(() => settings.PauseOnBankruptcyWarnings, v => settings.PauseOnBankruptcyWarnings = v)));
             scroll.Add(Ui.Text("Elections pause when the campaign opens and at the result; a disaster that strikes without a warning pauses as it strikes. In a multiplayer game only the player who may set the shared pace pauses it, for everyone.", "os-note"));
 
             scroll.Add(Ui.Text("RUN TO THE NEXT NOTIFICATION", "os-h3"));
             scroll.Add(Ui.Segmented(new List<(Importance, string)>
                 {
+                    // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
                     (Importance.Info, "Everything"),
                     (Importance.Notable, "Notable and up"),
                     (Importance.Warning, "Warnings and up"),
+                    // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
                     (Importance.Critical, "Critical only"),
                 },
                 () => settings.RunUntilMinimum, v => { settings.RunUntilMinimum = v; Changed(); }));
             scroll.Add(Ui.Text("What stops a run started with the button beside the speed button or with the / key. A right-click on that button changes it too.", "os-note"));
 
+            // TRANSLATORS: A label in the settings page (element os-h3). Short text: keep the translation short too
             // M12 w4 H (#451): the desync setting, also followed by a session already running.
             scroll.Add(Ui.Text("MULTIPLAYER", "os-h3"));
             Toggle desyncSave = Check(() => settings.MultiplayerSaveOnDesync, v =>
@@ -125,9 +143,11 @@ namespace OpenSquare.UI
             // Delayed: the value changes (and is saved) on Enter or on leaving the field, not on every key.
             var tiles = new TextField { value = settings.TileServer, isDelayed = true };
             tiles.RegisterValueChangedCallback(e => { settings.TileServer = e.newValue; settings.Save(); });
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(Ui.Field("Map tiles", tiles));
             var search = new TextField { value = settings.SearchServer, isDelayed = true };
             search.RegisterValueChangedCallback(e => { settings.SearchServer = e.newValue; settings.Save(); });
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(Ui.Field("Place search", search));
             // #1010: the real map's sources, so an operator's request needs no new release.
             var elevation = ServerField(settings.ElevationServer);
@@ -138,6 +158,7 @@ namespace OpenSquare.UI
                 Core.Terrain.Import.MapServices.Use(settings.ElevationServer, settings.OverpassServers);
                 settings.Save();
             });
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(Ui.Field("Elevation", elevation));
             var overpass = ServerField(string.Join(" ", settings.OverpassServers));
             overpass.RegisterValueChangedCallback(e =>
@@ -160,6 +181,7 @@ namespace OpenSquare.UI
         /// </summary>
         static void BuildUpdates(VisualElement scroll, UserSettings settings)
         {
+            // TRANSLATORS: A label in the settings page (element os-h3). Short text: keep the translation short too
             scroll.Add(Ui.Text("NEW VERSIONS", "os-h3"));
             bool release = Core.BuildInfo.IsRelease;
             Toggle check = Check(() => release && settings.CheckForUpdates, v => settings.CheckForUpdates = v);
@@ -175,6 +197,7 @@ namespace OpenSquare.UI
                 server.SetValueWithoutNotify(settings.UpdateServer);
                 settings.Save();
             });
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(Ui.Field("Release server", server));
             var downloads = ServerField(settings.UpdateDownloads);
             downloads.RegisterValueChangedCallback(e =>
@@ -183,6 +206,7 @@ namespace OpenSquare.UI
                 downloads.SetValueWithoutNotify(settings.UpdateDownloads);
                 settings.Save();
             });
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(Ui.Field("Downloads", downloads));
             scroll.Add(Ui.Text("Addresses must start with https. A wrong address goes back to the default.", "os-note"));
         }

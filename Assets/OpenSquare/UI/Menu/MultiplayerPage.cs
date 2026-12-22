@@ -44,6 +44,7 @@ namespace OpenSquare.UI
         public static VisualElement Build(Action refresh)
         {
             var root = Ui.Box("os-col", "os-grow");
+            // TRANSLATORS: A label in the multiplayer page (element os-h2). Short text: keep the translation short too
             root.Add(Ui.Text("Multiplayer", "os-h2"));
             var page = new ScrollView(ScrollViewMode.Vertical);
             root.Add(page);
@@ -55,12 +56,16 @@ namespace OpenSquare.UI
                 LockstepSession s = MultiplayerRuntime.Session;
                 bool hosting = s.IsServer || s.IsCoordinator;
                 page.Add(Ui.Raw(hosting
+                    // TRANSLATORS: A text in the multiplayer page (element os-mt-m). {0} is the listen port
                     ? Translations.T("Hosting on port {0}. Start a game from New game or Load: everyone who joined receives it.", MultiplayerRuntime.ListenPort)
+                    // TRANSLATORS: A text in the multiplayer page (element os-mt-m). {0} is the local player
                     : Translations.T("In a game as player {0}.", s.LocalPlayer + 1), "os-mt-m"));
                 if (hosting)
                 {
                     page.Add(Ui.Raw(MultiplayerFlow.Announcing
+                        // TRANSLATORS: A text in the multiplayer page. {0} is the listen port
                         ? Translations.T("Players on this network see the game in their list. From other networks they need this machine's port {0} (TCP) forwarded on its router, or a VPN.", MultiplayerRuntime.ListenPort)
+                        // TRANSLATORS: A text in the multiplayer page. {0} is the listen port
                         : Translations.T("Players join at this machine's address and port {0} (TCP); from other networks the port must be forwarded on its router, or use a VPN.", MultiplayerRuntime.ListenPort), "os-note"));
                 }
 
@@ -73,6 +78,7 @@ namespace OpenSquare.UI
                 else
                 {
                     page.Add(Ui.Raw(s.HasPassword
+                        // TRANSLATORS: A text in the multiplayer page (element os-note). {0} is the password
                         ? Translations.T("Password: {0}", s.Password)
                         : Translations.T("No password: only players on this network can join."), "os-note"));
                 }
@@ -80,6 +86,7 @@ namespace OpenSquare.UI
                 // The game key (#1069): the same on every machine when nobody is in between.
                 if (s.GameKeyFingerprint.Length > 0)
                 {
+                    // TRANSLATORS: A text in the multiplayer page (element os-note). {0} is the game key fingerprint
                     var key = Ui.Raw(Translations.T("Game key: {0}", s.GameKeyFingerprint), "os-note");
                     Ui.LocaliseTooltip(key, "Every player sees the same game key here. If yours differs from the host's, someone is between you: leave the game.");
                     page.Add(key);
@@ -97,6 +104,7 @@ namespace OpenSquare.UI
             s_Installed = null; // what is installed may have changed since the page was last shown
             var name = new TextField { value = s_Name, maxLength = 32 };
             name.RegisterValueChangedCallback(e => s_Name = e.newValue);
+            // TRANSLATORS: A text in the multiplayer page (element os-mt-m). Short text: keep the translation short too
             page.Add(Ui.Field("Your name", name).Classes("os-mt-m"));
             var joinPassword = new TextField { value = s_JoinPassword, maxLength = LockstepSession.MaxPasswordChars, isPasswordField = true };
             joinPassword.RegisterValueChangedCallback(e => s_JoinPassword = e.newValue);
@@ -115,6 +123,7 @@ namespace OpenSquare.UI
             var kindNote = Ui.Raw(KindNote(s_Kind), "os-note");
             host.Add(Ui.Segmented(new List<(SessionKind, string)>
             {
+                // TRANSLATORS: A label in the multiplayer page. Short text: keep the translation short too
                 (SessionKind.Mesh, "Serverless"),
                 (SessionKind.Star, "With a server"),
             }, () => s_Kind, v =>
@@ -125,17 +134,20 @@ namespace OpenSquare.UI
             host.Add(kindNote);
             var port = new TextField { value = s_Port, maxLength = 5 };
             port.RegisterValueChangedCallback(e => s_Port = e.newValue);
+            // TRANSLATORS: A text in the multiplayer page. Short text: keep the translation short too
             host.Add(Ui.Field("Port", port));
 
             // A picture code the game draws, a typed password, or a game open to this network only (#1058, #1165).
             var hostPassword = new TextField { value = s_HostPassword, maxLength = LockstepSession.MaxPasswordChars };
             hostPassword.RegisterValueChangedCallback(e => s_HostPassword = e.newValue);
+            // TRANSLATORS: A text in the multiplayer page. Short text: keep the translation short too
             VisualElement passwordField = Ui.Field("Password", hostPassword);
             var lockNote = Ui.Raw(LockNote(s_HostLock), "os-note");
             host.Add(Ui.Segmented(new List<(HostLock, string)>
             {
                 // TRANSLATORS: a choice on the Host card: the game's password is a code of pictures the game draws.
                 (HostLock.Pictures, "Picture code"),
+                // TRANSLATORS: A text in the multiplayer page. Short text: keep the translation short too
                 (HostLock.Password, "Password"),
                 (HostLock.Network, "This network only"),
             }, () => s_HostLock, v =>
@@ -150,6 +162,7 @@ namespace OpenSquare.UI
             var announce = Ui.Checkbox("Show the game to players on this network", value: s_Announce);
             announce.RegisterValueChangedCallback(e => s_Announce = e.newValue);
             host.Add(announce);
+            // TRANSLATORS: A button label in the multiplayer page. Short text: keep the translation short too
             host.Add(Ui.Button("Host", () =>
             {
                 if (!int.TryParse(s_Port, NumberStyles.None, CultureInfo.InvariantCulture, out int p) || p < 1 || p > 65535)
@@ -202,7 +215,9 @@ namespace OpenSquare.UI
             join.Add(Ui.Text("The address of any player of the game (or its server), as host:port.", "os-note"));
             var address = new TextField { value = s_Address, maxLength = 300 };
             address.RegisterValueChangedCallback(e => s_Address = e.newValue);
+            // TRANSLATORS: A text in the multiplayer page. Short text: keep the translation short too
             join.Add(Ui.Field("Address", address));
+            // TRANSLATORS: A button label in the multiplayer page. Short text: keep the translation short too
             join.Add(Ui.Button("Join", () =>
             {
                 string problem = JoinPassword(out string password) ?? MultiplayerFlow.Join(new MultiplayerJoinOptions { Address = s_Address, PlayerName = s_Name, Password = password });
@@ -240,6 +255,7 @@ namespace OpenSquare.UI
             }
             catch (SocketException e)
             {
+                // TRANSLATORS: A label in the multiplayer page. {0} is the message
                 note.text = Translations.T("Cannot look for games on this network: {0}", e.Message);
                 return;
             }
@@ -294,25 +310,30 @@ namespace OpenSquare.UI
                 LanAnnouncement a = g.Announcement;
                 var row = Ui.Box("os-row", "os-mt-s");
                 string host = Clean(a.Name);
+                // TRANSLATORS: "{0} at {1}: {2}, {3} of {4} pl": A text in the multiplayer page. {0} is the trim; {1} is the address; {2} is the kind name; {3} is the players; {4} is the max players | "A game": A text in the multiplayer page. Short text: keep the translation short too
                 string text = Translations.T("{0} at {1}: {2}, {3} of {4} players", host.Trim().Length > 0 ? host : Translations.T("A game"), g.Address, KindName(a.Kind), a.Players, a.MaxPlayers);
                 if (a.InProgress)
                 {
+                    // TRANSLATORS: A text in the multiplayer page. Short text: keep the translation short too
                     text += " · " + Translations.T("in progress");
                 }
 
                 if (a.PasswordNeeded)
                 {
+                    // TRANSLATORS: A text in the multiplayer page. Short text: keep the translation short too
                     text += " · " + Translations.T("password needed");
                 }
 
                 bool sameVersion = a.GameVersion == mine;
                 if (!sameVersion)
                 {
+                    // TRANSLATORS: A text in the multiplayer page. {0} is the clean; {1} is the mine
                     text += " · " + Translations.T("version {0}, not {1}", Clean(a.GameVersion), mine);
                 }
 
                 row.Add(Ui.Raw(text, "os-grow"));
                 string address = g.Address;
+                // TRANSLATORS: A button label in the multiplayer page. Short text: keep the translation short too
                 Button button = Ui.Button("Join", () => join(address));
                 button.SetEnabled(sameVersion && a.Players < a.MaxPlayers);
                 row.Add(button);
@@ -370,8 +391,11 @@ namespace OpenSquare.UI
                 string id = Clean(need.Package.Id), range = Clean(need.Package.Range.Text);
                 string line = need.State switch
                 {
+                    // TRANSLATORS: A text in the multiplayer page. {0} is a value; {1} is the range
                     SessionPackageState.Missing => Translations.T("{0} {1}: not installed.", id, range),
+                    // TRANSLATORS: A text in the multiplayer page. {0} is a value; {1} is the range
                     SessionPackageState.OtherVersion => Translations.T("{0} {1}: installed at another version.", id, range),
+                    // TRANSLATORS: A text in the multiplayer page. {0} is a value; {1} is the range
                     SessionPackageState.Off => Translations.T("{0} {1}: installed but switched off; switch it on in the Content page.", id, range),
                     _ => null,
                 };
@@ -387,6 +411,7 @@ namespace OpenSquare.UI
                     get = Ui.Plain(new Button(() =>
                     {
                         get.SetEnabled(false);
+                        // TRANSLATORS: A label in the multiplayer page. {0} is the package
                         progress.text = Translations.T("Getting {0}...", package.Id);
                         System.Threading.Tasks.Task<string> job = GameFlow.GetPackage(package.Id, package.Range);
                         IVisualElementScheduledItem poll = null;
@@ -405,6 +430,7 @@ namespace OpenSquare.UI
                             s_Installed = null; // read what is installed again
                             Render(box, packages);
                         }).Every(250);
+                    // TRANSLATORS: A button label in the multiplayer page. {0} is the package
                     }) { text = Translations.T("Get {0}", package.Id) }); // an id the host sent (#1051)
                     row.Add(get);
                 }
@@ -414,11 +440,13 @@ namespace OpenSquare.UI
 
             foreach (string extra in check.Extra)
             {
+                // TRANSLATORS: A text in the multiplayer page (element os-note). {0} is the clean
                 box.Add(Ui.Raw("• " + Translations.T("{0}: switched on here, but this game does not run it; switch it off in the Content page.", Clean(extra)), "os-note"));
             }
 
             if (check.NotListed > 0)
             {
+                // TRANSLATORS: A text in the multiplayer page (element os-note). {0} is the count
                 box.Add(Ui.Raw(Translations.N(check.NotListed, "The game runs {0} more package it did not list; joining checks it.", "The game runs {0} more packages it did not list; joining checks them.", check.NotListed), "os-note"));
             }
 
@@ -431,6 +459,7 @@ namespace OpenSquare.UI
             box.Clear();
             if (!NetAddress.TryParse(address, out _, out _))
             {
+                // TRANSLATORS: A text in the multiplayer page (element os-note). {0} is the clean; {1} is the default port
                 box.Add(Ui.Raw(Translations.T("\"{0}\" is not an address: write host:port, for example 192.168.1.20:{1}.", Clean(address), NetAddress.DefaultPort), "os-note"));
                 return;
             }
@@ -463,6 +492,7 @@ namespace OpenSquare.UI
                 string mine = Core.BuildInfo.Handshake;
                 if (probe.Info.GameVersion != mine)
                 {
+                    // TRANSLATORS: A text in the multiplayer page (element os-note). {0} is the clean; {1} is the mine
                     box.Add(Ui.Raw(Translations.T("version {0}, not {1}", Clean(probe.Info.GameVersion), mine), "os-note"));
                     return;
                 }
@@ -486,6 +516,7 @@ namespace OpenSquare.UI
         {
             LanGameKind.Server => Translations.T("with a server"),
             LanGameKind.DedicatedServer => Translations.T("a dedicated server"),
+            // TRANSLATORS: A text in the multiplayer page. Short text: keep the translation short too
             _ => Translations.T("serverless"),
         };
 

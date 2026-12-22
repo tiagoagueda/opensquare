@@ -81,6 +81,7 @@ namespace OpenSquare.UI
             StreetLiftType type = StreetLifts.Type(typeId);
             if (type == null)
             {
+                // TRANSLATORS: Console output in the street lift console commands. {0} is the type id
                 return Translations.T("There is no '{0}'.", typeId);
             }
 
@@ -94,6 +95,7 @@ namespace OpenSquare.UI
             float rise = top.y - bottom.y;
             float bridge = math.distance(bottom.xz, top.xz);
             CommandQueue.Enqueue(new PlaceStreetLiftCommand(type.Id, a, b));
+            // TRANSLATORS: Console output in the street lift console commands. {0} is the t; {1} is the rise; {2} is the bridge; {3} is the crossing seconds; {4} is an amount of money
             return Translations.T("Building {0}: {1:0} m up, {2:0} m of footbridge, about {3:0} s across, for {4}.", Translations.T(type.Name), rise, bridge,
                 StreetLifts.CrossingSeconds(type, rise, bridge), MunicipalBudget.Money(StreetLiftEditor.CostCents(type, a, b)));
         }
@@ -121,6 +123,7 @@ namespace OpenSquare.UI
                     continue;
                 }
 
+                // TRANSLATORS: Console output in the street lift console commands. {0} is the t; {1} is the bottom; {2} is the bottom; {3} is the rise; {4} is the top; {5} is the top; {6} is the headway seconds; {7} is the capacity per hour; {8} is the crossing seconds; {9} is the stairs seconds
                 sb.Append(Translations.T("{0} from {1:0}, {2:0} up {3:0} m to {4:0}, {5:0}: a cabin every {6:0} s, {7} people an hour each way, {8:0} s across (stairs: {9:0} s)",
                     Translations.T(type.Name), l.Bottom.x, l.Bottom.z, l.Rise, l.Top.x, l.Top.z, StreetLifts.HeadwaySeconds(type, l.Rise),
                     StreetLifts.CapacityPerHour(type, l.Rise), StreetLifts.CrossingSeconds(type, l.Rise, l.Bridge), StreetLifts.StairsSeconds(l.Rise)));

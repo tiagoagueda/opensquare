@@ -1408,7 +1408,9 @@ namespace OpenSquare.UI
                 .Select(g => $"{g.Key} {g.Count()} ({g.Sum(f => f.Workers)} at work)");
             var wanted = Enumerable.Range(1, uses.Length - 1).Select(u => $"{uses[u]} {economy.PremisesWantedM2(u)} m²");
             Core.Zoning.DevelopmentDemand demand = Simulation.Zoning.DevelopmentSystem.LastDemand;
+            // Full demand (the cheat, or no people simulated) has no limit: its shortfall is a sentinel, not a number to print.
             string built = demand == null ? "no demand yet"
+                : demand.Unconstrained ? "every use at full, with no limit (full demand)"
                 : string.Join(", ", Enumerable.Range(0, uses.Length).Select(u => $"{uses[u]} {demand.Permille[u]}‰ short {demand.Shortfall[u]}")) + $", main reason {demand.MainReason()}";
             Core.Economy.MunicipalBudget budget = economy.Budget;
             string money = budget == null ? "no budget" : budget.UnlimitedMoney ? "money unlimited"

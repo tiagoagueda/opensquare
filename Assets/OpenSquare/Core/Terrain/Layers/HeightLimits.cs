@@ -873,7 +873,8 @@ namespace OpenSquare.Core.Terrain.Layers
 
         /// <summary>Whether something <paramref name="height"/> tall on <paramref name="baseHeight"/> keeps under the limit.</summary>
         public static bool Fits(float limit, float baseHeight, float height) =>
-            float.IsPositiveInfinity(limit) || baseHeight + height <= limit + Tolerance;
+            float.IsPositiveInfinity(limit) || baseHeight + height <= limit + Tolerance
+            || (GameSetup.Current?.Has(Cheats.IgnorePlanningLimits) ?? false); // the planning-limits cheat (issue #894)
 
         /// <summary>The player's reason something that tall may not stand there (translated, saying by how much), or null when it fits.</summary>
         public static string Refusal(float limit, float baseHeight, float height, HeightLimitSource source)
@@ -882,8 +883,11 @@ namespace OpenSquare.Core.Terrain.Layers
             string over = DisplayUnits.Height(baseHeight + height - limit);
             return source switch
             {
+                // TRANSLATORS: A text in the height limits. {0} is the over
                 HeightLimitSource.ProtectedView => Translations.T("It would block a protected view: {0} too tall.", over),
+                // TRANSLATORS: A text in the height limits. {0} is the over
                 HeightLimitSource.Airport => Translations.T("Above the airport's height limit: {0} too tall.", over),
+                // TRANSLATORS: A text in the height limits. {0} is the over
                 _ => Translations.T("Above the height limit here: {0} too tall.", over),
             };
         }

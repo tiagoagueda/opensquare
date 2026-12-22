@@ -121,25 +121,33 @@ namespace OpenSquare.UI
             m_Frame.ClearBody();
             VisualElement body = m_Frame.Body;
 
+            // TRANSLATORS: A text in the since last played panel. {0} is the day; {1} is the day
             Line(body, Translations.T("Last time you played from {0} to {1}.", GameDates.Day(r.From.CalendarMs), GameDates.Day(r.To.CalendarMs)));
+            // TRANSLATORS: A text in the since last played panel. {0} is a number; {1} is the signed
             Line(body, Translations.T("Residents: {0} ({1})", DisplayUnits.Count(r.To.Residents), Signed(r.ResidentsChange)));
+            // TRANSLATORS: A text in the since last played panel. {0} is the cash text; {1} is the signed cash
             if (r.HasMoney) Line(body, Translations.T("In the bank: {0} ({1})", CashText(r.To.BalanceCents), SignedCash(r.BalanceChangeCents)));
             if (r.HasApproval)
             {
+                // TRANSLATORS: A text in the since last played panel. {0} is a percentage; {1} is a percentage
                 Line(body, Translations.T("Approval of the mayor: {0}, from {1}", DisplayUnits.Permille(r.To.ApprovalBp / 10),
                     DisplayUnits.Permille(r.From.ApprovalBp / 10)));
             }
 
+            // TRANSLATORS: A label in the since last played panel (element os-h3). Short text: keep the translation short too
             body.Add(Ui.Text("What happened", "os-h3"));
             if (r.Events.Count == 0) body.Add(Ui.Text("No elections, disasters, policy changes or big builds.", "os-note", "os-wrap"));
             int first = Mathf.Max(0, r.Events.Count - MaxEventLines);
+            // TRANSLATORS: A text in the since last played panel. {0} is the count
             if (first > 0) Line(body, Translations.N(first, "{0} earlier event", "{0} earlier events"));
             for (int i = first; i < r.Events.Count; i++)
             {
+                // TRANSLATORS: A text in the since last played panel. {0} is the day; {1} is the describe
                 Line(body, Translations.T("{0}: {1}", GameDates.Day(r.Events[i].CalendarMs), r.Events[i].Describe()));
             }
 
             var buttons = Ui.Box("os-row", "os-wrap-items");
+            // TRANSLATORS: A button label in the since last played panel (element os-primary). Short text: keep the translation short too
             buttons.Add(Ui.Button("Close", m_Frame.Close, "os-primary"));
             buttons.Add(Ui.Button("Do not show this on loading", () =>
             {

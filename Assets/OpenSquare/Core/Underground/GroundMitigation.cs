@@ -106,8 +106,11 @@ namespace OpenSquare.Core.Underground
         public static string Name(GroundMitigation m) => m switch
         {
             GroundMitigation.Dewatering => Translations.Mark("Pumped open (dewatering)"),
+            // TRANSLATORS: A name or label in the ground mitigations. Short text: keep the translation short too
             GroundMitigation.DiaphragmWall => Translations.Mark("Diaphragm wall"),
+            // TRANSLATORS: A name or label in the ground mitigations. Short text: keep the translation short too
             GroundMitigation.RechargeWells => Translations.Mark("Recharge wells"),
+            // TRANSLATORS: A name or label in the ground mitigations. Short text: keep the translation short too
             GroundMitigation.Tanked => Translations.Mark("Tanked basement"),
             _ => Translations.Mark("As the ground needs"),
         };

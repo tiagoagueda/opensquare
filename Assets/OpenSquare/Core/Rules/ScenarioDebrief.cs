@@ -135,14 +135,17 @@ namespace OpenSquare.Core.Rules
             {
                 if (o.Settled && !o.Failed)
                 {
+                    // TRANSLATORS: "Optional objective met: {0}": A text in the scenario debrief. {0} is the text | "Objective met: {0}": A text in the scenario debrief. {0} is the text
                     WentWell.Add(o.Optional ? Translations.T("Optional objective met: {0}", o.Text) : Translations.T("Objective met: {0}", o.Text));
                 }
                 else if (o.Settled)
                 {
+                    // TRANSLATORS: "Optional objective missed: {0}": A text in the scenario debrief. {0} is the text | "Objective missed: {0}": A text in the scenario debrief. {0} is the text
                     Failed.Add(o.Optional ? Translations.T("Optional objective missed: {0}", o.Text) : Translations.T("Objective missed: {0}", o.Text));
                 }
                 else
                 {
+                    // TRANSLATORS: "Optional objective not reached": A text in the scenario debrief. {0} is the text | "Objective not reached: {0}": A text in the scenario debrief. {0} is the text
                     Failed.Add(o.Optional ? Translations.T("Optional objective not reached: {0}", o.Text) : Translations.T("Objective not reached: {0}", o.Text));
                 }
             }
@@ -156,10 +159,12 @@ namespace OpenSquare.Core.Rules
                 if (month < startMonth) continue;
                 if (i.Residents > residents)
                 {
+                    // TRANSLATORS: A text in the scenario debrief. {0} is the residents; {1} is the residents
                     WentWell.Add(Translations.T("The population grew from {0} to {1}.", residents, i.Residents));
                 }
                 else if (i.Residents < residents)
                 {
+                    // TRANSLATORS: A text in the scenario debrief. {0} is the residents; {1} is the residents
                     Failed.Add(Translations.T("The population fell from {0} to {1}.", residents, i.Residents));
                 }
 
@@ -173,6 +178,7 @@ namespace OpenSquare.Core.Rules
 
                 if (i.MonthsClosed > 0)
                 {
+                    // TRANSLATORS: A text in the scenario debrief. {0} is the months in surplus; {1} is the months closed
                     string months = Translations.T("The budget was not in the red in {0} of {1} months.", i.MonthsInSurplus, i.MonthsClosed);
                     (i.MonthsInSurplus * 2 >= i.MonthsClosed ? WentWell : Failed).Add(months);
                 }
@@ -180,10 +186,12 @@ namespace OpenSquare.Core.Rules
 
             if (i.ApprovalBp >= GoodApprovalBp)
             {
+                // TRANSLATORS: A text in the scenario debrief. {0} is a percentage
                 WentWell.Add(Translations.T("The mayor ended with {0} approval.", DisplayUnits.Permille(i.ApprovalBp / 10)));
             }
             else if (i.ApprovalBp >= 0 && i.ApprovalBp < PoorApprovalBp)
             {
+                // TRANSLATORS: A text in the scenario debrief. {0} is a percentage
                 Failed.Add(Translations.T("The mayor ended with only {0} approval.", DisplayUnits.Permille(i.ApprovalBp / 10)));
             }
 
@@ -193,6 +201,7 @@ namespace OpenSquare.Core.Rules
                 if (e.Kind == ChronicleKind.Disaster && e.CalendarMs >= i.StartMs && e.CalendarMs <= i.EndMs) disasters++;
             }
 
+            // TRANSLATORS: A text in the scenario debrief. {0} is the count
             if (disasters > 0) Failed.Add(Translations.N(disasters, "{0} disaster struck the city.", "{0} disasters struck the city."));
         }
 
@@ -207,6 +216,7 @@ namespace OpenSquare.Core.Rules
             {
                 if (!o.Settled) continue;
                 Add(o.CalendarMs, o.Failed ? DebriefMomentKind.ObjectiveMissed : DebriefMomentKind.ObjectiveMet,
+                    // TRANSLATORS: "Objective missed: {0}": A text in the scenario debrief. {0} is the text | "Objective met: {0}": A text in the scenario debrief. {0} is the text
                     o.Failed ? Translations.T("Objective missed: {0}", o.Text) : Translations.T("Objective met: {0}", o.Text));
             }
 

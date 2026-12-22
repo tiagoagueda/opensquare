@@ -18,6 +18,9 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>The calendar month the riders, fares and costs this month are for (<see cref="Core.Calendar.GameCalendar.MonthNumber"/>).</summary>
         public long Month;
+
+        /// <summary>Number the next monorail depot gets (1, 2, 3...; issue #1145).</summary>
+        public int NextDepot;
     }
 
     /// <summary>
@@ -77,6 +80,14 @@ namespace OpenSquare.Simulation.Transport
         public int EndShared;
         public byte EndJoin;
 
+        /// <summary>
+        /// Built before depots (issue #1145; a line read from a save before
+        /// <c>transport.monorails</c> version 4): it runs all its trains with no
+        /// depot. Other lines run only the trains their depots have room for
+        /// (<see cref="MonorailDepots.InService"/>).
+        /// </summary>
+        public bool NoDepot;
+
         public readonly string TypeId => Type.IsEmpty ? MonorailCatalog.Straddle : Type.ToString();
 
         public readonly int ColourRgb => LineColours.Of(Colour, Number);
@@ -92,6 +103,55 @@ namespace OpenSquare.Simulation.Transport
     {
         public float3 Position;
         public bool Station;
+        public bool Pier;
+    }
+
+    /// <summary>
+    /// A monorail depot (issue #1145, <see cref="MonorailDepots"/>): a switch on a line's
+    /// beam (or the beam carried on past its end station), an access beam ramping down
+    /// (its points in a <see cref="MonorailDepotPoint"/> buffer) and a yard on the ground
+    /// whose stabling beams hold <see cref="Bays"/> trains of the lines sharing that beam.
+    /// </summary>
+    public struct MonorailDepot : IComponentData
+    {
+        /// <summary>Shown to the player: depot 1, 2...</summary>
+        public int Number;
+
+        /// <summary><see cref="MonorailType.Id"/>.</summary>
+        public FixedString32Bytes Type;
+
+        /// <summary>The line whose beam it leaves, by number.</summary>
+        public int Line;
+
+        /// <summary>Whether it leaves at a switch (else straight on past an end station), where, which way and to which side (+1 right).</summary>
+        public bool Switch;
+        public float3 SwitchPosition;
+        public float2 SwitchDirection;
+        public float Side;
+
+        /// <summary>The yard's middle on the ground (y the ground), its stabling beams' running surface, and the way along them.</summary>
+        public float3 Yard;
+        public float YardY;
+        public float2 YardDirection;
+        public float YardLength, YardWidth;
+
+        /// <summary>The trains it holds.</summary>
+        public int Bays;
+
+        /// <summary>Metres of access beam, and its ramp's.</summary>
+        public float AccessMetres, RampMetres;
+
+        /// <summary>What it cost to build, cents (0 when the editor built it).</summary>
+        public long CostCents;
+
+        public readonly string TypeId => Type.IsEmpty ? MonorailCatalog.Straddle : Type.ToString();
+    }
+
+    /// <summary>A point of a <see cref="MonorailDepot"/>'s access beam, from the switch to the yard; y the running surface.</summary>
+    [InternalBufferCapacity(0)]
+    public struct MonorailDepotPoint : IBufferElementData
+    {
+        public float3 Position;
         public bool Pier;
     }
 }

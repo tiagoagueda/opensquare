@@ -7,6 +7,7 @@ using OpenSquare.Core.Draw;
 using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
+using AreaSelection = OpenSquare.Core.Roads.AreaSelection;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Presentation.Assets;
 using OpenSquare.Presentation.Rendering;
@@ -111,6 +112,22 @@ namespace OpenSquare.Presentation.Tools
 
         /// <summary>Whether the last click of the copy found nothing to copy: the hint says why.</summary>
         bool m_CopyMissed;
+
+        /// <summary>The blueprint the copy held came from (issue #688), null when it was copied from the map.</summary>
+        public Core.Blueprints.BlueprintEntry HeldBlueprint { get; private set; }
+
+        /// <summary>What of the blueprint picked could not come (its roads' packages, unknown pieces), translated; null for nothing.</summary>
+        string m_HeldProblems;
+
+        // The rectangle being dragged to copy (issue #688): where the drag began, its turn, and whether it is one yet.
+        float2? m_CopyFrom;
+        float m_CopyAngle;
+        AreaSelection m_CopyArea;
+        bool m_CopyDragging;
+        static readonly float[] s_CornerX = new float[4], s_CornerZ = new float[4];
+
+        /// <summary>The smallest side, metres, a drag must have to copy a rectangle; less is a click.</summary>
+        const float MinDrag = 1f;
 
         public bool HasHover { get; private set; }
         public float2 Hover { get; private set; }
@@ -220,7 +237,63 @@ namespace OpenSquare.Presentation.Tools
         void DropCopy()
         {
             Held = null;
+            HeldBlueprint = null;
+            m_HeldProblems = null;
             m_HeldAssets.Clear();
+            m_CopyFrom = null;
+            m_CopyDragging = false;
+        }
+
+        /// <summary>
+        /// Holds a blueprint to put down (issue #688), as a copy: copy mode, turned and mirrored as any copy.
+        /// What cannot come (a road whose package is missing, a piece this game does not know) is left out and said in the hint.
+        /// False, and nothing held, when nothing of it can come.
+        /// </summary>
+        public bool HoldBlueprint(Core.Blueprints.BlueprintEntry entry)
+        {
+            if (entry?.Blueprint == null) return false;
+            var problems = new List<string>();
+            PlacedGroup group = BlueprintSections.ToGroup(entry.Blueprint, problems);
+            return Hold(group, entry, problems);
+        }
+
+        /// <summary>Holds a blueprint read from text (pasted from the clipboard, issue #688); as <see cref="HoldBlueprint"/>.</summary>
+        public bool HoldBlueprint(Core.Blueprints.Blueprint blueprint, List<string> problems)
+        {
+            if (blueprint == null) return false;
+            problems ??= new List<string>();
+            PlacedGroup group = BlueprintSections.ToGroup(blueprint, problems);
+            var entry = new Core.Blueprints.BlueprintEntry { Blueprint = blueprint };
+            return Hold(group, entry, problems);
+        }
+
+        bool Hold(PlacedGroup group, Core.Blueprints.BlueprintEntry entry, List<string> problems)
+        {
+            SetMode(Mode.Copy);
+            if (group == null || group.IsEmpty) return false;
+            Held = group;
+            HeldBlueprint = entry;
+            m_HeldProblems = problems.Count == 0 ? null
+                // TRANSLATORS: Added to the prop tool hint when a blueprint is held and some of it cannot be built here. {0} is how many pieces are left out; {1} is the first reason.
+                : Translations.N(problems.Count, "{0} piece left out: {1}", "{0} pieces left out: {1}", problems.Count, problems[0]);
+            FindHeldModels();
+            return true;
+        }
+
+        /// <summary>The models of the copy held, for its ghost.</summary>
+        void FindHeldModels()
+        {
+            m_HeldAssets.Clear();
+            if (Held == null) return;
+            foreach (PlacedGroup.Item it in Held.Items)
+            {
+                if (!m_HeldAssets.ContainsKey(it.AssetId) && AssetCatalog.Current.Find(it.AssetId) is CatalogAsset a) m_HeldAssets[it.AssetId] = a;
+            }
+
+            foreach (PlacedGroup.Service sv in Held.Services)
+            {
+                if (!m_HeldAssets.ContainsKey(sv.Id) && AssetCatalog.Current.Find(sv.Id) is CatalogAsset a) m_HeldAssets[sv.Id] = a;
+            }
         }
 
         /// <summary>Mirrors the copy held across its north–south line (M).</summary>
@@ -266,6 +339,7 @@ namespace OpenSquare.Presentation.Tools
         public void Turn(float degrees)
         {
             if (CurrentMode == Mode.Copy && Held != null) Held.Turn(degrees);
+            else if (CurrentMode == Mode.Copy) m_CopyAngle = Wrap360(m_CopyAngle + degrees);   // the rectangle to copy (#688)
             else Yaw = Wrap360(Yaw + degrees);
         }
 
@@ -330,26 +404,31 @@ namespace OpenSquare.Presentation.Tools
         {
             CatalogAsset asset = Asset;
             string name = asset != null ? NameUnits.Shown(asset.Definition.Name) : Translations.T("No props in the loaded packages");
+            // TRANSLATORS: "grid {0}": A text in the prop tool. {0} is a length | "no grid": A text in the prop tool. Short text: keep the translation short too
             string grid = Grid > 0f ? Translations.T("grid {0}", DisplayUnits.Length(Grid)) : Translations.T("no grid");
             string at = HasHover ? $"x {DisplayUnits.StripWidth(Hover.x)}, z {DisplayUnits.StripWidth(Hover.y)}" : string.Empty;
             string heading = Yaw.ToString("0.#", CultureInfo.InvariantCulture) + "°";
             switch (CurrentMode)
             {
                 case Mode.Single:
+                    // TRANSLATORS: A text in the prop tool. {0} is a name
                     return Translations.T("{0}: click to place. R turns 15°, Shift+R 1°, G changes the grid.", name) +
                            $"\n{at}, {heading}, {grid}" + PortHint(asset);
                 case Mode.Line:
                     // How many and how long are on the card by the cursor (#463, #598); a fence or hedge goes end to end (#703).
                     // TRANSLATORS: Part of the prop tool hint, about props placed along a line. {0} is a length with its unit: how long each piece is.
                     string every = RunPiece(asset) is float piece ? Translations.T("end to end, pieces of {0}", DisplayUnits.Length(piece))
+                        // TRANSLATORS: A text in the prop tool. {0} is a length
                         : Translations.T("every {0}", DisplayUnits.Length(Spacing));
                     string row = LineStart.HasValue ? every : Translations.T("click where the row starts") + ", " + every;
                     if (LineStart.HasValue && SkippedCount > 0) row += ", " + SkippedText();
+                    // TRANSLATORS: A text in the prop tool. {0} is a name
                     return Translations.T("{0}: click the start and the end of a row. [ and ] change the spacing, R turns them, G changes the grid.", name) +
                            $"\n{row}, {heading}, {grid}";
                 case Mode.Move:
                     if (MovingId != 0)
                     {
+                        // TRANSLATORS: A text in the prop tool. {0} is the shown
                         return Translations.T("{0}: click where it goes. R turns 15°, Shift+R 1°, G changes the grid; right-click leaves it where it was.",
                                    NameUnits.Shown(m_Moving.Definition.Name)) + $"\n{at}, {heading}, {grid}" + PortHint(m_Moving);
                     }
@@ -370,14 +449,25 @@ namespace OpenSquare.Presentation.Tools
                                (Held.PieceCount > 0 ? ", " + Translations.N(Held.PieceCount, "{0} road, line or service", "{0} roads, lines and services", Held.PieceCount) : string.Empty) +
                                ", " + Held.Turned.ToString("0.#", CultureInfo.InvariantCulture) + "°" +
                                // TRANSLATORS: Added to the prop tool hint when the copied props are flipped like in a mirror. An adjective.
-                               (Held.Mirrored ? ", " + Translations.T("mirrored") : string.Empty);
+                               (Held.Mirrored ? ", " + Translations.T("mirrored") : string.Empty) +
+                               (m_HeldProblems != null ? "\n" + m_HeldProblems : string.Empty);
+                    }
+
+                    if (m_CopyDragging)
+                    {
+                        // TRANSLATORS: Hint of the prop tool while a rectangle is dragged to copy. {0} and {1} are lengths with their units, {2} the rectangle's turn in degrees.
+                        return Translations.T("Let go to copy what is inside. R turns the rectangle.") + "\n" +
+                               // TRANSLATORS: The size and turn of the rectangle dragged to copy with the prop tool (#688). {0} and {1} are lengths with their units, {2} the turn in degrees
+                               Translations.T("{0} by {1}, {2}°", DisplayUnits.Length(m_CopyArea.Width), DisplayUnits.Length(m_CopyArea.Depth),
+                                   m_CopyAngle.ToString("0.#", CultureInfo.InvariantCulture));
                     }
 
                     // TRANSLATORS: Hint of the prop tool in copy mode. {0} is a distance with its unit. [ and ] are keyboard keys; keep them.
-                    string copy = Translations.T("Click to copy the props, trees, placed buildings, roads, utility lines and service buildings within {0}. [ and ] change the reach.", DisplayUnits.Length(RemoveRadius));
+                    string copy = Translations.T("Click to copy the props, trees, placed buildings, roads, utility lines and service buildings within {0}, or drag a rectangle round them. [ and ] change the reach.", DisplayUnits.Length(RemoveRadius));
                     // TRANSLATORS: Added to the prop tool hint in copy mode when the click found nothing to copy.
                     return m_CopyMissed ? copy + "\n" + Translations.T("Nothing there can be copied: real landmarks and their decks stay where they are.") : copy;
                 case Mode.Remove:
+                    // TRANSLATORS: A text in the prop tool. {0} is a length
                     // Why something here may not be removed is on the card by the cursor (#463).
                     return Translations.T("Click to remove the props and trees within {0}. [ and ] change the reach.", DisplayUnits.Length(RemoveRadius));
                 default:
@@ -459,47 +549,24 @@ namespace OpenSquare.Presentation.Tools
         }
 
         /// <summary>
-        /// Copies the placed assets within reach of a point (issue #706): those whose package is loaded and that may be
-        /// placed again (not a real landmark), each at its size; with them the roads and tracks, utility lines and
-        /// service buildings within reach (<see cref="CopyPieces"/>).
+        /// Copies what may be copied within reach of a point (issue #706) or inside the rectangle dragged (issue #688):
+        /// placed assets whose package is loaded and that may be placed again (not a real landmark), each at its size,
+        /// with the roads and tracks, utility lines, facilities and service buildings there (<see cref="CopyPieces"/>).
         /// </summary>
-        bool CopyNear(Unity.Entities.EntityManager em, float2 centre)
+        bool Copy(Unity.Entities.EntityManager em, AreaSelection? area, float2 centre)
         {
-            var picked = new List<(string assetId, float x, float z, float yaw, float size)>();
-            m_HeldAssets.Clear();
-            foreach (PlacedAsset placed in PlacedAssets.All(em))
-            {
-                if (math.distancesq(placed.Position, centre) > RemoveRadius * RemoveRadius) continue;
-                CatalogAsset a = AssetCatalog.Current.Find(placed.AssetKey);
-                if (a == null || a.Definition.Unique || !PlaceAssetsCommand.CanPlace(a.Definition)) continue;
-                picked.Add((a.FullId, placed.Position.x, placed.Position.y, placed.Yaw, placed.SizeFactor));
-                m_HeldAssets[a.FullId] = a;
-                if (picked.Count >= PlacedGroup.MaxItems) break;
-            }
-
-            List<(string id, float x, float z, float yaw)> services = CopyPieces.Services(em, centre, RemoveRadius);
-            foreach (var service in services)
-            {
-                if (AssetCatalog.Current.Find(service.id) is CatalogAsset model) m_HeldAssets[service.id] = model;
-            }
-
-            PlacedGroup group = PlacedGroup.Of(picked, CopyPieces.Roads(em, centre, RemoveRadius), CopyPieces.Wires(em, centre, RemoveRadius), services);
+            PlacedGroup group = area is AreaSelection rectangle ? CopyPieces.Inside(em, rectangle) : CopyPieces.Near(em, centre, RemoveRadius);
             Held = group.IsEmpty ? null : group;
+            HeldBlueprint = null;
+            m_HeldProblems = null;
+            FindHeldModels();
             return Held != null;
         }
 
-        /// <summary>Puts the copy held down with its middle at a point: its roads, lines and service buildings first, then one place command per asset.</summary>
-        void PutCopyDown(float2 centre)
-        {
-            CopyPieces.Enqueue(Held, centre);
-            foreach ((string assetId, List<(float x, float z)> pts, List<float> headings, List<float> sizes) in Held.SizedBatches(centre.x, centre.y))
-            {
-                var points = new float2[pts.Count];
-                for (int i = 0; i < points.Length; i++) points[i] = new float2(pts[i].x, pts[i].z);
-                CommandQueue.Enqueue(new PlaceAssetsCommand(assetId, points, headings.ToArray()) { Sizes = sizes.ToArray() });
-            }
-        }
+        /// <summary>Puts the copy held down with its middle at a point, as one command and one undo (issue #688).</summary>
+        void PutCopyDown(float2 centre) => CommandQueue.Enqueue(CopyPieces.Paste(Held, centre));
 
+        // TRANSLATORS: A text in the prop tool. {0} is the count
         /// <summary>How many points of the row are skipped, as the player reads it (issue #841).</summary>
         string SkippedText() => Translations.N(SkippedCount, "{0} skipped: something is in the way", "{0} skipped: something is in the way", SkippedCount);
 
@@ -577,6 +644,7 @@ namespace OpenSquare.Presentation.Tools
                 {
                     // The points that fall on a road are left out and the rest keep their spacing: the card counts both (#841).
                     int kept = m_Points.Count - SkippedCount;
+                    // TRANSLATORS: A text in the prop tool. {0} is the count
                     string note = Translations.N(kept, "{0} in the row", "{0} in the row", kept);
                     if (SkippedCount > 0) note += "\n" + SkippedText();
                     CostPreview.Show(new CostQuote { Note = note, Refusal = kept == 0 && SkippedCount > 0 ? Translations.T(PropSiting.First(m_Refused)) : null }, Time.frameCount);
@@ -657,7 +725,12 @@ namespace OpenSquare.Presentation.Tools
 
             if (mouse.rightButton.wasPressedThisFrame)
             {
-                if (LineStart.HasValue) LineStart = null;
+                if (m_CopyFrom.HasValue)
+                {
+                    m_CopyFrom = null;
+                    m_CopyDragging = false;
+                }
+                else if (LineStart.HasValue) LineStart = null;
                 else if (MovingId != 0) Drop();
                 else if (Held != null) DropCopy();
                 else SetMode(Mode.None);
@@ -693,6 +766,23 @@ namespace OpenSquare.Presentation.Tools
             }
 
             ShowCursorCard(keyboard);
+
+            // Copy: a click copies what is within reach, a drag what is inside its rectangle (#688).
+            if (CurrentMode == Mode.Copy && Held == null)
+            {
+                if (mouse.leftButton.wasPressedThisFrame) m_CopyFrom = Hover;
+                if (!m_CopyFrom.HasValue) return;
+                float2 from = m_CopyFrom.Value;
+                m_CopyArea = AreaSelection.Drag(from.x, from.y, Hover.x, Hover.y, m_CopyAngle);
+                m_CopyDragging = m_CopyArea.Width >= MinDrag && m_CopyArea.Depth >= MinDrag;
+                if (mouse.leftButton.isPressed) return;
+                Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+                bool copied = world != null && world.IsCreated && Copy(world.EntityManager, m_CopyDragging ? m_CopyArea : (AreaSelection?)null, from);
+                m_CopyMissed = !copied;
+                m_CopyFrom = null;
+                m_CopyDragging = false;
+                return;
+            }
 
             // The brush paints while the button is held: a dab where it is pressed, then one each time it has moved most of the brush's radius (#698).
             if (CurrentMode == Mode.Brush)
@@ -734,16 +824,7 @@ namespace OpenSquare.Presentation.Tools
                     CommandQueue.Enqueue(new RemovePlacedAssetsCommand(Hover, RemoveRadius) { AsState = ActsAsState });
                     break;
                 case Mode.Copy:
-                    if (Held == null)
-                    {
-                        Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
-                        m_CopyMissed = world != null && world.IsCreated && !CopyNear(world.EntityManager, Hover);
-                    }
-                    else
-                    {
-                        PutCopyDown(Hover);
-                    }
-
+                    if (Held != null) PutCopyDown(Hover);
                     break;
                 case Mode.Move:
                     if (MovingId == 0)
@@ -767,6 +848,29 @@ namespace OpenSquare.Presentation.Tools
             if (!HasHover || CurrentMode == Mode.None) return;
             bool picking = CurrentMode == Mode.Move && MovingId == 0;
             bool copying = CurrentMode == Mode.Copy && Held == null;
+            if (copying && m_CopyDragging)
+            {
+                // The rectangle being dragged, as marks along its sides (#688).
+                m_CopyArea.Corners(s_CornerX, s_CornerZ);
+                m_Ring.Clear();
+                for (int side = 0; side < 4; side++)
+                {
+                    int next = (side + 1) % 4;
+                    float length = math.distance(new float2(s_CornerX[side], s_CornerZ[side]), new float2(s_CornerX[next], s_CornerZ[next]));
+                    int steps = math.clamp((int)(length / 4f), 1, 100);
+                    for (int k = 0; k < steps; k++)
+                    {
+                        float t = k / (float)steps;
+                        float x = math.lerp(s_CornerX[side], s_CornerX[next], t), z = math.lerp(s_CornerZ[side], s_CornerZ[next], t);
+                        m_Ring.AddRing(new float3(x, MapSession.GroundHeight(x, z), z), 0.6f, 0.2f, 0.3f);
+                    }
+                }
+
+                m_Ring.ToMesh(m_RingMesh);
+                Graphics.RenderMesh(new RenderParams(ViewColours.Unlit(ViewTone.Mark)), m_RingMesh, RoadMeshBuilder.AsphaltSubMesh, Matrix4x4.identity);
+                return;
+            }
+
             if (CurrentMode == Mode.Remove || picking || copying || CurrentMode == Mode.Brush || CurrentMode == Mode.Line && !LineStart.HasValue)
             {
                 float3 centre = new float3(Hover.x, MapSession.GroundHeight(Hover.x, Hover.y), Hover.y);
@@ -796,7 +900,7 @@ namespace OpenSquare.Presentation.Tools
                 }
 
                 // Its roads and lines as marks along the ground where they will run.
-                if (Held.Roads.Count > 0 || Held.Wires.Count > 0)
+                if (Held.Roads.Count > 0 || Held.Wires.Count > 0 || Held.Facilities.Count > 0)
                 {
                     m_Ring.Clear();
                     foreach (PlacedGroup.Road road in Held.Roads)
@@ -818,6 +922,12 @@ namespace OpenSquare.Presentation.Tools
                             float x = Hover.x + w.Ax + (w.Bx - w.Ax) * t, z = Hover.y + w.Az + (w.Bz - w.Az) * t;
                             m_Ring.AddRing(new float3(x, MapSession.GroundHeight(x, z), z), 0.8f, 0.25f, 0.3f);
                         }
+                    }
+
+                    foreach (PlacedGroup.Facility f in Held.Facilities)
+                    {
+                        float x = Hover.x + f.Dx, z = Hover.y + f.Dz;
+                        m_Ring.AddRing(new float3(x, MapSession.GroundHeight(x, z) + f.Dy, z), 2f, 0.4f, 0.3f);
                     }
 
                     m_Ring.ToMesh(m_RingMesh);

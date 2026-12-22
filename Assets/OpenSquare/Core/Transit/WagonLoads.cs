@@ -100,6 +100,42 @@ namespace OpenSquare.Core.Transit
             return call.OffKg > 0 ? Worked(call, call.BeforeKg, call.AfterOffKg, shunt, wagon, seconds, true) : Filled(call.BeforeKg, call.WagonKg, wagon);
         }
 
+        /// <summary>Seconds a wagon's doors or hatches take to open before it is worked, and to shut after it (#944).</summary>
+        public const double DoorEaseSeconds = 3.0;
+
+        /// <summary>
+        /// How far open the doors and hatches of wagon <paramref name="wagon"/> are <paramref name="seconds"/> after the train
+        /// pulled in for <paramref name="call"/> (#944), 0 shut to 1 open: a wagon whose load changes opens
+        /// <see cref="DoorEaseSeconds"/> before the yard works it, stays open while it is worked (each over
+        /// <see cref="FreightCall.SecondsPerWagon"/>, in the order <see cref="AtCall"/> works them) and shuts after. A wagon
+        /// that is not worked, or a train with no call known, is shut. Covered wagons' sliding doors and walls, tank lids
+        /// and covered hoppers' roof hatches follow it (<c>door+z</c>, <c>door-z</c>, <c>hinge-x</c>).
+        /// </summary>
+        public static float Working(in FreightCall call, int wagon, double seconds)
+        {
+            if (!call.IsSet || wagon < 0) return 0f;
+            int shunt = RailFreight.ShuntMinutes * 60;
+            float open = 0f;
+            if (call.OffKg > 0) open = Math.Max(open, Window(call, call.BeforeKg, call.AfterOffKg, shunt, wagon, seconds, true));
+            if (call.OnKg > 0) open = Math.Max(open, Window(call, call.AfterOffKg, call.AfterKg, call.OffSeconds + shunt, wagon, seconds, false));
+            return open;
+        }
+
+        /// <summary>How open a wagon is while its load goes from <paramref name="fromKg"/> to <paramref name="toKg"/> from <paramref name="start"/> seconds (the same order and times as <see cref="Worked"/>).</summary>
+        static float Window(in FreightCall call, long fromKg, long toKg, double start, int wagon, double seconds, bool unloading)
+        {
+            long w = call.WagonKg;
+            if (w <= 0 || Filled(fromKg, w, wagon) == Filled(toKg, w, wagon)) return 0f;
+            long lo = Math.Min(fromKg, toKg), hi = Math.Max(fromKg, toKg);
+            long first = lo / w, last = (hi + w - 1) / w - 1;
+            long turn = unloading ? last - wagon : wagon - first;
+            double begins = start + turn / call.Positions * (double)call.SecondsPerWagon;
+            double ends = begins + call.SecondsPerWagon;
+            double opening = (seconds - (begins - DoorEaseSeconds)) / DoorEaseSeconds;
+            double shutting = (ends + DoorEaseSeconds - seconds) / DoorEaseSeconds;
+            return (float)Math.Max(0.0, Math.Min(1.0, Math.Min(opening, shutting)));
+        }
+
         /// <summary>
         /// A wagon while the load goes from <paramref name="fromKg"/> to <paramref name="toKg"/>
         /// from <paramref name="start"/> seconds: the wagons whose load changes are worked in

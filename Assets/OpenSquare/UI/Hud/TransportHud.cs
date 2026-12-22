@@ -79,6 +79,7 @@ namespace OpenSquare.UI
                 return;
             }
 
+            // TRANSLATORS: A name or label in the transport hud. Short text: keep the translation short too
             string parking = Translations.Mark("Parking"), buses = Translations.Mark("Buses");
 
             // Every car park, depot, stop and station in the catalogue; the id is the type's, after "transport.".
@@ -177,6 +178,7 @@ namespace OpenSquare.UI
             }
 
             HudRegistry.Register(new HudMenu { Group = parking, Name = "Parking", Icon = IconKind.SurfaceParking });
+            // TRANSLATORS: A text in the transport hud, beside the transport icon. Short text: keep the translation short too
             HudRegistry.Register(new HudMenu { Group = buses, Name = "Buses", Icon = IconKind.Transport });
         }
 

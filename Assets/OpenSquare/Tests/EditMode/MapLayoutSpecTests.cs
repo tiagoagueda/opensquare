@@ -102,6 +102,27 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void HowManyReservesComesAfterTheWoods()
+        {
+            // Issue #956: none, a few or many, after the woods; a few on a new map and on the page, none on maps made before.
+            ProceduralSettings s = ProceduralSettings.Fresh(3);
+            Assert.That(s.Reserves, Is.EqualTo(ReserveAmount.AFew), "a new map has a few reserves");
+            Assert.That(ProceduralSettings.PageDefault(3).Reserves, Is.EqualTo(ReserveAmount.AFew));
+            Assert.That(ProceduralSettings.PageDefault(3).Woods, Is.EqualTo(WoodsAmount.Some));
+            Assert.That(ProceduralSettings.Default(3).Reserves, Is.EqualTo(ReserveAmount.None), "maps made before have none");
+            Assert.That(MapLayoutSpec.TryParse(new[] { "any", "", "", "", "", "", "", "", "", "", "many" }, 0, ref s, out string error), Is.True, error);
+            Assert.That(s.Reserves, Is.EqualTo(ReserveAmount.Many));
+            Assert.That(MapLayoutSpec.TryParse(new[] { "any", "", "", "", "", "", "", "", "", "", "none" }, 0, ref s, out error), Is.True, error);
+            Assert.That(s.Reserves, Is.EqualTo(ReserveAmount.None));
+            Assert.That(MapLayoutSpec.TryParse(new[] { "any", "", "", "", "", "", "", "", "", "", "few" }, 0, ref s, out error), Is.True, error);
+            Assert.That(s.Reserves, Is.EqualTo(ReserveAmount.AFew));
+            Assert.That(MapLayoutSpec.TryParse(new[] { "any", "", "", "", "", "", "", "", "", "", "all" }, 0, ref s, out error), Is.False);
+            Assert.That(error, Does.Contain("reserves").And.Contain("few"));
+            s.Reserves = (ReserveAmount)9;
+            Assert.That(MapLayoutSpec.Clean(s).Reserves, Is.EqualTo(ReserveAmount.AFew), "a remembered choice not known goes back to a few");
+        }
+
+        [Test]
         public void RememberedTerrainChoicesAreBroughtWithinTheRanges()
         {
             ProceduralSettings s = ProceduralSettings.Default(9);

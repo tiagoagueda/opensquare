@@ -253,7 +253,9 @@ namespace OpenSquare.Tests
         public void ATrainHeldAtItsTerminusLeavesWhenTheLineIsFreeAndCountsOnce()
         {
             var sim = new TrafficSim(SharedLine());
-            BusService service = Started(sim, Train(), Line(2, "tram-train", 1, 60, new float2(-340, 4), new float2(-280, 4), new float2(300, 6)));
+            // Two tram-trains keep the single track busy, so the train finds it taken whatever its running times: with one,
+            // whether they meet hung on a few seconds (the train's tail keeping to the junction's speed, #1002, put them apart).
+            BusService service = Started(sim, Train(), Line(2, "tram-train", 2, 60, new float2(-340, 4), new float2(-280, 4), new float2(300, 6)));
             BusService.Line line = service.Lines[0];
             BusService.Run train = line.Runs[0];
             int left = 0, held = 0;

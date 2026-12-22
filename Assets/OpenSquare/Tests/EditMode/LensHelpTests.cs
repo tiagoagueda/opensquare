@@ -42,7 +42,7 @@ namespace OpenSquare.Tests
                     found.Add(id);
                 }
 
-                foreach (Match lens in Regex.Matches(source.Value, @"new LayerLens<\w+>\s*\{\s*Id = ""(?<id>[^""]+)"""))
+                foreach (Match lens in Regex.Matches(source.Value, @"new LayerLens<\w+>\s*\{\s*(?://[^\n]*\n\s*)*Id = ""(?<id>[^""]+)"""))
                 {
                     Assert.That(LensHelp.For(lens.Groups["id"].Value), Is.Not.Null, source.Key + ": " + lens.Groups["id"].Value);
                     found.Add(lens.Groups["id"].Value);
@@ -100,7 +100,7 @@ namespace OpenSquare.Tests
             List<string> legends = LegendIds(sources);
 
             // Every map mode registered with a literal id (new HudOverlay { Id = "..." }) has a legend, or is listed in its panel.
-            var modes = Regex.Matches(string.Concat(sources.Values), @"new HudOverlay\s*\{\s*Id = ""(?<id>[^""]+)""")
+            var modes = Regex.Matches(string.Concat(sources.Values), @"new HudOverlay\s*\{\s*(?://[^\n]*\n\s*)*Id = ""(?<id>[^""]+)""")
                 .Cast<Match>().Select(m => m.Groups["id"].Value).Distinct().ToList();
             Assert.That(modes.Count, Is.GreaterThan(30), "the map modes");
             foreach (string mode in modes)

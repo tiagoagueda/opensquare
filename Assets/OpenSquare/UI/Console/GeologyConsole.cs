@@ -80,6 +80,7 @@ namespace OpenSquare.UI
 
             if (!GeologyBrush.TryParse(args[1], out GeologyUnit unit))
             {
+                // TRANSLATORS: Console output in the geology console. {0} is the args
                 return Translations.T("Unknown unit {0}. Try 'geology units'.", args[1]);
             }
 
@@ -100,6 +101,7 @@ namespace OpenSquare.UI
             }
 
             CommandQueue.Enqueue(new PaintGeologyCommand(new float2(x, z), radius, unit));
+            // TRANSLATORS: Console output in the geology console. {0} is the t; {1} is the to string; {2} is the to string; {3} is the to string
             return Translations.T("Painting {0} within {1} m of {2}, {3}.", Translations.T(GeologyUnits.Label(unit)), radius.ToString("0", Inv), x.ToString("0", Inv), z.ToString("0", Inv));
         }
 
@@ -145,13 +147,17 @@ namespace OpenSquare.UI
             if (code == GeologyOverrides.Natural)
             {
                 return strata
+                    // TRANSLATORS: Console output in the geology console. {0} is a value; {1} is a value; {2} is a value
                     ? Translations.T("Putting back the unit's own strata depths within {0} m of {1}, {2}.", r, sx, sz)
+                    // TRANSLATORS: Console output in the geology console. {0} is a value; {1} is a value; {2} is a value
                     : Translations.T("Putting back the unit's own water table within {0} m of {1}, {2}.", r, sx, sz);
             }
 
             string what = strata ? GeologyOverrides.StrataScale(code).ToString("0.##", Inv) + "x" : M(GeologyOverrides.WaterTableDepth(code)) + " m";
             return strata
+                // TRANSLATORS: Console output in the geology console. {0} is the what; {1} is a value; {2} is a value; {3} is a value
                 ? Translations.T("Setting the strata depths to {0} within {1} m of {2}, {3}.", what, r, sx, sz)
+                // TRANSLATORS: Console output in the geology console. {0} is the what; {1} is a value; {2} is a value; {3} is a value
                 : Translations.T("Setting the water table to {0} down within {1} m of {2}, {3}.", what, r, sx, sz);
         }
 
@@ -160,24 +166,29 @@ namespace OpenSquare.UI
         static string Describe(GroundColumn c)
         {
             var sb = new StringBuilder();
+            // TRANSLATORS: Console output in the geology console. {0} is the t; {1} is the to string; {2} is the to string; {3} is the m; {4} is the m; {5} is the recharge permille
             sb.Append(Translations.T("{0} at {1}, {2}: ground {3} m above the sea, water table {4} m down, {5} ‰ of rain recharges it.",
                 Translations.T(GeologyUnits.Label(c.Unit)), c.X.ToString("0", Inv), c.Z.ToString("0", Inv), M(c.SurfaceY), M(c.WaterTableDepth), c.RechargePermille));
             foreach (Stratum s in c.Strata)
             {
+                // TRANSLATORS: Console output in the geology console. Short text: keep the translation short too
                 string bottom = s.BottomY <= GroundColumn.DeepY ? Translations.T("and below") : M(c.SurfaceY - s.BottomY) + " m";
                 sb.Append('\n').Append("  ").Append(M(c.SurfaceY - s.TopY)).Append(" - ").Append(bottom).Append(": ")
                     .Append(Translations.T(GroundMaterials.Label(s.Material)))
                     .Append(" (").Append(Core.Underground.GroundModel.Name(s.Props.Hardness)).Append(')');
             }
 
+            // TRANSLATORS: Console output in the geology console. {0} is the well yield m3 per day; {1} is a value
             sb.Append('\n').Append(Translations.T("A well 50 m deep: {0} m³ a day. Digging 0-10 m costs {1} % of the ordinary price.",
                 c.WellYieldM3PerDay(50f), (Excavation.GroundFactorBp(c, 0f, 10f) / 100.0).ToString("0", Inv)));
 
             FoundationDesign f = Excavation.Foundation(c, 30f, 1);
+            // TRANSLATORS: Console output in the geology console. {0} is the t; {1} is the m
             sb.Append('\n').Append(Translations.T("A 30 m building needs {0} foundations, {1} m deep.", Translations.T(Excavation.Label(f.Kind)), M(f.Depth)));
 
             foreach (Deposit d in c.Deposits)
             {
+                // TRANSLATORS: Console output in the geology console. {0} is the t; {1} is the m; {2} is the m; {3} is the grade permille
                 sb.Append('\n').Append(Translations.T("Deposit: {0}, {1} to {2} m down, grade {3} ‰.",
                     Translations.T(GeologyUnits.Label(d.Kind)), M(c.OriginalSurfaceY - d.TopY), M(c.OriginalSurfaceY - d.BottomY), d.GradePermille));
             }

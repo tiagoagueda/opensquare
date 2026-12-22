@@ -129,6 +129,7 @@ namespace OpenSquare.Core.Modding
 
             foreach (string dup in Dependencies.Concat(Conflicts).GroupBy(e => e.Key.Trim()).Where(g => g.Count() > 1).Select(g => g.Key))
             {
+                // TRANSLATORS: A text in the mod manifest draft. {0} is the dup
                 problems.Add(Translations.T("'{0}' is listed twice in dependencies or conflicts.", dup));
             }
 

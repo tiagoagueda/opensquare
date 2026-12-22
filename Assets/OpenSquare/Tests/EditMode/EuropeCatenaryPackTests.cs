@@ -19,13 +19,17 @@ namespace OpenSquare.Tests
     {
         const string Catenary = "core.europe-catenary";
 
-        static readonly string[] Ids =
+        static readonly string[] RailParts = { "rail-cantilever-mast", "rail-twin-cantilever-mast", "rail-portal-2-track", "rail-portal-4-track", "rail-tension-mast" };
+
+        /// <summary>The railway mast families beyond the original (#967), each the same five parts under its prefix.</summary>
+        static readonly string[] FamilyPrefixes = { "ac-16hz7-", "dc-3kv-", "dc-1500v-", "us-bridge-" };
+
+        static readonly string[] Ids = RailParts.Concat(new[]
         {
-            "rail-cantilever-mast", "rail-twin-cantilever-mast", "rail-portal-2-track", "rail-portal-4-track", "rail-tension-mast",
             "tram-centre-pole", "tram-side-pole", "trolleybus-span-pole", "trolleybus-bracket-pole",
             // Hung from walls and wires round tight tram corners (#1264), not stood on the ground.
             "tram-wall-rosette", "tram-curve-pull-off",
-        };
+        }).Concat(FamilyPrefixes.SelectMany(prefix => RailParts.Select(part => prefix + part))).ToArray();
 
         /// <summary>The fittings hung where the wires need them, drawn about their fixing (#1264): no foundation of their own.</summary>
         static readonly string[] Fittings = { "tram-wall-rosette", "tram-curve-pull-off" };
@@ -107,6 +111,21 @@ namespace OpenSquare.Tests
             foreach (string id in new[] { "rail-portal-2-track", "rail-portal-4-track", "rail-tension-mast" })
             {
                 Assert.That(a[id].HeightMetres, Is.InRange(8.0, 9.5), id);
+            }
+
+            // Every family's parts (#967) are as tall, reach as far and span as wide as the original's, since the game places them alike.
+            foreach (string prefix in FamilyPrefixes)
+            {
+                Assert.That(a[prefix + "rail-cantilever-mast"].HeightMetres, Is.InRange(8.3, 9.0), prefix);
+                Assert.That(a[prefix + "rail-cantilever-mast"].DepthMetres, Is.GreaterThanOrEqualTo(3.0), prefix + ": the cantilever reaches the track centre");
+                Assert.That(a[prefix + "rail-twin-cantilever-mast"].DepthMetres, Is.GreaterThanOrEqualTo(4.5), prefix);
+                Assert.That(a[prefix + "rail-portal-2-track"].DepthMetres, Is.EqualTo(10.8).Within(0.2), prefix + ": masts 10 m apart");
+                Assert.That(a[prefix + "rail-portal-4-track"].DepthMetres, Is.EqualTo(20.8).Within(0.2), prefix + ": masts 20 m apart");
+                Assert.That(a[prefix + "rail-tension-mast"].DepthMetres, Is.EqualTo(a["rail-tension-mast"].DepthMetres).Within(0.2), prefix);
+                foreach (string part in new[] { "rail-portal-2-track", "rail-portal-4-track", "rail-tension-mast" })
+                {
+                    Assert.That(a[prefix + part].HeightMetres, Is.InRange(8.0, 9.5), prefix + part);
+                }
             }
 
             // Tram wires at 6.0 m, trolleybus wires at 5.8 m and span wires at 7.0 m.

@@ -229,6 +229,7 @@ namespace OpenSquare.Core.Underground
 
             if (route == null || route.Count < 2 || shapes == null || shapes.Length < M)
             {
+                // TRANSLATORS: A name or label in the dig planner. Short text: keep the translation short too
                 for (int m = 0; m < M; m++) Fail(ref plan.Estimates[m], Translations.Mark("No route."));
                 plan.MinCover = plan.MaxCover = 0f;
                 return plan;
@@ -510,6 +511,7 @@ namespace OpenSquare.Core.Underground
         {
             DigMethod.CutAndCover => Translations.Mark("Cut and cover"),
             DigMethod.TunnelBoring => Translations.Mark("Tunnel boring machine"),
+            // TRANSLATORS: A name or label in the dig planner. Short text: keep the translation short too
             DigMethod.ImmersedTube => Translations.Mark("Immersed tube"),
             _ => Translations.Mark("Drill and blast"),
         };

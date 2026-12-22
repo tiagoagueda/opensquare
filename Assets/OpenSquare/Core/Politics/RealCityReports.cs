@@ -172,6 +172,7 @@ namespace OpenSquare.Core.Politics
 
             w.Reported = true;
             w.LastScandalDay = Day;
+            // TRANSLATORS: A text in the politics world. Short text: keep the translation short too
             object subject = kind == OutageKind.Power ? new LocalText("the blackout") : new LocalText("the water outage");
             ReportFailure(FailureKind.Outage, subject, 10_000, 10_000 - w.PeakBp);
         }

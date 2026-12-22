@@ -57,10 +57,12 @@ namespace OpenSquare.UI
             var card = Ui.Box("os-panel", "os-row");
             card.Add(new Icon(IconKind.Warning).Classes("os-lead-lg"));
             card.Add(Ui.Text("Something went wrong. Report it?"));
+            // TRANSLATORS: A button label in the report dialog (element os-primary). Short text: keep the translation short too
             Button report = Ui.Button("Report", Open, "os-primary");
             report.name = "error-notice-report";
             Ui.LocaliseTooltip(report, "Tell the project what happened. The game's log goes with it, with your home folder hidden.");
             card.Add(report);
+            // TRANSLATORS: A button label in the report dialog, beside the close icon. Short text: keep the translation short too
             Button close = Ui.IconButton(IconKind.Close, "Not now", () => holder.RemoveFromHierarchy(), "os-quiet");
             close.name = "error-notice-close";
             card.Add(close);

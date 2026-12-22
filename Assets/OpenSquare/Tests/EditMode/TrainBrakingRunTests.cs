@@ -11,7 +11,8 @@ namespace OpenSquare.Tests
 {
     /// <summary>
     /// Trains brake ahead of a restriction (#1002), run on the traffic: down to it
-    /// where it starts, slowing before, whether moved tick by tick or by events.
+    /// where it starts, slowing before, whether moved tick by tick or by events;
+    /// and keep to it until their last car has left it.
     /// </summary>
     public class TrainBrakingRunTests
     {
@@ -116,6 +117,57 @@ namespace OpenSquare.Tests
             Assert.That(atStart, Is.LessThanOrEqualTo(60f * Kmh + 0.3f));
             // About 4.6 s lost braking from 120 to 60 km/h at 0.9 m/s² (RailBrakingTests): it reaches the restriction later.
             Assert.That((braked - free) / (float)SimConstants.TicksPerSecond, Is.GreaterThan(3f));
+        }
+
+        /// <summary>
+        /// One 100 m train through the restriction: the most it runs while its front is past the restriction's
+        /// end but its last car is still on it, and the most once its last car is well clear.
+        /// </summary>
+        static (float tailOn, float clear) Leave(int kmh, DetailMode detail)
+        {
+            TrafficNetwork network = Railway(kmh);
+            var sim = new TrafficSim(network);
+            sim.SetDetail(detail, default);
+            int start = Track(network, -1800f, 1f), end = Track(network, To, 1f);
+            if (start < 0) (start, end) = (Track(network, -1800f, -1f), Track(network, To, -1f));
+            AgentProfile train = AgentProfile.Train.Clone();
+            int id = sim.AddTrip(TravelMode.Train, start, 5f, end, 1000f, 0, train);
+            Assert.That(id, Is.GreaterThanOrEqualTo(0), "a route along the railway");
+
+            float tailOn = 0f, clear = 0f;
+            for (ulong tick = 1; tick < 600 * (ulong)SimConstants.TicksPerSecond; tick++)
+            {
+                sim.Step(tick);
+                TrafficAgent agent = sim.Agents[id];
+                if (agent.Finished) break;
+                if (!agent.Spawned) continue;
+                int trav = agent.CurrentStep.Traversable;
+                float x = network.PathOf(trav).PointAt(sim.CurrentDistance(agent)).x;
+                float speed = agent.Ticked ? agent.Speed : agent.CurrentSpeed;
+                if (x > To + 10f && x < To + train.Length - 10f) tailOn = math.max(tailOn, speed);
+                if (x > To + train.Length + 400f) clear = math.max(clear, speed);
+            }
+
+            return (tailOn, clear);
+        }
+
+        [Test]
+        public void ATrainKeepsToTheRestrictionUntilItsLastCarHasLeftIt()
+        {
+            (float tailOn, float clear) = Leave(60, DetailMode.Everything);
+            Assert.That(tailOn, Is.GreaterThan(0f), "the train was seen leaving the restriction");
+            Assert.That(tailOn, Is.LessThanOrEqualTo(60f * Kmh + 0.3f), "no faster than 60 km/h while its last car is on the restriction");
+            Assert.That(clear, Is.GreaterThan(70f * Kmh), "speeding up once its last car is clear");
+        }
+
+        [Test]
+        public void ATrainMovedByEventsRunsItsTailOutAtTheRestriction()
+        {
+            (float tailOn, float _) = Leave(60, DetailMode.Nothing);
+            (float free, float _) = Leave(0, DetailMode.Nothing);
+            Assert.That(tailOn, Is.GreaterThan(0f), "the train was seen leaving the restriction");
+            // The lane after the restriction is run at one speed: slower than with no restriction, its first 100 m at 60 km/h counted in.
+            Assert.That(tailOn, Is.LessThan(free - 0.5f));
         }
 
         [Test]

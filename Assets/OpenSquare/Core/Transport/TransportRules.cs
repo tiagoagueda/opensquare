@@ -196,6 +196,8 @@ namespace OpenSquare.Core.Transport
             r.SetCost("rail_station_main", new TransportCost { FixedCents = 420_000_000, UpkeepFixedCents = 6_500_000 });
             // A 400 m high-speed platform with its canopy, passing loops' points and the signalling for 300 km/h running (#209).
             r.SetCost("rail_station_highspeed", new TransportCost { FixedCents = 950_000_000, UpkeepFixedCents = 14_000_000 });
+            // A car-shuttle terminal (#1197): the 800 m platform, ramps, marshalling lanes, check-in and the road links to them.
+            r.SetCost("shuttle_terminal", new TransportCost { FixedCents = 6_000_000_000, UpkeepFixedCents = 150_000_000 });
             // Underground: the fit-out (platforms, systems, signalling); the box and its stair heads come on top (UndergroundStations.BuildCostCents).
             r.SetCost("rail_station_underground", new TransportCost { FixedCents = 2_500_000_000, UpkeepFixedCents = 120_000_000 });
             r.SetCost("bus_stop", new TransportCost { FixedCents = 200_000, UpkeepFixedCents = 15_000 });

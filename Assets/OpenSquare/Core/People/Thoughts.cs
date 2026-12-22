@@ -126,7 +126,9 @@ namespace OpenSquare.Core.People
             if (!CitizenQuote(electorate, complaint, out int id, out Thought thought)) return null;
             string name = familyName?.Invoke((uint)id);
             return string.IsNullOrWhiteSpace(name)
+                // TRANSLATORS: A message to the player in the thoughts. {0} is the say
                 ? Translations.T("A resident: “{0}”", Say(thought))
+                // TRANSLATORS: A message to the player in the thoughts. {0} is a name; {1} is the say
                 : Translations.T("The {0} household: “{1}”", name, Say(thought));
         }
 
@@ -152,6 +154,7 @@ namespace OpenSquare.Core.People
                         : new Thought(Translations.Mark("We sleep rough: no home here is cheap enough."), ThoughtCause.Homeless, weight));
                 if (input.Seeking > 0)
                 {
+                    // TRANSLATORS: A name or label in the thoughts. {0} is a value
                     into.Add(new Thought(Translations.Mark("One of us is still looking for work."), Translations.Mark("{0} of us are still looking for work."),
                         input.Seeking, ThoughtCause.Jobs, -Math.Min(20, 10 * input.Seeking)));
                 }
@@ -164,6 +167,7 @@ namespace OpenSquare.Core.People
             {
                 into.Add(input.Members == 1
                     ? new Thought(Translations.Mark("I can't find work."), ThoughtCause.Jobs, p.Jobs)
+                    // TRANSLATORS: A name or label in the thoughts. {0} is a value
                     : new Thought(Translations.Mark("One of us is still looking for work."), Translations.Mark("{0} of us are still looking for work."), input.Seeking, ThoughtCause.Jobs, p.Jobs));
             }
             else if (input.Seeking > 0)
@@ -193,6 +197,7 @@ namespace OpenSquare.Core.People
             {
                 into.Add(input.CommuteMinutes >= 120
                     ? new Thought(Translations.Mark("Two hours to get to work: it eats our days."), ThoughtCause.Commute, p.Commute)
+                    // TRANSLATORS: A name or label in the thoughts. {0} is a value
                     : new Thought(Translations.Mark("Getting to work takes {0} minutes each way."), ThoughtCause.Commute, p.Commute, input.CommuteMinutes));
             }
 
@@ -288,6 +293,7 @@ namespace OpenSquare.Core.People
             if (pupilWithoutSchool) return new Thought(Translations.Mark("There is no place for me at a school."), ThoughtCause.School, -10);
             if (seekingWork && monthsSeeking >= 3)
             {
+                // TRANSLATORS: A name or label in the thoughts. {0} is a value
                 return new Thought(Translations.Mark("I have been looking for work for a month."), Translations.Mark("I have been looking for work for {0} months."),
                     monthsSeeking, ThoughtCause.Jobs, -Math.Min(25, 5 + monthsSeeking));
             }

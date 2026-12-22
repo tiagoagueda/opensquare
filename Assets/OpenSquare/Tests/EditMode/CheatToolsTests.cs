@@ -1,0 +1,77 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using OpenSquare.Commands;
+using OpenSquare.Core.Politics;
+using OpenSquare.Core.Saving;
+using OpenSquare.Core.Setup;
+using OpenSquare.Core.Terrain;
+using Unity.Entities;
+
+namespace OpenSquare.Tests
+{
+    /// <summary>The cheats of issue #894 that need the game's commands, saves or terrain: console tools that mark a game, free earthworks.</summary>
+    public class CheatToolsTests
+    {
+        GameSetup m_Prior;
+
+        [SetUp]
+        public void SetUp()
+        {
+            m_Prior = GameSetup.Current;
+            GameSetup.Current = new GameSetup();
+        }
+
+        [TearDown]
+        public void TearDown() => GameSetup.Current = m_Prior;
+
+        [Test]
+        public void AConsoleToolGivenByAPlayerMarksTheGameButTheCityImportAndTheRulesDoNot()
+        {
+            int player = GovernanceActors.LocalPlayer;
+            Assert.That(CommandPermissions.UsesConsoleTool(new AdvanceCalendarCommand(1000), player), Is.True);
+            Assert.That(CommandPermissions.UsesConsoleTool(new AddMoneyCommand(100), player), Is.True);
+            Assert.That(CommandPermissions.UsesConsoleTool(new SetWeatherCommand(Core.Sky.WeatherOverride.Clear, 6), player), Is.True);
+            Assert.That(CommandPermissions.UsesConsoleTool(new AdvanceCalendarCommand(1000), GovernanceActors.Rules), Is.False, "the rules are not a player");
+            Assert.That(CommandPermissions.UsesConsoleTool(new SetConstructionSpeedCommand(Core.Setup.ConstructionSpeed.Fast), player), Is.False, "an ordinary command");
+        }
+
+        [Test]
+        public void SettlingPeopleAndStubHomesNeedTheFillCheatOrTheHost()
+        {
+            Assert.That(CommandPermissions.ChangesRules["SettleHouseholdsCommand"], Is.EqualTo(Cheats.FillBuildings));
+            Assert.That(CommandPermissions.ChangesRules["AddStubHomesAndJobsCommand"], Is.EqualTo(Cheats.FillBuildings));
+            Assert.That(CommandPermissions.Ungoverned, Has.Member("AddMoneyCommand"));
+            Assert.That(CommandPermissions.ChangesRules.ContainsKey("AddMoneyCommand"), Is.True);
+        }
+
+        [Test]
+        public void TheConsoleToolMarkIsSavedAndOlderSavesHaveNone()
+        {
+            using var world = new World("Console tools test");
+            GameSetup.Current = new GameSetup { UsedConsoleTools = true };
+            var sections = new SaveSection[] { new GameSaveSection() };
+            List<SaveChunk> chunks = WorldSaver.Capture(world.EntityManager, sections, new List<string>());
+            GameSetup.Current = new GameSetup();
+            WorldSaver.Restore(world.EntityManager, chunks, sections, new List<string>());
+            Assert.That(GameSetup.Current.UsedConsoleTools, Is.True);
+
+            // Version 8 ended before the flag, its last byte.
+            int at = chunks.FindIndex(c => c.Id == sections[0].Id);
+            SaveChunk game = chunks[at];
+            byte[] old = new byte[game.Data.Length - 1];
+            System.Array.Copy(game.Data, old, old.Length);
+            var older = new List<SaveChunk>(chunks);
+            older[at] = new SaveChunk(game.Id, 8, old);
+            WorldSaver.Restore(world.EntityManager, older, sections, new List<string>());
+            Assert.That(GameSetup.Current.UsedConsoleTools, Is.False);
+        }
+
+        [Test]
+        public void FreeEarthworksCostNothing()
+        {
+            Assert.That(Terraformer.Price(1000, TerraformContext.Game), Is.GreaterThan(0.0));
+            GameSetup.Current.Cheats = Cheats.FreeTerraform;
+            Assert.That(Terraformer.Price(1000, TerraformContext.Game), Is.EqualTo(0.0));
+        }
+    }
+}

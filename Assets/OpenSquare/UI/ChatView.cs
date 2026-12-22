@@ -40,6 +40,7 @@ namespace OpenSquare.UI
             m_Field.RegisterCallback<FocusInEvent>(_ => Typing = true);
             m_Field.RegisterCallback<FocusOutEvent>(_ => Typing = false);
             row.Add(m_Field);
+            // TRANSLATORS: A button label in the chat view. Short text: keep the translation short too
             row.Add(Ui.Button("Send", Send));
 
             // A dedicated server has no player to speak as.

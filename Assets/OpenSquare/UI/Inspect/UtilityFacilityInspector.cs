@@ -75,10 +75,12 @@ namespace OpenSquare.UI
             UtilityStatus.Facilities.TryGetValue(target.Entity, out FacilityStatus status);
             if (type.Role != FacilityRole.Reservoir && type.Kind == UtilityKind.Power)
             {
+                // TRANSLATORS: A row in a panel in the utility facility inspector, beside the power line icon. {0} is a number
                 view.Row(IconKind.PowerLine, Translations.T("Now: {0}", DisplayUnits.Number(Math.Abs(status.Output) / 1_000_000.0, "0.0") + " MW"));
             }
             else if (type.Kind == UtilityKind.Water || UtilityCatalog.IsGravity(type.Kind))
             {
+                // TRANSLATORS: A row in a panel in the utility facility inspector, beside the water icon. {0} is the small flow
                 view.Row(IconKind.Water, Translations.T("Now: {0}", DisplayUnits.SmallFlow(Math.Abs(status.Output) / 1000.0, "0.0")));
             }
 
@@ -112,23 +114,30 @@ namespace OpenSquare.UI
 
             long now = ConcessionContracts.Now(em) ?? 0;
             long left = UtilityConcessions.MonthsLeft(c, now);
+            // TRANSLATORS: A text in the utility facility inspector. Short text: keep the translation short too
             string who = c.Bidder > 0 ? Translations.T(ConcessionBids.BidderName(c.Bidder)) : Translations.T("a concessionaire");
+            // TRANSLATORS: "{0} year": A text in the utility facility inspector. {0} is the count | "{0} month": A text in the utility facility inspector. {0} is the count
             string years = left >= 12 ? Translations.N(left / 12, "{0} year", "{0} years") : Translations.N(left, "{0} month", "{0} months");
+            // TRANSLATORS: A row in a panel in the utility facility inspector, beside the briefcase icon. {0} is the who; {1} is the years
             view.Row(IconKind.Briefcase, Translations.T("Run by {0}; {1} left", who, years),
+                // TRANSLATORS: A row in a panel in the utility facility inspector, beside the briefcase icon. {0} is an amount of money
                 Translations.T("The city pays {0} a month; the facility is the city's when the term ends.", DisplayUnits.Money(c.FeeCents / 100.0)));
             long price = UtilityConcessions.Compensation(c, now);
             Core.Economy.MunicipalBudget budget = Core.GameSession.IsScenarioEditor ? null : Core.Economy.EconomySession.Current?.Budget;
             bool canPay = budget == null || price <= 0 || budget.CanAfford(price);
             bool pending = SentWait.BuyBack.Pending;
             string reason = !canPay
+                // TRANSLATORS: A text in the utility facility inspector. {0} is an amount of money
                 ? Translations.T("Buying it back costs {0}: the city cannot afford it.", DisplayUnits.Money(price / 100.0))
                 : !Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.UtilitiesOperator)
                     ? Translations.T("Your office does not let you buy a concession back.")
                     : pending ? Translations.T("Sent. Waiting for the session to confirm.") : null;
+            // TRANSLATORS: A row in a panel in the utility facility inspector, beside the money icon. {0} is an amount of money
             VisualElement row = view.Row(IconKind.Money, price > 0 ? Translations.T("Buy it back: {0}", DisplayUnits.Money(price / 100.0)) : Translations.T("Buy it back: nothing"),
                 reason ?? Translations.T("What the fees have not yet paid back, and the concessionaire's compensation."), !canPay ? FactTone.Warning : FactTone.Normal);
             UtilityLayer layer = c.Layer;
             ulong id = c.Facility;
+            // TRANSLATORS: A button label in the utility facility inspector. Short text: keep the translation short too
             Button buy = Ui.Button("Buy back", () => SentWait.BuyBack.Send(new BuyBackConcessionCommand(layer, id)));
             buy.name = "inspect.buy-back"; // for scripted runs
             buy.tooltip = reason;
@@ -144,10 +153,15 @@ namespace OpenSquare.UI
                 if (p.Element != element) continue;
                 view.Row(IconKind.Warning, p.Utility switch
                     {
+                        // TRANSLATORS: A row in a panel in the utility facility inspector, beside the warning icon. {0} is the units
                         UtilityKind.Power => Translations.T("{0} homes and jobs lose electricity if this fails: there is no other way to them.", p.Point.Units),
+                        // TRANSLATORS: A row in a panel in the utility facility inspector, beside the warning icon. {0} is the units
                         UtilityKind.Gas => Translations.T("{0} homes and jobs lose gas if this fails: there is no other way to them.", p.Point.Units),
+                        // TRANSLATORS: A row in a panel in the utility facility inspector, beside the warning icon. {0} is the units
                         UtilityKind.Heating => Translations.T("{0} homes and jobs lose district heat if this fails: there is no other way to them.", p.Point.Units),
+                        // TRANSLATORS: A row in a panel in the utility facility inspector, beside the warning icon. {0} is the units
                         UtilityKind.Fibre or UtilityKind.Copper or UtilityKind.Coax => Translations.T("{0} homes and jobs lose their telecom line if this fails: there is no other way to them.", p.Point.Units),
+                        // TRANSLATORS: A row in a panel in the utility facility inspector, beside the warning icon. {0} is the units
                         _ => Translations.T("{0} homes and jobs lose water if this fails: there is no other way to them.", p.Point.Units),
                     },
                     null, FactTone.Warning);

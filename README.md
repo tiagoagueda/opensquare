@@ -37,8 +37,10 @@ W A S D or the arrow keys move the camera, Q and E turn it, and the mouse
 wheel zooms. Keys can be changed in Settings; every key is in
 [docs/COMMANDS.md](docs/COMMANDS.md).
 
-The game does not track you and contacts nobody until you ask for something
-that needs the network: [what the game sends](docs/PRIVACY.md).
+The game does not track you. At start it only checks the project's content
+repository and, in a release, whether a new version is out (both can be
+switched off); otherwise it contacts nobody until you ask for something that
+needs the network: [what the game sends](docs/PRIVACY.md).
 
 ## Contribute
 

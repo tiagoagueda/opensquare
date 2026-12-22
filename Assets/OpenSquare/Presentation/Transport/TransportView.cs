@@ -21,7 +21,7 @@ namespace OpenSquare.Presentation.Transport
     /// picked for each bay so it keeps its look, a box while none is loaded.
     /// Reads the simulation only.
     /// </summary>
-    public sealed class TransportView : MonoBehaviour
+    public sealed partial class TransportView : MonoBehaviour
     {
         const int Batch = 1023;
 
@@ -156,6 +156,7 @@ namespace OpenSquare.Presentation.Transport
             }
 
             DrawPlatforms();
+            DrawAirlocks();
             for (int i = 0; i < m_Facilities.Count; i++)
             {
                 (Vector3 position, float yaw, string typeId, float _) = m_Facilities[i];
@@ -244,10 +245,13 @@ namespace OpenSquare.Presentation.Transport
         {
             m_Platforms.Clear();
             m_Canopies.Clear();
+            ClearAirlocks(); // a vacuum tube station's (#1179, TransportView.Airlocks.cs)
+            m_PlatformColumns.Clear();
             foreach ((Vector3 position, float yaw, string typeId, float _) in m_Facilities)
             {
                 TransportFacilityType type = TransportCatalog.Type(typeId);
                 if (type == null || !(type.PlatformMetres > 0f) || type.IsUndergroundStation) continue;
+                if (type.Airlocks > 0) LayAirlocks(em, position, yaw, type);
                 Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
                 float near = type.Depth * 0.5f + TransportFacilityType.PlatformGap + TransportFacilityType.PlatformWidth * 0.5f;
                 int sections = StationPlatforms.Sections(type.PlatformMetres);
@@ -292,25 +296,58 @@ namespace OpenSquare.Presentation.Transport
             if (track == Entity.Null || (only != Entity.Null && track != only)) return false;
             Core.Roads.Bezier3 curve = em.GetComponentData<Core.Roads.RoadSegment>(track).Curve;
             float3 at = curve.Position(t), direction = curve.Derivative(t);
-            float edge = Core.Roads.Lanes.RailSections.PlatformEdge(Core.Roads.SegmentCrossSection.Read(em, track));
+            Core.Roads.Lanes.CrossSection section = Core.Roads.SegmentCrossSection.Read(em, track);
+            float edge = Core.Roads.Lanes.RailSections.PlatformEdge(section);
             float2 flat = math.normalizesafe(direction.xz), off = new float2(middle.x, middle.z) - at.xz;
             double along = math.dot(off, flat), across = math.abs(flat.x * off.y - flat.y * off.x);
             if (!StationPlatforms.Serves(across, along, edge)) return false;
             if (!StationPlatforms.Beside(at.x, at.y, at.z, direction.x, direction.y, direction.z, towards.x, towards.z, edge, yaw, out StationPlatforms.Placement p)) return false;
             trackAt = new Vector3(at.x, at.y, at.z);
-            Matrix4x4 m = Matrix4x4.TRS(new Vector3((float)p.X, (float)p.Y, (float)p.Z), Quaternion.Euler(0f, (float)p.YawDegrees, (float)p.RollDegrees), Vector3.one);
+            // Beside a maglev's guideway the platform stands at the cars' floor, over the beam (#1178), on columns where it is in the air.
+            float lift = Presentation.Roads.RoadMeshBuilder.IsMaglevGuideway(section) ? Core.Rail.MaglevGuideway.PlatformLift(RailPlatformTop) : 0f;
+            Matrix4x4 m = Matrix4x4.TRS(new Vector3((float)p.X, (float)p.Y + lift, (float)p.Z), Quaternion.Euler(0f, (float)p.YawDegrees, (float)p.RollDegrees), Vector3.one);
             m_Platforms.Add(m);
+            if (lift > 0f) AddPlatformColumns((float)p.X, (float)p.Y + lift, (float)p.Z, (float)p.YawDegrees);
             if (canopy) m_Canopies.Add(m);
             return true;
         }
 
         public const string PlatformModel = "core.europe-transit/rail-platform", CanopyModel = "core.europe-transit/platform-canopy";
 
+        /// <summary>The rail platform model's top over its origin, metres (Tools/assets/europe_transit.py RAIL_PLATFORM).</summary>
+        const float RailPlatformTop = 0.55f;
+
+        /// <summary>Columns under platforms raised beside a maglev's guideway (#1178), as boxes: one matrix each.</summary>
+        readonly List<Matrix4x4> m_PlatformColumns = new();
+        static readonly Color PlatformColumnColor = new(0.66f, 0.66f, 0.64f);
+
+        /// <summary>
+        /// Two concrete columns under a raised platform section whose top is at <paramref name="top"/>,
+        /// down to the ground, where it stands a metre or more over it (an elevated maglev's has no deck under it).
+        /// </summary>
+        void AddPlatformColumns(float x, float top, float z, float yawDegrees)
+        {
+            Quaternion turn = Quaternion.Euler(0f, yawDegrees, 0f);
+            float bottom = top - RailPlatformTop;
+            foreach (float along in new[] { -(float)StationPlatforms.SectionMetres * 0.3f, (float)StationPlatforms.SectionMetres * 0.3f })
+            {
+                Vector3 at = new Vector3(x, 0f, z) + turn * new Vector3(along, 0f, 0f);
+                float ground = MapSession.GroundHeight(at.x, at.z);
+                if (bottom - ground < 1f) continue;
+                m_PlatformColumns.Add(Matrix4x4.TRS(new Vector3(at.x, (ground + bottom) * 0.5f, at.z), turn, new Vector3(0.8f, bottom - ground + 0.3f, 2.4f)));
+            }
+        }
+
         void DrawPlatforms()
         {
             CatalogAsset platform = AssetCatalog.Current?.Find(PlatformModel), canopy = AssetCatalog.Current?.Find(CanopyModel);
             if (platform != null) foreach (Matrix4x4 m in m_Platforms) AssetModels.Draw(platform.Key, m);
             if (canopy != null) foreach (Matrix4x4 m in m_Canopies) AssetModels.Draw(canopy.Key, m);
+            if (m_PlatformColumns.Count > 0 && m_Cube != null)
+            {
+                var parameters = new RenderParams(CityMaterials.Lit(PlatformColumnColor));
+                foreach (Matrix4x4 m in m_PlatformColumns) Graphics.RenderMesh(parameters, m_Cube, 0, m);
+            }
         }
 
         void DrawFacility(Vector3 position, float yaw, TransportFacilityType type)

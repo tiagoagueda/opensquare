@@ -515,6 +515,7 @@ namespace OpenSquare.UI
                 bar.At = site.At;
                 bar.Fill.style.width = Length.Percent(SiteProgress.Fraction(site.StartMs, site.EndMs, now) * 100f);
                 int days = SiteProgress.DaysLeft(site.EndMs, now);
+                // TRANSLATORS: A label in the city markers. {0} is the count
                 // Worded afresh each time: the language may have changed.
                 bar.Days.text = Translations.N(days, "{0} day left", "{0} days left");
                 bar.Root.SetShown(true);

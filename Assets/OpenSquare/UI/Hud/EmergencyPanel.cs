@@ -44,10 +44,15 @@ namespace OpenSquare.UI
 
         static readonly (Tab, string)[] s_Tabs =
         {
+            // TRANSLATORS: A name or label in the emergency panel. Short text: keep the translation short too
             (Tab.Warnings, Translations.Mark("Warnings")),
+            // TRANSLATORS: A name or label in the emergency panel. Short text: keep the translation short too
             (Tab.Evacuation, Translations.Mark("Evacuation")),
+            // TRANSLATORS: A name or label in the emergency panel. Short text: keep the translation short too
             (Tab.Shelters, Translations.Mark("Shelters")),
+            // TRANSLATORS: A name or label in the emergency panel. Short text: keep the translation short too
             (Tab.Water, Translations.Mark("Water restrictions")),
+            // TRANSLATORS: A name or label in the emergency panel. Short text: keep the translation short too
             (Tab.Winter, Translations.Mark("Winter service")),
         };
 
@@ -87,6 +92,7 @@ namespace OpenSquare.UI
         public static void Register()
         {
             s_Frame?.Dispose();
+            // TRANSLATORS: A text in the emergency panel, beside the warning icon. Short text: keep the translation short too
             var frame = new PanelFrame(ToolId, HudSlot.Manage, IconKind.Warning, "Emergency");
             frame.SetHelp();
             s_Frame = frame;
@@ -105,6 +111,7 @@ namespace OpenSquare.UI
             HudRegistry.Register(new HudPanel { Id = ToolId, Root = frame.Root });
             HudRegistry.Register(new HudTool
             {
+                // TRANSLATORS: A text in the emergency panel, beside the warning icon. Short text: keep the translation short too
                 Id = ToolId, Group = "City", Order = 96, Name = "Emergency", Icon = IconKind.Warning,
                 IsActive = () => frame.IsOpen,
                 Toggle = () =>
@@ -155,8 +162,11 @@ namespace OpenSquare.UI
         static string StageName(DisasterWarning w) => w.Stage switch
         {
             WarningStage.Pending => w.Planned ? Translations.T("goes out in time") : Translations.T("no warning coming"),
+            // TRANSLATORS: A text in the emergency panel. Short text: keep the translation short too
             WarningStage.Issued => Translations.T("out"),
+            // TRANSLATORS: A text in the emergency panel. Short text: keep the translation short too
             WarningStage.Struck => Translations.T("struck"),
+            // TRANSLATORS: A text in the emergency panel. Short text: keep the translation short too
             _ => Translations.T("over"),
         };
 
@@ -171,13 +181,17 @@ namespace OpenSquare.UI
             }
 
             int working = network.Facilities.Count(f => f.Working);
+            // TRANSLATORS: A row in a panel in the emergency panel, beside the megaphone icon. {0} is the count; {1} is the working; {2} is the has centre
             into.Add(Row(IconKind.Megaphone, Translations.T("{0} warning facilities, {1} working; civil protection centre: {2}.", network.Facilities.Count, working,
+                // TRANSLATORS: "yes": A row in a panel in the emergency panel, beside the megaphone icon. Short text: keep the translation short too | "no": A row in a panel in the emergency panel, beside the megaphone icon. Short text: keep the translation short too
                 network.HasCentre ? Translations.T("yes") : Translations.T("no"))));
 
+            // TRANSLATORS: A label in the emergency panel (element os-h3). Short text: keep the translation short too
             into.Add(Ui.Text("Warnings out", "os-h3"));
             if (centre.Active.Count == 0) into.Add(Ui.Text("No warning is out.", "os-dim"));
             foreach (DisasterWarning w in centre.Active)
             {
+                // TRANSLATORS: A row in a panel in the emergency panel, beside the warning icon. {0} is the kind name; {1} is the stage name; {2} is a length of time; {3} is the count
                 into.Add(Row(IconKind.Warning, Translations.T("{0}: {1}, lead {2}, {3} sirens", WarningReadout.KindName(w.Kind), StageName(w),
                     WarningReadout.Duration(w.LeadSeconds), w.Sirens.Count)));
             }
@@ -188,11 +202,15 @@ namespace OpenSquare.UI
                 if (!WarningRules.Applies(kind)) continue;
                 WarningLead lead = network.LeadFor(kind, 0f, 0f);
                 string text = lead.Any
+                    // TRANSLATORS: "warned {0} ahead by the city's": A text in the emergency panel. {0} is a length of time | "the national notice, {0} ahead": A text in the emergency panel. {0} is a length of time
                     ? (lead.Sensed ? Translations.T("warned {0} ahead by the city's sensors", WarningReadout.Duration(lead.Seconds)) : Translations.T("the national notice, {0} ahead", WarningReadout.Duration(lead.Seconds)))
+                    // TRANSLATORS: A text in the emergency panel. Short text: keep the translation short too
                     : Translations.T("no warning");
+                // TRANSLATORS: A row in a panel in the emergency panel, beside the info icon. {0} is the kind name; {1} is the text
                 into.Add(Row(IconKind.Info, Translations.T("{0}: {1}", WarningReadout.KindName(kind), text)));
             }
 
+            // TRANSLATORS: A row in a panel in the emergency panel, beside the check icon. {0} is the issued count; {1} is the unwarned count
             into.Add(Row(IconKind.Check, Translations.T("Warnings issued: {0}; disasters that struck unwarned: {1}.", centre.IssuedCount, centre.UnwarnedCount)));
         }
 
@@ -216,16 +234,21 @@ namespace OpenSquare.UI
             }
 
             (int away, int sheltered, int elsewhere, int stayed) = ledger.Count();
+            // TRANSLATORS: A row in a panel in the emergency panel, beside the residents icon. {0} is a number; {1} is a number; {2} is a number; {3} is a number
             into.Add(Row(IconKind.Residents, Translations.T("{0} people away from home: {1} in shelters, {2} with family or out of town; {3} stayed.",
                 DisplayUnits.Count(away), DisplayUnits.Count(sheltered), DisplayUnits.Count(elsewhere), DisplayUnits.Count(stayed))));
             foreach (EvacuationZone z in ledger.Zones)
             {
+                // TRANSLATORS: A text in the emergency panel. Short text: keep the translation short too
                 string why = string.IsNullOrEmpty(z.Reason) ? Translations.T("Evacuation") : Translations.T(z.Reason);
+                // TRANSLATORS: A row in a panel in the emergency panel, beside the critical icon. {0} is the why; {1} is a number; {2} is a number
                 var row = Row(z.InForce ? IconKind.Critical : IconKind.Check, Translations.T("{0}: {1} households, {2} people", why, DisplayUnits.Count(z.Households), DisplayUnits.Count(z.People)),
+                    // TRANSLATORS: A row in a panel in the emergency panel, beside the critical icon. {0} is a number; {1} is a number; {2} is a number
                     Translations.T("{0} to shelters, {1} elsewhere, {2} stayed.", DisplayUnits.Count(z.Sheltered), DisplayUnits.Count(z.Elsewhere), DisplayUnits.Count(z.Stayed)));
                 if (z.InForce)
                 {
                     int id = z.Id;
+                    // TRANSLATORS: A button label in the emergency panel (element os-quiet). Short text: keep the translation short too
                     Button lift = Ui.Button("Lift", () => CommandQueue.Enqueue(new LiftEvacuationCommand(id)), "os-quiet");
                     lift.name = "emergency.lift." + id;
                     row.Add(lift);
@@ -268,12 +291,15 @@ namespace OpenSquare.UI
 
                 bool shelter = type.Demand == ServiceDemand.Evacuees;
                 string text = b.Open
+                    // TRANSLATORS: A text in the emergency panel. {0} is the t; {1} is a number; {2} is a number
                     ? Translations.T("{0}: {1} of {2} places taken", Translations.T(type.Name), DisplayUnits.Count(people), DisplayUnits.Count(room))
+                    // TRANSLATORS: A text in the emergency panel. {0} is the t
                     : Translations.T("{0}: closed", Translations.T(type.Name));
                 VisualElement row = Row(shelter ? IconKind.Home : IconKind.Building, text,
                     shelter ? null : Translations.T("Opens as a shelter when an evacuation needs it"));
                 if (!b.Open) row.AddToClassList("os-dim");
                 float2 at = b.Position;
+                // TRANSLATORS: A button label in the emergency panel, beside the focus icon. Short text: keep the translation short too
                 row.Add(Ui.IconButton(IconKind.Focus, "Go to", () =>
                     UnityEngine.Object.FindAnyObjectByType<RtsCameraController>()?.JumpTo(new float3(at.x, MapSession.GroundHeight(at.x, at.y), at.y)), "os-quiet"));
                 rows.Add(row);
@@ -285,6 +311,7 @@ namespace OpenSquare.UI
                 return;
             }
 
+            // TRANSLATORS: A row in a panel in the emergency panel, beside the residents icon. {0} is a number; {1} is a number
             into.Add(Row(IconKind.Residents, Translations.T("{0} in shelters; {1} places in all.", DisplayUnits.Count(inside), DisplayUnits.Count(places))));
             foreach (VisualElement row in rows) into.Add(row);
         }
@@ -293,6 +320,7 @@ namespace OpenSquare.UI
 
         static void Water(VisualElement into)
         {
+            // TRANSLATORS: A row in a panel in the emergency panel, beside the water icon. {0} is the t; {1} is a percentage
             into.Add(Row(IconKind.Water, Translations.T("Restrictions: {0}; buildings use {1} of their usual water.",
                 Translations.T(ReservoirIntakes.StageName(ReservoirWaterSession.Stage)), DisplayUnits.Permille(ReservoirWaterSession.DemandPermille))));
             var choices = Ui.Box("os-row", "os-wrap-items");
@@ -313,12 +341,14 @@ namespace OpenSquare.UI
         {
             WinterServiceLevel level = RoadSnowSession.Level;
             WinterWork work = RoadSnowSession.LastWork;
+            // TRANSLATORS: A row in a panel in the emergency panel, beside the snow icon. {0} is the trucks; {1} is the ploughed; {2} is the gritted
             into.Add(Row(IconKind.Snow, Translations.T("Winter service: {0} trucks; last hour {1} ploughed, {2} gritted", RoadSnow.Trucks(level), work.Ploughed, work.Gritted)));
             var choices = Ui.Box("os-row", "os-wrap-items");
             foreach (WinterServiceLevel l in new[] { WinterServiceLevel.Off, WinterServiceLevel.Basic, WinterServiceLevel.Standard, WinterServiceLevel.Full })
             {
                 WinterServiceLevel chosen = l;
                 Button b = Ui.Button(WinterName(l), () => CommandQueue.Enqueue(new SetWinterServiceCommand(chosen)));
+                // TRANSLATORS: A tooltip in the emergency panel. {0} is the trucks; {1} is an amount of money
                 b.tooltip = Translations.T("{0} trucks, {1} a month", RoadSnow.Trucks(l), DisplayUnits.Money(RoadSnow.FleetMonthlyCents(l) / 100.0));
                 b.EnableInClassList("os-on", l == level);
                 choices.Add(b);
@@ -330,7 +360,9 @@ namespace OpenSquare.UI
         static string WinterName(WinterServiceLevel level) => level switch
         {
             WinterServiceLevel.Off => Translations.T("Off"),
+            // TRANSLATORS: A text in the emergency panel. Short text: keep the translation short too
             WinterServiceLevel.Basic => Translations.T("Basic"),
+            // TRANSLATORS: A text in the emergency panel. Short text: keep the translation short too
             WinterServiceLevel.Standard => Translations.T("Standard"),
             _ => Translations.T("Full"),
         };

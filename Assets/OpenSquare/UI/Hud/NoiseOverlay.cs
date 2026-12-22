@@ -31,6 +31,7 @@ namespace OpenSquare.UI
         {
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A text in the noise overlay, beside the sound icon. Short text: keep the translation short too
                 Id = "noise", Name = "Noise", Icon = IconKind.Sound,
                 IsShown = () => Shown,
                 Show = Show,
@@ -38,7 +39,9 @@ namespace OpenSquare.UI
 
             if (s_Legend == null)
             {
+                // TRANSLATORS: A map lens title in the noise overlay, beside the sound icon. Short text: keep the translation short too
                 s_Legend = new MapLegend(IconKind.Sound, "Noise", () => Show(false), lens: "noise");
+                // TRANSLATORS: "{0} dB": A text in the noise overlay. {0} is the round to int | "Quiet": A text in the noise overlay. Short text: keep the translation short too
                 s_Legend.SetEntries(NumberLegend.Entries(s_Ramp, v => Translations.T("{0} dB", Mathf.RoundToInt(v)), 5, Translations.T("Quiet")));
                 s_Legend.Root.schedule.Execute(Refresh).Every(250);
                 s_Legend.Root.SetShown(false);
@@ -90,6 +93,7 @@ namespace OpenSquare.UI
             else
             {
                 layer.Range(out _, out float loudest);
+                // TRANSLATORS: A text in the noise overlay. {0} is the round to int
                 s_Legend.SetNote(Translations.T("Traffic and rail over about a day. Loudest: {0} dB.", Mathf.RoundToInt(loudest)));
             }
 

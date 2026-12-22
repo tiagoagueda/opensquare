@@ -74,7 +74,7 @@ namespace OpenSquare.Core.Services
             bool courts = false, prisons = false;
             foreach (ServicePoint p in points ?? Array.Empty<ServicePoint>())
             {
-                ServiceType t = registry?.Find(p.TypeKey);
+                ServiceType t = ServiceGrowth.Of(registry?.Find(p.TypeKey), p.Wings);
                 if (t == null) continue;
                 if (t.Demand == ServiceDemand.Cases)
                 {

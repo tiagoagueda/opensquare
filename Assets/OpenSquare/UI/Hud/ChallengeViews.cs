@@ -61,25 +61,34 @@ namespace OpenSquare.UI
             string target = Show(part.Target);
             string have = now.HasValue ? Show(now.Value) : "?";
             return part.AtMost
+                // TRANSLATORS: A text in the challenge views. {0} is the stat; {1} is the have; {2} is the target
                 ? Translations.T("{0}: {1} now, at most {2}", part.Stat, have, target)
+                // TRANSLATORS: A text in the challenge views. {0} is the stat; {1} is the have; {2} is the target
                 : Translations.T("{0}: {1} now, at least {2}", part.Stat, have, target);
         }
 
         /// <summary>The mouse-over: the words, the reward, the deadline, the figures.</summary>
         public static string Tooltip(ChallengeEntry e)
         {
+            // TRANSLATORS: A text in the challenge views. {0} is an amount of money
             var lines = new List<string> { Words(e.Id), Translations.T("Reward: {0}, paid in full when it is met", MunicipalBudget.Money(e.RewardCents)) };
             switch (e.State)
             {
                 case ChallengeState.Offered:
+                    // TRANSLATORS: A text in the challenge views. {0} is the count
                     lines.Add(Translations.N(e.DeadlineMonths, "{0} month to meet it once accepted", "{0} months to meet it once accepted"));
+                    // TRANSLATORS: A text in the challenge views. {0} is the month
                     lines.Add(Translations.T("The offer stands until {0}", Month(e.OfferedMonth + ChallengeBook.LapseMonths)));
                     break;
                 case ChallengeState.Accepted:
+                    // TRANSLATORS: A text in the challenge views. {0} is the month
                     lines.Add(Translations.T("By {0}; missing it costs nothing", Month(e.DeadlineMonth)));
                     break;
+                // TRANSLATORS: A text in the challenge views. {0} is the month
                 case ChallengeState.Met: lines.Add(Translations.T("Met in {0}", Month(e.ClosedMonth))); break;
+                // TRANSLATORS: A text in the challenge views. {0} is the month
                 case ChallengeState.Missed: lines.Add(Translations.T("Missed in {0}", Month(e.ClosedMonth))); break;
+                // TRANSLATORS: A text in the challenge views. {0} is the month
                 case ChallengeState.Declined: lines.Add(Translations.T("Declined in {0}", Month(e.ClosedMonth))); break;
                 default: lines.Add(Translations.T("Not answered in time")); break;
             }

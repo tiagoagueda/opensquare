@@ -256,9 +256,11 @@ namespace OpenSquare.Core.Transit
         /// <summary>Its status in words, untranslated.</summary>
         public static string Describe(RopewayStatus status) => status switch
         {
+            // TRANSLATORS: A name or label in the ropeway operation. Short text: keep the translation short too
             RopewayStatus.Open => Translations.Mark("running"),
             RopewayStatus.WindHold => Translations.Mark("stopped for the wind"),
             RopewayStatus.NoSnow => Translations.Mark("shut: not enough snow"),
+            // TRANSLATORS: A name or label in the ropeway operation. Short text: keep the translation short too
             _ => Translations.Mark("closed"),
         };
     }

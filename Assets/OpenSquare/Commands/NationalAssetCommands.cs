@@ -97,6 +97,7 @@ namespace OpenSquare.Commands
 
             // The roads' and services' upkeep are booked again under the new owner (NationalAssets.Stamp).
             NotificationFeed.Post(now, NotificationArea.Politics, Importance.Info, Translations.T("National asset sold"),
+                // TRANSLATORS: A text in the transfer national asset command. {0} is the name; {1} is the holder name; {2} is the holder name; {3} is an amount of money
                 Translations.T("{0} went from {1} to {2} for {3}.",
                     NationalAssetValuation.Name(key), NationalAssetValuation.HolderName(from), NationalAssetValuation.HolderName(To), MunicipalBudget.Money(price)),
                 null, "politics");
@@ -190,12 +191,19 @@ namespace OpenSquare.Commands
                 case NationalAssetGroup.Roads:
                     return rest switch
                     {
+                        // TRANSLATORS: A text in the national asset valuation. Short text: keep the translation short too
                         "local" => Translations.T("Local streets"),
+                        // TRANSLATORS: A text in the national asset valuation. Short text: keep the translation short too
                         "collector" => Translations.T("Collector roads"),
+                        // TRANSLATORS: A text in the national asset valuation. Short text: keep the translation short too
                         "arterial" => Translations.T("Arterial roads"),
+                        // TRANSLATORS: A text in the national asset valuation. Short text: keep the translation short too
                         "rural" => Translations.T("Rural roads"),
+                        // TRANSLATORS: A text in the national asset valuation. Short text: keep the translation short too
                         "motorway" => Translations.T("Motorways"),
+                        // TRANSLATORS: A text in the national asset valuation. Short text: keep the translation short too
                         "footway" => Translations.T("Footways"),
+                        // TRANSLATORS: A text in the national asset valuation. Short text: keep the translation short too
                         "trunk" => Translations.T("Trunk roads"),
                         _ => k,
                     };
@@ -203,9 +211,11 @@ namespace OpenSquare.Commands
                     return rest switch
                     {
                         "light_rail" => Translations.T("Light rail lines"),
+                        // TRANSLATORS: A text in the national asset valuation. Short text: keep the translation short too
                         "metro" => Translations.T("Metro lines"),
                         "commuter" => Translations.T("Commuter rail lines"),
                         "heavy" => Translations.T("Main railway lines"),
+                        // TRANSLATORS: A text in the national asset valuation. Short text: keep the translation short too
                         "high_speed" => Translations.T("High-speed lines"),
                         _ => k,
                     };
@@ -219,8 +229,11 @@ namespace OpenSquare.Commands
 
         public static string HolderName(AssetHolder h) => h switch
         {
+            // TRANSLATORS: A text in the national asset valuation. Short text: keep the translation short too
             AssetHolder.Municipality => Translations.T("the municipality"),
+            // TRANSLATORS: A text in the national asset valuation. Short text: keep the translation short too
             AssetHolder.Region => Translations.T("the region"),
+            // TRANSLATORS: A text in the national asset valuation. Short text: keep the translation short too
             AssetHolder.State => Translations.T("the state"),
             _ => Translations.T("a private company"),
         };

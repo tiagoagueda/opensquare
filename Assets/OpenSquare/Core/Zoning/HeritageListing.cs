@@ -80,6 +80,7 @@ namespace OpenSquare.Core.Zoning
             return new ProposalRequest
             {
                 Kind = Decisions.LandUsePlanChange,
+                // TRANSLATORS: A heading in the heritage listing. {0} is a value
                 Title = builtYear > 0 ? "List a building of {0} as heritage" : "List a historic building as heritage",
                 TitleArgs = builtYear > 0 ? new object[] { builtYear } : Array.Empty<object>(),
                 HasLocation = true,
@@ -111,6 +112,7 @@ namespace OpenSquare.Core.Zoning
             return new ProposalRequest
             {
                 Kind = Decisions.HeritageDemolition,
+                // TRANSLATORS: A heading in the heritage listing. {0} is a value
                 Title = builtYear > 0 ? "Lift the listing of a building of {0}" : "Lift the listing of a historic building",
                 TitleArgs = builtYear > 0 ? new object[] { builtYear } : Array.Empty<object>(),
                 HasLocation = true,

@@ -167,7 +167,9 @@ namespace OpenSquare.UI
                 people += em.GetBuffer<Person>(entities[index], true).Length;
             }
 
+            // TRANSLATORS: "{0} living in {1}": A row in a panel in the household inspector, beside the residents icon. {0} is the n; {1} is the n | "{0} person": A row in a panel in the household inspector, beside the residents icon. {0} is the count | "{0} household": A row in a panel in the household inspector, beside the residents icon. {0} is the count
             view.Row(IconKind.Residents, Translations.T("{0} living in {1}", Translations.N(people, "{0} person", "{0} people"), Translations.N(living.Count, "{0} household", "{0} households")),
+                // TRANSLATORS: A row in a panel in the household inspector, beside the residents icon. {0} is the count; {1} is the homes
                 Translations.T("{0} of {1} homes taken", living.Count, building.Homes));
 
             int today = (int)Clock(em).DayNumber;
@@ -176,7 +178,9 @@ namespace OpenSquare.UI
                 Entity e = entities[index];
                 Household h = households[index];
                 DynamicBuffer<Person> members = em.GetBuffer<Person>(e, true);
+                // TRANSLATORS: A row in a panel in the household inspector, beside the home icon. {0} is the t; {1} is the ages
                 Link(view.Row(IconKind.Home, Translations.T("{0}: {1}", Translations.T(HouseholdFacts.Kind((int)h.Kind)), Ages(members, today)),
+                    // TRANSLATORS: A row in a panel in the household inspector, beside the home icon. {0} is an amount of money; {1} is the satisfaction
                     Translations.T("{0} a month coming in, satisfaction {1} of 100. Click to look inside.", DisplayUnits.Money(h.MonthlyIncomeCents / 100.0), h.Satisfaction),
                     HouseholdFacts.Satisfaction(h.Satisfaction).Tone), () => Open(e));
             }
@@ -205,8 +209,10 @@ namespace OpenSquare.UI
 
             string detail = weakest < 0 ? Translations.T("Nothing measured here yet")
                 : weakest == strongest ? WellbeingOverlay.PartLine((WellbeingPart)weakest, b)
+                // TRANSLATORS: A text in the household inspector. {0} is the part line; {1} is the part line
                 : Translations.T("Weakest: {0}. Strongest: {1}", WellbeingOverlay.PartLine((WellbeingPart)weakest, b), WellbeingOverlay.PartLine((WellbeingPart)strongest, b));
             FactTone tone = b.Index >= 60f ? FactTone.Good : b.Index >= 45f ? FactTone.Normal : b.Index >= 30f ? FactTone.Warning : FactTone.Bad;
+            // TRANSLATORS: A row in a panel in the household inspector, beside the health icon. {0} is the round to int; {1} is the t
             view.Row(IconKind.Health, Translations.T("Wellbeing where they live: {0} of 100, {1}", Mathf.RoundToInt(b.Index), Translations.T(Wellbeing.IndexLabel(b.Index))),
                 detail, tone);
         }
@@ -223,7 +229,9 @@ namespace OpenSquare.UI
             string name = HouseholdFacts.HouseholdName(ResidentNames.Household(h.Id));
             view.Title(IconKind.Home, name ?? Translations.T(HouseholdFacts.Kind((int)h.Kind)),
                 name == null
+                    // TRANSLATORS: "{0} · here since {1}": A heading in the household inspector, beside the home icon. {0} is the n; {1} is the day | "{0} person": A heading in the household inspector, beside the home icon. {0} is the count
                     ? Translations.T("{0} · here since {1}", Translations.N(members.Length, "{0} person", "{0} people"), GameDates.Day(h.MovedInDay * GameCalendar.MsPerDay))
+                    // TRANSLATORS: "{0} · {1} · here since {2}": A heading in the household inspector, beside the home icon. {0} is the t; {1} is the n; {2} is the day | "{0} person": A heading in the household inspector, beside the home icon. {0} is the count
                     : Translations.T("{0} · {1} · here since {2}", Translations.T(HouseholdFacts.Kind((int)h.Kind)), Translations.N(members.Length, "{0} person", "{0} people"),
                         GameDates.Day(h.MovedInDay * GameCalendar.MsPerDay)));
 
@@ -234,10 +242,12 @@ namespace OpenSquare.UI
             // Home.
             if (h.IsHomeless)
             {
+                // TRANSLATORS: A text in the household inspector. {0} is the count
                 // Homelessness lasts (issue #268): in a shelter or sleeping rough, looking for a home every month.
                 string months = h.HomelessMonths > 0 ? Translations.N(h.HomelessMonths, "homeless for {0} month", "homeless for {0} months") : Translations.T("homeless since this month");
                 view.Row(IconKind.Home,
                     h.Sheltered ? Translations.T("Homeless, in a shelter: no home they can afford") : Translations.T("Homeless, sleeping rough: no home they can afford"),
+                    // TRANSLATORS: "{0}; evicted, still looking fo": A row in a panel in the household inspector, beside the home icon. {0} is the months | "{0}; they look for a home ever": A row in a panel in the household inspector, beside the home icon. {0} is the months
                     h.OnNotice ? Translations.T("{0}; evicted, still looking for a home here", months) : Translations.T("{0}; they look for a home every month", months),
                     h.Sheltered ? FactTone.Warning : FactTone.Bad);
             }
@@ -245,8 +255,11 @@ namespace OpenSquare.UI
             {
                 Entity home = h.HomeBuilding != Entity.Null && em.Exists(h.HomeBuilding) && em.HasComponent<Building>(h.HomeBuilding) ? h.HomeBuilding : Entity.Null;
                 HomeOffer offer = CityMarkets.Housing.Get(h.HomeId);
+                // TRANSLATORS: A text in the household inspector. {0} is the count
                 string rooms = offer.Bedrooms > 0 ? Translations.N(offer.Bedrooms, "{0} bedroom", "{0} bedrooms") : null;
+                // TRANSLATORS: A row in a panel in the household inspector, beside the home icon. {0} is the building name
                 VisualElement row = view.Row(IconKind.Home, home != Entity.Null ? Translations.T("Home: {0}", BuildingName(em, home)) : Translations.T("Home: a stand-in flat"),
+                    // TRANSLATORS: A row in a panel in the household inspector, beside the home icon. {0} is the rooms; {1} is the quality
                     rooms != null ? Translations.T("{0}, quality {1} of 100", rooms, offer.Quality) : null);
                 if (home != Entity.Null) Link(row, () => OpenBuilding(home));
             }
@@ -254,28 +267,37 @@ namespace OpenSquare.UI
             // Money.
             int costs = HouseholdRules.LivingCosts(members.AsNativeArray(), today, settings);
             view.Section(IconKind.Money, Translations.T("Money, last month"));
+            // TRANSLATORS: A row in a panel in the household inspector, beside the income icon. {0} is an amount of money
             view.Row(IconKind.Income, Translations.T("Income: {0}", DisplayUnits.Money(h.MonthlyIncomeCents / 100.0)),
+                // TRANSLATORS: A row in a panel in the household inspector, beside the income icon. {0} is an amount of money
                 Translations.T("Wages, pensions and benefits. This month so far: {0}", DisplayUnits.Money(h.IncomeThisMonthCents / 100.0)));
+            // TRANSLATORS: A row in a panel in the household inspector, beside the expense icon. {0} is an amount of money; {1} is a percentage
             view.Row(IconKind.Expense, Translations.T("Rent: {0} ({1} of income)", DisplayUnits.Money(h.MonthlyRentCents / 100.0),
                     DisplayUnits.Permille(HouseholdFacts.SharePermille(h.MonthlyRentCents, h.MonthlyIncomeCents))),
                 Translations.T("Under 30% of income is easy; over 50% makes a household unhappy"),
                 HouseholdFacts.RentTone(h.MonthlyRentCents, h.MonthlyIncomeCents));
+            // TRANSLATORS: A row in a panel in the household inspector, beside the shop icon. {0} is an amount of money
             view.Row(IconKind.Shop, Translations.T("Living costs: {0}", DisplayUnits.Money(costs / 100.0)), Translations.T("Food, clothes and bills"));
             // The car bill (issue #575): this month so far, its kilometres as the household's car trips drove them.
             GameCalendar.CivilFromDays(today, out int carYear, out _, out _);
             OpenSquare.Core.Transport.CarBill cars = OpenSquare.Simulation.People.HouseholdCarBills.SoFar(em.World, h, carYear);
             if (h.Cars > 0 || cars.Running > 0)
             {
+                // TRANSLATORS: A row in a panel in the household inspector, beside the traffic icon. {0} is an amount of money
                 view.Row(IconKind.Traffic, Translations.T("Cars: {0} this month so far", DisplayUnits.Money(cars.Running / 100.0)),
+                    // TRANSLATORS: A row in a panel in the household inspector, beside the traffic icon. {0} is an amount of money; {1} is an amount of money; {2} is an amount of money; {3} is an amount of money; {4} is an amount of money
                     Translations.T("Owning {0}, insurance and road tax {1}, upkeep {2}, fuel {3}, charging {4}",
                         DisplayUnits.Money(cars.Owning / 100.0), DisplayUnits.Money(cars.Insurance / 100.0), DisplayUnits.Money(cars.Upkeep / 100.0),
                         DisplayUnits.Money(cars.Fuel / 100.0), DisplayUnits.Money(cars.Charging / 100.0)));
             }
+            // TRANSLATORS: "Debt: {0}": A row in a panel in the household inspector, beside the savings icon. {0} is an amount of money | "Savings: {0}": A row in a panel in the household inspector, beside the savings icon. {0} is an amount of money
             view.Row(IconKind.Savings, h.CashCents < 0 ? Translations.T("Debt: {0}", DisplayUnits.Money(-h.CashCents / 100.0)) : Translations.T("Savings: {0}", DisplayUnits.Money(h.CashCents / 100.0)),
                 null, HouseholdFacts.SavingsTone(h.CashCents, costs + h.MonthlyRentCents));
 
+            // TRANSLATORS: A text in the household inspector, beside the opinion icon. Short text: keep the translation short too
             // How they feel and get about.
             view.Section(IconKind.Opinion, Translations.T("Life here"));
+            // TRANSLATORS: A row in a panel in the household inspector, beside the opinion icon. {0} is the t; {1} is the satisfaction
             view.Row(IconKind.Opinion, Translations.T("{0}: {1} of 100", Translations.T(HouseholdFacts.Satisfaction(h.Satisfaction).English), h.Satisfaction),
                 Translations.T("Jobs, money, quality of life, commute, health and a place of worship nearby all count"),
                 HouseholdFacts.Satisfaction(h.Satisfaction).Tone)
@@ -283,13 +305,16 @@ namespace OpenSquare.UI
             if (wellbeing != null) WellbeingRow(view, wellbeing);
             if (h.CommuteMinutes > 0)
             {
+                // TRANSLATORS: A row in a panel in the household inspector, beside the clock icon. {0} is the commute minutes
                 view.Row(IconKind.Clock, Translations.T("Commute: {0} min", h.CommuteMinutes), Translations.T("Average of its workers and pupils, from the last trips"),
                     h.CommuteMinutes > 45 ? FactTone.Warning : FactTone.Normal);
             }
 
+            // TRANSLATORS: "No car": A row in a panel in the household inspector, beside the traffic icon. Short text: keep the translation short too | "{0}, {1} electric": A row in a panel in the household inspector, beside the traffic icon. {0} is the n; {1} is the electric cars | "{0} car": A row in a panel in the household inspector, beside the traffic icon. {0} is the count
             view.Row(IconKind.Traffic, h.Cars == 0 ? Translations.T("No car") : Translations.T("{0}, {1} electric", Translations.N(h.Cars, "{0} car", "{0} cars"), h.ElectricCars),
                 Translations.T("Bought and sold as income changes; parked at home when nobody drives them"));
 
+            // TRANSLATORS: A text in the household inspector, beside the residents icon. {0} is the count
             // Members.
             view.Section(IconKind.Residents, Translations.N(members.Length, "{0} person", "{0} people"));
             for (int i = 0; i < members.Length; i++)
@@ -297,8 +322,10 @@ namespace OpenSquare.UI
                 Person p = members[i];
                 ulong id = p.Id;
                 string who = ResidentNames.Person(h.Id, p.Id, p.Sex, p.Role);
+                // TRANSLATORS: A row in a panel in the household inspector. {0} is the is null or white space; {1} is the age on; {2} is the doing
                 Link(view.Row(ActivityIcon(p.Activity), Translations.T("{0}, {1}: {2}", string.IsNullOrWhiteSpace(who) ? Translations.TC("household", HouseholdFacts.Role((int)p.Role)) : who,
                         Demography.AgeOn(p.BirthDay, today), Doing(p)),
+                    // TRANSLATORS: A row in a panel in the household inspector. {0} is the tc
                     Translations.T("{0}. Click to look at this person", Translations.TC("household", HouseholdFacts.Role((int)p.Role)))), () => Open(e, id));
             }
 
@@ -369,7 +396,9 @@ namespace OpenSquare.UI
 
             // A full name (#758) where the culture gives one, else the role.
             string fullName = ResidentNames.Person(h.Id, p.Id, p.Sex, p.Role);
+            // TRANSLATORS: A heading in the household inspector, beside the person icon. {0} is the is null or white space; {1} is the age
             view.Title(IconKind.Person, Translations.T("{0}, aged {1}", string.IsNullOrWhiteSpace(fullName) ? Translations.TC("household", HouseholdFacts.Role((int)p.Role)) : fullName, age),
+                // TRANSLATORS: "{0} · born {1}": A heading in the household inspector, beside the person icon. {0} is the female; {1} is the day | "Woman": A heading in the household inspector, beside the person icon. Short text: keep the translation short too | "Man": A heading in the household inspector, beside the person icon. Short text: keep the translation short too
                 Translations.T("{0} · born {1}", p.Sex == Sex.Female ? Translations.T("Woman") : Translations.T("Man"), GameDates.Day(p.BirthDay * GameCalendar.MsPerDay)));
 
             // Their own thought when one stands out, else the household's (#680).
@@ -377,36 +406,46 @@ namespace OpenSquare.UI
             Thought? own = Thoughts.ForPerson(p.Activity == Activity.Pupil && !p.School.IsSet, p.Activity == Activity.JobSeeking, p.MonthsSeeking, p.Health);
             ThoughtRow(view, own ?? Thoughts.ForHousehold(ThoughtInputsOf(em, h, members)), () => SatisfactionWhy(em, household));
 
+            // TRANSLATORS: A row in a panel in the household inspector, beside the home icon. {0} is the t
             Link(view.Row(IconKind.Home, Translations.T("Household: {0}", Translations.T(HouseholdFacts.Kind((int)h.Kind))), Translations.T("Click to look at the whole household")),
                 () => Open(e));
 
             view.Row(ActivityIcon(p.Activity), Doing(p));
+            // TRANSLATORS: A row in a panel in the household inspector, beside the health icon. {0} is the health
             view.Row(IconKind.Health, Translations.T("Health: {0} of 100", p.Health), Translations.T("Moves with age and healthcare; poor health raises the chance of dying"),
                 HouseholdFacts.HealthTone(p.Health));
             view.Row(IconKind.Graduate, Translations.T(HouseholdFacts.Education((int)p.Education)), Translations.T("Highest education completed"));
             if (age >= Demography.AdultAge)
             {
+                // TRANSLATORS: A row in a panel in the household inspector, beside the work icon. {0} is the tc
                 view.Row(IconKind.Work, Translations.T("Skill: {0}", Translations.TC("skill", HouseholdFacts.Skill((int)p.Skill))),
+                    // TRANSLATORS: A row in a panel in the household inspector, beside the work icon. {0} is the count
                     Translations.N(p.DaysWorked, "Worked {0} day in all", "Worked {0} days in all"));
             }
 
+            // TRANSLATORS: A row in a panel in the household inspector, beside the religious icon. Short text: keep the translation short too
             if (p.IsReligious) view.Row(IconKind.Religious, Translations.T("Religious"), Translations.T("Happier with a place of worship nearby"));
 
             if (p.HasJob)
             {
+                // TRANSLATORS: A text in the household inspector, beside the work icon. Short text: keep the translation short too
                 view.Section(IconKind.Work, Translations.T("Work"));
+                // TRANSLATORS: "{0} a month": A row in a panel in the household inspector, beside the money icon. {0} is an amount of money | "Gross wage": A row in a panel in the household inspector, beside the money icon. Short text: keep the translation short too
                 view.Row(IconKind.Money, Translations.T("{0} a month", DisplayUnits.Money(p.MonthlyWageCents / 100.0)), Translations.T("Gross wage"));
+                // TRANSLATORS: A row in a panel in the household inspector, beside the clock icon. {0} is the clock
                 view.Row(IconKind.Clock, Translations.T("Starts at {0}", Clock(p.ShiftStartMinute)));
                 Place(em, h, p.Work, CityMarkets.Jobs is StubJobMarket, view);
             }
             else if (p.Activity == Activity.JobSeeking)
             {
+                // TRANSLATORS: A row in a panel in the household inspector, beside the job seeking icon. {0} is the count
                 view.Row(IconKind.JobSeeking, Translations.N(p.MonthsSeeking, "Looking for work for {0} month", "Looking for work for {0} months"),
                     null, p.MonthsSeeking >= 6 ? FactTone.Bad : FactTone.Warning);
             }
 
             if ((p.Activity == Activity.Pupil || p.Activity == Activity.Student) && p.School.IsSet)
             {
+                // TRANSLATORS: "School": A text in the household inspector, beside the pupil icon. Short text: keep the translation short too | "University": A text in the household inspector, beside the pupil icon. Short text: keep the translation short too
                 view.Section(p.Activity == Activity.Pupil ? IconKind.Pupil : IconKind.Graduate, p.Activity == Activity.Pupil ? Translations.T("School") : Translations.T("University"));
                 Place(em, h, p.School, Simulation.Services.ServiceCityLife.IsStandInPlace(p.School), view);
             }
@@ -427,11 +466,13 @@ namespace OpenSquare.UI
             Entity building = standIn ? Entity.Null : BuildingAt(em, place.Position);
             if (building != Entity.Null)
             {
+                // TRANSLATORS: A row in a panel in the household inspector, beside the building icon. {0} is a length
                 Link(view.Row(IconKind.Building, BuildingName(em, building), Translations.T("{0} from home. Click to look at the building.", DisplayUnits.Length(metres))),
                     () => OpenBuilding(building));
             }
             else
             {
+                // TRANSLATORS: A row in a panel in the household inspector, beside the building icon. {0} is a length
                 view.Row(IconKind.Building, Translations.T("{0} from home", DisplayUnits.Length(metres)));
             }
         }
@@ -463,6 +504,7 @@ namespace OpenSquare.UI
             }
 
             trips.Sort(new DayPlanner.DepartureOrder());
+            // TRANSLATORS: A text in the household inspector, beside the calendar icon. {0} is the count
             view.Section(IconKind.Calendar, Translations.N(trips.Count, "{0} trip today", "{0} trips today"));
             if (trips.Count == 0)
             {
@@ -477,10 +519,13 @@ namespace OpenSquare.UI
                 string who = personId != 0 ? null : Who(members, t.PersonId, (int)clock.DayNumber);
                 string text = who == null
                     ? Translations.T("{0} {1}", GameDates.Time(t.DepartCalendarMs), Translations.T(HouseholdFacts.Purpose((int)t.Purpose)))
+                    // TRANSLATORS: A text in the household inspector. {0} is a time; {1} is the t; {2} is the who
                     : Translations.T("{0} {1}: {2}", GameDates.Time(t.DepartCalendarMs), Translations.T(HouseholdFacts.Purpose((int)t.Purpose)), who);
                 int minutes = DayPlanner.EstimateTravelSeconds(metres, t.CarAvailable != 0 && metres > 1500f) / 60;
                 string tooltip = t.CarAvailable != 0
+                    // TRANSLATORS: A text in the household inspector. {0} is a length; {1} is the minutes
                     ? Translations.T("{0}, about {1} min; a car is free for it", DisplayUnits.Length(metres), minutes)
+                    // TRANSLATORS: A text in the household inspector. {0} is a length; {1} is the minutes
                     : Translations.T("{0}, about {1} min", DisplayUnits.Length(metres), minutes);
                 view.Row(PurposeIcon(t.Purpose), text, tooltip, begun ? FactTone.Good : FactTone.Normal);
             }
@@ -516,6 +561,7 @@ namespace OpenSquare.UI
         {
             int i = IndexOf(members, personId);
             return i < 0 ? Translations.T("someone who left") :
+                // TRANSLATORS: A text in the household inspector. {0} is the tc; {1} is the age on
                 Translations.T("{0}, {1}", Translations.TC("household", HouseholdFacts.Role((int)members[i].Role)), Demography.AgeOn(members[i].BirthDay, today));
         }
 
@@ -557,6 +603,7 @@ namespace OpenSquare.UI
         {
             Building b = em.GetComponentData<Building>(building);
             ZoneRules zone = ZoneCatalog.FromValue(b.Zone);
+            // TRANSLATORS: A text in the household inspector. Short text: keep the translation short too
             return zone != null ? Translations.T(zone.Name) : Translations.T("Building");
         }
 

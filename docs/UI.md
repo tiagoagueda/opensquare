@@ -1323,6 +1323,7 @@ change.
 | Traffic | By month: trips by road vehicle, by bike, on foot and by public transport; the average trip; speed against the limit; trips given up and gridlocks. Now: moving, waiting to leave, average trip, tolls; how trips ended since the game began (arrived, no route, gridlock, stuck, flooded, road works) | `NetworkHistory.Traffic` (`TrafficMonth`, ten years, saved), `TrafficSim.Stats` |
 | Utilities | Now: share of demand met for power, water, sewers, treatment, gas, heat and fibre; buildings not connected, with a problem, flooded. By month: share of demand met for each utility asked for; lines tripped, loads shed, buildings without water, buildings with a supply problem, at their worst. Electricity and water against capacity: by month (average and highest demand, average capacity) and the ten years ahead at the recent growth ([NETWORKS.md](design/NETWORKS.md), "Demand against capacity", #746) | `UtilityStatus`, `NetworkHistory.Utilities` (`UtilityMonth`, ten years, saved), `DemandOutlook` |
 | Services | Emergency response times, the city's and each district's by service, with a chart by district (#741, also the Emergency response times map mode); waste: collection coverage, waste waiting, trucks free, where waste has gone since the game began, how full each facility is (#743) ([SERVICES.md](design/SERVICES.md)) | `ServiceDispatcher.Responses`, `WasteGlance` |
+| Growth | The timelapse of the city (#712): the whole map with the land built by each month laid over it, played back (below) | `CityGrowth` (`statistics.growth`), `GrowthPlayback`, `UI/Hud/GrowthMap.cs` |
 | Before and after | The day after a mark, played without and with the player's changes, side by side | `BeforeAfterSession`, below |
 
 Traffic and the utilities' history (issue #590) is kept by
@@ -1336,6 +1337,27 @@ trips walked through traffic that arrived (`HouseholdTrafficStats.WalksArrived`,
 saved with them in `people.trips-in-traffic` version 4); trips by road vehicle
 are the arrivals that were neither bike rides nor on foot. Months from before
 history version 3 show no trips on foot (a gap in the chart).
+
+### The timelapse of the city
+
+The Growth tab (issue #712) plays the city's growth back on a map of the
+whole map, north up, its ground and water drawn as the minimap draws them.
+At the start of each month the game notes where finished buildings stand
+(`Simulation/Chronicle/CityGrowthSystem.cs`): the map is cut into 128 by
+128 squares and each remembers the month a building first stood in it, with
+the number of buildings standing each month, up to 1 200 months
+(`Core/Chronicle/CityGrowth.cs`, saved as `statistics.growth`). The tab
+opens on the city now. Play runs from the first month recorded to the last,
+at least six months a second and never more than twenty seconds in all,
+holds the last month a moment and starts again; the slider goes to any
+month and pauses. Land built in the last twelve months of the month shown
+is orange, fading to sand (`Core/Chronicle/GrowthPlayback.cs`). Beside the
+map: the month and the buildings standing then. A square stays built after
+its buildings are pulled down: the timelapse shows how far the city
+reached. A save from before the timelapse starts it at the next month; one
+from layout 1 (64 squares on a map taken as 4 km square) is read into the
+new squares. Not yet: pictures of the city itself each month, and the
+timelapse in the year in review.
 
 ### Events marked on the charts
 
@@ -2798,7 +2820,7 @@ middle of a street drawn between them), and any of them `+dx,dz` for metres off 
 | `dump file.txt` | Every HUD tool and option now, with its group, row and lock: to write scripts from |
 | `expect-zone point zone` | Land within 60 m of the point is zoned that way (`residential_low`, `commercial`, `industrial_heavy`...): what a strip or brush click did |
 | `lines` | Each transport line: its vehicles and how many are on the move; since the game was opened, departures from its termini, stop calls and km run on its track (not the day's figures, which start again every midnight: two minutes of movement in a new game, #1332); its headway now, or that there is no service at this hour; and whether it is suspended: to see that lines really run |
-| `economy` | The economy in one line: firms by industry and who works there, the premises firms wanted and did not find, and the demand developers build to |
+| `economy` | The economy in one line: firms by industry and who works there, the premises firms wanted and did not find, and the demand developers build to (with the full-demand cheat: full, with no limit) |
 | `plots <point> [radius]` | The plots within the radius (150 m if left out) by zone, how many are built and free, and for a few free ones each part of a developer's daily chance and whether the ground is too steep; to see why nothing grows on zoned land. Never fails |
 | `asks` | The city's proposals (a loan, a fee, a line) and where each stands, and the requests to the state (asked, accepted, building, built, refused), with the state's money left this year |
 | `dump-vehicles file.txt` | Every line vehicle: its mode, gauge, whether it is on order today and its builds to other gauges |
@@ -2822,6 +2844,11 @@ the coin beside it, for the share the city offers. Meeting the government about 
 a second one of the kind; a name ending in `*` presses the first one whose name starts so
 (`state.meet.core.rail.commuter*`). A `click` says when a text field holds the keyboard (most tools stand still
 then) or when the view's ray finds no ground under the pointer.
+
+A service building's card names its extension buttons `inspect.extend` and
+`inspect.take-one-away` (#740); the lines panel's headway-holding toggle is
+`lines.holding` (#718), and the statistics window's Growth tab plays its
+timelapse with `growth.play` (#712).
 
 In a script, a name that starts with a dot is a style class, not a name: the
 first shown element with it. Use it only for what has no name yet.
@@ -3065,11 +3092,14 @@ the highlighted button while there is no save to continue.
   **Hills** (0 to 300 m) and **Mountains** (0 to 2,000 m). Then the shape of
   the land (issue #960): sliders for **Terrain scale** (1.5 to 10 km,
   `newgame.scale`) and **Base elevation** (0 to 1,500 m, `newgame.base`;
-  greyed with its reason on mouse-over for a map laid out by side), and two
+  for every layout since #960), and two
   rows of buttons, **Coast** (beach, cliffs, rocky, inlets, `newgame.coast`)
   and **River width** (with the water, narrow, medium, wide,
   `newgame.rivers`), then **Woods** (bare, some, much, `newgame.woods`;
-  issue #956). Every change redraws the preview. The choices last while the page is open; see
+  issue #956) and **Nature reserves** (none, a few, many,
+  `newgame.reserves`; a few by default; issue #956). Every change redraws
+  the preview; since #960 the pictures of the sea sides show the coast
+  chosen. The choices last while the page is open; see
   [MAPS.md](MAPS.md) "Layouts of invented maps".
 
 ### Loading tips

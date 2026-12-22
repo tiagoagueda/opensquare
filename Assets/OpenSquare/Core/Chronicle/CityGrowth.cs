@@ -26,22 +26,36 @@ namespace OpenSquare.Core.Chronicle
     /// (<see cref="IsBuilt"/>). A list of months says how many squares and
     /// buildings each month had. A square whose buildings are all pulled down
     /// stays on the map: the timelapse shows how far the city reached.
-    /// Output only: nothing in the simulation reads it back.
+    /// The squares cover the whole map, however big (<see cref="MapWidth"/>
+    /// by <see cref="MapLength"/>, centred on the origin; layout 1 took every
+    /// map as 4 km square and piled a big map's buildings on its edge
+    /// squares). Output only: nothing in the simulation reads it back. It is
+    /// played back in the statistics window's Growth tab (<see cref="GrowthPlayback"/>).
     /// </summary>
     public sealed class CityGrowth
     {
         /// <summary>Squares along each side of the growth map.</summary>
-        public const int Size = 64;
+        public const int Size = 128;
+
+        /// <summary>Squares along each side in layout 1, which covered a 4 km map.</summary>
+        const int SizeV1 = 64;
+
+        /// <summary>The map layout 1 assumed, metres square.</summary>
+        const float MapMetresV1 = 4000f;
 
         /// <summary>Months kept in the list (ten years of a month each, ten times over).</summary>
         public const int MaxMonths = 1200;
 
         /// <summary>Layout of <see cref="Write"/>.</summary>
-        public const int Version = 1;
+        public const int Version = 2;
 
         readonly ushort[] m_First = new ushort[Size * Size]; // month number + 1 of the first building in the square, 0 for none
         readonly List<GrowthMonth> m_Months = new List<GrowthMonth>();
         readonly int[] m_Scratch = new int[Size * Size];
+
+        /// <summary>The map the squares cover, metres east-west and north-south.</summary>
+        public float MapWidth { get; private set; } = MapMetresV1;
+        public float MapLength { get; private set; } = MapMetresV1;
 
         /// <summary>The months recorded, oldest first.</summary>
         public IReadOnlyList<GrowthMonth> Months => m_Months;
@@ -50,12 +64,23 @@ namespace OpenSquare.Core.Chronicle
         public static float CellMetres(float mapMetres) => mapMetres / Size;
 
         /// <summary>The square a point lies in, clamped to the map; the map is centred on the origin.</summary>
-        public static int CellOf(float x, float z, float mapMetres)
+        public static int CellOf(float x, float z, float mapMetres) => CellOf(x, z, mapMetres, mapMetres);
+
+        /// <summary>The square a point lies in on a map <paramref name="width"/> by <paramref name="length"/> metres, clamped to it; the map is centred on the origin.</summary>
+        public static int CellOf(float x, float z, float width, float length)
         {
-            float cell = CellMetres(mapMetres);
-            int cx = Clamp((int)Math.Floor((x + mapMetres * 0.5f) / cell));
-            int cz = Clamp((int)Math.Floor((z + mapMetres * 0.5f) / cell));
+            width = Math.Max(1f, width);
+            length = Math.Max(1f, length);
+            int cx = Clamp((int)Math.Floor((x + width * 0.5f) / (width / Size)));
+            int cz = Clamp((int)Math.Floor((z + length * 0.5f) / (length / Size)));
             return cz * Size + cx;
+        }
+
+        /// <summary>The centre of a square, metres, on a map <paramref name="width"/> by <paramref name="length"/>.</summary>
+        public static (float x, float z) CentreOf(int cell, float width, float length)
+        {
+            int cx = cell % Size, cz = cell / Size;
+            return ((cx + 0.5f) * width / Size - width * 0.5f, (cz + 0.5f) * length / Size - length * 0.5f);
         }
 
         static int Clamp(int v) => v < 0 ? 0 : v >= Size ? Size - 1 : v;
@@ -66,15 +91,30 @@ namespace OpenSquare.Core.Chronicle
         /// <paramref name="zs"/>, in metres). A month already recorded, or
         /// one before the last, is ignored, so a repeated call is harmless.
         /// </summary>
-        public void Observe(int month, float[] xs, float[] zs, int count, float mapMetres)
+        public void Observe(int month, float[] xs, float[] zs, int count, float mapMetres) => Observe(month, xs, zs, count, mapMetres, mapMetres);
+
+        /// <summary>
+        /// As <see cref="Observe(int, float[], float[], int, float)"/>, on a map
+        /// <paramref name="width"/> by <paramref name="length"/> metres. A map of
+        /// another size than the one recorded starts the record again.
+        /// </summary>
+        public void Observe(int month, float[] xs, float[] zs, int count, float width, float length)
         {
             if (month < 0 || month >= ushort.MaxValue) return;
+            if (!(width > 0f) || !(length > 0f)) return;
+            if (Math.Abs(width - MapWidth) > 0.5f || Math.Abs(length - MapLength) > 0.5f)
+            {
+                Clear();
+                MapWidth = width;
+                MapLength = length;
+            }
+
             if (m_Months.Count > 0 && month <= m_Months[m_Months.Count - 1].Month) return;
             Array.Clear(m_Scratch, 0, m_Scratch.Length);
             for (int i = 0; i < count; i++)
             {
                 if (float.IsNaN(xs[i]) || float.IsNaN(zs[i])) continue;
-                m_Scratch[CellOf(xs[i], zs[i], mapMetres)]++;
+                m_Scratch[CellOf(xs[i], zs[i], MapWidth, MapLength)]++;
             }
 
             int cells = 0;
@@ -124,10 +164,24 @@ namespace OpenSquare.Core.Chronicle
             return m_Months[i].Month;
         }
 
+        /// <summary>The recorded month at or before <paramref name="month"/> (the first one when none is), or a zero month when nothing is recorded.</summary>
+        public GrowthMonth MonthOf(int month)
+        {
+            GrowthMonth found = m_Months.Count > 0 ? m_Months[0] : default;
+            foreach (GrowthMonth m in m_Months)
+            {
+                if (m.Month > month) break;
+                found = m;
+            }
+
+            return found;
+        }
+
         public void Clear()
         {
             Array.Clear(m_First, 0, m_First.Length);
             m_Months.Clear();
+            MapWidth = MapLength = MapMetresV1;
         }
 
         public void Write(BinaryWriter o)
@@ -142,6 +196,10 @@ namespace OpenSquare.Core.Chronicle
                 o.Write(m.Cells);
                 o.Write(m.Buildings);
             }
+
+            // Layout 2: the map the squares cover.
+            o.Write(MapWidth);
+            o.Write(MapLength);
         }
 
         public void Read(BinaryReader i)
@@ -150,13 +208,36 @@ namespace OpenSquare.Core.Chronicle
             int version = i.ReadInt32();
             if (version < 1 || version > Version) throw new InvalidDataException($"The timelapse has layout {version}; this game reads up to {Version}.");
             int size = i.ReadInt32();
-            if (size != Size) throw new InvalidDataException($"The timelapse map is {size} squares across, not {Size}.");
-            for (int c = 0; c < m_First.Length; c++) m_First[c] = i.ReadUInt16();
+            int expected = version == 1 ? SizeV1 : Size;
+            if (size != expected) throw new InvalidDataException($"The timelapse map is {size} squares across, not {expected}.");
+            if (version == 1)
+            {
+                // Layout 1: 64 squares on a 4 km map; each becomes four of today's.
+                for (int c = 0; c < SizeV1 * SizeV1; c++)
+                {
+                    ushort first = i.ReadUInt16();
+                    int x = (c % SizeV1) * 2, z = (c / SizeV1) * 2;
+                    m_First[z * Size + x] = m_First[z * Size + x + 1] = m_First[(z + 1) * Size + x] = m_First[(z + 1) * Size + x + 1] = first;
+                }
+            }
+            else
+            {
+                for (int c = 0; c < m_First.Length; c++) m_First[c] = i.ReadUInt16();
+            }
+
             int count = i.ReadInt32();
             if (count < 0 || count > MaxMonths) throw new InvalidDataException($"The timelapse has {count} months (at most {MaxMonths}).");
             for (int k = 0; k < count; k++)
             {
                 m_Months.Add(new GrowthMonth { Month = i.ReadInt32(), Cells = i.ReadInt32(), Buildings = i.ReadInt32() });
+            }
+
+            if (version >= 2)
+            {
+                float width = i.ReadSingle(), length = i.ReadSingle();
+                if (!(width > 0f && length > 0f && width < 1e6f && length < 1e6f)) throw new InvalidDataException($"The timelapse covers a map of {width} by {length} m.");
+                MapWidth = width;
+                MapLength = length;
             }
         }
     }

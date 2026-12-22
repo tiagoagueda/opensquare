@@ -16,6 +16,16 @@ namespace OpenSquare.Core.Setup
         public const string FreshSettingsFlag = "-osfreshsettings";
 
         /// <summary>
+        /// <c>-osmachinepreset</c> (#1013): a fresh-settings launch gets the graphics a real first launch on this
+        /// machine would choose (the preset from its graphics memory and screen), still without reading or
+        /// writing a settings file. For measuring the preset on a machine from a script.
+        /// </summary>
+        public const string MachinePresetFlag = "-osmachinepreset";
+
+        /// <summary>Whether a launch with these arguments asks for <see cref="MachinePresetFlag"/>.</summary>
+        public static bool AsksMachinePreset(string[] args) => args != null && Array.IndexOf(args, MachinePresetFlag) >= 0;
+
+        /// <summary>
         /// Names the community packages a launch switches on (#983): <c>-osmods a,b,c</c>, or
         /// <c>-osmods last</c> for those the player's last setup had on. Core packages are always on.
         /// </summary>

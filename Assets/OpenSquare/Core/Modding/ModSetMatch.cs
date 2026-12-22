@@ -95,6 +95,7 @@ namespace OpenSquare.Core.Modding
             get
             {
                 var lines = Differences.Select(d => d.Message).ToList();
+                // TRANSLATORS: A text in the mod set comparison. {0} is the not listed
                 if (NotListed > 0) lines.Add(Translations.T("...and {0} more differences. Compare your Content page with the host's.", NotListed));
                 return lines;
             }
@@ -176,8 +177,10 @@ namespace OpenSquare.Core.Modding
             switch (d.Kind)
             {
                 case ModSetDifferenceKind.GameVersion:
+                    // TRANSLATORS: A text in the mod set match. {0} is a value; {1} is a value
                     return Translations.T("The host runs game version {0}; you run {1}. Install the same version of the game as the host.", hv, jv);
                 case ModSetDifferenceKind.PluginApi:
+                    // TRANSLATORS: A text in the mod set match. {0} is the host apis; {1} is the joiner apis
                     return Translations.T("The host's game runs plugin API {0}; yours runs {1}. Install the same build of the game as the host.", d.HostApis, d.JoinerApis);
                 case ModSetDifferenceKind.CommandSchema:
                     return Translations.T("Your game is another build than the host's: its commands differ. Install the same build of the game as the host.");
@@ -185,25 +188,36 @@ namespace OpenSquare.Core.Modding
                     return Translations.T("The host's game could not read your list of packages: you probably run another version of the game. Install the same version as the host.");
                 case ModSetDifferenceKind.Missing:
                     return d.IsCore
+                        // TRANSLATORS: A text in the mod set match. {0} is a value; {1} is a value
                         ? Translations.T("You do not have {0} {1}, part of the host's game. Install the same version of the game as the host.", id, hv)
+                        // TRANSLATORS: A text in the mod set match. {0} is a value; {1} is a value
                         : Join(Translations.T("You do not have {0} {1} switched on. Install it and switch it on on the Content page.", id, hv), Where(d.Source));
                 case ModSetDifferenceKind.Extra:
                     return d.IsCore
+                        // TRANSLATORS: A text in the mod set match. {0} is a value; {1} is a value
                         ? Translations.T("Your game has {0} {1}, which the host's does not. Install the same version of the game as the host.", id, jv)
+                        // TRANSLATORS: A text in the mod set match. {0} is a value; {1} is a value
                         : Translations.T("You have {0} {1} switched on; the host does not. Switch it off on the Content page.", id, jv);
                 case ModSetDifferenceKind.OtherVersion:
                     return d.IsCore
+                        // TRANSLATORS: A text in the mod set match. {0} is a value; {1} is a value; {2} is a value
                         ? Translations.T("You have {0} {1}; the host's game has {2}. Install the same version of the game as the host.", id, jv, hv)
+                        // TRANSLATORS: A text in the mod set match. {0} is a value; {1} is a value; {2} is a value
                         : Join(Translations.T("You have {0} {1}; the host has {2}. Install version {2} and switch it on instead.", id, jv, hv), Where(d.Source));
                 case ModSetDifferenceKind.CodeDiffers:
+                    // TRANSLATORS: A text in the mod set match. {0} is a value; {1} is a value
                     return Join(Translations.T("The C# code of your {0} {1} differs from the host's. Install the host's copy again.", id, hv), Where(d.Source));
                 case ModSetDifferenceKind.OtherContent:
                     return d.IsCore
+                        // TRANSLATORS: A text in the mod set match. {0} is a value; {1} is a value
                         ? Translations.T("Your copy of {0} {1} differs from the host's: one of the games was changed. Install the same version of the game as the host, or repair it.", id, hv)
+                        // TRANSLATORS: A text in the mod set match. {0} is a value; {1} is a value
                         : Join(Translations.T("Your copy of {0} {1} differs from the host's: it was changed, or comes from another commit. Install the host's copy again.", id, hv), Where(d.Source));
                 case ModSetDifferenceKind.CodeAllowed:
                     return d.HostRunsCode
+                        // TRANSLATORS: A text in the mod set match. {0} is a value; {1} is a value
                         ? Translations.T("The host runs the C# code of {0} {1}, which you have not allowed. Trust its signer and allow it on the Content page, or ask the host to play without it.", id, hv)
+                        // TRANSLATORS: A text in the mod set match. {0} is a value; {1} is a value
                         : Translations.T("You run the C# code of {0} {1}; the host does not. Ask the host to allow it, or take back your permission on the Content page.", id, hv);
                 default:
                     return string.Empty;
@@ -216,10 +230,13 @@ namespace OpenSquare.Core.Modding
             switch (source.Kind)
             {
                 case ModSourceKind.Repository:
+                    // TRANSLATORS: A text in the mod set match. {0} is the address
                     return Translations.T("The host installed it from the repository {0}.", source.Address);
                 case ModSourceKind.Git:
                     return source.Commit.Length > 0
+                        // TRANSLATORS: A text in the mod set match. {0} is the address; {1} is the short
                         ? Translations.T("The host installed it from git: {0}, commit {1}.", source.Address, GitAddress.Short(source.Commit))
+                        // TRANSLATORS: A text in the mod set match. {0} is the address
                         : Translations.T("The host installed it from git: {0}.", source.Address);
                 default:
                     return Translations.T("Ask the host where it comes from.");

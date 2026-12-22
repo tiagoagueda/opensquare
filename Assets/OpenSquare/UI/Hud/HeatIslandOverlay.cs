@@ -35,6 +35,7 @@ namespace OpenSquare.UI
         {
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A text in the heat island overlay, beside the temperature icon. Short text: keep the translation short too
                 Id = "heat", Name = "Heat island", Icon = IconKind.Temperature,
                 IsShown = () => Shown,
                 Show = Show,
@@ -42,6 +43,7 @@ namespace OpenSquare.UI
 
             if (s_Legend == null)
             {
+                // TRANSLATORS: A map lens title in the heat island overlay, beside the temperature icon. Short text: keep the translation short too
                 s_Legend = new MapLegend(IconKind.Temperature, "Heat island", () => Show(false), lens: "heat");
                 s_Legend.Root.schedule.Execute(Refresh).Every(500);
                 s_Legend.Root.SetShown(false);
@@ -108,9 +110,11 @@ namespace OpenSquare.UI
         {
             if (layer == null || layer.IsEmpty) return Translations.T("No town to warm yet: buildings, roads and paving make the heat island.");
             layer.Range(out _, out float hottest);
+            // TRANSLATORS: A text in the heat island overlay. {0} is the temperature rise
             string reference = Translations.T("Warmer than the open country on a still, clear day. Hottest: {0}.", DisplayUnits.TemperatureRise(hottest));
             if (!WeatherReport.HasWeather) return reference;
             int percent = Mathf.RoundToInt(HeatIsland.WeatherFactor(WeatherReport.Current) * 100f);
+            // TRANSLATORS: A text in the heat island overlay. {0} is the percent
             return reference + "\n" + Translations.T("Today's wind and cloud let {0} % of it through.", percent);
         }
 

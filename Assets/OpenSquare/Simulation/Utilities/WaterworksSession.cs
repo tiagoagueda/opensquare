@@ -313,6 +313,7 @@ namespace OpenSquare.Simulation.Utilities
             if (upkeep == s_Upkeep && ReferenceEquals(budget, s_Budget)) return;
             s_Upkeep = upkeep;
             s_Budget = budget;
+            // TRANSLATORS: A name or label in the waterworks session. Short text: keep the translation short too
             budget.SetRecurring(UpkeepId, Translations.Mark("Waterworks: upkeep"), upkeep);
         }
 
@@ -321,7 +322,9 @@ namespace OpenSquare.Simulation.Utilities
         {
             WallKind.Retaining => Translations.Mark("Retaining wall"),
             WallKind.FloodWall => Translations.Mark("Flood wall"),
+            // TRANSLATORS: A name or label in the waterworks session. Short text: keep the translation short too
             WallKind.Levee => Translations.Mark("Levee"),
+            // TRANSLATORS: A name or label in the waterworks session. Short text: keep the translation short too
             _ => Translations.Mark("Quay"),
         };
 
@@ -334,7 +337,9 @@ namespace OpenSquare.Simulation.Utilities
                 switch (e.Kind)
                 {
                     case WaterworksEventKind.HighWaterRising:
+                        // TRANSLATORS: A text in the waterworks session. Short text: keep the translation short too
                         NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Warning, Translations.T("High water"),
+                            // TRANSLATORS: A text in the waterworks session. {0} is a height
                             Translations.T("The water is rising by {0}. Flood walls and levees hold it below their crests; close their gates.",
                                 Core.Setup.DisplayUnits.Height(e.DepthM)), where);
                         break;
@@ -344,14 +349,18 @@ namespace OpenSquare.Simulation.Utilities
                         break;
                     case WaterworksEventKind.Overtopped:
                         NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Critical, Translations.T("Flood defence overtopped"),
+                            // TRANSLATORS: A text in the waterworks session. {0} is a name; {1} is a height
                             Translations.T("{0}: the water is {1} over its crest and floods the land behind.", name, Core.Setup.DisplayUnits.Height(e.DepthM)), where);
                         break;
                     case WaterworksEventKind.Breached:
                         NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Critical, Translations.T("Flood defence breached"),
+                            // TRANSLATORS: A text in the waterworks session. {0} is a name
                             Translations.T("{0} has washed out: the water pours through the breach. Repair it once the water is down.", name), where);
                         break;
                     case WaterworksEventKind.CanalBreached:
+                        // TRANSLATORS: A text in the waterworks session. Short text: keep the translation short too
                         NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Critical, Translations.T("Canal breached"),
+                            // TRANSLATORS: A text in the waterworks session. {0} is a height; {1} is a value
                             Translations.T("Flood water {0} over the banks of canal {1} has washed a gap in them: that stretch is dry, and nothing runs along it until it is repaired.",
                                 Core.Setup.DisplayUnits.Height(e.DepthM), e.Id), where);
                         break;
@@ -359,7 +368,9 @@ namespace OpenSquare.Simulation.Utilities
                         // A lock out of use (#842): boats wait or go another way until it is repaired.
                         NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Critical, Translations.T("Canal lock out of use"),
                             e.LockDamage == CanalLockDamage.Flood
+                                // TRANSLATORS: A text in the waterworks session. {0} is the lock; {1} is a value
                                 ? Translations.T("Flood water over lock {0} of canal {1} has drowned its gear: no boat passes until it is repaired.", e.Lock + 1, e.Id)
+                                // TRANSLATORS: A text in the waterworks session. {0} is the lock; {1} is a value
                                 : Translations.T("The earthquake has cracked lock {0} of canal {1}: no boat passes until it is repaired.", e.Lock + 1, e.Id), where);
                         break;
                 }

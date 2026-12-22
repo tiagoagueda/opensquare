@@ -120,12 +120,25 @@ namespace OpenSquare.Tests
             Assert.That(() => Read(rail), Throws.InstanceOf<System.Exception>(), why);
         }
 
+        /// <summary>Under every shipped ruleset, each narrow-gauge unit of the core.vehicles packs has track offered in its gauge (#966).</summary>
+        [TestCase("core.rules")]
+        [TestCase("core.rules-portugal")]
+        [TestCase("core.rules-france")]
+        public void EveryShippedRulesetOffersTrackForTheNarrowGaugeStock(string packageId)
+        {
+            using Ruleset ruleset = LoadShipped(packageId);
+            RailRules rules = Rules.RailRulesOf(ruleset);
+            Assert.That(CountryVehiclesPackTests.NarrowGaugesWithoutTrack(rules), Is.Empty, packageId);
+            Assert.That(rules.LoadingGaugeOf(600), Is.Not.Null, "600 mm has a loading gauge");
+            Assert.That(rules.LoadingGaugeOf(762), Is.Not.Null, "762 mm has a loading gauge");
+        }
+
         [Test]
         public void PortugalKeepsItsGaugesAndNamesTheOthers()
         {
             using Ruleset pt = LoadShipped("core.rules-portugal");
             RailRules rules = Rules.RailRulesOf(pt);
-            Assert.That(rules.GaugesOf(RailKind.Heavy), Is.EquivalentTo(new[] { 1668, 1000, 1067, 1435 }));
+            Assert.That(rules.GaugesOf(RailKind.Heavy), Is.EquivalentTo(new[] { 1668, 600, 762, 1000, 1067, 1435 }));
             Assert.That(rules.TryParseGauge("russian", out int mm) && mm == 1520, Is.True);
         }
 
@@ -143,9 +156,36 @@ namespace OpenSquare.Tests
         [TestCase("offered_gauges = { 'gold' }", "an unknown offered gauge")]
         [TestCase("loading_gauges = { russian = { width = 50, height = 5 } }", "a body 50 m wide")]
         [TestCase("loading_gauges = { russian = { width = 3 } }", "no height")]
+        [TestCase("loading_gauges = { ['standard@'] = { width = 3, height = 4 } }", "a region key with no region")]
         public void ABadGaugeTableIsRefused(string rail, string why)
         {
             Assert.Throws<ScriptException>(() => Read(rail), why);
+        }
+
+        [Test]
+        public void CoreRulesGivesStandardGaugeALoadingGaugeInBritainNorthAmericaAndJapanOnly()
+        {
+            using Ruleset core = LoadShipped("core.rules");
+            RailRules rules = Rules.RailRulesOf(core);
+            Assert.That(rules.LoadingGaugeOf(1435), Is.Null, "a game on no such map takes any body");
+            Assert.That(rules.LoadingGaugeOf(1668).Width, Is.EqualTo(3.2).Within(1e-9), "Iberian gauge, whatever the map (#966)");
+            RailRules gb = rules.ForCountry("GB"), us = rules.ForCountry("US"), jp = rules.ForCountry("JP");
+            Assert.That(gb.Region, Is.EqualTo("british"));
+            Assert.That(gb.LoadingGaugeOf(1435).Width, Is.EqualTo(2.9).Within(1e-9));
+            Assert.That(us.LoadingGaugeOf(1435).Height, Is.EqualTo(6.1).Within(1e-9));
+            Assert.That(jp.LoadingGaugeOf(1067).Width, Is.EqualTo(3.0).Within(1e-9), "cape gauge");
+            Assert.That(jp.LoadingGaugeOf(1435).Width, Is.EqualTo(3.4).Within(1e-9), "the Shinkansen");
+            Assert.That(gb.Kind(RailKind.Heavy).GaugeMm, Is.EqualTo(1435), "such a region keeps the rules' gauges");
+            Assert.That(rules.ForCountry("FR").LoadingGaugeOf(1435), Is.Null);
+        }
+
+        [Test]
+        public void ARulesetGivesOneRegionsLoadingGauge()
+        {
+            RailRules rules = Read("regions = { tiny = { countries = { 'XX' } } }, loading_gauges = { ['standard@tiny'] = { width = 2.5, height = 3.5 }, indian = { width = 3.6, height = 4.2 } }");
+            Assert.That(rules.LoadingGaugeOf(1435), Is.Null);
+            Assert.That(rules.ForCountry("XX").LoadingGaugeOf(1435).Width, Is.EqualTo(2.5).Within(1e-9));
+            Assert.That(rules.ForCountry("XX").LoadingGaugeOf(1676).Width, Is.EqualTo(3.6).Within(1e-9), "a gauge's loading gauge for every region still applies");
         }
 
         [Test]
@@ -169,10 +209,10 @@ namespace OpenSquare.Tests
             WorldSaver.Restore(world.EntityManager, chunks, sections, new List<string>());
             Assert.That(GameSetup.Current.RailCountry, Is.EqualTo("RU"));
 
-            // Version 7 ended before the country (here three bytes: its length and "RU").
+            // Version 7 ended before the country (here four bytes: its length and "RU", then version 9's console-tool flag, #894).
             int at = chunks.FindIndex(c => c.Id == sections[0].Id);
             SaveChunk game = chunks[at];
-            byte[] old = new byte[game.Data.Length - 3];
+            byte[] old = new byte[game.Data.Length - 4];
             System.Array.Copy(game.Data, old, old.Length);
             var older = new List<SaveChunk>(chunks);
             older[at] = new SaveChunk(game.Id, 7, old);

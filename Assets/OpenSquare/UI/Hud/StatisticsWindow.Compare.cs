@@ -35,7 +35,9 @@ namespace OpenSquare.UI
             {
                 int percent = (int)(BeforeAfterSession.Progress * 100);
                 body.Add(Ui.Raw(BeforeAfterSession.RunningWithChanges
+                    // TRANSLATORS: A text in the statistics window (element os-econ-strong). {0} is the percent
                     ? Translations.T("Playing the day with your changes: {0}%", percent)
+                    // TRANSLATORS: A text in the statistics window (element os-econ-strong). {0} is the percent
                     : Translations.T("Playing the day without your changes: {0}%", percent), "os-econ-strong"));
                 Note(body, "The city is paused while the comparison runs, and opens again when it is done.");
                 Actions(body).Add(Ui.Button("Stop", BeforeAfterSession.Cancel));
@@ -56,15 +58,18 @@ namespace OpenSquare.UI
             }
             else
             {
+                // TRANSLATORS: A text in the statistics window (element os-note). {0} is the day; {1} is a time; {2} is a number
                 body.Add(Ui.Raw(Translations.T("Marked on {0}, at {1}. Changes since: {2}.", GameDates.Day(BeforeAfterSession.MarkCalendarMs),
                     GameDates.Time(BeforeAfterSession.MarkCalendarMs), DisplayUnits.Count(BeforeAfterSession.ActionCount)), "os-note"));
                 if (BeforeAfterSession.Unreplayable > 0)
                 {
+                    // TRANSLATORS: A text in the statistics window (element os-note). {0} is a number
                     body.Add(Ui.Raw(Translations.T("{0} of your changes act on things built after the mark and cannot be played again.",
                         DisplayUnits.Count(BeforeAfterSession.Unreplayable)), "os-note"));
                 }
 
                 buttons.Add(Ui.Button("Compare the day after the mark", () => Run(errors => BeforeAfterSession.Start(BeforeAfterSession.DayTicks(), errors))));
+                // TRANSLATORS: A button label in the statistics window. Short text: keep the translation short too
                 buttons.Add(Ui.Button("Mark again", () => Run(errors => BeforeAfterSession.Mark(errors))));
                 buttons.Add(Ui.Button("Forget the mark", BeforeAfterSession.Forget));
             }
@@ -76,17 +81,22 @@ namespace OpenSquare.UI
             }
 
             Heading(body, IconKind.Statistics, "Without and with your changes");
+            // TRANSLATORS: A text in the statistics window (element os-note). {0} is the day; {1} is a time; {2} is a number
             body.Add(Ui.Raw(Translations.T("From {0}, {1}: {2} of your changes played again.", GameDates.Day(last.MarkCalendarMs),
                 GameDates.Time(last.MarkCalendarMs), DisplayUnits.Count(last.Actions)), "os-note"));
             if (last.Skipped > 0)
             {
+                // TRANSLATORS: A text in the statistics window (element os-note). {0} is a number
                 body.Add(Ui.Raw(Translations.T("{0} could not be played again.", DisplayUnits.Count(last.Skipped)), "os-note"));
             }
 
             VisualElement header = Line(body);
             header.Add(Ui.Box("os-econ-right"));
+            // TRANSLATORS: A label in the statistics window (element os-econ-cell). Short text: keep the translation short too
             header.Add(Ui.Text("Without", "os-econ-cell", "os-econ-strong"));
+            // TRANSLATORS: A label in the statistics window (element os-econ-cell). Short text: keep the translation short too
             header.Add(Ui.Text("With", "os-econ-cell", "os-econ-strong"));
+            // TRANSLATORS: A label in the statistics window (element os-econ-cell). Short text: keep the translation short too
             header.Add(Ui.Text("Change", "os-econ-cell", "os-econ-strong"));
 
             foreach (ComparisonRow row in last.Rows)
@@ -131,6 +141,7 @@ namespace OpenSquare.UI
         {
             switch (unit)
             {
+                // TRANSLATORS: A text in the statistics window. {0} is a number
                 case MeasureUnit.Seconds: return Translations.T("{0} min", DisplayUnits.Number(value / 60.0, "0.#"));
                 case MeasureUnit.Money: return Money(value);
                 case MeasureUnit.Permille: return DisplayUnits.Permille((int)Math.Round(value));
@@ -140,6 +151,7 @@ namespace OpenSquare.UI
 
         static string Change(ComparisonRow row)
         {
+            // TRANSLATORS: A text in the statistics window. Short text: keep the translation short too
             if (row.Verdict == Verdict.Same) return Translations.T("no change");
             double delta = row.Delta;
             string sign = delta > 0 ? "+" : delta < 0 ? "-" : string.Empty;

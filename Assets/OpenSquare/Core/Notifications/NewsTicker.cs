@@ -61,6 +61,7 @@ namespace OpenSquare.Core.Notifications
         public static string Lead(NotificationArea area, long id, string city, string district)
         {
             string lead = Translations.T(Masthead(area, (id & 1) != 0), city);
+            // TRANSLATORS: A text in the ticker rules. {0} is the lead; {1} is the district
             return string.IsNullOrEmpty(district) ? lead : Translations.T("{0}, in {1}", lead, district);
         }
 
@@ -69,22 +70,31 @@ namespace OpenSquare.Core.Notifications
             switch (area)
             {
                 case NotificationArea.Finance:
+                    // TRANSLATORS: "{0} money matters": A name or label in the ticker rules. {0} is a value | "{0} town hall accounts": A name or label in the ticker rules. {0} is a value
                     return second ? Translations.Mark("{0} money matters") : Translations.Mark("{0} town hall accounts");
                 case NotificationArea.Planning:
+                    // TRANSLATORS: "Building {0}": A name or label in the ticker rules. {0} is a value | "{0} planning notes": A name or label in the ticker rules. {0} is a value
                     return second ? Translations.Mark("Building {0}") : Translations.Mark("{0} planning notes");
                 case NotificationArea.Transport:
+                    // TRANSLATORS: "Getting around {0}": A name or label in the ticker rules. {0} is a value | "{0} on the move": A name or label in the ticker rules. {0} is a value
                     return second ? Translations.Mark("Getting around {0}") : Translations.Mark("{0} on the move");
                 case NotificationArea.Utilities:
+                    // TRANSLATORS: "Keeping {0} running": A name or label in the ticker rules. {0} is a value | "{0} pipes and wires": A name or label in the ticker rules. {0} is a value
                     return second ? Translations.Mark("Keeping {0} running") : Translations.Mark("{0} pipes and wires");
                 case NotificationArea.Services:
+                    // TRANSLATORS: "Serving {0}": A name or label in the ticker rules. {0} is a value | "{0} public services": A name or label in the ticker rules. {0} is a value
                     return second ? Translations.Mark("Serving {0}") : Translations.Mark("{0} public services");
                 case NotificationArea.Politics:
+                    // TRANSLATORS: "{0} council chamber": A name or label in the ticker rules. {0} is a value | "{0} town hall": A name or label in the ticker rules. {0} is a value
                     return second ? Translations.Mark("{0} council chamber") : Translations.Mark("{0} town hall");
                 case NotificationArea.Environment:
+                    // TRANSLATORS: "{0} outdoors": A name or label in the ticker rules. {0} is a value | "Air, water and ground in {0}": A name or label in the ticker rules. {0} is a value
                     return second ? Translations.Mark("{0} outdoors") : Translations.Mark("Air, water and ground in {0}");
                 case NotificationArea.Citizens:
+                    // TRANSLATORS: "Word on the street in {0}": A name or label in the ticker rules. {0} is a value | "Overheard in {0}": A name or label in the ticker rules. {0} is a value
                     return second ? Translations.Mark("Word on the street in {0}") : Translations.Mark("Overheard in {0}");
                 default:
+                    // TRANSLATORS: "{0} bulletin": A name or label in the ticker rules. {0} is a value | "{0} today": A name or label in the ticker rules. {0} is a value
                     return second ? Translations.Mark("{0} bulletin") : Translations.Mark("{0} today");
             }
         }

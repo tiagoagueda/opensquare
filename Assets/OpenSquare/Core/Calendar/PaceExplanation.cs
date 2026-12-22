@@ -27,11 +27,13 @@ namespace OpenSquare.Core.Calendar
             if (s < 90.0)
             {
                 long seconds = Math.Max(1L, Round(s));
+                // TRANSLATORS: A text in the pace explanation. {0} is the count
                 return Translations.N(seconds, "{0} second", "{0} seconds");
             }
 
             if (s < 5400.0)
             {
+                // TRANSLATORS: A text in the pace explanation. {0} is the count
                 return Translations.N(Round(s / 60.0), "{0} minute", "{0} minutes");
             }
 
@@ -40,20 +42,25 @@ namespace OpenSquare.Core.Calendar
             {
                 double shown = Math.Round(hours, 1, MidpointRounding.AwayFromZero);
                 return shown == Math.Floor(shown)
+                    // TRANSLATORS: A text in the pace explanation. {0} is the count
                     ? Translations.N((long)shown, "{0} hour", "{0} hours")
+                    // TRANSLATORS: A text in the pace explanation. {0} is the shown
                     : Translations.T("{0:0.0} hours", shown);
             }
 
+            // TRANSLATORS: A text in the pace explanation. {0} is the count
             return Translations.N(Round(hours), "{0} hour", "{0} hours");
         }
 
         static long Round(double v) => (long)Math.Round(v, MidpointRounding.AwayFromZero);
 
+        // TRANSLATORS: A text in the pace explanation. {0} is a length of time; {1} is a length of time
         /// <summary>How long a day and a month of the calendar take to play at 1×.</summary>
         public static string Calendar(CalendarPace pace) => Translations.T(
             "At 1× speed a day on the calendar takes {0} of play and 30 days take {1}; budgets, rents and growth follow the calendar.",
             Duration(RealSeconds(1, pace)), Duration(RealSeconds(DaysPerMonthOfPlay, pace)));
 
+        // TRANSLATORS: A text in the pace explanation. {0} is a length of time; {1} is a length of time; {2} is the fastest speed
         /// <summary>How long a house takes, permit and building works, at 1× and at the fastest speed.</summary>
         public static string House(CalendarPace pace, int houseDays, int fastestSpeed) => Translations.T(
             "Once someone wants to build one, a new house takes about {0} of play, or {1} at {2}× speed.",
@@ -65,6 +72,7 @@ namespace OpenSquare.Core.Calendar
             int sample = TripSampling.SampleEvery(pace);
             return sample <= 1
                 ? Translations.T("Cars and people move at their real speed at any pace; every trip people plan is made.")
+                // TRANSLATORS: A text in the pace explanation. {0} is the sample
                 : Translations.T("Cars and people move at their real speed at any pace; one trip in {0} is made on the streets and stands for {0} in the figures.", sample);
         }
 

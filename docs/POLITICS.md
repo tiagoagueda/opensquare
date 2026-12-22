@@ -564,8 +564,12 @@ lobbies for is granted at once, without the score, the budget or the city's
 share checks. **Full demand** (`FullDemand`, see
 the zoning notes): developers build whatever the zones allow. None is
 saved with the politics: the game sets them from its setup each time it
-loads. Not built yet: always-popular, no debt limit, a money grant and the
-in-game skip-time button.
+loads. **Always popular** (`AlwaysPopular`, issue #894): every household
+approves of the mayor (approval stays at 100 %) and no party's trust falls,
+whether a promise is broken or a scandal breaks; elections still run. **No
+debt limit** (`NoDebtLimit`): a loan may pass the legal debt limit and may be
+taken while the state oversees the budget; the assembly's vote on it is
+rule by decree's. Not saved either: the game sets them from its setup.
 
 **National assets** (issue #330). In god mode the player, as the state,
 also buys and sells national assets, outside the political process (no

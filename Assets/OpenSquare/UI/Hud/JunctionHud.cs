@@ -339,6 +339,7 @@ namespace OpenSquare.UI
             Control("circle-off", noSigns, Core.Roads.Lanes.IntersectionControl.Uncontrolled);
             Control("diamond", Translations.Mark("Priority road"), Core.Roads.Lanes.IntersectionControl.Priority);
             Control("octagon", Translations.Mark("Stop on every road"), Core.Roads.Lanes.IntersectionControl.AllWayStop);
+            // TRANSLATORS: A name or label in the junction hud. Short text: keep the translation short too
             Control("ellipsis-vertical", Translations.Mark("Traffic lights"), Core.Roads.Lanes.IntersectionControl.Signal);
             Control("receipt", Translations.Mark("Toll barrier: every vehicle stops and pays"), Core.Roads.Lanes.IntersectionControl.TollBarrier);
             Control("nfc", Translations.Mark("Electronic toll: vehicles pay without stopping"), Core.Roads.Lanes.IntersectionControl.TollGantry);
@@ -496,7 +497,9 @@ namespace OpenSquare.UI
                     tile.AddToClassList("os-junction-preset");
                     tile.Add(new Icon(preset.Icon));
                     tile.tooltip = refusal != null
+                        // TRANSLATORS: A tooltip in the junction hud. {0} is the t; {1} is the t
                         ? Translations.T("{0}: {1}", Translations.T(preset.Name), Translations.T(refusal))
+                        // TRANSLATORS: A tooltip in the junction hud. {0} is the t; {1} is the t
                         : Translations.T("{0}: {1}", Translations.T(preset.Name), Translations.T(preset.Gain));
                     tile.SetSelected(preset == inForce);
                     tile.SetEnabled(fits);
@@ -575,10 +578,12 @@ namespace OpenSquare.UI
             row.Add(new Icon("hourglass").Classes("os-lead"));
             if (before)
             {
+                // TRANSLATORS: A text in the junction hud (element os-junction-value). {0} is the to string
                 row.Add(Ui.Raw(Translations.T("{0} s", earlier.ToString("0")), "os-junction-value", "os-dim"));
                 row.Add(new Icon("move-right"));
             }
 
+            // TRANSLATORS: A text in the junction hud (element os-junction-value). {0} is the to string
             Label after = Ui.Raw(now ? Translations.T("{0} s", seconds.ToString("0")) : "…", "os-junction-value");
             if (before && now)
             {
@@ -588,7 +593,9 @@ namespace OpenSquare.UI
 
             row.Add(after);
             row.tooltip = before
+                // TRANSLATORS: A tooltip in the junction hud. {0} is the vehicles
                 ? Translations.T("Mean wait here before your change, and since it ({0} vehicles so far)", vehicles)
+                // TRANSLATORS: A tooltip in the junction hud. {0} is the vehicles
                 : Translations.T("Mean wait here since the roads last changed ({0} vehicles)", vehicles);
             m_Body.Add(row);
         }
@@ -601,6 +608,7 @@ namespace OpenSquare.UI
                 CommandQueue.Enqueue(new SetJunctionCommand(point, Toll(Core.Roads.Lanes.IntersectionControl.TollBarrier), alongRoad: true))));
             row.Add(ControlButton("nfc", Translations.Mark("Electronic toll: vehicles pay without stopping"), false, true, () =>
                 CommandQueue.Enqueue(new SetJunctionCommand(point, Toll(Core.Roads.Lanes.IntersectionControl.TollGantry), alongRoad: true))));
+            // TRANSLATORS: A button label in the junction hud. Short text: keep the translation short too
             row.Add(ControlButton("footprints", Translations.Mark("Zebra crossing"), false, true, () =>
             {
                 CommandQueue.Enqueue(new SetJunctionCommand(point, JunctionSettings.Auto, alongRoad: true));
@@ -660,8 +668,10 @@ namespace OpenSquare.UI
                 row.Add(ControlButton(icon, name, arm.Crossing == crossing, true,
                     () => CommandQueue.Enqueue(new SetJunctionArmCommand(at, towards,
                         new ArmSettings { OverrideRule = arm.OverrideRule, Rule = arm.Rule, Crossing = crossing, TurnOnRed = arm.TurnOnRed }))));
+            // TRANSLATORS: A name or label in the junction hud. Short text: keep the translation short too
             Crossing("footprints", Translations.Mark("Zebra crossing"), CrossingRule.Marked);
             Crossing("square-dashed", Translations.Mark("Crossing without markings"), CrossingRule.Unmarked);
+            // TRANSLATORS: A name or label in the junction hud. Short text: keep the translation short too
             Crossing("ban", Translations.Mark("No crossing"), CrossingRule.None);
 
             if (signalled)
@@ -762,6 +772,7 @@ namespace OpenSquare.UI
                 byte chosen = (byte)(i + 1);
                 var button = Ui.Plain(new Button(() => Send(at, Changed(settings, s => s.SwitchSize = chosen))) { text = size.Name });
                 button.AddToClassList("os-icon-button");
+                // TRANSLATORS: A tooltip in the junction hud. {0} is a name (of the size); {1} is a speed; {2} is a length
                 button.tooltip = Translations.T("Switch {0}: trains take the branch at up to {1}; {2} long", size.Name,
                     Core.Setup.DisplayUnits.Speed(size.DivergingKmh), Core.Setup.DisplayUnits.Length(size.Length));
                 button.SetSelected(settings.SwitchSize == chosen);
@@ -809,6 +820,7 @@ namespace OpenSquare.UI
                 return;
             }
 
+            // TRANSLATORS: A text in the junction hud (element os-note). {0} is the to string; {1} is the trams; {2} is the to string; {3} is the buses; {4} is the to string; {5} is the others
             m_Body.Add(Ui.Raw(Translations.T("Mean wait here: trams {0} s ({1}), buses {2} s ({3}), other traffic {4} s ({5}).",
                 tramWait.ToString("0"), trams, busWait.ToString("0"), buses, otherWait.ToString("0"), others), "os-note"));
         }
@@ -1114,6 +1126,7 @@ namespace OpenSquare.UI
                 }
                 else
                 {
+                    // TRANSLATORS: A tooltip in the junction hud. Short text: keep the translation short too
                     Ui.LocaliseTooltip(pick, Translations.Mark("Signal stage"));
                 }
 

@@ -107,8 +107,11 @@ namespace OpenSquare.UI
                     Price = mode is RoadTool.Mode.StraightRoad or RoadTool.Mode.CurvedRoad
                         ? (System.Func<HudPrice>)(() => RoadPrice(RoadTool.Section)) : null,
                 });
+                // TRANSLATORS: A text in the hud, beside the road icon. Short text: keep the translation short too
                 Road("road.straight", "Road", IconKind.Road, "1", RoadTool.Mode.StraightRoad);
+                // TRANSLATORS: A text in the hud, beside the curved road icon. Short text: keep the translation short too
                 Road("road.curved", "Curved road", IconKind.CurvedRoad, "2", RoadTool.Mode.CurvedRoad);
+                // TRANSLATORS: A text in the hud, beside the bulldoze icon. Short text: keep the translation short too
                 Road("road.bulldoze", "Bulldoze", IconKind.Bulldoze, "3", RoadTool.Mode.Bulldoze);
                 Road("road.upgrade", "Upgrade a road to the chosen road", IconKind.RoadUpgrade, "U", RoadTool.Mode.Upgrade);
                 Road("road.junction", "Junctions: lights, priority, crossings, tolls", IconKind.Junction, "J", RoadTool.Mode.Junction);
@@ -116,6 +119,7 @@ namespace OpenSquare.UI
                 GridHud.Register(road); // a rectangle of streets (#686)
                 AreaBulldozeHud.Register(FindAnyObjectByType<AreaBulldozeTool>()); // rectangle demolition with filters (#689)
                 FillAreaHud.Register(FindAnyObjectByType<FillAreaTool>()); // the fill cheat over a rectangle (#879)
+                // TRANSLATORS: A text in the hud, beside the road icon. Short text: keep the translation short too
                 HudRegistry.Register(new HudMenu { Group = "Roads", Name = "Roads", Icon = IconKind.Road });
 
                 RegisterRoadPresets(road);
@@ -139,7 +143,9 @@ namespace OpenSquare.UI
                     },
                 });
                 RoundaboutOption("road.roundabout.compact", "Compact roundabout, one lane", "circle-dot", RoundaboutSize.Compact, 26, 310);
+                // TRANSLATORS: A text in the hud. Short text: keep the translation short too
                 RoundaboutOption("road.roundabout.single", "Single-lane roundabout", "circle", RoundaboutSize.SingleLane, 36, 311);
+                // TRANSLATORS: A text in the hud. Short text: keep the translation short too
                 RoundaboutOption("road.roundabout.two-lane", "Two-lane roundabout", "target", RoundaboutSize.TwoLane, 50, 312);
                 RoundaboutOption("road.roundabout.turbo", "Turbo roundabout, two lanes kept apart: pick your lane before entering",
                     "refresh-ccw", RoundaboutSize.Turbo, 46, 313);
@@ -190,6 +196,7 @@ namespace OpenSquare.UI
                     },
                 });
                 Bridge("road.bridge.auto", "Bridge type chosen by span (B)", GameIcons.BridgeAuto, Core.Roads.Bridges.BridgeStyle.Auto, 250);
+                // TRANSLATORS: A text in the hud. Short text: keep the translation short too
                 Bridge("road.bridge.viaduct", "Viaduct (B)", GameIcons.BridgeViaduct, Core.Roads.Bridges.BridgeStyle.Viaduct, 251);
                 Bridge("road.bridge.girder", "Girder bridge (B)", GameIcons.BridgeGirder, Core.Roads.Bridges.BridgeStyle.Girder, 252);
                 Bridge("road.bridge.arch", "Arch bridge (B)", GameIcons.BridgeArch, Core.Roads.Bridges.BridgeStyle.Arch, 253);
@@ -451,32 +458,39 @@ namespace OpenSquare.UI
                             return how;
                         }
 
+                        // TRANSLATORS: A text in the hud. {0} is a length; {1} is a volume; {2} is an amount of money
                         string step = Translations.T("Brush {0}: each step moves {1} for {2}.",
                             DisplayUnits.Length(terraform.Radius), DisplayUnits.Volume(terraform.Estimate.Volume), DisplayUnits.Money(terraform.Estimate.Cost));
                         int spacing = terraform.DetailSpacing;
+                        // TRANSLATORS: A text in the hud. {0} is a height
                         return how + "\n" + (spacing > 0 ? step + " " + Translations.T("Fine detail: every {0}.", DisplayUnits.Height(spacing)) : step);
                     },
                 });
                 Ground("terrain.raise", "Raise the ground", IconKind.Raise, "4", TerraformOperation.Raise);
                 Ground("terrain.lower", "Lower the ground", IconKind.Lower, "5", TerraformOperation.Lower);
                 Ground("terrain.flatten", "Flatten to where the stroke starts", IconKind.Flatten, "6", TerraformOperation.Flatten);
+                // TRANSLATORS: A text in the hud, beside the smooth icon. Short text: keep the translation short too
                 Ground("terrain.smooth", "Smooth", IconKind.Smooth, "7", TerraformOperation.Smooth);
                 Ground("terrain.restore", "Restore the original ground", IconKind.Restore, "8", TerraformOperation.Restore);
                 GroundHud.Register(terraform); // an even slope between two clicks, levelling to a typed height (#699)
+                // TRANSLATORS: A text in the hud, beside the mountain icon. Short text: keep the translation short too
                 HudRegistry.Register(new HudMenu { Group = "Terrain", Name = "Terraforming", Icon = IconKind.Mountain });
                 HudRegistry.Register(new HudMenuOption
                 {
                     Id = "terrain.brush.smaller", Group = "Terrain", Row = "brush", Order = 100, Feature = Features.Terraform,
+                    // TRANSLATORS: A text in the hud, beside the minus icon
                     Name = "Smaller brush ([)", Icon = IconKind.Minus, Select = () => terraform.ResizeBrush(false),
                 });
                 HudRegistry.Register(new HudMenuOption
                 {
                     Id = "terrain.brush.size", Group = "Terrain", Row = "brush", Order = 101, Feature = Features.Terraform,
+                    // TRANSLATORS: A text in the hud. Short text: keep the translation short too
                     Name = "Brush size", LucideIcon = "circle-dot", Value = () => DisplayUnits.Length(terraform.Radius),
                 });
                 HudRegistry.Register(new HudMenuOption
                 {
                     Id = "terrain.brush.larger", Group = "Terrain", Row = "brush", Order = 102, Feature = Features.Terraform,
+                    // TRANSLATORS: A text in the hud, beside the plus icon
                     Name = "Larger brush (])", Icon = IconKind.Plus, Select = () => terraform.ResizeBrush(true),
                 });
             }
@@ -486,6 +500,7 @@ namespace OpenSquare.UI
                 LandUseTool landUse = m_LandUseTool;
                 HudRegistry.Register(new HudTool
                 {
+                    // TRANSLATORS: A text in the hud, beside the land use icon. Short text: keep the translation short too
                     Id = "planning.landuse", Group = "Planning", Order = 20, Name = "Land-use plan", Icon = IconKind.LandUse, Key = "L",
                     IsActive = () => landUse != null && landUse.Shown,
                     Toggle = () => landUse.Show(!landUse.Shown),
@@ -495,6 +510,7 @@ namespace OpenSquare.UI
                 });
                 HudRegistry.Register(new HudOverlay
                 {
+                    // TRANSLATORS: A text in the hud, beside the land use icon. Short text: keep the translation short too
                     Id = "landuse", Name = "Land-use plan", Icon = IconKind.LandUse,
                     IsShown = () => landUse != null && landUse.Shown,
                     Show = shown => landUse.Show(shown),
@@ -508,6 +524,7 @@ namespace OpenSquare.UI
                 GeologyTool geology = m_GeologyTool;
                 HudRegistry.Register(new HudTool
                 {
+                    // TRANSLATORS: A text in the hud, beside the geology icon. Short text: keep the translation short too
                     Id = "terrain.geology", Group = "Terrain", Order = 10, Name = "Geology", Icon = IconKind.Geology,
                     IsActive = () => geology != null && geology.Shown,
                     Toggle = () => geology.Show(!geology.Shown),
@@ -517,6 +534,7 @@ namespace OpenSquare.UI
 
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A text in the hud, beside the geology icon. Short text: keep the translation short too
                 Id = "geology", Name = "Geology", Icon = IconKind.Geology,
                 IsShown = () => MapSession.HasMap && TerrainRenderer.Overlay == MapSession.Current.Geology,
                 Show = shown =>
@@ -543,6 +561,7 @@ namespace OpenSquare.UI
             // The most valuable deposit under each place (details: the geology console command).
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A text in the hud, beside the resources icon. Short text: keep the translation short too
                 Id = "resources", Name = "Natural resources", Icon = IconKind.Resources,
                 IsShown = () => MapSession.HasMap && TerrainRenderer.Overlay != null && TerrainRenderer.Overlay.Name == GeologyLayer.ResourcesLayerName,
                 Show = shown =>
@@ -560,6 +579,7 @@ namespace OpenSquare.UI
                 },
             });
 
+            // TRANSLATORS: A map lens title in the hud, beside the resources icon. Short text: keep the translation short too
             // Its legend: each deposit in its colour (issue #479).
             var resourcesLegend = new MapLegend(IconKind.Resources, "Natural resources", () => { if (TerrainRenderer.Overlay != null && TerrainRenderer.Overlay.Name == GeologyLayer.ResourcesLayerName) TerrainRenderer.Overlay = null; }, lens: "resources");
             MapModeLegend.Host(resourcesLegend, "resources.legend", () => MapSession.HasMap && TerrainRenderer.Overlay != null && TerrainRenderer.Overlay.Name == GeologyLayer.ResourcesLayerName, MapModeLegend.ResourceRows);
@@ -567,6 +587,7 @@ namespace OpenSquare.UI
             // The governed municipality and its neighbours (details: the territory console command).
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A text in the hud, beside the draw area icon. Short text: keep the translation short too
                 Id = "territory", Name = "Municipality", Icon = IconKind.DrawArea,
                 IsShown = () => MapSession.HasMap && TerrainRenderer.Overlay == MapSession.Current.TerritoryCells,
                 Show = shown =>
@@ -587,6 +608,7 @@ namespace OpenSquare.UI
             // Protected areas: heritage, nature reserves, flood plains (details: the protected console command).
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A text in the hud, beside the environment icon. Short text: keep the translation short too
                 Id = "protected", Name = "Protected areas", Icon = IconKind.Environment,
                 IsShown = () => MapSession.HasMap && TerrainRenderer.Overlay == MapSession.Current.ProtectedCells,
                 Show = shown =>
@@ -604,10 +626,12 @@ namespace OpenSquare.UI
                 },
             });
 
+            // TRANSLATORS: A map lens title in the hud, beside the draw area icon. Short text: keep the translation short too
             // Its legend: the territory colours (issue #479).
             var territoryLegend = new MapLegend(IconKind.DrawArea, "Municipality", () => { if (MapSession.HasMap && TerrainRenderer.Overlay == MapSession.Current.TerritoryCells) TerrainRenderer.Overlay = null; }, lens: "territory");
             MapModeLegend.Host(territoryLegend, "territory.legend", () => MapSession.HasMap && TerrainRenderer.Overlay == MapSession.Current.TerritoryCells, MapModeLegend.TerritoryRows);
 
+            // TRANSLATORS: A map lens title in the hud, beside the environment icon. Short text: keep the translation short too
             // Its legend: heritage, nature reserves and flood plains in their colours (issue #479).
             var protectedLegend = new MapLegend(IconKind.Environment, "Protected areas", () => { if (MapSession.HasMap && TerrainRenderer.Overlay == MapSession.Current.ProtectedCells) TerrainRenderer.Overlay = null; }, lens: "protected");
             MapModeLegend.Host(protectedLegend, "protected.legend", () => MapSession.HasMap && TerrainRenderer.Overlay == MapSession.Current.ProtectedCells, MapModeLegend.ProtectedRows);
@@ -632,6 +656,7 @@ namespace OpenSquare.UI
                 HudRegistry.Register(new HudOverlay { Id = id, Name = name, Icon = icon, Coming = coming });
             TrafficHud.Register();
             AccidentOverlay.Register(); // where crashes and flood stalls happen (#683)
+            // TRANSLATORS: A text in the hud, beside the zoning icon. Short text: keep the translation short too
             Coming("zoning", "Zoning", IconKind.Zoning, "Arrives with zoning and buildings (M2).");
             LandValueOverlay.Register(); // land value per plot (#109)
             AirPollutionOverlay.Register();
@@ -648,6 +673,7 @@ namespace OpenSquare.UI
                 // Drawing protected views on the map (#573), which the console alone could do before.
                 HudRegistry.Register(new HudTool
                 {
+                    // TRANSLATORS: A text in the hud, beside the eye icon. Short text: keep the translation short too
                     Id = "planning.protected-views", Group = "Planning", Order = 22, Name = "Protected views", Icon = IconKind.Eye,
                     IsActive = () => views.Armed,
                     Toggle = () => views.Arm(!views.Armed),
@@ -672,6 +698,7 @@ namespace OpenSquare.UI
                 // Annexing a neighbour's land from the map (#576), which the console alone could do before.
                 HudRegistry.Register(new HudTool
                 {
+                    // TRANSLATORS: A text in the hud, beside the eye icon. Short text: keep the translation short too
                     Id = "planning.annex", Group = "Planning", Order = 24, Name = "Annex land", Icon = IconKind.Eye,
                     IsActive = () => annex.Armed,
                     Toggle = () => annex.Arm(!annex.Armed),
@@ -692,6 +719,7 @@ namespace OpenSquare.UI
             WellbeingOverlay.Register(); // the other layers and households' satisfaction blended into one index (#126)
             ParkingOverlay.Register(); // parking taken, and the walk from car to door (#732)
             AffordabilityOverlay.Register(); // rents against incomes, and the households displaced (#754)
+            FlowLinesOverlay.Register(); // the goods map's flow lines (#723)
             EconomyLensOverlay.Register(); // goods on their way, residents working in other towns, firms in need (#723, #682, #753)
             HarvestOverlay.Register(); // fields, woods and fishing grounds: food and timber (#681)
             CityProblemsPanel.Register(); // the five worst problems, each with Go to and its map mode (#665)
@@ -751,7 +779,9 @@ namespace OpenSquare.UI
                 },
                 Hint = () => road.Hint(),
             });
+            // TRANSLATORS: "Track": A text in the hud, beside the road icon. Short text: keep the translation short too
             Tool("track.straight", "Track", IconKind.Road, RoadTool.Mode.StraightRoad);
+            // TRANSLATORS: "Curved track": A text in the hud, beside the curved road icon. Short text: keep the translation short too
             Tool("track.curved", "Curved track", IconKind.CurvedRoad, RoadTool.Mode.CurvedRoad);
             HudRegistry.Register(new HudMenu { Group = group, Name = "Rail and tram track", Icon = IconKind.Train });
 
@@ -824,7 +854,18 @@ namespace OpenSquare.UI
             RailPickerOptions.Register(presetId =>
             {
                 bool walls = OnTrack() && RoadSupplements.Has(RoadTool.Section, RoadSupplement.NoiseWalls);
+                // The conductor rail's side and contact the player chose stay through a change of another axis (#1177).
+                byte railSide = RoadTool.Section?.ThirdRailSideChoice ?? 0, railContact = RoadTool.Section?.ThirdRailContactChoice ?? 0;
                 Pick(presetId);
+                if ((railSide != 0 || railContact != 0) && ThirdRailChoices.Offers(RoadTool.Section))
+                {
+                    CrossSection kept = RoadTool.Section.Clone();
+                    kept.ThirdRailContactChoice = railContact;
+                    kept.ThirdRailSideChoice = railSide;
+                    // A side that no longer fits between the tracks (fewer tracks, closer) goes back to the kind's rule.
+                    if (railSide != 0 && ThirdRailChoices.Refusal(kept, ThirdRailChoices.SideOf(railSide), ThirdRailChoices.Contact(kept)) != null) kept.ThirdRailSideChoice = 0;
+                    RoadTool.Section = kept;
+                }
                 if (walls && !RoadSupplements.Has(RoadTool.Section, RoadSupplement.NoiseWalls))
                 {
                     CrossSection walled = RoadSupplements.Toggle(RoadTool.Section, RoadSupplement.NoiseWalls);
@@ -918,6 +959,8 @@ namespace OpenSquare.UI
                 case RoadPresets.Footpath: return "signpost";
                 case RoadPresets.TramAvenue: return "train-front"; // tracks down the middle of an avenue, not the tram street's tram-front
                 case RoadPresets.SharedPath: return "split";       // walkers and cyclists side by side
+                case RoadPresets.Trail: return "backpack";         // a dirt footpath for hikers (#1138), not the gravel road's mountain
+                case RoadPresets.GravelRoute: return "waypoints";  // a gravel cycle route (#1138), not the cycle track's bike
             }
 
             return preset.Class switch

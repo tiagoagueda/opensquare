@@ -52,6 +52,7 @@ namespace OpenSquare.UI
             status.Clear();
             var title = Ui.Box("os-photo-row");
             title.Add(new Icon(IconKind.Camera).Classes("os-icon-spaced"));
+            // TRANSLATORS: A label in the cinematic panel (element os-grow). Short text: keep the translation short too
             title.Add(Ui.Text("Cinematic camera", "os-grow"));
             title.Add(Ui.Raw(Summary(), "os-photo-value"));
             status.Add(title);
@@ -82,6 +83,7 @@ namespace OpenSquare.UI
             status.Add(buttons);
         }
 
+        // TRANSLATORS: A text in the cinematic panel. {0} is a value
         static string Seconds(float s) => Translations.T("{0:0.#} s", s);
 
         static string Summary()
@@ -89,9 +91,11 @@ namespace OpenSquare.UI
             CinematicPath path = CinematicCamera.Path;
             if (path.Count == 0)
             {
+                // TRANSLATORS: A text in the cinematic panel. Short text: keep the translation short too
                 return Translations.T("No keyframes");
             }
 
+            // TRANSLATORS: A text in the cinematic panel. {0} is the count; {1} is the duration
             return Translations.N(path.Count, "{0} key, {1:0.#} s", "{0} keys, {1:0.#} s", path.Duration);
         }
     }
@@ -127,12 +131,15 @@ namespace OpenSquare.UI
                     }
 
                     var text = new System.Text.StringBuilder();
+                    // TRANSLATORS: Console output in the cinematic commands. {0} is the count; {1} is the duration; {2} is the loop
                     text.Append(Translations.N(path.Count, "{0} keyframe, {1:0.#} s, {2}.", "{0} keyframes, {1:0.#} s, {2}.",
                         path.Duration,
+                        // TRANSLATORS: "looping": Console output in the cinematic commands. Short text: keep the translation short too | "once": Console output in the cinematic commands. Short text: keep the translation short too
                         path.Loop ? Translations.T("looping") : Translations.T("once")));
                     for (int i = 0; i < path.Count; i++)
                     {
                         CinematicKey k = path.Keys[i];
+                        // TRANSLATORS: Console output in the cinematic commands. {0} is a value; {1} is the time; {2} is a value; {3} is a value; {4} is the yaw; {5} is a length
                         text.Append('\n').Append(Translations.T("{0}. at {1:0.#} s: x {2:0}, z {3:0}, facing {4:0}°, {5} away",
                             i + 1, k.Time, k.X, k.Z, k.Yaw, Core.Setup.DisplayUnits.Length(k.Distance)));
                     }
@@ -140,7 +147,9 @@ namespace OpenSquare.UI
                     return text.ToString();
                 case "add":
                     return CinematicCamera.AddKeyframe()
+                        // TRANSLATORS: Console output in the cinematic commands. {0} is the count
                         ? Translations.T("Keyframe {0} added.", path.Count)
+                        // TRANSLATORS: Console output in the cinematic commands. {0} is the max keys
                         : Translations.T("No keyframe added: the path is full ({0}) or playing.", CinematicPath.MaxKeys);
                 case "undo":
                     return CinematicCamera.RemoveLastKeyframe()
@@ -148,13 +157,16 @@ namespace OpenSquare.UI
                         : Translations.T("No keyframe to remove.");
                 case "clear":
                     CinematicCamera.ClearKeyframes();
+                    // TRANSLATORS: Console output in the cinematic commands. Short text: keep the translation short too
                     return Translations.T("Keyframes cleared.");
                 case "play":
                     return CinematicCamera.Play()
+                        // TRANSLATORS: Console output in the cinematic commands. {0} is the duration
                         ? Translations.T("Playing {0:0.#} s. Esc stops.", path.Duration)
                         : Translations.T("A path needs two keyframes at least.");
                 case "stop":
                     CinematicCamera.Stop();
+                    // TRANSLATORS: Console output in the cinematic commands. Short text: keep the translation short too
                     return Translations.T("Stopped.");
                 case "loop":
                     CinematicCamera.Loop = !CinematicCamera.Loop;
@@ -162,14 +174,17 @@ namespace OpenSquare.UI
                 case "go":
                     if (args.Length > 1 && int.TryParse(args[1], out int n) && CinematicCamera.GoToKeyframe(n - 1))
                     {
+                        // TRANSLATORS: Console output in the cinematic commands. {0} is a value
                         return Translations.T("At keyframe {0}.", n);
                     }
 
+                    // TRANSLATORS: Console output in the cinematic commands. {0} is the max
                     return Translations.T("Usage: cinematic go <1-{0}>", Math.Max(1, path.Count));
                 case "seconds":
                     if (args.Length > 1 && float.TryParse(args[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float s))
                     {
                         CinematicCamera.Gap = s;
+                        // TRANSLATORS: Console output in the cinematic commands. {0} is the gap
                         return Translations.T("{0:0.#} s between keyframes.", CinematicCamera.Gap);
                     }
 

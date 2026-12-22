@@ -159,6 +159,7 @@ namespace OpenSquare.Simulation.Shipping
                 if (!shortNow) continue;
                 var where = new float3(c.Xs[0], 0f, c.Zs[0]);
                 NotificationFeed.Post(DisasterDamage.Clock(em).CalendarMs, NotificationArea.Utilities, Importance.Warning, Translations.T("Canal short of water"),
+                    // TRANSLATORS: A text in the canal lock session. {0} is a value; {1} is a volume; {2} is a volume
                     Translations.T("The locks of canal {0} use {1} a day, and the water it fills from gives {2} a day: its pounds run low and boats are delayed at its locks until they fill again. Fewer lockings, or a canal from a larger river, would do.",
                         c.Id, Core.Setup.DisplayUnits.Volume(Waterworks.NavigationDemandM3s(c) * 86_400d), Core.Setup.DisplayUnits.Volume(c.SupplyM3s * 86_400d)), where);
             }

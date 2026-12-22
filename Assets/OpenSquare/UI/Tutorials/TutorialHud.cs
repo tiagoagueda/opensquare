@@ -159,9 +159,11 @@ namespace OpenSquare.UI
             long value = (long)Math.Ceiling(c.Value);
             if (c.Stat == "population" && (c.Op == ComparisonOp.AtLeast || c.Op == ComparisonOp.Above))
             {
+                // TRANSLATORS: A text in the tutorial session. {0} is the above
                 return Translations.T("Needs a town of {0} people or more.", c.Op == ComparisonOp.Above ? value + 1 : value);
             }
 
+            // TRANSLATORS: A text in the tutorial session. {0} is the to string
             return Translations.T("Not yet: this lesson needs {0}.", c.ToString());
         }
 
@@ -275,10 +277,14 @@ namespace OpenSquare.UI
 
             m_Waiting = new Icon("hourglass").Classes("os-icon-sm", "os-faint");
             Ui.LocaliseTooltip(m_Waiting, "This step moves on by itself once it is done.");
+            // TRANSLATORS: A button label in the tutorial hud (element os-primary). Short text: keep the translation short too
             m_Next = Ui.Button("Next", () => m_Run?.Next(), "os-primary");
             m_Next.name = "tutorial.next"; // for scripted runs (-osuiscript)
+            // TRANSLATORS: A button label in the tutorial hud, beside the next icon. Short text: keep the translation short too
             m_Skip = Ui.IconButton(IconKind.Next, "Skip step", () => m_Run?.Next(), "os-quiet");
+            // TRANSLATORS: A button label in the tutorial hud, beside the restore icon. Short text: keep the translation short too
             m_Restart = Ui.IconButton(IconKind.Restore, "Restart", () => m_Run?.Restart(), "os-quiet");
+            // TRANSLATORS: A button label in the tutorial hud, beside the none icon. Short text: keep the translation short too
             // Hints come only when asked (the maintainer's decision on #642): the bulb shows the step's hint, a second press hides it.
             m_Hint = Ui.IconButton(IconKind.None, "Hint", ToggleHint, "os-quiet");
             m_Hint.Q<Icon>().GlyphName = "lightbulb";
@@ -551,6 +557,7 @@ namespace OpenSquare.UI
                 : m_Run.Tutorial.Icon != Tutorial.DefaultIcon && GlyphPictures.Has(m_Run.Tutorial.Icon) ? m_Run.Tutorial.Icon : null;
             m_Frame.SetIcon(icon);
             ShowDots(m_Run.StepIndex, total);
+            // TRANSLATORS: A tooltip in the tutorial hud. {0} is the step index; {1} is the total
             m_Dots.tooltip = Translations.T("{0} of {1}", m_Run.StepIndex + 1, total);
             m_Text.text = Translations.TP(package, step.Text);
             bool hasHint = !string.IsNullOrEmpty(step.Hint);

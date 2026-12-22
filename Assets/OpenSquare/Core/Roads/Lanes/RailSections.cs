@@ -20,6 +20,7 @@ namespace OpenSquare.Core.Roads.Lanes
         public const long GaugeChangerCentsPerMetre = 25_000_000;
         public const float GaugeChangerSpeed = 15f / 3.6f;
 
+        // TRANSLATORS: A name or label in the rail sections. Short text: keep the translation short too
         /// <summary>
         /// A gauge changer: a short double track where variable-gauge trains
         /// (Spain's high-speed trains between standard-gauge high-speed lines
@@ -39,6 +40,7 @@ namespace OpenSquare.Core.Roads.Lanes
         {
             string id = GaugeChangers.Id(firstMm, secondMm);
             if (!GaugeChangers.TryParse(id, out int first, out _)) return null;
+            // TRANSLATORS: A name or label in the rail sections. Short text: keep the translation short too
             string name = Localization.Translations.Mark("Gauge changer") + " " +
                           firstMm.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/" + secondMm.ToString(System.Globalization.CultureInfo.InvariantCulture) + " mm";
             return GaugeChangerOf(id, name, first);
@@ -173,7 +175,10 @@ namespace OpenSquare.Core.Roads.Lanes
             return empty;
         }
 
-        /// <summary>How far a platform's edge stands from the middle of a railway, metres: 1.7 m beyond the outer track's centre.</summary>
+        /// <summary>
+        /// How far a platform's edge stands from the middle of a railway, metres: 1.7 m beyond the outer track's centre;
+        /// beside a maglev's guideway, just clear of its beam or trough and the cars round it (#1178, <see cref="MaglevGuideway.PlatformEdgeOffset"/>).
+        /// </summary>
         public static float PlatformEdge(CrossSection section)
         {
             float outer = 0f;
@@ -182,6 +187,11 @@ namespace OpenSquare.Core.Roads.Lanes
                 if (section.Lanes[i].Type != LaneType.Rail) continue;
                 float2 edges = section.LaneEdges(i);
                 outer = math.max(outer, math.abs((edges.x + edges.y) * 0.5f));
+            }
+
+            if (RailOf(section) is RailCrossSection rail && RailRules.Current.LookOf(rail.Kind) == TrackLook.Guideway)
+            {
+                return outer + MaglevGuideway.PlatformEdgeOffset(rail.Trough);   // #1178
             }
 
             return outer + 1.7f;

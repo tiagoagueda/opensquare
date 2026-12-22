@@ -360,6 +360,7 @@ namespace OpenSquare.Presentation.Utilities
             {
                 case BuildDamCommand build when build.Done:
                     LastMessage = build.Reason != null ? Translations.T(build.Reason)
+                        // TRANSLATORS: A text in the dam tool. {0} is a number
                         : Translations.T("Building has started: {0} days.", DisplayUnits.Count(build.Plan?.BuildDays ?? 0))
                           + (build.CostCents > 0 ? " " + DisplayUnits.Money(build.CostCents / 100.0) : string.Empty);
                     m_Pending = null;
@@ -436,8 +437,11 @@ namespace OpenSquare.Presentation.Utilities
         {
             string hint = ModeHint();
             if (m_HoverDam == null || hint == null) return hint;
+            // TRANSLATORS: A text in the dam tool. {0} is the display
             string keys = Translations.T("{0} chooses the site of a new village for the people its reservoir puts out.", KeyInput.Display(KeyIds.DamVillage));
+            // TRANSLATORS: A text in the dam tool. {0} is the display; {1} is the display
             if (m_HoverDam.Built) keys = Translations.T("{0} changes how it is operated; {1} builds a road along its crest.", KeyInput.Display(KeyIds.DamMode), KeyInput.Display(KeyIds.DamCrestRoad)) + " " + keys;
+            // TRANSLATORS: A text in the dam tool. {0} is the display
             if (m_HoverDam.Built && m_HoverDam.Safety != null && m_HoverDam.Safety.Gated) keys += " " + Translations.T("{0} changes how its gates are worked.", KeyInput.Display(KeyIds.DamGates));
             return hint + "\n" + keys;
         }
@@ -499,6 +503,7 @@ namespace OpenSquare.Presentation.Utilities
 
         // What to do with the wall's line fixed: the keys. The plan's figures are on the card (Quote).
         static string Describe() =>
+            // TRANSLATORS: A text in the dam tool. {0} is the display; {1} is the display; {2} is a height; {3} is the display; {4} is the display; {5} is the display; {6} is the display
             Translations.T("{0} and {1} set the crest (Shift: {2}), {3} the type, {4} the spillway's design flood, {5} its gates; {6} builds, Esc redraws the line.",
                 KeyInput.Display(KeyIds.StepMore), KeyInput.Display(KeyIds.StepLess), DisplayUnits.Height(5), KeyInput.Display(KeyIds.DamType),
                 KeyInput.Display(KeyIds.DamFlood), KeyInput.Display(KeyIds.DamGates), KeyInput.Display(KeyIds.Confirm));
@@ -508,6 +513,7 @@ namespace OpenSquare.Presentation.Utilities
         void Quote(ref CostQuote quote)
         {
             DamPlan p = m_Plan;
+            // TRANSLATORS: A text in the dam tool. {0} is a height
             string crest = Translations.T("Crest {0}.", DisplayUnits.Height(m_Crest));
             if (p.Reason != null)
             {
@@ -516,20 +522,26 @@ namespace OpenSquare.Presentation.Utilities
             }
 
             string type = Translations.T(DamDesign.Name(p.Type)) + (m_Type == null ? " " + Translations.T("(the cheapest that fits)") : string.Empty);
+            // TRANSLATORS: A text in the dam tool. {0} is the type; {1} is a length; {2} is a height; {3} is a volume
             string wall = Translations.T("{0}: {1} long, {2} above the river bed, {3} of material.", type,
                 DisplayUnits.Length(p.LengthM), DisplayUnits.Height(p.HeightM), DisplayUnits.Volume(p.WallM3));
+            // TRANSLATORS: A text in the dam tool. {0} is a height; {1} is an area; {2} is a volume; {3} is a length
             string lake = Translations.T("Reservoir at full level ({0}): {1}, holding {2}, reaching {3} upstream.", DisplayUnits.Height(p.FullLevel),
                 DisplayUnits.Area(p.AreaM2), DisplayUnits.Volume(p.StoredM3), DisplayUnits.Length(p.ReachUpstreamM));
             if (p.ReachesEdge) lake += " " + Translations.T("It may reach further than shown.");
+            // TRANSLATORS: A text in the dam tool. {0} is the is na n; {1} is a flow
             string fill = Translations.T("About {0} days to fill at the river's mean flow of {1}.",
                 double.IsNaN(p.FillDays) ? "-" : DisplayUnits.Count((long)System.Math.Ceiling(p.FillDays)), DisplayUnits.Flow(p.MeanInflowM3s, "0.##"));
             fill += "\n" + DamFloodDesign.Describe(p);   // the spillway as chosen against its design flood (#584)
             DamLosses d = m_Drowned;
+            // TRANSLATORS: A text in the dam tool. {0} is a number; {1} is a number; {2} is a number; {3} is a number; {4} is a number; {5} is a number; {6} is a number; {7} is a number
             string drowned = Translations.T("It would drown {0} buildings ({1} households, {2} people; {3} businesses, {4} jobs), {5} roads, {6} railways, {7} utility facilities.",
                 DisplayUnits.Count(d.Buildings), DisplayUnits.Count(d.Households), DisplayUnits.Count(d.People), DisplayUnits.Count(d.Businesses),
                 DisplayUnits.Count(d.Jobs), DisplayUnits.Count(d.Roads), DisplayUnits.Count(d.Railways), DisplayUnits.Count(d.Facilities));
+            // TRANSLATORS: A text in the dam tool. {0} is an area; {1} is an area; {2} is an area; {3} is an area
             string land = Translations.T("Land lost: {0} of farmland, {1} of forest and open land, {2} of protected nature, {3} of heritage.",
                 DisplayUnits.Area(d.FarmlandM2), DisplayUnits.Area(d.NaturalM2), DisplayUnits.Area(d.ProtectedNatureM2), DisplayUnits.Area(d.HeritageM2));
+            // TRANSLATORS: A text in the dam tool. {0} is an amount of money; {1} is an amount of money; {2} is an amount of money
             string bought = Translations.T("Land and buildings bought {0}, roads and lines moved {1}, resettlement grants {2}.",
                 DisplayUnits.Money(DamLossRules.ExpropriationCents(d) / 100.0), DisplayUnits.Money(DamLossRules.RelocationCents(d) / 100.0),
                 DisplayUnits.Money(DamLossRules.CompensationCents(d) / 100.0));

@@ -36,23 +36,29 @@ namespace OpenSquare.UI
                     if (SystemMedia.Controlling) return SystemMediaNow();
                     if (!MusicPlayer.Enabled) return Translations.T("Music is off (settings, Music tab).");
                     return player.NowPlaying == null
+                        // TRANSLATORS: Console output in the audio console. {0} is the count
                         ? Translations.N(player.Tracks.Count(MusicPlayer.IsIncluded), "Nothing playing; {0} track in the playlist.", "Nothing playing; {0} tracks in the playlist.")
+                        // TRANSLATORS: "Paused: {0}": Console output in the audio console. {0} is the now playing | "Now playing: {0}": Console output in the audio console. {0} is the now playing
                         : player.Paused ? Translations.T("Paused: {0}", player.NowPlaying) : Translations.T("Now playing: {0}", player.NowPlaying);
                 case "next":
                     MusicControls.Next();
+                    // TRANSLATORS: Console output in the audio console. Short text: keep the translation short too
                     return Translations.T("Next track.");
                 case "previous":
                 case "prev":
                     MusicControls.Previous();
+                    // TRANSLATORS: Console output in the audio console. Short text: keep the translation short too
                     return Translations.T("Previous track.");
                 case "pause":
                     if (SystemMedia.Controlling)
                     {
                         SystemMedia.PlayPause();
+                        // TRANSLATORS: "Play or pause sent to {0}.": Console output in the audio console. {0} is the app name | "the system": Console output in the audio console. Short text: keep the translation short too
                         return Translations.T("Play or pause sent to {0}.", SystemMedia.Info.AppName ?? Translations.T("the system"));
                     }
 
                     player.TogglePause();
+                    // TRANSLATORS: "Music paused.": Console output in the audio console. Short text: keep the translation short too | "Music playing.": Console output in the audio console. Short text: keep the translation short too
                     return player.Paused ? Translations.T("Music paused.") : Translations.T("Music playing.");
                 case "source":
                     return Source(args);
@@ -63,10 +69,12 @@ namespace OpenSquare.UI
                     {
                         MusicTrack t = player.Tracks[i];
                         text.Append(t == player.Current ? "▶ " : "  ").Append(i + 1).Append(". ").Append(t.Title)
+                            // TRANSLATORS: Console output in the audio console. Short text: keep the translation short too
                             .Append(MusicPlayer.IsIncluded(t) ? string.Empty : "  " + Translations.T("(left out)"))
                             .Append("  [").Append(t.Key).Append("]\n");
                     }
 
+                    // TRANSLATORS: Console output in the audio console. Short text: keep the translation short too
                     return text.Length == 0 ? Translations.T("No music.") : text.ToString().TrimEnd();
                 }
                 case "play":
@@ -76,9 +84,11 @@ namespace OpenSquare.UI
                     }
 
                     player.Play(player.Tracks[n - 1]);
+                    // TRANSLATORS: Console output in the audio console. {0} is the title
                     return Translations.T("Now playing: {0}", player.Tracks[n - 1].Title);
                 case "rescan":
                     player.Rescan();
+                    // TRANSLATORS: Console output in the audio console. {0} is the count
                     return Translations.N(player.Tracks.Count, "{0} track.", "{0} tracks.");
                 default:
                     return Translations.T("Use: music, music next, music previous, music pause, music list, music play <number>, music rescan or music source [game|system|auto].");
@@ -106,6 +116,7 @@ namespace OpenSquare.UI
 
             var text = new StringBuilder();
             text.Append(MusicControls.SourceName(settings.MusicSource)).Append('\n');
+            // TRANSLATORS: Console output in the audio console. {0} is the status
             text.Append(Translations.T("System media: {0}", SystemMedia.Status));
             if (SystemMedia.Controlling) text.Append('\n').Append(SystemMediaNow());
             return text.ToString();
@@ -117,6 +128,7 @@ namespace OpenSquare.UI
             if (!SystemMedia.KnowsWhatIsPlaying) return Translations.T("The controls send media keys; the system does not say what plays.");
             if (!info.HasSession) return Translations.T("No app is playing music.");
             string what = MusicControls.SystemMediaTooltip(info);
+            // TRANSLATORS: Console output in the audio console. {0} is the what
             return info.Playback == ExternalPlayback.Playing ? what : Translations.T("Paused. {0}", what);
         }
 
@@ -147,6 +159,7 @@ namespace OpenSquare.UI
                 }
                 case "play":
                     if (args.Length < 2) return Translations.T("Use: sound play <id>, with an id from sound list.");
+                    // TRANSLATORS: "Playing {0}.": Console output in the audio console. {0} is the args | "No sound '{0}'.": Console output in the audio console. {0} is the args
                     return GameSounds.Play(args[1]) ? Translations.T("Playing {0}.", args[1]) : Translations.T("No sound '{0}'.", args[1]);
                 case "ambience":
                 {
@@ -163,6 +176,7 @@ namespace OpenSquare.UI
                 }
                 case "reload":
                     AudioSystem.LoadInstalled();
+                    // TRANSLATORS: Console output in the audio console. {0} is the count; {1} is the count; {2} is the count
                     return Translations.T("Sounds: {0}. Music tracks: {1}. Packages: {2}.",
                         AudioSystem.Catalog.Sounds.Count, AudioSystem.Catalog.Music.Count, AudioSystem.Catalog.Packages.Count);
                 default:

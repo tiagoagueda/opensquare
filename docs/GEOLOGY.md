@@ -76,7 +76,11 @@ reads the map's tile caches. A few thousand columns per update are fine.
 limestone, sandstone, granite and schist most common; volcanic, coal and
 salt rare), then the landscape on top: alluvium on valley floors below
 400 m, coastal marsh and dunes on low coasts and shallow sea floors, hard
-rock in mountains above 900 m, peat on wet flat uplands. The layer is not
+rock in mountains above 900 m, peat on wet flat uplands. On a map laid out
+by side with a base elevation (`Shape` 3, issue #960) these heights are
+reckoned above the base, so a plateau at 900 m is not all hard rock and
+its valleys still get alluvium; the coast's rules keep the height above
+the sea. The layer is not
 stored; it is regenerated, and only changes save. The land cover a new
 invented map starts with reads it (issue #956, [MAPS.md](MAPS.md) "Woods,
 heath and rock on invented maps"): bog and marsh ground become wetland, hard

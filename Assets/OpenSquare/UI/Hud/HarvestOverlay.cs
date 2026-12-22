@@ -129,22 +129,31 @@ namespace OpenSquare.UI
             {
                 case HarvestView.Woods:
                     yield return Row(Colour(HarvestView.Woods, (int)HarvestLens.WoodClass.Ready), Translations.T("Ready to fell"));
+                    // TRANSLATORS: A row in a panel in the harvest overlay. Short text: keep the translation short too
                     yield return Row(Colour(HarvestView.Woods, (int)HarvestLens.WoodClass.Growing), Translations.T("Growing"));
+                    // TRANSLATORS: A row in a panel in the harvest overlay. Short text: keep the translation short too
                     yield return Row(Colour(HarvestView.Woods, (int)HarvestLens.WoodClass.Young), Translations.T("Young"));
                     yield return Row(Colour(HarvestView.Woods, (int)HarvestLens.WoodClass.Reserve), Translations.T("Reserve: never felled"));
                     yield return Row(Colour(HarvestView.Woods, (int)HarvestLens.WoodClass.Cleared), Translations.T("Felled or burnt, regrowing"));
                     break;
                 case HarvestView.Fish:
+                    // TRANSLATORS: A row in a panel in the harvest overlay. Short text: keep the translation short too
                     yield return Row(Colour(HarvestView.Fish, (int)HarvestLens.FishClass.Healthy), Translations.T("Healthy stock"));
+                    // TRANSLATORS: A row in a panel in the harvest overlay. Short text: keep the translation short too
                     yield return Row(Colour(HarvestView.Fish, (int)HarvestLens.FishClass.FishedHard), Translations.T("Fished hard"));
+                    // TRANSLATORS: A row in a panel in the harvest overlay. Short text: keep the translation short too
                     yield return Row(Colour(HarvestView.Fish, (int)HarvestLens.FishClass.Collapsing), Translations.T("Collapsing"));
                     yield return Row(Colour(HarvestView.Fish, (int)HarvestLens.FishClass.Reserve), Translations.T("Marine reserve: nobody fishes it"));
                     break;
                 default:
+                    // TRANSLATORS: A row in a panel in the harvest overlay. Short text: keep the translation short too
                     yield return Row(Colour(HarvestView.Fields, (int)HarvestLens.FieldClass.Ripe), Translations.T("Ripe"));
+                    // TRANSLATORS: A row in a panel in the harvest overlay. Short text: keep the translation short too
                     yield return Row(Colour(HarvestView.Fields, (int)HarvestLens.FieldClass.Growing), Translations.T("Growing"));
+                    // TRANSLATORS: A row in a panel in the harvest overlay. Short text: keep the translation short too
                     yield return Row(Colour(HarvestView.Fields, (int)HarvestLens.FieldClass.Sown), Translations.T("Sown"));
                     yield return Row(Colour(HarvestView.Fields, (int)HarvestLens.FieldClass.Bare), Translations.T("Bare or fallow"));
+                    // TRANSLATORS: A row in a panel in the harvest overlay. Short text: keep the translation short too
                     yield return Row(Colour(HarvestView.Fields, (int)HarvestLens.FieldClass.GrowingWatered), Translations.T("Darker: irrigated"));
                     yield return Row(Colour(HarvestView.Fields, (int)HarvestLens.FieldClass.Poor), Translations.T("Poor last harvest: drought or frost"));
                     break;
@@ -154,6 +163,7 @@ namespace OpenSquare.UI
             yield return new MapLegend.Entry
             {
                 Colour = UiColours.Clear,
+                // TRANSLATORS: A map lens title in the harvest overlay. {0} is the view name
                 Name = Translations.T("Showing: {0} (click for the next)", ViewName(snapshot.View)),
                 IsPicked = () => false,
                 Pick = () => s_View = (HarvestView)(((int)s_View + 1) % 3),
@@ -163,8 +173,11 @@ namespace OpenSquare.UI
         /// <summary>The name of a view, translated.</summary>
         public static string ViewName(HarvestView view) => view switch
         {
+            // TRANSLATORS: A text in the harvest overlay. Short text: keep the translation short too
             HarvestView.Woods => Translations.T("woods"),
+            // TRANSLATORS: A text in the harvest overlay. Short text: keep the translation short too
             HarvestView.Fish => Translations.T("fishing grounds"),
+            // TRANSLATORS: A text in the harvest overlay. Short text: keep the translation short too
             _ => Translations.T("fields"),
         };
 
@@ -191,9 +204,11 @@ namespace OpenSquare.UI
                 if (f.Irrigated) watered++;
             }
 
+            // TRANSLATORS: A text in the harvest overlay. {0} is a number; {1} is a number; {2} is a number; {3} is a number
             string town = Translations.T("Town: {0} fields, {1} ripe, {2} irrigated, {3} with a poor last harvest.",
                 DisplayUnits.Count(fields.Count), DisplayUnits.Count(ripe), DisplayUnits.Count(watered), DisplayUnits.Count(poor));
             string place = fields.TryGetAt(at.x, at.y, out FarmField here)
+                // TRANSLATORS: A text in the harvest overlay. {0} is the crop; {1} is the stage
                 ? Translations.T("Where the camera looks: {0}, {1}.", HarvestText.Crop(here), HarvestText.Stage(here.Stage))
                 : Translations.T("Where the camera looks: no field.");
             return place + "\n" + town;
@@ -203,10 +218,13 @@ namespace OpenSquare.UI
         {
             if (stands == null || stands.Count == 0) return Translations.T("No woods on the map.");
             stands.Totals(out double hectares, out double cubicMetres, out double matureCubicMetres);
+            // TRANSLATORS: A text in the harvest overlay. {0} is an area; {1} is a volume; {2} is a volume
             string town = Translations.T("Town: {0} of woods holding {1} of timber, {2} of it ready to fell.",
                 DisplayUnits.Area(hectares * 10_000.0), DisplayUnits.Volume(cubicMetres), DisplayUnits.Volume(matureCubicMetres));
             string place = stands.TryGetAt(at.x, at.y, out Stand here)
+                // TRANSLATORS: A text in the harvest overlay. {0} is the kind; {1} is the n; {2} is a mass
                 ? Translations.T("Where the camera looks: {0}, {1}, {2} of timber.", HarvestText.Kind(here.Kind),
+                    // TRANSLATORS: A text in the harvest overlay. {0} is the count
                     Translations.N((int)System.Math.Round(here.AgeYears), "{0} year old", "{0} years old"), DisplayUnits.Mass(HarvestLens.StandTonnes(here), "#,0"))
                 : Translations.T("Where the camera looks: no woods.");
             return place + "\n" + town;
@@ -216,9 +234,11 @@ namespace OpenSquare.UI
         {
             if (grounds == null || grounds.Count == 0) return Translations.T("No water to fish on the map.");
             grounds.Totals(out double squareKm, out double capacityTonnes, out double stockTonnes);
+            // TRANSLATORS: A text in the harvest overlay. {0} is a mass; {1} is an area; {2} is a mass
             string town = Translations.T("Town: {0} of fish in {1} of water, of {2} at most.", DisplayUnits.Mass(stockTonnes, "#,0"),
                 DisplayUnits.Area(squareKm * 1_000_000.0), DisplayUnits.Mass(capacityTonnes, "#,0"));
             string place = grounds.TryGetAt(at.x, at.y, out Ground here) && here.Kind != GroundKind.None
+                // TRANSLATORS: A text in the harvest overlay. {0} is the ground; {1} is a mass; {2} is a mass
                 ? Translations.T("Where the camera looks: {0}, {1} of {2} left.", HarvestText.Ground(here.Kind), DisplayUnits.Mass(here.StockTonnes, "#,0"),
                     DisplayUnits.Mass(here.CapacityTonnes, "#,0"))
                 : Translations.T("Where the camera looks: no fishing ground.");
@@ -242,17 +262,23 @@ namespace OpenSquare.UI
 
         public static string Stage(FieldStage stage) => stage switch
         {
+            // TRANSLATORS: A text in the harvest text. Short text: keep the translation short too
             FieldStage.Sown => Translations.T("just sown"),
+            // TRANSLATORS: A text in the harvest text. Short text: keep the translation short too
             FieldStage.Growing => Translations.T("growing"),
             FieldStage.Ripe => Translations.T("ripe, waiting to be brought in"),
+            // TRANSLATORS: A text in the harvest text. Short text: keep the translation short too
             _ => Translations.T("bare"),
         };
 
+        // TRANSLATORS: "broadleaf wood": A text in the harvest text. Short text: keep the translation short too | "conifer wood": A text in the harvest text. Short text: keep the translation short too
         public static string Kind(TreeKind kind) => kind == TreeKind.Broadleaf ? Translations.T("broadleaf wood") : Translations.T("conifer wood");
 
         public static string Ground(GroundKind kind) => kind switch
         {
+            // TRANSLATORS: A text in the harvest text. Short text: keep the translation short too
             GroundKind.Coastal => Translations.T("coastal waters"),
+            // TRANSLATORS: A text in the harvest text. Short text: keep the translation short too
             GroundKind.Offshore => Translations.T("offshore waters"),
             GroundKind.Inland => Translations.T("river or lake"),
             _ => Translations.T("no fishing ground"),

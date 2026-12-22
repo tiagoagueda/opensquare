@@ -607,7 +607,8 @@ namespace OpenSquare.Core.Terrain
                     int gi = math.min(((key.X << HeightTile.Shift) + (i & HeightTile.Mask)) * step, d.SamplesX - 1);
                     int gj = math.min(((key.Z << HeightTile.Shift) + (i >> HeightTile.Shift)) * step, d.SamplesZ - 1);
                     float2 xz = d.Min + new float2(gi, gj) * d.CellSize;
-                    float level = lake ? m_Source.LakeSurfaceAt(d, xz) : m_Source.HollowLakeAt(d, xz, heights[i]);
+                    float level = lake ? m_Source.LakeSurfaceAt(d, xz) : float.NaN;
+                    if (float.IsNaN(level) && hollows) level = m_Source.HollowLakeAt(d, xz, heights[i]); // and a map laid out by side worn by water (#958)
                     if (!float.IsNaN(level))
                     {
                         surface[i] = level;

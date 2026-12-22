@@ -368,5 +368,223 @@ namespace OpenSquare.Core.Rail
         public static float RailCentreHeight => TopAboveRunningRail - ConductorHeight * 0.5f;
 
         static float Clamp01(float v) => v < 0f ? 0f : v > 1f ? 1f : v;
+
+        // ---------------------------------------------------------------- #1177: the contact, and sides per stretch
+
+        /// <summary>The contact's word, in a ruleset's <c>third_rail_contact</c> and the rail tool's words.</summary>
+        public static string ContactWord(ThirdRailContact contact) => contact switch
+        {
+            ThirdRailContact.Side => "side",
+            ThirdRailContact.Bottom => "bottom",
+            _ => "top",
+        };
+
+        /// <summary>A contact from its word (<see cref="ContactWord"/>), any case.</summary>
+        public static bool TryParseContact(string word, out ThirdRailContact contact)
+        {
+            foreach (ThirdRailContact c in new[] { ThirdRailContact.Top, ThirdRailContact.Side, ThirdRailContact.Bottom })
+            {
+                if (string.Equals(ContactWord(c), word?.Trim(), StringComparison.OrdinalIgnoreCase))
+                {
+                    contact = c;
+                    return true;
+                }
+            }
+
+            contact = ThirdRailContact.Top;
+            return false;
+        }
+
+        /// <summary>The side's word, as a ruleset's <c>third_rail_side</c> has it.</summary>
+        public static string SideWord(ThirdRailPlacement side) => side switch
+        {
+            ThirdRailPlacement.Inner => "inner",
+            ThirdRailPlacement.Left => "left",
+            ThirdRailPlacement.Right => "right",
+            ThirdRailPlacement.AwayFromPlatform => "away-from-platform",
+            _ => "outer",
+        };
+
+        /// <summary>A side from its word (<see cref="SideWord"/>), any case.</summary>
+        public static bool TryParseSide(string word, out ThirdRailPlacement side)
+        {
+            foreach (ThirdRailPlacement p in (ThirdRailPlacement[])Enum.GetValues(typeof(ThirdRailPlacement)))
+            {
+                if (string.Equals(SideWord(p), word?.Trim(), StringComparison.OrdinalIgnoreCase))
+                {
+                    side = p;
+                    return true;
+                }
+            }
+
+            side = ThirdRailPlacement.Outer;
+            return false;
+        }
+
+        /// <summary>The bottom-contact rail's top above the running rails' top, metres: it hangs higher, the shoe pressing up under it.</summary>
+        public const float BottomContactTopAboveRunningRail = 0.2f;
+
+        /// <summary>The conductor rail's top above the running rails' top for a contact, metres (#1177).</summary>
+        public static float TopAbove(ThirdRailContact contact) => contact == ThirdRailContact.Bottom ? BottomContactTopAboveRunningRail : TopAboveRunningRail;
+
+        /// <summary>
+        /// The cover over a conductor rail (#1177), relative to the rail: its middle <see cref="CoverShape.Outward"/> metres from the rail's
+        /// middle away from the track, <see cref="CoverShape.Width"/> wide, its underside <see cref="CoverShape.Above"/> over the rail's top,
+        /// <see cref="CoverShape.Thickness"/> thick; <see cref="CoverShape.Skirt"/> metres of hood hanging down its outer edge (bottom contact).
+        /// </summary>
+        public readonly struct CoverShape
+        {
+            public readonly float Outward, Width, Above, Thickness, Skirt;
+
+            public CoverShape(float outward, float width, float above, float thickness, float skirt)
+            {
+                Outward = outward;
+                Width = width;
+                Above = above;
+                Thickness = thickness;
+                Skirt = skirt;
+            }
+        }
+
+        /// <summary>
+        /// The cover a contact needs (#1177): top contact a board held over the rail and reaching past its outer side, the shoe
+        /// sliding on the rail's top beneath it; side contact a board lying on the rail's top, the shoe pressing on its track
+        /// side; bottom contact a hood over the top and down the outer side, the shoe running under the rail.
+        /// </summary>
+        public static CoverShape CoverFor(ThirdRailContact contact)
+        {
+            float half = ConductorWidth * 0.5f;
+            switch (contact)
+            {
+                case ThirdRailContact.Side:
+                    return new CoverShape(0.02f, ConductorWidth + 0.08f, 0.005f, CoverThickness, 0f);
+                case ThirdRailContact.Bottom:
+                    return new CoverShape(0.01f, ConductorWidth + 0.06f, 0.01f, CoverThickness, ConductorHeight + 0.02f);
+                default:
+                    return new CoverShape((half + CoverOverhang) * 0.5f, half + CoverOverhang, CoverAbove, CoverThickness, 0f);
+            }
+        }
+
+        /// <summary>
+        /// How far ahead of a platform's end the rail has already moved to the side away from it (#1177), metres: a train
+        /// standing at the platform with its last car past the end still has its shoes on the rail.
+        /// </summary>
+        public const float PlatformApproach = 10f;
+
+        /// <summary>Half the gap where the rail changes sides along a stretch (#1177), metres: a ramp down, a short clear stretch, a ramp up.</summary>
+        public const float SideChangeHalfGap = RampLength + 0.6f;
+
+        /// <summary>A length of conductor rail and the side of its track it lies, -1 left and +1 right (#1177).</summary>
+        public readonly struct SidedPiece
+        {
+            public readonly ThirdRailPiece Piece;
+            public readonly int Side;
+
+            public SidedPiece(ThirdRailPiece piece, int side)
+            {
+                Piece = piece;
+                Side = side;
+            }
+        }
+
+        /// <summary>
+        /// The conductor rail along one track of a segment by the away-from-platform rule (#1177): on <paramref name="usualSide"/>
+        /// (the outer side, say), but along each platform beside the track (from, to: metres along the segment; side: -1 left,
+        /// +1 right of the track) and <see cref="PlatformApproach"/> beyond its ends on the side away from it. Where the side
+        /// changes the rail stops in a gap of 2 × <see cref="SideChangeHalfGap"/>, ramped at both ends as at a junction;
+        /// <paramref name="pieces"/> are the rail's lengths before that (<see cref="Pieces"/>). A platform on both sides
+        /// of the track leaves the rail where it was.
+        /// </summary>
+        public static List<SidedPiece> AwayFromPlatforms(List<ThirdRailPiece> pieces, int usualSide, IReadOnlyList<(float from, float to, int side)> platforms)
+        {
+            var result = new List<SidedPiece>();
+            // Where along the segment the rail wants to be on the other side: the platforms' spans with their approaches, merged.
+            var spans = new List<(float from, float to, int side)>();
+            if (platforms != null)
+            {
+                foreach ((float from, float to, int side) in platforms)
+                {
+                    if (side == 0) continue;
+                    spans.Add((Math.Min(from, to) - PlatformApproach, Math.Max(from, to) + PlatformApproach, -Math.Sign(side)));
+                }
+            }
+
+            spans.Sort((a, b) => a.from.CompareTo(b.from));
+            var merged = new List<(float from, float to, int side)>();
+            foreach ((float from, float to, int side) span in spans)
+            {
+                if (merged.Count > 0 && span.from <= merged[merged.Count - 1].to)
+                {
+                    (float f, float t, int s) last = merged[merged.Count - 1];
+                    // Platforms on both sides: the rail stays where it usually is there.
+                    merged[merged.Count - 1] = (last.f, Math.Max(last.t, span.to), last.s == span.side ? last.s : usualSide);
+                }
+                else
+                {
+                    merged.Add(span);
+                }
+            }
+
+            foreach (ThirdRailPiece piece in pieces)
+            {
+                // The places along the piece where the side changes, and the side after each.
+                var cuts = new List<(float at, int after)>();
+                int side = SideAt(merged, usualSide, piece.From);
+                foreach ((float from, float to, int s) in merged)
+                {
+                    if (s == usualSide) continue;
+                    if (from > piece.From && from < piece.To) cuts.Add((from, s));
+                    if (to > piece.From && to < piece.To) cuts.Add((to, SideAt(merged, usualSide, to + 1e-3f)));
+                }
+
+                cuts.Sort((a, b) => a.at.CompareTo(b.at));
+                float start = piece.From;
+                bool rampStart = piece.RampAtFrom;
+                foreach ((float at, int after) in cuts)
+                {
+                    if (after == side) continue;
+                    AddSided(result, start, at - SideChangeHalfGap, rampStart, true, side);
+                    start = at + SideChangeHalfGap;
+                    rampStart = true;
+                    side = after;
+                }
+
+                AddSided(result, start, piece.To, rampStart, piece.RampAtTo, side);
+            }
+
+            return result;
+        }
+
+        static int SideAt(List<(float from, float to, int side)> spans, int usualSide, float at)
+        {
+            foreach ((float from, float to, int side) in spans)
+            {
+                if (at >= from && at <= to) return side;
+            }
+
+            return usualSide;
+        }
+
+        static void AddSided(List<SidedPiece> result, float from, float to, bool rampFrom, bool rampTo, int side)
+        {
+            // As Pieces: a stub too short for its ramps is left out.
+            if (to - from < 2f * RampLength) return;
+            result.Add(new SidedPiece(new ThirdRailPiece(from, to, rampFrom, rampTo), side));
+        }
+
+        /// <summary>The least distance between two neighbouring tracks, metres, given their offsets across the section; a large one for a single track.</summary>
+        public static float LeastSpacing(IReadOnlyList<float> trackOffsets)
+        {
+            float least = float.MaxValue;
+            for (int i = 0; i < trackOffsets.Count; i++)
+            {
+                for (int j = i + 1; j < trackOffsets.Count; j++)
+                {
+                    least = Math.Min(least, Math.Abs(trackOffsets[i] - trackOffsets[j]));
+                }
+            }
+
+            return least;
+        }
     }
 }

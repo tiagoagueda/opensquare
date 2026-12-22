@@ -120,12 +120,16 @@ namespace OpenSquare.Core.Traffic
     /// </summary>
     public static class BeforeAfter
     {
+        // TRANSLATORS: A name or label in the before after. Short text: keep the translation short too
         public static readonly MeasureDef TripsArrived = new MeasureDef("trips_arrived", Translations.Mark("Trips made"), MeasureUnit.Count, BetterWhen.Higher);
         public static readonly MeasureDef TripTime = new MeasureDef("trip_time", Translations.Mark("Average trip time"), MeasureUnit.Seconds, BetterWhen.Lower);
         public static readonly MeasureDef TripsFailed = new MeasureDef("trips_failed", Translations.Mark("Trips given up"), MeasureUnit.Count, BetterWhen.Lower);
+        // TRANSLATORS: A name or label in the before after. Short text: keep the translation short too
         public static readonly MeasureDef Gridlocks = new MeasureDef("gridlocks", Translations.Mark("Gridlocks"), MeasureUnit.Count, BetterWhen.Lower);
         public static readonly MeasureDef StillMoving = new MeasureDef("still_moving", Translations.Mark("Still on the move at the end"), MeasureUnit.Count, BetterWhen.Lower);
+        // TRANSLATORS: A name or label in the before after. Short text: keep the translation short too
         public static readonly MeasureDef TripsStarted = new MeasureDef("trips_started", Translations.Mark("Trips started"), MeasureUnit.Count, BetterWhen.Neither);
+        // TRANSLATORS: A name or label in the before after. Short text: keep the translation short too
         public static readonly MeasureDef Tolls = new MeasureDef("tolls", Translations.Mark("Tolls collected"), MeasureUnit.Money, BetterWhen.Neither);
         public static readonly MeasureDef Balance = new MeasureDef("balance", Translations.Mark("Change in the city's money"), MeasureUnit.Money, BetterWhen.Higher);
         public static readonly MeasureDef Residents = new MeasureDef("residents", Translations.Mark("Residents at the end"), MeasureUnit.Count, BetterWhen.Higher);

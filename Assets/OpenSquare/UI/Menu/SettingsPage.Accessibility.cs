@@ -35,6 +35,7 @@ namespace OpenSquare.UI
         {
             UserSettings settings = UserSettings.Current;
 
+            // TRANSLATORS: A label in the settings page (element os-h3). Short text: keep the translation short too
             scroll.Add(Ui.Text("COLOURS", "os-h3"));
             // A strip of the ramp a lens paints with and the colours a chart tells its lines apart by, in the palette chosen.
             var preview = Ui.Box("os-row");
@@ -53,6 +54,7 @@ namespace OpenSquare.UI
                 }
             }
 
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(Ui.Field("Palette", Ui.Segmented(new List<(ColourPalette, string)>(PaletteChoices),
                 () => settings.Palette, v =>
                 {
@@ -64,7 +66,9 @@ namespace OpenSquare.UI
             scroll.Add(preview);
             scroll.Add(Ui.Text("The colour-blind palettes keep what means good, warning and bad apart, and what a map lens or a chart paints, for red-green (deuteranopia, protanopia) or blue-yellow (tritanopia) colour blindness. High contrast is a black ground with white text and lines.", "os-note"));
 
+            // TRANSLATORS: A label in the settings page (element os-h3). Short text: keep the translation short too
             scroll.Add(Ui.Text("TEXT", "os-h3"));
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(Ui.Field("Text size", Ui.Segmented(new List<(TextSize, string)>(TextSizeChoices),
                 () => settings.TextSize, v => { settings.TextSize = v; Changed(); })));
             scroll.Add(Ui.Text("Makes the text bigger without making the buttons and panels bigger; Interface size, in the Interface tab, scales everything.", "os-note"));
@@ -72,6 +76,7 @@ namespace OpenSquare.UI
             scroll.Add(Ui.Text("MOTION AND KEYS", "os-h3"));
             scroll.Add(Ui.Field("Keys on buttons", Check(() => settings.ShowKeyHints, v => settings.ShowKeyHints = v)));
             scroll.Add(Ui.Text("Shows the keyboard key beside each button that has one. The key is always in the button's tooltip.", "os-note"));
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(Ui.Field("Reduced motion", Check(() => settings.ReducedMotion, v => settings.ReducedMotion = v)));
             scroll.Add(Ui.Text("Lightning glows faintly and rarely instead of flashing, and the camera cuts to a bookmark or a place instead of flying there.", "os-note"));
         }

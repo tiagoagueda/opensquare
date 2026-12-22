@@ -124,24 +124,43 @@ namespace OpenSquare.Core.Geology
         /// <summary>English name, marked for translation by callers that show it.</summary>
         public static string Label(GroundMaterial material) => material switch
         {
+            // TRANSLATORS: A name or label in the ground materials. Short text: keep the translation short too
             GroundMaterial.MadeGround => Translations.Mark("Made ground"),
+            // TRANSLATORS: A name or label in the ground materials. Short text: keep the translation short too
             GroundMaterial.Topsoil => Translations.Mark("Topsoil"),
+            // TRANSLATORS: A name or label in the ground materials. Short text: keep the translation short too
             GroundMaterial.Peat => Translations.Mark("Peat"),
+            // TRANSLATORS: A name or label in the ground materials. Short text: keep the translation short too
             GroundMaterial.Clay => Translations.Mark("Clay"),
+            // TRANSLATORS: A name or label in the ground materials. Short text: keep the translation short too
             GroundMaterial.Silt => Translations.Mark("Silt"),
+            // TRANSLATORS: A name or label in the ground materials. Short text: keep the translation short too
             GroundMaterial.Sand => Translations.Mark("Sand"),
+            // TRANSLATORS: A name or label in the ground materials. Short text: keep the translation short too
             GroundMaterial.Gravel => Translations.Mark("Gravel"),
+            // TRANSLATORS: A name or label in the ground materials. Short text: keep the translation short too
             GroundMaterial.Till => Translations.Mark("Till"),
+            // TRANSLATORS: A name or label in the ground materials. Short text: keep the translation short too
             GroundMaterial.Chalk => Translations.Mark("Chalk"),
+            // TRANSLATORS: A name or label in the ground materials. Short text: keep the translation short too
             GroundMaterial.Marl => Translations.Mark("Marl"),
+            // TRANSLATORS: A name or label in the ground materials. Short text: keep the translation short too
             GroundMaterial.Mudstone => Translations.Mark("Mudstone"),
+            // TRANSLATORS: A name or label in the ground materials. Short text: keep the translation short too
             GroundMaterial.Sandstone => Translations.Mark("Sandstone"),
+            // TRANSLATORS: A name or label in the ground materials. Short text: keep the translation short too
             GroundMaterial.Tuff => Translations.Mark("Tuff"),
+            // TRANSLATORS: A name or label in the ground materials. Short text: keep the translation short too
             GroundMaterial.Limestone => Translations.Mark("Limestone"),
+            // TRANSLATORS: A name or label in the ground materials. Short text: keep the translation short too
             GroundMaterial.Schist => Translations.Mark("Schist"),
+            // TRANSLATORS: A name or label in the ground materials. Short text: keep the translation short too
             GroundMaterial.Granite => Translations.Mark("Granite"),
+            // TRANSLATORS: A name or label in the ground materials. Short text: keep the translation short too
             GroundMaterial.Basalt => Translations.Mark("Basalt"),
+            // TRANSLATORS: A name or label in the ground materials. Short text: keep the translation short too
             GroundMaterial.RockSalt => Translations.Mark("Rock salt"),
+            // TRANSLATORS: A name or label in the ground materials. Short text: keep the translation short too
             GroundMaterial.Coal => Translations.Mark("Coal"),
             _ => material.ToString(),
         };

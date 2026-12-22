@@ -42,8 +42,11 @@ namespace OpenSquare.Core.Geology
         /// <summary>English name, marked for translation.</summary>
         public static string Label(FoundationKind kind) => kind switch
         {
+            // TRANSLATORS: A name or label in the excavation. Short text: keep the translation short too
             FoundationKind.Raft => Translations.Mark("raft"),
+            // TRANSLATORS: A name or label in the excavation. Short text: keep the translation short too
             FoundationKind.Piles => Translations.Mark("piled"),
+            // TRANSLATORS: A name or label in the excavation. Short text: keep the translation short too
             _ => Translations.Mark("shallow"),
         };
 

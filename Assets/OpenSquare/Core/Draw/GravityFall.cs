@@ -92,18 +92,23 @@ namespace OpenSquare.Core.Draw
         {
             var lines = new List<string>();
             string percent = DisplayUnits.Permille((int)Math.Round(Math.Abs(Grade) * 1000.0));
+            // TRANSLATORS: A text in the gravity fall. {0} is the percent; {1} is a number
             if (OneIn > 0) lines.Add(Translations.T("Falls {0}, 1 in {1}", percent, DisplayUnits.Count(OneIn)));
+            // TRANSLATORS: A text in the gravity fall. {0} is the percent
             else if (Fall < -1e-3) lines.Add(Translations.T("Rises {0}", percent));
+            // TRANSLATORS: A text in the gravity fall. Short text: keep the translation short too
             else lines.Add(Translations.T("Level"));
             switch (Verdict)
             {
                 case FallVerdict.Deeper:
+                    // TRANSLATORS: A text in the gravity fall. {0} is a height
                     lines.Add(Translations.T("Laid {0} deeper at its end to keep flowing", DisplayUnits.Height(DeeperBy)));
                     break;
                 case FallVerdict.Back:
                     lines.Add(Translations.T("Uphill: it flows back to the start. A lift station can pump it up."));
                     break;
                 case FallVerdict.Steep:
+                    // TRANSLATORS: A text in the gravity fall. {0} is a percentage
                     lines.Add(Translations.T("Steeper than {0}: it carries no more for it", DisplayUnits.Permille((int)(SteepPpm / 1000))));
                     break;
             }

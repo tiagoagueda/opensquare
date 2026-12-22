@@ -60,9 +60,11 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>
         /// True when the ground is worn by water and its rivers and lakes come from where the water drains
-        /// (issues #958, #959): maps laid out by the seed made from <see cref="ProceduralSettings.CurrentShape"/> 1 on.
+        /// (issues #958, #959): maps laid out by the seed made from <see cref="ProceduralSettings.Shape"/> 1 on, and
+        /// maps laid out by side from <see cref="ProceduralSettings.Shape"/> 3 on.
         /// </summary>
-        internal static bool Drains(in ProceduralSettings s) => s.Shape >= 1 && s.Layout == MapLayout.Any;
+        internal static bool Drains(in ProceduralSettings s) =>
+            (s.Shape >= 1 && s.Layout == MapLayout.Any) || (s.Shape >= 3 && s.Layout == MapLayout.Sides);
 
         /// <summary>The drainage grid's spacing for a map, metres: 256 cells across its longer side, at least 16 m.</summary>
         internal static float DrainageCell(in MapDefinition map) => math.max(16f, math.max(map.Width, map.Length) / 256f);
@@ -101,10 +103,57 @@ namespace OpenSquare.Core.Terrain
                 {
                     for (int i = 0; i < width; i++) raw[j * width + i] = Evaluate(s, d, d.Min + new float2(i, j) * cell);
                 });
-                TerrainDrainage drainage = TerrainDrainage.Build(width, length, cell, map.SeaLevel, raw, DrainageOptions.For(s.SeaShare, s.Shape));
+                DrainageOptions options = DrainageOptions.For(s.SeaShare, s.Shape);
+                DrainageInputs inputs = s.Layout == MapLayout.Sides ? SideInputs(s, d, width, length, cell, options) : null;
+                TerrainDrainage drainage = TerrainDrainage.Build(width, length, cell, map.SeaLevel, raw, options, inputs);
                 m_Drainage = new DrainageCache { Size = size, Drainage = drainage };
                 return drainage;
             }
+        }
+
+        /// <summary>How much a river side's river brings in from beyond the map, as a share of the area a river begins at (#958): four times a source's width.</summary>
+        internal const float SideRiverInflow = 16f;
+
+        /// <summary>
+        /// What a map laid out by side gives its drainage (issue #958): each river side's river comes in from beyond
+        /// the map at the side's entry point, carrying the water of <see cref="SideRiverInflow"/> times the area a
+        /// river begins at, and that side's edge keeps the water in, so the river finds its own way across. With no
+        /// sea, the water leaves by the lowest side (<see cref="MapLayouts.LakeOutlet"/>), which brings none in. Null
+        /// when no river comes in.
+        /// </summary>
+        internal static DrainageInputs SideInputs(in ProceduralSettings s, in MapDefinition map, int width, int length, float cell, in DrainageOptions options)
+        {
+            MapSides rivers = MapLayouts.SidesOf(s, SideKind.River), sea = MapLayouts.SidesOf(s, SideKind.Sea);
+            MapSides exit = sea == MapSides.None ? MapLayouts.LakeOutlet(s) : MapSides.None;
+            MapSides inflow = rivers & ~exit;
+            if (inflow == MapSides.None) return null;
+            var inputs = new DrainageInputs { Closed = new bool[width * length], Inflow = new float[width * length] };
+            for (int k = 0; k < 4; k++)
+            {
+                var side = (MapSides)(1 << k);
+                if ((inflow & side) == 0) continue;
+                for (int j = 0; j < length; j++)
+                {
+                    for (int i = 0; i < width; i++)
+                    {
+                        bool on = side switch
+                        {
+                            MapSides.North => j == length - 1,
+                            MapSides.South => j == 0,
+                            MapSides.East => i == width - 1,
+                            _ => i == 0,
+                        };
+                        if (on) inputs.Closed[j * width + i] = true;
+                    }
+                }
+
+                (float ex, float ez) = MapLayouts.EdgePoint(s.Seed, side, map.Width, map.Length);
+                int ci = math.clamp((int)math.round((ex - map.Min.x) / cell), 0, width - 1);
+                int cj = math.clamp((int)math.round((ez - map.Min.y) / cell), 0, length - 1);
+                inputs.Inflow[cj * width + ci] += SideRiverInflow * options.RiverArea;
+            }
+
+            return inputs;
         }
 
         /// <summary>The ground before the rivers: the noise, worn by water where the map is made so.</summary>
@@ -136,6 +185,7 @@ namespace OpenSquare.Core.Terrain
         internal float LakeSurfaceAt(in MapDefinition map, float2 xz)
         {
             if (Settings.Layout != MapLayout.Sides || Settings.Middle != MiddleKind.Lake) return float.NaN;
+            if (Drains(Settings)) return float.NaN; // worn by water (#958): the lake stands in its hollow at the level it spills at
             if (!(MapLayouts.LakeShoreAt(Settings, map.Width, map.Length, xz.x, xz.y) < 0f)) return float.NaN;
             return map.SeaLevel + MapLayouts.LakeLevel(Settings, map.Width, map.Length);
         }
@@ -361,7 +411,11 @@ namespace OpenSquare.Core.Terrain
         static float LayoutHeight(in ProceduralSettings s, in MapDefinition map, float2 xz, float2 q)
         {
             bool lake = s.Middle == MiddleKind.Lake; // above the sea (issue #892); the sea alone is the shore here
-            float shore = lake ? MapLayouts.SeaShore(s, map.Width, map.Length, xz.x, xz.y) : MapLayouts.Shore(s, map.Width, map.Length, xz.x, xz.y);
+            // Worn by water (#958): the lakes stand in the hollows the water fills, not in the ponds' noise.
+            bool worn = s.Shape >= 3;
+            float shore = lake || worn ? MapLayouts.SeaShore(s, map.Width, map.Length, xz.x, xz.y) : MapLayouts.Shore(s, map.Width, map.Length, xz.x, xz.y);
+            // The base elevation (#960): the land rises to it over the first 1.5 km from the sea, everywhere with no sea.
+            float lift = worn ? math.max(0f, s.BaseElevation) * math.smoothstep(0f, 1500f, shore) : 0f;
             float ridge = MapLayouts.Ridge(s, map.Width, map.Length, xz.x, xz.y);
 
             float plains = (Fbm(q * 0.8f, 4) * 0.5f + 0.5f) * s.HillHeight * 0.4f;
@@ -371,7 +425,7 @@ namespace OpenSquare.Core.Terrain
                 : math.smoothstep(0.15f, 0.55f, Fbm(q * 0.13f - 7.7f, 3));
             float ridges = Ridged(q * 0.9f + 1.9f, 5) * s.MountainHeight * mountainMask;
             float massif = ridge * s.MountainHeight * 0.35f;
-            float landHeight = 2f + plains + hills * (0.3f + mountainMask) + ridges + massif;
+            float landHeight = 2f + plains + hills * (0.3f + mountainMask) + ridges + massif + lift;
             if (lake) landHeight += MapLayouts.LakeUplift(s, map.Width, map.Length, xz.x, xz.y);
 
             if (s.Coast == CoastKind.Inlets) shore -= 900f * InletLine(q) * (1f - math.smoothstep(0f, 1500f, shore)); // long bays (#960)
@@ -383,7 +437,7 @@ namespace OpenSquare.Core.Terrain
                 if (!lake) return ground;
 
                 // The lake stands at its level: a rim a little above it, and a bed under it.
-                float level = MapLayouts.LakeLevel(s, map.Width, map.Length);
+                float level = MapLayouts.LakeLevel(s, map.Width, map.Length) + lift;
                 float edge = MapLayouts.LakeShoreBeside(s, map.Width, map.Length, xz.x, xz.y, shore);
                 if (edge >= 0f) return math.max(ground, math.lerp(level + 0.4f, ground, math.smoothstep(0f, 150f, edge)));
                 float depth = 3f + 12f * math.saturate(-edge / 1500f);

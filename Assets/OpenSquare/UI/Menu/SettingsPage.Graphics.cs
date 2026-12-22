@@ -22,17 +22,21 @@ namespace OpenSquare.UI
 
             BuildGraphicsWindow(scroll);
 
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(Ui.Field("Vertical sync", Check(() => s.VSync, v => s.VSync = v)));
             scroll.Add(Ui.Field("Frame rate limit", Ui.Segmented(
+                // TRANSLATORS: A name or label in the settings page. Short text: keep the translation short too
                 GraphicsOptions.FrameCaps.Select(c => (c, c == 0 ? Translations.Mark("None") : c.ToString())).ToList(),
                 () => s.FrameRateCap, v => { s.FrameRateCap = v; Changed(); })));
             BuildGraphicsPacing(scroll);
 
+            // TRANSLATORS: A label in the settings page (element os-h3). Short text: keep the translation short too
             scroll.Add(Ui.Text("QUALITY", "os-h3"));
             var qualities = QualitySettings.names.ToList();
             string active = string.IsNullOrEmpty(s.Quality) ? QualitySettings.names[QualitySettings.GetQualityLevel()] : s.Quality;
             var quality = Ui.PlainChoices(new DropdownField(qualities, Math.Max(0, qualities.IndexOf(active))));
             quality.RegisterValueChangedCallback(e => { s.Quality = e.newValue; QualityPresetChosen(s, e.newValue); Changed(); });
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(Ui.Field("Quality preset", quality));
             BuildGraphicsQuality(scroll);
 
@@ -50,9 +54,11 @@ namespace OpenSquare.UI
                 s_RefreshUpscale?.Invoke();
                 SaveSoon(scale);
             });
+            // TRANSLATORS: A text in the settings page (element os-row). Short text: keep the translation short too
             scroll.Add(Ui.Field("Render scale", Ui.Box("os-row").With(scale, scaleValue)));
             BuildGraphicsUpscale(scroll);
 
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(Ui.Field("Shadow distance", Ui.Segmented(
                 GraphicsOptions.ShadowDistances.Select(d => (d, DisplayUnits.Length(d))).ToList(),
                 () => s.ShadowDistance, v => { s.ShadowDistance = v; Changed(); })));
@@ -60,6 +66,7 @@ namespace OpenSquare.UI
                 Presentation.Utilities.NetworkLinesView.DetailDistances.Select(d => (d, DisplayUnits.Length(d))).ToList(),
                 () => s.WallDetailDistance, v => { s.WallDetailDistance = v; Changed(); })));
             scroll.Add(Ui.Text("Walls, levees, quays and canal walls nearer than this are drawn in detail; farther ones as a simpler shape.", "os-note"));
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(Ui.Field("Antialiasing", Ui.Segmented(
                 GraphicsOptions.MsaaSamples.Select(m => (m, m == 1 ? Translations.Mark("Off") : $"{m}×")).ToList(),
                 () => s.Msaa, v => { s.Msaa = v; Changed(); })));
@@ -68,6 +75,7 @@ namespace OpenSquare.UI
                 ? "Render scale draws the city at a lower or higher resolution than the screen; the interface stays sharp."
                 : "Render scale, shadow distance, shadow quality and antialiasing are saved here and apply in the built game; the editor keeps the project's settings.", "os-note"));
 
+            // TRANSLATORS: A label in the settings page (element os-h3). Short text: keep the translation short too
             scroll.Add(Ui.Text("NIGHT", "os-h3"));
             Slider lift = SavedSlider(0f, Presentation.Sky.NightWork.MaxLift, s.NightLift);
             string LiftText(float v) => v <= 0f ? Translations.T("Off") : $"{v / Presentation.Sky.NightWork.MaxLift * 100f:0}%";

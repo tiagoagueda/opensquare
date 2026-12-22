@@ -57,5 +57,13 @@ namespace OpenSquare.Tests
             Assert.That(Asked("OpenSquare.exe", "-osmods"), Is.Empty);
             Assert.That(Asked("OpenSquare.exe", "-osmods", "-osmap", "x"), Is.Empty);
         }
+
+        [Test]
+        public void TheMachinesPresetIsAskedByName()
+        {
+            Assert.That(ScriptedLaunch.AsksMachinePreset(new[] { "OpenSquare.exe", "-osfreshsettings", "-osmachinepreset" }), Is.True);
+            Assert.That(ScriptedLaunch.AsksMachinePreset(new[] { "OpenSquare.exe", "-osfreshsettings" }), Is.False);
+            Assert.That(ScriptedLaunch.AsksMachinePreset(null), Is.False);
+        }
     }
 }

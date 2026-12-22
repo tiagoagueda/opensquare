@@ -172,5 +172,66 @@ namespace OpenSquare.Tests
             Assert.That(map.Regions, Is.Empty);
             Assert.That(map.RegionsNear(0f, 0f), Is.Empty);
         }
+
+        // ---- Wave 12: flow lines and the filter (#723), the full list (#753) ----
+
+        static Shipment GoodLoad(int good, long kg, int fromX, int toX, TransportMode mode) =>
+            new Shipment { Good = good, MassKg = kg, From = new MapPoint(fromX, 0), To = new MapPoint(toX, 0), FromFirm = 1, ToFirm = 2, Mode = mode };
+
+        [Test]
+        public void FlowLinesRunBetweenSquareCentresHeaviestFirstAndSkipLoops()
+        {
+            var map = new CargoLensMap(new[] { Load(1_000, 100, 1_100), Load(9_000, 100, 2_100), Load(50_000, 100, 200) });
+            List<CargoLine> lines = map.Lines;
+            Assert.That(lines.Count, Is.EqualTo(2), "a trip inside one square is no line");
+            Assert.That(lines[0].MassKg, Is.EqualTo(9_000));
+            Assert.That(lines[0].FromX, Is.EqualTo(250f));
+            Assert.That(lines[0].ToX, Is.EqualTo(2250f));
+        }
+
+        [Test]
+        public void FlowLinesAreCappedAtThirty()
+        {
+            var shipments = new List<Shipment>();
+            for (int i = 1; i <= 45; i++) shipments.Add(Load(1_000 * i, 0, 600 * i));
+            Assert.That(new CargoLensMap(shipments).Lines.Count, Is.EqualTo(CargoLensMap.MaxLines));
+        }
+
+        [Test]
+        public void TheFilterKeepsOneGoodAndLeavesCarriersOut()
+        {
+            var all = new[]
+            {
+                GoodLoad(1, 10_000, 0, 1_000, TransportMode.Road),
+                GoodLoad(2, 20_000, 0, 1_000, TransportMode.Rail),
+                GoodLoad(2, 5_000, 0, 1_000, TransportMode.Road),
+            };
+            var map = new CargoLensMap(all, new CargoFilter(0, 0).WithGood(2));
+            Assert.That(map.Flows.Sum(f => f.MassKg), Is.EqualTo(25_000));
+            Assert.That(map.GoodsOnTheWay, Is.EqualTo(new[] { 1, 2 }), "the choice lists every good on its way, not only the shown one");
+            map = new CargoLensMap(all, new CargoFilter(0, 0).WithMode(TransportMode.Rail, false));
+            Assert.That(map.Flows.Sum(f => f.MassKg), Is.EqualTo(15_000));
+            Assert.That(map.KilosByModeUnfiltered[(int)TransportMode.Rail], Is.EqualTo(20_000));
+            Assert.That(map.Filter.Allows(1, TransportMode.Rail), Is.False);
+            Assert.That(map.Filter.WithMode(TransportMode.Rail, true).Any, Is.False);
+            Assert.That(default(CargoFilter).Allows(7, TransportMode.Pipeline), Is.True);
+        }
+
+        [Test]
+        public void FirmNeedListsCountAndPickByKind()
+        {
+            var firm = new Firm();
+            var needs = new[]
+            {
+                new FirmNeed(firm, FirmNeedKind.Workers, FirmHelp.NoOneLooking, SkillLevel.Basic, 3),
+                new FirmNeed(firm, FirmNeedKind.Customers, FirmHelp.MoreCustomers, SkillLevel.Basic, 0),
+                new FirmNeed(firm, FirmNeedKind.Workers, FirmHelp.OutOfReach, SkillLevel.Professional, 1),
+            };
+            int[] counts = FirmNeedLists.CountByKind(needs);
+            Assert.That(counts[(int)FirmNeedKind.Workers], Is.EqualTo(2));
+            Assert.That(counts[(int)FirmNeedKind.Customers], Is.EqualTo(1));
+            Assert.That(FirmNeedLists.OfKind(needs, FirmNeedKind.Workers).Count, Is.EqualTo(2));
+            Assert.That(FirmNeedLists.OfKind(needs, null).Count, Is.EqualTo(3));
+        }
     }
 }

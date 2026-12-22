@@ -303,9 +303,13 @@ namespace OpenSquare.Core.Underground
         /// <summary>A fire's name, in English for the caller to translate.</summary>
         public static string Name(TunnelFireKind kind) => kind switch
         {
+            // TRANSLATORS: A name or label in the tunnel fires. Short text: keep the translation short too
             TunnelFireKind.Car => Translations.Mark("Car fire"),
+            // TRANSLATORS: A name or label in the tunnel fires. Short text: keep the translation short too
             TunnelFireKind.Lorry => Translations.Mark("Lorry fire"),
+            // TRANSLATORS: A name or label in the tunnel fires. Short text: keep the translation short too
             TunnelFireKind.Major => Translations.Mark("Major fire"),
+            // TRANSLATORS: A name or label in the tunnel fires. Short text: keep the translation short too
             _ => Translations.Mark("No fire"),
         };
 

@@ -158,14 +158,20 @@ namespace OpenSquare.Simulation.Transport
         {
             TransportFacilityKind? kind = em.Exists(depot) && em.HasComponent<TransportFacility>(depot)
                 ? TransportCatalog.Type(em.GetComponentData<TransportFacility>(depot).Type.ToString())?.Kind : null;
+            // TRANSLATORS: "trains": A text in the transport editor. Short text: keep the translation short too | "trams": A text in the transport editor. Short text: keep the translation short too
             return kind == TransportFacilityKind.RailDepot ? Translations.T("trains") : kind == TransportFacilityKind.TramDepot ? Translations.T("trams") :
+                // TRANSLATORS: "coaches": A text in the transport editor. Short text: keep the translation short too | "buses": A text in the transport editor. Short text: keep the translation short too
                 kind == TransportFacilityKind.CoachTerminal ? Translations.T("coaches") : Translations.T("buses");
         }
 
+        // TRANSLATORS: A text in the transport editor. {0} is the vehicles of
         /// <summary>Why the depot cannot take that many vehicles, naming them.</summary>
         static string NoRoom(EntityManager em, Entity depot) => Translations.T("The depot has no room for that many {0}.", VehiclesOf(em, depot));
 
-        /// <summary>Null when every station of a train line has a platform as long as its trains, else which is too short.</summary>
+        /// <summary>
+        /// Null when every station of a train line has a platform as long as its trains, else which is too short.
+        /// A train too wide or tall for its track's loading gauge is refused here too (#966), as every check of a train for a line comes through.
+        /// </summary>
         static string PlatformsTooShort(EntityManager em, IReadOnlyList<Entity> stops, string vehicleTypeId)
         {
             TransitVehicleType type = TransitVehicleCatalog.Type(vehicleTypeId);
@@ -174,12 +180,18 @@ namespace OpenSquare.Simulation.Transport
                 return null;
             }
 
+            if (TransitVehicleCatalog.LoadingGaugeRefusal(type) is string tooBig)
+            {
+                return tooBig;
+            }
+
             for (int i = 0; i < stops.Count; i++)
             {
                 TransportFacilityType station = em.HasComponent<TransportFacility>(stops[i])
                     ? TransportCatalog.Type(em.GetComponentData<TransportFacility>(stops[i]).Type.ToString()) : null;
                 if (!RailStations.Fits(station, type.LengthMetres))
                 {
+                    // TRANSLATORS: A text in the transport editor. {0} is a length; {1} is a value; {2} is a length
                     return Translations.T("The trains are {0} long; the platform at stop {1} is {2}.",
                         DisplayUnits.Length(type.LengthMetres), i + 1, DisplayUnits.Length(station.PlatformMetres));
                 }
@@ -246,7 +258,9 @@ namespace OpenSquare.Simulation.Transport
 
             at = CoachLinks.IsEdgeKey(from) || CoachLinks.IsEdgeKey(to) ? LineCut.NotItsWay : new LineCut((int)from, (int)to);
             reached = from == 0 ? 0 : to == 0 ? stops.Count + 1 : CoachLinks.IsEdgeKey(from) ? stops.Count : (int)from;
+            // TRANSLATORS: "the depot": A text in the transport editor. Short text: keep the translation short too | "stop {0}": A text in the transport editor. {0} is the key
             string Name(long key) => key == 0 ? Translations.T("the depot") : CoachLinks.IsEdgeKey(key) ? Translations.T("the edge of the map") : Translations.T("stop {0}", key);
+            // TRANSLATORS: A text in the transport editor. {0} is the vehicles of; {1} is the name; {2} is the name
             string cut = Translations.T("The line's {0} cannot get from {1} to {2}.", VehiclesOf(em, depot), Name(from), Name(to));
 
             // Roads under works are closed to traffic until done (RoadWorksSystem.Closures): a new street
@@ -303,6 +317,7 @@ namespace OpenSquare.Simulation.Transport
                     ? TransportCatalog.Type(em.GetComponentData<TransportFacility>(stops[i]).Type.ToString()) : null;
                 if (!RailStations.CallsAt(station, mode))
                 {
+                    // TRANSLATORS: A text in the transport editor. {0} is a value
                     return Translations.T("A vacuum tube line calls only at stations with airlocks; stop {0} has none.", i + 1);
                 }
             }
@@ -414,9 +429,17 @@ namespace OpenSquare.Simulation.Transport
         }
 
         /// <summary>The yaw that turns a facility at <paramref name="p"/> to face the nearest road, or <paramref name="fallback"/> with no road near.</summary>
-        public static float FaceNearestRoad(EntityManager em, float3 p, float reach, float fallback)
+        public static float FaceNearestRoad(EntityManager em, float3 p, float reach, float fallback) => FaceNearestGate(em, null, p, reach, fallback);
+
+        /// <summary>
+        /// The yaw that turns a facility of <paramref name="type"/> at <paramref name="p"/> to face what its gate or platform
+        /// must meet (<see cref="GateNetwork"/>): the railway for a station, train depot or car-shuttle terminal, else the
+        /// nearest road; <paramref name="fallback"/> with none near. A null type faces any road. A rail facility turned to
+        /// a nearer street was refused for its platform not facing the railway (wave 12 checks, #1348).
+        /// </summary>
+        public static float FaceNearestGate(EntityManager em, TransportFacilityType type, float3 p, float reach, float fallback)
         {
-            Entity segment = RoadNetworkEditor.FindSegment(em, p, reach, out float t);
+            Entity segment = RoadNetworkEditor.FindSegment(em, p, reach, out float t, type != null ? GateNetwork(type) : null);
             if (segment == Entity.Null)
             {
                 return fallback;
@@ -661,6 +684,17 @@ namespace OpenSquare.Simulation.Transport
                     if (RoadNetworkEditor.FindSegment(em, new float3(back.x, position.y, back.y), EntranceReach, out _, TrackNetwork.Road) == Entity.Null)
                     {
                         return Translations.Mark("Its lorry gates, on the side away from the railway, must face a road.");
+                    }
+                }
+
+                if (type.IsShuttleTerminal)
+                {
+                    // A car-shuttle terminal's road gate and check-in are on the back, away from the railway (#1197).
+                    float2 back = facility.LorryGate(type);
+                    if (RoadNetworkEditor.FindSegment(em, new float3(back.x, position.y, back.y), EntranceReach, out _, TrackNetwork.Road) == Entity.Null)
+                    {
+                        // TRANSLATORS: refusal when placing a car-shuttle terminal (where road vehicles drive onto trains): its check-in faces away from the track.
+                        return Translations.Mark("Its road gate, on the side away from the railway, must face a road.");
                     }
                 }
 
@@ -1360,6 +1394,7 @@ namespace OpenSquare.Simulation.Transport
         {
             string hint = Core.Achievements.UnlockHints.ForAsset(TransitVehicleCatalog.LockedAsset(type, now));
             return hint != null
+                // TRANSLATORS: A text in the transport editor. {0} is the hint
                 ? Translations.T("That vehicle is locked: {0}.", hint)
                 : Translations.Mark("That vehicle cannot be ordered on this date: it is not made yet or no longer made.");
         }
@@ -1601,6 +1636,7 @@ namespace OpenSquare.Simulation.Transport
             mix ??= new List<(string, int)>();
             if (mix.Count > FleetMix.MaxTypes - 1)
             {
+                // TRANSLATORS: A text in the transport editor. {0} is the max types
                 return Translations.T("A line runs at most {0} kinds of vehicle.", FleetMix.MaxTypes);
             }
 

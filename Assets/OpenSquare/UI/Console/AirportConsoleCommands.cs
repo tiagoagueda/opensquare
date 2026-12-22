@@ -62,11 +62,13 @@ namespace OpenSquare.UI
                     int side = 1;
                     if (args.Length > 1 && !float.TryParse(args[1], NumberStyles.Float, CultureInfo.InvariantCulture, out heading))
                     {
+                        // TRANSLATORS: Console output in the airport console commands. {0} is the args
                         return Translations.T("'{0}' is not a number.", args[1]);
                     }
 
                     if (args.Length > 2 && !float.TryParse(args[2], NumberStyles.Float, CultureInfo.InvariantCulture, out length))
                     {
+                        // TRANSLATORS: Console output in the airport console commands. {0} is the args
                         return Translations.T("'{0}' is not a number.", args[2]);
                     }
 
@@ -93,6 +95,7 @@ namespace OpenSquare.UI
 
             CommandQueue.Enqueue(new PlaceAirportCommand(type.Id, at, heading, length, side));
             AirportCapacity c = Airports.Capacity(type, (int)layout.Runway.LengthM, layout.Runway.Elevation);
+            // TRANSLATORS: Console output in the airport console commands. {0} is the t; {1} is a name (of the runway); {2} is the length m; {3} is the stands; {4} is the passengers per year; {5} is an amount of money
             return Translations.T("Building a {0}: runway {1}, {2:0} m, {3} stands, about {4} passengers a year, for {5}.",
                 Translations.T(type.Name), layout.Runway.Name, layout.Runway.LengthM, type.Stands, c.PassengersPerYear,
                 MunicipalBudget.Money(Airports.BuildCostCents(type, (int)layout.Runway.LengthM)));
@@ -110,6 +113,7 @@ namespace OpenSquare.UI
                 }
 
                 AirportCapacity c = a.Capacity;
+                // TRANSLATORS: Console output in the airport console commands. {0} is the t; {1} is the number; {2} is a name (of the runway); {3} is the length m; {4} is the centre x; {5} is the centre z; {6} is the stands; {7} is the passengers per hour; {8} is the passengers per year; {9} is the limit name
                 sb.Append(Translations.T("{0} {1}: runway {2}, {3:0} m at {4:0}, {5:0}; {6} stands; {7} passengers an hour, {8} a year (limited by the {9}).",
                     Translations.T(type.Name), a.Number, a.Runway.Name, a.Runway.LengthM, a.Runway.CentreX, a.Runway.CentreZ, type.Stands,
                     c.PassengersPerHour, c.PassengersPerYear, LimitName(c.Limit)));
@@ -121,8 +125,11 @@ namespace OpenSquare.UI
 
         static string LimitName(AirportLimit limit) => limit switch
         {
+            // TRANSLATORS: Console output in the airport console commands. Short text: keep the translation short too
             AirportLimit.Runway => Translations.T("runway"),
+            // TRANSLATORS: Console output in the airport console commands. Short text: keep the translation short too
             AirportLimit.Stands => Translations.T("stands"),
+            // TRANSLATORS: Console output in the airport console commands. Short text: keep the translation short too
             _ => Translations.T("terminal"),
         };
 

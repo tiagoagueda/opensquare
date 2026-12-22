@@ -93,16 +93,19 @@ namespace OpenSquare.Core.Modding
             {
                 if (m.Game.IsOutgrownBy(game))
                 {
+                    // TRANSLATORS: A text in the mod compatibility. {0} is the text; {1} is the game
                     report.Worsen(ModCompatibilityState.Untested, Translations.T("Made for game versions {0}; this is {1}. Not known to break, but the game will not load it until its author marks it for this version.", m.Game.Text, game));
                 }
                 else
                 {
+                    // TRANSLATORS: A text in the mod compatibility. {0} is the text; {1} is the game
                     report.Worsen(ModCompatibilityState.Incompatible, Translations.T("Works with game versions {0}, not {1}.", m.Game.Text, game));
                 }
             }
 
             if (m.Api.Length > 0 && !apis.Contains(m.Api))
             {
+                // TRANSLATORS: A text in the mod compatibility. {0} is the api; {1} is a list of names, joined with commas
                 report.Worsen(ModCompatibilityState.Incompatible, Translations.T("Needs plugin API {0}; this game has {1}.", m.Api, string.Join(", ", apis)));
             }
 
@@ -121,12 +124,15 @@ namespace OpenSquare.Core.Modding
                     directProblem = true;
                     report.MissingIds.Add(dep.Key);
                     report.Worsen(ModCompatibilityState.MissingDependencies, dep.Value == VersionRange.Any
+                        // TRANSLATORS: A text in the mod compatibility. {0} is the key
                         ? Translations.T("Needs {0}, which is not installed.", dep.Key)
+                        // TRANSLATORS: A text in the mod compatibility. {0} is the key; {1} is the text
                         : Translations.T("Needs {0} {1}, which is not installed.", dep.Key, dep.Value.Text));
                 }
                 else if (!versions.Any(v => dep.Value.Matches(v.Version)))
                 {
                     directProblem = true;
+                    // TRANSLATORS: A text in the mod compatibility. {0} is the key; {1} is the text; {2} is a list of names, joined with commas
                     report.Worsen(ModCompatibilityState.MissingDependencies, Translations.T("Needs {0} {1}; installed: {2}.",
                         dep.Key, dep.Value.Text, string.Join(", ", versions.OrderBy(v => v.Version).Select(v => v.Version.ToString()))));
                 }
@@ -140,6 +146,7 @@ namespace OpenSquare.Core.Modding
                 {
                     foreach (string error in resolution.Errors)
                     {
+                        // TRANSLATORS: A text in the mod compatibility. {0} is the error
                         report.Worsen(ModCompatibilityState.MissingDependencies, Translations.T("A package it needs cannot load: {0}", error));
                     }
                 }
@@ -165,9 +172,12 @@ namespace OpenSquare.Core.Modding
         {
             switch (state)
             {
+                // TRANSLATORS: A name or label in the mod compatibility. Short text: keep the translation short too
                 case ModCompatibilityState.Compatible: return Translations.Mark("Compatible");
                 case ModCompatibilityState.Untested: return Translations.Mark("Untested on this version");
+                // TRANSLATORS: A name or label in the mod compatibility. Short text: keep the translation short too
                 case ModCompatibilityState.MissingDependencies: return Translations.Mark("Missing dependencies");
+                // TRANSLATORS: A name or label in the mod compatibility. Short text: keep the translation short too
                 default: return Translations.Mark("Incompatible");
             }
         }

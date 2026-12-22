@@ -350,6 +350,7 @@ namespace OpenSquare.Core.Politics
                 case ProjectTags.Water: return Translations.Mark("State co-funding for water and sewers");
                 case ProjectTags.Utilities: return Translations.Mark("State co-funding for utilities");
                 case ProjectTags.SocialHousing: return Translations.Mark("State co-funding for social housing");
+                // TRANSLATORS: A name or label in the politics world. Short text: keep the translation short too
                 default: return Translations.Mark("State co-funding");
             }
         }
@@ -455,6 +456,7 @@ namespace OpenSquare.Core.Politics
             {
                 Id = m_NextLobbyId++,
                 Kind = spec.Kind,
+                // TRANSLATORS: "State co-funding": A heading in the politics world. Short text: keep the translation short too | "Big transport": A heading in the politics world. Short text: keep the translation short too | "State works": A heading in the politics world. Short text: keep the translation short too
                 Title = spec.Title.IsEmpty ? new LocalText(spec.Kind == LobbyKind.Funding ? "State co-funding" : spec.Kind == LobbyKind.Service ? "A state service" : spec.Kind == LobbyKind.Grid ? "A line of the state's grid" : spec.Kind == LobbyKind.Transport ? "Big transport" : spec.Kind == LobbyKind.Line ? "A line of the state's" : "State works") : spec.Title,
                 Target = spec.Target,
                 CostCents = spec.CostCents,
@@ -474,6 +476,7 @@ namespace OpenSquare.Core.Politics
                 return r;
             }
 
+            // TRANSLATORS: A heading in the politics world. {0} is a value
             Publish(NewsKind.National, "The mayor asks the state for {0}", MayorPartyId, 300, 1, location: r.HasLocation ? r.Location : (MapPoint?)null,
                 radius: r.HasLocation ? 1_500 : 0, args: r.Title);
             return r;
@@ -713,6 +716,7 @@ namespace OpenSquare.Core.Politics
                 case LobbyProgress.Refused: return Translations.Mark("Refused by the state.");
                 case LobbyProgress.Objected: return Translations.Mark("The city objected: the state decides when its notice runs out.");
                 case LobbyProgress.Planned: return Translations.Mark("Planned by the state: the city may object before its notice runs out.");
+                // TRANSLATORS: A name or label in the politics world. Short text: keep the translation short too
                 default: return Translations.Mark("Withdrawn.");
             }
         }
@@ -733,6 +737,7 @@ namespace OpenSquare.Core.Politics
             return null;
         }
 
+        // TRANSLATORS: A text in the politics world. {0} is a value
         static LocalText StateProjectHeadline(LocalText title) => new LocalText("The state plans {0} here", title);
 
         // ---------- the state's own projects (issue #579) ----------
@@ -773,6 +778,7 @@ namespace OpenSquare.Core.Politics
                 FromState = true,
             };
             m_Lobbies.Add(r);
+            // TRANSLATORS: A heading in the politics world. {0} is a value
             Publish(NewsKind.National, "The state plans {0} here", -1, 0, 2, location: r.HasLocation ? r.Location : (MapPoint?)null,
                 radius: r.HasLocation ? 2_000 : 0, args: r.Title);
             return r;
@@ -802,6 +808,7 @@ namespace OpenSquare.Core.Politics
             }
 
             r.Objected = true;
+            // TRANSLATORS: A heading in the politics world. {0} is a value
             Publish(NewsKind.National, "The city objects to {0}", MayorPartyId, 300, 1, args: r.Title);
             return true;
         }
@@ -831,6 +838,7 @@ namespace OpenSquare.Core.Politics
                     r.Payload = null;
                     Party mayor = MayorParty;
                     if (mayor != null) mayor.TrustBp = Math.Min(10_000, mayor.TrustBp + 150);   // the town stood up to the state and won
+                    // TRANSLATORS: A heading in the politics world. {0} is a value
                     Publish(NewsKind.National, "The state drops {0} after the city's objection", MayorPartyId, 1_000, 2, args: r.Title);
                 }
                 else
@@ -889,6 +897,7 @@ namespace OpenSquare.Core.Politics
             {
                 if (r.LastScore < -25)
                 {
+                    // TRANSLATORS: A text in the politics world. {0} is a value
                     TurnDown(r, "The state turns down {0}");
                 }
                 else if (r.LastScore >= 0 && r.StateShareCents <= MoneyLeftFor(r) && r.CityShareCents <= Math.Max(0, cityMoney))
@@ -898,6 +907,7 @@ namespace OpenSquare.Core.Politics
                 }
                 else if (Day - r.SubmittedDay >= LobbyShelfDays)
                 {
+                    // TRANSLATORS: A text in the politics world. {0} is a value
                     TurnDown(r, "The state shelves {0}: no money for it");
                 }
             }
@@ -913,6 +923,7 @@ namespace OpenSquare.Core.Politics
                 // Bringing the state's money home is the mayor's success.
                 Party mayor = MayorParty;
                 if (mayor != null) mayor.TrustBp = Math.Min(10_000, mayor.TrustBp + 200);
+                // TRANSLATORS: A heading in the politics world. {0} is a value
                 Publish(NewsKind.National, "The state grants {0}", MayorPartyId, 1_500, 2, location: r.HasLocation ? r.Location : (MapPoint?)null,
                     radius: r.HasLocation ? 2_000 : 0, args: r.Title);
             }

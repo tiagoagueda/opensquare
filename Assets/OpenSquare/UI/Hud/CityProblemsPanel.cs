@@ -44,6 +44,7 @@ namespace OpenSquare.UI
         public static void Register()
         {
             s_Frame?.Dispose();
+            // TRANSLATORS: A text in the city problems panel, beside the warning icon. Short text: keep the translation short too
             var frame = new PanelFrame(ToolId, HudSlot.Manage, IconKind.Warning, "City problems");
             frame.SetHelp();
             s_Frame = frame;
@@ -54,6 +55,7 @@ namespace OpenSquare.UI
             HudRegistry.Register(new HudPanel { Id = ToolId, Root = frame.Root });
             HudRegistry.Register(new HudTool
             {
+                // TRANSLATORS: A text in the city problems panel, beside the warning icon. Short text: keep the translation short too
                 Id = ToolId, Group = "City", Order = 94, Name = "City problems", Icon = IconKind.Warning,
                 IsActive = () => frame.IsOpen,
                 Toggle = () =>
@@ -104,12 +106,14 @@ namespace OpenSquare.UI
             if (problem.HasPlace)
             {
                 var point = new float3(problem.X, problem.Y, problem.Z);
+                // TRANSLATORS: A button label in the city problems panel (element os-frame-action). Short text: keep the translation short too
                 actions.Add(Ui.Button("Go to", () => UnityEngine.Object.FindAnyObjectByType<RtsCameraController>()?.JumpTo(point), "os-frame-action"));
             }
 
             HudOverlay lens = HudRegistry.Overlays.FirstOrDefault(o => o.Id == problem.LensId);
             if (lens != null && lens.Available)
             {
+                // TRANSLATORS: A button label in the city problems panel (element os-frame-action). Short text: keep the translation short too
                 Button show = Ui.Button("Lens", () => InspectPanel.ShowLens(lens), "os-frame-action");
                 show.tooltip = Translations.T(lens.Name);
                 show.EnableInClassList("os-on", lens.IsShown());
@@ -122,11 +126,17 @@ namespace OpenSquare.UI
 
         static string Figure(CityProblem p) => p.Kind switch
         {
+            // TRANSLATORS: A text in the city problems panel. {0} is the count
             CityProblemKind.Homeless => Translations.N(p.People, "{0} person affected", "{0} people affected"),
+            // TRANSLATORS: A text in the city problems panel. {0} is the count
             CityProblemKind.OutOfWork => Translations.N(p.People, "{0} resident looking for work", "{0} residents looking for work"),
+            // TRANSLATORS: A text in the city problems panel. {0} is the count
             CityProblemKind.Gridlock => Translations.N(p.People, "{0} vehicle taken off the road in the last hour of play", "{0} vehicles taken off the road in the last hour of play"),
+            // TRANSLATORS: A text in the city problems panel. {0} is the count
             CityProblemKind.Abandoned => Translations.N(p.Places, "{0} building", "{0} buildings"),
+            // TRANSLATORS: "{0} · {1}": A text in the city problems panel. {0} is the n; {1} is the n | "{0} person affected": A text in the city problems panel. {0} is the count
             _ => Translations.T("{0} · {1}", Translations.N(p.People, "{0} person affected", "{0} people affected"),
+                // TRANSLATORS: A text in the city problems panel. {0} is the count
                 Translations.N(p.Places, "{0} building", "{0} buildings")),
         };
 

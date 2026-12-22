@@ -177,6 +177,7 @@ namespace OpenSquare.Core.Modding
 
                     if (Op != null && !Op.Received(n))
                     {
+                        // TRANSLATORS: A text in the http stream. {0} is the max bytes
                         throw new IOException(Translations.T("The repository is larger than {0} MB.", Op.MaxBytes / (1024 * 1024)));
                     }
 

@@ -81,21 +81,31 @@ namespace OpenSquare.Core.Chronicle
             switch (Kind)
             {
                 case ChronicleKind.Election:
+                    // TRANSLATORS: A text in the chronicle event. {0} is the t; {1} is a percentage
                     return Translations.T("Election: {0} won the mayor's office (turnout {1})", Translations.T(Name), DisplayUnits.Permille((int)Amount));
                 case ChronicleKind.Disaster:
+                    // TRANSLATORS: A text in the chronicle event. {0} is the t
                     return Translations.T("Disaster: {0}", Translations.T(Name));
                 case ChronicleKind.PolicyEnacted:
+                    // TRANSLATORS: A text in the chronicle event. {0} is the t
                     return Place.Length == 0 ? Translations.T("Policy in force: {0}", Translations.T(Name))
+                        // TRANSLATORS: A text in the chronicle event. {0} is the t; {1} is the place
                         : Translations.T("Policy in force in {1}: {0}", Translations.T(Name), Place);
                 case ChronicleKind.PolicyChanged:
+                    // TRANSLATORS: A text in the chronicle event. {0} is the t
                     return Place.Length == 0 ? Translations.T("Policy changed: {0}", Translations.T(Name))
+                        // TRANSLATORS: A text in the chronicle event. {0} is the t; {1} is the place
                         : Translations.T("Policy changed in {1}: {0}", Translations.T(Name), Place);
                 case ChronicleKind.PolicyRepealed:
+                    // TRANSLATORS: A text in the chronicle event. {0} is the t
                     return Place.Length == 0 ? Translations.T("Policy repealed: {0}", Translations.T(Name))
+                        // TRANSLATORS: A text in the chronicle event. {0} is the t; {1} is the place
                         : Translations.T("Policy repealed in {1}: {0}", Translations.T(Name), Place);
                 case ChronicleKind.Opening:
+                    // TRANSLATORS: A text in the chronicle event. {0} is the project name
                     return Translations.T("Opening ceremony: {0}", ProjectName(Name));
                 default:
+                    // TRANSLATORS: A text in the chronicle event. {0} is the project name; {1} is an amount of money
                     return Translations.T("Big build: {0} ({1})", ProjectName(Name), DisplayUnits.Money(Amount / 100.0));
             }
         }
@@ -106,9 +116,12 @@ namespace OpenSquare.Core.Chronicle
             switch (tag)
             {
                 case "roads": return Translations.Mark("roads and tracks");
+                // TRANSLATORS: A name or label in the chronicle event. Short text: keep the translation short too
                 case "transport": return Translations.Mark("transport");
+                // TRANSLATORS: A name or label in the chronicle event. Short text: keep the translation short too
                 case "utilities": return Translations.Mark("utilities");
                 case "services": return Translations.Mark("a service building");
+                // TRANSLATORS: A name or label in the chronicle event. Short text: keep the translation short too
                 case "social_housing": return Translations.Mark("social housing");
                 default: return tag;
             }

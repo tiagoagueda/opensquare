@@ -24,12 +24,18 @@ namespace OpenSquare.UI
         public static readonly IReadOnlyList<(string id, string name)> Groups = new List<(string, string)>
         {
             ("land", Translations.Mark("Land and planning")),
+            // TRANSLATORS: A name or label in the lens taxonomy. Short text: keep the translation short too
             ("transport", Translations.Mark("Transport")),
+            // TRANSLATORS: A name or label in the lens taxonomy. Short text: keep the translation short too
             ("environment", Translations.Mark("Environment")),
             ("people", Translations.Mark("People and services")),
+            // TRANSLATORS: A name or label in the lens taxonomy. Short text: keep the translation short too
             ("utilities", Translations.Mark("Utilities")),
+            // TRANSLATORS: A name or label in the lens taxonomy. Short text: keep the translation short too
             ("risk", Translations.Mark("Risk")),
+            // TRANSLATORS: A name or label in the lens taxonomy. Short text: keep the translation short too
             ("ground", Translations.Mark("Ground")),
+            // TRANSLATORS: A name or label in the lens taxonomy. Short text: keep the translation short too
             (Other, Translations.Mark("Other")),
         };
 

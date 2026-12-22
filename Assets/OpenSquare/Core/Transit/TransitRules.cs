@@ -37,6 +37,9 @@ namespace OpenSquare.Core.Transit
         /// <summary>Helicopter flight paths over the dense town (issue #425), from <c>transit.helicopters</c>.</summary>
         public HelicopterRules Helicopters = new HelicopterRules();
 
+        /// <summary>Car shuttles' check-in, boarding and fares (issue #1197), from <c>transit.car_shuttles</c>.</summary>
+        public ShuttleRules CarShuttles = new ShuttleRules();
+
         readonly List<TransitOperator> m_Operators = new List<TransitOperator>();
         readonly Dictionary<TransitMode, string> m_DefaultOperator = new Dictionary<TransitMode, string>();
 
@@ -103,6 +106,7 @@ namespace OpenSquare.Core.Transit
             r.SetOperator(new TransitOperator { Id = TransitOperator.MunicipalId, Name = Translations.Mark("Municipal transport company"), Kind = OperatorKind.Municipal });
             r.SetOperator(new TransitOperator
             {
+                // TRANSLATORS: A name or label in the transit rules. Short text: keep the translation short too
                 Id = "concession", Name = Translations.Mark("Concessionaire"), Kind = OperatorKind.Concession,
                 Contract = ConcessionContract.GrossCost, PricePerKmCents = 320,
             });

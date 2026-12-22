@@ -227,10 +227,12 @@ namespace OpenSquare.Presentation.Transport
                 case AddSkiRunCommand add when add.Run != Entity.Null || add.Reason != null:
                     LastMessage = add.Reason != null
                         ? Translations.T(add.Reason)
+                        // TRANSLATORS: A text in the ski run tool. {0} is the number
                         : Translations.T("Ski run {0} is open.", add.Number) + (add.CostCents > 0 ? " " + DisplayUnits.Money(add.CostCents / 100.0) : "");
                     m_Pending = null;
                     break;
                 case RemoveSkiRunCommand remove when remove.Removed:
+                    // TRANSLATORS: A text in the ski run tool. {0} is the number
                     LastMessage = Translations.T("Ski run {0} was removed.", remove.Number);
                     m_Pending = null;
                     break;
@@ -346,11 +348,13 @@ namespace OpenSquare.Presentation.Transport
             switch (CurrentMode)
             {
                 case Mode.Build:
+                    // TRANSLATORS: A text in the ski run tool. {0} is the count
                     what = Translations.N(m_Points.Count, "Click from the top of the run down to its foot ({0} point so far); Enter lays it. Right click takes a point back.",
                         "Click from the top of the run down to its foot ({0} points so far); Enter lays it. Right click takes a point back.", m_Points.Count);
                     if (Snowmaking) what += " " + Translations.T("With snowmaking: snow guns along it and a pump house at its foot.");
                     if (m_Plan != null && m_Plan.LengthMetres > 0f)
                     {
+                        // TRANSLATORS: A text in the ski run tool. {0} is the t; {1} is a length; {2} is a height; {3} is an amount of money
                         what += "\n" + Translations.T("A {0}: {1} long, {2} drop, {3}.", Translations.T(SkiRuns.Name(m_Plan.Grade)), DisplayUnits.Length(m_Plan.LengthMetres),
                             DisplayUnits.Height(m_Plan.DropMetres), DisplayUnits.Money(m_Plan.BuildCents / 100.0));
                     }

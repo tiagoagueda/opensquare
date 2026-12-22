@@ -267,6 +267,17 @@ namespace OpenSquare.Core.Traffic
         /// <summary>Railway track equipped for rubber-tyred trains (#1189): rolling tracks and guide bars beside its rails.</summary>
         public bool RubberTyred { get; internal set; }
 
+        /// <summary>Maglev track laid as a trough (#1178): only trough maglevs run on it.</summary>
+        public bool Trough { get; internal set; }
+
+        /// <summary>
+        /// Railway track drawn as a tube (#1179, a vacuum tube), and whether its vehicles are hidden
+        /// in it: a closed tube's (<see cref="Rail.TubeView.HidesPods"/>; none is glazed in a tunnel).
+        /// For the drawing only: the simulation runs the same either way.
+        /// </summary>
+        public bool InTube { get; internal set; }
+        public bool ClosedTube { get; internal set; }
+
         /// <summary>
         /// Railway track: the power system of its wire or conductor rail (#932: 25 kV 50 Hz,
         /// 1.5 kV DC...), from its rail preset; none when it has neither, or for a lane
@@ -352,6 +363,9 @@ namespace OpenSquare.Core.Traffic
         /// over a hill: traffic is drawn on the ground. Where it is off the ground (a deck, a tunnel) the path's heights hold.
         /// </summary>
         public bool OnSurface { get; internal set; }
+
+        /// <summary>How much mud the lane's unpaved surface makes after rain (#1138, <see cref="OpenSquare.Core.Sky.RoadMud"/>).</summary>
+        public OpenSquare.Core.Sky.MudClass Mud { get; internal set; }
 
         /// <summary>Length over which <see cref="GradePermille"/> is measured, metres.</summary>
         public const float GradeWindowMetres = 20f;
@@ -752,7 +766,46 @@ namespace OpenSquare.Core.Traffic
         /// of the loss for cars, buses and bikes, half for people on foot, none
         /// for trams and trains (as for the weather). 1 on turns and clear lanes.
         /// </summary>
-        public float SnowSpeedOf(int traversable, TravelMode mode)
+        public float SnowSpeedOf(int traversable, TravelMode mode) => SnowOnlySpeedOf(traversable, mode) * MudSpeedOf(traversable, mode);
+
+        // ------------------------------------------------------------ mud on unpaved lanes (#1138)
+
+        /// <summary>The mud on the ground now, 0 to 1 (<see cref="OpenSquare.Core.Sky.RoadMud.Level"/>); the same on every unpaved lane, by its class.</summary>
+        public float MudLevel { get; private set; }
+
+        /// <summary>Sets the mud level; free speeds are worked out again when it changes.</summary>
+        public void SetMudLevel(float level)
+        {
+            level = Math.Max(0f, Math.Min(1f, level));
+            if (level == MudLevel)
+            {
+                return;
+            }
+
+            MudLevel = level;
+            SnowRevision++;
+        }
+
+        /// <summary>
+        /// The share of its speed a lane's mud leaves a road user: cars, buses, bikes and
+        /// people on foot all keep half on dirt in full mud (a quarter of that loss on gravel),
+        /// and people on foot are a little slower on dry dirt and gravel too. 1 for trams
+        /// and trains, for paved lanes and for turns.
+        /// </summary>
+        public float MudSpeedOf(int traversable, TravelMode mode)
+        {
+            if (traversable >= LaneList.Count || LaneList[traversable].Mud == OpenSquare.Core.Sky.MudClass.None)
+            {
+                return 1f;
+            }
+
+            OpenSquare.Core.Sky.MudClass surface = LaneList[traversable].Mud;
+            bool slows = mode == TravelMode.Car || mode == TravelMode.Bus || mode == TravelMode.Bike || mode == TravelMode.Walk;
+            float f = OpenSquare.Core.Sky.RoadMud.SpeedFactor(MudLevel, surface, slows);
+            return mode == TravelMode.Walk ? f * OpenSquare.Core.Sky.RoadMud.DryWalkFactor(surface) : f;
+        }
+
+        float SnowOnlySpeedOf(int traversable, TravelMode mode)
         {
             if (m_SnowLossPermille == null || traversable >= LaneList.Count || m_SnowLossPermille[traversable] == 0)
             {
@@ -1292,6 +1345,9 @@ namespace OpenSquare.Core.Traffic
         /// <summary>Says a lane's road lies on the ground (<see cref="Lane.OnSurface"/>, #1329).</summary>
         public void SetOnSurface(int lane) => m_Network.LaneList[lane].OnSurface = true;
 
+        /// <summary>Marks a lane's unpaved surface, which turns to mud in the rain (#1138).</summary>
+        public void SetMud(int lane, OpenSquare.Core.Sky.MudClass mud) => m_Network.LaneList[lane].Mud = mud;
+
         /// <summary>Forbids changing out of a lane to one side or both, as its drivers see them (change:lanes, issue #566).</summary>
         public void SetChangeBan(int lane, Roads.Lanes.LaneChangeBan ban) => m_Network.LaneList[lane].ChangeBan = ban;
 
@@ -1344,8 +1400,8 @@ namespace OpenSquare.Core.Traffic
             l.MappedTrack = mapped;
         }
 
-        /// <summary>A railway lane: its kind of line (RailKind + 1), conductor rail, whether it is a gauge changer, its power system, and whether it is equipped for rubber-tyred trains (#1189).</summary>
-        public void SetRailway(int lane, byte railKind, bool thirdRail, bool gaugeChanger, Rail.PowerSystem power = default, bool rubberTyred = false)
+        /// <summary>A railway lane: its kind of line (RailKind + 1), conductor rail, whether it is a gauge changer, its power system, whether it is equipped for rubber-tyred trains (#1189) and whether it is a maglev's trough (#1178).</summary>
+        public void SetRailway(int lane, byte railKind, bool thirdRail, bool gaugeChanger, Rail.PowerSystem power = default, bool rubberTyred = false, bool trough = false)
         {
             Lane l = m_Network.LaneList[lane];
             l.RailKind = railKind;
@@ -1353,6 +1409,15 @@ namespace OpenSquare.Core.Traffic
             l.GaugeChanger = gaugeChanger;
             l.Power = power;
             l.RubberTyred = rubberTyred;
+            l.Trough = trough;
+        }
+
+        /// <summary>A railway lane drawn as a tube (#1179), and whether the tube hides its vehicles.</summary>
+        public void SetTube(int lane, bool closed)
+        {
+            Lane l = m_Network.LaneList[lane];
+            l.InTube = true;
+            l.ClosedTube = closed;
         }
 
         /// <summary>

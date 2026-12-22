@@ -30,6 +30,7 @@
     <Compile Include="$(OsDir)Core\Notifications\NoticeAction.cs" />
     <Compile Include="$(OsDir)Core\Notifications\ToastQueue.cs" />
     <Compile Include="$(OsDir)Core\People\PublicHolidays.cs" />
+    <Compile Include="$(OsDir)Core\People\EarlyNewcomers.cs" />
     <Compile Include="$(OsDir)Core\Notifications\NotificationGroups.cs" />
     <Compile Include="$(OsDir)Core\People\EvacuationNotices.cs" />
     <Compile Include="$(OsDir)Core\People\NoticePlacement.cs" />
@@ -42,6 +43,8 @@
     <Compile Include="$(OsDir)Core\People\FillArea.cs" />
     <Compile Include="$(OsDir)Core\Assets\**\*.cs" />
     <Compile Include="$(OsDir)Core\Pictures\**\*.cs" />
+    <!-- Blueprint files and the catalogue of them (issue #688). -->
+    <Compile Include="$(OsDir)Core\Blueprints\**\*.cs" />
     <Compile Include="$(OsDir)Core\Calendar\**\*.cs" />
     <Compile Include="$(OsDir)Core\Districts\**\*.cs" />
     <Compile Include="$(OsDir)Core\Disasters\**\*.cs" />
@@ -91,6 +94,7 @@
     <Compile Include="$(OsDir)Core\Roads\RoadPresetFile.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadSpeedRules.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadSpeedSteps.cs" />
+    <Compile Include="$(OsDir)Core\Roads\RoadVerticalMode.cs" />
     <!-- The network audit's checks (#1098). -->
     <Compile Include="$(OsDir)Core\Roads\Audit\**\*.cs" />
     <Compile Include="$(OsDir)Core\Roads\Markings\**\*.cs" />
@@ -186,6 +190,8 @@
     <Compile Include="$(OsDir)Core\Terrain\MapLayoutSpec.cs" />
     <Compile Include="$(OsDir)Core\Terrain\TerrainDrainage.cs" />
     <Compile Include="$(OsDir)Core\Terrain\LandCover.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Vegetation.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\WoodsLayout.cs" />
     <Compile Include="$(OsDir)Core\Terrain\ContourLabelPlaces.cs" />
     <Compile Include="$(OsDir)Core\People\NeighbourMigration.cs" />
     <Compile Include="$(OsDir)Core\People\OutsideVisitors.cs" />
@@ -255,6 +261,7 @@
     <Compile Include="$(OsDir)Core\Terrain\TerrainDetail.cs" />
     <Compile Include="$(OsDir)Core\Terrain\ShoreDetail.cs" />
     <Compile Include="$(OsDir)Core\Terrain\TerrainDetailLevels.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\TerrainStandIns.cs" />
     <Compile Include="$(OsDir)Core\Terrain\TerrainLevelFloor.cs" />
     <Compile Include="$(OsDir)Core\Terrain\CorridorShape.cs" />
     <Compile Include="$(OsDir)Core\Terrain\PlayWater.cs" />
@@ -303,6 +310,7 @@
     <Compile Include="$(OsDir)Core\Setup\ScenarioTowns.cs" />
     <Compile Include="$(OsDir)Core\Saving\SaveFile.cs" />
     <Compile Include="$(OsDir)Core\Saving\CitySaves.cs" />
+    <Compile Include="$(OsDir)Core\Saving\NoSaves.cs" />
     <Compile Include="$(OsDir)Core\Saving\MapChunk.cs" />
     <Compile Include="$(OsDir)Core\Saving\BoundedRead.cs" />
     <Compile Include="$(OsDir)Core\Saving\SaveQueue.cs" />
@@ -392,7 +400,6 @@
     <Compile Include="$(OsDir)Core\Roads\SurfaceFit.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadComponents.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadGeometry.cs" />
-    <Compile Include="$(OsDir)Core\Roads\RoadVerticalMode.cs" />
     <Compile Include="$(OsDir)Core\Networks\UndergroundModule.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\CrossSection.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\CrossSectionEdits.cs" />
@@ -405,6 +412,7 @@
     <Compile Include="$(OsDir)Core\Roads\Lanes\LaneNetwork.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\LaneNetworkBuilder*.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\RailSections.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\ThirdRailChoices.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\RoundaboutDesign.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\StreetLiftLinks.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TramEdgeLinks.cs" />

@@ -116,15 +116,18 @@ namespace OpenSquare.UI
 
         static IEnumerable<MapLegend.Entry> Entries()
         {
+            // TRANSLATORS: "{0} %": A map lens title in the green cover overlay. {0} is the round to int | "None": A map lens title in the green cover overlay. Short text: keep the translation short too
             foreach (MapLegend.Entry e in NumberLegend.Entries(s_Ramp, v => Translations.T("{0} %", Mathf.RoundToInt(v * 100f)), 5, Translations.T("None")))
             {
                 yield return e;
             }
 
+            // TRANSLATORS: "Green space": A text in the green cover overlay. Short text: keep the translation short too | "Tree cover": A text in the green cover overlay. Short text: keep the translation short too
             string shows = s_GreenSpace ? Translations.T("Green space") : Translations.T("Tree cover");
             yield return new MapLegend.Entry
             {
                 Colour = UiColours.Clear,
+                // TRANSLATORS: A map lens title in the green cover overlay. {0} is the shows
                 Name = Translations.T("Showing: {0} (click to switch)", shows),
                 IsPicked = () => false,
                 Pick = () =>

@@ -732,6 +732,7 @@ namespace OpenSquare.Core.Economy
             if (shut > 0 && FirmsShut == 0)
             {
                 m_Events.Add(new EconomyEvent(2, Translations.Mark("Businesses shut by outages"),
+                    // TRANSLATORS: A name or label in the economy world. {0} is a value; {1} is a value
                     Translations.Mark("{0} businesses cannot open for want of power or water, and {1} more work less. They lose sales and wages until it comes back."),
                     where, shut, hindered - shut));
             }
@@ -1993,6 +1994,7 @@ namespace OpenSquare.Core.Economy
             long monthlyWages = Math.Max(1, a.Wages);
             if (f.IdleMonths >= 4 || f.LossMonths >= 3 && f.Cash < 0 || f.Cash < -3 * monthlyWages)
             {
+                // TRANSLATORS: "{0} went bankrupt": A name or label in the economy world. {0} is a value | "{0} closed for lack of busines": A name or label in the economy world. {0} is a value
                 CloseFirm(f, f.Cash < 0 ? Translations.Mark("{0} went bankrupt") : Translations.Mark("{0} closed for lack of business"));
                 return;
             }
@@ -2080,6 +2082,7 @@ namespace OpenSquare.Core.Economy
                 if (e.HouseholdId >= 0) Employ(e.PersonId, f, e.MonthlyWageCents);
             }
 
+            // TRANSLATORS: A name or label in the economy world. {0} is a value
             m_Events.Add(new EconomyEvent(0, Translations.Mark("{0} moves to bigger premises"), null, f.Position, f.Industry.Name));
             return true;
         }
@@ -2215,6 +2218,7 @@ namespace OpenSquare.Core.Economy
 
                 Firm f = Found(i, site, incentive);
                 budget--;
+                // TRANSLATORS: A name or label in the economy world. {0} is a value
                 m_Events.Add(new EconomyEvent(0, Translations.Mark("New firm: {0}"), null, f.Position, i.Name));
             }
         }

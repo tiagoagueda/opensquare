@@ -281,6 +281,7 @@ namespace OpenSquare.Core.Transit
                     float d = Distance(piers[p - 1], piers[p]);
                     if (d < MinPierSpacing)
                     {
+                        // TRANSLATORS: A text in the ferry route. {0} is a length
                         r.Problem = Translations.T("Piers of a line must be at least {0} apart.", Setup.DisplayUnits.Length(MinPierSpacing));
                         r.ProblemAt = p;
                         return r;
@@ -288,6 +289,7 @@ namespace OpenSquare.Core.Transit
 
                     if (d > MaxSectionMetres)
                     {
+                        // TRANSLATORS: A text in the ferry route. {0} is a length
                         r.Problem = Translations.T("Piers of a line may be at most {0} apart.", Setup.DisplayUnits.Length(MaxSectionMetres));
                         r.ProblemAt = p - 1;
                         return r;

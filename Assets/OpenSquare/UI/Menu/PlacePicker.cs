@@ -94,7 +94,9 @@ namespace OpenSquare.UI
             Add(attribution);
 
             var tools = Ui.Box("os-map-tools");
+            // TRANSLATORS: A button label in the place picker, beside the plus icon. Short text: keep the translation short too
             tools.Add(Ui.IconButton(IconKind.Plus, "Zoom in", () => SetZoom(m_Zoom + 1)));
+            // TRANSLATORS: A button label in the place picker, beside the minus icon. Short text: keep the translation short too
             tools.Add(Ui.IconButton(IconKind.Minus, "Zoom out", () => SetZoom(m_Zoom - 1)));
             m_DrawButton = Ui.IconButton(IconKind.DrawArea, "Draw the area (or hold Shift and drag)", () =>
             {
@@ -494,6 +496,7 @@ namespace OpenSquare.UI
             TileArrived = null;
         }
 
+        // TRANSLATORS: A text in the place picker. {0} is a length; {1} is a length; {2} is an area
         /// <summary>Text for a place's area, for the side panel.</summary>
         public string Describe() => Translations.T("{0} × {1}, {2}",
             DisplayUnits.Length(AreaWidth), DisplayUnits.Length(AreaLength), DisplayUnits.Area((double)AreaWidth * AreaLength));

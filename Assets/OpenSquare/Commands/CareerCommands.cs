@@ -57,9 +57,11 @@ namespace OpenSquare.Commands
             if (reward > 0) budget.Receive(CareerMilestones.RewardLine(milestone.Id), reward);
 
             string body = reward > 0
+                // TRANSLATORS: A text in the career milestone command. {0} is an amount of money
                 ? Translations.T("New services, transport and rules are open, and the state sends a grant of {0}.", DisplayUnits.Money(reward / 100.0))
                 : Translations.T("New services, transport and rules are open.");
             NotificationFeed.Post(now, NotificationArea.General, Importance.Notable,
+                // TRANSLATORS: A text in the career milestone command. {0} is the t; {1} is the population
                 Translations.T("{0}: {1} residents", Translations.T(milestone.Name), milestone.Population),
                 body, source: "career");
         }
