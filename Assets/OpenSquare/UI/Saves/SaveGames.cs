@@ -58,6 +58,7 @@ namespace OpenSquare.UI
                 Header = new SaveHeader
                 {
                     GameVersion = GameVersion.Current.ToString(),
+                    Build = BuildInfo.Describe(),
                     SavedUtcTicks = DateTime.UtcNow.Ticks,
                     Title = title,
                     MapName = MapSession.Name ?? string.Empty,
@@ -71,6 +72,7 @@ namespace OpenSquare.UI
                     IsAutosave = autosave,
                     CityId = CityId,
                     Population = Residents(em),
+                    ImportStage = CityImport.SavedStage,
                 },
             };
             file.Chunks = WorldSaver.Capture(em, SaveRegistry.Sections, warnings);
@@ -85,12 +87,28 @@ namespace OpenSquare.UI
                 : -1;
         }
 
+        /// <summary>The writer thread every save file goes through (#798).</summary>
+        static readonly SaveQueue s_Writer = new SaveQueue();
+
+        /// <summary>What a save written in the background must say when it is done.</summary>
+        sealed class Pending
+        {
+            public string CityId;
+            public Action<string, Exception> Done;
+        }
+
         /// <summary>
         /// Saves the running city under <paramref name="title"/>, with its
         /// picture; a save this replaces is kept among its city's earlier
         /// versions. Returns the file's path, or null with errors.
+        /// The city is captured now; the file is packed and written on the
+        /// writer thread (#798). With <paramref name="done"/> the call returns
+        /// at once and <paramref name="done"/> hears, on the main thread, the
+        /// path and null, or the failure (autosaves and quicksaves: no hitch);
+        /// without it the call waits for the file, as a save the player named
+        /// and may leave the city after does.
         /// </summary>
-        public static string Save(string title, List<string> errors, bool autosave = false)
+        public static string Save(string title, List<string> errors, bool autosave = false, Action<string, Exception> done = null)
         {
             World world = World.DefaultGameObjectInjectionWorld;
             if (world == null || !world.IsCreated || !MapSession.HasMap)
@@ -107,13 +125,39 @@ namespace OpenSquare.UI
                 SaveFile file = Capture(world.EntityManager, title, autosave, warnings);
                 file.Header.Thumbnail = Screenshots.CityThumbnail(SaveThumbnail.Width, SaveThumbnail.Height, SaveThumbnail.MaxBytes);
                 string path = PathFor(title);
-                string history = KeepEarlier(path);
-                file.WriteFile(path);
-                MarkSaved();
-                PruneEarlier(history);
+                // Read here: Unity's paths answer on the main thread only.
+                string spare = AboutToOpen, folder = Folder;
+                SaveQueue.Job job = s_Writer.Enqueue(path, () =>
+                {
+                    string history = KeepEarlier(folder, path);
+                    file.WriteFile(path);
+                    PruneEarlier(history, spare);
+                }, new Pending { CityId = CityId, Done = done });
+                MarkSaved(); // what was captured is what the file holds
+                if (!autosave && file.Header.ImportStage != 0)
+                {
+                    // A save during the city import is a half-imported city: say what it lacks (#1023).
+                    Toasts.Show(CityImport.MissingText(file.Header.ImportStage));
+                }
+
                 foreach (string w in warnings)
                 {
                     Debug.LogWarning("OpenSquare: " + w);
+                }
+
+                if (done != null)
+                {
+                    return path;
+                }
+
+                s_Writer.Wait(job);
+                ReportFinished();
+                if (job.Error != null)
+                {
+                    Debug.LogException(job.Error);
+                    s_SavedTick = null; // nothing on disk holds what was marked saved
+                    errors.Add(Translations.T("Could not save: {0}", job.Error.Message));
+                    return null;
                 }
 
                 return path;
@@ -126,12 +170,47 @@ namespace OpenSquare.UI
             }
         }
 
+        /// <summary>
+        /// Tells the main thread how the saves written in the background went:
+        /// called each frame in the city (<see cref="SaveGameController"/>) and
+        /// after any wait. A failed save leaves its city unsaved.
+        /// </summary>
+        public static void ReportFinished()
+        {
+            foreach (SaveQueue.Job job in s_Writer.TakeFinished())
+            {
+                var pending = (Pending)job.Tag;
+                bool thisCity = pending.CityId == s_CityId && MapSession.HasMap;
+                if (job.Error != null)
+                {
+                    if (pending.Done == null) continue; // a save that waited reports its own failure
+                    Debug.LogException(job.Error);
+                    if (thisCity) s_SavedTick = null; // nothing on disk holds what was marked saved
+                }
+
+                if (thisCity) pending.Done?.Invoke(job.Path, job.Error);
+                else if (job.Error != null) Debug.LogWarning($"OpenSquare: could not save {job.Path} ({job.Error.Message})");
+            }
+        }
+
+        /// <summary>
+        /// Waits for the saves still being written: before a save is read or
+        /// listed, and before the game quits, so no file is read half made or
+        /// left unwritten.
+        /// </summary>
+        public static void FinishWriting()
+        {
+            if (s_Writer.Pending == 0) return;
+            s_Writer.Wait();
+            ReportFinished();
+        }
+
         // Keeping the earlier version must never stop the save itself.
-        static string KeepEarlier(string path)
+        static string KeepEarlier(string folder, string path)
         {
             try
             {
-                return CitySaves.KeepEarlier(Folder, path);
+                return CitySaves.KeepEarlier(folder, path);
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
@@ -146,11 +225,11 @@ namespace OpenSquare.UI
         /// </summary>
         public static string AboutToOpen;
 
-        static void PruneEarlier(string folder)
+        static void PruneEarlier(string folder, string spare)
         {
             try
             {
-                CitySaves.Prune(folder, spare: AboutToOpen);
+                CitySaves.Prune(folder, spare: spare);
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
@@ -249,20 +328,25 @@ namespace OpenSquare.UI
             return map;
         }
 
-        /// <summary>Saves in the oldest of the running city's autosave slots.</summary>
-        public static string Autosave(List<string> errors, int slots)
+        /// <summary>Saves in the oldest of the running city's autosave slots, in the background (#798); <paramref name="done"/> hears how it went.</summary>
+        public static string Autosave(List<string> errors, int slots, Action<string, Exception> done)
         {
+            FinishWriting(); // the oldest slot is told by its file: the last autosave must be on disk (it has long been)
             var paths = new string[Math.Max(1, slots)];
             for (int i = 0; i < paths.Length; i++)
             {
                 paths[i] = PathFor(AutosavePrefix + (i + 1));
             }
 
-            return Save(AutosavePrefix + (CitySaves.OldestSlot(paths) + 1), errors, autosave: true);
+            return Save(AutosavePrefix + (CitySaves.OldestSlot(paths) + 1), errors, autosave: true, done: done);
         }
 
         /// <summary>The running city's quicksave (or the one from before slots were per city, if it is this city's); null when none.</summary>
-        public static string QuickloadPath() => CitySaves.QuickloadPath(Folder, MapSession.Name, CityId);
+        public static string QuickloadPath()
+        {
+            FinishWriting();
+            return CitySaves.QuickloadPath(Folder, MapSession.Name, CityId);
+        }
 
         /// <summary>Saved games in the saves folder, newest first (earlier versions are not listed).</summary>
         public static List<GameEntry> List() => Entries(Scan(withEarlier: false));
@@ -305,6 +389,7 @@ namespace OpenSquare.UI
 
         static List<SaveListing> Scan(bool withEarlier)
         {
+            FinishWriting();
             try
             {
                 return CitySaves.Scan(Folder, withEarlier, (path, e) => Debug.LogWarning($"OpenSquare: skipping save {path} ({e.Message})"));
@@ -352,6 +437,7 @@ namespace OpenSquare.UI
         /// <summary>Finds a save by title or file name (as typed in the console).</summary>
         public static string Find(string name)
         {
+            FinishWriting();
             if (File.Exists(name)) return name;
             string path = PathFor(name);
             if (File.Exists(path)) return path;
@@ -360,6 +446,7 @@ namespace OpenSquare.UI
 
         public static bool Delete(string path)
         {
+            FinishWriting();
             try
             {
                 File.Delete(path);
@@ -375,6 +462,7 @@ namespace OpenSquare.UI
         /// <summary>Gives a city's group a name in the load page (issue #797); empty takes it back. False when the names file cannot be written.</summary>
         public static bool RenameCity(string cityId, string name)
         {
+            FinishWriting();
             try
             {
                 CitySaves.RenameGroup(Folder, cityId, name);
@@ -390,6 +478,7 @@ namespace OpenSquare.UI
         /// <summary>Deletes all of a city's saves and earlier versions (#828); false when none could be deleted.</summary>
         public static bool DeleteCity(string cityId)
         {
+            FinishWriting();
             try
             {
                 return CitySaves.DeleteCity(Folder, cityId, (path, e) => Debug.LogWarning($"OpenSquare: could not delete {path} ({e.Message})")) > 0;
@@ -404,6 +493,7 @@ namespace OpenSquare.UI
         /// <summary>Reads a save and brings it up to this version's format. Null with a reason when it cannot.</summary>
         public static SaveFile Open(string path, List<string> errors)
         {
+            FinishWriting();
             try
             {
                 SaveFile file = SaveFile.ReadFile(path);
@@ -445,6 +535,9 @@ namespace OpenSquare.UI
             GameCatalog.Delete = Delete;
             GameCatalog.DeleteCity = DeleteCity;
             GameCatalog.RenameCity = RenameCity;
+            // A save still being written is finished before the game closes (#798).
+            Application.quitting -= FinishWriting;
+            Application.quitting += FinishWriting;
         }
     }
 }

@@ -76,7 +76,8 @@ namespace OpenSquare.UI
                 cell.Add(new Icon(LaneStripChoices.Icon(lane.Type)));
                 if (LaneStripChoices.Directed(lane.Type))
                 {
-                    cell.Add(new Icon(LaneStripChoices.DirectionIcon(lane.Direction)).Classes("os-lane-arrow"));
+                    bool gauntlet = section.TramForm(i) == Core.Rail.TramTrackForm.Gauntlet;
+                    cell.Add(new Icon(gauntlet ? LaneStripChoices.GauntletIcon : LaneStripChoices.DirectionIcon(lane.Direction)).Classes("os-lane-arrow"));
                 }
 
                 cell.Add(Ui.Raw(DisplayUnits.StripWidth(lane.Width), "os-lane-width"));
@@ -166,6 +167,20 @@ namespace OpenSquare.UI
                 Dirty = true;
             }));
 
+            // The tram corridor's surface, both tracks and the strip between them at once (#1134).
+            if (section.TramSurface() is Surface corridor)
+            {
+                var tram = Ui.Box("os-row", "os-lane-row");
+                tram.Add(new Icon(LaneStripChoices.Icon(LaneType.LightRail)).Classes("os-lead"));
+                foreach (Surface surface in LaneStripChoices.TramSurfaces)
+                {
+                    tram.Add(LaneEditorHud.LaneButton(LaneStripChoices.SurfaceIcon(surface), LaneStripChoices.TramSurfaceName(surface),
+                        corridor == surface, true, () => Edit(s => s.WithTramSurface(surface))));
+                }
+
+                Root.Add(tram);
+            }
+
             if (m_Selected < 0)
             {
                 Root.Add(Ui.Text("Left to right, looking the way the road is drawn. Click a strip to change it.", "os-note"));
@@ -238,6 +253,14 @@ namespace OpenSquare.UI
                 {
                     shape.Add(LaneEditorHud.LaneButton(LaneStripChoices.DirectionIcon(direction), LaneStripChoices.DirectionName(direction),
                         lane.Direction == direction, true, () => Edit(s => s.SetDirection(at, direction))));
+                }
+
+                // Both tracks interlaced in the room of one (#1280).
+                if (LaneStripChoices.HasGauntlet(lane))
+                {
+                    bool gauntlet = section.TramForm(at) == Core.Rail.TramTrackForm.Gauntlet;
+                    shape.Add(LaneEditorHud.LaneButton(LaneStripChoices.GauntletIcon, LaneStripChoices.GauntletName,
+                        gauntlet, true, () => Edit(s => s.SetGauntlet(at, !gauntlet))));
                 }
 
                 shape.Add(Ui.Box("os-lane-gap"));

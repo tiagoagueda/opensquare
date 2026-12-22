@@ -26,7 +26,7 @@ namespace OpenSquare.UI
             {
                 Name = "rail",
                 Usage = "[list [words...] | <kind> <tracks> <electrification> <system> <gauge> | dual | <preset>]",
-                Help = "Chooses the railway preset: kind (light, metro, commuter, heavy, hs), tracks (single, double, triple, quad), electrification (none, overhead, third), power (25kV, 15kV, 3kV DC, 1.5kV DC, 750V DC, 600V DC) and gauge (standard, iberian, dual), in any order. Without arguments, shows it.",
+                Help = "Chooses the railway preset: kind (light, metro, commuter, heavy, hs), tracks (single, double, triple, quad), electrification (none, overhead, third), power (25kV, 15kV, 3kV DC, 1.5kV DC, 750V DC, 600V DC), gauge (standard, iberian, dual, or central for light rail with a central guide rail) and, for third-rail metro, rubber or steel, in any order. Without arguments, shows it.",
                 Run = Rail,
             });
         }
@@ -58,7 +58,8 @@ namespace OpenSquare.UI
                 string unknown = Choice.Apply(args, rules);
                 if (unknown != null)
                 {
-                    return Translations.T("'{0}' is not a kind, number of tracks, electrification, power system, gauge or preset.", unknown);
+                    // TRANSLATORS: console error for the rail command when a word is not understood; {0} is the word typed. "Running gear" is steel wheels or rubber tyres.
+                    return Translations.T("'{0}' is not a kind, number of tracks, electrification, power system, gauge, running gear or preset.", unknown);
                 }
             }
 
@@ -90,7 +91,8 @@ namespace OpenSquare.UI
         {
             s = RailPresets.Get(s.Id, GameSetup.Current.TrafficSides) ?? s;
             (string kind, string tracks, string power) = RailPresets.NameParts(s.Kind, s.TrackCount, s.Electrification);
-            string gauge = s.IsDualGauge
+            string gauge = s.HasCentralRail ? Translations.T(RailPickerOptions.CentralRailLabel) // #1283
+                : s.IsDualGauge
                 ? Translations.T("dual gauge {0} + {1} mm", s.GaugeMm, s.SecondGaugeMm)
                 : Translations.T("{0} mm gauge", s.GaugeMm);
             RailKindRules k = rules.Kind(s.Kind);
@@ -102,10 +104,16 @@ namespace OpenSquare.UI
                 text.Append($" {s.Power}");
             }
 
-            text.Append($" · {gauge}\n");
+            text.Append($" · {gauge}");
+            if (s.RubberTyred)
+            {
+                text.Append(" · ").Append(Translations.T("for rubber-tyred trains"));
+            }
+
+            text.Append('\n');
             text.Append(Translations.T("{0} m wide · {1} km/h · clearance {2} m · curves from {3} m · grades to {4} %",
                 s.TotalWidth.ToString("0.##", Translations.Culture), (s.SpeedLimit * 3.6f).ToString("0", Translations.Culture),
-                s.Clearance.ToString("0.0", Translations.Culture), rules.MinCurveRadius(s.Kind, s.SpeedLimit, s.IsDualGauge ? 0 : s.GaugeMm).ToString("0", Translations.Culture),
+                s.Clearance.ToString("0.0", Translations.Culture), rules.MinCurveRadius(s.Kind, s.SpeedLimit, s.IsDualGauge ? TrackGauges.Unset : s.GaugeMm).ToString("0", Translations.Culture),
                 (k.MaxGrade * 100f).ToString("0.##", Translations.Culture)));
             text.Append('\n');
             text.Append(Translations.T("{0} a km to build, {1} a km a year to run · built by: {2}",

@@ -274,6 +274,84 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AGauntletRoadSavedAsThePlayersOwnStaysOne()
+        {
+            // The player's own road, saved from the lane editor under another id.
+            CrossSection street = RoadPresets.Get(RoadPresets.TramGauntletStreet);
+            var problems = new List<string>();
+            RoadPresetData data = RoadPresetExport.ToData(street, "My lane", OpenSquare.Core.Setup.TrafficSide.Right);
+            CrossSection back = RoadPresetLoader.ToCrossSection(data, problems);
+            Assert.That(problems, Is.Empty);
+            Assert.That(back.TramForm(back.Lanes.FindIndex(l => l.Type == LaneType.LightRail)), Is.EqualTo(OpenSquare.Core.Rail.TramTrackForm.Gauntlet));
+        }
+
+        [Test]
+        public void ImportedTramTrackStaysImportedInASave()
+        {
+            // #1319: version 11 of core.roads.
+            CrossSection section = RoadPresets.Get(RoadPresets.TramStreet).WithMappedTracks(true);
+            int first = section.Lanes.FindIndex(l => l.Mapped);
+            LaneSpec players = section.Lanes[first];
+            players.Mapped = false; // one of the two laid by a player
+            section.Lanes[first] = players;
+
+            using var world = new World("Mapped track save world");
+            EntityManager em = world.EntityManager;
+            Entity a = em.CreateEntity(), b = em.CreateEntity(), s = em.CreateEntity();
+            em.AddComponentData(a, new RoadNode { Position = float3.zero });
+            em.AddComponentData(b, new RoadNode { Position = new float3(100, 0, 0) });
+            em.AddComponentData(s, new RoadSegment { Start = a, End = b, Curve = Bezier3.Line(float3.zero, new float3(100, 0, 0)), Length = 100f });
+            em.AddBuffer<NodeSegment>(a).Add(new NodeSegment { Segment = s });
+            em.AddBuffer<NodeSegment>(b).Add(new NodeSegment { Segment = s });
+            SegmentCrossSection.Write(em, s, section);
+            RoadNetworkEditor.GetOrCreateNetwork(em);
+
+            var sections = new SaveSection[] { new RoadSaveSection() };
+            List<SaveChunk> chunks = WorldSaver.Capture(em, sections, new List<string>());
+            using var other = new World("Mapped track load world");
+            WorldSaver.Restore(other.EntityManager, chunks, sections, new List<string>());
+            using EntityQuery q = other.EntityManager.CreateEntityQuery(typeof(RoadSegment));
+            using NativeArray<Entity> loaded = q.ToEntityArray(Allocator.Temp);
+            CrossSection back = SegmentCrossSection.Read(other.EntityManager, loaded[0]);
+            for (int i = 0; i < section.Lanes.Count; i++)
+            {
+                Assert.That(back.Lanes[i].Mapped, Is.EqualTo(section.Lanes[i].Mapped), $"strip {i}");
+            }
+        }
+
+        [Test]
+        public void AGauntletMadeInTheLaneEditorSurvivesASaveAndTheWire()
+        {
+            // #1280: version 10 of core.roads.
+            CrossSection single = RoadPresets.Get(RoadPresets.TramSingleTrack);
+            int strip = single.Lanes.FindIndex(l => l.Type == LaneType.LightRail);
+            CrossSection section = single.SetGauntlet(strip, true);
+
+            using var world = new World("Gauntlet save world");
+            EntityManager em = world.EntityManager;
+            Entity a = em.CreateEntity(), b = em.CreateEntity(), s = em.CreateEntity();
+            em.AddComponentData(a, new RoadNode { Position = float3.zero });
+            em.AddComponentData(b, new RoadNode { Position = new float3(100, 0, 0) });
+            em.AddComponentData(s, new RoadSegment { Start = a, End = b, Curve = Bezier3.Line(float3.zero, new float3(100, 0, 0)), Length = 100f });
+            em.AddBuffer<NodeSegment>(a).Add(new NodeSegment { Segment = s });
+            em.AddBuffer<NodeSegment>(b).Add(new NodeSegment { Segment = s });
+            SegmentCrossSection.Write(em, s, section);
+            RoadNetworkEditor.GetOrCreateNetwork(em);
+
+            var sections = new SaveSection[] { new RoadSaveSection() };
+            List<SaveChunk> chunks = WorldSaver.Capture(em, sections, new List<string>());
+            using var other = new World("Gauntlet load world");
+            WorldSaver.Restore(other.EntityManager, chunks, sections, new List<string>());
+            using EntityQuery q = other.EntityManager.CreateEntityQuery(typeof(RoadSegment));
+            using NativeArray<Entity> loaded = q.ToEntityArray(Allocator.Temp);
+            Assert.That(SegmentCrossSection.Read(other.EntityManager, loaded[0]).TramForm(strip), Is.EqualTo(OpenSquare.Core.Rail.TramTrackForm.Gauntlet));
+
+            var command = new OpenSquare.Commands.SetCrossSectionCommand(new float3(10, 0, 10), section, OpenSquare.Core.Terrain.TerraformContext.Game);
+            var decoded = (OpenSquare.Commands.SetCrossSectionCommand)OpenSquare.Commands.Net.CommandCodec.Decode(OpenSquare.Commands.Net.CommandCodec.Encode(command));
+            Assert.That(decoded.Section.TramForm(strip), Is.EqualTo(OpenSquare.Core.Rail.TramTrackForm.Gauntlet));
+        }
+
+        [Test]
         public void ASetCrossSectionCommandCarriesLaneRulesOverTheWire()
         {
             CrossSection section = Avenue();

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads.Lanes;
 
 namespace OpenSquare.Core.Roads.Osm
@@ -19,6 +20,9 @@ namespace OpenSquare.Core.Roads.Osm
 
         /// <summary>An unmarked crossing: people may cross, with no priority.</summary>
         UnmarkedCrossing = 4,
+
+        /// <summary>A railway crossover between two tracks of the formation through this node (issue #1116, OsmStreetNetwork.Rail.cs).</summary>
+        Crossover = 8,
     }
 
     /// <summary>
@@ -34,6 +38,9 @@ namespace OpenSquare.Core.Roads.Osm
 
         /// <summary>A tram way within this of a street's line for most of its length runs in that street, metres.</summary>
         public const float TramReach = 4f;
+
+        /// <summary>Side of the grid cells the reading's searches for lines near a line use (issue #1100), metres.</summary>
+        const float SearchCell = 256f;
 
         /// <summary>The most two one-way carriageways' lines may lie apart to be merged into one street, metres.</summary>
         public const float DualCarriagewayGap = 30f;
@@ -63,29 +70,63 @@ namespace OpenSquare.Core.Roads.Osm
 
         // ---------------------------------------------------------------- trams
 
-        /// <summary>Marks the streets a tram way runs along (most of the street's nodes within <see cref="TramReach"/> of it).</summary>
-        void MarkTrams(List<Way> ways, List<List<long>> trams, Dictionary<long, Vector2> positions)
+        /// <summary>
+        /// Marks the streets a tram way runs along (most of the street's nodes, or of its length, within <see cref="TramReach"/> of it).
+        /// <paramref name="gauges"/> (issue #1260), one for each tram line in <paramref name="trams"/> or null: the
+        /// gauge of the tram way, millimetres, <see cref="TrackGauges.Unset"/> when not known. A street takes the gauge of the lines along it that
+        /// is commonest by length (the lower on a tie), see <see cref="TramGaugeOf"/>. A street whose own tags give it
+        /// tram track (issue #1275) keeps the gauge of its own tag unless a line along it has a <c>gauge</c> tag: the tram way's wins.
+        /// </summary>
+        void MarkTrams(List<Way> ways, List<List<long>> trams, Dictionary<long, Vector2> positions, List<int> gauges = null)
         {
             if (trams == null || trams.Count == 0) return;
             var lines = new List<Vector2[]>();
-            foreach (List<long> tram in trams)
+            var lineGauges = new List<int>();
+            var tagged = new List<bool>(); // #1275: each line's tram way has a gauge tag of its own
+            var guided = new List<bool>(); // #1261: each line's tram way has a central guide rail
+            var runs = new List<(sbyte way, bool both)>(); // #1327: which way trams run along each line's tram way
+            for (int t = 0; t < trams.Count; t++)
             {
                 var line = new List<Vector2>();
-                foreach (long n in tram)
+                foreach (long n in trams[t])
                 {
                     if (positions.TryGetValue(n, out Vector2 p)) line.Add(p);
                 }
 
-                if (line.Count >= 2) lines.Add(line.ToArray());
+                if (line.Count < 2) continue;
+                lines.Add(line.ToArray());
+                lineGauges.Add(gauges != null && t < gauges.Count ? gauges[t] : TrackGauges.Unset);
+                tagged.Add(m_GaugeTaggedTramLines.Contains(trams[t]));
+                guided.Add(m_GuidedTramLines.Contains(trams[t]));
+                runs.Add(m_TramRuns.TryGetValue(trams[t], out (sbyte, bool) run) ? run : ((sbyte)0, false));
             }
 
+            // The tram lines' boxes in a grid (issue #1100): each street is tested against the lines near it, in
+            // the lines' order, instead of against every line of the map, which grew as streets times lines.
+            var grid = new RoadSpatialGrid(SearchCell);
+            for (int i = 0; i < lines.Count; i++)
+            {
+                Box(lines[i], out Vector2 min, out Vector2 max);
+                grid.Add(i, min.X, min.Y, max.X, max.Y);
+            }
+
+            var nearby = new List<int>();
             foreach (Way way in ways)
             {
-                if (way.Profile.Rail != null || way.Profile.Class == RoadClass.Footway || way.Profile.Class == RoadClass.Motorway || way.Profile.Tram) continue;
+                if (way.Profile.Rail != null || way.Profile.Class == RoadClass.Footway || way.Profile.Class == RoadClass.Motorway) continue;
+                bool own = way.Profile.Tram;   // its own tags give it tram track (#1275)
+                if (own && gauges == null) continue;
                 List<Vector2> points = Points(way, positions);
                 if (points.Count < 2) continue;
-                foreach (Vector2[] line in lines)
+                Box(points, out Vector2 wayMin, out Vector2 wayMax);
+                const float pad = TramReach + 1f; // wider than the test below, which still decides
+                grid.Query(wayMin.X - pad, wayMin.Y - pad, wayMax.X + pad, wayMax.Y + pad, nearby);
+                Dictionary<int, float> along = null;   // millimetres -> metres of tram line along this street (#1260)
+                bool guidedAlong = false, oneWay = IsOneWayStreet(way.Profile), with = false, against = false;
+                foreach (int index in nearby)
                 {
+                    Vector2[] line = lines[index];
+                    if (own && !tagged[index]) continue;   // names no gauge: the street's own tag stands (#1275)
                     if (!BoxesMeet(points, line, TramReach)) continue;
                     int near = 0;
                     foreach (Vector2 p in points)
@@ -93,22 +134,104 @@ namespace OpenSquare.Core.Roads.Osm
                         if (DistanceToPolyline(p, line, 0, line.Length - 1) <= TramReach) near++;
                     }
 
-                    if (near >= points.Count * 0.6f)
+                    if (near < points.Count * 0.6f && !MostlyAlong(points, line)) continue;
+                    along ??= new Dictionary<int, float>();
+                    along.TryGetValue(lineGauges[index], out float length);
+                    along[lineGauges[index]] = length + Length(line);
+                    guidedAlong |= guided[index]; // #1261
+                    if (oneWay && (runs[index].both || runs[index].way != 0))
                     {
-                        way.Profile = Copy(way.Profile);
-                        way.Profile.Tram = true;
-                        TramStreets++;
-                        break;
+                        bool same = RunsWith(points, line) == runs[index].way >= 0;
+                        with |= same || runs[index].both;
+                        against |= !same || runs[index].both;
                     }
+
+                    if (gauges == null) break;   // no gauges to weigh: the first line decides, as before
+                }
+
+                if (along != null)
+                {
+                    way.Profile = Copy(way.Profile);
+                    way.Profile.Tram = true;
+                    way.Profile.TramGaugeMm = TramGaugeOf(along);
+                    if (own) continue;   // it had its tram track already, and its own tags say whether that has a guide rail
+                    way.Profile.TramCentralRail |= guidedAlong; // #1261
+                    way.Profile.TramAgainst = against; // #1327
+                    way.Profile.TramWith = with;
+                    TramStreets++;
                 }
             }
+        }
+
+        /// <summary>Whether a tram line beside a street is drawn the same way as the street, where the two run together (#1327).</summary>
+        static bool RunsWith(List<Vector2> street, Vector2[] line)
+        {
+            float same = 0f;
+            for (int i = 1; i < street.Count; i++)
+            {
+                Vector2 along = street[i] - street[i - 1], middle = (street[i] + street[i - 1]) * 0.5f;
+                int nearest = -1;
+                float best = float.MaxValue;
+                for (int k = 1; k < line.Length; k++)
+                {
+                    float d = DistanceToPolyline(middle, line, k - 1, k);
+                    if (d >= best) continue;
+                    best = d;
+                    nearest = k;
+                }
+
+                if (nearest < 0 || best > TramReach * 2f) continue;
+                Vector2 tram = line[nearest] - line[nearest - 1];
+                float length = tram.Length();
+                if (length > 0f) same += Vector2.Dot(along, tram) / length;
+            }
+
+            return same >= 0f;
+        }
+
+        /// <summary>
+        /// Whether a tram line runs along most of a street's length (#1272): a straight street of two nodes, one of them a
+        /// corner the track cuts, had only half its nodes by the track, so its track was lost and the line cut there.
+        /// </summary>
+        static bool MostlyAlong(List<Vector2> street, Vector2[] line)
+        {
+            int total = 0, near = 0;
+            foreach (Vector2 p in Samples(street.ToArray()))
+            {
+                total++;
+                if (DistanceToPolyline(p, line, 0, line.Length - 1) <= TramReach) near++;
+            }
+
+            return total > 0 && near >= total * 0.6f;
+        }
+
+        /// <summary>
+        /// The gauge of the tram track in a street (issue #1260) from the metres of tram line of each gauge along
+        /// it: the commonest by length, a gauge that is known beating "not known" (<see cref="TrackGauges.Unset"/>), the lower gauge on a tie.
+        /// </summary>
+        public static int TramGaugeOf(Dictionary<int, float> metresByGauge)
+        {
+            int best = TrackGauges.Unset;
+            float most = -1f;
+            foreach (KeyValuePair<int, float> pair in metresByGauge)
+            {
+                if (!TrackGauges.IsSet(pair.Key)) continue;
+                if (pair.Value > most || (pair.Value == most && pair.Key < best))
+                {
+                    best = pair.Key;
+                    most = pair.Value;
+                }
+            }
+
+            return best;
         }
 
         // ---------------------------------------------------------------- dual carriageways
 
         /// <summary>
         /// Merges dual carriageways (issue #566): two one-way ways of the same
-        /// class (and name, when they have one) running opposite ways side by
+        /// class (and name, when they have one; never motorways or trunk roads,
+        /// <see cref="KeptAsCarriageways"/>) running opposite ways side by
         /// side, at most <see cref="DualCarriagewayGap"/> apart for most of their
         /// length, become one two-way street along their middle line with a
         /// median between its directions, as osm2streets does. Other ways that
@@ -118,6 +241,7 @@ namespace OpenSquare.Core.Roads.Osm
         /// </summary>
         void MergeDualCarriageways(List<Way> ways, Dictionary<long, Vector2> positions)
         {
+            SplitPartialPairs(ways, positions);
             var oneWays = new List<Way>();
             foreach (Way w in ways)
             {
@@ -125,7 +249,7 @@ namespace OpenSquare.Core.Roads.Osm
             }
 
             if (oneWays.Count < 2) return;
-            oneWays.Sort((a, b) => a.Id.CompareTo(b.Id));
+            oneWays.Sort(ByIdAndPart);
 
             // A grid of the ways' boxes (grown by the gap), so each way is compared only with those near it.
             const float cell = 200f;
@@ -167,24 +291,41 @@ namespace OpenSquare.Core.Roads.Osm
                 }
             }
 
-            var used = new HashSet<long>();
+            // Every other street's line in a grid (issue #1115), to tell a pair with a street between them.
+            var streets = new List<(Way Way, Vector2[] Line)>();
+            var streetGrid = new RoadSpatialGrid(SearchCell);
+            foreach (Way w in ways)
+            {
+                if (w.Profile == null || w.Profile.Rail != null || w.Profile.Class == RoadClass.Footway) continue;
+                List<Vector2> line = Points(w, positions);
+                if (line.Count < 2) continue;
+                Box(line, out Vector2 min, out Vector2 max);
+                streetGrid.Add(streets.Count, min.X, min.Y, max.X, max.Y);
+                streets.Add((w, line.ToArray()));
+            }
+
+            var used = new HashSet<Way>();
             var remap = new Dictionary<long, long>();
             var dropped = new HashSet<Way>();
+            var remnants = new HashSet<Way>();
+            var nearby = new List<int>();
             for (int i = 0; i < oneWays.Count; i++)
             {
                 Way a = oneWays[i];
-                if (used.Contains(a.Id) || !near.TryGetValue(i, out SortedSet<int> candidates)) continue;
+                if (used.Contains(a) || !near.TryGetValue(i, out SortedSet<int> candidates)) continue;
                 List<Vector2> pa = points[i];
                 foreach (int j in candidates)
                 {
                     Way b = oneWays[j];
-                    if (used.Contains(b.Id) || !Pairable(a.Profile, b.Profile)) continue;
+                    if (used.Contains(b) || !Pairable(a.Profile, b.Profile)) continue;
                     List<Vector2> pb = points[j];
                     if (!BoxesMeet(pa, pb.ToArray(), DualCarriagewayGap)) continue;
                     if (!SideBySide(pa, pb, out bool bOnLeft, out float gap)) continue;
+                    if (StreetBetween(a, b, pa, pb, gap, streets, streetGrid, nearby)) continue;
+                    if (RailCrossesOne(a, b, positions, waysAt) || RailCrossesOne(b, a, positions, waysAt)) continue;
                     Merge(a, b, pa, pb, bOnLeft, gap, positions, remap, waysAt);
-                    used.Add(a.Id);
-                    used.Add(b.Id);
+                    used.Add(a);
+                    used.Add(b);
                     dropped.Add(b);
                     MergedCarriageways++;
                     break;
@@ -195,17 +336,184 @@ namespace OpenSquare.Core.Roads.Osm
             ways.RemoveAll(dropped.Contains);
             foreach (Way w in ways)
             {
-                for (int k = 0; k < w.Nodes.Count; k++)
-                {
-                    if (remap.TryGetValue(w.Nodes[k], out long to)) w.Nodes[k] = to;
-                }
+                bool loop = w.Nodes[0] == w.Nodes[w.Nodes.Count - 1];
+                for (int k = 0; k < w.Nodes.Count; k++) w.Nodes[k] = Follow(remap, w.Nodes[k]);
 
                 // A way moved onto the same node twice in a row keeps it once.
                 for (int k = w.Nodes.Count - 1; k > 0; k--)
                 {
                     if (w.Nodes[k] == w.Nodes[k - 1]) w.Nodes.RemoveAt(k);
                 }
+
+                // A short carriageway left between two merged stretches, both its ends moved onto the same junction
+                // of the merged street (issue #1115): the merged street runs there already. Built, it was a loop of
+                // two halves lying over each other and over the merged street.
+                if (!loop && w.Nodes[0] == w.Nodes[w.Nodes.Count - 1] && IsOneWayStreet(w.Profile)) remnants.Add(w);
             }
+
+            DroppedRemnants += ways.RemoveAll(remnants.Contains);
+        }
+
+        /// <summary>Carriageways dropped because both their ends were moved onto one junction of a merged street (issue #1115).</summary>
+        public int DroppedRemnants;
+
+        static int ByIdAndPart(Way a, Way b)
+        {
+            int c = a.Id.CompareTo(b.Id);
+            return c != 0 ? c : a.Part.CompareTo(b.Part);
+        }
+
+        /// <summary>One-way ways cut where a carriageway beside them begins or ends, so the stretch beside it merges (issue #1115).</summary>
+        public int SplitCarriageways;
+
+        /// <summary>
+        /// Cuts one-way carriageways that run beside each other for only part of their length (issue #1115):
+        /// OSM splits the two carriageways of a divided road at different places, so neither lies beside the
+        /// other for most of its length and they were not merged. Built apart, a few metres apart, their
+        /// surfaces lay over each other and met at acute forks. Each way is cut at the ends of its longest
+        /// stretch beside the other (each part left at least <see cref="MinPiece"/> long); the stretches are
+        /// then a pair <see cref="MergeDualCarriageways"/> merges, and the parts beyond run on from the
+        /// merged street's ends as a fork. Pairs are taken by way id, and a few passes catch a way beside
+        /// two others in turn.
+        /// </summary>
+        void SplitPartialPairs(List<Way> ways, Dictionary<long, Vector2> positions)
+        {
+            for (int pass = 0; pass < 4; pass++)
+            {
+                var oneWays = new List<Way>();
+                foreach (Way w in ways)
+                {
+                    if (!IsOneWayStreet(w.Profile) || w.Nodes.Count < 2 || !AllPlaced(w, positions)) continue;
+                    oneWays.Add(w);
+                }
+
+                if (oneWays.Count < 2) return;
+                oneWays.Sort(ByIdAndPart);
+                var lines = new Vector2[oneWays.Count][];
+                var grid = new RoadSpatialGrid(SearchCell);
+                for (int i = 0; i < oneWays.Count; i++)
+                {
+                    lines[i] = Points(oneWays[i], positions).ToArray();
+                    Box(lines[i], out Vector2 min, out Vector2 max);
+                    if ((max.X - min.X) * (max.Y - min.Y) > 4096f * 200f * 200f) continue;   // kilometres long: no carriageway to pair
+                    grid.Add(i, min.X - DualCarriagewayGap, min.Y - DualCarriagewayGap, max.X + DualCarriagewayGap, max.Y + DualCarriagewayGap);
+                }
+
+                var cuts = new Dictionary<Way, (int from, int to)>();
+                var nearby = new List<int>();
+                for (int i = 0; i < oneWays.Count; i++)
+                {
+                    Way a = oneWays[i];
+                    if (cuts.ContainsKey(a)) continue;
+                    Box(lines[i], out Vector2 amin, out Vector2 amax);
+                    grid.Query(amin.X - DualCarriagewayGap, amin.Y - DualCarriagewayGap, amax.X + DualCarriagewayGap, amax.Y + DualCarriagewayGap, nearby);
+                    nearby.Sort();
+                    foreach (int j in nearby)
+                    {
+                        Way b = oneWays[j];
+                        if (j <= i || cuts.ContainsKey(b) || !Pairable(a.Profile, b.Profile)) continue;
+                        if (!BoxesMeet(new List<Vector2>(lines[i]), lines[j], DualCarriagewayGap)) continue;
+                        (int a0, int a1) = BesideRun(lines[i], lines[j]);
+                        (int b0, int b1) = BesideRun(lines[j], lines[i]);
+                        bool wholeA = a0 == 0 && a1 == lines[i].Length - 1, wholeB = b0 == 0 && b1 == lines[j].Length - 1;
+                        if (a1 - a0 < 1 || b1 - b0 < 1 || (wholeA && wholeB)) continue;
+                        if (RunLength(lines[i], a0, a1) < 2f * MinPiece || RunLength(lines[j], b0, b1) < 2f * MinPiece) continue;
+                        var subA = Slice(lines[i], a0, a1);
+                        var subB = Slice(lines[j], b0, b1);
+                        if (!SideBySide(subA, subB, out _, out _)) continue;
+                        if (!wholeA) cuts[a] = (a0, a1);
+                        if (!wholeB) cuts[b] = (b0, b1);
+                        break;
+                    }
+                }
+
+                if (cuts.Count == 0) return;
+                var result = new List<Way>(ways.Count + cuts.Count * 2);
+                foreach (Way w in ways)
+                {
+                    if (!cuts.TryGetValue(w, out (int from, int to) cut))
+                    {
+                        result.Add(w);
+                        continue;
+                    }
+
+                    SplitCarriageways++;
+                    int part = w.Part * 3;   // parts of a part stay in their order among the way's
+                    if (cut.from > 0) result.Add(PartOf(w, 0, cut.from, part));
+                    result.Add(PartOf(w, cut.from, cut.to, part + 1));
+                    if (cut.to < w.Nodes.Count - 1) result.Add(PartOf(w, cut.to, w.Nodes.Count - 1, part + 2));
+                }
+
+                ways.Clear();
+                ways.AddRange(result);
+            }
+        }
+
+        static Way PartOf(Way w, int from, int to, int part)
+        {
+            var p = new Way { Id = w.Id, Part = part, Profile = w.Profile };
+            for (int k = from; k <= to; k++) p.Nodes.Add(w.Nodes[k]);
+            return p;
+        }
+
+        static List<Vector2> Slice(Vector2[] line, int from, int to)
+        {
+            var part = new List<Vector2>(to - from + 1);
+            for (int k = from; k <= to; k++) part.Add(line[k]);
+            return part;
+        }
+
+        static bool AllPlaced(Way w, Dictionary<long, Vector2> positions)
+        {
+            foreach (long n in w.Nodes)
+            {
+                if (!positions.ContainsKey(n)) return false;
+            }
+
+            return true;
+        }
+
+        static float RunLength(Vector2[] line, int from, int to)
+        {
+            float length = 0f;
+            for (int k = from + 1; k <= to; k++) length += Vector2.Distance(line[k - 1], line[k]);
+            return length;
+        }
+
+        /// <summary>
+        /// The longest run of a line's points within <see cref="DualCarriagewayGap"/> of another line (by length
+        /// along it; ties to the first), widened to the line's end where what is left beyond is shorter than
+        /// <see cref="MinPiece"/>: the stretch a carriageway runs beside the other.
+        /// </summary>
+        static (int from, int to) BesideRun(Vector2[] line, Vector2[] other)
+        {
+            int bestFrom = 0, bestTo = -1, from = -1;
+            float best = -1f;
+            for (int k = 0; k <= line.Length; k++)
+            {
+                bool near = k < line.Length && DistanceToPolyline(line[k], other, 0, other.Length - 1) <= DualCarriagewayGap;
+                if (near)
+                {
+                    if (from < 0) from = k;
+                    continue;
+                }
+
+                if (from < 0) continue;
+                float length = RunLength(line, from, k - 1);
+                if (length > best)
+                {
+                    best = length;
+                    bestFrom = from;
+                    bestTo = k - 1;
+                }
+
+                from = -1;
+            }
+
+            if (bestTo < 0) return (0, -1);
+            if (RunLength(line, 0, bestFrom) < MinPiece) bestFrom = 0;
+            if (RunLength(line, bestTo, line.Length - 1) < MinPiece) bestTo = line.Length - 1;
+            return (bestFrom, bestTo);
         }
 
         static bool IsOneWayStreet(OsmStreetProfile p)
@@ -223,8 +531,18 @@ namespace OpenSquare.Core.Roads.Osm
         }
 
         static bool Pairable(OsmStreetProfile a, OsmStreetProfile b) =>
-            a.Class == b.Class && a.Level == b.Level && a.Bridge == b.Bridge && a.Tunnel == b.Tunnel &&
+            a.Class == b.Class && !KeptAsCarriageways(a.Class) && a.Level == b.Level && a.Bridge == b.Bridge && a.Tunnel == b.Tunnel &&
             string.Equals(a.Name ?? string.Empty, b.Name ?? string.Empty, StringComparison.Ordinal);
+
+        /// <summary>
+        /// Motorways and trunk roads, and their slip roads, are never merged (issue #1213, the maintainer's
+        /// decision of 17 Dec 2026): they stay two one-way carriageways, as OSM draws them. Merged, the ends of
+        /// each pair met the carriageways beyond at forks where lanes came in with no turn leaving and the
+        /// surfaces lay over each other (#1201); <see cref="KeepApart"/> keeps the two clear of each other
+        /// instead. Town dual carriageways (primary and below) still merge. Slip roads are never one-way
+        /// streets to pair (<see cref="IsOneWayStreet"/>).
+        /// </summary>
+        static bool KeptAsCarriageways(RoadClass c) => c == RoadClass.Motorway || c == RoadClass.Trunk;
 
         /// <summary>
         /// Whether two one-way lines run opposite ways side by side: most of
@@ -247,6 +565,44 @@ namespace OpenSquare.Core.Roads.Osm
             Vector2 ma = Mid(a), mb = Mid(b);
             bOnLeft = da.X * (mb.Y - ma.Y) - da.Y * (mb.X - ma.X) > 0f;
             return true;
+        }
+
+        /// <summary>Share of another street's points lying between two carriageways for them to count as having a street between them.</summary>
+        const float BetweenShare = 0.5f;
+
+        /// <summary>Cosine of the most a street between two carriageways may turn from them and still run along them (30°).</summary>
+        const float AlongCosine = 0.866f;
+
+        /// <summary>
+        /// Whether another street runs between two carriageways for most of its length (issue #1115):
+        /// a two-way link between a one-way pair, a service road between them. Merged into one street
+        /// along their middle line, the pair would be laid on top of it.
+        /// </summary>
+        static bool StreetBetween(Way a, Way b, List<Vector2> pa, List<Vector2> pb, float gap, List<(Way Way, Vector2[] Line)> streets,
+            RoadSpatialGrid grid, List<int> nearby)
+        {
+            Box(pa, out Vector2 min, out Vector2 max);
+            grid.Query(min.X - gap, min.Y - gap, max.X + gap, max.Y + gap, nearby);
+            Vector2[] la = pa.ToArray(), lb = pb.ToArray();
+            foreach (int index in nearby)
+            {
+                (Way way, Vector2[] line) = streets[index];
+                if (way == a || way == b) continue;
+                int total = 0, between = 0;
+                foreach (Vector2 p in Samples(line))
+                {
+                    total++;
+                    float toA = DistanceToPolyline(p, la, 0, la.Length - 1), toB = DistanceToPolyline(p, lb, 0, lb.Length - 1);
+                    if (toA >= gap || toB >= gap || toA <= 1f || toB <= 1f) continue;
+                    if (Math.Abs(Vector2.Dot(Direction(line, p), Direction(la, p))) < AlongCosine) continue;   // across them, not along
+                    between++;
+                }
+
+                // Most of it, along them for a few samples: not a street across them, nor a turning between them.
+                if (between >= 3 && between >= total * BetweenShare) return true;
+            }
+
+            return false;
         }
 
         /// <summary>The share of points within the gap of a line, and their mean distance to it.</summary>
@@ -272,7 +628,6 @@ namespace OpenSquare.Core.Roads.Osm
             OsmStreetProfile pA = a.Profile, pB = b.Profile;
             var merged = Copy(pA);
             merged.Lanes.Clear();
-            float median = Math.Max(0.8f, Math.Min(20f, gap - (pA.TotalWidth + pB.TotalWidth) * 0.5f));
             // b's lanes seen along a: in the opposite order, running backward.
             var reversed = new List<OsmLane>();
             for (int k = pB.Lanes.Count - 1; k >= 0; k--)
@@ -282,32 +637,32 @@ namespace OpenSquare.Core.Roads.Osm
                 reversed.Add(l);
             }
 
+            // Each carriageway's lanes, left to right along a, without the pavement it had on the side of the other (#1108,
+            // #1115): a one-way street is given pavements on both sides, and merged they ran along the central reserve,
+            // pavement, reserve, pavement, a street 5 m wider than the same avenue where it is one way, and grey slabs between.
+            List<OsmLane> left = WithoutInnerPavement(bOnLeft ? reversed : new List<OsmLane>(pA.Lanes), atEnd: true);
+            List<OsmLane> right = WithoutInnerPavement(bOnLeft ? new List<OsmLane>(pA.Lanes) : reversed, atEnd: false);
+            float median = Math.Max(0.8f, Math.Min(20f, gap - (Width(left) + Width(right)) * 0.5f));
             var middle = new OsmLane(LaneType.Median, LaneDirection.Both, median, median >= 2f ? Surface.Grass : Surface.Concrete);
-            if (bOnLeft)
-            {
-                merged.Lanes.AddRange(reversed);
-                merged.Lanes.Add(middle);
-                merged.Lanes.AddRange(pA.Lanes);
-            }
-            else
-            {
-                merged.Lanes.AddRange(pA.Lanes);
-                merged.Lanes.Add(middle);
-                merged.Lanes.AddRange(reversed);
-            }
+            merged.Lanes.AddRange(left);
+            merged.Lanes.Add(middle);
+            merged.Lanes.AddRange(right);
 
             merged.SpeedLimit = Math.Max(pA.SpeedLimit, pB.SpeedLimit);
             merged.Tram = pA.Tram || pB.Tram;
+            merged.TramGaugeMm = pA.Tram ? TrackGauges.Or(pA.TramGaugeMm, pB.TramGaugeMm) : pB.TramGaugeMm;   // #1260, #1275
+            merged.TramCentralRail = pA.TramCentralRail || pB.TramCentralRail; // #1283: a guide rail on either carriageway
             merged.PlacementOffset = 0f;
             a.Profile = merged;
 
-            // The middle line: each of a's nodes moves half way to b.
+            // The middle line: each of a's nodes moves half way to b; one where a street or railway crosses
+            // both carriageways to the middle of its two crossings, so it stays straight (issue #1115).
             Vector2[] lb = pb.ToArray();
             var moved = new Dictionary<long, Vector2>();
             foreach (long n in a.Nodes)
             {
                 if (moved.ContainsKey(n) || !positions.TryGetValue(n, out Vector2 p)) continue;
-                moved[n] = (p + ClosestOnPolyline(p, lb)) * 0.5f;
+                moved[n] = CrossesToB(n, a, b, positions, waysAt, out Vector2 onB) ? (p + onB) * 0.5f : (p + ClosestOnPolyline(p, lb)) * 0.5f;
             }
 
             foreach (KeyValuePair<long, Vector2> m in moved) positions[m.Key] = m.Value;
@@ -317,9 +672,40 @@ namespace OpenSquare.Core.Roads.Osm
             {
                 if (remap.ContainsKey(n) || a.Nodes.Contains(n) || !positions.TryGetValue(n, out Vector2 p)) continue;
                 if (!waysAt.TryGetValue(n, out List<Way> at) || at.Count < 2) continue; // only b: nothing to join
-                long to = JoinOnMerged(n, p, a, b, at, positions, waysAt);
+                // Where the pair ends at a node the other pair moved onto it, the two already meet (issue #1107): no cycle.
+                long to = Follow(remap, JoinOnMerged(n, p, a, b, at, positions, waysAt));
                 if (to != n) remap[n] = to;
             }
+        }
+
+        /// <summary>
+        /// Whether a street or railway through a's node <paramref name="n"/> goes on to b next (it crosses both
+        /// carriageways there), and where it meets b: the lowest such node id, so the result depends only on the data.
+        /// </summary>
+        static bool CrossesToB(long n, Way a, Way b, Dictionary<long, Vector2> positions, Dictionary<long, List<Way>> waysAt, out Vector2 onB)
+        {
+            onB = default;
+            if (!waysAt.TryGetValue(n, out List<Way> at)) return false;
+            long best = 0;
+            float reachSq = (DualCarriagewayGap + MinPiece) * (DualCarriagewayGap + MinPiece);
+            foreach (Way w in at)
+            {
+                if (w == a || w == b) continue;
+                for (int k = 0; k < w.Nodes.Count; k++)
+                {
+                    if (w.Nodes[k] != n) continue;
+                    for (int s = -1; s <= 1; s += 2)
+                    {
+                        int j = k + s;
+                        if (j < 0 || j >= w.Nodes.Count || !b.Nodes.Contains(w.Nodes[j]) || !positions.TryGetValue(w.Nodes[j], out Vector2 q)) continue;
+                        if (Vector2.DistanceSquared(positions[n], q) > reachSq || (best != 0 && w.Nodes[j] >= best)) continue;
+                        best = w.Nodes[j];
+                        onB = q;
+                    }
+                }
+            }
+
+            return best != 0;
         }
 
         /// <summary>The most a node of b may lie from a node of the merged street along it and join it, metres.</summary>
@@ -361,6 +747,21 @@ namespace OpenSquare.Core.Roads.Osm
             }
 
             if (crossing != 0) return crossing;
+
+            // A railway crossing b here crosses the merged street where its track meets the middle line, not at the
+            // nearest node of a, so the track stays straight (issue #1115: a level crossing pulled metres aside).
+            if (RailCrossing(n, a, at, positions, out int railPiece, out Vector2 railAt))
+            {
+                foreach (long m in new[] { a.Nodes[railPiece - 1], a.Nodes[railPiece] })
+                {
+                    if (Vector2.DistanceSquared(positions[m], railAt) <= 0.25f) return m;
+                }
+
+                a.Nodes.Insert(railPiece, n);
+                positions[n] = railAt;
+                at.Add(a);
+                return n;
+            }
 
             // The nearest point of the merged line (ties: the earlier piece of it).
             int piece = -1;
@@ -409,6 +810,102 @@ namespace OpenSquare.Core.Roads.Osm
             return n;
         }
 
+        /// <summary>
+        /// Where a node moved onto a merged street ends up, through every move made since
+        /// (issue #1107). Two pairs of carriageways that OSM splits at different places each
+        /// move the other's end onto their own; followed once each, those moves swapped the two
+        /// ends and left the merged streets apart, overlapping where they should have met.
+        /// </summary>
+        static long Follow(Dictionary<long, long> remap, long n)
+        {
+            long at = n;
+            for (int steps = 0; steps <= remap.Count && remap.TryGetValue(at, out long to); steps++) at = to;
+            return at;
+        }
+
+        /// <summary>
+        /// Whether a railway meets <paramref name="one"/> at a node (a level crossing) but neither meets nor
+        /// crosses <paramref name="other"/> (issue #1115): merged, the level crossing would be pulled metres
+        /// off the track onto the middle line, and the track bent there.
+        /// </summary>
+        static bool RailCrossesOne(Way one, Way other, Dictionary<long, Vector2> positions, Dictionary<long, List<Way>> waysAt)
+        {
+            foreach (long n in one.Nodes)
+            {
+                if (!waysAt.TryGetValue(n, out List<Way> at)) continue;
+                foreach (Way rail in at)
+                {
+                    if (rail.Profile?.Rail == null) continue;
+                    bool meets = false;
+                    foreach (long m in rail.Nodes)
+                    {
+                        if (!other.Nodes.Contains(m)) continue;
+                        meets = true;
+                        break;
+                    }
+
+                    if (!meets && !LinesCross(rail, other, positions)) return true;
+                }
+            }
+
+            return false;
+        }
+
+        static bool LinesCross(Way x, Way y, Dictionary<long, Vector2> positions)
+        {
+            for (int i = 1; i < x.Nodes.Count; i++)
+            {
+                if (!positions.TryGetValue(x.Nodes[i - 1], out Vector2 p0) || !positions.TryGetValue(x.Nodes[i], out Vector2 p1)) continue;
+                for (int j = 1; j < y.Nodes.Count; j++)
+                {
+                    if (!positions.TryGetValue(y.Nodes[j - 1], out Vector2 q0) || !positions.TryGetValue(y.Nodes[j], out Vector2 q1)) continue;
+                    if (Crosses(p0, p1, q0, q1)) return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Where a railway through <paramref name="n"/> (on the dropped carriageway) crosses the merged street a,
+        /// nearest n along its track and within <see cref="DualCarriagewayGap"/> of it: the piece of a it crosses
+        /// (index of its end node) and the point. The first railway through n, in order.
+        /// </summary>
+        static bool RailCrossing(long n, Way a, List<Way> at, Dictionary<long, Vector2> positions, out int piece, out Vector2 point)
+        {
+            piece = -1;
+            point = default;
+            Vector2 p = positions[n];
+            float bestSq = DualCarriagewayGap * DualCarriagewayGap;
+            foreach (Way w in at)
+            {
+                if (w.Profile?.Rail == null || !w.Nodes.Contains(n)) continue;
+                for (int k = 1; k < w.Nodes.Count; k++)
+                {
+                    if (!positions.TryGetValue(w.Nodes[k - 1], out Vector2 r0) || !positions.TryGetValue(w.Nodes[k], out Vector2 r1)) continue;
+                    for (int i = 1; i < a.Nodes.Count; i++)
+                    {
+                        if (!positions.TryGetValue(a.Nodes[i - 1], out Vector2 s0) || !positions.TryGetValue(a.Nodes[i], out Vector2 s1)) continue;
+                        Vector2 r = r1 - r0, e = s1 - s0;
+                        float d = Cross(r, e);
+                        if (Math.Abs(d) < 1e-9f) continue;
+                        float t = Cross(s0 - r0, e) / d, u = Cross(s0 - r0, r) / d;
+                        if (t < 0f || t > 1f || u < 0f || u > 1f) continue;
+                        Vector2 x = r0 + r * t;
+                        float sq = Vector2.DistanceSquared(x, p);
+                        if (sq >= bestSq) continue;
+                        bestSq = sq;
+                        piece = i;
+                        point = x;
+                    }
+                }
+
+                if (piece > 0) return true;
+            }
+
+            return false;
+        }
+
         static Vector2 ClosestOnPolyline(Vector2 p, Vector2[] line)
         {
             Vector2 best = line[0];
@@ -451,6 +948,70 @@ namespace OpenSquare.Core.Roads.Osm
             return moved;
         }
 
+        // ---------------------------------------------------------------- curves (issue #1123)
+
+        /// <summary>
+        /// Each piece's tightest radius read over a length of its street (<see cref="ImportCurves.RoadRadius"/>):
+        /// the OSM line of the piece's whole street between two junctions (the pieces of one
+        /// <see cref="OsmStreetPiece.Edge"/> that lie next to each other in the list, in their order),
+        /// so a piece of one short OSM stretch reads the curve its street makes, not the kink at its
+        /// ends. Infinity for a straight street; railways are read too, but the import uses roads' only.
+        /// </summary>
+        public static float[] RoadRadii(IReadOnlyList<OsmStreetPiece> pieces)
+        {
+            var radii = new float[pieces?.Count ?? 0];
+            var line = new List<Vector2>();
+            int start = 0;
+            while (start < radii.Length)
+            {
+                int end = start + 1;
+                while (end < radii.Length && pieces[end].Edge == pieces[start].Edge && pieces[end].Index == pieces[end - 1].Index + 1) end++;
+
+                // The street's line from its pieces' points, each joint once, measured from the first piece's start.
+                line.Clear();
+                for (int i = start; i < end; i++)
+                {
+                    Vector2[] points = pieces[i].Points;
+                    if (points == null || points.Length < 2)
+                    {
+                        points = new[] { pieces[i].A, pieces[i].D };
+                    }
+
+                    for (int k = line.Count == 0 ? 0 : 1; k < points.Length; k++) line.Add(points[k]);
+                }
+
+                float offset = pieces[start].StartAlong;
+                for (int i = start; i < end; i++)
+                {
+                    radii[i] = ImportCurves.RoadRadius(line, pieces[i].StartAlong - offset, pieces[i].EndAlong - offset);
+                }
+
+                start = end;
+            }
+
+            return radii;
+        }
+
+        /// <summary>
+        /// A copy of a street's profile signed at <paramref name="speedLimit"/> m/s (issue #1123: a curve
+        /// tighter than the street's class allows at its limit), each lane's own limit kept no higher.
+        /// </summary>
+        public static OsmStreetProfile WithSpeedLimit(OsmStreetProfile profile, float speedLimit)
+        {
+            OsmStreetProfile slower = Copy(profile);
+            slower.SpeedLimit = speedLimit;
+            slower.LaneControl = profile.LaneControl;
+            for (int i = 0; i < slower.Lanes.Count; i++)
+            {
+                OsmLane lane = slower.Lanes[i];
+                if (lane.SpeedLimit <= speedLimit) continue;
+                lane.SpeedLimit = speedLimit;
+                slower.Lanes[i] = lane;
+            }
+
+            return slower;
+        }
+
         // ---------------------------------------------------------------- helpers
 
         static List<Vector2> Points(Way way, Dictionary<long, Vector2> positions)
@@ -489,12 +1050,41 @@ namespace OpenSquare.Core.Roads.Osm
             }
         }
 
+        /// <summary>
+        /// A carriageway's lanes without the pavements on its side towards the other carriageway of a merged pair
+        /// (<paramref name="atEnd"/>: the last lanes, else the first; #1108, #1115).
+        /// A carriageway with nothing but pavements keeps them.
+        /// </summary>
+        static List<OsmLane> WithoutInnerPavement(List<OsmLane> lanes, bool atEnd)
+        {
+            int count = 0;
+            for (int k = 0; k < lanes.Count; k++)
+            {
+                OsmLane lane = lanes[atEnd ? lanes.Count - 1 - k : k];
+                if (lane.Type != LaneType.Sidewalk) break;
+                count++;
+            }
+
+            if (count == 0 || count == lanes.Count) return lanes;
+            var kept = new List<OsmLane>(lanes);
+            kept.RemoveRange(atEnd ? lanes.Count - count : 0, count);
+            return kept;
+        }
+
+        static float Width(List<OsmLane> lanes)
+        {
+            float width = 0f;
+            foreach (OsmLane lane in lanes) width += lane.Width;
+            return width;
+        }
+
         static OsmStreetProfile Copy(OsmStreetProfile p)
         {
             var c = new OsmStreetProfile
             {
                 Highway = p.Highway, Class = p.Class, SpeedLimit = p.SpeedLimit, Bridge = p.Bridge, Tunnel = p.Tunnel, Movable = p.Movable,
-                Layer = p.Layer, Name = p.Name, LeftHandTraffic = p.LeftHandTraffic, Rail = p.Rail, Tram = p.Tram, PlacementOffset = p.PlacementOffset,
+                Layer = p.Layer, Name = p.Name, LeftHandTraffic = p.LeftHandTraffic, Rail = p.Rail, Tram = p.Tram, TramAgainst = p.TramAgainst, TramWith = p.TramWith, TramGaugeMm = p.TramGaugeMm, TramCentralRail = p.TramCentralRail, PlacementOffset = p.PlacementOffset,
+                ServiceTrack = p.ServiceTrack, Viaduct = p.Viaduct, TrackDirection = p.TrackDirection, TrackSurface = p.TrackSurface,
             };
             c.Lanes.AddRange(p.Lanes);
             return c;

@@ -77,7 +77,10 @@ limestone, sandstone, granite and schist most common; volcanic, coal and
 salt rare), then the landscape on top: alluvium on valley floors below
 400 m, coastal marsh and dunes on low coasts and shallow sea floors, hard
 rock in mountains above 900 m, peat on wet flat uplands. The layer is not
-stored; it is regenerated, and only changes save.
+stored; it is regenerated, and only changes save. The land cover a new
+invented map starts with reads it (issue #956, [MAPS.md](MAPS.md) "Woods,
+heath and rock on invented maps"): bog and marsh ground become wetland, hard
+rock on steep ground crags, and poor parent rock heath.
 
 ### Real maps
 
@@ -389,6 +392,31 @@ with their centre inside it. Forestry and fisheries need none.
   its approved copy grants the permit. Even where the ruleset leaves it to
   the mayor, the challenge window comes first. In the scenario editor, or
   with no politics running (no ruleset), it is granted at once.
+- **The neighbourhood.** A household counts as a neighbour when its home
+  is within the permit's radius plus `NeighbourhoodM` (1 000 m) of the
+  disc's centre: so within 1 km of the pit's edge. Each neighbour's stance
+  is against it when strongly so; the share of neighbouring electors
+  against is the neighbours' opposition, which feeds petitions, the
+  parties' weighing (the "neighbours" term of a ballot, -40 once most are
+  against) and a court challenge. The whole town's for and against feeds
+  the "voters" term. A site with no home within a kilometre of its edge
+  has no neighbours at all.
+- **Seeing it before asking** (issue #899). `PoliticsWorld.Preview(request)`
+  (`Core/Politics/PoliticsWorld.Preview.cs`, tested by
+  `ExtractionPermitsTests`) counts all this for a request without
+  submitting it: the neighbouring households and how many are against, the
+  town's for and against, and each party's vote on that count, with the
+  seats for and against when an assembly decides. With a permit in hand in
+  the geology map mode, a second ring marks the neighbourhood's edge and
+  each neighbouring home is a dot (red where against); the legend says in a
+  few lines how many homes count, how the assembly would vote today, and what
+  would help: a site further from homes, or a smaller pit. The vote is
+  today's count; opinion and petitions move before it is taken. The hint
+  beside the cursor gives the numbers behind the ring and the dots (homes in
+  the ring, how many are against, the assembly's seats for and against) and
+  follows the cursor. The vote does not count trees, so the game offers no
+  buffer of trees as advice; when a buffer counts, its advice can come
+  with it.
 - **Who decides.** Default ruleset: the assembly after 30 days of
   consultation. Portugal: the câmara after 30 days and the CCDR's opinion
   (licença de pedreira, Decreto-Lei 270/2001; the environmental impact

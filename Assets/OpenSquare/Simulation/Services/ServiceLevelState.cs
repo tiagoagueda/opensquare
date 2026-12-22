@@ -38,7 +38,7 @@ namespace OpenSquare.Simulation.Services
                 foreach (Entity e in entities)
                 {
                     ServiceBuilding b = em.GetComponentData<ServiceBuilding>(e);
-                    ServiceType type = ServiceRegistry.Current.Find(b.TypeKey);
+                    ServiceType type = ServiceGrowth.Of(ServiceRegistry.Current.Find(b.TypeKey), b.Wings);
                     if (!b.Open || type == null || type.CategoryId != categoryId) continue;
                     ServiceMonthSystem.Staff(ref b, type, levels.StaffingBp(categoryId, departmentBp), EconomySession.Current);
                     em.SetComponentData(e, b);

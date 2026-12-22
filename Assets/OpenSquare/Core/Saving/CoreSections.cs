@@ -15,13 +15,15 @@ namespace OpenSquare.Core.Saving
     /// Both clocks. The random streams have no state of their own: every
     /// stream is derived from the world seed, a stream id and the tick
     /// (<see cref="SimRandom"/>, and the Lua sandbox's math.random), so the seed
-    /// and the tick saved here are the whole random state.
+    /// and the tick saved here are the whole random state. From version 2,
+    /// the simulation detail (<see cref="SimClock.Detail"/>, #816; older
+    /// saves are at full detail).
     /// </summary>
     [SaveSection]
     public sealed class ClockSaveSection : SaveSection
     {
         public override string Id => "core.clock";
-        public override int Version => 1;
+        public override int Version => 2;
         public override int Order => 10;
 
         public override void Write(SaveWriter w)
@@ -33,6 +35,7 @@ namespace OpenSquare.Core.Saving
             w.Out.Write(clock.CalendarMs);
             w.Out.Write(clock.PreviousCalendarMs);
             w.Out.Write((byte)clock.Pace);
+            w.Out.Write((byte)clock.Detail);
         }
 
         public override void Read(SaveReader r)
@@ -45,6 +48,15 @@ namespace OpenSquare.Core.Saving
                 PreviousCalendarMs = r.In.ReadInt64(),
                 Pace = (CalendarPace)r.In.ReadByte(),
             };
+
+            // Version 2: the simulation detail (#816). Older games ran every trip their pace sampled.
+            if (r.Version >= 2)
+            {
+                var detail = (SimulationDetail)r.In.ReadByte();
+                if (!SimulationDetails.IsValid(detail)) throw new InvalidDataException($"Unknown simulation detail {(byte)detail}");
+                clock.Detail = detail;
+            }
+
             Set(r.EntityManager, clock);
         }
 
@@ -77,13 +89,17 @@ namespace OpenSquare.Core.Saving
     /// (<see cref="GameSetup.CityName"/>, #626; older saves go by the map's name);
     /// from version 6, the difficulty's percentages
     /// (<see cref="GameSetup.StartMoneyPercent"/>, <see cref="GameSetup.DemandPercent"/>,
-    /// <see cref="GameSetup.UpkeepPercent"/>, #645; older saves are 100).
+    /// <see cref="GameSetup.UpkeepPercent"/>, #645; older saves are 100);
+    /// from version 7, whether state challenges are on
+    /// (<see cref="GameSetup.Challenges"/>, #651; older saves have them unless they are scenarios);
+    /// from version 8, the country whose railway gauges it builds to
+    /// (<see cref="GameSetup.RailCountry"/>, #1151; older saves have none and keep the rules' gauges).
     /// </summary>
     [SaveSection]
     public sealed class GameSaveSection : SaveSection
     {
         public override string Id => "core.game";
-        public override int Version => 6;
+        public override int Version => 8;
         public override int Order => 20;
 
         /// <summary>Most mods or achievements a save may list (#444).</summary>
@@ -127,6 +143,8 @@ namespace OpenSquare.Core.Saving
             o.Write(s.StartMoneyPercent);
             o.Write(s.DemandPercent);
             o.Write(s.UpkeepPercent);
+            o.Write(s.Challenges);
+            o.Write(global::OpenSquare.Core.Rail.RailRules.CleanCountry(s.RailCountry));
         }
 
         public override void Read(SaveReader r)
@@ -201,6 +219,12 @@ namespace OpenSquare.Core.Saving
                 s.DemandPercent = Difficulty.Clamp(i.ReadInt32(), Difficulty.MinDemand, Difficulty.MaxDemand);
                 s.UpkeepPercent = Difficulty.Clamp(i.ReadInt32(), Difficulty.MinUpkeep, Difficulty.MaxUpkeep);
             }
+
+            // Version 7: state challenges (#651). Older games have them, except scenarios, which keep their own story.
+            s.Challenges = r.Version >= 7 ? i.ReadBoolean() : s.Mode != GameMode.Scenario;
+
+            // Version 8: the country whose railway gauges the game builds to (#1151). Older games have none.
+            s.RailCountry = r.Version >= 8 ? global::OpenSquare.Core.Rail.RailRules.CleanCountry(i.ReadString()) : string.Empty;
         }
     }
 
@@ -314,19 +338,32 @@ namespace OpenSquare.Core.Saving
                 return null;
             }
 
-            Reference saved = ReadReference(new BoundedBinaryReader(new MemoryStream(chunk.Data)));
-            if (saved == null)
+            try
             {
-                errors.Add("The save has no map.");
+                Reference saved = ReadReference(new BoundedBinaryReader(new MemoryStream(chunk.Data)));
+                if (saved == null)
+                {
+                    errors.Add("The save has no map.");
+                    return null;
+                }
+
+                return Resolve(saved, errors);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is InvalidDataException || e is ArgumentException
+                                      || e is NotSupportedException || e is System.Security.SecurityException)
+            {
+                // A map.json that is locked or unreadable, a folder that cannot be listed, a damaged reference:
+                // the load is refused with the reason, before the running game is touched (#1038).
+                errors.Add($"The map this game was played on could not be checked ({e.Message}).");
                 return null;
             }
-
-            return Resolve(saved, errors);
         }
 
         static Reference Resolve(Reference saved, List<string> errors)
         {
-            if (saved.Folder != null && Matches(saved.Folder, saved.Fingerprint))
+            // The stored folder is a hint (#1043): whoever made the file chose it, so it is read only
+            // when it lies in the game's own folders, or is the folder of the map open now.
+            if (saved.Folder != null && IsTrustedFolder(saved.Folder, FolderRoots()) && Matches(saved.Folder, saved.Fingerprint))
             {
                 return saved;
             }
@@ -367,6 +404,58 @@ namespace OpenSquare.Core.Saving
                 Description = r.ReadString(),
                 Fingerprint = r.ReadUInt64(),
             };
+        }
+
+        /// <summary>
+        /// The folders a save's map folder may lie in: the game's data folder (maps, content, cache,
+        /// scenarios) and its shipped content, plus the folder of the map open now (the player's own).
+        /// </summary>
+        static IEnumerable<string> FolderRoots()
+        {
+            yield return UnityEngine.Application.persistentDataPath;
+            yield return UnityEngine.Application.streamingAssetsPath;
+            if (MapSession.HasMap && MapSession.Folder != null) yield return MapSession.Folder;
+        }
+
+        static readonly StringComparison PathComparison =
+            Path.DirectorySeparatorChar == '\\' ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
+        /// <summary>
+        /// Whether a map folder read from a save may be opened (#1043): an absolute path on this
+        /// machine that, made full, is one of <paramref name="roots"/> or lies under one. Never a
+        /// network share or device path (<c>\\host\share</c>, <c>//host</c>, <c>\\?\</c>, <c>\\.\</c>),
+        /// a relative path, or one that climbs out of a root with "..".
+        /// </summary>
+        public static bool IsTrustedFolder(string folder, IEnumerable<string> roots)
+        {
+            if (string.IsNullOrWhiteSpace(folder) || folder.Length > 1024 || roots == null) return false;
+            if (folder.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || IsShareOrDevice(folder) || !Path.IsPathRooted(folder)) return false;
+            if (Path.DirectorySeparatorChar == '\\' && (folder.Length < 3 || folder[1] != ':' || (folder[2] != '\\' && folder[2] != '/'))) return false; // a drive, fully given
+            string full = FullFolder(folder);
+            if (full == null || IsShareOrDevice(full)) return false;
+            foreach (string root in roots)
+            {
+                string r = string.IsNullOrEmpty(root) || IsShareOrDevice(root) ? null : FullFolder(root);
+                if (r == null) continue;
+                if (string.Equals(full, r, PathComparison) || full.StartsWith(r + Path.DirectorySeparatorChar, PathComparison)) return true;
+            }
+
+            return false;
+        }
+
+        static bool IsShareOrDevice(string path) =>
+            path.Length >= 2 && (path[0] == '\\' || path[0] == '/') && (path[1] == '\\' || path[1] == '/');
+
+        static string FullFolder(string path)
+        {
+            try
+            {
+                return Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            }
+            catch (Exception e) when (e is ArgumentException || e is NotSupportedException || e is PathTooLongException || e is System.Security.SecurityException || e is IOException)
+            {
+                return null;
+            }
         }
 
         static bool Matches(string folder, ulong fingerprint)

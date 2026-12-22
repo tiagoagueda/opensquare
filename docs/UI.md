@@ -60,7 +60,17 @@ goes from the outside in:
   ruleset, mods. It will be stored in the save. `UserSettings` (UI) is the
   person at this machine: language, units, interface size, advisors,
   notification filter, map data servers. Stored in
-  `<persistent data>/settings.json`.
+  `<persistent data>/settings.json`. It is written to a temporary file and
+  swapped in, so a crash leaves the old file whole. A file that cannot be
+  read is kept as `settings.json.bad`, the game starts from the defaults, and
+  the main menu says so once (#1026).
+- **One copy at a time** (#1026, `SingleInstance`): a plain launch claims
+  `instance.lock` in the same folder and holds it open while the game runs.
+  A second plain launch brings the running window forward and closes. A
+  launch with any of the game's own `-os...` options, or in batch mode
+  (HUD scripts, CI checks, a host and a joiner on one machine, a server), is
+  not held to one copy. That is why Unity's `forceSingleInstance` stays off:
+  it cannot make these exceptions.
 
 ## Code
 
@@ -80,6 +90,26 @@ goes from the outside in:
 
 Screens are built in C# and styled only by these sheets, so the look can be
 changed without touching code.
+
+### Text others wrote
+
+Much of what the game shows was written by someone else: package and
+repository names and descriptions, plugin panels and notices, other players'
+names, save titles, place names from the search server, git and download
+messages, and translations from a package's language files. UI Toolkit reads
+tags such as `<color>`, `<size>` or `<a href>` in any text unless told not to,
+so such text could restyle, hide or forge the game's own words, or carry a link
+(#1051). Text is therefore always shown as typed, tags and all:
+
+- Every builder in `Ui` (`Ui.Text`, `Ui.Raw`, `Ui.Button`, `Ui.Checkbox`,
+  tooltips...) makes plain text. `Ui.Rich` is the only label that reads tags,
+  for the game's own markup written in code (the coloured name in the title).
+- A text element made elsewhere goes through `Ui.Plain` (a `Button` given
+  words) or `Ui.PlainAll` (a slider's or text field's label); a
+  `DropdownField` through `Ui.PlainChoices`, whose list Unity draws itself:
+  there `Ui.Defang` turns `<` and `>` into `‹` and `›`.
+- `PlainTextTests` fails on a `new Label(...)`, on a `new Button(...)` given
+  words, or on a `new DropdownField(...)` that skips these helpers.
 
 ## The screen
 
@@ -923,7 +953,12 @@ building or demolition stage and date, floor area by use, parking and size,
 homes and jobs, the firm in its premises (`FirmSiteSlot`) with its workers
 (living in the city or commuting in), last month's profit and what holds it
 back, each utility with an outage told from a building never connected
-(`UtilityService`, `UtilityHookup.Missing`), heating, broadband and
+(`UtilityService`, `UtilityHookup.Missing`), with a Connect button
+when electricity, water or sewers do not reach it at all (`ConnectRow`,
+`ConnectToNetworkCommand`: one click lays what is missing under the streets,
+from the street it fronts to the nearest street that has it, at the size of
+that cable or main and at low voltage for power; a refusal says why by the
+pointer), heating, broadband and
 television, the land-use plan where it stands, quality of life and
 healthcare there, and the harm of sewage and floods nearby. The texts are in
 `BuildingFacts`, also Unity-free. Its homes list the households living
@@ -951,6 +986,12 @@ population panel (each click the next household by id), and from its own
 links. It is not registered for clicks on the map: someone travelling is in
 a car or on foot in traffic, which the vehicle inspector picks; it can open
 the traveller's household with `HouseholdInspector.Open(household, personId)`.
+The vehicle inspector also picks a service vehicle (an ambulance, a fire
+engine, a police car, a refuse lorry, a hearse, a post van) and adds a
+"Service call" section (issue #744, `ServiceCallFacts`): the building it came
+from, what it is doing (on its way to the call, at the call, or driving
+back), why it was sent, whether it has blue lights, and the address of the
+call, with "Go to" on the card taking the camera there.
 Not covered: picking pedestrians, and showing each trip's chosen mode and
 real travel time (the panel estimates it from the distance).
 
@@ -1010,6 +1051,48 @@ standing at a stop (its next leg is not routed until it leaves). The
 camera's own follow button and the citizen cam reach the same vehicles,
 people and buildings through `UI/Camera/CityCameraTargets.cs` (see
 docs/CAMERA.md).
+
+### Why cards
+
+A figure that can be explained has a small **why glyph** (an "i") beside it
+(#664; [design/SEEING_WHY.md](design/SEEING_WHY.md)). A click opens a **why
+card**: one bar per part, its picture first, green to the right where it
+adds and red to the left where it takes away, longest first. Small parts
+fold into "other"; names and amounts are on mouse-over. A part with a fix
+has a door: a click opens the lens or panel that changes it (high rents lead
+to the zoning lens, long commutes to the traffic lens). A second click on
+the glyph, Esc or the close button shuts the card.
+
+| Figure | Where its glyph sits | Parts |
+| --- | --- | --- |
+| Approval of the mayor | status bar | Undecided 50 %, then the average household's mood by its eight topics, trust, how close it stands to the mayor's party, the news and projects near home |
+| Demand | status bar (the use in most demand), zoning legend (one per use) | Households who would move in or space firms did not find, room for job seekers, the homeless, empty homes for moves, taxes, less what stands empty, is being built or was started today |
+| Land value | land value legend (where the camera looks) | An ordinary plot, then every factor (`LandValueExplanation`) |
+| A budget category | treasury key (a click on its swatch) | This month's ledger lines in it, by the rule's own name |
+| A firm's profit | firm card, last month | Sales and exports, less inputs, freight, wages, rent and taxes; the worst thing holding it back as the note |
+| Satisfaction | household card, its thought and its satisfaction row | The neutral 50, then work, rent against income, debt, quality of life, commute, health and a place of worship |
+
+The card opens across from its figure, so the figure stays in view: from
+the selected card (left) it opens in the Manage slot, and from the status
+bar, a manager or a legend it opens on the left (`WhyCard.Open(parts,
+from)`, two frames `why.left` and `why.right`).
+
+The parts come from the very formulas the simulation runs, split so they
+cannot drift: `HouseholdRules.SatisfactionPartsOf` (the score is their
+clamped sum), `Electorate.ApprovalOf` (what `UpdateApproval` adds),
+`DevelopmentDemand.Parts(use)`. `WhyTests` and `WhySatisfactionTests` check
+the split against copies of the old formulas. `Core/Explain/WhyBuilders.cs`
+turns them into `WhyParts` (Unity-free); `UI/Explain/WhyCard.cs` draws them.
+Presentation only: nothing is sent or saved.
+
+**Cost.** Parts are built only while a card is open, every two seconds.
+Approval's walk over the electorate (about 1 ms for 100 000 households) is
+kept until the next game day; the rest is constant work.
+
+**Adding one.** Give the figure a `Func<WhyParts>` and put
+`WhyCard.Glyph(parts, slot)` beside it, never inside a button that is a door
+of its own. Name each part in English with `Translations.Mark`, or with
+`AddPlainPart` when the name is already in the player's language.
 
 ### The card by the cursor
 
@@ -1120,6 +1203,8 @@ single-player game and in multiplayer (read from the copy that applied):
   tells the same text as the timeline entry.
 
 A tool that checks before it sends (a red preview) still says why in its hint.
+Where the tool and the command can both refuse, they share one wording (the
+road and track tool with `BuildRoadCommand`: `BuildProblemText`, #1181).
 A before and after replay says nothing. A cross-section change off a road, and a
 utility or mall removal that finds nothing, say so (#828). Not covered: many
 changes to a thing that is gone still do nothing without a reason.
@@ -1619,15 +1704,15 @@ button's tooltip (which also names F6 and the next pace), in the timeline
 entry posted when the pace changes, and from the console's `pace`.
 
 **Speed** steps are 1×, 2×, 4×, 8× and 16× (issue #635). A frame stops running
-ticks once they have used 20 ms (`FrameTickBudget`, after four ticks, all that
-1× ever asks for) and drops what is left over, so on a city whose ticks are
-slow a fast speed runs slower than asked instead of stalling the picture. How
+ticks once they have used 20 ms (`FrameTickBudget`, after the first tick,
+#1031) and drops what is left over, so on a city whose ticks are slow any
+speed, 1× included, runs slower than asked instead of stalling the picture. How
 many ticks a frame runs never changes what they do. In a multiplayer game the
 speed is the shared pace ([MULTIPLAYER.md](MULTIPLAYER.md), "Pace"); a machine
 that cannot keep up catches up as it can and the others wait for it. For
 running until a notification, see "Pausing". When the frame budget holds the
 game back, the lit speed button shows the speed actually reached in amber
-("~11×") and its tooltip says why (#828; `Core/Calendar/SpeedMeter`, Unity-free,
+("~11×", or in tenths at 1×: "~0.7×") and its tooltip says why (#828; `Core/Calendar/SpeedMeter`, Unity-free,
 `PaceExplanationTests`): the tick loop counts each frame's ticks against its
 real time over the last 2 s, and the figure shows once it is under 90 % of
 the speed asked for.
@@ -2041,6 +2126,7 @@ step) rather than which key they are.
 | F1 to F4 | The favourite lenses | Everywhere |
 | Ctrl+F3 | The debug overlay (F3 is a lens, so this one moved) | Everywhere |
 | U, K, I | Underground view, deeper, shallower | Everywhere |
+| Shift+I | Hide the water, to see the beds (#1267) | Everywhere |
 | Shift+U | The road tool's upgrade (U is the underground view) | Road tools |
 | Shift+B, Shift+T, Shift+P, Shift+Y | A road's bridge type, a dam's type, design flood and gates (B, T, P are panels and tools) | Road tools, dams |
 | Q E, Page Up Page Down, - = | The camera's turn, tilt and zoom: no tool uses them (the air tour turns with R, a dam's crest steps with [ and ]) | Everywhere |
@@ -2172,6 +2258,29 @@ the record's rules in `BuildRecordsTests`). The area bulldoze keeps entries
 of its own with `BuildUndo.Keep` (`AreaClearUndo`, kinds 13 to 16: props and
 trees, stops, walls, canals; see [ROADS.md](ROADS.md), "Clearing an area").
 
+## Map pins
+
+A note on the map (#806), for co-players or for yourself. The Planning group's
+"Map pins" tool opens a panel: write the words (at most 120 characters), pick
+one of six colours, choose whether every player sees the pin (the eye; off, only
+you do), then click the map. Esc stops. A pin is a coloured post with a disc at
+its foot, kept a readable size from any distance; its words show only while
+the pointer is on it, in a small label. The panel lists the pins you see, each
+with Go to and, for your own, Take down. One player may have 64 pins, the map
+256.
+
+A pin is put up and taken down by commands (`PlaceMapPinCommand`,
+`RemoveMapPinCommand`), so every machine of a game holds the same ones: they are
+saved in `core.pins` ("SAVES.md"), reach a joiner with the city and are part of
+the desync check. A pin that is not shared is drawn only for its owner, but the
+other machines hold it too: it hides, it does not protect. Only a pin's owner
+takes it down. The words are text another player wrote: they are cleaned
+(line breaks and direction overrides go) and shown as plain text everywhere
+(`Ui.Raw`, "Text others wrote"). Code: `Core/Pins/MapPins.cs`,
+`Commands/MapPinCommands.cs`, `Presentation/Tools/MapPinTool.cs`,
+`UI/Hud/MapPinsHud.cs`. Tests: `MapPinTests` (the book, saving, hostile saves),
+`MapPinCommandTests`.
+
 ## Markers over the city
 
 `UI/Markers/CityMarkers.cs` draws three things over the city in a HUD layer
@@ -2288,6 +2397,16 @@ objectives**, else the sandbox's **next goals**.
   `PanelFrame`: graduate-cap picture, the step's title, a dot for each step,
   the text, then Restart, Skip and Next. Words are on mouse-over ("3 of 13",
   Skip, Restart). The frame's cross ends the tutorial.
+- A step may have its own pictogram (`icon`), and a **hint**: a bulb
+  between Restart and Skip, shown only on steps that have one. The hint
+  appears under the text when the bulb is pressed, never by itself, and
+  goes away with the next step (#642).
+- A step that names a **place** puts a pointer on the map
+  (`TutorialPointer`, a HUD panel `tutorial.pointer` under the panels, so
+  photo mode hides it): a gold ring on the ground with an arrow bobbing over
+  it (still with reduced motion), or, while the place is off screen, an
+  arrow in a disc at the screen's edge pointing its way. A click on either
+  flies the camera there ("Show me" on mouse-over).
 - The step's lit controls (`.os-highlight`, from `HudRegistry.Highlight`)
   are found by their ids, so they follow the dock and the rail. Every 0.25
   s the card looks whether a lit element lies under it and, if so, moves to
@@ -2350,6 +2469,45 @@ buildings. A service category the loaded packages do not have is never asked
 for. Not covered: weighing each city's ruleset (what its residents expect), and
 suggestions about traffic or the budget (the advisors warn about those).
 
+**Career step and state challenges on the card** (issues #647, #651). In a
+career game (`UnlockMode.CareerUnlocks`) the card's first row is the next
+career step: a building pictogram, the pictures of what the step opens and a
+bar of residents against the step's population, its name and figures in the
+tooltip. Below it, when challenges run (the new-game page's **State
+challenges** switch, saved in `core.game` v7; off by default in scenarios),
+come up to two offers and up to three accepted challenges
+(`ChallengeViews.Row`): the goal's picture, its words, the reward, a tick and
+a cross on an offer (the tick greyed out with the reason when it cannot be
+taken), a progress bar on one under way. The tick and cross send
+`AcceptChallengeCommand` and `DeclineChallengeCommand`; the header's cross
+hides the challenges until the city is opened again. The budget panel lists
+the same rows under the grants, with the last six settled (met, missed,
+declined or lapsed); a paid challenge's grant line reads "Challenge met: ...".
+
+A step opened or a challenge met raises a banner on the celebration layer
+(`CelebrationHud.Announce`, the achievement banner's place and sound): the
+step's name and the pictures of what it opened, or the challenge's words and
+the reward paid. The card reads the saved book and the rules state every five
+seconds and changes nothing; see [RULESETS.md](RULESETS.md) for how a ruleset
+defines challenges.
+
+## The guide
+
+The game guide ([GUIDE.md](GUIDE.md)) is a `PanelFrame` named `guide` in the
+left `Selected` slot, so the manager panel it explains stays on the right; a
+selected card steps aside as a pinned one does. Its header has back, forward
+and contents; a search box sits above the page. A page leads with its picture
+and title, then **Play the lesson** (a primary button with a graduation cap,
+only when a lesson explains the panel), the summary, each section and "See
+also". Words are the point of a guide, so it is the one panel that reads like
+a settings page; the pictures lead, and the figures sit in a small table.
+
+Panels get their "?" from `PanelFrame.SetHelp()` (an `IconKind.Help` button
+named `<panel id>/help` before the pin; hidden while no page explains the
+panel). Map mode legends add the same button beside Hide. The tool search lists
+pages in a "Guide" group. Text is plain labels: a package's page can never add
+a tag.
+
 ## Settings and accessibility
 
 Eight tabs, all saved in `settings.json`. A choice (a toggle, a segmented
@@ -2374,10 +2532,20 @@ same.
 - **Interface**: interface size (scales everything), the look-at-achievements glance, the next-goal card, the year in review, the news ticker and its areas, the summary on loading; **Contour lines**: the spacing (Automatic, or 1 to 50 m; `UserSettings.ContourInterval`), the strength (`ContourOpacity`) and the heights on the lines (`ContourHeights`).
 - **Accessibility** (issue #487): **Palette** (Normal, Deuteranopia, Protanopia, Tritanopia, High contrast; `UserSettings.Palette`) with a strip showing the lens ramp and the chart colours it gives; **Text size** (Normal, Large, Larger; `UserSettings.TextSize`); keys on buttons (off by default: shows each button's keyboard key beside its pictogram; the key is always in the tooltip); reduced motion.
 - **Keys** (issues #485, #486): every action of the key map with its key, in groups; click a key and press the new one (Esc leaves it); an action that shares its key with another is marked and says which; Reset puts one back, Reset all every key. Below, **Angle step** (5°, 15° or 45°; `UserSettings.DrawSnapStep`) and **Length and angle by the cursor** (`UserSettings.DrawReadout`). The changed keys are `UserSettings.KeyOverrides`, as "action id=Chord" lines.
-- **Graphics**: full screen, resolution, vertical sync, frame rate limit, quality preset, render scale, shadow distance, antialiasing, **Light while building at night** (how much the night is lit with a tool in hand, Off to 0.6, 0.3 by default) and **Spotlight under the cursor at night** (off by default; [SKY.md](SKY.md) "Building at night"). Render scale, shadows and antialiasing change the URP asset, so they only apply in a player build; the editor keeps the project's asset untouched.
+- **Graphics**: **Screen** (issues #1220, #1268): **Window mode** (Windowed, Borderless, Exclusive, Maximized; `UserSettings.WindowMode`, Borderless by default), **Monitor** (only with more than one), **Resolution** (Borderless and Exclusive only) and **Refresh rate** (Exclusive only), see "Window mode, monitor and refresh rate" below; then vertical sync, frame rate limit, quality preset, render scale, shadow distance, antialiasing, **Light while building at night** (how much the night is lit with a tool in hand, Off to 0.6, 0.3 by default) and **Spotlight under the cursor at night** (off by default; [SKY.md](SKY.md) "Building at night"). Render scale, shadows and antialiasing change the URP asset, so they only apply in a player build; the editor keeps the project's asset untouched.
 - **Camera**: pan, turn and zoom speed; edge scrolling; inverted turning, tilt and zoom.
 - **Sound**: master volume and the mixer's channels (city sounds, ambience, interface), mute in the background; problems in sound packages are listed here. See [AUDIO.md](AUDIO.md).
 - **Music**: on or off, volume, shuffle, the music source (pictograms: game music, system media, automatic) and the playlist: previous, play/pause, next, tracks to leave out, click a track to play it. `MusicPlayer` plays the music of the loaded packages and the player's own files in `<persistent data>/Music`. On the top bar a music button (a note, or headphones for the system media source) opens a mini player beside it with the track's name and previous, play/pause and next; with the system media source they pause and skip the music another app plays (see [AUDIO.md](AUDIO.md)). The top bar also shows the city's name and the player's role beside it: their office ("Mayor"), "Acting …" for one they run until someone is appointed, or "God" in god mode.
+
+### Window mode, monitor and refresh rate
+
+Issue #1268 replaced the *Full screen* checkbox. The choices, in `UserSettings`:
+
+- `WindowMode`: **Windowed** (a window with a border, which keeps its size), **Borderless** (Unity's `FullScreenWindow`, the default), **Exclusive** (`ExclusiveFullScreen`: the monitor switches to the game's resolution and refresh rate; Windows only) and **Maximized** (`MaximizedWindow`; Windows and macOS). A platform without a mode does not offer it, and a saved one it lacks is read as the nearest (exclusive as borderless, maximized as windowed). Settings files from before have only `Fullscreen`: on reads as Borderless, off as Windowed. `Fullscreen` is still written, in step, for older versions.
+- `MonitorName` and `MonitorIndex`: the monitor, from `Screen.GetDisplayLayout`, by name, and by place when two share a name or none is saved. When the saved monitor is gone the window stays where it opens, on the main one. The window moves with `Screen.MoveMainWindowTo`, which takes frames; the mode and size are set once it has landed, and the page lists the new monitor's resolutions.
+- `ResolutionWidth`/`ResolutionHeight` (0: the monitor's own, its largest) and `RefreshNumerator`/`RefreshDenominator` (0: the monitor's own). Only exclusive full screen changes the refresh rate, so the row shows only there; changing the resolution resets it.
+
+`Core/Setup/ScreenStart.cs` (Unity-free, `ScreenStartTests`) turns the settings into a plan; `UI/Common/WindowScreen.cs` carries it out. At start the plan is put in force over what Unity remembers, unless the launch sets the screen, is batch mode or is scripted ([COMMANDS.md](COMMANDS.md)).
 
 ## Styling
 
@@ -2503,6 +2671,16 @@ How to write UI text:
 | A name, a number, a key, a brand | `Ui.Raw(text)`; a literal with words in `Ui.Raw` needs `// i18n-ignore: why` on the line |
 | A note for translators | A `// TRANSLATORS: ...` comment on the line above |
 
+**Changing the language** keeps every screen as it is: nothing is built
+again (#817). Text made with the `Ui` builders is translated again in
+place. Text a screen writes straight from `Translations.T` must follow the
+change itself: write a tooltip set once through a `LanguageTexts`
+(`texts.Keep(() => el.tooltip = Translations.T("..."))`, then `RedoAll()`
+on `Translations.Changed`), and put `Translations.Language` in the key of
+any text cached until its figure changes. The HUD does both, and rebuilds
+only its dock and the two painting legends in place; the pause menu writes
+its settings page again.
+
 Rules of thumb: whole sentences, not pieces glued together (word order
 changes between languages); no text in images; leave room, since other
 languages run longer than English. Notification titles and bodies are
@@ -2510,7 +2688,7 @@ translated when posted (`NotificationFeed.Post(..., Translations.T("..."))`).
 Developer-only text (logs, exceptions, the Ctrl+F3 debug overlay, console
 command names) stays in English.
 
-**Checks.** `dotnet test DotNet/OpenSquare.Pure.sln` (plain .NET 8,
+**Checks.** `dotnet test DotNet/OpenSquare.Pure.sln` (plain .NET 10,
 no Unity) tests the localisation code and fails on:
 
 - a literal with words reaching the screen untranslated: UI Toolkit `text`,
@@ -2578,6 +2756,10 @@ from the script, so the windows may overlap), and prints each one's summary as i
 While a script runs, a banner along the top says so: the step and its number, and how far a `wait-days` has got
 (issue #889). A long wait at full speed is not a hang; the banner is left out of screenshots.
 
+No step can hang the run (issue #995): each has a time limit in real seconds, the limit a waiting step names (or its
+default) plus 30 s, and 300 s for any other step. A step that goes past it is stopped and reported `FAIL`
+("no end after N s, given up", with what it last waited on), and the run goes on to the next step.
+
 One step a line; `#` starts a comment. A point is `x z`, metres from the
 start point, or `@type` for the newest utility or transport facility of that
 type, and `@type:A` / `@type:B` for its first or second point (a
@@ -2610,16 +2792,18 @@ middle of a street drawn between them), and any of them `+dx,dz` for metres off 
 | `expect-evacuations n` | Exactly n evacuation orders are in force (0: all lifted) |
 | `expect-permits resource n` | Exactly n environmental permits for the resource are granted |
 | `expect-firms industry n` | At least n firms of the industry (e.g. `quarry`) are open with workers |
-| `shot file.png` | A screenshot, of the screen's size (the player's window; in batch mode, the run's `-screen-width` and `-screen-height`, drawn offscreen) |
+| `shot file.png` | A screenshot, of the screen's size (the player's window; in batch mode, the run's `-screen-width` and `-screen-height`, drawn offscreen). Also writes `file.texts.txt`, the texts on screen and the tooltips of shown elements, for the Weblate screenshots (TRANSLATING.md) |
 | `notify importance area text` | Post a notice to the timeline, as the console's `notify` does: `notify warning finance The budget is heading for zero`. A warning or critical one is a toast; the area (`finance`, `planning`, `transport`, `utilities`, `services`, `politics`, `environment`, `citizens`, `general`) names the advisor |
 | `heights x0 z0 x1 z1 step file.txt` | Ground heights over a rectangle every step metres: where a slope or water is, to write scripts from |
 | `dump file.txt` | Every HUD tool and option now, with its group, row and lock: to write scripts from |
 | `expect-zone point zone` | Land within 60 m of the point is zoned that way (`residential_low`, `commercial`, `industrial_heavy`...): what a strip or brush click did |
+| `lines` | Each transport line: its vehicles and how many are on the move; since the game was opened, departures from its termini, stop calls and km run on its track (not the day's figures, which start again every midnight: two minutes of movement in a new game, #1332); its headway now, or that there is no service at this hour; and whether it is suspended: to see that lines really run |
 | `economy` | The economy in one line: firms by industry and who works there, the premises firms wanted and did not find, and the demand developers build to |
 | `plots <point> [radius]` | The plots within the radius (150 m if left out) by zone, how many are built and free, and for a few free ones each part of a developer's daily chance and whether the ground is too steep; to see why nothing grows on zoned land. Never fails |
 | `asks` | The city's proposals (a loan, a fee, a line) and where each stands, and the requests to the state (asked, accepted, building, built, refused), with the state's money left this year |
 | `dump-vehicles file.txt` | Every line vehicle: its mode, gauge, whether it is on order today and its builds to other gauges |
 | `fill x z [radius]` | The fill cheat (#879, `cheat.FillBuildings` on the new-game page): the buildings within the radius (50 m) get their households and workers now, as the building card's button does |
+| `fillarea x0 z0 x1 z1` | The fill cheat over an area (#879): every building inside the rectangle between the two corners (at most 1 000 m a side) gets its households and workers now, as the toolbar's "Fill an area at once" tool does when its rectangle is dragged |
 | `dump-lanes x z radius file.txt` | The traffic lanes with an end within the radius of the point, and the lanes each leads to: what vehicles and trains route on, to see why a line cannot run |
 | `quit` | Stop here |
 
@@ -2850,6 +3034,14 @@ the highlighted button while there is no save to continue.
   three buttons (issue #714), which send `SetConstructionSpeedCommand`; in a
   shared game only an office with `game.pace` can press them. See
   [design/LAND.md](design/LAND.md) "Construction speed".
+- **Simulation detail** (issue #816): the pause menu's Full, Reduced and
+  Light buttons, under the construction speed, send
+  `SetSimulationDetailCommand`; in a shared game only an office with
+  `game.pace` can press them, and the mouse-over says why not. Each button's
+  mouse-over says how many of the pace's trips it makes on the streets and
+  the city it suits on a modest computer (`Core/Calendar/SimulationDetail.cs`,
+  [PERFORMANCE.md](PERFORMANCE.md) "Simulation detail"). A new game starts at
+  Full; the setting is the city's, saved with it.
 - **Package lists are read once** (issue #813). Rulesets, scenarios,
   tutorials, the content counts and the packages' maps are kept between
   visits (`Core/Modding/PackageListingCache`) until a file in the shipped or
@@ -2870,8 +3062,14 @@ the highlighted button while there is no save to continue.
   draws them from the shapes). Under it, two more pictures: **as the seed
   makes it** (every map made before #892, the default) and a **lake in the
   middle** (a toggle). Then three sliders: **Water level** (0 to 100 %),
-  **Hills** (0 to 300 m) and **Mountains** (0 to 2,000 m). Every change
-  redraws the preview. The choices last while the page is open; see
+  **Hills** (0 to 300 m) and **Mountains** (0 to 2,000 m). Then the shape of
+  the land (issue #960): sliders for **Terrain scale** (1.5 to 10 km,
+  `newgame.scale`) and **Base elevation** (0 to 1,500 m, `newgame.base`;
+  greyed with its reason on mouse-over for a map laid out by side), and two
+  rows of buttons, **Coast** (beach, cliffs, rocky, inlets, `newgame.coast`)
+  and **River width** (with the water, narrow, medium, wide,
+  `newgame.rivers`), then **Woods** (bare, some, much, `newgame.woods`;
+  issue #956). Every change redraws the preview. The choices last while the page is open; see
   [MAPS.md](MAPS.md) "Layouts of invented maps".
 
 ### Loading tips
@@ -2915,24 +3113,44 @@ ruleset and queues the command that locks the scenario's features; the
 objectives are posted to the timeline. Unlocks and objective results arrive
 as notifications from the rules commands.
 
+#### Scenario pictures
+
+The scenarios are a row of picture tiles (issue #652): the scenario's
+`picture`, or the layout of its generated map, or an icon. The name, the
+region, how long it takes at 4× and the objectives (optional ones marked)
+are on mouse-over, not on the tile. Clicking a tile selects it (a light
+border) and shows its card below the row, with the description, the
+ruleset, the start and the pace. The pictures are read once when the page
+opens and kept until the game quits. See "A scenario's card" in
+[RULESETS.md](RULESETS.md).
+
 #### Career
 
 A **Career** game (issue #647) starts with the basics open (roads, zoning,
 power, water, sewers and rubbish) and locks the rest with the same features
 scenarios lock (`UnlockMode.CareerUnlocks`, `RulesStateAccess.IsUnlocked`).
-The milestones are a table in `Core/Setup/CareerMilestones.cs`: Village (300
+The milestones are data: `core.rules/career/career.toml`, named by the
+`career` key of the package's manifest ([RULESETS.md](RULESETS.md) "A career
+table"). Village (300
 residents) opens fire and buses; Small town (1 000) police, health, primary
-schools and parks; Town (3 000) secondary schools, funeral services, trams, car parks and
-cable cars; Large town (8 000) rail, gas, telecom, heating and ferries; City
-(20 000) terraforming and ports; Big city (50 000) metro and monorails;
-Metropolis (100 000) airports. The placement commands check these too, not only
-the dock (`FeatureGate.Refusal`), and refuse with the residents the step needs. Once a day `CareerSystem` reads the residents and
-queues a `CareerMilestoneCommand` for each milestone reached, which opens its
-features and posts one notice. Nothing is saved but the rules state. Career
+schools and parks; Town (3 000) secondary schools, funeral services, trams, car parks, cable
+cars and the traffic and parking policies; Large town (8 000) rail, gas, telecom, heating, ferries and the tax and
+incentive policies; City (20 000) terraforming, ports and the transport and other policies; Big city (50 000) metro and monorails;
+Metropolis (100 000) airports. Each step also sends the state's one-off grant, a share
+of the ruleset's starting cash that grows with the step (1 % at Village, 20 % at Metropolis).
+The placement commands check these too, not only
+the dock (`FeatureGate.Refusal`), and refuse with the residents the step needs; so does
+enacting a locked policy (`EnactPolicyCommand`). Repealing a policy is never locked, and a
+policy already in force stays in force. A locked tile in the dock, the tool search and the
+policies panel says "Opens at Town: 3 000 residents" on mouse-over
+(`FeatureGate.CareerReason`, through `GameAchievements.WhyLocked`). Once a day `CareerSystem` reads the residents and
+queues a `CareerMilestoneCommand` (carrying the step's id) for each milestone reached, which opens its
+features, books the grant as `grant:career_<id>` and posts one notice. Nothing is saved but the rules state, so
+an old career save keeps what it had open and shows the new policy groups as open. Career
 has no objectives, so it cannot be won or lost, and bankruptcy does not end it.
-Not covered: the unlock reason on a locked tile (it reads a scenario's
-rules), a ruleset or mod choosing its own milestones, and a progress line for
-the next milestone.
+Scripts read the steps with `game.query("career")` ([PLUGINS.md](PLUGINS.md)).
+Not covered here: the progress row and the celebration banner on the goal
+card, which belong to the goal card's own work.
 
 #### Scenario debrief
 
@@ -3082,6 +3300,21 @@ follow up** still opens the Forgejo new-issue page. The notice that
 the project is not affiliated with other city-building games (issue #621) is
 at the top of CREDITS.md.
 
+**When something goes wrong** (issue #1009). The same form is **Report a
+problem** in the pause menu, so a player in a city need not quit to report.
+One log handler (`UI/Menu/ErrorWatch.cs`) counts exceptions; at the first one
+of a session a small card at the bottom of the screen says **Something went
+wrong. Report it?**, with **Report**, which opens the form over anything, and
+a close button; it does not stop the game, and a scripted or batch launch
+never shows it. The same exception's stack trace is written five times, then
+only counted, so one thrown every tick does not fill the log. The log sent
+with a report is its first 60 lines (the build, the graphics card, the
+packages) and its end, read by seeking from the end of the file
+(`ReportDraft.LogHeadAndTail`). A player marks its session as running in its
+data folder and clears the mark on quit; when the mark is still there at the
+next start, the form offers to attach the last session's log too
+(`Player-prev.log`), where a crash is.
+
 The fourth, **Support the project** (issues #407, #623), shows how to donate:
 the Buy Me a Coffee address with a button that opens it, a button that opens
 FUNDING.md (every way to give), the Bitcoin address
@@ -3161,3 +3394,23 @@ tiles cached for a week, search only on Enter (at most one a second), and the
 OpenStreetMap attribution on the map. That is within their usage policies
 for light use; both addresses are settings, to point at other servers for
 heavy use.
+
+## The main menu's corner: new versions and support
+
+Beside the version line at the foot of the main menu's sidebar
+(`UpdateNotice`, issues #869 and #863), two icons may show, each with its
+name on mouse-over:
+
+- **An up arrow** when a newer version is out. A click opens a small card
+  with the version, the first lines of its notes and icon buttons: Upgrade
+  (or the release page, with the reason when this copy cannot replace
+  itself), Later, Skip this version. During a download the card shows the
+  megabytes so far and a stop button; when ready, Restart now and Cancel.
+  What it does underneath: [UPDATES.md](UPDATES.md).
+- **A heart in a hand**, once per version, after 30 minutes with a city open
+  (counted on this machine, [PRIVACY.md](PRIVACY.md)). Its tooltip: "Enjoying
+  OpenSquare? Support it. Free, and it stays free." A click opens the Credits
+  page's Support tab; the small "x" hides it. Never during play, never a
+  pop-up or a sound.
+
+A line above them says how the last upgrade went, when there was one.

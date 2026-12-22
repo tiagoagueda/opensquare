@@ -21,7 +21,30 @@ namespace OpenSquare.Core.Terrain
             public readonly List<(int x, int z, float before, float after)> Coarse = new List<(int, int, float, float)>();
             // Absolute heights, not residuals: undoing a coarse edit must not move
             // a later structure whose residuals were based on that coarse ground.
-            public readonly List<(DetailTile before, DetailTile after, DetailTile owned)> Tiles = new List<(DetailTile, DetailTile, DetailTile)>();
+            // One record per detail block the works graded (issue #1084), on the block's own grid.
+            public readonly List<(DetailBlock before, DetailBlock after, DetailBlock owned)> Tiles = new List<(DetailBlock, DetailBlock, DetailBlock)>();
+
+            /// <summary>Whether this patch graded the ground at a point (half-metres from the map's corner).</summary>
+            public bool Owns(int hx, int hz)
+            {
+                foreach (var t in Tiles)
+                {
+                    if (t.owned.Contains(hx, hz) && t.owned.Sample(hx * .5f - t.owned.MinU, hz * .5f - t.owned.MinV) >= .5f) return true;
+                }
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// The spacing (half-metres) the ground's detail has now inside a graded block's square: the finest
+        /// block there, or the record's own spacing where there is none any more.
+        /// </summary>
+        static int CurrentSpacing(TerrainDetail detail, DetailBlock record)
+        {
+            const float inside = .25f;
+            float x0 = detail.MinX + record.MinU + inside, z0 = detail.MinZ + record.MinV + inside;
+            int finest = detail.FinestSpacingIn(x0, z0, x0 + record.SizeMetres - 2 * inside, z0 + record.SizeMetres - 2 * inside);
+            return finest > 0 ? Math.Min(finest, record.Spacing) : record.Spacing;
         }
 
         readonly List<GroundPatch> m_Grading = new List<GroundPatch>();
@@ -107,46 +130,59 @@ namespace OpenSquare.Core.Terrain
             foreach (var c in coarse) patch.Coarse.Add((c.i, c.j, ground.Delta(c.i, c.j), c.delta));
             TerrainDetail detail = (ground as IWaterworksDetailGround)?.Detail;
             var targets = new List<(int spacing, int x, int z, float height)>();
-            if (detail != null && detail.Allows(1))
+            if (detail != null && detail.Allows(TerrainDetail.OneMetre))
             {
-                int size = TerrainDetail.TileSize;
+                // Each 8 m cell near the works at a spacing for how near its face is (issue #1083: 0.5 m at
+                // a quay's or wall's edge), refined first; then every block that holds one is graded whole.
+                // This avoids holes where fine and coarse bands share a block.
+                float size = TerrainDetail.Metres(TerrainDetail.CellHalves);
+                int lastX = (int)Math.Ceiling(detail.Width / size) - 1, lastZ = (int)Math.Ceiling(detail.Length / size) - 1;
                 int x0 = Math.Max(0, (int)Math.Floor((patch.MinX - detail.MinX) / size) - 1);
                 int z0 = Math.Max(0, (int)Math.Floor((patch.MinZ - detail.MinZ) / size) - 1);
-                int x1 = Math.Min(detail.TilesX - 1, (int)Math.Floor((patch.MaxX - detail.MinX) / size) + 1);
-                int z1 = Math.Min(detail.TilesZ - 1, (int)Math.Floor((patch.MaxZ - detail.MinZ) / size) + 1);
-                var tiles = new List<DetailTile>();
-                // Refine first, then sample every resulting tile. This avoids holes where fine and coarse bands share a tile.
-                for (int tz = z0; tz <= z1; tz++)
-                for (int tx = x0; tx <= x1; tx++)
+                int x1 = Math.Min(lastX, (int)Math.Floor((patch.MaxX - detail.MinX) / size) + 1);
+                int z1 = Math.Min(lastZ, (int)Math.Floor((patch.MaxZ - detail.MinZ) / size) + 1);
+                var centres = new List<(float x, float z)>();
+                for (int cz = z0; cz <= z1; cz++)
+                for (int cx = x0; cx <= x1; cx++)
                 {
-                    float x = detail.MinX + (tx + .5f) * size, z = detail.MinZ + (tz + .5f) * size;
+                    float x = detail.MinX + (cx + .5f) * size, z = detail.MinZ + (cz + .5f) * size;
                     WorksLine.Nearest(xs, zs, x, z, out float distance, out _, out _);
-                    // Any width along a varying canal may put a bank in this tile.
+                    // Any width along a varying canal may put a bank in this cell.
                     float faceDistance = Math.Max(faceMin - distance, distance - faceMax);
                     float nearest = Math.Max(0, faceDistance - size * .707107f);
                     if (distance - size * .707107f > reach + ground.CellSize * 2) continue;
-                    int spacing = detail.SpacingFor(nearest <= 4 ? 1 : nearest <= 12 ? 2 : 4);
-                    tiles.Add(detail.Refine(tx, tz, spacing));
+                    int spacing = detail.SpacingFor(nearest <= FaceBandM ? .5f : nearest <= 4 ? 1 : nearest <= 12 ? 2 : 4);
+                    detail.RefineAt(x, z, spacing);
+                    centres.Add((x, z));
                 }
-                foreach (DetailTile tile in tiles)
+                // Where a graded block meets a coarser one, refine that one along the edge first, so writing the
+                // finer block's edge never refines a block after its record is taken (the records stay its grid).
+                List<DetailBlock> blocks = BlocksOver(detail, centres);
+                for (int pass = 0; pass < 8; pass++)
                 {
-                    int spacing = tile.Spacing, n = tile.SamplesPerSide;
-                    var original = new DetailTile(tile.X, tile.Z, spacing);
-                    var graded = new DetailTile(tile.X, tile.Z, spacing);
-                    var owned = new DetailTile(tile.X, tile.Z, spacing);
+                    bool refined = false;
+                    foreach (DetailBlock block in blocks) refined |= RefineAcross(detail, block);
+                    if (!refined) break;
+                    blocks = BlocksOver(detail, centres);
+                }
+                foreach (DetailBlock block in blocks)
+                {
+                    int spacing = block.Spacing, n = block.SamplesPerSide;
+                    var original = new DetailBlock(block.X, block.Z, block.Size, spacing);
+                    var graded = new DetailBlock(block.X, block.Z, block.Size, spacing);
+                    var owned = new DetailBlock(block.X, block.Z, block.Size, spacing);
                     for (int j = 0; j < n; j++)
                     for (int i = 0; i < n; i++)
                     {
-                        int sx = tile.X * size / spacing + i, sz = tile.Z * size / spacing + j;
+                        int sx = block.X / spacing + i, sz = block.Z / spacing + j;
                         detail.SamplePosition(spacing, sx, sz, out float x, out float z);
                         float before = CoarseAt(ground, x, z) + detail.ResidualAt(x, z);
                         WorksLine.Nearest(xs, zs, x, z, out float distance, out float along, out bool left);
                         float requested = shape(distance, along, left, before, x, z);
                         float after = float.IsNaN(requested) ? before : requested;
-                        int index = j * n + i;
-                        original.Residuals[index] = before;
-                        graded.Residuals[index] = after;
-                        owned.Residuals[index] = float.IsNaN(requested) ? 0 : 1;
+                        original.Set(i, j, before);
+                        graded.Set(i, j, after);
+                        owned.Set(i, j, float.IsNaN(requested) ? 0 : 1);
                         targets.Add((spacing, sx, sz, after));
                     }
                     patch.Tiles.Add((original, graded, owned));
@@ -154,7 +190,7 @@ namespace OpenSquare.Core.Terrain
             }
             // Commit once, after both layers, so water and the renderer never see an intermediate slope.
             foreach (var c in coarse) ground.SetDelta(c.i, c.j, c.delta);
-            foreach (var t in targets)
+            foreach (var t in CoarseFirst(targets))
             {
                 detail.SamplePosition(t.spacing, t.x, t.z, out float x, out float z);
                 detail.SetResidual(t.spacing, t.x, t.z, t.height - CoarseAt(ground, x, z));
@@ -175,18 +211,20 @@ namespace OpenSquare.Core.Terrain
                 if (patch.Owner != wall.Id) continue;
                 foreach (var pair in patch.Tiles)
                 {
-                    int spacing = Math.Min(pair.after.Spacing, ground.Detail.GetTile(pair.after.X, pair.after.Z)?.Spacing ?? pair.after.Spacing);
-                    int n = DetailTile.SamplesFor(spacing);
+                    DetailBlock record = pair.after;
+                    int spacing = CurrentSpacing(ground.Detail, record);
+                    int n = DetailBlock.SamplesFor(record.Size, spacing);
                     for (int j = 0; j < n; j++)
                     for (int i = 0; i < n; i++)
                     {
-                        float u = i * spacing, v = j * spacing;
+                        float u = i * spacing * .5f, v = j * spacing * .5f;
                         if (pair.owned.Sample(u, v) < .5f) continue;
+                        int hx = record.X + i * spacing, hz = record.Z + j * spacing;
                         bool newer = false;
                         for (int later = k + 1; later < m_Grading.Count && !newer; later++)
-                            newer = m_Grading[later].Tiles.Exists(t => t.after.X == pair.after.X && t.after.Z == pair.after.Z && t.owned.Sample(u, v) >= .5f);
+                            newer = m_Grading[later].Owns(hx, hz);
                         if (newer) continue;
-                        int sx = pair.after.X * TerrainDetail.TileSize / spacing + i, sz = pair.after.Z * TerrainDetail.TileSize / spacing + j;
+                        int sx = hx / spacing, sz = hz / spacing;
                         ground.Detail.SamplePosition(spacing, sx, sz, out float x, out float z);
                         WorksLine.Nearest(wall.Xs, wall.Zs, x, z, out _, out float along, out _);
                         float original = pair.before.Sample(u, v), intact = pair.after.Sample(u, v);
@@ -197,7 +235,7 @@ namespace OpenSquare.Core.Terrain
                         targets.Add((spacing, sx, sz, target));
                     }
                 }
-                foreach (var t in targets)
+                foreach (var t in CoarseFirst(targets))
                 {
                     ground.Detail.SamplePosition(t.spacing, t.x, t.z, out float x, out float z);
                     ground.Detail.SetResidual(t.spacing, t.x, t.z, t.height - CoarseAt(ground, x, z));
@@ -219,35 +257,36 @@ namespace OpenSquare.Core.Terrain
                 if (detail != null)
                 foreach (var pair in patch.Tiles)
                 {
-                    int spacing = Math.Min(pair.after.Spacing, detail.GetTile(pair.after.X, pair.after.Z)?.Spacing ?? pair.after.Spacing);
-                    int n = DetailTile.SamplesFor(spacing);
+                    DetailBlock record = pair.after;
+                    int spacing = CurrentSpacing(detail, record);
+                    int n = DetailBlock.SamplesFor(record.Size, spacing);
                     for (int j = 0; j < n; j++)
                     for (int i = 0; i < n; i++)
                     {
-                        int sx = pair.after.X * TerrainDetail.TileSize / spacing + i;
-                        int sz = pair.after.Z * TerrainDetail.TileSize / spacing + j;
+                        int hx = record.X + i * spacing, hz = record.Z + j * spacing;
+                        int sx = hx / spacing, sz = hz / spacing;
                         detail.SamplePosition(spacing, sx, sz, out float x, out float z);
                         float height = CoarseAt(ground, x, z) + detail.ResidualAt(x, z);
-                        float u = i * spacing, v = j * spacing;
+                        float u = i * spacing * .5f, v = j * spacing * .5f;
                         if (pair.owned.Sample(u, v) >= .5f)
                         {
                             float before = pair.before.Sample(u, v), after = pair.after.Sample(u, v);
                             bool dependant = false;
                             for (int later = k + 1; later < m_Grading.Count; later++)
                             {
-                                var next = m_Grading[later];
-                                int at = next.Tiles.FindIndex(t => t.after.X == pair.after.X && t.after.Z == pair.after.Z);
-                                if (at < 0) continue;
-                                var nextPair = next.Tiles[at];
-                                if (nextPair.owned.Sample(u, v) < .5f) continue;
                                 // Transfer the original surface through the undo chain, including
-                                // an identical later wall which did not need to move the ground.
-                                nextPair.before.Refine(spacing);
-                                int ni = (int)u / nextPair.before.Spacing, nj = (int)v / nextPair.before.Spacing;
-                                if (Math.Abs(nextPair.before[ni, nj] - after) < .0001f)
-                                    nextPair.before.Residuals[nj * nextPair.before.SamplesPerSide + ni] = before;
-                                dependant = true;
-                                break;
+                                // an identical later wall which did not need to move the ground:
+                                // into every record of the next patch that holds the point (blocks share edges).
+                                foreach (var nextPair in m_Grading[later].Tiles)
+                                {
+                                    if (!nextPair.owned.Contains(hx, hz) || nextPair.owned.Sample(hx * .5f - nextPair.owned.MinU, hz * .5f - nextPair.owned.MinV) < .5f) continue;
+                                    nextPair.before.Refine(spacing);
+                                    int ni = (hx - nextPair.before.X) / nextPair.before.Spacing, nj = (hz - nextPair.before.Z) / nextPair.before.Spacing;
+                                    if (Math.Abs(nextPair.before[ni, nj] - after) < .0001f)
+                                        nextPair.before.Set(ni, nj, before);
+                                    dependant = true;
+                                }
+                                if (dependant) break;
                             }
                             if (!dependant && Math.Abs(height - after) < .0001f) height = before;
                         }
@@ -273,7 +312,7 @@ namespace OpenSquare.Core.Terrain
                 }
                 // Preserve absolute elevations of later work and player edits while
                 // rebasing their residuals onto the restored coarse terrain.
-                foreach (var t in targets)
+                foreach (var t in CoarseFirst(targets))
                 {
                     detail.SamplePosition(t.spacing, t.x, t.z, out float x, out float z);
                     float residual = t.height - CoarseAt(ground, x, z);
@@ -298,23 +337,94 @@ namespace OpenSquare.Core.Terrain
             }
         }
 
-        static void WriteTile(BinaryWriter writer, DetailTile tile)
+        /// <summary>The blocks holding the cells (their centres), each once, in the cells' order.</summary>
+        static List<DetailBlock> BlocksOver(TerrainDetail detail, List<(float x, float z)> centres)
         {
-            writer.Write(tile != null);
-            if (tile == null) return;
-            writer.Write(tile.X); writer.Write(tile.Z); writer.Write(tile.Spacing);
-            foreach (float residual in tile.Residuals) writer.Write(residual);
+            var blocks = new List<DetailBlock>();
+            var seen = new HashSet<DetailBlock>(); // membership only: the order is the cells'
+            foreach ((float x, float z) in centres)
+            {
+                DetailBlock block = detail.BlockAt(x, z);
+                if (seen.Add(block)) blocks.Add(block);
+            }
+            return blocks;
         }
 
-        static DetailTile ReadTile(BinaryReader reader)
+        /// <summary>
+        /// Refines each block beside <paramref name="block"/> that is coarser than it, where a sample on their
+        /// shared edge is not on the coarser one's grid. Returns whether anything was refined.
+        /// </summary>
+        static bool RefineAcross(TerrainDetail detail, DetailBlock block)
+        {
+            bool refined = false;
+            int s = block.Spacing;
+            for (int t = s; t < block.Size; t += s)
+            {
+                foreach ((int hx, int hz, float ox, float oz) in new[]
+                {
+                    (block.X, block.Z + t, -.25f, 0f), (block.X + block.Size, block.Z + t, .25f, 0f),
+                    (block.X + t, block.Z, 0f, -.25f), (block.X + t, block.Z + block.Size, 0f, .25f),
+                })
+                {
+                    float x = detail.MinX + (hx + ox) * .5f, z = detail.MinZ + (hz + oz) * .5f;
+                    if (x < detail.MinX || z < detail.MinZ || x > detail.MinX + detail.Width || z > detail.MinZ + detail.Length) continue;
+                    DetailBlock beside = detail.BlockAt(x, z);
+                    if (beside == null || beside.Spacing <= s || ((hx - beside.X) % beside.Spacing == 0 && (hz - beside.Z) % beside.Spacing == 0)) continue;
+                    detail.RefineAt(x, z, s);
+                    refined = true;
+                }
+            }
+            return refined;
+        }
+
+        /// <summary>Half the width of the band along a quay's, wall's or bank's face graded at 0.5 m (issue #1083), metres.</summary>
+        const float FaceBandM = 1f;
+
+        /// <summary>Detail writes with the coarsest grid first (issue #1084), each moved onto the coarsest grid that holds it.</summary>
+        static List<(int spacing, int x, int z, float height)> CoarseFirst(List<(int spacing, int x, int z, float height)> targets)
+        {
+            var onGrid = new List<(int spacing, int x, int z, float height)>(targets.Count);
+            foreach (var t in targets)
+            {
+                int hx = t.x * t.spacing, hz = t.z * t.spacing, grid = TerrainDetail.GridOf(hx, hz);
+                onGrid.Add((grid, hx / grid, hz / grid, t.height));
+            }
+            return TerrainDetail.CoarseFirst(onGrid, t => t.spacing);
+        }
+
+        /// <summary>Version 10 (issue #1084): a graded block's corner and side in half-metres and its spacing in half-metres. Before: a 64 m tile and metres.</summary>
+        const int BlockRecordsVersion = 10;
+
+        static void WriteTile(BinaryWriter writer, DetailBlock block)
+        {
+            writer.Write(block != null);
+            if (block == null) return;
+            writer.Write(block.X); writer.Write(block.Z); writer.Write(block.Size); writer.Write(block.Spacing);
+            foreach (float residual in block.Residuals) writer.Write(residual);
+        }
+
+        static DetailBlock ReadTile(BinaryReader reader, int version)
         {
             if (!reader.ReadBoolean()) return null;
-            int x = reader.ReadInt32(), z = reader.ReadInt32(), spacing = reader.ReadInt32();
-            if (x < 0 || z < 0 || (spacing != 1 && spacing != 2 && spacing != 4)) throw new InvalidDataException("Invalid waterworks detail tile");
-            int n = DetailTile.SamplesFor(spacing);
+            int x, z, size, spacing;
+            if (version < BlockRecordsVersion)
+            {
+                int tx = reader.ReadInt32(), tz = reader.ReadInt32(), metres = reader.ReadInt32();
+                if (tx < 0 || tz < 0 || tx > int.MaxValue / TerrainDetail.TileHalves || tz > int.MaxValue / TerrainDetail.TileHalves || (metres != 1 && metres != 2 && metres != 4))
+                    throw new InvalidDataException("Invalid waterworks detail tile");
+                x = tx * TerrainDetail.TileHalves; z = tz * TerrainDetail.TileHalves; size = TerrainDetail.TileHalves; spacing = metres * TerrainDetail.HalvesPerMetre;
+            }
+            else
+            {
+                x = reader.ReadInt32(); z = reader.ReadInt32(); size = reader.ReadInt32(); spacing = reader.ReadInt32();
+                if ((size != 16 && size != 32 && size != 64 && size != 128) || x < 0 || z < 0 || x % size != 0 || z % size != 0 || !TerrainDetail.IsSpacing(spacing))
+                    throw new InvalidDataException("Invalid waterworks detail block");
+            }
+            int n = DetailBlock.SamplesFor(size, spacing);
+            BoundedRead.Check(reader, (long)n * n, 4, what: "a waterworks detail block");
             var values = new float[n * n];
             for (int i = 0; i < values.Length; i++) values[i] = reader.ReadSingle();
-            return new DetailTile(x, z, spacing, values);
+            return new DetailBlock(x, z, size, spacing, values);
         }
 
         void ReadGrading(BinaryReader reader, int version)
@@ -327,11 +437,13 @@ namespace OpenSquare.Core.Terrain
                 var p = new GroundPatch { Owner = reader.ReadInt32(), MinX = reader.ReadSingle(), MinZ = reader.ReadSingle(), MaxX = reader.ReadSingle(), MaxZ = reader.ReadSingle() };
                 int coarse = BoundedRead.Count(reader, 16, what: "waterworks coarse samples");
                 for (int i = 0; i < coarse; i++) p.Coarse.Add((reader.ReadInt32(), reader.ReadInt32(), reader.ReadSingle(), reader.ReadSingle()));
-                int tiles = BoundedRead.Count(reader, 3 * (13 + 4 * 17 * 17), what: "waterworks detail backups");
+                // The smallest record is an 8 m block at 4 m (3 by 3 samples); before version 10, a 64 m tile at 4 m.
+                int tiles = BoundedRead.Count(reader, version < BlockRecordsVersion ? 3 * (13 + 4 * 17 * 17) : 3 * (17 + 4 * 3 * 3), what: "waterworks detail backups");
                 for (int i = 0; i < tiles; i++)
                 {
-                    DetailTile before = ReadTile(reader), after = ReadTile(reader), owned = ReadTile(reader);
-                    if (before == null || after == null || owned == null || before.X != after.X || before.Z != after.Z || owned.X != after.X || owned.Z != after.Z)
+                    DetailBlock before = ReadTile(reader, version), after = ReadTile(reader, version), owned = ReadTile(reader, version);
+                    if (before == null || after == null || owned == null || before.X != after.X || before.Z != after.Z || owned.X != after.X || owned.Z != after.Z
+                        || before.Size != after.Size || owned.Size != after.Size)
                         throw new InvalidDataException("Invalid waterworks detail backup");
                     p.Tiles.Add((before, after, owned));
                 }

@@ -79,7 +79,7 @@ namespace OpenSquare.Simulation.Zoning
                     list.Add((p.PlotKey, new Rect2(new float2(p.CentreX, p.CentreZ), new float2(p.ForwardX, p.ForwardZ), new float2(p.HalfWidth, p.HalfDepth))));
                 }
             }
-            catch (System.IO.IOException e)
+            catch (System.Exception e) when (e is System.IO.IOException || e is System.IO.InvalidDataException || e is System.OverflowException)
             {
                 // A damaged plots file is not worth failing over: generated plots cover the land.
                 UnityEngine.Debug.LogWarning($"OpenSquare: real plots not read ({e.Message})");
@@ -146,45 +146,8 @@ namespace OpenSquare.Simulation.Zoning
         {
             if (zone == null) return null;
             if (s_Widths.TryGetValue(zone, out PlotWidths cached)) return cached;
-            var any = new SortedSet<float>();
-            var endLeft = new SortedSet<float>();
-            var endRight = new SortedSet<float>();
-            var cornerLeft = new SortedSet<float>();
-            var cornerRight = new SortedSet<float>();
-            bool attached = zone.SideSetback < 0.5f;
             Core.Assets.AssetCatalog catalog = Core.Assets.AssetCatalog.Current;
-            if (catalog != null)
-            {
-                foreach (Core.Assets.CatalogAsset a in catalog.Growables)
-                {
-                    Core.Assets.AssetDefinition d = a.Definition;
-                    if (!d.Zones.Contains(zone.Group) || d.HeightMetres > zone.MaxHeight + 0.01 ||
-                        d.DepthMetres > zone.MaxDepth - zone.FrontSetback - zone.RearSetback + 0.01 || d.WidthMetres <= 0)
-                    {
-                        continue;
-                    }
-
-                    float w = (float)System.Math.Round(d.WidthMetres, 2);
-                    switch (d.Placement)
-                    {
-                        case "": any.Add(w); break;
-                        case "middle": if (attached) any.Add(w); break;
-                        case "end-left": if (attached) endLeft.Add(w); break;
-                        case "end-right": if (attached) endRight.Add(w); break;
-                        case "corner-left": if (attached) cornerLeft.Add(w); break;
-                        case "corner-right": if (attached) cornerRight.Add(w); break;
-                    }
-                }
-            }
-
-            var widths = new PlotWidths
-            {
-                Any = new List<float>(any).ToArray(),
-                EndLeft = new List<float>(endLeft).ToArray(),
-                EndRight = new List<float>(endRight).ToArray(),
-                CornerLeft = new List<float>(cornerLeft).ToArray(),
-                CornerRight = new List<float>(cornerRight).ToArray(),
-            };
+            PlotWidths widths = PackBuildings.WidthsFor(zone, catalog?.Growables);
             s_Widths[zone] = widths;
             return widths;
         }
@@ -936,6 +899,8 @@ namespace OpenSquare.Simulation.Zoning
         /// </summary>
         public static DevelopmentDemand Demand(EntityManager em)
         {
+            // The full demand cheat (issue #894): developers build whatever the zone allows.
+            if (GameSetup.Current?.Has(Cheats.FullDemand) ?? false) return DevelopmentDemand.Everything();
             using EntityQuery people = em.CreateEntityQuery(ComponentType.ReadOnly<People.PeopleSingleton>(),
                 ComponentType.ReadOnly<Core.People.PopulationStats>(), ComponentType.ReadOnly<Core.People.PeopleSettings>());
             if (!people.TryGetSingletonEntity<People.PeopleSingleton>(out Entity singleton)) return DevelopmentDemand.Everything();

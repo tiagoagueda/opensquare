@@ -291,7 +291,7 @@ namespace OpenSquare.Core.Politics
         /// <summary>The terms in the player's language: "takes 120 t of waste a month at €58.00 a tonne, for 24 months".</summary>
         public static string Describe(in AgreementTerms t)
         {
-            string share = (t.SharePermille / 10.0).ToString("0.#", System.Globalization.CultureInfo.CurrentCulture);
+            string share = Setup.DisplayUnits.Number(t.SharePermille / 10.0, "0.#"); // the game's language, not the computer's
             switch (t.Kind)
             {
                 case AgreementKind.WasteDisposal:

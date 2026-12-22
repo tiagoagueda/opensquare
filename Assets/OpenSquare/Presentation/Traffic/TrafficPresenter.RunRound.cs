@@ -47,10 +47,12 @@ namespace OpenSquare.Presentation.Traffic
         /// Draws a standing train whose locomotive is running round (or has run
         /// round) its coaches at this terminus. False when it is not one: the
         /// caller draws the train as usual. A freight train's wagons show their
-        /// <paramref name="loads"/>, by car (#939).
+        /// <paramref name="loads"/>, by car (#939); with none given, vehicle carriers among
+        /// the coaches show the passenger train <paramref name="carrierShare"/> full,
+        /// <paramref name="carrierStop"/> of the way through its stop (#1196, <see cref="CarrierCarLoads"/>).
         /// </summary>
-        bool DrawRunningRound(Simulation.Transport.BusService.Line line, Simulation.Transport.BusService.Run run, Polyline path, float d, sbyte doorSide, float doors, ulong tick,
-            float[] loads = null)
+        bool DrawRunningRound(Simulation.Transport.BusService.Line line, Simulation.Transport.BusService.Run run, Polyline path, bool onSurface, float d, sbyte doorSide, float doors, ulong tick,
+            float[] loads = null, float carrierShare = float.NaN, float carrierStop = float.NaN)
         {
             AgentProfile profile = line.ProfileFor(run);
             if (profile == null || profile.Cars < 2 || profile.EndCars != 1 || run.ShortLeg || run.At < 0 || !line.RunsRoundAt(run.At, run)) return false;
@@ -62,17 +64,25 @@ namespace OpenSquare.Presentation.Traffic
             (float3 at, float3 dir) Behind(float back)
             {
                 float b = math.clamp(d - back, 0f, path.Length);
-                return (OnGround(path.PointAt(b)), path.DirectionAt(b));
+                return (OnGround(path.PointAt(b), onSurface), path.DirectionAt(b));
             }
 
-            // The coaches stand where they pulled in, behind the place the locomotive left.
+            // The coaches stand where they pulled in, behind the place the locomotive left; vehicle carriers among them unload and load (#1196).
+            if (loads == null && !float.IsNaN(carrierShare))
+            {
+                EnsureConsistModels(profile.Cars);
+                s_ConsistModels[0] = loco;
+                for (int k = 1; k < profile.Cars; k++) s_ConsistModels[k] = coach;
+                loads = CarrierCarLoads(profile.Cars, carrierShare, carrierStop);
+            }
+
             var pose = new ModelPose(0, doors, doorSide: doorSide);
             for (int k = 1; k < profile.Cars; k++)
             {
                 (float3 at, float3 dir) = Behind(k * car);
                 float3 f = math.normalizesafe(new float3(dir.x, 0f, dir.z), new float3(0f, 0f, 1f));
                 float3 c = at - f * (float)(coach.Definition.DepthMetres * 0.5);
-                AssetModels.Draw(coach.Key, new Vector3(c.x, at.y, c.z), AssetModels.YawOf(f.xz), WithCarLoad(pose, loads, k));
+                DrawCar(coach, Behind, k * car, car, false, false, c, f, WithCarLoad(pose, loads, k));
             }
 
             // The locomotive, so far through its run-round since the train pulled in.
@@ -86,7 +96,8 @@ namespace OpenSquare.Presentation.Traffic
             float3 right = new float3(track.z, 0f, -track.x);
             float loopSide = doorSide != 0 ? -doorSide : 1f;
             float3 centre = lat - facing * (float)(loco.Definition.DepthMetres * 0.5) + right * (loopSide * RunRoundLoopMetres * aside);
-            AssetModels.Draw(loco.Key, new Vector3(centre.x, lat.y, centre.z), AssetModels.YawOf(facing.xz), new ModelPose(0, 0f));
+            centre.y = lat.y;
+            DrawCar(loco, Behind, along, car, turned, false, centre, facing, new ModelPose(0, 0f));
             return true;
         }
     }

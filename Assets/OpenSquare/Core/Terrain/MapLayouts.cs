@@ -246,6 +246,41 @@ namespace OpenSquare.Core.Terrain
         /// </summary>
         public static float JoinedRiverWidth(float level, int sources) => RiverWidth(level) * Min(2f, (float)Math.Sqrt(Max(1f, sources)));
 
+        /// <summary>
+        /// The width of a layout's rivers, metres: as chosen on the New game page (issue #960), narrow 30 m, medium
+        /// 80 m, wide 160 m; or from the water level (<see cref="RiverWidth(float)"/>), as before the choice.
+        /// </summary>
+        public static float RiverWidth(in ProceduralSettings s) => s.Rivers switch
+        {
+            RiverSize.Narrow => 30f,
+            RiverSize.Medium => 80f,
+            RiverSize.Wide => 160f,
+            _ => RiverWidth(s.SeaShare),
+        };
+
+        /// <summary><see cref="JoinedRiverWidth(float, int)"/> from <see cref="RiverWidth(in ProceduralSettings)"/>.</summary>
+        public static float JoinedRiverWidth(in ProceduralSettings s, int sources) => RiverWidth(s) * Min(2f, (float)Math.Sqrt(Max(1f, sources)));
+
+        /// <summary>
+        /// The width of a river where its water drains (issue #959) at its source, metres: narrow 8 m, medium 15 m,
+        /// wide 30 m, or from the water level, 8 to 30 m. It widens downstream with the area it drains
+        /// (<see cref="DrainageRiverWidth"/>).
+        /// </summary>
+        public static float DrainageSourceWidth(in ProceduralSettings s) => s.Rivers switch
+        {
+            RiverSize.Narrow => 8f,
+            RiverSize.Medium => 15f,
+            RiverSize.Wide => 30f,
+            _ => Lerp(8f, 30f, Saturate(s.SeaShare)),
+        };
+
+        /// <summary>
+        /// The width of a river where its water drains, metres, where it drains <paramref name="area"/> square metres
+        /// and a river begins at <paramref name="riverArea"/>: its source's width times the square root of the ratio, at most four times.
+        /// </summary>
+        public static float DrainageRiverWidth(in ProceduralSettings s, float area, float riverArea) =>
+            DrainageSourceWidth(s) * Min(4f, (float)Math.Sqrt(Max(1f, area / Max(riverArea, 1f))));
+
         /// <summary>The depth of the rivers, metres, from the water level.</summary>
         public static float RiverDepth(float level) => Lerp(2f, 5f, Saturate(level));
 

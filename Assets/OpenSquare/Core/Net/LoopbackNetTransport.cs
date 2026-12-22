@@ -73,6 +73,8 @@ namespace OpenSquare.Core.Net
                 mine.SetRemoteHost(host);
                 mine.Hosts = (fromHost, host);
                 theirs.Hosts = (host, fromHost);
+                theirs.Network = this;
+                mine.Network = this;
                 m_Connections.Add(mine);
                 m_Connections.Add(theirs);
                 l.Enqueue(theirs);
@@ -126,6 +128,25 @@ namespace OpenSquare.Core.Net
             }
         }
 
+        readonly HashSet<string> m_Far = new HashSet<string>();
+
+        /// <summary>Connections from <paramref name="host"/> come from outside the local network (#1058); every host is local otherwise.</summary>
+        public void SetFar(string host)
+        {
+            lock (m_Lock)
+            {
+                m_Far.Add(host);
+            }
+        }
+
+        internal bool IsFar(string host)
+        {
+            lock (m_Lock)
+            {
+                return m_Far.Contains(host);
+            }
+        }
+
         static string Key(string host, int port) => host + ":" + port.ToString(CultureInfo.InvariantCulture);
     }
 
@@ -171,10 +192,18 @@ namespace OpenSquare.Core.Net
         public void Dispose() => m_Network.Unlisten(m_Key);
     }
 
-    /// <summary>One end of an in-memory connection.</summary>
-    public sealed class LoopbackConnection : INetConnection
+    /// <summary>
+    /// One end of an in-memory connection. Both ends share a channel binding
+    /// of their own, as an encrypted TCP connection's do, so proofs bound to
+    /// a connection are checked in tests too (#1090); it is made from a count,
+    /// not drawn, so runs repeat.
+    /// </summary>
+    public sealed class LoopbackConnection : INetConnection, ISecureNetConnection
     {
+        static long s_Pairs;
+
         readonly ConcurrentQueue<byte[]> m_Inbox = new ConcurrentQueue<byte[]>();
+        byte[] m_Binding;
         readonly int m_MaxFrameBytes;
         LoopbackConnection m_Peer;
         volatile NetConnectionState m_State = NetConnectionState.Open;
@@ -195,10 +224,24 @@ namespace OpenSquare.Core.Net
             var b = new LoopbackConnection(maxFrameBytes, dialerHost);
             a.m_Peer = b;
             b.m_Peer = a;
+            long n = System.Threading.Interlocked.Increment(ref s_Pairs);
+            var binding = new byte[32];
+            for (int i = 0; i < 8; i++)
+            {
+                binding[i] = (byte)(n >> (8 * i));
+            }
+
+            binding[31] = 0x5A;
+            a.m_Binding = binding;
+            b.m_Binding = binding;
             return (a, b);
         }
 
         internal (string, string) Hosts { get; set; }
+
+        internal LoopbackNetwork Network { get; set; }
+
+        public bool FromLocalNetwork => Network == null || !Network.IsFar(m_RemoteHost);
 
         /// <summary>When set, frames are lost both ways and neither side is told (a cut cable).</summary>
         public bool Silenced { get; set; }
@@ -206,6 +249,12 @@ namespace OpenSquare.Core.Net
         public NetConnectionState State => m_State;
         public string RemoteHost => m_RemoteHost;
         public string CloseReason => m_CloseReason;
+
+        /// <summary>The binding both ends of this pair share (see the class).</summary>
+        public byte[] ChannelBinding => (byte[])m_Binding?.Clone();
+
+        /// <summary>No game key on the in-memory network.</summary>
+        public string RemoteKeyFingerprint => "";
 
         /// <summary>Grows at every read while the link is alive (as if keepalives arrived all the time); still once it is silenced or closed.</summary>
         public long Activity => m_State != NetConnectionState.Closed && !Silenced && !m_Peer.Silenced && m_Peer.m_State != NetConnectionState.Closed

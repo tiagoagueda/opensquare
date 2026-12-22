@@ -29,13 +29,15 @@ namespace OpenSquare.Simulation.Roads
     /// Version 8 adds each lane's lane-change ban (OSM's change:lanes, issue #566);
     /// older lanes ban none. Version 9 adds each lane's own speed limit (m/s, 0 for its
     /// kind's on its road, issue #923) and the road users it is signed for (none for all
-    /// its kind carries, issue #926); older lanes have neither.
+    /// its kind carries, issue #926); older lanes have neither. Version 10 adds whether the
+    /// lane editor laid each tram strip as gauntlet or plain single track (issue #1280); older lanes are as their preset has them.
+    /// Version 11 adds whether a tram strip came with a city import (issue #1319); older ones did where the road is a street from OpenStreetMap.
     /// </summary>
     [SaveSection]
     public sealed class RoadSaveSection : SaveSection
     {
         public override string Id => "core.roads";
-        public override int Version => 9;
+        public override int Version => 11;
         public override int Order => 100;
 
         public override ComponentType[] OwnedComponents => new[]
@@ -128,6 +130,8 @@ namespace OpenSquare.Simulation.Roads
                     w.Out.Write((byte)lane.Change); // version 8 (issue #566)
                     w.Out.Write(lane.SpeedLimit); // version 9 (issue #923)
                     w.Out.Write((ushort)lane.Vehicles); // version 9 (issue #926)
+                    w.Out.Write((byte)lane.TramForm); // version 10 (issue #1280)
+                    w.Out.Write(lane.Mapped); // version 11 (issue #1319)
                 }
 
                 w.Out.Write((byte)s.Vertical);
@@ -166,6 +170,9 @@ namespace OpenSquare.Simulation.Roads
         {
             EntityManager em = r.EntityManager;
             uint version = r.In.ReadUInt32();
+            // A save made during a city import does not resume it (#1023): nothing is held, nothing of its index kept (#1100).
+            RoadImport.Release(em);
+            RoadNetworkEditor.ForgetSpatialIndex();
             Entity network = RoadNetworkEditor.GetOrCreateNetwork(em);
             em.SetComponentData(network, new RoadNetwork { Version = version });
 
@@ -259,6 +266,17 @@ namespace OpenSquare.Simulation.Roads
                             lane.Vehicles = (LaneVehicles)(r.In.ReadUInt16() & (ushort)LaneVehicles.All);
                         }
 
+                        // Version 10: gauntlet or plain single tram track (issue #1280); older lanes as their preset has them.
+                        if (r.Version >= 10)
+                        {
+                            var form = (Core.Rail.TramStripForm)r.In.ReadByte();
+                            lane.TramForm = form <= Core.Rail.TramStripForm.Single ? form : Core.Rail.TramStripForm.AsPreset;
+                        }
+
+                        // Version 11: tram track that came with a city import (issue #1319). Which track of an imported
+                        // street was the player's is not known of an older save: all of it counts as imported, as it did.
+                        lane.Mapped = r.Version >= 11 ? r.In.ReadBoolean() : lane.Type == LaneType.LightRail && section.Id == Core.Roads.Osm.OsmStreetSections.Id;
+
                         section.Lanes.Add(lane);
                     }
                 }
@@ -319,6 +337,8 @@ namespace OpenSquare.Simulation.Roads
 
         public override void ReadMissing(SaveReader r)
         {
+            RoadImport.Release(r.EntityManager);
+            RoadNetworkEditor.ForgetSpatialIndex();
             Entity network = RoadNetworkEditor.GetOrCreateNetwork(r.EntityManager);
             r.EntityManager.SetComponentData(network, new RoadNetwork { Version = 0 });
         }

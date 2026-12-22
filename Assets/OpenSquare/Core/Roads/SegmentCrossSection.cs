@@ -36,15 +36,31 @@ namespace OpenSquare.Core.Roads
         /// <summary>The left kerb's layout when <see cref="KerbPerSide"/>; default otherwise.</summary>
         public OpenSquare.Core.Transport.KerbParking LeftKerb;
 
-        /// <summary>Gauge of its tram track, millimetres; 0 for standard gauge (saved by the core.junctions section).</summary>
-        public ushort TrackGaugeMm;
+        // Packed (TrackGauges.Pack), so a component that starts as zeros has no gauge, not a central guide rail.
+        ushort m_TrackGauge;
+
+        /// <summary>Gauge of its track, millimetres, 0 for a central guide rail, <see cref="Rail.TrackGauges.Unset"/> for a road with no track (#1307; saved by the core.junctions section).</summary>
+        public int TrackGaugeMm
+        {
+            readonly get => Rail.TrackGauges.Unpack(m_TrackGauge);
+            set => m_TrackGauge = Rail.TrackGauges.Pack(value);
+        }
 
         /// <summary>Noise walls along its edges and their height in metres, 0 for the default (saved by the core.junctions section).</summary>
         public NoiseWallSides NoiseWalls;
         public float NoiseWallHeight;
 
-        /// <summary>Its street lamps are off (issue #435); false, the default, is lit (saved by the core.junctions section).</summary>
-        public bool Unlit;
+        /// <summary>Its street lamps (issues #435, #1146): Lit, the default, Dark or Auto (saved by the core.junctions section; Auto from version 12).</summary>
+        public LampChoice Lamps;
+
+        /// <summary>The centre line the player chose (issue #1139); Auto, the default, follows the region's rules (saved by the core.junctions section, version 11).</summary>
+        public OpenSquare.Core.Roads.Markings.CentreLineChoice CentreLine;
+
+        /// <summary>A fourth rail between the running rails of its third-rail track (issue #1150; saved by the core.junctions section, version 11).</summary>
+        public bool ReturnRail;
+
+        /// <summary>A slip road, an OSM <c>*_link</c> way (issue #1244, <see cref="CrossSection.Link"/>; saved by the core.junctions section, version 13).</summary>
+        public bool Link;
     }
 
     /// <summary>One strip of a segment's cross-section, left to right looking from Start to End.</summary>
@@ -85,7 +101,10 @@ namespace OpenSquare.Core.Roads
                 TrackGaugeMm = info.TrackGaugeMm,
                 NoiseWalls = info.NoiseWalls,
                 NoiseWallHeight = info.NoiseWallHeight,
-                Unlit = info.Unlit,
+                Lamps = info.Lamps,
+                CentreLine = info.CentreLine,
+                ReturnRail = info.ReturnRail,
+                Link = info.Link,
             };
 
             DynamicBuffer<SegmentLane> lanes = em.GetBuffer<SegmentLane>(segment, isReadOnly: true);
@@ -153,10 +172,13 @@ namespace OpenSquare.Core.Roads
                 Kerb = section.Kerb,
                 KerbPerSide = section.KerbPerSide,
                 LeftKerb = section.KerbPerSide ? section.LeftKerb : default,
-                TrackGaugeMm = (ushort)System.Math.Max(0, System.Math.Min(ushort.MaxValue, section.TrackGaugeMm)),
+                TrackGaugeMm = section.TrackGaugeMm,
                 NoiseWalls = section.NoiseWalls,
                 NoiseWallHeight = section.NoiseWalls == NoiseWallSides.None ? 0f : section.NoiseWallHeight,
-                Unlit = section.Unlit,
+                Lamps = section.Lamps,
+                CentreLine = section.CentreLine,
+                ReturnRail = section.HasReturnRail,
+                Link = section.Link,
             };
 
             if (em.HasComponent<RoadCrossSectionInfo>(segment))

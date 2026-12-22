@@ -81,6 +81,7 @@ namespace OpenSquare.Simulation.Traffic
             using (var w = new StreamWriter(full, false, new UTF8Encoding(false)) { NewLine = "\n" })
             {
                 w.WriteLine($"OpenSquare traffic state-hash trace (#565): {ticks} ticks a grid; car following and admission in Burst; FNV-1a of every agent on the network each tick");
+                w.WriteLine("columns: grid tick agents hash " + string.Join(" ", PartNames) + " (#981: the parts say which part of the step first differs between two machines)");
                 foreach (TraceGrid grid in Grids)
                 {
                     code = Math.Max(code, Trace(grid, ticks, w));
@@ -121,17 +122,18 @@ namespace OpenSquare.Simulation.Traffic
             TrafficSim burst = Make(grid, true);
             TrafficSim managed = Make(grid, false);
             ulong firstDifferent = 0;
+            var parts = new ulong[PartNames.Length];
             for (ulong tick = 1; tick <= (ulong)ticks; tick++)
             {
                 burst.Step(tick);
                 managed.Step(tick);
-                ulong hash = StateHash(burst);
-                if (firstDifferent == 0 && hash != StateHash(managed))
+                ulong hash = StateHash(burst, parts);
+                if (firstDifferent == 0 && hash != StateHash(managed, null))
                 {
                     firstDifferent = tick;
                 }
 
-                w.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0} {1} {2} {3:x16}", grid.Name, tick, burst.ActiveCount, hash));
+                w.WriteLine(TickLine(grid.Name, tick, burst.ActiveCount, hash, parts));
                 if (tick % 500 == 0 || tick == (ulong)ticks)
                 {
                     w.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0} save {1} {2:x16}", grid.Name, tick, SaveHash(burst)));
@@ -187,20 +189,64 @@ namespace OpenSquare.Simulation.Traffic
             return h;
         }
 
-        /// <summary>Every agent on the network: its id, place and speed as bits, step, the turn it asked for, whether it was let through, and why it waits.</summary>
-        static ulong StateHash(TrafficSim sim)
+        /// <summary>
+        /// The parts of each agent's state hashed on their own as well (#981), named after the part of the step
+        /// that writes them (docs/PERFORMANCE.md, "Round 4"): place and step (moving), speed (car following),
+        /// the turn asked for (requests), let through and why it waits (admission).
+        /// </summary>
+        public static readonly string[] PartNames = { "place", "speed", "step", "turn", "admission" };
+
+        /// <summary>One tick's line: grid, tick, agents, the whole hash (16 hex digits), then each part's hash folded to 8.</summary>
+        public static string TickLine(string grid, ulong tick, int agents, ulong hash, ulong[] parts)
         {
-            ulong h = 14695981039346656037UL;
+            var line = new StringBuilder(grid.Length + 80);
+            line.Append(grid).Append(' ').Append(tick.ToString(CultureInfo.InvariantCulture)).Append(' ')
+                .Append(agents.ToString(CultureInfo.InvariantCulture)).Append(' ')
+                .Append(hash.ToString("x16", CultureInfo.InvariantCulture));
+            foreach (ulong part in parts)
+            {
+                line.Append(' ').Append(((uint)(part ^ (part >> 32))).ToString("x8", CultureInfo.InvariantCulture));
+            }
+
+            return line.ToString();
+        }
+
+        /// <summary>
+        /// Every agent on the network: its id, place and speed as bits, step, the turn it asked for, whether it was
+        /// let through, and why it waits. When <paramref name="parts"/> is given, each of <see cref="PartNames"/>
+        /// is hashed into it as well (with the agent's id, so an agent that only moved in the list shows too).
+        /// </summary>
+        static ulong StateHash(TrafficSim sim, ulong[] parts)
+        {
+            const ulong Basis = 14695981039346656037UL;
+            ulong h = Basis;
+            if (parts != null)
+            {
+                for (int p = 0; p < parts.Length; p++)
+                {
+                    parts[p] = Basis;
+                }
+            }
+
             foreach (int id in sim.Active)
             {
                 TrafficAgent a = sim.Agents[id];
+                int place = BitConverter.SingleToInt32Bits(a.Distance), speed = BitConverter.SingleToInt32Bits(a.Speed);
                 h = Fnv(h, id);
-                h = Fnv(h, BitConverter.SingleToInt32Bits(a.Distance));
-                h = Fnv(h, BitConverter.SingleToInt32Bits(a.Speed));
+                h = Fnv(h, place);
+                h = Fnv(h, speed);
                 h = Fnv(h, a.Step);
                 h = Fnv(h, a.RequestedTurn);
                 h = Fnv(h, a.Granted ? 1 : 0);
                 h = Fnv(h, (int)a.Waiting);
+                if (parts != null)
+                {
+                    parts[0] = Fnv(Fnv(parts[0], id), place);
+                    parts[1] = Fnv(Fnv(parts[1], id), speed);
+                    parts[2] = Fnv(Fnv(parts[2], id), a.Step);
+                    parts[3] = Fnv(Fnv(parts[3], id), a.RequestedTurn);
+                    parts[4] = Fnv(Fnv(Fnv(parts[4], id), a.Granted ? 1 : 0), (int)a.Waiting);
+                }
             }
 
             return h;

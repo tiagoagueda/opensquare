@@ -51,6 +51,9 @@ namespace OpenSquare.Simulation.Roads
             /// <summary>Would cross a high-speed line, a metro or a third-rail line on the level: it must pass over or under.</summary>
             LevelCrossing,
 
+            /// <summary>Would cross a railway or tram track on the level, and it is a motorway or an expressway: it must pass over or under.</summary>
+            GradeSeparatedLevelCrossing,
+
             /// <summary>
             /// A railway curve tighter than its kind's least radius, or a road curve tighter than its class's
             /// least radius for its design speed where that is a hard limit (<see cref="Radius"/> against <see cref="LeastRadius"/>).
@@ -72,7 +75,40 @@ namespace OpenSquare.Simulation.Roads
 
             /// <summary>A street on the level would run across the platform of a standing surface station (issue #824): over or under it is allowed.</summary>
             StationPlatform,
+
+            /// <summary>
+            /// A railway would join track at an angle too sharp for a switch with no room along the arms
+            /// for the curve between them (#1154): <see cref="BendTurn"/>, <see cref="BendNeed"/>, <see cref="BendHave"/>.
+            /// </summary>
+            TrackBend,
+
+            /// <summary>
+            /// Built nothing because every part of it lies on a road already built between the same junctions
+            /// (issue #1114: a city import's street OSM draws twice). Only an import's record says it; the road
+            /// tool's plan never does.
+            /// </summary>
+            Duplicate,
+
+            /// <summary>
+            /// A railway would branch off track where no switch fits before the next junction (#1147):
+            /// <see cref="SwitchNeed"/>, <see cref="SwitchHave"/>.
+            /// </summary>
+            SwitchRoom,
         }
+
+        /// <summary>
+        /// Switches a railway lays where it branches off track (#1147): how many (one per track), the
+        /// size of the largest (<c>RailSwitches.Sizes</c> index + 1) and their price, cents, part of
+        /// <see cref="Construction"/>. For <see cref="Problem.SwitchRoom"/>: the length the shortest
+        /// switch needs and the room before the next junction, metres.
+        /// </summary>
+        public int Switches;
+        public byte SwitchSize;
+        public long SwitchCents;
+        public float SwitchNeed, SwitchHave;
+
+        /// <summary>For <see cref="Problem.TrackBend"/>: the turn in degrees, the length the curve needs along each arm and the most the shorter arm gives, metres.</summary>
+        public float BendTurn, BendNeed, BendHave;
 
         /// <summary>For <see cref="Problem.SystemsApart"/>: the kind of the railway drawn and of the one it would join.</summary>
         public (Core.Rail.RailKind drawn, Core.Rail.RailKind other) ApartKinds;
@@ -119,6 +155,20 @@ namespace OpenSquare.Simulation.Roads
         /// metres along the ground, to climb from end to end within the limit; 0 when its length is not the trouble.
         /// </summary>
         public float LeastLength;
+
+        /// <summary>
+        /// A limit a city import's piece is built over (#1245, <see cref="RoadNetworkEditor.WithImportOverLimit{T}"/>):
+        /// <see cref="Problem.TooSteep"/> or <see cref="Problem.TooTightCurve"/>, the problem it would have been refused for;
+        /// <see cref="Problem.None"/> when it keeps to its limits. Never set for a road the player draws.
+        /// </summary>
+        public Problem OverLimit;
+
+        /// <summary>
+        /// A city import's piece mapped through a real landmark's pier or tower (#1212,
+        /// <c>RoadNetworkEditor.ImportLandmarks.cs</c>): built as mapped, where the player's road would be refused
+        /// (<see cref="Problem.Pier"/>). Never set for a road the player draws.
+        /// </summary>
+        public bool ThroughLandmark;
 
         /// <summary>The bridge type asked for, and how high the road's new ends stand above the ground.</summary>
         public RoadShape Shape;

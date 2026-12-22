@@ -53,10 +53,11 @@ namespace OpenSquare.Simulation.Multiplayer
         /// <summary>
         /// Set by the runtime: leave the session and join it again as the
         /// same player (the rejoin token), so this machine loads the
-        /// coordinator's snapshot and catches up. Called from inside the
+        /// coordinator's snapshot and catches up, through one of the players
+        /// whose hash was right (the second argument, #1056). Called from inside the
         /// session's Poll: defer the work to after it. False: it cannot.
         /// </summary>
-        public static Func<string, bool> Resync;
+        public static Func<string, IReadOnlyList<int>, bool> Resync;
 
         /// <summary>Set by the runtime: the commands applied from a tick on, oldest first, as type names only.</summary>
         public static Func<ulong, IReadOnlyList<DesyncCommandEntry>> RecentCommands;
@@ -181,6 +182,8 @@ namespace OpenSquare.Simulation.Multiplayer
                 report.Names[p.Player] = p.Name;
             }
 
+            report.HashLines.AddRange(HashTrace.Snapshot());
+
             ulong span = (ulong)CommandTurns * (ulong)m_Session.Settings.TicksPerTurn;
             try
             {
@@ -229,7 +232,7 @@ namespace OpenSquare.Simulation.Multiplayer
             }
 
             Notify(f, report, path, haveWorld ? CalendarMs(world.EntityManager) : 0);
-            Debug.LogWarning($"Multiplayer desync at turn {f.Turn} (tick {tick}): {string.Join(", ", f.NewlyDiverged.Select(report.Label))} differ in {Sections(f)}. Report: {path ?? "not written"}");
+            Debug.LogWarning($"Multiplayer desync at turn {f.Turn} (tick {tick}): {string.Join(", ", f.NewlyDiverged.Select(report.Label))} differ in {DesyncReport.DifferingText(f)}. Report: {path ?? "not written"}");
             Reported?.Invoke(f, path);
             Recover(f, report);
         }
@@ -241,8 +244,15 @@ namespace OpenSquare.Simulation.Multiplayer
                 return Translations.T("unknown sections (their hashes did not come)");
             }
 
-            List<string> all = f.AllDiffering();
-            return all.Count == 0 ? Translations.T("none of the sections hashed this turn") : string.Join(", ", all);
+            // At most a dozen ids this machine knows, then how many more (#1069 F41, #1078).
+            List<string> shown = f.ShownDiffering(out int more);
+            if (shown.Count == 0)
+            {
+                return more == 0 ? Translations.T("none of the sections hashed this turn") : Translations.N(more, "{0} section not known here", "{0} sections not known here");
+            }
+
+            string named = string.Join(", ", shown);
+            return more == 0 ? named : Translations.T("{0} and {1} more", named, more);
         }
 
         static void Notify(DesyncFinding f, DesyncReport report, string path, long calendarMs)
@@ -294,7 +304,7 @@ namespace OpenSquare.Simulation.Multiplayer
             bool reloading = false;
             try
             {
-                reloading = Resync != null && Resync(Translations.T("out of sync at turn {0}", f.Turn));
+                reloading = Resync != null && Resync(Translations.T("out of sync at turn {0}", f.Turn), f.Verdict.ReferencePlayers);
             }
             catch (Exception e)
             {

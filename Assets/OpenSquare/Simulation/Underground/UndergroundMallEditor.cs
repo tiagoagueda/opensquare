@@ -69,7 +69,7 @@ namespace OpenSquare.Simulation.Underground
     /// </summary>
     public static class UndergroundMallEditor
     {
-        /// <summary>Every mall, in entity index order.</summary>
+        /// <summary>Every mall, in persistent-id order.</summary>
         public static List<(Entity entity, UndergroundMall mall)> Malls(EntityManager em)
         {
             var result = new List<(Entity, UndergroundMall)>();
@@ -81,17 +81,17 @@ namespace OpenSquare.Simulation.Underground
                 result.Add((entities[i], malls[i]));
             }
 
-            result.Sort((a, b) => a.Item1.Index.CompareTo(b.Item1.Index));
+            result.Sort((a, b) => OpenSquare.Simulation.Roads.RoadNetworkEditor.CompareOrder(em, a.Item1, b.Item1)); // the same on every machine (#1017)
             return result;
         }
 
         static Vector2 V(float2 v) => new Vector2(v.x, v.y);
 
-        /// <summary>The envelope of a mall (index -1 for one being placed).</summary>
-        public static UndergroundVolume Volume(int index, MallType type, in UndergroundMall m) =>
-            UndergroundMalls.Volume(index, type, m.Position.x, m.Position.z, V(m.Forward), m.Position.y, m.Levels);
+        /// <summary>The envelope of a mall (<paramref name="id"/>: its <see cref="UndergroundIndex.OwnerId"/>; -1 for one being placed).</summary>
+        public static UndergroundVolume Volume(long id, MallType type, in UndergroundMall m) =>
+            UndergroundMalls.Volume(id, type, m.Position.x, m.Position.z, V(m.Forward), m.Position.y, m.Levels);
 
-        /// <summary>Adds every mall's envelope, by entity index (an <see cref="UndergroundIndex"/> source).</summary>
+        /// <summary>Adds every mall's envelope, by persistent id (an <see cref="UndergroundIndex"/> source).</summary>
         public static void AddVolumes(EntityManager em, List<UndergroundVolume> into)
         {
             foreach ((Entity e, UndergroundMall m) in Malls(em))
@@ -99,7 +99,7 @@ namespace OpenSquare.Simulation.Underground
                 MallType type = UndergroundMalls.Type(m.Type.ToString());
                 if (type != null)
                 {
-                    into.Add(Volume(e.Index, type, m));
+                    into.Add(Volume(UndergroundIndex.OwnerId(em, e), type, m));
                 }
             }
         }
@@ -170,7 +170,7 @@ namespace OpenSquare.Simulation.Underground
                 }
 
                 float d = TransportEditor.DistanceToRect(footprint, f.Position.xz);
-                if (d < bestDistance || (d == bestDistance && best != Entity.Null && e.Index < best.Index))
+                if (d < bestDistance || (d == bestDistance && best != Entity.Null && OpenSquare.Simulation.Roads.RoadNetworkEditor.CompareOrder(em, e, best) < 0))
                 {
                     bestDistance = d;
                     best = e;

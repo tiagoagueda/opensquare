@@ -1,0 +1,50 @@
+# Guide page: Land value (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/design/LAND.md 'Land value (issue #109)'
+#   - Core/Economy/LandValue.cs
+title = "Land value"
+summary = "What makes a place worth more or less, and what that changes."
+keywords = ["land value", "rent", "price", "value", "services", "parks", "noise", "crime", "pollution", "view"]
+panels = ["landvalue", "landvalue.legend", "rent", "displacement"]
+related = ["pollution-and-noise", "services-and-coverage", "demand-and-zoning"]
+picture = "trending-up"
+
+[[section]]
+title = "What raises it"
+text = "Services with quality or leisure within reach (up to 40 % more), parks and nature nearby (15 %), water nearby (25 %), a view from higher ground, tree cover, and walkable streets. A busy demand for space adds a little."
+
+[[section.figures]]
+label = "Services, at most"
+value = "+40 %"
+
+[[section.figures]]
+label = "Parks and nature"
+value = "+15 %"
+
+[[section.figures]]
+label = "Water"
+value = "+25 %"
+
+[[section]]
+title = "What lowers it"
+text = "Noise (up to 35 % less), fine-particle air pollution (up to 30 %), crime (up to 25 %). Sewage problems, floods, uncollected waste and a waste site nearby take more off the plot itself."
+
+[[section.figures]]
+label = "Noise, at most"
+value = "-35 %"
+
+[[section.figures]]
+label = "Air pollution, at most"
+value = "-30 %"
+
+[[section.figures]]
+label = "Crime, at most"
+value = "-25 %"
+
+[[section]]
+title = "What it changes"
+text = "Land value scales home rents and the rents and assessed values of premises, and so the taxes on business. It decides which old buildings are replaced and which are renovated. Value below 70 % of an ordinary plot is called blight and speeds decay."
+
+[[section]]
+title = "See why"
+text = "The Land value map mode tints building land from pale to deep green. Its legend lists the four factors that weigh most where the camera looks, and a building's card shows its own plot."

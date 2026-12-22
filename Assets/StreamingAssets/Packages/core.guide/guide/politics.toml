@@ -1,0 +1,26 @@
+# Guide page: Politics (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/POLITICS.md 'The pieces', 'Proposals', 'Campaigns and promises'
+#   - UI/Politics/PoliticsHud.cs (the nine tabs)
+title = "Politics"
+summary = "The assembly, the parties, proposals, policies, the campaign and agreements."
+keywords = ["politics", "assembly", "parties", "proposals", "vote", "policies", "campaign", "promises", "referendum", "agreements", "permits", "heritage"]
+panels = ["politics.panel", "politics"]
+related = ["approval-and-elections", "team", "taxes"]
+picture = "vote"
+
+[[section]]
+title = "The tabs"
+text = "Open **Politics** (key P). **Assembly** shows the seats and who governs. **Parties** and **Public opinion** show what people think. **Proposals** lists decisions waiting. **Campaign and promises** is for elections. **The state** is where you ask the state for roads and funding. **Policies**, **Agreements** and **Permits and heritage** act on the city."
+
+[[section]]
+title = "How a decision is made"
+text = "Taxes, loans, large buildings and many other changes are decided by the ruleset's rules. The mayor may decide alone, the assembly may vote, residents may hold a referendum, or the state may decide. Some decisions have a period of public comment, and some can be challenged in court. Your party's vote is yours to set; the others vote by their line, what their voters think, and loyalty."
+
+[[section]]
+title = "You can lose and play on"
+text = "Losing an election is not the end. The winner's party governs and you lead the opposition: you can vote, start petitions, table a motion of no confidence and campaign again."
+
+[[section.figures]]
+label = "Term of office here"
+value = "{rule:election_term}"

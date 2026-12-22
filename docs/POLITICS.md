@@ -78,6 +78,11 @@ with a sentiment towards a party; households read it and it fades over
 weeks. Once a month residents complain about their worst topic (or praise
 their best). News goes to the notification timeline (areas Politics and
 Citizens).
+The citizen notice quotes a named household (#680): for a complaint, the
+household least satisfied with that topic, for praise the most (ties to
+the lower id), in its own words ("The Costa household: “The air here is
+dirty.”"). The quote is display only: it is not part of the news item, so
+saves and replays do not change.
 
 **Proposals.** Anything that needs deciding goes through
 `PoliticsWorld.Submit` (or `PoliticsSession.Gate`). The ruleset's tier for
@@ -548,6 +553,20 @@ state's opinion takes the player's (supports or objects,
 proposal the player leaves is settled by the national government when its
 time runs out, as outside god mode.
 
+Three more cheats, chosen at the start like the others (issue #894), reach
+politics without making the player the state. **Rule by decree**
+(`RuleByDecree`): whatever the player's side proposes that the mayor, the
+assembly or a referendum would decide is enacted at once, with no vote,
+consultation or referendum; what the state decides, and another party's
+proposals, are not touched, and a no-confidence motion is never decreed.
+**The state's favour** (`StateGrantsRequests`): every request the mayor
+lobbies for is granted at once, without the score, the budget or the city's
+share checks. **Full demand** (`FullDemand`, see
+the zoning notes): developers build whatever the zones allow. None is
+saved with the politics: the game sets them from its setup each time it
+loads. Not built yet: always-popular, no debt limit, a money grant and the
+in-game skip-time button.
+
 **National assets** (issue #330). In god mode the player, as the state,
 also buys and sells national assets, outside the political process (no
 vote): `TransferNationalAssetCommand` (console `nationalassets`). Ownership in the
@@ -838,6 +857,7 @@ and tax rates do that).
 | Who governs | `PoliticsSession.Current.PlayerIsMayor`, `MayorParty`, `MayorAgenda` |
 | Proposals | `Proposals`: the open ones and those settled in the last 365 days (`SettledWindowDays`), by id; `OpenProposals`: the open ones, indexed by id (one settled since the last day may still be there: check `IsOpen`); `SettledHistory`: the latest 200 settled before that (`MaxSettledHistory`, issue #560); `Proposal(id)` finds any of them. Saved from politics version 6 |
 | Show a panel in the HUD | `HudRegistry.Register(new HudPanel { Id, Root })` (see [UI.md](UI.md)) |
+| An amount or a rate in a proposal's title | `LocalText.Money(cents)`, `LocalText.Percent(basisPoints)`, `LocalText.Hundredths(n)` (a number for a title that writes its own unit) or `LocalText.Charge(cents, per, whole)`, never text already written: the title is saved, and text written in the player's language would differ between two players and give a desync (#1018). A save from before keeps its titles' text as it was |
 
 **The electorate is the city's households** (issue #314). On the first tick
 `PoliticsSystem` replaces the stand-in (`StubVoters`, now only for tests
@@ -931,7 +951,10 @@ writes the whole state with `PoliticsWorld.Write`: parties, seats, the
 coalition, proposals, promises, elections, the news and every household's
 opinion. A load keeps the bytes in `PoliticsSession.PendingLoad` until the
 game's first tick, when `PoliticsSystem` rebuilds politics under the loaded
-ruleset.
+ruleset. Bytes that cannot be read start politics afresh
+(`PoliticsSession.LoadError`), and the player is told once, by a politics
+toast, "Politics started afresh", with the reason on mouse-over
+(`PoliticsSession.TakeLoadNotice`, issue #1095).
 
 A proposal's `Payload` is saved, while the proposal is open, when it is an
 `IProposalPayload` (`Core/Politics/ProposalPayloads.cs`): a stable

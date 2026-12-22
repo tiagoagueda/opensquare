@@ -130,6 +130,24 @@ namespace OpenSquare.Tests
             }
         }
 
+        /// <summary>Issue #1076: a road is bounded by the map the tool draws on, on every machine.</summary>
+        [Test]
+        public void ARoadOffTheMapIsRefusedWithAReason()
+        {
+            var far = new OpenSquare.Commands.BuildRoadCommand(Bezier3.Line(new float3(-400, 0, 0), new float3(90_000, 0, 0)), TerraformContext.ScenarioEditor);
+            Assert.That(far.Validate(), Is.Null, "within the largest map, so it travels");
+            far.Apply(m_World.EntityManager, 1);
+            Assert.That(far.SegmentsCreated, Is.EqualTo(0));
+            Assert.That(far.Reason, Does.Contain("off the map"));
+
+            var edge = new OpenSquare.Commands.BuildRoadCommand(Bezier3.Line(new float3(-1000, 0, 300), new float3(1000, 0, 300)), TerraformContext.ScenarioEditor);
+            edge.Apply(m_World.EntityManager, 2);
+            Assert.That(edge.Reason, Is.Null, "nearly edge to edge is fine");
+            Assert.That(edge.SegmentsCreated, Is.GreaterThan(0));
+
+            Assert.That(new OpenSquare.Commands.BuildRoadCommand(Bezier3.Line(float3.zero, new float3(float.NaN, 0, 0)), TerraformContext.ScenarioEditor).Validate(), Is.Not.Null);
+        }
+
         [Test]
         public void GradingIsFreeInTheScenarioEditor()
         {
@@ -158,7 +176,7 @@ namespace OpenSquare.Tests
         [Test]
         public void TheRoadBedIsGradedInTheDetailLayer()
         {
-            Assert.That(Terraformer.GradingSpacing(Map), Is.EqualTo(2), "2 m detail on an 8 m map");
+            Assert.That(Terraformer.GradingSpacing(Map), Is.EqualTo(TerrainDetail.TwoMetres), "2 m detail on an 8 m map");
             TerraformResult estimate = Terraformer.GradeRoadBed(Map, LevelRoad, null, 0f, KerbHalfWidth, TerraformContext.Game, apply: false);
             Assert.That(Map.DetailTileCount, Is.EqualTo(0), "an estimate changes nothing");
             Assert.That(Map.DeltaTileCount, Is.EqualTo(0));
@@ -171,7 +189,9 @@ namespace OpenSquare.Tests
             Assert.That(cut.Cost, Is.EqualTo(cut.Volume * Terraformer.GameCostPerCubicMetre).Within(1.0));
             Assert.That(Map.DeltaTileCount, Is.GreaterThan(0), "layer 1 still has the coarse outline");
             Assert.That(Map.DetailTileCount, Is.GreaterThan(0));
-            Assert.That(Map.Detail.SpacingAt(0f, 0f), Is.EqualTo(2));
+            Assert.That(Map.Detail.SpacingAt(0f, 30f), Is.EqualTo(TerrainDetail.TwoMetres), "the cutting's slope at 2 m");
+            Assert.That(Map.Detail.SpacingAt(0f, KerbHalfWidth), Is.EqualTo(TerrainDetail.HalfMetre), "issue #1083: the kerb, a step below the cut, at 0.5 m");
+            Assert.That(Map.Detail.SpacingAt(0f, -KerbHalfWidth), Is.EqualTo(TerrainDetail.HalfMetre));
 
             // Level to the kerb, then the cutting climbs 1:1.5 from half a detail sample beyond it, back to the
             // natural ground, which is pinned beyond: on the 8 m cells alone the road bed would run 4 m past the kerb.

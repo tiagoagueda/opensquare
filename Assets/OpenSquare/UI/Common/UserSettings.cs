@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Notifications;
 using OpenSquare.Core.Setup;
@@ -28,6 +29,7 @@ namespace OpenSquare.UI
         public string Language = Translations.English;
         public UnitSystem Units = UnitSystem.Metric;
         public float UiScale = 1f;
+        /// <summary>The full-screen checkbox from before #1268: read only to migrate old files (<see cref="ScreenStart.Migrate"/>), written in step with <see cref="WindowMode"/>.</summary>
         public bool Fullscreen = true;
 
         /// <summary>Accessibility: shows the keyboard key beside each button that has one. Off by default (the tooltips always name it).</summary>
@@ -69,7 +71,7 @@ namespace OpenSquare.UI
         public bool InvertTilt;
         public bool InvertZoom;
 
-        // Graphics.
+        // Graphics. A first launch chooses them from the machine (<see cref="FirstLaunchGraphics"/>, issue #1013); these are a strong machine's.
         /// <summary>Quality level by name (Unity quality settings); empty for the project's default.</summary>
         public string Quality = string.Empty;
         public bool VSync = true;
@@ -90,6 +92,46 @@ namespace OpenSquare.UI
         public bool NightSpotlight;
         /// <summary>How much the night is lit while building (<see cref="Presentation.Sky.NightWork.LiftStrength"/>, issue #596): 0 (off) to 0.6, 0.3 by default.</summary>
         public float NightLift = Presentation.Sky.NightWork.DefaultLift;
+        // Graphics: upscale (#1268)
+        /// <summary>How the city is brought up to the screen below 100 % render scale (<see cref="Core.Setup.UpscaleHdr"/>).</summary>
+        public Core.Setup.Upscaler Upscaler = Core.Setup.Upscaler.Automatic;
+        /// <summary>FSR 1 sharpening, 0 to 1; URP's default.</summary>
+        public float FsrSharpness = Core.Setup.UpscaleHdr.DefaultSharpness;
+        /// <summary>HDR output on an HDR screen; off by default (the game starts in SDR).</summary>
+        public bool HdrOutput;
+        /// <summary>Brightness of white (the interface, paper white) on an HDR screen, nits, 80 to 400.</summary>
+        public float HdrPaperWhite = Core.Setup.UpscaleHdr.DefaultPaperWhite;
+
+        // Graphics: window (#1268)
+        /// <summary>How the game fills the screen. Files from before it have only <see cref="Fullscreen"/>: on is borderless, off windowed.</summary>
+        public WindowMode WindowMode = WindowMode.Borderless;
+        /// <summary>The monitor the game opens on, by name (<c>DisplayInfo.name</c>); empty for wherever the window opens.</summary>
+        public string MonitorName = string.Empty;
+        /// <summary>The monitor's place in Unity's list, for two monitors of one name, or one without a name; -1 for none.</summary>
+        public int MonitorIndex = -1;
+        /// <summary>Refresh rate in exclusive full screen, as a fraction (Hz = numerator / denominator); 0 for the monitor's own.</summary>
+        public int RefreshNumerator;
+        public int RefreshDenominator;
+
+        // Graphics: pacing (#1268)
+        /// <summary>Frames a second while another window is in front: 0 (no cap), 5, 15 or 30 (<see cref="FramePacing"/>). Old settings files have none: 15, as #1013 had it.</summary>
+        public int BackgroundFrameRate = FramePacing.DefaultBackgroundRate;
+        /// <summary>A paused city nobody touches draws about 20 frames a second (<see cref="FramePacing"/>). On by default.</summary>
+        public bool ReduceIdleFrames = true;
+
+        // Graphics: quality (#1268). Steps of Core.Setup.GraphicsQuality; -1 follows the quality level (a file from before them).
+        /// <summary>Texture quality: 0 full, 1 half, 2 quarter (the mipmap limit); -1 follows the quality level.</summary>
+        public int TextureQuality = GraphicsQuality.Unset;
+        /// <summary>Texture filtering (anisotropic): 0 off, 1 on, 2 forced; -1 follows the quality level.</summary>
+        public int TextureFiltering = GraphicsQuality.Unset;
+        /// <summary>Shadow quality (the main light's shadow map): 0 low (1024), 1 medium (2048), 2 high (4096), 3 very high (8192); -1 leaves the project's.</summary>
+        public int ShadowQuality = GraphicsQuality.Unset;
+        /// <summary>Object detail distance (lodBias, meshLodThreshold): 0 near, 1 medium, 2 far, 3 very far; -1 follows the quality level.</summary>
+        public int ObjectDetail = GraphicsQuality.Unset;
+
+        // Graphics: perf (#1268)
+        /// <summary>The frame-rate overlay: 0 off, 1 frames a second only, 2 detailed (<see cref="PerfOverlay"/>).</summary>
+        public int PerfOverlay;
 
         // Sound.
         public float MasterVolume = 0.8f;
@@ -123,6 +165,9 @@ namespace OpenSquare.UI
 
         /// <summary>Whether the contour lines' heights are written on the map (M12 w4, #413).</summary>
         public bool ContourHeights = true;
+
+        /// <summary>Whether the water surface is hidden so the beds show (#1267): a view, kept here and never in the save.</summary>
+        public bool HideWater;
 
         /// <summary>The dock's tools used last, newest first, by id (<see cref="Core.Dock.DockTray"/>): a tab shows a few of them first (#460).</summary>
         public string[] RecentTools = Array.Empty<string>();
@@ -187,11 +232,68 @@ namespace OpenSquare.UI
         /// </summary>
         public string TileServer = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 
-        /// <summary>Place search (Nominatim API).</summary>
+        /// <summary>Place search (Nominatim API). Answers are cached for a few days (<see cref="PlaceSearch"/>).</summary>
         public string SearchServer = "https://nominatim.openstreetmap.org/search";
+
+        /// <summary>Elevation tiles for a real map, with {0} for the tile's name (issue #1010, <see cref="Core.Terrain.Import.MapServices"/>).</summary>
+        public string ElevationServer = Core.Terrain.Import.MapServices.DefaultElevation;
+
+        /// <summary>The global sea-floor grid a real map's depths come from, with {west}, {south}, {east}, {north} and optionally {width}, {height} (issue #1266, <see cref="Core.Terrain.Import.SeaFloorServices"/>).</summary>
+        public string SeaFloorServer = Core.Terrain.Import.SeaFloorServices.DefaultGlobal;
+
+        /// <summary>The finer sea-floor grid over European seas (EMODnet), the same way (issue #1266).</summary>
+        public string EuropeanSeaFloorServer = Core.Terrain.Import.SeaFloorServices.DefaultEuropean;
+
+        /// <summary>The Overpass servers a real map's OpenStreetMap data comes from, tried in turn (issue #1010).</summary>
+        public string[] OverpassServers = (string[])Core.Terrain.Import.MapServices.DefaultOverpass.Clone();
+
+        /// <summary>Geofabrik's list of regions, whose extracts a real map's OpenStreetMap data comes from (issue #1099).</summary>
+        public string ExtractIndex = Core.Terrain.Import.MapServices.DefaultExtractIndex;
+
+        /// <summary>Real maps ask the Overpass servers instead of using Geofabrik's extracts (issue #1099); off, for a self-hosted Overpass later (#1158).</summary>
+        public bool OverpassForRealMaps;
+
+        /// <summary>The project's own Overpass server, for small real maps (#1158); empty by default: no address is built in.</summary>
+        public string OwnOverpassServer = string.Empty;
+
+        /// <summary>The largest real map, square kilometres, asked of <see cref="OwnOverpassServer"/>; bigger ones use Geofabrik's extracts.</summary>
+        public int OwnOverpassMaxKm2 = Core.Terrain.Import.MapSourceChoice.DefaultMaxAreaKm2;
 
         /// <summary>The report relay that files "Report an issue" without an account (issue #834, Tools/report-relay).</summary>
         public string ReportServer = "https://report.tiagoagueda.com";
+
+        // The update check and self-upgrade (issue #869, docs/UPDATES.md), and the support heart (issue #863).
+        /// <summary>Ask, at most once a day, whether a newer version is out. Only release builds ever ask (docs/PRIVACY.md, "The update check").</summary>
+        public bool CheckForUpdates = true;
+
+        /// <summary>Where the latest release is asked for: Forgejo's (or GitHub's) <c>releases/latest</c>, https only.</summary>
+        public string UpdateServer = Core.Updates.ReleaseFiles.DefaultServer;
+
+        /// <summary>Where a release's files are downloaded from: <c>&lt;this&gt;/v&lt;version&gt;/&lt;file&gt;</c>, https only.</summary>
+        public string UpdateDownloads = Core.Updates.ReleaseFiles.DefaultDownloads;
+
+        /// <summary>When the last check got an answer, in Unix seconds; 0 for never.</summary>
+        public long UpdateLastCheckUnix;
+
+        /// <summary>The latest release that answer named, its first lines of notes and its page: the menu shows them without asking again.</summary>
+        public string UpdateLatestVersion = string.Empty;
+        public string UpdateLatestNotes = string.Empty;
+        public string UpdateLatestPage = string.Empty;
+
+        /// <summary>"Skip this version": the notice stays quiet until a newer one is out.</summary>
+        public string UpdateSkippedVersion = string.Empty;
+
+        /// <summary>"Later": the notice stays quiet until then, in Unix seconds.</summary>
+        public long UpdateRemindAfterUnix;
+
+        /// <summary>Minutes a city has been open, counted on this machine only, for the support heart (<see cref="Core.Licences.SupportHint"/>).</summary>
+        public int PlayMinutes;
+
+        /// <summary>The version the support heart was last shown for; it shows once per version.</summary>
+        public string SupportHintVersion = string.Empty;
+
+        /// <summary>The most characters of release notes kept in the settings.</summary>
+        public const int MaxCachedNotes = 800;
 
         /// <summary>The choices of the last new game, offered again.</summary>
         public GameSetup LastSetup = GameSetup.ForNewGame();
@@ -258,25 +360,67 @@ namespace OpenSquare.UI
             return n.Length == 0 || n == "en" ? Translations.English : n;
         }
 
+        static bool s_DamagedNotice;
+
+        /// <summary>
+        /// The menu's notice, once: the settings file could not be read, so the defaults are in use and the
+        /// damaged file is kept as <c>settings.json.bad</c> (#1026). Null when there is nothing to say.
+        /// </summary>
+        public static string TakeDamagedNotice()
+        {
+            _ = Current; // the file is read when the settings are first asked for
+            if (!s_DamagedNotice) return null;
+            s_DamagedNotice = false;
+            return Translations.T("Your settings could not be read, so the defaults are in use. The damaged file is kept as settings.json.bad.");
+        }
+
+        /// <summary>
+        /// Reads the settings file at <paramref name="path"/>. A file that cannot be read is kept beside it as
+        /// <c>.bad</c>, so saving over it loses nothing, and the defaults are returned.
+        /// </summary>
+        public static UserSettings ReadFile(string path)
+        {
+            try
+            {
+                var settings = new UserSettings();
+                string json = File.ReadAllText(path);
+                JsonUtility.FromJsonOverwrite(json, settings);
+                // Settings from before the window mode (#1268) have only the full-screen checkbox.
+                settings.WindowMode = ScreenStart.Migrate(ScreenStart.HasWindowMode(json), settings.WindowMode, settings.Fullscreen);
+                // Settings from before the construction speed (#633) offer the new game's default.
+                if (settings.LastSetup != null && !json.Contains("\"" + nameof(GameSetup.ConstructionSpeed) + "\""))
+                {
+                    settings.LastSetup.ConstructionSpeed = GameSetup.NewGameConstructionSpeed;
+                }
+
+                return settings;
+            }
+            catch (Exception e) when (e is IOException || e is ArgumentException || e is UnauthorizedAccessException)
+            {
+                Debug.LogWarning($"OpenSquare: could not read {path}, kept as .bad and using defaults ({e.Message})");
+                try
+                {
+                    File.Copy(path, path + ".bad", true);
+                }
+                catch (IOException)
+                {
+                }
+                catch (UnauthorizedAccessException)
+                {
+                }
+
+                s_DamagedNotice = true;
+                return new UserSettings();
+            }
+        }
+
         public static UserSettings Load()
         {
             var settings = new UserSettings();
-            try
+            bool firstLaunch = !Fresh && !File.Exists(Path);
+            if (!Fresh && File.Exists(Path))
             {
-                if (!Fresh && File.Exists(Path))
-                {
-                    string json = File.ReadAllText(Path);
-                    JsonUtility.FromJsonOverwrite(json, settings);
-                    // Settings from before the construction speed (#633) offer the new game's default.
-                    if (settings.LastSetup != null && !json.Contains("\"" + nameof(GameSetup.ConstructionSpeed) + "\""))
-                    {
-                        settings.LastSetup.ConstructionSpeed = GameSetup.NewGameConstructionSpeed;
-                    }
-                }
-            }
-            catch (Exception e)
-            {
-                Debug.LogWarning($"OpenSquare: could not read {Path}, using defaults ({e.Message})");
+                settings = ReadFile(Path);
             }
 
             settings.Language = NormaliseLanguage(settings.Language);
@@ -291,6 +435,12 @@ namespace OpenSquare.UI
             settings.MutedAdvisors ??= Array.Empty<NotificationArea>();
             settings.TickerMutedAreas ??= Array.Empty<NotificationArea>();
             settings.ExcludedMusic ??= Array.Empty<string>();
+            settings.ElevationServer = Core.Terrain.Import.MapServices.CleanElevation(settings.ElevationServer);
+            settings.OverpassServers = Core.Terrain.Import.MapServices.CleanOverpass(settings.OverpassServers);
+            settings.SeaFloorServer = Core.Terrain.Import.SeaFloorServices.CleanAddress(settings.SeaFloorServer, Core.Terrain.Import.SeaFloorServices.DefaultGlobal);
+            settings.EuropeanSeaFloorServer = Core.Terrain.Import.SeaFloorServices.CleanAddress(settings.EuropeanSeaFloorServer, Core.Terrain.Import.SeaFloorServices.DefaultEuropean);
+            settings.OwnOverpassServer = Core.Terrain.Import.MapSourceChoice.CleanOwn(settings.OwnOverpassServer);
+            settings.OwnOverpassMaxKm2 = Core.Terrain.Import.MapSourceChoice.ClampMaxArea(settings.OwnOverpassMaxKm2);
             settings.Favourites = HudFavourites.Clean(settings.Favourites);
             settings.LensFavourites = UI.LensFavourites.Clean(settings.LensFavourites);
             settings.ContourInterval = Core.Terrain.ContourIntervals.ClampOverride(settings.ContourInterval);
@@ -300,16 +450,40 @@ namespace OpenSquare.UI
             settings.DrawSnapStep = Core.Draw.DrawAids.ClampStep(settings.DrawSnapStep);
             settings.DrawLengthStep = Core.Draw.DrawAids.ClampLengthStep(settings.DrawLengthStep);
             if (!(settings.WallDetailDistance >= 500f && settings.WallDetailDistance <= 20000f)) settings.WallDetailDistance = Presentation.Utilities.NetworkLinesView.DefaultDetailDistanceM;
+            settings.TextureQuality = GraphicsQuality.ClampTexture(settings.TextureQuality);
+            settings.TextureFiltering = GraphicsQuality.ClampFiltering(settings.TextureFiltering);
+            settings.ShadowQuality = GraphicsQuality.ClampShadow(settings.ShadowQuality);
+            settings.ObjectDetail = GraphicsQuality.ClampDetail(settings.ObjectDetail);
             settings.CameraPanSpeed = CameraPreferences.ClampSpeed(settings.CameraPanSpeed);
             settings.CameraTurnSpeed = CameraPreferences.ClampSpeed(settings.CameraTurnSpeed);
             settings.CameraZoomSpeed = CameraPreferences.ClampSpeed(settings.CameraZoomSpeed);
             settings.Palette = ColourPalettes.Clean(settings.Palette);
             settings.TextSize = ColourPalettes.Clean(settings.TextSize);
             if (!Enum.IsDefined(typeof(MusicSource), settings.MusicSource)) settings.MusicSource = MusicSource.Game;
+            // #869: the update fields are read back as carefully as an answer from the network: an edited file is a file like any other.
+            settings.UpdateServer = Core.Updates.ReleaseFiles.CleanServer(settings.UpdateServer);
+            settings.UpdateDownloads = Core.Updates.ReleaseFiles.CleanDownloads(settings.UpdateDownloads);
+            settings.UpdateLatestVersion = Core.Updates.ReleaseVersion.Parse(settings.UpdateLatestVersion)?.Text ?? string.Empty;
+            settings.UpdateSkippedVersion = Core.Updates.ReleaseVersion.Parse(settings.UpdateSkippedVersion)?.Text ?? string.Empty;
+            settings.UpdateLatestNotes = Core.Updates.ReleaseInfo.Plain(settings.UpdateLatestNotes, MaxCachedNotes, singleLine: false);
+            settings.UpdateLatestPage = Core.Updates.ReleaseInfo.SameHostHttps(settings.UpdateLatestPage, settings.UpdateServer) ?? string.Empty;
+            settings.SupportHintVersion ??= string.Empty;
+            settings.WindowMode = ScreenStart.Clean(settings.WindowMode);
+            settings.MonitorName ??= string.Empty;
+            if (settings.RefreshNumerator <= 0 || settings.RefreshDenominator <= 0) settings.RefreshNumerator = settings.RefreshDenominator = 0;
+            if (settings.PlayMinutes < 0) settings.PlayMinutes = 0;
             // -osmods (#983): the packages a scripted launch names, in place of the last setup's, so the menu's
             // new game and the host's lobby offer them too. Fresh, so never written back.
             string[] asked = LaunchPackages();
             if (asked != null) settings.LastSetup.EnabledMods = asked;
+
+            // The first launch (#1013): graphics for this machine, saved so the options page shows them.
+            if (firstLaunch && !Application.isBatchMode)
+            {
+                FirstLaunchGraphics.Choose(settings);
+                settings.Save();
+            }
+
             return settings;
         }
 
@@ -341,17 +515,52 @@ namespace OpenSquare.UI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void InstallLaunchPackages() => OpenSquare.Scripting.GameContent.LaunchPackages = LaunchPackages;
 
+        /// <summary>The water view switched (key, toolbar, layer or switch): kept for the next session (#1267).</summary>
+        static void KeepHideWater()
+        {
+            UserSettings settings = Current;
+            if (settings.HideWater == Presentation.Terrain.WaterView.Hidden) return;
+            settings.HideWater = Presentation.Terrain.WaterView.Hidden;
+            settings.Save();
+        }
+
         public void Save()
         {
             if (Fresh) return;
             try
             {
                 Directory.CreateDirectory(Application.persistentDataPath);
-                File.WriteAllText(Path, JsonUtility.ToJson(this, true));
+                Fullscreen = WindowMode != WindowMode.Windowed; // for an older version reading this file
+                WriteFile(Path, JsonUtility.ToJson(this, true));
             }
             catch (Exception e)
             {
                 Debug.LogWarning($"OpenSquare: could not save settings to {Path} ({e.Message})");
+            }
+        }
+
+        /// <summary>
+        /// Writes the text to a temporary file, flushes it to disk, then swaps it in, so a crash or a power cut
+        /// leaves the old file whole (the saves do the same, <see cref="OpenSquare.Core.Saving.SaveFile.WriteFile"/>; #1026).
+        /// </summary>
+        public static void WriteFile(string path, string text)
+        {
+            string temp = path + ".tmp";
+            using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
+            using (var writer = new StreamWriter(stream, new UTF8Encoding(false)))
+            {
+                writer.Write(text);
+                writer.Flush();
+                stream.Flush(true);
+            }
+
+            if (File.Exists(path))
+            {
+                File.Replace(temp, path, null);
+            }
+            else
+            {
+                File.Move(temp, path);
             }
         }
 
@@ -393,8 +602,8 @@ namespace OpenSquare.UI
 
         /// <summary>
         /// Puts the language, units and UI size in force; with
-        /// <paramref name="window"/>, the full-screen choice too (left alone at
-        /// start-up, so the player's own -screen-fullscreen switch wins).
+        /// <paramref name="window"/>, the window mode, resolution and monitor too (left alone at
+        /// start-up, where <see cref="ScreenStart"/> decides, so the player's own -screen-fullscreen switch wins).
         /// </summary>
         public void Apply(bool window = false)
         {
@@ -414,27 +623,21 @@ namespace OpenSquare.UI
             Presentation.Terrain.TerrainContours.Interval = ContourInterval;
             Presentation.Terrain.TerrainContours.Opacity = ContourOpacity;
             Presentation.Terrain.TerrainContours.Labels = ContourHeights;
+            Presentation.Terrain.WaterView.SetHidden(HideWater);
+            Presentation.Terrain.WaterView.Changed -= KeepHideWater;
+            Presentation.Terrain.WaterView.Changed += KeepHideWater;
             Ui.ApplyAppearance(Palette, TextSize);
             if (window && !Application.isEditor)
             {
-                FullScreenMode mode = Fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
-                if (Fullscreen && ResolutionWidth > 0 && ResolutionHeight > 0)
-                {
-                    Screen.SetResolution(ResolutionWidth, ResolutionHeight, mode);
-                }
-                else if (Fullscreen)
-                {
-                    Resolution native = Screen.currentResolution;
-                    Screen.SetResolution(native.width, native.height, mode);
-                }
-                else
-                {
-                    Screen.fullScreenMode = mode;
-                }
+                WindowScreen.Apply(ScreenStart.FromSettings(ScreenChoice, WindowScreen.Platform, WindowScreen.MonitorNames()));
             }
 
             GraphicsOptions.Apply(this);
             ApplyCamera();
+            Core.Terrain.Import.MapServices.Use(ElevationServer, OverpassServers);
+            Core.Terrain.Import.MapServices.UseExtracts(ExtractIndex, OverpassForRealMaps);
+            Core.Terrain.Import.MapServices.UseOwnOverpass(OwnOverpassServer, OwnOverpassMaxKm2);
+            Core.Terrain.Import.SeaFloorServices.Use(SeaFloorServer, EuropeanSeaFloorServer);
 
             GameAudio.Master = MasterVolume;
             GameAudio.SetVolume(AudioChannel.Effects, EffectsVolume);
@@ -448,6 +651,10 @@ namespace OpenSquare.UI
             MusicPlayer.Excluded.Clear();
             MusicPlayer.Excluded.UnionWith(ExcludedMusic ?? Array.Empty<string>());
         }
+
+        /// <summary>The screen settings as <see cref="ScreenStart"/> reads them (#1268).</summary>
+        public ScreenStart.Choice ScreenChoice => new ScreenStart.Choice(WindowMode, ResolutionWidth, ResolutionHeight,
+            RefreshNumerator, RefreshDenominator, MonitorName, MonitorIndex);
 
         /// <summary>Puts the camera and reduced-motion choices in force.</summary>
         public void ApplyCamera()
@@ -473,7 +680,15 @@ namespace OpenSquare.UI
         {
             // Installed packages bring their own translations (#821): load the language again when they change.
             PackageLanguages.Changed += () => s_Current?.ReloadLanguage();
-            Current.Apply();
+            UserSettings settings = Current;
+            settings.Apply();
+            // The window opens in the mode Unity remembers, so put the game's own in force (#1220), unless the
+            // launch sets the screen or is batch mode or scripted (#908).
+            if (!Application.isEditor)
+            {
+                WindowScreen.ApplyAtStart(settings);
+            }
+
             _ = MusicPlayer.Instance;
         }
     }

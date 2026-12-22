@@ -232,6 +232,37 @@ namespace OpenSquare.Scripting
         public ScenarioContinuation ContinueWith { get; private set; }
 
         /// <summary>
+        /// The card's picture (<c>picture</c>, #652): a PNG in the scenario's
+        /// own package, or null. A picture the package lacks is not an error:
+        /// the card shows the map's layout instead.
+        /// </summary>
+        public string PicturePath { get; private set; }
+
+        /// <summary>A word or two for the card (<c>region</c>, #652: "Azores", "Rust Belt"), or empty.</summary>
+        public string Region { get; private set; } = string.Empty;
+
+        /// <summary>
+        /// Whether the state's challenges (#651) are offered in this scenario
+        /// (<c>challenges = true</c>): off unless it says so, so its story stays its own.
+        /// </summary>
+        public bool Challenges { get; private set; }
+
+        /// <summary>The latest deadline of its objectives, or null when none has one: with the start, how long it runs.</summary>
+        public long? LatestDeadlineMs
+        {
+            get
+            {
+                long latest = long.MinValue;
+                foreach (Objective o in Objectives)
+                {
+                    if (o.DeadlineMs != long.MaxValue && o.DeadlineMs > latest) latest = o.DeadlineMs;
+                }
+
+                return latest == long.MinValue ? (long?)null : latest;
+            }
+        }
+
+        /// <summary>
         /// Package holding the map the scenario starts on (<c>map</c>), its own
         /// unless the value names another (<c>"package.id:maps/x"</c>); null
         /// when the player picks the map.
@@ -384,6 +415,27 @@ namespace OpenSquare.Scripting
                     s.CityPath = cityPath;
                 }
 
+                // The card (#652): its picture, a word for the region, and whether the state's challenges come.
+                string picture = reader.String("picture", null);
+                if (picture != null)
+                {
+                    if (!ScenarioPackage.TryParseReference(packageId, picture, out string picturePackage, out string picturePath, out string pictureError) ||
+                        picturePackage != packageId || !picturePath.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+                    {
+                        throw reader.Error($"'picture' {pictureError ?? "must be a .png file in the scenario's own package"}");
+                    }
+
+                    s.PicturePath = picturePath;
+                }
+
+                s.Region = reader.String("region", string.Empty).Trim();
+                if (s.Region.Length > MaxRegionLength)
+                {
+                    throw reader.Error($"'region' is a word or two for the card: at most {MaxRegionLength} characters");
+                }
+
+                s.Challenges = reader.Bool("challenges", false);
+
                 LuaTableReader start = reader.Table("start");
                 if (start != null)
                 {
@@ -452,9 +504,10 @@ namespace OpenSquare.Scripting
 
                 Dup(unlocks.Select(u => u.Feature), "unlock of feature", reader.Where);
                 Dup(objectives.Select(o => o.Id), "objective", reader.Where);
+                var locked = new HashSet<string>(unlocks.Select(u => u.Feature), StringComparer.Ordinal);
                 foreach (string after in unlocks.SelectMany(u => u.Condition.After).Concat(objectives.SelectMany(o => o.Condition.After)))
                 {
-                    if (unlocks.All(u => u.Feature != after))
+                    if (!locked.Contains(after))
                     {
                         throw reader.Error($"'after' names '{after}', which this scenario never locks");
                     }
@@ -490,6 +543,9 @@ namespace OpenSquare.Scripting
                 throw;
             }
         }
+
+        /// <summary>The longest <c>region</c> a card shows.</summary>
+        public const int MaxRegionLength = 40;
 
         internal static long ReadDate(LuaTableReader d)
         {

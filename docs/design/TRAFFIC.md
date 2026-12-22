@@ -54,7 +54,14 @@ network is replaced (after any road edit), it converts it with
 - lanes are matched by `Lane.RoadId`, the road lane's stable key;
 - every agent keeps its id, its place (scaled to the new lane's length;
   agents inside a junction move to the start of the lane they were turning
-  into) and its destination, and gets a new route;
+  into) and its destination. It keeps the rest of its route when every lane
+  and turn of it is still there and open to it, and only otherwise gets a
+  new route (issue #1012, `TrafficSim.KeptRoute`; docs/PERFORMANCE.md).
+  Past the 32 searches an edit makes in its tick, a car, cyclist or walker
+  on its way carries on along what is left of its route and waits its turn:
+  16 are searched a tick, and one that reaches the end of what is left of
+  its way is searched there (`TrafficSim.RouteQueue.cs`, saved with the
+  traffic). Buses, trams and trains are always searched at once;
 - agents whose lane or destination was removed, or that have no way left,
   are dropped and counted in `TrafficStats.EditRemovals`;
 - junction requests start over; freight follows its trucks across, and is
@@ -752,6 +759,157 @@ or adaptive), keeping their running state across a road edit, showing the
 live splits in the junction panel; pulling aside for emergency vehicles; drawing
 the turn-on-red signs the player placed (#563 places them; no sign model is drawn yet).
 
+### Tram signals (#1259, 19 December 2026)
+
+Trams have signals of their own, apart from the cars' (Core `TramSignals`,
+`TramSignalRules`, `SingleTrackBlocks`, `TramPoints`; tested in .NET by
+`TramSignalsTests`).
+
+- **Heads by region.** A tram head stands on a post beside each tram track
+  into a signalled junction, at its stop line, in the style the ruleset names
+  for the game's country (`tram_signals`, docs/RULESETS.md): `bars`, white
+  bars on black (Germany's BOStrab F0–F5, France's R17, most of Europe and
+  the United Kingdom: a horizontal bar stops, an upright bar goes straight
+  on, a bar leaning left or right goes that way, a dot warns of a stop to
+  come, and a call lamp below shows the tram's call was heard);
+  `bars_north_america` (MUTCD 2009, Figure 8C-3: lunar white bars, the
+  upright bar flashing to warn of a stop, its note 2); `arrows` (Japan:
+  yellow arrows under the car signal, Road Traffic Act enforcement order
+  art. 2, a tram may go the way a yellow arrow points; with none lit it
+  obeys the car signal); `four_lights` (Russian traffic rules 6.8, kept from
+  the Baltic states to Central Asia: four white lights as a T, a tram goes
+  only while the bottom light and the top light of its way are lit, the
+  three top lights alone stop it); `t_lights` (#1297, see below);
+  `car_heads` (no tram heads, as before).
+  What a head lights is `TramSignals.LampsOf(style, phase, ways allowed)`;
+  where its lamps lie on the plate is `TramSignals.ShapeOf`, which the models
+  (Tools/assets/tram_signals.py) follow. Where the tram heads stand alone
+  (all but `arrows`), tram track has no car head any more.
+- **T lights** (#1297), the default for Australia and New Zealand: an
+  illuminated letter T, red to stop, yellow to stop where that is safe,
+  white to go, straight on or turning, whatever the car signal shows.
+  Sources: Australian Road Rules (9 June 2023), rules 274, 275, 277 and 278
+  and the dictionary's "red", "yellow" and "white T light"; Transport for
+  NSW standard T LR SC 08001 ST v4.0 (29 July 2020), 9.4, which takes the
+  three from AS 1742.14:2014. The head's size and the order of the lamps
+  are the game's. The United States have no single T: TCRP Report 17 (1996)
+  found bars, a T and an X in use on different light rail lines, and the
+  MUTCD's bars are the default there, so a ruleset for a city that uses a T
+  names `t_lights` itself.
+- **Tram movements apart.** A junction keeps the movements out of tram
+  track apart from the cars' going the same way (`NetMovement.Tram`), so a
+  tram's stage and head are its own.
+- **Trams in the player's stages** (#1296). The junction panel shows each
+  road's tram movements after the cars', behind a tram's picture, and each
+  has its own state (off, go, go giving way), so trams can be taken out of a
+  cars' stage or given a stage of their own; a stage that lets only trams go
+  shows a tram instead of its number and runs on call. A stage's movement
+  says whose it is (`StageTraffic`: all, others, trams;
+  `StageMovementInput.Traffic`, `JunctionStageMovement.Traffic`). A plan from
+  before #1296 says "all": it lets both go as it did, and the panel shows it
+  as one of each, sent apart with the next change. Saved in `core.junctions`
+  in the byte of the movement's "gives way" (docs/SAVES.md).
+- **The tram stage, on call.** The default plan first fills stages with
+  every other movement as before, then lets trams go with whatever stage
+  they cross nothing in (a tram in the middle of an avenue goes with the
+  cars beside it). Tram movements that fit no stage get a tram stage of
+  their own, which also takes what does not cross them, and is **on call**
+  (`SignalStage.OnCall`): a fixed-time cycle leaves it out, actuated and
+  adaptive signals skip it while nobody wants it. A player's stage that
+  lets only trams go is on call too. A junction where every stage is a
+  tram's runs them as its cycle.
+- **Detection up the track.** Actuated (and, with a tram stage, adaptive)
+  signals see a tram from `TramSignals.DetectorMetres` (120 m) before the
+  stop line, cars from 40 m, so the tram stage is ready when it arrives. At
+  a fixed-time junction the tram calls its stage on call itself
+  (`TrafficSim.CallsTramStage`), through the same served-junction machine
+  as #430: with priority it may bring the green forward or hold it
+  (`TransitPriority.ShouldCall`); without, it calls only when the stage
+  showing ends, so its stage comes in its turn and no green is cut short
+  (`TramSignals.ShouldCallInTurn`). Twenty seconds of the plan follow each
+  served tram before the next is answered, as for priority.
+- **Where tram track leaves the street.** A junction joining a road with
+  tram track in it to tram track of its own, where a tram's way crosses
+  the cars', gets signals instead of a level crossing, with the tram's stage
+  on call and actuated timing (unless the player chose a mode): cars rest on
+  green until a tram is detected.
+- **Points indicators.** Before each set of facing points on tram track (a
+  tram lane with two or more tram turns out of its end) an indicator shows
+  which way the points lie: a bar upright, leaning left or leaning right,
+  flashing while not locked, dark while they move. The first tram coming up
+  to them (within 120 m) asks for its route; they move in two seconds and
+  lock for it (`TramPoints`).
+  Where single track opens into a passing loop the points lie one way only,
+  and an indicator always shows it (#1279).
+- **Trams wait for their points** (#1295). A tram is not let over facing
+  points until they lie its way and have stopped moving
+  (`TramPoints.MayPass`, asked at admission: it waits at its stop line as at
+  a barrier). Each tick every set of points is served once
+  (`TramPoints.Serve`): a tram whose front is past them and whose tail is
+  not keeps them, so they never move under one; otherwise the first tram on
+  that track has them. Only that tram asks, so one behind it that wants the
+  other branch waits for it and never the other way round, and nobody waits
+  for good; a tram to the same branch follows without waiting. The next tram
+  gets them as the last one's tail clears. The first tram ever to ask finds
+  them laid its way. `TrafficSim.TramPointsAt(lane)` gives the lie for
+  drawing the switch blades (the branch, the one before, how far they have
+  moved, whether locked; the branches are the turns of
+  `FacingTramPoints[lane]`). Saved as `traffic.tram-points` (Order 525); a
+  road edit keeps the lie of points whose track and branch are still there.
+- **The call lamp** (#1294) of a European head lights while the first tram on
+  its track that has not been let through is on the detectors and goes on
+  over the junction (`TrafficSim.TramCalled`, `TramSignals.IsCalled`), until
+  its stage shows. Read from where the trams are: nothing is saved.
+- **Single-track and gauntlet sections.** `SingleTrackBlocks` is the
+  signal for a stretch only one tram may be on at a time (or, in a convoy
+  block, several from the same end), for the track forms of #1263 to call:
+  `Define(block, ends, convoy)`; a tram at the signal at an end calls
+  `Request(block, tram, end, tick)` every tick it waits (true: proceed, it
+  holds the block), `Passed` once past the signal, `Leave` once clear of the
+  far end, `Forget` when taken off the line. First come, first served across
+  the ends; a waiter that stops calling for two seconds is dropped. Its
+  heads show `LampsAt(block, end, style)`; `Write`/`Read` save it.
+- **Single-track blocks in the traffic** (with #1263). The lane network's
+  adapter gives the traffic network its single-track sections by traffic
+  lane (`TrafficNetwork.TramBlocks`, a `TramBlockMap`; section ends are
+  junction numbers, which are the traffic's intersections). The traffic
+  defines a block per section with ends (`TramBlockMap.DefineIn`: gauntlets
+  are convoy blocks, single track is not; a section with the same ends
+  keeps who is in it). Each tick, after the junction requests and before
+  admission, `TrafficSim.FollowTramBlocks` (TrafficSim.TramBlocks.cs) goes
+  through the trams in id order with the pure rules of `TramBlockRules`: a
+  tram on a section's track (a turn counts as the lane it goes into) has
+  passed its signal; one whose tail (its length back along its route) is off
+  the section leaves it; one let in that no longer asks to go in leaves it;
+  one on a section without a hold takes one (`Occupy`), or takes over the
+  hold of a tram whose trip ended there (`Hand`: a stop inside the section,
+  the same tram's next trip); one waiting at a junction to go into a section
+  it does not hold asks its block (`RequestAt` by the junction). Admission
+  (`CanGo`) keeps a tram that does not hold the section beyond at its stop
+  line (`WaitReason.Barrier`, as a railway route at danger), so held trams
+  move as any vehicle at a stop line, in Burst or not, alike on every
+  machine. A tram's trip ending (`Finish`) takes it out of every block when
+  it was taken off the line; arrived, it keeps the sections its tail is in
+  (`TramBlockRules.ParkedTicks`, 30 minutes at most, unless its next trip
+  takes them over). After a road edit the blocks are defined again on the
+  new sections, trams standing at stops on single track keep it, and trams
+  on sections are found at the first tick; waiters ask again. Saved as
+  `traffic.tram-blocks` (Order 524, after the traffic; a save without it
+  held nothing, and trams on single track take holds at the first tick).
+  The heads (`TrafficSim.TramBlockSignals`: the end of every tram lane with
+  a turn into a section it is not in) are drawn by
+  TrafficPresenter.TramSignals.cs, 4 m behind a signalled junction's tram
+  head where they share a stop line.
+
+**Open:** points where a tram line runs on into railway track one way and
+stays in the street the other have no indicator and hold no tram; two trams each holding a single-track section
+the other wants (single track meeting single track at a junction) wait for
+each other until the traffic takes one off as stuck (ten minutes); a tram
+that starts a trip inside a section where another tram's trip ended takes
+over that tram's hold instead of holding the section beside it; single-track
+signals in Japan light their bars in the region's yellow; only trams are
+held by the blocks (a train on light-rail track is not).
+
 ## Collisions (28 November 2026)
 
 Decided: vehicles never crash. They keep out of each other at three levels
@@ -788,6 +946,14 @@ of any stopped vehicle.
 
 **Open:** the drawn positions of coarse vehicles across a junction (the tail of one
 can be drawn over the next for a moment).
+
+**Lanes on one path (#1286).** Past a boarding cape the cars' lanes run over the
+tram track, and past an island a lane may run over the next. On such a
+`SharedStretch` a vehicle also follows, and never passes, the nearest one ahead in
+the other lanes; before it, it stops at the start while one that goes first is
+beside it: one that could hardly stop, then a tram about to arrive, then the nearer
+(`Simulation/Traffic/TrafficSim.SharedStretches.cs`; docs/TRANSIT.md, "The street
+round its stops").
 
 ## Lane changes (28 November 2026)
 

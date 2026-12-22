@@ -232,9 +232,31 @@ namespace OpenSquare.UI
                 legend.SetNote(DemandNote(DevelopmentSystem.LastDemand));
             }
 
+            legend.AddBelow(DemandWhyRow());
             legend.Root.schedule.Execute(Refresh).Every(1000);
             Refresh();
             HudRegistry.Register(new HudPanel { Id = "zoning.demand", Root = legend.Root });
+        }
+
+        /// <summary>
+        /// A why glyph per use (#664): homes, shops, offices and industry, each
+        /// opening its demand in parts (what is asked for, taxes, what stands
+        /// empty or is being built).
+        /// </summary>
+        static UnityEngine.UIElements.VisualElement DemandWhyRow()
+        {
+            var row = Ui.Box("os-row", "os-why-uses");
+            IconKind[] icons = { IconKind.Home, IconKind.Shop, IconKind.Jobs, IconKind.Factory };
+            for (int u = 0; u < icons.Length; u++)
+            {
+                int use = u;
+                var item = Ui.Box("os-row", "os-why-use");
+                item.Add(new Icon(icons[u]).Classes("os-icon-sm"));
+                item.Add(WhyCard.Glyph(() => Core.Explain.WhyBuilders.Demand(DevelopmentSystem.LastDemand, use), HudSlot.Lens));
+                row.Add(item);
+            }
+
+            return row;
         }
 
         // One series colour a use (homes, shops, offices, industry, farms), in the palette in force (#487).
@@ -375,6 +397,9 @@ namespace OpenSquare.UI
                 Name = "growth", Usage = "[on|off]", Help = "Turns developers building on zoned plots on or off on this computer.",
                 Run = args =>
                 {
+                    // A switch on this computer only: in a shared game the other players' cities would go on growing (#1016).
+                    if (args.Length > 0 && OpenSquare.Commands.Multiplayer.MultiplayerRuntime.InSession)
+                        return Translations.T("Growth can only be switched off in a game of your own, not in a shared one.");
                     if (args.Length > 0) DevelopmentSystem.Enabled = args[0].ToLowerInvariant() != "off";
                     return DevelopmentSystem.Enabled ? Translations.T("Developers are building.") : Translations.T("Developers are not building.");
                 },

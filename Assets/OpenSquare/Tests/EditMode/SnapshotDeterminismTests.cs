@@ -48,6 +48,7 @@ namespace OpenSquare.Tests
     /// scripting assemblies), or with <c>everySystem</c> false a small set:
     /// commands, lanes, traffic, transport, weather and utilities.</para>
     /// </summary>
+    [Category(TestCategories.Slow)]
     public class SnapshotDeterminismTests
     {
         public enum Scene

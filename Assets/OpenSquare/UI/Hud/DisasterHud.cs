@@ -63,7 +63,7 @@ namespace OpenSquare.UI
                 }
 
                 int seen = Index();
-                var dropdown = new DropdownField(names, seen) { name = "disaster-" + id };
+                var dropdown = Ui.PlainChoices(new DropdownField(names, seen) { name = "disaster-" + id });
                 dropdown.RegisterValueChangedCallback(_ =>
                 {
                     if (dropdown.index >= 0) choose(id, steps[dropdown.index]);
@@ -110,6 +110,7 @@ namespace OpenSquare.UI
         {
             // The shared frame in the manage slot (issue #456); its id is the tool's, so Esc closes it.
             s_Frame = new PanelFrame("city.options", HudSlot.Manage, IconKind.Settings, "Disasters and ruins");
+            s_Frame.SetHelp();
             s_Frame.Root.AddToClassList("os-city-options");
             s_Panel = s_Frame.Root;
             VisualElement body = s_Frame.Body;
@@ -425,10 +426,10 @@ namespace OpenSquare.UI
                 foreach (DisasterKind k in DisasterRegistry.Default.All)
                 {
                     string id = k.Id;
-                    var b = new Button(() => s_Tool.Arm(s_Tool.KindId == id ? null : id))
+                    var b = Ui.Plain(new Button(() => s_Tool.Arm(s_Tool.KindId == id ? null : id))
                     {
                         text = k.GodModeOnly ? Translations.T("{0} (god mode only)", Translations.T(k.Name)) : Translations.T(k.Name),
-                    };
+                    });
                     b.AddToClassList("os-button");
                     b.SetSelected(id == armed);
                     s_Kinds.Add(b);

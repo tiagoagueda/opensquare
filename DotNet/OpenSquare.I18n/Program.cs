@@ -12,6 +12,9 @@ namespace OpenSquare.I18n
     /// osi18n: the string tools.
     ///   extract           write Assets/StreamingAssets/Languages/opensquare.pot from the code
     ///   check             fail on hard-coded text and a stale template; warn about broken language files
+    ///   lint-notes [--write-baseline]
+    ///                     list texts that want a translator note and have none, and notes whose
+    ///                     max-length the English already breaks; fails on a new one (#870)
     ///   audit             also list word-like literals that are neither translated nor clearly technical
     ///   update CODE [--name "Native name"]
     ///                     create or refresh Assets/StreamingAssets/Languages/CODE.po from the template
@@ -55,11 +58,13 @@ namespace OpenSquare.I18n
                     return 0;
                 case "check":
                     return Check(root, Console.Out);
+                case "lint-notes":
+                    return LintNotes(root, list.Contains("--write-baseline"), Console.Out);
                 case "update" when list.Count >= 2:
                     string name = TakeOption(list, "--name");
                     return Update(root, list[1], name);
                 default:
-                    Console.WriteLine("osi18n extract | check | update CODE [--name \"Native name\"]   (docs/TRANSLATING.md)");
+                    Console.WriteLine("osi18n extract | check | lint-notes [--write-baseline] | update CODE [--name \"Native name\"]   (docs/TRANSLATING.md)");
                     return command == "help" ? 0 : 2;
             }
         }
@@ -131,10 +136,11 @@ namespace OpenSquare.I18n
         /// template. They fail the tests and "check". The language files'
         /// are <see cref="TranslationWarnings"/>.
         /// </summary>
-        public static List<string> Problems(string root)
+        /// <param name="scanner">A <see cref="Scan"/> of this root already made, or null to make one.</param>
+        public static List<string> Problems(string root, StringScanner scanner = null)
         {
             var problems = new List<string>();
-            StringScanner scanner = Scan(root);
+            scanner ??= Scan(root);
             problems.AddRange(scanner.Findings.Select(f => f.ToString()));
 
             string expected = Template.Build(scanner.Texts).Write();
@@ -192,6 +198,45 @@ namespace OpenSquare.I18n
             return problems.Count == 0 ? 0 : 1;
         }
 
+        public static string BaselineFile(string root) => Path.Combine(root, NoteLint.BaselinePath.Replace('/', Path.DirectorySeparatorChar));
+
+        /// <summary>The note problems the tests fail on: new texts without a note, and texts longer than their limit (see <see cref="NoteLint"/>).</summary>
+        /// <param name="scanner">A <see cref="Scan"/> of this root already made, or null to make one.</param>
+        public static List<string> NoteProblems(string root, StringScanner scanner = null) =>
+            NoteLint.Problems(Template.Build((scanner ?? Scan(root)).Texts), NoteLint.ReadBaseline(BaselineFile(root)));
+
+        /// <summary>lint-notes: the count of texts with no note, how many the baseline excuses, and the rest in full.</summary>
+        public static int LintNotes(string root, bool writeBaseline, TextWriter output)
+        {
+            PoFile template = Template.Build(Scan(root).Texts);
+            List<string> missing = NoteLint.Missing(template);
+            string baselinePath = BaselineFile(root);
+            if (writeBaseline)
+            {
+                NoteLint.WriteBaseline(baselinePath, missing);
+                output.WriteLine($"{missing.Count} texts without a note written to {Relative(root, baselinePath)}");
+                return 0;
+            }
+
+            HashSet<string> baseline = NoteLint.ReadBaseline(baselinePath);
+            int noted = template.Messages.Count(m => !m.IsHeader && m.ExtractedComments.Count > 0);
+            output.WriteLine($"{template.Messages.Count} texts, {noted} with a note; {missing.Count} short or placeholder texts have none ({missing.Count(baseline.Contains)} in the baseline).");
+            int stale = baseline.Count - missing.Count(baseline.Contains);
+            if (stale > 0)
+            {
+                output.WriteLine($"{stale} baseline line(s) no longer need to be there: run  lint-notes --write-baseline  to shrink it.");
+            }
+
+            List<string> problems = NoteLint.Problems(template, baseline);
+            foreach (string p in problems)
+            {
+                output.WriteLine(p);
+            }
+
+            output.WriteLine(problems.Count == 0 ? "No new texts without a note." : $"{problems.Count} note problem(s). See docs/TRANSLATING.md, \"Notes for translators\".");
+            return problems.Count == 0 ? 0 : 1;
+        }
+
         static int Update(string root, string language, string nativeName)
         {
             string code = LanguageCode.Normalise(language);
@@ -241,47 +286,47 @@ namespace OpenSquare.I18n
                 switch (command)
                 {
                     case "package-template":
-                    {
-                        string folder = WritableFolder(path, output);
-                        if (folder == null) return 1;
-                        PoFile template = PackageTranslations.Template(package);
-                        string file = Path.Combine(folder, package.Id + ".pot");
-                        File.WriteAllText(file, template.Write(), s_Utf8);
-                        output.WriteLine($"{template.Messages.Count} texts written to {file}");
-                        foreach (string e in PackageTranslations.NotEnglish(package)) output.WriteLine("error: " + e);
-                        return 0;
-                    }
-
-                    case "package-update":
-                    {
-                        string code = LanguageCode.Normalise(args[2]);
-                        if (code.Length == 0)
                         {
-                            output.WriteLine($"osi18n: '{args[2]}' is not a language code");
-                            return 2;
+                            string folder = WritableFolder(path, output);
+                            if (folder == null) return 1;
+                            PoFile template = PackageTranslations.Template(package);
+                            string file = Path.Combine(folder, package.Id + ".pot");
+                            File.WriteAllText(file, template.Write(), s_Utf8);
+                            output.WriteLine($"{template.Messages.Count} texts written to {file}");
+                            foreach (string e in PackageTranslations.NotEnglish(package)) output.WriteLine("error: " + e);
+                            return 0;
                         }
 
-                        string folder = WritableFolder(path, output);
-                        if (folder == null) return 1;
-                        string file = Path.Combine(folder, code + ".po");
-                        PoFile existing = File.Exists(file) ? PoFile.Parse(TranslationSource.StripBom(File.ReadAllText(file))) : null;
-                        PoFile updated = Template.Update(PackageTranslations.Template(package), existing, code, name);
-                        updated.Headers["Project-Id-Version"] = $"{package.Id} {package.Version}";
-                        if (updated.HeaderComments.Count > 0) updated.HeaderComments[0] = $"{package.Id}: {name ?? code} translation.";
-                        File.WriteAllText(file, Template.Write(updated), s_Utf8);
-                        int done = updated.Messages.Count(m => m.IsTranslated && !m.IsFuzzy);
-                        output.WriteLine($"{file}: {done} of {updated.Messages.Count} texts translated");
-                        return 0;
-                    }
+                    case "package-update":
+                        {
+                            string code = LanguageCode.Normalise(args[2]);
+                            if (code.Length == 0)
+                            {
+                                output.WriteLine($"osi18n: '{args[2]}' is not a language code");
+                                return 2;
+                            }
+
+                            string folder = WritableFolder(path, output);
+                            if (folder == null) return 1;
+                            string file = Path.Combine(folder, code + ".po");
+                            PoFile existing = File.Exists(file) ? PoFile.Parse(TranslationSource.StripBom(File.ReadAllText(file))) : null;
+                            PoFile updated = Template.Update(PackageTranslations.Template(package), existing, code, name);
+                            updated.Headers["Project-Id-Version"] = $"{package.Id} {package.Version}";
+                            if (updated.HeaderComments.Count > 0) updated.HeaderComments[0] = $"{package.Id}: {name ?? code} translation.";
+                            File.WriteAllText(file, Template.Write(updated), s_Utf8);
+                            int done = updated.Messages.Count(m => m.IsTranslated && !m.IsFuzzy);
+                            output.WriteLine($"{file}: {done} of {updated.Messages.Count} texts translated");
+                            return 0;
+                        }
 
                     case "package-check":
-                    {
-                        PackageTranslationReport report = PackageTranslations.CheckFiles(package);
-                        foreach (string i in report.Infos) output.WriteLine($"{path}: info: {i}");
-                        foreach (string w in report.Warnings) output.WriteLine($"{path}: warning: {w}");
-                        foreach (string e in report.Errors) output.WriteLine($"{path}: error: {e}");
-                        return report.Errors.Count == 0 ? 0 : 1;
-                    }
+                        {
+                            PackageTranslationReport report = PackageTranslations.CheckFiles(package);
+                            foreach (string i in report.Infos) output.WriteLine($"{path}: info: {i}");
+                            foreach (string w in report.Warnings) output.WriteLine($"{path}: warning: {w}");
+                            foreach (string e in report.Errors) output.WriteLine($"{path}: error: {e}");
+                            return report.Errors.Count == 0 ? 0 : 1;
+                        }
 
                     default:
                         output.WriteLine($"osi18n: unknown command {command}");

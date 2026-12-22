@@ -165,7 +165,7 @@ namespace OpenSquare.Tests
             Assert.That(v["hill-tram"].Spec.GaugeMm, Is.EqualTo(1000), "metre gauge");
             Assert.That(v["hill-tram"].Spec.MaxGradientPercent, Is.GreaterThan(v["tram"].Spec.MaxGradientPercent));
             Assert.That(v["hill-tram"].Spec.TurningRadiusMetres, Is.LessThan(v["tram"].Spec.TurningRadiusMetres));
-            Assert.That(v.Values.Where(a => a.Mode != VehicleMode.Rail).All(a => a.Spec.GaugeMm == 0), Is.True);
+            Assert.That(v.Values.Where(a => a.Mode != VehicleMode.Rail).All(a => a.Spec.GaugeMm == OpenSquare.Core.Rail.TrackGauges.Unset), Is.True);
 
             // Small buses for quiet lines: battery-electric, assigned to lines like any bus.
             foreach (string id in new[] { "electric-midibus", "electric-minibus" })
@@ -227,6 +227,38 @@ namespace OpenSquare.Tests
             Assert.That(v["passenger-catamaran"].Passengers, Is.EqualTo(450));
             Assert.That(v["passenger-catamaran"].Spec.Seats, Is.EqualTo(400));
             Assert.That(v["passenger-catamaran"].HeightMetres, Is.LessThanOrEqualTo(9.01));
+        }
+
+        /// <summary>
+        /// The timber lorries (#943) carry logs in four layers (load-25 to load-100), as the stanchion wagons do
+        /// (#939); every other road vehicle carries what cannot be seen (a box body, a tank, passengers) and has no load parts (#944).
+        /// </summary>
+        [Test]
+        public void OnlyTheTimberLorriesShowALoadAndInFourLayers()
+        {
+            using ModPackage package = ModPackage.Open(PackageFolder());
+            int shown = 0;
+            foreach (AssetDefinition a in ReadAssets(package).Where(a => a.Mode == VehicleMode.Road))
+            {
+                GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{a.Id}/{a.Model}"));
+                List<string> layers = model.NodeNames.Where(n => ModelMotion.FromNodeName(n) == PartMotion.Load).ToList();
+                if (!a.Id.StartsWith("timber-lorry", StringComparison.Ordinal))
+                {
+                    Assert.That(layers, Is.Empty, $"{a.Id}: carries what cannot be seen");
+                    continue;
+                }
+
+                Assert.That(layers, Is.EquivalentTo(new[] { "load-25", "load-50", "load-75", "load-100" }), $"{a.Id}: the logs' layers");
+                Assert.That(a.Spec.CargoKind, Is.EqualTo("timber"));
+                Assert.That(a.WidthMetres, Is.LessThanOrEqualTo(2.56));
+                Assert.That(a.HeightMetres, Is.LessThanOrEqualTo(4.0));
+                Assert.That(layers.Count(n => ModelMotion.LoadShown(ModelMotion.LoadShare(n), 0f)), Is.EqualTo(0), $"{a.Id}: empty");
+                Assert.That(layers.Count(n => ModelMotion.LoadShown(ModelMotion.LoadShare(n), 0.5f)), Is.EqualTo(2), $"{a.Id}: half");
+                Assert.That(layers.Count(n => ModelMotion.LoadShown(ModelMotion.LoadShare(n), 1f)), Is.EqualTo(4), $"{a.Id}: full");
+                shown++;
+            }
+
+            Assert.That(shown, Is.EqualTo(2), "a rigid timber lorry and one with a trailer");
         }
 
         [Test]

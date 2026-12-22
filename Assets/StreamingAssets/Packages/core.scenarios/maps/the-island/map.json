@@ -1,0 +1,49 @@
+{
+    "Version": 2,
+    "Name": "The island",
+    "Definition": {
+        "Width": 8000.0,
+        "Length": 8000.0,
+        "CellSize": 8.0,
+        "SeaLevel": 0.0,
+        "CentreLatitude": NaN,
+        "CentreLongitude": NaN,
+        "Tide": {
+            "SpringRange": 2.0,
+            "NeapFraction": 0.5,
+            "HighWaterHour": 0.0,
+            "SpringHour": 0.0,
+            "M2Amplitude": 0.0,
+            "M2Phase": 0.0,
+            "S2Amplitude": 0.0,
+            "S2Phase": 0.0,
+            "N2Amplitude": 0.0,
+            "N2Phase": 0.0,
+            "K1Amplitude": 0.0,
+            "K1Phase": 0.0,
+            "O1Amplitude": 0.0,
+            "O1Phase": 0.0
+        },
+        "HeightOffset": -500.0,
+        "HeightStep": 0.10000000149011612
+    },
+    "Source": "procedural",
+    "Procedural": {
+        "Seed": 652401,
+        "FeatureSize": 6000.0,
+        "HillHeight": 25.0,
+        "MountainHeight": 0.0,
+        "SeaShare": 0.3499999940395355,
+        "Layout": 1,
+        "North": 1,
+        "East": 1,
+        "South": 1,
+        "West": 1,
+        "Middle": 0
+    },
+    "FlatHeight": 0.0,
+    "Attribution": "",
+    "TimeZone": "Europe/Lisbon",
+    "Climate": "",
+    "Territory": "default"
+}

@@ -1,0 +1,31 @@
+# Guide page: Electricity and water (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/NEEDS.md 'Electricity', 'Water'
+#   - docs/ECONOMY.md 'Utility bills'
+#   - UI/Hud/LensHelp.cs ('power', 'water')
+title = "Electricity and water"
+summary = "How power and water reach a building, and how to read their maps."
+keywords = ["electricity", "power", "water", "mains", "cable", "transformer", "substation", "grid", "source", "connection", "blackout", "bills"]
+panels = ["power", "water", "utility-key-Power", "utility-key-Water"]
+related = ["how-buildings-connect", "other-networks", "taxes"]
+picture = "zap"
+
+[[section]]
+title = "Electricity"
+text = "The grid arrives at a high voltage and is stepped down in stages: a grid connection or a power plant feeds a substation or transformer, which feeds the street cables. A type needs the line it joins, and the tool lists what a type needs before you place it. A street is fed only when cabled roads lead all the way back to a transformer."
+
+[[section]]
+title = "Water"
+text = "A water source such as a bulk connection, a well or a river intake feeds mains. Some sources need power, and a raw-water intake needs a treatment works. Reservoirs and pumps smooth demand and lift water. A building takes water from the main under its street."
+
+[[section]]
+title = "Reading the maps"
+text = "In the Electricity and Water map modes, lines show how loaded they are, and buildings show whether they are supplied. The legend ends with how to improve it. A dark building is the first thing to look for."
+
+[[section]]
+title = "Bills"
+text = "Each household and firm pays for what it uses at the ruleset's tariffs. You are paid when the city runs that part of the network itself, and a concession or the state is paid otherwise."
+
+[[section]]
+title = "Learn by doing"
+text = "The lesson on electricity and water takes you through both."

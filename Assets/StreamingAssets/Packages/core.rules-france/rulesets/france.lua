@@ -52,6 +52,8 @@ return {
   -- The hierarchy: maire, adjoints with délégations, intercommunalité,
   -- département, région, État (governance/france.lua in this package).
   governance = "france",
+  -- The challenges the state offers (issue #651, docs/RULESETS.md "Challenges").
+  challenges = "challenges/france.lua",
 
   -- Elections ------------------------------------------------------------
   -- Municipales every six years (last held 15 and 22 March 2026), on
@@ -392,9 +394,11 @@ return {
       { id = "rue",       name = "Rue",                     owner = "municipality", urban = true, game_class = "local", speed_limit = 50, design_speed = 40, max_grade = 0.12 },
       { id = "boulevard", name = "Boulevard",               owner = "municipality", urban = true, game_class = "arterial", speed_limit = 50, design_speed = 60, max_grade = 0.08 },
       { id = "vc",        name = "Voie communale",          owner = "municipality", game_class = "rural", speed_limit = 80, heavy_speed_limit = 80, design_speed = 60, max_grade = 0.07 },
-      { id = "rd",        name = "Route départementale",    owner = "state", game_class = "trunk", speed_limit = 80, heavy_speed_limit = 80, design_speed = 80, max_grade = 0.06, min_clearance = 4.75 },
+      { id = "rd",        name = "Route départementale",    owner = "state", game_class = "trunk", speed_limit = 80, heavy_speed_limit = 80, design_speed = 80, max_grade = 0.06, min_clearance = 4.75,
+        link_max_grade = 0.08, link_design_speed = 50 },   -- its bretelles (#1244)
       { id = "voie_express", name = "Route express (2x2 voies)", owner = "state", speed_limit = 110, heavy_speed_limit = 80, design_speed = 110, max_grade = 0.06, min_curve_radius = 400, min_clearance = 4.75 },
       { id = "autoroute", name = "Autoroute",               owner = "state", game_class = "motorway", speed_limit = 130, heavy_speed_limit = 90, design_speed = 130, max_grade = 0.05, min_clearance = 4.75,
+        link_max_grade = 0.07, link_design_speed = 60,   -- its bretelles (#1244): steeper and slower than the road
         lorry_offside_ban_from = 3 },   -- R412-25: over 3.5 t, not in the leftmost lane with three or more each way
     },
   },

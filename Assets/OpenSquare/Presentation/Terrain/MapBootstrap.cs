@@ -1,6 +1,7 @@
 using OpenSquare.Core.Localization;
 using System.Globalization;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Terrain.Import;
 using OpenSquare.Presentation.Cameras;
 using OpenSquare.Presentation.Debugging;
 using Unity.Mathematics;
@@ -12,13 +13,22 @@ namespace OpenSquare.Presentation.Terrain
     /// Opens a map when the scene starts, until there is a main menu:
     ///
     ///   -osmap folder                  a map folder written by MapStorage or the importer
-    ///   -osnewmap width,length[,seed[,sides[,middle[,water[,hills[,mountains]]]]]]
+    ///   -osnewmap width,length[,seed[,sides[,middle[,water[,hills[,mountains[,scale[,base[,coast[,rivers]]]]]]]]]]
     ///                                  a new invented map, sizes in metres; the layout (issue #892) is four letters
     ///                                  for the north, east, south and west sides (l land, s sea, r river, m mountains)
     ///                                  or "any" (the default), the middle (land or lake), the water level 0 to 1, and
     ///                                  the hills' and mountains' heights in metres; a part may be left empty, e.g.
     ///                                  -osnewmap 8000,8000,7,srlm,lake,0.4
     ///   -osrealmap lat,lon,width,length[,name[,cell]]  a real place, downloaded and built on first use (cell: grid spacing, 8 m by default)
+    ///   -osrealmaplayers water,streets[,...]  with -osrealmap, only these layers are downloaded and imported
+    ///                                  (<see cref="RealMapLayers"/>; every layer without it). A map already built is opened as it is.
+    ///   -osoffline                     nothing is downloaded (Overpass, Geofabrik, elevation, map tiles): each refusal logs what was
+    ///                                  wanted, and the import goes on with what is cached (issue #1239)
+    ///   -osextract file.osm.pbf        every street and rail query is answered from this file: no list of regions, no download, no age check
+    ///   -osrealmaphighways motorway,trunk  with -osrealmap, only these highway classes (and their links) become streets; railways are left out unless the list names rail (motorway,trunk,rail)
+    ///
+    /// After -osmap or -osrealmap, <see cref="CommandLineMapOpened"/> is raised: the UI starts
+    /// the import of the existing city there when -osimportcity asks (issue #1098).
     ///
     /// With neither, an invented 24 km by 16 km map. Puts the camera over land
     /// near the middle and hides the scene's flat placeholder ground.
@@ -32,11 +42,47 @@ namespace OpenSquare.Presentation.Terrain
         /// <summary>Where the camera started: a dry, fairly level spot near the middle of the map.</summary>
         public static float3 StartPoint { get; private set; }
 
+        /// <summary>
+        /// A map folder was opened from the command line (-osmap, -osrealmap) as a new game, its
+        /// landmarks queued: what <c>GameFlow</c> does before it imports the existing city.
+        /// </summary>
+        public static event System.Action CommandLineMapOpened;
+
+        static bool s_SwitchesWrong;
+
+        /// <summary>
+        /// Puts -osoffline, -osextract and -osrealmaphighways in force before any scene loads (issue #1239), so a build from
+        /// the menu obeys them too. A wrong one is logged and the game quits, as for -osrealmaplayers.
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void ApplyImportSwitches()
+        {
+            s_SwitchesWrong = false;
+            bool offline = DevCommandLine.Has("-osoffline");
+            string extract = DevCommandLine.Value("-osextract");
+            string highways = DevCommandLine.Value("-osrealmaphighways");
+            if (!offline && extract == null && highways == null) return;
+            if (!MapServices.UseImportSwitches(offline, extract, highways, out string error))
+            {
+                Debug.LogError($"OpenSquare: {error}");
+                s_SwitchesWrong = true;
+                Application.Quit(2);
+                return;
+            }
+
+            Debug.Log($"OpenSquare: import switches: offline={offline}, extract={extract ?? "none"}, highways={(RealMapHighways.Current != null ? RealMapHighways.Current.Describe() : "all (rails in)")}");
+        }
+
         void Awake()
         {
+            if (!MapSession.HasMap && OpenFromCommandLine())
+            {
+                CommandLineMapOpened?.Invoke();
+            }
+
             if (!MapSession.HasMap)
             {
-                OpenFromCommandLine();
+                return; // a switch was wrong and the player is quitting
             }
 
             GameObject placeholder = GameObject.Find("Ground");
@@ -49,8 +95,10 @@ namespace OpenSquare.Presentation.Terrain
             FindAnyObjectByType<RtsCameraController>()?.SetView(StartPoint, 20f, 900f);
         }
 
-        static void OpenFromCommandLine()
+        /// <summary>Opens the map the command line names; true when it is a map folder (-osmap, -osrealmap).</summary>
+        static bool OpenFromCommandLine()
         {
+            if (s_SwitchesWrong) return false; // -osextract or -osrealmaphighways was wrong, and the game is quitting
             // -osrealmap lat,lon,width,length[,name[,cell]]: download and build a real place, then open it.
             string real = DevCommandLine.Value("-osrealmap");
             if (real != null)
@@ -61,22 +109,50 @@ namespace OpenSquare.Presentation.Terrain
                 float cell = p.Length > 5 ? float.Parse(p[5], CultureInfo.InvariantCulture) : OpenSquare.Core.Terrain.Import.GridSpacing.Default;
                 string output = System.IO.Path.Combine(MapStorage.DefaultMapsFolder, OpenSquare.Core.Terrain.Import.GridSpacing.FolderName(name, cell));
                 // map.json is written last (the builder stages the map, issue #530), so its presence means a whole map.
+                // -osrealmaplayers water,streets (#1098): only those layers; a stress test of the road network needs no buildings.
+                RealMapLayers layers = RealMapLayers.All;
+                string layerList = DevCommandLine.Value("-osrealmaplayers");
+                if (layerList != null && !RealMapLayers.TryParse(layerList, out layers, out string layerError))
+                {
+                    Debug.LogError($"OpenSquare: -osrealmaplayers: {layerError}");
+                    Application.Quit(2);
+                    return false;
+                }
+
                 if (!System.IO.File.Exists(System.IO.Path.Combine(output, MapStorage.MapFileName)))
                 {
+                    if (layerList != null) Debug.Log($"OpenSquare: building '{name}' with the layers {layers}");
                     var builder = new OpenSquare.Core.Terrain.Import.RealMapBuilder(
                         System.IO.Path.Combine(Application.persistentDataPath, "Cache"));
                     builder.Status += message => Debug.Log("OpenSquare: " + message);
                     // Blocks the first frame; a loading screen comes with the main menu.
-                    builder.Build(name,
-                        double.Parse(p[0], CultureInfo.InvariantCulture), double.Parse(p[1], CultureInfo.InvariantCulture),
-                        float.Parse(p[2], CultureInfo.InvariantCulture), float.Parse(p[3], CultureInfo.InvariantCulture),
-                        output, cell);
+                    try
+                    {
+                        builder.Build(name,
+                            double.Parse(p[0], CultureInfo.InvariantCulture), double.Parse(p[1], CultureInfo.InvariantCulture),
+                            float.Parse(p[2], CultureInfo.InvariantCulture), float.Parse(p[3], CultureInfo.InvariantCulture),
+                            output, cell, includeWater: layers.Water, includeLandUse: layers.LandUse, includeBoundary: layers.Boundary,
+                            includeBuildings: layers.Buildings, includeStreets: layers.Streets, includePlots: layers.Plots, includeGeology: layers.Geology,
+                            includeSeaFloor: layers.SeaFloor);
+                    }
+                    catch (System.Exception e)
+                    {
+                        // Not an empty flat world in its place, waiting for nothing (#1098): say so and quit.
+                        Debug.LogException(e);
+                        Debug.LogError($"OpenSquare: -osrealmap: '{name}' could not be built: {e.GetBaseException().Message}");
+                        Application.Quit(2);
+                        return false;
+                    }
+                }
+                else if (layerList != null)
+                {
+                    Debug.LogWarning($"OpenSquare: -osrealmaplayers: '{output}' is built already, so it opens with the layers it has; delete the folder to build it again");
                 }
 
                 MapSession.Open(MapStorage.Load(output, out string loadedName), loadedName, output);
                 int placed = OpenSquare.Commands.PlaceAssetsCommand.EnqueueRealWorld();
                 if (placed > 0) Debug.Log($"OpenSquare: placing {placed} real-world landmark(s) on '{loadedName}'");
-                return;
+                return true;
             }
 
             string folder = DevCommandLine.Value("-osmap");
@@ -88,7 +164,7 @@ namespace OpenSquare.Presentation.Terrain
                 // A new game on this map, as from the menu: its real landmarks stand where they stand in reality.
                 int landmarks = OpenSquare.Commands.PlaceAssetsCommand.EnqueueRealWorld();
                 if (landmarks > 0) Debug.Log($"OpenSquare: placing {landmarks} real-world landmark(s) on '{name}'");
-                return;
+                return true;
             }
 
             float width = DefaultWidth, length = DefaultLength;
@@ -105,12 +181,14 @@ namespace OpenSquare.Presentation.Terrain
                 }
             }
 
-            ProceduralSettings ground = ProceduralSettings.Default(seed);
+            ProceduralSettings ground = ProceduralSettings.Fresh(seed); // worn by water, with rivers and lakes (#959)
+            ground.Woods = WoodsAmount.Bare; // scripted maps stay bare unless the woods part asks (#956)
             string[] layout = spec?.Split(',');
             if (layout != null && layout.Length > 3 && !MapLayoutSpec.TryParse(layout, 3, ref ground, out string layoutError))
             {
                 Debug.LogWarning($"OpenSquare: -osnewmap layout ignored: {layoutError}");
-                ground = ProceduralSettings.Default(seed);
+                ground = ProceduralSettings.Fresh(seed);
+                ground.Woods = WoodsAmount.Bare;
             }
 
             MapDefinition definition = MapDefinition.Create(width, length);
@@ -128,6 +206,8 @@ namespace OpenSquare.Presentation.Terrain
             {
                 setup.CityName = Core.Naming.CityNameCatalog.Current.Generate(Core.Naming.CityNameCatalog.RulesetCountry, seed);
             }
+
+            return false;
         }
 
         /// <summary>Spirals out from the centre until it finds dry land that is not steep.</summary>

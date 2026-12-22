@@ -223,7 +223,7 @@ namespace OpenSquare.UI
             }
 
             Electrification e = kind == RailKind.Metro ? Electrification.ThirdRail : Electrification.Overhead;
-            int gauge = 0;
+            int gauge = TrackGauges.Unset;
             TunnelShape shape = TunnelShape.Circular;
             TunnelLayout layout = TunnelLayout.SingleBore;
             for (int i = 3; i < args.Length; i++)

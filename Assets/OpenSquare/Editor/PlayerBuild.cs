@@ -4,8 +4,10 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using OpenSquare.Core.Licences;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
+using BuildInfo = OpenSquare.Core.BuildInfo; // not any editor type of the same name
 
 namespace OpenSquare.Editor
 {
@@ -28,10 +30,12 @@ namespace OpenSquare.Editor
 
         /// <summary>
         /// Environment variable holding the version a build carries
-        /// (<c>Application.version</c>), such as <c>0.1.0-alpha</c>. The release
-        /// workflow (.forgejo/workflows/release.yml, issue #846) sets it from the
-        /// tag; unset, the build keeps the project's <c>bundleVersion</c>. The
-        /// project's value is put back after the build.
+        /// (<c>Application.version</c> and <see cref="BuildInfo.Version"/>), such
+        /// as <c>0.1.0-alpha</c>. The release workflow
+        /// (.forgejo/workflows/release.yml, issue #846) sets it from the tag;
+        /// unset, the build is <see cref="BuildInfo.DevVersion"/> and keeps the
+        /// project's <c>bundleVersion</c>. The project's value is put back after
+        /// the build.
         /// </summary>
         public const string VersionVariable = "OPENSQUARE_VERSION";
 
@@ -193,9 +197,81 @@ namespace OpenSquare.Editor
                 Debug.LogError($"OpenSquare: the build has no {LicenceFiles.FolderName} folder next to the executable.");
             }
 
-            if (Application.isBatchMode && (report.summary.result != BuildResult.Succeeded || !licences))
+            // BuildInfoStep stamps the build (issue #1008); one without its stamp cannot say which build it is.
+            string streaming = PackBasePackages.StreamingAssetsFolder(report);
+            bool stamped = streaming != null && File.Exists(Path.Combine(streaming, BuildInfo.FileName));
+            if (report.summary.result == BuildResult.Succeeded && !stamped)
+            {
+                Debug.LogError($"OpenSquare: the build has no {BuildInfo.FileName} in StreamingAssets.");
+            }
+
+            if (Application.isBatchMode && (report.summary.result != BuildResult.Succeeded || !licences || !stamped))
             {
                 EditorApplication.Exit(1);
+            }
+        }
+    }
+
+    /// <summary>
+    /// After every player build, writes <see cref="BuildInfo.FileName"/> into
+    /// the player's StreamingAssets (issue #1008): the version
+    /// (<see cref="PlayerBuild.VersionVariable"/>, else
+    /// <see cref="BuildInfo.DevVersion"/>), the commit (<c>git rev-parse
+    /// HEAD</c>, else read from the working tree), the date and whether it is
+    /// a release. Every build gets it, from the command line, CI or the Build
+    /// Profiles window; <see cref="PlayerBuild"/> refuses a batch build
+    /// without it.
+    /// </summary>
+    public sealed class BuildInfoStep : IPostprocessBuildWithReport
+    {
+        public int callbackOrder => 0;
+
+        public void OnPostprocessBuild(BuildReport report)
+        {
+            string streaming = PackBasePackages.StreamingAssetsFolder(report);
+            if (streaming == null)
+            {
+                Debug.LogWarning($"OpenSquare: {report.summary.platform} is not a desktop player; no {BuildInfo.FileName} written.");
+                return;
+            }
+
+            string version = Environment.GetEnvironmentVariable(PlayerBuild.VersionVariable)?.Trim();
+            if (string.IsNullOrEmpty(version) || !BuildInfo.IsVersion(version))
+            {
+                version = BuildInfo.DevVersion;
+            }
+
+            string commit = GitHead() ?? BuildInfo.ReadGitCommit(ProjectFolder) ?? BuildInfo.UnknownCommit;
+            Directory.CreateDirectory(streaming);
+            File.WriteAllText(Path.Combine(streaming, BuildInfo.FileName),
+                BuildInfo.Format(version, commit, DateTime.UtcNow, PlayerBuild.IsReleaseBuild));
+            Debug.Log($"OpenSquare: stamped the build {version} ({BuildInfo.ShortOf(commit)}, {(PlayerBuild.IsReleaseBuild ? "release" : "dev")}).");
+        }
+
+        static string ProjectFolder => Path.GetDirectoryName(Application.dataPath);
+
+        /// <summary>The commit git says is checked out, or null without git.</summary>
+        static string GitHead()
+        {
+            try
+            {
+                var start = new System.Diagnostics.ProcessStartInfo("git", "rev-parse HEAD")
+                {
+                    WorkingDirectory = ProjectFolder,
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    CreateNoWindow = true,
+                };
+                using System.Diagnostics.Process git = System.Diagnostics.Process.Start(start);
+                if (git == null) return null;
+                string output = git.StandardOutput.ReadToEnd().Trim();
+                if (!git.WaitForExit(10_000) || git.ExitCode != 0) return null;
+                return BuildInfo.IsCommit(output) ? output : null;
+            }
+            catch (Exception e) when (e is System.ComponentModel.Win32Exception || e is InvalidOperationException || e is IOException)
+            {
+                return null;
             }
         }
     }

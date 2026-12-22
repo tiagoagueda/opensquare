@@ -10,13 +10,15 @@ namespace OpenSquare.Simulation.Transport
     /// the month its riders are counted for, then every line by persistent id
     /// with its number, type, colour, cost, riders and fares this month and
     /// last, and its stations and towers as built. Cabins are not saved: where
-    /// they are follows from the clock. A save without the section opens with none.
+    /// they are follows from the clock. From version 2 each support says
+    /// whether it is an angle station without passengers or a tower turning
+    /// the line (#1144). A save without the section opens with none.
     /// </summary>
     [SaveSection]
     public sealed class RopewaySaveSection : SaveSection
     {
         public override string Id => "transport.ropeways";
-        public override int Version => 1;
+        public override int Version => 2;
 
         /// <summary>After the transport facilities.</summary>
         public override int Order => 161;
@@ -51,6 +53,8 @@ namespace OpenSquare.Simulation.Transport
                 {
                     w.Write(s.Position);
                     w.Out.Write(s.Station);
+                    w.Out.Write(s.Angle);
+                    w.Out.Write(s.Turning);
                 }
             }
         }
@@ -85,7 +89,14 @@ namespace OpenSquare.Simulation.Transport
                 DynamicBuffer<CableCarSupport> buffer = em.AddBuffer<CableCarSupport>(e);
                 for (int s = 0; s < supports; s++)
                 {
-                    buffer.Add(new CableCarSupport { Position = r.ReadFloat3(), Station = r.In.ReadBoolean() });
+                    // Object initialisers run in order.
+                    buffer.Add(new CableCarSupport
+                    {
+                        Position = r.ReadFloat3(),
+                        Station = r.In.ReadBoolean(),
+                        Angle = r.Version >= 2 && r.In.ReadBoolean(),
+                        Turning = r.Version >= 2 && r.In.ReadBoolean(),
+                    });
                 }
             }
 

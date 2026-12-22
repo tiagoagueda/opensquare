@@ -19,8 +19,8 @@ namespace OpenSquare.Commands.Net
     /// editor may set (Approved, Editor, InScenarioEditor, Scripted, Context,
     /// Authority, CapacityOverride; issue #499), which a decoded command has
     /// at their peer value whatever the sender put there. Decoding refuses
-    /// NaN and infinities in a command's own numbers (unless
-    /// [AllowNonFinite]) and a command whose
+    /// NaN and infinities in a command's numbers at any depth (unless
+    /// [AllowNonFinite], issue #1070) and a command whose
     /// <see cref="IValidatedCommand.Validate"/> finds it out of bounds, since
     /// no constructor runs (issue #500). A trusted C#
     /// plugin's commands are added with <see cref="Register"/>; Lua plugins

@@ -60,6 +60,9 @@ namespace OpenSquare.Core.Roads
         static readonly float[] s_Clearance = new float[8];
         static bool s_Set;
 
+        /// <summary>Each class's slip-road grade from the ruleset (issue #1244); 0 where it names none.</summary>
+        static readonly float[] s_LinkMaxGrade = new float[8];
+
         /// <summary>
         /// Sets the limits from the ruleset in force: <paramref name="limits"/>
         /// gives the grade (fraction) and clearance (metres) for a class, or null
@@ -91,20 +94,55 @@ namespace OpenSquare.Core.Roads
             s_Set = true;
         }
 
-        public static void Reset() => s_Set = false;
+        public static void Reset()
+        {
+            s_Set = false;
+            Array.Clear(s_LinkMaxGrade, 0, s_LinkMaxGrade.Length);
+        }
+
+        /// <summary>
+        /// Sets the slip roads' grades from the ruleset in force (issue #1244): <paramref name="linkGrade"/> gives the
+        /// grade (fraction) a class's links (<c>motorway_link</c>, <c>trunk_link</c>...) may climb, or null where the
+        /// ruleset names none, and those links climb as their road does. Null clears them all.
+        /// </summary>
+        public static void SetLinkGrades(Func<RoadClass, float?> linkGrade)
+        {
+            for (int i = 0; i < s_LinkMaxGrade.Length; i++)
+            {
+                float? g = linkGrade?.Invoke((RoadClass)i);
+                s_LinkMaxGrade[i] = g is float v && v > 0f ? v : 0f;
+            }
+        }
 
         /// <summary>Steepest grade a road of this class may have, as a fraction (0.08 = 8 %).</summary>
         public static float MaxGrade(RoadClass roadClass) =>
             s_Set && (int)roadClass < s_MaxGrade.Length ? s_MaxGrade[(int)roadClass] : DefaultMaxGrade;
+
+        /// <summary>
+        /// Steepest grade a road of this class may have, as a fraction; a slip road (<paramref name="link"/>,
+        /// <c>CrossSection.Link</c>, issue #1244) the ruleset's link grade for its class, or its class's where the
+        /// ruleset names none (a ruleset's <c>link_max_grade</c>).
+        /// </summary>
+        public static float MaxGrade(RoadClass roadClass, bool link)
+        {
+            if (link && (int)roadClass >= 0 && (int)roadClass < s_LinkMaxGrade.Length && s_LinkMaxGrade[(int)roadClass] > 0f)
+            {
+                return s_LinkMaxGrade[(int)roadClass];
+            }
+
+            return MaxGrade(roadClass);
+        }
 
         /// <summary>Clear height a road of this class needs under a structure over it, in metres.</summary>
         public static float MinClearance(RoadClass roadClass) =>
             s_Set && (int)roadClass < s_Clearance.Length ? s_Clearance[(int)roadClass] : DefaultClearance;
 
         /// <summary>
-        /// How far below the ground a tunnelled road must run to be in a tunnel:
-        /// its clear height, the roof and the least cover over it. Shallower, it
-        /// runs in a cutting.
+        /// A road's clear height, a tunnel roof and the least cover over it: the
+        /// least depth a tunnel of this class could start at. What decides where a
+        /// tunnelled road or railway is in its tunnel is the box actually dug for
+        /// its cross-section, UndergroundTunnels.TunnelFrom (#1096), which is
+        /// deeper (equipment space, walls, wires, a railway's overhead line).
         /// </summary>
         public static float TunnelFrom(RoadClass roadClass) => MinClearance(roadClass) + TunnelRoof + TunnelMinCover;
 

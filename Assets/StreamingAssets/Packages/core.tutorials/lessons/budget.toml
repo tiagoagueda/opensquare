@@ -1,0 +1,39 @@
+# Lesson: the budget (issue #643). The text holds in every region: who may
+# change a tax, and the debt limit, come from the ruleset, so the lesson tells
+# the player to read them on the panel instead of naming them.
+# Facts: docs/ECONOMY.md "Municipal budget", "Credit rating", "Budget shares
+# per department"; UI/Economy/EconomyPanels.cs (the Budget tab).
+name = "The budget"
+description = "Read the month's money, share the budget between departments, change a tax and see where loans are."
+icon = "coins"
+order = 12
+lesson = true
+panel = "economy.budget"
+
+[open]
+title = "Open Finances"
+text = "Open Finances from its tile on the rail on the right. It has four tabs: Treasury, Budget, Incentives and Concessions."
+highlight = "economy.budget"
+tool = "economy.budget"
+
+[net]
+title = "Read the month"
+text = "On the Budget tab, the top row gives the balance, the income and spending of last month, the debt next to the legal limit, and the credit rating. Where income is below spending, the balance falls. The lists below say where the money came from and went. Press Next."
+highlight = "#economy.budget/budget"
+
+[shares]
+title = "Share it out"
+text = "Under Departments, press the plus at the foot to share the budget out between departments, or move a share with its plus and minus. If a department spends more than its share, roads put maintenance off, transport cuts its service, and utilities and services overspend with a warning. You can stop sharing it out again at any time."
+highlight = "#economy.budget/budget"
+command = "SetBudgetSharesCommand"
+
+[tax]
+title = "Change a tax"
+text = "Under Taxes, each tax has a minus and a plus inside the range the ruleset allows. Some rulesets let the mayor decide alone; others send the change to the assembly as a proposal, and it takes effect once passed. A tax set by the state is shown but cannot be changed. Change one now. The Politics lesson shows how proposals are decided."
+highlight = "#economy.budget/budget"
+command = "SetTaxRateCommand"
+
+[loans]
+title = "Where loans are"
+text = "Under Loans, each offer shows the amount, the bank's yearly rate and the credit rating you would have after it. The rate rises as the debt nears the legal limit. You do not need to borrow now. Press Next to finish."
+highlight = "#economy.budget/budget"

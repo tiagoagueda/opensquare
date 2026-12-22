@@ -7,10 +7,12 @@ owners.
 
 Every art, audio or font file not made for this project is listed here with its
 author, source and license. Allowed licenses: CC0, CC BY (with attribution here).
-No Asset Store content.
+One exception, decided for #1165: the Noto Emoji images of the picture code,
+under the Apache License 2.0. No Asset Store content.
 
 | File or folder | Author | Source | License |
 | --- | --- | --- | --- |
+| `Assets/StreamingAssets/SessionCode/pictures.png` (256 Noto Emoji images, scaled to 64 pixels and put in one atlas by `Tools/sessioncode/build_pictures.py`: the multiplayer picture code, #1165) | Google LLC and the Noto Emoji contributors | https://github.com/googlefonts/noto-emoji at commit 41e31b110b4eb929dffb410264694a06205b7ad7 | Apache-2.0, text in `NotoEmoji/LICENSE.txt` |
 
 ## Sounds and music
 
@@ -30,12 +32,15 @@ to the files. One exception, decided for #586: libgit2, under the GPL version
 2 with its linking exception, which allows shipping it linked into the game
 unchanged.
 
+The precompiled files' versions and SHA-256 are also in `Tools/ci/third-party-binaries.json`,
+which CI checks; how to replace one is in docs/CI.md, "Updating third-party binaries".
+
 | File or folder | Author | Source | License |
 | --- | --- | --- | --- |
 | `LuaCSharp/Lua.dll`, `Lua.Annotations.dll` (Lua-CSharp 0.5.8) | Yusuke Nakada | https://github.com/nuskey8/Lua-CSharp | MIT |
 | `Assets/OpenSquare/Core/Roads/Lanes/` (lane types, junction geometry, turns, crossings, conflicts and signal stages, ported from Rust to C# and changed; see `ABStreet/NOTICE.txt`) | The A/B Street contributors | https://github.com/a-b-street/abstreet and https://github.com/a-b-street/osm2streets | Apache-2.0, text in `ABStreet/LICENSE.txt` |
 | `com.unity.cloud.gltfast` 6.21.0 (Unity package, glTF loading in the asset editor preview) | Unity Technologies | https://docs.unity3d.com/Packages/com.unity.cloud.gltfast@6.21 | Apache-2.0, notice in the package's `LICENSE.md` |
-| `LuaCSharp/Microsoft.Bcl.*.dll`, `System.Runtime.CompilerServices.Unsafe.dll` | .NET Foundation | https://github.com/dotnet/runtime | MIT |
+| `LuaCSharp/Microsoft.Bcl.AsyncInterfaces.dll` (6.0.0), `Microsoft.Bcl.TimeProvider.dll` (8.0.0), `System.Runtime.CompilerServices.Unsafe.dll` (6.0.0) | .NET Foundation | https://github.com/dotnet/runtime | MIT |
 | `Assets/Plugins/LibGit2Sharp/LibGit2Sharp.dll` (LibGit2Sharp 0.32.0, the git client for content installed from git) | The LibGit2Sharp contributors | https://github.com/libgit2/libgit2sharp | MIT, text in `LibGit2Sharp/LICENSE.md` |
 | `Assets/Plugins/LibGit2Sharp/Windows`, `Linux`, `macOS` (libgit2 at commit 5853918c4c6a7b12f8becf4bd11ff4362ebb9020, unchanged, built by LibGit2Sharp.NativeBinaries 2.0.324; the macOS file joins its x64 and arm64 builds) | The libgit2 contributors | https://github.com/libgit2/libgit2 (source of that commit), https://github.com/libgit2/libgit2sharp.nativebinaries | GPL-2.0 with the linking exception; the bundled zlib, PCRE, llhttp and other parts under their own licences; all in `LibGit2Sharp/LICENSE-libgit2.txt` |
 
@@ -70,7 +75,17 @@ unchanged.
 - **Elevation**: Copernicus DEM GLO-30, (c) DLR e.V. 2010-2014 and (c) Airbus
   Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European
   Union and ESA. Each imported map records this in its `map.json`.
+- **Sea floor** (docs/MAPS.md "The sea floor", #1266): NOAA National Centers
+  for Environmental Information, DEM global mosaic: ETOPO 2022 15 Arc-Second
+  Global Relief Model (doi:10.25921/fd45-gt74) and NOAA's coastal digital
+  elevation models, public domain; over European seas, EMODnet Bathymetry
+  Consortium, EMODnet Digital Bathymetry (DTM),
+  https://emodnet.ec.europa.eu/en/bathymetry, CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/). Each imported map records
+  the grids it used in its `map.json`.
 - **Water, coastlines and land use**: (c) OpenStreetMap contributors, ODbL 1.0.
+- **Test fixtures** (`Assets/OpenSquare/Tests/EditMode/Fixtures/*.osm`, #1257):
+  cuts of OpenStreetMap, (c) OpenStreetMap contributors, ODbL 1.0.
 - **Plots** (land parcels, docs/MAPS.md "Plots"): (c) OpenStreetMap
   contributors, ODbL 1.0; in France the cadastre (plan cadastral informatisé),
   (c) DGFiP, Licence Ouverte / Etalab 2.0, through IGN's API Carto; in

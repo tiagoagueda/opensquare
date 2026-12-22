@@ -128,7 +128,7 @@ namespace OpenSquare.UI
 
                 if (step != null)
                 {
-                    yield return RunGuarded(step, outcome);
+                    yield return RunWithLimit(step, outcome, StepLimitSeconds(Split(line)));
                 }
 
                 // Refusals arrive when the command applies, a few frames on.
@@ -186,11 +186,77 @@ namespace OpenSquare.UI
             public string Detail;
             public bool Quit;
 
+            /// <summary>What the step last waited on, for the message when it runs out of time (issue #995).</summary>
+            public string Waiting;
+
             public void Fail(string why, string status = "FAIL")
             {
                 Status = status;
                 Detail = why;
             }
+        }
+
+        /// <summary>The longest a step may take in real time before the run gives up on it (issue #995): its own limit, and a margin.</summary>
+        const float LimitMargin = 30f;
+
+        /// <summary>A step with no limit of its own, such as a click, a camera move or a picture: far longer than any of them takes.</summary>
+        const float DefaultStepLimit = 300f;
+
+        /// <summary>
+        /// How long a step may take, in real seconds: the limit a waiting step names (or its default) plus a margin, so the step's
+        /// own limit and its own message come first; <see cref="DefaultStepLimit"/> for every other step. A step that goes past it
+        /// has hung (it waits on something that never happens), and the run fails it and goes on instead of waiting for ever.
+        /// </summary>
+        public static float StepLimitSeconds(string[] w)
+        {
+            if (w == null || w.Length == 0) return DefaultStepLimit;
+            float own;
+            switch (w[0])
+            {
+                case "wait": own = Arg(w, 1, 0f); break;
+                case "waitcity": own = 600f; break;
+                case "wait-days": own = Arg(w, 2, 300f); break;
+                case "wait-roads": own = Arg(w, 1, 300f); break;
+                case "wait-people": own = Arg(w, 2, 300f); break;
+                case "wait-import": own = Arg(w, 1, 1800f); break;
+                case "expect-evacuate":
+                case "expect-notices-placed": own = Arg(w, 2, 120f); break;
+                default: own = 0f; break;
+            }
+
+            return own > 0f ? own + LimitMargin : DefaultStepLimit;
+        }
+
+        static float Arg(string[] w, int at, float fallback) =>
+            w.Length > at && float.TryParse(w[at], NumberStyles.Float, CultureInfo.InvariantCulture, out float v) && v >= 0f && !float.IsInfinity(v) ? v : fallback;
+
+        /// <summary>
+        /// Runs a step with a time limit (issue #995). The step runs as its own coroutine and this one watches the clock, so a step
+        /// stuck on something that never comes (a yield that never returns, a state that never changes) is stopped and fails with a
+        /// message that names what it waited on, instead of ending the run's progress for ever.
+        /// </summary>
+        IEnumerator RunWithLimit(IEnumerator step, Outcome outcome, float limit)
+        {
+            bool done = false;
+            Coroutine running = StartCoroutine(Flag(RunGuarded(step, outcome), () => done = true));
+            float began = Time.realtimeSinceStartup;
+            while (!done)
+            {
+                if (Time.realtimeSinceStartup - began > limit)
+                {
+                    StopCoroutine(running);
+                    outcome.Fail($"no end after {limit:0} s, given up" + (outcome.Waiting != null ? " (waiting on " + outcome.Waiting + ")" : string.Empty));
+                    yield break;
+                }
+
+                yield return null;
+            }
+        }
+
+        static IEnumerator Flag(IEnumerator inner, Action finished)
+        {
+            while (inner.MoveNext()) yield return inner.Current;
+            finished();
         }
 
         /// <summary>Runs a step's coroutine, turning an exception into a failed step instead of stopping the run.</summary>
@@ -218,7 +284,11 @@ namespace OpenSquare.UI
                 }
 
                 if (current is IEnumerator nested) stack.Push(nested);
-                else yield return current;
+                else
+                {
+                    outcome.Waiting = current?.GetType().Name ?? "the next frame";
+                    yield return current;
+                }
             }
         }
 
@@ -336,6 +406,9 @@ namespace OpenSquare.UI
                 case "git-check":
                     GitCheck(outcome);
                     return null;
+                case "lines":
+                    LinesNow(outcome);
+                    return null;
                 case "asks":
                     Asks(outcome);
                     return null;
@@ -347,6 +420,13 @@ namespace OpenSquare.UI
                     int at = 1;
                     float3 point = Point(w, ref at);
                     return Fill(point, w.Length > at ? F(w[at]) : 50f, outcome);
+                }
+                case "fillarea":
+                {
+                    // The area version (#879): the rectangle from one corner to the opposite one.
+                    float3 from = Ground(new float2(F(w[1]), F(w[2])));
+                    float3 to = Ground(new float2(F(w[3]), F(w[4])));
+                    return FillRectangle(from.xz, to.xz, outcome);
                 }
                 case "dump-lanes":
                     DumpLanes(new float2(F(w[1]), F(w[2])), F(w[3]), w[4], outcome);
@@ -1349,6 +1429,31 @@ namespace OpenSquare.UI
         }
 
         /// <summary>
+        /// Each transport line: vehicles on the move and, since the game was opened, departures from its termini, stop
+        /// calls and km on its track, so a script shows that lines really run (#1307). Not the day's figures: they start
+        /// again at midnight, which the default calendar has every two minutes, and their km are scaled to real days (#1332).
+        /// </summary>
+        static void LinesNow(Outcome outcome)
+        {
+            BusService service = TransportSystem.Of(World.DefaultGameObjectInjectionWorld)?.Buses;
+            if (service == null || service.Lines.Count == 0)
+            {
+                outcome.Fail("no line");
+                return;
+            }
+
+            var lines = new List<string>();
+            foreach (BusService.Line line in service.Lines)
+            {
+                lines.Add(string.Format(CultureInfo.InvariantCulture, "{0} {1} {2}: {3} of {4} on the move, {5} terminus departures, {6} stop calls, {7:0.0} km so far, {8}{9}",
+                    line.Number, line.Travel, line.Type?.Id, line.Runs.Count(r => r.Agent >= 0), line.Runs.Count, line.DeparturesSoFar, line.CallsSoFar,
+                    line.MetresSoFar / 1000.0, line.HeadwayNow > 0 ? $"every {line.HeadwayNow} s now" : "no service at this hour", line.Suspended ? ", SUSPENDED" : string.Empty));
+            }
+
+            outcome.Detail = string.Join("; ", lines);
+        }
+
+        /// <summary>
         /// The requests to the state (#608) and how each stands: what a player reads on the
         /// requests' cards, in one line; fails when none was made.
         /// </summary>
@@ -1586,6 +1691,15 @@ namespace OpenSquare.UI
             else outcome.Detail = $"{command.HouseholdsSettled} households ({command.PeopleSettled} people) moved in, {command.Hired} hired";
         }
 
+        /// <summary>The fill cheat over a rectangle (issue #879), as the toolbar's area tool sends it; same outcome as <see cref="Fill"/>.</summary>
+        static IEnumerator FillRectangle(float2 from, float2 to, Outcome outcome)
+        {
+            FillBuildingsCommand command = Presentation.Tools.FillAreaTool.Fill(from, to);
+            for (int f = 0; f < 600 && command.Reason == null && command.HouseholdsSettled + command.Hired == 0; f++) yield return null;
+            if (command.Reason != null) outcome.Fail(command.Reason);
+            else outcome.Detail = $"{command.HouseholdsSettled} households ({command.PeopleSettled} people) moved in, {command.Hired} hired";
+        }
+
         /// <summary>
         /// The traffic lanes with an end within <paramref name="radius"/> of a point, and the lanes each leads to:
         /// what vehicles and trains route on, to see why a line cannot run (a track cut at a crossing, the wrong gauge).
@@ -1661,6 +1775,7 @@ namespace OpenSquare.UI
                     if (ok) outcome.Detail = detail;
                     else outcome.Fail(detail);
                 });
+                WriteShownTexts(file);
                 yield break;
             }
 
@@ -1670,6 +1785,7 @@ namespace OpenSquare.UI
             texture.Apply();
             File.WriteAllBytes(file, texture.EncodeToPNG());
             Destroy(texture);
+            WriteShownTexts(file);
             outcome.Detail = file;
         }
     }

@@ -37,6 +37,11 @@ namespace OpenSquare.Simulation.Traffic
                     continue; // a street lift's way is walked through, never started or ended on
                 }
 
+                if (lane.EdgeLoop)
+                {
+                    continue; // a tram's loop beyond the map's edge (#1323): no stop or depot is there
+                }
+
                 var seen = new HashSet<(int, int)>();
                 Polyline path = lane.Path;
                 for (float d = 0f; ; d += Cell * 0.5f)

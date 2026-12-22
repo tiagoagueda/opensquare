@@ -130,6 +130,13 @@ namespace OpenSquare.Simulation.Transport
         public float2 OutsideAt;
         public ushort OutsideKm;
 
+        /// <summary>
+        /// Train lines: the top speed the player set for its trains, km/h (#1002,
+        /// <see cref="Core.Rail.RailSpeedLimits.TopSpeed"/>), below what they can do;
+        /// 0 for none, when they run as fast as they and the track allow.
+        /// </summary>
+        public ushort TopSpeedKmh;
+
         /// <summary>Whether the line runs out of the map through an external connection.</summary>
         public readonly bool LeavesMap => OutsideKm > 0;
 
@@ -187,7 +194,12 @@ namespace OpenSquare.Simulation.Transport
         public ushort EndMinute;
         public int HeadwaySeconds;
 
-        /// <summary>A line's timetable from its periods, or null when it has none.</summary>
+        /// <summary>
+        /// A line's timetable from its periods, or null when it has none, or
+        /// when they do not make a timetable (issue #1055: overlapping periods
+        /// from an older build, which the line then runs as standard rather
+        /// than stopping the transport system on every tick).
+        /// </summary>
         public static Timetable ToTimetable(DynamicBuffer<BusLinePeriod> periods)
         {
             if (periods.Length == 0)
@@ -210,9 +222,16 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
-            for (int d = 0; d < 3; d++)
+            try
             {
-                t.SetPeriods((ServiceDay)d, byDay[d]);
+                for (int d = 0; d < 3; d++)
+                {
+                    t.SetPeriods((ServiceDay)d, byDay[d]);
+                }
+            }
+            catch (System.ArgumentException)
+            {
+                return null;
             }
 
             return t;
@@ -250,6 +269,17 @@ namespace OpenSquare.Simulation.Transport
     /// <summary>The stops of a <see cref="BusLine"/>, in order.</summary>
     [InternalBufferCapacity(8)]
     public struct BusLineStop : IBufferElementData
+    {
+        public Entity Stop;
+    }
+
+    /// <summary>
+    /// A <see cref="BusLine"/>'s own stops for its way back (#1321), from its far end to its first stop, where they are
+    /// known (an imported line's); without it the line uses the stops across the street it finds
+    /// (<see cref="TransportEditor.SetLineReturnStops"/>).
+    /// </summary>
+    [InternalBufferCapacity(0)]
+    public struct BusLineReturnStop : IBufferElementData
     {
         public Entity Stop;
     }

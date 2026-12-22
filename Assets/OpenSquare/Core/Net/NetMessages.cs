@@ -39,6 +39,19 @@ namespace OpenSquare.Core.Net
 
         /// <summary>The answer to a Probe, then the connection closes: the game's version, kind, players and packages (<see cref="SessionInfoMessage"/>).</summary>
         SessionInfo = 26,
+
+        /// <summary>The coordinator's answer to a Hello it needs proof for (#1058, #1049): a fresh nonce, and whether the game has a password.</summary>
+        Challenge = 27,
+
+        /// <summary>The joiner's answer to a Challenge: proofs of the password and the admin secret, and a returning player's rejoin token (#1058, #1049).</summary>
+        Proof = 28,
+
+        /// <summary>
+        /// Never a session message: the listener's key share, the first frame
+        /// it sends on a connection (protocol 5, <see cref="NetHandshake"/>).
+        /// Every later frame is encrypted.
+        /// </summary>
+        KeyExchange = 29,
     }
 
     /// <summary>Which kind of game a session is: chosen when the game is created, sent at Welcome, followed by every joiner.</summary>
@@ -65,6 +78,18 @@ namespace OpenSquare.Core.Net
         /// <summary>A mesh peer must listen, so others can connect to it.</summary>
         NoListener,
         NotAccepting,
+
+        /// <summary>The game has a password and the joiner gave none: ask the player for it (#1058).</summary>
+        PasswordNeeded,
+
+        /// <summary>The password or the admin secret is wrong (#1058).</summary>
+        WrongPassword,
+
+        /// <summary>A game without a password takes players from the local network only (#1058).</summary>
+        NotLocal,
+
+        /// <summary>Too many joins or wrong passwords from that address lately: try again in a minute (#1058, #1059).</summary>
+        TooMany,
     }
 
     public enum NetLeaveReason : byte
@@ -203,8 +228,11 @@ namespace OpenSquare.Core.Net
         /// <summary>"host:port" to dial it; empty for the peer that sent the list (dial what you dialled).</summary>
         public string Address;
 
-        /// <summary>Its rejoin token, so that whoever is coordinator later can let it back in. Peers of a session trust each other.</summary>
-        public byte[] Token = Array.Empty<byte>();
+        /// <summary>
+        /// Mesh: the hash of its rejoin token (<see cref="LockstepSession.RejoinCheckOf"/>), so that
+        /// whoever is coordinator later can check its return; never the token itself (#1049). Empty in a server game.
+        /// </summary>
+        public byte[] RejoinCheck = Array.Empty<byte>();
 
         /// <summary>Mesh: a peer of the game now, which the joiner must connect to (false for players who dropped).</summary>
         public bool Dial;
@@ -243,9 +271,8 @@ namespace OpenSquare.Core.Net
         /// <summary>The port this peer listens on (0: none; a mesh needs one).</summary>
         public int ListenPort;
 
-        /// <summary>A player number to take back after a drop, or -1.</summary>
+        /// <summary>A player number to take back after a drop, or -1. The token goes only in the Proof, to the coordinator (#1049).</summary>
         public int ReturningPlayer = -1;
-        public byte[] Token = Array.Empty<byte>();
 
         internal override void Write(NetWriter w)
         {
@@ -256,7 +283,6 @@ namespace OpenSquare.Core.Net
             w.Bytes(ModSetDigest, NetLimits.MaxDigestBytes);
             w.I32(ListenPort);
             w.I32(ReturningPlayer);
-            w.Bytes(Token, NetLimits.MaxTokenBytes);
         }
 
         internal static HelloMessage Read(NetReader r)
@@ -279,7 +305,6 @@ namespace OpenSquare.Core.Net
             m.ModSetDigest = r.Bytes(NetLimits.MaxDigestBytes);
             m.ListenPort = r.I32();
             m.ReturningPlayer = r.I32();
-            m.Token = r.Bytes(NetLimits.MaxTokenBytes);
             if (m.ListenPort < 0 || m.ListenPort > 65535)
             {
                 throw new NetProtocolException("bad port");
@@ -302,10 +327,18 @@ namespace OpenSquare.Core.Net
         public int Coordinator;
         public List<NetPeerEntry> Peers = new List<NetPeerEntry>();
 
+        /// <summary>
+        /// After a password proof (protocol 5): the coordinator's own proof of
+        /// the password on this connection (<see cref="LockstepSession.HostProof"/>),
+        /// so the joiner knows it reached the game it meant; empty otherwise.
+        /// </summary>
+        public byte[] HostProof = Array.Empty<byte>();
+
         internal override void Write(NetWriter w)
         {
             w.I32(Player);
             w.Bytes(Token, NetLimits.MaxTokenBytes);
+            w.Bytes(HostProof, NetLimits.MaxTokenBytes);
             Settings.Write(w);
             w.I32(Coordinator);
             w.Count(Peers.Count, NetLimits.MaxPlayers);
@@ -314,7 +347,7 @@ namespace OpenSquare.Core.Net
                 w.I32(p.Player);
                 w.String(p.Name, NetLimits.MaxNameBytes);
                 w.String(p.Address, NetLimits.MaxAddressBytes);
-                w.Bytes(p.Token, NetLimits.MaxTokenBytes);
+                w.Bytes(p.RejoinCheck, NetLimits.MaxTokenBytes);
                 w.Bool(p.Dial);
             }
         }
@@ -325,13 +358,14 @@ namespace OpenSquare.Core.Net
             {
                 Player = NetCodec.ReadPlayer(r),
                 Token = r.Bytes(NetLimits.MaxTokenBytes),
+                HostProof = r.Bytes(NetLimits.MaxTokenBytes),
                 Settings = SessionSettings.Read(r),
                 Coordinator = r.I32(),
             };
             int n = r.Count(NetLimits.MaxPlayers);
             for (int i = 0; i < n; i++)
             {
-                m.Peers.Add(new NetPeerEntry { Player = NetCodec.ReadPlayer(r), Name = r.String(NetLimits.MaxNameBytes), Address = r.String(NetLimits.MaxAddressBytes), Token = r.Bytes(NetLimits.MaxTokenBytes), Dial = r.Bool() });
+                m.Peers.Add(new NetPeerEntry { Player = NetCodec.ReadPlayer(r), Name = r.String(NetLimits.MaxNameBytes), Address = r.String(NetLimits.MaxAddressBytes), RejoinCheck = r.Bytes(NetLimits.MaxTokenBytes), Dial = r.Bool() });
             }
 
             return m;
@@ -350,7 +384,7 @@ namespace OpenSquare.Core.Net
             w.String(Text, NetLimits.MaxTextBytes);
         }
 
-        internal static RefusedMessage Read(NetReader r) => new RefusedMessage { Reason = (NetRefusal)r.Enum(8), Text = r.String(NetLimits.MaxTextBytes) };
+        internal static RefusedMessage Read(NetReader r) => new RefusedMessage { Reason = (NetRefusal)r.Enum(12), Text = r.String(NetLimits.MaxTextBytes) };
     }
 
     public sealed class RedirectMessage : NetMessage
@@ -363,39 +397,52 @@ namespace OpenSquare.Core.Net
         internal static RedirectMessage Read(NetReader r) => new RedirectMessage { Address = r.String(NetLimits.MaxAddressBytes) };
     }
 
-    /// <summary>A mesh peer opening its link to another peer, after the coordinator admitted it.</summary>
+    /// <summary>
+    /// A mesh peer opening its link to another peer, after the coordinator
+    /// admitted it: <see cref="Proof"/> is the link proof for that one peer
+    /// (<see cref="LockstepSession.LinkProof"/>), never the rejoin token
+    /// (#1049), bound to this connection (<see cref="LockstepSession.BoundLinkProof"/>,
+    /// protocol 7, #1090). The peer's answer carries no proof.
+    /// </summary>
     public sealed class PeerHelloMessage : NetMessage
     {
         public override NetMessageKind Kind => NetMessageKind.PeerHello;
         public int Player;
-        public byte[] Token = Array.Empty<byte>();
+        public byte[] Proof = Array.Empty<byte>();
         public int ListenPort;
 
         internal override void Write(NetWriter w)
         {
             w.I32(Player);
-            w.Bytes(Token, NetLimits.MaxTokenBytes);
+            w.Bytes(Proof, NetLimits.MaxTokenBytes);
             w.I32(ListenPort);
         }
 
-        internal static PeerHelloMessage Read(NetReader r) => new PeerHelloMessage { Player = NetCodec.ReadPlayer(r), Token = r.Bytes(NetLimits.MaxTokenBytes), ListenPort = r.I32() };
+        internal static PeerHelloMessage Read(NetReader r) => new PeerHelloMessage { Player = NetCodec.ReadPlayer(r), Proof = r.Bytes(NetLimits.MaxTokenBytes), ListenPort = r.I32() };
     }
 
-    /// <summary>The coordinator telling every mesh peer that a joiner was admitted, with the token it will show.</summary>
+    /// <summary>
+    /// The coordinator telling a mesh peer that a joiner was admitted (#1049):
+    /// the proof the joiner will show that peer alone, and the hash of its
+    /// rejoin token, for checking a return should that peer coordinate later.
+    /// Each peer gets its own proof; nobody gets the token.
+    /// </summary>
     public sealed class AdmittedMessage : NetMessage
     {
         public override NetMessageKind Kind => NetMessageKind.Admitted;
         public int Player;
         public string Name = "";
         public string Address = "";
-        public byte[] Token = Array.Empty<byte>();
+        public byte[] LinkProof = Array.Empty<byte>();
+        public byte[] RejoinCheck = Array.Empty<byte>();
 
         internal override void Write(NetWriter w)
         {
             w.I32(Player);
             w.String(Name, NetLimits.MaxNameBytes);
             w.String(Address, NetLimits.MaxAddressBytes);
-            w.Bytes(Token, NetLimits.MaxTokenBytes);
+            w.Bytes(LinkProof, NetLimits.MaxTokenBytes);
+            w.Bytes(RejoinCheck, NetLimits.MaxTokenBytes);
         }
 
         internal static AdmittedMessage Read(NetReader r) => new AdmittedMessage
@@ -403,6 +450,68 @@ namespace OpenSquare.Core.Net
             Player = NetCodec.ReadPlayer(r),
             Name = r.String(NetLimits.MaxNameBytes),
             Address = r.String(NetLimits.MaxAddressBytes),
+            LinkProof = r.Bytes(NetLimits.MaxTokenBytes),
+            RejoinCheck = r.Bytes(NetLimits.MaxTokenBytes),
+        };
+    }
+
+    /// <summary>
+    /// The coordinator's answer to a Hello that needs proof (#1058, #1049): a
+    /// game with a password or an admin secret, or a player coming back. The
+    /// joiner answers with a <see cref="ProofMessage"/> on the same connection.
+    /// </summary>
+    public sealed class ChallengeMessage : NetMessage
+    {
+        public const int NonceBytes = 16;
+
+        public override NetMessageKind Kind => NetMessageKind.Challenge;
+        public byte[] Nonce = Array.Empty<byte>();
+
+        /// <summary>The game has a password: prove it.</summary>
+        public bool PasswordNeeded;
+
+        internal override void Write(NetWriter w)
+        {
+            w.Bytes(Nonce, NonceBytes);
+            w.Bool(PasswordNeeded);
+        }
+
+        internal static ChallengeMessage Read(NetReader r)
+        {
+            var m = new ChallengeMessage { Nonce = r.Bytes(NonceBytes), PasswordNeeded = r.Bool() };
+            if (m.Nonce.Length != NonceBytes)
+            {
+                throw new NetProtocolException("bad nonce");
+            }
+
+            return m;
+        }
+    }
+
+    /// <summary>
+    /// A joiner's answer to a <see cref="ChallengeMessage"/>: HMACs of the
+    /// nonce under the password and the admin secret (empty when it has
+    /// none; <see cref="LockstepSession.PasswordProof"/>), and, coming back,
+    /// its rejoin token, which only the coordinator sees (#1049).
+    /// </summary>
+    public sealed class ProofMessage : NetMessage
+    {
+        public override NetMessageKind Kind => NetMessageKind.Proof;
+        public byte[] Password = Array.Empty<byte>();
+        public byte[] Admin = Array.Empty<byte>();
+        public byte[] Token = Array.Empty<byte>();
+
+        internal override void Write(NetWriter w)
+        {
+            w.Bytes(Password, NetLimits.MaxTokenBytes);
+            w.Bytes(Admin, NetLimits.MaxTokenBytes);
+            w.Bytes(Token, NetLimits.MaxTokenBytes);
+        }
+
+        internal static ProofMessage Read(NetReader r) => new ProofMessage
+        {
+            Password = r.Bytes(NetLimits.MaxTokenBytes),
+            Admin = r.Bytes(NetLimits.MaxTokenBytes),
             Token = r.Bytes(NetLimits.MaxTokenBytes),
         };
     }
@@ -740,13 +849,17 @@ namespace OpenSquare.Core.Net
     /// </summary>
     public sealed class SessionInfoMessage : NetMessage
     {
-        public const byte InfoFormat = 1;
+        public const byte InfoFormat = 2;
 
         public override NetMessageKind Kind => NetMessageKind.SessionInfo;
         public string GameVersion = "";
         public SessionKind SessionKind;
         public int Players;
         public int MaxPlayers;
+
+        /// <summary>The game has a password (#1079): a joiner is asked for it, so the list can say so before the join fails.</summary>
+        public bool PasswordNeeded;
+
         public byte[] Packages = Array.Empty<byte>();
 
         internal override void Write(NetWriter w)
@@ -756,6 +869,7 @@ namespace OpenSquare.Core.Net
             w.U8((byte)SessionKind);
             w.U8((byte)Math.Max(0, Math.Min(255, Players)));
             w.U8((byte)Math.Max(0, Math.Min(255, MaxPlayers)));
+            w.U8((byte)(PasswordNeeded ? 1 : 0));
             w.Bytes(Packages, SessionPackages.MaxBytes);
         }
 
@@ -769,6 +883,7 @@ namespace OpenSquare.Core.Net
                 SessionKind = (SessionKind)r.Enum(2),
                 Players = r.U8(),
                 MaxPlayers = r.U8(),
+                PasswordNeeded = r.Enum(2) == 1,
                 Packages = r.Bytes(SessionPackages.MaxBytes),
             };
         }
@@ -778,7 +893,7 @@ namespace OpenSquare.Core.Net
     public static class NetCodec
     {
         /// <summary>Bump when any message changes; peers of different versions refuse each other at Hello.</summary>
-        public const int ProtocolVersion = 3; // 2: SectionHashes (#372); 3: keepalive frames (length 0)
+        public const int ProtocolVersion = 8; // 2: SectionHashes (#372); 3: keepalive frames (length 0); 4: Challenge and Proof, no tokens to peers (#1049, #1058); 5: encrypted frames, proofs bound to the connection, the host's proof in Welcome (#1069); 6: proofs keyed by the password stretched with PBKDF2, a password flag in SessionInfo (#1079); 7: the PeerHello's link proof bound to the connection (#1090); 8: track gauges in commands are real millimetres, 0 the central guide rail (#1307)
 
         /// <summary>Turns beyond this are refused (about 29 000 years at 100 ms).</summary>
         public const long MaxTurn = 1L << 42;
@@ -816,6 +931,8 @@ namespace OpenSquare.Core.Net
                     m = new SignalMessage(kind);
                     break;
                 case NetMessageKind.SessionInfo: m = SessionInfoMessage.Read(r); break;
+                case NetMessageKind.Challenge: m = ChallengeMessage.Read(r); break;
+                case NetMessageKind.Proof: m = ProofMessage.Read(r); break;
                 case NetMessageKind.Lobby: m = LobbyMessage.Read(r); break;
                 case NetMessageKind.SnapshotBegin: m = SnapshotBeginMessage.Read(r); break;
                 case NetMessageKind.SnapshotChunk: m = SnapshotChunkMessage.Read(r); break;

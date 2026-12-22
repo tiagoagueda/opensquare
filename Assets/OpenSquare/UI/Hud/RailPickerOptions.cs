@@ -11,7 +11,8 @@ namespace OpenSquare.UI
 {
     /// <summary>
     /// The rail picker's rows in the Tracks menu (issue #612): the number of
-    /// tracks, the electrification, the power system and the gauge of the
+    /// tracks, the electrification, the power system, steel or rubber-tyred
+    /// track (#1189) and the gauge of the
     /// railway in hand, and the tram track's gauge (also in the Roads menu,
     /// for a street with tram track in it). A row offers only what the
     /// ruleset gives the kind of line (<see cref="RailPicker"/>), each choice a
@@ -78,13 +79,31 @@ namespace OpenSquare.UI
                     () => system.ToString(), rail => RailPicker.With(rail, RailRules.Current, power: system), rail => rail.Power == system, pick, era);
             }
 
-            List<(int gauge, int second)> gauges = RailPicker.Gauges(rules);
+            // Steel or rubber-tyred (#1189): shown where the rules offer the kind both (third-rail metro).
+            foreach (bool rubber in new[] { false, true })
+            {
+                bool rubberTyred = rubber;
+                Axis(rubberTyred ? "running-gear.rubber" : "running-gear.steel", "rail-running-gear", rubberTyred ? 141 : 140,
+                    rubberTyred
+                        ? Translations.Mark("Rubber-tyred: rolling tracks and guide bars beside the rails, for rubber-tyred trains; steel-wheeled trains run here too")
+                        : Translations.Mark("Steel rails only: rubber-tyred trains cannot run here"),
+                    rubberTyred ? "circle-dot" : "train-front",
+                    null, // a pictogram, named on mouse-over
+                    rail => RailPresets.OffersRubberTyred(rail.Kind, rail.Electrification, RailRules.Current, rail.SecondGaugeMm)
+                        ? RailPicker.With(rail, RailRules.Current, rubberTyred: rubberTyred)
+                        : null,
+                    rail => rail.RubberTyred == rubberTyred, pick, era);
+            }
+
+            // Every region's gauges too (#1151): a button shows only where the rules in force offer it.
+            List<(int gauge, int second)> gauges = RailPicker.GaugesAnywhere(rules);
             for (int i = 0; i < gauges.Count; i++)
             {
                 (int gauge, int second) = gauges[i];
                 Axis("gauge." + gauge + "." + second, "rail-gauge", 150 + i,
-                    second > 0 ? Translations.Mark("Dual gauge: three or four rails, for trains of either") : Translations.Mark("Track gauge"), "ruler",
-                    () => second > 0 ? Translations.T("{0} + {1}", DisplayUnits.Millimetres(gauge), DisplayUnits.Millimetres(second)) : DisplayUnits.Millimetres(gauge),
+                    CentralRail.Is(gauge) ? CentralRailName // #1283: light rail for guided trams
+                    : second > 0 ? Translations.Mark("Dual gauge: three or four rails, for trains of either") : Translations.Mark("Track gauge"), "ruler",
+                    () => CentralRail.Is(gauge) ? Translations.T(CentralRailLabel) : second > 0 ? Translations.T("{0} + {1}", DisplayUnits.Millimetres(gauge), DisplayUnits.Millimetres(second)) : DisplayUnits.Millimetres(gauge),
                     rail => RailPicker.With(rail, RailRules.Current, gauge: (gauge, second)),
                     rail => rail.GaugeMm == gauge && rail.SecondGaugeMm == second, pick, era);
             }
@@ -125,6 +144,32 @@ namespace OpenSquare.UI
                 });
             }
 
+            // Tram track with a central guide rail (#1261): no gauge, the last button of both gauge rows.
+            HudRegistry.Register(new HudMenuOption
+            {
+                Id = "track.tram-gauge." + CentralRail.Word, Group = Group, Row = "tram-gauge", Order = 199,
+                Name = CentralRailName, LucideIcon = "ruler",
+                Label = () => Translations.T(CentralRailLabel),
+                Shown = TramInHand,
+                IsSelected = () => TramInHand() && CentralRail.Is(Gauge(RoadTool.Section)),
+                Select = () =>
+                {
+                    if (TramInHand()) RoadTool.Section = RoadTool.Section.WithTrackGauge(CentralRail.GaugeMm);
+                },
+            });
+            HudRegistry.Register(new HudMenuOption
+            {
+                Id = "road.tram-gauge." + CentralRail.Word, Group = "Roads", Row = "tram-gauge", Order = 449,
+                Name = CentralRailName, LucideIcon = "ruler",
+                Label = () => Translations.T(CentralRailLabel),
+                Shown = StreetTramInHand,
+                IsSelected = () => StreetTramInHand() && CentralRail.Is(Gauge(RoadTool.Section)),
+                Select = () =>
+                {
+                    if (StreetTramInHand()) RoadTool.Section = RoadTool.Section.WithTrackGauge(CentralRail.GaugeMm);
+                },
+            });
+
             // The presets packages add (their own formations), by name, among the Tracks menu's own presets:
             // custom content keeps the normal row, with the custom mark (M13 w2 B3).
             int at = 0;
@@ -148,7 +193,15 @@ namespace OpenSquare.UI
             }
         }
 
-        static int Gauge(CrossSection section) => section.TrackGaugeMm > 0 ? section.TrackGaugeMm : RailRules.StandardGaugeMm;
+        static int Gauge(CrossSection section) => TrackGauges.OrStandard(section.TrackGaugeMm);
+
+        /// <summary>The central-rail button's label (#1261).</summary>
+        // TRANSLATORS: Tracks and Roads menus, the gauge row of tram track: the button for track with one guide rail in the middle and no gauge (guided trams on rubber tyres, as Paris T5 and T6). Keep it short.
+        public static readonly string CentralRailLabel = Translations.Mark("Central rail");
+
+        /// <summary>The central-rail button's name, on mouse-over (#1261).</summary>
+        public static readonly string CentralRailName =
+            Translations.Mark("Central guide rail: one rail between two tyre paths, for guided trams on rubber tyres; trams on steel rails cannot run here");
 
         /// <summary>One choice of one axis: shown when the rules offer the railway in hand that, and picking the preset which has it.</summary>
         static void Axis(string id, string row, int order, [Localised] string name, string icon, Func<string> label, Func<RailCrossSection, string> target,

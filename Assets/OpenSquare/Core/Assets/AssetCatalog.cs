@@ -66,6 +66,17 @@ namespace OpenSquare.Core.Assets
         /// <summary>Assets with a real-world [location], for real maps to place by themselves.</summary>
         public IReadOnlyList<CatalogAsset> Located { get; private set; } = Array.Empty<CatalogAsset>();
 
+        // Located assets a real map does not place (#977): those another stands in for, and stand-ins that lost to an earlier one.
+        readonly HashSet<uint> m_NotPlaced = new HashSet<uint>();
+
+        /// <summary>
+        /// Whether a real map leaves a located asset out (issue #977): another
+        /// located asset of the packages on stands in for it
+        /// (<see cref="AssetLocation.StandsInFor"/>), or it names one an
+        /// earlier asset in load order already stands in for.
+        /// </summary>
+        public bool StoodIn(CatalogAsset asset) => asset != null && m_NotPlaced.Contains(asset.Key);
+
         /// <summary>Seasonal looks: which model each asset with seasonal variants shows in each season (<see cref="SeasonalVariants"/>).</summary>
         public SeasonalVariants Seasons { get; private set; } = SeasonalVariants.Empty;
 
@@ -225,7 +236,127 @@ namespace OpenSquare.Core.Assets
             catalog.Vehicles = catalog.m_All.Where(a => a.Definition.Type == BuildingType.Vehicle).ToList();
             catalog.Landmarks = catalog.m_All.Where(a => a.Definition.Type == BuildingType.Landmark).ToList();
             catalog.Located = catalog.m_All.Where(a => a.Definition.Location != null && a.Definition.Location.IsValid && a.Definition.Type != BuildingType.Vehicle && !AssetDefinition.IsGrowable(a.Definition.Type)).ToList();
+            catalog.ResolveStandIns(errors);
             return catalog;
+        }
+
+        static readonly object s_ReuseGate = new object();
+        static ModPackage[] s_BuiltFrom;
+        static AssetCatalog s_Built;
+        static string[] s_BuiltErrors;
+
+        /// <summary>How many times <see cref="BuildOrReuse"/> gave the catalogue it had (tests and timings).</summary>
+        public static int Reused { get; private set; }
+
+        /// <summary>
+        /// <see cref="Build"/>, or the catalogue built last when
+        /// <paramref name="loadOrder"/> is the very same packages in the same
+        /// order (#1030). The game opens its installed packages once while
+        /// their folders stay the same (<see cref="InstalledPackages"/>: the
+        /// same objects until a file in them is added, removed or written), so
+        /// a city started with the packages the main menu's game loaded takes
+        /// its catalogue as it is instead of parsing every asset again. The
+        /// errors found when it was built are given again. A catalogue is not
+        /// changed once built, so sharing it is safe.
+        /// </summary>
+        public static AssetCatalog BuildOrReuse(IEnumerable<ModPackage> loadOrder, List<string> errors = null)
+        {
+            ModPackage[] order = (loadOrder ?? Enumerable.Empty<ModPackage>()).ToArray();
+            lock (s_ReuseGate)
+            {
+                if (s_Built != null && SamePackages(s_BuiltFrom, order))
+                {
+                    Reused++;
+                    errors?.AddRange(s_BuiltErrors);
+                    return s_Built;
+                }
+            }
+
+            var found = new List<string>();
+            AssetCatalog catalog = Build(order, found);
+            errors?.AddRange(found);
+            lock (s_ReuseGate)
+            {
+                s_BuiltFrom = order;
+                s_Built = catalog;
+                s_BuiltErrors = found.ToArray();
+            }
+
+            return catalog;
+        }
+
+        /// <summary>Forgets the catalogue kept by <see cref="BuildOrReuse"/>, for tests.</summary>
+        public static void ForgetBuilt()
+        {
+            lock (s_ReuseGate)
+            {
+                s_BuiltFrom = null;
+                s_Built = null;
+                s_BuiltErrors = null;
+            }
+        }
+
+        static bool SamePackages(ModPackage[] a, ModPackage[] b)
+        {
+            if (a == null || a.Length != b.Length) return false;
+            for (int i = 0; i < a.Length; i++)
+            {
+                if (!ReferenceEquals(a[i], b[i])) return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Which located assets stand in for which (issue #977), in load order
+        /// so every machine with the same packages places the same set: an
+        /// asset takes the ones it names unless an earlier asset already took
+        /// one of them, in which case it is not placed at all (two redraws of
+        /// one landmark on top of each other), as the first in load order wins
+        /// for package <c>replaces</c>. Named assets that are not loaded are
+        /// passed over; problems go to <paramref name="errors"/>.
+        /// </summary>
+        void ResolveStandIns(List<string> errors)
+        {
+            var located = new HashSet<CatalogAsset>(Located);
+            var takenBy = new Dictionary<uint, CatalogAsset>();
+            foreach (CatalogAsset a in Located)
+            {
+                List<string> names = a.Definition.Location.StandsInFor;
+                if (names == null || names.Count == 0) continue;
+                foreach (CheckResult r in AssetChecks.StandIns(a.Definition, a.FullId, id => Find(id)?.Definition))
+                {
+                    if (r.Severity == CheckSeverity.Error) errors?.Add($"{a.FullId}: {r.Message}");
+                }
+
+                var targets = new List<CatalogAsset>();
+                CatalogAsset first = null;
+                foreach (string name in names)
+                {
+                    CatalogAsset t = Find(name);
+                    if (t == null || t == a || !located.Contains(t)) continue;
+                    if (takenBy.TryGetValue(t.Key, out CatalogAsset earlier) && earlier != a)
+                    {
+                        first = earlier;
+                        errors?.Add($"{a.FullId}: {earlier.FullId} already stands in for {t.FullId}; only the first in load order is placed");
+                        break;
+                    }
+
+                    targets.Add(t);
+                }
+
+                if (first != null)
+                {
+                    m_NotPlaced.Add(a.Key);
+                    continue;
+                }
+
+                foreach (CatalogAsset t in targets)
+                {
+                    takenBy[t.Key] = a;
+                    m_NotPlaced.Add(t.Key);
+                }
+            }
         }
 
         /// <summary>Metres kept clear between a real-world asset and the edge of the map.</summary>
@@ -235,21 +366,33 @@ namespace OpenSquare.Core.Assets
         /// The real-world assets that stand on a geographic map centred on
         /// (<paramref name="centreLatitude"/>, <paramref name="centreLongitude"/>),
         /// with their map positions and headings (<see cref="AssetLocation.MapHeading"/>), in catalog order. A new game
-        /// on a map made from a real place places them there by itself.
+        /// on a map made from a real place places them there by itself. An asset another stands in for is left out
+        /// (<see cref="StoodIn"/>, issue #977).
         /// </summary>
         public List<(CatalogAsset Asset, double X, double Z, double Heading)> LocatedOn(double centreLatitude, double centreLongitude, double width, double length)
         {
             var result = new List<(CatalogAsset, double, double, double)>();
             foreach (CatalogAsset a in Located)
             {
+                if (m_NotPlaced.Contains(a.Key)) continue;
                 AssetLocation l = a.Definition.Location;
-                if (l.TryToMap(centreLatitude, centreLongitude, width, length, LocatedMargin, out double x, out double z))
+                // A structure longer than the map stands on every map its decks run onto (#1110), centre off the map or not.
+                if (l.TryToMap(centreLatitude, centreLongitude, width, length, LocatedMargin, out double x, out double z) || DeckOnMap(a, centreLatitude, centreLongitude, width, length, out x, out z))
                 {
                     result.Add((a, x, z, l.MapHeading(centreLatitude, centreLongitude)));
                 }
             }
 
             return result;
+        }
+
+        /// <summary>Whether a located structure's decks run onto the map though its centre is not on it (#1110), and where it stands.</summary>
+        static bool DeckOnMap(CatalogAsset a, double centreLatitude, double centreLongitude, double width, double length, out double x, out double z)
+        {
+            AssetLocation l = a.Definition.Location;
+            (x, z) = l.ToMap(centreLatitude, centreLongitude);
+            if (a.Definition.Decks == null || a.Definition.Decks.Count == 0 || double.IsNaN(centreLatitude) || double.IsNaN(centreLongitude)) return false;
+            return LandmarkMapFit.DeckOnMap(a.Definition, x, z, l.MapHeading(centreLatitude, centreLongitude), width, length);
         }
 
         /// <summary>Puts a catalog in force for the running game.</summary>

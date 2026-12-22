@@ -27,8 +27,20 @@ namespace OpenSquare.Core.Rail
         /// <summary>The default end piece for heavy rail, and for every kind unless set otherwise.</summary>
         public const string BufferStop = "core.europe-railways/buffer-stop";
 
-        /// <summary>Metres between the end of the track and the face of the buffer stop's buffers.</summary>
-        public const double Clearance = 1.0;
+        /// <summary>
+        /// Metres between the end of the track and the face of the buffer stop's buffers: the
+        /// whole stop, its frame behind the buffers included, stands on the last metres of the
+        /// track, on the track's own sleepers (#1176).
+        /// </summary>
+        public const double Clearance = 4.0;
+
+        /// <summary>
+        /// How much a track end's piece is stretched across the track to stand on rails of
+        /// <paramref name="gaugeMm"/> (#1176): it is drawn for standard gauge, so its frame,
+        /// friction shoes and buffers follow the rails on metre, narrow and broad gauge too.
+        /// No gauge given is standard gauge.
+        /// </summary>
+        public static double EndPieceAcross(int gaugeMm) => (gaugeMm > 0 ? gaugeMm : RailRules.StandardGaugeMm) / (double)RailRules.StandardGaugeMm;
 
         /// <summary>Lane ends this close (metres, across the ground) are the same track's end: the lane in and the lane out of a track end.</summary>
         public const double SameEnd = 1.5;
@@ -109,6 +121,14 @@ namespace OpenSquare.Core.Rail
             RailKind.HighSpeed => 2500.0,
             _ => 1500.0,
         };
+
+        /// <summary>
+        /// The distance between main signals on a plain run of track of this kind (<see cref="BlockLength"/>), or
+        /// infinity where there are none: metro track runs on moving blocks (#205, #1148,
+        /// <see cref="MovingBlock.PlainRunSignals"/>) and has signals only at junctions and depot entrances.
+        /// </summary>
+        public static double PlainRunBlock(byte railKind) =>
+            railKind != 0 && !MovingBlock.PlainRunSignals((RailKind)(railKind - 1)) ? double.PositiveInfinity : BlockLength(railKind);
 
         /// <summary>
         /// Whether a main signal stands at the entrance of a railway lane (#992): after a junction
@@ -285,12 +305,15 @@ namespace OpenSquare.Core.Rail
         /// <summary>
         /// The asset drawn at an open end of track of this kind (<see cref="LaneEnd.RailKind"/>,
         /// the kind + 1): <see cref="BufferStop"/> unless set otherwise; null for none.
+        /// A maglev's guideway ends in a closed end block drawn with the beam
+        /// (#1178, <see cref="MaglevGuideway.EndBlockLength"/>), so it has none.
         /// </summary>
         public static string EndPieceFor(byte laneRailKind)
         {
             if (laneRailKind == 0) return BufferStop;
             var kind = (RailKind)(laneRailKind - 1);
-            return s_Set.Contains(kind) ? s_EndPieces[kind] : BufferStop;
+            if (s_Set.Contains(kind)) return s_EndPieces[kind];
+            return RailRules.Current.LookOf(kind) == TrackLook.Guideway ? null : BufferStop;
         }
 
         /// <summary>Sets the end piece for a kind of railway: an asset's full id, or null for none (a beam system's end, say).</summary>

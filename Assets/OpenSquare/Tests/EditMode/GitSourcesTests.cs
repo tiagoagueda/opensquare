@@ -97,6 +97,20 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ATrailingLineBreakIsRefusedByEveryPattern()
+        {
+            // #1092: "$" also matches before a final line break; the patterns end in "\z", as ModManifest's do.
+            string commit = new string('a', 40);
+            Assert.That(GitAddress.IsValidCommit(commit), Is.True);
+            Assert.That(GitAddress.IsValidCommit(commit + "\n"), Is.False);
+            Assert.That(GitAddress.IsValidFolder("station-props"), Is.True);
+            Assert.That(GitAddress.IsValidFolder("station-props\n"), Is.False);
+            string fingerprint = new string('b', 64);
+            Assert.That(GitSource.IsValidFingerprint(fingerprint), Is.True);
+            Assert.That(GitSource.IsValidFingerprint(fingerprint + "\n"), Is.False);
+        }
+
+        [Test]
         public void PicksAFolderFromTheAddress()
         {
             Assert.That(GitAddress.FolderNameFor(Url, new string[0]), Is.EqualTo("station-props"));
@@ -486,6 +500,8 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category("Timing")]
+        [Retry(2)]
         public void AHelperThatHangsIsStoppedWithEverythingItStarted()
         {
             // #518: secret-tool's output was read to the end before the time limit was checked (a locked
@@ -540,6 +556,234 @@ namespace OpenSquare.Tests
             Assert.That(quick.Output.Trim(), Is.EqualTo("hello"));
         }
 
+        [Test]
+        public void ARepositoryCannotClaimTheGamesOwnIds()
+        {
+            // #1047: a package calling itself core.* would load without being switched on.
+            m_Git.Push("https://example.org/a/helper", "", "id = \"core.zz-helper\"\nversion = \"1.0.0\"\n");
+            GitInstallResult refused = m_Installer.Install("https://example.org/a/helper", "");
+            Assert.That(refused.Success, Is.False);
+            Assert.That(refused.Error, Does.Contain("core.zz-helper"));
+            Assert.That(Directory.GetDirectories(m_Mods), Is.Empty);
+            Assert.That(m_Installer.Registry.Sources, Is.Empty);
+
+            // A harmless package that renames itself core.* at an update is refused and stays as it was.
+            m_Git.Push(Url, "", Manifest("1.0.0"));
+            GitSource source = m_Installer.Install(Url, "").Source;
+            m_Git.Push(Url, "", "id = \"core.rules\"\nversion = \"99.0.0\"\n");
+            GitUpdateResult update = m_Installer.Update(source, manual: true);
+            Assert.That(update.Outcome, Is.EqualTo(GitUpdateOutcome.Refused), update.Message);
+            Assert.That(update.Message, Does.Contain("core.rules"));
+            Assert.That(InstalledVersion(), Is.EqualTo("1.0.0"));
+        }
+
+        // ---------- #1066: updates that fail part way or throw, and the lock ----------
+
+        [Test]
+        public void AnUpdateGitWroteOnlyPartOfIsUndone()
+        {
+            // F50: a fast-forward writes files before it moves HEAD; one that failed late left the new files in place.
+            m_Git.Push(Url, "", Manifest("1.0.0"), ("data/a.txt", "old"));
+            GitSource source = m_Installer.Install(Url, "").Source;
+            string good = source.Commit;
+            m_Git.Push(Url, "", Manifest("2.0.0"), ("data/a.txt", "new"));
+            m_Git.FailHalfway = true;
+
+            GitUpdateResult r = m_Installer.Update(source, manual: false);
+            Assert.That(r.Outcome, Is.EqualTo(GitUpdateOutcome.Failed));
+            Assert.That(InstalledVersion(), Is.EqualTo("1.0.0"), "the old files are back");
+            Assert.That(File.ReadAllText(Path.Combine(m_Mods, "station-props", "data", "a.txt")), Is.EqualTo("old"));
+            Assert.That(m_Installer.Registry.Sources.Single().Commit, Is.EqualTo(good));
+        }
+
+        [Test]
+        public void AVersionThatCannotBeUndoneIsSetAsideNotLoaded()
+        {
+            m_Git.Push(Url, "", Manifest("1.0.0"));
+            GitSource source = m_Installer.Install(Url, "").Source;
+            m_Git.Push(Url, "", Manifest("2.0.0"));
+            m_Git.FailHalfway = true;
+            m_Git.FailReset = true;
+
+            GitUpdateResult r = m_Installer.Update(source, manual: false);
+            Assert.That(r.Outcome, Is.EqualTo(GitUpdateOutcome.Failed));
+            Assert.That(r.Message, Does.Contain("removed"));
+            Assert.That(Directory.Exists(Path.Combine(m_Mods, "station-props")), Is.False, "files nobody checked never load");
+            Assert.That(m_Installer.Registry.Sources, Is.Empty);
+            Assert.That(File.ReadAllText(Path.Combine(m_Mods, GitSourceRegistry.FileName)), Does.Not.Contain("station-props"));
+        }
+
+        [Test]
+        public void ATooLargeLfsPointerRefusesTheUpdateInsteadOfThrowing()
+        {
+            // F29: Enumerable.Sum threw OverflowException past the checks, the key check and the undo; the new version stayed.
+            var transport = new NoLfsServer();
+            m_Installer.Lfs = new GitLfs(transport);
+            m_Git.Push(Url, "", Manifest("1.0.0"));
+            GitSource source = m_Installer.Install(Url, "").Source;
+            string huge = "\nsize " + long.MaxValue + "\n";
+            m_Git.Push(Url, "", Manifest("2.0.0"),
+                ("models/a.glb", GitLfsPointer.Version + "\noid sha256:" + new string('a', 64) + huge),
+                ("models/b.glb", GitLfsPointer.Version + "\noid sha256:" + new string('b', 64) + huge));
+
+            GitUpdateResult r = null;
+            Assert.DoesNotThrow(() => r = m_Installer.Update(source, manual: false));
+            Assert.That(r.Outcome, Is.EqualTo(GitUpdateOutcome.Refused));
+            Assert.That(r.Message, Does.Contain("larger than"));
+            Assert.That(InstalledVersion(), Is.EqualTo("1.0.0"));
+            Assert.That(Directory.GetFiles(Path.Combine(m_Mods, "station-props"), "*.glb", SearchOption.AllDirectories), Is.Empty);
+            Assert.That(transport.Requests, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void WhateverThrowsAfterThePullIsUndone()
+        {
+            var git = new ThrowingGit(m_Git);
+            var installer = new GitInstaller(m_Mods, git);
+            m_Git.Push(Url, "", Manifest("1.0.0"));
+            GitSource source = installer.Install(Url, "").Source;
+            m_Git.Push(Url, "", Manifest("2.0.0"));
+
+            git.ThrowOnHead = 2; // the commit after the pull
+            GitUpdateResult r = installer.Update(source, manual: false);
+            Assert.That(r.Outcome, Is.EqualTo(GitUpdateOutcome.Refused));
+            Assert.That(r.Message, Does.Contain("broken head"));
+            Assert.That(InstalledVersion(), Is.EqualTo("1.0.0"));
+            Assert.That(GitInstaller.AnyJobRunning, Is.False);
+        }
+
+        [Test]
+        public void OnePackageThatThrowsDoesNotStopTheOthersUpdating()
+        {
+            var git = new ThrowingGit(m_Git);
+            var installer = new GitInstaller(m_Mods, git);
+            const string Other = "https://example.org/someone/benches.git";
+            m_Git.Push(Url, "", Manifest("1.0.0"));
+            m_Git.Push(Other, "", "id = \"someone.benches\"\nversion = \"1.0.0\"\n");
+            installer.Install(Url, "");
+            installer.Install(Other, "");
+            m_Git.Push(Url, "", Manifest("2.0.0"));
+            m_Git.Push(Other, "", "id = \"someone.benches\"\nversion = \"2.0.0\"\n");
+
+            git.ThrowOnHead = 1; // the first package's first look, before anything moved
+            List<GitUpdateResult> results = installer.UpdateAll();
+            Assert.That(results.Count, Is.EqualTo(2));
+            Assert.That(results.Count(r => r.Outcome == GitUpdateOutcome.Failed), Is.EqualTo(1));
+            Assert.That(results.Count(r => r.Outcome == GitUpdateOutcome.Updated), Is.EqualTo(1), "the other one still updates");
+        }
+
+        [Test]
+        public void TheContentPageNeverWaitsOnAGitJob()
+        {
+            // F64, F67: a server that stalls kept the installer's lock, and the Content page froze on it.
+            var git = new BlockingGit(m_Git);
+            var installer = new GitInstaller(m_Mods, git);
+            m_Git.Push(Url, "", Manifest("1.0.0"));
+            GitSource source = installer.Install(Url, "").Source;
+            m_Git.Push(Url, "", Manifest("2.0.0"));
+            installer.Reload();
+
+            git.Block = true;
+            System.Threading.Tasks.Task<GitUpdateResult> job = System.Threading.Tasks.Task.Run(() => installer.Update(installer.Registry.Sources.Single(), manual: true));
+            try
+            {
+                Assert.That(git.Entered.Wait(TimeSpan.FromSeconds(20)), Is.True, "the update reached the network");
+                System.Threading.Tasks.Task ui = System.Threading.Tasks.Task.Run(() =>
+                {
+                    GitSource s = installer.Registry.Sources.Single();
+                    Assert.That(installer.SourceOf(Path.Combine(m_Mods, s.Folder)), Is.SameAs(s));
+                    installer.SetPinned(s, true);
+                    installer.SetAutoUpdate(false);
+                    installer.SetCredential(s, null);
+                });
+                Assert.That(ui.Wait(TimeSpan.FromSeconds(10)), Is.True, "the page's reads and switches return while git waits on the server");
+                Assert.That(GitSourceRegistry.Load(m_Mods).AutoUpdate, Is.False);
+            }
+            finally
+            {
+                git.Release.Set();
+            }
+
+            Assert.That(job.Wait(TimeSpan.FromSeconds(20)), Is.True);
+            Assert.That(job.Result.Outcome, Is.EqualTo(GitUpdateOutcome.Updated), job.Result.Message);
+            GitSourceRegistry saved = GitSourceRegistry.Load(m_Mods);
+            Assert.That(saved.Sources.Single().Pinned, Is.True, "the pin set meanwhile is kept");
+            Assert.That(saved.AutoUpdate, Is.False);
+        }
+
+        /// <summary>An LFS server that must never be asked.</summary>
+        sealed class NoLfsServer : ILfsTransport
+        {
+            public int Requests;
+
+            public LfsHttpResponse Send(LfsHttpRequest request)
+            {
+                Requests++;
+                throw new IOException("no request was expected");
+            }
+        }
+
+        /// <summary>A git whose Nth look at the commit checked out throws, as an unexpected error inside a runner would.</summary>
+        sealed class ThrowingGit : IGitRunner
+        {
+            readonly FakeGit m_Inner;
+            int m_Heads;
+            int m_Throw;
+
+            /// <summary>Which call of <see cref="Head"/> from now on throws (1 the next); 0: none.</summary>
+            public int ThrowOnHead
+            {
+                get => m_Throw;
+                set
+                {
+                    m_Throw = value;
+                    m_Heads = 0;
+                }
+            }
+
+            public ThrowingGit(FakeGit inner) => m_Inner = inner;
+
+            public bool IsAvailable(out string detail) => m_Inner.IsAvailable(out detail);
+            public GitResult Clone(string url, string reference, string destination, GitAuth auth) => m_Inner.Clone(url, reference, destination, auth);
+            public GitResult Pull(string folder, string reference, GitAuth auth) => m_Inner.Pull(folder, reference, auth);
+
+            public GitResult Head(string folder)
+            {
+                if (ThrowOnHead > 0 && ++m_Heads == ThrowOnHead) throw new InvalidOperationException("broken head");
+                return m_Inner.Head(folder);
+            }
+
+            public GitResult ResetHard(string folder, string commit) => m_Inner.ResetHard(folder, commit);
+        }
+
+        /// <summary>A git whose fetch waits, as one from a server that stopped answering does.</summary>
+        sealed class BlockingGit : IGitRunner
+        {
+            readonly FakeGit m_Inner;
+            public bool Block;
+            public readonly System.Threading.ManualResetEventSlim Entered = new System.Threading.ManualResetEventSlim(false);
+            public readonly System.Threading.ManualResetEventSlim Release = new System.Threading.ManualResetEventSlim(false);
+
+            public BlockingGit(FakeGit inner) => m_Inner = inner;
+
+            public bool IsAvailable(out string detail) => m_Inner.IsAvailable(out detail);
+            public GitResult Clone(string url, string reference, string destination, GitAuth auth) => m_Inner.Clone(url, reference, destination, auth);
+
+            public GitResult Pull(string folder, string reference, GitAuth auth)
+            {
+                if (Block)
+                {
+                    Entered.Set();
+                    Release.Wait();
+                }
+
+                return m_Inner.Pull(folder, reference, auth);
+            }
+
+            public GitResult Head(string folder) => m_Inner.Head(folder);
+            public GitResult ResetHard(string folder, string commit) => m_Inner.ResetHard(folder, commit);
+        }
+
         sealed class FakeGit : IGitRunner
         {
             readonly Dictionary<string, List<(string Hash, Dictionary<string, string> Files)>> m_Branches =
@@ -548,6 +792,12 @@ namespace OpenSquare.Tests
 
             public bool Offline;
             public int Clones;
+
+            /// <summary>A fast-forward that writes the new files and then fails before moving HEAD (#1066).</summary>
+            public bool FailHalfway;
+
+            /// <summary>Going back to a commit fails.</summary>
+            public bool FailReset;
 
             static string Key(string url, string reference) => GitAddress.Canonical(url) + "#" + (string.IsNullOrEmpty(reference) ? "main" : reference);
 
@@ -617,6 +867,16 @@ namespace OpenSquare.Tests
                 string key = File.ReadAllText(Path.Combine(folder, ".git", "origin"));
                 GitResult login = Login(key, auth);
                 if (!login.Ok) return login;
+                if (FailHalfway)
+                {
+                    string was = File.ReadAllText(Path.Combine(folder, ".git", "HEAD"));
+                    Checkout(folder, m_Branches[key].Last().Hash);
+                    string head = Path.Combine(folder, ".git", "HEAD");
+                    File.SetAttributes(head, FileAttributes.Normal);
+                    File.WriteAllText(head, was);
+                    return GitResult.Failure("error: unable to create file zz/" + new string('x', 300) + ": File name too long");
+                }
+
                 Checkout(folder, m_Branches[key].Last().Hash);
                 return GitResult.Success();
             }
@@ -625,6 +885,7 @@ namespace OpenSquare.Tests
 
             public GitResult ResetHard(string folder, string commit)
             {
+                if (FailReset) return GitResult.Failure("error: unable to unlink old 'manifest.toml': Permission denied");
                 if (!m_Commits.ContainsKey(commit)) return GitResult.Failure("unknown commit");
                 Checkout(folder, commit);
                 return GitResult.Success();

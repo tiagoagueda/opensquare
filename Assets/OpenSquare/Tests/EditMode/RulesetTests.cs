@@ -793,7 +793,7 @@ namespace OpenSquare.Tests
         [TestCase("return { id = 'x', taxes = { { id = 't', min_rate = 0.2, max_rate = 0.1 } } }", "min_rate")]
         [TestCase("return { id = 'x', rail = { monorail = { } } }", "unknown entry 'monorail'")]
         [TestCase("return { id = 'x', rail = { heavy = { overhead = { '25 bananas' } } } }", "power systems")]
-        [TestCase("return { id = 'x', rail = { heavy = { gauge = 'russian' } } }", "gauge name")]
+        [TestCase("return { id = 'x', rail = { heavy = { gauge = 'lunar' } } }", "gauge name")]
         [TestCase("return { id = 'x', rail = { metro = { other_gauges = { 'bosnian' } } } }", "other_gauges")]
         [TestCase("return { id = 'x', rail = { dual_gauge = { 'standard' } } }", "dual_gauge")]
         [TestCase("return { id = 'x', rail = { axle_loads = { australia = { tonnes = 30 } } } }", "needs 'tonnes' and 'countries'")]
@@ -873,6 +873,23 @@ namespace OpenSquare.Tests
             {
                 Assert.That(doc, Does.Contain($"`{action}`"), $"docs/RULESETS.md must list the decision {action}");
             }
+        }
+
+        // ---- #1064: reading a returned table has its own budget ----
+
+        [TestCase(200_000, 200_000)]
+        [TestCase(5_000, 5_000)]
+        public void ListsSharedAtTwoLevelsAreRefusedNotReadNTimesM(int bodies, int brackets)
+        {
+            // F91: N + M in Lua, N * M brackets for the reader.
+            string source = $@"
+                local br = {{ seats = 1 }} local s = {{}} for i = 1, {brackets} do s[i] = br end
+                local body = {{ id = 'a', seats = s }} local bs = {{}} for i = 1, {bodies} do bs[i] = body end
+                return {{ id = 'x', elections = {{ bodies = bs }} }}";
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            var e = Assert.Throws<ScriptException>(() => Ruleset.FromSource("a.mod", source, "r.lua", Clock()));
+            Assert.That(e.Message, Does.Contain("at most").Or.Contain("values"), e.Message);
+            Assert.That(watch.ElapsedMilliseconds, Is.LessThan(10_000));
         }
     }
 }

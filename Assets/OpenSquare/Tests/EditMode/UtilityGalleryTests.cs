@@ -73,8 +73,8 @@ namespace OpenSquare.Tests
 
             // The index holds the gallery, not the main inside it.
             List<UndergroundVolume> volumes = UndergroundIndex.Collect(Em);
-            Assert.That(volumes.Exists(v => v.Kind == UndergroundKind.Gallery && v.Owner.Index == gallery.Index), Is.True);
-            Assert.That(volumes.Exists(v => v.Kind == UndergroundKind.UtilityLine && v.Owner.Index == line.Index), Is.False);
+            Assert.That(volumes.Exists(v => v.Kind == UndergroundKind.Gallery && v.Owner.Id == UndergroundIndex.OwnerId(Em, gallery)), Is.True);
+            Assert.That(volumes.Exists(v => v.Kind == UndergroundKind.UtilityLine && v.Owner.Id == UndergroundIndex.OwnerId(Em, line)), Is.False);
             UndergroundVolume piece = volumes.Find(v => v.Kind == UndergroundKind.Gallery);
             Assert.That(10f - piece.Top, Is.EqualTo(UtilityGalleries.Cover).Within(1e-3f), "its roof a metre under the street");
 

@@ -76,6 +76,8 @@ return {
   -- The hierarchy: Presidente da Câmara and vereadores with pelouros,
   -- freguesias, CIM, CCDR and the Governo (governance/portugal.lua here).
   governance = "portugal",
+  -- The challenges the state offers (issue #651, docs/RULESETS.md "Challenges").
+  challenges = "challenges/portugal.lua",
 
   -- Elections ------------------------------------------------------------
   -- Autárquicas every four years (last held 12 October 2025), on a Sunday
@@ -327,7 +329,12 @@ return {
   rail = {
     -- Metre gauge survives on the Linha do Vouga (Espinho - Oliveira de
     -- Azeméis, Aveiro - Sernada do Vouga), unelectrified.
-    gauges = { metre = 1000, cape = 1067, standard = 1435, iberian = 1668 },
+    gauges = {
+      ["600mm"] = 600, ["610mm"] = 610, ["750mm"] = 750, ["760mm"] = 760, ["762mm"] = 762, ["891mm"] = 891, ["914mm"] = 914, ["950mm"] = 950,
+      metre = 1000, cape = 1067, standard = 1435, russian = 1520, finnish = 1524, irish = 1600,
+      iberian = 1668, ["iberian-old"] = 1672, indian = 1676,
+    },
+    offered_gauges = { "metre", "cape", "standard", "iberian" },   -- the others by name only (#1151)
     dual_gauge = { "iberian+standard" },
     dual_gauge_premium = 1.5,
     commuter = { gauge = "iberian", overhead = { "25kV 50Hz", "1.5kV DC", "3kV DC", "15kV 16.7Hz" } },
@@ -510,15 +517,17 @@ return {
     -- JAE design norm: tightest curve per design speed.
     min_curve_radius = { [40] = 55, [50] = 85, [60] = 130, [70] = 180, [80] = 240, [90] = 320, [100] = 420, [120] = 700 },
     -- Speed limits from art. 27.º (cars; heavy goods vehicles), grades
-    -- approximately from the JAE norm.
+    -- approximately from the JAE norm. link_* are the slip roads' own (#1244).
     road_classes = {
       { id = "zona_30",    name = "Zona 30",                 owner = "municipality", urban = true, speed_limit = 30,  design_speed = 30,  max_grade = 0.12, min_curve_radius = 25 },
       { id = "arruamento", name = "Arruamento",              owner = "municipality", urban = true, game_class = "local", speed_limit = 50,  design_speed = 40,  max_grade = 0.12 },
       { id = "avenida",    name = "Avenida",                 owner = "municipality", urban = true, game_class = "arterial", speed_limit = 50,  design_speed = 60,  max_grade = 0.08 },
       { id = "em",         name = "Estrada municipal",       owner = "municipality", game_class = "rural", speed_limit = 90,  heavy_speed_limit = 80, design_speed = 60,  max_grade = 0.08 },
-      { id = "en",         name = "Estrada nacional",        owner = "state",        game_class = "trunk", speed_limit = 90,  heavy_speed_limit = 80, design_speed = 80,  max_grade = 0.07 },
+      { id = "en",         name = "Estrada nacional",        owner = "state",        game_class = "trunk", speed_limit = 90,  heavy_speed_limit = 80, design_speed = 80,  max_grade = 0.07,
+        link_max_grade = 0.08, link_design_speed = 50 },   -- ramos de ligação (#1244): steeper and slower than the road
       { id = "ic",         name = "Itinerário complementar", owner = "state",        speed_limit = 100, heavy_speed_limit = 80, design_speed = 100, max_grade = 0.05 },
       { id = "autoestrada", name = "Autoestrada",            owner = "state",        game_class = "motorway",        speed_limit = 120, heavy_speed_limit = 90, design_speed = 120, max_grade = 0.04, min_clearance = 5.0,
+        link_max_grade = 0.08, link_design_speed = 60,   -- ramos de nó (#1244): about 8 %, designed for 60 km/h
         lorry_offside_ban_from = 3 },   -- pesados de mercadorias keep out of the leftmost lane with three or more each way
     },
   },

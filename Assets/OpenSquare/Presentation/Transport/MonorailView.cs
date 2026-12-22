@@ -22,7 +22,9 @@ namespace OpenSquare.Presentation.Transport
     /// shapes for a type without models or while they load. The trains run
     /// on the movement clock while the line is open (they wait where they
     /// stopped overnight), one model a car; astride the beam, or hanging
-    /// under it for a suspended line. Reads the simulation only.
+    /// under it for a suspended line. Switches, crossovers and loops (issue
+    /// #1145) are drawn as shapes; what a line shares with the one it starts
+    /// on is drawn once, by that line. Reads the simulation only.
     /// </summary>
     public sealed class MonorailView : MonoBehaviour
     {
@@ -104,7 +106,7 @@ namespace OpenSquare.Presentation.Transport
         Material[] m_Materials;
         uint m_Version = uint.MaxValue;
         uint m_PlacedVersion = uint.MaxValue;
-        uint m_Terrain = uint.MaxValue;
+        readonly GroundWatch m_Ground = new GroundWatch();
         World m_World;
 
         // A model was still loading when the shapes were built: build them again once it has.
@@ -138,14 +140,13 @@ namespace OpenSquare.Presentation.Transport
             // A landmark placed or removed may carry a line on its monorail deck (#592).
             uint placed = Simulation.Assets.PlacedAssets.Version(em);
             // Piers and station feet reach down to the ground: built again when disasters or terraforming move it (#838).
-            uint terrain = MapSession.Current?.DeltaRevision ?? 0;
-            if (version != m_Version || world != m_World || placed != m_PlacedVersion || terrain != m_Terrain || (m_Waiting && AssetModels.Version != m_ModelsVersion))
+            TerrainMap map = MapSession.Current; // only where the last build read it (issue #1028)
+            if (version != m_Version || world != m_World || placed != m_PlacedVersion || m_Ground.Moved(map) || (m_Waiting && AssetModels.Version != m_ModelsVersion))
             {
                 m_Version = version;
                 m_PlacedVersion = placed;
-                m_Terrain = terrain;
                 m_World = world;
-                Rebuild(em);
+                using (m_Ground.Watching(map)) Rebuild(em);
             }
 
             if (m_Lines.Count == 0)
@@ -186,12 +187,18 @@ namespace OpenSquare.Presentation.Transport
                 }
 
                 List<MonorailSupport> supports = MonorailEditor.Supports(em, e);
-                AddLine(type, supports, decks);
+                AddLine(type, supports, decks, line.Shared, line.EndShared);
+                MonorailLayout built = MonorailEditor.Built(em, e);
+                foreach (MonorailSwitch w in built.Switches(type))
+                {
+                    AddSwitch(type, w);
+                }
+
                 int rgb = line.ColourRgb;
                 m_Lines.Add(new LineView
                 {
                     Type = type,
-                    Run = new MonorailRun(type, supports, line.Trains),
+                    Run = new MonorailRun(type, supports, line.Trains, built.BranchSwitches),
                     Colour = new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f),
                 });
             }
@@ -216,12 +223,13 @@ namespace OpenSquare.Presentation.Transport
         static Matrix4x4 Place(float3 at, float y, float yaw) =>
             Matrix4x4.TRS(new Vector3(at.x, y, at.z), Quaternion.Euler(0f, math.degrees(yaw), 0f), Vector3.one);
 
-        void AddLine(MonorailType type, List<MonorailSupport> s, List<List<(double X, double Y, double Z)>> decks)
+        // shared: the first supports are another line's (#1145), drawn by it; the span after them too. endShared: so are the last, and the span before them.
+        void AddLine(MonorailType type, List<MonorailSupport> s, List<List<(double X, double Y, double Z)>> decks, int shared, int endShared = 0)
         {
             float half = type.BeamGaugeM * 0.5f;
             uint stationKey = KeyOf(type.StationAsset), pierKey = KeyOf(type.PierAsset);
             bool carriedBefore = false;
-            for (int i = 0; i < s.Count; i++)
+            for (int i = shared; i < s.Count - endShared; i++)
             {
                 // On a landmark's monorail deck its model carries the beams: no piers or beams of the game's own there (#592).
                 bool carried = MonorailDecks.OnDeck(decks, s[i].X, s[i].Y, s[i].Z);
@@ -286,7 +294,7 @@ namespace OpenSquare.Presentation.Transport
 
                 bool both = carried && carriedBefore;
                 carriedBefore = carried;
-                if (i == 0 || both)
+                if (i == 0 || i <= shared || both)
                 {
                     continue;
                 }
@@ -302,6 +310,94 @@ namespace OpenSquare.Presentation.Transport
                     var down = new float3(0f, BeamDepth * 0.5f, 0f);
                     m_Builder.AddSpan(BeamBucket, p0, p1, 0.45f, false);
                     m_Builder.AddSpan(BeamBucket, p0 - down, p1 - down, BeamDepth * 0.5f, true);
+                }
+            }
+        }
+
+        /// <summary>
+        /// A switch (issue #1145) as shapes: a branch's moving beam section
+        /// on each beam with its drive beside it (a housing round the rail on
+        /// a suspended line); a crossover's section from one beam to the
+        /// other, its drive and a pier; a suspended line's turning loop, round
+        /// on portals, joined to the ends of the beams.
+        /// </summary>
+        void AddSwitch(MonorailType type, in MonorailSwitch w)
+        {
+            float half = type.BeamGaugeM * 0.5f, length = type.SwitchLengthM;
+            var at = new float3(w.X, w.Y, w.Z);
+            var forward = new float3(math.sin(w.Yaw), 0f, math.cos(w.Yaw));
+            var right = new float3(forward.z, 0f, -forward.x);
+            float ground = MapSession.HasMap ? MapSession.GroundHeight(w.X, w.Z) : 0f;
+            var down = new float3(0f, BeamDepth * 0.5f, 0f);
+            switch (w.Kind)
+            {
+                case MonorailSwitchKind.Branch:
+                case MonorailSwitchKind.ThreeWay:   // the second branch's section, swinging to the other side over the first's (#1145)
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        float3 beam = at + right * (half * side);
+                        if (type.Suspended)
+                        {
+                            m_Builder.AddBoxAt(PierBucket, beam, w.Y - 0.3f, w.Yaw, new float3(1.4f, 2.2f, length));
+                            continue;
+                        }
+
+                        // The moving section, a little wider and deeper than the beam, angled a touch toward the branch, on its drive.
+                        float3 swing = right * (w.Side * 0.6f);
+                        m_Builder.AddSpan(BeamBucket, beam - forward * (length * 0.5f), beam + forward * (length * 0.5f) + swing, 0.6f, false);
+                        m_Builder.AddSpan(BeamBucket, beam - forward * (length * 0.5f) - down, beam + forward * (length * 0.5f) + swing - down, BeamDepth * 0.6f, true);
+                        m_Builder.AddBoxAt(PierBucket, beam + right * (side * 1.4f), w.Y - BeamDepth - 1.2f, w.Yaw, new float3(1.2f, 1f, length * 0.6f));
+                    }
+
+                    m_Builder.AddBoxAt(PierBucket, at, ground - 0.5f, w.Yaw, new float3(2.2f, w.Y - BeamDepth - 1.2f - ground + 0.5f, 2.2f));
+                    break;
+                case MonorailSwitchKind.Crossover:
+                {
+                    float3 from = at - forward * (length * 0.5f) - right * half, to = at + forward * (length * 0.5f) + right * half;
+                    m_Builder.AddSpan(BeamBucket, from, to, type.Suspended ? 0.35f : 0.6f, false);
+                    m_Builder.AddSpan(BeamBucket, from - down, to - down, BeamDepth * 0.5f, true);
+                    m_Builder.AddBoxAt(PierBucket, at, w.Y - BeamDepth - 1.2f, w.Yaw, new float3(type.BeamGaugeM + 1f, 1f, 2f));
+                    if (!type.Suspended)
+                    {
+                        m_Builder.AddBoxAt(PierBucket, at, ground - 0.5f, w.Yaw, new float3(1.8f, w.Y - BeamDepth - 1.2f - ground + 0.5f, 1.8f));
+                    }
+
+                    break;
+                }
+
+                case MonorailSwitchKind.Loop:
+                {
+                    // The loop's centre is beyond the station: round from one beam's end at the platform to the other's, the near side open.
+                    float r = type.LoopRadiusM;
+                    float3 stationEnd = at - forward * r;
+                    const int Steps = 24;
+                    float3 Ring(int k)
+                    {
+                        float a = k * 2f * math.PI / Steps;
+                        return at + (forward * math.cos(a) + right * math.sin(a)) * r;
+                    }
+
+                    for (int k = -Steps / 2 + 1; k < Steps / 2 - 1; k++)
+                    {
+                        m_Builder.AddSpan(BeamBucket, Ring(k + Steps), Ring(k + Steps + 1), 0.45f, false);
+                        m_Builder.AddSpan(BeamBucket, Ring(k + Steps) - down, Ring(k + Steps + 1) - down, BeamDepth * 0.5f, true);
+                    }
+
+                    for (int side = -1; side <= 1; side += 2)
+                    {
+                        float3 a = stationEnd + right * (half * side), b = Ring(side > 0 ? Steps / 2 - 1 : Steps / 2 + 1);
+                        m_Builder.AddSpan(BeamBucket, a, b, 0.45f, false);
+                        m_Builder.AddSpan(BeamBucket, a - down, b - down, BeamDepth * 0.5f, true);
+                    }
+
+                    // Portals over the loop, as along the line.
+                    for (int k = 0; k < Steps; k += 6)
+                    {
+                        float3 p = Ring(k);
+                        m_Builder.AddBoxAt(PierBucket, p, ground - 0.5f, w.Yaw, new float3(0.8f, w.Y + 1.2f - ground + 0.5f, 0.8f));
+                    }
+
+                    break;
                 }
             }
         }

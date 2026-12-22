@@ -1,0 +1,22 @@
+# Guide page: Districts and territory (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/UI.md 'District comparison', 'The Manage rail'
+#   - UI/Hud/DistrictsHud.cs
+title = "Districts and territory"
+summary = "Name parts of the town, give each its own policies, and see its figures."
+keywords = ["districts", "territory", "neighbourhood", "policies", "compare", "annex", "municipality", "borders"]
+panels = ["planning.districts", "districts", "districts.compare"]
+related = ["politics", "land-value"]
+picture = "map-pinned"
+
+[[section]]
+title = "Districts"
+text = "A district is an area you paint on the map and name. The panel lists them, with each one's residents, households, homes, jobs and buildings next to the whole city's. You can rename, recolour or delete one. Districts can have policies of their own, so one place can follow different rules from the rest."
+
+[[section]]
+title = "Compare districts"
+text = "The compare table puts every district side by side: residents, happiness, crime, land value and service coverage. Click a heading to sort. The best and worst of each column are green and red."
+
+[[section]]
+title = "Territory"
+text = "The Territory tab lists your municipality and each neighbour. The city grows only through politics, by annexing land or merging with a neighbour, and never by buying it. See [Politics](politics)."

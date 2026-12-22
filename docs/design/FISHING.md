@@ -148,6 +148,20 @@ all game, then every ground by index: kind, reserve, water share, depth,
 capacity, stock. A save without it lays the grounds out afresh on the first
 tick, stocked at 70 %.
 
+## Seeing the grounds (issue #681)
+
+- **The fish view** of the Food and timber map mode ([FARMING.md](FARMING.md)
+  has the other two) colours each 128 m ground by its stock against what
+  the water holds: healthy (60 % or more), fished hard (30 to 60 %) and
+  collapsing (under 30 %; the fleets leave a ground alone below
+  `ClosedShare`, 20 %). Marine reserves have their own colour. The note says
+  what is under the camera and the town's stock and capacity.
+- **A ground's card:** with the map mode on its fish view, a click on water
+  shows the water, its stock and capacity (a bar), its depth, whether it is
+  a reserve and the fleets (firms that fish) a day's sailing
+  (`FishingGrounds.ReachMetres`) from it, up to four, then a count. The
+  reach is by distance from the fleet's premises, not by sea route.
+
 ## Not yet
 
 - Fishing boats are drawn from their trips, not run as `BoatTraffic`
@@ -161,7 +175,7 @@ tick, stocked at 70 %.
 - The fishing grounds beyond the map's edge are not modelled: fleets fish
   only the water on the map.
 - Pollution in the water (sewage outfalls, #108) does not harm the fish yet.
-- No overlay, inspect panel or console command for the grounds yet
-  (`FishingGrounds.Totals` gives km², capacity and stock).
+- No console command for the grounds yet. The map mode and the card are
+  below.
 - Households do not buy fresh fish at the fishmonger: fish reaches them as
   food through the processing plants.

@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    A trusted C# plugin for OpenSquare (docs/PLUGINS.md, docs/MODDING.md
+    "Trusted C# plugins"). It compiles against the assemblies of an installed
+    game, so the plugin sees the same API the game runs. Build with the
+    game's OpenSquare_Data\Managed folder:
+
+      dotnet build -c Release -p:GameManaged="C:\Games\OpenSquare\OpenSquare_Data\Managed"
+
+    The plugin lands in bin\Example.Plugin.dll, where manifest.toml's
+    `assemblies` expects it; then sign the package (docs/MODDING.md,
+    "Signing"). Rename the assembly, the namespace and the manifest's id to
+    your own. CI builds this template against every player it builds on
+    main, so a change to the plugin API that breaks it turns the run red
+    (issue #1014).
+  -->
+  <PropertyGroup>
+    <!-- The profile and language version Unity 6 uses, as DotNet/ does. -->
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <AssemblyName>Example.Plugin</AssemblyName>
+    <RootNamespace>Example</RootNamespace>
+    <Nullable>disable</Nullable>
+    <!-- bin\Example.Plugin.dll, whatever the configuration. -->
+    <OutputPath>bin\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <!-- The game's assemblies: referenced, never copied (the game loads its own). -->
+  <ItemGroup>
+    <Reference Include="OpenSquare.Scripting" HintPath="$(GameManaged)\OpenSquare.Scripting.dll" Private="false" />
+    <Reference Include="OpenSquare.Core" HintPath="$(GameManaged)\OpenSquare.Core.dll" Private="false" />
+    <Reference Include="OpenSquare.Simulation" HintPath="$(GameManaged)\OpenSquare.Simulation.dll" Private="false" />
+    <Reference Include="OpenSquare.Commands" HintPath="$(GameManaged)\OpenSquare.Commands.dll" Private="false" />
+    <Reference Include="Unity.Entities" HintPath="$(GameManaged)\Unity.Entities.dll" Private="false" />
+    <Reference Include="Unity.Collections" HintPath="$(GameManaged)\Unity.Collections.dll" Private="false" />
+    <Reference Include="Unity.Mathematics" HintPath="$(GameManaged)\Unity.Mathematics.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(GameManaged)\UnityEngine.CoreModule.dll" Private="false" />
+  </ItemGroup>
+
+  <Target Name="CheckGameManaged" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(GameManaged)' == '' Or !Exists('$(GameManaged)\OpenSquare.Scripting.dll')"
+           Text="Name the game's OpenSquare_Data\Managed folder: dotnet build -c Release -p:GameManaged=&quot;...\OpenSquare_Data\Managed&quot; (no OpenSquare.Scripting.dll in '$(GameManaged)')." />
+  </Target>
+</Project>

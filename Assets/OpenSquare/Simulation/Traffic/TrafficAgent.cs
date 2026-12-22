@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using OpenSquare.Core.Traffic;
 
 namespace OpenSquare.Simulation.Traffic
@@ -37,6 +38,13 @@ namespace OpenSquare.Simulation.Traffic
         public Func<Lane, bool> LaneFilter;
 
         /// <summary>
+        /// Turns it may not take, or null for none (#1258): a tram's line keeps off track corners
+        /// tighter than its vehicles' tightest curve (<see cref="Turn.TrackRadius"/>). Every route
+        /// the agent takes obeys it, as <see cref="LaneFilter"/>; not saved either.
+        /// </summary>
+        public ICollection<int> BannedTurns;
+
+        /// <summary>
         /// How much longer it counts a second on a road of each class (<see cref="Lane.RoadClass"/>,
         /// by class number, each at least 1) when it finds its way, or null for none: coaches
         /// keep to motorways and main roads (issue #431, <see cref="Core.Transit.CoachLinks.RoadClassCost"/>).
@@ -55,6 +63,9 @@ namespace OpenSquare.Simulation.Traffic
         public int Cars = 1;
         public int EndCars = 2;
         public string MiddleAssetKey;
+
+        /// <summary>Trains of units of different models coupled (#933): the train's type id, which names each unit (<c>TransitVehicleType.UnitIds</c>); null for any other.</summary>
+        public string FormationId;
 
         /// <summary>
         /// The kind of road vehicle it is (issue #166): <see cref="VehicleClasses.Lorry"/> for a goods

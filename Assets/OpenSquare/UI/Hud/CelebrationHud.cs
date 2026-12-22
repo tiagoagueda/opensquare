@@ -27,14 +27,35 @@ namespace OpenSquare.UI
         public const string PanelId = "celebration";
         public const string Sound = "ui.achievement";
 
-        // An achievement, or a big project's opening ceremony (issue #762).
+        /// <summary>A banner of another kind (a career step, a state challenge met, issue #651): its picture and words, already translated.</summary>
+        public sealed class Banner
+        {
+            public string Icon = Achievement.DefaultIcon;
+            public string Kicker = string.Empty;
+            public string Title = string.Empty;
+            public string Text = string.Empty;
+
+            /// <summary>Lucide names of pictures shown under it (the tools a career step opens).</summary>
+            public string[] Pictures = System.Array.Empty<string>();
+        }
+
+        static event System.Action<Banner> s_Announced;
+
+        /// <summary>Shows a banner of another kind, with the achievements' sound. Main thread.</summary>
+        public static void Announce(Banner banner)
+        {
+            if (banner != null) s_Announced?.Invoke(banner);
+        }
+
+        // An achievement, or a big project's opening ceremony (issue #762), or another banner (#651).
         struct Earned
         {
             public Achievement Achievement;
             public ProjectOpening Opening;
+            public Banner Custom;
             public float3? Cause;
 
-            public object What => (object)Achievement ?? Opening;
+            public object What => (object)Achievement ?? (object)Custom ?? Opening;
         }
 
         readonly CelebrationQueue<Earned> m_Queue = new CelebrationQueue<Earned>();
@@ -74,6 +95,7 @@ namespace OpenSquare.UI
             HudRegistry.Register(new HudPanel { Id = PanelId, Root = m_Root });
             GameAchievements.Celebrated += OnCelebrated;
             ChronicleSession.ProjectOpened += OnOpened;
+            s_Announced += OnAnnounced;
             Translations.Changed += MarkChanged;
         }
 
@@ -81,7 +103,14 @@ namespace OpenSquare.UI
         {
             GameAchievements.Celebrated -= OnCelebrated;
             ChronicleSession.ProjectOpened -= OnOpened;
+            s_Announced -= OnAnnounced;
             Translations.Changed -= MarkChanged;
+        }
+
+        void OnAnnounced(Banner banner)
+        {
+            m_Queue.Add(new Earned { Custom = banner });
+            m_Changed = true;
         }
 
         void MarkChanged() => m_Changed = true;
@@ -141,12 +170,14 @@ namespace OpenSquare.UI
 
             Earned earned = m_Queue.Current;
             Achievement a = earned.Achievement;
-            string icon = a != null ? a.Icon : Achievement.DefaultIcon;
+            Banner custom = earned.Custom;
+            string icon = a != null ? a.Icon : custom != null ? custom.Icon : Achievement.DefaultIcon;
             var header = Ui.Box("os-row");
             header.Add((GlyphPictures.Has(icon) ? new Icon(icon) : new Icon(Achievement.DefaultIcon)).Classes("os-lead-lg"));
             var title = Ui.Box("os-col", "os-grow");
-            title.Add(a != null ? Ui.Text("Achievement unlocked", "os-tiny", "os-faint") : Ui.Text("Opening ceremony", "os-tiny", "os-faint"));
-            title.Add(Ui.Raw(a != null ? Translations.TP(a.PackageId, a.Name) : earned.Opening.Title(), "os-celebration-title"));
+            title.Add(a != null ? Ui.Text("Achievement unlocked", "os-tiny", "os-faint")
+                : custom != null ? Ui.Raw(custom.Kicker, "os-tiny", "os-faint") : Ui.Text("Opening ceremony", "os-tiny", "os-faint"));
+            title.Add(Ui.Raw(a != null ? Translations.TP(a.PackageId, a.Name) : custom != null ? custom.Title : earned.Opening.Title(), "os-celebration-title"));
             header.Add(title);
             header.Add(Ui.IconButton(IconKind.Close, "Close", () =>
             {
@@ -155,7 +186,17 @@ namespace OpenSquare.UI
             }, "os-quiet"));
             m_Root.Add(header);
 
-            if (a == null) m_Root.Add(Ui.Text("The ribbon is cut and people come to see it open.", "os-celebration-text"));
+            if (custom != null)
+            {
+                if (!string.IsNullOrEmpty(custom.Text)) m_Root.Add(Ui.Raw(custom.Text, "os-celebration-text"));
+                if (custom.Pictures.Length > 0)
+                {
+                    var pictures = Ui.Box("os-row", "os-wrap-items");
+                    foreach (string p in custom.Pictures) pictures.Add(new Icon(p).Classes("os-lead-sm"));
+                    m_Root.Add(pictures);
+                }
+            }
+            else if (a == null) m_Root.Add(Ui.Text("The ribbon is cut and people come to see it open.", "os-celebration-text"));
             else if (!string.IsNullOrEmpty(a.Description)) m_Root.Add(Ui.Raw(Translations.TP(a.PackageId, a.Description), "os-celebration-text"));
             if (a != null && a.Unlocks.Count > 0)
             {

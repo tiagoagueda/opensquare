@@ -53,6 +53,14 @@ namespace OpenSquare.UI
         bool m_IncludeWater = true, m_IncludeLandUse = true;
         float m_RealCellSize = Core.Terrain.Import.GridSpacing.Default;
 
+        // The map's name (issue #1222): the place's name, numbered when a map of another place has it, until the player types one.
+        string m_PlaceBaseName;
+        bool m_NameTyped;
+        Core.Terrain.Import.MapReuseCheck m_NameCheck;
+        Label m_NameNote;
+        Button m_NameOffer;
+        IVisualElementScheduledItem m_NameUpdate;
+
         // Generated.
         float m_GenWidth = DefaultGeneratedSide, m_GenLength = DefaultGeneratedSide;
         string m_GenClimate = Core.Sky.ClimateCatalog.DefaultTypeId;
@@ -129,7 +137,14 @@ namespace OpenSquare.UI
             m_Error = Ui.Raw(string.Empty, "os-error", "os-grow");
             m_Start = Ui.Button(editor ? "Open in the editor" : "Start", StartGame, "os-primary", "os-big");
             m_Start.name = "newgame.start"; // for scripted runs (-osuiscript)
-            Root.Add(Ui.Box("os-footer").With(m_Error, m_Start));
+            // A name that holds a map of another place (issue #1222): why Start is greyed, and the free name to use.
+            m_NameNote = Ui.Raw(string.Empty, "os-error");
+            m_NameNote.name = "newgame.name-taken";
+            m_NameOffer = Ui.Plain(new Button(UseFreeName)); // its text is set with the name, so not re-translated by Ui.Retranslate
+            m_NameOffer.name = "newgame.use-free-name";
+            m_NameNote.SetShown(false);
+            m_NameOffer.SetShown(false);
+            Root.Add(Ui.Box("os-footer").With(m_Error, m_NameNote, m_NameOffer, m_Start));
 
             m_SourceTabs = Ui.TabView(new List<(Source, string)>
                 {
@@ -142,6 +157,7 @@ namespace OpenSquare.UI
                 {
                     m_Source = source;
                     m_Error.text = string.Empty;
+                    ShowNameCheck(); // only the real place's tab can meet a map of another place
                     switch (source)
                     {
                         case Source.RealPlace:
@@ -202,9 +218,12 @@ namespace OpenSquare.UI
                             }
 
                             m_Picker.SetArea(place.Latitude, place.Longitude, width, length, true);
-                            m_PlaceName.value = place.Name.Split(',')[0].Trim();
+                            // The place's name, numbered if another place has it (issue #1222): the search names it, so it replaces a typed one.
+                            m_PlaceBaseName = place.Name.Split(',')[0].Trim();
+                            m_NameTyped = false;
+                            UpdatePlaceName();
                         }, "os-search-result");
-                        b.text = place.Name;
+                        b.text = place.Name; // the search server's words, plain as Ui.Button makes it (#1051)
                         results.Add(b);
                     }
                 });
@@ -230,6 +249,13 @@ namespace OpenSquare.UI
             options.AddToClassList("os-mt-m");
             options.AddToClassList("os-wrap-items");
             m_PlaceName = new TextField { value = string.IsNullOrEmpty(m_PlaceName?.value) ? "Lisboa" : m_PlaceName.value };
+            m_PlaceBaseName ??= m_PlaceName.value;
+            // Typing a name keeps it, whatever box is drawn next (issue #1222); the screen's own suggestions set it without notice.
+            m_PlaceName.RegisterValueChangedCallback(_ =>
+            {
+                m_NameTyped = true;
+                QueueNameCheck();
+            });
             body.Add(Ui.Field("Name", m_PlaceName));
             float unit = DisplayUnits.DistanceEntryMetres(); // km or miles, as chosen (#776)
             var width = new FloatField { value = (float)Math.Round(m_Settings.LastWidth / unit, 2) };
@@ -246,9 +272,9 @@ namespace OpenSquare.UI
             var dataRow = Ui.Box("os-row");
             dataRow.AddToClassList("os-wrap-items");
             var water = Ui.Checkbox("Rivers, lakes and the sea from OpenStreetMap", value: m_IncludeWater);
-            water.RegisterValueChangedCallback(e => m_IncludeWater = e.newValue);
+            water.RegisterValueChangedCallback(e => { m_IncludeWater = e.newValue; QueueNameCheck(); });
             var landUse = Ui.Checkbox("Land-use plan seeded from OpenStreetMap", value: m_IncludeLandUse);
-            landUse.RegisterValueChangedCallback(e => m_IncludeLandUse = e.newValue);
+            landUse.RegisterValueChangedCallback(e => { m_IncludeLandUse = e.newValue; QueueNameCheck(); });
             // Import the existing city (issue #151): off by default, remembered with the rest of the setup.
             var city = Ui.Checkbox("Import the existing city: streets, buildings and people", value: m_Setup.ImportExistingCity);
             city.RegisterValueChangedCallback(e => m_Setup.ImportExistingCity = e.newValue);
@@ -285,6 +311,7 @@ namespace OpenSquare.UI
                 m_PlaceSummary.text += " " + Translations.T("A {0} grid: {1} million height samples, about {2} MB on disk.", DisplayUnits.Height(cell),
                     (Core.Terrain.Import.GridSpacing.Samples(m_Picker.AreaWidth, m_Picker.AreaLength, cell) / 1e6).ToString("0.#", CultureInfo.InvariantCulture),
                     Core.Terrain.Import.GridSpacing.EstimatedMegabytes(m_Picker.AreaWidth, m_Picker.AreaLength, cell).ToString("0", CultureInfo.InvariantCulture));
+                QueueNameCheck(); // a new box or grid may be another place than the name's map (issue #1222)
             }
 
             m_Picker.AreaChanged += Summarise;
@@ -295,6 +322,83 @@ namespace OpenSquare.UI
             m_Picker.RegisterCallbackOnce<GeometryChangedEvent>(_ =>
                 m_Picker.SetArea(m_Settings.LastLatitude, m_Settings.LastLongitude, m_Settings.LastWidth, m_Settings.LastLength, true));
             Summarise();
+        }
+
+        /// <summary>The real place the screen would build now: the picker's box, the grid it would be built at, the layers ticked.</summary>
+        Core.Terrain.Import.RealPlaceRequest CurrentRealPlace() => Core.Terrain.Import.RealPlaceRequest.FromMenu(
+            m_Picker.AreaLatitude, m_Picker.AreaLongitude, m_Picker.AreaWidth, m_Picker.AreaLength,
+            Core.Terrain.Import.GridSpacing.ForRealPlace(m_RealCellSize, m_Picker.AreaWidth, m_Picker.AreaLength),
+            m_IncludeWater, m_IncludeLandUse);
+
+        // A picker drag changes the box every frame: the maps folder is read once it settles.
+        void QueueNameCheck()
+        {
+            if (m_PlaceName == null) return;
+            m_NameUpdate?.Pause();
+            m_NameUpdate = m_PlaceName.schedule.Execute(UpdatePlaceName).StartingIn(250);
+        }
+
+        /// <summary>
+        /// Issue #1222: suggests the place's name for the box (with a number
+        /// when a map of another place has it) unless the player typed one,
+        /// then checks the name in the field against the map built under it.
+        /// </summary>
+        void UpdatePlaceName()
+        {
+            if (m_Picker == null || m_PlaceName == null) return;
+            try
+            {
+                Core.Terrain.Import.RealPlaceRequest request = CurrentRealPlace();
+                if (!m_NameTyped && !string.IsNullOrWhiteSpace(m_PlaceBaseName))
+                {
+                    m_PlaceName.SetValueWithoutNotify(MapCreation.SuggestRealPlaceName(m_PlaceBaseName, request));
+                }
+
+                m_NameCheck = MapCreation.CheckRealPlace(m_PlaceName.value, request);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                Debug.LogWarning($"OpenSquare: could not look at the maps folder ({e.Message})");
+                m_NameCheck = null;
+            }
+
+            ShowNameCheck();
+        }
+
+        // True when Start would meet a map of another place under the name: the real place's tab, and no scenario bringing its own map.
+        bool NameTaken => m_Source == Source.RealPlace && m_NameCheck?.Verdict == Core.Terrain.Import.MapReuseVerdict.OtherPlace &&
+                          !(m_Setup.Mode == GameMode.Scenario && SelectedScenario?.HasMap == true);
+
+        // Start greyed with the reason beside it and on mouse-over, and the free name offered (docs/UI.md: every refusal says why).
+        void ShowNameCheck()
+        {
+            if (m_Start == null || m_NameNote == null) return;
+            bool taken = NameTaken;
+            string reason = taken ? NameTakenReason(m_NameCheck) : null;
+            m_NameNote.text = reason ?? string.Empty;
+            m_NameNote.SetShown(taken);
+            // TRANSLATORS: a button on the new-game page when a map of the chosen name already exists: {0} is a free name for the new map (e.g. "Lisboa 2").
+            m_NameOffer.text = taken ? Translations.T("Call it {0}", m_NameCheck.FreeName) : string.Empty;
+            // TRANSLATORS: mouse-over of the "Call it {0}" button when a map of the chosen name exists: {0} is the free name the new map gets instead.
+            m_NameOffer.tooltip = taken ? Translations.T("Builds this place as a new map called {0}.", m_NameCheck.FreeName) : null;
+            m_NameOffer.SetShown(taken);
+            m_Start.SetEnabled(!taken);
+            m_Start.tooltip = reason;
+        }
+
+        static string NameTakenReason(Core.Terrain.Import.MapReuseCheck check) =>
+            check.Difference == Core.Terrain.Import.PlaceDifference.NotARealPlace
+                // TRANSLATORS: why a new map cannot be started under this name: {0} is a saved map's name, and that map is not a real place (made by hand).
+                ? Translations.T("{0} is already a map, not of this place.", check.Name)
+                // TRANSLATORS: why a new map cannot be started under this name: {0} is a saved map's name, of a different real place.
+                : Translations.T("{0} is already a map of another place.", check.Name);
+
+        void UseFreeName()
+        {
+            if (m_NameCheck == null) return;
+            m_PlaceName.SetValueWithoutNotify(m_NameCheck.FreeName);
+            m_NameTyped = true; // the player chose it: kept, as a typed name is
+            UpdatePlaceName();
         }
 
         static void FitToBounds(double[] bounds, out float width, out float length)
@@ -380,7 +484,7 @@ namespace OpenSquare.UI
             List<string> types = Core.Sky.ClimateCatalog.Types.Select(t => t.Id).ToList();
             string TypeName(string id) => Core.Sky.ClimateCatalog.Type(id) is { } t ? Translations.T(t.Name) : id;
             string TypeNote(string id) => Core.Sky.ClimateCatalog.Type(id) is { } t ? Translations.T(t.Description) : string.Empty;
-            var climate = new DropdownField(types, Math.Max(0, types.IndexOf(m_GenClimate)), TypeName, TypeName) { name = "newgame.climate" };
+            var climate = Ui.PlainChoices(new DropdownField(types, Math.Max(0, types.IndexOf(m_GenClimate)), TypeName, TypeName) { name = "newgame.climate" });
             Label climateNote = Ui.Raw(TypeNote(m_GenClimate), "os-note");
             climate.RegisterValueChangedCallback(e =>
             {
@@ -448,6 +552,8 @@ namespace OpenSquare.UI
             {
                 ProceduralSettings ground = m_GenGround;
                 ground.Seed = m_Setup.Seed;
+                ground.Shape = ProceduralSettings.CurrentShape; // worn by water, with rivers and lakes (#958, #959)
+                if (ground.Layout == MapLayout.Sides) ground.BaseElevation = 0f; // for maps laid out by the seed only (#960)
                 return ground;
             }
         }
@@ -583,9 +689,16 @@ namespace OpenSquare.UI
                 "os-layout-choice");
             frame.Add(Ui.Box("os-row", "os-side-row").With(any, lake));
 
+            VisualElement baseRow = null; // the base elevation, for maps laid out by the seed only (#960)
             void Show()
             {
                 bool sides = m_GenGround.Layout == MapLayout.Sides;
+                if (baseRow != null)
+                {
+                    baseRow.SetEnabled(!sides);
+                    baseRow.tooltip = sides ? Translations.T("Base elevation is only for maps laid out by the seed, not by side.") : string.Empty;
+                }
+
                 any.SetSelected(!sides);
                 lake.SetSelected(sides && m_GenGround.Middle == MiddleKind.Lake);
                 foreach ((MapSides side, SideKind kind, Button button) in sideButtons)
@@ -616,6 +729,7 @@ namespace OpenSquare.UI
                 slider.AddToClassList("os-grow");
                 Label value = Ui.Raw(format(get()), "os-dim");
                 value.AddToClassList("os-slider-value");
+                value.AddToClassList("os-slider-value-wide"); // "10.0 km", "1,500 ft" (#960)
                 slider.RegisterValueChangedCallback(e =>
                 {
                     set(e.newValue);
@@ -631,6 +745,69 @@ namespace OpenSquare.UI
                 v => m_GenGround.HillHeight = v, v => DisplayUnits.Height(Mathf.Round(v)))));
             body.Add(Ui.Field("Mountains", SliderRow("newgame.mountains", 0f, ProceduralSettings.MaxMountainHeight,
                 () => m_GenGround.MountainHeight, v => m_GenGround.MountainHeight = v, v => DisplayUnits.Height(Mathf.Round(v / 10f) * 10f))));
+
+            // The shape of the land (issue #960): how broad the hills are, how high the land stands, the coast, the rivers' width.
+            // TRANSLATORS: label of a slider on the new-game page: how broad the hills and valleys of a generated map are (1.5 to 10 km).
+            body.Add(Ui.Field("Terrain scale", SliderRow("newgame.scale", ProceduralSettings.MinFeatureSize, ProceduralSettings.MaxFeatureSize,
+                () => m_GenGround.FeatureSize, v => m_GenGround.FeatureSize = v, v => DisplayUnits.Length(Mathf.Round(v / 100f) * 100f))));
+            // TRANSLATORS: label of a slider on the new-game page: how high a generated map's land stands above the sea, inland.
+            baseRow = Ui.Field("Base elevation", SliderRow("newgame.base", 0f, ProceduralSettings.MaxBaseElevation,
+                () => m_GenGround.BaseElevation, v => m_GenGround.BaseElevation = v, v => DisplayUnits.Height(Mathf.Round(v / 10f) * 10f)));
+            body.Add(baseRow);
+            VisualElement coast = Ui.Segmented(new List<(CoastKind, string)>
+            {
+                // TRANSLATORS: a choice of coast on the new-game page: a low, gentle sandy shore.
+                (CoastKind.Beach, "Beach"),
+                // TRANSLATORS: a choice of coast on the new-game page: steep rock faces rising from the sea.
+                (CoastKind.Cliffs, "Cliffs"),
+                // TRANSLATORS: a choice of coast on the new-game page, an adjective: a shore of rocks and boulders.
+                (CoastKind.Rocky, "Rocky"),
+                // TRANSLATORS: a choice of coast on the new-game page: long, narrow bays reaching into the land.
+                (CoastKind.Inlets, "Inlets"),
+            }, () => m_GenGround.Coast, v =>
+            {
+                m_GenGround.Coast = v;
+                changed();
+            });
+            coast.name = "newgame.coast";
+            // TRANSLATORS: label of a row of choices on the new-game page: what the generated map's shores are like (beach, cliffs...).
+            body.Add(Ui.Field("Coast", coast));
+            VisualElement rivers = Ui.Segmented(new List<(RiverSize, string)>
+            {
+                // TRANSLATORS: a choice of river width on the new-game page: the width follows the water level slider.
+                (RiverSize.WithWater, "With the water"),
+                // TRANSLATORS: a choice of river width on the new-game page, an adjective for rivers.
+                (RiverSize.Narrow, "Narrow"),
+                // TRANSLATORS: a choice of river width on the new-game page, an adjective for rivers: neither narrow nor wide.
+                (RiverSize.Medium, "Medium"),
+                // TRANSLATORS: a choice of river width on the new-game page, an adjective for rivers.
+                (RiverSize.Wide, "Wide"),
+            }, () => m_GenGround.Rivers, v =>
+            {
+                m_GenGround.Rivers = v;
+                changed();
+            });
+            rivers.name = "newgame.rivers";
+            // TRANSLATORS: label of a row of choices on the new-game page: how wide the generated map's rivers are.
+            body.Add(Ui.Field("River width", rivers));
+            // How wooded the map starts (issue #956): woods, heath, wetland and rock from the ground and the climate.
+            VisualElement woods = Ui.Segmented(new List<(WoodsAmount, string)>
+            {
+                // TRANSLATORS: a choice on the new-game page for how wooded the generated map is: no woods or heath at all, bare ground.
+                (WoodsAmount.Bare, "Bare"),
+                // TRANSLATORS: a choice on the new-game page for how wooded the generated map is: some woods, heath and wetland.
+                (WoodsAmount.Some, "Some"),
+                // TRANSLATORS: a choice on the new-game page for how wooded the generated map is: much of the land is woods.
+                (WoodsAmount.Much, "Much"),
+            }, () => m_GenGround.Woods, v =>
+            {
+                m_GenGround.Woods = v;
+                changed();
+            });
+            woods.name = "newgame.woods";
+            // TRANSLATORS: label of a row of choices on the new-game page: how much of the generated map starts as woods, heath and other natural land.
+            body.Add(Ui.Field("Woods", woods));
+            Show();
         }
 
         // ---------- The city's name (issue #626) ----------
@@ -915,6 +1092,7 @@ namespace OpenSquare.UI
             side.Add(Ui.Segmented(new List<(bool, string)> { (false, "Off"), (true, "On") },
                 () => m_Setup.ClimateChange, v => m_Setup.ClimateChange = v));
             side.Add(Ui.Text("When on, the climate warms over the decades: hotter, drier summers and heavier storms.", "os-note"));
+            BuildChallengeChoice(side);
 
             side.Add(Ui.Text("RULES", "os-h3"));
             List<(string id, string name)> rulesets = s_Listings.Get("rulesets", m_PackagesStamp, FindRulesets);
@@ -925,10 +1103,10 @@ namespace OpenSquare.UI
 
             var rules = new List<(string, string)> { (string.Empty, Translations.T("Default ({0})", Rules.DefaultRulesetId)) };
             rules.AddRange(rulesets.Where(r => r.id != Rules.DefaultRulesetId).Select(r => (r.id, r.name)));
-            var dropdown = new DropdownField(rules.Select(r => r.Item2).ToList(), Math.Max(0, rules.FindIndex(r => r.Item1 == m_Setup.RulesetId)))
+            var dropdown = Ui.PlainChoices(new DropdownField(rules.Select(r => r.Item2).ToList(), Math.Max(0, rules.FindIndex(r => r.Item1 == m_Setup.RulesetId)))
             {
                 name = "ruleset",
-            };
+            }); // names from packages (#1051)
             dropdown.RegisterValueChangedCallback(_ => { m_Setup.RulesetId = rules[dropdown.index].Item1; ShowCityName(); });
             side.Add(dropdown);
             var imposed = Ui.Raw(string.Empty, "os-note");
@@ -999,8 +1177,22 @@ namespace OpenSquare.UI
                 m_ShowDifficulty?.Invoke();
                 m_RefreshScenarioList?.Invoke();
                 ShowCityName(); // a scenario's ruleset names in its own country's style
+                ShowNameCheck(); // a scenario with its own map does not use the name's map (issue #1222)
             };
             m_ModeChanged();
+        }
+
+        // ---------- State challenges (issue #651) ----------
+
+        /// <summary>The "State challenges" row of the advanced settings: on by default; a scenario has them only if it asks.</summary>
+        void BuildChallengeChoice(VisualElement side)
+        {
+            side.Add(Ui.Text("STATE CHALLENGES", "os-h3"));
+            VisualElement choice = Ui.Segmented(new List<(bool, string)> { (false, "Off"), (true, "On") },
+                () => m_Setup.Challenges, v => m_Setup.Challenges = v);
+            choice.name = "newgame.challenges"; // for scripted runs (#619)
+            side.Add(choice);
+            side.Add(Ui.Text("The state offers goals with a reward, a few times a year, on the goal card. A scenario has them only if it asks for them.", "os-note"));
         }
 
         // ---------- The mode cards (issue #644) ----------
@@ -1206,7 +1398,7 @@ namespace OpenSquare.UI
             choices.AddRange(m_Tutorials.All.Select(t => (t.FullId, Translations.TP(t.PackageId, t.Name))));
             int chosen = Math.Max(0, choices.FindIndex(c => c.id == m_TutorialId));
             m_TutorialId = choices[chosen].id;
-            var dropdown = new DropdownField(choices.Select(c => c.name).ToList(), chosen) { name = "tutorial" };
+            var dropdown = Ui.PlainChoices(new DropdownField(choices.Select(c => c.name).ToList(), chosen) { name = "tutorial" }); // names from packages (#1051)
             dropdown.RegisterValueChangedCallback(_ => m_TutorialId = choices[dropdown.index].id);
             side.Add(dropdown);
             side.Add(Ui.Text("A guide that walks you through your first steps in the new city. The Tutorials page in the main menu shows how far you got.", "os-note"));
@@ -1216,7 +1408,12 @@ namespace OpenSquare.UI
 
         ScenarioInfo SelectedScenario => m_Scenarios.FirstOrDefault(s => s.FullId == m_Setup.ScenarioId);
 
-        /// <summary>Cards for the installed scenarios; the selected one shows its objectives.</summary>
+        /// <summary>
+        /// The installed scenarios as picture tiles (#652): each scenario's own
+        /// picture, else its map's layout; the name, region, length and goals on
+        /// mouse-over. Under the tiles, the chosen one's description, facts and
+        /// objectives.
+        /// </summary>
         void BuildScenarioList(VisualElement panel)
         {
             if (m_Scenarios.Count == 0)
@@ -1225,78 +1422,172 @@ namespace OpenSquare.UI
                 return;
             }
 
-            var cards = new List<(ScenarioInfo, VisualElement, VisualElement)>();
+            var tiles = Ui.Box("os-scenario-tiles");
+            panel.Add(tiles);
+            var details = new List<(ScenarioInfo, VisualElement, VisualElement)>();
             foreach (ScenarioInfo info in m_Scenarios)
             {
                 ScenarioInfo s = info;
-                var card = Ui.Box("os-list-item", "os-col");
-                card.AddToClassList("os-stretch");
-                card.Add(Ui.Raw(Translations.TP(s.PackageId, s.Name), "os-list-item-title")); // its own translations first (#821)
-                if (!string.IsNullOrEmpty(s.Description))
-                {
-                    card.Add(Ui.Raw(Translations.TP(s.PackageId, s.Description), "os-note"));
-                }
-
-                var facts = Ui.Box("os-row");
-                facts.AddToClassList("os-wrap-items");
-                if (s.StartCalendarMs.HasValue)
-                {
-                    facts.Add(Fact(IconKind.Calendar, GameDates.Day(s.StartCalendarMs.Value)));
-                }
-
-                if (s.StartMoneyCents.HasValue)
-                {
-                    facts.Add(Fact(IconKind.Money, DisplayUnits.Money(s.StartMoneyCents.Value / 100.0)));
-                }
-
-                facts.Add(Fact(IconKind.Politics, s.RulesetId));
-                if (s.Pace.HasValue)
-                {
-                    facts.Add(Fact(IconKind.Pace, GameFlow.PaceName(s.Pace.Value)));
-                }
-
-                if (s.ConstructionSpeed.HasValue)
-                {
-                    facts.Add(Fact(IconKind.Building, Translations.T("Construction: {0}", GameFlow.ConstructionSpeedName(s.ConstructionSpeed.Value))));
-                }
-
-                if (s.HasMap)
-                {
-                    facts.Add(Fact(s.HasCity ? IconKind.Building : IconKind.Mountain,
-                        s.HasCity ? Translations.T("Own map and city") : Translations.T("Own map")));
-                }
-                card.Add(facts);
-
-                var objectives = Ui.Box("os-col");
-                foreach ((string text, bool optional) in s.Objectives)
-                {
-                    var row = Ui.Box("os-row");
-                    row.Add(new Icon(optional ? IconKind.Info : IconKind.Notable).Classes("os-icon-sm", "os-lead"));
-                    Label label = Ui.Raw(Translations.TP(s.PackageId, text), "os-note");
-                    label.AddToClassList("os-shrink");
-                    row.Add(label);
-                    objectives.Add(row);
-                }
-
-                card.Add(objectives);
-                card.RegisterCallback<ClickEvent>(_ =>
+                var tile = Ui.Box("os-scenario-tile");
+                tile.name = "scenario-" + s.FullId.Replace('/', '-');
+                tile.tooltip = ScenarioTooltip(s);
+                var picture = Ui.Box("os-scenario-picture");
+                picture.pickingMode = PickingMode.Ignore;
+                Texture2D texture = ScenarioPicture(s);
+                if (texture != null) picture.style.backgroundImage = new StyleBackground(texture);
+                else picture.Add(new Icon(s.HasCity ? IconKind.Building : IconKind.Mountain).Classes("os-icon"));
+                tile.Add(picture);
+                tile.RegisterCallback<ClickEvent>(_ =>
                 {
                     m_Setup.ScenarioId = s.FullId;
                     m_ModeChanged?.Invoke();
                 });
-                cards.Add((s, card, objectives));
+                tiles.Add(tile);
+
+                VisualElement card = ScenarioDetails(s);
                 panel.Add(card);
+                details.Add((s, tile, card));
             }
 
             m_RefreshScenarioList = () =>
             {
-                foreach ((ScenarioInfo s, VisualElement card, VisualElement objectives) in cards)
+                foreach ((ScenarioInfo s, VisualElement tile, VisualElement card) in details)
                 {
                     bool selected = s.FullId == m_Setup.ScenarioId;
-                    card.SetSelected(selected);
-                    objectives.SetShown(selected);
+                    tile.SetSelected(selected);
+                    card.SetShown(selected);
                 }
             };
+        }
+
+        /// <summary>A scenario's tile on mouse-over: its name, region and length, then its goals (the optional ones marked).</summary>
+        static string ScenarioTooltip(ScenarioInfo s)
+        {
+            var lines = new List<string> { Translations.TP(s.PackageId, s.Name) };
+            var facts = new List<string>();
+            if (!string.IsNullOrEmpty(s.Region)) facts.Add(Translations.TP(s.PackageId, s.Region));
+            if (s.Hours is double hours)
+            {
+                facts.Add(hours < 1
+                    ? Translations.T("about half an hour at {0}×", Core.Rules.ScenarioLength.CardSpeed)
+                    : Translations.N((int)hours, "about {0} hour at {1}×", "about {0} hours at {1}×", (int)hours, Core.Rules.ScenarioLength.CardSpeed));
+            }
+
+            if (facts.Count > 0) lines.Add(string.Join(" · ", facts));
+            foreach ((string text, bool optional) in s.Objectives)
+            {
+                string goal = Translations.TP(s.PackageId, text);
+                lines.Add(optional ? Translations.T("◦ {0} (optional)", goal) : Translations.T("• {0}", goal));
+            }
+
+            return string.Join("\n", lines);
+        }
+
+        /// <summary>The chosen scenario's card under the tiles: name, description, start, rules and objectives.</summary>
+        static VisualElement ScenarioDetails(ScenarioInfo s)
+        {
+            var card = Ui.Box("os-list-item", "os-col");
+            card.AddToClassList("os-stretch");
+            card.Add(Ui.Raw(Translations.TP(s.PackageId, s.Name), "os-list-item-title")); // its own translations first (#821)
+            if (!string.IsNullOrEmpty(s.Description))
+            {
+                card.Add(Ui.Raw(Translations.TP(s.PackageId, s.Description), "os-note"));
+            }
+
+            var facts = Ui.Box("os-row");
+            facts.AddToClassList("os-wrap-items");
+            if (s.StartCalendarMs.HasValue)
+            {
+                facts.Add(Fact(IconKind.Calendar, GameDates.Day(s.StartCalendarMs.Value)));
+            }
+
+            if (s.StartMoneyCents.HasValue)
+            {
+                facts.Add(Fact(IconKind.Money, DisplayUnits.Money(s.StartMoneyCents.Value / 100.0)));
+            }
+
+            facts.Add(Fact(IconKind.Politics, s.RulesetId));
+            if (s.Pace.HasValue)
+            {
+                facts.Add(Fact(IconKind.Pace, GameFlow.PaceName(s.Pace.Value)));
+            }
+
+            if (s.ConstructionSpeed.HasValue)
+            {
+                facts.Add(Fact(IconKind.Building, Translations.T("Construction: {0}", GameFlow.ConstructionSpeedName(s.ConstructionSpeed.Value))));
+            }
+
+            if (s.HasMap)
+            {
+                facts.Add(Fact(s.HasCity ? IconKind.Building : IconKind.Mountain,
+                    s.HasCity ? Translations.T("Own map and city") : Translations.T("Own map")));
+            }
+
+            card.Add(facts);
+            foreach ((string text, bool optional) in s.Objectives)
+            {
+                var row = Ui.Box("os-row");
+                row.Add(new Icon(optional ? IconKind.Info : IconKind.Notable).Classes("os-icon-sm", "os-lead"));
+                Label label = Ui.Raw(Translations.TP(s.PackageId, text), "os-note");
+                label.AddToClassList("os-shrink");
+                row.Add(label);
+                card.Add(row);
+            }
+
+            return card;
+        }
+
+        /// <summary>Pictures of the scenarios, by full id and what they were made from; kept while the game runs, as few as the scenarios.</summary>
+        static readonly Dictionary<string, Texture2D> s_ScenarioPictures = new Dictionary<string, Texture2D>();
+
+        /// <summary>
+        /// A scenario's picture: its own PNG, else a picture of its map's
+        /// layout (a generated map's sides, water and mountains), else null.
+        /// </summary>
+        static Texture2D ScenarioPicture(ScenarioInfo s)
+        {
+            string key = s.FullId + "|" + (s.Picture?.Length ?? 0) + "|" + (s.MapDescription?.Length ?? 0);
+            if (s_ScenarioPictures.TryGetValue(key, out Texture2D cached) && cached != null) return cached;
+            Texture2D texture = null;
+            if (s.Picture != null)
+            {
+                texture = new Texture2D(2, 2, TextureFormat.RGBA32, false) { name = "Scenario " + s.FullId, wrapMode = TextureWrapMode.Clamp };
+                if (!texture.LoadImage(s.Picture, true))
+                {
+                    DropPicture(texture);
+                    texture = null;
+                }
+            }
+
+            if (texture == null && MapLayoutOf(s.MapDescription) is ProceduralSettings settings)
+            {
+                texture = MapCreation.PreviewTexture(MapCreation.LayoutPicture(settings, 64));
+            }
+
+            if (texture != null) s_ScenarioPictures[key] = texture;
+            return texture;
+        }
+
+        [Serializable]
+        sealed class MapJsonLayout
+        {
+            public string Source;
+            public ProceduralSettings Procedural;
+        }
+
+        /// <summary>A generated map's settings from its <c>map.json</c> text, or null for any other map or bad text.</summary>
+        static ProceduralSettings? MapLayoutOf(string mapJson)
+        {
+            if (string.IsNullOrEmpty(mapJson)) return null;
+            try
+            {
+                MapJsonLayout map = JsonUtility.FromJson<MapJsonLayout>(mapJson);
+                return map != null && map.Source == "procedural" ? map.Procedural : (ProceduralSettings?)null;
+            }
+            catch (ArgumentException)
+            {
+                return null;
+            }
         }
 
         static VisualElement Fact(IconKind icon, string text)
@@ -1430,7 +1721,7 @@ namespace OpenSquare.UI
                         break;
                     case Source.Generated:
                     {
-                        ProceduralSettings ground = m_GenGround;
+                        ProceduralSettings ground = GeneratedGround;
                         ground.Seed = setup.Seed;
                         TerrainMap map = MapCreation.Generate(m_GenWidth, m_GenLength, m_CellSize, ground, m_GenClimate);
                         Launch(setup, map, Translations.T("Generated map {0}", setup.Seed));
@@ -1473,10 +1764,17 @@ namespace OpenSquare.UI
 
         void StartRealPlace(GameSetup setup)
         {
-            var job = new MapCreation.RealPlaceJob(m_PlaceName.value, m_Picker.AreaLatitude, m_Picker.AreaLongitude,
-                m_Picker.AreaWidth, m_Picker.AreaLength,
-                Core.Terrain.Import.GridSpacing.ForRealPlace(m_RealCellSize, m_Picker.AreaWidth, m_Picker.AreaLength),
-                m_IncludeWater, m_IncludeLandUse);
+            // Never the map of another place under the same name (issue #1222): checked now, as the folder may have changed.
+            Core.Terrain.Import.RealPlaceRequest request = CurrentRealPlace();
+            m_NameCheck = MapCreation.CheckRealPlace(m_PlaceName.value, request);
+            ShowNameCheck();
+            if (m_NameCheck.Verdict == Core.Terrain.Import.MapReuseVerdict.OtherPlace)
+            {
+                return; // the reason and the free name are beside Start
+            }
+
+            var job = new MapCreation.RealPlaceJob(m_PlaceName.value, request.Latitude, request.Longitude,
+                request.Width, request.Length, request.CellSize, m_IncludeWater, m_IncludeLandUse);
             if (job.Done && job.Error == null)
             {
                 Launch(setup, job.Open(out string name), name, job.OutputFolder);
@@ -1501,9 +1799,22 @@ namespace OpenSquare.UI
             host.Add(backdrop);
 
             IVisualElementScheduledItem poll = null;
+            bool shownWait = false;
             poll = backdrop.schedule.Execute(() =>
             {
                 job.Pump(m => message.text = Translations.T(m));
+                // Busy OpenStreetMap servers (issue #1082): the wait counts down here; Cancel still stops it.
+                int wait = job.WaitSeconds;
+                if (wait > 0)
+                {
+                    message.text = Translations.N(wait, "OpenStreetMap is busy, trying again in {0} second", "OpenStreetMap is busy, trying again in {0} seconds");
+                }
+                else if (shownWait)
+                {
+                    message.text = string.IsNullOrEmpty(job.LastMessage) ? Translations.T("Starting…") : Translations.T(job.LastMessage);
+                }
+
+                shownWait = wait > 0;
                 progress.value = job.Progress;
                 progress.title = $"{job.Progress * 100f:0}%";
                 if (!job.Done)
@@ -1516,6 +1827,24 @@ namespace OpenSquare.UI
                 if (job.Cancelled)
                 {
                     m_Error.text = Translations.T("Cancelled. What was already downloaded is kept for next time.");
+                }
+                else if (job.Error is Core.Terrain.Import.OsmRefusedException refused)
+                {
+                    // Banned (issue #1099): say so plainly, with the server's own words.
+                    Debug.LogWarning(job.Error.Message);
+                    m_Error.text = Translations.T("OpenStreetMap servers refuse downloads from this computer: {0}", refused.Reason);
+                }
+                else if (job.Error is Core.Terrain.Import.GeofabrikUnavailableException noExtract)
+                {
+                    // The region's OpenStreetMap file could not be downloaded (issue #1099).
+                    Debug.LogWarning(job.Error.Message);
+                    m_Error.text = Translations.T("Could not download this place's OpenStreetMap data ({0}). Check the internet connection and try again: what was downloaded is kept.", noExtract.Detail);
+                }
+                else if (job.Error is Core.Terrain.Import.OverpassUnavailableException)
+                {
+                    // Every server refused (issue #1082): the squares downloaded so far are cached, the next try carries on.
+                    Debug.LogWarning(job.Error.Message);
+                    m_Error.text = Translations.T("OpenStreetMap is too busy just now. What was downloaded is kept: try again in a few minutes to carry on.");
                 }
                 else if (job.Error != null)
                 {

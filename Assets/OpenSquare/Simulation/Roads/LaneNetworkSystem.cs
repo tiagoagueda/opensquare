@@ -34,6 +34,19 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>The lane controls the lanes were built with (<see cref="LaneControlEditor.Stamp"/>, issue #926): reversible lanes run their way now.</summary>
         public ulong LaneControlStamp;
+
+        /// <summary>The tram stops the lanes were built round (<see cref="Transport.TransportEditor.StreetStopStamp"/>, issue #1286).</summary>
+        public ulong StreetStopStamp;
+
+        /// <summary>The version of stops and lines <see cref="StreetStopStamp"/> was last worked out at: only saves working it out again.</summary>
+        public uint StopVersion;
+
+        /// <summary>
+        /// The junctions as built, for the next build to reuse those a road edit did not touch
+        /// (issue #1081). Only saves time: a build with it gives the same lanes as one without, so a
+        /// loaded game, which starts without it, numbers its lanes as the saved one did. Not saved.
+        /// </summary>
+        public JunctionCache Junctions;
     }
 
     /// <summary>
@@ -61,13 +74,30 @@ namespace OpenSquare.Simulation.Roads
             }
 
             LaneNetworkSingleton current = Get(EntityManager);
+            // A city import's streets still coming (issue #1100): the lanes are built once, after its last batch.
+            if (current != null && RoadImport.Holding(EntityManager))
+            {
+                return;
+            }
+
             if (current != null && current.Network.RoadVersion == network.Version && current.LorryBanStamp == LorryBanStamp()
-                && current.SpeedCapStamp == SpeedCapStamp() && current.LaneControlStamp == LaneControlEditor.Stamp(EntityManager))
+                && current.SpeedCapStamp == SpeedCapStamp() && current.LaneControlStamp == LaneControlEditor.Stamp(EntityManager)
+                && SameStops(current))
             {
                 return;
             }
 
             Rebuild(EntityManager);
+        }
+
+        /// <summary>Whether the lanes were built round the tram stops there are now (issue #1286); looked at only when a stop or line changed.</summary>
+        bool SameStops(LaneNetworkSingleton current)
+        {
+            uint version = Transport.TransportEditor.Version(EntityManager);
+            if (version == current.StopVersion) return true;
+            if (Transport.TransportEditor.StreetStopStamp(Transport.TransportEditor.StopsInStreets(EntityManager), EntityManager) != current.StreetStopStamp) return false;
+            current.StopVersion = version;
+            return true;
         }
 
         /// <summary>The current lane network singleton, or null before any road exists.</summary>
@@ -80,15 +110,19 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>Builds the lane network from the road entities now and stores it as the singleton.</summary>
         public static LaneNetworkSingleton Rebuild(EntityManager em)
         {
-            NetworkInput input = ReadInput(em, out Entity[] segments, out Entity[] nodes);
+            NetworkInput input = ReadInput(em, out Entity[] segments, out Entity[] nodes, out ulong stops);
+            JunctionCache junctions = Get(em)?.Junctions ?? new JunctionCache();
             var singleton = new LaneNetworkSingleton
             {
-                Network = LaneNetworkBuilder.Build(input),
+                Network = LaneNetworkBuilder.Build(input, junctions),
+                Junctions = junctions,
                 Segments = segments,
                 Nodes = nodes,
                 LorryBanStamp = LorryBanStamp(),
                 SpeedCapStamp = SpeedCapStamp(),
                 LaneControlStamp = LaneControlEditor.Stamp(em), // issue #926
+                StreetStopStamp = stops, // issue #1286
+                StopVersion = Transport.TransportEditor.Version(em),
             };
 
             using EntityQuery query = em.CreateEntityQuery(typeof(LaneNetworkSingleton));
@@ -266,7 +300,10 @@ namespace OpenSquare.Simulation.Roads
         }
 
         /// <summary>Reads the road graph into the builder's input, in the order the roads were made.</summary>
-        public static NetworkInput ReadInput(EntityManager em, out Entity[] segmentEntities, out Entity[] nodeEntities)
+        public static NetworkInput ReadInput(EntityManager em, out Entity[] segmentEntities, out Entity[] nodeEntities) =>
+            ReadInput(em, out segmentEntities, out nodeEntities, out _);
+
+        static NetworkInput ReadInput(EntityManager em, out Entity[] segmentEntities, out Entity[] nodeEntities, out ulong stopStamp)
         {
             var input = new NetworkInput
             {
@@ -311,6 +348,9 @@ namespace OpenSquare.Simulation.Roads
             Dictionary<Entity, bool[]> closed = RoadWorksSystem.Closures(em);
             // Road tunnels' dangerous-goods categories (issue #235): their lanes keep out the loads each forbids.
             Dictionary<Entity, Core.Underground.TunnelAdr> dangerousGoods = Underground.TunnelOperationsSystem.Categories(em);
+            // Tram stops standing in the street: the lanes are built round them (issue #1286).
+            Dictionary<Entity, List<Core.Transit.StopOnStreet>> stops = Transport.TransportEditor.StopsInStreets(em);
+            stopStamp = Transport.TransportEditor.StreetStopStamp(stops, em);
             foreach (Entity segment in segmentEntities)
             {
                 RoadSegment data = em.GetComponentData<RoadSegment>(segment);
@@ -328,6 +368,8 @@ namespace OpenSquare.Simulation.Roads
                     Section = closed.TryGetValue(segment, out bool[] strips) ? ClosedForWorks(section, strips) : section,
                     // A tunnelled road: traffic keeps its lane and longer gaps (TunnelRules), the whole segment for now.
                     Tunnel = data.Vertical.Tunnels(),
+                    // On the ground, which its curve only comes near (#1329); a landmark's deck is where its curve is.
+                    OnSurface = data.Vertical == RoadVerticalMode.FollowTerrain && !em.HasComponent<LandmarkDeck>(segment),
                     // Heavy-traffic bans on the road or its district (issue #167).
                     Lorries = LorryBanOf(em, segment, section),
                     DangerousGoods = dangerousGoods.TryGetValue(segment, out Core.Underground.TunnelAdr adr) ? adr : Core.Underground.TunnelAdr.Auto,
@@ -335,6 +377,7 @@ namespace OpenSquare.Simulation.Roads
                     FilterAtEnd = filterAtEnd,
                     // A landmark deck's advisory speed (issue #591).
                     AdvisorySpeed = em.HasComponent<LandmarkDeck>(segment) ? em.GetComponentData<LandmarkDeck>(segment).AdvisorySpeed : 0f,
+                    Stops = stops.TryGetValue(segment, out List<Core.Transit.StopOnStreet> standing) ? standing : null, // issue #1286
                 });
             }
 

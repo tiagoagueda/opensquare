@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Tests of the checks for what the generators check does not cover (issue #1036).
+
+    python3 Tools/ci/test_check_generated_extras.py
+
+Covers Tools/ci/check_pictures.py (with Tools/assets/pictures_sources.py), Tools/ci/check_audio.py,
+Tools/people/tables.py --check and Tools/icon/draw_icon.py --check.
+"""
+
+import hashlib
+import json
+import os
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
+for sub in ("Tools/ci", "Tools/assets", "Tools/people", "Tools/icon"):
+    sys.path.insert(0, os.path.join(REPO, sub))
+import check_audio  # noqa: E402
+import check_pictures  # noqa: E402
+import draw_icon  # noqa: E402
+import pictures_sources as ps  # noqa: E402
+import tables  # noqa: E402
+
+
+class Temp(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+
+    def write(self, name, data):
+        path = os.path.join(self.dir.name, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "wb") as f:
+            f.write(data)
+        return path
+
+    def model(self, name, data):
+        package, asset = name.split("/", 1)
+        self.write("%s/assets/%s/model.glb" % (package, asset), data)
+
+
+class PictureTests(Temp):
+    def test_a_changed_model_names_its_pictures_only(self):
+        self.model("core.x/bus", b"one")
+        self.model("core.x/tram", b"two")
+        manifest = {"pictures": {"dock/a": ps.entry(["core.x/bus"], self.dir.name),
+                                 "dock/b": ps.entry(["core.x/tram"], self.dir.name)}}
+        self.assertEqual(ps.stale(manifest, self.dir.name), [])
+        self.model("core.x/bus", b"changed")
+        self.assertEqual(ps.stale(manifest, self.dir.name), [("dock/a", "core.x/bus changed")])
+
+    def test_a_removed_model_is_named(self):
+        self.model("core.x/bus", b"one")
+        manifest = {"pictures": {"dock/a": ps.entry(["core.x/bus"], self.dir.name)}}
+        os.remove(ps.model_path("core.x/bus", self.dir.name))
+        self.assertEqual(ps.stale(manifest, self.dir.name), [("dock/a", "core.x/bus is gone")])
+
+    def test_an_lfs_pointer_hashes_as_the_file_behind_it(self):
+        real = b"the real glb bytes"
+        sha = hashlib.sha256(real).hexdigest()
+        self.model("core.x/real", real)
+        self.model("core.x/pointer", ("version https://git-lfs.github.com/spec/v1\noid sha256:%s\nsize 18\n" % sha).encode())
+        self.assertEqual(ps.file_hash(ps.model_path("core.x/real", self.dir.name)), sha)
+        self.assertEqual(ps.file_hash(ps.model_path("core.x/pointer", self.dir.name)), sha)
+
+    def test_a_missing_png_is_named_but_a_glyph_needs_none(self):
+        manifest = {"pictures": {"dock/a": {"models": {}}, "glyph/x": {"models": {}}}}
+        out = os.path.join(self.dir.name, "pictures")
+        self.assertEqual(check_pictures.problems(manifest, self.dir.name, out), ["dock/a: the picture is missing: render it"])
+        self.write("pictures/dock/a.png", b"png")
+        self.assertEqual(check_pictures.problems(manifest, self.dir.name, out), [])
+
+    def test_the_committed_manifest_covers_every_picture_key(self):
+        manifest = ps.load()
+        self.assertGreater(len(manifest["pictures"]), 300)
+        self.assertIn("dock/roads", manifest["pictures"])
+        self.assertEqual(check_pictures.problems(manifest), [])
+
+
+class AudioTests(Temp):
+    def stamp(self, synth, sounds):
+        return self.write("synth.sha256", json.dumps({"synth.py": check_audio.source_hash(synth), "sounds": sounds}).encode())
+
+    def test_a_current_stamp_passes_and_a_changed_script_fails(self):
+        synth = self.write("synth.py", b"print(1)\n")
+        self.write("core.audio/a.ogg", b"x")
+        stamp = self.stamp(synth, 1)
+        folder = os.path.join(self.dir.name, "core.audio")
+        self.assertEqual(check_audio.problems(stamp, synth, folder), [])
+        self.write("synth.py", b"print(2)\n")
+        self.assertEqual(check_audio.problems(stamp, synth, folder), ["Tools/audio/synth.py changed since the sounds were made"])
+
+    def test_line_endings_do_not_change_the_hash(self):
+        a = self.write("a.py", b"x\ny\n")
+        b = self.write("b.py", b"x\r\ny\r\n")
+        self.assertEqual(check_audio.source_hash(a), check_audio.source_hash(b))
+
+    def test_a_sound_that_came_or_went_fails(self):
+        synth = self.write("synth.py", b"print(1)\n")
+        self.write("core.audio/a.ogg", b"x")
+        stamp = self.stamp(synth, 2)
+        found = check_audio.problems(stamp, synth, os.path.join(self.dir.name, "core.audio"))
+        self.assertEqual(len(found), 1)
+        self.assertIn("1 .ogg", found[0])
+
+    def test_a_missing_stamp_fails(self):
+        self.assertEqual(len(check_audio.problems(os.path.join(self.dir.name, "none"))), 1)
+
+    def test_the_committed_stamp_matches(self):
+        self.assertEqual(check_audio.problems(), [])
+
+
+class TablesTests(Temp):
+    def test_the_committed_source_holds_the_computed_tables(self):
+        self.assertEqual(tables.check(), 0)
+
+    def test_a_changed_number_is_found(self):
+        with open(tables.DEMOGRAPHY, encoding="utf-8") as f:
+            text = f.read()
+        want = tables.tables()["s_DailyBirth"][0]
+        path = self.write("Demography.cs", text.replace(str(want), str(want + 1), 1).encode())
+        self.assertEqual(tables.check(path), 1)
+
+    def test_every_table_is_read_from_the_source(self):
+        found = tables.in_source()
+        self.assertEqual([len(found[n]) for n in sorted(found)], [35, 111, 111])
+
+
+class IconTests(unittest.TestCase):
+    def test_the_committed_svgs_are_what_the_script_draws(self):
+        self.assertEqual(draw_icon.check(), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

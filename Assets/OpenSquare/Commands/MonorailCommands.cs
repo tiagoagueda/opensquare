@@ -15,7 +15,10 @@ namespace OpenSquare.Commands
     /// and bends the beam curves round (<see cref="MonorailLayout"/>). The
     /// municipality pays for the beam, the piers, the stations and the trains;
     /// refused, with <see cref="Reason"/>, when it cannot afford it or the line
-    /// cannot be laid out there.
+    /// cannot be laid out there. A first (or last) point on another line of
+    /// the same type starts it there (issue #1145): at one of its stations,
+    /// sharing the platforms, or at a switch on its beam, sharing the beam
+    /// back to the station behind (<see cref="MonorailEditor.FindJoin"/>).
     /// </summary>
     public sealed class AddMonorailLineCommand : ISimCommand
     {
@@ -56,7 +59,7 @@ namespace OpenSquare.Commands
             if (type != null && !Editor && budget != null)
             {
                 MonorailLayout layout = MonorailEditor.Plan(entityManager, type, Points, Stations);
-                if (layout.Ok && !budget.CanAfford(layout.BuildCents(type, MonorailEditor.TrainsFor(type, layout.SectionMetres, Trains))))
+                if (layout.Ok && !budget.CanAfford(layout.BuildCents(type, MonorailEditor.TrainsFor(entityManager, type, layout, Trains))))
                 {
                     Reason = Translations.Mark("The city cannot afford it.");
                     return;
@@ -86,19 +89,25 @@ namespace OpenSquare.Commands
         }
     }
 
-    /// <summary>Takes down a monorail line, by number.</summary>
+    /// <summary>Takes down a monorail line, by number; refused, with <see cref="Reason"/>, while another starts on its beams (issue #1145).</summary>
     public sealed class RemoveMonorailLineCommand : ISimCommand
     {
         public readonly int Number;
 
         public bool Removed { get; private set; }
 
+        public string Reason { get; private set; }
+
         public RemoveMonorailLineCommand(int number)
         {
             Number = number;
         }
 
-        public void Apply(EntityManager entityManager, ulong tick) => Removed = MonorailEditor.RemoveLine(entityManager, Number);
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            Removed = MonorailEditor.RemoveLine(entityManager, Number, out string reason);
+            Reason = reason;
+        }
     }
 
     /// <summary>
@@ -145,7 +154,7 @@ namespace OpenSquare.Commands
             MunicipalBudget budget = EconomySession.Current?.Budget;
             if (type != null && !Editor && budget != null)
             {
-                int wanted = MonorailEditor.TrainsFor(type, MonorailLayout.Of(MonorailEditor.Supports(entityManager, e)).SectionMetres, math.max(1, Trains));
+                int wanted = MonorailEditor.TrainsFor(entityManager, type, MonorailEditor.Built(entityManager, e), math.max(1, Trains), Number);
                 long price = math.max(0, wanted - line.Trains) * type.TrainCents;
                 if (price > 0 && !budget.CanAfford(price))
                 {

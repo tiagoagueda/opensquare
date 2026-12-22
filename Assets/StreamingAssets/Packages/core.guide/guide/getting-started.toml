@@ -1,0 +1,22 @@
+# Guide page: Getting started (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - Assets/StreamingAssets/Packages/core.tutorials/tutorials/first-town.toml
+#   - docs/TUTORIALS.md
+title = "Getting started"
+summary = "The first things to build, in order, and where to look when you are stuck."
+keywords = ["start", "begin", "first", "roads", "zones", "power", "water", "tutorial", "controls", "camera"]
+panels = []
+related = ["demand-and-zoning", "power-and-water", "next-goals", "calendar-and-pace"]
+picture = "house"
+
+[[section]]
+title = "In this order"
+text = "Lay a few streets. Zone homes beside them, then jobs a little away. Bring electricity and water to the streets. Let time run, and wait for the first buildings. Builders come only once a zone fronts a street that has power and water."
+
+[[section]]
+title = "The camera"
+text = "Move with W, A, S and D, turn with Q and E or by dragging with the right mouse button, and zoom with the wheel."
+
+[[section]]
+title = "When you are stuck"
+text = "[City problems](city-problems) names the worst problems and takes you to them. The [Next goals](next-goals) card suggests what to do next. Every panel has a ? button that opens its guide page, and the first tutorial, Your first town, plays the whole start."

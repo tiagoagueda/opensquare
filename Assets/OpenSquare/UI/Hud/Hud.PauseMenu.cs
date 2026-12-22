@@ -59,12 +59,33 @@ namespace OpenSquare.UI
             panel.Add(Ui.Button("Settings", ShowSettings, "os-menu-item"));
             panel.Add(Ui.Button("Save", ShowSave, "os-menu-item"));
             panel.Add(Ui.Button("Load", ShowLoad, "os-menu-item"));
+            if (!GameSession.IsScenarioEditor)
+            {
+                // Tutorials and lessons played in this city (#642, #643).
+                Button tutorials = Ui.Button("Tutorials", ShowTutorials, "os-menu-item");
+                tutorials.name = "pause.tutorials";
+                panel.Add(tutorials);
+            }
+
+            // The game guide's contents and search (#673; GuideHud is the guide's).
+            Button guide = Ui.Button("Guide", () =>
+            {
+                SetPauseMenu(false);
+                GuideHud.Open(null);
+            }, "os-menu-item");
+            guide.name = "pause.guide";
+            panel.Add(guide);
+
             if (GameSession.IsScenarioEditor)
             {
                 panel.Add(Ui.Button("Export scenario", ShowExportScenario, "os-menu-item"));
             }
 
             AddConstructionSpeed(panel);
+            AddSimulationDetail(panel);
+            Button report = Ui.Button("Report a problem", ShowReport, "os-menu-item", "os-quiet");
+            report.name = "pause.report"; // #1009
+            panel.Add(report);
             Button quitMenu = Ui.Button("Quit to the main menu", GameFlow.AskThenReturnToMenu, "os-menu-item");
             quitMenu.name = "pause.quit-menu";
             panel.Add(quitMenu);
@@ -112,6 +133,46 @@ namespace OpenSquare.UI
 
         ulong CurrentTick() => TryGetClock(out SimClock clock) ? clock.Tick : 0;
 
+        // The simulation detail asked for from the pause menu, until a tick has applied it (as the construction speed).
+        SimulationDetail? m_AskedDetail;
+        ulong m_AskedDetailTick;
+
+        /// <summary>The pause menu's simulation detail (#816): sent as a command; the host's office only in a shared game. Each choice says on mouse-over what it does and the city it suits.</summary>
+        void AddSimulationDetail(VisualElement panel)
+        {
+            // TRANSLATORS: Heading in the pause menu over the Full, Reduced and Light buttons: how many people's trips are made on the streets.
+            panel.Add(Ui.Text("Simulation detail", "os-h3"));
+            var options = new List<(SimulationDetail, string)>();
+            foreach (SimulationDetail d in SimulationDetails.All) options.Add((d, SimulationDetails.English(d)));
+            VisualElement choice = Ui.Segmented(options,
+                () =>
+                {
+                    if (m_AskedDetail.HasValue && CurrentTick() != m_AskedDetailTick)
+                    {
+                        m_AskedDetail = null;
+                    }
+
+                    return m_AskedDetail ?? (TryGetClock(out SimClock clock) ? clock.Detail : SimulationDetail.Full);
+                },
+                detail =>
+                {
+                    m_AskedDetail = detail;
+                    m_AskedDetailTick = CurrentTick();
+                    CommandQueue.Enqueue(new SetSimulationDetailCommand(detail));
+                });
+            int k = 0;
+            foreach (Button b in choice.Query<Button>().ToList())
+            {
+                if (k < SimulationDetails.All.Length) b.tooltip = SimulationDetails.Explain(SimulationDetails.All[k]);
+                k++;
+            }
+
+            bool may = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.GamePace);
+            choice.SetEnabled(may);
+            if (!may) choice.tooltip = Core.Politics.GovernanceText.Missing(Core.Politics.Permissions.GamePace);
+            panel.Add(choice);
+        }
+
         void ShowSettings()
         {
             if (m_PauseMenu == null)
@@ -122,15 +183,9 @@ namespace OpenSquare.UI
             m_PauseMenu.Clear();
             var panel = Ui.Box("os-panel", "os-modal", "os-col");
             panel.AddToClassList("os-modal-wide");
-            panel.Add(SettingsPage.Build(() =>
-            {
-                // The HUD rebuilds itself on the language change; reopen the menu on top
-                // (the modal layer is not rebuilt, so the old menu is taken out here).
-                m_PauseMenu?.RemoveFromHierarchy();
-                m_PauseMenu = null;
-                SetPauseMenu(true);
-                ShowSettings();
-            }));
+            // The HUD keeps itself on a language change (#817); only this page is written again, after the
+            // dropdown has closed, for its lists of names (languages, units) made when it was built.
+            panel.Add(SettingsPage.Build(() => m_PauseMenu?.schedule.Execute(() => ShowSettings())));
             panel.Add(Ui.Box("os-footer").With(Ui.Button("Back", () =>
             {
                 m_PauseMenu.RemoveFromHierarchy();
@@ -341,6 +396,30 @@ namespace OpenSquare.UI
             m_PauseMenu.Add(panel);
         }
 
+        /// <summary>
+        /// The pause menu's Tutorials page (issue #642): the main menu's list,
+        /// played here. Start here begins one in this city and closes the menu;
+        /// Resume takes up the city's ended tutorial.
+        /// </summary>
+        void ShowTutorials()
+        {
+            if (m_PauseMenu == null)
+            {
+                return;
+            }
+
+            m_PauseMenu.Clear();
+            var panel = Ui.Box("os-panel", "os-modal", "os-col");
+            panel.AddToClassList("os-modal-wide");
+            panel.Add(TutorialsPage.Build(tutorial =>
+            {
+                if (tutorial != null) TutorialSession.StartHere(tutorial);
+                SetPauseMenu(false);
+            }, inCity: true));
+            panel.Add(Ui.Box("os-footer").With(Ui.Button("Back", BackToPauseMenu, "os-primary")));
+            m_PauseMenu.Add(panel);
+        }
+
         /// <summary>The pause menu's scenario export page, in the scenario editor (issue #73).</summary>
         void ShowExportScenario()
         {
@@ -351,6 +430,18 @@ namespace OpenSquare.UI
 
             m_PauseMenu.Clear();
             m_PauseMenu.Add(ScenarioExportPage.Build(BackToPauseMenu));
+        }
+
+        /// <summary>The pause menu's report form (issue #1009): reporting without leaving the city.</summary>
+        void ShowReport()
+        {
+            if (m_PauseMenu == null)
+            {
+                return;
+            }
+
+            m_PauseMenu.Clear();
+            m_PauseMenu.Add(ReportDialog.Panel(BackToPauseMenu));
         }
 
         void BackToPauseMenu()

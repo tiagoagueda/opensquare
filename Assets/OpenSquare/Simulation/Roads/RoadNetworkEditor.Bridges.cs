@@ -4,6 +4,7 @@ using OpenSquare.Core.Roads.Bridges;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Zoning;
+using OpenSquare.Simulation.Underground;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -37,10 +38,12 @@ namespace OpenSquare.Simulation.Roads
         /// Designs the bridges of one piece of a planned road (between junctions),
         /// records the design on the plan and returns which profile points are on
         /// structures. A design with issues makes the plan invalid.
+        /// <paramref name="inTunnel"/>: the profile points in a tunnel (null for none).
         /// </summary>
-        static bool[] PlanBridges(EntityManager em, TerrainMap map, in Bezier3 piece, float3[] profile, CrossSection section, RoadPlan plan)
+        static bool[] PlanBridges(EntityManager em, TerrainMap map, in Bezier3 piece, float3[] profile, CrossSection section, RoadPlan plan,
+            bool[] inTunnel = null)
         {
-            BridgeDesign design = DesignBridges(em, map, piece, profile, section.HalfWidth, plan.Bridge, Entity.Null, out BridgePath path);
+            BridgeDesign design = DesignBridges(em, map, piece, profile, section.HalfWidth, plan.Bridge, Entity.Null, out BridgePath path, inTunnel);
             plan.Bridges.Add(design);
             if (!design.Valid && plan.Valid)
             {
@@ -104,13 +107,15 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>
         /// The bridges along a profile of <paramref name="curve"/>, avoiding the
         /// segment <paramref name="self"/> (when the road is already built).
+        /// <paramref name="inTunnel"/> marks the profile points in a tunnel (null
+        /// for none): what stands on the ground over them is not in the way (#1001).
         /// </summary>
         static BridgeDesign DesignBridges(EntityManager em, TerrainMap map, in Bezier3 curve, float3[] profile, float halfWidth,
-            BridgeStyle style, Entity self, out BridgePath path)
+            BridgeStyle style, Entity self, out BridgePath path, bool[] inTunnel = null)
         {
             path = new BridgePath(profile);
             BridgeStation[] stations = path.Stations(map);
-            List<BridgeObstacle> obstacles = Obstacles(em, curve, path, halfWidth, self);
+            List<BridgeObstacle> obstacles = Obstacles(em, curve, path, halfWidth, self, inTunnel);
             return BridgeDesigner.Design(stations, obstacles, halfWidth * 2f, style, BridgeRules.Current);
         }
 
@@ -118,8 +123,11 @@ namespace OpenSquare.Simulation.Roads
         /// What the road passes over besides water: roads it crosses above (their
         /// clearance, no pier on them) and buildings under it (their roofs, no
         /// pier on them). Crossings at the road's own ends are junctions, not obstacles.
+        /// Where the road is in a tunnel (<paramref name="inTunnel"/>, per profile point;
+        /// null for none) what stands on the ground over it is not in its way (issue #1001):
+        /// a tunnel passes deep under a building or a landmark's pier.
         /// </summary>
-        static List<BridgeObstacle> Obstacles(EntityManager em, in Bezier3 curve, BridgePath path, float halfWidth, Entity self)
+        static List<BridgeObstacle> Obstacles(EntityManager em, in Bezier3 curve, BridgePath path, float halfWidth, Entity self, bool[] inTunnel = null)
         {
             var obstacles = new List<BridgeObstacle>();
             float length = path.Length;
@@ -151,7 +159,7 @@ namespace OpenSquare.Simulation.Roads
                 for (int i = 0; i < segments.Length; i++) candidates.Add((entities[i], segments[i]));
             }
 
-            candidates.Sort((x, y) => x.entity.Index.CompareTo(y.entity.Index));
+            candidates.Sort((x, y) => CompareOrder(em, x.entity, y.entity)); // the same on every machine (#1017)
             foreach ((Entity other, RoadSegment data) in candidates)
             {
                 if (other == self || (self != Entity.Null && SameStructure(em, self, other)))
@@ -186,6 +194,8 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
 
+            AddRoadsToCome(curve, path, obstacles);   // the import's streets still to come under it (#1246)
+
             // Buildings under it.
             float4 bounds = curve.BoundsXZ();
             float reach = math.max(1f, halfWidth - 0.5f); // Under the deck, not merely beside it.
@@ -194,7 +204,7 @@ namespace OpenSquare.Simulation.Roads
             {
                 foreach (Building b in buildings)
                 {
-                    AddUnder(path, bounds, reach, b.Footprint, b.GroundLevel + b.Height, obstacles);
+                    AddUnder(path, inTunnel, bounds, reach, b.Footprint, b.GroundLevel + b.Height, obstacles);
                 }
             }
 
@@ -212,7 +222,7 @@ namespace OpenSquare.Simulation.Roads
                     float height = sized ? (float)math.max(3.0, d.HeightMetres) : 8f;
                     float yaw = math.radians(b.Yaw);
                     var f = new Rect2(b.Position, new float2(math.sin(yaw), math.cos(yaw)), size * 0.5f);
-                    AddUnder(path, bounds, reach, f, GroundUnder(b.Position) + height, obstacles);
+                    AddUnder(path, inTunnel, bounds, reach, f, GroundUnder(b.Position) + height, obstacles);
                 }
             }
 
@@ -224,7 +234,7 @@ namespace OpenSquare.Simulation.Roads
                     continue; // Below the street, or a stop at the kerb of a road the bridge already clears.
                 }
 
-                AddUnder(path, bounds, reach, t.Footprint(type), GroundUnder(t.Position.xz) + Transport.TransportEditor.StandingHeight(type, t.Levels), obstacles);
+                AddUnder(path, inTunnel, bounds, reach, t.Footprint(type), GroundUnder(t.Position.xz) + Transport.TransportEditor.StandingHeight(type, t.Levels), obstacles);
             }
 
             using (var query = em.CreateEntityQuery(typeof(Core.Utilities.UtilityFacility)))
@@ -239,13 +249,15 @@ namespace OpenSquare.Simulation.Roads
                     }
 
                     var f = new Rect2(u.Position.xz, new float2(math.sin(u.Yaw), math.cos(u.Yaw)), new float2(type.Size) * 0.5f);
-                    AddUnder(path, bounds, reach, f, GroundUnder(u.Position.xz) + Utilities.UtilityEditor.StandingHeight(type), obstacles);
+                    AddUnder(path, inTunnel, bounds, reach, f, GroundUnder(u.Position.xz) + Utilities.UtilityEditor.StandingHeight(type), obstacles);
                 }
             }
 
             // Landmark structures that declare their parts ([clearance], issue #571): a new bridge keeps clear of
             // their towers and piers, and over their deck where it passes above it. One passing under their deck is
-            // not held here (its clearance under a landmark deck is not checked yet; see docs/ROADS.md).
+            // not held here (its clearance under a landmark deck is not checked yet; see docs/ROADS.md). A deck below
+            // a tower's or pier's top runs into it, and is told so (ObstacleKind.Support, #1001); a tunnel deep under
+            // one is clear of it, as of a building.
             var solids = new List<Core.Assets.ClearanceSolid>();
             var pieces = new List<Core.Assets.ClearanceDeckPiece>();
             float4 near = new float4(bounds.x - halfWidth, bounds.y - halfWidth, bounds.z + halfWidth, bounds.w + halfWidth);
@@ -254,7 +266,9 @@ namespace OpenSquare.Simulation.Roads
                 if (isSolid)
                 {
                     var f = new Rect2(new float2(solid.X, solid.Z), new float2(solid.AxisX, solid.AxisZ), new float2(solid.HalfAcross, solid.HalfAlong));
-                    AddUnder(path, bounds, reach, f, solid.Top, obstacles);
+                    // A city import's road mapped there passes between the real piers (#1212): no pier of its own on the
+                    // solid, and no clearance over its top asked (RoadNetworkEditor.ImportLandmarks.cs).
+                    AddUnder(path, inTunnel, bounds, reach, f, ImportsAsMapped ? float.MinValue : solid.Top, obstacles, ObstacleKind.Support);
                     continue;
                 }
 
@@ -263,7 +277,7 @@ namespace OpenSquare.Simulation.Roads
                 var deck = new Rect2((a + b) * 0.5f, axis, new float2(piece.HalfWidth, math.distance(a, b) * 0.5f));
                 if (Above(path, deck, reach, piece.Underside))
                 {
-                    AddUnder(path, bounds, reach, deck, piece.Top, obstacles);
+                    AddUnder(path, inTunnel, bounds, reach, deck, piece.Top, obstacles);
                 }
             }
 
@@ -271,11 +285,72 @@ namespace OpenSquare.Simulation.Roads
         }
 
         /// <summary>
+        /// The roads the city import builds later under the road being built (issue #1246): a short
+        /// straight stretch of each through its crossing, on the map's XZ, and its half width. Null
+        /// outside <see cref="WithRoadsToCome{T}"/>.
+        /// </summary>
+        static IReadOnlyList<(float2 a, float2 d, float halfWidth)> s_RoadsToCome;
+
+        /// <summary>
+        /// Builds with the roads still to come under it known (issue #1246): the bridges designed
+        /// inside keep their piers off them, as off a road already built there, so those roads are not
+        /// refused for a pier when they come. They ask no clearance of the deck: the import planned its
+        /// heights (<c>ImportHeights</c>), and the road under keeps the editor's own crossing checks.
+        /// </summary>
+        public static T WithRoadsToCome<T>(IReadOnlyList<(float2 a, float2 d, float halfWidth)> roads, System.Func<T> build)
+        {
+            IReadOnlyList<(float2 a, float2 d, float halfWidth)> was = s_RoadsToCome;
+            s_RoadsToCome = roads != null && roads.Count > 0 ? roads : null;
+            try
+            {
+                return build();
+            }
+            finally
+            {
+                s_RoadsToCome = was;
+            }
+        }
+
+        /// <summary>
+        /// A stretch no pier may stand on wherever a road still to come (<see cref="s_RoadsToCome"/>)
+        /// crosses under the road: its width across the deck at the crossing's angle, with the room
+        /// <see cref="PierInTheWay"/> asks besides the pier margin. Crossings at the road's own ends are junctions.
+        /// </summary>
+        static void AddRoadsToCome(in Bezier3 curve, BridgePath path, List<BridgeObstacle> obstacles)
+        {
+            if (s_RoadsToCome == null) return;
+            float length = path.Length;
+            var found = new List<RoadGeometry.Crossing>();
+            foreach ((float2 a, float2 d, float halfWidth) road in s_RoadsToCome)
+            {
+                var line = Bezier3.Line(new float3(road.a.x, 0f, road.a.y), new float3(road.d.x, 0f, road.d.y));
+                found.Clear();
+                RoadGeometry.FindCrossings(curve, length, line, math.distance(road.a, road.d), found);
+                foreach (RoadGeometry.Crossing c in found)
+                {
+                    float along = path.AlongAt(c.TA);
+                    if (along < RoadSpec.SnapRadius || length - along < RoadSpec.SnapRadius)
+                    {
+                        continue;
+                    }
+
+                    float sine = math.abs(math.cross(path.DirectionAt(along), line.Direction(c.TB)).y);
+                    // The metre PierInTheWay asks, and one for the curve the road is built on, fitted to the OSM line.
+                    float half = (road.halfWidth + 2f) / math.max(0.3f, sine);
+                    obstacles.Add(new BridgeObstacle(ObstacleKind.Road, along - half, along + half, float.MinValue, noPiers: true));
+                }
+            }
+        }
+
+        /// <summary>
         /// Adds a building-like obstacle for each stretch of the road's centre
         /// line over a footprint whose roof is at <paramref name="roof"/>: the
         /// deck keeps the building clearance over it and stands no pier on it.
+        /// Points in a tunnel (<paramref name="inTunnel"/>, null for none) pass
+        /// under it: it stands on the ground, above the tunnel's cover (#1001).
         /// </summary>
-        static void AddUnder(BridgePath path, float4 bounds, float reach, in Rect2 f, float roof, List<BridgeObstacle> obstacles)
+        static void AddUnder(BridgePath path, bool[] inTunnel, float4 bounds, float reach, in Rect2 f, float roof, List<BridgeObstacle> obstacles,
+            ObstacleKind kind = ObstacleKind.Building)
         {
             float radius = math.length(f.HalfSize) + reach;
             if (f.Centre.x + radius < bounds.x || f.Centre.x - radius > bounds.z || f.Centre.y + radius < bounds.y || f.Centre.y - radius > bounds.w)
@@ -286,7 +361,7 @@ namespace OpenSquare.Simulation.Roads
             int first = -1;
             for (int k = 0; k <= path.Points.Length; k++)
             {
-                bool inside = k < path.Points.Length && Under(f, path.Points[k].xz, reach);
+                bool inside = k < path.Points.Length && Under(f, path.Points[k].xz, reach) && !InTunnel(inTunnel, k);
                 if (inside && first < 0)
                 {
                     first = k;
@@ -294,14 +369,16 @@ namespace OpenSquare.Simulation.Roads
                 else if (!inside && first >= 0)
                 {
                     float from = path.Along[math.max(0, first - 1)], to = path.Along[math.min(path.Points.Length - 1, k)];
-                    obstacles.Add(new BridgeObstacle(ObstacleKind.Building, (path.Along[first] + from) * 0.5f, (path.Along[k - 1] + to) * 0.5f,
+                    obstacles.Add(new BridgeObstacle(kind, (path.Along[first] + from) * 0.5f, (path.Along[k - 1] + to) * 0.5f,
                         roof + BridgeRules.Current.BuildingClearance, noPiers: true));
                     first = -1;
                 }
             }
         }
 
-        /// <summary>Whether a point of the road's centre line is within <paramref name="reach"/> of a footprint.</summary>
+        /// <summary>Whether profile point <paramref name="k"/> is in a tunnel.</summary>
+        static bool InTunnel(bool[] inTunnel, int k) => inTunnel != null && k < inTunnel.Length && inTunnel[k];
+
         /// <summary>Whether the road crosses a footprint anywhere at or above <paramref name="height"/> (over a landmark's deck, not under it).</summary>
         static bool Above(BridgePath path, in Rect2 footprint, float reach, float height)
         {
@@ -313,6 +390,7 @@ namespace OpenSquare.Simulation.Roads
             return false;
         }
 
+        /// <summary>Whether a point of the road's centre line is within <paramref name="reach"/> of a footprint.</summary>
         static bool Under(in Rect2 footprint, float2 p, float reach)
         {
             float2 d = p - footprint.Centre;
@@ -327,10 +405,10 @@ namespace OpenSquare.Simulation.Roads
         /// on it, and returns which profile points are on structures and the price.
         /// </summary>
         static bool[] BuildBridges(EntityManager em, Entity segment, TerrainMap map, float3[] profile, float halfWidth, BridgeStyle style,
-            TerraformContext context, out RoadGrading.StructureResult price)
+            TerraformContext context, out RoadGrading.StructureResult price, bool[] inTunnel = null)
         {
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
-            BridgeDesign design = DesignBridges(em, map, data.Curve, profile, halfWidth, style, segment, out BridgePath path);
+            BridgeDesign design = DesignBridges(em, map, data.Curve, profile, halfWidth, style, segment, out BridgePath path, inTunnel);
             StoreBridges(em, segment, path, design);
             price = Priced(design, context);
             return Flags(path, design);
@@ -519,8 +597,9 @@ namespace OpenSquare.Simulation.Roads
             }
 
             float3[] profile = RoadGrading.CurveProfile(data.Curve);
+            bool[] inTunnel = data.Vertical.Tunnels() ? UndergroundTunnels.InTunnel(em, segment, MapSession.Current, profile) : null;
             BridgeDesign design = DesignBridges(em, MapSession.Current, data.Curve, profile, SegmentCrossSection.HalfWidth(em, segment),
-                BridgeStyle.Auto, segment, out BridgePath path);
+                BridgeStyle.Auto, segment, out BridgePath path, inTunnel);
             foreach (BridgeStructure structure in design.Structures)
             {
                 foreach (BridgeSpan span in structure.Spans)

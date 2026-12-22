@@ -104,6 +104,8 @@ namespace OpenSquare.Core.Rules
         /// <summary>True when the scenario's rules keep the feature locked (achievements aside; never in sandbox).</summary>
         public static bool IsLockedByScenario(EntityManager em, string featureId)
         {
+            // The unlock cheat (issue #894).
+            if (OpenSquare.Core.Setup.GameSetup.Current?.Has(OpenSquare.Core.Setup.Cheats.UnlockEverything) ?? false) return false;
             if (!TryGet(em, out Entity e) || em.GetComponentData<RulesState>(e).Mode == UnlockMode.AllUnlocked)
             {
                 return false;
@@ -222,6 +224,9 @@ namespace OpenSquare.Core.Rules
         public const string Telecom = "utility.telecom";
         public const string Heating = "utility.heating";
         public const string Terraform = "tool.terraform";
+
+        /// <summary>Bridges over water (#652): while locked, a road or track may not cross water (<see cref="BridgeLock"/>).</summary>
+        public const string Bridge = "tool.bridge";
 
         public static string Service(string serviceId) => ServicePrefix + serviceId;
         public static string Zone(string landUseClassId) => ZonePrefix + landUseClassId;

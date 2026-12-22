@@ -59,6 +59,8 @@ namespace OpenSquare.Simulation.Zoning
             ulong services = ServiceHash(em);
             long month = Month(em);
             NumberLayer layer = map.NumberLayers.Get(LandValue.LayerName);
+            // Built along every road: it waits for a city import's last batch of streets (issue #1100).
+            if (s_Built && s_Map == map && layer != null && layer == s_Layer && s_World == em.World && OpenSquare.Simulation.Roads.RoadImport.Holding(em)) return s_Layer;
             if (s_Built && s_Map == map && layer != null && layer == s_Layer && s_World == em.World
                 && roads == s_Roads && services == s_Services && month == s_Month)
             {

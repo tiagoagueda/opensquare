@@ -81,8 +81,18 @@ namespace OpenSquare.Core.Modding
         }
 
         /// <summary>The text that is signed: header, signer, the file it is about, and the result.</summary>
+        /// <exception cref="ModException">A field holds a control character such as a line break: the text is a list of lines with no escaping, so one would make it ambiguous (#1067).</exception>
         public static string SignedText(string signer, string id, SemVersion version, string sha256, SemVersion game, bool passed, DateTime checkedUtc, IEnumerable<string> failures)
         {
+            failures = failures?.ToList() ?? new List<string>();
+            foreach (string field in new[] { signer, id, version.ToString(), sha256, game.ToString() }.Concat(failures))
+            {
+                if (field == null || field.Any(char.IsControl))
+                {
+                    throw new ModException("a verification result's signed text is one field per line: no line breaks or control characters");
+                }
+            }
+
             var text = new StringBuilder();
             text.Append(Header).Append('\n');
             text.Append("signer ").Append(signer).Append('\n');
@@ -251,7 +261,7 @@ namespace OpenSquare.Core.Modding
                     {
                         ok = ModSigning.VerifyHash(Key, ModSigning.Sha256(Encoding.UTF8.GetBytes(SignedText())), m_Signature);
                     }
-                    catch (Exception e) when (e is CryptographicException || e is ArgumentException || e is FormatException)
+                    catch (Exception e) when (e is CryptographicException || e is ArgumentException || e is FormatException || e is ModException)
                     {
                         ok = false;
                     }

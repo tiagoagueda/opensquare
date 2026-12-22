@@ -84,6 +84,7 @@ namespace OpenSquare.UI
         {
             // A frame in the Manage slot (#456, #457): the frame has the header, the pin, close and the tabs.
             m_Frame = new PanelFrame(PanelId, HudSlot.Manage, IconKind.Politics, "Politics");
+            m_Frame.SetHelp();
             m_Frame.Root.AddToClassList("os-politics");
             m_Frame.SetRoleNote(PanelId);
             m_Frame.Closed += () => m_Open = false;

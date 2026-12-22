@@ -207,12 +207,16 @@ namespace OpenSquare.Tests
             Assert.That(first, Is.Not.Null, traffic.LastRefusal);
             Assert.That(first.Gates.Single().Key, Is.EqualTo(LockKey));
 
-            // They reach the lock (about 455 m at 3 m/s) and queue; two 30 m barges fill the 60 m chamber.
+            // They reach the lock (about 455 m at 3 m/s) one behind another (#955): the first is locked
+            // up alone while the other two, a safe gap behind, wait in line for the next locking.
             Run(traffic, gate, 300f);
-            Assert.That(gate.Waiting, Is.EqualTo(1), "the third waits for the next locking");
-            Assert.That(gate.InChamber, Is.EqualTo(2), "two fit the chamber");
+            Assert.That(gate.Waiting, Is.EqualTo(2), "the other two wait in line");
+            Assert.That(gate.InChamber, Is.EqualTo(1), "the first came alone");
             Assert.That(gate.Working, Is.True);
             Assert.That(first.State, Is.EqualTo(BoatState.Waiting));
+            Assert.That(second.State, Is.EqualTo(BoatState.Waiting), "in line behind the first");
+            Assert.That(second.Position.X, Is.LessThan(first.Position.X - 30f), "behind it, not on top of it");
+            Assert.That(third.Position.X, Is.LessThan(second.Position.X - 30f));
 
             // Its state is saved with the boats.
             byte[] saved;
@@ -230,7 +234,7 @@ namespace OpenSquare.Tests
             Assert.That(traffic.Count, Is.EqualTo(0), "every boat went through and arrived");
             Assert.That(first.WaitedSeconds, Is.GreaterThan(500f), "a locking takes its time");
             Assert.That(third.WaitedSeconds, Is.GreaterThan(first.WaitedSeconds + 1_000f), "the third waited for the chamber to come back and lift it");
-            Assert.That(gate.LockingsToday, Is.EqualTo(3), "theirs, an empty one back down, the third's");
+            Assert.That(gate.LockingsToday, Is.EqualTo(3), "the first's, an empty one back down, the other two's together");
             Assert.That(gate.BoatsToday, Is.EqualTo(3));
             gate.NewDay();
             Assert.That(gate.LockingsYesterday, Is.EqualTo(3));

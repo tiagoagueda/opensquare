@@ -422,20 +422,61 @@ namespace OpenSquare.Simulation.Transport
             return true;
         }
 
+        /// <summary>Fewest minutes between two sailings of a ferry line.</summary>
+        public const int MinHeadwayMinutes = 5;
+
+        /// <summary>
+        /// Why a ferry line may not run <paramref name="timetable"/>, or null
+        /// (issue #1076): a bus line's checks
+        /// (<see cref="TransportEditor.TimetableProblem"/>), and sailings
+        /// <see cref="MinHeadwayMinutes"/> or more apart. Null (the standard
+        /// timetable) is fine. The panel and the command ask the same.
+        /// </summary>
+        public static string TimetableProblem(Timetable timetable)
+        {
+            string problem = TransportEditor.TimetableProblem(timetable);
+            if (problem != null || timetable == null)
+            {
+                return problem;
+            }
+
+            for (int d = 0; d < 3; d++)
+            {
+                foreach (ServicePeriod p in timetable.Periods((ServiceDay)d))
+                {
+                    if (p.HeadwaySeconds > 0 && p.HeadwaySeconds < MinHeadwayMinutes * 60)
+                    {
+                        return Translations.Mark("Ferries sail 5 minutes or more apart.");
+                    }
+                }
+            }
+
+            return null;
+        }
+
         /// <summary>Gives a line a timetable (null: the default for its ferries). The fleet follows: as many vessels as its busiest headway needs.</summary>
-        public static bool SetTimetable(EntityManager em, int number, Timetable timetable)
+        public static bool SetTimetable(EntityManager em, int number, Timetable timetable) => SetTimetableReason(em, number, timetable) == null;
+
+        /// <summary>The same, returning null when done or why not (issue #1076).</summary>
+        public static string SetTimetableReason(EntityManager em, int number, Timetable timetable)
         {
             Entity e = FindLine(em, number);
             if (e == Entity.Null)
             {
-                return false;
+                return Translations.Mark("There is no such line.");
+            }
+
+            string problem = TimetableProblem(timetable);
+            if (problem != null)
+            {
+                return problem;
             }
 
             FerryLine line = em.GetComponentData<FerryLine>(e);
             DynamicBuffer<BusLinePeriod> periods = em.HasBuffer<BusLinePeriod>(e) ? em.GetBuffer<BusLinePeriod>(e) : em.AddBuffer<BusLinePeriod>(e);
             BusLinePeriod.Write(periods, timetable ?? FerryService.DefaultTimetable(FerryCatalog.Type(line.TypeId)));
             Bump(em);
-            return true;
+            return null;
         }
 
         /// <summary>What the city pays a month to run every ferry line, cents.</summary>

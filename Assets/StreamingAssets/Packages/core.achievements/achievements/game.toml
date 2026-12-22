@@ -314,6 +314,13 @@ condition = "objectives_met >= 1"
 allows_mods = ["assets"]
 allows_cheats = ["god_mode_disasters", "any_era_assets"]
 
+[state-challenges]
+name = "Five state challenges met"
+description = "Meet five of the goals the state offers, each by its deadline."
+icon = "trophy"
+condition = "challenges_met >= 5"
+allows_mods = ["assets"]
+
 # Challenges: no cheats, no community packages
 
 [decade]

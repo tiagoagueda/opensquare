@@ -128,9 +128,9 @@ namespace OpenSquare.Core.Roads.Lanes
         public static bool HasTramLines(CrossSection section) =>
             section != null && section.Network == TrackNetwork.Road && section.Has(LaneType.LightRail);
 
-        /// <summary>The gauge of a street's tram lines, millimetres (a section that names none is standard gauge, 1435).</summary>
+        /// <summary>The gauge of a street's tram lines, millimetres (standard gauge, 1435, where there is no track to have one; 0 for a central guide rail).</summary>
         public static int TramGaugeMm(CrossSection section) =>
-            section != null && section.TrackGaugeMm > 0 ? section.TrackGaugeMm : 1435;
+            Rail.TrackGauges.OrStandard(section?.TrackGaugeMm ?? Rail.TrackGauges.Unset);
 
         /// <summary>The street with its tram lines in this gauge; a street without tram lines is returned as it is.</summary>
         public static CrossSection WithTramGauge(CrossSection section, int gaugeMm) =>
@@ -151,7 +151,15 @@ namespace OpenSquare.Core.Roads.Lanes
         }
 
         /// <summary>The cross-section with the supplement switched on or off. Unchanged when it does not apply.</summary>
-        public static CrossSection Apply(CrossSection section, RoadSupplement supplement, bool on)
+        public static CrossSection Apply(CrossSection section, RoadSupplement supplement, bool on) =>
+            Apply(section, supplement, on, Surface.Setts);
+
+        /// <summary>
+        /// As <see cref="Apply(CrossSection, RoadSupplement, bool)"/>; tram tracks
+        /// switched on are laid in <paramref name="tramSurface"/> (#1134: the
+        /// corridor surface chosen in the road tool), the strip between them too.
+        /// </summary>
+        public static CrossSection Apply(CrossSection section, RoadSupplement supplement, bool on, Surface tramSurface)
         {
             if (on && !AppliesTo(section, supplement))
             {
@@ -184,7 +192,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 RoadSupplement.WideSidewalks => section.WithSidewalks(RoadSide.Both, true).WithSidewalkWidth(on ? WideSidewalk : StandardSidewalk),
                 RoadSupplement.NarrowSidewalks => section.WithSidewalks(RoadSide.Both, true).WithSidewalkWidth(on ? NarrowSidewalk : StandardSidewalk),
                 RoadSupplement.Trees => WithTrees(section, on),
-                RoadSupplement.TramTracks => section.WithTramTracks(on),
+                RoadSupplement.TramTracks => section.WithTramTracks(on, tramSurface),
                 RoadSupplement.TrolleybusWires => section.WithOverhead(OverheadWires.Trolleybus, on),
                 RoadSupplement.NoiseWalls => section.WithNoiseWalls(RoadSide.Both, on),
                 RoadSupplement.StreetLights => section.WithStreetLights(on),
@@ -195,6 +203,54 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>Flips the supplement: on if the road lacks it, off if it has it.</summary>
         public static CrossSection Toggle(CrossSection section, RoadSupplement supplement) =>
             Apply(section, supplement, !Has(section, supplement));
+
+        /// <summary>As <see cref="Toggle(CrossSection, RoadSupplement)"/>, tram tracks switched on laid in <paramref name="tramSurface"/> (#1134).</summary>
+        public static CrossSection Toggle(CrossSection section, RoadSupplement supplement, Surface tramSurface) =>
+            Apply(section, supplement, !Has(section, supplement), tramSurface);
+
+        /// <summary>
+        /// The road with its tram corridor paved in <paramref name="surface"/> (#1134):
+        /// a street with tram tracks has its corridor repaved; one without gets tram
+        /// tracks laid in it, where they apply. Unchanged where neither can be done.
+        /// </summary>
+        public static CrossSection PaveTramCorridor(CrossSection section, Surface surface) =>
+            section.Has(LaneType.LightRail) ? section.WithTramSurface(surface) : Apply(section, RoadSupplement.TramTracks, true, surface);
+
+        /// <summary>
+        /// A supplement written as a word, as the junction grid's kinds name them
+        /// (#1122): its enum name, such as <c>TramTracks</c>, or tram tracks with
+        /// the corridor's surface, <c>TramTracks:Grass</c> (#1134). False when the
+        /// supplement or the surface is not known.
+        /// </summary>
+        public static bool TryParseSpec(string spec, out RoadSupplement supplement, out Surface? tramSurface)
+        {
+            tramSurface = null;
+            string[] parts = (spec ?? "").Split(':');
+            if (parts.Length > 2 || !System.Enum.TryParse(parts[0], out supplement) || !System.Enum.IsDefined(typeof(RoadSupplement), supplement))
+            {
+                supplement = default;
+                return false;
+            }
+
+            if (parts.Length == 2)
+            {
+                if (supplement != RoadSupplement.TramTracks || !System.Enum.TryParse(parts[1], true, out Surface surface) ||
+                    !System.Enum.IsDefined(typeof(Surface), surface))
+                {
+                    return false;
+                }
+
+                tramSurface = surface;
+            }
+
+            return true;
+        }
+
+        /// <summary>The road with a supplement of <see cref="TryParseSpec"/> switched on: a tram surface repaves a corridor already there.</summary>
+        public static CrossSection ApplySpec(CrossSection section, RoadSupplement supplement, Surface? tramSurface) =>
+            tramSurface is Surface surface && supplement == RoadSupplement.TramTracks
+                ? PaveTramCorridor(section, surface)
+                : Apply(section, supplement, true);
 
         static ushort OtherVoltage(RoadSupplement supplement) =>
             Module(supplement == RoadSupplement.LowVoltage ? RoadSupplement.MediumVoltage : RoadSupplement.LowVoltage).rating;

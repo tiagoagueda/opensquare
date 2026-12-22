@@ -36,6 +36,12 @@ namespace OpenSquare.Core.Rail
         /// <summary>Tightest curve whatever the speed (switches, depots, slow sections).</summary>
         public float AbsoluteMinRadius;
 
+        /// <summary>
+        /// Tightest curve on station, yard and siding tracks, taken slowly (#1116), metres; 0 for
+        /// <see cref="AbsoluteMinRadius"/>. Lower than the open line's: real stations and yards curve tighter.
+        /// </summary>
+        public float ServiceMinRadius;
+
         /// <summary>Most cant (superelevation) in millimetres, and the most cant deficiency allowed; together they set the curve radius for a speed.</summary>
         public int MaxCantMm = 150;
         public int MaxCantDeficiencyMm = 100;
@@ -94,6 +100,27 @@ namespace OpenSquare.Core.Rail
 
         /// <summary>Whether its track may cross a road on the level (never with third rail; never on metro, high-speed, maglev or tube lines).</summary>
         public bool LevelCrossings = true;
+
+        /// <summary>
+        /// Whether its third-rail presets come with a fourth rail between the running rails, the return rail
+        /// (#1150), as on the London Underground. Off by default; a region's ruleset turns it on (<c>return_rail</c>).
+        /// </summary>
+        public bool ReturnRail;
+
+        /// <summary>
+        /// Which side of a double track its third rail lies (#1177): outer by default; a region's ruleset
+        /// chooses another (<c>third_rail_side</c>: outer, inner, left, right or away-from-platform).
+        /// Where the tracks are too close for the inner side, it is drawn outer.
+        /// </summary>
+        public ThirdRailPlacement ThirdRailSide;
+
+        /// <summary>
+        /// Whether a footpath may cross its third-rail track on the level (#1150), the conductor rail gapped
+        /// where the path crosses, as on many of Britain's third-rail lines. Roads never may. Off by default;
+        /// a region's ruleset turns it on (<c>foot_crossings</c>). Track of a kind that allows no level
+        /// crossings at all (<see cref="LevelCrossings"/>) has none either way.
+        /// </summary>
+        public bool ThirdRailFootCrossings;
 
         /// <summary>Most tracks side by side its presets come with (1 to 4).</summary>
         public int MaxTracks = 4;
@@ -224,6 +251,55 @@ namespace OpenSquare.Core.Rail
     }
 
     /// <summary>
+    /// The railway gauges of one part of the world (#1151): the countries in it (ISO 3166 codes), the
+    /// gauge each kind of line it names is built to there, the other gauges those kinds are offered in
+    /// and the dual-gauge pairs it has. A game picks one by its country (the ruleset's, else the map's)
+    /// when it starts (<see cref="RailRules.ForCountry"/>). From the ruleset's <c>rail.regions</c>
+    /// table: no country's convention is written in code.
+    /// </summary>
+    public sealed class GaugeRegion
+    {
+        /// <summary>Its word in the ruleset: "russian", "indian".</summary>
+        public string Key;
+
+        /// <summary>The countries in it, ISO 3166 codes ("RU"), upper case.</summary>
+        public string[] Countries = Array.Empty<string>();
+
+        /// <summary>The gauge each kind it names is built to there, millimetres.</summary>
+        public List<(RailKind kind, int mm)> KindGauges = new List<(RailKind, int)>();
+
+        /// <summary>Gauges the kinds it names are also offered in there.</summary>
+        public int[] Offered = Array.Empty<int>();
+
+        /// <summary>Dual-gauge pairs offered there besides the rules' own, the main gauge first.</summary>
+        public (int first, int second)[] DualGauges = Array.Empty<(int, int)>();
+
+        public GaugeRegion Clone() => new GaugeRegion
+        {
+            Key = Key, Countries = (string[])Countries.Clone(), KindGauges = new List<(RailKind, int)>(KindGauges),
+            Offered = (int[])Offered.Clone(), DualGauges = ((int, int)[])DualGauges.Clone(),
+        };
+    }
+
+    /// <summary>
+    /// The loading gauge of a family of track gauges (#1151): the widest and tallest a train's body
+    /// may be on it, metres. Russian and Indian lines carry wider and taller trains than Europe's.
+    /// </summary>
+    public sealed class LoadingGauge
+    {
+        /// <summary>A gauge of the family it is for, millimetres (its mates share it, <see cref="RailRules.GaugesWork"/>).</summary>
+        public int GaugeMm;
+
+        /// <summary>Widest body, metres.</summary>
+        public double Width;
+
+        /// <summary>Tallest body above the rails, metres.</summary>
+        public double Height;
+
+        public LoadingGauge Clone() => (LoadingGauge)MemberwiseClone();
+    }
+
+    /// <summary>
     /// Ownership and engineering rules of railways. Read from the ruleset's
     /// <c>rail</c> table and the <c>rail</c> part of its <c>networks</c> table
     /// when a ruleset is activated (see docs/RULESETS.md); <see cref="Default"/>
@@ -232,11 +308,32 @@ namespace OpenSquare.Core.Rail
     public sealed class RailRules
     {
         static RailRules s_Current;
+        static RailRules s_RegionalFrom;
+        static RailRules s_Regional;
+        static string s_RegionalCountry;
 
-        /// <summary>The rules of the game in progress; <see cref="Default"/> until a ruleset sets them.</summary>
+        /// <summary>
+        /// The rules of the game in progress; <see cref="Default"/> until a ruleset sets them. With a
+        /// country in the game's setup (<see cref="GameSetup.RailCountry"/>, #1151) and a region of
+        /// the rules for it, the rules as that region builds (<see cref="ForCountry"/>); worked out
+        /// again only when the rules or the country change.
+        /// </summary>
         public static RailRules Current
         {
-            get => s_Current ??= Default();
+            get
+            {
+                RailRules rules = s_Current ??= Default();
+                string country = GameSetup.Current?.RailCountry ?? string.Empty;
+                if (country.Length == 0 || rules.m_Regions.Count == 0) return rules;
+                if (!ReferenceEquals(s_RegionalFrom, rules) || !string.Equals(s_RegionalCountry, country, StringComparison.Ordinal))
+                {
+                    s_Regional = rules.ForCountry(country);
+                    s_RegionalFrom = rules;
+                    s_RegionalCountry = country;
+                }
+
+                return s_Regional;
+            }
             set => s_Current = value;
         }
 
@@ -256,9 +353,19 @@ namespace OpenSquare.Core.Rail
         /// <summary>Lisbon's tramways (#568): narrower than metre gauge, for steep and tight streets; light rail only.</summary>
         public const int LisbonGaugeMm = 900;
 
+        /// <summary>Broad gauges (#1151): Russian 1520 mm, Finnish 1524 mm (the two interwork), Irish 1600 mm, older Iberian 1672 mm (works with 1668 mm) and Indian 1676 mm.</summary>
+        public const int RussianGaugeMm = 1520;
+        public const int FinnishGaugeMm = 1524;
+        public const int IrishGaugeMm = 1600;
+        public const int OldIberianGaugeMm = 1672;
+        public const int IndianGaugeMm = 1676;
+
         /// <summary>Narrow-gauge track (below standard): slower and with tighter curves, in m/s and metres.</summary>
         public float NarrowGaugeMaxSpeed = 100f / 3.6f;
         public float NarrowGaugeMinRadius = 60f;
+
+        /// <summary>Speed on station, yard, siding and crossover tracks (OSM <c>service</c>), m/s (#1116): shunting pace.</summary>
+        public float ServiceTrackSpeed = 30f / 3.6f;
 
         /// <summary>The gauges a kind's presets come in: its own first, then the others it allows.</summary>
         public List<int> GaugesOf(RailKind kind)
@@ -277,7 +384,7 @@ namespace OpenSquare.Core.Rail
             }
             else
             {
-                foreach ((_, int g) in m_Gauges)
+                foreach (int g in OfferedGauges())
                 {
                     if (!list.Contains(g))
                     {
@@ -288,6 +395,28 @@ namespace OpenSquare.Core.Rail
 
             return list;
         }
+
+        List<int> m_Offered;
+
+        /// <summary>
+        /// The gauges a kind with no <see cref="RailKindRules.OtherGauges"/> of its own is offered in
+        /// (#1151, the ruleset's <c>offered_gauges</c>): every gauge the rules name when none are set.
+        /// Named gauges outside it still parse, name ids and are built where the map import finds them.
+        /// </summary>
+        public List<int> OfferedGauges()
+        {
+            if (m_Offered != null) return new List<int>(m_Offered);
+            var all = new List<int>();
+            foreach ((_, int g) in m_Gauges)
+            {
+                if (!all.Contains(g)) all.Add(g);
+            }
+
+            return all;
+        }
+
+        /// <summary>Sets <see cref="OfferedGauges"/>; null for every named gauge.</summary>
+        public void SetOfferedGauges(IEnumerable<int> gauges) => m_Offered = gauges == null ? null : new List<int>(gauges);
 
         readonly List<(string name, int mm)> m_Gauges = new List<(string, int)>();
         readonly List<(int first, int second)> m_DualGauges = new List<(int, int)>();
@@ -319,6 +448,7 @@ namespace OpenSquare.Core.Rail
         /// <summary>A gauge's name in ids and the console ("standard", "iberian"), or its width ("1000mm") when the rules do not name it.</summary>
         public string GaugeName(int mm)
         {
+            if (CentralRail.Is(mm)) return CentralRail.Word; // no gauge: a central guide rail (#1283)
             foreach ((string name, int g) in m_Gauges)
             {
                 if (g == mm)
@@ -351,6 +481,222 @@ namespace OpenSquare.Core.Rail
             return int.TryParse(w, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out mm) && mm >= 600 && mm <= 1700;
         }
 
+        readonly List<int[]> m_Families = new List<int[]>();
+
+        /// <summary>
+        /// Families of gauges whose trains run on each other's track (#1151): 1520 and 1524 mm, 1668 and
+        /// 1672 mm, standard gauge and the small variations of metros (1432, 1445 mm). Gauges match within
+        /// a family, never by a tolerance in millimetres.
+        /// </summary>
+        public IReadOnlyList<int[]> GaugeFamilies => m_Families;
+
+        public void SetGaugeFamilies(IEnumerable<int[]> families)
+        {
+            m_Families.Clear();
+            foreach (int[] f in families)
+            {
+                if (f != null && f.Length > 1) m_Families.Add((int[])f.Clone());
+            }
+        }
+
+        /// <summary>
+        /// Whether a train of one gauge runs on track of another (#1151): the same gauge, or two gauges of
+        /// one family (<see cref="GaugeFamilies"/>). Millimetres; the central guide rail (0) matches
+        /// only itself, and no gauge given matches nothing.
+        /// </summary>
+        public bool GaugesWork(int vehicleMm, int trackMm)
+        {
+            if (!TrackGauges.IsSet(vehicleMm) || !TrackGauges.IsSet(trackMm)) return false;
+            if (vehicleMm == trackMm) return true;
+            foreach (int[] f in m_Families)
+            {
+                if (Array.IndexOf(f, vehicleMm) >= 0 && Array.IndexOf(f, trackMm) >= 0) return true;
+            }
+
+            return false;
+        }
+
+        readonly List<LoadingGauge> m_LoadingGauges = new List<LoadingGauge>();
+
+        /// <summary>The loading gauges of the families that have one of their own (#1151): the Russian and Indian ones, wider than Europe's.</summary>
+        public IReadOnlyList<LoadingGauge> LoadingGauges => m_LoadingGauges;
+
+        public void SetLoadingGauges(IEnumerable<LoadingGauge> gauges)
+        {
+            m_LoadingGauges.Clear();
+            m_LoadingGauges.AddRange(gauges);
+        }
+
+        /// <summary>The loading gauge of a gauge's family, or null when the rules give it none.</summary>
+        public LoadingGauge LoadingGaugeOf(int gaugeMm)
+        {
+            foreach (LoadingGauge l in m_LoadingGauges)
+            {
+                if (GaugesWork(l.GaugeMm, gaugeMm)) return l;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Whether a train of <paramref name="fromMm"/> can be built to <paramref name="toMm"/> instead
+        /// by a change of bogies (#1151, the maintainer's decision of 16 Dec 2026): standard-gauge or
+        /// broad-gauge stock, to a gauge of another family that has a loading gauge of its own (the
+        /// Russian and Indian ones), when its body fits it (<paramref name="width"/>, <paramref name="height"/>
+        /// in metres; 0 when not known). Narrow-gauge stock stays on its own gauge.
+        /// </summary>
+        public bool Regauges(int fromMm, int toMm, double width, double height)
+        {
+            if (fromMm < MinStandardFamilyMm || toMm < MinStandardFamilyMm || GaugesWork(fromMm, toMm)) return false;
+            LoadingGauge l = LoadingGaugeOf(toMm);
+            return l != null && width <= l.Width + 1e-6 && height <= l.Height + 1e-6;
+        }
+
+        /// <summary>The narrowest gauge counted with standard gauge (a metro's 1432 mm): below it is narrow gauge, which is never regauged.</summary>
+        public const int MinStandardFamilyMm = 1432;
+
+        readonly List<GaugeRegion> m_Regions = new List<GaugeRegion>();
+
+        /// <summary>The regions with gauges of their own (#1151), from the ruleset's <c>rail.regions</c>.</summary>
+        public IReadOnlyList<GaugeRegion> Regions => m_Regions;
+
+        public void SetRegions(IEnumerable<GaugeRegion> regions)
+        {
+            m_Regions.Clear();
+            m_Regions.AddRange(regions);
+        }
+
+        /// <summary>The region these rules were made for by <see cref="ForCountry"/>, or null.</summary>
+        public string Region { get; private set; }
+
+        /// <summary>The region that lists a country (ISO 3166, any case), or null.</summary>
+        public GaugeRegion RegionOf(string country)
+        {
+            string c = CleanCountry(country);
+            if (c.Length == 0) return null;
+            foreach (GaugeRegion r in m_Regions)
+            {
+                foreach (string listed in r.Countries)
+                {
+                    if (string.Equals(listed, c, StringComparison.OrdinalIgnoreCase)) return r;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// The rules as a country's region builds (#1151): each kind the region names built to its gauge,
+        /// still offered in the gauge it had and in the region's other gauges, and the region's dual
+        /// pairs offered. These rules themselves for a country of no region.
+        /// </summary>
+        public RailRules ForCountry(string country)
+        {
+            GaugeRegion region = RegionOf(country);
+            if (region == null) return this;
+            RailRules r = Clone();
+            r.Region = region.Key;
+            List<int> offered = OfferedGauges();
+            foreach ((RailKind kind, int mm) in region.KindGauges)
+            {
+                if (!r.m_Kinds.TryGetValue(kind, out RailKindRules k)) continue;
+                var others = new List<int>();
+                if (k.GaugeMm != mm) others.Add(k.GaugeMm);
+                foreach (int g in k.OtherGauges ?? offered.ToArray())
+                {
+                    if (g != mm && !others.Contains(g)) others.Add(g);
+                }
+
+                foreach (int g in region.Offered)
+                {
+                    if (g != mm && !others.Contains(g)) others.Add(g);
+                }
+
+                k.GaugeMm = mm;
+                k.OtherGauges = others.ToArray();
+            }
+
+            foreach ((int first, int second) pair in region.DualGauges)
+            {
+                if (!r.m_DualGauges.Contains(pair)) r.m_DualGauges.Add(pair);
+            }
+
+            return r;
+        }
+
+        /// <summary>Every dual-gauge pair the rules or any of their regions know (the map import keeps a pair in this order).</summary>
+        public List<(int first, int second)> AllDualGauges()
+        {
+            var all = new List<(int, int)>(m_DualGauges);
+            foreach (GaugeRegion region in m_Regions)
+            {
+                foreach ((int, int) pair in region.DualGauges)
+                {
+                    if (!all.Contains(pair)) all.Add(pair);
+                }
+            }
+
+            return all;
+        }
+
+        /// <summary>
+        /// The country a new game's railways are built for (#1151, <see cref="GameSetup.RailCountry"/>):
+        /// the ruleset's own when it has one, else the map's; cleaned (<see cref="CleanCountry"/>).
+        /// </summary>
+        public static string RegionCountry(string rulesetCountry, string mapCountry)
+        {
+            string ruleset = CleanCountry(rulesetCountry);
+            return ruleset.Length > 0 ? ruleset : CleanCountry(mapCountry);
+        }
+
+        /// <summary>A country code as saved: trimmed, upper case, ASCII letters, digits and '-' only, at most 8; empty for anything else.</summary>
+        public static string CleanCountry(string country)
+        {
+            string c = (country ?? string.Empty).Trim().ToUpperInvariant();
+            if (c.Length > 8) return string.Empty;
+            foreach (char ch in c)
+            {
+                if (!((ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '-')) return string.Empty;
+            }
+
+            return c;
+        }
+
+        /// <summary>
+        /// The gauge a way of a kind is laid to when the map import reads <paramref name="mm"/> (#1151):
+        /// a gauge the kind is offered in or the rules name, as it is; else a gauge of its family that
+        /// the kind is offered in or the rules name (Madrid's 1445 mm metro as standard gauge); else as
+        /// it is.
+        /// </summary>
+        public int ImportGauge(RailKind kind, int mm)
+        {
+            if (mm <= 0) return mm;   // none given, or a central guide rail: no gauge to match
+            List<int> offered = GaugesOf(kind);
+            if (offered.Contains(mm) || IsNamed(mm)) return mm;
+            foreach (int g in offered)
+            {
+                if (GaugesWork(g, mm)) return g;
+            }
+
+            foreach ((_, int g) in m_Gauges)
+            {
+                if (GaugesWork(g, mm)) return g;
+            }
+
+            return mm;
+        }
+
+        /// <summary>Whether the rules name a gauge (<see cref="Gauges"/>).</summary>
+        public bool IsNamed(int mm)
+        {
+            foreach ((_, int g) in m_Gauges)
+            {
+                if (g == mm) return true;
+            }
+
+            return false;
+        }
+
         public RailKindRules Kind(RailKind kind) => m_Kinds.TryGetValue(kind, out RailKindRules r) ? r : throw new ArgumentOutOfRangeException(nameof(kind));
 
         public void SetKind(RailKind kind, RailKindRules rules) => m_Kinds[kind] = rules ?? throw new ArgumentNullException(nameof(rules));
@@ -378,6 +724,9 @@ namespace OpenSquare.Core.Rail
         /// <summary>Whether a kind's track may cross roads on the level (<see cref="RailKindRules.LevelCrossings"/>); a kind the rules do not know may.</summary>
         public bool LevelCrossings(RailKind kind) => !m_Kinds.TryGetValue(kind, out RailKindRules k) || k.LevelCrossings;
 
+        /// <summary>Whether a footpath may cross a kind's third-rail track on the level (<see cref="RailKindRules.ThirdRailFootCrossings"/>, #1150).</summary>
+        public bool ThirdRailFootCrossings(RailKind kind) => m_Kinds.TryGetValue(kind, out RailKindRules k) && k.LevelCrossings && k.ThirdRailFootCrossings;
+
         /// <summary>Whether a kind's trains call only at stations with airlocks (<see cref="RailKindRules.Airlocks"/>).</summary>
         public bool NeedsAirlocks(RailKind kind) => m_Kinds.TryGetValue(kind, out RailKindRules k) && k.Airlocks;
 
@@ -396,6 +745,17 @@ namespace OpenSquare.Core.Rail
         {
             m_AxleLoads.Clear();
             m_AxleLoads.AddRange(regions);
+        }
+
+        readonly List<GuidedLine> m_GuidedLines = new List<GuidedLine>();
+
+        /// <summary>The real guided tram lines the city import lays with a central guide rail though their tags do not say so (#1282).</summary>
+        public IReadOnlyList<GuidedLine> KnownGuidedLines => m_GuidedLines;
+
+        public void SetGuidedLines(IEnumerable<GuidedLine> lines)
+        {
+            m_GuidedLines.Clear();
+            m_GuidedLines.AddRange(lines);
         }
 
         /// <summary>
@@ -494,7 +854,9 @@ namespace OpenSquare.Core.Rail
 
         /// <summary>The steepest a section may climb: its rack system's on rack track, else its kind's.</summary>
         public float MaxGradeOf(RailCrossSection section) =>
-            section.Kind == RailKind.Rack && RackSystem(section.RackSystem) is RackSystemRules r ? r.MaxGrade : Kind(section.Kind).MaxGrade;
+            section.Kind == RailKind.Rack && RackSystem(section.RackSystem) is RackSystemRules r ? r.MaxGrade
+            : section.Kind == RailKind.LightRail ? TramGaugeRules.MaxGrade(Kind(section.Kind).MaxGrade, section.GaugeMm)   // narrow tram track climbs steeper (#1260)
+            : Kind(section.Kind).MaxGrade;
 
         /// <summary>The ruleset's network and part for a kind, as in its <c>networks</c> table: ("rail", "heavy").</summary>
         public static (string network, string part) RulesetPart(RailKind kind) => ("rail", kind.Key());
@@ -512,13 +874,56 @@ namespace OpenSquare.Core.Rail
         /// V in km/h and cant in mm (the usual railway formula), and never less
         /// than the kind's absolute minimum.
         /// </summary>
-        public float MinCurveRadius(RailKind kind, float speed, int gaugeMm = 0)
+        public float MinCurveRadius(RailKind kind, float speed, int gaugeMm = TrackGauges.Unset)
         {
             RailKindRules k = Kind(kind);
             float kmh = speed * 3.6f;
             int allowance = Math.Max(1, k.MaxCantMm + k.MaxCantDeficiencyMm);
             float floor = gaugeMm > 0 && gaugeMm < StandardGaugeMm ? Math.Min(k.AbsoluteMinRadius, NarrowGaugeMinRadius) : k.AbsoluteMinRadius;
+            if (kind == RailKind.LightRail) floor = Math.Min(floor, TramGaugeRules.MinRadius(k.AbsoluteMinRadius, gaugeMm));   // narrow tram track curves tighter (#1260)
             return Math.Max(floor, 11.8f * kmh * kmh / allowance);
+        }
+
+        /// <summary>
+        /// Whether an OSM <c>service</c> value marks track that is not the open line (#1116): a yard, a
+        /// siding, a spur or a crossover. Such track is taken at <see cref="ServiceTrackSpeed"/> and may
+        /// curve down to <see cref="ServiceMinRadius"/>.
+        /// </summary>
+        public static bool IsServiceTrack(string service) =>
+            service == "yard" || service == "siding" || service == "spur" || service == "crossover";
+
+        /// <summary>Tightest curve on a station, yard or siding track of this kind (#1116), metres; never above the open line's.</summary>
+        public float ServiceMinRadius(RailKind kind, int gaugeMm = TrackGauges.Unset)
+        {
+            RailKindRules k = Kind(kind);
+            float open = MinCurveRadius(kind, 0f, gaugeMm);
+            return k.ServiceMinRadius > 0f ? Math.Min(open, k.ServiceMinRadius) : open;
+        }
+
+        /// <summary>
+        /// The speed of a piece of track (#1116), m/s: the OSM <c>maxspeed</c> where it has one
+        /// (<paramref name="maxspeedKmh"/> above 0), else <see cref="ServiceTrackSpeed"/> on service
+        /// track, else the line's; never above the line's.
+        /// </summary>
+        public float TrackSpeed(float lineSpeed, bool serviceTrack, float maxspeedKmh = 0f)
+        {
+            if (maxspeedKmh > 0f)
+            {
+                return Math.Min(lineSpeed, maxspeedKmh / 3.6f);
+            }
+
+            return serviceTrack ? Math.Min(lineSpeed, ServiceTrackSpeed) : lineSpeed;
+        }
+
+        /// <summary>
+        /// Fastest speed through a curve of this radius laid level, with no cant, in m/s (#1147): only
+        /// the cant deficiency counts, as through a switch's diverging road.
+        /// </summary>
+        public float LevelCurveSpeed(RailKind kind, float radius)
+        {
+            RailKindRules k = Kind(kind);
+            float kmh = (float)Math.Sqrt(Math.Max(0f, radius) * Math.Max(1, k.MaxCantDeficiencyMm) / 11.8f);
+            return kmh / 3.6f;
         }
 
         /// <summary>Fastest speed through a curve of this radius, in m/s, before the kind's design speed caps it.</summary>
@@ -540,14 +945,17 @@ namespace OpenSquare.Core.Rail
 
         /// <summary>
         /// True when a train can run on a track: its gauge is the track's (or
-        /// the second gauge of dual-gauge track), and an electric train needs
+        /// the second gauge of dual-gauge track), or of the same family in the
+        /// rules in force (<see cref="GaugesWork"/>), and an electric train needs
         /// the power system it was built for (dual-system trains pass each
         /// they carry). Trains without <paramref name="trainSystems"/> (diesel,
         /// battery, hydrogen) run on any track of their gauge.
         /// </summary>
         public static bool CanRun(int trainGaugeMm, IReadOnlyCollection<PowerSystem> trainSystems, int trackGaugeMm, int trackSecondGaugeMm, PowerSystem trackSystem)
         {
-            if (trainGaugeMm <= 0 || (trainGaugeMm != trackGaugeMm && trainGaugeMm != trackSecondGaugeMm))
+            // Gauges of one family interwork (#1151): a 1524 mm train on 1520 mm track.
+            RailRules rules = Current;
+            if (!TrackGauges.IsSet(trainGaugeMm) || (!rules.GaugesWork(trainGaugeMm, trackGaugeMm) && !(trackSecondGaugeMm > 0 && rules.GaugesWork(trainGaugeMm, trackSecondGaugeMm))))
             {
                 return false;
             }
@@ -620,11 +1028,17 @@ namespace OpenSquare.Core.Rail
 
         public RailRules Clone()
         {
-            var copy = new RailRules { ThirdRailMaxSpeed = ThirdRailMaxSpeed, DualGaugePremiumBp = DualGaugePremiumBp, DualGaugeMaxSpeed = DualGaugeMaxSpeed, NarrowGaugeMaxSpeed = NarrowGaugeMaxSpeed, NarrowGaugeMinRadius = NarrowGaugeMinRadius, DefaultAxleTonnes = DefaultAxleTonnes };
+            var copy = new RailRules { ThirdRailMaxSpeed = ThirdRailMaxSpeed, DualGaugePremiumBp = DualGaugePremiumBp, DualGaugeMaxSpeed = DualGaugeMaxSpeed, NarrowGaugeMaxSpeed = NarrowGaugeMaxSpeed, NarrowGaugeMinRadius = NarrowGaugeMinRadius, ServiceTrackSpeed = ServiceTrackSpeed, DefaultAxleTonnes = DefaultAxleTonnes };
             copy.m_Gauges.AddRange(m_Gauges);
             foreach (AxleLoadRegion a in m_AxleLoads) copy.m_AxleLoads.Add(a.Clone());
             foreach (FreightHandling h in m_Handling) copy.m_Handling.Add(h.Clone());
+            foreach (GuidedLine g in m_GuidedLines) copy.m_GuidedLines.Add(g.Clone());
             copy.m_DualGauges.AddRange(m_DualGauges);
+            copy.m_Offered = m_Offered == null ? null : new List<int>(m_Offered);
+            foreach (int[] f in m_Families) copy.m_Families.Add((int[])f.Clone());
+            foreach (LoadingGauge l in m_LoadingGauges) copy.m_LoadingGauges.Add(l.Clone());
+            foreach (GaugeRegion g in m_Regions) copy.m_Regions.Add(g.Clone());
+            copy.Region = Region;
             foreach (RackSystemRules r in m_RackSystems) copy.m_RackSystems.Add(r.Clone());
             foreach (KeyValuePair<RailKind, RailKindRules> pair in m_Kinds)
             {
@@ -663,24 +1077,52 @@ namespace OpenSquare.Core.Rail
         public static RailRules Default()
         {
             var r = new RailRules();
-            r.SetGauges(new[] { ("metre", MetreGaugeMm), ("cape", CapeGaugeMm), ("standard", StandardGaugeMm), ("iberian", IberianGaugeMm) });
+            // Every gauge by name, narrowest first (#1151): the narrow gauges by their width; as core.rules names them.
+            r.SetGauges(new[]
+            {
+                ("600mm", 600), ("610mm", 610), ("750mm", 750), ("760mm", 760), ("762mm", 762), ("891mm", 891), ("914mm", 914), ("950mm", TramGaugeRules.ItalianGaugeMm),
+                ("metre", MetreGaugeMm), ("cape", CapeGaugeMm), ("standard", StandardGaugeMm), ("russian", RussianGaugeMm), ("finnish", FinnishGaugeMm),
+                ("irish", IrishGaugeMm), ("iberian", IberianGaugeMm), ("iberian-old", OldIberianGaugeMm), ("indian", IndianGaugeMm),
+            });
+            // Offered everywhere to kinds with no gauges of their own; a region's rules add its own (#1151).
+            r.SetOfferedGauges(new[] { MetreGaugeMm, CapeGaugeMm, StandardGaugeMm, IberianGaugeMm });
             r.SetDualGauges(new[] { (IberianGaugeMm, StandardGaugeMm) });
+            // Gauges whose trains run on each other's track (#1151). 1676 mm is its own: no train runs both on it and on 1668 mm.
+            r.SetGaugeFamilies(new[]
+            {
+                new[] { RussianGaugeMm, FinnishGaugeMm },
+                new[] { IberianGaugeMm, OldIberianGaugeMm },
+                new[] { 1432, StandardGaugeMm, 1445 },
+            });
+            // Loading gauges of the broad-gauge families (#1151): Russia's T profile (GOST 9238), 3.75 m wide and 5.3 m
+            // tall; India's broad-gauge moving dimensions, 3.66 m (12 ft) wide and 4.27 m (14 ft) tall. Stock of
+            // standard gauge that fits is built to them too.
+            r.SetLoadingGauges(new[]
+            {
+                new LoadingGauge { GaugeMm = RussianGaugeMm, Width = 3.75, Height = 5.3 },
+                new LoadingGauge { GaugeMm = IndianGaugeMm, Width = 3.66, Height = 4.27 },
+                // Ireland's, wider than Britain's (an estimate: Irish Rail's Mark 4 coaches are 2.9 m wide, its freight about 3.2 m).
+                new LoadingGauge { GaugeMm = IrishGaugeMm, Width = 3.2, Height = 4.3 },
+            });
             r.SetKind(RailKind.LightRail, new RailKindRules
             {
                 DesignSpeed = 80f * Kmh, TrackSpacing = 3.4f, CessWidth = 0.8f, MastWidth = 0.4f, Interspace = 1.0f,
-                MaxGrade = 0.06f, AbsoluteMinRadius = 25f, MaxCantMm = 100, MaxCantDeficiencyMm = 100,
+                MaxGrade = 0.06f, AbsoluteMinRadius = 25f, ServiceMinRadius = 18f, MaxCantMm = 100, MaxCantDeficiencyMm = 100,
                 Clearance = 4.0f, OverheadClearance = 5.6f, ContactWireHeight = 5.0f,
                 // 600 V DC for older tram networks' wire, as Lisbon's, Milan's and Basel's (#932).
                 OverheadSystems = new[] { PowerSystem.Dc750V, PowerSystem.Dc1500V, PowerSystem.Dc600V }, ThirdRailSystems = new[] { PowerSystem.Dc750V },
                 CostPerTrackMetreCents = 350_000, OverheadPerTrackMetreCents = 60_000, ThirdRailPerTrackMetreCents = 50_000,
                 UpkeepPerTrackKmCents = 4_000_000,
                 // Every main gauge, and Lisbon's 900 mm tram gauge (#568), which no main line is built to.
-                OtherGauges = new[] { LisbonGaugeMm, MetreGaugeMm, CapeGaugeMm, IberianGaugeMm },
+                // Tram gauges worldwide (#1260, TramGaugeRules): Milan 1445, Toronto 1495, Russia 1520 and 1524, Philadelphia 1581, Pittsburgh 1588 mm;
+                // and Italy's 950, Dresden's 1450 and Leipzig's 1458 mm (#1277).
+                OtherGauges = new[] { LisbonGaugeMm, MetreGaugeMm, CapeGaugeMm, IberianGaugeMm, TramGaugeRules.MilanGaugeMm, TramGaugeRules.TorontoGaugeMm, RussianGaugeMm, FinnishGaugeMm, TramGaugeRules.PhiladelphiaGaugeMm, TramGaugeRules.PittsburghGaugeMm,
+                    TramGaugeRules.ItalianGaugeMm, TramGaugeRules.DresdenGaugeMm, TramGaugeRules.LeipzigGaugeMm },
             });
             r.SetKind(RailKind.Metro, new RailKindRules
             {
                 DesignSpeed = 90f * Kmh, TrackSpacing = 3.5f, CessWidth = 0.75f, MastWidth = 0.4f, Interspace = 1.0f,
-                MaxGrade = 0.04f, AbsoluteMinRadius = 120f, MaxCantMm = 120, MaxCantDeficiencyMm = 100,
+                MaxGrade = 0.04f, AbsoluteMinRadius = 120f, ServiceMinRadius = 60f, MaxCantMm = 120, MaxCantDeficiencyMm = 100,
                 Clearance = 3.9f, OverheadClearance = 4.6f, ContactWireHeight = 4.3f,
                 OverheadSystems = new[] { PowerSystem.Dc1500V, PowerSystem.Dc750V }, ThirdRailSystems = new[] { PowerSystem.Dc750V, PowerSystem.Dc1500V },
                 CostPerTrackMetreCents = 300_000, OverheadPerTrackMetreCents = 50_000, ThirdRailPerTrackMetreCents = 40_000,
@@ -691,7 +1133,7 @@ namespace OpenSquare.Core.Rail
             r.SetKind(RailKind.Commuter, new RailKindRules
             {
                 DesignSpeed = 120f * Kmh, TrackSpacing = 4.0f, CessWidth = 1.5f, Interspace = 1.5f,
-                MaxGrade = 0.025f, AbsoluteMinRadius = 190f, MaxCantMm = 160, MaxCantDeficiencyMm = 130,
+                MaxGrade = 0.025f, AbsoluteMinRadius = 190f, ServiceMinRadius = 90f, MaxCantMm = 160, MaxCantDeficiencyMm = 130,
                 Clearance = 4.8f, OverheadClearance = 6.0f, ContactWireHeight = 5.5f,
                 OverheadSystems = new[] { PowerSystem.Ac25kV50Hz, PowerSystem.Ac15kV16Hz7, PowerSystem.Dc3kV, PowerSystem.Dc1500V }, ThirdRailSystems = new[] { PowerSystem.Dc750V },
                 CostPerTrackMetreCents = 250_000, OverheadPerTrackMetreCents = 70_000, ThirdRailPerTrackMetreCents = 50_000,
@@ -700,7 +1142,7 @@ namespace OpenSquare.Core.Rail
             r.SetKind(RailKind.Heavy, new RailKindRules
             {
                 DesignSpeed = 160f * Kmh, TrackSpacing = 4.0f, CessWidth = 1.75f, Interspace = 1.5f,
-                MaxGrade = 0.0125f, AbsoluteMinRadius = 190f, MaxCantMm = 160, MaxCantDeficiencyMm = 130,
+                MaxGrade = 0.0125f, AbsoluteMinRadius = 190f, ServiceMinRadius = 90f, MaxCantMm = 160, MaxCantDeficiencyMm = 130,
                 Clearance = 4.8f, OverheadClearance = 6.0f, ContactWireHeight = 5.5f,
                 OverheadSystems = new[] { PowerSystem.Ac25kV50Hz, PowerSystem.Ac15kV16Hz7, PowerSystem.Dc3kV, PowerSystem.Dc1500V }, ThirdRailSystems = new[] { PowerSystem.Dc750V },
                 CostPerTrackMetreCents = 300_000, OverheadPerTrackMetreCents = 70_000, ThirdRailPerTrackMetreCents = 50_000,
@@ -709,7 +1151,7 @@ namespace OpenSquare.Core.Rail
             r.SetKind(RailKind.HighSpeed, new RailKindRules
             {
                 DesignSpeed = 300f * Kmh, TrackSpacing = 4.5f, CessWidth = 2.25f, Interspace = 1.5f,
-                MaxGrade = 0.035f, AbsoluteMinRadius = 1500f, MaxCantMm = 180, MaxCantDeficiencyMm = 100,
+                MaxGrade = 0.035f, AbsoluteMinRadius = 1500f, ServiceMinRadius = 150f, MaxCantMm = 180, MaxCantDeficiencyMm = 100,
                 Clearance = 4.8f, OverheadClearance = 6.2f, ContactWireHeight = 5.3f,
                 OverheadSystems = new[] { PowerSystem.Ac25kV50Hz, PowerSystem.Ac15kV16Hz7 }, ThirdRailSystems = new[] { PowerSystem.Dc750V },
                 CostPerTrackMetreCents = 600_000, OverheadPerTrackMetreCents = 90_000, ThirdRailPerTrackMetreCents = 50_000,
@@ -724,7 +1166,7 @@ namespace OpenSquare.Core.Rail
             {
                 GaugeMm = MetreGaugeMm, OtherGauges = new[] { StandardGaugeMm },
                 DesignSpeed = 30f * Kmh, TrackSpacing = 3.6f, CessWidth = 0.8f, MastWidth = 0.4f, Interspace = 1.0f,
-                MaxGrade = 0.25f, AbsoluteMinRadius = 60f, MaxCantMm = 60, MaxCantDeficiencyMm = 60,
+                MaxGrade = 0.25f, AbsoluteMinRadius = 60f, ServiceMinRadius = 40f, MaxCantMm = 60, MaxCantDeficiencyMm = 60,
                 Clearance = 4.0f, OverheadClearance = 5.3f, ContactWireHeight = 4.8f,
                 OverheadSystems = new[] { PowerSystem.Dc1500V, PowerSystem.Ac15kV16Hz7 }, ThirdRailSystems = new[] { PowerSystem.Dc750V },
                 Electrifications = new[] { Electrification.None, Electrification.Overhead },
@@ -771,6 +1213,7 @@ namespace OpenSquare.Core.Rail
 
             // Axle loads (#919), as core.rules sets them: North American heavy haul takes 286 000 lb cars,
             // 32.5 t an axle (AAR); Europe's main lines line class E, 25 t (EN 15528). Elsewhere 25 t.
+            r.SetGuidedLines(GuidedLines.Default()); // #1282, as core.rules lists them
             r.SetAxleLoads(new[]
             {
                 new AxleLoadRegion { Key = "north_america", Tonnes = 32.5, Countries = new[] { "US", "CA", "MX" } },

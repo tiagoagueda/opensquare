@@ -14,6 +14,13 @@ namespace OpenSquare.Core.Multiplayer
 
         /// <summary>This machine hears from them (always true for itself).</summary>
         public bool Connected;
+
+        /// <summary>
+        /// A dedicated server may seat them as head by itself (#1058): they
+        /// proved its admin secret, or the server has none (an open game on
+        /// its local network). True for every other kind of game.
+        /// </summary>
+        public bool MayHead = true;
     }
 
     /// <summary>
@@ -44,6 +51,15 @@ namespace OpenSquare.Core.Multiplayer
         /// others drop them.
         /// </summary>
         void SendTo(int player, byte[] data) => Send(data);
+
+        /// <summary>
+        /// The lobby removed <paramref name="player"/> (#1069 F59): the session
+        /// forgets their rejoin token here, and the coordinator closes their
+        /// link (a game under way drops them). A link that cannot does nothing.
+        /// </summary>
+        void Remove(int player)
+        {
+        }
 
         /// <summary>Lobby bytes and who sent them (set from the connection, never from the bytes).</summary>
         event Action<int, byte[]> Received;
@@ -270,25 +286,31 @@ namespace OpenSquare.Core.Multiplayer
                 changed |= State.Sequence(LobbyChange.Leave(me, p.Number)) == null;
             }
 
+            // A player the coordinator removed is not let back in while their old link lasts (#1069 F59);
+            // once the session no longer hears them, their number is the session's to give again.
+            m_Removed.RemoveWhere(n => !heard.ContainsKey(n));
             foreach (LobbyMember m in heard.Values.OrderBy(x => x.Number))
             {
+                if (m_Removed.Contains(m.Number)) continue;
                 LobbyPlayer p = State.Player(m.Number);
                 if (p == null || !p.Connected)
                 {
-                    string name = LobbyState.CleanName(m.Name) ?? Translations.T("Player {0}", m.Number + 1);
+                    // Never a name another player holds (#1069 F40): a second "Ana" comes in as "Ana 3".
+                    string name = State.FreeName(m.Name, m.Number);
                     changed |= State.Sequence(LobbyChange.Join(me, m.Number, name)) == null;
                 }
             }
 
             if (AutoSeat && State.DedicatedCoordinator && !Started)
             {
+                Func<int, bool> mayHead = p => heard.TryGetValue(p, out LobbyMember m) && m.MayHead;
                 if (Seating == null)
                 {
-                    changed |= SeatTheFirstPlayer(me);
+                    changed |= SeatTheFirstPlayer(me, mayHead);
                 }
                 else
                 {
-                    foreach (LobbyChange c in Seating.Changes(State, me))
+                    foreach (LobbyChange c in Seating.Changes(State, me, mayHead))
                     {
                         changed |= State.Sequence(c) == null;
                     }
@@ -300,12 +322,13 @@ namespace OpenSquare.Core.Multiplayer
 
         /// <summary>
         /// On a dedicated server nobody can assign roles, so the lobby does: the
-        /// lowest-numbered connected player is the mayor of the governed
+        /// lowest-numbered connected player who may be head (one who proved
+        /// the server's admin secret, #1058) is the mayor of the governed
         /// municipality (a mayor who left before the start makes way for the
         /// next), and everyone else watches until the mayor appoints them in
         /// the game. True when it changed something.
         /// </summary>
-        bool SeatTheFirstPlayer(int me)
+        bool SeatTheFirstPlayer(int me, Func<int, bool> mayHead)
         {
             bool changed = false;
             int head = State.HeadOf(LobbyState.GovernedMunicipality);
@@ -317,7 +340,7 @@ namespace OpenSquare.Core.Multiplayer
 
             if (head < 0)
             {
-                LobbyPlayer first = State.Players.FirstOrDefault(p => p.Connected && State.SeatOf(p.Number) == null);
+                LobbyPlayer first = State.Players.FirstOrDefault(p => p.Connected && State.SeatOf(p.Number) == null && mayHead(p.Number));
                 if (first != null)
                 {
                     changed |= State.Sequence(LobbyChange.Seat(me, first.Number, LobbyState.GovernedMunicipality)) == null;
@@ -352,6 +375,7 @@ namespace OpenSquare.Core.Multiplayer
                 if (why == null)
                 {
                     Broadcast(LobbyEnvelope.Change(LobbyEnvelopeKind.Applied, change));
+                    AfterApplied(change);
                     Changed?.Invoke();
                 }
 
@@ -394,6 +418,26 @@ namespace OpenSquare.Core.Multiplayer
             Broadcast(LobbyEnvelope.Empty(LobbyEnvelopeKind.Reopen));
             Changed?.Invoke();
             Reopened?.Invoke();
+        }
+
+        /// <summary>Players removed from the lobby whose link the session may still hold (#1069 F59): not admitted again, not heard in the chat.</summary>
+        readonly HashSet<int> m_Removed = new HashSet<int>();
+
+        /// <summary>For tests: whether <paramref name="player"/> was removed and is still kept out.</summary>
+        public bool IsKeptOut(int player) => m_Removed.Contains(player);
+
+        /// <summary>After a change applied here: a removal is the session's too (#1069 F59).</summary>
+        void AfterApplied(LobbyChange change)
+        {
+            if (change.Kind == LobbyChangeKind.Join)
+            {
+                m_Removed.Remove(change.Player);   // the number given to someone admitted afresh
+                return;
+            }
+
+            if (change.Kind != LobbyChangeKind.Remove) return;
+            m_Removed.Add(change.Player);
+            m_Link.Remove(change.Player);
         }
 
         static bool IsAssignment(LobbyChangeKind kind) =>
@@ -460,7 +504,7 @@ namespace OpenSquare.Core.Multiplayer
             if (from < 0 || from >= LobbyState.MaxPlayers || from == m_Link.LocalPlayer) return;
             LobbyPlayer player = State?.Player(from);
             LobbyMember member = player != null ? null : m_Link.Members.FirstOrDefault(m => m != null && m.Number == from);
-            if (player == null && member == null) return;
+            if (player == null && (member == null || m_Removed.Contains(from))) return;   // removed: not heard (#1069 F59)
             if (!ChatWire.TryReadPrivate(data, out int to, out string text) || to != m_Link.LocalPlayer) return;   // for someone else: not shown
             if (!m_HearBudgets.TryGetValue(from, out Net.NetRateBudget budget))
             {
@@ -477,7 +521,7 @@ namespace OpenSquare.Core.Multiplayer
             if (from < 0 || from >= LobbyState.MaxPlayers || from == m_Link.LocalPlayer) return;
             LobbyPlayer player = State?.Player(from);
             LobbyMember member = player != null ? null : m_Link.Members.FirstOrDefault(m => m != null && m.Number == from);
-            if (player == null && member == null) return;
+            if (player == null && (member == null || m_Removed.Contains(from))) return;   // removed: not heard (#1069 F59)
             if (!m_HearBudgets.TryGetValue(from, out Net.NetRateBudget budget))
             {
                 m_HearBudgets[from] = budget = new Net.NetRateBudget(HearBurst * Net.NetRateBudget.MinCost, HearPerSecond * Net.NetRateBudget.MinCost);
@@ -532,6 +576,7 @@ namespace OpenSquare.Core.Multiplayer
                     if (State.Sequence(change) == null)
                     {
                         Broadcast(LobbyEnvelope.Change(LobbyEnvelopeKind.Applied, change));
+                        AfterApplied(change);
                         Changed?.Invoke();
                     }
 
@@ -546,6 +591,7 @@ namespace OpenSquare.Core.Multiplayer
                         return;
                     }
 
+                    AfterApplied(change);
                     Changed?.Invoke();
                     return;
 

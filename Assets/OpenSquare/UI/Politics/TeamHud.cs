@@ -61,6 +61,7 @@ namespace OpenSquare.UI
         {
             // A frame in the Manage slot (#456, #457); its title is the team's name once there is one.
             m_Frame = new PanelFrame(PanelId, HudSlot.Manage, IconKind.Team, "Team");
+            m_Frame.SetHelp();
             m_Frame.Root.AddToClassList("os-team");
             m_Frame.SetRoleNote(PanelId);
             m_Frame.Closed += () =>

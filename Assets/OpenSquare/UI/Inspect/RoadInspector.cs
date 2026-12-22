@@ -10,6 +10,7 @@ using OpenSquare.Core.Traffic;
 using OpenSquare.Core.Transport;
 using OpenSquare.Core.Underground;
 using OpenSquare.Presentation.Tools;
+using OpenSquare.Presentation.Traffic;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Traffic;
 using OpenSquare.Simulation.Underground;
@@ -126,11 +127,140 @@ namespace OpenSquare.UI
             view.Note(Translations.T("Renaming names the whole street: every stretch of road it runs along."));
             if (street != 0) FillStreetEnds(em, segment, data, street, at, view);
             RoadPieceFacts.Lines(em, view, RoadPieceFacts.LanesOf(em, segment));   // the transit lines along it (#411)
+            FillTrace(view, Instance, target, junction: false);   // where its traffic comes from and goes (#666)
 
             if (section != null && section.Network != TrackNetwork.Rail && BusStopRules.CarriesBuses(section)) FillTrafficByHour(em, segment, section, data.Length, view);
             if (em.HasComponent<RoadTunnel>(segment)) FillTunnel(em, segment, at, view);
             NetworkPieceCard.FillPages(NetworkPiece.Segment, em, target, view);
         }
+
+        // ---------- Route tracing (#666) ----------
+
+        static InspectPanel s_Panel;
+
+        /// <summary>
+        /// The trace button of a road's or a junction's card (#666): on, the map shows where
+        /// the vehicles there come from and go (<see cref="RouteTraceView"/>), and the card
+        /// counts their trips by kind in pictures, the figures on mouse-over. The trace
+        /// gathers while the card stays open on it; closing the card clears it.
+        /// </summary>
+        internal static void FillTrace(InspectView view, IInspector inspector, in InspectTarget target, bool junction)
+        {
+            Entity traced = target.Entity;
+            InspectTarget shown = target;
+            bool on = RouteTraceView.IsTracing(traced);
+            VisualElement row = view.Row(IconKind.Split, on ? Translations.T("Tracing where this traffic comes from and goes") : Translations.T("Where does this traffic come from and go?"));
+            System.Func<bool> stillShown = () =>
+            {
+                if (s_Panel == null) s_Panel = UnityEngine.Object.FindAnyObjectByType<InspectPanel>();
+                return s_Panel != null && s_Panel.IsOpen && s_Panel.Inspector == inspector && s_Panel.Target.Same(shown);
+            };
+            if (on)
+            {
+                row.Add(Ui.IconButton(IconKind.EyeOff, "Stop tracing", RouteTraceView.Stop, "os-quiet"));
+            }
+            else if (junction)
+            {
+                row.Add(Ui.IconButton(IconKind.Eye, "Trace: show on the map where the vehicles through this junction come from and go, and how they turn", () => RouteTraceView.TraceJunction(traced, stillShown), "os-quiet"));
+            }
+            else
+            {
+                row.Add(Ui.IconButton(IconKind.Eye, "Trace: show on the map where the vehicles on this road come from and go", () => RouteTraceView.TraceRoad(traced, stillShown), "os-quiet"));
+            }
+
+            if (!on)
+            {
+                return;
+            }
+
+            RouteTrace trace = RouteTraceView.Trace;
+            if (trace.Vehicles == 0)
+            {
+                view.Note(Translations.T("Watching for vehicles…"));
+                return;
+            }
+
+            // The trips by kind, in pictures: a bar each as long as its share, the figures on mouse-over.
+            var kinds = Ui.Box("os-row", "os-inspect-row");
+            kinds.style.flexWrap = Wrap.Wrap;
+            foreach (TraceKind kind in RouteTrace.Kinds)
+            {
+                long n = trace.Count(kind);
+                if (n == 0) continue;
+                var tile = Ui.Box("os-row", "os-people-tile");
+                tile.Add(new Icon(TraceIcon(kind)).Classes("os-lead-sm"));
+                var bar = Ui.Box("os-trace-bar");
+                bar.style.height = 6;
+                bar.style.width = Mathf.Max(3f, 48f * n / trace.Trips);
+                bar.style.backgroundColor = UiColours.Tone(UiTone.Info);
+                tile.Add(bar);
+                tile.tooltip = Translations.T("{0}: {1} trips ({2})", TraceName(kind), DisplayUnits.Count(n), DisplayUnits.Permille((int)(n * 1000 / trace.Trips)));
+                kinds.Add(tile);
+            }
+
+            view.Add(kinds);
+
+            // What the discs on the map stand for: a coloured dot per kind of place, its name on mouse-over.
+            var ends = Ui.Box("os-row", "os-inspect-row");
+            ends.style.flexWrap = Wrap.Wrap;
+            foreach (TraceEnd end in System.Enum.GetValues(typeof(TraceEnd)))
+            {
+                var dot = Ui.Box("os-trace-end");
+                dot.style.width = dot.style.height = 12;
+                dot.style.marginRight = 4;
+                dot.style.borderTopLeftRadius = dot.style.borderTopRightRadius = dot.style.borderBottomLeftRadius = dot.style.borderBottomRightRadius = 6;
+                Rgb colour = RouteTraceView.EndColour(end);
+                dot.style.backgroundColor = UiColours.Of(colour);
+                dot.tooltip = EndName(end);
+                ends.Add(dot);
+            }
+
+            Ui.LocaliseTooltip(ends, "Discs on the map: where the trips start (full) and end (with a white middle), by kind of place, as large as their trips");
+            view.Add(ends);
+
+            string counted = Translations.N(trace.Vehicles, "{0} vehicle seen so far, {1} trips", "{0} vehicles seen so far, {1} trips", DisplayUnits.Count(trace.Trips));
+            view.Note(trace.Full ? counted + " " + Translations.T("(as many as a trace keeps)") : counted);
+            if (trace.Sampled)
+            {
+                view.Note(Translations.T("At this pace only a sample of trips is driven; each vehicle counts for the trips it stands for."));
+            }
+        }
+
+        static IconKind TraceIcon(TraceKind kind) => kind switch
+        {
+            TraceKind.Work => IconKind.Work,
+            TraceKind.School => IconKind.Pupil,
+            TraceKind.Shopping => IconKind.Shop,
+            TraceKind.Leisure => IconKind.Trees,
+            TraceKind.Freight => IconKind.Freight,
+            TraceKind.Transit => IconKind.BusLine,
+            TraceKind.Service => IconKind.Transport,
+            _ => IconKind.Globe,
+        };
+
+        static string TraceName(TraceKind kind) => kind switch
+        {
+            TraceKind.Work => Translations.T("Work"),
+            TraceKind.School => Translations.T("School"),
+            TraceKind.Shopping => Translations.T("Shopping"),
+            TraceKind.Leisure => Translations.T("Leisure"),
+            TraceKind.Freight => Translations.T("Freight"),
+            TraceKind.Transit => Translations.T("Buses, trams and trains"),
+            TraceKind.Service => Translations.T("Services and taxis"),
+            _ => Translations.T("Through traffic"),
+        };
+
+        static string EndName(TraceEnd end) => end switch
+        {
+            TraceEnd.Home => Translations.T("Homes"),
+            TraceEnd.Work => Translations.T("Workplaces"),
+            TraceEnd.School => Translations.T("Schools"),
+            TraceEnd.Shop => Translations.T("Shops"),
+            TraceEnd.Leisure => Translations.T("Leisure"),
+            TraceEnd.Firm => Translations.T("Firms and yards"),
+            TraceEnd.Edge => Translations.T("The map edge"),
+            _ => Translations.T("Elsewhere"),
+        };
 
         // ---------- The piece itself (#411, #435, M12 G1) ----------
 
@@ -156,6 +286,31 @@ namespace OpenSquare.UI
                 Core.Rail.RailKind.Maglev => Translations.T("Maglev guideway"),
                 _ => Translations.T("Railway"),
             };
+        }
+
+        /// <summary>
+        /// A railway's line speed and the restriction signed on it (#1002), with a
+        /// step slower and a step faster (<see cref="SetTrackRestrictionCommand"/>).
+        /// </summary>
+        static void TrackSpeedRow(CrossSection section, float3 at, InspectView view)
+        {
+            float line = TrackRestrictions.LineKmh(section);
+            float now = TrackRestrictions.OfKmh(section);
+            VisualElement row = view.Row(IconKind.Train, now > 0f
+                    // TRANSLATORS: Track inspector row. {0} is the speed restriction signed on this stretch of railway, {1} the speed its track and curves allow; both with their unit.
+                    ? Translations.T("Trains slow to {0} here; the line speed is {1}", DisplayUnits.Speed(now), DisplayUnits.Speed(line))
+                    // TRANSLATORS: Track inspector row. {0} is the speed this stretch of railway's track and curves allow, with its unit.
+                    : Translations.T("Line speed {0}", DisplayUnits.Speed(line)),
+                null, now > 0f ? FactTone.Warning : FactTone.Normal);
+            // In steps of the player's units: 10 km/h, or 5 mph (#1002).
+            UnitSystem units = DisplayUnits.System;
+            float slower = Core.Rail.RailSpeedLimits.Slower(line, now, units: units), faster = Core.Rail.RailSpeedLimits.Faster(line, now, units: units);
+            Button less = Ui.IconButton(IconKind.Minus, "Restrict the trains here a step more", () => CommandQueue.Enqueue(SetTrackRestrictionCommand.InUnits(at, slower, units)));
+            less.SetEnabled(slower > 0f && (now <= 0f || slower < now - 0.5f));
+            row.Add(less);
+            Button more = Ui.IconButton(IconKind.Plus, "Let the trains here run a step faster, up to the line speed", () => CommandQueue.Enqueue(SetTrackRestrictionCommand.InUnits(at, faster, units)));
+            more.SetEnabled(now > 0f);
+            row.Add(more);
         }
 
         /// <summary>
@@ -214,6 +369,8 @@ namespace OpenSquare.UI
             {
                 view.Row(IconKind.Electric, Translations.T("Not electrified"));
             }
+
+            if (track) TrackSpeedRow(section, data.Curve.Position(0.5f), view);
 
             if (section.NoiseWalls != NoiseWallSides.None) view.Row(IconKind.Sound, Translations.T("Noise walls beside it"));
 
@@ -277,21 +434,21 @@ namespace OpenSquare.UI
                     else if (other != 0 && joined.Add(other))
                     {
                         float3 there = armData.Curve.Position(0.5f);
-                        buttons.Add(new Button(() => SentCommands.Send(new JoinStreetsCommand(at, there)))
+                        buttons.Add(Ui.Plain(new Button(() => SentCommands.Send(new JoinStreetsCommand(at, there)))
                         {
                             text = Translations.T("Join {0}", StreetNameEditor.Get(em, arm)),
                             tooltip = Translations.T("Make it part of this street, with this street's name"),
-                        });
+                        }));
                     }
                 }
 
                 if (!goesOn) continue;
                 float3 away = corner - at;
-                buttons.Add(new Button(() => SentCommands.Send(new SplitStreetCommand(corner, at)))
+                buttons.Add(Ui.Plain(new Button(() => SentCommands.Send(new SplitStreetCommand(corner, at)))
                 {
                     text = Translations.T("Split at the {0} end", Towards(away.x, away.z)),
                     tooltip = Translations.T("This road and the street beyond it on this side become a new street, with a new name"),
-                });
+                }));
             }
 
             if (buttons.childCount > 0) view.Add(buttons);
@@ -404,7 +561,7 @@ namespace OpenSquare.UI
                 TunnelAdr choice = adr;
                 Button b = adr == TunnelAdr.Auto
                     ? Ui.Button("Rules", () => SendTunnel(shown, new SetTunnelDangerousGoodsCommand(at, choice)))
-                    : new Button(() => SendTunnel(shown, new SetTunnelDangerousGoodsCommand(at, choice))) { text = TunnelDangerousGoods.Letter(choice) };
+                    : Ui.Plain(new Button(() => SendTunnel(shown, new SetTunnelDangerousGoodsCommand(at, choice))) { text = TunnelDangerousGoods.Letter(choice) });
                 b.SetSelected(tunnel.Built.Adr == choice);
                 b.tooltip = choice == TunnelAdr.Auto
                     ? Translations.T("Follow the tunnel rules: by length, and whether it is under water")

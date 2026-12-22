@@ -203,10 +203,26 @@ namespace OpenSquare.Commands
     /// <summary>
     /// Chooses where traffic moves every tick (detailed) and where it moves by
     /// events. A command, not a camera setting, because the choice can change
-    /// trip times slightly and replays must agree.
+    /// trip times slightly and replays must agree. The console's: a player
+    /// gives it only where they may change the rules (<see cref="CommandPermissions.ChangesRules"/>).
     /// </summary>
-    public sealed class SetTrafficDetailCommand : ISimCommand
+    public sealed class SetTrafficDetailCommand : ISimCommand, IValidatedCommand
     {
+        /// <summary>Furthest a corner of the detail area may be from the map's centre, metres.</summary>
+        public const float MaxCoordinate = 1_000_000f;
+
+        /// <summary>
+        /// A mode the game names, and an area of numbers (issue #1044): a peer's
+        /// undefined mode would be saved with the flag that says views follow,
+        /// and every later save and join snapshot would not load.
+        /// </summary>
+        public string Validate() => CommandLimits.First(
+            TrafficSim.KnownDetail(Mode) ? null : $"Mode {(byte)Mode} is not a detail mode",
+            CommandLimits.Range("Area min X", Area.x, -MaxCoordinate, MaxCoordinate),
+            CommandLimits.Range("Area min Z", Area.y, -MaxCoordinate, MaxCoordinate),
+            CommandLimits.Range("Area max X", Area.z, -MaxCoordinate, MaxCoordinate),
+            CommandLimits.Range("Area max Z", Area.w, -MaxCoordinate, MaxCoordinate));
+
         public readonly DetailMode Mode;
 
         /// <summary>Min X, min Z, max X, max Z, in map metres, for <see cref="DetailMode.Area"/>.</summary>

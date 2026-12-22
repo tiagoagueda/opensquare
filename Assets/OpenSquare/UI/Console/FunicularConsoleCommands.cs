@@ -20,8 +20,9 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "funicular",
-                Usage = "[street | hill <heading> <length> | street | hill <x1> <z1> <x2> <z2> | remove]",
-                Help = "Lists the funiculars, builds one from where the camera looks (a heading in degrees and a length in metres across the map, or two points), or takes up the one there.",
+                Usage = "[street | hill <heading> <length> | street | hill <x1> <z1> [<bend x> <bend z> ...] <x2> <z2> | remove]",
+                // TRANSLATORS: the funicular console command's help, in the console's list of commands.
+                Help = "Lists the funiculars, builds one from where the camera looks (a heading in degrees and a length in metres across the map, or two points with the bends between them), or takes up the one there.",
                 Run = Run,
             });
         }
@@ -57,10 +58,13 @@ namespace OpenSquare.UI
                     }
 
                     float3 from, to;
-                    if (n.Length == 4)
+                    var bends = new System.Collections.Generic.List<float3>();
+                    if (n.Length >= 4 && n.Length % 2 == 0)
                     {
+                        // Two stations, and the bends between them in order (#1144).
                         from = new float3(n[0], 0f, n[1]);
-                        to = new float3(n[2], 0f, n[3]);
+                        to = new float3(n[n.Length - 2], 0f, n[n.Length - 1]);
+                        for (int i = 2; i + 2 < n.Length; i += 2) bends.Add(new float3(n[i], 0f, n[i + 1]));
                     }
                     else if (n.Length == 2)
                     {
@@ -70,10 +74,11 @@ namespace OpenSquare.UI
                     }
                     else
                     {
-                        return Translations.T("Use: funicular street|hill <heading> <length>, or funicular street|hill <x1> <z1> <x2> <z2>.");
+                        // TRANSLATORS: the funicular console command's usage; keep the words in <> and the command words as they are: x and z are coordinates.
+                        return Translations.T("Use: funicular street|hill <heading> <length>, or funicular street|hill <x1> <z1> [<bend x> <bend z> ...] <x2> <z2>.");
                     }
 
-                    return Place("funicular." + word, from, to);
+                    return Place("funicular." + word, from, to, bends);
                 }
 
                 default:
@@ -81,7 +86,7 @@ namespace OpenSquare.UI
             }
         }
 
-        static string Place(string typeId, float3 from, float3 to)
+        static string Place(string typeId, float3 from, float3 to, System.Collections.Generic.List<float3> bends)
         {
             FunicularType type = Funiculars.Type(typeId);
             if (type == null)
@@ -89,13 +94,13 @@ namespace OpenSquare.UI
                 return Translations.T("There is no '{0}'.", typeId);
             }
 
-            string check = FunicularLines.Check(Em, type, from, to, Core.GameSession.IsScenarioEditor, out FunicularProfile p, out float3 _, out float3 _);
+            string check = FunicularLines.Check(Em, type, from, to, bends, Core.GameSession.IsScenarioEditor, out FunicularProfile p, out float3 _, out float3 _, out FunicularTrack _);
             if (check != null)
             {
                 return Translations.T(check);
             }
 
-            CommandQueue.Enqueue(new PlaceFunicularCommand(type.Id, from, to));
+            CommandQueue.Enqueue(new PlaceFunicularCommand(type.Id, from, to, bends));
             return Translations.T("Building a {0}: {1:0} m of track climbing {2:0} m ({3:0.#} %, steepest {4:0.#} %), {5} riders an hour, for {6}.",
                 Translations.T(type.Name), p.LengthM, p.RiseM, p.AverageGradientPct, p.SteepestGradientPct,
                 Funiculars.CapacityPerHour(type, p.LengthM), MunicipalBudget.Money(Funiculars.BuildCostCents(type, p)));

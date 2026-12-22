@@ -43,6 +43,7 @@ namespace OpenSquare.Tests
     /// the failure message and the log) names the first tick, byte offset and
     /// field that differ.
     /// </summary>
+    [Category(TestCategories.Slow)]
     public class TrafficSnapshotDeterminismTests
     {
         const ulong SnapshotTick = 290;   // not on a congestion measure (every 300 ticks), so two measures follow

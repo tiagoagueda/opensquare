@@ -711,7 +711,8 @@ namespace OpenSquare.Core.Terrain
         // 4: coarse and fine terrain restoration records (#624).
         // 5: canals' gates, breach and overtopping (#569).
         // 6: each lock's chambers (staircases), damage and flood time (#842).
-        const byte FormatVersion = 9;
+        // 10: fine terrain restoration records by detail block, in half-metres (#1084).
+        const byte FormatVersion = 10;
 
         readonly List<WaterWall> m_Walls = new List<WaterWall>();
         readonly List<WaterCanal> m_Canals = new List<WaterCanal>();

@@ -54,7 +54,7 @@ namespace OpenSquare.Simulation.Underground
 
             float grade = section.Network == TrackNetwork.Road ? math.min(maxGrade, TunnelRules.Current.RoadMaxGrade) : maxGrade;
             var bends = new List<(float s, float height)>();
-            if (!TunnelDive.Bends(samples, a.height, b.height, RoadEngineering.TunnelFrom(section.Class), RoadEngineering.ViaductFrom,
+            if (!TunnelDive.Bends(samples, a.height, b.height, UndergroundTunnels.TunnelFrom(section), RoadEngineering.ViaductFrom,
                     grade * GradeShare, Margin, RoadSpec.MinSegmentLength, bends))
             {
                 return;
@@ -109,7 +109,7 @@ namespace OpenSquare.Simulation.Underground
 
             /// <summary>Assesses the group's tunnels into the plan, records their stretches and portals, and empties it.</summary>
             public void Assess(TerrainMap map, RoadPlan plan, CrossSection section, DigMethod? dig, TunnelLayout layout,
-                IReadOnlyList<UndergroundVolume> underground, HashSet<int> exempt, bool priced)
+                IReadOnlyList<UndergroundVolume> underground, HashSet<long> exempt, bool priced)
             {
                 if (m_Points.Count < 2 || map == null)
                 {
@@ -121,7 +121,7 @@ namespace OpenSquare.Simulation.Underground
                 bool[] tunnel = m_Tunnel.ToArray();
                 var runs = new List<UndergroundTunnels.Result>();
                 plan.Tunnel += UndergroundTunnels.Assess(profile, tunnel, section, dig, layout, underground, exempt, priced, runs);
-                float from = RoadEngineering.TunnelFrom(section.Class);
+                float from = UndergroundTunnels.TunnelFrom(section);
                 List<(int first, int last)> found = UndergroundTunnels.Runs(tunnel);
                 for (int j = 0; j < found.Count && j < runs.Count; j++)
                 {

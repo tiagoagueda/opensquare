@@ -64,17 +64,12 @@ namespace OpenSquare.Simulation.Roads
                 height[k] = smooth[k] + math.lerp(startOffset, endOffset, k / (float)(n - 1));
             }
 
-            // Limit the grade, keeping both ends where the junctions are.
-            float spacing = length / (n - 1);
-            float rise = maxGrade * spacing;
-            for (int pass = 0; pass < 2; pass++)
-            {
-                for (int k = 1; k < n - 1; k++) height[k] = math.clamp(height[k], height[k - 1] - rise, height[k - 1] + rise);
-                for (int k = n - 2; k > 0; k--) height[k] = math.clamp(height[k], height[k + 1] - rise, height[k + 1] + rise);
-            }
-
+            // Limit the grade, keeping both ends where the junctions are: over the distance on the map, as it is measured (#1293).
             height[0] = startHeight;
             height[n - 1] = endHeight;
+            var run = new float[n - 1];
+            for (int k = 0; k + 1 < n; k++) run[k] = math.distance(points[k].xz, points[k + 1].xz);
+            GradeRun.Limit(height, run, maxGrade);
             for (int k = 0; k < n; k++)
             {
                 points[k].y = height[k];

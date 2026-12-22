@@ -56,6 +56,13 @@ namespace OpenSquare.Core.Roads.Osm
         public string Highway;
         public RoadClass Class;
 
+        /// <summary>
+        /// A slip road (issue #1244): OSM's <c>motorway_link</c>, <c>trunk_link</c>, <c>primary_link</c> and the other
+        /// <c>*_link</c> ways. It takes its road's class, but its own grade limit, design speed and surface rank
+        /// (<see cref="CrossSection.Link"/>, which the import sets from it).
+        /// </summary>
+        public bool Link => Rail == null && Highway != null && Highway.EndsWith("_link", StringComparison.Ordinal);
+
         /// <summary>Metres per second.</summary>
         public float SpeedLimit;
 
@@ -63,6 +70,9 @@ namespace OpenSquare.Core.Roads.Osm
 
         public bool Bridge;
         public bool Tunnel;
+
+        /// <summary>A bridge OSM tags <c>bridge=viaduct</c> (issue #1104): a structure the whole way, never laid on the ground.</summary>
+        public bool Viaduct;
 
         /// <summary>
         /// A bridge that opens for boats (#39): <c>bridge=movable</c> with
@@ -85,6 +95,37 @@ namespace OpenSquare.Core.Roads.Osm
         public bool Tram;
 
         /// <summary>
+        /// On a one-way street with tram track: trams run against its traffic, on a track of their own, and (<see cref="TramWith"/>)
+        /// with it too. From the one-way tram ways along it (#1327); neither: one track, the traffic's way.
+        /// </summary>
+        public bool TramAgainst, TramWith;
+
+        /// <summary>
+        /// The gauge of the tram track in the street, millimetres (issue #1260): that of the tram way folded
+        /// into it, the commonest by length where several run along it; else the street's own <c>gauge</c> tag where
+        /// the street is tagged as having tram track (issue #1275). <see cref="TrackGauges.Unset"/> for none known: standard gauge.
+        /// On a tram way itself (<see cref="Rail"/>), the gauge its own tag gives, Unset where it has no such tag.
+        /// </summary>
+        public int TramGaugeMm = TrackGauges.Unset;
+
+        /// <summary>
+        /// The street's tram track has a central guide rail (#1261, <see cref="CentralRail"/>): the way
+        /// or a tram way folded into it is tagged so (<see cref="CentralRail.IsGuidedWay"/>). Built
+        /// with the tram option at the central rail's gauge.
+        /// </summary>
+        public bool TramCentralRail;
+
+        /// <summary>
+        /// A tram way's one direction (#1327): +1 along the way (<c>oneway=yes</c>, or
+        /// <c>railway:preferred_direction=forward</c>), -1 against it, 0 for both or unknown. It counts while the
+        /// way is a single track; folded into a double line, each track has its direction from the running side.
+        /// </summary>
+        public sbyte TrackDirection;
+
+        /// <summary>What a tram way's track lies in, from its <c>surface</c> tag (#1327); null where it has none the game knows.</summary>
+        public Surface? TrackSurface;
+
+        /// <summary>
         /// Metres to the right (looking along the way) from the OSM line to the
         /// middle of the street (issue #566, <c>placement</c>): the line is drawn
         /// along one lane's edge or middle rather than the carriageway's middle.
@@ -104,6 +145,19 @@ namespace OpenSquare.Core.Roads.Osm
         /// mirrors it for the kind's side). <see cref="Lanes"/> is empty then.
         /// </summary>
         public RailCrossSection Rail;
+
+        /// <summary>A railway's station, yard or siding track rather than open line (OSM <c>service</c>, issue #1116): slower, and it may curve tighter.</summary>
+        public bool ServiceTrack;
+
+        /// <summary>A railway crossover (OSM <c>service=crossover</c>, issue #1116): laid as a link between two lines, or as a crossover inside one formation.</summary>
+        public bool Crossover;
+
+        /// <summary>
+        /// Its street lamps from OSM's <c>lit</c> (issue #1146): <c>yes</c>, <c>24/7</c>, <c>sunset-sunrise</c> and
+        /// opening hours lit the whole way, <c>no</c> and <c>disused</c> dark, <c>automatic</c> and <c>limited</c>
+        /// automatic; null where the way does not say, so the road gets its kind's default.
+        /// </summary>
+        public LampChoice? Lit;
 
         public float TotalWidth
         {
@@ -168,6 +222,11 @@ namespace OpenSquare.Core.Roads.Osm
             }
 
             if (Tram) text.Append(" +tram");
+            if (Tram && TrackGauges.IsSet(TramGaugeMm)) text.Append(' ').Append(TramGaugeMm).Append("mm");   // #1260
+            if (Tram && TramCentralRail) text.Append(" central-rail"); // #1261
+            if (Tram && TramAgainst) text.Append(TramWith ? " both-ways" : " against"); // #1327
+            if (Link) text.Append(" link");
+            if (Lit.HasValue) text.Append(" lit:").Append(Lit.Value);
             return text.ToString();
         }
     }
@@ -197,7 +256,14 @@ namespace OpenSquare.Core.Roads.Osm
         public bool Railways = true;
         public RailRules RailRules;
 
-        public static OsmStreetOptions Default => new OsmStreetOptions();
+        /// <summary>
+        /// Only these <c>highway</c> classes (and their links) become streets, or null for all of them
+        /// (<c>-osrealmaphighways</c>, issue #1239). Railways and trams are left out unless its list names <c>rail</c>.
+        /// </summary>
+        public Terrain.Import.RealMapHighways Highways;
+
+        /// <summary>The default options: the road-class filter of the command line, if there is one, else every class.</summary>
+        public static OsmStreetOptions Default => new OsmStreetOptions { Highways = Terrain.Import.RealMapHighways.Current };
     }
 
     /// <summary>
@@ -230,6 +296,7 @@ namespace OpenSquare.Core.Roads.Osm
 
             bool link = highway.EndsWith("_link", StringComparison.Ordinal);
             string kind = link ? highway.Substring(0, highway.Length - 5) : highway;
+            if (options.Highways != null && !options.Highways.Keeps(highway)) return null; // #1239
             RoadClass roadClass;
             switch (kind)
             {
@@ -274,8 +341,10 @@ namespace OpenSquare.Core.Roads.Osm
                 LeftHandTraffic = leftHandTraffic,
                 Name = Tag(tags, "name"),
                 Bridge = IsSet(Tag(tags, "bridge")),
+                Viaduct = Tag(tags, "bridge") == "viaduct",
                 Tunnel = IsSet(Tag(tags, "tunnel")) && Tag(tags, "tunnel") != "building_passage",
                 Movable = MovableOf(Tag(tags, "bridge"), Tag(tags, "bridge:movable")),
+                Lit = LitOf(Tag(tags, "lit")), // #1146
             };
             if (int.TryParse(Tag(tags, "layer"), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int layer))
             {
@@ -299,8 +368,31 @@ namespace OpenSquare.Core.Roads.Osm
             Street(tags, profile, kind, link, surface);
             profile.Tram = Tag(tags, "railway") == "tram" || (Tag(tags, "embedded_rails") ?? string.Empty).Contains("tram") ||
                            Tag(tags, "railway:embedded") == "tram";
+            profile.TramCentralRail = profile.Tram && CentralRail.IsGuidedWay(tags); // #1261
+            if (profile.Tram) profile.TramGaugeMm = OsmRail.TaggedTramGauge(tags, options.RailRules ?? RailRules.Current); // #1275: the street's own gauge tag
             profile.PlacementOffset = PlacementOffset(Tag(tags, "placement") ?? Tag(tags, "placement:forward"), profile);
             return profile;
+        }
+
+        /// <summary>
+        /// The street lamps OSM's <c>lit</c> gives (issue #1146): lit, dark or automatic, or null where the tag is
+        /// missing or says nothing this game reads. Opening hours (<c>Mo-Su 18:00-01:00</c>) are lit at night: lit.
+        /// </summary>
+        public static LampChoice? LitOf(string lit)
+        {
+            if (string.IsNullOrWhiteSpace(lit)) return null;
+            string value = lit.Trim().ToLowerInvariant();
+            switch (value)
+            {
+                case "yes": case "24/7": case "sunset-sunrise": case "dusk-dawn": case "interval":
+                    return LampChoice.Lit;
+                case "no": case "disused":
+                    return LampChoice.Dark;
+                case "automatic": case "limited":
+                    return LampChoice.Auto;
+            }
+
+            return value.IndexOf(':') > 0 && value.IndexOfAny("0123456789".ToCharArray()) >= 0 ? LampChoice.Lit : (LampChoice?)null;
         }
 
         // ---------------------------------------------------------------- paths

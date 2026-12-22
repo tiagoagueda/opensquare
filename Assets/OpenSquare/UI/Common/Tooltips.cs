@@ -36,7 +36,8 @@ namespace OpenSquare.UI
 
         public static void Enable(VisualElement root)
         {
-            var bubble = new Label();
+            // Plain (#1051): a tooltip can carry a player's, a package's or a plugin's name.
+            Label bubble = Ui.Raw(string.Empty);
             bubble.pickingMode = PickingMode.Ignore;
             // Its look is .os-tooltip in Panels.uss; only where it shows, and whether, is set here.
             bubble.AddToClassList("os-tooltip");

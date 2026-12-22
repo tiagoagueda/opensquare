@@ -55,6 +55,12 @@ namespace OpenSquare.Simulation.Underground
             /// <summary>Metres of tunnel under open water (river, lake, sea).</summary>
             public double UnderWater;
 
+            /// <summary>
+            /// Where it runs under open water (issue #1267): the least ground between the bed and the tunnel's
+            /// top, and the deepest water over it, metres. Meaningless while <see cref="UnderWater"/> is 0.
+            /// </summary>
+            public float CoverUnderWater, WaterDepth;
+
             /// <summary>The bores of the longest tunnel.</summary>
             public TunnelSection Section;
 
@@ -70,6 +76,9 @@ namespace OpenSquare.Simulation.Underground
 
             /// <summary>Lowest speed limit inside, km/h (0 when no tunnel).</summary>
             public int SpeedLimitKmh;
+
+            /// <summary>Junctions below ground it makes with tunnels already built, each enclosed by a chamber (#1153), priced in <see cref="Cost"/>.</summary>
+            public int Chambers;
 
             public static Result operator +(Result a, Result b)
             {
@@ -87,6 +96,8 @@ namespace OpenSquare.Simulation.Underground
                     BlockedBy = a.Problem != null ? a.BlockedBy : b.BlockedBy,
                     Deeper = a.Problem != null ? a.Deeper : b.Deeper,
                     UnderWater = a.UnderWater + b.UnderWater,
+                    CoverUnderWater = a.UnderWater <= 0.0 ? b.CoverUnderWater : b.UnderWater <= 0.0 ? a.CoverUnderWater : math.min(a.CoverUnderWater, b.CoverUnderWater),
+                    WaterDepth = math.max(a.UnderWater > 0.0 ? a.WaterDepth : 0f, b.UnderWater > 0.0 ? b.WaterDepth : 0f),
                     Section = bLonger ? b.Section : a.Section,
                     JetFanPairs = a.JetFanPairs + b.JetFanPairs,
                     VentilationShafts = a.VentilationShafts + b.VentilationShafts,
@@ -99,6 +110,7 @@ namespace OpenSquare.Simulation.Underground
                     LoadKw = a.LoadKw + b.LoadKw,
                     UpkeepPerYear = a.UpkeepPerYear + b.UpkeepPerYear,
                     SpeedLimitKmh = a.SpeedLimitKmh == 0 ? b.SpeedLimitKmh : b.SpeedLimitKmh == 0 ? a.SpeedLimitKmh : math.min(a.SpeedLimitKmh, b.SpeedLimitKmh),
+                    Chambers = a.Chambers + b.Chambers,
                 };
             }
         }
@@ -112,8 +124,44 @@ namespace OpenSquare.Simulation.Underground
         /// <summary>Height of a tunnel's centre above the road surface.</summary>
         static float CentreAbove(RoadClass roadClass) => Height(roadClass) * 0.5f - RoadEngineering.TunnelFloor;
 
-        /// <summary>Which profile points of a tunnelled road are in a tunnel.</summary>
-        public static bool[] InTunnel(TerrainMap map, float3[] profile, RoadClass roadClass)
+        /// <summary>
+        /// How far below the ground (the bed under water) a tunnelled road or
+        /// railway of this section runs in its tunnel; shallower, it runs in a
+        /// cutting (#1096). The top of the box its tunnel would be dug as from the
+        /// surface, sized for what runs in it (a railway's overhead line, a road's
+        /// clear height and wires), plus <see cref="RoadEngineering.TunnelMinCover"/>
+        /// over it: where the planner (<see cref="DigPlanner"/>) finds every
+        /// method's works in the ground. One bore or twin bores, whichever is
+        /// taller, so the depth does not hang on the layout; jet fans, which hang
+        /// further in, do not count.
+        /// </summary>
+        public static float TunnelFrom(CrossSection section)
+        {
+            RoadTunnelNeeds needs = NeedsOf(section);
+            return TunnelDesigner.TunnelFrom(RoadEngineering.TunnelMinCover,
+                (shape, ground) => Bores(section, needs, shape, TunnelLayout.SingleBore, 0f, ground),
+                (shape, ground) => Bores(section, needs, shape, TunnelLayout.TwinBore, 0f, ground));
+        }
+
+        /// <summary>
+        /// <see cref="TunnelFrom(CrossSection)"/> for a built segment: none
+        /// (positive infinity) unless it is tunnelled, none at all (negative
+        /// infinity: in the tunnel end to end) for a tunnel stretch, as
+        /// <see cref="InTunnel(EntityManager, Entity, TerrainMap, float3[])"/>
+        /// has it. For <see cref="RoadSegment.InTunnelAt"/>.
+        /// </summary>
+        public static float TunnelFrom(EntityManager em, Entity segment)
+        {
+            if (!IsTunnel(em, segment))
+            {
+                return float.PositiveInfinity;
+            }
+
+            return IsStretch(em, segment) ? float.NegativeInfinity : TunnelFrom(SegmentCrossSection.Read(em, segment));
+        }
+
+        /// <summary>Which profile points of a tunnelled road or railway are in a tunnel: at least <see cref="TunnelFrom(CrossSection)"/> under the ground.</summary>
+        public static bool[] InTunnel(TerrainMap map, float3[] profile, CrossSection section)
         {
             var result = new bool[profile.Length];
             if (map == null)
@@ -121,7 +169,7 @@ namespace OpenSquare.Simulation.Underground
                 return result;
             }
 
-            float from = RoadEngineering.TunnelFrom(roadClass);
+            float from = TunnelFrom(section);
             for (int k = 0; k < profile.Length; k++)
             {
                 result[k] = map.HeightAt(profile[k].xz) - profile[k].y >= from;
@@ -177,7 +225,7 @@ namespace OpenSquare.Simulation.Underground
             for (int bore = 0; bore < section.Bores; bore++)
             {
                 float2 o = side * section.BoreOffset(bore);
-                into.Add(new UndergroundVolume(new UndergroundOwner(owner.Kind, owner.Index, bore + 1),
+                into.Add(new UndergroundVolume(new UndergroundOwner(owner.Kind, owner.Id, bore + 1),
                     new Vector3(a.x + o.x, a.y + section.CentreAbove, a.z + o.y), new Vector3(b.x + o.x, b.y + section.CentreAbove, b.z + o.y),
                     section.OuterWidth * 0.5f, section.OuterHeight * 0.5f));
             }
@@ -286,7 +334,7 @@ namespace OpenSquare.Simulation.Underground
         /// <summary>
         /// Which points of a built segment's profile are in its tunnel: all of
         /// them for a tunnel stretch, else those deep enough below the ground
-        /// (<see cref="InTunnel(TerrainMap, float3[], RoadClass)"/>).
+        /// (<see cref="InTunnel(TerrainMap, float3[], CrossSection)"/>).
         /// </summary>
         public static bool[] InTunnel(EntityManager em, Entity segment, TerrainMap map, float3[] profile)
         {
@@ -297,7 +345,7 @@ namespace OpenSquare.Simulation.Underground
                 return all;
             }
 
-            return InTunnel(map, profile, ClassOf(em, segment));
+            return InTunnel(map, profile, SegmentCrossSection.Read(em, segment));
         }
 
         /// <summary>
@@ -327,7 +375,129 @@ namespace OpenSquare.Simulation.Underground
         }
 
         /// <summary>
-        /// The road segments the volume sources look at, in entity index order: under a
+        /// Whether a road node lies below ground at a tunnel (#1153): at least
+        /// 2 m under <paramref name="ground"/> (the surface over it) with a
+        /// tunnelled road among its arms. Its junction is then drawn at its own
+        /// depth, not laid on the ground above it.
+        /// </summary>
+        public static bool NodeBelowGround(EntityManager em, Entity node, float ground)
+        {
+            if (!em.HasComponent<RoadNode>(node) || !em.HasBuffer<NodeSegment>(node)
+                || ground - em.GetComponentData<RoadNode>(node).Position.y < 2f)
+            {
+                return false;
+            }
+
+            DynamicBuffer<NodeSegment> arms = em.GetBuffer<NodeSegment>(node, isReadOnly: true);
+            for (int i = 0; i < arms.Length; i++)
+            {
+                if (IsTunnel(em, arms[i].Segment))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// The chamber round a junction below ground (#1153): the tunnelled
+        /// arms of <paramref name="node"/> that are in their tunnel where they
+        /// meet it, each sized as its tunnel run is built
+        /// (<see cref="SectionOf"/>), enclosed by one cavern or box
+        /// (<see cref="TunnelJunctions.Plan"/>). <paramref name="arms"/>, when
+        /// given, gets those arms' segments in persistent-id order, the order of
+        /// the chamber's <see cref="JunctionChamber.Reach"/>. None when fewer
+        /// than two tunnels meet there, or two run straight on.
+        /// </summary>
+        public static JunctionChamber ChamberAt(EntityManager em, Entity node, TerrainMap map, List<Entity> arms = null)
+        {
+            arms?.Clear();
+            if (map == null || !em.HasComponent<RoadNode>(node) || !em.HasBuffer<NodeSegment>(node))
+            {
+                return default;
+            }
+
+            DynamicBuffer<NodeSegment> buffer = em.GetBuffer<NodeSegment>(node, isReadOnly: true);
+            if (buffer.Length < 2)
+            {
+                return default;
+            }
+
+            // In persistent-id order, so every machine sizes the same chamber (#1077).
+            var keyed = new List<(long id, Entity e)>(buffer.Length);
+            for (int i = 0; i < buffer.Length; i++)
+            {
+                Entity e = buffer[i].Segment;
+                if (IsTunnel(em, e)) keyed.Add((UndergroundIndex.OwnerId(em, e), e));
+            }
+
+            if (keyed.Count < 2)
+            {
+                return default;
+            }
+
+            keyed.Sort((a, b) => a.id.CompareTo(b.id));
+            var shapes = new List<ChamberArm>(keyed.Count);
+            foreach ((long id, Entity e) in keyed)
+            {
+                if (ArmOf(em, e, node, map, out ChamberArm arm))
+                {
+                    shapes.Add(arm);
+                    arms?.Add(e);
+                }
+            }
+
+            float3 at = em.GetComponentData<RoadNode>(node).Position;
+            return TunnelJunctions.Plan(new Vector3(at.x, at.y, at.z), shapes);
+        }
+
+        /// <summary>A tunnelled segment as an arm of a chamber at <paramref name="node"/>; false when it is not in its tunnel there.</summary>
+        static bool ArmOf(EntityManager em, Entity segment, Entity node, TerrainMap map, out ChamberArm arm)
+        {
+            arm = default;
+            RoadSegment s = em.GetComponentData<RoadSegment>(segment);
+            bool atStart = s.Start == node;
+            if (!atStart && s.End != node)
+            {
+                return false;
+            }
+
+            float3[] profile = RoadGrading.CurveProfile(s.Curve);
+            bool[] tunnel = InTunnel(em, segment, map, profile);
+            int end = atStart ? 0 : profile.Length - 1;
+            if (profile.Length < 2 || !tunnel[end])
+            {
+                return false;
+            }
+
+            // The run of tunnel that reaches the node.
+            float length = 0f;
+            for (int k = end; atStart ? (k + 1 < profile.Length && tunnel[k + 1]) : (k > 0 && tunnel[k - 1]); k += atStart ? 1 : -1)
+            {
+                length += math.distance(profile[k].xz, profile[atStart ? k + 1 : k - 1].xz);
+            }
+
+            CrossSection cross = SegmentCrossSection.Read(em, segment);
+            RoadTunnel how = em.HasComponent<RoadTunnel>(segment)
+                ? em.GetComponentData<RoadTunnel>(segment)
+                : new RoadTunnel { Method = DigMethod.TunnelBoring, Layout = TunnelLayout.Auto };
+            TunnelSection bores = SectionOf(cross, how.Method, how.Layout, length, DigClass.Soil);
+            float2 direction = math.normalizesafe(RoadGeometry.ArmDirection(s.Curve, atStart).xz, new float2(1f, 0f));
+            arm = new ChamberArm
+            {
+                Direction = new System.Numerics.Vector2(direction.x, direction.y),
+                HalfWidth = bores.TotalWidth * 0.5f,
+                Height = bores.OuterHeight,
+                CentreAbove = bores.CentreAbove,
+                MaxReach = math.max(0.01f, length * 0.45f),   // two chambers on one short stretch never meet
+                FromSurface = how.Method == DigMethod.CutAndCover || how.Method == DigMethod.ImmersedTube,
+            };
+            return true;
+        }
+
+        /// <summary>
+        /// The road segments the volume sources look at, in persistent-id order (#1077): under a
         /// <see cref="UndergroundIndex.CollectNear"/> on the spatial index only those near its
         /// window, else every one (issue #566).
         /// </summary>
@@ -341,13 +511,10 @@ namespace OpenSquare.Simulation.Underground
 
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>());
             using Unity.Collections.NativeArray<Entity> entities = query.ToEntityArray(Unity.Collections.Allocator.Temp);
-            var sorted = new List<Entity>(entities.Length);
-            foreach (Entity e in entities) sorted.Add(e);
-            sorted.Sort((a, b) => a.Index.CompareTo(b.Index));
-            return sorted;
+            return UndergroundIndex.InOrder(em, entities);
         }
 
-        /// <summary>Adds the envelopes of every road tunnel, segment by segment in entity order.</summary>
+        /// <summary>Adds the envelopes of every road tunnel, segment by segment in persistent-id order.</summary>
         public static void AddVolumes(EntityManager em, List<UndergroundVolume> into)
         {
             if (!MapSession.HasMap)
@@ -356,6 +523,7 @@ namespace OpenSquare.Simulation.Underground
             }
 
             List<Entity> sorted = SegmentsInOrder(em);
+            var chambers = new Dictionary<Entity, (JunctionChamber chamber, List<Entity> arms)>();   // looked up, never walked
             foreach (Entity e in sorted)
             {
                 RoadSegment s = em.GetComponentData<RoadSegment>(e);
@@ -370,18 +538,87 @@ namespace OpenSquare.Simulation.Underground
                     : new RoadTunnel { Method = DigMethod.TunnelBoring, Layout = TunnelLayout.Auto };
                 float3[] profile = RoadGrading.CurveProfile(s.Curve);
                 bool[] tunnel = InTunnel(em, e, MapSession.Current, profile);
+                var owner = new UndergroundOwner(UndergroundKind.Tunnel, UndergroundIndex.OwnerId(em, e));
+
+                // Where it meets other tunnels below ground, its tube stops inside the junction's chamber (#1153).
+                float fromStart = ChamberReach(em, chambers, s.Start, e, into);
+                float fromEnd = ChamberReach(em, chambers, s.End, e, into);
                 foreach ((int first, int last) in Runs(tunnel))
                 {
                     float length = 0f;
                     for (int k = first + 1; k <= last; k++) length += math.distance(profile[k - 1].xz, profile[k].xz);
                     TunnelSection bores = SectionOf(cross, how.Method, how.Layout, length, DigClass.Soil);
-                    var owner = new UndergroundOwner(UndergroundKind.Tunnel, e.Index);
+                    float cutStart = first == 0 ? fromStart : 0f;
+                    float cutEnd = last == profile.Length - 1 ? fromEnd : 0f;
+                    float along = 0f;
                     for (int k = first + 1; k <= last; k++)
                     {
-                        Volumes(owner, profile[k - 1], profile[k], bores, into);
+                        float piece = math.distance(profile[k - 1].xz, profile[k].xz);
+                        if (CutBack(profile[k - 1], profile[k], along, piece, length, cutStart, cutEnd, out float3 a, out float3 b))
+                        {
+                            Volumes(owner, a, b, bores, into);
+                        }
+
+                        along += piece;
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// How far from <paramref name="node"/> the tube of <paramref name="segment"/>
+        /// stops, inside the junction's chamber there (0 when there is none); the
+        /// first time a node is met, its chamber's envelope goes into
+        /// <paramref name="into"/> (owner: the lowest persistent id of its arms,
+        /// detail <see cref="TunnelJunctions.Detail"/> plus its kind).
+        /// </summary>
+        static float ChamberReach(EntityManager em, Dictionary<Entity, (JunctionChamber chamber, List<Entity> arms)> chambers, Entity node,
+            Entity segment, List<UndergroundVolume> into)
+        {
+            if (!chambers.TryGetValue(node, out (JunctionChamber chamber, List<Entity> arms) found))
+            {
+                var arms = new List<Entity>();
+                found = (ChamberAt(em, node, MapSession.Current, arms), arms);
+                chambers.Add(node, found);
+                if (found.chamber.Exists)
+                {
+                    into.Add(found.chamber.Volume(UndergroundKind.Tunnel, UndergroundIndex.OwnerId(em, arms[0])));
+                }
+            }
+
+            int index = found.arms.IndexOf(segment);
+            return found.chamber.Exists && index >= 0 ? found.chamber.Reach[index] : 0f;
+        }
+
+        /// <summary>
+        /// One straight piece of a tunnel run, <paramref name="along"/> metres
+        /// from the run's start and <paramref name="piece"/> long, of a run
+        /// <paramref name="length"/> long, cut back to leave out the first
+        /// <paramref name="cutStart"/> and the last <paramref name="cutEnd"/>
+        /// metres. False when nothing of it is left.
+        /// </summary>
+        public static bool CutBack(float3 p0, float3 p1, float along, float piece, float length, float cutStart, float cutEnd, out float3 a, out float3 b)
+        {
+            a = p0;
+            b = p1;
+            if (cutStart <= 0f && cutEnd <= 0f)
+            {
+                return true;
+            }
+
+            float from = math.max(along, cutStart), to = math.min(along + piece, length - cutEnd);
+            if (to - from < 0.01f)
+            {
+                return false;
+            }
+
+            if (piece > 1e-4f)
+            {
+                a = math.lerp(p0, p1, (from - along) / piece);
+                b = math.lerp(p0, p1, (to - along) / piece);
+            }
+
+            return true;
         }
 
         /// <summary>
@@ -405,7 +642,7 @@ namespace OpenSquare.Simulation.Underground
 
         /// <summary>
         /// Adds the envelopes of every road tunnel's safety works (shafts,
-        /// cross-passages, exit stairs, lay-bys), segment by segment in entity
+        /// cross-passages, exit stairs, lay-bys), segment by segment in persistent-id
         /// order; owner detail <see cref="TunnelWorks.Detail"/> plus the kind.
         /// </summary>
         public static void AddWorkVolumes(EntityManager em, List<UndergroundVolume> into)
@@ -431,7 +668,7 @@ namespace OpenSquare.Simulation.Underground
                     : new RoadTunnel { Method = DigMethod.TunnelBoring, Layout = TunnelLayout.Auto };
                 float3[] profile = RoadGrading.CurveProfile(s.Curve);
                 bool[] tunnel = InTunnel(em, e, MapSession.Current, profile);
-                var owner = new UndergroundOwner(UndergroundKind.Tunnel, e.Index);
+                var owner = new UndergroundOwner(UndergroundKind.Tunnel, UndergroundIndex.OwnerId(em, e));
                 foreach ((int first, int last) in Runs(tunnel))
                 {
                     float length = 0f;
@@ -448,9 +685,10 @@ namespace OpenSquare.Simulation.Underground
         }
 
         /// <summary>Adds the envelopes of the tunnel parts of a profile.</summary>
-        public static void AddVolumes(UndergroundOwner owner, float3[] profile, float halfWidth, RoadClass roadClass, List<UndergroundVolume> into)
+        public static void AddVolumes(UndergroundOwner owner, float3[] profile, float halfWidth, CrossSection section, List<UndergroundVolume> into)
         {
-            bool[] tunnel = InTunnel(MapSession.Current, profile, roadClass);
+            RoadClass roadClass = section.Class;
+            bool[] tunnel = InTunnel(MapSession.Current, profile, section);
             for (int k = 1; k < profile.Length; k++)
             {
                 if (tunnel[k - 1] && tunnel[k])
@@ -472,13 +710,13 @@ namespace OpenSquare.Simulation.Underground
         /// the bore <paramref name="layout"/>, under land or water, equipped
         /// by the tunnel rules, and checked against <paramref name="existing"/>
         /// (the city's underground, leaving out the roads in
-        /// <paramref name="exempt"/>, which it joins). Utility lines in the way
+        /// <paramref name="exempt"/> (by <see cref="UndergroundIndex.OwnerId"/>), which it joins). Utility lines in the way
         /// are moved at a price; anything else stops it. Each tunnel's own
         /// result goes into <paramref name="perRun"/> when given, in the order of
         /// <see cref="Runs"/>.
         /// </summary>
         public static Result Assess(float3[] profile, bool[] inTunnel, CrossSection section, DigMethod? method, TunnelLayout layout,
-            IReadOnlyList<UndergroundVolume> existing, HashSet<int> exempt, bool priced, List<Result> perRun = null)
+            IReadOnlyList<UndergroundVolume> existing, HashSet<long> exempt, bool priced, List<Result> perRun = null)
         {
             var total = new Result { Deeper = float.NaN };
             List<(int first, int last)> runs = Runs(inTunnel);
@@ -492,7 +730,7 @@ namespace OpenSquare.Simulation.Underground
             {
                 foreach (UndergroundVolume v in existing)
                 {
-                    if (exempt != null && (v.Kind == UndergroundKind.Tunnel || v.Kind == UndergroundKind.UtilityLine) && exempt.Contains(v.Owner.Index))
+                    if (exempt != null && (v.Kind == UndergroundKind.Tunnel || v.Kind == UndergroundKind.UtilityLine) && exempt.Contains(v.Owner.Id))
                     {
                         // Its own street's lines and the tunnels it joins.
                         continue;
@@ -528,6 +766,8 @@ namespace OpenSquare.Simulation.Underground
                     Ground = design.Dig.MainGround,
                     Wet = design.Dig.LengthBelowWaterTable,
                     UnderWater = design.Dig.LengthUnderWater,
+                    CoverUnderWater = design.Dig.MinCoverUnderWater,
+                    WaterDepth = design.Dig.MaxWaterDepth,
                     Method = design.Method,
                     Days = design.Days,
                     Section = design.Section,
@@ -548,6 +788,13 @@ namespace OpenSquare.Simulation.Underground
                 {
                     run.Cost = design.CostCents / 100.0;
                     run.EquipmentCost = design.Equipment.CostCents / 100.0;
+                }
+
+                // Joining a tunnel already built below ground: the junction's chamber (#1153).
+                if (design.Problem == null && exempt != null && exempt.Count > 0 && existing != null)
+                {
+                    if (first == 0) AddChamber(ref run, profile, 0, last, length, design, existing, exempt, priced);
+                    if (last == profile.Length - 1) AddChamber(ref run, profile, last, first, length, design, existing, exempt, priced);
                 }
 
                 var volumes = new List<UndergroundVolume>();
@@ -598,6 +845,152 @@ namespace OpenSquare.Simulation.Underground
             }
 
             return total;
+        }
+
+        /// <summary>How far a chamber may reach along a tunnel already built, its length unknown to the planner.</summary>
+        const float BuiltArmReach = 50f;
+
+        /// <summary>
+        /// Prices the chamber where a planned tunnel run ends at
+        /// <paramref name="profile"/>[<paramref name="end"/>] inside a tunnel it
+        /// joins (one of <paramref name="exempt"/>'s bores in
+        /// <paramref name="existing"/>), the run going on towards
+        /// <paramref name="other"/> (#1153): the bores met there are its other
+        /// arms, and a chamber already built there is priced only for what it
+        /// grows by. Adds its price, equipment and days to <paramref name="run"/>.
+        /// </summary>
+        static void AddChamber(ref Result run, float3[] profile, int end, int other, float length, in TunnelDesign design,
+            IReadOnlyList<UndergroundVolume> existing, HashSet<long> exempt, bool priced)
+        {
+            float3 p = profile[end];
+            var at = new System.Numerics.Vector2(p.x, p.z);
+            bool Level(in UndergroundVolume v) => p.y >= v.Bottom - 1f && p.y <= v.Top + 1f;
+
+            // A chamber built there already, to price only what it grows by.
+            JunctionChamber before = default;
+            foreach (UndergroundVolume v in existing)
+            {
+                if (v.Kind == UndergroundKind.Tunnel && TunnelJunctions.IsChamber(v.Owner.Detail, out _) && exempt.Contains(v.Owner.Id) && Level(v))
+                {
+                    JunctionChamber built = ChamberOf(v);
+                    if (built.Covers(at, 0.5f)) before = built;
+                }
+            }
+
+            // The bores it meets: their tubes stop short of a chamber that is there already.
+            float gap = before.Exists ? (before.Length + before.Width) * 0.5f : 1f;
+            var arms = new List<ChamberArm>();
+            foreach (UndergroundVolume v in existing)
+            {
+                if (v.Kind != UndergroundKind.Tunnel || v.Owner.Detail >= TunnelWorks.Detail || !exempt.Contains(v.Owner.Id) || !Level(v))
+                {
+                    continue;
+                }
+
+                var a = new System.Numerics.Vector2(v.A.X, v.A.Z);
+                var b = new System.Numerics.Vector2(v.B.X, v.B.Z);
+                System.Numerics.Vector2 ab = b - a;
+                float len = ab.Length();
+                if (len < 0.1f)
+                {
+                    continue;
+                }
+
+                System.Numerics.Vector2 dir = ab / len;
+                float along = System.Numerics.Vector2.Dot(at - a, dir);
+                float side = math.abs(dir.X * (at.Y - a.Y) - dir.Y * (at.X - a.X));
+                float beyond = math.max(0f, math.max(-along, along - len));
+                if (side > v.HalfWidth * 3f + 1f || beyond > gap)
+                {
+                    continue;
+                }
+
+                float centreAbove = v.A.Y + (v.B.Y - v.A.Y) * math.saturate(along / len) - p.y;
+                foreach (System.Numerics.Vector2 to in new[] { a, b })
+                {
+                    System.Numerics.Vector2 d = to - at;
+                    float dl = d.Length();
+                    if (dl >= 1f)
+                    {
+                        AddArm(arms, new ChamberArm
+                        {
+                            Direction = d / dl, HalfWidth = side + v.HalfWidth, Height = v.HalfHeight * 2f,
+                            CentreAbove = centreAbove, MaxReach = BuiltArmReach, FromSurface = before.Kind == ChamberKind.Box,
+                        });
+                    }
+                }
+            }
+
+            if (arms.Count == 0)
+            {
+                return;
+            }
+
+            // The planned run's own arm, away from the node.
+            int step = other > end ? 1 : -1;
+            int k = end + step;
+            while (k != other && math.distance(profile[k].xz, p.xz) < 2f) k += step;
+            float2 own = math.normalizesafe(profile[k].xz - p.xz, new float2(1f, 0f));
+            TunnelSection section = design.Section;
+            AddArm(arms, new ChamberArm
+            {
+                Direction = new System.Numerics.Vector2(own.x, own.y), HalfWidth = section.TotalWidth * 0.5f, Height = section.OuterHeight,
+                CentreAbove = section.CentreAbove, MaxReach = math.max(0.01f, length * 0.45f),
+                FromSurface = design.Method == DigMethod.CutAndCover || design.Method == DigMethod.ImmersedTube,
+            });
+
+            JunctionChamber chamber = TunnelJunctions.Plan(new Vector3(p.x, p.y, p.z), arms);
+            if (!chamber.Exists)
+            {
+                return;
+            }
+
+            ChamberPrice price = TunnelJunctions.Price(chamber, arms, design.Dig.MainGround, Surface(p.x, p.z) - chamber.Floor, before);
+            run.Chambers++;
+            run.Days += price.Days;
+            if (priced)
+            {
+                run.Cost += price.TotalCents / 100.0;
+                run.EquipmentCost += price.EquipmentCents / 100.0;
+            }
+        }
+
+        /// <summary>Adds an arm, or widens one already there in nearly the same direction (the twin bores of one tunnel, its pieces).</summary>
+        static void AddArm(List<ChamberArm> arms, ChamberArm arm)
+        {
+            for (int i = 0; i < arms.Count; i++)
+            {
+                if (System.Numerics.Vector2.Dot(arms[i].Direction, arm.Direction) > 0.985f)   // within 10 degrees
+                {
+                    ChamberArm merged = arms[i];
+                    merged.HalfWidth = math.max(merged.HalfWidth, arm.HalfWidth);
+                    merged.Height = math.max(merged.Height, arm.Height);
+                    merged.FromSurface |= arm.FromSurface;
+                    arms[i] = merged;
+                    return;
+                }
+            }
+
+            arms.Add(arm);
+        }
+
+        /// <summary>A chamber read back from its envelope in the underground index (its plan and height; no reaches).</summary>
+        static JunctionChamber ChamberOf(in UndergroundVolume v)
+        {
+            var a = new System.Numerics.Vector2(v.A.X, v.A.Z);
+            var b = new System.Numerics.Vector2(v.B.X, v.B.Z);
+            float length = (b - a).Length();
+            return new JunctionChamber
+            {
+                Kind = TunnelJunctions.IsChamber(v.Owner.Detail, out ChamberKind kind) ? kind : ChamberKind.Cavern,
+                Centre = (a + b) * 0.5f,
+                Forward = length > 1e-4f ? (b - a) / length : System.Numerics.Vector2.UnitY,
+                Length = length,
+                Width = v.HalfWidth * 2f,
+                Floor = v.Bottom,
+                Roof = v.Top,
+                Reach = System.Array.Empty<float>(),
+            };
         }
 
         static string BlockedText(UndergroundKind? kind) => kind switch

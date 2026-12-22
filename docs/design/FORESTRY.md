@@ -16,6 +16,12 @@ the land-use plan says at a stand's centre decides it: natural land (woods
 and heath) holds a **managed** stand, protected land a **reserve**, any
 other land none. A stand built over or ploughed up goes.
 
+A wood painted with the props tool's forest brush (issue #698) is a stand
+too: a stand holding at least 41 trees placed by hand (100 a hectare,
+`ForestStands.PaintedWoods`) is managed on any land, regrowing from age 0
+when it is new. The trees are counted again whenever a placed asset changes;
+thinned below 41, the stand goes. Its trees stay standing when it is felled.
+
 Each stand has a kind of trees, an age, standing timber (m³ a hectare)
 and a site factor from the soil under it (`ForestStands.SiteFactor`, the
 mean soil fertility of the stand: 0.35 on bare ground rising in a straight
@@ -97,6 +103,27 @@ timber, site factor. A save without it lays the woods out afresh,
 uneven-aged. On a growth day the layout catches up before the trees grow,
 so a loaded game grows as the saved one would.
 
+## Seeing the woods (issue #681)
+
+- **The woods view** of the Food and timber map mode ([FARMING.md](FARMING.md)
+  has the other two) colours each 64 m stand: managed woods young (canopy
+  not yet closed), growing, or **ready to fell** (old enough, with timber
+  standing); reserves, which are never felled; and stands with no timber
+  standing, felled or burnt and growing back. The note says what is under
+  the camera (the trees, their age and the timber standing) and, for the
+  town, the hectares, the timber and how much of it is ready.
+- **A stand's card:** with the map mode on its woods view, a click on woods
+  shows the trees, their age against the age they are felled at (a bar),
+  the timber standing, and the yards (firms that work forest) whose reach
+  covers it (`ForestStands.Reach`), or why none does.
+- Stands that were burnt and stands that were felled look alike (no timber
+  standing, young): the game does not tell them apart.
+
+Invented maps made with woods (issue #956) start with Natural land where
+their land cover is woods, heath, wetland or rock ([MAPS.md](../MAPS.md),
+"Woods, heath and rock on invented maps"), so they get stands as real maps
+do; heath, wetland and rock get stands too, on their poorer soil.
+
 ## Not yet
 
 - Placed tree props do not age or grow; only the stands do. Stands are
@@ -108,6 +135,5 @@ so a loaded game grows as the saved one would.
   coppice, wildfire, pests or storms.
 - Forestry yards are only on agricultural premises (natural zones grow no
   buildings).
-- No inspect panel, overlay or console command for stands yet
-  (`ForestStands.Totals` gives hectares, timber and the mature part).
+- No console command for stands yet. The map mode and the card are below.
 - Fisheries now fish the map's water: [FISHING.md](FISHING.md) (#218).

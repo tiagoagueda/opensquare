@@ -136,6 +136,7 @@ namespace OpenSquare.UI
 
         static bool StartGame(GameSetup setup, TerrainMap map, string mapName, List<string> errors, string mapFolder, bool editor, bool preflight)
         {
+            LoadTimings.CityAsked(); // menu-to-city time in the log (#1011)
             if (preflight && !MultiplayerStart && ShowPreflight != null && !Application.isBatchMode) // unattended runs have nobody to ask
             {
                 ModPreflightResult check = PreflightForSetup(setup);
@@ -288,6 +289,9 @@ namespace OpenSquare.UI
             // new-game screen's; a name the scenario sets wins over both.
             if (scenarioOwnMap) setup.CityName = startingCity?.Header.CityName ?? string.Empty;
             if (scenario && !string.IsNullOrEmpty(Scenarios.Current?.CityName)) setup.CityName = Scenarios.Current.CityName;
+
+            // Railways are built to the gauges of the ruleset's country, else the map's (#1151), the same on every machine.
+            setup.RailCountry = Core.Rail.RailRules.RegionCountry(Rules.Current?.Country, map?.Territory?.Country);
 
             Rules.SetGodMode(setup.Has(Cheats.GodModeGovernment));
             GameSetup.Current = setup.Clone();
@@ -568,9 +572,10 @@ namespace OpenSquare.UI
         static bool OpenSave(SaveFile file, List<string> errors, System.Action opened, System.Action<List<string>> failed = null, bool quiet = false,
             bool preflight = false, IEnumerable<ModRequest> requestsOverride = null)
         {
+            LoadTimings.CityAsked(); // menu-to-city time in the log (#1011)
             // Everything that can fail without changing the running game first.
             MapSaveSection.Reference map = MapSaveSection.Resolve(file, errors);
-            if (map == null)
+            if (map == null || !SectionsReadable(file, SaveRegistry.Sections, errors))
             {
                 return false;
             }
@@ -602,7 +607,18 @@ namespace OpenSquare.UI
             Opening opening = quiet ? Opening.Quiet : opened != null ? Opening.Reopened : sameCity ? Opening.SameCity : Opening.Player;
 
             string ruleset = string.IsNullOrEmpty(header.RulesetId) ? null : header.RulesetId;
-            IEnumerable<ModRequest> requests = requestsOverride ?? SaveGames.ModRequests(header);
+            IEnumerable<ModRequest> requests;
+            try
+            {
+                requests = requestsOverride ?? SaveGames.ModRequests(header);
+            }
+            catch (ModException e)
+            {
+                // A damaged package list in the header: refused with its reason, the running game untouched (#1038).
+                errors.Add(e.Message);
+                return false;
+            }
+
             if (MultiplayerStart)
             {
                 // A multiplayer game loads exactly the set compared at the handshake, not the save's own list.
@@ -635,14 +651,36 @@ namespace OpenSquare.UI
                         return;
                     }
 
-                    NotificationFeed.Post(header.CalendarMs, NotificationArea.General, Importance.Warning,
-                        Translations.T("Could not open {0}", header.Title), string.Join(" ", late));
+                    // The city is closed by now and the timeline with it (#1007): say it on the menu.
+                    late.Insert(0, Translations.T("Could not open {0}", header.Title));
+                    LateErrors(late);
                     return;
                 }
 
                 opened?.Invoke();
             });
             return true;
+        }
+
+        /// <summary>
+        /// Whether this game reads every section of <paramref name="file"/> it knows (#1007): false, with
+        /// a reason for each, when one was written by a newer version of the game. Checked before the
+        /// running city is left, so such a save is refused while the city is still open; it only
+        /// compares versions, the upgrade itself is the restore's (<see cref="SaveMigrations.UpgradeSection"/>).
+        /// </summary>
+        public static bool SectionsReadable(SaveFile file, IReadOnlyList<SaveSection> sections, List<string> errors)
+        {
+            bool readable = true;
+            foreach (SaveSection section in sections)
+            {
+                SaveChunk chunk = file.Find(section.Id);
+                if (chunk == null || chunk.Version <= section.Version) continue;
+                errors.Add(Translations.T("This save was made by a newer version of the game: its {0} data is version {1}, and this game reads up to {2}.",
+                    section.Id, chunk.Version, section.Version));
+                readable = false;
+            }
+
+            return readable;
         }
 
         /// <summary>How a save came to be opened, for the summary shown on loading.</summary>
@@ -688,6 +726,7 @@ namespace OpenSquare.UI
             }
 
             SaveGames.UseCity(CitySaves.CityIdOf(file.Header)); // its saves stay this city's (#797)
+            CityImport.Interrupted = file.Header.ImportStage; // kept in the saves made from this one (#1023)
             if (opening == Opening.Player) SinceLastPlayedPanel.ShowOnOpen();
             else if (opening == Opening.Reopened) SinceLastPlayedPanel.ResumeOnOpen();
             GameSpeed.Reset();
@@ -698,6 +737,13 @@ namespace OpenSquare.UI
                 NotificationFeed.Post(file.Header.CalendarMs, NotificationArea.General, Importance.Info,
                     Translations.T("Loaded {0}", file.Header.Title));
                 PostContentErrors(file.Header.CalendarMs);
+                string interrupted = CityImport.MissingText(file.Header.ImportStage);
+                if (interrupted != null)
+                {
+                    NotificationFeed.Post(file.Header.CalendarMs, NotificationArea.General, Importance.Warning,
+                        Translations.T("This city's import was interrupted"), interrupted);
+                    CityImportOffer.Offer(file.Header.ImportStage); // finish it from where it stopped (#1089)
+                }
             }
 
             foreach (string w in warnings)
@@ -857,6 +903,12 @@ namespace OpenSquare.UI
             Cheats.GodModeGovernment => Translations.T("God mode: act as the central government"),
             Cheats.AnyEraAssets => Translations.T("Every asset at any date"),
             Cheats.FillBuildings => Translations.T("Fill buildings at once"),
+            Cheats.RuleByDecree => Translations.T("Rule by decree"),
+            Cheats.StateGrantsRequests => Translations.T("The state's favour"),
+            // TRANSLATORS: Name of a cheat in the cheats list: the city always has full demand for homes, shops and jobs.
+            Cheats.FullDemand => Translations.T("Full demand"),
+            // TRANSLATORS: Name of a cheat in the cheats list: every building, vehicle and tool is available at once.
+            Cheats.UnlockEverything => Translations.T("Unlock everything"),
             _ => cheat.ToString(),
         };
 
@@ -871,6 +923,10 @@ namespace OpenSquare.UI
             Cheats.GodModeGovernment => Translations.T("What the rules give the state becomes yours, such as national roads and motorways, heavy rail, the national grid, state services and taxes, and its decisions are yours. Services, utility works, dams, expropriations and heritage listings need no approval. It does not lift a scenario's locked features, what achievements unlock, other players' co-op roles or the first year a type of railway track is built."),
             Cheats.AnyEraAssets => Translations.T("Buildings, props and vehicles of any year, whatever the date. Policy bans still hold, and a type of railway track still waits for its first year."),
             Cheats.FillBuildings => Translations.T("A home gets its households and a workplace its workers at once, from the building's card. They are ordinary newcomers who age, move, work and vote."),
+            Cheats.RuleByDecree => Translations.T("Whatever your side proposes is enacted at once: works, loans, taxes, fees, plans and permits need no vote, and referendums are not held. The state's own decisions stay the state's."),
+            Cheats.StateGrantsRequests => Translations.T("The state grants every request you lobby for at once, without scores or money checks. You do not become the state."),
+            Cheats.FullDemand => Translations.T("Developers build whatever the zones allow, whatever the demand says."),
+            Cheats.UnlockEverything => Translations.T("Features and assets that achievements or the scenario keep locked are open."),
             _ => string.Empty,
         };
 
@@ -939,6 +995,7 @@ namespace OpenSquare.UI
             }
 
             DefaultWorldInitialization.Initialize("Default World", false);
+            OpenSquare.Presentation.Rendering.EntitiesGraphicsOff.TakeOut(World.DefaultGameObjectInjectionWorld);   // without graphics (#1173)
         }
     }
 }

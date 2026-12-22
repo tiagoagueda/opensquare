@@ -41,6 +41,8 @@ namespace OpenSquare.UI
             uint version = RoadNetworkEditor.GetVersion(em);
             TerrainMap map = MapSession.HasMap ? MapSession.Current : null;
             if (m_Built && world == m_World && map == m_Map && version == m_Version) return;
+            // Every street at once: that waits for a city import's last batch of streets (issue #1100).
+            if (m_Built && world == m_World && map == m_Map && OpenSquare.Simulation.Roads.RoadImport.Holding(em)) return;
             m_World = world;
             m_Map = map;
             m_Version = version;

@@ -110,11 +110,15 @@ namespace OpenSquare.AssetEditor
             IsLoading = true;
             LoadError = null;
             ClearModel();
-            var import = new GltfImport();
+            // Only the model's own folder is read, never another host, drive or folder (#1074).
+            string fullPath = System.IO.Path.GetFullPath(path);
+            string folder = System.IO.Path.GetDirectoryName(fullPath);
+            var root = new Uri(folder.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar) + System.IO.Path.DirectorySeparatorChar);
+            var import = new GltfImport(new OpenSquare.Presentation.Assets.ConfinedDownloadProvider(root, relative => ReadInside(folder, relative)));
             bool ok;
             try
             {
-                ok = await import.Load(new Uri(System.IO.Path.GetFullPath(path)).AbsoluteUri);
+                ok = await import.Load(new Uri(fullPath).AbsoluteUri);
                 if (ok && version == m_LoadVersion)
                 {
                     ok = await import.InstantiateMainSceneAsync(m_ModelRoot);
@@ -144,6 +148,24 @@ namespace OpenSquare.AssetEditor
             SetAsset(asset);
             Frame();
             return true;
+        }
+
+        /// <summary>Reads a file of the model's folder; refuses one that, once resolved, is not under it.</summary>
+        static byte[] ReadInside(string folder, string relative)
+        {
+            string full = System.IO.Path.GetFullPath(System.IO.Path.Combine(folder, relative.Replace('/', System.IO.Path.DirectorySeparatorChar)));
+            string prefix = System.IO.Path.GetFullPath(folder).TrimEnd(System.IO.Path.DirectorySeparatorChar) + System.IO.Path.DirectorySeparatorChar;
+            if (!full.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new System.IO.IOException("the file is outside the model's folder");
+            }
+
+            if (new System.IO.FileInfo(full).Length > GltfInfo.MaxFileBytes)
+            {
+                throw new System.IO.IOException("the file is too large");
+            }
+
+            return System.IO.File.ReadAllBytes(full);
         }
 
         public void ClearModel()

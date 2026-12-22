@@ -28,6 +28,8 @@ concurrency:
 jobs:
   build:
     name: Build the asset editor on ${{ matrix.os }}
+    # Only pushes to this repository and manual runs (issue #1042).
+    if: github.repository == 'tiagoagueda/opensquare' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     strategy:

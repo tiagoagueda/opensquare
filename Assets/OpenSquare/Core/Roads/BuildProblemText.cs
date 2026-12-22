@@ -1,0 +1,290 @@
+using System;
+using OpenSquare.Core.Localization;
+using OpenSquare.Core.Rail;
+using OpenSquare.Core.Roads.Bridges;
+using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Setup;
+using OpenSquare.Core.Terrain.Layers;
+
+namespace OpenSquare.Core.Roads
+{
+    /// <summary>What the player calls the way being drawn, from its cross-section (#1181).</summary>
+    public enum WayNoun : byte
+    {
+        /// <summary>A rural road, a trunk road, a motorway.</summary>
+        Road,
+
+        /// <summary>A town street: local, collector or arterial (an avenue), trams in it or not.</summary>
+        Street,
+
+        /// <summary>A footpath, a pedestrian street or a cycle track.</summary>
+        Path,
+
+        /// <summary>Railway track: main line, commuter, high-speed, light rail and the rest.</summary>
+        Railway,
+
+        /// <summary>Tram track of its own, outside a street.</summary>
+        TramTrack,
+
+        /// <summary>Metro track.</summary>
+        Metro,
+    }
+
+    /// <summary>
+    /// Why a road or track cannot be built. The same values, in the same order,
+    /// as <c>RoadPlan.Problem</c> (a test checks it), kept here so the wording
+    /// can be Unity-free.
+    /// </summary>
+    public enum BuildProblem : byte
+    {
+        None,
+        TooShort,
+        BadCrossSection,
+        OutsideMap,
+        Water,
+        TooSteep,
+        CrossingHeight,
+        Bridge,
+        Pier,
+        Tunnel,
+        LevelCrossing,
+        GradeSeparatedLevelCrossing,
+        TooTightCurve,
+        HeightLimit,
+        SystemsApart,
+        StationPlatform,
+        TrackBend,
+        Duplicate,
+        SwitchRoom,
+    }
+
+    /// <summary>A refused plan's problem and the numbers its sentence needs (metres, fractions, degrees).</summary>
+    public struct BuildProblemFacts
+    {
+        public BuildProblem Problem;
+        public WayNoun Noun;
+
+        /// <summary>TooSteep: the grade and the limit (fractions), and the least length that would do (0: length is not the trouble).</summary>
+        public float Grade, MaxGrade, LeastLength;
+
+        /// <summary>CrossingHeight: metres short of clearance under a bridge (0 when not under one).</summary>
+        public float ClearanceShort;
+
+        /// <summary>TooTightCurve: the tightest radius drawn and the least allowed.</summary>
+        public float Radius, LeastRadius;
+
+        /// <summary>HeightLimit: by how much, and whose limit.</summary>
+        public float HeightLimitShort;
+        public HeightLimitSource HeightLimitSource;
+
+        /// <summary>SystemsApart: the kind drawn and the kind it would join.</summary>
+        public RailKind ApartDrawn, ApartOther;
+
+        /// <summary>TrackBend: the turn in degrees, the length the curve needs on each arm and the most the shorter gives.</summary>
+        public float BendTurn, BendNeed, BendHave;
+
+        /// <summary>SwitchRoom: the length the shortest switch needs and the room there is.</summary>
+        public float SwitchNeed, SwitchHave;
+
+        /// <summary>Bridge: what is wrong with it.</summary>
+        public BridgeIssue Bridge;
+
+        /// <summary>Tunnel: the tunnel's problem in English (marked for translation), and how much deeper would clear it (NaN or 0: no hint).</summary>
+        public string TunnelProblem;
+        public float TunnelDeeper;
+    }
+
+    /// <summary>
+    /// The one wording of why a road, street or track cannot be built (#1181):
+    /// the road tool's preview, a refused build command's reason and a parallel
+    /// strand's all come from here, so the player reads the same sentence
+    /// wherever it shows, with the way's own noun and never an internal name.
+    /// Translated when called (main thread only, as <see cref="Translations"/>).
+    /// </summary>
+    public static class BuildProblemText
+    {
+        /// <summary>
+        /// The noun for a cross-section: <paramref name="railway"/> when it has railway track
+        /// (<paramref name="railKind"/> its preset's kind, if it has one), <paramref name="tram"/>
+        /// when its only moving lanes are tram tracks, else a road of <paramref name="roadClass"/>.
+        /// </summary>
+        public static WayNoun NounOf(bool railway, bool tram, RoadClass roadClass, RailKind? railKind)
+        {
+            if (railway) return railKind == RailKind.Metro ? WayNoun.Metro : WayNoun.Railway;
+            if (tram) return WayNoun.TramTrack;
+            switch (roadClass)
+            {
+                case RoadClass.Local:
+                case RoadClass.Collector:
+                case RoadClass.Arterial:
+                    return WayNoun.Street;
+                case RoadClass.Footway:
+                    return WayNoun.Path;
+                default:
+                    return WayNoun.Road;
+            }
+        }
+
+        /// <summary>True for track (a railway, tram track or metro), whose sentences say "track", not "road".</summary>
+        public static bool IsTrack(WayNoun noun) => noun == WayNoun.Railway || noun == WayNoun.TramTrack || noun == WayNoun.Metro;
+
+        /// <summary>The plain refusal, when there is no more to say.</summary>
+        public static string CannotBuild(WayNoun noun) => noun switch
+        {
+            WayNoun.Street => Translations.T("The street cannot be built there."),
+            WayNoun.Path => Translations.T("The path cannot be built there."),
+            WayNoun.Railway => Translations.T("The railway cannot be built there."),
+            WayNoun.TramTrack => Translations.T("The tram track cannot be built there."),
+            WayNoun.Metro => Translations.T("The metro cannot be built there."),
+            _ => Translations.T("The road cannot be built there."),
+        };
+
+        /// <summary>
+        /// The sentence for <paramref name="f"/>. <paramref name="bridgeKey"/> is the key that
+        /// changes the bridge type, named in the tool's hint; null where no key applies (a command's reason).
+        /// </summary>
+        public static string Sentence(in BuildProblemFacts f, string bridgeKey = null)
+        {
+            bool track = IsTrack(f.Noun);
+            switch (f.Problem)
+            {
+                case BuildProblem.TooSteep:
+                {
+                    string grade = DisplayUnits.Permille((int)Math.Round(f.Grade * 1000f));
+                    string limit = DisplayUnits.Permille((int)Math.Round(f.MaxGrade * 1000f));
+                    string line = track
+                        // TRANSLATORS: why a railway, tram track or metro is refused; {0} and {1} are gradients in per cent.
+                        ? Translations.T("Too steep: {0}, the limit for this track is {1}.", grade, limit)
+                        : Translations.T("Too steep: {0}, the limit for this road is {1}.", grade, limit);
+                    return f.LeastLength > 0f ? line + " " + Translations.T("It needs to be at least {0} long.", DisplayUnits.Length(f.LeastLength)) : line;
+                }
+
+                case BuildProblem.Water:
+                    return Translations.T("Cannot run through water here.");
+                case BuildProblem.CrossingHeight:
+                    if (f.ClearanceShort > 0f)
+                    {
+                        string by = DisplayUnits.Height(f.ClearanceShort);
+                        return track
+                            // TRANSLATORS: why a railway, tram track or metro is refused; {0} is a height.
+                            ? Translations.T("Passes too close under a bridge: {0} short of clearance. Lower the track, or raise it to join.", by)
+                            : Translations.T("Passes too close under a bridge: {0} short of clearance. Lower the road, or raise it to join.", by);
+                    }
+
+                    return track
+                        ? Translations.T("Crosses another line at a height where it can neither join nor clear it.")
+                        : Translations.T("Crosses a road at a height where it can neither join nor clear it.");
+                case BuildProblem.LevelCrossing:
+                    return Translations.T("High-speed lines, metros and third-rail lines cannot cross a street on the level: take one over or under the other.");
+                case BuildProblem.GradeSeparatedLevelCrossing:
+                    return Translations.T("Motorways and expressways cannot cross a railway or tram track on the level: take one over or under it.");
+                case BuildProblem.SystemsApart:
+                    return Translations.T("{0} track cannot join {1} track: no train runs on both. Keep the two systems apart, or take one over or under the other.",
+                        Translations.T(RailPresets.NameParts(f.ApartDrawn, 1, Electrification.None).kind),
+                        Translations.T(RailPresets.NameParts(f.ApartOther, 1, Electrification.None).kind));
+                case BuildProblem.TrackBend:
+                    return Translations.T("No room for this bend: a {0} turn needs {1} of straight track on each side to curve, and the shorter side gives {2}. Join further along, or lengthen the track.",
+                        DisplayUnits.Angle(f.BendTurn), DisplayUnits.Length(f.BendNeed), DisplayUnits.Length(f.BendHave));
+                case BuildProblem.SwitchRoom:
+                    return Translations.T("No room for a switch: the shortest needs {0} of track before the next junction, and there is {1}. Branch off further along.",
+                        DisplayUnits.Length(f.SwitchNeed), DisplayUnits.Length(f.SwitchHave));
+                case BuildProblem.TooTightCurve:
+                {
+                    string radius = DisplayUnits.Length(f.Radius), least = DisplayUnits.Length(f.LeastRadius);
+                    return f.Noun switch
+                    {
+                        WayNoun.Railway => Translations.T("Too tight a curve for this railway: {0} radius, the least is {1}.", radius, least),
+                        // TRANSLATORS: why a metro is refused; {0} and {1} are curve radii (lengths).
+                        WayNoun.Metro => Translations.T("Too tight a curve for this metro: {0} radius, the least is {1}.", radius, least),
+                        // TRANSLATORS: why a tram track is refused; {0} and {1} are curve radii (lengths).
+                        WayNoun.TramTrack => Translations.T("Too tight a curve for this tram track: {0} radius, the least for its design speed is {1}.", radius, least),
+                        _ => Translations.T("Too tight a curve for this road: {0} radius, the least for its design speed is {1}.", radius, least),
+                    };
+                }
+
+                case BuildProblem.Bridge:
+                    return BridgeSentence(f.Bridge, track, bridgeKey);
+                case BuildProblem.Pier:
+                    return Translations.T("A bridge's pier stands in the way.");
+                case BuildProblem.StationPlatform:
+                    return Translations.T(Transport.StationRules.PlatformCrossedMessage);
+                case BuildProblem.HeightLimit:
+                {
+                    string by = DisplayUnits.Height(f.HeightLimitShort);
+                    bool view = f.HeightLimitSource == HeightLimitSource.ProtectedView;
+                    if (track)
+                    {
+                        return view
+                            // TRANSLATORS: why a railway, tram track or metro is refused; {0} is a height.
+                            ? Translations.T("The raised track would block a protected view: {0} too tall.", by)
+                            // TRANSLATORS: why a railway, tram track or metro is refused; {0} is a height.
+                            : Translations.T("The raised track would rise above the height limit: {0} too tall.", by);
+                    }
+
+                    return view
+                        ? Translations.T("The raised road would block a protected view: {0} too tall.", by)
+                        : Translations.T("The raised road would rise above the height limit: {0} too tall.", by);
+                }
+
+                case BuildProblem.OutsideMap:
+                    return Translations.T("Leaves the map.");
+                case BuildProblem.BadCrossSection:
+                    return track ? Translations.T("The track's cross-section is not valid.") : Translations.T("The road's cross-section is not valid.");
+                case BuildProblem.Tunnel:
+                {
+                    string why = string.IsNullOrEmpty(f.TunnelProblem) ? Translations.T("A tunnel cannot be dug here.") : Translations.T(f.TunnelProblem);
+                    return float.IsNaN(f.TunnelDeeper) || f.TunnelDeeper <= 0f ? why : why + " " + Translations.T("It would clear it {0} deeper.", DisplayUnits.Length(f.TunnelDeeper));
+                }
+
+                case BuildProblem.Duplicate:
+                    return track ? Translations.T("This track is built here already.") : Translations.T("This road is built here already.");
+                case BuildProblem.TooShort:
+                    return Translations.T("Too short.");
+                default:
+                    return CannotBuild(f.Noun);
+            }
+        }
+
+        /// <summary>Why a bridge cannot be built as drawn.</summary>
+        public static string BridgeSentence(BridgeIssue issue, bool track, string bridgeKey) => issue.Kind switch
+        {
+            // Under a landmark's tower or pier's top: it runs into it, and raising the road is not the answer (#1001).
+            BridgeIssueKind.LowClearance when issue.Over == ObstacleKind.Support => Translations.T("Runs into a landmark's pier or tower: keep clear of it."),
+            BridgeIssueKind.LowClearance => track
+                // TRANSLATORS: why a railway's bridge is refused; {0} is what it crosses (the water, a road), {1} a length.
+                ? Translations.T("Too low over {0}: raise the track {1}.", ObstacleName(issue.Over), DisplayUnits.Length(issue.Short))
+                : Translations.T("Too low over {0}: raise the road {1}.", ObstacleName(issue.Over), DisplayUnits.Length(issue.Short)),
+            BridgeIssueKind.StyleCannotSpan => bridgeKey != null
+                ? Translations.T("A {0} bridge cannot span this gap: {1} too long ({2} to change).",
+                    BridgeTypeName(issue.Type).ToLowerInvariant(), DisplayUnits.Length(issue.Short), bridgeKey)
+                // TRANSLATORS: why a railway or road is refused; {0} is a bridge type in lower case (arch, suspension), {1} a length.
+                : Translations.T("A {0} bridge cannot span this gap: {1} too long.",
+                    BridgeTypeName(issue.Type).ToLowerInvariant(), DisplayUnits.Length(issue.Short)),
+            _ => Translations.T("No bridge spans this gap: {0} too long.", DisplayUnits.Length(issue.Short)),
+        };
+
+        /// <summary>What a bridge would be too low over, translated.</summary>
+        public static string ObstacleName(ObstacleKind kind) => kind switch
+        {
+            ObstacleKind.Channel => Translations.T("the shipping channel"),
+            ObstacleKind.Water => Translations.T("the water"),
+            ObstacleKind.Road => Translations.T("a road"),
+            ObstacleKind.Rail => Translations.T("a railway"),
+            ObstacleKind.Building => Translations.T("a building"),
+            _ => Translations.T("a structure"),
+        };
+
+        /// <summary>A bridge type's name, translated.</summary>
+        public static string BridgeTypeName(BridgeType type) => type switch
+        {
+            BridgeType.Girder => Translations.T("Girder"),
+            BridgeType.Arch => Translations.T("Arch"),
+            BridgeType.CableStayed => Translations.T("Cable-stayed"),
+            BridgeType.Suspension => Translations.T("Suspension"),
+            BridgeType.Bascule => Translations.T("Bascule"),
+            BridgeType.Swing => Translations.T("Swing"),
+            BridgeType.VerticalLift => Translations.T("Vertical lift"),
+            _ => Translations.T("Viaduct"),
+        };
+    }
+}

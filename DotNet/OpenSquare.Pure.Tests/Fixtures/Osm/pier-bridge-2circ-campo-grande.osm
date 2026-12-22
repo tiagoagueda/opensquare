@@ -1,0 +1,740 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Map data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). -->
+<!-- pier-bridge-2circ-campo-grande: two trunk pieces refused at Campo Grande in the wave 2 run (#1212, #1246): way 26557300 for a pier, link 236957784 for its bridge. Cut by Tools/osm/cut_clips.py from portugal-2026-12-13.osm.pbf: motorway, trunk and link ways with a node within 300 m of 38.72943, -9.17075 (issue #1242). -->
+<osm version="0.6" generator="OpenSquare cut_clips.py">
+  <bounds minlat="38.7267351" minlon="-9.1742046" maxlat="38.7321249" maxlon="-9.1672954"/>
+  <node id="21433713" lat="38.7286570" lon="-9.1718982"/>
+  <node id="21433714" lat="38.7290533" lon="-9.1715811"/>
+  <node id="21433717" lat="38.7292808" lon="-9.1712805"/>
+  <node id="82779380" lat="38.7338794" lon="-9.1688643"/>
+  <node id="82779382" lat="38.7335585" lon="-9.1687694"/>
+  <node id="82779389" lat="38.7331967" lon="-9.1687018">
+    <tag k="created_by" v="JOSM"/>
+  </node>
+  <node id="82779394" lat="38.7328329" lon="-9.1687293"/>
+  <node id="82779396" lat="38.7324164" lon="-9.1688228"/>
+  <node id="82779397" lat="38.7320136" lon="-9.1690049">
+    <tag k="created_by" v="JOSM"/>
+  </node>
+  <node id="82779398" lat="38.7316192" lon="-9.1692575"/>
+  <node id="82779401" lat="38.7310332" lon="-9.1696859"/>
+  <node id="82779403" lat="38.7302536" lon="-9.1702805"/>
+  <node id="82779413" lat="38.7294043" lon="-9.1714270"/>
+  <node id="82779417" lat="38.7290855" lon="-9.1717786"/>
+  <node id="82779418" lat="38.7285213" lon="-9.1720900">
+    <tag k="highway" v="motorway_junction"/>
+  </node>
+  <node id="82779425" lat="38.7271903" lon="-9.1726041">
+    <tag k="maxspeed" v="60"/>
+    <tag k="traffic_sign" v="maxspeed"/>
+  </node>
+  <node id="82779435" lat="38.7252074" lon="-9.1735928"/>
+  <node id="82779667" lat="38.7271325" lon="-9.1725177"/>
+  <node id="82779668" lat="38.7299829" lon="-9.1705293"/>
+  <node id="82779669" lat="38.7295943" lon="-9.1706854"/>
+  <node id="82779671" lat="38.7298002" lon="-9.1703999"/>
+  <node id="82779675" lat="38.7301288" lon="-9.1701139"/>
+  <node id="82779677" lat="38.7309031" lon="-9.1695733"/>
+  <node id="82779682" lat="38.7314935" lon="-9.1691570"/>
+  <node id="82779685" lat="38.7319350" lon="-9.1688787"/>
+  <node id="82779692" lat="38.7323725" lon="-9.1686887"/>
+  <node id="82779693" lat="38.7328148" lon="-9.1685897"/>
+  <node id="82779699" lat="38.7332099" lon="-9.1685771"/>
+  <node id="82779702" lat="38.7335941" lon="-9.1686281"/>
+  <node id="82779705" lat="38.7339110" lon="-9.1687221"/>
+  <node id="205331475" lat="38.7256721" lon="-9.1721726"/>
+  <node id="207606335" lat="38.7261645" lon="-9.1725624"/>
+  <node id="207606336" lat="38.7266480" lon="-9.1722796"/>
+  <node id="207606337" lat="38.7269775" lon="-9.1721777"/>
+  <node id="207606338" lat="38.7274692" lon="-9.1720444"/>
+  <node id="207606339" lat="38.7278292" lon="-9.1718165"/>
+  <node id="207606340" lat="38.7280174" lon="-9.1715882"/>
+  <node id="207606341" lat="38.7281419" lon="-9.1713560"/>
+  <node id="207606342" lat="38.7283122" lon="-9.1706417"/>
+  <node id="207606343" lat="38.7283848" lon="-9.1703017"/>
+  <node id="207606345" lat="38.7286668" lon="-9.1698041"/>
+  <node id="207718014" lat="38.7285714" lon="-9.1701352"/>
+  <node id="207718015" lat="38.7285118" lon="-9.1702615"/>
+  <node id="207718017" lat="38.7284641" lon="-9.1704301"/>
+  <node id="207718019" lat="38.7284745" lon="-9.1708606"/>
+  <node id="207718020" lat="38.7285718" lon="-9.1710749"/>
+  <node id="207718021" lat="38.7288070" lon="-9.1713955"/>
+  <node id="207718022" lat="38.7289134" lon="-9.1715565"/>
+  <node id="207718023" lat="38.7289759" lon="-9.1717391"/>
+  <node id="207718024" lat="38.7289791" lon="-9.1719950"/>
+  <node id="207718025" lat="38.7289263" lon="-9.1722065"/>
+  <node id="207718027" lat="38.7288470" lon="-9.1723803"/>
+  <node id="207718028" lat="38.7287178" lon="-9.1725568"/>
+  <node id="207718030" lat="38.7285733" lon="-9.1726618"/>
+  <node id="207718034" lat="38.7275841" lon="-9.1732116"/>
+  <node id="207718036" lat="38.7275140" lon="-9.1732534"/>
+  <node id="207718038" lat="38.7271597" lon="-9.1732730"/>
+  <node id="207718041" lat="38.7269113" lon="-9.1732031"/>
+  <node id="207718233" lat="38.7270481" lon="-9.1733560"/>
+  <node id="207718234" lat="38.7268876" lon="-9.1733448"/>
+  <node id="207718235" lat="38.7264044" lon="-9.1732963"/>
+  <node id="207718237" lat="38.7257193" lon="-9.1733100"/>
+  <node id="207718287" lat="38.7283848" lon="-9.1722446"/>
+  <node id="207718288" lat="38.7279953" lon="-9.1725997"/>
+  <node id="207718289" lat="38.7276108" lon="-9.1730033"/>
+  <node id="207718337" lat="38.7260339" lon="-9.1727544"/>
+  <node id="207718395" lat="38.7264820" lon="-9.1720610"/>
+  <node id="207718396" lat="38.7269605" lon="-9.1720603"/>
+  <node id="207718397" lat="38.7272671" lon="-9.1720574"/>
+  <node id="207718451" lat="38.7265754" lon="-9.1719545"/>
+  <node id="207718452" lat="38.7269894" lon="-9.1718764"/>
+  <node id="207718454" lat="38.7278255" lon="-9.1719088"/>
+  <node id="207718455" lat="38.7280877" lon="-9.1718322"/>
+  <node id="207718456" lat="38.7283622" lon="-9.1717028"/>
+  <node id="207718457" lat="38.7285060" lon="-9.1715900"/>
+  <node id="207718458" lat="38.7297073" lon="-9.1704321"/>
+  <node id="207718496" lat="38.7272023" lon="-9.1719031"/>
+  <node id="207718520" lat="38.7267551" lon="-9.1719762"/>
+  <node id="207718525" lat="38.7270275" lon="-9.1717431"/>
+  <node id="207718526" lat="38.7275541" lon="-9.1716790"/>
+  <node id="207718527" lat="38.7276566" lon="-9.1716628"/>
+  <node id="207718528" lat="38.7277972" lon="-9.1716055"/>
+  <node id="207718530" lat="38.7280595" lon="-9.1713518"/>
+  <node id="207718531" lat="38.7281008" lon="-9.1712812"/>
+  <node id="207719022" lat="38.7280117" lon="-9.1734537"/>
+  <node id="207719108" lat="38.7279893" lon="-9.1732850"/>
+  <node id="207719110" lat="38.7279157" lon="-9.1731906"/>
+  <node id="207719112" lat="38.7278049" lon="-9.1731285"/>
+  <node id="207719114" lat="38.7277195" lon="-9.1731185"/>
+  <node id="207719156" lat="38.7282406" lon="-9.1728402"/>
+  <node id="207719157" lat="38.7281430" lon="-9.1729841"/>
+  <node id="207719158" lat="38.7280847" lon="-9.1731268"/>
+  <node id="207719282" lat="38.7266433" lon="-9.1728382"/>
+  <node id="207719298" lat="38.7265357" lon="-9.1727663"/>
+  <node id="239651103" lat="38.7288811" lon="-9.1719352"/>
+  <node id="416835270" lat="38.7286596" lon="-9.1699994"/>
+  <node id="416835271" lat="38.7284469" lon="-9.1705978"/>
+  <node id="1584882214" lat="38.7285070" lon="-9.1700211"/>
+  <node id="1584882217" lat="38.7286008" lon="-9.1698863"/>
+  <node id="1584882229" lat="38.7284238" lon="-9.1697958"/>
+  <node id="2431032671" lat="38.7274760" lon="-9.1719348"/>
+  <node id="2431032673" lat="38.7275303" lon="-9.1720158"/>
+  <node id="2449173181" lat="38.7262895" lon="-9.1720305"/>
+  <node id="2449173184" lat="38.7265857" lon="-9.1718754"/>
+  <node id="2449173185" lat="38.7288672" lon="-9.1712944"/>
+  <node id="2449173786" lat="38.7288576" lon="-9.1717698"/>
+  <node id="3123414329" lat="38.7285639" lon="-9.1699366"/>
+  <node id="3963501179" lat="38.7270641" lon="-9.1731897">
+    <tag k="crossing" v="no"/>
+    <tag k="highway" v="traffic_signals"/>
+  </node>
+  <node id="3963501180" lat="38.7273137" lon="-9.1733427"/>
+  <node id="3963501181" lat="38.7273782" lon="-9.1731380"/>
+  <node id="4132684717" lat="38.7299343" lon="-9.1702079"/>
+  <node id="4235006323" lat="38.7287404" lon="-9.1698999"/>
+  <node id="4311743371" lat="38.7268544" lon="-9.1727454">
+    <tag k="direction" v="forward"/>
+    <tag k="highway" v="speed_camera"/>
+    <tag k="mapillary" v="2980426438858914"/>
+    <tag k="maxspeed" v="60"/>
+    <tag k="note" v="F060387425"/>
+    <tag k="ref" v="PT_FIXO 60"/>
+    <tag k="source:maxspeed" v="https://www.mapillary.com/map/im/474875013750960 (2020-09-04)"/>
+  </node>
+  <node id="6405804904" lat="38.7262940" lon="-9.1719609"/>
+  <node id="6405804905" lat="38.7270969" lon="-9.1718830"/>
+  <node id="6405804906" lat="38.7267730" lon="-9.1719060"/>
+  <node id="6405804907" lat="38.7268759" lon="-9.1718858"/>
+  <node id="6405804908" lat="38.7272877" lon="-9.1716990"/>
+  <node id="6405804909" lat="38.7271597" lon="-9.1717157"/>
+  <node id="6405804910" lat="38.7272226" lon="-9.1717060"/>
+  <node id="6405804911" lat="38.7270884" lon="-9.1717294"/>
+  <node id="6405804912" lat="38.7277358" lon="-9.1716361"/>
+  <node id="6405804913" lat="38.7279398" lon="-9.1715014"/>
+  <node id="6405804914" lat="38.7280070" lon="-9.1714280"/>
+  <node id="6405804915" lat="38.7278685" lon="-9.1715628"/>
+  <node id="6405804916" lat="38.7281291" lon="-9.1712221"/>
+  <node id="6405804917" lat="38.7281495" lon="-9.1711724"/>
+  <node id="6405804918" lat="38.7281806" lon="-9.1712474"/>
+  <node id="6405804919" lat="38.7282127" lon="-9.1711358"/>
+  <node id="6405804920" lat="38.7284093" lon="-9.1702225"/>
+  <node id="6405804921" lat="38.7284529" lon="-9.1701218"/>
+  <node id="6405804922" lat="38.7280870" lon="-9.1714707"/>
+  <node id="6405804923" lat="38.7279180" lon="-9.1717224"/>
+  <node id="6405804924" lat="38.7277075" lon="-9.1719134"/>
+  <node id="6405804925" lat="38.7276304" lon="-9.1719379"/>
+  <node id="6405804926" lat="38.7279702" lon="-9.1718739"/>
+  <node id="6405804927" lat="38.7271107" lon="-9.1720629"/>
+  <node id="6405804937" lat="38.7264349" lon="-9.1723842"/>
+  <node id="6405804938" lat="38.7272471" lon="-9.1721128"/>
+  <node id="6405804939" lat="38.7273644" lon="-9.1720813"/>
+  <node id="6405804940" lat="38.7275802" lon="-9.1719885"/>
+  <node id="9224947334" lat="38.7254905" lon="-9.1734139"/>
+  <node id="9224947335" lat="38.7256131" lon="-9.1733468"/>
+  <node id="9224947336" lat="38.7258757" lon="-9.1732793"/>
+  <node id="9224947337" lat="38.7260313" lon="-9.1732816"/>
+  <node id="9802143808" lat="38.7274696" lon="-9.1723821">
+    <tag k="mapillary" v="777729896274019"/>
+    <tag k="maxspeed" v="60"/>
+    <tag k="traffic_sign" v="maxspeed"/>
+  </node>
+  <node id="9802143811" lat="38.7275017" lon="-9.1724831">
+    <tag k="maxspeed" v="60"/>
+    <tag k="traffic_sign" v="maxspeed"/>
+  </node>
+  <node id="11508975975" lat="38.7274144" lon="-9.1732708"/>
+  <node id="11508975976" lat="38.7274207" lon="-9.1732997"/>
+  <node id="11508975977" lat="38.7272099" lon="-9.1733560"/>
+  <node id="11508975978" lat="38.7272988" lon="-9.1731622"/>
+  <node id="11508975979" lat="38.7271890" lon="-9.1731830"/>
+  <node id="11508975980" lat="38.7270498" lon="-9.1732594"/>
+  <node id="11508975981" lat="38.7273323" lon="-9.1732762"/>
+  <way id="10073097">
+    <nd ref="21433717"/>
+    <nd ref="82779669"/>
+    <nd ref="82779671"/>
+    <nd ref="82779675"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="60"/>
+    <tag k="name" v="Eixo Norte-Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IP 7"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="19854748">
+    <nd ref="207718036"/>
+    <nd ref="11508975976"/>
+    <nd ref="3963501180"/>
+    <nd ref="11508975977"/>
+    <nd ref="207718233"/>
+    <nd ref="207718234"/>
+    <nd ref="207718235"/>
+    <nd ref="9224947337"/>
+    <nd ref="9224947336"/>
+    <nd ref="207718237"/>
+    <nd ref="9224947335"/>
+    <nd ref="9224947334"/>
+    <nd ref="82779435"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="A2 Sul;Almada;Caparica"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="2"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="19854757">
+    <nd ref="82779418"/>
+    <nd ref="207718287"/>
+    <nd ref="207718288"/>
+    <nd ref="207718289"/>
+    <nd ref="3963501181"/>
+    <nd ref="11508975978"/>
+    <nd ref="11508975979"/>
+    <nd ref="3963501179"/>
+    <nd ref="207718041"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Belém;Alcântara;Praça de Espanha"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="19854768">
+    <nd ref="205331475"/>
+    <nd ref="2449173181"/>
+    <nd ref="207718451"/>
+    <nd ref="6405804906"/>
+    <nd ref="6405804907"/>
+    <nd ref="207718452"/>
+    <nd ref="6405804905"/>
+    <nd ref="207718496"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Eixo N-S;A1 Norte;2a Circular;Sete Rios"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="19854774">
+    <nd ref="207718395"/>
+    <nd ref="207718520"/>
+    <nd ref="207718496"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Eixo N-S;A1 Norte;2a Circular;Sete Rios"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="19854778">
+    <nd ref="205331475"/>
+    <nd ref="6405804904"/>
+    <nd ref="2449173184"/>
+    <nd ref="207718525"/>
+    <nd ref="6405804911"/>
+    <nd ref="6405804909"/>
+    <nd ref="6405804910"/>
+    <nd ref="6405804908"/>
+    <nd ref="207718526"/>
+    <nd ref="207718527"/>
+    <nd ref="6405804912"/>
+    <nd ref="207718528"/>
+    <nd ref="6405804915"/>
+    <nd ref="6405804913"/>
+    <nd ref="6405804914"/>
+    <nd ref="207718530"/>
+    <nd ref="207718531"/>
+    <nd ref="6405804916"/>
+    <nd ref="6405804917"/>
+    <nd ref="207606342"/>
+    <tag k="bicycle" v="yes"/>
+    <tag k="destination" v="centro;Praça de Espanha;Campolide"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="19854843">
+    <nd ref="207719022"/>
+    <nd ref="207719108"/>
+    <nd ref="207719110"/>
+    <nd ref="207719112"/>
+    <nd ref="207719114"/>
+    <tag k="destination" v="Eixo Norte-Sul;Praça de Espanha"/>
+    <tag k="destination:ref:to" v="A 2"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="19854858">
+    <nd ref="207719156"/>
+    <nd ref="207719157"/>
+    <nd ref="207719158"/>
+    <nd ref="207719022"/>
+    <tag k="destination" v="Cascais;Monsanto;Serafina"/>
+    <tag k="destination:ref:to" v="A 5"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="19854875">
+    <nd ref="207606335"/>
+    <nd ref="6405804937"/>
+    <nd ref="207606336"/>
+    <nd ref="207606337"/>
+    <nd ref="6405804938"/>
+    <nd ref="6405804939"/>
+    <nd ref="207606338"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Praça de Espanha"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="2"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="19854879">
+    <nd ref="207718496"/>
+    <nd ref="2431032671"/>
+    <nd ref="6405804925"/>
+    <nd ref="207718454"/>
+    <nd ref="6405804926"/>
+    <nd ref="207718455"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="destination" v="Eixo N-S;A1 Norte;2a Circular;Sete Rios"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="layer" v="2"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="19854880">
+    <nd ref="207718455"/>
+    <nd ref="207718456"/>
+    <nd ref="207718457"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Eixo N-S;A1 Norte;2a Circular;Sete Rios"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="layer" v="1"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="19854891">
+    <nd ref="207719298"/>
+    <nd ref="82779667"/>
+    <nd ref="9802143808"/>
+    <nd ref="21433713"/>
+    <nd ref="2449173786"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="60"/>
+    <tag k="name" v="Eixo Norte-Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IP 7"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="21649051">
+    <nd ref="4235006323"/>
+    <nd ref="416835270"/>
+    <nd ref="207718014"/>
+    <nd ref="207718015"/>
+    <nd ref="207718017"/>
+    <nd ref="416835271"/>
+    <nd ref="207718019"/>
+    <nd ref="207718020"/>
+    <nd ref="207718021"/>
+    <nd ref="207718022"/>
+    <nd ref="207718023"/>
+    <nd ref="207718024"/>
+    <nd ref="207718025"/>
+    <nd ref="207718027"/>
+    <nd ref="207718028"/>
+    <nd ref="207718030"/>
+    <nd ref="207719156"/>
+    <tag k="description" v="Toponímia: Instituidor da Fundação Calouste Gulbenkian 1869 - 1955. Início: Praça de Espanha. Fim: Onde é cruzada pela linha da CP (Campolide)."/>
+    <tag k="destination" v="Belém;Sul;"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Calouste Gulbenkian"/>
+    <tag k="name:etymology:wikidata" v="Q345538"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="742"/>
+    <tag k="start_date" v="1966-09-19"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=742"/>
+  </way>
+  <way id="22278086">
+    <nd ref="82779413"/>
+    <nd ref="82779417"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxspeed" v="60"/>
+    <tag k="name" v="Eixo Norte-Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IP 7"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through;right"/>
+  </way>
+  <way id="22278088">
+    <nd ref="82779418"/>
+    <nd ref="9802143811"/>
+    <nd ref="82779425"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxspeed" v="60"/>
+    <tag k="name" v="Eixo Norte-Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IP 7"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="none|none|merge_to_left"/>
+  </way>
+  <way id="26557300">
+    <nd ref="82779380"/>
+    <nd ref="82779382"/>
+    <nd ref="82779389"/>
+    <nd ref="82779394"/>
+    <nd ref="82779396"/>
+    <nd ref="82779397"/>
+    <nd ref="82779398"/>
+    <nd ref="82779401"/>
+    <nd ref="82779403"/>
+    <nd ref="82779668"/>
+    <nd ref="82779413"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxheight" v="6.4"/>
+    <tag k="maxspeed" v="60"/>
+    <tag k="name" v="Eixo Norte-Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IP 7"/>
+    <tag k="shoulder" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="236957783">
+    <nd ref="207718457"/>
+    <nd ref="2449173185"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="destination" v="Eixo N-S;A1 Norte;2a Circular;Sete Rios"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="layer" v="1"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="236957784">
+    <nd ref="2449173185"/>
+    <nd ref="207718458"/>
+    <nd ref="4132684717"/>
+    <nd ref="82779675"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Eixo N-S;A1 Norte;2a Circular;Sete Rios"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lane_markings" v="yes"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="236957859">
+    <nd ref="2449173786"/>
+    <nd ref="21433714"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="60"/>
+    <tag k="maxweight:signed" v="no"/>
+    <tag k="name" v="Eixo Norte-Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IP 7"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="236957860">
+    <nd ref="21433714"/>
+    <nd ref="21433717"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="60"/>
+    <tag k="name" v="Eixo Norte-Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IP 7"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="236957861">
+    <nd ref="82779675"/>
+    <nd ref="82779677"/>
+    <nd ref="82779682"/>
+    <nd ref="82779685"/>
+    <nd ref="82779692"/>
+    <nd ref="82779693"/>
+    <nd ref="82779699"/>
+    <nd ref="82779702"/>
+    <nd ref="82779705"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxheight" v="5.9"/>
+    <tag k="maxspeed" v="60"/>
+    <tag k="name" v="Eixo Norte-Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IP 7"/>
+    <tag k="shoulder" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="236957921">
+    <nd ref="82779417"/>
+    <nd ref="239651103"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="60"/>
+    <tag k="name" v="Eixo Norte-Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IP 7"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through;right"/>
+  </way>
+  <way id="307247673">
+    <nd ref="1584882229"/>
+    <nd ref="3123414329"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="oneway" v="no"/>
+  </way>
+  <way id="393135497">
+    <nd ref="207718041"/>
+    <nd ref="207718337"/>
+    <tag k="description" v="Toponímia: Instituidor da Fundação Calouste Gulbenkian 1869 - 1955. Início: Praça de Espanha. Fim: Onde é cruzada pela linha da CP (Campolide)."/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="name" v="Avenida Calouste Gulbenkian"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="742"/>
+    <tag k="start_date" v="1966-09-19"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through;left|through"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=742"/>
+  </way>
+  <way id="393135501">
+    <nd ref="82779425"/>
+    <nd ref="4311743371"/>
+    <nd ref="207719282"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="maxspeed" v="60"/>
+    <tag k="name" v="Eixo Norte-Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IP 7"/>
+  </way>
+  <way id="393135503">
+    <nd ref="239651103"/>
+    <nd ref="82779418"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="3"/>
+    <tag k="maxspeed" v="60"/>
+    <tag k="name" v="Eixo Norte-Sul"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IP 7"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through;right"/>
+  </way>
+  <way id="393135526">
+    <nd ref="207718395"/>
+    <nd ref="207718396"/>
+    <nd ref="6405804927"/>
+    <nd ref="207718397"/>
+    <nd ref="207606338"/>
+    <tag k="destination" v="centro;Praça de Espanha;Campolide"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="424010594">
+    <nd ref="207606342"/>
+    <nd ref="207606343"/>
+    <nd ref="6405804920"/>
+    <nd ref="6405804921"/>
+    <nd ref="1584882214"/>
+    <nd ref="3123414329"/>
+    <tag k="bicycle" v="yes"/>
+    <tag k="description" v="Toponímia: Instituidor da Fundação Calouste Gulbenkian 1869 - 1955. Início: Praça de Espanha. Fim: Onde é cruzada pela linha da CP (Campolide)."/>
+    <tag k="destination" v="centro;Praça de Espanha;Campolide"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Calouste Gulbenkian"/>
+    <tag k="name:etymology:wikidata" v="Q345538"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="742"/>
+    <tag k="start_date" v="1966-09-19"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=742"/>
+  </way>
+  <way id="432168141">
+    <nd ref="207606338"/>
+    <nd ref="2431032673"/>
+    <nd ref="6405804940"/>
+    <nd ref="6405804924"/>
+    <nd ref="207606339"/>
+    <nd ref="6405804923"/>
+    <nd ref="207606340"/>
+    <nd ref="6405804922"/>
+    <nd ref="207606341"/>
+    <nd ref="6405804918"/>
+    <nd ref="6405804919"/>
+    <nd ref="207606342"/>
+    <tag k="description" v="Toponímia: Instituidor da Fundação Calouste Gulbenkian 1869 - 1955. Início: Praça de Espanha. Fim: Onde é cruzada pela linha da CP (Campolide)."/>
+    <tag k="destination" v="centro;Praça de Espanha;Campolide"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Calouste Gulbenkian"/>
+    <tag k="name:etymology:wikidata" v="Q345538"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="742"/>
+    <tag k="start_date" v="1966-09-19"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=742"/>
+  </way>
+  <way id="683367278">
+    <nd ref="3123414329"/>
+    <nd ref="1584882217"/>
+    <nd ref="207606345"/>
+    <tag k="description" v="Toponímia: Instituidor da Fundação Calouste Gulbenkian 1869 - 1955. Início: Praça de Espanha. Fim: Onde é cruzada pela linha da CP (Campolide)."/>
+    <tag k="destination" v="centro;Praça de Espanha;Campolide"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Calouste Gulbenkian"/>
+    <tag k="name:etymology:wikidata" v="Q345538"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="742"/>
+    <tag k="start_date" v="1966-09-19"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=742"/>
+  </way>
+  <way id="1207118574">
+    <nd ref="207719156"/>
+    <nd ref="207719114"/>
+    <nd ref="207718034"/>
+    <nd ref="207718036"/>
+    <tag k="description" v="Toponímia: Instituidor da Fundação Calouste Gulbenkian 1869 - 1955. Início: Praça de Espanha. Fim: Onde é cruzada pela linha da CP (Campolide)."/>
+    <tag k="destination" v="Belém;Sul;Alcântara;Almada;Caparica"/>
+    <tag k="destination:ref:to" v="A 2;IC 20"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Calouste Gulbenkian"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="742"/>
+    <tag k="start_date" v="1966-09-19"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=742"/>
+  </way>
+  <way id="1426479527">
+    <nd ref="207718036"/>
+    <nd ref="11508975975"/>
+    <nd ref="11508975981"/>
+    <nd ref="207718038"/>
+    <nd ref="11508975980"/>
+    <nd ref="207718041"/>
+    <tag k="description" v="Toponímia: Instituidor da Fundação Calouste Gulbenkian 1869 - 1955. Início: Praça de Espanha. Fim: Onde é cruzada pela linha da CP (Campolide)."/>
+    <tag k="destination" v="Belém;Alcântara;Praça de Espanha"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="horse" v="no"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Calouste Gulbenkian"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="742"/>
+    <tag k="start_date" v="1966-09-19"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=742"/>
+  </way>
+</osm>

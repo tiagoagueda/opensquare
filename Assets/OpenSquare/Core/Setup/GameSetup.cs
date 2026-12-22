@@ -62,6 +62,29 @@ namespace OpenSquare.Core.Setup
         /// people are ordinary newcomers. See FillBuildingsCommand.
         /// </summary>
         FillBuildings = 1 << 7,
+
+        /// <summary>
+        /// Rule by decree (issue #894): whatever the player's side proposes that the mayor, the assembly or a
+        /// referendum would decide is enacted at once, without the state's assets passing to the player.
+        /// </summary>
+        RuleByDecree = 1 << 8,
+
+        /// <summary>
+        /// The state's favour (issue #894): the state grants every request the mayor lobbies for at once,
+        /// without its score or money checks. The player does not become the state.
+        /// </summary>
+        StateGrantsRequests = 1 << 9,
+
+        /// <summary>
+        /// Full demand (issue #894): developers build whatever the zones allow, whatever the demand says.
+        /// </summary>
+        FullDemand = 1 << 10,
+
+        /// <summary>
+        /// Everything unlocked (issue #894): the features and assets that achievements or the scenario keep
+        /// locked are open.
+        /// </summary>
+        UnlockEverything = 1 << 11,
     }
 
     /// <summary>Which side a mode drives or runs on.</summary>
@@ -399,6 +422,18 @@ namespace OpenSquare.Core.Setup
         /// </summary>
         public bool ImportExistingCity;
 
+        /// <summary>
+        /// State challenges (issue #651, docs/ECONOMY.md "Challenges"): the
+        /// state offers goals with a reward. On by default; a scenario has them
+        /// only when it says so (<see cref="ChallengesRun"/>). Saved from
+        /// version 7 of <c>core.game</c>; older saves have them unless they are
+        /// scenarios.
+        /// </summary>
+        public bool Challenges = true;
+
+        /// <summary>Whether challenges are offered in this game: the setting, and in a scenario only when the scenario asks for them. Cheats do not turn them off.</summary>
+        public bool ChallengesRun(bool scenarioAsks) => Challenges && (Mode != GameMode.Scenario || scenarioAsks);
+
         /// <summary>Seed every random stream of the game derives from.</summary>
         public uint Seed = DefaultSeed;
 
@@ -439,6 +474,13 @@ namespace OpenSquare.Core.Setup
         /// new-game screen, changed during play by <c>SetCityNameCommand</c>.
         /// </summary>
         public string CityName = string.Empty;
+
+        /// <summary>
+        /// The country whose railway gauges the game builds to (issue #1151): the ruleset's, else the
+        /// map's, set when a new game starts (<c>RailRules.RegionCountry</c>), an ISO 3166 code; empty
+        /// for none, as in saves from before it, which keep the rules' own gauges.
+        /// </summary>
+        public string RailCountry = string.Empty;
 
         /// <summary>What the city is called: its own name, else <paramref name="mapName"/>.</summary>
         public string CityNameOr(string mapName) => string.IsNullOrEmpty(CityName) ? mapName : CityName;

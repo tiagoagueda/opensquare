@@ -23,7 +23,12 @@ namespace OpenSquare.Tests
         {
             "rail-cantilever-mast", "rail-twin-cantilever-mast", "rail-portal-2-track", "rail-portal-4-track", "rail-tension-mast",
             "tram-centre-pole", "tram-side-pole", "trolleybus-span-pole", "trolleybus-bracket-pole",
+            // Hung from walls and wires round tight tram corners (#1264), not stood on the ground.
+            "tram-wall-rosette", "tram-curve-pull-off",
         };
+
+        /// <summary>The fittings hung where the wires need them, drawn about their fixing (#1264): no foundation of their own.</summary>
+        static readonly string[] Fittings = { "tram-wall-rosette", "tram-curve-pull-off" };
 
         static string PackageFolder()
         {
@@ -71,7 +76,8 @@ namespace OpenSquare.Tests
                     Assert.That(package.Exists(path), Is.True, $"{asset.Id}: {path} is missing");
                     GltfInfo model = GltfInfo.Read(package.ReadBytes(path));
                     problems.AddRange(AssetChecks.Run(asset, model).Where(c => c.Severity != CheckSeverity.Info).Select(c => $"{asset.Id}: {c}"));
-                    Assert.That(asset.Type, Is.EqualTo(BuildingType.Utility), $"{asset.Id} is network infrastructure, like the power poles");
+                    // The fittings hung from walls and wires are props drawn by the wires, as small as they are (#1264).
+                    Assert.That(asset.Type, Is.EqualTo(Fittings.Contains(asset.Id) ? BuildingType.Prop : BuildingType.Utility), $"{asset.Id} is network infrastructure, like the power poles");
                     Assert.That(asset.Name, Is.Not.EqualTo(asset.Id), $"{asset.Id} needs an en-GB name");
                     Assert.That(asset.Description, Is.Not.Empty, $"{asset.Id} needs a description");
                 }
@@ -110,7 +116,7 @@ namespace OpenSquare.Tests
             Assert.That(a["trolleybus-span-pole"].HeightMetres, Is.EqualTo(8.5).Within(0.2));
             Assert.That(a["trolleybus-bracket-pole"].DepthMetres, Is.GreaterThanOrEqualTo(4.5), "a 4.5 m bracket");
 
-            foreach (AssetDefinition s in a.Values)
+            foreach (AssetDefinition s in a.Values.Where(s => !Fittings.Contains(s.Id)))
             {
                 Assert.That(s.UndergroundDepthMetres, Is.InRange(2.0, 3.0), $"{s.Id} stands on a 2 to 3 m foundation");
                 Assert.That(s.WidthMetres, Is.LessThan(1.0), $"{s.Id} is thin along the wires");

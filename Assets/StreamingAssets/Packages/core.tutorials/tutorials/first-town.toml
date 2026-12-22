@@ -1,6 +1,8 @@
 # The first tutorial: a road, homes and jobs, electricity and water, and a
 # town that grows. See docs/TUTORIALS.md for the keys and the statistics
-# the conditions read.
+# the conditions read. A step's "place" puts a pointer on the map (and
+# "camera = true" flies there as the step begins); its "hint" shows only when
+# the player presses the bulb on the card.
 name = "Your first town"
 description = "Lay a few streets, zone homes and jobs, bring electricity and water, and watch the town grow."
 icon = "graduation-cap"
@@ -15,24 +17,31 @@ title = "The road tool"
 text = "Open Roads on the dock and pick the road (key 1)."
 highlight = "road.straight"
 tool = "road.straight"
+hint = "The dock is the row of tiles at the bottom of the screen; the one to press is outlined in gold. Pressing 1 picks the road too."
 
 [roads]
 title = "Lay some streets"
 text = "Click where a street starts, then where it ends. Lay three streets or more, joined to each other, to make a small grid. A new generated map has a main road out of the map, named on the map: start your streets at its town end, where the grid and water connections stand. The plain town streets come with a power cable and a water main under them."
 highlight = "road.straight"
 condition = "roads_built >= 3"
+place = "start"
+camera = true
+hint = "The arrow on the map shows where the road to the outside ends. Click there to start a street, then click where it ends; the next street can start where this one ended."
 
 [homes]
 title = "Zone homes"
 text = "Open Zones and plan on the dock and pick a residential zone, then paint along your streets. Houses grow only where the zone fronts a street."
 highlight = "zone:residential"
 condition = "home_zone_cells >= 40"
+place = "zone-here"
+hint = "The arrow points beside your last street. Drag along the street with the zone picked: the cells that face it take the colour."
 
 [jobs]
 title = "Zone jobs"
 text = "People need work. Paint a zone for shops and offices or for industry along another street, a little away from the homes."
 highlight = ["zone:commercial", "zone:industrial"]
 condition = "job_zone_cells >= 20"
+hint = "Pick a zone for shops, offices or industry in the same group of the dock, then drag it along a street other than the homes' one."
 
 [power-source]
 title = "Electricity"
@@ -59,12 +68,14 @@ title = "Let time run"
 text = "Builders arrive once a zone has a street, power and water. Make time pass faster with the speed button and wait for the first building to be finished."
 highlight = "speed"
 condition = "buildings >= 1"
+hint = "Builders need a zone that fronts a street with power and water. If nothing comes, check the services in the next step's overlays, or zone a little more."
 
 [served]
 title = "Check the services"
 text = "The overlays show which buildings have electricity and water. A building that has neither is not connected to the mains under its street."
 highlight = "overlays"
 condition = "powered_buildings >= 1 and watered_buildings >= 1"
+hint = "Open the overlays and pick Electricity, then Water. A dark building is cut off: follow its street back towards the road to the outside and fill the gap with a cable or a main."
 
 [grow]
 title = "Watch the town grow"

@@ -76,7 +76,9 @@ namespace OpenSquare.Tests
             TerraformResult pad = Terraformer.GradePad(map, plot, footprint, level, TerraformContext.Game);
             Assert.That(pad.Applied, Is.True);
             Assert.That(map.DetailTileCount, Is.GreaterThan(0), "issue #129: the pad is in the detail layer");
-            Assert.That(map.Detail.SpacingAt(0f, 36f), Is.EqualTo(Terraformer.GradingDetailSpacing));
+            // Under the footprint the pad is level and layer 1 already holds it, so that detail is flat and merged back to coarse blocks (#1084); the batters beside it are detail.
+            Assert.That(map.Detail.SpacingAt(8f, 36f), Is.LessThanOrEqualTo(Terraformer.GradingDetailSpacing));
+            Assert.That(map.Detail.SpacingAt(0f, 50f), Is.EqualTo(TerrainDetail.HalfMetre), "issue #1083: the back edge, 2.4 m off the slope, at 0.5 m");
             Assert.That(pad.Cut, Is.GreaterThan(0.0), "the hill behind is cut");
             Assert.That(pad.Fill, Is.GreaterThan(0.0), "the front is filled");
             Assert.That(pad.Cut + pad.Fill, Is.EqualTo(pad.Volume).Within(1e-6));

@@ -66,6 +66,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void DatesAreInOrderAndNothingIsStillToComeAtTheDefaultStart()
         {
             foreach (AssetDefinition a in BaseAssets())

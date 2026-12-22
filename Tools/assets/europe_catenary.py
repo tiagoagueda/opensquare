@@ -7,8 +7,9 @@ core.europe-catenary: the masts, gantries and poles that carry the wires of
 electrified railways, tramways and trolleybus routes, as they stand across
 Europe: H-beam cantilever masts and portal gantries for 25 kV and 1.5/3 kV
 railways, a tension mast with its balance weights, tram poles with bracket
-arms, and trolleybus span-wire and bracket poles. Original, generic designs
-at true size.
+arms, wall rosettes and curve pull-offs that hold tram wires round tight
+corners as in Lisbon (#1264), and trolleybus span-wire and bracket poles.
+Original, generic designs at true size.
 
 Conventions
 -----------
@@ -37,6 +38,8 @@ y up, z across):
     rail-tension-mast         mast (0, 0, 0.975); contact anchor (0, 5.5, 1.675); messenger anchor (0, 6.7, 1.675)
     tram-centre-pole          pole (0, 0, 0); contact (0, 6.0, -1.6), (0, 6.0, 1.6)
     tram-side-pole            pole (0, 0, -1.975); contact (0, 6.0, 2.025)
+    tram-wall-rosette         wall (0, 0, -0.29); span wire eye (0, 0, 0.31)   (origin at the fixing, not the ground)
+    tram-curve-pull-off       contact wire (0, 0, -0.367); pull-off eye (0, 0.22, 0.393)   (origin at the fixing)
     trolleybus-span-pole      pole (0, 0, -0.125); span wire eye (0, 7.0, 0.475)
     trolleybus-bracket-pole   pole (0, 0, -2.275); twin wires (0, 5.8, 1.925), (0, 5.8, 2.525)
 
@@ -50,7 +53,6 @@ the same bytes on every run. Original work, MIT like the rest of the repository.
 """
 
 import argparse
-import math
 import os
 import shutil
 import sys
@@ -87,11 +89,12 @@ TROLLEY_SPAN = 7.0
 ATTACH = {}
 
 
-def support(id, name, description, depth_m=2.5, icon="cable"):
-    """Registers a builder: fn(m) draws it in natural coordinates and returns its attachment points (same coordinates)."""
+def support(id, name, description, depth_m=2.5, icon="cable", type="utility"):
+    """Registers a builder: fn(m) draws it in natural coordinates and returns its attachment points (same coordinates).
+    A fitting hung from a wall or a wire is a `prop` (drawn by the wires, not bought), as small as it really is."""
     def wrap(fn):
         PACK["assets"].append(dict(
-            id=id, name=name, description=description, type="utility", zones=[], storeys=1,
+            id=id, name=name, description=description, type=type, zones=[], storeys=1,
             households=0, jobs=0, visitors=0, basement_levels=0, depth_m=depth_m,
             footing=None, centred=False, icon=icon, build=fn))
         return fn
@@ -261,6 +264,40 @@ def tram_side(m):
     bracket_arm(m, 0.09, 4.3, 6.6)
     hanger(m, 0.0, 4.0, 6.6, CONTACT_TRAM)
     return {"mast": [(0.0, 0.0, 0.0)], "contact": [(0.0, CONTACT_TRAM, 4.0)]}
+
+
+# Lisbon-style fixings round tight curves (#1264): where the pavement is too narrow for a pole the span
+# wire is fixed to the building's wall by a rosette, and on a curve each pull-off (span) wire holds the
+# contact wire by a registration fitting. Neither stands on the ground: the presenter hangs them where the
+# wires need them (OverheadWirePresenter), so their origin is the fixing itself, not the ground below.
+
+@support("tram-wall-rosette", "Wall rosette for a span wire",
+         "A cast-iron rosette bolted to a building's front, with a rod insulator and a turnbuckle, that holds a span wire "
+         "where the pavement is too narrow for a pole, as round Lisbon's tight tram corners.", depth_m=0.3, type="prop")
+def tram_wall_rosette(m):
+    # The wall's face is z = 0 and the street is +Z; the fixing is at y = 0 (the presenter puts it at span-wire height).
+    m.tube("mast_paint", (0.0, 0.0, 0.0), (0.0, 0.0, 0.05), 0.17, 0.15, seg=12)        # the rosette's plate
+    for dx, dy in ((-0.1, -0.1), (0.1, -0.1), (-0.1, 0.1), (0.1, 0.1)):              # its four bolts
+        m.box("galvanised", dx - 0.015, dx + 0.015, dy - 0.015, dy + 0.015, 0.05, 0.07)
+    m.tube("mast_paint", (0.0, 0.0, 0.05), (0.0, 0.0, 0.14), 0.06, 0.045, seg=10)       # the boss
+    m.box("galvanised", -0.012, 0.012, -0.05, 0.05, 0.12, 0.2)                          # the eye
+    insulator(m, (0.0, 0.0, 0.2), (0.0, 0.0, 0.44), 0.035)
+    m.tube("galvanised", (0.0, 0.0, 0.44), (0.0, 0.0, 0.58), 0.02, 0.02, seg=6)          # turnbuckle
+    m.box("galvanised", -0.03, 0.03, -0.03, 0.03, 0.48, 0.54)
+    return {"wall": [(0.0, 0.0, 0.0)], "span": [(0.0, 0.0, 0.6)]}
+
+
+@support("tram-curve-pull-off", "Tram curve pull-off",
+         "The fitting where a pull-off wire holds a tram's contact wire round a curve: a clamp on the wire, a short "
+         "registration arm and a rod insulator towards the span wire or the wall it is pulled to.", depth_m=0.3, type="prop")
+def tram_curve_pull_off(m):
+    # The contact wire runs along X through the origin; +Z is the way the wire is pulled (the outside of the curve).
+    m.box("galvanised", -0.12, 0.12, -0.02, 0.05, -0.025, 0.025)                         # the clamp on the wire
+    m.tube("galvanised", (0.0, 0.04, 0.0), (0.0, 0.18, 0.4), 0.016, 0.016, seg=6)        # registration arm
+    m.box("galvanised", -0.03, 0.03, 0.15, 0.21, 0.37, 0.43)
+    insulator(m, (0.0, 0.18, 0.43), (0.0, 0.22, 0.7), 0.03)
+    m.box("galvanised", -0.012, 0.012, 0.19, 0.25, 0.7, 0.76)                            # the eye for the pull-off wire
+    return {"contact": [(0.0, 0.0, 0.0)], "pull": [(0.0, 0.22, 0.76)]}
 
 
 # ---------------------------------------------------------------- trolleybus

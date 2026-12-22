@@ -30,19 +30,17 @@ namespace OpenSquare.Simulation.Underground
         public static bool IsPowered(Entity segment) => !s_Powered.TryGetValue(segment, out bool on) || on;
 
         /// <summary>
-        /// Like <see cref="IsPowered"/>, by the segment's entity index (an
-        /// underground volume's owner): the tunnel's drainage pumps run on the
-        /// tunnel's own supply (issue #572).
+        /// The tunnelled segments without power at the last solve, by their
+        /// underground owner id (<see cref="UndergroundIndex.OwnerId"/>, the same on
+        /// every machine, #1077): the tunnel's drainage pumps run on the tunnel's
+        /// own supply (issue #572).
         /// </summary>
-        public static bool IsPoweredIndex(int entityIndex) => !UnpoweredIndices().Contains(entityIndex);
-
-        /// <summary>The entity indices of the tunnelled segments without power at the last solve.</summary>
-        public static HashSet<int> UnpoweredIndices()
+        public static HashSet<long> UnpoweredIds(EntityManager em)
         {
-            var dark = new HashSet<int>();
+            var dark = new HashSet<long>();
             foreach (KeyValuePair<Entity, bool> kv in s_Powered)
             {
-                if (!kv.Value) dark.Add(kv.Key.Index);
+                if (!kv.Value && em.Exists(kv.Key)) dark.Add(UndergroundIndex.OwnerId(em, kv.Key));
             }
 
             return dark;

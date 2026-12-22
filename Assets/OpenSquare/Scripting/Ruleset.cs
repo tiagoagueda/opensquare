@@ -26,7 +26,7 @@ namespace OpenSquare.Scripting
     /// owners (utilities, rail, roads), the road code (traffic) and land-use
     /// classes (zoning). Main thread only.
     /// </summary>
-    public sealed class Ruleset : IDisposable
+    public sealed partial class Ruleset : IDisposable
     {
         /// <summary>Package id + "/" + ruleset id, unique across packages.</summary>
         public string FullId { get; private set; }
@@ -210,7 +210,18 @@ namespace OpenSquare.Scripting
         public static Ruleset Load(ModPackage package, string path, in SimClock clock)
         {
             GovernanceCatalog.LoadPackage(package);
-            return FromSource(package.Id, package.ReadText(path), path, clock);
+            Ruleset ruleset = FromSource(package.Id, package.ReadText(path), path, clock);
+            try
+            {
+                ruleset.LoadChallengeFile(package, clock); // issue #651: challenges may live in a file of their own
+            }
+            catch
+            {
+                ruleset.Dispose();
+                throw;
+            }
+
+            return ruleset;
         }
 
         public static Ruleset FromSource(string packageId, string source, string chunkName, in SimClock clock)
@@ -240,9 +251,10 @@ namespace OpenSquare.Scripting
                 if (reader.Has("governance"))
                 {
                     // A hierarchy the ruleset chose must fit its elections.
+                    var elected = new HashSet<string>(r.Elections.Bodies.Select(e => e.Id), StringComparer.Ordinal);
                     foreach (Core.Politics.GovernmentBody body in r.Governance.Bodies.Where(b => b.Elections != null))
                     {
-                        if (r.Elections.Bodies.All(e => e.Id != body.Elections))
+                        if (!elected.Contains(body.Elections))
                         {
                             throw reader.Error($"governance body '{body.Id}' is elected as '{body.Elections}', which is not in elections.bodies");
                         }
@@ -273,6 +285,7 @@ namespace OpenSquare.Scripting
                 r.PublicHolidays = ReadPublicHolidays(reader);
                 r.Disasters = ReadDisasters(reader);
                 r.Earthquakes = ReadEarthquakes(reader);
+                r.ReadChallenges(reader); // issue #651 (RulesetChallenges.cs)
                 r.m_TaxDue = reader.Function("tax_due");
                 r.m_Hooks = new CalendarHooks(reader);
                 return r;
@@ -412,9 +425,10 @@ namespace OpenSquare.Scripting
             }
 
             RejectDuplicates(bodies.Select(b => b.Id), "elected body", e.Where);
+            Dictionary<string, ElectedBody> byId = bodies.ToDictionary(b => b.Id, StringComparer.Ordinal); // ids are unique now
             foreach (ElectedBody b in bodies.Where(b => b.SeatsFromBody != null))
             {
-                ElectedBody source = bodies.FirstOrDefault(o => o.Id == b.SeatsFromBody);
+                ElectedBody source = byId.TryGetValue(b.SeatsFromBody, out ElectedBody found) ? found : null;
                 if (source == null || source.SeatsFromBody != null)
                 {
                     throw e.Error($"body '{b.Id}': 'seats_from' must name another body that sets its own seats");
@@ -423,7 +437,7 @@ namespace OpenSquare.Scripting
 
             rules.Bodies = bodies;
             rules.MayorFrom = e.String("mayor_from", bodies[0].Id);
-            if (bodies.All(b => b.Id != rules.MayorFrom))
+            if (!byId.ContainsKey(rules.MayorFrom))
             {
                 throw e.Error($"'mayor_from' names no elected body: '{rules.MayorFrom}'");
             }
@@ -651,6 +665,66 @@ namespace OpenSquare.Scripting
         /// <c>motorcycle_share</c>: a share (0 to 1), or a table of a <c>default</c> and regions, each a
         /// <c>share</c> and its <c>countries</c> (ISO codes, each in one region only), as <c>axle_loads</c>.
         /// </summary>
+        /// <summary><c>tram_signals</c> (#1259): a style, or a table with a <c>default</c> and regions of countries.</summary>
+        static void ReadTramSignals(LuaTableReader t, TrafficRules rules)
+        {
+            if (!t.Has("tram_signals"))
+            {
+                return;
+            }
+
+            if (t.Raw("tram_signals").Type != LuaValueType.Table)
+            {
+                rules.TramSignals = TramStyle(t, t.String("tram_signals"));
+                return;
+            }
+
+            LuaTableReader styles = t.Table("tram_signals");
+            if (styles.Has("default"))
+            {
+                rules.TramSignals = TramStyle(styles, styles.String("default"));
+            }
+
+            var byCountry = new Dictionary<string, Core.Traffic.TramSignalStyle>(StringComparer.Ordinal);
+            foreach ((string key, LuaValue value) in styles.Entries())
+            {
+                if (key == "default")
+                {
+                    continue;
+                }
+
+                LuaTableReader region = styles.Child(value, key);
+                if (!region.Has("style") || !region.Has("countries"))
+                {
+                    throw region.Error("a tram-signal region needs 'style' and 'countries'");
+                }
+
+                Core.Traffic.TramSignalStyle style = TramStyle(region, region.String("style"));
+                foreach (string code in region.Strings("countries"))
+                {
+                    string country = code.Trim().ToUpperInvariant();
+                    if (byCountry.ContainsKey(country))
+                    {
+                        throw region.Error($"country '{country}' is in two tram-signal regions");
+                    }
+
+                    byCountry[country] = style;
+                }
+            }
+
+            rules.TramSignalsByCountry = byCountry.Count > 0 ? byCountry : null;
+        }
+
+        static Core.Traffic.TramSignalStyle TramStyle(LuaTableReader where, string name)
+        {
+            if (!Core.Traffic.TramSignalRules.TryParse(name, out Core.Traffic.TramSignalStyle style))
+            {
+                throw where.Error($"unknown tram signal style '{name}' (one of: {string.Join(", ", Core.Traffic.TramSignalRules.Names())})");
+            }
+
+            return style;
+        }
+
         static void ReadMotorcycleShares(LuaTableReader t, TrafficRules rules)
         {
             if (t.Raw("motorcycle_share").Type != LuaValueType.Table)
@@ -703,10 +777,12 @@ namespace OpenSquare.Scripting
                 EmergencySignalPreemption = t.Bool("emergency_signal_preemption", true),
                 TransitSignalPriority = t.Bool("transit_signal_priority", true), // #430
                 TramPriority = t.Bool("tram_priority", true),
+                LampJunctionReachMetres = (int)t.Integer("lamp_junction_reach", (long)Core.Roads.LampRules.DefaultJunctionReach, 0, (long)Core.Roads.LampRules.MaxJunctionReach), // #1146
                 MinDrivingAge = (int)t.Integer("min_driving_age", 18, 14, 25),
                 BloodAlcoholLimitMgPerL = (int)t.Fixed("blood_alcohol_limit", 1000, 500, 0, 5000),
             };
             ReadMotorcycleShares(t, rules); // issue #926
+            ReadTramSignals(t, rules); // #1259
             rules.NoviceBloodAlcoholLimitMgPerL = (int)t.Fixed("novice_blood_alcohol_limit", 1000, rules.BloodAlcoholLimitMgPerL, 0, 5000);
 
             // The hours a district's delivery window for lorries takes when turned on without hours (issue #182).
@@ -768,6 +844,8 @@ namespace OpenSquare.Scripting
                 rc.BusStops = c.Bool("bus_stops", !string.Equals(rc.GameClass, "motorway", StringComparison.OrdinalIgnoreCase));
                 rc.HeavySpeedLimitKmh = (int)c.Integer("heavy_speed_limit", rc.SpeedLimitKmh, 5, rc.SpeedLimitKmh);
                 rc.LorryOffsideBanFrom = (int)c.Integer("lorry_offside_ban_from", 0, 0, 8);
+                // Street lamps on new roads of the class (issue #1146); left out, the game's default for its kind.
+                rc.Lamps = c.Has("lamps") ? c.Enum<Core.Roads.LampChoice>("lamps") : (Core.Roads.LampChoice?)null;
                 // Limits for bus lanes and tram track on roads of the class (issue #923); 0, the default, is the road's.
                 rc.BusLaneSpeedLimitKmh = (int)c.Integer("bus_lane_speed_limit", 0, 0, 200);
                 rc.TramSpeedLimitKmh = (int)c.Integer("tram_speed_limit", 0, 0, 200);
@@ -783,6 +861,19 @@ namespace OpenSquare.Scripting
                     rc.MinCurveRadiusCm = match.Key != 0 ? match.Value : radii.Count > 0 ? radii.Last().Value : 0;
                 }
 
+                // Slip roads of the class (issue #1244): their own grade, design speed and curve; left out, the class's grade and the game's link speed.
+                rc.LinkMaxGradeBp = (int)c.Fixed("link_max_grade", 10_000, 0, 0, 5_000);
+                rc.LinkDesignSpeedKmh = (int)c.Integer("link_design_speed", 0, 0, 300);
+                if (c.Has("link_min_curve_radius"))
+                {
+                    rc.LinkMinCurveRadiusCm = c.Fixed("link_min_curve_radius", 100, 0, 0, 10_000_000);
+                }
+                else if (rc.LinkDesignSpeedKmh > 0)
+                {
+                    // As the class's: the radius for the link's design speed, or the next faster speed listed.
+                    KeyValuePair<long, long> linkMatch = radii.FirstOrDefault(p => p.Key >= rc.LinkDesignSpeedKmh);
+                    rc.LinkMinCurveRadiusCm = linkMatch.Key != 0 ? linkMatch.Value : radii.Count > 0 ? radii.Last().Value : 0;
+                }
                 classes.Add(rc);
             }
 
@@ -1097,7 +1188,8 @@ namespace OpenSquare.Scripting
         /// The <c>transit</c> table: <c>fares</c>, how people choose a mode
         /// (<c>mode_choice</c>), taxi licences and the meter (<c>taxis</c>, issue #184), bike and
         /// scooter sharing (<c>bike_share</c>, issue #175), the <c>operators</c> lines can have and the
-        /// <c>default_operator</c> of each mode, and <c>max_wait_minutes</c>.
+        /// <c>default_operator</c> of each mode, <c>max_wait_minutes</c>, and where lines call on their way back
+        /// (<c>way_back_stop_m</c>, <c>own_side_detour_seconds</c>, #1321).
         /// Money in euros, discounts as fractions (0.5 is half price). Every
         /// entry is optional; what is left out keeps the defaults of
         /// <see cref="Core.Transit.TransitRules.Default"/>.
@@ -1113,6 +1205,8 @@ namespace OpenSquare.Scripting
 
             const long MaxCents = 100_000_000;   // €1 million
             rules.MaxWaitSeconds = (int)t.Integer("max_wait_minutes", rules.MaxWaitSeconds / 60, 1, 240) * 60;
+            rules.WayBackStopMetres = t.Integer("way_back_stop_m", (long)rules.WayBackStopMetres, 0, 400); // #1321
+            rules.OwnSideDetourSeconds = (int)t.Integer("own_side_detour_seconds", rules.OwnSideDetourSeconds, 0, 3600);
 
             LuaTableReader f = t.Table("fares");
             if (f != null)
@@ -1132,6 +1226,7 @@ namespace OpenSquare.Scripting
                     ChildDiscountBp = (int)f.Fixed("child_discount", 10_000, d.ChildDiscountBp, 0, 10_000),
                     StudentDiscountBp = (int)f.Fixed("student_discount", 10_000, d.StudentDiscountBp, 0, 10_000),
                     SeniorDiscountBp = (int)f.Fixed("senior_discount", 10_000, d.SeniorDiscountBp, 0, 10_000),
+                    ParkAndRideTicketCents = f.Fixed("park_and_ride", 100, d.ParkAndRideTicketCents, 0, MaxCents),
                 };
             }
 
@@ -1836,20 +1931,133 @@ namespace OpenSquare.Scripting
                 rules.SetDualGauges(pairs);
             }
 
+            int NamedGauge(LuaTableReader table, string field, string word) =>
+                rules.TryParseGauge(word, out int mm) ? mm : throw table.Error($"'{field}' must name gauges ({string.Join(", ", rules.Gauges.Select(g => g.name))}) or millimetres, not \"{LuaData.Clip(word)}\"");
+
+            // Gauges offered to kinds with no other_gauges (#1151); a ruleset that names its gauges but not these offers every one, as before.
+            if (t.Has("offered_gauges"))
+            {
+                rules.SetOfferedGauges(t.Strings("offered_gauges").Select(w => NamedGauge(t, "offered_gauges", w)).Distinct().ToList());
+            }
+            else if (gauges != null)
+            {
+                rules.SetOfferedGauges(null);
+            }
+
+            // Families of gauges whose trains run on each other's track (#1151): gauge_families = { "russian+finnish", "standard+1432+1445" }.
+            if (t.Has("gauge_families"))
+            {
+                var families = new List<int[]>();
+                var seen = new HashSet<int>();
+                foreach (string family in t.Strings("gauge_families"))
+                {
+                    int[] members = family.Split('+').Select(w => NamedGauge(t, "gauge_families", w)).Distinct().ToArray();
+                    if (members.Length < 2)
+                    {
+                        throw t.Error($"'gauge_families' entries name two or more gauges joined by +, such as \"russian+finnish\", not \"{LuaData.Clip(family)}\"");
+                    }
+
+                    foreach (int mm in members)
+                    {
+                        if (!seen.Add(mm)) throw t.Error($"gauge {mm} mm is in two 'gauge_families'");
+                    }
+
+                    families.Add(members);
+                }
+
+                rules.SetGaugeFamilies(families);
+            }
+
+            // Loading gauges by family (#1151): loading_gauges = { russian = { width = 3.75, height = 5.3 } }, metres; replaces the defaults.
+            LuaTableReader loading = t.Table("loading_gauges");
+            if (loading != null)
+            {
+                var list = new List<Core.Rail.LoadingGauge>();
+                foreach ((string key, LuaValue value) in loading.Entries())
+                {
+                    LuaTableReader lt = loading.Child(value, key);
+                    if (!lt.Has("width") || !lt.Has("height")) throw lt.Error("a loading gauge needs 'width' and 'height' in metres");
+                    list.Add(new Core.Rail.LoadingGauge
+                    {
+                        GaugeMm = NamedGauge(loading, "loading_gauges", key),
+                        Width = lt.Fixed("width", 1000, 0, 1_000, 6_000) / 1000.0,
+                        Height = lt.Fixed("height", 1000, 0, 1_000, 9_000) / 1000.0,
+                    });
+                }
+
+                rules.SetLoadingGauges(list);
+            }
+
+            // Regions with gauges of their own (#1151): regions = { russian = { countries = { "RU" }, heavy = "russian", offered = { "finnish" },
+            // dual_gauge = { "russian+standard" } } }. A game takes its country's when it starts; each country in one region only.
+            LuaTableReader regionTable = t.Table("regions");
+            if (regionTable != null)
+            {
+                var regions = new List<Core.Rail.GaugeRegion>();
+                var countries = new HashSet<string>(StringComparer.Ordinal);
+                foreach ((string key, LuaValue value) in regionTable.Entries())
+                {
+                    LuaTableReader rt = regionTable.Child(value, key);
+                    if (!rt.Has("countries")) throw rt.Error("a gauge region needs its 'countries'");
+                    var region = new Core.Rail.GaugeRegion { Key = key };
+                    var codes = new List<string>();
+                    foreach (string code in rt.Strings("countries"))
+                    {
+                        string c = Core.Rail.RailRules.CleanCountry(code);
+                        if (c.Length == 0) throw rt.Error($"'countries' must be ISO 3166 codes such as \"RU\", not \"{LuaData.Clip(code)}\"");
+                        if (!countries.Add(c)) throw rt.Error($"country '{c}' is in two gauge regions");
+                        codes.Add(c);
+                    }
+
+                    region.Countries = codes.ToArray();
+                    region.Offered = rt.Strings("offered").Select(w => NamedGauge(rt, "offered", w)).Distinct().ToArray();
+                    var regionPairs = new List<(int, int)>();
+                    foreach (string pair in rt.Strings("dual_gauge"))
+                    {
+                        string[] parts = pair.Split('+');
+                        if (parts.Length != 2 || !rules.TryParseGauge(parts[0], out int first) || !rules.TryParseGauge(parts[1], out int second) || first == second)
+                        {
+                            throw rt.Error($"'dual_gauge' entries name two different gauges joined by +, such as \"russian+standard\", not \"{LuaData.Clip(pair)}\"");
+                        }
+
+                        regionPairs.Add((first, second));
+                    }
+
+                    region.DualGauges = regionPairs.ToArray();
+                    foreach ((string field, LuaValue _) in rt.Entries())
+                    {
+                        if (field == "countries" || field == "offered" || field == "dual_gauge") continue;
+                        if (!kinds.TryGetValue(field, out Core.Rail.RailKind kind))
+                        {
+                            throw rt.Error($"unknown entry '{LuaData.Clip(field)}' (expected countries, offered, dual_gauge, {string.Join(", ", kinds.Keys)})");
+                        }
+
+                        region.KindGauges.Add((kind, Gauge(rt, field, 0)));
+                    }
+
+                    regions.Add(region);
+                }
+
+                rules.SetRegions(regions);
+            }
+
             // Rack systems (#427): rack_systems = { abt = { max_grade = 0.25, speed = 30, cost_premium = 0 }, locher = {...} }, retuning or adding.
             LuaTableReader racks = t.Table("rack_systems");
             if (racks != null)
             {
                 var systems = new List<Core.Rail.RackSystemRules>();
                 foreach (Core.Rail.RackSystemRules known in rules.RackSystems) systems.Add(known.Clone());
+                var systemsByKey = new Dictionary<string, Core.Rail.RackSystemRules>(StringComparer.Ordinal);
+                foreach (Core.Rail.RackSystemRules rack in systems) systemsByKey.TryAdd(rack.Key, rack); // the first of a key, as Find gave
                 foreach ((string key, LuaValue value) in racks.Entries())
                 {
                     LuaTableReader rt = racks.Child(value, key);
-                    Core.Rail.RackSystemRules rs = systems.Find(x => x.Key == key);
+                    Core.Rail.RackSystemRules rs = systemsByKey.TryGetValue(key, out Core.Rail.RackSystemRules knownRack) ? knownRack : null;
                     if (rs == null)
                     {
                         rs = new Core.Rail.RackSystemRules { Key = key, Name = rt.Has("name") ? rt.String("name") : key, MaxGrade = 0.25f, RackSpeed = 30f / 3.6f };
                         systems.Add(rs);
+                        systemsByKey[key] = rs;
                     }
 
                     rs.MaxGrade = rt.Fixed("max_grade", 10_000, (long)Math.Round(rs.MaxGrade * 10_000), 1, 5_000) / 10_000f;
@@ -1868,6 +2076,8 @@ namespace OpenSquare.Scripting
             {
                 var regions = new List<Core.Rail.AxleLoadRegion>();
                 foreach (Core.Rail.AxleLoadRegion known in rules.AxleLoads) regions.Add(known.Clone());
+                var regionsByKey = new Dictionary<string, Core.Rail.AxleLoadRegion>(StringComparer.Ordinal);
+                foreach (Core.Rail.AxleLoadRegion r in regions) regionsByKey.TryAdd(r.Key, r);
                 rules.DefaultAxleTonnes = axles.Fixed("default", 10, (long)Math.Round(rules.DefaultAxleTonnes * 10), 50, 500) / 10.0;
                 foreach ((string key, LuaValue value) in axles.Entries())
                 {
@@ -1877,7 +2087,7 @@ namespace OpenSquare.Scripting
                     }
 
                     LuaTableReader at = axles.Child(value, key);
-                    Core.Rail.AxleLoadRegion region = regions.Find(x => x.Key == key);
+                    Core.Rail.AxleLoadRegion region = regionsByKey.TryGetValue(key, out Core.Rail.AxleLoadRegion knownRegion) ? knownRegion : null;
                     if (region == null)
                     {
                         if (!at.Has("tonnes") || !at.Has("countries"))
@@ -1887,6 +2097,7 @@ namespace OpenSquare.Scripting
 
                         region = new Core.Rail.AxleLoadRegion { Key = key };
                         regions.Add(region);
+                        regionsByKey[key] = region;
                     }
 
                     region.Tonnes = at.Fixed("tonnes", 10, (long)Math.Round(region.Tonnes * 10), 50, 500) / 10.0;
@@ -1897,6 +2108,40 @@ namespace OpenSquare.Scripting
                 }
 
                 rules.SetAxleLoads(regions);
+            }
+
+            // Guided tram lines OpenStreetMap does not tag (#1282): guided_lines = { paris_t5 = { lat = 48.96, lon = 2.374, radius = 4, lines = { "T5" } } },
+            // retuning a known line (enabled = false takes it out) or adding one; a line left out stays.
+            LuaTableReader guidedLines = t.Table("guided_lines");
+            if (guidedLines != null)
+            {
+                var lines = new List<Core.Rail.GuidedLine>();
+                foreach (Core.Rail.GuidedLine known in rules.KnownGuidedLines) lines.Add(known.Clone());
+                foreach ((string key, LuaValue value) in guidedLines.Entries())
+                {
+                    LuaTableReader gt = guidedLines.Child(value, key);
+                    Core.Rail.GuidedLine line = lines.Find(l => l.Key == key);
+                    if (line == null)
+                    {
+                        if (!gt.Has("lat") || !gt.Has("lon")) throw gt.Error("a guided line needs the place it is in: 'lat' and 'lon' in degrees");
+                        line = new Core.Rail.GuidedLine { Key = key };
+                        lines.Add(line);
+                    }
+
+                    line.Enabled = gt.Bool("enabled", line.Enabled);
+                    line.Latitude = gt.Fixed("lat", 1_000_000, (long)Math.Round(line.Latitude * 1_000_000), -90_000_000, 90_000_000) / 1_000_000.0;
+                    line.Longitude = gt.Fixed("lon", 1_000_000, (long)Math.Round(line.Longitude * 1_000_000), -180_000_000, 180_000_000) / 1_000_000.0;
+                    line.RadiusKm = gt.Fixed("radius", 1000, (long)Math.Round(line.RadiusKm * 1000), 100, 200_000) / 1000.0;
+                    if (gt.Has("lines")) line.Lines = gt.Strings("lines").ToArray();
+                    if (gt.Has("names")) line.Names = gt.Strings("names").ToArray();
+                    if (gt.Has("operators")) line.Operators = gt.Strings("operators").ToArray();
+                    if (line.Enabled && line.Lines.Length + line.Names.Length + line.Operators.Length == 0)
+                    {
+                        throw gt.Error("a guided line needs 'lines', 'names' or 'operators' to know its track by");
+                    }
+                }
+
+                rules.SetGuidedLines(lines);
             }
 
             // Freight handling (#919): freight_handling = { bulk = { wagon_s = 10, per_tonne_s = 0.25 }, ... }, by cargo kind,
@@ -1939,7 +2184,7 @@ namespace OpenSquare.Scripting
             rules.NarrowGaugeMinRadius = t.Integer("narrow_gauge_min_radius", (long)Math.Round(rules.NarrowGaugeMinRadius), 10, 2000);
 
             const long MaxCents = 100_000_000_000;
-            var general = new HashSet<string>(StringComparer.Ordinal) { "third_rail_max_speed", "gauges", "dual_gauge", "dual_gauge_premium", "dual_gauge_max_speed", "narrow_gauge_max_speed", "narrow_gauge_min_radius", "rack_systems", "axle_loads", "freight_handling" };
+            var general = new HashSet<string>(StringComparer.Ordinal) { "third_rail_max_speed", "gauges", "dual_gauge", "dual_gauge_premium", "dual_gauge_max_speed", "narrow_gauge_max_speed", "narrow_gauge_min_radius", "rack_systems", "axle_loads", "freight_handling", "offered_gauges", "gauge_families", "guided_lines", "loading_gauges", "regions" };
             foreach ((string key, LuaValue value) in t.Entries())
             {
                 if (general.Contains(key))
@@ -2022,6 +2267,9 @@ namespace OpenSquare.Scripting
                     Electrifications = ReadElectrifications(c, d.Electrifications),
                     PoweredGuideway = c.Bool("powered_guideway", d.PoweredGuideway),
                     LevelCrossings = c.Bool("level_crossings", d.LevelCrossings),
+                    ReturnRail = c.Bool("return_rail", d.ReturnRail),   // a fourth rail on its third-rail track (#1150)
+                    ThirdRailSide = ReadThirdRailSide(c, d.ThirdRailSide),   // which side of a double track its conductor rail lies (#1177)
+                    ThirdRailFootCrossings = c.Bool("foot_crossings", d.ThirdRailFootCrossings),   // footpaths across its third-rail track, the rail gapped (#1150)
                     MaxTracks = (int)c.Integer("max_tracks", d.MaxTracks, 1, 4),
                     AlsoRunsOn = ReadKinds(c, "also_runs_on", d.AlsoRunsOn),
                     JoinsWith = ReadKinds(c, "joins_with", d.JoinsWith),   // interchanges the rail editor allows (#433)
@@ -2046,6 +2294,25 @@ namespace OpenSquare.Scripting
                     }
 
                     return list.Count == 0 ? throw table.Error("'electrification' must name at least one") : list.Distinct().ToArray();
+                }
+
+                Core.Rail.ThirdRailPlacement ReadThirdRailSide(LuaTableReader table, Core.Rail.ThirdRailPlacement fallback)
+                {
+                    if (!table.Has("third_rail_side"))
+                    {
+                        return fallback;
+                    }
+
+                    string word = table.String("third_rail_side");
+                    return word switch
+                    {
+                        "outer" => Core.Rail.ThirdRailPlacement.Outer,
+                        "inner" => Core.Rail.ThirdRailPlacement.Inner,
+                        "left" => Core.Rail.ThirdRailPlacement.Left,
+                        "right" => Core.Rail.ThirdRailPlacement.Right,
+                        "away-from-platform" => Core.Rail.ThirdRailPlacement.AwayFromPlatform,
+                        _ => throw table.Error($"'third_rail_side' must be outer, inner, left, right or away-from-platform, not \"{word}\""),
+                    };
                 }
 
                 Core.Rail.RailKind[] ReadKinds(LuaTableReader table, string field, Core.Rail.RailKind[] fallback)

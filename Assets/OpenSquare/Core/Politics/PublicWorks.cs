@@ -97,7 +97,7 @@ namespace OpenSquare.Core.Politics
             {
                 Kind = Decisions.Works,
                 Title = "Public works: {0}, for {1}",
-                TitleArgs = new object[] { new LocalText(string.IsNullOrEmpty(whatEnglish) ? "Public building" : whatEnglish), MunicipalBudget.Money(cost) },
+                TitleArgs = new object[] { new LocalText(string.IsNullOrEmpty(whatEnglish) ? "Public building" : whatEnglish), LocalText.Money(cost) },
                 CostCents = cost,
                 HasLocation = true,
                 Location = new MapPoint((int)Math.Round(x), (int)Math.Round(z)),

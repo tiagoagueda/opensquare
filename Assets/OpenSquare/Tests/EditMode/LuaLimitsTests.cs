@@ -131,6 +131,41 @@ namespace OpenSquare.Tests
             Stopped(lua, source, LuaStop.Instructions);
         }
 
+        // #1048: a '[...]' set as long as the subject was read for every position at no charge.
+        const string LongSet = "local s = string.rep('b', 2^20) local p = '[' .. string.rep('a', 2^20 - 4) .. ']' "; // room for '%f' or one more item
+
+        [TestCase(LongSet + "return string.find(s, p)")]
+        [TestCase(LongSet + "return string.match(s, p .. 'x')")]
+        [TestCase(LongSet + "return string.gsub(s, p, '')")]
+        [TestCase(LongSet + "return string.find(s, '%f' .. p)")]
+        [TestCase(LongSet + "for i = 1, 4 do pcall(string.find, s, p) end")]
+        public void LongBracketSetsAreBudgeted(string source)
+        {
+            var lua = new Vm();
+            lua.Budget.WallClockMs = 0; // the step count alone must stop it
+            Stopped(lua, source, LuaStop.Instructions);
+        }
+
+        [Test]
+        public void TheWatchdogStopsALongMatch()
+        {
+            var lua = new Vm();
+            lua.Budget.InstructionBudget = int.MaxValue;
+            lua.Budget.WallClockMs = 50;
+            ScriptException e = Stopped(lua, LongSet + "return string.find(s, p)", LuaStop.WallClock);
+            Assert.That(e.Message, Does.Contain("50 ms"));
+        }
+
+        [Test]
+        public void BracketSetsStillMatch()
+        {
+            var lua = new Vm();
+            Assert.That(lua.Show("return string.find('hello_world 42', '[%w_]+')"), Is.EqualTo("1|11"));
+            Assert.That(lua.Show("return string.match('key = value', '^([^=%s]+)%s*=%s*(.-)$')"), Is.EqualTo("key|value"));
+            Assert.That(lua.Show("return string.find('a]b', '[]]')"), Is.EqualTo("2|2"));
+            Assert.That(lua.Show("return string.gsub('THE (quick) fox', '%f[%a]%a+', 'w')"), Is.EqualTo("w (w) w|3"));
+        }
+
         [TestCase("return string.rep('x', 2^30)", "rep")]
         [TestCase("return ('ab'):rep(2^20)", "rep")]
         [TestCase("return string.rep('x', 2^19, string.rep('y', 4))", "rep")]
@@ -341,6 +376,135 @@ namespace OpenSquare.Tests
             Assert.That(shared, Is.LessThan(1000L * 300), "a table held three times counts once");
             lua.Run("local up = {} for i = 1, 100000 do up[i] = i end function holder() return up end");
             Assert.That(LuaMemory.Estimate(lua.State) - full - shared, Is.GreaterThan(3_000_000), "upvalues count");
+        }
+
+        // ---- #1064: host work and short coroutines are charged too ----
+
+        [Test]
+        public void ShortCoroutinesAreCounted()
+        {
+            // F32: every body ends before the hook would fire in its own coroutine.
+            var lua = new Vm();
+            lua.Budget.InstructionBudget = 200_000;
+            lua.Budget.WallClockMs = 0; // the count alone must stop it
+            Stopped(lua, @"
+                local function leaf() for i = 1, 300 do end end
+                local function n1() for i = 1, 140 do coroutine.wrap(leaf)() end end
+                local function n2() for i = 1, 140 do coroutine.wrap(n1)() end end
+                local function n3() for i = 1, 140 do coroutine.wrap(n2)() end end
+                coroutine.wrap(n3)()", LuaStop.Instructions);
+            Stopped(lua, "for i = 1, 1e9 do coroutine.resume(coroutine.create(function() end)) end", LuaStop.Instructions);
+        }
+
+        [Test]
+        public void SortedPairsChargesItsSort()
+        {
+            // F43: a big table sorted again and again, a few instructions a call.
+            var lua = new Vm();
+            lua.Budget.WallClockMs = 0;
+            Stopped(lua, "local big = {} for i = 1, 200000 do big[i] = i end for i = 1, 100000 do sortedpairs(big) end", LuaStop.Instructions);
+        }
+
+        [TestCase("local s = string.rep('x', 2^20) local t = {} for i = 1, 1000000 do t[i] = s:sub(2) end")]
+        [TestCase("local s = string.rep('x', 2^20) for i = 1, 1000000 do local u = s:upper() end")]
+        [TestCase("local s = string.rep('x', 2^20) for i = 1, 1000000 do local u = s:reverse() end")]
+        [TestCase("local s = string.rep('x', 2^16) local t = {} for i = 1, 1000000 do t[i] = { s:byte(1, -1) } end")]
+        [TestCase("local big = {} for i = 1, 100000 do big[i] = i end local t = {} for i = 1, 1000000 do t[i] = { table.unpack(big) } end")]
+        [TestCase("local big = {} for i = 1, 100000 do big[i] = i end for i = 1, 1000000 do table.insert(big, 1, i) table.remove(big, 1) end")]
+        [TestCase("local big = {} for i = 1, 100000 do big[i] = -i end for i = 1, 1000000 do table.sort(big) end")]
+        public void TheInterpretersOwnCopiesAreCharged(string source)
+        {
+            // F51: each call copies a megabyte for a few instructions.
+            var lua = new Vm();
+            lua.Budget.WallClockMs = 0;
+            var watch = Stopwatch.StartNew();
+            var e = Assert.Throws<ScriptException>(() => lua.Run(source));
+            Assert.That(e.Stop, Is.EqualTo(LuaStop.Instructions).Or.EqualTo(LuaStop.Characters), e.Message);
+            Assert.That(watch.ElapsedMilliseconds, Is.LessThan(20_000), "stopped in good time");
+        }
+
+        [Test]
+        public void UnpackRefusesAHugeRange()
+        {
+            var lua = new Vm();
+            var e = Assert.Throws<ScriptException>(() => lua.Run("return table.unpack({}, 1, 1e8)"));
+            Assert.That(e.Message, Does.Contain("unpack"));
+            var watch = Stopwatch.StartNew();
+            Outcome(lua, "return select('#', table.unpack(setmetatable({}, { __len = function() return 1e8 end })))");
+            Assert.That(watch.ElapsedMilliseconds, Is.LessThan(5_000), "a lying __len cannot make it push 10^8 values");
+        }
+
+        [Test]
+        public void FormatSeesWhatTostringReturns()
+        {
+            // F74: %s of a table whose __tostring returns a megabyte.
+            var lua = new Vm();
+            var e = Assert.Throws<ScriptException>(() => lua.Run(@"
+                local big = string.rep('x', 2^20)
+                local o = setmetatable({}, { __tostring = function() return big end })
+                local a = {} for i = 1, 200 do a[i] = o end
+                return string.format(string.rep('%s', 200), table.unpack(a))"));
+            Assert.That(e.Message, Does.Contain("format").And.Contain("at most"));
+            Assert.That(lua.Show("return string.format('<%s>', setmetatable({}, { __tostring = function() return 'me' end }))"), Is.EqualTo("<me>"));
+        }
+
+        [Test]
+        public void KeptIteratorsCountInTheEstimate()
+        {
+            // F44: iterators that pin a fresh 2 MB string or a big key list.
+            var lua = new Vm();
+            long empty = LuaMemory.Estimate(lua.State);
+            lua.Run("keep = {} for i = 1, 8 do keep[#keep + 1] = string.gmatch(string.rep('x', 2^20 - i), 'x') end");
+            Assert.That(LuaMemory.Estimate(lua.State) - empty, Is.GreaterThan(8L << 20), "eight 2 MB subjects");
+            long before = LuaMemory.Estimate(lua.State);
+            lua.Run("local big = {} for i = 1, 100000 do big['k' .. i] = i end held = sortedpairs(big)");
+            Assert.That(LuaMemory.Estimate(lua.State) - before, Is.GreaterThan(3_000_000), "the table and its keys");
+        }
+
+        [Test]
+        public void ALongEntryIsMeasuredWhileItRuns()
+        {
+            // F51: memory was measured only after the entry.
+            var lua = new Vm();
+            lua.Budget.MemoryCap = 4 << 20;
+            lua.Budget.WallClockMs = 0;
+            ScriptException e = Stopped(lua, "local t = {} for i = 1, 4000000 do t[i] = i end", LuaStop.Memory);
+            Assert.That(e.Message, Does.Contain("MB"));
+            Assert.That(lua.Show("return 1"), Is.EqualTo("1"), "the state still answers; its owner rebuilds it");
+            lua.Run("local t = {} for i = 1, 100000 do t[i] = i end");
+        }
+
+        [Test]
+        public void TheChargedBuiltInsAnswerAsTheInterpretersOwn()
+        {
+            string[] cases =
+            {
+                "return ('hello'):sub(2, 3), ('hello'):sub(-3), ('hello'):sub(0), ('hello'):sub(4, 2), ('hello'):sub(-100, 100), string.sub(12345, 2, 3)",
+                "return ('Hi'):upper(), ('Hi'):lower(), ('abc'):reverse()",
+                "return ('abc'):byte(), ('abc'):byte(1, -1), ('abc'):byte(10), ('abc'):byte(-1)",
+                "return string.char(72, 105)",
+                "return table.unpack({ 1, 2, 3 }), table.unpack({ 1, 2, 3 }, 2), table.unpack({ 1, 2, 3 }, 2, 3)",
+                "local t = table.pack(1, nil, 3) return t.n, t[1], t[3]",
+                "local t = { 1, 2, 3 } table.insert(t, 4) table.insert(t, 1, 0) return table.concat(t, ',')",
+                "local t = { 1, 2, 3 } local a = table.remove(t) local b = table.remove(t, 1) return a, b, table.concat(t, ',')",
+                "local t = { 3, 1, 2 } table.sort(t) local u = { 'b', 'c', 'a' } table.sort(u, function(x, y) return x > y end) return table.concat(t, ','), table.concat(u, ',')",
+                "local co = coroutine.create(function(a) local b = coroutine.yield(a + 1) return b * 2 end) local _, x = coroutine.resume(co, 1) local _, y = coroutine.resume(co, 5) return x, y, coroutine.status(co)",
+                "return pcall(string.sub)",
+                "return pcall(table.insert, {}, 'x', 1)",
+            };
+
+            var own = new Vm(safe: false);
+            var safe = new Vm();
+            foreach (string c in cases)
+            {
+                string expected = Outcome(own, c), actual = Outcome(safe, c);
+                if (expected.StartsWith("false|") && actual.StartsWith("false|"))
+                {
+                    continue; // both refuse; the wording may differ
+                }
+
+                Assert.That(actual, Is.EqualTo(expected), c);
+            }
         }
 
         // ---- #513: sortedpairs has a fixed order for every key it accepts ----

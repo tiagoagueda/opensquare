@@ -17,14 +17,20 @@ namespace OpenSquare.Simulation.Roads
     /// (version 6, issue #160) the player's lane rules (lane connections, turn bans); per node (version 7,
     /// #430) its transit priority setting, and per arm its turn-on-red sign (#563); per segment (version 8, #435)
     /// whether its street lamps are off (older saves load every road lit); per segment (version 9, #585) the left kerb's own
-    /// parking layout when the two kerbs differ (older saves have one layout per road). Kept apart from core.roads so each can change on its own;
+    /// parking layout when the two kerbs differ (older saves have one layout per road); per node (version 10, #1147) the size of
+    /// railway switch the player chose (older saves: the game's); per segment (version 11, #1139, #1150) the centre line the player chose
+    /// and whether its third-rail track has a return rail (older saves: the rules' line, no return rail); per segment (version 12, #1146) its
+    /// street lamps as lit, dark or automatic, in the byte that held "lamps off" (older saves: lit or dark, as they were); per segment (version 13,
+    /// #1244) whether it is a slip road, an OSM <c>*_link</c> way (older saves: none is). Version 14 (#1307) writes the track's gauge in real
+    /// millimetres, 0 for a central guide rail; before it, 0 was standard gauge and 1 the guide rail (<see cref="Core.Rail.TrackGauges.FromSaved"/>). Whose movement
+    /// a player's stage lets go (#1296) is in the byte of its "gives way", with no version of its own (older saves: cars and trams together). Kept apart from core.roads so each can change on its own;
     /// read after it, since it refers to its nodes and segments.
     /// </summary>
     [SaveSection]
     public sealed class JunctionSaveSection : SaveSection
     {
         public override string Id => "core.junctions";
-        public override int Version => 9;
+        public override int Version => Core.Rail.TrackGauges.SavedMillimetresVersion;
         public override int Order => 101;
 
         public override void Write(SaveWriter w)
@@ -56,6 +62,7 @@ namespace OpenSquare.Simulation.Roads
                 w.Out.Write(s.TollServiceMs);
                 w.Out.Write((byte)s.Mode); // version 5
                 w.Out.Write((byte)s.TransitPriority); // version 7 (#430)
+                w.Out.Write(s.SwitchSize); // version 10 (#1147)
 
                 var arms = new List<JunctionArmSetting>();
                 if (em.HasBuffer<JunctionArmSetting>(node))
@@ -94,7 +101,7 @@ namespace OpenSquare.Simulation.Roads
                     w.WriteEntity(m.From);
                     w.WriteEntity(m.To);
                     w.Out.Write(m.Crossing);
-                    w.Out.Write(m.Yield);
+                    w.Out.Write((byte)((m.Yield ? 1 : 0) | (byte)m.Traffic << 1)); // giving way (a bool before #1296, so its 0 and 1 read the same), and above it whose movement
                 }
 
                 // Version 6: the player's lane rules (issue #160), on roads still there.
@@ -117,8 +124,9 @@ namespace OpenSquare.Simulation.Roads
                 if (em.HasComponent<RoadCrossSectionInfo>(segment))
                 {
                     RoadCrossSectionInfo info = em.GetComponentData<RoadCrossSectionInfo>(segment);
-                    if (info.Overhead != OverheadWires.None || info.TrackGaugeMm != 0 || !info.Kerb.Equals(default(KerbParking)) ||
-                        info.NoiseWalls != NoiseWallSides.None || info.Unlit || info.KerbPerSide)
+                    if (info.Overhead != OverheadWires.None || Core.Rail.TrackGauges.NeedsSaving(info.TrackGaugeMm) || !info.Kerb.Equals(default(KerbParking)) ||
+                        info.NoiseWalls != NoiseWallSides.None || info.Lamps != LampChoice.Lit || info.KerbPerSide ||
+                        info.CentreLine != Core.Roads.Markings.CentreLineChoice.Auto || info.ReturnRail || info.Link)
                     {
                         wired.Add(segment);
                     }
@@ -131,17 +139,24 @@ namespace OpenSquare.Simulation.Roads
                 w.WriteEntity(segment);
                 RoadCrossSectionInfo info = em.GetComponentData<RoadCrossSectionInfo>(segment);
                 w.Out.Write((byte)info.Overhead);
-                w.Out.Write(info.TrackGaugeMm);
+                w.Out.Write(Core.Rail.TrackGauges.ToSaved(info.TrackGaugeMm)); // version 14 (#1307): real millimetres
                 WriteKerb(w, info.Kerb);
                 w.Out.Write((byte)info.NoiseWalls);
                 w.Out.Write(info.NoiseWallHeight);
-                w.Out.Write(info.Unlit);
+                // Version 8 (#435) wrote "lamps off" as a bool here; version 12 (#1146) the choice, 0 lit and 1 dark as before, 2 automatic.
+                w.Out.Write((byte)info.Lamps);
                 // Version 9 (#585): the left kerb's own layout, when the two differ.
                 w.Out.Write(info.KerbPerSide);
                 if (info.KerbPerSide)
                 {
                     WriteKerb(w, info.LeftKerb);
                 }
+
+                // Version 11 (#1139, #1150): the centre line the player chose, and a return rail.
+                w.Out.Write((byte)info.CentreLine);
+                w.Out.Write(info.ReturnRail);
+                // Version 13 (#1244): a slip road.
+                w.Out.Write(info.Link);
             }
         }
 
@@ -171,6 +186,12 @@ namespace OpenSquare.Simulation.Roads
                 {
                     var transit = (Core.Traffic.TransitPrioritySetting)r.In.ReadByte(); // #430; older saves: as the ruleset says
                     s.TransitPriority = transit <= Core.Traffic.TransitPrioritySetting.TramsAndBuses ? transit : Core.Traffic.TransitPrioritySetting.Auto;
+                }
+
+                if (r.Version >= 10)
+                {
+                    byte size = r.In.ReadByte(); // #1147; older saves: the game's switches
+                    s.SwitchSize = size <= Core.Rail.RailSwitches.Sizes.Length ? size : (byte)0;
                 }
 
                 if (!s.IsAuto)
@@ -214,14 +235,17 @@ namespace OpenSquare.Simulation.Roads
                     DynamicBuffer<JunctionStageMovement> movements = movementCount > 0 ? em.AddBuffer<JunctionStageMovement>(node) : default;
                     for (int k = 0; k < movementCount; k++)
                     {
-                        movements.Add(new JunctionStageMovement
+                        var movement = new JunctionStageMovement
                         {
                             Stage = r.In.ReadByte(),
                             From = r.ReadEntity(),
                             To = r.ReadEntity(),
                             Crossing = r.In.ReadBoolean(),
-                            Yield = r.In.ReadBoolean(),
-                        });
+                        };
+                        byte how = r.In.ReadByte(); // before #1296 a bool: everyone's movement
+                        movement.Yield = (how & 1) != 0;
+                        movement.Traffic = StageTraffics.Known((byte)(how >> 1));
+                        movements.Add(movement);
                     }
                 }
 
@@ -260,12 +284,25 @@ namespace OpenSquare.Simulation.Roads
                     wallHeight = r.In.ReadSingle();
                 }
 
-                // Version 8 (#435): street lamps turned off; older saves have every road lit.
-                bool unlit = r.Version >= 8 && r.In.ReadBoolean();
+                // Version 8 (#435): street lamps turned off; older saves have every road lit. Version 12 (#1146): lit, dark or automatic.
+                LampChoice lamps = r.Version >= 12 ? LampChoices.Known(r.In.ReadByte())
+                    : r.Version >= 8 && r.In.ReadBoolean() ? LampChoice.Dark : LampChoice.Lit;
 
                 // Version 9 (#585): the left kerb's own layout; older saves have one layout per road.
                 bool perSide = r.Version >= 9 && r.In.ReadBoolean();
                 KerbParking leftKerb = perSide ? ReadKerb(r) : default;
+
+                // Version 11 (#1139, #1150): the player's centre line and a return rail; older saves have the rules' line and none.
+                var centreLine = Core.Roads.Markings.CentreLineChoice.Auto;
+                bool returnRail = false;
+                if (r.Version >= 11)
+                {
+                    centreLine = Core.Roads.Markings.CentreLineChoices.Known(r.In.ReadByte());
+                    returnRail = r.In.ReadBoolean();
+                }
+
+                // Version 13 (#1244): a slip road; older saves have none.
+                bool link = r.Version >= 13 && r.In.ReadBoolean();
 
                 if (em.HasComponent<RoadCrossSectionInfo>(segment))
                 {
@@ -274,10 +311,14 @@ namespace OpenSquare.Simulation.Roads
                     info.Kerb = kerb;
                     info.KerbPerSide = perSide && !leftKerb.Equals(kerb);
                     info.LeftKerb = info.KerbPerSide ? leftKerb : default;
-                    info.TrackGaugeMm = gauge;
+                    // core.roads, read first, gave the segment its lanes and so standard gauge, or none without track.
+                    info.TrackGaugeMm = Core.Rail.TrackGauges.FromSaved(gauge, r.Version, info.TrackGaugeMm);
                     info.NoiseWalls = walls;
                     info.NoiseWallHeight = wallHeight;
-                    info.Unlit = unlit;
+                    info.Lamps = lamps;
+                    info.CentreLine = centreLine;
+                    info.ReturnRail = returnRail && (wires & OverheadWires.ThirdRail) != 0;
+                    info.Link = link;
                     em.SetComponentData(segment, info);
                 }
             }

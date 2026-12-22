@@ -78,6 +78,33 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void WalkingStripsCanBeDirtAndCycleStripsTakeTheNaturalAndOldSurfaces()
+        {
+            Assert.That(LaneStripChoices.Surfaces(LaneType.Sidewalk), Has.Member(Surface.Dirt));
+            Assert.That(LaneStripChoices.Surfaces(LaneType.Sidewalk), Has.Member(Surface.Gravel));
+            foreach (Surface surface in new[] { Surface.Gravel, Surface.Dirt, Surface.Setts })
+            {
+                Assert.That(LaneStripChoices.Surfaces(LaneType.Biking), Has.Member(surface), surface.ToString());
+            }
+
+            Assert.That(LaneStripChoices.Surfaces(LaneType.Biking), Has.No.Member(Surface.Grass));
+            Assert.That(LaneStripChoices.Surfaces(LaneType.Biking), Has.No.Member(Surface.Ballast));
+        }
+
+        [Test]
+        public void EveryOfferedSurfaceHasAPictogramAndAName()
+        {
+            foreach (LaneType type in LaneStripChoices.Palette)
+            {
+                foreach (Surface surface in LaneStripChoices.Surfaces(type))
+                {
+                    Assert.That(LaneStripChoices.SurfaceIcon(surface), Is.Not.EqualTo("circle"), $"{type} {surface}");
+                    Assert.That(LaneStripChoices.SurfaceName(surface), Is.Not.Empty, $"{type} {surface}");
+                }
+            }
+        }
+
+        [Test]
         public void StripWidthsShowCentimetres()
         {
             Assert.That(DisplayUnits.StripWidth(3.25, UnitSystem.Metric), Does.Contain("3").And.Contain("25"));

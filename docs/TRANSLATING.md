@@ -45,13 +45,18 @@ The game reads a language from these places, later ones winning text by text:
 3. the player's own files, `<persistent data>/Languages/`. On Windows that is
    `%USERPROFILE%\AppData\LocalLow\<company>\OpenSquare\Languages`.
 
+Each file is read whenever the language is loaded (at each game start, and
+when packages come or go), but parsed only once per session while its text
+stays the same (#1030); a file you change while the game runs is parsed
+again the next time it is read.
+
 Choose the language in **Settings > General**, or in the console
 (Ctrl+Shift+C) with `language pt-PT`. `language` alone lists what is installed.
 
 ## Start a language
 
 For a package or a file of your own (for the base game, start the language on
-Weblate). With the .NET 8 SDK (no Unity needed), from a clone of the
+Weblate). With the .NET 10 SDK (no Unity needed), from a clone of the
 repository:
 
 ```
@@ -119,8 +124,15 @@ them apart and each gets its own translation:
 | `date` | The order of a date's parts, e.g. `{0} {1} {2} {3}` is weekday, day, month, year: write `{0}, {1} de {2} de {3}` for "qui, 1 de janeiro de 2026" |
 | `verb` and others | Added by programmers where a word is ambiguous |
 
-**Notes for translators** appear as `#.` lines above a text, and `#:` lines
-say which file uses it.
+**Notes for translators** appear as `#.` lines above a text (Weblate shows
+them beside the text), and `#:` lines say which file
+uses it. Read them: they say what a short text is and where it shows, and what
+each `{0}` holds. A flag `max-length:14` means the text should be at most 14
+characters; Weblate checks it as you type.
+
+**Pictures.** Weblate may show a screenshot of the screen a text appears on
+(see "Screenshots on Weblate" below). Not every text has one: the pictures
+come from the game's scripted tour of its screens.
 
 **Numbers** follow your language's style on their own (decimal comma,
 thousands separator), from the language code. Units follow the player's
@@ -159,6 +171,50 @@ a unit it cannot read.
 messages. Keep translations about as short as the English; buttons have little
 room. Use the informal or formal register your players expect, and keep it
 the same across the file.
+
+## Writing notes for translators (for programmers)
+
+Every text a translator sees has the English and nothing else, unless you add
+something. A text of one or two words, and a text with a `{0}`, is where a
+translator is most likely to guess wrong. Write a note above the call:
+
+```csharp
+// TRANSLATORS: the Grid button of the road tool, a noun (a street grid), not the verb.
+Ui.Text("Grid");
+// TRANSLATORS: {0} is a city name, {1} a number of residents; shown in the load list.
+Translations.T("{0}: {1} residents", name, people);
+```
+
+- **Say what it is and where it shows**: "button", "column head", "tooltip of
+  the bus stop tool". One sentence.
+- **Say what each `{0}` holds** (a name, a count, a date, a length already with
+  its unit), and whether a number can be 1.
+- **Name the word's sense** when it has several: grid, deck, line, order,
+  gauge, junction, load.
+- The note is the comment line or lines directly above the call (or above the
+  `[Localised]` field or argument), starting `// TRANSLATORS:`. It reaches the
+  template as a `#.` line when you run `extract`.
+- **Length.** Where space is truly tight (a badge, a column head, a stamp), add
+  `max-length N` to the note: `// TRANSLATORS: max-length 14; button`. The
+  template gets the flag `max-length:14`, and Weblate warns a translator whose
+  text is longer. Use it only where the room is fixed; a tooltip is not. It
+  counts characters, and `lint-notes` reports an English text that already
+  breaks its own limit.
+- **A context (`TC`, `[Localised("verb")]`) is a last resort.** It changes the
+  text's key, so every translation of it is lost on the next merge and
+  translators must start again. Use one only when the same English means two
+  different things in the game; for anything else write a note.
+
+**The check.** `dotnet run --project DotNet/OpenSquare.I18n -- lint-notes`
+lists the texts that have a placeholder, or are at most two words, and have no
+note (a context counts as one). The texts that lack a note today are kept in
+`DotNet/OpenSquare.I18n/notes-baseline.txt`; the .NET tests fail on a text that
+is not in it, so a new text comes with its note and the old ones are worked off
+over time. After writing notes, shrink the baseline with
+`... -- lint-notes --write-baseline` and commit it. The count is printed at
+the top: that is the figure to quote, not the size of the template. Package
+files (assets, achievements, transport types, holidays) get a generated note
+and need none by hand.
 
 ## Glossary: European Portuguese (pt-PT)
 
@@ -256,6 +312,14 @@ a package with English only is complete.
   translation only when it is flagged `#, override` and the package is part
   of the game. When the same English means something else in your package,
   write a different English text.
+- **Not the trust and consent prompts.** The words that decide whether code
+  runs (the C# permission card, "Trust this signer", the signature, C# and
+  compatibility badges and their explanations) come only from the game's own
+  files and the player's community folder, never from a package, gap or
+  `#, override` (#1060): otherwise a package could word them to mislead. A
+  package file's entry for one of them is left out with a warning in the
+  log. The list is `Translations.Guarded`, and `GuardedTextsTests` keeps it
+  complete.
 - **Where it shows.** From the moment the package is installed: the Content
   page, the new-game screen (scenarios, tutorials), the pre-flight dialog and
   in the game. A repository index may carry translated names and
@@ -350,6 +414,38 @@ same server:
   `.meta` file; Unity writes one the next time the project is opened, and it
   should be committed with the merge.
 
+### Screenshots on Weblate
+
+Weblate can link a picture to the texts it shows (project, "Screenshots").
+They are made from the scripted HUD run (`Tools/hudrun/screens.ps1`, issue
+#870), not by hand:
+
+- Each `shot` step writes the picture and, beside it, `name.texts.txt`: every
+  label and button on screen, and the tooltip of each shown element, one per
+  line. It is written by `HudScript` in the game.
+- `Tools/weblate/upload_screenshots.py` matches those texts to the template.
+  A text without a placeholder matches its message exactly; one with a
+  placeholder ("Welcome to Lisbon") is matched to its pattern ("Welcome to
+  {0}"), so it is a best effort. What matches nothing (a name from a saved
+  game) is left out. The same English in two contexts links both.
+- It then uploads each 1920x1080 picture, or replaces the one of the same name,
+  and links the messages. The source language is English (en-GB), so there is
+  one set of pictures, not one per language.
+
+```
+python3 Tools/weblate/upload_screenshots.py --pictures Logs/screens/pictures --dry-run --verbose
+WEBLATE_TOKEN=... python3 Tools/weblate/upload_screenshots.py --pictures Logs/screens/pictures
+```
+
+The dry run prints the mapping and sends nothing. The real run reads its key
+from the environment variable `WEBLATE_TOKEN` and nowhere else: it takes no key
+on the command line and reads no file, and never prints it. Use a project
+key that is limited to screenshots, not a translator's or admin's. Run it by
+hand after a HUD run, not on every push; the tool's test
+(`python3 Tools/weblate/test_upload_screenshots.py`) uses a fake server and
+needs no key. If the source language is not `en_GB` on the server, pass
+`--source-language`.
+
 ## For maintainers
 
 - `dotnet run --project DotNet/OpenSquare.I18n -- extract` rewrites the
@@ -364,3 +460,7 @@ same server:
   for package and personal files.
 - `... -- audit` lists word-like strings in the code that are neither
   translated nor clearly technical, to look over by hand.
+- `... -- lint-notes` lists the texts that want a translator note and have
+  none; `--write-baseline` rewrites the list of the ones excused. Run
+  `extract` and `lint-notes --write-baseline` after merging branches that add
+  texts: the tests fail on a text with neither a note nor a baseline line.

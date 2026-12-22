@@ -1,6 +1,9 @@
 using System.Collections.Generic;
+using OpenSquare.Core.Roads;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Import;
+using Unity.Collections;
+using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -34,7 +37,18 @@ namespace OpenSquare.Presentation.Terrain
         TerrainMap m_Map;
         Material m_Material;
 
-        void Awake() => m_Material = new Material(Resources.Load<Shader>("Shaders/Water")) { name = "Water lines" };
+        // The roads on the ground, as x and z pairs, with the road network's version they were read at: a stream goes under them in a culvert (#1109).
+        readonly List<float[]> m_Roads = new List<float[]>();
+        World m_RoadWorld;
+        EntityQuery m_NetworkQuery, m_SegmentQuery;
+        uint m_RoadVersion = uint.MaxValue;
+
+        void Awake()
+        {
+            m_Material = new Material(Resources.Load<Shader>("Shaders/Water")) { name = "Water lines" };
+            // Ponds are drawn to their outline beside the streams (#1117).
+            if (GetComponent<WaterPondRenderer>() == null) gameObject.AddComponent<WaterPondRenderer>();
+        }
 
         void OnDestroy()
         {
@@ -47,6 +61,8 @@ namespace OpenSquare.Presentation.Terrain
             foreach (Mesh mesh in m_Meshes.Values) Destroy(mesh);
             m_Meshes.Clear();
             m_Runs.Clear();
+            m_Roads.Clear();
+            m_RoadVersion = uint.MaxValue;
         }
 
         void Index(TerrainMap map)
@@ -89,13 +105,14 @@ namespace OpenSquare.Presentation.Terrain
         {
             if (MapSession.Current != m_Map) Index(MapSession.Current);
             Camera camera = Camera.main;
-            if (m_Map == null || camera == null || m_Runs.Count == 0) return;
+            if (m_Map == null || camera == null || m_Runs.Count == 0 || !WaterView.Draws(WaterSurfaceKind.Lines)) return;
 
             // Only near the ground: from high up a 3 m stream is less than a pixel.
             float3 position = camera.transform.position;
             float height = position.y - m_Map.HeightAt(position.xz);
             if (height > m_DrawDistance) return;
             FollowWater();
+            FollowRoads();
 
             int2 centre = CellOf(position.xz);
             int reach = (int)math.ceil(m_DrawDistance / CellSize);
@@ -136,6 +153,45 @@ namespace OpenSquare.Presentation.Terrain
             uint revision = m_Map.WaterRevision;
             if (revision == m_WaterRevision) return;
             m_WaterRevision = revision;
+            foreach (Mesh mesh in m_Meshes.Values) Destroy(mesh);
+            m_Meshes.Clear();
+        }
+
+        /// <summary>Reads the roads again when the network has changed, and drops the meshes then, so new roads cut the streams.</summary>
+        void FollowRoads()
+        {
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return;
+            if (m_RoadWorld != world)
+            {
+                m_RoadWorld = world;
+                m_NetworkQuery = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<RoadNetwork>());
+                m_SegmentQuery = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>());
+                m_RoadVersion = uint.MaxValue;
+            }
+
+            if (!m_NetworkQuery.TryGetSingleton(out RoadNetwork network) || network.Version == m_RoadVersion) return;
+            // Not while a city import is still laying its streets (#1100): one read when it is done.
+            if (OpenSquare.Simulation.Roads.RoadImport.Holding(world.EntityManager)) return;
+            m_RoadVersion = network.Version;
+            m_Roads.Clear();
+            using NativeArray<RoadSegment> segments = m_SegmentQuery.ToComponentDataArray<RoadSegment>(Allocator.Temp);
+            foreach (RoadSegment segment in segments)
+            {
+                // A bridge or a tunnel leaves the stream open beside it.
+                if (segment.Vertical.Elevates() || segment.Vertical.Tunnels()) continue;
+                int steps = math.clamp((int)(segment.Length / 8f) + 1, 1, 64);
+                var line = new float[(steps + 1) * 2];
+                for (int k = 0; k <= steps; k++)
+                {
+                    float3 p = segment.Curve.Position(k / (float)steps);
+                    line[2 * k] = p.x;
+                    line[2 * k + 1] = p.z;
+                }
+
+                m_Roads.Add(line);
+            }
+
             foreach (Mesh mesh in m_Meshes.Values) Destroy(mesh);
             m_Meshes.Clear();
         }
@@ -195,6 +251,9 @@ namespace OpenSquare.Presentation.Terrain
                 for (int k = 0; k < run.Last - run.First; k++)
                 {
                     if (drowned[k] != 0 || drowned[k + 1] != 0) continue;
+                    // A road on the ground over the stream: it runs in a culvert there (#1109).
+                    float2 s0 = p[run.First + k], s1 = p[run.First + k + 1];
+                    if (WaterCulverts.Crosses(s0.x, s0.y, s1.x, s1.y, m_Roads, WaterCulverts.DefaultRoadHalfWidth)) continue;
                     int a = baseIndex + 2 * k;
                     // left0, left1, right0 / right0, left1, right1, clockwise from above for travel in any direction:
                     // check orientation per quad to keep faces up.

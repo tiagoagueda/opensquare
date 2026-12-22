@@ -51,6 +51,7 @@ namespace OpenSquare.UI
             if (s_Frame == null)
             {
                 s_Frame = new PanelFrame("district_compare", HudSlot.Manage, IconKind.District, "Compare districts");
+                s_Frame.SetHelp("districts.compare");
                 s_Frame.Root.AddToClassList("os-compare-frame");
                 s_Frame.Root.schedule.Execute(() => { if (s_Frame.IsOpen) Fill(); }).Every(RefreshMs);
             }
@@ -170,7 +171,7 @@ namespace OpenSquare.UI
             if (district)
             {
                 byte id = row.Id;
-                var name = new Button(() => s_Pick?.Invoke(id)) { text = row.Name };
+                var name = Ui.Plain(new Button(() => s_Pick?.Invoke(id)) { text = row.Name }); // a name a player chose (#1051)
                 name.AddToClassList("os-quiet");
                 name.AddToClassList("os-compare-name");
                 line.Add(name);

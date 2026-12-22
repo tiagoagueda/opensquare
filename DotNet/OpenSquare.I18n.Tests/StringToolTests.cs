@@ -101,7 +101,7 @@ class Screen
             Assert.AreEqual(new[] { 7, 8, 9, 10, 11, 12 }, s.Findings.Select(f => f.Line).ToArray());
         }
 
-                [TestCase("Hello", true)]
+        [TestCase("Hello", true)]
         [TestCase("New game", true)]
         [TestCase("os-dim", false)]
         [TestCase("traffic", false)]
@@ -183,28 +183,41 @@ class Screen
         }
     }
 
+    /// <summary>
+    /// One scan of the whole repository for every test that reads it: the scan
+    /// takes most of this project's time, and the tests only read its results (issue #1302).
+    /// </summary>
+    static class RepositoryScan
+    {
+        public static readonly string Root = Program.FindRoot(Directory.GetCurrentDirectory());
+
+        static readonly System.Lazy<StringScanner> s_Scan = new System.Lazy<StringScanner>(() => Program.Scan(Root));
+
+        public static StringScanner Value => s_Scan.Value;
+    }
+
     /// <summary>The repository itself: no hard-coded text and an up-to-date template. Its language files are only reported.</summary>
     public class RepositoryTests
     {
-        static readonly string Root = Program.FindRoot(Directory.GetCurrentDirectory());
+        static readonly string s_Root = RepositoryScan.Root;
 
         [Test]
         public void HasNoStringProblems()
         {
-            Assert.IsNotNull(Root);
-            foreach (string warning in Program.TranslationWarnings(Root))
+            Assert.IsNotNull(s_Root);
+            foreach (string warning in Program.TranslationWarnings(s_Root))
             {
                 TestContext.Progress.WriteLine("warning: " + warning);
             }
 
-            List<string> problems = Program.Problems(Root);
+            List<string> problems = Program.Problems(s_Root, RepositoryScan.Value);
             Assert.IsTrue(problems.Count == 0, "Run `dotnet run --project DotNet/OpenSquare.I18n -- check` for details:\n" + string.Join("\n", problems));
         }
 
         [Test]
         public void TheTemplateTranslatesUnitsAndDates()
         {
-            PoFile pot = PoFile.Parse(File.ReadAllText(Program.TemplatePath(Root)));
+            PoFile pot = PoFile.Parse(File.ReadAllText(Program.TemplatePath(s_Root)));
             Assert.IsTrue(pot.Messages.Any(m => m.Context == "unit" && m.Id == "{0} km"));
             Assert.IsTrue(pot.Messages.Any(m => m.Context == "month" && m.Id == "May"));
             Assert.IsTrue(pot.Messages.Any(m => m.Id == "New game"));
@@ -213,31 +226,31 @@ class Screen
         [Test]
         public void FindsTheGamesAchievementTexts()
         {
-            string package = Path.Combine(PackageTexts.PackagesFolder(Root), "core.achievements");
-            List<FoundText> texts = PackageTexts.AchievementTexts(Root, package).ToList();
+            string package = Path.Combine(PackageTexts.PackagesFolder(s_Root), "core.achievements");
+            List<FoundText> texts = PackageTexts.AchievementTexts(s_Root, package).ToList();
             FoundText name = texts.Single(t => t.Id == "A thousand neighbours");
             Assert.AreEqual("Assets/StreamingAssets/Packages/core.achievements/achievements/game.toml", name.File);
             Assert.Greater(name.Line, 1);
             Assert.IsTrue(name.Comments.Any(c => c.Contains("core.achievements/first-thousand")));
             Assert.IsTrue(texts.Any(t => t.Id == "Reach a population of 1 000."));
-            Assert.IsTrue(PackageTexts.Find(Root).Any(t => t.Id == "Mission accomplished"));
+            Assert.IsTrue(PackageTexts.Find(s_Root).Any(t => t.Id == "Mission accomplished"));
         }
 
         [Test]
         public void FindsTheGamesPublicHolidayNames()
         {
-            string package = Path.Combine(PackageTexts.PackagesFolder(Root), "core.rules-portugal");
-            List<FoundText> texts = PackageTexts.HolidayTexts(Root, package).ToList();
+            string package = Path.Combine(PackageTexts.PackagesFolder(s_Root), "core.rules-portugal");
+            List<FoundText> texts = PackageTexts.HolidayTexts(s_Root, package).ToList();
             Assert.AreEqual(13, texts.Count);
             Assert.IsTrue(texts.Any(t => t.Id == "Freedom Day"));
-            Assert.IsTrue(PackageTexts.Find(Root).Any(t => t.Id == "Bastille Day"));
+            Assert.IsTrue(PackageTexts.Find(s_Root).Any(t => t.Id == "Bastille Day"));
         }
 
         [Test]
         public void FindsTheGamesTransportTypeNames()
         {
-            string package = Path.Combine(PackageTexts.PackagesFolder(Root), "core.transport");
-            List<FoundText> texts = PackageTexts.TransportTexts(Root, package).ToList();
+            string package = Path.Combine(PackageTexts.PackagesFolder(s_Root), "core.transport");
+            List<FoundText> texts = PackageTexts.TransportTexts(s_Root, package).ToList();
             FoundText depot = texts.Single(t => t.Id == "Bus depot, 40 buses");
             Assert.AreEqual("Assets/StreamingAssets/Packages/core.transport/transport/facilities.toml", depot.File);
             Assert.Greater(depot.Line, 1);
@@ -248,7 +261,7 @@ class Screen
                 Assert.IsTrue(texts.Any(t => t.Id == name), name);
             }
 
-            Assert.IsTrue(PackageTexts.Find(Root).Any(t => t.Id == "Tram depot, 12 trams"));
+            Assert.IsTrue(PackageTexts.Find(s_Root).Any(t => t.Id == "Tram depot, 12 trams"));
         }
     }
 }

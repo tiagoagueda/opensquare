@@ -32,6 +32,9 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>Shift-click adds a bend instead of a stop (a monorail's beam through a curve).</summary>
         public bool Bends;
 
+        /// <summary>With <see cref="Bends"/>: the stop that makes this many builds at once, as <see cref="MaxPoints"/> does (a funicular's top station, #1144); 0 for none.</summary>
+        public int MaxStops;
+
         /// <summary>Half the preview ribbon's width, metres.</summary>
         public float HalfWidth = 1.5f;
 
@@ -347,11 +350,12 @@ namespace OpenSquare.Presentation.Tools
                 m_Points.Add(ground);
                 m_Stops.Add(!bend);
                 m_Checked.Clear();
-                if (m_Points.Count >= Spec.MaxPoints && m_Reason == null)
+                bool full = m_Points.Count >= Spec.MaxPoints || (Spec.MaxStops > 0 && !bend && m_Stops.FindAll(stop => stop).Count >= Spec.MaxStops);
+                if (full && m_Reason == null)
                 {
                     Build();
                 }
-                else if (m_Points.Count >= Spec.MaxPoints)
+                else if (full)
                 {
                     // Full but not buildable: keep the first points, try another last one.
                     m_Points.RemoveAt(m_Points.Count - 1);

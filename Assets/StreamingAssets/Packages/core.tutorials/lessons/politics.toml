@@ -1,0 +1,39 @@
+# Lesson: politics (issue #643). Who decides, how long a term lasts and what
+# needs a vote all come from the ruleset, so the text says "the ruleset" and
+# points at the panel, never at one country's rules.
+# Facts: docs/POLITICS.md ("The pieces", "Proposals", "Campaigns and promises");
+# UI/Politics/PoliticsHud.cs (the tabs; their script names are
+# "politics.tab.<name>").
+name = "Politics"
+description = "Read approval, see how decisions are made, propose a policy and look at the promises."
+icon = "vote"
+order = 13
+lesson = true
+panel = "politics.panel"
+
+[open]
+title = "Open Politics"
+text = "Open Politics (key P). Its tabs are Assembly, Parties, Public opinion, Proposals, Campaign and promises, The state, Policies, Agreements, and Permits and heritage."
+highlight = "politics.panel"
+tool = "politics.panel"
+
+[approval]
+title = "Approval"
+text = "Open Public opinion. Approval is the share of electors who back the mayor. Households judge their own lives: the commute, housing costs, services, pollution, noise, safety, jobs and taxes. The lines show how housing, traffic, safety and the environment have moved. Press Next."
+highlight = "#politics.tab.opinion"
+
+[proposals]
+title = "Proposals"
+text = "Open Proposals. Anything that needs deciding is a proposal, such as a tax, a loan or a large building. The ruleset says who decides: the mayor alone, a vote of the assembly, a referendum or the state. Some are open to public comment first, and some can be challenged in court. The i button on a decided vote says how each party voted and why. Press Next."
+highlight = "#politics.tab.proposals"
+
+[policy]
+title = "Propose a policy"
+text = "Open Policies. Press the plus under a policy, choose where it applies and its value, then press Propose. It may take effect at once or become a proposal, as the ruleset decides. If nothing suits you, press Skip step."
+highlight = "#politics.tab.policies"
+command = "EnactPolicyCommand"
+
+[promises]
+title = "Promises and the next election"
+text = "Open Campaign and promises. A campaign opens 90 days before an election. Your party can promise up to three things, such as a park, a school or a tax freeze, and its funds buy reach. Promises are judged against what really happens: those kept add trust and those broken cost it. How long a term lasts is the ruleset's. Press Next to finish."
+highlight = "#politics.tab.campaign"

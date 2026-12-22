@@ -309,7 +309,7 @@ namespace OpenSquare.Simulation.Utilities
                 }
             }
 
-            closed.Sort((a, b) => a.Index.CompareTo(b.Index));
+            closed.Sort((a, b) => OpenSquare.Simulation.Roads.RoadNetworkEditor.CompareOrder(em, a, b)); // persistent ids: the same on every machine (#1017)
             return closed;
         }
 

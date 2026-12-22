@@ -39,8 +39,22 @@ namespace OpenSquare.Core.Terrain
         readonly Dictionary<TileKey, LinkedListNode<HeightTile>> m_Cache = new Dictionary<TileKey, LinkedListNode<HeightTile>>();
         readonly LinkedList<HeightTile> m_Lru = new LinkedList<HeightTile>();
 
+        // The tile asked for last (issue #1100): already the most recent in m_Lru, so asked again it is given straight back.
+        HeightTile m_LastTile;
+
         // Layer 1: level-0 tiles of deltas in metres, keyed by tile coordinate.
         readonly Dictionary<int2, float[]> m_Delta = new Dictionary<int2, float[]>();
+
+        // The layer-1 tile looked up last (issue #1100), null for none there; forgotten whenever m_Delta changes.
+        int2 m_LastDeltaKey;
+        float[] m_LastDeltaTile;
+        bool m_LastDeltaKnown;
+
+        /// <summary>
+        /// Delta tiles written since the last <see cref="CommitDeltas"/> (issue #1100): only they can have
+        /// gone back to zeros, so a commit tests them alone, not every terraformed tile of the map.
+        /// </summary>
+        readonly HashSet<int2> m_DeltaTouched = new HashSet<int2>();
 
         /// <summary>Most layer-0 tiles kept in memory (256 KB each).</summary>
         public int MaxCachedTiles = 768;
@@ -52,9 +66,15 @@ namespace OpenSquare.Core.Terrain
         public uint DeltaRevision { get; private set; }
 
         /// <summary>
-        /// The detail layer (issue #127): sparse 64 m tiles at 4, 2 or 1 m,
-        /// residuals on top of layers 0 + 1, only where something was built
-        /// finer than the map's cells. <see cref="HeightAt"/> includes it.
+        /// The area each recent <see cref="DeltaRevision"/> changed (issue #1028), grown by one cell, since the
+        /// ground between samples moves with them: views rebuild only what meets them.
+        /// </summary>
+        public TerrainChanges Changes { get; } = new TerrainChanges();
+
+        /// <summary>
+        /// The detail layer (issue #127): sparse 64 m tiles split into blocks
+        /// (issue #1084) at 4, 2, 1 or 0.5 m (issue #1083), residuals on top of
+        /// layers 0 + 1, only where something was built finer than the map's cells. <see cref="HeightAt"/> includes it.
         /// Written only through <see cref="Terraformer"/>; saved with the game.
         /// </summary>
         public TerrainDetail Detail { get; }
@@ -108,7 +128,11 @@ namespace OpenSquare.Core.Terrain
                 {
                     int factor = name == PlanInfo.LayerName ? PlanInfo.CellFactor
                         : name == ZoningInfo.LayerName ? ZoningInfo.CellFactor : DistrictInfo.CellFactor;
-                    layer = new CategoryLayer(name, Definition, factor, new UniformCategorySource());
+                    // An invented map's plan starts with its woods, heath, wetland and rock (#956), if it has them.
+                    ICategorySource start = name == PlanInfo.LayerName && Source is ProceduralHeightSource invented && GeneratedLandUseSource.Applies(invented.Settings)
+                        ? new GeneratedLandUseSource(this, invented)
+                        : new UniformCategorySource();
+                    layer = new CategoryLayer(name, Definition, factor, start);
                     m_Layers[name] = layer;
                 }
                 else if (name == TerritoryInfo.LayerName)
@@ -258,6 +282,9 @@ namespace OpenSquare.Core.Terrain
         /// <summary>Rivers, canals and streams as centre lines with true widths and water levels (imported maps only).</summary>
         public IReadOnlyList<Import.WaterLine> WaterLines { get; internal set; } = Array.Empty<Import.WaterLine>();
 
+        /// <summary>Small water bodies with their outlines, drawn to the outline instead of as squares of the water grid (issue #1117); none for maps imported before they were kept.</summary>
+        public IReadOnlyList<WaterPond> WaterPonds { get; internal set; } = Array.Empty<WaterPond>();
+
         /// <summary>Real mean flows of the map's rivers (issue #581, <c>water/river-means.json</c>); empty when the map gives none.</summary>
         public IReadOnlyList<RiverMeanFlow> RiverMeans { get; internal set; } = Array.Empty<RiverMeanFlow>();
         public IWaterSource WaterSource => m_Water;
@@ -288,10 +315,16 @@ namespace OpenSquare.Core.Terrain
         public HeightTile GetBaseTile(int level, int tx, int tz)
         {
             var key = new TileKey(level, tx, tz);
+            if (m_LastTile != null && m_LastTile.Key.Equals(key))
+            {
+                return m_LastTile;
+            }
+
             if (m_Cache.TryGetValue(key, out LinkedListNode<HeightTile> node))
             {
                 m_Lru.Remove(node);
                 m_Lru.AddLast(node);
+                m_LastTile = node.Value;
                 return node.Value;
             }
 
@@ -299,6 +332,7 @@ namespace OpenSquare.Core.Terrain
             m_Source.FillTile(Definition, key, heights);
             var tile = new HeightTile(key, heights);
             m_Cache[key] = m_Lru.AddLast(tile);
+            m_LastTile = tile;
 
             while (m_Cache.Count > MaxCachedTiles)
             {
@@ -483,9 +517,16 @@ namespace OpenSquare.Core.Terrain
 
             i = math.clamp(i, 0, Definition.SamplesX - 1);
             j = math.clamp(j, 0, Definition.SamplesZ - 1);
-            return m_Delta.TryGetValue(new int2(i >> HeightTile.Shift, j >> HeightTile.Shift), out float[] tile)
-                ? tile[((j & HeightTile.Mask) << HeightTile.Shift) + (i & HeightTile.Mask)]
-                : 0f;
+            var key = new int2(i >> HeightTile.Shift, j >> HeightTile.Shift);
+            if (!m_LastDeltaKnown || !m_LastDeltaKey.Equals(key))
+            {
+                m_Delta.TryGetValue(key, out m_LastDeltaTile);
+                m_LastDeltaKey = key;
+                m_LastDeltaKnown = true;
+            }
+
+            float[] tile = m_LastDeltaTile;
+            return tile != null ? tile[((j & HeightTile.Mask) << HeightTile.Shift) + (i & HeightTile.Mask)] : 0f;
         }
 
         /// <summary>
@@ -509,41 +550,59 @@ namespace OpenSquare.Core.Terrain
 
                 tile = new float[HeightTile.Size * HeightTile.Size];
                 m_Delta.Add(key, tile);
+                m_LastDeltaKnown = false;
             }
 
+            m_DeltaTouched.Add(key);
             tile[((j & HeightTile.Mask) << HeightTile.Shift) + (i & HeightTile.Mask)] = value;
         }
 
         /// <summary>Drops delta tiles that went back to all zeros, and tells views what changed.</summary>
         internal void CommitDeltas(float4 changedArea)
         {
-            var empty = new List<int2>();
-            foreach (KeyValuePair<int2, float[]> pair in m_Delta)
+            foreach (int2 key in m_DeltaTouched)
             {
-                if (Array.TrueForAll(pair.Value, v => v == 0f))
+                if (m_Delta.TryGetValue(key, out float[] tile) && Array.TrueForAll(tile, v => v == 0f))
                 {
-                    empty.Add(pair.Key);
+                    m_Delta.Remove(key);
+                    m_LastDeltaKnown = false;
                 }
             }
 
-            foreach (int2 key in empty)
-            {
-                m_Delta.Remove(key);
-            }
+            m_DeltaTouched.Clear();
 
+            // Where a city import's grading goes once the ground is written (issue #1100: the views told of each street's change were the suspect).
+            long clock = OpenSquare.Core.Roads.ImportPhases.Start();
             Detail.Commit();
+            OpenSquare.Core.Roads.ImportPhases.Stop("commit: detail layer", clock);
             DeltaRevision++;
+            float grow = Definition.CellSize;
+            Changes.Record(DeltaRevision, new ChangedArea(changedArea.x - grow, changedArea.y - grow, changedArea.z + grow, changedArea.w + grow));
             // Play-time water over changed ground is worked out again (its own notice redraws it).
+            clock = OpenSquare.Core.Roads.ImportPhases.Start();
             m_PlayWater?.GroundChanged(changedArea.x, changedArea.y, changedArea.z, changedArea.w);
+            OpenSquare.Core.Roads.ImportPhases.Stop("commit: play-time water", clock);
+            clock = OpenSquare.Core.Roads.ImportPhases.Start();
             Changed?.Invoke(changedArea);
+            OpenSquare.Core.Roads.ImportPhases.Stop("commit: views told of the change", clock);
         }
 
         /// <summary>The non-empty layer-1 tiles, for saving.</summary>
         public IEnumerable<KeyValuePair<int2, float[]>> DeltaTiles => m_Delta;
 
-        internal void ClearDeltas() => m_Delta.Clear();
+        internal void ClearDeltas()
+        {
+            m_Delta.Clear();
+            m_LastDeltaKnown = false;
+            m_DeltaTouched.Clear();
+        }
 
-        internal void SetDeltaTile(int2 key, float[] values) => m_Delta[key] = values;
+        internal void SetDeltaTile(int2 key, float[] values)
+        {
+            m_Delta[key] = values;
+            m_LastDeltaKnown = false;
+            m_DeltaTouched.Add(key);
+        }
 
         // ------------------------------------------------------------------ combined
 
@@ -567,7 +626,19 @@ namespace OpenSquare.Core.Terrain
         /// </summary>
         public float CoarseHeightAt(float2 xz) => Interpolate(xz, includeDelta: true);
 
-        /// <summary>World X/Z of detail sample (sx, sz) at a spacing of 4, 2 or 1 m (see <see cref="TerrainDetail.SamplePosition"/>).</summary>
+        /// <summary>
+        /// <see cref="HeightAt"/> from the <see cref="CoarseHeightAt"/> already read at the same position: the same
+        /// height, without reading layers 0 + 1 twice (a road's grading asks both of thousands of samples, issue #1100).
+        /// </summary>
+        public float HeightOver(float2 xz, float coarse)
+        {
+            if (m_Reading != null) NoteRead(xz);
+            if (Detail.TileCount == 0) return coarse;
+            float2 p = Definition.Clamp(xz);
+            return coarse + Detail.ResidualAt(p.x, p.y);
+        }
+
+        /// <summary>World X/Z of detail sample (sx, sz) at a spacing of 8, 4, 2 or 1 half-metres (see <see cref="TerrainDetail.SamplePosition"/>).</summary>
         public float2 DetailSamplePosition(int spacing, int sx, int sz)
         {
             Detail.SamplePosition(spacing, sx, sz, out float x, out float z);
@@ -575,18 +646,48 @@ namespace OpenSquare.Core.Terrain
         }
 
         /// <summary>
-        /// Sets the ground at detail sample (sx, sz) of a spacing to a height,
+        /// Sets the ground at detail sample (sx, sz) of a spacing (half-metres) to a height,
         /// as a residual over layers 0 + 1. Only <see cref="Terraformer"/>
         /// calls this, so costs are accounted for; follow with <see cref="CommitDeltas"/>.
         /// </summary>
         internal void SetDetailHeight(int spacing, int sx, int sz, float height) =>
             Detail.SetResidual(spacing, sx, sz, height - CoarseHeightAt(DetailSamplePosition(spacing, sx, sz)));
 
+        // ------------------------------------------------------------------ reads noted (issue #1028)
+
+        GroundFootprint m_Reading;
+        int m_ReadingThread;
+
+        /// <summary>
+        /// Notes in <paramref name="footprint"/> every place the ground (layers 1 and detail included) is read
+        /// on this thread until <see cref="EndReading"/>, so a view knows which ground its build stood on
+        /// and builds again only when that moves (<see cref="Changes"/>). Returns the footprint noted before, for
+        /// <see cref="EndReading"/>.
+        /// </summary>
+        public GroundFootprint BeginReading(GroundFootprint footprint)
+        {
+            GroundFootprint before = m_Reading;
+            m_Reading = footprint;
+            m_ReadingThread = Environment.CurrentManagedThreadId;
+            return before;
+        }
+
+        /// <summary>Stops noting reads, going back to <paramref name="before"/> (from <see cref="BeginReading"/>).</summary>
+        public void EndReading(GroundFootprint before) => m_Reading = before;
+
+        void NoteRead(float2 xz)
+        {
+            if (Environment.CurrentManagedThreadId != m_ReadingThread) return;
+            float2 p = Definition.Clamp(xz);
+            m_Reading.Note(p.x, p.y);
+        }
+
         /// <summary>Original (layer 0) height at a world position.</summary>
         public float BaseHeightAt(float2 xz) => Interpolate(xz, includeDelta: false);
 
         float Interpolate(float2 xz, bool includeDelta)
         {
+            if (includeDelta && m_Reading != null) NoteRead(xz);
             float2 g = (Definition.Clamp(xz) - Definition.Min) / Definition.CellSize;
             int i = (int)math.floor(g.x);
             int j = (int)math.floor(g.y);
@@ -604,7 +705,7 @@ namespace OpenSquare.Core.Terrain
         {
             // Finer differences where there is detail, so pads and kerbs tilt what stands on them.
             int detail = Detail.TileCount == 0 ? 0 : Detail.SpacingAt(xz.x, xz.y);
-            float d = detail > 0 ? detail : Definition.CellSize;
+            float d = detail > 0 ? TerrainDetail.Metres(detail) : Definition.CellSize;
             float hx = HeightAt(xz + new float2(d, 0f)) - HeightAt(xz - new float2(d, 0f));
             float hz = HeightAt(xz + new float2(0f, d)) - HeightAt(xz - new float2(0f, d));
             return math.normalize(new float3(-hx, 2f * d, -hz));
@@ -663,10 +764,12 @@ namespace OpenSquare.Core.Terrain
             m_Layers.Clear();
             m_NumberLayers?.Clear();
             m_Cache.Clear();
+            m_LastTile = null;
             m_WaterCache.Clear();
             m_WaterLru.Clear();
             m_Lru.Clear();
             m_Delta.Clear();
+            m_LastDeltaKnown = false;
             Detail.Clear();
             m_PlayWater = null;
         }

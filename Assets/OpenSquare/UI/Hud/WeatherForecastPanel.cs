@@ -49,6 +49,7 @@ namespace OpenSquare.UI
         {
             m_Clock = clock;
             m_Frame = new PanelFrame(PanelId, HudSlot.Manage, IconKind.Weather, "Weather forecast");
+            m_Frame.SetHelp();
             m_Frame.Root.AddToClassList("os-forecast");
             m_Frame.Closed += StopListening;
             m_Frame.Root.schedule.Execute(Refresh).Every(500);

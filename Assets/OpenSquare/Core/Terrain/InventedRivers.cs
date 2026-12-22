@@ -55,7 +55,7 @@ namespace OpenSquare.Core.Terrain
             List<RiverPath> paths = MapLayouts.RiverPaths(s, map.Width, map.Length);
             if (paths.Count == 0) return null;
             float level = math.saturate(s.SeaShare);
-            var rivers = new InventedRivers(map.SeaLevel, MapLayouts.RiverWidth(level));
+            var rivers = new InventedRivers(map.SeaLevel, MapLayouts.RiverWidth(s));
 
             // The rivers as their water flows: where they meet near the middle, they leave by the side whose edge is lowest.
             int exit = MapLayouts.ConfluenceExit(paths, (x, z) => raw(new float2(x, z)));
@@ -136,7 +136,7 @@ namespace OpenSquare.Core.Terrain
                 }
 
                 int carried = atStart[i], from = 0;
-                WaterLine piece = Piece(line, 0, line.Points.Length - 1, MapLayouts.JoinedRiverWidth(level, carried));
+                WaterLine piece = Piece(line, 0, line.Points.Length - 1, MapLayouts.JoinedRiverWidth(s, carried));
                 rivers.Water.Lines.Add(piece);
                 rivers.m_RiverOf.Add(i);
                 foreach (KeyValuePair<int, int> join in joins)
@@ -145,7 +145,7 @@ namespace OpenSquare.Core.Terrain
                     Trim(piece, line, from, join.Key);
                     from = join.Key;
                     carried += join.Value;
-                    piece = Piece(line, from, line.Points.Length - 1, MapLayouts.JoinedRiverWidth(level, carried));
+                    piece = Piece(line, from, line.Points.Length - 1, MapLayouts.JoinedRiverWidth(s, carried));
                     extra.Add(piece);
                     extraOf.Add(i);
                 }
@@ -169,6 +169,174 @@ namespace OpenSquare.Core.Terrain
             }
 
             return rivers;
+        }
+
+        /// <summary>
+        /// The rivers where the water of a map laid out by the seed drains (issues #958, #959): one per river of
+        /// <paramref name="drainage"/>, along its cells, rounded off. Its valley floor is the worn ground along it,
+        /// never rising downstream (from the lake's level for a lake's outlet); its water levels come from
+        /// <see cref="WaterFeatures.ComputeLevels"/>, end at the level of the lake or river it runs into, and stand no
+        /// higher than the lake it leaves. It widens downstream with the area it drains
+        /// (<see cref="MapLayouts.DrainageRiverWidth"/>): a piece of its own each time it is half as wide again.
+        /// Null when no water drains enough for a river. <paramref name="worn"/> is the ground before the rivers.
+        /// </summary>
+        public static InventedRivers FromDrainage(in ProceduralSettings s, in MapDefinition map, TerrainDrainage drainage, Func<float2, float> worn)
+        {
+            if (drainage == null || drainage.Rivers.Count == 0) return null;
+            int n = drainage.Rivers.Count;
+            var rivers = new InventedRivers(map.SeaLevel, MapLayouts.DrainageSourceWidth(s));
+            ProceduralSettings settings = s;
+            float2 origin = map.Min, far = map.Max;
+            // A cell's place, kept on the map (the grid's last row and column may lie a little past its edge).
+            float2 At(int cell) => math.min(origin + new float2(cell % drainage.Width, cell / drainage.Width) * drainage.Cell, far);
+
+            var lines = new List<float2[]>(n);
+            for (int r = 0; r < n; r++)
+            {
+                DrainageRiver river = drainage.Rivers[r];
+                int[] cells = river.Cells;
+                var floors = new float[cells.Length];
+                float floor = river.FromLake >= 0 ? drainage.LakeLevels[river.FromLake] : float.MaxValue;
+                for (int k = 0; k < cells.Length; k++)
+                {
+                    float ground = drainage.Ground[cells[k]];
+                    if (k == cells.Length - 1 && river.End == DrainageEnd.Lake) ground = math.max(ground, drainage.LakeLevels[river.Into]);
+                    floor = math.min(floor, ground);
+                    floors[k] = floor;
+                }
+
+                for (int k = 1; k < cells.Length; k++)
+                {
+                    rivers.m_A.Add(At(cells[k - 1]));
+                    rivers.m_B.Add(At(cells[k]));
+                    rivers.m_Floor.Add(new float2(floors[k - 1], floors[k]));
+                }
+
+                var points = new float2[cells.Length];
+                for (int k = 0; k < cells.Length; k++) points[k] = At(cells[k]);
+                lines.Add(Rounded(points));
+            }
+
+            float2 min = new float2(float.MaxValue), max = new float2(float.MinValue);
+            for (int k = 0; k < rivers.m_A.Count; k++)
+            {
+                min = math.min(min, math.min(rivers.m_A[k], rivers.m_B[k]));
+                max = math.max(max, math.max(rivers.m_A[k], rivers.m_B[k]));
+            }
+
+            rivers.m_Reach = new float4(min - rivers.m_ValleyHalf, max + rivers.m_ValleyHalf);
+
+            // One line per river while the levels are worked out, so each falls the whole way.
+            float depth = MapLayouts.RiverDepth(math.saturate(s.SeaShare));
+            var whole = new WaterFeatures { SeaLevel = map.SeaLevel };
+            foreach (float2[] points in lines)
+            {
+                whole.Lines.Add(new WaterLine { Kind = "river", Points = points, Width = rivers.m_Width, Depth = depth });
+            }
+
+            whole.ComputeLevels(new ValleyElevation(rivers, worn), map);
+
+            // Where each river's water goes: the rivers it joins first, so a tributary ends at their level.
+            var done = new bool[n];
+            for (int pass = 0; pass <= n; pass++)
+            {
+                for (int i = 0; i < n; i++)
+                {
+                    DrainageRiver river = drainage.Rivers[i];
+                    int into = river.End == DrainageEnd.Joins ? river.Into : -1;
+                    if (done[i] || (into >= 0 && into != i && !done[into] && pass < n)) continue;
+                    float[] surface = whole.Lines[i].Surface;
+                    int last = surface.Length - 1;
+                    if (river.FromLake >= 0)
+                    {
+                        float lake = drainage.LakeLevels[river.FromLake];
+                        for (int k = 0; k <= last; k++) surface[k] = math.min(surface[k], lake);
+                    }
+
+                    float end = float.NaN;
+                    if (river.End == DrainageEnd.Lake) end = drainage.LakeLevels[river.Into];
+                    else if (into >= 0 && into != i) end = SurfaceNear(whole.Lines[into], whole.Lines[i].Points[last]);
+                    if (!float.IsNaN(end))
+                    {
+                        for (int k = 0; k <= last; k++) surface[k] = math.max(surface[k], end);
+                        surface[last] = end;
+                    }
+
+                    done[i] = true;
+                }
+            }
+
+            // Wider downstream: a river's line is cut where it has grown half as wide again (#959).
+            var extra = new List<WaterLine>();
+            var extraOf = new List<int>();
+            for (int i = 0; i < n; i++)
+            {
+                int[] cells = drainage.Rivers[i].Cells;
+                WaterLine line = whole.Lines[i];
+                int first = drainage.Rivers[i].FromLake >= 0 ? 1 : 0;
+                float width = Width(cells[first]);
+                WaterLine piece = Piece(line, 0, line.Points.Length - 1, width);
+                rivers.Water.Lines.Add(piece);
+                rivers.m_RiverOf.Add(i);
+                int from = 0;
+                for (int k = first + 1; k < cells.Length - 1; k++)
+                {
+                    float wider = Width(cells[k]);
+                    if (wider < width * 1.5f) continue;
+                    int at = SplitAfter(line.Points, At(cells[k]));
+                    if (at <= from || at >= line.Points.Length - 1) continue;
+                    Trim(piece, line, from, at);
+                    from = at;
+                    width = wider;
+                    piece = Piece(line, from, line.Points.Length - 1, width);
+                    extra.Add(piece);
+                    extraOf.Add(i);
+                }
+            }
+
+            float Width(int cell) => MapLayouts.DrainageRiverWidth(settings, drainage.Accumulation[cell], drainage.Options.RiverArea);
+
+            rivers.Water.Lines.AddRange(extra);
+            rivers.m_RiverOf.AddRange(extraOf);
+            rivers.Water.SeaLevel = map.SeaLevel;
+            SetBounds(rivers.Water.Lines);
+            return rivers;
+        }
+
+        // A course along grid cells, its corners cut twice (Chaikin), its ends kept.
+        static float2[] Rounded(float2[] points)
+        {
+            for (int pass = 0; pass < 2 && points.Length > 2; pass++)
+            {
+                var cut = new List<float2>(points.Length * 2) { points[0] };
+                for (int k = 0; k < points.Length - 1; k++)
+                {
+                    float2 a = points[k], b = points[k + 1];
+                    if (k > 0) cut.Add(math.lerp(a, b, 0.25f));
+                    if (k < points.Length - 2) cut.Add(math.lerp(a, b, 0.75f));
+                }
+
+                cut.Add(points[points.Length - 1]);
+                points = cut.ToArray();
+            }
+
+            return points;
+        }
+
+        static void SetBounds(List<WaterLine> lines)
+        {
+            foreach (WaterLine line in lines)
+            {
+                float2 lo = new float2(float.MaxValue), hi = new float2(float.MinValue);
+                foreach (float2 p in line.Points)
+                {
+                    lo = math.min(lo, p);
+                    hi = math.max(hi, p);
+                }
+
+                float margin = math.max(line.Width, line.Width * 0.5f + 7.5f + WaterFeatures.BankWidth);
+                line.Bounds = new float4(lo - margin, hi + margin);
+            }
         }
 
         // The river each of Water.Lines is part of (its index in MapLayouts.RiverPaths): the first piece of every river
@@ -399,11 +567,23 @@ namespace OpenSquare.Core.Terrain
     /// (<see cref="InventedRivers"/>), and the sea and lakes wherever the
     /// ground is below sea level, as <see cref="SeaWaterSource"/>.
     /// </summary>
-    public sealed class InventedWaterSource : IWaterSource
+    /// <summary>
+    /// Water that knows its lakes (issue #958): which lake a point is in, -1 for none, the same on every machine.
+    /// The river flow carries the rivers that run into a lake on down the river that leaves it.
+    /// </summary>
+    public interface ILakeSource
+    {
+        int LakeAt(in MapDefinition map, float2 xz);
+    }
+
+    public sealed class InventedWaterSource : IWaterSource, ILakeSource
     {
         readonly ProceduralHeightSource m_Source;
 
         public InventedWaterSource(ProceduralHeightSource source) => m_Source = source;
+
+        /// <summary>The lake in a hollow at a point, or -1 (issue #958).</summary>
+        public int LakeAt(in MapDefinition map, float2 xz) => m_Source.HollowLakeIdAt(map, xz);
 
         public void FillTile(TerrainMap map, TileKey key, float[] surface)
         {
@@ -416,16 +596,18 @@ namespace OpenSquare.Core.Terrain
 
             float sea = d.SeaLevel;
             bool lake = m_Source.Settings.Layout == MapLayout.Sides && m_Source.Settings.Middle == MiddleKind.Lake;
+            bool hollows = m_Source.DrainageFor(d)?.LakeLevels.Count > 0; // lakes where the water gathers (issue #959)
             int step = 1 << key.Level;
             for (int i = 0; i < surface.Length; i++)
             {
                 if (!float.IsNaN(surface[i])) continue;
-                if (lake)
+                if (lake || hollows)
                 {
                     // A lake's water stands above the sea, over ground that may still be above the sea's level.
                     int gi = math.min(((key.X << HeightTile.Shift) + (i & HeightTile.Mask)) * step, d.SamplesX - 1);
                     int gj = math.min(((key.Z << HeightTile.Shift) + (i >> HeightTile.Shift)) * step, d.SamplesZ - 1);
-                    float level = m_Source.LakeSurfaceAt(d, d.Min + new float2(gi, gj) * d.CellSize);
+                    float2 xz = d.Min + new float2(gi, gj) * d.CellSize;
+                    float level = lake ? m_Source.LakeSurfaceAt(d, xz) : m_Source.HollowLakeAt(d, xz, heights[i]);
                     if (!float.IsNaN(level))
                     {
                         surface[i] = level;

@@ -170,7 +170,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lowpoly import Mesh, _cross, _norm, _sub  # noqa: E402
+from landmark_kit import Kit, coord, poly_prism, rows  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
 
@@ -189,108 +189,9 @@ PACK = dict(
 LIGHTS = {}
 EXTRA = {}
 
-def coord(v):
-    """Degrees to the 7th decimal (about a centimetre), as OSM keeps them."""
-    return repr(round(v, 7))
-
-
-def landmark(id, name, description, real_name, location, broadcast=None, structure=None, storeys=1, jobs=0,
-             basement_levels=0, depth_m=8.0, recentre=False):
-    def wrap(fn):
-        PACK["assets"].append(dict(
-            id=id, name=name, description=description, type="landmark", zones=[], storeys=storeys,
-            households=0, jobs=jobs, visitors=0, basement_levels=basement_levels, depth_m=depth_m,
-            footing=None, icon="landmark", centred=False, recentre=recentre, build=fn,
-            real_name=real_name, location=location, broadcast=broadcast, structure=structure))
-        return fn
-    return wrap
-
-
-def rows(points):
-    """A TOML list of number rows."""
-    return "[" + ", ".join("[" + ", ".join(num(v) for v in p) + "]" for p in points) + "]"
-
-
-def banded(m, cx, cz, y0, y1, r, bands, seg=12):
-    """A cylinder in alternate aviation red and white bands, red at both ends."""
-    for k in range(bands):
-        ya = y0 + (y1 - y0) * k / bands
-        yb = y0 + (y1 - y0) * (k + 1) / bands
-        m.frustum("red_paint" if k % 2 == 0 else "trim_white", cx, cz, r, r, ya, yb, seg=seg)
-
-
-def dishes(m, y, r, count, size, start=0.3):
-    """Microwave link dishes (drums with a white radome face) around a radius at height y."""
-    for i in range(count):
-        a = start + 2 * math.pi * i / count
-        ca, sa = math.cos(a), math.sin(a)
-        m.tube("paint_grey", (r * ca, y, r * sa), ((r + size * 0.45) * ca, y, (r + size * 0.45) * sa), size / 2 * 0.95, size / 2, seg=10)
-        m.tube("trim_white", ((r + size * 0.45) * ca, y, (r + size * 0.45) * sa), ((r + size * 0.5) * ca, y, (r + size * 0.5) * sa),
-               size / 2, size / 2 * 0.9, seg=10)
-
-
-def beacon(light_id, m, x, y, z):
-    """An aviation obstruction light: a red box and its flashing point."""
-    m.cbox("beacon_red", x, z, 1.0, 1.0, y, y + 1.0)
-    LIGHTS.setdefault(light_id, []).append(("beacon", round(x, 2) + 0.0, round(y + 0.5, 2), round(z, 2) + 0.0))
-
-
-def mirror_x(m):
-    """Mirrors a model's X: its positions and normals, and the winding of its triangles."""
-    for pos, nor, idx in m.parts.values():
-        pos[:] = [(round(-x, 4) + 0.0, y, z) for x, y, z in pos]
-        nor[:] = [(-a + 0.0, b, c) for a, b, c in nor]
-        for i in range(0, len(idx), 3):
-            idx[i + 1], idx[i + 2] = idx[i + 2], idx[i + 1]
-
-
-def to_game_axes(m, light_id):
-    """Mirrors the model, and its lights, for the game's negated glTF X."""
-    mirror_x(m)
-    pts = LIGHTS.get(light_id, [])
-    pts[:] = [(k, round(-x, 2) + 0.0, y, z) for k, x, y, z in pts]
-
-
 SHIFTS = {}
-
-
-def finish(m, light_id):
-    """Real axes to the game's, then the middle of the bounds on the origin. Records the shift
-    (in the game's axes) for the location."""
-    to_game_axes(m, light_id)
-    lo, hi = m.bounds()
-    sx, sz = round((lo[0] + hi[0]) / 2, 4), round((lo[2] + hi[2]) / 2, 4)
-    for pos, _, _ in m.parts.values():
-        pos[:] = [(round(x - sx, 4) + 0.0, y, round(z - sz, 4) + 0.0) for x, y, z in pos]
-    pts = LIGHTS.get(light_id, [])
-    pts[:] = [(k, round(x - sx, 2) + 0.0, y, round(z - sz, 2) + 0.0) for k, x, y, z in pts]
-    SHIFTS[light_id] = (sx, sz)
-
-
-def origin_at(build, light_id, lat, lon, heading):
-    """The location of the finished model's origin: the OSM point (lat, lon) moved by the shift
-    finish() took off, forward along the heading and to its right (the real x, the mirror of the model's)."""
-    saved = LIGHTS.pop(light_id, None)
-    build(Mesh())
-    LIGHTS.pop(light_id, None)
-    if saved is not None:
-        LIGHTS[light_id] = saved
-    sx, sz = SHIFTS[light_id]
-    h = math.radians(heading)
-    forward = (math.sin(h), math.cos(h))
-    right = (math.cos(h), -math.sin(h))
-    east = forward[0] * sz + right[0] * (-sx)
-    north = forward[1] * sz + right[1] * (-sx)
-    per_degree = math.pi / 180 * 6371000.0
-    return (lat + north / per_degree, lon + east / (per_degree * math.cos(math.radians(lat))))
-
-
-def poly_prism(m, mat, pts, y0, y1):
-    """A convex polygon (x, z corners in order) from y0 to y1."""
-    n = len(pts)
-    p = [(x, y0, z) for x, z in pts] + [(x, y1, z) for x, z in pts]
-    m.solid(mat, p, [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)])
-
+KIT = Kit(LIGHTS, SHIFTS)
+beacon, finish, origin_at, to_game_axes = KIT.beacon, KIT.finish, KIT.origin_at, KIT.to_game_axes
 
 
 def landmark(id, name, description, real_name, location, broadcast=None, structure=None, storeys=1, jobs=0,
@@ -339,11 +240,6 @@ def clearance_table(solids, deck, half_width, depth, x=0.0):
                       f"deck_half_width_m = {num(half_width)}", f"deck_x = {num(x)}", f"deck_depth_m = {num(depth)}", ""]) + "\n"
 
 
-def rows(points):
-    """A TOML list of number rows."""
-    return "[" + ", ".join("[" + ", ".join(num(v) for v in p) + "]" for p in points) + "]"
-
-
 def banded(m, cx, cz, y0, y1, r, bands, seg=12):
     """A cylinder in alternate aviation red and white bands, red at both ends."""
     for k in range(bands):
@@ -367,12 +263,6 @@ def lamp(light_id, m, x, y, z, h=6.0):
     m.box("steel", x - 0.1, x + 0.1, y, y + h, z - 0.1, z + 0.1)
     m.box("light_warm", x - 0.3, x + 0.3, y + h, y + h + 0.5, z - 0.3, z + 0.3)
     LIGHTS.setdefault(light_id, []).append(("warm", round(x, 2) + 0.0, round(y + h + 0.25, 2), round(z, 2) + 0.0))
-
-
-def beacon(light_id, m, x, y, z):
-    """An aviation obstruction light: a red box and its flashing point."""
-    m.cbox("beacon_red", x, z, 1.0, 1.0, y, y + 1.0)
-    LIGHTS.setdefault(light_id, []).append(("beacon", round(x, 2) + 0.0, round(y + 0.5, 2), round(z, 2) + 0.0))
 
 
 def ring_prism(m, mat, cx, cz, r, y0, y1, seg):
@@ -434,7 +324,7 @@ def pinnacle(m, x, z, y, h, r=0.9, mat="trim_white"):
     dict(latitude=PARL_LAT, longitude=PARL_LON, heading_deg=PARL_HEADING, osm="relation/3199085"),
     storeys=6, jobs=500, basement_levels=1, depth_m=8.0)
 def parliament(m):
-    hw, hd = PARL_HALF, PARL_DEPTH
+    hw = PARL_HALF
     wall, roof = "concrete_light", "slate"
     # The front (river) and back blocks, the whole length, with a steep roof and pinnacles on the ridge.
     for side in (1, -1):
@@ -1128,7 +1018,6 @@ def stephans_real(m):
     m.box(wall, -hw, hw, 0.0, eave, z_e + 12.0, z_w)
     m.box(wall, -hw + 2.0, hw - 2.0, 0.0, eave, z_e, z_e + 12.0)
     bands = int((STE_LEN - 12.0) // 5)
-    za = z_w
     for k in range(bands):
         zb = z_w - (STE_LEN - 12.0) * (k + 1) / bands
         zz = z_w - (STE_LEN - 12.0) * k / bands

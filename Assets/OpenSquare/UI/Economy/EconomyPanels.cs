@@ -33,12 +33,14 @@ namespace OpenSquare.UI.Economy
             Budget,
             Incentives,
             Concessions,   // M13 decision 6: ConcessionsView
+            Services,      // #684: the services' levels and staffing (EconomyPanels.Services.cs)
         }
 
         static readonly (FinanceTab, string)[] s_FinanceTabs =
         {
             (FinanceTab.Treasury, Translations.Mark("Treasury")),
             (FinanceTab.Budget, Translations.Mark("Budget")),
+            (FinanceTab.Services, Translations.Mark("Services")),
             (FinanceTab.Incentives, Translations.Mark("Incentives")),
             (FinanceTab.Concessions, Translations.Mark("Concessions")),
         };
@@ -65,8 +67,10 @@ namespace OpenSquare.UI.Economy
         FinanceTab m_FinanceTab = FinanceTab.Budget;
         VisualElement m_EconomyPage;
         EconomyTab m_EconomyTab = EconomyTab.Firms;
-        readonly TreasuryView m_Treasury = new TreasuryView();
-        readonly ConcessionsView m_Concessions = new ConcessionsView();
+        // Made in Start, not here: their constructors build UI elements, which Unity
+        // refuses while it constructs the MonoBehaviour.
+        TreasuryView m_Treasury;
+        ConcessionsView m_Concessions;
         VisualElement m_Body;
         Page m_Page;
         IVisualElementScheduledItem m_Refresh;
@@ -93,11 +97,15 @@ namespace OpenSquare.UI.Economy
 
         void Start()
         {
+            m_Treasury = new TreasuryView();
+            m_Concessions = new ConcessionsView();
             s_Instance = this;
             m_Root = Ui.CreateDocument(gameObject, 1);
             // The finances and the economy are frames in the Manage slot (#456, #457), each with its own id: the tool's.
             m_FinanceFrame = new PanelFrame("economy.budget", HudSlot.Manage, IconKind.Finance, "Finances");
+            m_FinanceFrame.SetHelp();
             m_EconomyFrame = new PanelFrame("economy.economy", HudSlot.Manage, IconKind.Economy, "Economy");
+            m_EconomyFrame.SetHelp();
             foreach (PanelFrame frame in new[] { m_FinanceFrame, m_EconomyFrame })
             {
                 frame.Root.AddToClassList("os-econ-panel");
@@ -279,6 +287,7 @@ namespace OpenSquare.UI.Economy
             if (m_Page == Page.Budget)
             {
                 if (m_FinanceTab == FinanceTab.Incentives) BuildIncentives(world);
+                else if (m_FinanceTab == FinanceTab.Services) BuildServices(world);
                 else BuildBudget(world);
             }
             else if (m_EconomyTab == EconomyTab.Goods)
@@ -384,6 +393,9 @@ namespace OpenSquare.UI.Economy
                     : id == "fees" ? Translations.T("Utility concessions: fees for projects") : line;
                 case "transfer": return Translations.T(rules.Transfers.FirstOrDefault(t => t.Id == id).Name ?? id);
                 // The state's co-funding the mayor lobbied for (issue #325) is a grant the rules do not list.
+                case "grant" when id.StartsWith(ChallengeCommandUtil.LinePrefix.Substring(6), StringComparison.Ordinal):
+                    // A state challenge met (issue #651): grant:challenge_<id>.
+                    return Translations.T("Challenge met: {0}", ChallengeViews.Words(id.Substring(ChallengeCommandUtil.LinePrefix.Length - 6)));
                 case "grant": return Translations.T(rules.Grants.FirstOrDefault(g => g.Id == id).Name ?? world.Budget.Grants.FirstOrDefault(g => g.Rule.Id == id)?.Rule.Name ?? id);
                 case "clawback": return Translations.T("Grant clawed back: {0}", Translations.T(rules.Grants.FirstOrDefault(g => g.Id == id).Name
                     ?? world.Budget.Grants.FirstOrDefault(g => g.Rule.Id == id)?.Rule.Name ?? id));
@@ -612,6 +624,7 @@ namespace OpenSquare.UI.Economy
                 }
             }
 
+            BuildChallenges();
             BuildForecast(forecast);
         }
 
@@ -794,6 +807,8 @@ namespace OpenSquare.UI.Economy
                     Cell(Money(profit), profit < 0 ? "os-econ-bad" : "os-econ-good")));
             }
 
+            BuildNeeds(world);
+            BuildOutCommuters(world);
             BuildClosures(world);
         }
     }

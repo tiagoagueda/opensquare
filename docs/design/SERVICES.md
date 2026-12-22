@@ -86,6 +86,7 @@ and a persistent id. Only commands change them:
 | `SetServiceBuildingOpenCommand(id, open)` | `services.level` | Opens or closes it. Closed: serves nobody, costs nothing |
 | `RemoveServiceBuildingCommand(id)` | `services.build` | Pulls it down |
 | `SetServiceLevelCommand(category, levelBp)` | `services.level` | Sets a category's service level (below) |
+| `ExpandServiceBuildingCommand(id)` | `services.build` | Builds one more extension onto it ("Extending a building", below) |
 
 A service the ruleset gives the state (or a private concession) needs
 `state.services` instead, held only in god mode, and the commands refuse
@@ -99,6 +100,23 @@ docs/GOVERNANCE.md). A category takes the owner of the ruleset's
 placement tool (#278, below) issues `PlaceServiceBuildingCommand`; the
 building's model is the asset (`AssetKey`), drawn by
 `ServiceBuildingPresenter`.
+
+## Extending a building (#740)
+
+A school or a clinic can be extended in place instead of another being built
+(`ServiceGrowth`, `ExpandServiceBuildingCommand`). Each extension (up to
+three) adds half of the type's own capacity, staff, beds and monthly upkeep
+and costs 40 % of its build cost, so it is the cheaper way to the same room
+where the site allows it. Only types that count residents, households,
+pupils or infants can grow; others (landfills, courts, graves, students,
+warning systems) are refused with the reason. `ServiceGrowth.Of(type,
+wings)` gives the type as such a building has it; coverage, staffing,
+upkeep, beds and the staffing report read it through `ServicePoint.Wings`.
+The building's card shows its extensions, warns when it is full and has the
+**Extend** button with the price on mouse-over; where it cannot, the button
+is off and says why. Saved in `services.buildings` version 2. **Not yet:**
+the building does not look bigger; extensions are not taken away again; the
+other capacities (courts, cemeteries, higher education) do not grow.
 
 ## Placing them: the services menu (#278)
 
@@ -214,12 +232,32 @@ and an upgrade or relocate action.
   category's upkeep is booked at that share at once, and its buildings'
   staffing is the department's level times the category's, at once and
   every month after. 0 % keeps the buildings standing but serving nobody.
-  No panel sets it yet (the budget panel's services rows are the natural
-  place).
+  The Services tab of the Finances manager sets it (below).
+- **The Services tab** (issue #684, Finances manager, next to Budget): a
+  row for each category the town has a building of. Pictures first; names
+  and reasons are on mouse-over. A row has the level with − and +, a tenth
+  of full service a click (`SetServiceLevelCommand`; a level the console set
+  between tenths goes to the next tenth first), the staff at work against
+  the posts as figures and a bar, the posts open, the month's cost to the
+  city at this level, the share of households served and the mean
+  emergency response time. The level is city-wide, as the command is; the
+  district chips at the top switch the figures (staff, posts, cost,
+  coverage, response times) to one district's buildings and homes. The
+  buttons are disabled with the reason where the ruleset gives the state
+  the service or the player's office lacks `services.level`. The staff
+  figure's tooltip says whether the level cut the posts or the posts it
+  pays for stand empty (nobody with the right skills in commuting reach).
+  `ServiceLevelReport` (Unity-free) adds it up from the buildings, the
+  district coverage (`DistrictComparison`) and the response times
+  (`ResponseReport`); it is read only. The rows are rebuilt every second
+  while the tab is open (one pass over the service buildings); the share of
+  households served is worked out from every home and kept for 15 seconds.
 - **Not yet**: the base game's services declare no `staff_skills` of
   their own yet (all use the default mix); a new building is counted fully
   staffed until the first month's staffing; the inspector shows the
-  staff at work but not their wages or the posts left open.
+  staff at work but not their wages or the posts left open (the Services
+  tab shows the posts open by category and district).
+- **Not yet**: a level for one district only (the level is the town's).
 
 ## Coverage
 
@@ -569,7 +607,7 @@ tick as the running one).
 pick it); rounds pick the next stop greedily, nearest first, not a planned
 route; vehicles
 are not reassigned on the way to a closer emergency; no UI for the calls
-or the vehicles beyond the traffic's drawing; vehicles ahead don't pull
+or the vehicles beyond the traffic's drawing (a ground vehicle or a helicopter, clicked, shows its building, what it is doing, why it was sent and where the call is: #744); vehicles ahead don't pull
 aside for an emergency vehicle on the lane (#157 did pre-emption, giving
 way at junctions and going through red).
 
@@ -1442,9 +1480,14 @@ The month's numbers are `Month` and `LastMonth` (`HealthStats`: calls,
 answered by the city or the region, mean response, on time, admitted, in
 corridors, deaths).
 
-**Saved** in `services.health` (docs/SAVES.md). **Not yet:** no UI for
-the calls, the beds or the month's numbers (the service building inspector
-shows the hospital's catchment load, not its beds); no ambulance stations
+**On the card (#742).** A hospital's card has a *Health service* section: its
+beds taken and free (green, yellow near full, red over it), the patients in
+the corridor, the calls waiting and ambulances out city-wide, the month's
+emergencies and deaths, and how many were reached in time (`HealthFacts`).
+
+**Saved** in `services.health` (docs/SAVES.md). **Not yet:** no panel for
+the whole health service apart from the hospitals' cards, and no history of
+the month's numbers; no ambulance stations
 apart from hospitals (no model; the air ambulance heliport, #221, is the
 one other base); health centres have no waiting lists
 (their capacity refuses whole homes, as every service); the homeless have

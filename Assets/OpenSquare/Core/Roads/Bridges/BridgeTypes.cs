@@ -92,6 +92,12 @@ namespace OpenSquare.Core.Roads.Bridges
 
         /// <summary>Anything else built that a pier may not stand on.</summary>
         Structure,
+
+        /// <summary>
+        /// A landmark's tower, pier or anchorage (its <c>[clearance]</c> solids, issue #1001):
+        /// a deck below its top runs into it, so the refusal says so rather than "raise the road".
+        /// </summary>
+        Support,
     }
 
     /// <summary>
@@ -239,7 +245,7 @@ namespace OpenSquare.Core.Roads.Bridges
         /// <summary>LowClearance: metres the deck must rise. Span issues: metres too long.</summary>
         public float Short;
 
-        /// <summary>LowClearance: what it is too low over.</summary>
+        /// <summary>LowClearance: what it is too low over (<see cref="ObstacleKind.Support"/>: what it runs into).</summary>
         public ObstacleKind Over;
 
         /// <summary>Span issues: the type that fell short.</summary>

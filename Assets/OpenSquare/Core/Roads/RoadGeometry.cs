@@ -22,6 +22,9 @@ namespace OpenSquare.Core.Roads
             /// <summary>Half the road's width; 0 for the original 12 m road.</summary>
             public float HalfWidth;
 
+            /// <summary>The road's section looking away from the node, for the room its tram track needs to turn a corner (#1290); null for none.</summary>
+            public Lanes.CrossSection Section;
+
             public float Angle => math.atan2(Direction.z, Direction.x);
         }
 
@@ -44,12 +47,13 @@ namespace OpenSquare.Core.Roads
             {
                 float half = arm.HalfWidth > 0f ? arm.HalfWidth : RoadSpec.HalfWidth;
                 float2 d = math.normalizesafe(arm.Direction.xz, new float2(1f, 0f));
-                geometryArms.Add(new Lanes.IntersectionGeometry.Arm
+                geometryArms.Add(Lanes.IntersectionGeometry.WithTram(new Lanes.IntersectionGeometry.Arm
                 {
                     Centre = new[] { float2.zero, d * math.max(arm.SegmentLength, 0.01f) },
                     LeftHalfWidth = half,
                     RightHalfWidth = half,
-                });
+                    TrackRadius = arm.Section != null ? Lanes.TrackJunctionRoom.RadiusOf(arm.Section) : 0f,
+                }, arm.Section));
             }
 
             float[] result = Lanes.IntersectionGeometry.Compute(geometryArms).Trims;

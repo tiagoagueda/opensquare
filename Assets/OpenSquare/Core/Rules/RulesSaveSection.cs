@@ -22,6 +22,13 @@ namespace OpenSquare.Core.Rules
         public override int Version => 2;
         public override int Order => 550;
 
+        /// <summary>
+        /// The most entries of any one list a save may hold: features, objectives
+        /// and taxes are counted in hundreds, and each entry is a 64-byte buffer
+        /// element, so a count from the file is checked first (#1071, F80).
+        /// </summary>
+        public const int MaxEntries = 10_000;
+
         public override void Write(SaveWriter w)
         {
             BinaryWriter o = w.Out;
@@ -86,17 +93,17 @@ namespace OpenSquare.Core.Rules
 
             DynamicBuffer<LockedFeature> locked = em.GetBuffer<LockedFeature>(e);
             locked.Clear();
-            int n = i.ReadInt32();
+            int n = r.ReadCount(1, MaxEntries, "the locked features");
             for (int k = 0; k < n; k++) locked.Add(new LockedFeature { Id = new FixedString64Bytes(i.ReadString()) });
 
             DynamicBuffer<UnlockedFeature> unlocked = em.GetBuffer<UnlockedFeature>(e);
             unlocked.Clear();
-            n = i.ReadInt32();
+            n = r.ReadCount(9, MaxEntries, "the unlocked features");
             for (int k = 0; k < n; k++) unlocked.Add(new UnlockedFeature { Id = new FixedString64Bytes(i.ReadString()), CalendarMs = i.ReadInt64() });
 
             DynamicBuffer<ObjectiveResult> objectives = em.GetBuffer<ObjectiveResult>(e);
             objectives.Clear();
-            n = i.ReadInt32();
+            n = r.ReadCount(10, MaxEntries, "the objectives");
             for (int k = 0; k < n; k++)
             {
                 objectives.Add(new ObjectiveResult { Id = new FixedString64Bytes(i.ReadString()), CalendarMs = i.ReadInt64(), Failed = i.ReadBoolean() });
@@ -104,7 +111,7 @@ namespace OpenSquare.Core.Rules
 
             DynamicBuffer<TaxRateSetting> taxes = em.GetBuffer<TaxRateSetting>(e);
             taxes.Clear();
-            n = i.ReadInt32();
+            n = r.ReadCount(5, MaxEntries, "the tax rates");
             for (int k = 0; k < n; k++) taxes.Add(new TaxRateSetting { TaxId = new FixedString64Bytes(i.ReadString()), RateBp = i.ReadInt32() });
         }
 

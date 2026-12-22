@@ -13,4 +13,19 @@ namespace OpenSquare.Tests
         /// <summary>15 minutes: room for the slowest runner, still a stop for a test that hangs.</summary>
         public const int Slow = 15 * 60 * 1000;
     }
+    /// <summary>
+    /// Which CI runs play a test (issue #1303; docs/CI.md, "Test tiers"):
+    /// <c>[Category(TestCategories.Slow)]</c> on the method or the class.
+    /// </summary>
+    public static class TestCategories
+    {
+        /// <summary>
+        /// Takes more than about 3 s on pegasus. Left out on a push to a branch with no open
+        /// pull request; every other run plays it. Tools/ci/slow_tests.py says when a mark is wrong.
+        /// </summary>
+        public const string Slow = "Slow";
+
+        /// <summary>Reads the language files: the only tests a push to weblate plays.</summary>
+        public const string Text = "Text";
+    }
 }

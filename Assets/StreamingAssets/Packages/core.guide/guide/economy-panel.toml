@@ -1,0 +1,22 @@
+# Guide page: Economy (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/ECONOMY.md 'Firms', 'Trade', 'Why firms close (issue #749)'
+#   - docs/UI.md 'The Manage rail' (tabs)
+title = "Economy"
+summary = "Firms and jobs, goods and trade, and housing, in one manager."
+keywords = ["economy", "firms", "jobs", "goods", "trade", "housing", "social housing", "shops", "industry", "imports"]
+panels = ["economy.economy"]
+related = ["finances", "demand-and-zoning"]
+picture = "factory"
+
+[[section]]
+title = "Three tabs"
+text = "Open **Economy** from the rail. **Firms and jobs** counts firms by industry and who works there. **Goods and trade** shows what the city makes, buys and sells, including trade with the outside, with the neighbours' electricity and water contracts. **Housing** lists social housing and acts on the building you have selected."
+
+[[section]]
+title = "Why a firm closes"
+text = "Firms need premises, workers, customers and inputs. When one closes, the panel gives the main reason, such as no workers, no customers or losses. Fix the reason and not the symptom: more homes for workers, better roads for goods, or shops where people live."
+
+[[section]]
+title = "Where it fits"
+text = "Firms are the jobs that homes need and the taxes that pay for services. The [Demand and zoning](demand-and-zoning) page says how the city's wants become buildings."

@@ -206,7 +206,7 @@ namespace OpenSquare.UI
             // The residents' growth stands in for demand's until two years of it are kept.
             var residents = new List<int>();
             int year = 0;
-            if (TryReadPeople(out PopulationStats stats, out _, out DynamicBuffer<PopulationMonth> people))
+            if (m_People.TryRead(out PopulationStats stats, out _, out DynamicBuffer<PopulationMonth> people))
             {
                 for (int i = 0; i < people.Length; i++) residents.Add(people[i].Residents);
                 residents.Add(stats.Residents);

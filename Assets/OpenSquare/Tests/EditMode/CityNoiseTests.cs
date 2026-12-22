@@ -133,7 +133,7 @@ namespace OpenSquare.Tests
         // ------------------------------------------------------------------ build actions
 
         /// <summary>Commands that build or remove by their names but are heard by nobody.</summary>
-        static readonly string[] Silent = { "RemoveAssetDateOverridesCommand" };
+        static readonly string[] Silent = { "PlaceMapPinCommand", "RemoveAssetDateOverridesCommand", "RemoveMapPinCommand" }; // map pins are notes, not building
 
         static string Root()
         {

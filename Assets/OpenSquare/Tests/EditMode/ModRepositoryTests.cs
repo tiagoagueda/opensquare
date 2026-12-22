@@ -130,6 +130,14 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void APackageFileNameWithATrailingLineBreakIsRefused()
+        {
+            // #1092: the pattern ends in "\z", not "$", which also matches before a final line break.
+            Assert.That(RepositoryRegistry.IsValidFile("someone.station-props-1.0.0.osmod"), Is.True);
+            Assert.That(RepositoryRegistry.IsValidFile("someone.station-props-1.0.0.osmod\n"), Is.False);
+        }
+
+        [Test]
         public void ResolvesDownloadsAgainstTheIndex()
         {
             Assert.That(RepositoryAddress.Resolve(IndexUrl, "a-1.0.0.osmod"), Is.EqualTo(Base + "a-1.0.0.osmod"));
@@ -579,18 +587,253 @@ namespace OpenSquare.Tests
             Assert.That(RepositoryRegistry.Load(m_Mods).Installed, Is.Empty);
         }
 
+        // --- Names from the index never reach a path (#1045, #1046) ------------
+
+        [TestCase("1.0.0-x/../../../escape")]
+        [TestCase("1.0.0-x\\\\..\\\\..\\\\escape")]
+        [TestCase("1.0.0-a b")]
+        public void AVersionThatIsNotAFileNameIsSkippedAndNothingLandsOutsideTheContentFolder(string version)
+        {
+            // The exploit: a hostile index lists a version whose pre-release tag climbs out of the content folder.
+            string file = Publish("someone.props", "1.0.0");
+            List("someone.props", version, file);
+            WriteIndex();
+            m_Client.Refresh();
+            m_Transport.Destinations.Clear();
+
+            Assert.That(m_Client.IndexErrors.Any(e => e.Contains("someone.props")), Is.True, string.Join("\n", m_Client.IndexErrors));
+            RepositoryInstallResult result = m_Client.Install("someone.props", new List<ModPackage>());
+            Assert.That(result.Success, Is.False);
+            Assert.That(m_Transport.Destinations, Is.Empty, "nothing was downloaded");
+            string[] outside = Directory.GetFiles(m_Root, "*.osmod", SearchOption.AllDirectories)
+                .Where(f => !f.StartsWith(m_Server, StringComparison.Ordinal)).ToArray();
+            Assert.That(outside, Is.Empty);
+        }
+
+        [Test]
+        public void VersionsKeepToTheCharactersOfSemanticVersioning()
+        {
+            Assert.That(SemVersion.TryParse("1.2.0-beta.1", out _), Is.True);
+            Assert.That(SemVersion.TryParse("1.2.0-rc-2+build.5", out _), Is.True);
+            Assert.That(SemVersion.TryParse("1.2.0-x/../y", out _), Is.False);
+            Assert.That(SemVersion.TryParse("1.2.0-x\\y", out _), Is.False);
+            Assert.That(SemVersion.TryParse("1.2.0-caf\u00e9", out _), Is.False);
+            Assert.That(SemVersion.TryParse("1.2.0-a:b", out _), Is.False);
+        }
+
+        [Test]
+        public void OnlyFileNamesRightInsideTheFolderArePaths()
+        {
+            string inside = RepositoryRegistry.PathInside(m_Mods, "someone.props-1.0.0.osmod");
+            Assert.That(inside, Is.EqualTo(Path.Combine(Path.GetFullPath(m_Mods), "someone.props-1.0.0.osmod")));
+            Assert.That(RepositoryRegistry.PathInside(m_Mods, "../someone.props-1.0.0.osmod"), Is.Null);
+            Assert.That(RepositoryRegistry.PathInside(m_Mods, "x/someone.props-1.0.0.osmod"), Is.Null);
+            Assert.That(RepositoryRegistry.PathInside(m_Mods, "someone.props-1.0.0-..osmod"), Is.Null);
+            Assert.That(RepositoryRegistry.PathInside(m_Mods, "someone.props-1.0.0.txt"), Is.Null);
+        }
+
+        [Test]
+        public void DownloadsWaitUnderANameOfTheGamesOwnAndAFailedOneIsDeleted()
+        {
+            string file = Publish("someone.props", "1.0.0");
+            List("someone.props", "1.0.0", file, sha: new string('0', 64));
+            WriteIndex();
+            m_Client.Refresh();
+            m_Transport.Destinations.Clear();
+
+            RepositoryInstallResult result = m_Client.Install("someone.props", new List<ModPackage>());
+
+            Assert.That(result.Error, Does.Contain("checksum"));
+            string staged = m_Transport.Destinations.Single();
+            Assert.That(Path.GetDirectoryName(staged), Is.EqualTo(Path.Combine(Path.GetFullPath(m_Mods), RepositoryClient.StagingFolder)));
+            Assert.That(Path.GetFileName(staged), Does.Not.Contain("someone.props"), "no part of the name comes from the index");
+            Assert.That(File.Exists(staged), Is.False);
+            Assert.That(Directory.GetFiles(m_Mods, "*", SearchOption.AllDirectories).Where(f => f.EndsWith(".osmod", StringComparison.Ordinal)), Is.Empty);
+        }
+
+        // --- Hostile indexes, pins and slow downloads (#1067) ----------------
+
+        [TestCase("^2147483647")]
+        [TestCase("^0.2147483647")]
+        [TestCase("^0.0.2147483647")]
+        [TestCase("~1.2147483647")]
+        [TestCase("~2147483647")]
+        [TestCase("=2147483647")]
+        [TestCase("=1.2147483647")]
+        [TestCase("2147483647.1.1")]
+        public void AVersionRangeWithTheLargestNumberIsRefusedAndNeverThrows(string text)
+        {
+            bool ok = true;
+            Assert.DoesNotThrow(() => ok = VersionRange.TryParse(text, out _, out _));
+            Assert.That(ok, Is.False);
+        }
+
+        [TestCase(">=2147483647")]
+        [TestCase("<2147483647")]
+        [TestCase("=1.2.2147483647")]
+        [TestCase("^2147483646")]
+        public void RangesThatNeedNoUpperBoundPlusOneStillParse(string text)
+        {
+            Assert.That(VersionRange.TryParse(text, out VersionRange range, out string error), Is.True, error);
+            Assert.That(range, Is.Not.Null);
+        }
+
+        [Test]
+        public void AnIndexEntryWithAHugeRangeIsSkippedAndTheRestOfTheIndexIsRead()
+        {
+            string sha = new string('b', 64);
+            string V(string version, string extra = "") => $"{{\"version\":\"{version}\",\"url\":\"x.osmod\",\"sha256\":\"{sha}\",\"size\":5{extra}}}";
+            string json = "{\"format\":1,\"packages\":[{\"id\":\"someone.ok\",\"versions\":[" +
+                          V("1.0.0", ",\"dependencies\":{\"someone.base\":\"^2147483647\"}") + "," +
+                          V("1.0.1", ",\"game\":\"^2147483647\"") + "," +
+                          V("1.0.2", ",\"conflicts\":{\"someone.other\":\"~2147483647.1\"}") + "," +
+                          V("2.0.0") + "]}]}";
+            var errors = new List<string>();
+            RepositoryIndex index = null;
+            Assert.DoesNotThrow(() => index = RepositoryIndex.Parse(json, IndexUrl, errors));
+            Assert.That(index.Packages.Single().Versions.Select(v => v.Version.ToString()), Is.EqualTo(new[] { "2.0.0" }));
+            Assert.That(errors.Count, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void AnIndexListsOnlyAsManyVersionsInAllAsTheLimitAllows()
+        {
+            string sha = new string('b', 64);
+            int perPackage = RepositoryIndex.MaxVersionsPerPackage;
+            int packagesNeeded = RepositoryIndex.MaxVersions / perPackage + 5;
+            string versions = string.Join(",", Enumerable.Range(0, perPackage)
+                .Select(i => $"{{\"version\":\"1.0.{i}\",\"url\":\"x.osmod\",\"sha256\":\"{sha}\",\"size\":5}}"));
+            string packages = string.Join(",", Enumerable.Range(0, packagesNeeded).Select(i => $"{{\"id\":\"many.p{i}\",\"versions\":[{versions}]}}"));
+            var errors = new List<string>();
+            RepositoryIndex index = RepositoryIndex.Parse("{\"format\":1,\"packages\":[" + packages + "]}", IndexUrl, errors);
+            Assert.That(index.Packages.Sum(p => p.Versions.Count), Is.EqualTo(RepositoryIndex.MaxVersions));
+            Assert.That(errors.Count, Is.EqualTo(1), string.Join("; ", errors.Take(3)));
+        }
+
+        [Test]
+        [Category(TestCategories.Slow)]
+        public void ADifferentKeyNamedByTheIndexDoesNotReplaceTheInstalledPackagesKey()
+        {
+            List("someone.props", "1.0.0", Publish("someone.props", "1.0.0", key: Key));
+            WriteIndex();
+            m_Client.Refresh();
+            Assert.That(m_Client.Install("someone.props", new List<ModPackage>()).Success, Is.True);
+
+            // The index now names the attacker's key and lists a file signed with it.
+            m_Entries.Clear();
+            List("someone.props", "1.1.0", Publish("someone.props", "1.1.0", key: OtherKey), $",\"key\":\"{OtherKey.PublicKey.Fingerprint}\"");
+            WriteIndex();
+            m_Client.Refresh();
+            List<ModPackage> installed = Installed();
+            try
+            {
+                Assert.That(m_Client.Updates(installed), Is.Empty, "no update is offered under another key");
+                RepositoryInstallResult update = m_Client.Update("someone.props", installed);
+                Assert.That(update.Success, Is.False);
+                Assert.That(File.Exists(Path.Combine(m_Mods, "someone.props-1.1.0.osmod")), Is.False);
+                Assert.That(File.Exists(Path.Combine(m_Mods, "someone.props-1.0.0.osmod")), Is.True);
+                Assert.That(RepositoryRegistry.Load(m_Mods).Installed.Single().Version.ToString(), Is.EqualTo("1.0.0"));
+            }
+            finally
+            {
+                DisposeAll(installed);
+            }
+        }
+
+        [Test]
+        public void TheInstalledKeyIsRequiredEvenWhenTheIndexNamesNone()
+        {
+            var registry = new RepositoryRegistry();
+            registry.Installed.Add(new RepositoryInstall { File = "a.b-1.0.0.osmod", Id = "a.b", Version = new SemVersion(1), Key = new string('1', 64) });
+            var version = new RepositoryVersion { Package = new RepositoryPackage { Id = "a.b" }, Version = new SemVersion(2), Key = string.Empty };
+            Assert.That(RepositoryClient.RequiredKey(registry, version, out string conflict), Is.EqualTo(new string('1', 64)));
+            Assert.That(conflict, Is.Null);
+            version.Key = new string('2', 64);
+            Assert.That(RepositoryClient.RequiredKey(registry, version, out conflict), Is.EqualTo(new string('1', 64)));
+            Assert.That(conflict, Is.Not.Null);
+            registry.Installed.Clear();
+            Assert.That(RepositoryClient.RequiredKey(registry, version, out conflict), Is.EqualTo(new string('2', 64)), "nothing installed: the index's key");
+            Assert.That(conflict, Is.Null);
+        }
+
+        [Test]
+        public void AnUpdateComesOnlyFromTheRepositoryThePackageWasInstalledFrom()
+        {
+            List("someone.props", "1.0.0", Publish("someone.props", "1.0.0"));
+            WriteIndex();
+            m_Client.Refresh();
+            Assert.That(m_Client.Install("someone.props", new List<ModPackage>()).Success, Is.True);
+
+            // A second repository, listed after the first, offers a higher version of the same id.
+            Publish("someone.props", "9.0.0");
+            string file = Path.Combine(m_Server, "someone.props-9.0.0.osmod");
+            File.WriteAllText(Path.Combine(m_Server, "second.json"), "{\"format\":1,\"packages\":[{\"id\":\"someone.props\",\"versions\":[" +
+                $"{{\"version\":\"9.0.0\",\"url\":\"someone.props-9.0.0.osmod\",\"sha256\":\"{RepositoryClient.Sha256Of(file)}\",\"size\":{new FileInfo(file).Length}}}]}}]}}");
+            m_Client.Registry.Repositories.Add(Base + "second.json");
+            m_Client.Refresh();
+            List<ModPackage> installed = Installed();
+            try
+            {
+                Assert.That(m_Client.Updates(installed), Is.Empty);
+                RepositoryPlan plan = m_Client.Plan("someone.props", installed);
+                Assert.That(plan.Downloads, Is.Empty, "nothing is taken from the other repository");
+            }
+            finally
+            {
+                DisposeAll(installed);
+            }
+        }
+
+        [Test]
+        public void ADownloadDoesNotKeepTheClientsLockSoTheMainThreadIsNeverBlocked()
+        {
+            List("someone.props", "1.0.0", Publish("someone.props", "1.0.0"));
+            WriteIndex();
+            m_Client.Refresh();
+            bool reachable = false;
+            m_Transport.OnDownload = () =>
+            {
+                // What the Content page does on the main thread while a package downloads.
+                reachable = System.Threading.Tasks.Task.Run(() => m_Client.Registry.Repositories.Count + m_Client.Indexes.Count + m_Client.IndexErrors.Count).Wait(TimeSpan.FromSeconds(10));
+            };
+            RepositoryInstallResult result = m_Client.Install("someone.props", new List<ModPackage>());
+            Assert.That(result.Success, Is.True, result.Error);
+            Assert.That(reachable, Is.True, "the lock was held during the download");
+        }
+
+        [Test]
+        public void ASlowDownloadIsGivenAnOverallDeadlineAndAMinimumPace()
+        {
+            TimeSpan indexDeadline = DownloadPace.Deadline(RepositoryIndex.MaxBytes);
+            Assert.That(indexDeadline, Is.LessThan(TimeSpan.FromMinutes(30)), "an index is read in minutes, not left open for ever");
+            Assert.That(DownloadPace.Deadline(0), Is.GreaterThanOrEqualTo(TimeSpan.FromMinutes(1)));
+            Assert.That(DownloadPace.Deadline(long.MaxValue), Is.LessThanOrEqualTo(TimeSpan.FromHours(2)));
+            Assert.That(DownloadPace.Deadline(RepositoryIndex.MaxPackageBytes), Is.GreaterThan(indexDeadline));
+
+            // A few bytes at long intervals: fine for the first seconds, refused after the grace.
+            Assert.That(DownloadPace.TooSlow(TimeSpan.FromSeconds(10), 5), Is.False, "the grace period");
+            Assert.That(DownloadPace.TooSlow(DownloadPace.Grace + TimeSpan.FromSeconds(1), 5), Is.True);
+            Assert.That(DownloadPace.TooSlow(TimeSpan.FromMinutes(5), (long)(DownloadPace.MinBytesPerSecond * 300) + 1), Is.False, "a steady transfer");
+        }
+
         /// <summary>Serves files from a local folder for https://example.org/repo/ addresses.</summary>
         sealed class FakeTransport : IRepositoryTransport
         {
             readonly string m_Folder;
             public bool Offline;
+
+            /// <summary>Runs while a download is under way (before the file is written).</summary>
+            public Action OnDownload;
             public readonly List<string> Requests = new List<string>();
+            public readonly List<string> Destinations = new List<string>();
 
             public FakeTransport(string folder) => m_Folder = folder;
 
             public bool Download(string url, string destination, long maxBytes, out string error)
             {
                 Requests.Add(url);
+                Destinations.Add(destination);
+                OnDownload?.Invoke();
                 error = null;
                 if (Offline)
                 {

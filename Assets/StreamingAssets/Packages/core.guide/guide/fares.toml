@@ -1,0 +1,29 @@
+# Guide page: Fares and fare zones (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/TRANSIT.md 'Fares and fare zones set by the player', 'Money'
+title = "Fares and fare zones"
+summary = "Ticket prices, passes and zones, and what they do to ridership."
+keywords = ["fares", "tickets", "pass", "zones", "free transit", "price", "operator", "concession", "subsidy", "riders"]
+panels = []
+related = ["transit-lines", "timetables", "finances"]
+picture = "ticket"
+
+[[section]]
+title = "Who sets them"
+text = "The ruleset sets the starting fares and says who runs the buses. Where the municipality does, you can change the single ticket and the monthly pass in the lines panel's fares view (the ticket button). Where a regional authority or the state runs the buses, the view is read-only and says why."
+
+[[section]]
+title = "Zones"
+text = "Fare zones are rings round a centre, evenly spaced, and a ticket costs more for every zone it covers beyond the first. The monthly pass covers all of them. The zones in force are drawn on the lines map mode as grey rings with numbers."
+
+[[section.figures]]
+label = "Most zones"
+value = "8"
+
+[[section]]
+title = "What it does"
+text = "Riders choose public transport by journey time and money, so dearer fares mean fewer riders and more money from each. A price of nothing makes transit free. Many cities cover only part of their costs from fares and meet the rest from the budget."
+
+[[section]]
+title = "Votes"
+text = "While politics runs, a fare change goes through the decision rules, like a fee. Where the ruleset wants a vote it becomes a proposal."

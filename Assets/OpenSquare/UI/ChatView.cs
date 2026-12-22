@@ -89,10 +89,17 @@ namespace OpenSquare.UI
             m_Lines.Add(line);
         }
 
+        /// <summary>The player whose line was clicked, and the name put in the field for them (#1069 F40): the message goes to that number.</summary>
+        int m_PrivateTo = -1;
+        string m_PrivateName;
+
         void StartPrivate(int player, string name)
         {
-            if (m_Controller.State?.Player(player) == null) return;
-            m_Field.value = ChatPrivate.Prefix(name);
+            LobbyPlayer to = m_Controller.State?.Player(player);
+            if (to == null) return;
+            m_PrivateTo = player;
+            m_PrivateName = to.Name;
+            m_Field.value = ChatPrivate.Prefix(to.Name);
             m_Field.Focus();
             m_Field.schedule.Execute(() => m_Field.SelectRange(m_Field.value.Length, m_Field.value.Length));
         }
@@ -123,20 +130,46 @@ namespace OpenSquare.UI
         /// <summary>"/w Name text": the text goes to that player only (issue #805).</summary>
         void SendPrivate(string toName, string text)
         {
-            LobbyPlayer player = ChatMute.Find(m_Controller.State, toName);
-            string why = player == null ? Translations.Mark("No player in the lobby has that name.")
+            LobbyPlayer player = Addressee(toName, out bool ambiguous);
+            string why = player == null ? NoSuchName(ambiguous)
                 : player.Number == m_Controller.LocalPlayer ? Translations.Mark("You cannot send a private message to yourself.")
                 : m_Controller.SayPrivately(player.Number, text);
-            if (why == null) m_Field.value = ChatPrivate.Prefix(player.Name);
+            if (why == null)
+            {
+                m_Field.value = ChatPrivate.Prefix(player.Name);
+                m_PrivateTo = player.Number;
+                m_PrivateName = player.Name;
+            }
+
             m_Error.text = why == null ? string.Empty : Translations.T(why);
             m_Error.SetShown(why != null);
         }
 
+        /// <summary>
+        /// Who a typed name is (#1069 F40): the player whose line was clicked while the
+        /// field still names them as it was filled in, else the one player with that name.
+        /// </summary>
+        LobbyPlayer Addressee(string name, out bool ambiguous)
+        {
+            ambiguous = false;
+            LobbyPlayer clicked = m_PrivateTo >= 0 ? m_Controller.State?.Player(m_PrivateTo) : null;
+            if (clicked != null && string.Equals(name, m_PrivateName, System.StringComparison.Ordinal) && string.Equals(clicked.Name, m_PrivateName, System.StringComparison.Ordinal))
+            {
+                return clicked;
+            }
+
+            return ChatMute.Resolve(m_Controller.State, name, out ambiguous);
+        }
+
+        static string NoSuchName(bool ambiguous) => ambiguous
+            ? Translations.Mark("More than one player has that name: click one of their lines instead.")
+            : Translations.Mark("No player in the lobby has that name.");
+
         /// <summary>"/mute Name" or "/unmute Name": this machine hides, or shows again, that player's lines (issue #805).</summary>
         void Mute(bool muted, string who)
         {
-            LobbyPlayer player = ChatMute.Find(m_Controller.State, who);
-            string why = player == null ? Translations.Mark("No player in the lobby has that name.")
+            LobbyPlayer player = Addressee(who, out bool ambiguous);
+            string why = player == null ? NoSuchName(ambiguous)
                 : player.Number == m_Controller.LocalPlayer ? Translations.Mark("You cannot mute yourself.")
                 : null;
             if (why == null)

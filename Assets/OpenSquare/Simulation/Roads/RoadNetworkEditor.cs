@@ -71,6 +71,12 @@ namespace OpenSquare.Simulation.Roads
         static RoadSpatialGrid s_NodeGrid, s_SegmentGrid;
         static readonly Dictionary<int, Entity> s_NodeOf = new Dictionary<int, Entity>(), s_SegmentOf = new Dictionary<int, Entity>();
 
+        // The index kept from the last batch that asked (issue #1100), and the world, road version and counts it matched.
+        static World s_KeptWorld;
+        static ulong s_KeptSequence;
+        static uint s_KeptVersion;
+        static int s_KeptNodes, s_KeptSegments;
+
         /// <summary>How much wider than asked the index is searched, metres, so rounding never leaves out what the scan finds.</summary>
         const float IndexPad = 0.05f;
 
@@ -86,13 +92,69 @@ namespace OpenSquare.Simulation.Roads
         /// by the editor's own changes; it is only for a batch of edits that run
         /// inside <paramref name="build"/>, through this editor, on one world.
         /// </summary>
-        public static T WithSpatialIndex<T>(EntityManager em, System.Func<T> build)
+        public static T WithSpatialIndex<T>(EntityManager em, System.Func<T> build) => WithSpatialIndex(em, build, keep: false);
+
+        /// <summary>
+        /// As <see cref="WithSpatialIndex{T}(EntityManager, System.Func{T})"/>; with <paramref name="keep"/> the index is
+        /// kept afterwards (issue #1100) and the next batch that keeps it takes it up again instead of reading every road
+        /// node and segment of the world anew, as long as the world is the same and its roads were not changed in between
+        /// (the road network's version and its numbers of nodes and segments are those it was left with). A city import's
+        /// batches keep it while more of them are to come; a batch that does not keep it drops it when it is done.
+        /// </summary>
+        public static T WithSpatialIndex<T>(EntityManager em, System.Func<T> build, bool keep)
         {
             if (s_IndexWorld != null)
             {
                 return build(); // already indexed (a nested batch)
             }
 
+            long phase = ImportPhases.Start();
+            int nodeCount, segmentCount;
+            using (var nodes = em.CreateEntityQuery(ComponentType.ReadOnly<RoadNode>())) nodeCount = nodes.CalculateEntityCount();
+            using (var segments = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>())) segmentCount = segments.CalculateEntityCount();
+            bool reuse = s_KeptWorld == em.World && s_KeptSequence == em.World.SequenceNumber && s_NodeGrid != null &&
+                         s_KeptVersion == GetVersion(em) && s_KeptNodes == nodeCount && s_KeptSegments == segmentCount;
+            s_KeptWorld = null;
+            if (!reuse) BuildIndex(em);
+            ImportPhases.Stop(reuse ? "batch: spatial index taken up" : "batch: spatial index built", phase);
+            s_IndexWorld = em.World;
+            bool kept = false;
+            try
+            {
+                T result = build();
+                kept = keep;
+                return result;
+            }
+            finally
+            {
+                s_IndexWorld = null;
+                if (kept)
+                {
+                    s_KeptWorld = em.World;
+                    s_KeptSequence = em.World.SequenceNumber;
+                    s_KeptVersion = GetVersion(em);
+                    using (var nodes = em.CreateEntityQuery(ComponentType.ReadOnly<RoadNode>())) s_KeptNodes = nodes.CalculateEntityCount();
+                    using (var segments = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>())) s_KeptSegments = segments.CalculateEntityCount();
+                }
+                else
+                {
+                    ForgetSpatialIndex();
+                }
+            }
+        }
+
+        /// <summary>Drops the spatial index kept between a city import's batches (a load, the import's end).</summary>
+        public static void ForgetSpatialIndex()
+        {
+            if (s_IndexWorld != null) return; // in use
+            s_KeptWorld = null;
+            s_NodeGrid = s_SegmentGrid = null;
+            s_NodeOf.Clear();
+            s_SegmentOf.Clear();
+        }
+
+        static void BuildIndex(EntityManager em)
+        {
             s_NodeGrid = new RoadSpatialGrid();
             s_SegmentGrid = new RoadSpatialGrid();
             s_NodeOf.Clear();
@@ -109,19 +171,6 @@ namespace OpenSquare.Simulation.Roads
             using (NativeArray<RoadSegment> data = segments.ToComponentDataArray<RoadSegment>(Allocator.Temp))
             {
                 for (int i = 0; i < entities.Length; i++) IndexSegment(entities[i], data[i].Curve);
-            }
-
-            s_IndexWorld = em.World;
-            try
-            {
-                return build();
-            }
-            finally
-            {
-                s_IndexWorld = null;
-                s_NodeGrid = s_SegmentGrid = null;
-                s_NodeOf.Clear();
-                s_SegmentOf.Clear();
             }
         }
 
@@ -153,10 +202,26 @@ namespace OpenSquare.Simulation.Roads
 
         // ---------------------------------------------------------------- queries
 
-        /// <summary>Closest node within radius of p (on XZ), or Entity.Null; of nodes as near, the lowest entity index.</summary>
+        /// <summary>
+        /// The order of road entities every machine agrees on (#1017): the persistent id, and
+        /// only for an entity without one (none the editor makes) its entity index after every id.
+        /// Entity indices differ between a host that reused freed ones and a player who joined
+        /// from a snapshot, and between worlds of one process, so they never decide anything saved.
+        /// </summary>
+        public static ulong OrderKey(EntityManager em, Entity e)
+        {
+            ulong id = PersistentIds.Of(em, e);
+            return id != 0 ? id : (1UL << 63) | (uint)e.Index;
+        }
+
+        /// <summary>Compares two entities by <see cref="OrderKey"/>.</summary>
+        public static int CompareOrder(EntityManager em, Entity a, Entity b) => OrderKey(em, a).CompareTo(OrderKey(em, b));
+
+        /// <summary>Closest node within radius of p (on XZ), or Entity.Null; of nodes as near, the lowest persistent id.</summary>
         public static Entity FindNode(EntityManager em, float3 p, float radius)
         {
             Entity best = Entity.Null;
+            ulong bestKey = 0;
             float radiusSq = radius * radius, bestSq = radiusSq;
             if (Indexed(em))
             {
@@ -168,10 +233,13 @@ namespace OpenSquare.Simulation.Roads
                     Entity e = s_NodeOf[key];
                     if (!em.Exists(e) || !em.HasComponent<RoadNode>(e)) continue;
                     float d = Bezier3.DistanceSqXZ(em.GetComponentData<RoadNode>(e).Position, p);
-                    if (d <= radiusSq && RoadSpatialGrid.Nearer(d, e.Index, bestSq, best.Index, best != Entity.Null))
+                    if (d > radiusSq) continue;
+                    ulong order = OrderKey(em, e);
+                    if (RoadSpatialGrid.Nearer(d, order, bestSq, bestKey, best != Entity.Null))
                     {
                         bestSq = d;
                         best = e;
+                        bestKey = order;
                     }
                 }
 
@@ -184,10 +252,13 @@ namespace OpenSquare.Simulation.Roads
             for (int i = 0; i < nodes.Length; i++)
             {
                 float d = Bezier3.DistanceSqXZ(nodes[i].Position, p);
-                if (d <= radiusSq && RoadSpatialGrid.Nearer(d, entities[i].Index, bestSq, best.Index, best != Entity.Null))
+                if (d > radiusSq) continue;
+                ulong key = OrderKey(em, entities[i]);
+                if (RoadSpatialGrid.Nearer(d, key, bestSq, bestKey, best != Entity.Null))
                 {
                     bestSq = d;
                     best = entities[i];
+                    bestKey = key;
                 }
             }
 
@@ -201,6 +272,7 @@ namespace OpenSquare.Simulation.Roads
         public static Entity FindSegment(EntityManager em, float3 p, float radius, out float t, Core.Roads.Lanes.TrackNetwork? network)
         {
             Entity best = Entity.Null;
+            ulong bestKey = 0;
             float bestDistance = radius;
             t = 0f;
             if (Indexed(em))
@@ -212,7 +284,7 @@ namespace OpenSquare.Simulation.Roads
                 {
                     Entity e = s_SegmentOf[key];
                     if (!em.Exists(e) || !em.HasComponent<RoadSegment>(e)) continue;
-                    TrySegment(em, e, em.GetComponentData<RoadSegment>(e).Curve, p, radius, network, ref best, ref bestDistance, ref t);
+                    TrySegment(em, e, em.GetComponentData<RoadSegment>(e).Curve, p, radius, network, ref best, ref bestKey, ref bestDistance, ref t);
                 }
 
                 return best;
@@ -223,15 +295,15 @@ namespace OpenSquare.Simulation.Roads
             using NativeArray<RoadSegment> segments = query.ToComponentDataArray<RoadSegment>(Allocator.Temp);
             for (int i = 0; i < segments.Length; i++)
             {
-                TrySegment(em, entities[i], segments[i].Curve, p, radius, network, ref best, ref bestDistance, ref t);
+                TrySegment(em, entities[i], segments[i].Curve, p, radius, network, ref best, ref bestKey, ref bestDistance, ref t);
             }
 
             return best;
         }
 
-        /// <summary>One segment of <see cref="FindSegment(EntityManager, float3, float, out float, Core.Roads.Lanes.TrackNetwork?)"/>: nearer, or as near with a lower entity index.</summary>
+        /// <summary>One segment of <see cref="FindSegment(EntityManager, float3, float, out float, Core.Roads.Lanes.TrackNetwork?)"/>: nearer, or as near with a lower persistent id (#1017).</summary>
         static void TrySegment(EntityManager em, Entity segment, in Bezier3 curve, float3 p, float radius, Core.Roads.Lanes.TrackNetwork? network,
-            ref Entity best, ref float bestDistance, ref float t)
+            ref Entity best, ref ulong bestKey, ref float bestDistance, ref float t)
         {
             float4 bounds = curve.BoundsXZ();
             if (p.x < bounds.x - radius || p.x > bounds.z + radius || p.z < bounds.y - radius || p.z > bounds.w + radius)
@@ -241,11 +313,14 @@ namespace OpenSquare.Simulation.Roads
 
             float ct = curve.ClosestT(p);
             float d = math.sqrt(Bezier3.DistanceSqXZ(curve.Position(ct), p));
-            if (d <= radius && RoadSpatialGrid.Nearer(d, segment.Index, bestDistance, best.Index, best != Entity.Null) &&
+            if (d > radius) return;
+            ulong key = OrderKey(em, segment);
+            if (RoadSpatialGrid.Nearer(d, key, bestDistance, bestKey, best != Entity.Null) &&
                 (network == null || SegmentCrossSection.Read(em, segment).Network == network.Value))
             {
                 bestDistance = d;
                 best = segment;
+                bestKey = key;
                 t = ct;
             }
         }
@@ -371,6 +446,7 @@ namespace OpenSquare.Simulation.Roads
                 Bezier3 flat = curve;
                 flat.A.y = flat.B.y = flat.C.y = flat.D.y = 0f;
                 plan.Construction = OpenSquare.Simulation.Utilities.UtilityEditor.RoadBuildCost(section, flat, flat.Length());   // trenches by the ground (#233)
+                plan.Construction.Add(RoadCostItem.Railway, plan.SwitchCents);   // the switches where it branches off track (#1147)
                 plan.UpkeepPerYearCents = RoadCosts.UpkeepPerYear(section, flat.Length()).Total;
                 if (plan.Bridges.Count > 0)
                 {
@@ -407,13 +483,14 @@ namespace OpenSquare.Simulation.Roads
             DigMethod? dig = null, TunnelLayout layout = TunnelLayout.Auto, RoadShape shape = default, float2? endHeights = null)
         {
             // The heights the ends were drawn at: which of two decks one over the other an end takes (#925).
+            long phase = ImportPhases.Start();   // where an import's time goes (issue #1100)
             float2 drawn = endHeights ?? new float2(curve.A.y, curve.D.y);
             var plan = new RoadPlan { Mode = mode, Dig = dig, Layout = layout, Shape = shape };
             section ??= DefaultCrossSection();
             // A railway climbs only as steeply as its kind allows (1.25 % for mixed main lines, 3.5 % high speed).
             plan.MaxGrade = RailSections.RailOf(section) is Core.Rail.RailCrossSection rail
                 ? Core.Rail.RailRules.Current.MaxGradeOf(rail) // a rack system its own (#427: Locher 48 %)
-                : RoadEngineering.MaxGrade(section.Class);
+                : RoadEngineering.MaxGrade(section.Class, section.Link); // a slip road its own (#1244)
             if (section.Validate().Count > 0)
             {
                 plan.Issue = RoadPlan.Problem.BadCrossSection;
@@ -426,6 +503,7 @@ namespace OpenSquare.Simulation.Roads
                 plan.Railway = true;
                 plan.Radius = RailSections.MinRadius(curve);
                 plan.LeastRadius = Core.Rail.RailRules.Current.MinCurveRadius(railway.Kind, 0f, railway.GaugeMm);
+                ImportRailCurve(curve, plan);   // a city import's limits (#1116, RoadNetworkEditor.ImportRail.cs)
                 if (plan.Radius < plan.LeastRadius)
                 {
                     plan.Issue = RoadPlan.Problem.TooTightCurve;
@@ -438,14 +516,22 @@ namespace OpenSquare.Simulation.Roads
                 // an urban street may, and traffic slows to the advised speed there (RoadCurves).
                 float limitKmh = section.SpeedLimit * 3.6f;
                 plan.Radius = RailSections.MinRadius(curve);
-                plan.LeastRadius = RoadCurves.MinRadius(section.Class, limitKmh);
-                if (RoadCurves.Refuses(section.Class, plan.Radius, limitKmh))
+                // A slip road (#1244) is designed for the link design speed, not its road's.
+                plan.LeastRadius = RoadCurves.MinRadius(section.Class, limitKmh, section.Link);
+                if (s_ImportCurve.HasValue ? ImportCurveRefuses(curve, section, limitKmh, plan) : RoadCurves.Refuses(section.Class, plan.Radius, limitKmh, section.Link))
                 {
-                    plan.Issue = RoadPlan.Problem.TooTightCurve;
-                    return plan;
+                    // An imported piece built as mapped over its limit (#1245, RoadNetworkEditor.ImportOverLimit.cs) goes on;
+                    // a curve that folds on itself does not.
+                    if (!s_ImportOverLimit || plan.Radius < ImportCurves.FoldRadius)
+                    {
+                        plan.Issue = RoadPlan.Problem.TooTightCurve;
+                        return plan;
+                    }
+
+                    plan.OverLimit = RoadPlan.Problem.TooTightCurve;
                 }
 
-                plan.AdvisedSpeedKmh = RoadCurves.AdvisedSpeedKmh(section.Class, plan.Radius, limitKmh);
+                plan.AdvisedSpeedKmh = RoadCurves.AdvisedSpeedKmh(section.Class, plan.Radius, limitKmh, section.Link);
             }
 
             curve.A.y = curve.B.y = curve.C.y = curve.D.y = 0f;
@@ -463,6 +549,8 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // As BuildRoad resolves them, at the level each new end would stand (a landmark deck joins only at its own, #591).
+            ImportPhases.Stop("plan: section, curve, map edge", phase);
+            phase = ImportPhases.Start();
             Entity startNode = PeekEndpoint(em, curve.A, out float3 start, out bool startFree, EndElevation(mode, shape.StartElevation), drawn.x);
             Entity endNode = PeekEndpoint(em, curve.D, out float3 end, out bool endFree, EndElevation(mode, shape.EndElevation), drawn.y);
 
@@ -470,6 +558,14 @@ namespace OpenSquare.Simulation.Roads
             if ((!startFree && KeepsApart(em, section, startNode, curve.A, plan)) || (!endFree && KeepsApart(em, section, endNode, curve.D, plan)))
             {
                 plan.Issue = RoadPlan.Problem.SystemsApart;
+                return plan;
+            }
+
+            // A railway joins track in a bend or branch only where its curve has room along both arms (#1154).
+            // The track tool's rule: an import keeps the junctions as mapped (as it does the systems' links, #433).
+            if (plan.Railway && !s_AllowSystemLinks && (!startFree || !endFree) && TrackBendHasNoRoom(em, startFree ? Entity.Null : startNode, endFree ? Entity.Null : endNode, curve, section, plan))
+            {
+                plan.Issue = plan.SwitchNeed > 0f ? RoadPlan.Problem.SwitchRoom : RoadPlan.Problem.TrackBend; // no room for a switch (#1147)
                 return plan;
             }
 
@@ -494,8 +590,13 @@ namespace OpenSquare.Simulation.Roads
                 plan.TunnelRamp = true;
             }
 
+            ImportPhases.Stop("plan: ends", phase);
+            phase = ImportPhases.Start();
+
             // Bridges come with viaducts; other roads stay out of the water.
-            if (!mode.Elevates() && !IsBuildable(curve))
+            bool buildable = mode.Elevates() || IsBuildable(curve);
+            ImportPhases.Stop("plan: water along the line", phase);
+            if (!buildable)
             {
                 plan.Issue = RoadPlan.Problem.Water;
                 return plan;
@@ -503,7 +604,7 @@ namespace OpenSquare.Simulation.Roads
 
             if (startFree) start.y += EndElevation(mode, shape.StartElevation);
             if (endFree) end.y += EndElevation(mode, shape.EndElevation);
-            var exempt = new HashSet<int>();
+            var exempt = new HashSet<long>(); // by persistent id (#1077)
             if (mode.Tunnels())
             {
                 AddSegmentsAt(em, startNode, exempt);
@@ -520,6 +621,7 @@ namespace OpenSquare.Simulation.Roads
             plan.EndHeight = end.y;
 
             // Where it crosses other roads: a junction, or over or under them.
+            phase = ImportPhases.Start();
             var stops = new List<(float t, float height)> { (0f, start.y), (1f, end.y) };
             foreach (var crossing in CollectCrossings(em, curve, curve.Length(), startNode, endNode))
             {
@@ -532,7 +634,7 @@ namespace OpenSquare.Simulation.Roads
                     case CrossingKind.Junction:
                         plan.Junctions++;
                         stops.Add((crossing.tOnRoad, height));
-                        exempt.Add(crossing.segment.Index);
+                        exempt.Add(UndergroundIndex.OwnerId(em, crossing.segment));
                         break;
                     case CrossingKind.Separate:
                         plan.GradeSeparations++;
@@ -546,6 +648,9 @@ namespace OpenSquare.Simulation.Roads
                     case CrossingKind.NoLevelCrossing:
                         plan.Issue = RoadPlan.Problem.LevelCrossing;
                         break;
+                    case CrossingKind.NoGradeSeparatedCrossing:
+                        plan.Issue = RoadPlan.Problem.GradeSeparatedLevelCrossing;
+                        break;
                     default:
                         plan.Issue = RoadPlan.Problem.CrossingHeight;
                         plan.ClearanceShort = UnderDeckShort(em, crossing.segment, crossing.tOnSegment, crossing.tOnRoad, crossing.point,
@@ -555,6 +660,8 @@ namespace OpenSquare.Simulation.Roads
             }
 
             stops.Sort((x, y) => x.t.CompareTo(y.t));
+            ImportPhases.Stop("plan: crossings", phase);
+            phase = ImportPhases.Start();
             TerrainMap map = MapSession.HasMap ? MapSession.Current : null;
             bool tunnels = map != null && mode.Tunnels();
             List<UndergroundVolume> underground = null;
@@ -602,10 +709,10 @@ namespace OpenSquare.Simulation.Roads
 
                 Bezier3 piece = curve.Sub(stops[i - 1].t, stops[i].t);
                 float3[] profile = PieceProfile(map, piece, stops[i - 1].height, stops[i].height, mode, plan.MaxGrade);
+                bool[] tunnel = tunnels ? UndergroundTunnels.InTunnel(map, profile, section) : new bool[profile.Length];
                 bool[] structure = map != null && Bridged(mode)
-                    ? PlanBridges(em, map, piece, profile, section, plan)
+                    ? PlanBridges(em, map, piece, profile, section, plan, tunnels ? tunnel : null) // nothing on the ground is in a tunnel's way (#1001)
                     : new bool[profile.Length];
-                bool[] tunnel = tunnels ? UndergroundTunnels.InTunnel(map, profile, section.Class) : new bool[profile.Length];
                 if (tunnels)
                 {
                     group.Add(profile, tunnel, stops[i - 1].t, stops[i].t);
@@ -662,6 +769,8 @@ namespace OpenSquare.Simulation.Roads
 
             // A last piece too short to plan leaves its group unassessed.
             group.Assess(map, plan, section, dig, layout, underground, exempt, context == TerraformContext.Game);
+            ImportPhases.Stop("plan: profiles, bridges, tunnels, water", phase);
+            phase = ImportPhases.Start();
 
             if (mode == RoadVerticalMode.FollowTerrain && plan.Profile.Count > 1)
             {
@@ -677,9 +786,11 @@ namespace OpenSquare.Simulation.Roads
             // even on the ground: a train cannot climb what a road may, so a railway over steep ground is graded or bridged.
             // A ramp up or down to a deck too steep for its viaduct or tunnel is told it is too steep, the cause (#925).
             bool rampFails = (plan.Ramp || plan.TunnelRamp) && (plan.Issue == RoadPlan.Problem.Bridge || plan.Issue == RoadPlan.Problem.Tunnel);
-            if ((plan.Valid || rampFails) && (mode != RoadVerticalMode.FollowTerrain || section.Network != TrackNetwork.Road) && plan.Grade > plan.MaxGrade + 0.0005f)
+            if ((plan.Valid || rampFails) && (mode != RoadVerticalMode.FollowTerrain || section.Network != TrackNetwork.Road) && plan.Grade > plan.MaxGrade + ImportGores.GradeSlack)
             {
-                plan.Issue = RoadPlan.Problem.TooSteep;
+                // An imported piece built as mapped over its limit (#1245) keeps a ramp's real clash (a bridge, a tunnel) as its reason.
+                if (s_ImportOverLimit && plan.Valid && plan.OverLimit == RoadPlan.Problem.None) plan.OverLimit = RoadPlan.Problem.TooSteep;
+                else if (!s_ImportOverLimit) plan.Issue = RoadPlan.Problem.TooSteep;
             }
 
             // How long it would have to be to climb from end to end within the limit (a ramp off a viaduct, #164).
@@ -707,6 +818,7 @@ namespace OpenSquare.Simulation.Roads
                 plan.Issue = RoadPlan.Problem.StationPlatform;
             }
 
+            ImportPhases.Stop("plan: grades, height limits, landmarks, stations", phase);
             return plan;
         }
 
@@ -812,6 +924,8 @@ namespace OpenSquare.Simulation.Roads
             Refused,
             /// <summary>Level, but a railway there forbids level crossings.</summary>
             NoLevelCrossing,
+            /// <summary>Level, but a motorway or expressway there never meets track on the level.</summary>
+            NoGradeSeparatedCrossing,
         }
 
         /// <summary>
@@ -828,7 +942,7 @@ namespace OpenSquare.Simulation.Roads
         {
             RoadSegment existing = em.GetComponentData<RoadSegment>(segment);
             float ground = MapSession.HasMap ? MapSession.Current.HeightAt(point.xz) : 0f;
-            height = existing.Curve.Position(tOnSegment).y;
+            height = RoadHeight(em, segment, existing, tOnSegment);
             float mine = mode == RoadVerticalMode.FollowTerrain ? ground : math.lerp(startHeight, endHeight, tOnRoad);
             float over = mine - height;
 
@@ -841,13 +955,13 @@ namespace OpenSquare.Simulation.Roads
             }
 
             // Tunnels pass under what is above them, and roads pass over tunnels, with the tunnel's roof between.
-            if (mode.Tunnels() && ground - mine >= RoadEngineering.TunnelFrom(section.Class)
+            if (mode.Tunnels() && ground - mine >= UndergroundTunnels.TunnelFrom(section)
                 && -over >= RoadEngineering.MinClearance(section.Class) + RoadEngineering.TunnelRoof + RoadEngineering.TunnelFloor)
             {
                 return CrossingKind.Separate;
             }
 
-            if (existing.InTunnelAt(tOnSegment, ground, below)
+            if (existing.InTunnelAt(tOnSegment, ground, UndergroundTunnels.TunnelFrom(em, segment))
                 && over >= RoadEngineering.MinClearance(below) + RoadEngineering.TunnelRoof + RoadEngineering.TunnelFloor)
             {
                 return CrossingKind.Separate;
@@ -872,10 +986,12 @@ namespace OpenSquare.Simulation.Roads
                 return CrossingKind.Refused;
             }
 
-            // High-speed lines, metros and third-rail lines never cross a street on the level.
-            if (RailSections.LevelCrossingForbidden(section, SegmentCrossSection.Read(em, segment)))
+            // High-speed lines, metros and third-rail lines never cross a street on the level;
+            // motorways and expressways never meet a railway or tram track on it.
+            CrossSection other = SegmentCrossSection.Read(em, segment);
+            if (RailSections.LevelCrossingForbidden(section, other))
             {
-                return CrossingKind.NoLevelCrossing;
+                return RailSections.GradeSeparatedRoadForbids(section, other) ? CrossingKind.NoGradeSeparatedCrossing : CrossingKind.NoLevelCrossing;
             }
 
             return CrossingKind.Junction;
@@ -922,6 +1038,42 @@ namespace OpenSquare.Simulation.Roads
         static bool s_AllowSystemLinks;
 
         /// <summary>
+        /// Why the last <c>BuildRoad</c> built nothing (its plan's problem), or <see cref="RoadPlan.Problem.None"/>: the city import
+        /// keeps it for each street it refuses, for the network audit (issue #1098).
+        /// </summary>
+        public static RoadPlan.Problem LastRefusal { get; private set; }
+
+        /// <summary>The numbers behind <see cref="LastRefusal"/> in plain developer English ("grade 14.2 % over 10 %"), or null.</summary>
+        public static string LastRefusalDetail { get; private set; }
+
+        /// <summary>The last <c>BuildRoad</c>'s refused plan, for the reason the player reads (#1181, <see cref="RoadPlanText"/>), or null.</summary>
+        public static RoadPlan LastRefusedPlan { get; private set; }
+
+        static string RefusalDetail(RoadPlan plan)
+        {
+            System.IFormatProvider inv = System.Globalization.CultureInfo.InvariantCulture;
+            switch (plan.Issue)
+            {
+                case RoadPlan.Problem.TooSteep:
+                    return string.Format(inv, "grade {0:0.#} % over {1:0.#} %", plan.Grade * 100f, plan.MaxGrade * 100f);
+                case RoadPlan.Problem.TooTightCurve:
+                    return string.Format(inv, "radius {0:0} m under {1:0} m", plan.Radius, plan.LeastRadius);
+                case RoadPlan.Problem.Bridge:
+                    return string.Format(inv, "bridge {0} at {1:0} m, short by {2:0.#} m over {3}", plan.BridgeIssue.Kind, plan.BridgeIssue.At, plan.BridgeIssue.Short, plan.BridgeIssue.Over);
+                case RoadPlan.Problem.Tunnel:
+                    return "tunnel: " + (plan.Tunnel.Problem ?? "?");
+                case RoadPlan.Problem.CrossingHeight:
+                    return string.Format(inv, "crossing height, clearance short by {0:0.#} m", plan.ClearanceShort);
+                case RoadPlan.Problem.HeightLimit:
+                    return string.Format(inv, "height limit {0}, over by {1:0.#} m", plan.HeightLimitSource, plan.HeightLimitShort);
+                case RoadPlan.Problem.SystemsApart:
+                    return string.Format(inv, "systems apart: {0} onto {1}", plan.ApartKinds.drawn, plan.ApartKinds.other);
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>
         /// Junctions between two systems' tracks built while <see cref="AllowingSystemLinks"/>
         /// ran (#433): a real map's links, counted for the import's summary.
         /// </summary>
@@ -947,6 +1099,49 @@ namespace OpenSquare.Simulation.Roads
             {
                 s_AllowSystemLinks = was;
             }
+        }
+
+        // The import's curve limits for the street being built (issue #1123): its radius read over a length of road, and whether it is a ramp.
+        static (float radius, bool ramp)? s_ImportCurve;
+
+        /// <summary>
+        /// Runs <paramref name="build"/> holding an imported street's curves to the import's limits
+        /// (issue #1123, <see cref="ImportCurves"/>) instead of the road tool's: its radius is
+        /// <paramref name="roadRadius"/>, read over a length of the street, not the tightest point of
+        /// the curve between two OSM points, and a ramp keeps to its own speed's least radius. A curve
+        /// that folds on itself is still refused. The player's road tool never does this.
+        /// </summary>
+        public static T WithImportCurve<T>(float roadRadius, bool ramp, System.Func<T> build)
+        {
+            (float, bool)? was = s_ImportCurve;
+            s_ImportCurve = (roadRadius, ramp);
+            try
+            {
+                return build();
+            }
+            finally
+            {
+                s_ImportCurve = was;
+            }
+        }
+
+        /// <summary>Whether the import's limits refuse a road curve (issue #1123); fills the plan's radius and least radius.</summary>
+        static bool ImportCurveRefuses(in Bezier3 curve, CrossSection section, float limitKmh, RoadPlan plan)
+        {
+            (float radius, bool ramp) import = s_ImportCurve.Value;
+            var a = new System.Numerics.Vector2(curve.A.x, curve.A.z);
+            float built = ImportCurves.BezierRadius(a, new System.Numerics.Vector2(curve.B.x, curve.B.z),
+                new System.Numerics.Vector2(curve.C.x, curve.C.z), new System.Numerics.Vector2(curve.D.x, curve.D.z));
+            if (built < ImportCurves.FoldRadius)
+            {
+                plan.Radius = built;
+                plan.LeastRadius = ImportCurves.FoldRadius;
+                return true;
+            }
+
+            plan.Radius = import.radius;
+            plan.LeastRadius = ImportCurves.LeastRadius(section.Class, limitKmh, import.ramp);
+            return ImportCurves.Refuses(section.Class, import.radius, limitKmh, import.ramp);
         }
 
         /// <summary>Whether a railway drawn with <paramref name="section"/> may not join <paramref name="segment"/>'s track (#433).</summary>
@@ -1041,15 +1236,27 @@ namespace OpenSquare.Simulation.Roads
         {
             grading = default;
             structures = default;
+            LastRefusal = RoadPlan.Problem.None;
+            LastRefusalDetail = null;
+            LastRefusedPlan = null;
+            LastOverLimit = RoadPlan.Problem.None;
+            LastOverLimitDetail = null;
             section ??= DefaultCrossSection();
             var drawn = new float2(curve.A.y, curve.D.y); // which of two stacked decks each end takes (#925)
             curve.A.y = curve.B.y = curve.C.y = curve.D.y = 0f;
+            long phase = ImportPhases.Start();   // where an import's time goes (issue #1100)
             RoadPlan checkedPlan = Plan(em, curve, section, mode, context, estimate: false, dig, layout, shape, drawn);
+            ImportPhases.Stop("road: plan (all of it)", phase);
             if (!checkedPlan.Valid)
             {
+                LastRefusal = checkedPlan.Issue;
+                LastRefusalDetail = RefusalDetail(checkedPlan);
+                LastRefusedPlan = checkedPlan;
                 return 0;
             }
 
+            NoteOverLimit(checkedPlan);   // an imported piece built over its limit (#1245, RoadNetworkEditor.ImportOverLimit.cs)
+            NoteThroughLandmark(checkedPlan);   // through a landmark's pier as mapped (#1212, RoadNetworkEditor.ImportLandmarks.cs)
             if (s_AllowSystemLinks) SystemLinksBuilt += checkedPlan.SystemLinks;
 
             // A ramp off a viaduct is built elevated, its free end on the ground (#164).
@@ -1060,6 +1267,7 @@ namespace OpenSquare.Simulation.Roads
             structures.Length += checkedPlan.Tunnel.Length;
             structures.Cost += checkedPlan.Tunnel.Cost;
 
+            phase = ImportPhases.Start();
             GetOrCreateNetwork(em);
             var touched = new HashSet<Entity>();
 
@@ -1122,6 +1330,7 @@ namespace OpenSquare.Simulation.Roads
 
             stops.Sort((x, y) => x.t.CompareTo(y.t));
             bool split = mode.Tunnels() && checkedPlan.TunnelStretches.Count > 0;
+            ImportPhases.Stop("road: ends joined, crossed roads split", phase);
 
             // The road takes time to build (#152): what it involves, read before the ground is graded.
             bool takesTime = context == TerraformContext.Game;
@@ -1148,7 +1357,7 @@ namespace OpenSquare.Simulation.Roads
                 }
 
                 Bezier3 piece = curve.Sub(t0, t1).WithEnds(Position(em, n0), Position(em, n1));
-                if (DuplicateOf(em, n0, n1, piece))
+                if (DuplicateOf(em, n0, n1, piece, section))
                 {
                     continue;
                 }
@@ -1167,6 +1376,7 @@ namespace OpenSquare.Simulation.Roads
                     }
                 }
 
+                phase = ImportPhases.Start();
                 Entity segment = CreateSegment(em, n0, n1, piece, pieceSection, pieceMode);
                 createdSegments?.Add(segment);
                 if (stretch >= 0)
@@ -1193,7 +1403,10 @@ namespace OpenSquare.Simulation.Roads
                     works.Length += piece.Length();
                 }
 
+                ImportPhases.Stop("road: segments made", phase);
+                phase = ImportPhases.Start();
                 GradeSegment(em, segment, section.HalfWidth, section.HalfWidth * 2f, context, ref grading, ref structures, shape.Bridge, newRoad: true, walls: shape.Walls);
+                ImportPhases.Stop("road: graded, bridges and tunnels designed (all of it)", phase);
 
                 touched.Add(n0);
                 touched.Add(n1);
@@ -1214,7 +1427,9 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
 
+            phase = ImportPhases.Start();
             Commit(em, touched);
+            ImportPhases.Stop("road: junction shapes of the touched nodes", phase);
             return created;
         }
 
@@ -1419,6 +1634,26 @@ namespace OpenSquare.Simulation.Roads
         }
 
         /// <summary>
+        /// Signs railway track at a speed restriction, or lifts it (#1002,
+        /// <see cref="TrackRestrictions.With"/>): only signs change, so nothing is
+        /// built, graded or paid; the lanes are made again at both ends.
+        /// </summary>
+        public static void SetTrackRestrictions(EntityManager em, IReadOnlyList<(Entity segment, float kmh)> changes)
+        {
+            var touched = new HashSet<Entity>();
+            foreach ((Entity segment, float kmh) in changes)
+            {
+                // Already on a step of the units it was asked in (#1002): signed as it is.
+                SegmentCrossSection.Write(em, segment, TrackRestrictions.Signed(SegmentCrossSection.Read(em, segment), kmh));
+                RoadSegment data = em.GetComponentData<RoadSegment>(segment);
+                touched.Add(data.Start);
+                touched.Add(data.End);
+            }
+
+            if (touched.Count > 0) Commit(em, touched);
+        }
+
+        /// <summary>
         /// Grades the ground for a segment as its vertical mode says, and prices
         /// <paramref name="structureWidth"/> metres of viaduct deck where it is elevated.
         /// </summary>
@@ -1457,28 +1692,28 @@ namespace OpenSquare.Simulation.Roads
 
                 result = RoadGrading.Grade(map, data, halfWidth, Position(em, data.Start).y, Position(em, data.End).y, context, out float3[] profile, walls, apply);
 
-                // Keep the curve's inner control points at the profile's heights.
-                data.Curve.B.y = profile[profile.Length / 3].y;
-                data.Curve.C.y = profile[profile.Length * 2 / 3].y;
+                // The curve runs as near the profile as a cubic can (#1329).
+                data.Curve = SurfaceFit.Heights(data.Curve, profile);
                 if (apply) em.SetComponentData(segment, data);
             }
             else
             {
                 float3[] profile = RoadGrading.CurveProfile(data.Curve);
+                bool[] tunnel = data.Vertical.Tunnels()
+                    ? UndergroundTunnels.InTunnel(em, segment, map, profile)
+                    : null;
                 bool[] structure = null;
                 if (Bridged(data.Vertical))
                 {
                     // A new road gets its bridges designed and kept; a widened one keeps its piers and pays for the extra deck.
+                    // Nothing on the ground is in a tunnel's way (#1001).
                     RoadGrading.StructureResult price;
                     structure = newRoad
-                        ? BuildBridges(em, segment, map, profile, halfWidth, bridge, context, out price)
+                        ? BuildBridges(em, segment, map, profile, halfWidth, bridge, context, out price, tunnel)
                         : WidenBridges(em, segment, map, profile, structureWidth, context, out price);
                     structures += price;
                 }
 
-                bool[] tunnel = data.Vertical.Tunnels()
-                    ? UndergroundTunnels.InTunnel(em, segment, map, profile)
-                    : null;
                 if (walls)
                 {
                     structures += apply
@@ -1544,8 +1779,8 @@ namespace OpenSquare.Simulation.Roads
             });
         }
 
-        /// <summary>Adds the entity index of every segment that ends at a node.</summary>
-        static void AddSegmentsAt(EntityManager em, Entity node, HashSet<int> into)
+        /// <summary>Adds the underground owner id (<see cref="UndergroundIndex.OwnerId"/>) of every segment that ends at a node.</summary>
+        static void AddSegmentsAt(EntityManager em, Entity node, HashSet<long> into)
         {
             if (node == Entity.Null)
             {
@@ -1557,7 +1792,7 @@ namespace OpenSquare.Simulation.Roads
                 // The node's own list of segments: the same set, without a scan (issue #566).
                 foreach (NodeSegment s in em.GetBuffer<NodeSegment>(node, isReadOnly: true))
                 {
-                    into.Add(s.Segment.Index);
+                    into.Add(UndergroundIndex.OwnerId(em, s.Segment));
                 }
 
                 return;
@@ -1570,7 +1805,7 @@ namespace OpenSquare.Simulation.Roads
             {
                 if (segments[i].Start == node || segments[i].End == node)
                 {
-                    into.Add(entities[i].Index);
+                    into.Add(UndergroundIndex.OwnerId(em, entities[i]));
                 }
             }
         }
@@ -1663,12 +1898,15 @@ namespace OpenSquare.Simulation.Roads
 
         /// <summary>
         /// Whether the nodes are already joined by a segment along (nearly) the same
-        /// path. Two different roads between the same nodes, such as a straight one
-        /// and a curve, are allowed.
+        /// path and the same way (#1248). Two different roads between the same nodes, such as a
+        /// straight one and a curve, are allowed; so are the two carriageways of a motorway, or a link
+        /// running beside one, which are one-way roads running opposite ways: a one-way piece is a
+        /// duplicate only of a segment running the same way.
         /// </summary>
-        static bool DuplicateOf(EntityManager em, Entity a, Entity b, in Bezier3 piece)
+        static bool DuplicateOf(EntityManager em, Entity a, Entity b, in Bezier3 piece, CrossSection section)
         {
             float3 middle = piece.Position(0.5f);
+            int pieceAlong = TravelAlong(section);
             DynamicBuffer<NodeSegment> buffer = em.GetBuffer<NodeSegment>(a);
             for (int i = 0; i < buffer.Length; i++)
             {
@@ -1676,11 +1914,58 @@ namespace OpenSquare.Simulation.Roads
                 bool sameEnds = (s.Start == a && s.End == b) || (s.Start == b && s.End == a);
                 if (sameEnds && Bezier3.DistanceSqXZ(s.Curve.Position(0.5f), middle) < RoadSpec.HalfWidth * RoadSpec.HalfWidth)
                 {
-                    return true;
+                    // Along the piece's own way: a segment drawn from b to a runs the other way round.
+                    int existing = TravelAlong(em, buffer[i].Segment) * (s.Start == a ? 1 : -1);
+                    if (ImportJoinRules.SameDirection(pieceAlong, existing))
+                    {
+                        return true;
+                    }
                 }
             }
 
             return false;
+        }
+
+        /// <summary>Which way a cross-section's traffic runs along its road (<see cref="ImportJoinRules.TravelAlong"/>).</summary>
+        static int TravelAlong(CrossSection section)
+        {
+            int forward = 0, backward = 0;
+            if (section != null)
+            {
+                foreach (LaneSpec lane in section.Lanes)
+                {
+                    CountLane(lane, ref forward, ref backward);
+                }
+            }
+
+            return ImportJoinRules.TravelAlong(forward, backward);
+        }
+
+        static int TravelAlong(EntityManager em, Entity segment)
+        {
+            int forward = 0, backward = 0;
+            if (em.HasBuffer<SegmentLane>(segment))
+            {
+                DynamicBuffer<SegmentLane> lanes = em.GetBuffer<SegmentLane>(segment, isReadOnly: true);
+                for (int i = 0; i < lanes.Length; i++)
+                {
+                    CountLane(lanes[i].Lane, ref forward, ref backward);
+                }
+            }
+
+            return ImportJoinRules.TravelAlong(forward, backward);
+        }
+
+        static void CountLane(in LaneSpec lane, ref int forward, ref int backward)
+        {
+            if (!ImportJoinRules.CarriesTraffic(lane.Type)) return;
+            if (lane.Direction == LaneDirection.Forward) forward++;
+            else if (lane.Direction == LaneDirection.Backward) backward++;
+            else
+            {
+                forward++;
+                backward++;
+            }
         }
 
         static float3 Position(EntityManager em, Entity node) => em.GetComponentData<RoadNode>(node).Position;
@@ -1768,9 +2053,11 @@ namespace OpenSquare.Simulation.Roads
             // Split each existing segment from its far end backwards, so a segment
             // crossed twice still has valid parameters for the second split; then
             // along the new road, so the order never depends on the order searched.
+            // Segments in persistent-id order (#1017): each split takes new ids in
+            // this order, so it must be the same on every machine.
             result.Sort((x, y) =>
             {
-                int bySegment = x.Item1.Index.CompareTo(y.Item1.Index);
+                int bySegment = CompareOrder(em, x.Item1, y.Item1);
                 if (bySegment != 0) return bySegment;
                 int along = y.Item2.CompareTo(x.Item2);
                 return along != 0 ? along : x.Item3.CompareTo(y.Item3);
@@ -1781,13 +2068,17 @@ namespace OpenSquare.Simulation.Roads
         static Entity JoinAtCrossing(EntityManager em, Entity segment, float t, float3 point,
             List<(float t, Entity node)> stops, HashSet<Entity> touched)
         {
-            const float merge = RoadSpec.JunctionMergeRadius * RoadSpec.JunctionMergeRadius;
+            // The level the new road joins the crossed one at: that road's height there. A node within reach at another
+            // level (a flyover near a gore, a ramp's far end) is not this junction (#1248); with no segment to read it from, any node is.
+            float level = em.Exists(segment) && em.HasComponent<RoadSegment>(segment)
+                ? RoadHeight(em, segment, em.GetComponentData<RoadSegment>(segment), t)
+                : float.NaN;
 
             // Another crossing (for example the four arms of an existing junction)
             // may already have made a node here.
             foreach ((float _, Entity node) in stops)
             {
-                if (Bezier3.DistanceSqXZ(Position(em, node), point) < merge)
+                if (JoinsAt(em, node, point, level))
                 {
                     return node;
                 }
@@ -1806,17 +2097,51 @@ namespace OpenSquare.Simulation.Roads
             }
 
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
-            if (Bezier3.DistanceSqXZ(Position(em, data.Start), point) < merge)
+            level = RoadHeight(em, segment, data, t);
+            if (JoinsAt(em, data.Start, point, level))
             {
                 return data.Start;
             }
 
-            if (Bezier3.DistanceSqXZ(Position(em, data.End), point) < merge)
+            if (JoinsAt(em, data.End, point, level))
             {
                 return data.End;
             }
 
             return SplitSegment(em, segment, t, touched);
+        }
+
+        /// <summary>
+        /// Whether a crossing at <paramref name="point"/> is tied into <paramref name="node"/>: within the junction merge
+        /// radius, and at its level (any, when <paramref name="height"/> is not a number). A node closer than a segment may
+        /// be short is joined at any level, as a piece that short cannot stand.
+        /// </summary>
+        static bool JoinsAt(EntityManager em, Entity node, float3 point, float height)
+        {
+            float d2 = Bezier3.DistanceSqXZ(Position(em, node), point);
+            if (d2 >= RoadSpec.JunctionMergeRadius * RoadSpec.JunctionMergeRadius) return false;
+            return d2 < RoadSpec.MinSegmentLength * RoadSpec.MinSegmentLength || float.IsNaN(height) ||
+                   ImportJoinRules.SameLevel(Position(em, node).y, height, RoadEngineering.JoinTolerance);
+        }
+
+        /// <summary>
+        /// The height of a road's surface at t (#1329): the ground's where the road follows the terrain, which its curve
+        /// only comes near; its curve's on a deck, in a tunnel, over water and with no map.
+        /// </summary>
+        static float RoadHeight(EntityManager em, Entity segment, in RoadSegment data, float t)
+        {
+            float3 p = data.Curve.Position(t);
+            return data.Vertical == RoadVerticalMode.FollowTerrain && MapSession.HasMap && !em.HasComponent<LandmarkDeck>(segment) && !MapSession.Current.IsWater(p.xz)
+                ? MapSession.Current.HeightAt(p.xz)
+                : p.y;
+        }
+
+        /// <summary>A curve between two nodes on the ground, its inner heights fitted to the ground between them (<see cref="SurfaceFit"/>).</summary>
+        static Bezier3 FitToGround(in Bezier3 curve)
+        {
+            float3[] ground = RoadGrading.CurveProfile(curve);
+            for (int k = 1; k + 1 < ground.Length; k++) ground[k].y = MapSession.Current.HeightAt(ground[k].xz);
+            return SurfaceFit.Heights(curve, ground);
         }
 
         /// <summary>Height of the ground for a new free-standing node, or 0 with no map.</summary>
@@ -1875,6 +2200,15 @@ namespace OpenSquare.Simulation.Roads
         {
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
             data.Curve.Split(t, out Bezier3 left, out Bezier3 right);
+            // The new node of a road on the ground stands on the ground, not at its curve's height metres off it (#1329).
+            float onRoad = RoadHeight(em, segment, data, t);
+            if (onRoad != left.D.y)
+            {
+                left.D.y = right.A.y = onRoad;
+                left = FitToGround(left);
+                right = FitToGround(right);
+            }
+
             // Both pieces keep the road's lanes and utility lines; splits keep its direction.
             CrossSection section = SegmentCrossSection.Read(em, segment);
             bool dated = em.HasComponent<RoadBuilt>(segment);
@@ -2023,9 +2357,11 @@ namespace OpenSquare.Simulation.Roads
             var arms = new List<IntersectionGeometry.Arm>();
             var segments = new List<Entity>();
 
-            // Sorted so the result never depends on HashSet ordering.
+            AddShortTramNeighbours(em, touched); // what their short tram streets may be cut back depends on these nodes too (#1290)
+
+            // Sorted so the result never depends on HashSet ordering, nor on entity indices (#1017).
             var nodes = new List<Entity>(touched);
-            nodes.Sort((a, b) => a.Index.CompareTo(b.Index));
+            nodes.Sort((a, b) => CompareOrder(em, a, b));
 
             foreach (Entity node in nodes)
             {
@@ -2034,23 +2370,8 @@ namespace OpenSquare.Simulation.Roads
                     continue;
                 }
 
-                arms.Clear();
-                segments.Clear();
-                DynamicBuffer<NodeSegment> buffer = em.GetBuffer<NodeSegment>(node);
-                for (int i = 0; i < buffer.Length; i++)
-                {
-                    Entity s = buffer[i].Segment;
-                    RoadSegment data = em.GetComponentData<RoadSegment>(s);
-                    float half = SegmentCrossSection.HalfWidth(em, s);
-                    segments.Add(s);
-                    arms.Add(new IntersectionGeometry.Arm
-                    {
-                        Centre = IntersectionGeometry.Sample(data.Curve, fromEnd: data.Start != node),
-                        LeftHalfWidth = half,
-                        RightHalfWidth = half,
-                    });
-                }
-
+                ArmsAt(em, node, arms, segments);
+                KeepFarRoom(em, node, arms, segments); // a short tram street is cut back at both ends (#1290, RoadNetworkEditor.TramRoom.cs)
                 IntersectionGeometry.Result shape = IntersectionGeometry.Compute(arms);
 
                 for (int i = 0; i < segments.Count; i++)

@@ -269,7 +269,51 @@ namespace OpenSquare.Core.Forestry
         /// follows the soil (<paramref name="fertilityAt"/>, mean fertility of a
         /// stand by its centre; null: prime). Returns whether anything changed.
         /// </summary>
-        public bool Sync(Func<float, float, byte> landUseAt, Func<float, float, float> fertilityAt, Climate climate)
+        public bool Sync(Func<float, float, byte> landUseAt, Func<float, float, float> fertilityAt, Climate climate) =>
+            Sync(landUseAt, fertilityAt, climate, null);
+
+        /// <summary>
+        /// Trees planted by hand a stand needs to be a wood forestry works (issue #698): 100 trees a
+        /// hectare over the stand's <see cref="StandHectares"/>, as the forest brush's sparsest wood but one.
+        /// </summary>
+        public static readonly int PaintedWoodTrees = (int)Math.Ceiling(100.0 * StandHectares);
+
+        /// <summary>The index of the stand a point lies in, or -1 off the grid.</summary>
+        public int IndexAt(float x, float z)
+        {
+            if (float.IsNaN(x) || float.IsNaN(z)) return -1;
+            int i = (int)Math.Floor((x - OriginX) / CellMetres), j = (int)Math.Floor((z - OriginZ) / CellMetres);
+            return i < 0 || j < 0 || i >= CellsX || j >= CellsZ ? -1 : j * CellsX + i;
+        }
+
+        /// <summary>
+        /// The stands that hold a painted wood (issue #698): at least <see cref="PaintedWoodTrees"/> of the
+        /// trees given (where each hand-placed tree stands) inside them. Whatever order the trees come in.
+        /// </summary>
+        public HashSet<int> PaintedWoods(IEnumerable<(float x, float z)> trees)
+        {
+            var woods = new HashSet<int>();
+            if (trees == null) return woods;
+            var counts = new Dictionary<int, int>();
+            foreach ((float x, float z) in trees)
+            {
+                int k = IndexAt(x, z);
+                if (k < 0) continue;
+                counts.TryGetValue(k, out int n);
+                counts[k] = n + 1;
+                if (n + 1 == PaintedWoodTrees) woods.Add(k);
+            }
+
+            return woods;
+        }
+
+        /// <summary>
+        /// <see cref="Sync(Func{float, float, byte}, Func{float, float, float}, Climate)"/>, with the stands that
+        /// hold a painted wood (<see cref="PaintedWoods"/>, null for none): on land the plan leaves to neither
+        /// nature nor a reserve such a stand is managed, so forestry fells it once mature and replants it
+        /// (issue #698); thinned below the count, or cleared, it goes as any stand whose land goes.
+        /// </summary>
+        public bool Sync(Func<float, float, byte> landUseAt, Func<float, float, float> fertilityAt, Climate climate, HashSet<int> painted)
         {
             if (landUseAt == null) throw new ArgumentNullException(nameof(landUseAt));
             int broadleaf = BroadleafPermille(climate);
@@ -283,6 +327,7 @@ namespace OpenSquare.Core.Forestry
                     int k = j * CellsX + i;
                     byte lu = landUseAt(x, z);
                     StandUse use = lu == LandNatural ? StandUse.Managed : lu == LandProtected ? StandUse.Reserve : StandUse.None;
+                    if (use == StandUse.None && painted != null && painted.Contains(k)) use = StandUse.Managed; // a painted wood (#698)
                     if (use == StandUse.None)
                     {
                         if (m_Use[k] != StandUse.None)

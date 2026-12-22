@@ -291,6 +291,35 @@ lanes = [
 ]
 overhead = ["tram"]
 
+# 4.8 m: one tram track on grass that trams run both ways (#1263). A passing
+# loop is a short stretch of double track between two stretches of this.
+["core.tram-single-track"]
+name = "Single tram track on grass"
+class = "local"
+speed = 50
+lanes = [
+  "planting both 0.8",
+  "light-rail both 3.2 grass",
+  "planting both 0.8",
+]
+overhead = ["tram"]
+
+# 9.2 m: an old-town street too narrow for double track, with gauntlet
+# (interlaced) tram track beside a one-way lane (#1263): both directions on
+# overlapping rails, no switches, one tram in at a time. A preset whose own
+# id starts with "tram-gauntlet" lays its two-way tram track as a gauntlet.
+["core.tram-gauntlet-street"]
+name = "Narrow street with gauntlet tram track"
+class = "local"
+speed = 30
+lanes = [
+  "sidewalk both 1.5",
+  "light-rail both 3.2 setts",
+  "driving forward 3 setts",
+  "sidewalk both 1.5",
+]
+overhead = ["tram"]
+
 # A national road between towns (Portugal's estrada nacional): wide lanes and paved shoulders.
 ["core.trunk-road"]
 name = "Trunk road"

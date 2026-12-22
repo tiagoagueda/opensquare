@@ -121,14 +121,11 @@ namespace OpenSquare.Simulation.Roads
                 for (int i = 0; i < segments.Length; i++) candidates.Add((entities[i], segments[i]));
             }
 
-            // In entity order either way, so the first problem found is the same.
-            candidates.Sort((x, y) => x.entity.Index.CompareTo(y.entity.Index));
+            // In persistent-id order either way, so the first problem found is the same on every machine (#1017).
+            candidates.Sort((x, y) => CompareOrder(em, x.entity, y.entity));
             foreach ((Entity entity, RoadSegment data) in candidates)
             {
                 float half = SegmentCrossSection.HalfWidth(em, entity);
-                RoadClass roadClass = em.HasComponent<RoadCrossSectionInfo>(entity)
-                    ? em.GetComponentData<RoadCrossSectionInfo>(entity).Class
-                    : RoadClass.Local;
                 float reach = outer + half + 1f;
                 float4 bounds = data.Curve.BoundsXZ();
                 if (c.x < bounds.x - reach || c.x > bounds.z + reach || c.z < bounds.y - reach || c.z > bounds.w + reach)
@@ -155,7 +152,7 @@ namespace OpenSquare.Simulation.Roads
                     {
                         // The ring is on the ground: it can't cut a road on a bridge over it or in a tunnel under it.
                         float ground = MapSession.Current.HeightAt(data.Curve.Position(t).xz);
-                        if (data.OnStructureAt(t, ground) || data.InTunnelAt(t, ground, roadClass))
+                        if (data.OnStructureAt(t, ground) || data.InTunnelAt(t, ground, UndergroundTunnels.TunnelFrom(em, entity)))
                         {
                             plan.Issue = RoundaboutPlan.Problem.OnStructure;
                             return plan;
@@ -186,8 +183,8 @@ namespace OpenSquare.Simulation.Roads
                 cuts.Add(cut);
             }
 
-            // Deterministic order whatever the query returned.
-            cuts.Sort((a, b) => a.Segment.Index.CompareTo(b.Segment.Index));
+            // Deterministic order whatever the query returned: persistent ids, as the arms' splits take new ids in this order (#1017).
+            cuts.Sort((a, b) => CompareOrder(em, a.Segment, b.Segment));
 
             var halfWidths = new List<float>();
             foreach (RoundaboutCut cut in cuts)

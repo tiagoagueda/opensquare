@@ -63,6 +63,14 @@ namespace OpenSquare.Core.Transit
         /// <summary>What each zone a ticket covers beyond the first adds, cents.</summary>
         public long PerZoneCents;
 
+        /// <summary>
+        /// A park-and-ride ticket (issue #720), cents: one price for parking at
+        /// a municipal park-and-ride car park for the stay and the rides there
+        /// and back. 0: none (each is paid on its own, as before). See
+        /// <c>Routing.ParkAndRideTicket</c>.
+        /// </summary>
+        public long ParkAndRideTicketCents;
+
         /// <summary>Trips a commuter makes in a month (22 working days there and back): what spreads a pass over single trips.</summary>
         public const int CommuteTripsPerMonth = 44;
 

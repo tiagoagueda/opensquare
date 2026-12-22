@@ -68,7 +68,7 @@ namespace OpenSquare.UI
             m_City = new SplashCity().Classes("os-fill");
             m_Cover.Add(m_City);
 
-            m_Title = Ui.Raw("Open<color=#F2B544>Square</color>", "os-splash-title"); // i18n-ignore: the name
+            m_Title = Ui.Rich("Open<color=#F2B544>Square</color>", "os-splash-title"); // i18n-ignore: the name
             m_Cover.Add(m_Title);
             m_Line = Ui.Raw(string.Empty, "os-splash-line");
             m_Cover.Add(m_Line);

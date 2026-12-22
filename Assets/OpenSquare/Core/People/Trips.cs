@@ -168,6 +168,31 @@ namespace OpenSquare.Core.People
         /// <summary>Stream of the lifelong draw that decides whether an infant goes to day care.</summary>
         public const uint DayCareStreamId = 0x50454F0Du;
 
+        // One stream of its own for each purpose's "is this trip sampled" draw (issue #1022). They were once StreamId ^ (purpose + 1),
+        // which landed on the streams of the life cycle, the households, the month, the census and the people commands.
+        public const uint SampleStreamWork = 0x50454F30u;
+        public const uint SampleStreamSchool = 0x50454F31u;
+        public const uint SampleStreamShopping = 0x50454F32u;
+        public const uint SampleStreamLeisure = 0x50454F33u;
+        public const uint SampleStreamHome = 0x50454F34u;
+        public const uint SampleStreamEscort = 0x50454F35u;
+        public const uint SampleStreamEvacuation = 0x50454F36u;
+
+        /// <summary>The stream of the draw that decides whether a trip of this purpose is sampled.</summary>
+        public static uint SampleStream(TripPurpose purpose)
+        {
+            switch (purpose)
+            {
+                case TripPurpose.Work: return SampleStreamWork;
+                case TripPurpose.School: return SampleStreamSchool;
+                case TripPurpose.Shopping: return SampleStreamShopping;
+                case TripPurpose.Leisure: return SampleStreamLeisure;
+                case TripPurpose.Home: return SampleStreamHome;
+                case TripPurpose.Escort: return SampleStreamEscort;
+                default: return SampleStreamEvacuation;
+            }
+        }
+
         /// <summary>Pupils under this age are taken to school by an adult of the household when one can.</summary>
         public const int EscortAge = 10;
 
@@ -467,7 +492,7 @@ namespace OpenSquare.Core.People
             bool send = true;
             if (ctx.SampleEvery > 1)
             {
-                Random sample = SimRandom.ForKey(ctx.Seed, StreamId ^ (uint)(TripPurpose.Escort + 1), ctx.Day, personId);
+                Random sample = SimRandom.ForKey(ctx.Seed, SampleStream(TripPurpose.Escort), ctx.Day, personId);
                 send = sample.NextInt(0, ctx.SampleEvery) == 0;
             }
 
@@ -638,7 +663,7 @@ namespace OpenSquare.Core.People
         {
             if (ctx.SampleEvery > 1)
             {
-                Random sample = SimRandom.ForKey(ctx.Seed, StreamId ^ (uint)(purpose + 1), ctx.Day, personId);
+                Random sample = SimRandom.ForKey(ctx.Seed, SampleStream(purpose), ctx.Day, personId);
                 if (sample.NextInt(0, ctx.SampleEvery) != 0)
                 {
                     return 2;

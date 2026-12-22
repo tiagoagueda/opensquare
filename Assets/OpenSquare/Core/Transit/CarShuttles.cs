@@ -1,0 +1,881 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using OpenSquare.Core.Assets;
+using OpenSquare.Core.Localization;
+using OpenSquare.Core.Saving;
+
+namespace OpenSquare.Core.Transit
+{
+    /// <summary>A road vehicle a car shuttle carries (#1197), and the kind of place a carrier wagon has for one.</summary>
+    public enum ShuttleVehicle : byte
+    {
+        None = 0,
+        Car = 1,
+        Coach = 2,
+        Lorry = 3,
+    }
+
+    /// <summary>The places of car-shuttle wagons (#1197): what each takes.</summary>
+    public static class ShuttlePlaces
+    {
+        /// <summary>The kind a word of <c>carries_vehicles</c> names (<see cref="VehicleSpec.CarriedVehicleWords"/>); None for any other.</summary>
+        public static ShuttleVehicle Parse(string word) => word switch
+        {
+            "car" => ShuttleVehicle.Car,
+            "coach" => ShuttleVehicle.Coach,
+            "lorry" => ShuttleVehicle.Lorry,
+            _ => ShuttleVehicle.None,
+        };
+
+        /// <summary>Whether a place of this kind takes this vehicle: its own kind, and a coach's place also a car.</summary>
+        public static bool Takes(ShuttleVehicle place, ShuttleVehicle vehicle) =>
+            vehicle != ShuttleVehicle.None && (place == vehicle || (place == ShuttleVehicle.Coach && vehicle == ShuttleVehicle.Car));
+    }
+
+    /// <summary>
+    /// The vehicle carriers of a shuttle train (#1197): each carrier wagon of its formation,
+    /// front to back, with its places (<see cref="VehicleSpec.CarriesVehicles"/>). Built from
+    /// the assets, so any pack's wagons with <c>carries_vehicles</c> make a car shuttle.
+    /// </summary>
+    public sealed class ShuttleTrain
+    {
+        readonly ShuttleVehicle[][] m_Carriers;
+        readonly int[] m_Car, m_Coach, m_Lorry;
+
+        public ShuttleTrain(IReadOnlyList<ShuttleVehicle[]> carriers)
+        {
+            int n = carriers?.Count ?? 0;
+            m_Carriers = new ShuttleVehicle[n][];
+            m_Car = new int[n];
+            m_Coach = new int[n];
+            m_Lorry = new int[n];
+            for (int c = 0; c < n; c++)
+            {
+                m_Carriers[c] = carriers[c] ?? Array.Empty<ShuttleVehicle>();
+                foreach (ShuttleVehicle p in m_Carriers[c])
+                {
+                    if (p == ShuttleVehicle.Car) m_Car[c]++;
+                    else if (p == ShuttleVehicle.Coach) m_Coach[c]++;
+                    else if (p == ShuttleVehicle.Lorry) m_Lorry[c]++;
+                }
+
+                Places += m_Carriers[c].Length;
+            }
+        }
+
+        /// <summary>Carrier wagons, front to back of the formation.</summary>
+        public int Carriers => m_Carriers.Length;
+
+        /// <summary>Every place of every carrier.</summary>
+        public int Places { get; }
+
+        /// <summary>The places of carrier <paramref name="carrier"/>.</summary>
+        public int PlacesOf(int carrier) => (uint)carrier < (uint)m_Carriers.Length ? m_Carriers[carrier].Length : 0;
+
+        /// <summary>How many vehicles of a kind the train takes when it carries only that kind.</summary>
+        public int PlacesFor(ShuttleVehicle kind)
+        {
+            int n = 0;
+            for (int c = 0; c < m_Carriers.Length; c++)
+            {
+                n += kind switch
+                {
+                    ShuttleVehicle.Car => m_Car[c] + m_Coach[c],
+                    ShuttleVehicle.Coach => m_Coach[c],
+                    ShuttleVehicle.Lorry => m_Lorry[c],
+                    _ => 0,
+                };
+            }
+
+            return n;
+        }
+
+        /// <summary>
+        /// Whether carrier <paramref name="carrier"/>, holding these vehicles, has a place for one
+        /// more of <paramref name="kind"/>: cars go on the cars' places, then on coaches' places
+        /// no coach holds; a coach needs a coach's place no car holds.
+        /// </summary>
+        public bool HasRoom(int carrier, int cars, int coaches, int lorries, ShuttleVehicle kind)
+        {
+            if ((uint)carrier >= (uint)m_Carriers.Length) return false;
+            int carPlaces = m_Car[carrier], coachPlaces = m_Coach[carrier];
+            return kind switch
+            {
+                ShuttleVehicle.Car => cars + 1 <= carPlaces + coachPlaces - coaches,
+                ShuttleVehicle.Coach => coaches + 1 + Math.Max(0, cars - carPlaces) <= coachPlaces,
+                ShuttleVehicle.Lorry => lorries + 1 <= m_Lorry[carrier],
+                _ => false,
+            };
+        }
+
+        /// <summary>The carriers of these cars, front to back (cars without <c>carries_vehicles</c> are not carriers); null when none is.</summary>
+        public static ShuttleTrain Of(IEnumerable<VehicleSpec> cars)
+        {
+            if (cars == null) return null;
+            var carriers = new List<ShuttleVehicle[]>();
+            foreach (VehicleSpec s in cars)
+            {
+                if (s == null || s.CarriesVehicles.Length == 0) continue;
+                var places = new List<ShuttleVehicle>(s.CarriesVehicles.Length);
+                foreach (string w in s.CarriesVehicles)
+                {
+                    ShuttleVehicle kind = ShuttlePlaces.Parse(w);
+                    if (kind != ShuttleVehicle.None) places.Add(kind);
+                }
+
+                if (places.Count > 0) carriers.Add(places.ToArray());
+            }
+
+            return carriers.Count == 0 ? null : new ShuttleTrain(carriers);
+        }
+
+        /// <summary>
+        /// The carriers of a train type of the catalogue: the cars of its formation (or its
+        /// middle cars), unit after unit when units run coupled; null when it has none, or its
+        /// assets are not in the catalogue.
+        /// </summary>
+        public static ShuttleTrain Of(AssetCatalog catalog, TransitVehicleType type)
+        {
+            if (catalog == null || type == null || type.AssetId == null) return null;
+            CatalogAsset unit = catalog.Find(type.AssetId);
+            if (unit == null) return null;
+            var cars = new List<VehicleSpec>();
+            List<AssetDefinition> formation = TransitVehicleCatalog.FormationOf(catalog, unit);
+            int units = Math.Max(1, type.Units);
+            for (int u = 0; u < units; u++)
+            {
+                if (formation != null)
+                {
+                    foreach (AssetDefinition car in formation) cars.Add(car.Spec);
+                }
+                else if (type.MiddleAssetId != null && catalog.Find(type.MiddleAssetId) is CatalogAsset middle)
+                {
+                    for (int k = 0; k < type.CarsPerUnit - Math.Min(type.CarsPerUnit, type.EndCars); k++) cars.Add(middle.Definition.Spec);
+                }
+            }
+
+            return Of(cars);
+        }
+    }
+
+    /// <summary>How a car-shuttle terminal and its trains work (#1197). The same everywhere: the game is universal.</summary>
+    public sealed class ShuttleRules
+    {
+        /// <summary>Check-in booths at each terminal, and the seconds a booth takes for a vehicle.</summary>
+        public int CheckInBooths = 6;
+        public int CheckInSeconds = 30;
+
+        /// <summary>Metres of queueing lanes at each terminal (ten lanes of 250 m), and the metres a car, a coach and a lorry take there.</summary>
+        public int QueueMetres = 2500;
+        public int CarMetres = 7, CoachMetres = 16, LorryMetres = 20;
+
+        /// <summary>Vehicles driving on or off a train at once (a lane up each half), and the seconds each move takes.</summary>
+        public int LoadingLanes = 2;
+        public int DriveOnSeconds = 8;
+        public int DriveOffSeconds = 5;
+
+        /// <summary>Fares a vehicle, cents, its people included.</summary>
+        public long CarFareCents = 3_000, CoachFareCents = 15_000, LorryFareCents = 12_000;
+
+        public static ShuttleRules Default { get; } = new ShuttleRules();
+
+        public int MetresOf(ShuttleVehicle kind) => kind switch
+        {
+            ShuttleVehicle.Coach => CoachMetres,
+            ShuttleVehicle.Lorry => LorryMetres,
+            _ => CarMetres,
+        };
+
+        public long FareOf(ShuttleVehicle kind) => kind switch
+        {
+            ShuttleVehicle.Coach => CoachFareCents,
+            ShuttleVehicle.Lorry => LorryFareCents,
+            ShuttleVehicle.Car => CarFareCents,
+            _ => 0,
+        };
+    }
+
+    /// <summary>Vehicles booked onto a shuttle (#1197): of one kind, as many as a sampled trip stands for, driving up to the terminal and through check-in.</summary>
+    public struct ShuttleArrival
+    {
+        public ShuttleVehicle Kind;
+
+        /// <summary>How many vehicles (a sampled trip's weight); boarding takes them one by one.</summary>
+        public int Count;
+
+        /// <summary>Movement-clock tick they reach the check-in, and the tick they are through it, in the queueing lanes.</summary>
+        public ulong ArrivesTick;
+        public ulong ReadyTick;
+    }
+
+    /// <summary>One end of a car-shuttle line (#1197): its check-in and the vehicles in its queueing lanes, first come first served.</summary>
+    public sealed class ShuttleTerminal
+    {
+        /// <summary>Tick the check-in is free for the next vehicles.</summary>
+        public ulong CheckInFreeTick;
+
+        public readonly List<ShuttleArrival> Waiting = new List<ShuttleArrival>();
+
+        /// <summary>Vehicles booked here, on their way or in the lanes.</summary>
+        public int Vehicles
+        {
+            get
+            {
+                int n = 0;
+                foreach (ShuttleArrival a in Waiting) n += a.Count;
+                return n;
+            }
+        }
+
+        /// <summary>Metres of queueing lane the vehicles booked here take.</summary>
+        public long QueueMetres(ShuttleRules rules)
+        {
+            long m = 0;
+            foreach (ShuttleArrival a in Waiting) m += (long)a.Count * rules.MetresOf(a.Kind);
+            return m;
+        }
+    }
+
+    /// <summary>
+    /// One train of a car-shuttle line (#1197), by its place in the line's runs: the vehicles on
+    /// each of its carriers, the end they are bound for, and when the next ones drive off or on.
+    /// </summary>
+    public sealed class ShuttleRun
+    {
+        public int Run;
+
+        /// <summary>The end of the line (0 the first, 1 the far one) the vehicles aboard are bound for.</summary>
+        public byte BoundFor;
+
+        /// <summary>Movement-clock tick the next vehicles may drive off or on.</summary>
+        public ulong NextMoveTick;
+
+        /// <summary>Cars, coaches and lorries on each carrier, front to back.</summary>
+        public int[] Cars = Array.Empty<int>(), Coaches = Array.Empty<int>(), Lorries = Array.Empty<int>();
+
+        /// <summary>Vehicles aboard.</summary>
+        public int Aboard
+        {
+            get
+            {
+                int n = 0;
+                for (int c = 0; c < Cars.Length; c++) n += Cars[c] + Coaches[c] + Lorries[c];
+                return n;
+            }
+        }
+
+        /// <summary>
+        /// Sizes it for a train of <paramref name="carriers"/> carriers; gives the vehicles that
+        /// no longer fit (a train of another type now does the run), which leave it.
+        /// </summary>
+        public int Fit(int carriers)
+        {
+            if (Cars.Length == carriers) return 0;
+            int lost = 0;
+            for (int c = carriers; c < Cars.Length; c++) lost += Cars[c] + Coaches[c] + Lorries[c];
+            Array.Resize(ref Cars, carriers);
+            Array.Resize(ref Coaches, carriers);
+            Array.Resize(ref Lorries, carriers);
+            return lost;
+        }
+
+        /// <summary>
+        /// How full each carrier is, 0 to 1, front to back, in <paramref name="into"/> (from the
+        /// first); the share shows the carrier's <c>load-*</c> parts (<see cref="ModelMotion.LoadShown"/>)
+        /// for the vehicles really aboard. Gives how many carriers there are.
+        /// </summary>
+        public int Fill(ShuttleTrain train, float[] into)
+        {
+            if (train == null || into == null) return 0;
+            int n = Math.Min(train.Carriers, into.Length);
+            for (int c = 0; c < n; c++)
+            {
+                int places = train.PlacesOf(c);
+                int used = c < Cars.Length ? Cars[c] + Coaches[c] + Lorries[c] : 0;
+                into[c] = places <= 0 ? 0f : Math.Min(1f, used / (float)places);
+            }
+
+            return n;
+        }
+    }
+
+    /// <summary>
+    /// A car-shuttle line (#1197): a rail line whose trains have vehicle carriers, between two
+    /// terminals at its ends. Its train, ends, run times and headway come from the line as it
+    /// runs (not saved); the queues, the vehicles aboard and the totals are saved.
+    /// </summary>
+    public sealed class ShuttleLine
+    {
+        public int Number;
+
+        /// <summary>The terminals at its first (0) and far (1) end.</summary>
+        public readonly ShuttleTerminal[] Ends = { new ShuttleTerminal(), new ShuttleTerminal() };
+
+        /// <summary>Its trains, by their place in the line's runs, in that order.</summary>
+        public readonly List<ShuttleRun> Runs = new List<ShuttleRun>();
+
+        /// <summary>Vehicles driven on, driven off at the far end, and left behind when the service ended.</summary>
+        public long Boarded, DrivenOff, Stranded;
+
+        // As the line runs now (not saved).
+        public ShuttleTrain Train;
+        public float X0, Z0, X1, Z1;
+
+        /// <summary>Seconds from the first end to the far one, and back.</summary>
+        public float SecondsOut, SecondsBack;
+
+        /// <summary>Seconds between trains now; 0 while it does not run.</summary>
+        public int HeadwaySeconds;
+
+        /// <summary>Movement-clock tick it was last found among the lines.</summary>
+        public ulong SeenTick;
+
+        /// <summary>Whether it can take bookings now: a train with carriers, running.</summary>
+        public bool Running => Train != null && Train.Places > 0 && HeadwaySeconds > 0;
+
+        /// <summary>The train at this place in the line's runs, made when first asked for.</summary>
+        public ShuttleRun RunOf(int run)
+        {
+            int lo = 0, hi = Runs.Count;
+            while (lo < hi)
+            {
+                int mid = (lo + hi) >> 1;
+                if (Runs[mid].Run < run) lo = mid + 1;
+                else hi = mid;
+            }
+
+            if (lo < Runs.Count && Runs[lo].Run == run) return Runs[lo];
+            var r = new ShuttleRun { Run = run };
+            Runs.Insert(lo, r);
+            return r;
+        }
+
+        /// <summary>The train at this place in the line's runs, or null when it has none.</summary>
+        public ShuttleRun FindRun(int run)
+        {
+            foreach (ShuttleRun r in Runs)
+            {
+                if (r.Run == run) return r;
+            }
+
+            return null;
+        }
+
+        /// <summary>Takes off the runs from <paramref name="count"/> on (the line runs fewer trains); their vehicles are left behind.</summary>
+        public void TrimRuns(int count)
+        {
+            for (int i = Runs.Count - 1; i >= 0; i--)
+            {
+                if (Runs[i].Run < count) break;
+                Stranded += Runs[i].Aboard;
+                Runs.RemoveAt(i);
+            }
+        }
+
+        /// <summary>Vehicles waiting at both ends and aboard its trains.</summary>
+        public int Vehicles
+        {
+            get
+            {
+                int n = Ends[0].Vehicles + Ends[1].Vehicles;
+                foreach (ShuttleRun r in Runs) n += r.Aboard;
+                return n;
+            }
+        }
+    }
+
+    /// <summary>The best way by car with a car shuttle: which line, from which end, door to door seconds, the fare.</summary>
+    public struct ShuttleQuote
+    {
+        public bool Ok;
+        public int Line;
+
+        /// <summary>The end it is boarded at (0 the line's first, 1 its far end); it drives off at the other.</summary>
+        public int From;
+
+        /// <summary>Seconds of the drive to the terminal: the booking's arrival there.</summary>
+        public float DriveThereSeconds;
+
+        /// <summary>Door to door: the drive there, check-in, the wait for a train with room, the run, driving off, the drive on.</summary>
+        public float Seconds;
+
+        /// <summary>The fare a vehicle.</summary>
+        public long FareCents;
+
+        /// <summary>Seconds with the fare at the value of time.</summary>
+        public float GeneralisedSeconds;
+
+        /// <summary>Why there is no quote (empty when Ok): shown where a shuttle is refused.</summary>
+        public string Reason;
+    }
+
+    /// <summary>
+    /// Car shuttles (#1197): road vehicles booked onto rail lines whose trains carry them,
+    /// checked in at a terminal, queued in its lanes, driven onto a train standing there, carried
+    /// to the other end and driven off. Pure and from simulation state only, in a fixed order,
+    /// so every machine of a multiplayer game does the same; saved with <see cref="Write"/>.
+    /// </summary>
+    public sealed class CarShuttles
+    {
+        /// <summary>Layout of <see cref="Write"/>.</summary>
+        public const byte SaveVersion = 1;
+
+        /// <summary>A line not found among the running lines for this long is closed and its vehicles left behind (lines are rebuilt now and then).</summary>
+        public const int GoneSeconds = 30;
+
+        public ShuttleRules Rules = ShuttleRules.Default;
+
+        readonly List<ShuttleLine> m_Lines = new List<ShuttleLine>();
+
+        /// <summary>The lines, by number.</summary>
+        public IReadOnlyList<ShuttleLine> Lines => m_Lines;
+
+        /// <summary>Vehicles left behind by lines that closed, all told.</summary>
+        public long Stranded;
+
+        public ShuttleLine Find(int number)
+        {
+            int i = IndexOf(number);
+            return i >= 0 ? m_Lines[i] : null;
+        }
+
+        int IndexOf(int number)
+        {
+            int lo = 0, hi = m_Lines.Count - 1;
+            while (lo <= hi)
+            {
+                int mid = (lo + hi) >> 1;
+                int n = m_Lines[mid].Number;
+                if (n == number) return mid;
+                if (n < number) lo = mid + 1;
+                else hi = mid - 1;
+            }
+
+            return ~lo;
+        }
+
+        /// <summary>
+        /// The line of this number as it runs now: made when new, its train, ends, run times
+        /// and headway set, and marked seen at <paramref name="nowTick"/>.
+        /// </summary>
+        public ShuttleLine Keep(int number, ShuttleTrain train, float x0, float z0, float x1, float z1, float secondsOut, float secondsBack, int headwaySeconds, ulong nowTick)
+        {
+            int i = IndexOf(number);
+            ShuttleLine line;
+            if (i >= 0) line = m_Lines[i];
+            else
+            {
+                line = new ShuttleLine { Number = number };
+                m_Lines.Insert(~i, line);
+            }
+
+            line.Train = train;
+            line.X0 = x0;
+            line.Z0 = z0;
+            line.X1 = x1;
+            line.Z1 = z1;
+            line.SecondsOut = Math.Max(0f, secondsOut);
+            line.SecondsBack = Math.Max(0f, secondsBack);
+            line.HeadwaySeconds = Math.Max(0, headwaySeconds);
+            line.SeenTick = nowTick;
+            return line;
+        }
+
+        /// <summary>
+        /// Closes the lines not seen for <see cref="GoneSeconds"/> (the line was taken away or
+        /// no longer runs shuttle trains): the vehicles waiting and aboard are left behind. A line
+        /// read from a save counts from the tick it was read at (<see cref="Read"/>, <see cref="SeeAll"/>).
+        /// </summary>
+        public int CloseGone(ulong nowTick, int ticksPerSecond)
+        {
+            ulong grace = (ulong)GoneSeconds * (ulong)Math.Max(1, ticksPerSecond);
+            int closed = 0;
+            for (int i = m_Lines.Count - 1; i >= 0; i--)
+            {
+                ShuttleLine l = m_Lines[i];
+                if (nowTick < l.SeenTick + grace) continue;
+                CloseAt(i);
+                closed++;
+            }
+
+            return closed;
+        }
+
+        /// <summary>Closes line <paramref name="number"/> now: its vehicles are left behind.</summary>
+        public bool Close(int number)
+        {
+            int i = IndexOf(number);
+            if (i < 0) return false;
+            CloseAt(i);
+            return true;
+        }
+
+        void CloseAt(int index)
+        {
+            ShuttleLine l = m_Lines[index];
+            long left = l.Vehicles;
+            Stranded += left;
+            m_Lines.RemoveAt(index);
+        }
+
+        /// <summary>
+        /// A booking for <paramref name="count"/> vehicles of <paramref name="kind"/> reaching end
+        /// <paramref name="from"/> of a line at <paramref name="arrivesTick"/>: whether it runs,
+        /// takes them and has room in the lanes, and the seconds from reaching the terminal to
+        /// driving off at the other end (check-in, the trains ahead full of the vehicles already
+        /// queued, half a headway, the run, driving off). Not Ok with the reason otherwise.
+        /// </summary>
+        public ShuttleQuote Quote(ShuttleLine line, int from, ShuttleVehicle kind, int count, ulong arrivesTick, int ticksPerSecond)
+        {
+            var q = new ShuttleQuote { Line = line?.Number ?? 0, From = from, GeneralisedSeconds = float.PositiveInfinity };
+            if (line == null || (uint)from > 1)
+            {
+                // TRANSLATORS: why a car trip cannot take a car shuttle (a train that carries road vehicles between two terminals), shown where the shuttle is refused.
+                q.Reason = Translations.Mark("No such car shuttle.");
+                return q;
+            }
+
+            if (!line.Running)
+            {
+                // TRANSLATORS: why a car trip cannot take a car shuttle (a train that carries road vehicles between two terminals), shown where the shuttle is refused.
+                q.Reason = Translations.Mark("The car shuttle does not run now.");
+                return q;
+            }
+
+            int places = line.Train.PlacesFor(kind);
+            if (places <= 0)
+            {
+                q.Reason = kind == ShuttleVehicle.Lorry
+                    // TRANSLATORS: why a car trip cannot take a car shuttle (a train that carries road vehicles between two terminals), shown where the shuttle is refused.
+                    ? Translations.Mark("This shuttle carries no lorries.")
+                    // TRANSLATORS: why a car trip cannot take a car shuttle (a train that carries road vehicles between two terminals), shown where the shuttle is refused.
+                    : Translations.Mark("This shuttle carries only lorries.");
+                return q;
+            }
+
+            count = Math.Max(1, count);
+            ShuttleTerminal end = line.Ends[from];
+            if (end.QueueMetres(Rules) + (long)count * Rules.MetresOf(kind) > Rules.QueueMetres)
+            {
+                // TRANSLATORS: why a car trip cannot take a car shuttle (a train that carries road vehicles between two terminals), shown where the shuttle is refused.
+                q.Reason = Translations.Mark("The shuttle terminal's queueing lanes are full.");
+                return q;
+            }
+
+            int tps = Math.Max(1, ticksPerSecond);
+            ulong ready = ReadyTick(end, count, arrivesTick, tps);
+            float checkIn = (ready - arrivesTick) / (float)tps;
+            int ahead = 0;
+            foreach (ShuttleArrival a in end.Waiting)
+            {
+                if (line.Train.PlacesFor(a.Kind) > 0) ahead += a.Count;
+            }
+
+            int trainsAhead = ahead / places;
+            float wait = (trainsAhead + 0.5f) * line.HeadwaySeconds;
+            float run = from == 0 ? line.SecondsOut : line.SecondsBack;
+            int lanes = Math.Max(1, Rules.LoadingLanes);
+            // Half a train's vehicles drive off ahead of it, on average.
+            float off = 0.5f * places / lanes * Rules.DriveOffSeconds;
+            q.Ok = true;
+            q.Seconds = checkIn + wait + run + off;
+            q.FareCents = Rules.FareOf(kind);
+            q.Reason = string.Empty;
+            return q;
+        }
+
+        // Through the check-in: its booths in turn, after the vehicles booked before.
+        ulong ReadyTick(ShuttleTerminal end, int count, ulong arrivesTick, int tps)
+        {
+            ulong start = Math.Max(arrivesTick, end.CheckInFreeTick);
+            long ticks = ((long)count * Rules.CheckInSeconds * tps + Math.Max(1, Rules.CheckInBooths) - 1) / Math.Max(1, Rules.CheckInBooths);
+            return start + (ulong)Math.Max(0L, ticks);
+        }
+
+        /// <summary>
+        /// Books <paramref name="count"/> vehicles of <paramref name="kind"/> onto line
+        /// <paramref name="number"/> from end <paramref name="from"/>, reaching it at
+        /// <paramref name="arrivesTick"/>: they queue at the check-in and then in the lanes. False,
+        /// booking nothing, when <see cref="Quote"/> refuses.
+        /// </summary>
+        public bool Book(int number, int from, ShuttleVehicle kind, int count, ulong arrivesTick, int ticksPerSecond)
+        {
+            ShuttleLine line = Find(number);
+            if (!Quote(line, from, kind, count, arrivesTick, ticksPerSecond).Ok) return false;
+            count = Math.Max(1, count);
+            ShuttleTerminal end = line.Ends[from];
+            ulong ready = ReadyTick(end, count, arrivesTick, Math.Max(1, ticksPerSecond));
+            end.CheckInFreeTick = ready;
+            end.Waiting.Add(new ShuttleArrival { Kind = kind, Count = count, ArrivesTick = arrivesTick, ReadyTick = ready });
+            return true;
+        }
+
+        /// <summary>
+        /// A train of the line standing at end <paramref name="end"/>, at <paramref name="nowTick"/>:
+        /// the vehicles aboard bound here drive off, a lane's worth a move from the front carrier
+        /// back; once it is empty of them, the vehicles through check-in drive on, first come
+        /// first served (one that finds no place of its kind waits for the next train), each onto
+        /// the front-most carrier with a place for it. Gives the vehicles moved.
+        /// </summary>
+        public int Work(ShuttleLine line, int run, int end, ulong nowTick, int ticksPerSecond)
+        {
+            if (line?.Train == null || (uint)end > 1) return 0;
+            ShuttleTrain train = line.Train;
+            ShuttleRun r = line.RunOf(run);
+            int lost = r.Fit(train.Carriers);
+            if (lost > 0) line.Stranded += lost;
+            if (nowTick < r.NextMoveTick) return 0;
+            int tps = Math.Max(1, ticksPerSecond);
+            int lanes = Math.Max(1, Rules.LoadingLanes);
+            int moved = 0;
+            if (r.BoundFor == end && r.Aboard > 0)
+            {
+                for (int c = 0; c < r.Cars.Length && moved < lanes; c++)
+                {
+                    while (moved < lanes && (r.Lorries[c] > 0 || r.Coaches[c] > 0 || r.Cars[c] > 0))
+                    {
+                        if (r.Lorries[c] > 0) r.Lorries[c]--;
+                        else if (r.Coaches[c] > 0) r.Coaches[c]--;
+                        else r.Cars[c]--;
+                        moved++;
+                    }
+                }
+
+                line.DrivenOff += moved;
+                r.NextMoveTick = nowTick + (ulong)(Rules.DriveOffSeconds * tps);
+                return moved;
+            }
+
+            ShuttleTerminal at = line.Ends[end];
+            for (int i = 0; i < at.Waiting.Count && moved < lanes;)
+            {
+                ShuttleArrival a = at.Waiting[i];
+                if (a.ReadyTick > nowTick)
+                {
+                    i++;
+                    continue;
+                }
+
+                int carrier = -1;
+                for (int c = 0; c < train.Carriers; c++)
+                {
+                    if (train.HasRoom(c, r.Cars[c], r.Coaches[c], r.Lorries[c], a.Kind))
+                    {
+                        carrier = c;
+                        break;
+                    }
+                }
+
+                if (carrier < 0)
+                {
+                    i++;
+                    continue;
+                }
+
+                if (a.Kind == ShuttleVehicle.Lorry) r.Lorries[carrier]++;
+                else if (a.Kind == ShuttleVehicle.Coach) r.Coaches[carrier]++;
+                else r.Cars[carrier]++;
+                r.BoundFor = (byte)(1 - end);
+                moved++;
+                a.Count--;
+                if (a.Count <= 0) at.Waiting.RemoveAt(i);
+                else at.Waiting[i] = a;
+            }
+
+            if (moved > 0)
+            {
+                line.Boarded += moved;
+                r.NextMoveTick = nowTick + (ulong)(Rules.DriveOnSeconds * tps);
+            }
+
+            return moved;
+        }
+
+        // TRANSLATORS: why a car trip cannot take a car shuttle (a train that carries road vehicles between two terminals): none is running.
+        static readonly string NoneRuns = Translations.Mark("No car shuttle runs now.");
+
+        /// <summary>
+        /// The best car-shuttle trip from (fromX, fromZ) to (toX, toZ) for <paramref name="count"/>
+        /// vehicles of <paramref name="kind"/> leaving at <paramref name="nowTick"/>:
+        /// <paramref name="driveSeconds"/> gives the seconds of a drive between two points
+        /// (negative where there is no way by road). Every running line both ways, in number
+        /// order; the fewest generalised seconds (the fare at <paramref name="valueOfTimeCentsPerHour"/>)
+        /// wins, the first among equals. Not Ok when none takes the trip. With
+        /// <paramref name="onTheWay"/>, only terminals on the way: the straight lines to the
+        /// first and from the other at most twice the trip's and 3 km more (no road searches
+        /// for a shuttle far out of the way).
+        /// </summary>
+        public ShuttleQuote BestTrip(float fromX, float fromZ, float toX, float toZ, ShuttleVehicle kind, int count,
+            Func<float, float, float, float, float> driveSeconds, long valueOfTimeCentsPerHour, ulong nowTick, int ticksPerSecond, bool onTheWay = false)
+        {
+            double direct = Math.Sqrt((toX - fromX) * (double)(toX - fromX) + (toZ - fromZ) * (double)(toZ - fromZ));
+            var best = new ShuttleQuote { Line = 0, From = -1, GeneralisedSeconds = float.PositiveInfinity, Reason = NoneRuns };
+            if (driveSeconds == null) return best;
+            double centsPerSecond = Math.Max(1, valueOfTimeCentsPerHour) / 3600.0;
+            int tps = Math.Max(1, ticksPerSecond);
+            foreach (ShuttleLine line in m_Lines)
+            {
+                if (!line.Running) continue;
+                for (int from = 0; from < 2; from++)
+                {
+                    float ax = from == 0 ? line.X0 : line.X1, az = from == 0 ? line.Z0 : line.Z1;
+                    float bx = from == 0 ? line.X1 : line.X0, bz = from == 0 ? line.Z1 : line.Z0;
+                    if (onTheWay && Math.Sqrt((ax - fromX) * (double)(ax - fromX) + (az - fromZ) * (double)(az - fromZ))
+                        + Math.Sqrt((toX - bx) * (double)(toX - bx) + (toZ - bz) * (double)(toZ - bz)) > 2.0 * direct + 3000.0)
+                    {
+                        continue;
+                    }
+
+                    float there = driveSeconds(fromX, fromZ, ax, az);
+                    if (there < 0f) continue;
+                    float on = driveSeconds(bx, bz, toX, toZ);
+                    if (on < 0f) continue;
+                    ShuttleQuote q = Quote(line, from, kind, count, nowTick + (ulong)Math.Round(there * tps), tps);
+                    if (!q.Ok)
+                    {
+                        if (!best.Ok) best.Reason = q.Reason;
+                        continue;
+                    }
+
+                    q.DriveThereSeconds = there;
+                    q.Seconds += there + on;
+                    q.GeneralisedSeconds = q.Seconds + (float)(q.FareCents / centsPerSecond);
+                    if (q.GeneralisedSeconds < best.GeneralisedSeconds) best = q;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>
+        /// Whether a trip should take the shuttle rather than the road: when there is no way by
+        /// road (<paramref name="roadSeconds"/> 0 or less), or the shuttle's generalised seconds are
+        /// fewer than the road's (<paramref name="roadCents"/> at the value of time).
+        /// </summary>
+        public static bool BeatsRoad(in ShuttleQuote shuttle, float roadSeconds, long roadCents, long valueOfTimeCentsPerHour)
+        {
+            if (!shuttle.Ok) return false;
+            if (roadSeconds <= 0f) return true;
+            double centsPerSecond = Math.Max(1, valueOfTimeCentsPerHour) / 3600.0;
+            return shuttle.GeneralisedSeconds < roadSeconds + roadCents / centsPerSecond;
+        }
+
+        /// <summary>
+        /// The lines' queues, the vehicles on their trains and their totals: the layout byte
+        /// (<see cref="SaveVersion"/>), the vehicles left behind all told, then each line in number
+        /// order: number, boarded, driven off, left behind; each end (check-in free tick, then each
+        /// booking: kind, count, arrival and ready ticks); each train by run (run, bound for, next
+        /// move tick, carriers, then each carrier's cars, coaches and lorries).
+        /// </summary>
+        public void Write(BinaryWriter w)
+        {
+            w.Write(SaveVersion);
+            w.Write(Stranded);
+            w.Write(m_Lines.Count);
+            foreach (ShuttleLine l in m_Lines)
+            {
+                w.Write(l.Number);
+                w.Write(l.Boarded);
+                w.Write(l.DrivenOff);
+                w.Write(l.Stranded);
+                foreach (ShuttleTerminal t in l.Ends)
+                {
+                    w.Write(t.CheckInFreeTick);
+                    w.Write(t.Waiting.Count);
+                    foreach (ShuttleArrival a in t.Waiting)
+                    {
+                        w.Write((byte)a.Kind);
+                        w.Write(a.Count);
+                        w.Write(a.ArrivesTick);
+                        w.Write(a.ReadyTick);
+                    }
+                }
+
+                w.Write(l.Runs.Count);
+                foreach (ShuttleRun r in l.Runs)
+                {
+                    w.Write(r.Run);
+                    w.Write(r.BoundFor);
+                    w.Write(r.NextMoveTick);
+                    w.Write(r.Cars.Length);
+                    for (int c = 0; c < r.Cars.Length; c++)
+                    {
+                        w.Write(r.Cars[c]);
+                        w.Write(r.Coaches[c]);
+                        w.Write(r.Lorries[c]);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Reads what <see cref="Write"/> wrote, in place of what it holds, as untrusted bytes:
+        /// counts checked against the bytes left, kinds, ends and numbers checked, so a damaged
+        /// or hostile save throws <see cref="InvalidDataException"/>. Each line is seen at
+        /// <paramref name="nowTick"/>, so it is kept while the lines are built again.
+        /// </summary>
+        public void Read(BinaryReader r, ulong nowTick)
+        {
+            byte layout = r.ReadByte();
+            if (layout < 1 || layout > SaveVersion) throw new InvalidDataException($"The save is damaged (car shuttles layout {layout}).");
+            var lines = new List<ShuttleLine>();
+            long stranded = r.ReadInt64();
+            int count = BoundedRead.Count(r, 4 + 24 + 2 * 12 + 4, what: "the car shuttle lines");
+            for (int i = 0; i < count; i++)
+            {
+                var l = new ShuttleLine { Number = r.ReadInt32(), Boarded = r.ReadInt64(), DrivenOff = r.ReadInt64(), Stranded = r.ReadInt64(), SeenTick = nowTick };
+                if (lines.Count > 0 && lines[lines.Count - 1].Number >= l.Number) throw new InvalidDataException("The save is damaged (car shuttle lines out of order).");
+                foreach (ShuttleTerminal t in l.Ends)
+                {
+                    t.CheckInFreeTick = r.ReadUInt64();
+                    int waiting = BoundedRead.Count(r, 1 + 4 + 8 + 8, what: "a car shuttle queue");
+                    for (int k = 0; k < waiting; k++)
+                    {
+                        var a = new ShuttleArrival { Kind = (ShuttleVehicle)r.ReadByte(), Count = r.ReadInt32(), ArrivesTick = r.ReadUInt64(), ReadyTick = r.ReadUInt64() };
+                        if (a.Kind < ShuttleVehicle.Car || a.Kind > ShuttleVehicle.Lorry || a.Count < 1) throw new InvalidDataException("The save is damaged (a car shuttle booking).");
+                        t.Waiting.Add(a);
+                    }
+                }
+
+                int runs = BoundedRead.Count(r, 4 + 1 + 8 + 4, what: "a car shuttle's trains");
+                for (int k = 0; k < runs; k++)
+                {
+                    var run = new ShuttleRun { Run = r.ReadInt32(), BoundFor = r.ReadByte(), NextMoveTick = r.ReadUInt64() };
+                    if (run.Run < 0 || run.BoundFor > 1 || (l.Runs.Count > 0 && l.Runs[l.Runs.Count - 1].Run >= run.Run))
+                        throw new InvalidDataException("The save is damaged (a car shuttle train).");
+                    int carriers = BoundedRead.Count(r, 12, what: "a car shuttle train's carriers");
+                    run.Fit(carriers);
+                    for (int c = 0; c < carriers; c++)
+                    {
+                        run.Cars[c] = r.ReadInt32();
+                        run.Coaches[c] = r.ReadInt32();
+                        run.Lorries[c] = r.ReadInt32();
+                        if (run.Cars[c] < 0 || run.Coaches[c] < 0 || run.Lorries[c] < 0) throw new InvalidDataException("The save is damaged (a car shuttle carrier).");
+                    }
+
+                    l.Runs.Add(run);
+                }
+
+                lines.Add(l);
+            }
+
+            m_Lines.Clear();
+            m_Lines.AddRange(lines);
+            Stranded = stranded;
+        }
+
+        /// <summary>Marks every line seen at <paramref name="nowTick"/> (a game was loaded: its lines are kept while they are built again).</summary>
+        public void SeeAll(ulong nowTick)
+        {
+            foreach (ShuttleLine l in m_Lines) l.SeenTick = nowTick;
+        }
+
+        /// <summary>Forgets every line (a new game, or a save without car shuttles).</summary>
+        public void Clear()
+        {
+            m_Lines.Clear();
+            Stranded = 0;
+        }
+    }
+}

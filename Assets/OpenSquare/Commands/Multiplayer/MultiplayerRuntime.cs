@@ -32,6 +32,25 @@ namespace OpenSquare.Commands.Multiplayer
 
         /// <summary>Who this machine is, with its mod set filled in (MultiplayerContent.Fill); null: name only.</summary>
         public LocalIdentity Identity;
+
+        /// <summary>The game's password (#1058): joiners must prove it. Empty: see <see cref="OpenOnLocalNetwork"/>. A picture code given as text (its names or emoji) counts as that code (<see cref="SessionCode.Normalise"/>).</summary>
+        public string Password = "";
+
+        /// <summary>The game's password is a picture code the game draws now (#1165), whatever <see cref="Password"/> says.</summary>
+        public bool PictureCode;
+
+        /// <summary>The host chose a game without a password: it then takes players from its local network only (#1058). Hosting with neither is refused.</summary>
+        public bool OpenOnLocalNetwork;
+
+        /// <summary>A dedicated server's admin secret (-osadmin, #1058): only a player who gives it is seated as mayor. Required with a password.</summary>
+        public string AdminSecret = "";
+
+        /// <summary>
+        /// A dedicated server's new player numbers per address a minute
+        /// (-osperaddress, #1079): raise it for a group joining from behind
+        /// one public address. Ignored when the host plays.
+        /// </summary>
+        public int NewPlayersPerAddress = LockstepSession.MaxNewPlayersPerAddress;
     }
 
     /// <summary>How to join a game (the Join dialog, -osjoin).</summary>
@@ -44,9 +63,15 @@ namespace OpenSquare.Commands.Multiplayer
         /// <summary>The port this machine listens on for the other peers of a serverless game; 0 lets the system choose.</summary>
         public int ListenPort;
 
-        /// <summary>To come back after a drop: the number and token of the first Welcome.</summary>
+        /// <summary>To come back after a drop: the number and token of the last Welcome.</summary>
         public int ReturningPlayer = LockstepSession.NoPlayer;
         public byte[] Token;
+
+        /// <summary>The game's password, when it has one (#1058): typed, or a picture code in any form <see cref="SessionCode.TryParse"/> reads (#1165).</summary>
+        public string Password = "";
+
+        /// <summary>A dedicated server's admin secret, to be seated as its mayor (#1058).</summary>
+        public string AdminSecret = "";
 
         /// <summary>Who this machine is, with its mod set filled in (MultiplayerContent.Fill); null: name only.</summary>
         public LocalIdentity Identity;
@@ -76,6 +101,7 @@ namespace OpenSquare.Commands.Multiplayer
         static int s_RejoinTries;
         static string s_PlayerName;
         static LocalIdentity s_Identity;
+        static string s_Password = "";
         static bool s_HadCity;
         static bool s_Created;
         static bool s_StartedPace;
@@ -211,6 +237,21 @@ namespace OpenSquare.Commands.Multiplayer
                 return problem;
             }
 
+            // A picture code (#1165): drawn here, or given as text; either way its canonical form is the password.
+            string password = options.PictureCode
+                ? SessionCode.ToPassword(SessionCode.Draw())
+                : LockstepSession.CleanSecret(SessionCode.Normalise(options.Password, SessionCode.ShownName));
+            string admin = LockstepSession.CleanSecret(options.AdminSecret);
+            if (password.Length == 0 && !options.OpenOnLocalNetwork)
+            {
+                return Translations.T("Choose a password for the game, or open it to players on this network only.");
+            }
+
+            if (options.Dedicated && password.Length > 0 && admin.Length == 0)
+            {
+                return Translations.T("A dedicated server with a password needs an admin secret (-osadmin): only a player who gives it is seated as mayor.");
+            }
+
             TcpNetListener listener;
             try
             {
@@ -227,12 +268,24 @@ namespace OpenSquare.Commands.Multiplayer
                 MaxPlayers = Math.Max(1, Math.Min(NetLimits.MaxPlayers, options.MaxPlayers)),
                 GameSettings = options.GameSettings ?? Array.Empty<byte>(),
             };
-            Session = LockstepSession.Create(settings, Identity(options.PlayerName, options.Identity), listener, !options.Dedicated);
+            LocalIdentity me = Identity(options.PlayerName, options.Identity);
+            me.Password = password;
+            me.AdminSecret = options.Dedicated ? admin : "";
+            s_Password = password;
+            Session = LockstepSession.Create(settings, me, listener, !options.Dedicated);
+            if (options.Dedicated)
+            {
+                Session.NewPlayersPerAddress = options.NewPlayersPerAddress;
+            }
             ListenPort = listener.Port;
             s_Created = true;
             Begin();
             GovernanceSession.LocalPlayer = Session.LocalPlayer;
-            Debug.Log(LogPrefix + $"hosting a {(options.Dedicated ? "dedicated server" : settings.Kind == SessionKind.Mesh ? "serverless" : "server")} game on port {ListenPort} as player {Session.LocalPlayer}");
+            Debug.Log(LogPrefix + $"hosting a {(options.Dedicated ? "dedicated server" : settings.Kind == SessionKind.Mesh ? "serverless" : "server")} game on port {ListenPort} as player {Session.LocalPlayer}"
+                + (options.PictureCode ? ", with a picture code" : password.Length > 0 ? ", with a password" : ", without a password: players from the local network only")
+                + (options.Dedicated && admin.Length > 0 ? ", with an admin secret" : "")
+                + (options.Dedicated && Session.NewPlayersPerAddress != LockstepSession.MaxNewPlayersPerAddress
+                    ? ", " + Session.NewPlayersPerAddress.ToString(CultureInfo.InvariantCulture) + " new players a minute per address" : ""));
             OpenLobbyScreen(true);
             return null;
         }
@@ -262,7 +315,11 @@ namespace OpenSquare.Commands.Multiplayer
                 Debug.LogWarning(LogPrefix + $"cannot listen on port {options.ListenPort} ({e.Message}); only a server game can be joined");
             }
 
-            Session = LockstepSession.Join(options.Address, Identity(options.PlayerName, options.Identity), new TcpNetDialer(), listener, options.ReturningPlayer, options.Token);
+            LocalIdentity me = Identity(options.PlayerName, options.Identity);
+            me.Password = LockstepSession.CleanSecret(SessionCode.Normalise(options.Password, SessionCode.ShownName));
+            me.AdminSecret = LockstepSession.CleanSecret(options.AdminSecret);
+            s_Password = me.Password;
+            Session = LockstepSession.Join(options.Address, me, new TcpNetDialer(), listener, options.ReturningPlayer, options.Token);
             ListenPort = listener?.Port ?? 0;
             s_Created = false;
             s_LastJoin = options;
@@ -330,12 +387,14 @@ namespace OpenSquare.Commands.Multiplayer
             }
             else if (given == null || string.IsNullOrWhiteSpace(me.PlayerName))
             {
-                me.PlayerName = Environment.UserName;
+                // Never the computer's account or machine name (#1069 F92): with no name given, the
+                // session and the lobby call the player by their number ("Player 2").
+                me.PlayerName = string.Empty;
             }
 
             if (string.IsNullOrEmpty(me.GameVersion))
             {
-                me.GameVersion = GameVersion.Current.ToString();
+                me.GameVersion = Core.BuildInfo.Handshake;
             }
 
             if (given == null || me.ModSetDigest == null || me.ModSetDigest.Length == 0)
@@ -357,6 +416,7 @@ namespace OpenSquare.Commands.Multiplayer
             s_HadCity = false;
             s_StartedPace = false;
             s_LastHashed = -1;
+            HashTrace.Clear();
             s_PausedTime = 0;
 
             GameSpeed.BeginShared();
@@ -381,7 +441,9 @@ namespace OpenSquare.Commands.Multiplayer
                 Welcomed?.Invoke();
                 OpenLobbyScreen(false);
             };
-            s.HashReceived += (player, turn, hash) => Debug.Log(LogPrefix + $"player {player} reports turn {turn} hash {hash:x16}");
+            s.PeerTooFarBehind += (player, reason) =>
+                Notify(Translations.T("Player {0} was dropped", player), Translations.T("This machine could not send to them fast enough: they were too far behind."));
+            s.HashReceived += (player, turn, hash) => HashTrace.Reported(player, turn, hash);
             s.DesyncDetected += (player, turn, theirs, ours) => Debug.LogWarning(LogPrefix + $"DESYNC: player {player} has hash {theirs:x16} after turn {turn}, this machine {ours:x16}");
             s.WaitingChanged += () =>
             {
@@ -409,37 +471,58 @@ namespace OpenSquare.Commands.Multiplayer
         /// Called from inside Poll, so it only takes note; <see cref="Update"/>
         /// does it after. It rejoins through the coordinator, or, when this
         /// machine is the mesh coordinator (or created the game), through the
-        /// lowest-numbered other player it hears from, who coordinates once it
-        /// has left. False when it cannot: a server, or nobody to rejoin through.
+        /// lowest-numbered player it hears from among those whose hash was
+        /// right (#1056; any other only when none of them can be reached), who
+        /// passes it on to the coordinator once it has left. False when it
+        /// cannot: a server, or nobody to rejoin through.
         /// </summary>
-        static bool RequestResync(string reason)
+        static bool RequestResync(string reason, IReadOnlyList<int> rightPlayers)
         {
             LockstepSession s = Session;
-            if (s == null || s.IsServer || s.LocalPlayer < 0 || RejoinAddress(s) == null)
+            if (s == null || s.IsServer || s.LocalPlayer < 0 || RejoinAddress(s, rightPlayers) == null)
             {
                 return false;
             }
 
             s_ResyncReason = string.IsNullOrEmpty(reason) ? "resync" : reason;
+            s_ResyncThrough = rightPlayers == null ? null : new List<int>(rightPlayers);
             return true;
         }
 
-        static string RejoinAddress(LockstepSession s)
+        static List<int> s_ResyncThrough;
+
+        static string RejoinAddress(LockstepSession s, IReadOnlyList<int> rightPlayers)
         {
             if (!s.IsCoordinator)
             {
                 return s.AddressOf(s.Coordinator) ?? s_LastJoin?.Address;
             }
 
+            string any = null;
             foreach (NetPeerInfo p in s.Players)
             {
                 if (p.Player != s.LocalPlayer && p.Member && p.Connected && s.AddressOf(p.Player) is string address)
                 {
-                    return address;
+                    if (rightPlayers == null || Contains(rightPlayers, p.Player))
+                    {
+                        return address;
+                    }
+
+                    any ??= address;
                 }
             }
 
-            return null;
+            return any;
+        }
+
+        static bool Contains(IReadOnlyList<int> list, int value)
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (list[i] == value) return true;
+            }
+
+            return false;
         }
 
         static void Resync()
@@ -447,8 +530,9 @@ namespace OpenSquare.Commands.Multiplayer
             LockstepSession s = Session;
             string reason = s_ResyncReason;
             s_ResyncReason = null;
-            MultiplayerJoinOptions first = s_LastJoin ?? new MultiplayerJoinOptions { PlayerName = s_PlayerName, Identity = s_Identity };
-            MultiplayerJoinOptions again = Rejoining(first, RejoinAddress(s), s.LocalPlayer, s.RejoinToken);
+            MultiplayerJoinOptions first = s_LastJoin ?? new MultiplayerJoinOptions { PlayerName = s_PlayerName, Identity = s_Identity, Password = s_Password };
+            MultiplayerJoinOptions again = Rejoining(first, RejoinAddress(s, s_ResyncThrough), s.LocalPlayer, s.RejoinToken);
+            s_ResyncThrough = null;
             Debug.Log(LogPrefix + $"leaving to rejoin as player {s.LocalPlayer}: {reason}");
             s.Leave(reason);
             Finish();
@@ -464,6 +548,8 @@ namespace OpenSquare.Commands.Multiplayer
             Identity = first.Identity,
             ReturningPlayer = player,
             Token = token,
+            Password = first.Password,
+            AdminSecret = first.AdminSecret,
         };
 
         static MultiplayerJoinOptions s_PendingRejoin;
@@ -618,7 +704,7 @@ namespace OpenSquare.Commands.Multiplayer
             }
 
             s.ReportHash(done, hash);
-            Debug.Log(LogPrefix + $"turn {done} tick {next} hash {hash.ToString("x16", CultureInfo.InvariantCulture)}");
+            HashTrace.Local(done, next, hash);
         }
 
         static int CatchUpTicks()
@@ -888,6 +974,28 @@ namespace OpenSquare.Commands.Multiplayer
             }
         }
 
+        /// <summary>The network threads' warnings (an accept that failed, #1027) go to the player log.</summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void LogNetWarnings()
+        {
+            // Plain log lines carry no stack trace in a player build (#1024); warnings and errors keep theirs.
+            if (!Application.isEditor)
+            {
+                Application.SetStackTraceLogType(LogType.Log, StackTraceLogType.None);
+            }
+
+            HashTrace.Verbose = Array.IndexOf(Environment.GetCommandLineArgs(), "-osnetlog") >= 0;
+            HashTrace.Logged -= LogHashLine;
+            HashTrace.Logged += LogHashLine;
+
+            NetLog.Warning -= LogNetWarning;
+            NetLog.Warning += LogNetWarning;
+        }
+
+        static void LogHashLine(string line) => Debug.Log(LogPrefix + line);
+
+        static void LogNetWarning(string text) => UnityEngine.Debug.LogWarning(text);
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
@@ -902,6 +1010,8 @@ namespace OpenSquare.Commands.Multiplayer
             s_LastJoin = null;
             s_Identity = null;
             s_ResyncReason = null;
+            s_ResyncThrough = null;
+            s_Password = "";
             s_PendingRejoin = null;
             s_RejoinAt = -1f;
             s_RejoinTries = 0;

@@ -89,6 +89,20 @@ namespace OpenSquare.Core.Assets
         public IReadOnlyList<string> NodeNames => m_NodeNames;
         readonly List<string> m_NodeNames = new List<string>();
 
+        /// <summary>
+        /// Each body section's own bounds, in the file's units, by its number, 1 at the front (#1330,
+        /// <see cref="VehicleSections"/>): the meshes in its <c>section-N</c> node. Empty for a model in one piece.
+        /// </summary>
+        public IReadOnlyDictionary<int, Bounds3> Sections => m_Sections;
+        readonly Dictionary<int, Bounds3> m_Sections = new Dictionary<int, Bounds3>();
+
+        /// <summary>The joints the model has bellows for, by number: nodes <c>bellows-N</c> with a mesh in them.</summary>
+        public IReadOnlyCollection<int> Bellows => m_Bellows;
+        readonly SortedSet<int> m_Bellows = new SortedSet<int>();
+
+        /// <summary>Meshes drawn in no section and no bellows.</summary>
+        public int MeshesOutsideSections { get; private set; }
+
         readonly List<string> m_External = new List<string>();
         readonly HashSet<string> m_ExternalSet = new HashSet<string>(StringComparer.Ordinal);
         readonly List<string> m_Required = new List<string>();
@@ -104,7 +118,21 @@ namespace OpenSquare.Core.Assets
             return ext == ".glb" || ext == ".gltf";
         }
 
-        public static GltfInfo ReadFile(string path) => Read(File.ReadAllBytes(path));
+        /// <summary>Largest model file the asset editor measures (a model is read whole into memory).</summary>
+        public const long MaxFileBytes = 256L * 1024 * 1024;
+
+        /// <summary>Largest JSON part of a model (the node tree and accessors; the geometry is binary and not counted).</summary>
+        public const int MaxJsonBytes = 32 * 1024 * 1024;
+
+        public static GltfInfo ReadFile(string path)
+        {
+            if (new FileInfo(path).Length > MaxFileBytes)
+            {
+                throw new FormatException($"the model file is larger than {MaxFileBytes / (1024 * 1024)} MB");
+            }
+
+            return Read(File.ReadAllBytes(path));
+        }
 
         /// <summary>
         /// Reads a .glb or .gltf file. Throws <see cref="FormatException"/> when it is not
@@ -136,10 +164,20 @@ namespace OpenSquare.Core.Assets
                     throw new FormatException("the .glb file has no JSON chunk");
                 }
 
+                if (chunkLength > MaxJsonBytes)
+                {
+                    throw new FormatException($"the model's description is larger than {MaxJsonBytes / (1024 * 1024)} MB");
+                }
+
                 json = Encoding.UTF8.GetString(bytes, 20, (int)chunkLength);
             }
             else
             {
+                if (bytes.Length > MaxJsonBytes)
+                {
+                    throw new FormatException($"the model's description is larger than {MaxJsonBytes / (1024 * 1024)} MB");
+                }
+
                 int start = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF ? 3 : 0;
                 json = Encoding.UTF8.GetString(bytes, start, bytes.Length - start);
             }
@@ -235,6 +273,8 @@ namespace OpenSquare.Core.Assets
                 roots = Enumerable.Range(0, nodes.Count).Where(i => !children.Contains(i)).ToList();
             }
 
+            // A node's own matrix is worked out once, however many times the tree reaches it.
+            var locals = new Dictionary<int, double[]>();
             var usedMeshes = new HashSet<int>();
             var visiting = new HashSet<int>();
             Bounds3 bounds = Bounds3.Empty;
@@ -244,12 +284,13 @@ namespace OpenSquare.Core.Assets
             // An explicit stack (a 100,000-node chain would overflow recursion), in the
             // order recursion would reach the nodes. An entry with Leave set takes its
             // node off the current path, so a node that is its own ancestor is caught.
-            var stack = new Stack<(int Index, double[] Parent, bool Leave)>();
+            // Group is the body section it is in (its number), or the bellows (minus its number), 0 for neither (#1330).
+            var stack = new Stack<(int Index, double[] Parent, bool Leave, int Group)>();
             // Every entry pushed spends one visit, so the stack never outgrows the budget.
             for (int i = Math.Min(roots.Count, MaxVisits) - 1; i >= 0; i--)
             {
                 visits++;
-                stack.Push((roots[i], Matrix.Identity, false));
+                stack.Push((roots[i], Matrix.Identity, false, 0));
             }
 
             if (roots.Count > MaxVisits)
@@ -259,7 +300,7 @@ namespace OpenSquare.Core.Assets
 
             while (stack.Count > 0 && !overBudget)
             {
-                (int index, double[] parent, bool leave) = stack.Pop();
+                (int index, double[] parent, bool leave, int group) = stack.Pop();
                 if (leave)
                 {
                     visiting.Remove(index);
@@ -281,19 +322,29 @@ namespace OpenSquare.Core.Assets
                 object node = nodes[index];
                 string nodeName = JsonLite.Str(node, "name");
                 if (!string.IsNullOrEmpty(nodeName)) m_NodeNames.Add(nodeName);
-                double[] world = Matrix.Multiply(parent, Matrix.Local(node));
+                if (VehicleSections.SectionNumber(nodeName) is int section && section > 0) group = section;
+                else if (VehicleSections.BellowsNumber(nodeName) is int joint && joint > 0) group = -joint;
+                if (!locals.TryGetValue(index, out double[] local))
+                {
+                    local = Matrix.Local(node);
+                    locals[index] = local;
+                }
+
+                double[] world = Matrix.Multiply(parent, local);
                 int mesh = JsonLite.Int(node, "mesh");
                 if (mesh >= 0 && mesh < meshes.Count)
                 {
                     usedMeshes.Add(mesh);
+                    if (group < 0) m_Bellows.Add(-group);
+                    else if (group == 0) MeshesOutsideSections++;
                     foreach (object primitive in JsonLite.Arr(meshes[mesh], "primitives") ?? new List<object>())
                     {
                         if (!Spend()) break;
-                        AddPrimitive(primitive, world);
+                        AddPrimitive(primitive, world, group);
                     }
                 }
 
-                stack.Push((index, null, true));
+                stack.Push((index, null, true, 0));
                 List<int> children = Indices(JsonLite.Arr(node, "children"));
                 if (visits + children.Count > MaxVisits)
                 {
@@ -304,7 +355,7 @@ namespace OpenSquare.Core.Assets
                 visits += children.Count;
                 for (int c = children.Count - 1; c >= 0; c--)
                 {
-                    stack.Push((children[c], world, false));
+                    stack.Push((children[c], world, false, group));
                 }
             }
 
@@ -328,7 +379,7 @@ namespace OpenSquare.Core.Assets
                 return false;
             }
 
-            void AddPrimitive(object primitive, double[] world)
+            void AddPrimitive(object primitive, double[] world, int group)
             {
                 int position = JsonLite.Int(JsonLite.Obj(primitive, "attributes"), "POSITION");
                 if (position < 0 || position >= accessors.Count)
@@ -337,8 +388,8 @@ namespace OpenSquare.Core.Assets
                 }
 
                 object accessor = accessors[position];
-                double[] min = JsonLite.Numbers(accessor, "min");
-                double[] max = JsonLite.Numbers(accessor, "max");
+                double[] min = JsonLite.Numbers(accessor, "min", 16);
+                double[] max = JsonLite.Numbers(accessor, "max", 16);
                 if (min == null || max == null || min.Length < 3 || max.Length < 3)
                 {
                     AddProblem(Translations.T("A mesh has no position bounds (min and max); export it again."));
@@ -368,6 +419,7 @@ namespace OpenSquare.Core.Assets
                     double z = ((c & 4) == 0 ? min[2] : max[2]) * scale;
                     Matrix.Transform(world, x, y, z, out double wx, out double wy, out double wz);
                     bounds = bounds.Encapsulate(wx, wy, wz);
+                    if (group > 0) m_Sections[group] = (m_Sections.TryGetValue(group, out Bounds3 own) ? own : Bounds3.Empty).Encapsulate(wx, wy, wz);
                 }
 
                 int mode = JsonLite.Int(primitive, "mode", 4);
@@ -412,16 +464,17 @@ namespace OpenSquare.Core.Assets
 
             public static double[] Local(object node)
             {
-                double[] m = JsonLite.Numbers(node, "matrix");
+                // Only lists of the right length are read: a longer one is ignored without being copied.
+                double[] m = JsonLite.Numbers(node, "matrix", 16);
                 if (m != null && m.Length == 16)
                 {
                     return m;
                 }
 
                 // A property of the wrong length is ignored, as if it were missing.
-                double[] t = JsonLite.Numbers(node, "translation");
-                double[] r = JsonLite.Numbers(node, "rotation");
-                double[] s = JsonLite.Numbers(node, "scale");
+                double[] t = JsonLite.Numbers(node, "translation", 3);
+                double[] r = JsonLite.Numbers(node, "rotation", 4);
+                double[] s = JsonLite.Numbers(node, "scale", 3);
                 if (t == null || t.Length != 3) t = new double[] { 0, 0, 0 };
                 if (r == null || r.Length != 4) r = new double[] { 0, 0, 0, 1 };
                 if (s == null || s.Length != 3) s = new double[] { 1, 1, 1 };

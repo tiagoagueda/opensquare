@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using OpenSquare.Core.Guide;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Rules;
@@ -189,6 +190,9 @@ namespace OpenSquare.UI
                 case Window window:
                     window.Open?.Invoke();
                     break;
+                case GuidePage page:
+                    GuideHud.Open(page.FullId);
+                    break;
             }
         }
 
@@ -198,6 +202,7 @@ namespace OpenSquare.UI
             HudMenuOption o => string.IsNullOrEmpty(o.LucideIcon) ? new Icon(o.Icon) : new Icon(o.LucideIcon),
             HudOverlay v => new Icon(v.Icon),
             Window w => new Icon(w.Icon),
+            GuidePage g => GlyphPictures.Has(g.Picture) ? new Icon(g.Picture) : new Icon(IconKind.Help),
             _ => new Icon(IconKind.Search),
         };
 
@@ -273,6 +278,13 @@ namespace OpenSquare.UI
                 {
                     Kind = HudSearchKind.Panel, Id = window.Id, Name = Translations.T(window.EnglishName), EnglishName = window.EnglishName, Target = window,
                 });
+            }
+
+            // The pages of the game guide (#673): the "Guide" group, found by title, keyword and summary.
+            string guideGroup = Translations.T("Guide");
+            foreach (GuidePage page in GuideHud.Catalog.All)
+            {
+                entries.Add(GuideSearch.ToolSearchEntry(page, GuideHud.Show(page, page.Title), guideGroup));
             }
 
             return entries;

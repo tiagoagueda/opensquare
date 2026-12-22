@@ -34,6 +34,12 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>Tram track on its own right of way, on ballast, for faster suburban stretches.</summary>
         public const string TramTrackBallast = "core.tram-track-ballast";
+
+        /// <summary>One tram track on its own right of way, on grass, worked both ways (#1263): passing loops are short stretches of double track.</summary>
+        public const string TramSingleTrack = Rail.TramForms.SingleTrackOnGrass;
+
+        /// <summary>A narrow street with gauntlet (interlaced) tram track beside a one-way lane (#1263): both directions in the room of one track, one tram at a time.</summary>
+        public const string TramGauntletStreet = Rail.TramForms.GauntletStreet;
         public const string TrolleybusAvenue = "core.trolleybus-avenue";
 
         /// <summary>An avenue with a busway down the middle, kerbed off from the traffic (bus rapid transit, #421).</summary>
@@ -94,8 +100,8 @@ namespace OpenSquare.Core.Roads.Lanes
         /// </summary>
         public static CrossSection Get(string id)
         {
-            if (id != null && s_Registered.TryGetValue(id, out CrossSection section)) return WithRulesetSpeed(section.Clone());
-            if (id == RailSections.GaugeChangerId) return RailSections.GaugeChanger();
+            if (id != null && s_Registered.TryGetValue(id, out CrossSection section)) return WithRulesetLamps(WithRulesetSpeed(section.Clone()));
+            if (Rail.GaugeChangers.IsChanger(id)) return RailSections.GaugeChangerById(id);
             Rail.RailCrossSection rail = id == null ? null : Rail.RailPresets.Get(id);
             return rail == null ? null : RailSections.FromRail(rail);
         }
@@ -107,6 +113,20 @@ namespace OpenSquare.Core.Roads.Lanes
             if (rules != null && section.Network == TrackNetwork.Road)
             {
                 section.SpeedLimit = rules.LimitFor(section.Class, section.SpeedLimit);
+            }
+
+            return section;
+        }
+
+        /// <summary>
+        /// The ruleset's street lamps for the preset's kind of road (issue #1146, <see cref="LampRules"/>):
+        /// automatic between towns, lit in town, unless a preset turned its lamps off.
+        /// </summary>
+        static CrossSection WithRulesetLamps(CrossSection section)
+        {
+            if (section.Network == TrackNetwork.Road && section.Lamps == LampChoice.Lit)
+            {
+                section.Lamps = LampRules.DefaultFor(section.Class);
             }
 
             return section;
@@ -137,7 +157,7 @@ namespace OpenSquare.Core.Roads.Lanes
             }
 
             // The gauge changer joins main lines: it runs on the heavy-rail side.
-            if (id == RailSections.GaugeChangerId) return Get(id, sides.HeavyRail);
+            if (Rail.GaugeChangers.IsChanger(id)) return Get(id, sides.HeavyRail);
             Rail.RailCrossSection rail = Rail.RailPresets.Get(id, sides);
             return rail == null ? null : RailSections.FromRail(rail);
         }
@@ -377,6 +397,17 @@ namespace OpenSquare.Core.Roads.Lanes
             {
                 L(LaneType.Buffer, Both, 0.8f, Surface.Ballast), L(LaneType.LightRail, B, 3.3f, Surface.Ballast), L(LaneType.LightRail, F, 3.3f, Surface.Ballast),
                 L(LaneType.Buffer, Both, 0.8f, Surface.Ballast),
+            }).WithOverhead(OverheadWires.TramCatenary, true);
+
+            // Single and gauntlet tram track (#1263): one strip trams run both ways, one tram in at a time.
+            yield return new CrossSection(TramSingleTrack, Translations.Mark("Single tram track on grass"), RoadClass.Local, 50f * Kmh, new[]
+            {
+                L(LaneType.Planting, Both, 0.8f), L(LaneType.LightRail, Both, 3.2f, Surface.Grass), L(LaneType.Planting, Both, 0.8f),
+            }).WithOverhead(OverheadWires.TramCatenary, true);
+            yield return new CrossSection(TramGauntletStreet, Translations.Mark("Narrow street with gauntlet tram track"), RoadClass.Local, 30f * Kmh, new[]
+            {
+                L(LaneType.Sidewalk, Both, 1.5f), L(LaneType.LightRail, Both, 3.2f, Surface.Setts), L(LaneType.Driving, F, 3f, Surface.Setts),
+                L(LaneType.Sidewalk, Both, 1.5f),
             }).WithOverhead(OverheadWires.TramCatenary, true);
 
             // A national road between towns (Portugal's estrada nacional): wide lanes and paved shoulders.

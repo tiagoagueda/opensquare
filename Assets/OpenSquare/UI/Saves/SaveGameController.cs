@@ -22,6 +22,9 @@ namespace OpenSquare.UI
     {
         float m_PlaySeconds;
 
+        // An autosave came due while the city import ran: taken when it ends (#1023).
+        bool m_Held;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
         {
@@ -47,6 +50,7 @@ namespace OpenSquare.UI
 
         void Update()
         {
+            SaveGames.ReportFinished(); // saves written in the background (#798)
             Keyboard keyboard = GameConsole.OwnsKeyboard || ToolCoordinator.TextInputActive ? null : Keyboard.current;
             if (keyboard != null)
             {
@@ -67,11 +71,23 @@ namespace OpenSquare.UI
             }
 
             m_PlaySeconds += Time.unscaledDeltaTime;
-            if (m_PlaySeconds >= minutes * 60f)
+            if (CityImport.Active)
             {
+                // A save now would keep a half-imported city that is not resumed on load (#1023); one is taken when it ends.
+                if (m_PlaySeconds >= minutes * 60f) m_Held = true;
+                return;
+            }
+
+            if (m_Held || m_PlaySeconds >= minutes * 60f)
+            {
+                m_Held = false;
                 m_PlaySeconds = 0f;
                 var errors = new List<string>();
-                string path = SaveGames.Autosave(errors, UserSettings.Current.AutosaveSlots);
+                // Captured now, written in the background (#798): a failure is told when the writing ends.
+                string path = SaveGames.Autosave(errors, UserSettings.Current.AutosaveSlots, (_, failed) =>
+                {
+                    if (failed != null) Notify(Importance.Warning, Translations.T("Autosave failed"), Translations.T("Could not save: {0}", failed.Message));
+                });
                 if (path == null)
                 {
                     Notify(Importance.Warning, Translations.T("Autosave failed"), string.Join(" ", errors));
@@ -82,11 +98,12 @@ namespace OpenSquare.UI
         public static void Quicksave()
         {
             var errors = new List<string>();
-            if (SaveGames.Save(SaveGames.QuicksaveTitle, errors) != null)
-            {
-                Notify(Importance.Info, Translations.T("Saved {0}", SaveGames.QuicksaveTitle));
-            }
-            else
+            // Captured now, written in the background (#798): told when the file is written.
+            if (SaveGames.Save(SaveGames.QuicksaveTitle, errors, done: (_, failed) =>
+                {
+                    if (failed == null) Notify(Importance.Info, Translations.T("Saved {0}", SaveGames.QuicksaveTitle));
+                    else Notify(Importance.Warning, Translations.T("Could not save"), Translations.T("Could not save: {0}", failed.Message));
+                }) == null)
             {
                 Notify(Importance.Warning, Translations.T("Could not save"), string.Join(" ", errors));
             }

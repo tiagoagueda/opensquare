@@ -186,7 +186,7 @@ namespace OpenSquare.UI
         static VisualElement MomentRow(DebriefMoment m, Places places)
         {
             if (!places.TryGet(m, out float3 at)) return Ui.Raw(Line(m), "os-wrap");
-            var row = new Button(() => LookAt(at)) { text = Line(m) };
+            var row = Ui.Plain(new Button(() => LookAt(at)) { text = Line(m) }); // a scenario's words (#1051)
             row.AddToClassList("os-wrap");
             row.tooltip = Translations.T("Click to look at the place it is about");
             return row;

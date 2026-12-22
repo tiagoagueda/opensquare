@@ -132,11 +132,12 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lowpoly import Mesh  # noqa: E402
+from landmark_kit import Kit, coord  # noqa: E402
 from europe_starter import REPO, num, quote  # noqa: E402
 import europe_city  # noqa: E402
 import release_hold  # noqa: E402
 import generic_landmarks  # noqa: E402
+from track_sleepers import sleepers_z  # noqa: E402
 
 CITY_ASSET_TOML = europe_city.asset_toml
 
@@ -152,11 +153,6 @@ PACK = dict(
 # Extra tables per asset id: lights, the movable span, animation.
 LIGHTS = {}
 EXTRA = {}
-
-
-def coord(v):
-    """Degrees to the 7th decimal (about a centimetre), as OSM keeps them."""
-    return repr(round(v, 7))
 
 
 def landmark(id, name, description, real_name, location, structure=None, jobs=0, basement_levels=0, depth_m=8.0,
@@ -474,56 +470,13 @@ EXTRA["tower-bridge"] += "\n".join([
 # (the game wants that of every model); its [location] is the OSM point moved by
 # the same offset (origin_at), as landmarks_spain.py does.
 
-def mirror_x(m):
-    """Mirrors a model's X: its positions and normals, and the winding of its triangles."""
-    for pos, nor, idx in m.parts.values():
-        pos[:] = [(round(-x, 4) + 0.0, y, z) for x, y, z in pos]
-        nor[:] = [(-a + 0.0, b, c) for a, b, c in nor]
-        for i in range(0, len(idx), 3):
-            idx[i + 1], idx[i + 2] = idx[i + 2], idx[i + 1]
-
-
-def to_game_axes(m, light_id):
-    """Mirrors the model, and its lights, for the game's negated glTF X."""
-    mirror_x(m)
-    pts = LIGHTS.get(light_id, [])
-    pts[:] = [(k, round(-x, 2) + 0.0, y, z) for k, x, y, z in pts]
-
-
 SHIFTS = {}
+KIT = Kit(LIGHTS, SHIFTS)
+finish, origin_at, to_game_axes = KIT.finish, KIT.origin_at, KIT.to_game_axes
 
 
-def finish(m, light_id):
-    """Real axes to the game's, then the middle of the bounds on the origin. Records the shift
-    (in the game's axes) for the location."""
-    to_game_axes(m, light_id)
-    lo, hi = m.bounds()
-    sx, sz = round((lo[0] + hi[0]) / 2, 4), round((lo[2] + hi[2]) / 2, 4)
-    for pos, _, _ in m.parts.values():
-        pos[:] = [(round(x - sx, 4) + 0.0, y, round(z - sz, 4) + 0.0) for x, y, z in pos]
-    pts = LIGHTS.get(light_id, [])
-    pts[:] = [(k, round(x - sx, 2) + 0.0, y, round(z - sz, 2) + 0.0) for k, x, y, z in pts]
-    SHIFTS[light_id] = (sx, sz)
-
-
-def origin_at(build, light_id, lat, lon, heading):
-    """The location of the finished model's origin: the OSM point (lat, lon) moved by the shift
-    finish() took off, forward along the heading and to its right (the real x, the mirror of the model's)."""
-    saved = LIGHTS.pop(light_id, None)
-    build(Mesh())
-    LIGHTS.pop(light_id, None)
-    if saved is not None:
-        LIGHTS[light_id] = saved
-    sx, sz = SHIFTS[light_id]
-    h = math.radians(heading)
-    forward = (math.sin(h), math.cos(h))
-    right = (math.cos(h), -math.sin(h))
-    east = forward[0] * sz + right[0] * (-sx)
-    north = forward[1] * sz + right[1] * (-sx)
-    per_degree = math.pi / 180 * 6371000.0
-    return (lat + north / per_degree, lon + east / (per_degree * math.cos(math.radians(lat))))
-
-
+# Not landmark_kit's beacon (a 1 m box standing on y, its light 0.5 m up): this one is a 0.8 m box
+# centred on y with its light at y, and is kept so the UK's models and lights stay as they are.
 def beacon(light_id, m, x, y, z):
     """An aviation obstruction light: a red lamp in the model and its [lights] beacon (real axes)."""
     m.cbox("beacon_red", x, z, 0.8, 0.8, y - 0.4, y + 0.4)
@@ -1361,6 +1314,7 @@ def fb_real(m):
     m.box(FB_COLOUR, -4.6, 4.6, FB_RAIL - 2.4, FB_RAIL - 0.9, z_s, z_n)
     m.box("gravel", -4.4, 4.4, FB_RAIL - 0.9, FB_RAIL - 0.1, z_s, z_n)
     for tx in (-2.0, 2.0):
+        sleepers_z(m, tx, FB_RAIL - 0.08, z_s, z_n)                              # on sleepers (#988)
         for r in (-1, 1):
             m.box("steel", tx + r * 0.7175 - 0.07, tx + r * 0.7175 + 0.07, FB_RAIL - 0.1, FB_RAIL + 0.15, z_s, z_n)
     # The approach viaducts: red plate girders on stone piers, Fife (north) in six spans, Queensferry (south) in eleven.

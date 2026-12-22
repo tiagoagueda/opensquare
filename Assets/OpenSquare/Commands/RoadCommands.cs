@@ -25,8 +25,52 @@ namespace OpenSquare.Commands
     /// state for trunk roads and motorways, which only the central government
     /// (god mode) may build.
     /// </summary>
-    public sealed class BuildRoadCommand : ISimCommand, IGovernedCommand, IIssuedCommand
+    public sealed class BuildRoadCommand : ISimCommand, IGovernedCommand, IIssuedCommand, IValidatedCommand
     {
+        /// <summary>Highest or lowest a road's control point may sit, in metres (issue #1076): far past any ground or tunnel.</summary>
+        public const float MaxHeight = 10_000f;
+
+        /// <summary>
+        /// How far past the map's edge a control point may sit, in metres (issue #1076):
+        /// the road tool draws on the map, so its curves stay within it.
+        /// </summary>
+        public const float MapMargin = 10f;
+
+        /// <summary>
+        /// A curve no map can hold is refused before it is sent or applied
+        /// (issue #1076): finite points no further out than the largest map.
+        /// </summary>
+        public string Validate()
+        {
+            foreach (float3 p in new[] { Curve.A, Curve.B, Curve.C, Curve.D })
+            {
+                string problem = CommandLimits.Range("Curve x", p.x, -MapDefinition.MaxSide, MapDefinition.MaxSide)
+                                 ?? CommandLimits.Range("Curve y", p.y, -MaxHeight, MaxHeight)
+                                 ?? CommandLimits.Range("Curve z", p.z, -MapDefinition.MaxSide, MapDefinition.MaxSide);
+                if (problem != null) return problem;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Whether every control point lies on the map, within <see cref="MapMargin"/>
+        /// (issue #1076). A cubic curve stays inside its control points, so this
+        /// bounds its length by what the road tool can draw. True with no map.
+        /// </summary>
+        public static bool OnMap(in Bezier3 curve)
+        {
+            if (!MapSession.HasMap) return true;
+            MapDefinition d = MapSession.Current.Definition;
+            float2 lo = d.Min - MapMargin, hi = d.Max + MapMargin;
+            foreach (float3 p in new[] { curve.A, curve.B, curve.C, curve.D })
+            {
+                if (!math.all(math.isfinite(p)) || math.any(p.xz < lo) || math.any(p.xz > hi)) return false;
+            }
+
+            return true;
+        }
+
         public readonly Bezier3 Curve;
         [Net.RulesOnly(TerraformContext.Game)] public readonly TerraformContext Context;
 
@@ -57,8 +101,14 @@ namespace OpenSquare.Commands
         /// <summary>What the road itself cost its owner (paving and supplements), in cents.</summary>
         public long CostCents { get; private set; }
 
-        /// <summary>Why it was not built, in English, or null.</summary>
+        /// <summary>Why it was not built, or null: marked English, or for a refused plan the translated sentence the road tool shows (#1181).</summary>
         public string Reason { get; private set; }
+
+        /// <summary>The plan's problem when it was refused (<see cref="RoadNetworkEditor.LastRefusal"/>), else None.</summary>
+        public RoadPlan.Problem Problem { get; private set; }
+
+        /// <summary>The numbers behind <see cref="Problem"/> in developer English (<see cref="RoadNetworkEditor.LastRefusalDetail"/>), or null.</summary>
+        public string ProblemDetail { get; private set; }
 
         /// <summary>Points on each new segment, for undo (issue #484, <see cref="UndoCapture.PointsOn"/>); empty when nothing was built.</summary>
         public float3[] UndoPoints { get; private set; } = System.Array.Empty<float3>();
@@ -96,11 +146,48 @@ namespace OpenSquare.Commands
 
         public static BuildRoadCommand Straight(float3 from, float3 to) => new BuildRoadCommand(Bezier3.Line(from, to));
 
+        /// <summary>
+        /// Why a road or track along <paramref name="curve"/> may not be built
+        /// because it would cross water while the scenario keeps bridges locked
+        /// (<see cref="Core.Rules.Features.Bridge"/>, #652; English, marked for
+        /// translation), or null. Never in the scenario editor or for the rules'
+        /// own roads (<paramref name="editor"/>). The road tool asks it before the click.
+        /// </summary>
+        public static string BridgeRefusal(EntityManager em, in Bezier3 curve, bool editor)
+        {
+            if (!MapSession.HasMap || Core.Rules.FeatureGate.Refusal(em, Core.Rules.Features.Bridge, editor) == null)
+            {
+                return null;
+            }
+
+            TerrainMap map = MapSession.Current;
+            Bezier3 line = curve;
+            bool wet = Core.Rules.BridgeLock.CrossesWater(t =>
+            {
+                float3 p = line.Position((float)t);
+                return (p.x, p.z);
+            }, line.Length(), (x, z) => map.IsWater(new float2((float)x, (float)z)));
+            return wet ? Translations.Mark("Bridges over water are not unlocked yet in this scenario.") : null;
+        }
+
         public static BuildRoadCommand Curved(float3 from, float3 control, float3 to) =>
             new BuildRoadCommand(Bezier3.FromQuadratic(from, control, to));
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
+            if (!OnMap(Curve))
+            {
+                Reason = Translations.Mark("The road runs off the map.");   // issue #1076
+                return;
+            }
+
+            // A scenario may keep bridges over water locked (#652, the island): no line may cross water then.
+            if (BridgeRefusal(entityManager, Curve, Context == TerraformContext.ScenarioEditor) is string bridge)
+            {
+                Reason = bridge;
+                return;
+            }
+
             CrossSection section = Section ?? RoadNetworkEditor.DefaultCrossSection();
             TransportOwner owner = StatePays ? TransportOwner.State : RoadCosts.OwnerOf(section);
             bool free = Context == TerraformContext.ScenarioEditor;
@@ -118,15 +205,19 @@ namespace OpenSquare.Commands
                 }
             }
 
+            long switchCents = free ? 0 : RoadNetworkEditor.TrackSwitchCents(entityManager, Curve, section, Vertical, Shape); // #1147, before the build joins it
             var created = new List<Entity>();
-            SegmentsCreated = RoadNetworkEditor.BuildRoad(entityManager, Curve, Section, Vertical, Context,
+            SegmentsCreated = RoadNetworkEditor.BuildRoad(entityManager, Curve, Section?.WithMappedTracks(false) /* a copied imported street's track is the player's, #1319 */, Vertical, Context,
                 out TerraformResult grading, out RoadGrading.StructureResult structures, Dig, Layout, Shape, created);
             Grading = grading;
             Structures = structures;
             UndoPoints = UndoCapture.PointsOn(entityManager, created);
             if (SegmentsCreated == 0)
             {
-                Reason = Translations.Mark("The road cannot be built there.");   // issue #632
+                // The sentence the road tool shows for the problem, with the way's own noun (#1181; #632).
+                Reason = RoadPlanText.Why(RoadNetworkEditor.LastRefusedPlan, section);
+                Problem = RoadNetworkEditor.LastRefusal;
+                ProblemDetail = RoadNetworkEditor.LastRefusalDetail;
             }
 
             if (!free)
@@ -140,6 +231,7 @@ namespace OpenSquare.Commands
                     cents += paid;
                 }
 
+                cents += SegmentsCreated > 0 ? switchCents : 0;
                 CostCents = cents;
                 RoadCharges.Pay(owner, cents, section, new ProjectSite(null, (Curve.A.x + Curve.D.x) * 0.5f, (Curve.A.z + Curve.D.z) * 0.5f));
 
@@ -402,6 +494,7 @@ namespace OpenSquare.Commands
             bool free = Context == TerraformContext.ScenarioEditor;
             CrossSection old = SegmentCrossSection.Read(entityManager, segment);
             CrossSection becomes = free || AsState ? Section : OpenSquare.Simulation.Utilities.UtilityEditor.KeepStateModules(old, Section);
+            becomes = becomes.WithMappedTracksOf(old); // track added to an imported street follows the tram grade limit (#1319)
             long cents = free ? 0 : RoadCosts.Upgrade(old, becomes, entityManager.GetComponentData<RoadSegment>(segment).Length).Total;
 
             // The whole bill (issue #886): the extra earthworks, the wider deck and the walls are paid after the

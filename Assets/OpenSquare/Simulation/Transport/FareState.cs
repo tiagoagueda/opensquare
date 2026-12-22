@@ -18,6 +18,9 @@ namespace OpenSquare.Simulation.Transport
         public long PerZoneCents;
         public float2 ZoneCentre;
 
+        /// <summary>The park-and-ride ticket (issue #720), cents; <see cref="FarePolicy.RulesetTicket"/>: the ruleset's.</summary>
+        public long ParkAndRideTicketCents;
+
         /// <summary>Changes on every edit, so readers know to rebuild their fares.</summary>
         public uint Version;
     }
@@ -48,7 +51,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             FareSettings s = em.GetComponentData<FareSettings>(e);
-            var p = new FarePolicy { Custom = s.Custom, SingleCents = s.SingleCents, MonthlyPassCents = s.MonthlyPassCents, PerZoneCents = s.PerZoneCents };
+            var p = new FarePolicy { Custom = s.Custom, SingleCents = s.SingleCents, MonthlyPassCents = s.MonthlyPassCents, PerZoneCents = s.PerZoneCents, ParkAndRideTicketCents = s.ParkAndRideTicketCents };
             if (em.HasBuffer<FareZoneRing>(e))
             {
                 DynamicBuffer<FareZoneRing> rings = em.GetBuffer<FareZoneRing>(e, true);
@@ -110,6 +113,7 @@ namespace OpenSquare.Simulation.Transport
                 SingleCents = p.SingleCents,
                 MonthlyPassCents = p.MonthlyPassCents,
                 PerZoneCents = p.PerZoneCents,
+                ParkAndRideTicketCents = p.ParkAndRideTicketCents,
                 ZoneCentre = p.Zones == null ? float2.zero : new float2(p.Zones.CentreX, p.Zones.CentreZ),
                 Version = version + 1,
             };

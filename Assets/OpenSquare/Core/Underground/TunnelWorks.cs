@@ -202,7 +202,7 @@ namespace OpenSquare.Core.Underground
         /// </summary>
         public static void Volumes(UndergroundOwner tunnel, in TunnelSection section, in TunnelWork w, List<UndergroundVolume> into)
         {
-            var owner = new UndergroundOwner(UndergroundKind.Tunnel, tunnel.Index, Detail + (int)w.Kind);
+            var owner = new UndergroundOwner(UndergroundKind.Tunnel, tunnel.Id, Detail + (int)w.Kind);
             Vector2 f = w.Forward, x = w.Across;
             float crown = w.Point.Y + section.CentreAbove + section.OuterHeight * 0.5f;
             float halfWidth = section.TotalWidth * 0.5f;

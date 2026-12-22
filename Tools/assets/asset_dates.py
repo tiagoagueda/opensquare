@@ -168,7 +168,6 @@ DATES = {
     "courthouse": ("1800", None),
     "fire-station-large": ("1960", None),
     "fire-station-small": ("1950", None),
-    "heliport": ("1970", None),                 # air ambulance bases (Christoph 1, Munich, 1970)
     "medical-clinic": ("1980", None),
     "modern-church": ("1950", None),
     "mosque": ("1960", None),
@@ -237,6 +236,8 @@ DATES = {
     "river-barge": ("1950", None),               # motor barges of the European waterways
     "harbour-tug": ("1950", None),
     "tank-lorry": ("1960", None),
+    "timber-lorry": ("1960", None),
+    "timber-lorry-artic": ("1970", None),
     "hatchback": ("1965", None),
     "saloon": ("1946", None),
     "estate": ("2012", None),                   # battery-electric
@@ -331,6 +332,9 @@ DATES = {
     "rail-station": ("1850", None),
     "taxi-rank": ("1950", None),
     "tram-stop": ("1990", None),                # for low-floor trams
+    "tram-stop-kerbside": ("1990", None),       # kerbside stop furniture, tactile edge (#1262)
+    "tram-stop-cape": ("1990", None),           # boarding capes, Vienna from the 1990s (#1262)
+    "tram-stop-central": ("1990", None),        # central platform for low-floor trams (#1262)
 
     # --- core.europe-railways ---------------------------------------------------
     "buffer-stop": ("1870", None),
@@ -343,6 +347,12 @@ DATES = {
     "signal-box": ("1860", None),
     "signal-gantry": ("1930", None),
     "train-depot": ("1950", None),
+    "tram-signal-bars": ("1960", None),          # white-bar tram signals, BOStrab and R17 (#1259)
+    "tram-signal-bars-north-america": ("1981", None),   # light rail signals, San Diego's first modern line (#1259)
+    "tram-signal-arrows": ("1960", None),        # tram arrows under the car signal, Japan (#1259)
+    "tram-signal-four-lights": ("1960", None),   # four white lights as a T, the Soviet rules (#1259)
+    "tram-signal-t-lights": ("1999", None),      # T lights; an estimate, the year of the first Australian Road Rules, whose rules 274 to 278 they are (#1297)
+    "tram-points-indicator": ("1950", None),     # electric points with an indicator for the driver (#1259)
 
     # --- core.europe-catenary ---------------------------------------------------
     "rail-cantilever-mast": ("1950", None),
@@ -352,6 +362,8 @@ DATES = {
     "rail-twin-cantilever-mast": ("1950", None),
     "tram-centre-pole": ("1900", None),
     "tram-side-pole": ("1900", None),
+    "tram-wall-rosette": ("1895", None),         # span wires fixed to house fronts, from the first electric tramways (#1264)
+    "tram-curve-pull-off": ("1895", None),
     "trolleybus-bracket-pole": ("1930", None),
     "trolleybus-span-pole": ("1930", None),
 

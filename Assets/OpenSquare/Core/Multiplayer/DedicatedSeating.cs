@@ -232,9 +232,13 @@ namespace OpenSquare.Core.Multiplayer
         /// nobody connected is mayor) the first connected player with no entry
         /// as mayor. Empty when the lobby already agrees. A change the lobby
         /// then refuses (an office taken twice) is simply not applied.
+        /// <paramref name="mayHead"/> (null: anyone) says who may be made
+        /// mayor at all, by an entry or by coming first: on a server with an
+        /// admin secret, only who proved it (#1058).
         /// </summary>
-        public List<LobbyChange> Changes(LobbyState lobby, int by)
+        public List<LobbyChange> Changes(LobbyState lobby, int by, Func<int, bool> mayHead = null)
         {
+            mayHead ??= _ => true;
             var changes = new List<LobbyChange>();
             if (lobby == null)
             {
@@ -269,7 +273,7 @@ namespace OpenSquare.Core.Multiplayer
                     continue;
                 }
 
-                if (entry.IsHead && headTaken)
+                if (entry.IsHead && (headTaken || !mayHead(p.Number)))
                 {
                     // Someone else is mayor (the plan names a mayor, so only a name twice can do that): leave them be.
                     continue;
@@ -281,7 +285,7 @@ namespace OpenSquare.Core.Multiplayer
 
             if (!NamesAMayor && !headTaken)
             {
-                LobbyPlayer first = lobby.Players.FirstOrDefault(p => p.Connected && !seats[p.Number].seated && For(p) == null);
+                LobbyPlayer first = lobby.Players.FirstOrDefault(p => p.Connected && !seats[p.Number].seated && For(p) == null && mayHead(p.Number));
                 if (first != null)
                 {
                     changes.Add(LobbyChange.Seat(by, first.Number, LobbyState.GovernedMunicipality));

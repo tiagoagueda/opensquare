@@ -338,5 +338,160 @@ namespace OpenSquare.Tests
                 if (Directory.Exists(folder)) Directory.Delete(folder, true);
             }
         }
+
+        // ---------------------------------------------------------------- hostile answers (issue #1073)
+
+        static string RawWay(string tags, params (string lon, string lat)[] nodes)
+        {
+            var text = "<way id=\"1\">";
+            foreach ((string lon, string lat) in nodes) text += $"<nd lat=\"{lat}\" lon=\"{lon}\"/>";
+            return text + tags + "</way>";
+        }
+
+        [Test, Timeout(30000)]
+        public void AWaterAreaAtACoordinateOffTheEarthIsDroppedNotSampledForEver()
+        {
+            MapDefinition d = Map();
+            // Four nodes at latitude 3e33: z about 3e38, where adding a step changes nothing.
+            string far = RawWay("<tag k=\"natural\" v=\"water\"/>", ("-9.1", "3e33"), ("-9.0", "3e33"), ("-9.0", "3.1e33"), ("-9.1", "3.1e33"), ("-9.1", "3e33"));
+            WaterFeatures features = Load(d, Osm(far));
+
+            Assert.That(features.Areas, Is.Empty);
+            Assert.That(features.Lines, Is.Empty);
+        }
+
+        [Test, Timeout(30000)]
+        public void AWaterAreaOnTheOtherSideOfTheWorldIsLeftOut()
+        {
+            MapDefinition d = Map();
+            string far = RawWay("<tag k=\"natural\" v=\"water\"/>", ("170", "80"), ("171", "80"), ("171", "81"), ("170", "81"), ("170", "80"));
+            Assert.That(Load(d, Osm(far)).Areas, Is.Empty, "it is nowhere near the map");
+        }
+
+        [Test, Timeout(30000)]
+        public void AnAreaAsBigAsTheWorldIsSampledInAFewThousandPointsAtMost()
+        {
+            MapDefinition d = Map();
+            string huge = RawWay("<tag k=\"natural\" v=\"water\"/>", ("-180", "-89"), ("180", "-89"), ("180", "89"), ("-180", "89"), ("-180", "-89"));
+            WaterFeatures features = Load(d, Osm(huge));
+
+            Assert.That(features.Areas.Count, Is.EqualTo(1), "it covers the map");
+            Assert.That(WaterFeatures.SampleCount(4e7f, 1f), Is.LessThanOrEqualTo(1000));
+        }
+
+        [Test]
+        public void ACoordinateMustBeAPlaceOnEarth()
+        {
+            Assert.That(WaterFeatures.TryCoordinate("-9.1", "38.7", out double2 ok), Is.True);
+            Assert.That(ok, Is.EqualTo(new double2(-9.1, 38.7)));
+            foreach ((string lon, string lat) in new[] { ("0", "3e33"), ("1e5", "38"), ("-181", "0"), ("0", "90.5"), ("NaN", "0"), ("0", "Infinity"), ("x", "1"), ("", "1") })
+            {
+                Assert.That(WaterFeatures.TryCoordinate(lon, lat, out _), Is.False, lon + "," + lat);
+            }
+        }
+
+        [Test]
+        public void ARiverWhoseEndsAreAWorldApartIsDensifiedOnlyWhereItCrossesTheMap()
+        {
+            MapDefinition d = Map();
+            string river = RawWay("<tag k=\"waterway\" v=\"river\"/>", ("-180", "38.7"), ("180", "38.7"));
+            WaterFeatures features = Load(d, Osm(river));
+
+            Assert.That(features.Lines.Count, Is.EqualTo(1));
+            // About 4.4 km of map and margin at 12 m a piece: a few hundred points, not hundreds of millions.
+            Assert.That(features.Lines[0].Points.Length, Is.LessThan(WaterFeatures.MaxPiecesPerSegment + 10));
+            Assert.That(features.Lines[0].Surface.Length, Is.EqualTo(features.Lines[0].Points.Length));
+        }
+
+        [Test]
+        public void ADensifiedLineStillRunsThroughItsOwnNodes()
+        {
+            MapDefinition d = Map();
+            var line = new WaterLine { Points = new[] { new float2(-1500f, 0f), new float2(1500f, 0f) } };
+
+            WaterFeatures.Densify(line, 12f, d);
+
+            Assert.That(line.Points[0], Is.EqualTo(new float2(-1500f, 0f)));
+            Assert.That(line.Points[line.Points.Length - 1], Is.EqualTo(new float2(1500f, 0f)));
+            Assert.That(line.Points.Length, Is.EqualTo(251).Within(2), "a point every 12 m, as before");
+            for (int i = 1; i < line.Points.Length; i++) Assert.That(line.Points[i].x, Is.GreaterThan(line.Points[i - 1].x));
+        }
+
+        [Test]
+        public void AStreamIsCutAtTheMapEdgeAndNotDrawnIntoTheVoid()
+        {
+            MapDefinition d = Map();
+            string stream = Way(d, "<tag k=\"waterway\" v=\"stream\"/>", new float2(-1500f, 0f), new float2(3000f, 0f));
+            WaterFeatures features = Load(d, Osm(stream));
+
+            Assert.That(features.Lines.Count, Is.EqualTo(1));
+            WaterLine line = features.Lines[0];
+            foreach (float2 p in line.Points)
+            {
+                Assert.That(p.x, Is.GreaterThanOrEqualTo(d.Min.x - 1.5f).And.LessThanOrEqualTo(d.Max.x + 1.5f), "no point past the map");
+            }
+
+            Assert.That(line.Surface.Length, Is.EqualTo(line.Points.Length));
+        }
+
+        [Test]
+        public void AStreamThatLeavesAndComesBackIsSplitNotDrawnAcrossTheOutside()
+        {
+            MapDefinition d = Map();
+            float edge = d.Max.x;
+            string stream = Way(d, "<tag k=\"waterway\" v=\"stream\"/>",
+                new float2(edge - 100f, 0f), new float2(edge + 300f, 0f), new float2(edge + 300f, 200f), new float2(edge - 100f, 200f));
+            WaterFeatures features = Load(d, Osm(stream));
+
+            Assert.That(features.Lines.Count, Is.EqualTo(2), "one piece for each time it is inside the map");
+            foreach (WaterLine line in features.Lines)
+            {
+                foreach (float2 p in line.Points) Assert.That(p.x, Is.LessThanOrEqualTo(edge + 1.5f));
+            }
+        }
+
+        [Test]
+        public void AStreamEntirelyOffTheMapIsDropped()
+        {
+            MapDefinition d = Map();
+            string stream = Way(d, "<tag k=\"waterway\" v=\"stream\"/>", new float2(d.Max.x + 500f, 0f), new float2(d.Max.x + 900f, 100f));
+            WaterFeatures features = Load(d, Osm(stream));
+
+            Assert.That(features.Lines.Count, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void APondOnAHillsideIsLevelAtItsLowestRimAndNotAboveTheGroundBelow()
+        {
+            MapDefinition d = Map();
+            // 40 m across on ground that falls 1 m per 100 m towards +X: the downhill rim is 0.4 m below the uphill one.
+            string pond = Way(d, "<tag k=\"natural\" v=\"water\"/>",
+                new float2(-20f, -20f), new float2(20f, -20f), new float2(20f, 20f), new float2(-20f, 20f), new float2(-20f, -20f));
+            WaterFeatures features = Load(d, Osm(pond));
+
+            Assert.That(features.Areas.Count, Is.EqualTo(1));
+            float lowestGround = new Slope().HeightAt(d, new float2(20f, 0f));
+            Assert.That(features.Areas[0].Surface, Is.LessThanOrEqualTo(lowestGround + 0.001f), "level with the downhill rim");
+            Assert.That(features.Areas[0].Surface, Is.GreaterThan(lowestGround - 0.5f));
+        }
+
+        [Test]
+        public void APondIsKeptWithItsOutlineAndLevelAndABigLakeIsNot()
+        {
+            MapDefinition d = Map();
+            string pond = Way(d, "<tag k=\"natural\" v=\"water\"/>",
+                new float2(-20f, -20f), new float2(20f, -20f), new float2(20f, 20f), new float2(-20f, 20f), new float2(-20f, -20f));
+            string lake = Way(d, "<tag k=\"natural\" v=\"water\"/>",
+                new float2(300f, -200f), new float2(700f, -200f), new float2(700f, 200f), new float2(300f, 200f), new float2(300f, -200f));
+            WaterFeatures features = Load(d, Osm(pond + lake));
+            Assert.That(features.Areas.Count, Is.EqualTo(2));
+
+            List<WaterPond> ponds = features.Ponds();
+            Assert.That(ponds.Count, Is.EqualTo(1), "only the pond, 40 m across");
+            Assert.That(ponds[0].Surface, Is.EqualTo(features.Areas[0].Surface));
+            Assert.That(ponds[0].Contains(0f, 0f), Is.True);
+            Assert.That(ponds[0].Contains(30f, 0f), Is.False, "the outline, not the grid, is the edge");
+            Assert.That(ponds[0].OuterArea, Is.EqualTo(1600f).Within(1f));
+        }
     }
 }

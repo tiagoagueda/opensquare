@@ -48,6 +48,7 @@ namespace OpenSquare.UI
             box.AddLayerToggle(LensLayers.Underground, IconKind.Underground, "See through the ground",
                 () => UndergroundView.Mode != UndergroundViewMode.Off,
                 on => UndergroundView.SetMode(on ? UndergroundViewMode.XRay : UndergroundViewMode.Off));
+            box.AddLayerToggle(LensLayers.NoWater, IconKind.Water, "Hide the water, to see the beds (Shift+I)", () => WaterView.Hidden, WaterView.SetHidden);
             box.AddLayerToggle(LensLayers.DistrictNames, IconKind.District, "District names", () => DistrictsHud.NamesLayer, on => DistrictsHud.NamesLayer = on);
 
             if (m_Minimap == null) m_Minimap = new Minimap();
@@ -172,7 +173,7 @@ namespace OpenSquare.UI
             box.RefreshLegendHost();
 
             bool hasMap = Core.Terrain.MapSession.HasMap;
-            bool anyLayer = TerrainContours.Enabled || UndergroundView.Mode != UndergroundViewMode.Off || DistrictsHud.NamesLayer;
+            bool anyLayer = TerrainContours.Enabled || UndergroundView.Mode != UndergroundViewMode.Off || WaterView.Hidden || DistrictsHud.NamesLayer;
             bool shown = hasMap && (box.Expanded || active != null || box.HasLegend || anyLayer);
             box.Root.SetShown(shown);
             box.MinimapSlot.SetShown(shown);
@@ -253,6 +254,7 @@ namespace OpenSquare.UI
             {
                 LensLayers.Contours => TerrainContours.Enabled,
                 LensLayers.Underground => UndergroundView.Mode != UndergroundViewMode.Off,
+                LensLayers.NoWater => WaterView.Hidden,
                 LensLayers.DistrictNames => DistrictsHud.NamesLayer,
                 _ => false,
             };
@@ -263,6 +265,7 @@ namespace OpenSquare.UI
                 {
                     case LensLayers.Contours: TerrainContours.Enabled = on; break;
                     case LensLayers.Underground: UndergroundView.SetMode(on ? UndergroundViewMode.XRay : UndergroundViewMode.Off); break;
+                    case LensLayers.NoWater: WaterView.SetHidden(on); break;
                     case LensLayers.DistrictNames: DistrictsHud.NamesLayer = on; break;
                 }
             }

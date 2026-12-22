@@ -3,6 +3,7 @@ using System.Linq;
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
+using OpenSquare.Core.Explain;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Setup;
@@ -32,13 +33,15 @@ namespace OpenSquare.UI
         Label[] m_SpeedFigures;
         VisualElement m_PaceBy;
         Label m_PaceByName;
-        (bool paused, int multiplier, int? behind, bool may, int requester, string language)? m_SpeedKey;
+        (bool paused, int multiplier, double? behind, bool may, int requester, string language)? m_SpeedKey;
 
         // ---------- Vitals ----------
 
         VisualElement m_MoneyTrend;
         VisualElement m_PeopleTrendBox;
         VisualElement m_ApprovalBox;
+        VisualElement m_ApprovalWhy;
+        VisualElement m_DemandWhy;
         Label m_ApprovalValue;
         VisualElement m_DemandBox;
         readonly VisualElement[] m_DemandFill = new VisualElement[4];
@@ -64,12 +67,12 @@ namespace OpenSquare.UI
             menu.Add(menuButton);
             m_CityName = Ui.Raw(GameSetup.Current.CityNameOr(MapSession.Name) ?? Translations.T("City"), "os-city-name");
             m_CityName.name = "status.city";
-            m_CityName.tooltip = Translations.T("The city's name: click to rename it");
+            m_LanguageTexts.Keep(() => m_CityName.tooltip = Translations.T("The city's name: click to rename it"));
             m_CityName.RegisterCallback<ClickEvent>(_ => CityRenameDialog.Open(m_CityName.text));
             menu.Add(m_CityName);
             m_PlayerRole = Ui.Raw(string.Empty, "os-player-role");
             m_PlayerRole.name = "status.role";
-            m_PlayerRole.tooltip = Translations.T("Your role: click for the team");
+            m_LanguageTexts.Keep(() => m_PlayerRole.tooltip = Translations.T("Your role: click for the team"));
             // The role opens the team panel (TeamHud), like its toolbar button.
             m_PlayerRole.RegisterCallback<ClickEvent>(_ => ToggleTool(TeamHud.ToolId));
             menu.Add(m_PlayerRole);
@@ -128,6 +131,11 @@ namespace OpenSquare.UI
             m_ApprovalShown = int.MinValue;
             approval.SetShown(false);
             vitals.Add(approval);
+            // Its why glyph (#664): what pulls approval up and down. Beside the figure, not in it, so the figure stays a door.
+            m_ApprovalWhy = WhyCard.Glyph(LocalApprovalWhy, HudSlot.Status);
+            m_ApprovalWhy.name = "status.approval.why";
+            m_ApprovalWhy.SetShown(false);
+            vitals.Add(m_ApprovalWhy);
 
             // Demand: four little bars; a click shows the zoning lens.
             var demand = new Button(ToggleDemandLens) { name = "status.demand" };
@@ -152,6 +160,11 @@ namespace OpenSquare.UI
             m_DemandBox = demand;
             demand.SetShown(false);
             vitals.Add(demand);
+            // Its why glyph (#664): the use in most demand, in its parts.
+            m_DemandWhy = WhyCard.Glyph(MainDemandWhy, HudSlot.Status);
+            m_DemandWhy.name = "status.demand.why";
+            m_DemandWhy.SetShown(false);
+            vitals.Add(m_DemandWhy);
             m_TrendKey = null;
             return vitals;
         }
@@ -297,7 +310,7 @@ namespace OpenSquare.UI
             bool paused = GameSpeed.Paused;
             int multiplier = GameSpeed.Multiplier;
             // The speed reached when the city's ticks cannot keep up (#828).
-            int? behind = paused ? null : SpeedMeter.Behind(GameSpeed.Reached.Multiplier, multiplier);
+            double? behind = paused ? null : SpeedMeter.Behind(GameSpeed.Reached.Multiplier, multiplier);
             bool may = AutoPause.MayPause;
             int requester = GameSpeed.Shared ? GameSpeed.SharedRequester : GameSpeed.NoRequester;
             var key = (paused, multiplier, behind, may, requester, Translations.Language);
@@ -315,13 +328,13 @@ namespace OpenSquare.UI
                 m_SpeedButtons[i].EnableInClassList("os-on", i == lit);
                 string tooltip = Translations.T("{0}: {1}×. Comma and full stop slow down and speed up.", names[i], GameSpeed.Steps[i]);
                 bool figure = i == lit && (behind != null || multiplier > GameSpeed.Steps[2]);
-                m_SpeedFigures[i].text = figure ? (behind != null ? "~" + SpeedName(behind) : SpeedName(multiplier)) : string.Empty;
+                m_SpeedFigures[i].text = figure ? (behind != null ? "~" + SpeedMeter.Figure(behind.Value) + "×" : SpeedName(multiplier)) : string.Empty;
                 m_SpeedFigures[i].SetShown(figure);
                 m_SpeedFigures[i].EnableInClassList("os-speed-behind", figure && behind != null);
                 if (i == lit && multiplier != GameSpeed.Steps[i]) tooltip += "\n" + Translations.T("Now {0}×.", multiplier);
                 if (i == lit && behind != null)
                 {
-                    tooltip += "\n" + Translations.T("The city reaches about {0}×: its ticks take longer than this speed allows.", behind.Value);
+                    tooltip += "\n" + Translations.T("The city reaches about {0}×: its ticks take longer than this speed allows.", SpeedMeter.Figure(behind.Value));
                 }
 
                 m_SpeedButtons[i].tooltip = tooltip + (may ? string.Empty : "\n" + GovernanceText.Missing(Permissions.GamePace));
@@ -398,6 +411,7 @@ namespace OpenSquare.UI
             {
                 m_ApprovalShown = approval;
                 m_ApprovalBox.SetShown(approval >= 0);
+                m_ApprovalWhy.SetShown(approval >= 0);
                 if (approval >= 0)
                 {
                     m_ApprovalValue.text = DisplayUnits.Permille(approval / 10);
@@ -418,11 +432,28 @@ namespace OpenSquare.UI
             return w == null ? -1 : w.ApprovalBp;
         }
 
+        /// <summary>Approval's parts in the local player's own municipality (#664), kept for the game day.</summary>
+        static WhyParts LocalApprovalWhy()
+        {
+            using IDisposable local = GovernanceSession.EnterMunicipality(GovernanceSession.LocalMunicipality);
+            return WhyBuilders.Approval(PoliticsSession.Current);
+        }
+
+        /// <summary>The parts of the use in most demand, the one the zoning legend's headline is about (homes when none is).</summary>
+        static WhyParts MainDemandWhy()
+        {
+            DevelopmentDemand demand = Simulation.Zoning.DevelopmentSystem.LastDemand;
+            if (demand == null) return null;
+            demand.MainReason(out int use);
+            return WhyBuilders.Demand(demand, use < 0 ? DevelopmentDemand.Housing : use);
+        }
+
         void RefreshDemand()
         {
             DevelopmentDemand demand = Simulation.Zoning.DevelopmentSystem.LastDemand;
             bool shown = demand != null && !demand.Unconstrained && HudRegistry.Overlays.Any(o => o.Id == "zoning");
             m_DemandBox.SetShown(shown);
+            m_DemandWhy.SetShown(shown);
             if (!shown) return;
             string[] names = null;
             for (int i = 0; i < 4; i++)
@@ -456,6 +487,8 @@ namespace OpenSquare.UI
             m_Forecast.Opener = m_Weather; // a click on the weather is not "outside" the forecast
             HudRegistry.Register(new HudPanel { Id = TreasuryPanel.ToolId, Root = m_Treasury.Root });
             HudRegistry.Register(new HudPanel { Id = WeatherForecastPanel.PanelId, Root = m_Forecast.Root });
+            // The why cards (#664), opened by the why glyphs beside figures across the HUD.
+            WhyCard.Register();
         }
     }
 }

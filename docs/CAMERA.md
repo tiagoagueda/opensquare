@@ -286,3 +286,42 @@ says so.
 
 Not yet: viewpoints drawn on the map, renaming or moving one, outsiders and
 tourists visiting them, a visit adding to wellbeing, and a count of who went.
+
+## Camera paths from a file
+
+`Core/Cameras/CinematicScript.cs` (Unity-free, `CinematicScriptTests`) and
+`Presentation/Cameras/CinematicScriptRunner.cs` (issues #851, #850). A path can be
+written as a text file and played by a switch, so a trailer shot is made again the same
+way. `OpenSquare.exe -osdemo -oscinematic Tools\showcase\paths\t3-town.cin` opens the demo
+town and, after a short wait, flies the camera along the path (see COMMANDS.md for the
+other `-oscinematic...` switches).
+
+One line a step; `#` starts a comment.
+
+| Line | Does |
+| --- | --- |
+| `key x z yaw distance [tilt] [seconds]` | A keyframe: the focus point in metres from the map's start point (map coordinates with `-oscinematicat`), the yaw and tilt in degrees and the distance in metres, as `-oscamera` takes them; `seconds` since the keyframe before (4 if left out; 0.5 to 60; ignored on the first) |
+| `loop` | The path goes round and round |
+| `city` | The city runs while the path plays |
+
+At least two keys and at most 64. The height of each keyframe is the ground under it. A line
+that cannot be read is named with its number in the log (`OpenSquare: cinematic script:`),
+and then nothing plays. The playing is the cinematic camera's own (above), so Esc stops it.
+
+### The showcase: screenshots and the trailer
+
+`Tools/showcase/` makes the alpha's pictures and trailer shots the same way each time.
+
+- `shoot.ps1 -Player <exe>` makes the curated set of screenshots in `shots.txt` (about twelve: a real
+  place, true scale from the street to the region, the networks underground, transit, traffic, a
+  disaster, night, snow, seasons and the content page), each at 1920 x 1080 and 3840 x 2160 with
+  `-osscreenshot`, `-oscamera`, `-osdate`, `-ostime` and `-osweather`. Most are in photo mode, so no
+  interface shows; two or three keep it. The pictures go to `Logs\showcase\<size>\`, with an
+  `alts.txt` that the website's build reads for their alt text. The 1920 pictures go to
+  `site/media/screenshots` (Git LFS) for the press kit; the 4K ones are release assets, never Git.
+- `trailer.ps1 -Player <exe> -Shot t1-place` opens a trailer shot of `trailer.txt` and plays its path
+  from `paths/` with `-oscinematic`; the maintainer records the window and cuts the shots (the
+  story is in the file's header). Without `-Shot` it lists them.
+
+The multiplayer picture needs two players, so it is taken by hand.
+

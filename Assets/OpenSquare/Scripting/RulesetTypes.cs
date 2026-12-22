@@ -296,6 +296,12 @@ namespace OpenSquare.Scripting
         /// left out, everywhere but motorways. A road preset's own `bus_stops` comes first.
         /// </summary>
         public bool BusStops { get; internal set; } = true;
+
+        /// <summary>
+        /// The street lamps a new road of this kind gets, from `lamps` (`lit`, `auto` or `dark`, issue #1146);
+        /// null when the class says nothing: the game's default (automatic for rural, trunk and motorway, lit in town).
+        /// </summary>
+        public Core.Roads.LampChoice? Lamps { get; internal set; }
         public int DesignSpeedKmh { get; internal set; }
         /// <summary>Steepest grade, in basis points (700 = 7 %).</summary>
         public int MaxGradeBp { get; internal set; }
@@ -303,6 +309,16 @@ namespace OpenSquare.Scripting
         public long MinCurveRadiusCm { get; internal set; }
         /// <summary>Clear height under a structure over the road, in centimetres.</summary>
         public long MinClearanceCm { get; internal set; }
+
+        /// <summary>
+        /// Slip roads of this class (issue #1244, OSM <c>*_link</c>): their steepest grade in basis points, from
+        /// `link_max_grade` (0 when left out: the class's own), their design speed in km/h, from `link_design_speed`
+        /// (0 when left out: the game's link default), and their tightest curve in centimetres, from
+        /// `link_min_curve_radius` (0 when left out: the standard radius of that speed).
+        /// </summary>
+        public int LinkMaxGradeBp { get; internal set; }
+        public int LinkDesignSpeedKmh { get; internal set; }
+        public long LinkMinCurveRadiusCm { get; internal set; }
 
         /// <summary>
         /// The game's own kind of road this class governs (`local`, `collector`,
@@ -368,6 +384,19 @@ namespace OpenSquare.Scripting
 
         /// <summary><c>tram_priority</c>: trams have right of way at junctions without signals (#430). Default true.</summary>
         public bool TramPriority { get; internal set; } = true;
+
+        /// <summary>
+        /// <c>tram_signals</c> (#1259): how tram signal heads look, one style for every country (<c>"bars"</c>,
+        /// <c>"bars_north_america"</c>, <c>"arrows"</c>, <c>"four_lights"</c>, <c>"t_lights"</c>, <c>"car_heads"</c>) or the table's
+        /// <c>default</c>; null when the ruleset names none (the built-in regions, <see cref="Core.Traffic.TramSignalRules.BuiltIn"/>).
+        /// </summary>
+        public Core.Traffic.TramSignalStyle? TramSignals { get; internal set; }
+
+        /// <summary><c>tram_signals = { default = "bars", japan = { style = "arrows", countries = { "JP" } } }</c>: the styles by ISO country code; null for one style.</summary>
+        public IReadOnlyDictionary<string, Core.Traffic.TramSignalStyle> TramSignalsByCountry { get; internal set; }
+
+        /// <summary><c>lamp_junction_reach</c>: how far from a junction a road with automatic street lamps is lit, metres (#1146). Default 60.</summary>
+        public int LampJunctionReachMetres { get; internal set; } = (int)Core.Roads.LampRules.DefaultJunctionReach;
         public int MinDrivingAge { get; internal set; }
         /// <summary>Blood alcohol limit in milligrams per litre of blood (0.5 g/l = 500).</summary>
         public int BloodAlcoholLimitMgPerL { get; internal set; }

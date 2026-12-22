@@ -82,7 +82,8 @@ namespace OpenSquare.Simulation.Traffic
             w.Write(Tick);
             // The players' views (DetailMode.Views) follow the area when there are any, flagged in the mode's top bit:
             // older saves never set it, so the layout needs no new version.
-            w.Write((byte)((byte)Detail | (Views.Count > 0 ? ViewsSavedFlag : 0)));
+            // Only a mode the game names is written, so state can never set the flag itself (issue #1044).
+            w.Write((byte)((byte)(KnownDetail(Detail) ? Detail : DetailMode.Everything) | (Views.Count > 0 ? ViewsSavedFlag : 0)));
             w.Write(DetailArea.x);
             w.Write(DetailArea.y);
             w.Write(DetailArea.z);
@@ -417,13 +418,31 @@ namespace OpenSquare.Simulation.Traffic
                 w.Write(m_DailyCommute != null);
                 m_DailyCommute?.Write(w, l => m_Network.Lanes[l].RoadId);
             }
+
+            // Since version 14 (issue #1012): the agents waiting for a route after a road edit, in the order they are searched.
+            if (agentLayout >= 14)
+            {
+                w.Write(m_RouteQueue.Count);
+                foreach (int id in m_RouteQueue)
+                {
+                    w.Write(id);
+                }
+            }
         }
 
         /// <summary>The section version whose layout <see cref="WriteState"/> writes (see <see cref="TrafficSaveSection"/>).</summary>
-        public const int StateVersion = 13;
+        public const int StateVersion = 14;
 
         /// <summary>Top bit of the saved detail mode: the players' views (<see cref="Views"/>) follow the detail area.</summary>
         const byte ViewsSavedFlag = 0x80;
+
+        /// <summary>
+        /// Whether <paramref name="mode"/> is one of the modes the game names
+        /// (issue #1044): a peer's command with any other is refused, and a
+        /// saved byte with any other reads as <see cref="DetailMode.Everything"/>.
+        /// </summary>
+        public static bool KnownDetail(DetailMode mode) =>
+            mode == DetailMode.Everything || mode == DetailMode.Nothing || mode == DetailMode.Area || mode == DetailMode.Views;
 
         /// <summary>Where an agent is, in lane coordinates (metres from the lane's start): inside a junction, at the start of the lane it turns into.</summary>
         void OnLane(TrafficAgent a, out int lane, out float along)
@@ -471,6 +490,11 @@ namespace OpenSquare.Simulation.Traffic
             ulong tick = r.ReadUInt64();
             byte detailByte = r.ReadByte();
             var detail = (DetailMode)(detailByte & ~ViewsSavedFlag);
+            if (!KnownDetail(detail))
+            {
+                detail = DetailMode.Everything;
+            }
+
             var area = new float4(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
             DetailViews views = (detailByte & ViewsSavedFlag) != 0 ? DetailViews.Read(r) : null;
             float speedFactor = r.ReadSingle();
@@ -672,6 +696,17 @@ namespace OpenSquare.Simulation.Traffic
             bool hasDaily = version >= 12 && r.ReadBoolean();
             LaneCongestion.Saved dailyCommute = hasDaily ? LaneCongestion.Read(r) : default;
 
+            // Version 14: the agents waiting for a route after a road edit (issue #1012). Older saves had none waiting.
+            var waitingForRoute = new List<int>();
+            if (version >= 14)
+            {
+                int queuedForRoute = r.ReadInt32();
+                for (int i = 0; i < queuedForRoute; i++)
+                {
+                    waitingForRoute.Add(r.ReadInt32());
+                }
+            }
+
             var sim = new TrafficSim(network) { Tick = tick, Stats = stats, Gridlocks = gridlocks };
             sim.SetWeather(speedFactor, headwayFactor);
             if (views != null)
@@ -730,6 +765,14 @@ namespace OpenSquare.Simulation.Traffic
                 sim.m_ClosedCrossings.UnionWith(closed);
                 foreach ((ulong key, long tie, int agent, int generation) e in events) sim.m_Events.Push(e.key, e.tie, (e.agent, e.generation));
                 sim.m_EventSequence = eventSequence;
+                foreach (int id in waitingForRoute)
+                {
+                    if (byId.TryGetValue(id, out TrafficAgent routeWaiter) && !routeWaiter.Finished && routeWaiter.Spawned)
+                    {
+                        sim.m_RouteQueue.Add(id);
+                    }
+                }
+
                 return sim;
             }
 
@@ -783,7 +826,7 @@ namespace OpenSquare.Simulation.Traffic
                 if (places[i].shared && Map(places[i].laneKey, places[i].along, places[i].length, out int startLane, out float startDist) &&
                     Map(places[i].endKey, saved.EndLane >= 0 ? saved.EndDistance : 0f, places[i].endLength, out int endLane, out float endDist))
                 {
-                    route = sim.m_Pathfinder.Find(saved.Mode, saved.Profile.MaxSpeed, startLane, startDist, endLane, endDist, null, saved.Profile.LaneFilter,
+                    route = sim.m_Pathfinder.Find(saved.Mode, saved.Profile.MaxSpeed, startLane, startDist, endLane, endDist, saved.Profile.BannedTurns, saved.Profile.LaneFilter,
                         saved.Profile.ClassFor(saved.Mode), saved.Profile.RoadClassCost);
                     agent.EndLane = endLane;
                     agent.EndDistance = endDist;
@@ -855,7 +898,10 @@ namespace OpenSquare.Simulation.Traffic
             else if (layout >= 9) w.Write((byte)p.Class);
         }
 
-        static AgentProfile ReadProfile(BinaryReader r, int version)
+        /// <summary>The most cars one saved vehicle profile may have (a long freight train has about a hundred), and the most at its ends.</summary>
+        internal const int MaxProfileCars = 256, MaxProfileEndCars = 8;
+
+        internal static AgentProfile ReadProfile(BinaryReader r, int version)
         {
             var p = new AgentProfile
             {
@@ -871,6 +917,12 @@ namespace OpenSquare.Simulation.Traffic
                 EndCars = r.ReadInt32(),
                 MiddleAssetKey = r.ReadBoolean() ? r.ReadString() : null,
             };
+
+            // The traffic view allocates and loops by these every frame (#1071, F82): a count from the file is bounded.
+            if (p.Cars < 0 || p.Cars > MaxProfileCars || p.EndCars < 0 || p.EndCars > MaxProfileEndCars)
+            {
+                throw new InvalidDataException($"The save is damaged (a vehicle of {p.Cars} cars, {p.EndCars} at its ends).");
+            }
 
             // Version 9 (issue #166): the vehicle class. Older saves tell lorries by length, as they did.
             if (version >= 13)

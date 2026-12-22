@@ -1,0 +1,51 @@
+# Guide page: Growth, levels and decay (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/design/LAND.md 'Redevelopment', 'Ageing, renovation, dereliction and abandonment', 'Construction speed'
+#   - Core/Zoning/Redevelopment.cs (MinGain 1.5, MinAgeYears 15)
+#   - Core/Zoning/BuildingAgeing.cs (WornBelow 600, DerelictBelow 300, AbandonBelow 100)
+title = "Growth, levels and decay"
+summary = "How buildings are replaced by bigger ones, wear out, and are abandoned."
+keywords = ["growth", "levels", "redevelopment", "upgrade", "ageing", "renovation", "derelict", "abandoned", "construction", "permit"]
+panels = []
+related = ["demand-and-zoning", "land-value", "calendar-and-pace"]
+picture = "building-2"
+
+[[section]]
+title = "Buildings are replaced"
+text = "A building never upgrades in place. A bigger one replaces it. Developers consider a building when its zone now allows at least one and a half times its floor area, it is at least 15 years old, the city is short of the space it holds, and the land is worth enough. The old one is pulled down through an ordinary demolition, and homes and firms in it lose their place."
+
+[[section.figures]]
+label = "Gain in floor area needed"
+value = "1.5 times"
+
+[[section.figures]]
+label = "Least age"
+value = "15 years"
+
+[[section]]
+title = "Time to build"
+text = "A new building waits for its permit, then is built. Realistic times are set by the ruleset: a house takes months. The pause menu can build at a brisker or faster speed, which shortens permits and works but not the calendar."
+
+[[section.figures]]
+label = "Brisk"
+value = "a fifth of the time"
+
+[[section.figures]]
+label = "Fast"
+value = "a fiftieth of the time"
+
+[[section]]
+title = "Wear and abandonment"
+text = "Every building wears a little each month. Below 60 % in condition it is worn, and its owner may renovate it when that pays. Below 30 % it is derelict. A derelict building with nobody in it, or any below 10 %, is abandoned: its homes and premises leave the market, and it rots until it is redeveloped or pulled down. Switch on clearing ruins in [Disasters and ruins](disasters-settings) if you want them removed."
+
+[[section.figures]]
+label = "Worn below"
+value = "60 %"
+
+[[section.figures]]
+label = "Derelict below"
+value = "30 %"
+
+[[section.figures]]
+label = "Abandoned below"
+value = "10 %"

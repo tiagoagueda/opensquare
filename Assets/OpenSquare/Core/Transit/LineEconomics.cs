@@ -195,6 +195,50 @@ namespace OpenSquare.Core.Transit
         /// <summary>Fares over costs, basis points (10 000 pays its way); 0 with no costs.</summary>
         public int CostRecoveryBp => CostCents <= 0 ? 0 : (int)Math.Min(int.MaxValue, FaresCents * 10_000 / CostCents);
 
+        /// <summary>
+        /// Riders (boardings) a day would take for fares to cover the day's costs, at the average
+        /// fare this day brought in (issue #725): the day's boardings scaled by costs over fares.
+        /// <paramref name="fallbackFareCents"/> is the fare to use before anyone has paid (a quiet
+        /// day); -1 when there is no fare to go by (free travel, or nobody rode and no fallback).
+        /// </summary>
+        public long BreakEvenBoardings(long fallbackFareCents = 0)
+        {
+            if (CostCents <= 0)
+            {
+                return 0;
+            }
+
+            if (Boardings > 0 && FaresCents > 0)
+            {
+                // Rounded up: one rider fewer would still leave the day short.
+                return (CostCents * Boardings + FaresCents - 1) / FaresCents;
+            }
+
+            return fallbackFareCents > 0 ? (CostCents + fallbackFareCents - 1) / fallbackFareCents : -1;
+        }
+
+        /// <summary>
+        /// The same for a plan: riders a weekday must bring, at <paramref name="averageFareCents"/> each, to
+        /// cover a weekday's share of the year's costs (running and fixed, over the days of a year); -1
+        /// when the fare is nothing.
+        /// </summary>
+        public static long BreakEvenRidersPerWeekday(FleetEstimate estimate, long averageFareCents)
+        {
+            if (estimate == null || averageFareCents <= 0)
+            {
+                return -1;
+            }
+
+            long days = 0;
+            foreach (int d in FleetEstimate.DaysPerYear)
+            {
+                days += d;
+            }
+
+            long perDay = days > 0 ? (estimate.YearlyCents + days - 1) / days : estimate.WeekdayRunningCents;
+            return (perDay + averageFareCents - 1) / averageFareCents;
+        }
+
         public static LineDayReport Of(LineDayStats day, TransitVehicleType type, int fleet)
         {
             var r = new LineDayReport();

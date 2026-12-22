@@ -87,7 +87,7 @@ namespace OpenSquare.Scripting
                 return false;
             }
 
-            me.GameVersion = GameVersion.Current.ToString();
+            me.GameVersion = Core.BuildInfo.Handshake;
             me.ModSetDigest = bytes;
             me.CheckModSet = ModSetHandshake.Check;
             return true;

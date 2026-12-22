@@ -19,7 +19,7 @@ namespace OpenSquare.Core.Roads.Lanes
     /// back to that point, and the junction polygon joins the trimmed road ends
     /// and the corners where their kerbs meet.
     /// </summary>
-    public static class IntersectionGeometry
+    public static partial class IntersectionGeometry
     {
         /// <summary>One road leaving the junction.</summary>
         public struct Arm
@@ -30,6 +30,33 @@ namespace OpenSquare.Core.Roads.Lanes
             /// <summary>Distance from the centre line to the road's left and right edges, looking away from the junction.</summary>
             public float LeftHalfWidth;
             public float RightHalfWidth;
+
+            /// <summary>A railway's least curve radius, metres, so its curves get room (<see cref="TrackJunctionRoom"/>, #1154); 0 for a road.</summary>
+            public float TrackRadius;
+
+            /// <summary>A railway's switch radius for its speed (<see cref="TrackJunctionRoom.SwitchRadiusOf(CrossSection)"/>, #1147): a branch gets room to leave along it; 0 for none.</summary>
+            public float SwitchRadius;
+
+            /// <summary>How far a crossover's diagonal through the node needs the arm cut back, metres (#1116, <see cref="TrackJunctionRoom.Raise"/>); 0 for none.</summary>
+            public float CrossoverRoom;
+
+            /// <summary>Tram track on the arm (#1258): the tightest curve its gauge is laid to in a street, metres (<see cref="WithTram"/>); 0 for none.</summary>
+            public float TramRadius;
+
+            /// <summary>The curve its tracks take where single track opens into double, metres (#1279; railways too, #1324, <see cref="WithTram"/>); 0 for an arm without such track.</summary>
+            public float LoopRadius;
+
+            /// <summary>Where the arm's tram or railway tracks lie across it (#1258): the leftmost and the rightmost, metres right of its centre line looking away from the junction.</summary>
+            public float2 TramTracks;
+
+            /// <summary>Whether cars can use the tram tracks' bed (setts, asphalt), not grass or ballast (#1325, <see cref="WithTram"/>).</summary>
+            public bool TramBedDrivable;
+
+            /// <summary>The arm's kerbs (#1258): its carriageway's left and right edges, metres right of its centre line looking away from the junction (<see cref="WithTram"/>); both 0 when not known. The half-widths reach past them, to the far edges of the pavements.</summary>
+            public float2 Carriageway;
+
+            /// <summary>Metres of the arm kept for the cut at its far end (#1290, <see cref="FarRoom"/>), so a tram corner here never meets it; 0 when there is none to speak of.</summary>
+            public float FarRoom;
 
             public readonly float Angle
             {
@@ -60,7 +87,10 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>No arm is trimmed by more than this share of its length, so short roads keep some road.</summary>
         public const float MaxTrimShare = 0.45f;
 
-        public static Result Compute(IReadOnlyList<Arm> arms)
+        public static Result Compute(IReadOnlyList<Arm> arms) => Compute(arms, trams: true);
+
+        /// <param name="trams">Whether tram corners cut their arms back (#1258); false for the junction as its roads and railways alone shape it.</param>
+        static Result Compute(IReadOnlyList<Arm> arms, bool trams)
         {
             int count = arms.Count;
             var result = new Result { Trims = new float[count] };
@@ -69,27 +99,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 return result;
             }
 
-            // Counter-clockwise order; ties broken by input index so it is deterministic.
-            var order = new int[count];
-            for (int i = 0; i < count; i++)
-            {
-                order[i] = i;
-            }
-
-            Array.Sort(order, (x, y) =>
-            {
-                int byAngle = arms[x].Angle.CompareTo(arms[y].Angle);
-                return byAngle != 0 ? byAngle : x.CompareTo(y);
-            });
-
-            var left = new float2[count][];
-            var right = new float2[count][];
-            for (int i = 0; i < count; i++)
-            {
-                left[i] = OffsetPolyline(arms[i].Centre, -arms[i].LeftHalfWidth);
-                right[i] = OffsetPolyline(arms[i].Centre, arms[i].RightHalfWidth);
-            }
-
+            Kerbs(arms, out int[] order, out float2[][] left, out float2[][] right);
             // Where only two roads meet, one road runs on (#837): no margin, so a
             // bend is cut back only as far as its inner kerbs cross, and a curve
             // whose kerbs touch only at the node is not cut back at all.
@@ -124,6 +134,13 @@ namespace OpenSquare.Core.Roads.Lanes
                 result.Trims[i] = math.min(trim, arms[i].Length * MaxTrimShare);
             }
 
+            TrackJunctionRoom.Raise(arms, result.Trims); // railway curves (#1154)
+            if (trams) RaiseForTrams(arms, result.Trims, order, left, right); // tram corners sized by radius (#1258, IntersectionGeometry.Trams.cs)
+            RaiseForTramLoops(arms, result.Trims); // single track into double (#1279, #1324, IntersectionGeometry.TramLoops.cs); always, so a corner at the far end leaves it its room
+
+            // Where a tram's curve would cross a pavement's corner, it is rounded off (#1325, IntersectionGeometry.TramKerbs.cs).
+            List<List<System.Numerics.Vector2>> tramCurves = trams ? TramCurvesThrough(arms, result.Trims) : null;
+
             // Polygon: for each arm counter-clockwise, its right then left corner at the trimmed end, then the kerb corner.
             for (int k = 0; k < count; k++)
             {
@@ -134,7 +151,9 @@ namespace OpenSquare.Core.Roads.Lanes
                 AddPoint(result.Polygon, p - rightOf * arms[a].LeftHalfWidth);
                 if (count >= 2 && corners[k].HasValue)
                 {
-                    AddPoint(result.Polygon, corners[k].Value);
+                    List<float2> rounded = trams ? RoundedCorner(arms, result.Trims, a, order[(k + 1) % count], corners[k].Value, tramCurves) : null;
+                    if (rounded == null) AddPoint(result.Polygon, corners[k].Value);
+                    else foreach (float2 r in rounded) AddPoint(result.Polygon, r);
                 }
                 else if (count == 2)
                 {
@@ -172,6 +191,31 @@ namespace OpenSquare.Core.Roads.Lanes
             }
 
             return result;
+        }
+
+        /// <summary>The arms' order counter-clockwise (ties by input index, so it is deterministic), and each arm's left and right kerb.</summary>
+        static void Kerbs(IReadOnlyList<Arm> arms, out int[] order, out float2[][] left, out float2[][] right)
+        {
+            int count = arms.Count;
+            order = new int[count];
+            for (int i = 0; i < count; i++)
+            {
+                order[i] = i;
+            }
+
+            Array.Sort(order, (x, y) =>
+            {
+                int byAngle = arms[x].Angle.CompareTo(arms[y].Angle);
+                return byAngle != 0 ? byAngle : x.CompareTo(y);
+            });
+
+            left = new float2[count][];
+            right = new float2[count][];
+            for (int i = 0; i < count; i++)
+            {
+                left[i] = OffsetPolyline(arms[i].Centre, -arms[i].LeftHalfWidth);
+                right[i] = OffsetPolyline(arms[i].Centre, arms[i].RightHalfWidth);
+            }
         }
 
         /// <summary>How far behind the trimmed ends, in road half-widths, the outer kerbs of a bend may still be run on to meet.</summary>

@@ -37,6 +37,8 @@ namespace OpenSquare.Core.Multiplayer
             "statistics.networks", // traffic and utility history: each machine's traffic totals restart when it loads (issue #590)
             "statistics.chronicle", // the events marked on charts and the year in review: of this machine's municipality (#672, #655)
             "statistics.session", // where this machine's last session of play began, for the summary on loading (#804)
+            "statistics.growth", // the timelapse of the city: of this machine's own record (#712)
+            "tutorial.run", // the tutorial this machine's player was playing, and its step (#642)
         };
 
         /// <summary>The hash round of a hash turn (the session's hash turns are those where (turn + 1) is a multiple of the interval).</summary>
@@ -157,7 +159,9 @@ namespace OpenSquare.Core.Multiplayer
     /// the same hashes (#372). A star game: the server, always. A mesh: the
     /// largest group of equal hashes; a tie goes to the group with the
     /// coordinator (so in a two-player game the coordinator wins), and
-    /// failing that to the group with the lowest player number.
+    /// failing that to the group with the lowest player number. Which hashes
+    /// count, and when a mesh may judge before everyone reported, is the
+    /// tracker's (<see cref="DesyncTracker"/>, #1056).
     /// </summary>
     public static class DesyncJudge
     {

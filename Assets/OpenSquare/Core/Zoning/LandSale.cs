@@ -31,7 +31,7 @@ namespace OpenSquare.Core.Zoning
             {
                 Kind = Decisions.SellLand,
                 Title = "Sell a municipal building with {0} homes for {1}",
-                TitleArgs = new object[] { Math.Max(0, homes), MunicipalBudget.Money(priceCents) },
+                TitleArgs = new object[] { Math.Max(0, homes), LocalText.Money(priceCents) },
                 CostCents = Math.Max(0, priceCents),
                 HasLocation = true,
                 Location = at,

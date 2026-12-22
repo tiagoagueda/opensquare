@@ -153,6 +153,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void ActionsChangeTheReplayTheSameWayEveryTime()
         {
             (_, List<SaveChunk> snapshot) = City();

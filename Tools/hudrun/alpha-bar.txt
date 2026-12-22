@@ -1,0 +1,64 @@
+# Issue #975, the alpha bar's third item (#848): a new player draws a road to the outside, zones homes, shops and
+# industry, and sees the town grow in the first ten minutes, from the HUD only.
+# A fresh profile and the new-game page as a new player finds it: nothing on it is changed (the default mode, difficulty,
+# pace and construction speed), and time runs at normal speed (1x) throughout.
+# Played and judged by Tools\hudrun\alpha-bar.ps1, against a release build before a tag (docs/CI.md, "Alpha bar run"):
+#   Tools\hudrun\alpha-bar.ps1 -Player <release player folder>\OpenSquare.exe
+# The script itself never fails on growth: its last steps write the residents and the plots built, and alpha-bar.ps1
+# compares them with its thresholds and reads the player log for errors.
+# Points: metres from the start point. On the default map the highway passes x -192 at z 600 (as in normal-heat.txt).
+wait 3
+note The new-game page as it opens on a fresh profile: start at once
+press newgame.start
+waitcity
+note Time at normal speed (1x), as the top bar's first speed button gives (it also starts a paused city)
+press status.speed.1
+economy
+
+note The road to the outside: a local street east from the highway along z 600, turning north at 300 to z 850,
+note then east to 650. Three stretches between junctions and corners, one for each kind of zone.
+tool road.straight
+option road.preset.core.local-street
+camera 230 725 1100 0
+click -192 600
+click 300 600
+click 300 850
+click 650 850
+rclick 650 850
+key Escape
+economy
+
+note Homes along the street from the highway (a click on the road zones both sides of that stretch)
+tool zoning.zone.residential_low
+tool zoning.shape.strip
+click 50 600
+key Escape
+expect-zone 50 625 residential_low
+
+note Shops along the stretch going north
+tool zoning.zone.commercial
+tool zoning.shape.strip
+click 300 725
+key Escape
+expect-zone 325 725 commercial
+
+note Light industry along the stretch at z 850
+tool zoning.zone.industrial_light
+tool zoning.shape.strip
+click 475 850
+key Escape
+expect-zone 475 875 industrial_light
+camera 230 725 1100 0
+shot alpha-bar-zoned.png
+
+note Ten minutes at normal speed, as a new player would wait and watch
+wait 600
+
+note What grew. wait-people 0 never fails: it writes the residents, which alpha-bar.ps1 compares with its threshold;
+note plots writes the plots built on the zoned land by zone, which it adds up
+economy
+wait-people 0 1
+plots 230 725 600
+camera 230 725 1100 0
+shot alpha-bar.png
+quit

@@ -336,6 +336,30 @@ namespace OpenSquare.Core.Farming
             for (int i = FirstOf(farmId); i < m_Fields.Count && m_Fields[i].FarmId == farmId; i++) yield return m_Fields[i];
         }
 
+        /// <summary>
+        /// The field under a point, or false for none (issue #681): a scan of the fields' boxes, then the field's own
+        /// oriented rectangle. For a click, not for every frame: fields number in the low thousands.
+        /// </summary>
+        public bool TryGetAt(float x, float z, out FarmField field)
+        {
+            foreach (FarmField f in m_Fields)
+            {
+                LayerArea box = f.Bounds;
+                if (x < box.MinX || x > box.MaxX || z < box.MinZ || z > box.MaxZ) continue;
+                float fl = (float)Math.Sqrt(f.ForwardX * f.ForwardX + f.ForwardZ * f.ForwardZ);
+                float fx = fl > 0f ? f.ForwardX / fl : 0f, fz = fl > 0f ? f.ForwardZ / fl : 1f;
+                float dx = x - f.X, dz = z - f.Z;
+                float along = dx * fx + dz * fz; // towards the street: the field's depth
+                float across = -dx * fz + dz * fx; // along the street: its width
+                if (Math.Abs(along) > f.HalfDepth || Math.Abs(across) > f.HalfWidth) continue;
+                field = f;
+                return true;
+            }
+
+            field = default;
+            return false;
+        }
+
         // Field ids are farm id * 4 + strip, so a farm's fields are together in id order.
         int FirstOf(ulong farmId)
         {

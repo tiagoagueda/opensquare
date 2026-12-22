@@ -167,6 +167,14 @@ namespace OpenSquare.Core.Roads
         public static bool Nearer(float distance, int key, float bestDistance, int bestKey, bool hasBest) =>
             !hasBest || distance < bestDistance || (distance == bestDistance && key < bestKey);
 
+        /// <summary>
+        /// As <see cref="Nearer(float, int, float, int, bool)"/> with a key every machine agrees on,
+        /// such as a persistent id (#1017): ties are exact and common (every point on the outer
+        /// side of a bend is as near to both segments' shared end), so the key decides which one a command means.
+        /// </summary>
+        public static bool Nearer(float distance, ulong key, float bestDistance, ulong bestKey, bool hasBest) =>
+            !hasBest || distance < bestDistance || (distance == bestDistance && key < bestKey);
+
         static bool Meets(in Box b, float minX, float minZ, float maxX, float maxZ) =>
             b.Bad || (b.MinX <= maxX && minX <= b.MaxX && b.MinZ <= maxZ && minZ <= b.MaxZ);
 

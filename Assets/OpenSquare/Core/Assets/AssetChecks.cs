@@ -128,6 +128,7 @@ namespace OpenSquare.Core.Assets
             CheckDates(asset, Add);
             CheckAnimation(asset, model, Add);
             CheckSeason(asset, Add);
+            CheckSections(asset, model, Add);
 
             // The model itself.
             if (model == null)
@@ -374,13 +375,15 @@ namespace OpenSquare.Core.Assets
         /// <summary>Narrowest and widest track gauges a rail vehicle may run on, mm (the rail presets' range).</summary>
         public const int MinGaugeMm = 600, MaxGaugeMm = 1700;
         public const double MaxBrakingMs2 = 12;
+        /// <summary>The range a rail vehicle's tightest curve (<c>min_curve_radius_m</c>, #1258) is checked against, metres.</summary>
+        public const double MinCurveRadiusMetres = 5, MaxCurveRadiusMetres = 2000;
 
         static void CheckVehicleSpec(AssetDefinition asset, VehicleSpec s, Action<CheckSeverity, string, string> add)
         {
             double[] amounts =
             {
-                s.Seats, s.Standing, s.WheelchairSpaces, s.Crew, s.CargoCubicMetres, s.Doors, s.BoardingSeconds, s.LoadingMinutes, s.MaxUnits, s.GaugeMm, s.Cabs, s.SecondGaugeMm, s.TrainCars, s.EndCars,
-                s.AccelerationMs2, s.BrakingMs2, s.EmergencyBrakingMs2, s.PowerKw, s.EmptyMassTonnes, s.GrossMassTonnes, s.Axles, s.TurningRadiusMetres, s.MaxGradientPercent,
+                s.Seats, s.Standing, s.WheelchairSpaces, s.Crew, s.CargoCubicMetres, s.Doors, s.BoardingSeconds, s.LoadingMinutes, s.MaxUnits, s.GaugeMm == Rail.TrackGauges.Unset ? 0 : s.GaugeMm, s.Cabs, s.SecondGaugeMm, s.TrainCars, s.EndCars,
+                s.AccelerationMs2, s.BrakingMs2, s.EmergencyBrakingMs2, s.PowerKw, s.EmptyMassTonnes, s.GrossMassTonnes, s.Axles, s.TurningRadiusMetres, s.MaxGradientPercent, s.MinCurveRadiusMetres,
                 s.PrimaryPerKm, s.PrimaryRangeKm, s.SecondaryPerKm, s.SecondaryRangeKm, s.Co2GramsPerKm, s.NoxGramsPerKm, s.ParticulatesMgPerKm, s.NoiseDb,
                 s.PriceEuros, s.LifeYears, s.LifeKm, s.DepreciationPercentPerYear, s.ResidualPercent, s.MaintenanceEurosPerKm, s.MaintenanceEurosPerYear,
                 s.MaintenanceGrowthPercentPerYear, s.MdbfKm, s.WearPercentPerYear, s.WearPercentPer100kKm,
@@ -428,11 +431,11 @@ namespace OpenSquare.Core.Assets
                 add(CheckSeverity.Warning, "vehicle-performance", T("A vehicle needs an empty and a gross mass, the gross mass at least the empty one."));
             }
 
-            if (asset.Mode == VehicleMode.Rail && (s.GaugeMm < MinGaugeMm || s.GaugeMm > MaxGaugeMm))
+            if (asset.Mode == VehicleMode.Rail && s.RunningGear != RunningGear.CentralRail && (s.GaugeMm < MinGaugeMm || s.GaugeMm > MaxGaugeMm))
             {
                 add(CheckSeverity.Warning, "vehicle-performance", T("A rail vehicle needs a track gauge between {0} and {1} mm, such as 1435 (standard) or 1000 (metre gauge).", MinGaugeMm, MaxGaugeMm));
             }
-            else if (asset.Mode != VehicleMode.Rail && s.GaugeMm != 0)
+            else if (asset.Mode != VehicleMode.Rail && Rail.TrackGauges.IsSet(s.GaugeMm))
             {
                 add(CheckSeverity.Warning, "vehicle-performance", T("Only rail vehicles have a track gauge."));
             }
@@ -440,9 +443,26 @@ namespace OpenSquare.Core.Assets
             if (asset.Mode == VehicleMode.Rail
                 ? s.SecondGaugeMm != 0 && (s.SecondGaugeMm < MinGaugeMm || s.SecondGaugeMm > MaxGaugeMm || s.SecondGaugeMm == s.GaugeMm)
                 : s.SecondGaugeMm != 0 || s.PowerSystems.Length > 0 || s.LineKind.Length > 0 || s.TrainCars > 0 || s.EndCars > 0 || s.MiddleCar.Length > 0 || s.RackOnly || s.PushesUphill || s.PushPull ||
-                  s.Formation.Length > 0 || s.Coupler.Length > 0 || s.TiltMaxDegrees != 0 || s.Articulated)
+                  s.Formation.Length > 0 || s.Coupler.Length > 0 || s.TiltMaxDegrees != 0 || s.Articulated || s.TramTrain)
             {
                 add(CheckSeverity.Warning, "vehicle-performance", T("Only rail vehicles have a second gauge, power systems, a line kind or a train formation; a second gauge is another gauge between {0} and {1} mm.", MinGaugeMm, MaxGaugeMm));
+            }
+
+            // A rail vehicle's tightest curve (#1258): a tram's lines are refused through tighter corners.
+            if (asset.Mode != VehicleMode.Rail && s.MinCurveRadiusMetres != 0)
+            {
+                add(CheckSeverity.Warning, "vehicle-performance", T("Only rail vehicles have a tightest curve (min_curve_radius_m); road vehicles give their turning radius."));
+            }
+            else if (asset.Mode == VehicleMode.Rail && s.MinCurveRadiusMetres != 0 &&
+                     (s.MinCurveRadiusMetres < MinCurveRadiusMetres || s.MinCurveRadiusMetres > MaxCurveRadiusMetres))
+            {
+                // TRANSLATORS: An asset check. min_curve_radius_m is a file key: keep it as it is. {0} and {1} are metres.
+                add(CheckSeverity.Warning, "vehicle-performance", T("A rail vehicle's tightest curve (min_curve_radius_m) should be between {0} and {1} m: a Lisbon tram takes about 10 m, a modern tram 18 to 25 m.",
+                    MinCurveRadiusMetres, MaxCurveRadiusMetres));
+            }
+            else if (asset.Mode == VehicleMode.Rail && asset.Role == "tram" && s.MinCurveRadiusMetres == 0)
+            {
+                add(CheckSeverity.Info, "vehicle-performance", T("A tram should give its tightest curve (min_curve_radius_m), so its lines keep off street corners it cannot take."));
             }
 
             if (s.SystemId.Length > 0)
@@ -556,6 +576,68 @@ namespace OpenSquare.Core.Assets
             }
         }
 
+        /// <summary>How far a section's body may stop short of its joint, or a bogie or joint lie beyond the vehicle's end, metres.</summary>
+        const double SectionReach = 1.0;
+
+        /// <summary>
+        /// An articulated vehicle's table (#1330, <see cref="VehicleSections"/>) and its model agree: a
+        /// <c>section-N</c> node for each section, reaching its joints, the joints and bogies within the
+        /// vehicle, bellows at joints it has, and nothing left outside the sections.
+        /// </summary>
+        static void CheckSections(AssetDefinition asset, GltfInfo model, Action<CheckSeverity, string, string> add)
+        {
+            VehicleSections s = asset.Type == BuildingType.Vehicle ? asset.Spec.Sections : null;
+            if (s == null)
+            {
+                // TRANSLATORS: An asset check. section-N is a node name and [vehicle_sections] a file table: keep them as they are.
+                if (model != null && model.Sections.Count > 1) add(CheckSeverity.Warning, "vehicle-sections", T("The model has section-N nodes but the asset no [vehicle_sections] table: it is drawn as one rigid piece."));
+                return;
+            }
+
+            double half = asset.DepthMetres * 0.5 + SectionReach;
+            if (s.Joints.Concat(s.Carried.SelectMany(c => c)).Any(z => Math.Abs(z) > half))
+            {
+                add(CheckSeverity.Error, "vehicle-sections", T("A joint or bogie in [vehicle_sections] is beyond the vehicle's ends."));
+            }
+
+            if (model == null || s.Count == 1) return;
+            double metres = AssetDefinition.UnitsToMetres(asset.Units);
+            for (int i = 0; i < s.Count; i++)
+            {
+                if (!model.Sections.TryGetValue(i + 1, out Bounds3 b) || b.IsEmpty)
+                {
+                    // TRANSLATORS: An asset check. section-{0} is a node name ({0} a number) and [vehicle_sections] a file table: keep them as they are; {1} is how many sections the table lists.
+                    add(CheckSeverity.Error, "vehicle-sections", T("The model has no mesh in a node named section-{0}: [vehicle_sections] lists {1} sections.", i + 1, s.Count));
+                    continue;
+                }
+
+                b = b.Scaled(metres);
+                if ((i > 0 && (b.MaxZ < s.Joints[i - 1] - SectionReach || b.CentreZ > s.Joints[i - 1])) ||
+                    (i < s.Count - 1 && (b.MinZ > s.Joints[i] + SectionReach || b.CentreZ < s.Joints[i])))
+                {
+                    // TRANSLATORS: An asset check. section-{0} is a node name, {0} a number: keep it as it is; +Z is the axis the front points along.
+                    add(CheckSeverity.Error, "vehicle-sections", T("The node section-{0} does not reach its joint: sections are numbered from the front (+Z), and modelled straight, where they belong in the vehicle.", i + 1));
+                }
+            }
+
+            if (model.Sections.Keys.Any(n => n > s.Count))
+            {
+                // TRANSLATORS: An asset check. section-N is a node name and [vehicle_sections] a file table: keep them as they are; {0} is a number.
+                add(CheckSeverity.Error, "vehicle-sections", T("The model has more section-N nodes than the {0} sections of [vehicle_sections].", s.Count));
+            }
+
+            if (model.Bellows.Any(n => n >= s.Count))
+            {
+                add(CheckSeverity.Error, "vehicle-sections", T("The model has bellows-N nodes for a joint the vehicle does not have: bellows-1 is between sections 1 and 2."));
+            }
+
+            if (model.MeshesOutsideSections > 0)
+            {
+                // TRANSLATORS: An asset check. section-N and bellows-N are node names: keep them as they are; {0} is how many meshes.
+                add(CheckSeverity.Warning, "vehicle-sections", T("Meshes outside every section-N and bellows-N node do not bend with the vehicle: {0} of them.", model.MeshesOutsideSections));
+            }
+        }
+
         static void CheckSource(EnergySource source, double perKm, double rangeKm, bool mayDrawNothing, Action<CheckSeverity, string, string> add)
         {
             if (source == EnergySource.None || VehicleSpec.UnitOf(source) == EnergyUnit.None)
@@ -662,6 +744,16 @@ namespace OpenSquare.Core.Assets
                 else if (!asset.Unique)
                 {
                     add(CheckSeverity.Warning, "location", T("An asset with a real-world location stands for one real thing; make it unique so it is not placed twice."));
+                }
+
+                // Issue #977: the located assets it stands in for, each named by its full id.
+                foreach (string named in l.StandsInFor)
+                {
+                    if (!IsFullId(named))
+                    {
+                        // TRANSLATORS: an asset check; stands_in_for is a key in the asset file, kept as written; {0} is what the file gives.
+                        add(CheckSeverity.Error, "stands-in", T("stands_in_for names assets by their full id, package and asset: \"{0}\" is not one.", named));
+                    }
                 }
             }
 
@@ -855,6 +947,55 @@ namespace OpenSquare.Core.Assets
             ModelUnits.Feet => T("feet"),
             _ => T("metres"),
         };
+
+        /// <summary>Whether a text is a full asset id, &lt;package id&gt;/&lt;asset id&gt;, both parts given.</summary>
+        public static bool IsFullId(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return false;
+            int slash = id.IndexOf('/');
+            return slash > 0 && slash < id.Length - 1 && id.IndexOf('/', slash + 1) < 0 && id.Trim() == id;
+        }
+
+        /// <summary>
+        /// The checks of an asset's <c>stands_in_for</c> that need the other
+        /// packages (issue #977): each asset it names, when loaded
+        /// (<paramref name="find"/> gives its definition by full id, null when
+        /// it is not), must be a located asset, not itself; and a warning when
+        /// the two stand more than <see cref="AssetLocation.StandInWarnMetres"/>
+        /// apart. An asset not loaded is fine: there is nothing to stand in for.
+        /// </summary>
+        public static List<CheckResult> StandIns(AssetDefinition asset, string fullId, Func<string, AssetDefinition> find)
+        {
+            var results = new List<CheckResult>();
+            AssetLocation l = asset?.Location;
+            if (l == null || find == null) return results;
+            foreach (string named in l.StandsInFor)
+            {
+                if (named == fullId)
+                {
+                    results.Add(new CheckResult(CheckSeverity.Error, "stands-in", T("An asset cannot stand in for itself.")));
+                    continue;
+                }
+
+                AssetDefinition other = find(named);
+                if (other == null) continue;
+                if (other.Location == null || !other.Location.IsValid)
+                {
+                    // TRANSLATORS: an asset check; {0} is an asset's full id, such as core.landmarks-portugal/torre-vasco-da-gama.
+                    results.Add(new CheckResult(CheckSeverity.Error, "stands-in", T("{0} has no real-world location: only a located asset can be stood in for.", named)));
+                    continue;
+                }
+
+                double apart = l.IsValid ? l.MetresTo(other.Location) : 0;
+                if (apart > AssetLocation.StandInWarnMetres)
+                {
+                    // TRANSLATORS: an asset check; {0} is a distance such as "2,226 m", {1} an asset's full id.
+                    results.Add(new CheckResult(CheckSeverity.Warning, "stands-in", T("It stands {0} from {1}, which it stands in for. Is its location right?", Metres(apart), named)));
+                }
+            }
+
+            return results;
+        }
 
         static string T([Localised] string english) => Translations.T(english);
         static string T([Localised] string englishFormat, params object[] args) => Translations.T(englishFormat, args);

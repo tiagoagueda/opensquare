@@ -36,6 +36,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void ProductionCheckboxesUseTheSharedBuilder()
         {
             var exceptions = new List<string>();

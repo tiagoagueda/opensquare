@@ -65,7 +65,7 @@ namespace OpenSquare.Presentation.Traffic
         Material[] m_Materials;
         TrafficSim m_Sim;
         TrafficNetwork m_Network;
-        uint m_LaidTerrain;
+        readonly GroundWatch m_Ground = new GroundWatch();
         float m_NextLook;
         bool m_Sort;
 
@@ -125,8 +125,7 @@ namespace OpenSquare.Presentation.Traffic
                 if (sim.Network != m_Network)
                 {
                     m_Network = sim.Network;
-                    m_LaidTerrain = MapSession.Current?.DeltaRevision ?? 0;
-                    LayRibbons(m_Network);
+                    using (m_Ground.Watching(MapSession.Current)) LayRibbons(m_Network);
                 }
 
                 s_Flow.Reset(m_Network.Lanes.Count);
@@ -134,12 +133,11 @@ namespace OpenSquare.Presentation.Traffic
                 m_Sort = true;
             }
 
-            // The ribbons lie on the ground: laid again when disasters or terraforming move it (#838).
-            uint terrain = MapSession.Current?.DeltaRevision ?? 0;
-            if (terrain != m_LaidTerrain)
+            // The ribbons lie on the ground: laid again when disasters or terraforming move it (#838), where they read it (issue #1028).
+            TerrainMap map = MapSession.Current;
+            if (m_Ground.Moved(map))
             {
-                m_LaidTerrain = terrain;
-                LayRibbons(m_Network);
+                using (m_Ground.Watching(map)) LayRibbons(m_Network);
                 m_Sort = true;
             }
 
@@ -289,7 +287,7 @@ namespace OpenSquare.Presentation.Traffic
                 free *= sim.WeatherSpeedFactor;
             }
 
-            return math.max(0.5f, free);
+            return sim.FreeInCurves(agent, trav, math.max(0.5f, free)); // a tram in a curve goes as fast as it can (#1316)
         }
 
         /// <summary>One ribbon per drawn lane, in pieces of at most <see cref="Piece"/> metres; on the ground unless the lane is up on a viaduct.</summary>
@@ -322,8 +320,8 @@ namespace OpenSquare.Presentation.Traffic
                     int pieces = math.clamp((int)math.ceil(length / Piece), 1, 512);
                     for (int s = 0; s < pieces; s++)
                     {
-                        Vector3 p0 = OnGround(math.lerp(a, b, s / (float)pieces));
-                        Vector3 p1 = OnGround(math.lerp(a, b, (s + 1) / (float)pieces));
+                        Vector3 p0 = OnGround(math.lerp(a, b, s / (float)pieces), l.OnSurface);
+                        Vector3 p1 = OnGround(math.lerp(a, b, (s + 1) / (float)pieces), l.OnSurface);
                         m_Vertices.Add(p0 - right);
                         m_Vertices.Add(p1 - right);
                         m_Vertices.Add(p1 + right);
@@ -346,8 +344,9 @@ namespace OpenSquare.Presentation.Traffic
             m_Mesh.RecalculateBounds();
         }
 
-        static Vector3 OnGround(float3 p)
+        static Vector3 OnGround(float3 p, bool onSurface = false)
         {
+            if (onSurface) return (Vector3)TrafficPresenter.OnGround(p, true) + Vector3.up * Lift; // #1329
             float ground = MapSession.GroundHeight(p.x, p.z);
             float y = p.y - ground > RoadEngineering.ViaductFrom * 0.5f ? p.y : ground;
             return new Vector3(p.x, y + Lift, p.z);

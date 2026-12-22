@@ -31,21 +31,59 @@ namespace OpenSquare.Core.Politics
 
         public static event Action<PoliticsWorld> Started;
 
+        /// <summary>Why the saved politics could not be read at <see cref="Start"/> (it started afresh), or null.</summary>
+        public static string LoadError { get; private set; }
+
+        /// <summary>What the reader said when the saved politics could not be read (<see cref="LoadError"/>), or null.</summary>
+        public static string LoadErrorDetail { get; private set; }
+
+        static bool s_LoadErrorTold;
+
+        /// <summary>
+        /// The notice that a save's politics could not be read and started
+        /// afresh (issue #1095): a short title for the toast, and the reason
+        /// for mouse-over. True once after a <see cref="Start"/> that met
+        /// <see cref="LoadError"/>; false when the politics were read, or the
+        /// player has been told already.
+        /// </summary>
+        public static bool TakeLoadNotice(out LocalText title, out LocalText reason)
+        {
+            title = reason = default;
+            if (LoadError == null || s_LoadErrorTold) return false;
+            s_LoadErrorTold = true;
+            title = new LocalText("Politics started afresh");
+            // TRANSLATORS: shown on mouse-over of the "Politics started afresh" notice after loading a save; {0} is the technical reason, which may be in English.
+            reason = new LocalText("The saved politics could not be read ({0}). Parties, elections and proposals start again.", LoadErrorDetail ?? string.Empty);
+            return true;
+        }
+
         public static PoliticsWorld Start(IPoliticalRules rules, uint seed, long calendarMs)
         {
+            LoadError = null;
+            LoadErrorDetail = null;
+            s_LoadErrorTold = false;
+            PoliticsWorld loaded = null;
             if (PendingLoad != null)
             {
-                using (var reader = new System.IO.BinaryReader(new System.IO.MemoryStream(PendingLoad)))
-                {
-                    Current = PoliticsWorld.Read(reader, rules, Services);
-                }
-
+                // The bytes are a save's, perhaps another player's: read as hostile, and a failure is dropped
+                // for good (never retried each tick) with politics starting afresh (#1071, F55).
+                byte[] bytes = PendingLoad;
                 PendingLoad = null;
+                try
+                {
+                    using (var reader = new Saving.BoundedBinaryReader(new System.IO.MemoryStream(bytes)))
+                    {
+                        loaded = PoliticsWorld.Read(reader, rules, Services);
+                    }
+                }
+                catch (Exception e) when (!(e is OutOfMemoryException))
+                {
+                    LoadError = $"The saved politics could not be read ({e.Message}); politics starts afresh.";
+                    LoadErrorDetail = e.Message;
+                }
             }
-            else
-            {
-                Current = new PoliticsWorld(rules, Services, seed, calendarMs, Setup);
-            }
+
+            Current = loaded ?? new PoliticsWorld(rules, Services, seed, calendarMs, Setup);
 
             Started?.Invoke(Current);
             return Current;
@@ -92,6 +130,9 @@ namespace OpenSquare.Core.Politics
         public static void Reset()
         {
             Current = null;
+            LoadError = null;
+            LoadErrorDetail = null;
+            s_LoadErrorTold = false;
             PendingLoad = null;
             Services = new PoliticsServices();
             Setup = new PoliticsSetup();

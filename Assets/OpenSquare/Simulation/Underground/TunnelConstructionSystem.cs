@@ -93,9 +93,7 @@ namespace OpenSquare.Simulation.Underground
         {
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>(), ComponentType.ReadWrite<RoadTunnel>());
             using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
-            var sorted = new List<Entity>(entities.Length);
-            foreach (Entity e in entities) sorted.Add(e);
-            sorted.Sort((a, b) => a.Index.CompareTo(b.Index));
+            List<Entity> sorted = UndergroundIndex.InOrder(em, entities); // persistent ids: the same on every machine (#1077)
 
             int opened = 0;
             float3? at = null;

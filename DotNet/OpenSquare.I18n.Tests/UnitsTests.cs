@@ -39,13 +39,15 @@ namespace OpenSquare.I18n.Tests
             rel.EndsWith("Console.cs", StringComparison.Ordinal) || rel.EndsWith("ConsoleCommands.cs", StringComparison.Ordinal) ||
             rel.EndsWith("/AssetChecks.cs", StringComparison.Ordinal) ||
             rel.EndsWith("/UI/Hud/HudScript.cs", StringComparison.Ordinal) || rel.EndsWith("/UI/Hud/HudScript.Checks.cs", StringComparison.Ordinal) ||
-            rel.EndsWith("/UI/Hud/HudScript.Disasters.cs", StringComparison.Ordinal);
+            rel.EndsWith("/UI/Hud/HudScript.Disasters.cs", StringComparison.Ordinal) ||
+            rel.Contains("/UI/NetworkAudit", StringComparison.Ordinal) || // the network audit's report and shot names (#1098)
+            rel.EndsWith("/UI/JunctionGrid.cs", StringComparison.Ordinal); // the junction test grid's log and cell names (#1122)
 
         static readonly Regex s_SameInBoth = new Regex(@"[µμ]g/m³|W/m²", RegexOptions.Compiled);
 
         static bool HasUnit(string text) => text != null && s_Unit.IsMatch(s_SameInBoth.Replace(text, string.Empty));
 
-        static readonly string Root = Program.FindRoot(Directory.GetCurrentDirectory());
+        static readonly string s_Root = RepositoryScan.Root;
 
         static bool Ignored(string[] lines, int line) =>
             new[] { line, line - 1 }.Any(n => n >= 1 && n <= lines.Length && lines[n - 1].Contains(Ignore, StringComparison.Ordinal));
@@ -71,19 +73,18 @@ namespace OpenSquare.I18n.Tests
         [Test]
         public void NoTranslatedTextWritesItsOwnUnit()
         {
-            var scanner = new StringScanner(Root);
-            foreach (string file in StringScanner.GameSources(Root)) scanner.AddFile(file);
-            scanner.Scan();
-            Assert.That(scanner.Texts.Count, Is.GreaterThan(1000), "the game's texts were found");
+            // The code's texts; the packages' own (toml files) keep their units.
+            List<FoundText> texts = RepositoryScan.Value.Texts.Where(t => t.File.EndsWith(".cs", StringComparison.Ordinal)).ToList();
+            Assert.That(texts.Count, Is.GreaterThan(1000), "the game's texts were found");
 
             var lines = new Dictionary<string, string[]>();
             var bad = new List<string>();
-            foreach (FoundText text in scanner.Texts)
+            foreach (FoundText text in texts)
             {
                 if (text.Context == "unit" || KeepsMetric("/" + text.File) || !(HasUnit(text.Id) || HasUnit(text.IdPlural))) continue;
                 if (!lines.TryGetValue(text.File, out string[] source))
                 {
-                    lines[text.File] = source = File.ReadAllLines(Path.Combine(Root, text.File));
+                    lines[text.File] = source = File.ReadAllLines(Path.Combine(s_Root, text.File));
                 }
 
                 if (!Ignored(source, text.Line)) bad.Add($"{text.File}:{text.Line}: \"{text.Id}\"");
@@ -98,9 +99,9 @@ namespace OpenSquare.I18n.Tests
         {
             var bad = new List<string>();
             int files = 0;
-            foreach (string file in StringScanner.GameSources(Root))
+            foreach (string file in StringScanner.GameSources(s_Root))
             {
-                string rel = file.Substring(Root.Length).Replace('\\', '/').TrimStart('/');
+                string rel = file.Substring(s_Root.Length).Replace('\\', '/').TrimStart('/');
                 bool screen = rel.StartsWith("Assets/OpenSquare/UI/", StringComparison.Ordinal) ||
                               rel.StartsWith("Assets/OpenSquare/Presentation/", StringComparison.Ordinal);
                 if (!screen || KeepsMetric("/" + rel)) continue;

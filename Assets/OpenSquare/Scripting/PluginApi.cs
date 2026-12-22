@@ -181,6 +181,7 @@ namespace OpenSquare.Scripting
             Register("fees", _ => PluginQueries.Fees(EconomySession.Current?.Budget));
             Register("loans", _ => PluginQueries.Loans(EconomySession.Current?.Budget));
             Register("policies", _ => PluginQueries.Policies(PolicySession.Book));
+            Register("career", _ => CareerSystem.Query(RulesQueries.IsUnlocked));
             Register("actor", q => PluginQueries.Actor(GovernanceSession.GovernmentOf(q.Sandbox.Actor), q.Sandbox.Actor));
             Register("permissions", q => q.Sandbox.Actor == GovernanceActors.Rules
                 ? Permissions.Builtin.Cast<object>().ToList()
@@ -280,10 +281,45 @@ namespace OpenSquare.Scripting
     public static class ScriptCommandGate
     {
         /// <summary>The command <paramref name="name"/> with <paramref name="args"/> would build, or false with why not.</summary>
-        public static bool TryPrepare(LuaSandbox sandbox, string name, LuaTable args, out ISimCommand command, out string error)
+        public static bool TryPrepare(LuaSandbox sandbox, string name, LuaTable args, out ISimCommand command, out string error) =>
+            TryPrepare(sandbox, name, args, out command, out error, countPosts: true);
+
+        /// <summary>The most notifications a plugin may post in one tick (#1065): its strings leave the Lua state, so the memory cap does not count them.</summary>
+        public const int MaxPostsPerTick = 20;
+
+        sealed class PostCount
+        {
+            public ulong Tick = ulong.MaxValue;
+            public int Posts;
+        }
+
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<LuaSandbox, PostCount> s_Posts =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<LuaSandbox, PostCount>();
+
+        /// <summary>True when a plugin has used up its notifications for this tick; counts this one otherwise.</summary>
+        static bool PostsUsedUp(LuaSandbox sandbox)
+        {
+            PostCount c = s_Posts.GetOrCreateValue(sandbox);
+            if (c.Tick != sandbox.Tick)
+            {
+                c.Tick = sandbox.Tick;
+                c.Posts = 0;
+            }
+
+            return ++c.Posts > MaxPostsPerTick;
+        }
+
+        static bool TryPrepare(LuaSandbox sandbox, string name, LuaTable args, out ISimCommand command, out string error, bool countPosts)
         {
             if (!ScriptCommands.TryCreate(name, new ScriptArgs(args, name, sandbox.Caller), out command, out error))
             {
+                return false;
+            }
+
+            if (countPosts && sandbox.Caller == ScriptCaller.Plugin && command is PostNotificationCommand && PostsUsedUp(sandbox))
+            {
+                error = $"{name}: a plugin may post at most {MaxPostsPerTick} notifications in one tick";
+                command = null;
                 return false;
             }
 
@@ -321,7 +357,7 @@ namespace OpenSquare.Scripting
         /// </summary>
         public static bool Can(LuaSandbox sandbox, string name, LuaTable args, out string reason)
         {
-            if (!TryPrepare(sandbox, name, args, out ISimCommand command, out reason))
+            if (!TryPrepare(sandbox, name, args, out ISimCommand command, out reason, countPosts: false))
             {
                 return false;
             }

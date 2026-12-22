@@ -242,6 +242,8 @@ namespace OpenSquare.Tests
             Assert.That(most, Is.LessThanOrEqualTo(4 + 6), "no more planes than stands and a few on their way");
             foreach (FlightPhase phase in Enum.GetValues(typeof(FlightPhase)).Cast<FlightPhase>())
             {
+                // Holding stacks and go-arounds need a busy or blocked runway: ArrivalHoldingTests.
+                if (phase == FlightPhase.Stack || phase == FlightPhase.GoAround) continue;
                 Assert.That(seenPhases, Has.Member(phase));
             }
 

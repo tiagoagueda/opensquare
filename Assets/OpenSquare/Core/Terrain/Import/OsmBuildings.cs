@@ -370,7 +370,7 @@ namespace OpenSquare.Core.Terrain.Import
         public static string OverpassQuery(double west, double south, double east, double north)
         {
             string box = string.Format(CultureInfo.InvariantCulture, "({0:0.#####},{1:0.#####},{2:0.#####},{3:0.#####})", south, west, north, east);
-            return "[timeout:300][maxsize:1073741824];(" +
+            return OverpassBudget.Header(OverpassBudget.SquareSeconds, OverpassBudget.SquareBytes) + "(" +
                    $"way[\"building\"]{box};relation[\"building\"][\"type\"=\"multipolygon\"]{box};" +
                    ");out geom;";
         }

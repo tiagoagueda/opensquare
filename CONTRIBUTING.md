@@ -56,6 +56,22 @@ merged, however good it is.
    git config merge.unityyamlmerge.driver "'<path to Unity>/Editor/Data/Tools/UnityYAMLMerge' merge -p %O %B %A %A"
    ```
 
+**What to install.** Only the first three are needed to change the game;
+the rest are for the tools named.
+
+| Tool | Version | What needs it |
+|---|---|---|
+| [Git](https://git-scm.com) and [Git LFS](https://git-lfs.com) | any recent | everything (models, libraries and pictures are LFS files) |
+| Unity | the editor in `ProjectSettings/ProjectVersion.txt` (6000.3.29f1), with the Linux, Windows and Mac *Mono* build support modules | playing from the editor, the edit-mode and play-mode tests, players |
+| .NET SDK | 10 or later (`global.json` allows later feature bands; one SDK serves the plain tests, the string tools, `ossign` and the report relay) | `dotnet test DotNet/OpenSquare.Pure.sln`, the translation template, `Tools/ci/check.sh` |
+| Python | 3.11 or later | the asset generators, `Tools/ci/*.py`, the website, `check.sh` |
+| [uv](https://docs.astral.sh/uv/) | any recent | the Python tools' libraries (`uv run --extra audio ...`, see `pyproject.toml`) and the static checks when they are not installed |
+| Blender | 4.2 or later | the wiki's and the asset pictures' renders (`Tools/wiki`, `Tools/assets/render_pictures.py`) |
+| ffmpeg, numpy | numpy from `uv.lock` | the sounds (`Tools/audio`); their versions decide the bytes |
+| Pillow, rsvg-convert (librsvg) | Pillow from `uv.lock` | the icons and the brand pictures (`Tools/icon`, `Tools/brand`) |
+| Visual Studio C++ build tools (x64 workload) | 2022 or later | a Windows player: without them the player keeps the shortcut hang (`Assets/OpenSquare/Editor/WindowsPlayerExecutable.cs`) |
+| ruff, shellcheck, actionlint, gitleaks; PSScriptAnalyzer on Windows | `Tools/ci/lint.in`, `install-linters.sh` | the static checks of `Tools/ci/check.sh` (optional: it skips what it cannot find) |
+
 Keys and mouse are in [docs/COMMANDS.md](docs/COMMANDS.md); Ctrl+Shift+C opens
 the console and Ctrl+F3 the developer overlay. How the project was first
 brought up, before the editor had generated its settings, is in
@@ -73,7 +89,7 @@ Assets/OpenSquare/
   UI/            menu, HUD and panels
   AssetEditor/   the separate asset editor
   Editor/        editor tooling and the build entry points
-  Tests/         edit-mode tests
+  Tests/         edit-mode and play-mode tests
 Assets/StreamingAssets/
   Packages/      the game's own content, as packages
   Languages/     the translation template and the language files
@@ -96,7 +112,7 @@ dotnet run --project DotNet/OpenSquare.I18n -- extract
 dotnet test DotNet/OpenSquare.Pure.sln
 ```
 
-(.NET 8 SDK, no Unity needed) and commit the updated
+(.NET 10 SDK, no Unity needed) and commit the updated
 `Assets/StreamingAssets/Languages/opensquare.pot`.
 
 Change only the template. The game's translations (`<code>.po` beside it) are
@@ -128,6 +144,10 @@ Four layers, each its own assembly. References only point down:
 - **Randomness comes from `SimRandom`**, seeded by world seed, a stream id unique
   to your system, and the tick. Never use `UnityEngine.Random` or
   `System.Random` in the simulation.
+  `SimulationRulesTests` reads the sources and fails on the wall clock, the current
+  culture, unseeded random, ordering by `Entity.Index`, two streams with one id, the
+  interface writing a simulation static, or an assembly referencing one above it;
+  an exception goes in its allow-list with the reason.
 - **Prefer `ISystem` and Burst** for anything that touches many entities. A
   managed `SystemBase` is fine for glue code that runs rarely.
 
@@ -161,10 +181,18 @@ More detail in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - Write commit messages in the imperative: "Add lane graph", not "Added".
 - Keep pull requests to one change. Include a short note on how you tested it
   and, for anything visible, a screenshot or clip.
+  The pull request form lists what a reviewer looks for.
 - Do not commit `Library/`, `Temp/`, `UserSettings/` or IDE files; `.gitignore`
   covers them.
 - Binary files go through Git LFS automatically via `.gitattributes`. If you add
   a new binary type, add it there too.
+- Before you push, run `Tools/ci/check.sh` (`Tools\ci\check.ps1` on Windows): it
+  does what CI's Unity-free job does and ends with a summary
+  ([docs/CI.md](docs/CI.md), "Checking a change"); `--jobs 4` runs four checks
+  at once. Three checks fail on something
+  easily forgotten: the mirror's README, the translation template and the
+  generated packages. To run it before every push:
+  `git config core.hooksPath Tools/hooks`.
 - After changing `README.md`, run `python3 Tools/ci/github_readme.py` and
   commit `.github/README.md` with it: the mirror's README is generated from
   the root one, and CI fails when it is out of date.
@@ -177,6 +205,10 @@ the system and the log for you, is being set up
 ([#834](https://source.tiagoagueda.com/tiagoagueda/opensquare/issues/834)).
 Reports go to the maintainer first, who moves the real ones here (see
 [Tools/report-relay](Tools/report-relay/README.md)).
+
+**A security problem** (a package, save, plugin or multiplayer peer that
+can do more than it should) is not reported in a public issue: see
+[SECURITY.md](SECURITY.md) for the private ways and what the game trusts.
 
 With an account, open an issue here with: what you did, what you expected,
 what happened, your OS and GPU, and the `Player.log` (or `Editor.log`) if there

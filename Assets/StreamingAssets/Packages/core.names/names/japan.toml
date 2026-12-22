@@ -1,0 +1,40 @@
+# Japanese names (issue #774), in Latin letters, family name first as they are
+# said at home. Firms are a family or place name with a trade and the usual form of
+# company; districts are named for a place and a kind of area. Invented pairings of
+# common names, no one in particular.
+culture = "ja"
+
+# Resident names (issue #758): given and family names are drawn apart, so a household shares its family name.
+person_order = ["{family} {given}"]
+spouses_keep_names = false
+
+[patterns]
+person = ["{family} {given_m}", "{family} {given_f}", "{family} {given_m}", "{family} {given_f}"]
+firm = ["{family} {trade} Co.", "{place} {trade} Co.", "{family} {trade} K.K.", "{place} {family} {trade}", "{place} {trade} Kosan"]
+district = ["{place}-cho", "{place}-machi", "{place}-dori", "{place}-ku", "{place} {area}", "Shin-{place}", "Minami-{place}", "Kita-{place}"]
+
+[parts]
+family = [
+  "Sato", "Suzuki", "Takahashi", "Tanaka", "Watanabe", "Ito", "Yamamoto", "Nakamura",
+  "Kobayashi", "Kato", "Yoshida", "Yamada", "Sasaki", "Yamaguchi", "Matsumoto", "Inoue",
+  "Kimura", "Hayashi", "Shimizu", "Saito", "Mori", "Ikeda", "Hashimoto", "Ishikawa",
+]
+given_m = [
+  "Haruto", "Ren", "Sota", "Yuto", "Kenji", "Daiki", "Takumi", "Hiroshi",
+  "Akira", "Makoto", "Shota", "Riku", "Taro", "Kazuki", "Naoki", "Ryo",
+]
+given_f = [
+  "Yui", "Hina", "Sakura", "Aoi", "Rin", "Mio", "Yuki", "Haruka",
+  "Miyu", "Emi", "Kaori", "Akari", "Mai", "Nanami", "Chihiro", "Misaki",
+]
+trade = [
+  "Shoten", "Seikan", "Seisakusho", "Insatsu", "Kensetsu", "Unyu", "Denki", "Shokuhin",
+  "Zaimoku", "Seipan", "Kogyo", "Yakkyoku",
+]
+place = [
+  "Sakuragi", "Matsubara", "Takeyama", "Umegaoka", "Fujimi", "Kawabata", "Yamate", "Minatomi",
+  "Hikarigaoka", "Midorigaoka", "Asahi", "Aoba", "Izumi", "Shiroyama", "Hoshigaoka", "Kitazawa",
+]
+area = [
+  "Shotengai", "Danchi", "Koen", "Ekimae", "Nishi", "Higashi",
+]

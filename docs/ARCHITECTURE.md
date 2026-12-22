@@ -174,14 +174,17 @@ than the bytes left could hold is refused before anything is allocated.
 **A peer's values** (issue #500). No constructor runs on a decoded command,
 so the limits constructors keep (a brush radius, a count of trips, arrays
 that go together) are checked again. The game's codec sets
-`WireLimits.FiniteNumbersOnly`, which refuses NaN and infinities in a
-command's own number fields: floats, doubles, vectors and arrays of them.
-Bounds checks written as `x < min` are false for NaN. A field that means
-something by NaN or an infinity is marked `[AllowNonFinite]`:
+`WireLimits.FiniteNumbersOnly`, which refuses NaN and infinities in every
+float and double a command carries, at any depth: its own fields, vectors
+and arrays, and the numbers inside the game's classes and mixed structs it
+holds (issue #1070: a terraform brush's centre). Bounds checks written as
+`x < min` are false for NaN. A field that means something by NaN or an
+infinity is marked `[AllowNonFinite]`, and so is a field whose class keeps
+such numbers, which lets everything inside it through:
 `TriggerDisasterCommand.Severity` ("drawn"), `SetIntakeLevelCommand.Level`,
-`BuildWallCommand.Top`, `Foot` and `BandM`, and `TerraformCommand.Budget`.
-Numbers inside the game's own classes and mixed structs are left to their
-command. A command with limits of its own implements `IValidatedCommand`:
+`BuildWallCommand.Top`, `Foot` and `BandM`, `TerraformCommand.Budget`, and
+the buildings of `ImportOsmBuildingsCommand` (a height not tagged).
+A command with limits of its own implements `IValidatedCommand`:
 `Validate()` reads only its fields and returns why it is out of bounds, or
 null. `CommandCodec.Decode` refuses such a command, `Encode` refuses to send
 one, and `ApplyCommandsSystem` refuses one from any issuer before it applies.
@@ -232,7 +235,10 @@ Each system saves its own state through a `SaveSection` (see
 [SAVES.md](SAVES.md)). Entities that a save must refer to carry a
 `PersistentId` from a saved counter, so a city saves to the same bytes
 however its entity indices were shuffled, and `WorldSaver.StateHash` can
-compare two runs.
+compare two runs. Nothing that reaches saved state may be ordered or decided
+by `Entity.Index`, which differs between a host and a player who joined from
+a snapshot: road code orders and breaks ties by persistent id
+(`RoadNetworkEditor.OrderKey`, #1017).
 
 ## Presentation
 

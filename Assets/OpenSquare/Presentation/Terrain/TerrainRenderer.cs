@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using OpenSquare.Core.Rendering;
 using OpenSquare.Core.Terrain;
+using OpenSquare.Presentation.Rendering;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -14,9 +16,10 @@ namespace OpenSquare.Presentation.Terrain
     /// and rebuilt where layer 1 changes. Skirts hide cracks between levels.
     ///
     /// Below level 0 (the map's cells) come the detail levels (issue #128,
-    /// <see cref="TerrainDetailLevels"/>): -1, -2, -3 are 4, 2 and 1 m on an
-    /// 8 m map, 64 cells a chunk like the rest. A chunk splits into them only
-    /// where the detail layer has a tile finer than the chunk, so they cost
+    /// <see cref="TerrainDetailLevels"/>): -1, -2, -3, -4 are 4, 2, 1 and
+    /// 0.5 m on an 8 m map (issue #1083), 64 cells a chunk like the rest. A
+    /// chunk splits into them only where the detail layer has a block finer
+    /// than the chunk (issue #1084: a block, not a whole tile), so they cost
     /// nothing elsewhere. Every chunk adds the detail residuals at its
     /// vertices, so fine and coarse chunks agree on their shared vertices,
     /// and only chunks overlapping a change (detail included) are rebuilt.
@@ -80,8 +83,10 @@ namespace OpenSquare.Presentation.Terrain
         readonly List<int> m_Indices = new List<int>();
         float[] m_Heights = new float[0];
         float[] m_Coarse = new float[0];
+        float[] m_FloorScratch;
+        System.Func<float, float, float> m_CoarseHeight;
 
-        /// <summary>Levels below 0 down to 1 m, for this map's cell size.</summary>
+        /// <summary>Levels below 0 down to 0.5 m, for this map's cell size.</summary>
         int m_FineLevels;
 
         public int DrawnChunks => m_Draw.Count;
@@ -129,6 +134,7 @@ namespace OpenSquare.Presentation.Terrain
             }
 
             m_Map = null;
+            m_Changed.Clear();
             foreach (Chunk chunk in m_Chunks.Values)
             {
                 DestroyChunk(chunk);
@@ -218,34 +224,101 @@ namespace OpenSquare.Presentation.Terrain
             Destroy(m_WaterMaterial);
         }
 
-        void HandleTerrainChanged(float4 area)
+        /// <summary>The areas changed since the chunks over them were last thrown away (issue #1100).</summary>
+        readonly List<float4> m_Changed = new List<float4>();
+        readonly HashSet<ChunkKey> m_EvictSet = new HashSet<ChunkKey>();
+        float m_NextHeldRedraw;
+
+        /// <summary>While a city import's streets are coming, the ground under them is drawn again at most this often, seconds (issue #1100).</summary>
+        const float HeldRedrawSeconds = 2f;
+
+        /// <summary>The changes the chunks were thrown away for since this started (issue #1100: for the network audit), and the chunks.</summary>
+        public long ChangesApplied { get; private set; }
+        public long ChunksThrownAway { get; private set; }
+
+        // Noted, not acted on: a city import grades thousands of streets a second, each one a change, and each one
+        // looked through every cached chunk (issue #1100). The chunks are thrown away once a frame, before drawing.
+        void HandleTerrainChanged(float4 area) => m_Changed.Add(area);
+
+        /// <summary>
+        /// Throws away every chunk, at any level, that overlaps a change since the last frame: found level by
+        /// level from the change's extent (<see cref="GridSpan"/>), or by looking through the cached chunks when
+        /// that is fewer. While a city import's streets are still coming, at most every <see cref="HeldRedrawSeconds"/>,
+        /// so ground its batches keep grading is drawn again once in that time, not once a street.
+        /// </summary>
+        void ApplyChanges()
         {
-            // Throw away every chunk, at any level, that overlaps the change.
-            m_Evict.Clear();
-            foreach (KeyValuePair<ChunkKey, Chunk> pair in m_Chunks)
+            if (m_Changed.Count == 0) return;
+            if (Time.unscaledTime < m_NextHeldRedraw && ImportHolding()) return;
+            m_NextHeldRedraw = Time.unscaledTime + HeldRedrawSeconds;
+
+            m_EvictSet.Clear();
+            int top = m_Map.LevelCount - 1;
+            float2 origin = m_Map.Definition.Min;
+            foreach (float4 area in m_Changed)
             {
-                float4 b = ChunkBounds(pair.Key);
-                if (b.x <= area.z && b.z >= area.x && b.y <= area.w && b.w >= area.y)
+                if (m_Chunks.Count == 0) break;
+                for (int level = top; level >= -m_FineLevels; level--)
                 {
-                    m_Evict.Add(pair.Key);
+                    float size = ChunkCells * LevelSpacing(level);
+                    if (!GridSpan.Of(origin.x, size, ChunksX(level), area.x, area.z, out int x0, out int x1)) continue;
+                    if (!GridSpan.Of(origin.y, size, ChunksZ(level), area.y, area.w, out int z0, out int z1)) continue;
+                    if ((long)(x1 - x0 + 1) * (z1 - z0 + 1) > m_Chunks.Count)
+                    {
+                        // A change wider than the cache: look through the cache instead.
+                        foreach (ChunkKey key in m_Chunks.Keys)
+                        {
+                            if (key.Level == level && Overlaps(key, area)) m_EvictSet.Add(key);
+                        }
+
+                        continue;
+                    }
+
+                    for (int z = z0; z <= z1; z++)
+                    {
+                        for (int x = x0; x <= x1; x++)
+                        {
+                            var key = new ChunkKey(level, x, z);
+                            if (m_Chunks.ContainsKey(key) && Overlaps(key, area)) m_EvictSet.Add(key);
+                        }
+                    }
                 }
             }
 
-            foreach (ChunkKey key in m_Evict)
+            ChangesApplied += m_Changed.Count;
+            m_Changed.Clear();
+            foreach (ChunkKey key in m_EvictSet)
             {
                 DestroyChunk(m_Chunks[key]);
                 m_Chunks.Remove(key);
             }
+
+            ChunksThrownAway += m_EvictSet.Count;
+            m_EvictSet.Clear();
+        }
+
+        bool Overlaps(ChunkKey key, float4 area)
+        {
+            float4 b = ChunkBounds(key);
+            return b.x <= area.z && b.z >= area.x && b.y <= area.w && b.w >= area.y;
+        }
+
+        static bool ImportHolding()
+        {
+            Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+            return world != null && world.IsCreated && OpenSquare.Simulation.Roads.RoadImport.Holding(world.EntityManager);
         }
 
         void LateUpdate()
         {
+            using var timing = DrawTimings.Measure(DrawTimings.Terrain);
             Camera camera = Camera.main;
             if (m_Map == null || camera == null)
             {
                 return;
             }
 
+            ApplyChanges();
             Shader.SetGlobalFloat(TideLevelId, TideClock.SeaLevelNow(m_Map.Definition));
             SelectChunks(camera.transform.position);
             BuildMissing();
@@ -435,7 +508,7 @@ namespace OpenSquare.Presentation.Terrain
             foreach (ChunkKey key in m_Draw)
             {
                 Chunk chunk = m_Chunks[key];
-                if (chunk.Water != null)
+                if (chunk.Water != null && WaterView.Draws(WaterSurfaceKind.Grid))
                 {
                     Graphics.RenderMesh(waterParams, chunk.Water, 0, chunk.Matrix);
                 }
@@ -503,6 +576,9 @@ namespace OpenSquare.Presentation.Terrain
             // The detail layer on top, at every level, so shared vertices agree across levels.
             float2 corner = m_Map.Definition.Min + new float2(i0 - 1, j0 - 1) * spacing;
             float residual = TerrainDetailLevels.AddResiduals(m_Map.Detail, corner.x, corner.y, spacing, w, h, m_Heights);
+            // A chunk coarser than the detail under it never stands above a road graded into the ground (#1202).
+            m_CoarseHeight ??= (x, z) => m_Map.CoarseHeightAt(new float2(x, z));
+            residual += TerrainLevelFloor.Lower(m_Map.Detail, corner.x, corner.y, spacing, w, h, m_Heights, m_CoarseHeight, ref m_FloorScratch);
 
             m_Vertices.Clear();
             m_Normals.Clear();
@@ -735,6 +811,58 @@ namespace OpenSquare.Presentation.Terrain
         }
 
         /// <summary>
+        /// Takes the pond samples out of a block of water samples (w by h, from sample i0, j0), so the grid draws no
+        /// squares where <see cref="WaterPondRenderer"/> draws the pond to its outline (issue #1117). A sample goes
+        /// only where it is inside a pond and still at the pond's own level, so a flood over a pond is still drawn
+        /// by the grid. Returns whether any sample is left wet.
+        /// </summary>
+        bool MaskPonds(int level, int i0, int j0, int w, int h, float[] wet)
+        {
+            // Only the ponds that reach this block of samples (on a big map most are far away).
+            float2 lo = WaterSamplePosition(level, i0, j0), hi = WaterSamplePosition(level, i0 + w - 1, j0 + h - 1);
+            var ponds = new List<WaterPond>();
+            foreach (WaterPond candidate in m_Map.WaterPonds)
+            {
+                if (candidate.MaxX >= lo.x - 1f && candidate.MinX <= hi.x + 1f && candidate.MaxZ >= lo.y - 1f && candidate.MinZ <= hi.y + 1f) ponds.Add(candidate);
+            }
+
+            if (ponds.Count == 0) return true;
+            bool left = false;
+            for (int j = 0; j < h; j++)
+            {
+                for (int i = 0; i < w; i++)
+                {
+                    float v = wet[j * w + i];
+                    if (float.IsNaN(v)) continue;
+                    float2 p = WaterSamplePosition(level, i0 + i, j0 + j);
+                    bool pond = false;
+                    for (int k = 0; k < ponds.Count && !pond; k++)
+                    {
+                        WaterPond candidate = ponds[k];
+                        pond = Mathf.Abs(v - candidate.Surface) < 0.01f && candidate.Contains(p.x, p.y);
+                    }
+
+                    if (pond) wet[j * w + i] = float.NaN;
+                    else left = true;
+                }
+            }
+
+            return left;
+        }
+
+        /// <summary>Where the water sample that <see cref="WaterAt"/> reads for sample (i, j) of a level lies on the map.</summary>
+        float2 WaterSamplePosition(int level, int i, int j)
+        {
+            if (level >= 0)
+            {
+                return LevelPosition(level, i, j);
+            }
+
+            int shift = -level, half = 1 << (shift - 1);
+            return LevelPosition(0, math.clamp((i + half) >> shift, 0, m_Map.SamplesX(0) - 1), math.clamp((j + half) >> shift, 0, m_Map.SamplesZ(0) - 1));
+        }
+
+        /// <summary>
         /// The water surface over a chunk. Wet samples sit at their water level;
         /// dry samples beside them borrow the highest neighbouring level so the
         /// surface runs a little under the shore instead of stopping short of it.
@@ -754,6 +882,7 @@ namespace OpenSquare.Presentation.Terrain
                 }
             }
 
+            if (any) any = MaskPonds(level, i0 - 1, j0 - 1, w, h, wet);
             if (!any)
             {
                 return null;
@@ -762,25 +891,10 @@ namespace OpenSquare.Presentation.Terrain
             int row = cellsX + 1;
             var heights = new float[row * (cellsZ + 1)];
             var isWet = new bool[heights.Length];
-            for (int j = 0; j <= cellsZ; j++)
-            {
-                for (int i = 0; i <= cellsX; i++)
-                {
-                    float v = wet[(j + 1) * w + i + 1];
-                    isWet[j * row + i] = !float.IsNaN(v);
-                    if (float.IsNaN(v))
-                    {
-                        for (int dz = 0; dz <= 2; dz++)
-                        for (int dx = 0; dx <= 2; dx++)
-                        {
-                            float n = wet[(j + dz) * w + i + dx];
-                            if (!float.IsNaN(n) && (float.IsNaN(v) || n > v)) v = n;
-                        }
-                    }
-
-                    heights[j * row + i] = v;
-                }
-            }
+            // m_Heights still holds this chunk's ground, in the same layout as wet (issue #1210: a dry sample's
+            // borrowed level stays under its ground, so a coarse chunk draws no sheet of water over the road below).
+            WaterShoreLevels.Fill(wet, m_Heights, cellsX, cellsZ, heights, isWet);
+            float highWater = m_Map.Definition.SeaLevel + m_Map.Definition.Tide.MaxRise;
 
             m_Vertices.Clear();
             m_Normals.Clear();
@@ -794,7 +908,8 @@ namespace OpenSquare.Presentation.Terrain
                     float y = heights[j * row + i];
                     m_Vertices.Add(new Vector3(p.x, float.IsNaN(y) ? 0f : y, p.y));
                     m_Normals.Add(Vector3.up);
-                    tidal.Add(new Vector2(m_Map.Definition.IsTidal(y) ? 1f : 0f, 0f));
+                    bool rises = WaterShoreLevels.RisesWithTide(m_Map.Definition.IsTidal(y), isWet[j * row + i], m_Heights[(j + 1) * w + i + 1], highWater);
+                    tidal.Add(new Vector2(rises ? 1f : 0f, 0f));
                 }
             }
 

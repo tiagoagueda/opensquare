@@ -5,6 +5,7 @@ using OpenSquare.Core.Cameras;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Services;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Traffic;
@@ -12,6 +13,7 @@ using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
 using OpenSquare.Presentation.Cameras;
 using OpenSquare.Presentation.Traffic;
+using OpenSquare.Simulation.Services;
 using OpenSquare.Simulation.Traffic;
 using OpenSquare.Simulation.Transport;
 using Unity.Entities;
@@ -89,8 +91,8 @@ namespace OpenSquare.UI
 
                 float t = Hit(ray, agent.Profile, agent.Mode, back =>
                 {
-                    sim.GetPoseBehind(agent, back, out float3 p, out float3 dir);
-                    return (p, dir);
+                    sim.GetPoseBehind(agent, back, out float3 p, out float3 dir, out int traversable);
+                    return (OnGround(p, sim.Network.OnSurface(traversable)), dir);
                 });
 
                 if (!InspectMaths.InFrontOfGround(t, groundDistance) || t >= distance)
@@ -120,11 +122,12 @@ namespace OpenSquare.UI
                         }
 
                         Polyline path = sim.Network.Lanes[run.Lane].Path;
+                        bool onSurface = sim.Network.Lanes[run.Lane].OnSurface;
                         float front = math.clamp(run.Distance, 0f, path.Length);
                         float t = Hit(ray, line.Profile, line.Travel, back =>
                         {
                             float b = math.clamp(front - back, 0f, path.Length);
-                            return (path.PointAt(b), path.DirectionAt(b));
+                            return (OnGround(path.PointAt(b), onSurface), path.DirectionAt(b));
                         });
 
                         if (!InspectMaths.InFrontOfGround(t, groundDistance) || t >= distance)
@@ -153,7 +156,6 @@ namespace OpenSquare.UI
             for (int k = 0; k < cars; k++)
             {
                 (float3 at, float3 dir) = behind(k * car);
-                at = OnGround(at);
                 float2 f = math.normalizesafe(dir.xz, new float2(0f, 1f));
                 float2 c = at.xz - f * (car * 0.5f);
                 float t = InspectMaths.RayBox(o.x, o.y, o.z, d.x, d.y, d.z, c.x, c.y, f.x, f.y, width * 0.5f + PickSlack, car * 0.5f, at.y, at.y + height);
@@ -186,6 +188,10 @@ namespace OpenSquare.UI
             p.y = p.y - ground > RoadEngineering.ViaductFrom * 0.5f ? p.y : ground;
             return p;
         }
+
+        /// <summary>As <see cref="OnGround(float3)"/>, always on the ground on a lane or turn that lies on it (#1329, as the traffic presenter draws it).</summary>
+        internal static float3 OnGround(float3 p, bool onSurface) =>
+            onSurface ? TrafficPresenter.OnGround(p, true) : OnGround(p);
 
         public bool Exists(EntityManager em, in InspectTarget target) => Locate(em.World, target.Id, out _);
 
@@ -220,7 +226,7 @@ namespace OpenSquare.UI
                     Polyline path = sim.Network.Lanes[run.Lane].Path;
                     float d = math.clamp(run.Distance, 0f, path.Length);
                     spot.Standing = true;
-                    spot.Front = OnGround(path.PointAt(d));
+                    spot.Front = OnGround(path.PointAt(d), sim.Network.Lanes[run.Lane].OnSurface);
                     spot.Forward = Level(path.DirectionAt(d));
                 }
                 else
@@ -252,7 +258,7 @@ namespace OpenSquare.UI
         static void Pose(TrafficSim sim, TrafficAgent agent, ref Spot spot)
         {
             sim.GetPose(agent, out float3 p, out float3 dir);
-            spot.Front = OnGround(p);
+            spot.Front = OnGround(p, sim.Network.OnSurface(agent.CurrentStep.Traversable));
             spot.Forward = Level(dir);
         }
 
@@ -308,6 +314,7 @@ namespace OpenSquare.UI
             view.Title(IconOf(kind), Translations.T(VehicleFacts.Name(kind)), model);
 
             OnTheWay(spot, view);
+            ServiceCallRows(em, spot, view);
             if (spot.Line != null)
             {
                 Transit(world, spot, view);
@@ -409,6 +416,27 @@ namespace OpenSquare.UI
             }
 
             return math.max(0f, left + route.EndOffset);
+        }
+
+        /// <summary>
+        /// A service vehicle out on a call (issue #744): what it is doing, where the call is and why it was made,
+        /// whether it has blue lights, and the building it came from. Nothing for any other vehicle.
+        /// </summary>
+        static void ServiceCallRows(EntityManager em, in Spot spot, InspectView view)
+        {
+            if (spot.Agent == null || spot.Line != null)
+            {
+                return;
+            }
+
+            ServiceDispatcher dispatcher = ServiceDispatchSystem.Of(em.World);
+            ServiceVehicle vehicle = dispatcher?.VehicleOfAgent(spot.Agent.Id);
+            if (vehicle == null)
+            {
+                return;
+            }
+
+            ServiceCallPanel.Rows(em, dispatcher, vehicle, view);
         }
 
         /// <summary>A line's vehicle: the line, the next stop and the terminus it heads for, the load, a trolleybus's battery.</summary>

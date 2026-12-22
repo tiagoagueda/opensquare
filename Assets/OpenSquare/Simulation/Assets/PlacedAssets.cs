@@ -27,6 +27,28 @@ namespace OpenSquare.Simulation.Assets
 
         /// <summary>Degrees clockwise from north, to a hundredth of a degree (PlacementSnap), 0 to 360.</summary>
         public float Yaw;
+
+        /// <summary>
+        /// A real map's projection at its place, for a located asset the map
+        /// placed (issue #951): <see cref="PlacementFrame"/>'s Dxx, Dxz, Dzx
+        /// and Dzz; all 0 (none) for everything else. Its model, lights,
+        /// clearance and decks are drawn and built through it.
+        /// </summary>
+        public float4 Frame;
+
+        /// <summary><see cref="Frame"/> as the frame it stands for.</summary>
+        public PlacementFrame MapFrame => new PlacementFrame(Frame.x, Frame.y, Frame.z, Frame.w);
+
+        /// <summary>
+        /// Its size against its model's, to a hundredth: a painted tree 15 %
+        /// smaller or larger (issue #698, <see cref="ForestBrush.MinSize"/> to
+        /// <see cref="ForestBrush.MaxSize"/>); 0 (as in a save from before) and
+        /// 1 both mean the model's own size. Read it through <see cref="SizeFactor"/>.
+        /// </summary>
+        public float Size;
+
+        /// <summary><see cref="Size"/>, 1 when it has none.</summary>
+        public float SizeFactor => Size > 0f ? Size : 1f;
     }
 
     /// <summary>Singleton: <see cref="Version"/> changes whenever a placed asset is added or removed.</summary>
@@ -43,6 +65,12 @@ namespace OpenSquare.Simulation.Assets
         public static float2 Snap(float2 p) => math.round(p * 100f) / 100f;
 
         public static float SnapYaw(float yaw) => PlacementSnap.Yaw(yaw);
+
+        /// <summary>A size as <see cref="PlacedAsset.Size"/> keeps it: to a hundredth, within 15 % of the model's (<see cref="ForestBrush.SnapSize"/>).</summary>
+        public static float SnapSize(float size) => ForestBrush.SnapSize(size);
+
+        /// <summary>A frame as <see cref="PlacedAsset.Frame"/> keeps it; none when it is not plausible.</summary>
+        public static float4 FrameOf(PlacementFrame frame) => frame.IsPlausible ? new float4(frame.Dxx, frame.Dxz, frame.Dzx, frame.Dzz) : float4.zero;
 
         public static uint Version(EntityManager em)
         {
@@ -71,12 +99,18 @@ namespace OpenSquare.Simulation.Assets
         }
 
         /// <summary>Places one asset; returns its id.</summary>
-        public static int Place(EntityManager em, uint assetKey, float2 position, float yaw)
+        public static int Place(EntityManager em, uint assetKey, float2 position, float yaw) => Place(em, assetKey, position, yaw, PlacementFrame.Identity);
+
+        /// <summary>Places one asset through a real map's projection at its place (issue #951); returns its id.</summary>
+        public static int Place(EntityManager em, uint assetKey, float2 position, float yaw, PlacementFrame frame) => Place(em, assetKey, position, yaw, frame, 1f);
+
+        /// <summary>Places one asset through a frame (none: <see cref="PlacementFrame.Identity"/>) at a size against its model's (issue #698, <see cref="SnapSize"/>); returns its id.</summary>
+        public static int Place(EntityManager em, uint assetKey, float2 position, float yaw, PlacementFrame frame, float size)
         {
             Entity reg = Registry(em);
             int id = math.max(1, em.GetComponentData<PlacedAssetRegistry>(reg).NextId);
             Entity e = em.CreateEntity(typeof(PlacedAsset));
-            em.SetComponentData(e, new PlacedAsset { Id = id, AssetKey = assetKey, Position = Snap(position), Yaw = SnapYaw(yaw) });
+            em.SetComponentData(e, new PlacedAsset { Id = id, AssetKey = assetKey, Position = Snap(position), Yaw = SnapYaw(yaw), Frame = FrameOf(frame), Size = SnapSize(size) });
             PlacedAssetRegistry r = em.GetComponentData<PlacedAssetRegistry>(reg);
             r.NextId = id + 1;
             r.Version++;
@@ -131,7 +165,9 @@ namespace OpenSquare.Simulation.Assets
         /// <summary>
         /// Moves one placed asset (issue #591) to a new position and heading,
         /// snapped as when placed; false when there is none with that id. Its
-        /// decks are the caller's to rebuild.
+        /// decks are the caller's to rebuild. A moved asset no longer stands at
+        /// its real place: it loses its real map's frame (issue #951) and is
+        /// drawn rigid.
         /// </summary>
         public static bool Move(EntityManager em, int id, float2 position, float yaw, out PlacedAsset moved)
         {
@@ -144,6 +180,7 @@ namespace OpenSquare.Simulation.Assets
                 if (a.Id != id) continue;
                 a.Position = Snap(position);
                 a.Yaw = SnapYaw(yaw);
+                a.Frame = float4.zero;
                 em.SetComponentData(entities[i], a);
                 moved = a;
                 Bump(em);
@@ -185,13 +222,16 @@ namespace OpenSquare.Simulation.Assets
     /// Saves the placed assets: each one's asset (full id and key), position
     /// and heading, by id. An asset whose package is missing when the save
     /// is opened stays in the city, invisible, and comes back with its package.
-    /// Version 2 adds each one's deck choices (#823, <see cref="PlacedDeckChoices"/>).
+    /// Version 2 adds each one's deck choices (#823, <see cref="PlacedDeckChoices"/>);
+    /// version 3 its real map's frame (#951, <see cref="PlacedAsset.Frame"/>):
+    /// a byte, 1 when it has one, then its four numbers; version 4 its size
+    /// (#698, <see cref="PlacedAsset.Size"/>): a float, 1 for the model's own.
     /// </summary>
     [SaveSection]
     public sealed class PlacedAssetSaveSection : SaveSection
     {
         public override string Id => "assets.placed";
-        public override int Version => 2;
+        public override int Version => 4;
         public override int Order => 120;
         public override ComponentType[] OwnedComponents => new[] { ComponentType.ReadOnly<PlacedAsset>() };
 
@@ -213,7 +253,29 @@ namespace OpenSquare.Simulation.Assets
                 o.Write(a.Position.y);
                 o.Write(a.Yaw);
                 PlacedDeckChoices.Write(o, w.EntityManager, e); // version 2 (#823)
+                bool framed = !a.Frame.Equals(float4.zero); // version 3 (#951)
+                o.Write((byte)(framed ? 1 : 0));
+                if (framed)
+                {
+                    o.Write(a.Frame.x);
+                    o.Write(a.Frame.y);
+                    o.Write(a.Frame.z);
+                    o.Write(a.Frame.w);
+                }
+
+                o.Write(a.SizeFactor); // version 4 (#698)
             }
+        }
+
+        /// <summary>A placed asset's size as version 4 wrote it, kept within 15 % of the model's (a damaged or hostile save cannot make a giant).</summary>
+        public static float ReadSize(BinaryReader i) => PlacedAssets.SnapSize(i.ReadSingle());
+
+        /// <summary>A placed asset's frame as version 3 wrote it; none when it has none, or when it is not one a real map could give (a damaged or hostile save).</summary>
+        public static float4 ReadFrame(BinaryReader i)
+        {
+            if (i.ReadByte() == 0) return float4.zero;
+            var f = new PlacementFrame(i.ReadSingle(), i.ReadSingle(), i.ReadSingle(), i.ReadSingle());
+            return PlacedAssets.FrameOf(f);
         }
 
         public override void Read(SaveReader r)
@@ -233,8 +295,10 @@ namespace OpenSquare.Simulation.Assets
                 a.Yaw = i.ReadSingle();
                 if (AssetCatalog.Current.Find(a.AssetKey) == null) missing.Add(fullId.Length > 0 ? fullId : a.AssetKey.ToString("x8"));
                 if (e == Entity.Null) e = em.CreateEntity();
-                em.AddComponentData(e, a);
                 if (r.Version >= 2) PlacedDeckChoices.Read(i, em, e, AssetCatalog.Current.Find(a.AssetKey)?.Definition, fullId, r.Warnings); // #823
+                if (r.Version >= 3) a.Frame = ReadFrame(i); // #951
+                a.Size = r.Version >= 4 ? ReadSize(i) : 1f; // #698
+                em.AddComponentData(e, a);
             }
 
             using EntityQuery q = em.CreateEntityQuery(typeof(PlacedAssetRegistry));

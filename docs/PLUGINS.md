@@ -90,7 +90,9 @@ checked against governance exactly like a player's
    (`finance.*`); `*` is refused, so the player can read what a plugin
    does. A command that needs a permission the plugin did not declare stops
    the hook with a message naming it, and nothing is queued. Commands that
-   need no permission (`post_notification`) need no declaration.
+   need no permission (`post_notification`) need no declaration. The list
+   a plugin gives at load must be the one the Content page showed for its
+   file: a plugin that asks for anything more is not loaded.
 2. **Issued by a player.** In calendar hooks and events a plugin acts for
    the **game's host** (`GovernanceState.Host`, the same player number on
    every machine; with no government running, the local player). A
@@ -124,7 +126,7 @@ refused by an office, and they alone may `unlock` features.
 | `take_loan`, `repay_loan` | `finance.loans` |
 | `apply_for_grant` | `finance.grants` |
 | `enact_policy`, `repeal_policy` | `politics.propose` |
-| `post_notification` | none |
+| `post_notification` | none (title cut to 200 characters, body to 1,000, source to 64; at most 20 a tick) |
 | `build_road` | `roads.build` (`state.roads` for a trunk road or motorway) |
 | `zone` | `planning.zone` |
 | `place_service_building` | the service's own (`services.build` for the municipality's, a state permission for the state's) |
@@ -169,6 +171,7 @@ The older calls stay: `game.tick()`, `game.date()`, `game.stat(name)`,
 | `fees` | | every municipal fee: `{ id, name, amount, min, max }` (euros) |
 | `loans` | | the municipality's loans, oldest first: `{ id, principal, outstanding, monthly_payment, rate, months_left }` |
 | `policies` | | the policies in force, by id then district: `{ id, district, value, since_day }` (district 0 is the whole municipality) |
+| `career` | | the steps of a career game in rising order: `{ id, name, population, reward, picture, features, open }`; `reward` is in basis points of the starting cash, `open` is true once everything the step opens is unlocked |
 | `actor` | | who the script acts for now: `{ player, host, offices, acting }` (offices it holds, and offices it runs for someone else) |
 | `permissions` | | what that player's offices allow (every permission with no government running) |
 | `declared` | | the plugin's own `permissions` |
@@ -244,7 +247,18 @@ C# plugins"): `ITrustedPlugin.OnLoad` gets a `TrustedPluginContext` whose
   `ScriptQueries.Unregister`, `ScriptCommands.Unregister`, #587).
 - **A template**: `Tools/modding/csharp-plugin-template` is a project to
   start from: a manifest, a `.csproj` that references the game's
-  assemblies, and a plugin that adds a query and a system.
+  assemblies, and a plugin that adds a query and a system. Copy the folder,
+  rename the assembly, the namespace and the manifest's id, and build it
+  against an installed game (the .NET 8 SDK or later):
+
+  ```
+  dotnet build -c Release -p:GameManaged="<the game's folder>\OpenSquare_Data\Managed"
+  ```
+
+  The plugin lands in `bin/Example.Plugin.dll`, where the manifest's
+  `assemblies` expects it; without `GameManaged` the build stops and says
+  what to pass. CI builds the template against every player it builds on
+  `main` (issue #1014), so it keeps up with the plugin API.
 - **Entering a plugin** from a system: bind the world first,
   `ScriptWorld.Bind(EntityManager)`, so commands whose permission depends on
   what they act on can be checked (`PluginHookSystem` does). Unbound, those

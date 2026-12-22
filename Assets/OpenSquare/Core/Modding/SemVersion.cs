@@ -43,6 +43,20 @@ namespace OpenSquare.Core.Modding
 
         public static bool TryParse(string text, out SemVersion version) => TryParse(text, out version, out _);
 
+        /// <summary>
+        /// A pre-release tag holds ASCII letters, digits, dots and hyphens only,
+        /// as semantic versioning says: versions end up in file names (#1045).
+        /// </summary>
+        static bool IsPreReleaseText(string pre)
+        {
+            foreach (char c in pre)
+            {
+                if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '.' || c == '-')) return false;
+            }
+
+            return true;
+        }
+
         /// <param name="partCount">How many numeric parts were written (1 to 3), for caret and tilde ranges.</param>
         public static bool TryParse(string text, out SemVersion version, out int partCount)
         {
@@ -66,7 +80,7 @@ namespace OpenSquare.Core.Modding
             {
                 pre = text.Substring(dash + 1);
                 text = text.Substring(0, dash);
-                if (pre.Length == 0)
+                if (pre.Length == 0 || !IsPreReleaseText(pre))
                 {
                     return false;
                 }
@@ -236,6 +250,16 @@ namespace OpenSquare.Core.Modding
                 if (!SemVersion.TryParse(versionText, out SemVersion v, out int parts))
                 {
                     error = $"'{part}' in range '{text}' is not a version";
+                    return false;
+                }
+
+                // The upper bound of a caret, tilde or partial "=" range is a part plus one:
+                // a part of int.MaxValue has no such bound, so refuse it instead of
+                // throwing (#1067): ranges come from LAN datagrams and repository indexes.
+                if ((kind != ' ' || (op == Op.Eq && parts < 3))
+                    && (v.Major == int.MaxValue || v.Minor == int.MaxValue || v.Patch == int.MaxValue))
+                {
+                    error = $"'{part}' in range '{text}' has a version number too large";
                     return false;
                 }
 

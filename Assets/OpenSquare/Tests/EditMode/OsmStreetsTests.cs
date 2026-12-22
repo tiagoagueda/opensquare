@@ -339,6 +339,48 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AHighViaductLandsWhereTheStreetOnTheGroundIsTooShortToClimbToIt()
+        {
+            // As at the north end of Ponte 25 de Abril (ImportedMotorwayLanesTests): a motorway viaduct of OSM layer 4 over a
+            // slip road on the ground, run on into by 66 m of motorway from a junction. Lifted to its layer it stood 26 m up
+            // there, which the 66 m could not climb: it was refused, and no lane came into the junction from it.
+            var positions = new Dictionary<long, Vector2>
+            {
+                [1] = new Vector2(0, 66), [2] = new Vector2(0, 0), [3] = new Vector2(0, -240),
+                [4] = new Vector2(-100, -120), [5] = new Vector2(100, -120),
+                [6] = new Vector2(-50, 200), [7] = new Vector2(50, 200),
+            };
+            OsmStreetNetwork n = Network(positions,
+                (10, Street("highway", "motorway", "oneway", "yes"), new long[] { 1, 2 }),
+                (11, Street("highway", "motorway", "oneway", "yes", "bridge", "viaduct", "layer", "4"), new long[] { 2, 3 }),
+                (12, Street("highway", "motorway_link", "oneway", "yes"), new long[] { 4, 5 }),
+                (13, Street("highway", "motorway_link", "oneway", "yes"), new long[] { 6, 1 }),
+                (14, Street("highway", "motorway", "oneway", "yes"), new long[] { 7, 1 }));
+            Assert.That(n.Landings, Is.EqualTo(1));
+            Assert.That(n.Pieces.Where(p => p.WayId == 10).All(p => p.StartLevel == 0 && p.EndLevel == 0), Is.True, "the motorway on the ground stays there");
+            OsmStreetPiece[] viaduct = n.Pieces.Where(p => p.WayId == 11).ToArray();
+            Assert.That(viaduct.All(p => p.Lifted && p.StartLevel <= 1 && p.EndLevel <= 1), Is.True, "one level over the slip road, not four");
+            OsmStreetPiece ramp = viaduct.First(p => p.A == positions[2]);
+            Assert.That(ramp.EdgeStartLevel, Is.Zero, "it lands where the motorway runs on into it");
+            Assert.That(ramp.EdgeEndLevel, Is.EqualTo(1), "and is up by the slip road");
+            float clear = n.Pieces.First(p => p.WayId == 12).Profile.TotalWidth * 0.5f + OsmStreetNetwork.LandingClearance;
+            Assert.That(ramp.EdgeEnd.Y, Is.GreaterThanOrEqualTo(-120f + clear - 0.01f).And.LessThan(-120f + clear + 0.6f),
+                "its ramp is the run to the slip road, up just clear of its edge (#1211), and longer than the motorway's 66 m");
+            Assert.That(viaduct.Any(p => p.D == positions[3] && p.EdgeStartLevel == 1 && p.EdgeEndLevel == 1), Is.True, "beyond, it stays up");
+
+            // A street long enough to climb to it is left to climb, as before.
+            positions[1] = new Vector2(0, 300);
+            positions[6] = new Vector2(-50, 400);
+            positions[7] = new Vector2(50, 400);
+            n = Network(positions,
+                (10, Street("highway", "motorway", "oneway", "yes"), new long[] { 1, 2 }),
+                (11, Street("highway", "motorway", "oneway", "yes", "bridge", "viaduct", "layer", "4"), new long[] { 2, 3 }),
+                (12, Street("highway", "motorway_link", "oneway", "yes"), new long[] { 4, 5 }));
+            Assert.That(n.Landings, Is.Zero);
+            Assert.That(n.Pieces.First(p => p.WayId == 10).EndLevel, Is.EqualTo(1), "the approach climbs one level to the viaduct");
+        }
+
+        [Test]
         public void ATunnelUnderAStreetIsSunk()
         {
             var positions = new Dictionary<long, Vector2>
@@ -457,9 +499,16 @@ namespace OpenSquare.Tests
             Assert.That(line.Name, Is.EqualTo("Linha"));
             Assert.That(Railway("railway", "subway", "tunnel", "yes").Level, Is.EqualTo(-1));
 
-            Assert.That(Railway("railway", "rail", "service", "crossover"), Is.Null, "the tracks of a line are one formation");
-            Assert.That(Railway("railway", "rail", "service", "yard"), Is.Null);
-            Assert.That(Railway("railway", "tram"), Is.Null, "trams are street track");
+            Assert.That(Railway("railway", "rail", "service", "crossover")?.Crossover, Is.True, "a crossover is laid where it joins the tracks (#1116)");
+            Assert.That(Railway("railway", "rail", "service", "yard")?.ServiceTrack, Is.True, "a main-line yard's tracks are laid (#1116)");
+            OsmStreetProfile tram = Railway("railway", "tram");
+            Assert.That(tram?.Rail, Is.Not.Null, "a tram on its own track is light rail (#1120)");
+            Assert.That(tram.Rail.Kind, Is.EqualTo(RailKind.LightRail));
+            Assert.That(tram.Rail.Electrification, Is.EqualTo(Electrification.Overhead));
+            Assert.That(tram.Highway, Is.EqualTo(OsmStreetNetwork.TramHighway));
+            Assert.That(Railway("railway", "tram", "service", "siding")?.Rail, Is.Not.Null, "a tram depot's siding");
+            Assert.That(Railway("railway", "tram", "service", "yard")?.Rail, Is.Not.Null, "a tram depot's yard");
+            Assert.That(Railway("railway", "tram", "service", "crossover"), Is.Null);
             Assert.That(Railway("railway", "abandoned"), Is.Null);
             var tags = new Dictionary<string, string> { ["railway"] = "rail" };
             Assert.That(OsmStreetNetwork.RailProfile(tags, new OsmStreetOptions { Railways = false }), Is.Null);
@@ -551,9 +600,10 @@ namespace OpenSquare.Tests
             var bounds = (min: new Vector2(-5000, -5000), max: new Vector2(5000, 5000));
             OsmStreetNetwork n = OsmStreetNetwork.Read(Text(osm), 0, 0, bounds.min, bounds.max, false,
                 new OsmStreetOptions { RailRules = RailRules.Default() });
-            Assert.That(n.Ways, Is.EqualTo(2));
-            Assert.That(n.SkippedWays, Is.EqualTo(1), "the tram line on its own");
-            OsmStreetPiece[] rails = n.Pieces.Where(p => p.Profile.Rail != null).ToArray();
+            Assert.That(n.Ways, Is.EqualTo(3));
+            Assert.That(n.SkippedWays, Is.EqualTo(0));
+            Assert.That(n.TramTracks, Is.EqualTo(1), "the tram line on its own is built as track (#1120)");
+            OsmStreetPiece[] rails = n.Pieces.Where(p => p.Profile.Rail != null && p.Profile.Highway == "railway").ToArray();
             Assert.That(rails.Length, Is.EqualTo(2), "split at the level crossing");
             Assert.That(rails[0].Profile.Rail.GaugeMm, Is.EqualTo(1668));
             Assert.That(rails[0].Profile.Rail.TrackCount, Is.EqualTo(2));

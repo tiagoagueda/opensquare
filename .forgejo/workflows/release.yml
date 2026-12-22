@@ -12,10 +12,22 @@
 # dry run, with the version typed in or 0.0.0-dry-run.
 #
 # Jobs:
-# - plan (Linux): the version from the tag, the notes, and their unit tests.
+# - plan (Linux): the version from the tag, the notes, and their unit tests;
+#   a publishing run stops unless the commit is on main with green Unity and
+#   .NET tests runs, and the tag matches GameVersion.Current (issue #1004).
 # - build (pegasus or frigg, label unity): the player, as unity.yml builds it
 #   on main, in the same clone, with OPENSQUARE_VERSION and OPENSQUARE_RELEASE.
-# - publish (Linux): Tools/ci/release_publish.py, only when publishing.
+# - build-linux (label unity): the Linux player, cross-built on the same
+#   machine in a clone of its own (forgejo-ci\opensquare-linux, so building
+#   for Linux does not make the Windows clone import everything again).
+# - package-linux (Linux): starts that player in a plain Debian for 40 s, runs
+#   the traffic state-hash trace in it and compares the file with the Windows
+#   player's, which must be byte-identical (issue #981), then packs
+#   OpenSquare-<version>-linux-x64.tar.gz (issue #847).
+# - publish (Linux): Tools/ci/release_publish.py, only when publishing; it
+#   uploads both archives, then OpenSquare-<version>-SHA256SUMS.txt (one
+#   sha256sum line per archive), which the game's self-upgrade checks a
+#   download against (issue #869).
 #
 # Secrets: GH_RELEASE_TOKEN, a fine-grained GitHub token with Contents: read
 # and write on the mirror only. The Forgejo release uses the workflow's own
@@ -75,6 +87,8 @@ jobs:
           fetch-depth: 0
       - name: Test the release notes
         run: python3 Tools/ci/test_release_notes.py
+      - name: Test the state-hash comparison
+        run: python3 Tools/ci/test_state_hash_compare.py
       - name: Version
         id: version
         env:
@@ -91,6 +105,20 @@ jobs:
           echo "commit=$(git rev-parse 'HEAD^{commit}')" >> plan.txt
           cat plan.txt
           cat plan.txt >> "$GITHUB_OUTPUT"
+      - name: Release checks
+        # A publishing run stops here unless the commit is on main, its Unity
+        # and .NET tests runs are green, and the tag's major.minor.patch is
+        # GameVersion.Current; a dry run only warns (issue #1004).
+        env:
+          COMMIT: ${{ steps.version.outputs.commit }}
+          VERSION: ${{ steps.version.outputs.version }}
+          PUBLISH: ${{ steps.version.outputs.publish }}
+          SERVER: ${{ github.server_url }}
+          REPOSITORY: ${{ github.repository }}
+          FORGEJO_TOKEN: ${{ github.token }}
+        run: |
+          python3 Tools/ci/release_notes.py check --commit "$COMMIT" --version "$VERSION" \
+            --publish "$PUBLISH" --server "$SERVER" --repo "$REPOSITORY"
       - name: Release notes
         env:
           TAG: ${{ steps.version.outputs.tag }}
@@ -113,31 +141,27 @@ jobs:
   build:
     name: Windows player
     needs: plan
+    # Only tag pushes to this repository and manual runs (issue #1042).
+    if: github.repository == 'tiagoagueda/opensquare' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: unity
     # frigg, the slower Unity runner, needs far longer than pegasus.
     timeout-minutes: 240
     steps:
+      - name: Fetch the CI scripts
+        # The steps below call scripts under Tools/ci. They come from a checkout
+        # of their own in the workspace (Tools/ci only), not from the clone that
+        # stays on the runner: that clone does not exist on a first run, and its
+        # checkout replaces them (issue #1021).
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          path: ci-scripts
+          sparse-checkout: Tools/ci
+          persist-credentials: false
       - name: Stop Unity and players a cancelled run left
         # As in unity.yml (issue #522): both workflows use the same clone.
         shell: pwsh
-        run: |
-          $dir = Join-Path $env:USERPROFILE 'forgejo-ci\opensquare'
-          $names = @($dir, $dir.Replace('\', '/'))
-          $left = @(Get-CimInstance Win32_Process | Where-Object {
-            $p = $_
-            $fromClone = $p.ExecutablePath -and $p.ExecutablePath.StartsWith($dir + '\', [StringComparison]::OrdinalIgnoreCase)
-            $namesClone = ($p.Name -like 'Unity*' -or $p.Name -like 'bee_backend*') -and $p.CommandLine -and
-              @($names | Where-Object { $p.CommandLine.IndexOf($_, [StringComparison]::OrdinalIgnoreCase) -ge 0 }).Count -gt 0
-            $p.ProcessId -ne $PID -and ($fromClone -or $namesClone)
-          })
-          foreach ($p in $left) {
-            "Stopping $($p.Name) ($($p.ProcessId)), left by an earlier run: $($p.CommandLine)"
-            taskkill /PID $p.ProcessId /T /F | Out-Host
-          }
-          if ($left.Count) {
-            Wait-Process -Id $left.ProcessId -Timeout 60 -ErrorAction SilentlyContinue
-          }
-          exit 0
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/runner-cleanup.ps1 -Clone opensquare; exit 0
       - name: Check out
         # As in unity.yml: the clone that stays, so Unity's Library is reused.
         shell: pwsh
@@ -145,31 +169,7 @@ jobs:
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}.git
           REF: ${{ github.ref }}
           SHA: ${{ needs.plan.outputs.commit }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $ci = Join-Path $env:USERPROFILE 'forgejo-ci'
-          $dir = Join-Path $ci 'opensquare'
-          $env:GIT_LFS_SKIP_SMUDGE = '1'
-          if ($env:SHA -notmatch '^[0-9a-f]{40}$') { "Not a commit id: $env:SHA"; exit 1 }
-          $hooks = Join-Path $ci 'no-hooks'
-          New-Item -ItemType Directory -Force -Path $hooks | Out-Null
-          $safe = @('-c', "core.hooksPath=$hooks", '-c', 'core.fsmonitor=false')
-          if (-not (Test-Path (Join-Path $dir '.git'))) {
-            git @safe clone --no-checkout $env:REPO_URL $dir
-            if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          }
-          git @safe -C $dir config core.hooksPath $hooks
-          $refspec = '+' + $env:REF + ':refs/remotes/ci/head'
-          git @safe -C $dir fetch --force --prune origin $refspec
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          git @safe -C $dir checkout --force --detach $env:SHA
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          git @safe -C $dir clean -ffdx -e /Library/ -e /Logs/
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          git @safe -C $dir lfs pull
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          "Checked out $env:SHA in $dir"
-          exit 0
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/runner-checkout.ps1 -Clone opensquare; exit $LASTEXITCODE
       - name: Build
         shell: pwsh
         env:
@@ -207,24 +207,8 @@ jobs:
             exit 1
           }
           # Smoke test, as in unity.yml: the player starts and stays up for 40 s.
-          $exe = Join-Path $dir 'Build\StandaloneWindows64\OpenSquare.exe'
-          if (-not (Test-Path $exe)) { "The build made no player at $exe."; exit 1 }
-          $smoke = Join-Path $dir 'Logs\ci-player-smoke.log'
-          Remove-Item $smoke -ErrorAction SilentlyContinue
-          $p = Start-Process $exe -ArgumentList '-batchmode', '-nographics', '-osfreshsettings', '-logFile', ('"' + $smoke + '"') -PassThru
-          Start-Sleep -Seconds 40
-          $alive = -not $p.HasExited
-          if ($alive) { Stop-Process -Id $p.Id -Force }
-          if (-not (Test-Path $smoke)) {
-            "The player wrote no log at $smoke (it $(if ($alive) { 'was running' } else { "exited with $($p.ExitCode)" }))."
-            exit 1
-          }
-          if (-not $alive -or (Select-String -Path $smoke -Pattern 'Crash!!!' -SimpleMatch -Quiet)) {
-            'The built player crashed at start-up. Last lines of its log:'
-            Get-Content $smoke -Tail 60 -ErrorAction SilentlyContinue
-            exit 1
-          }
-          'The built player starts.'
+          pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/player-smoke.ps1 -Clone opensquare
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           # The zip: the player folder without Unity's debug folders
           # (*_DoNotShip, such as OpenSquare_BurstDebugInformation_DoNotShip).
           $player = Join-Path $dir 'Build\StandaloneWindows64'
@@ -241,6 +225,19 @@ jobs:
           name: release-windows-x64
           path: release
           retention-days: 30
+      - name: State-hash trace
+        # The traffic step's state hash, tick by tick, in this player; the
+        # Linux job runs the same trace and compares the two files (issue #981;
+        # docs/PERFORMANCE.md, "The two-machine state-hash check"). The ticks
+        # must be the same number as in package-linux.
+        shell: pwsh
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/player-state-hash.ps1 -Clone opensquare -Ticks 3000 -Out state-hash/windows.txt; exit $LASTEXITCODE
+      - name: Upload the state-hash trace
+        uses: actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3.2.1
+        with:
+          name: state-hash-windows
+          path: state-hash
+          retention-days: 30
       - name: Upload the build log
         if: failure()
         shell: pwsh
@@ -254,9 +251,193 @@ jobs:
           name: build-log-windows
           path: buildlog
 
+  build-linux:
+    name: Linux player (build)
+    needs: [plan, build]
+    # Same guard as the Windows job (issue #1042). Runs after it, as both use
+    # the Unity runner.
+    if: github.repository == 'tiagoagueda/opensquare' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: unity
+    timeout-minutes: 240
+    steps:
+      - name: Fetch the CI scripts
+        # The steps below call scripts under Tools/ci. They come from a checkout
+        # of their own in the workspace (Tools/ci only), not from the clone that
+        # stays on the runner: that clone does not exist on a first run, and its
+        # checkout replaces them (issue #1021).
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          path: ci-scripts
+          sparse-checkout: Tools/ci
+          persist-credentials: false
+      - name: Stop Unity and players a cancelled run left
+        # As in the Windows job, for the Linux clone.
+        shell: pwsh
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/runner-cleanup.ps1 -Clone opensquare-linux; exit 0
+      - name: Check out
+        # A clone of its own, not the one the Windows player and unity.yml
+        # use: building for Linux switches Unity's build target, and sharing
+        # the clone would make every later Windows build import all assets
+        # again. Its Library stays between runs.
+        shell: pwsh
+        env:
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}.git
+          REF: ${{ github.ref }}
+          SHA: ${{ needs.plan.outputs.commit }}
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/runner-checkout.ps1 -Clone opensquare-linux; exit $LASTEXITCODE
+      - name: Build
+        shell: pwsh
+        env:
+          SHA: ${{ needs.plan.outputs.commit }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          OPENSQUARE_VERSION: ${{ needs.plan.outputs.version }}
+          OPENSQUARE_RELEASE: "1"
+        run: |
+          $dir = Join-Path $env:USERPROFILE 'forgejo-ci\opensquare-linux'
+          $head = (git -C $dir rev-parse HEAD).Trim()
+          if ($head -ne $env:SHA) { "The clone is at $head, not $env:SHA."; exit 1 }
+          if ($env:VERSION -notmatch '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$') { "Not a version: $env:VERSION"; exit 1 }
+          pwsh -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir 'Tools\ci\unity.ps1') build linux
+          $code = $LASTEXITCODE
+          $buildLog = Join-Path $dir 'Logs\ci-build-linux.log'
+          if ($code -ne 0) {
+            Get-Content $buildLog -Tail 80 -ErrorAction SilentlyContinue
+            exit $code
+          }
+          if (-not (Test-Path $buildLog)) { "Unity wrote no build log at $buildLog."; exit 1 }
+          if (-not (Select-String -Path $buildLog -Pattern "OpenSquare: building version $($env:VERSION), a release build" -SimpleMatch -Quiet)) {
+            "The build log does not say it built version $env:VERSION as a release build."
+            Select-String -Path $buildLog -Pattern 'OpenSquare: building version' -SimpleMatch | ForEach-Object { $_.Line }
+            exit 1
+          }
+          $player = Join-Path $dir 'Build\StandaloneLinux64'
+          if (-not (Test-Path (Join-Path $player 'OpenSquare.x86_64'))) { "The build made no OpenSquare.x86_64 in $player."; exit 1 }
+          # The folder as it is, without Unity's debug folders. The archive is
+          # made in the next job, on Linux, so the files keep their modes.
+          Remove-Item linux-player -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force -Path linux-player | Out-Null
+          $parts = @(Get-ChildItem $player -Force | Where-Object { $_.Name -notlike '*_DoNotShip' })
+          Copy-Item -LiteralPath $parts.FullName -Destination linux-player -Recurse -Force
+          "Linux player folder: $([math]::Round((Get-ChildItem linux-player -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)) MB, built on $env:COMPUTERNAME"
+      - name: Upload the Linux player folder
+        uses: actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3.2.1
+        with:
+          name: linux-player-folder
+          path: linux-player
+          retention-days: 7
+      - name: Upload the build log
+        if: failure()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path buildlog | Out-Null
+          Copy-Item (Join-Path $env:USERPROFILE 'forgejo-ci\opensquare-linux\Logs\ci-build-linux.log') buildlog -ErrorAction SilentlyContinue
+      - name: Upload the build log (artifact)
+        if: failure()
+        uses: actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3.2.1
+        with:
+          name: build-log-linux
+          path: buildlog
+
+  package-linux:
+    name: Linux player (start it, pack it)
+    needs: [plan, build-linux]
+    runs-on: ubuntu-latest
+    # A plain Debian, as the one distribution the player is started on before
+    # it is advertised (issue #847).
+    container:
+      image: node:22-bookworm@sha256:7c400d78797d8cbe3f6bb21d2227b86af4cd24b0014cc9f62ff989cc16de988e
+    # The start, the state-hash trace (a few minutes; up to 30) and the pack.
+    timeout-minutes: 60
+    steps:
+      - name: Install what the player needs to start
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends libgl1 libglu1-mesa libasound2 libxcursor1 libxrandr2 libxi6 libxinerama1 libx11-6 python3
+      - name: Fetch the CI scripts
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          path: ci-scripts
+          sparse-checkout: Tools/ci
+          persist-credentials: false
+      - uses: actions/download-artifact@a9bc5e6ef2cb54c177f32aa5726adaa15e7e2d59 # v3.1.0
+        with:
+          name: linux-player-folder
+          path: player
+      - uses: actions/download-artifact@a9bc5e6ef2cb54c177f32aa5726adaa15e7e2d59 # v3.1.0
+        with:
+          name: state-hash-windows
+          path: state-hash-windows
+      - name: Start the player
+        # As the Windows job: it starts and stays up for 40 s, with no crash in its log.
+        run: |
+          chmod +x player/OpenSquare.x86_64
+          ./player/OpenSquare.x86_64 -batchmode -nographics -osfreshsettings -logFile "$PWD/smoke.log" &
+          pid=$!
+          sleep 40
+          if ! kill -0 "$pid" 2>/dev/null; then
+            echo "The Linux player exited early. Its log:"
+            tail -n 80 smoke.log || true
+            exit 1
+          fi
+          kill "$pid"
+          if grep -q 'Crash!!!' smoke.log; then
+            echo "The Linux player crashed at start-up. Its log:"
+            tail -n 80 smoke.log
+            exit 1
+          fi
+          echo "The Linux player starts."
+      - name: State-hash trace, compared with the Windows player's
+        # The same trace as the Windows job's, with the same ticks. The two
+        # files must be byte-identical, or Linux and Windows players would
+        # drift apart in a multiplayer game; the comparison names the first
+        # tick and the part of the step that differ (issue #981). Exit code 2
+        # from the player (Burst differed from the managed step on this
+        # machine) still writes the file to compare.
+        run: |
+          mkdir -p state-hash
+          set +e
+          timeout 1800 ./player/OpenSquare.x86_64 -batchmode -nographics -osfreshsettings \
+            -osstatehashtrace 3000 "$PWD/state-hash/linux.txt" -logFile "$PWD/state-hash/linux.log"
+          code=$?
+          set -e
+          grep 'OpenSquare: state-hash trace: ' state-hash/linux.log || true
+          if { [ "$code" != 0 ] && [ "$code" != 2 ]; } || [ ! -f state-hash/linux.txt ]; then
+            echo "The state-hash trace failed (exit code $code). Its log:"
+            tail -n 60 state-hash/linux.log || true
+            exit 1
+          fi
+          tail -n 1 state-hash/linux.txt
+          python3 ci-scripts/Tools/ci/state_hash_compare.py state-hash-windows/windows.txt state-hash/linux.txt
+      - name: Upload the Linux state-hash trace
+        if: always()
+        uses: actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3.2.1
+        with:
+          name: state-hash-linux
+          path: state-hash
+          retention-days: 30
+      - name: Pack
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          case "$VERSION" in *[!0-9A-Za-z.-]*|"") echo "Not a version: $VERSION"; exit 1 ;; esac
+          mkdir release
+          name="OpenSquare-$VERSION-linux-x64.tar.gz"
+          # One folder inside, files owned by nobody in particular, modes kept.
+          tar --owner=0 --group=0 --numeric-owner --exclude='*_DoNotShip' \
+            --transform "s,^\.,OpenSquare-$VERSION," -czf "release/$name" -C player .
+          tar -tzvf "release/$name" | grep -q "^-rwx.* OpenSquare-$VERSION/OpenSquare.x86_64$"
+          echo "$name, $(du -m "release/$name" | cut -f1) MB, SHA-256 $(sha256sum "release/$name" | cut -d' ' -f1)"
+      - uses: actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3.2.1
+        with:
+          name: release-linux-x64
+          path: release
+          retention-days: 30
+
   publish:
     name: Publish on GitHub and Forgejo
-    needs: [plan, build]
+    needs: [plan, build, package-linux]
     if: needs.plan.outputs.publish == 'true'
     runs-on: ubuntu-latest
     container:
@@ -277,6 +458,10 @@ jobs:
         with:
           name: release-windows-x64
           path: release
+      - uses: actions/download-artifact@a9bc5e6ef2cb54c177f32aa5726adaa15e7e2d59 # v3.1.0
+        with:
+          name: release-linux-x64
+          path: release-linux
       - name: Publish
         env:
           TAG: ${{ needs.plan.outputs.tag }}
@@ -290,5 +475,43 @@ jobs:
           FORGEJO_TOKEN: ${{ secrets.FORGEJO_RELEASE_TOKEN || github.token }}
         run: |
           python3 Tools/ci/release_publish.py --tag "$TAG" --version "$VERSION" \
-            --zip "release/$ZIP" --notes notes/release-notes.md --sha "$SHA" \
+            --zip "release/$ZIP" --asset "release-linux/OpenSquare-$VERSION-linux-x64.tar.gz" --notes notes/release-notes.md --sha "$SHA" \
             --prerelease "$PRERELEASE" --server "$SERVER" --repo "$REPOSITORY"
+
+  # The itch.io page (issue #858; docs/ITCH.md). Runs after the GitHub and Forgejo releases are out, so
+  # the page never gets a build they do not have. Needs the secret BUTLER_API_KEY (an itch.io API key, made
+  # on the account's page for API keys) and the variable ITCH_TARGET (user/game, the page's address, such as
+  # the account name and the game's slug). With either missing it says so and ends green: uploading by hand
+  # (docs/ITCH.md) still works. Butler pushes the zip as the "windows" channel, versioned as the release.
+  itch:
+    name: Upload to itch.io
+    needs: [plan, publish]
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    container:
+      image: node:22-bookworm@sha256:7c400d78797d8cbe3f6bb21d2227b86af4cd24b0014cc9f62ff989cc16de988e
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@a9bc5e6ef2cb54c177f32aa5726adaa15e7e2d59 # v3.1.0
+        with:
+          name: release-windows-x64
+          path: release
+      - name: Push with butler
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          ITCH_TARGET: ${{ vars.ITCH_TARGET }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          ZIP: ${{ needs.plan.outputs.zip }}
+        run: |
+          if [ -z "$BUTLER_API_KEY" ] || [ -z "$ITCH_TARGET" ]; then
+            echo "The secret BUTLER_API_KEY or the variable ITCH_TARGET is not set: nothing uploaded to itch.io."
+            exit 0
+          fi
+          apt-get update
+          apt-get install -y --no-install-recommends curl unzip ca-certificates
+          # itch.io's own download of butler (https://itch.io/docs/butler/installing.html); the key is
+          # read from the environment by butler and never printed.
+          curl -fsSL -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip -d butler
+          chmod +x butler/butler
+          butler/butler push "release/$ZIP" "$ITCH_TARGET:windows" --userversion "$VERSION"

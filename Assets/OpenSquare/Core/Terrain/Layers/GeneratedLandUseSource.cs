@@ -1,0 +1,83 @@
+using System;
+using OpenSquare.Core.Geology;
+using OpenSquare.Core.Sky;
+using Unity.Mathematics;
+
+namespace OpenSquare.Core.Terrain.Layers
+{
+    /// <summary>
+    /// The land-use plan an invented map starts with (issue #956): Natural where its land cover
+    /// (<see cref="LandCover"/>) is woods, heath, wetland or rock, unplanned elsewhere. Worked out from the seed,
+    /// the ground, the geology and the map's climate whenever a tile is first read, so only the changes made since are
+    /// saved, as with the geology. Forest stands, tree cover and wildfire then read it as they read a real map's.
+    /// </summary>
+    public sealed class GeneratedLandUseSource : ICategorySource
+    {
+        readonly TerrainMap m_Map;
+        readonly ProceduralHeightSource m_Source;
+        readonly object m_Lock = new object();
+        volatile LandCoverGround m_Ground;
+        CoverClimate m_Climate;
+
+        public GeneratedLandUseSource(TerrainMap map, ProceduralHeightSource source)
+        {
+            m_Map = map;
+            m_Source = source;
+        }
+
+        /// <summary>True when a map with these settings starts with its land cover in the plan.</summary>
+        public static bool Applies(in ProceduralSettings s) => s.Woods != WoodsAmount.Bare;
+
+        LandCoverGround Ground()
+        {
+            LandCoverGround ground = m_Ground;
+            if (ground != null) return ground;
+            lock (m_Lock)
+            {
+                if (m_Ground != null) return m_Ground;
+                MapDefinition d = m_Map.Definition;
+                ProceduralHeightSource source = m_Source;
+                float sea = d.SeaLevel;
+                ground = new LandCoverGround(d.Min.x, d.Min.y, d.Width, d.Length, (x, z) =>
+                {
+                    float h = source.GroundAt(d, new float2(x, z), out float surface);
+                    return (h - sea, !float.IsNaN(surface) || h < sea);
+                });
+                bool geographic = d.IsGeographic;
+                Climate climate = ClimateCatalog.ForMap(m_Map.Climate, m_Map.ClimateName,
+                    geographic ? d.CentreLatitude : ClimateCatalog.DefaultLatitude, geographic ? d.CentreLongitude : ClimateCatalog.DefaultLongitude);
+                m_Climate = CoverClimate.From(climate);
+                m_Ground = ground;
+                return ground;
+            }
+        }
+
+        /// <summary>The cover at a point of the map.</summary>
+        public LandCoverKind CoverAt(float x, float z)
+        {
+            LandCoverGround g = Ground();
+            ProceduralSettings s = m_Source.Settings;
+            float height = g.HeightAt(x, z), grade = g.GradeAt(x, z);
+            GeologyUnit unit = m_Map.GeologyGenerator.UnitAt(x, z);
+            float fertility = SoilFertility.ParentMaterial(unit) * SoilFertility.SlopeFactor(grade)
+                              * SoilFertility.ClimateFactor(m_Climate.MeanTemperature - 0.0065f * (height - m_Climate.StationHeight), m_Climate.Precipitation);
+            return LandCover.At(x, z, s.Seed, s.Woods, m_Climate, height, grade, g.WaterDistanceAt(x, z), fertility, unit, g.WaterAt(x, z));
+        }
+
+        public void FillTile(CategoryLayer layer, TileKey key, byte[] cells)
+        {
+            int size = CategoryLayer.Size;
+            int i0 = key.X * size, j0 = key.Z * size;
+            for (int j = 0; j < size; j++)
+            {
+                for (int i = 0; i < size; i++)
+                {
+                    float2 p = layer.CellPosition(key.Level, math.min(i0 + i, layer.CellsX(key.Level) - 1), math.min(j0 + j, layer.CellsZ(key.Level) - 1));
+                    cells[j * size + i] = LandCover.PlanClass(CoverAt(p.x, p.y));
+                }
+            }
+        }
+
+        public void Dispose() { }
+    }
+}

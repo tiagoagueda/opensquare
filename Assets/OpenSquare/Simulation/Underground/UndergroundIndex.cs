@@ -32,7 +32,7 @@ namespace OpenSquare.Simulation.Underground
         /// <summary>Road modules are cut into straight pieces about this long, metres.</summary>
         public const float ModulePiece = 10f;
 
-        /// <summary>Adds the volumes of one kind of underground works, in a fixed order (by entity index).</summary>
+        /// <summary>Adds the volumes of one kind of underground works, in a fixed order (by persistent id, <see cref="InOrder"/>).</summary>
         public delegate void Source(EntityManager em, List<UndergroundVolume> into);
 
         readonly struct Registered
@@ -88,9 +88,9 @@ namespace OpenSquare.Simulation.Underground
 
         /// <summary>
         /// Every volume below ground, in a fixed order (roads, lines, car parks,
-        /// buildings, tunnels, then what else is registered; each by entity index).
-        /// <see cref="UndergroundOwner.Index"/>
-        /// is the owning entity's index; for a line under a road
+        /// buildings, tunnels, then what else is registered; each by persistent id).
+        /// <see cref="UndergroundOwner.Id"/> is the owning entity's <see cref="OwnerId"/>,
+        /// the same on every machine (#1077); for a line under a road
         /// <see cref="UndergroundOwner.Detail"/> is its <see cref="UtilityKind"/> plus one.
         /// </summary>
         public static List<UndergroundVolume> Collect(EntityManager em, List<UndergroundVolume> into = null) =>
@@ -123,7 +123,7 @@ namespace OpenSquare.Simulation.Underground
         }
 
         /// <summary>
-        /// The road segments a source has to look at, in entity index order, when a
+        /// The road segments a source has to look at, in persistent-id order, when a
         /// <see cref="CollectNear"/> runs under the spatial index; null when it does not
         /// (the source then takes every segment).
         /// </summary>
@@ -140,7 +140,7 @@ namespace OpenSquare.Simulation.Underground
                 return null;
             }
 
-            near.Sort((a, b) => a.Index.CompareTo(b.Index));
+            near.Sort((a, b) => RoadNetworkEditor.CompareOrder(em, a, b)); // the same on every machine (#1017)
             return near;
         }
 
@@ -269,9 +269,7 @@ namespace OpenSquare.Simulation.Underground
             {
                 using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>(), ComponentType.ReadOnly<SegmentUndergroundModule>());
                 using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
-                Sort(entities);
-                segments = new List<Entity>(entities.Length);
-                foreach (Entity e in entities) segments.Add(e);
+                segments = InOrder(em, entities);
             }
 
             foreach (Entity e in segments)
@@ -289,7 +287,7 @@ namespace OpenSquare.Simulation.Underground
                 {
                     UndergroundModule module = modules[m].Module;
                     float radius = UndergroundModuleDefaults.Clearance(module.Kind);
-                    var owner = new UndergroundOwner(UndergroundKind.UtilityLine, e.Index, (int)module.Kind + 1);
+                    var owner = new UndergroundOwner(UndergroundKind.UtilityLine, OwnerId(em, e), (int)module.Kind + 1);
                     Bezier3 curve = segment.Curve.Offset(module.Offset);
                     float drop = module.Depth + radius;
                     float3 previous = curve.Position(0f) - new float3(0f, drop, 0f);
@@ -307,8 +305,7 @@ namespace OpenSquare.Simulation.Underground
         {
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<UtilityLine>());
             using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
-            Sort(entities);
-            foreach (Entity e in entities)
+            foreach (Entity e in InOrder(em, entities))
             {
                 UtilityLine line = em.GetComponentData<UtilityLine>(e);
                 LineType type = UtilityCatalog.Line(line.Type.ToString());
@@ -325,7 +322,7 @@ namespace OpenSquare.Simulation.Underground
 
                 float radius = UndergroundModuleDefaults.Clearance(type.Kind);
                 float drop = UndergroundModuleDefaults.Depth(type.Kind) + radius;
-                var owner = new UndergroundOwner(UndergroundKind.UtilityLine, e.Index, (int)type.Kind + 1);
+                var owner = new UndergroundOwner(UndergroundKind.UtilityLine, OwnerId(em, e), (int)type.Kind + 1);
                 UtilityPoint pa = em.GetComponentData<UtilityPoint>(line.A);
                 UtilityPoint pb = em.GetComponentData<UtilityPoint>(line.B);
                 BuriedLine(owner, type.Kind, pa.Position, pb.Position, into);
@@ -393,6 +390,7 @@ namespace OpenSquare.Simulation.Underground
             bool bestSameRating = false;
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadSegment>(), ComponentType.ReadOnly<SegmentUndergroundModule>());
             using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
+            ulong bestKey = 0;
             foreach (Entity e in entities)
             {
                 RoadSegment segment = em.GetComponentData<RoadSegment>(e);
@@ -412,8 +410,11 @@ namespace OpenSquare.Simulation.Underground
                     bool sameRating = kind != UtilityKind.Power || m.Module.Rating == rating;
                     float3 p = segment.Curve.Offset(m.Module.Offset).Position(t);
                     float d = math.distancesq(p.xz, near);
-                    if ((sameRating && !bestSameRating) || (sameRating == bestSameRating && d < best))
+                    // As near: the lower persistent id, so every machine joins the same line (#1077).
+                    if ((sameRating && !bestSameRating) || (sameRating == bestSameRating
+                            && (d < best || (d == best && RoadNetworkEditor.OrderKey(em, e) < bestKey))))
                     {
+                        bestKey = RoadNetworkEditor.OrderKey(em, e);
                         best = d;
                         bestSameRating = sameRating;
                         end = p;
@@ -431,8 +432,7 @@ namespace OpenSquare.Simulation.Underground
         {
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<TransportFacility>());
             using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
-            Sort(entities);
-            foreach (Entity e in entities)
+            foreach (Entity e in InOrder(em, entities))
             {
                 TransportFacility f = em.GetComponentData<TransportFacility>(e);
                 TransportFacilityType type = TransportCatalog.Type(f.Type.ToString());
@@ -441,15 +441,15 @@ namespace OpenSquare.Simulation.Underground
                     continue;
                 }
 
-                into.Add(CarPark(e.Index, type, f.Position, f.Forward, f.Levels));
+                into.Add(CarPark(OwnerId(em, e), type, f.Position, f.Forward, f.Levels));
             }
         }
 
-        /// <summary>The envelope of an underground car park (also for one being placed, with index -1).</summary>
-        public static UndergroundVolume CarPark(int index, TransportFacilityType type, float3 position, float2 forward, int levels)
+        /// <summary>The envelope of an underground car park (<paramref name="id"/>: its <see cref="OwnerId"/>; -1 for one being placed).</summary>
+        public static UndergroundVolume CarPark(long id, TransportFacilityType type, float3 position, float2 forward, int levels)
         {
             float top = position.y;
-            return UndergroundVolume.Box(new UndergroundOwner(UndergroundKind.CarPark, index), position.x, position.z,
+            return UndergroundVolume.Box(new UndergroundOwner(UndergroundKind.CarPark, id), position.x, position.z,
                 new Vector2(forward.x, forward.y), type.Depth, type.Width, top, top - type.DepthBelowGround(levels));
         }
 
@@ -457,28 +457,43 @@ namespace OpenSquare.Simulation.Underground
         {
             using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<Building>());
             using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
-            Sort(entities);
-            foreach (Entity e in entities)
+            foreach (Entity e in InOrder(em, entities))
             {
-                into.Add(Foundation(e.Index, em.GetComponentData<Building>(e)));
+                into.Add(Foundation(OwnerId(em, e), em.GetComponentData<Building>(e)));
             }
         }
 
-        /// <summary>The envelope of a building's basement and foundations (also for one about to grow, with index -1).</summary>
-        public static UndergroundVolume Foundation(int index, in Building b)
+        /// <summary>The envelope of a building's basement and foundations (<paramref name="id"/>: its <see cref="OwnerId"/>; -1 for one about to grow).</summary>
+        public static UndergroundVolume Foundation(long id, in Building b)
         {
             Rect2 f = b.Footprint;
-            return UndergroundVolume.Box(new UndergroundOwner(UndergroundKind.Foundation, index), f.Centre.x, f.Centre.y,
+            return UndergroundVolume.Box(new UndergroundOwner(UndergroundKind.Foundation, id), f.Centre.x, f.Centre.y,
                 new Vector2(f.Forward.x, f.Forward.y), f.HalfSize.y * 2f, f.HalfSize.x * 2f,
                 b.GroundLevel, b.GroundLevel - b.BasementDepth - FoundationRaft);
         }
 
-        /// <summary>Entities in index order, so every machine lists the volumes the same way.</summary>
-        static void Sort(NativeArray<Entity> entities) => entities.Sort(new ByIndex());
+        /// <summary>
+        /// The id an underground volume's owner goes by (<see cref="UndergroundOwner.Id"/>):
+        /// the entity's persistent id, which every machine and every load agree on (#1077).
+        /// Entity indices differ between a host that reused freed ones and a player who
+        /// joined from a snapshot, so they never name an owner. An entity without a
+        /// persistent id (none the editors make) gets a negative id below -1, after
+        /// <see cref="RoadNetworkEditor.OrderKey"/>.
+        /// </summary>
+        public static long OwnerId(EntityManager em, Entity e) => unchecked((long)RoadNetworkEditor.OrderKey(em, e));
 
-        struct ByIndex : IComparer<Entity>
+        /// <summary>
+        /// The entities in persistent-id order (<see cref="RoadNetworkEditor.OrderKey"/>), so
+        /// every machine lists the volumes, and finds the first clash, the same way (#1077).
+        /// </summary>
+        public static List<Entity> InOrder(EntityManager em, NativeArray<Entity> entities)
         {
-            public int Compare(Entity a, Entity b) => a.Index.CompareTo(b.Index);
+            var keyed = new List<(ulong key, Entity e)>(entities.Length);
+            foreach (Entity e in entities) keyed.Add((RoadNetworkEditor.OrderKey(em, e), e));
+            keyed.Sort((a, b) => a.key.CompareTo(b.key));
+            var sorted = new List<Entity>(keyed.Count);
+            foreach ((ulong key, Entity e) k in keyed) sorted.Add(k.e);
+            return sorted;
         }
     }
 }

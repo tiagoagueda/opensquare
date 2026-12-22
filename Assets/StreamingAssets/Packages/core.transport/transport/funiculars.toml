@@ -24,6 +24,8 @@ min_gradient_pct = 6.0
 max_gradient_pct = 25.0
 min_length_m = 60.0
 max_length_m = 600.0
+# The track curves round bends of at least this radius in plan (#1144).
+min_radius_m = 30.0
 track_cents_per_metre = 800_000
 station_cents = 40_000_000
 car_cents = 90_000_000
@@ -46,6 +48,7 @@ max_gradient_pct = 60.0
 min_length_m = 100.0
 max_length_m = 2500.0
 max_earthworks_m = 20.0
+min_radius_m = 120.0
 track_cents_per_metre = 1_500_000
 station_cents = 250_000_000
 car_cents = 180_000_000

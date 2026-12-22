@@ -14,7 +14,8 @@ namespace OpenSquare.Commands
     // (its own rules apply, but undo within the minute is free, like every undo: the bulldoze gave nothing back for
     // these, so building them for nothing leaves the city's money as it was before the bulldoze), where it stood and as it was drawn; what hung on it (a stop's
     // lines, a wall's gates, a canal's locks and gates) does not come back. Checked on the simulation's tick, as
-    // RestoreAreaPropsCommand; the real minute is the player's machine's to keep (BuildUndo).
+    // RestoreAreaPropsCommand; the real minute is the player's machine's to keep (BuildUndo). Each one comes back only
+    // when its sender removed it within the window, as noted on every machine (issue #1070, UndoLedger), and once.
 
     static class AreaRestoreRules
     {
@@ -50,8 +51,11 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>Puts back the stops, stations, depots and car parks an area bulldoze took (undo kind 14), each as placing it by hand.</summary>
-    public sealed class RestoreAreaStopsCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand
+    public sealed class RestoreAreaStopsCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand
     {
+        /// <summary>Who sent it: only what they removed comes back (issue #1070).</summary>
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
         public readonly ulong BuiltTick;
 
         /// <summary>Each one: its type id, where it stood, its heading, its levels and its ground mitigation (as the number).</summary>
@@ -109,6 +113,12 @@ namespace OpenSquare.Commands
                 if (Simulation.Transport.TransportEditor.FindFacility(entityManager, Positions[i], 0.5f) != Entity.Null) continue;
                 var place = new PlaceTransportFacilityCommand(Types[i], Positions[i], Yaws[i], Levels[i], GameSession.IsScenarioEditor,
                     (Core.Underground.GroundMitigation)Mitigations[i]) { Free = true };
+                if (!UndoLedger.Take(entityManager, Issuer, tick, place))
+                {
+                    Reason ??= UndoLedger.NotYours;
+                    continue;
+                }
+
                 place.Apply(entityManager, tick);
                 if (place.Placed != Entity.Null) Undone++;
                 else Reason ??= place.Reason;
@@ -119,8 +129,11 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>Puts back the walls an area bulldoze took (undo kind 15), each as building it by hand: a flat list of lines.</summary>
-    public sealed class RestoreAreaWallsCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand
+    public sealed class RestoreAreaWallsCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand
     {
+        /// <summary>Who sent it: only what they removed comes back (issue #1070).</summary>
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
         public readonly ulong BuiltTick;
 
         /// <summary>Each wall: its kind and retaining type as numbers (-1: none), how many points its line has, and its crest, foot, band and side.</summary>
@@ -202,6 +215,12 @@ namespace OpenSquare.Commands
             if ((Reason = AreaRestoreRules.TooLate(BuiltTick, tick)) != null) return;
             foreach (BuildWallCommand build in Builds())
             {
+                if (!UndoLedger.Take(entityManager, Issuer, tick, build))
+                {
+                    Reason ??= UndoLedger.NotYours;
+                    continue;
+                }
+
                 build.Free = true;
                 build.Apply(entityManager, tick);
                 if (build.Built > 0) Undone++;
@@ -213,8 +232,11 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>Puts back the canals an area bulldoze took (undo kind 16), each as digging it by hand: a flat list of lines.</summary>
-    public sealed class RestoreAreaCanalsCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand
+    public sealed class RestoreAreaCanalsCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IPlacedCommand, IIssuedCommand
     {
+        /// <summary>Who sent it: only what they removed comes back (issue #1070).</summary>
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
         public readonly ulong BuiltTick;
 
         /// <summary>Each canal: its bank and use as numbers, and how many points its line has.</summary>
@@ -297,6 +319,12 @@ namespace OpenSquare.Commands
             if ((Reason = AreaRestoreRules.TooLate(BuiltTick, tick)) != null) return;
             foreach (DigCanalCommand dig in Digs())
             {
+                if (!UndoLedger.Take(entityManager, Issuer, tick, dig))
+                {
+                    Reason ??= UndoLedger.NotYours;
+                    continue;
+                }
+
                 dig.Free = true;
                 dig.Apply(entityManager, tick);
                 if (dig.Built > 0) Undone++;

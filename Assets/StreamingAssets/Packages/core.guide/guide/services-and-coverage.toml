@@ -1,0 +1,25 @@
+# Guide page: Services and coverage (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/design/SERVICES.md 'Coverage', 'Reach: travel time over the networks', 'Effects on households'
+title = "Services and coverage"
+summary = "How public services reach homes, and what a lack of them does."
+keywords = ["services", "coverage", "schools", "health", "hospital", "police", "fire", "parks", "staff", "capacity", "reach", "response times"]
+panels = ["services", "services.legend", "response-times"]
+related = ["land-value", "department-shares", "warnings-and-evacuation"]
+picture = "hospital"
+
+[[section]]
+title = "Reach, not distance"
+text = "A service building serves the homes it can reach in a set travel time, on foot for pupils and by car for most others, along the real streets. Full strength lasts to half of that time, then it fades. Next door is always served."
+
+[[section]]
+title = "Capacity"
+text = "At the start of each month each home takes the nearest open building that has room for all its clients. Room is the building's capacity times how well it is staffed. So a full school's area still shows on the map, but its homes may be sent elsewhere or left out."
+
+[[section]]
+title = "What it does"
+text = "Services add to quality of life, health and leisure, and so to satisfaction, migration and land value. A city with no clinics still gets a baseline of healthcare from the region."
+
+[[section]]
+title = "Keep them open"
+text = "Staff and upkeep cost money every month. The services map mode shows one category at a time and the share of households with a place. Place buildings near the homes left out, on roads that reach them."

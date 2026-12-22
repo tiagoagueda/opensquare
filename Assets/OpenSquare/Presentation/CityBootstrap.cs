@@ -45,9 +45,12 @@ namespace OpenSquare.Presentation
             AddIfMissing<WaterLineRenderer>(city);
             AddIfMissing<RoadMeshPresenter>(city);
             AddIfMissing<OverheadWirePresenter>(city);
+            AddIfMissing<ThirdRailPresenter>(city);   // conductor rail, cover board and insulators, with gaps and ramps at junctions (#1150)
+            AddIfMissing<RailSwitchPresenter>(city);   // switch blades, frogs, check rails and point machines (#1147)
             AddIfMissing<NoiseWallPresenter>(city);
             AddIfMissing<LevelCrossingPresenter>(city);
             AddIfMissing<JunctionFurniturePresenter>(city);   // turn-on-red signs and modal filters (#563, #564)
+            AddIfMissing<PrioritySignPresenter>(city);        // give-way and stop signs (#1133)
             AddIfMissing<LaneControlPresenter>(city);         // reversible lanes and roads taken in turns (#926)
             AddIfMissing<MovableBridgePresenter>(city);   // movable bridges' barriers, lights and moving spans (#39)
             AddIfMissing<TrafficPresenter>(city);
@@ -72,6 +75,7 @@ namespace OpenSquare.Presentation
             AddIfMissing<SolarPlantView>(city);
             AddIfMissing<RooftopSolarView>(city);
             AddIfMissing<Underground.UndergroundView>(city);
+            AddIfMissing<WaterView>(city);   // the water surface hidden, to see the beds (#1267)
             AddIfMissing<Underground.TunnelPresenter>(city);
             AddIfMissing<Underground.MallPresenter>(city);   // malls' stair pavilions (#572)
             AddIfMissing<UtilityTool>(city);
@@ -101,6 +105,7 @@ namespace OpenSquare.Presentation
             AddIfMissing<MonorailView>(city);   // monorails (#199)
             AddIfMissing<ZoningTool>(city);
             AddIfMissing<AreaBulldozeTool>(city); // rectangle demolition with filters (#689)
+            AddIfMissing<FillAreaTool>(city); // the fill cheat over a dragged rectangle (#879)
             AddIfMissing<EvacuationTool>(city);   // drawing and ordering evacuation zones (#615)
             AddIfMissing<Buildings.BuildingPresenter>(city);
             AddIfMissing<Buildings.FieldPresenter>(city);   // farm fields and their crops (#310)
@@ -111,6 +116,7 @@ namespace OpenSquare.Presentation
             AddIfMissing<ParallelTool>(city);
             AddIfMissing<PickTool>(city);   // the pick key: the tool for what is under the cursor (#694)
             AddIfMissing<MeasureTool>(city);   // distances, heights and areas (#705)
+            AddIfMissing<MapPinTool>(city);   // notes on the map (#806)
             AddIfMissing<DevCommandLine>(city);
             AddIfMissing<GameSpeedControls>(city);
             AddIfMissing<SkyPresenter>(city);

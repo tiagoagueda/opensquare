@@ -37,6 +37,32 @@ namespace OpenSquare.Core.Terrain
         Lake = 1,
     }
 
+    /// <summary>What the shore of an invented map is like (issue #960). Stored by number: never renumber.</summary>
+    public enum CoastKind
+    {
+        /// <summary>A low, gentle shore: every map made before the choice.</summary>
+        Beach = 0,
+
+        /// <summary>A steep rise of 20 to 80 m from a narrow shore below.</summary>
+        Cliffs = 1,
+
+        /// <summary>A short, broken rise of a few metres, rough near the water.</summary>
+        Rocky = 2,
+
+        /// <summary>Long, deep bays cut into the land.</summary>
+        Inlets = 3,
+    }
+
+    /// <summary>How wide an invented map's rivers are (issue #960). Stored by number: never renumber.</summary>
+    public enum RiverSize
+    {
+        /// <summary>From the water level, as every map made before the choice.</summary>
+        WithWater = 0,
+        Narrow = 1,
+        Medium = 2,
+        Wide = 3,
+    }
+
     /// <summary>Sides of a map; north is +z, east is +x.</summary>
     [Flags]
     public enum MapSides
@@ -81,6 +107,44 @@ namespace OpenSquare.Core.Terrain
         /// <summary>With <see cref="MapLayout.Sides"/>: what the middle is.</summary>
         public MiddleKind Middle;
 
+        /// <summary>
+        /// Which generator made the ground (issues #958, #959): 0 for every map made before it, raw noise, rivers
+        /// only on maps laid out by side; from 1 (<see cref="CurrentShape"/>), a map laid out by the seed is worn by
+        /// water once (<see cref="TerrainDrainage"/>) and gets rivers and lakes where its water drains; from 2, the
+        /// water also lays its sediment down where it slows. Old maps keep their number, so their ground never changes.
+        /// </summary>
+        public int Shape;
+
+        /// <summary>How high the land stands above the sea away from any shore, metres (issue #960); 0 before the choice.</summary>
+        public float BaseElevation;
+
+        /// <summary>What the shores are like (issue #960); a beach before the choice.</summary>
+        public CoastKind Coast;
+
+        /// <summary>How wide the rivers are (issue #960); from the water level before the choice.</summary>
+        public RiverSize Rivers;
+
+        /// <summary>
+        /// How wooded the map is (issue #956): woods, heath, wetland and rock laid out from the ground and the
+        /// climate (<see cref="LandCover"/>) and written into the land-use plan as Natural. Bare before the choice.
+        /// </summary>
+        public WoodsAmount Woods;
+
+        /// <summary>The <see cref="Shape"/> new maps are made with.</summary>
+        public const int CurrentShape = 2;
+
+        /// <summary>
+        /// The settings of a map made from now on: <see cref="Default"/> with the current <see cref="Shape"/>.
+        /// <see cref="Default"/> keeps the old shape, as maps saved before had it.
+        /// </summary>
+        public static ProceduralSettings Fresh(uint seed)
+        {
+            ProceduralSettings s = Default(seed);
+            s.Shape = CurrentShape;
+            s.Woods = WoodsAmount.Some;
+            return s;
+        }
+
         public static ProceduralSettings Default(uint seed) => new ProceduralSettings
         {
             Seed = seed,
@@ -113,5 +177,11 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>The slider ranges offered on the New game page, metres.</summary>
         public const float MaxHillHeight = 300f, MaxMountainHeight = 2000f;
+
+        /// <summary>The terrain scale slider's range (<see cref="FeatureSize"/>), metres (issue #960).</summary>
+        public const float MinFeatureSize = 1500f, MaxFeatureSize = 10000f;
+
+        /// <summary>The base elevation slider's top (<see cref="BaseElevation"/>), metres (issue #960).</summary>
+        public const float MaxBaseElevation = 1500f;
     }
 }

@@ -198,6 +198,59 @@ namespace OpenSquare.Core.Shipping
         /// <summary>Seconds since it set out on this route.</summary>
         public float SailedSeconds;
 
+        /// <summary>Navigable width of each piece of <see cref="Path"/>, metres (+∞ where unknown; issue #955).</summary>
+        public readonly List<float> Widths = new List<float>();
+
+        /// <summary>Metres it stands to starboard of its course, to pass another boat (negative: to port, overtaking; issue #955).</summary>
+        public float Lateral;
+
+        /// <summary>Seconds it has stood stopped in a stand-off with another boat (<see cref="BoatSpacingRules.GiveUpSeconds"/>).</summary>
+        public float HeldSeconds;
+
+        /// <summary>What holds it back, as of its last look at the boats around it (<see cref="BoatSpacing"/>).</summary>
+        public BoatHold Hold;
+
+        // Its last look at the boats around (BoatSpacing.Plan), saved with it: where it must be able to stop by
+        // and how fast that line may move on, where it steers across its lane, the boat it follows, and when it looked.
+        internal float m_TrafficStop = float.PositiveInfinity;
+        internal float m_StopSpeed;
+        internal float m_StopBrake = 1f;
+        internal float m_LateralTarget;
+        internal int m_LeaderId;
+        internal bool m_SoftHeld;
+        internal float m_SincePlan = float.PositiveInfinity;
+        internal float m_PlanAge;
+
+        internal void ClearPlan()
+        {
+            m_TrafficStop = float.PositiveInfinity;
+            m_StopSpeed = 0f;
+            m_StopBrake = 1f;
+            m_LateralTarget = 0f;
+            m_LeaderId = 0;
+            m_SoftHeld = false;
+            Hold = BoatHold.None;
+        }
+
+        /// <summary>Where it must be able to stop by now: the line of its last look, moved on as far as the boat ahead must have gone since.</summary>
+        internal float TrafficStopNow()
+        {
+            if (m_StopSpeed <= 0f || float.IsPositiveInfinity(m_TrafficStop)) return m_TrafficStop;
+            float t = Math.Min(m_PlanAge, m_StopSpeed / m_StopBrake);
+            return m_TrafficStop + m_StopSpeed * t - 0.5f * m_StopBrake * t * t;
+        }
+
+        /// <summary>Its next step looks at the boats around it afresh (a new route, a load).</summary>
+        internal void PlanAnew()
+        {
+            ClearPlan();
+            m_SincePlan = float.PositiveInfinity;
+            m_PlanAge = 0f;
+        }
+
+        /// <summary>The boat it keeps its gap behind, or 0.</summary>
+        public int LeaderId => m_LeaderId;
+
         internal float[] m_Cumulative = Array.Empty<float>();
 
         public float Length => m_Cumulative.Length == 0 ? 0f : m_Cumulative[m_Cumulative.Length - 1];
@@ -229,8 +282,23 @@ namespace OpenSquare.Core.Shipping
             return Math.Min(lo, m_Cumulative.Length - 2);
         }
 
-        /// <summary>Where it is on the water.</summary>
-        public Vector2 Position => PointAt(Along);
+        /// <summary>Where it is on the water: on its course, and <see cref="Lateral"/> to its side.</summary>
+        public Vector2 Position => Lateral == 0f ? PointAt(Along) : PointAt(Along) + BoatGiveWay.Starboard(Heading) * Lateral;
+
+        /// <summary>The point of its course it is abreast of (<see cref="Position"/> without standing aside).</summary>
+        public Vector2 Centre => PointAt(Along);
+
+        /// <summary>The piece of <see cref="Path"/> a distance along it is on.</summary>
+        public int PieceIndex(float along) => PieceAt(along);
+
+        /// <summary>Metres along <see cref="Path"/> to the start of piece <paramref name="piece"/>.</summary>
+        public float CumulativeAt(int piece) => m_Cumulative.Length == 0 ? 0f : m_Cumulative[Math.Max(0, Math.Min(m_Cumulative.Length - 1, piece))];
+
+        /// <summary>The navigable width of a piece, metres (+∞ where unknown).</summary>
+        public float WidthOfPiece(int piece) => piece >= 0 && piece < Widths.Count ? Widths[piece] : float.PositiveInfinity;
+
+        /// <summary>The navigable width where a distance along is, metres (+∞ where unknown).</summary>
+        public float WidthAt(float along) => Widths.Count == 0 ? float.PositiveInfinity : WidthOfPiece(PieceAt(along));
 
         /// <summary>The way it faces (a unit vector), along its course.</summary>
         public Vector2 Heading
@@ -300,13 +368,17 @@ namespace OpenSquare.Core.Shipping
     /// </summary>
     public sealed class BoatTraffic : IBoatGates, IBoatLocks
     {
-        public const int FormatVersion = 1;
+        /// <summary>1: the boats and their routes; 2 (issue #955): then each boat's lane widths, standing aside and stand-off time.</summary>
+        public const int FormatVersion = 2;
 
         /// <summary>Most boats at once.</summary>
         public int MaxBoats = 2000;
 
         /// <summary>Metres a boat keeps short of a closed bridge, on top of half its length.</summary>
         public float StopShort = 30f;
+
+        /// <summary>How boats keep clear of each other (issue #955): its <see cref="BoatSpacing.Rules"/> are the tunables.</summary>
+        public readonly BoatSpacing Spacing = new BoatSpacing();
 
         readonly List<Boat> m_Boats = new List<Boat>();
         readonly Dictionary<long, IBoatGate> m_Gates = new Dictionary<long, IBoatGate>();
@@ -488,6 +560,13 @@ namespace OpenSquare.Core.Shipping
             boat.Limits.Clear();
             boat.Limits.AddRange(route.Limits);
             while (boat.Limits.Count < Math.Max(0, boat.Path.Count - 1)) boat.Limits.Add(float.PositiveInfinity);
+            boat.Widths.Clear();
+            boat.Widths.AddRange(route.Widths);
+            while (boat.Widths.Count < Math.Max(0, boat.Path.Count - 1)) boat.Widths.Add(float.PositiveInfinity);
+            if (boat.Widths.Count > Math.Max(0, boat.Path.Count - 1)) boat.Widths.RemoveRange(Math.Max(0, boat.Path.Count - 1), boat.Widths.Count - Math.Max(0, boat.Path.Count - 1));
+            boat.Lateral = 0f;   // the new course starts where it is
+            boat.HeldSeconds = 0f;
+            boat.PlanAnew();
             boat.Gates.Clear();
             boat.Gates.AddRange(route.Gates);
             boat.NextGate = 0;
@@ -589,6 +668,8 @@ namespace OpenSquare.Core.Shipping
         public void Step(float seconds)
         {
             if (seconds <= 0f) return;
+            // Every boat's way past the others, from where all are now (#955): the order they then move in does not matter.
+            Spacing.Plan(m_Boats, StopShort, seconds);
             List<Boat> arrived = null;
             foreach (Boat b in m_Boats)
             {
@@ -636,9 +717,9 @@ namespace OpenSquare.Core.Shipping
                         // The bridge was taken away or made fixed: nothing to wait for.
                         g.Granted = true;
                     }
-                    else if (b.Along >= stopLine - 1f || stopLine - b.Along <= Braking(b))
+                    else if (b.Along >= stopLine - 1f || stopLine - b.Along <= Braking(b) || InLineFor(b, g.Key))
                     {
-                        // Close enough to ask: it opens, or the boat stops at the line.
+                        // Close enough to ask, or in line behind a boat bound through it (#955): it opens, or the boat stops at the line.
                         g.Granted = gate.RequestPassage(g.Key, b);
                     }
 
@@ -650,6 +731,13 @@ namespace OpenSquare.Core.Shipping
                 }
             }
 
+            // Short of the boats around it (#955): a gap behind the one ahead, a turn at a one-way lane, giving way.
+            float gateStop = stopAt;
+            float trafficStop = b.TrafficStopNow();
+            bool traffic = trafficStop < stopAt;
+            if (traffic) stopAt = trafficStop;
+            SteerAside(b, dt);
+
             float limit = Math.Min(b.Type.SpeedMs, b.LimitAt(b.Along));
             float a = Math.Max(0.01f, b.Type.AccelerationMs2);
             float room = Math.Max(0f, stopAt - b.Along);
@@ -659,6 +747,19 @@ namespace OpenSquare.Core.Shipping
             else b.Speed = Math.Max(target, b.Speed - a * 2f * dt);
 
             float step = b.Speed * dt;
+            if (traffic && room <= 0.5f)
+            {
+                // Held by another boat: it stands where it is.
+                b.Speed = 0f;
+                bool queued = (gateStop < b.Length && gateStop - b.Along <= 0.5f) || (b.NextGate < b.Gates.Count && InLineFor(b, b.Gates[b.NextGate].Key));
+                b.State = queued ? BoatState.Waiting : BoatState.Sailing;
+                if (queued) b.WaitedSeconds += dt;
+                if (b.m_SoftHeld) b.HeldSeconds += dt;
+                else b.HeldSeconds = 0f;
+                return false;
+            }
+
+            if (!b.m_SoftHeld) b.HeldSeconds = 0f;
             if (room <= 0.5f && stopAt < b.Length)
             {
                 // At the line of a closed bridge: it waits.
@@ -694,6 +795,27 @@ namespace OpenSquare.Core.Shipping
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// Whether a boat stands in line for a bridge or lock (#955): the boat
+        /// it follows waits for the same one. It asks too, so a lock takes the
+        /// line in its order, and it counts as waiting there (<see cref="WaitingAt"/>).
+        /// </summary>
+        bool InLineFor(Boat b, long key)
+        {
+            if (b.m_LeaderId == 0) return false;
+            Boat leader = Get(b.m_LeaderId);
+            return leader != null && leader.State == BoatState.Waiting && leader.NextGate < leader.Gates.Count && leader.Gates[leader.NextGate].Key == key;
+        }
+
+        /// <summary>Moves a boat across its lane towards where it stands aside this step, slowly when it hardly moves.</summary>
+        void SteerAside(Boat b, float dt)
+        {
+            float target = b.m_LateralTarget;
+            if (b.Lateral == target) return;
+            float rate = Spacing.Rules.LateralRate * (b.Speed > 0.3f ? 1f : 0.2f) * dt;
+            b.Lateral = b.Lateral < target ? Math.Min(target, b.Lateral + rate) : Math.Max(target, b.Lateral - rate);
         }
 
         static float Braking(Boat b)
@@ -740,6 +862,24 @@ namespace OpenSquare.Core.Shipping
 
                 w.Write(b.NextGate);
             }
+
+            // From version 2 (#955): each boat's lane widths, standing aside, stand-off time and last look at the boats around, in the same order.
+            foreach (Boat b in m_Boats)
+            {
+                w.Write(b.Widths.Count);
+                foreach (float width in b.Widths) w.Write(width);
+                w.Write(b.Lateral);
+                w.Write(b.HeldSeconds);
+                w.Write((byte)b.Hold);
+                w.Write(b.m_TrafficStop);
+                w.Write(b.m_StopSpeed);
+                w.Write(b.m_StopBrake);
+                w.Write(b.m_LateralTarget);
+                w.Write(b.m_LeaderId);
+                w.Write(b.m_SoftHeld);
+                w.Write(b.m_SincePlan);
+                w.Write(b.m_PlanAge);
+            }
         }
 
         /// <summary>
@@ -757,7 +897,9 @@ namespace OpenSquare.Core.Shipping
 
             m_Boats.Clear();
             m_NextId = r.ReadInt32();
-            int count = r.ReadInt32();
+            // Bounded by the bytes left (a boat is at least 46 bytes), so a damaged count cannot ask for the memory of millions.
+            int count = global::OpenSquare.Core.Saving.BoundedRead.Count(r, 46, what: "the boats");
+            var all = new List<Boat>(count);   // the boats read, those left out too, for the blocks after them
             for (int k = 0; k < count; k++)
             {
                 var b = new Boat { Id = r.ReadInt32() };
@@ -771,7 +913,7 @@ namespace OpenSquare.Core.Shipping
                 b.ToNode = r.ReadInt32();
                 b.WaitedSeconds = r.ReadSingle();
                 b.SailedSeconds = r.ReadSingle();
-                int points = r.ReadInt32();
+                int points = global::OpenSquare.Core.Saving.BoundedRead.Count(r, 12, what: "a boat's route");
                 for (int i = 0; i < points; i++)
                 {
                     b.Path.Add(new Vector2(r.ReadSingle(), r.ReadSingle()));
@@ -779,7 +921,7 @@ namespace OpenSquare.Core.Shipping
                     if (i < points - 1) b.Limits.Add(limit);
                 }
 
-                int gates = r.ReadInt32();
+                int gates = global::OpenSquare.Core.Saving.BoundedRead.Count(r, 13, what: "a boat's gates");
                 for (int i = 0; i < gates; i++)
                 {
                     b.Gates.Add(new RouteGate(r.ReadSingle(), r.ReadInt64()) { Granted = r.ReadBoolean() });
@@ -787,6 +929,30 @@ namespace OpenSquare.Core.Shipping
 
                 b.NextGate = r.ReadInt32();
                 b.Measure();
+                all.Add(b);
+            }
+
+            foreach (Boat b in all)
+            {
+                if (version >= 2)
+                {
+                    int widths = global::OpenSquare.Core.Saving.BoundedRead.Count(r, 4, what: "a boat's lane widths");
+                    for (int i = 0; i < widths; i++) b.Widths.Add(r.ReadSingle());
+                    b.Lateral = r.ReadSingle();
+                    b.HeldSeconds = r.ReadSingle();
+                    b.Hold = (BoatHold)r.ReadByte();
+                    b.m_TrafficStop = r.ReadSingle();
+                    b.m_StopSpeed = r.ReadSingle();
+                    b.m_StopBrake = r.ReadSingle();
+                    b.m_LateralTarget = r.ReadSingle();
+                    b.m_LeaderId = r.ReadInt32();
+                    b.m_SoftHeld = r.ReadBoolean();
+                    b.m_SincePlan = r.ReadSingle();
+                    b.m_PlanAge = r.ReadSingle();
+                }
+
+                // An older save's boats sail their routes with no lane widths: they stand aside as on open water.
+                while (b.Widths.Count < Math.Max(0, b.Path.Count - 1)) b.Widths.Add(float.PositiveInfinity);
                 if (b.Type == null)
                 {
                     dropped++;

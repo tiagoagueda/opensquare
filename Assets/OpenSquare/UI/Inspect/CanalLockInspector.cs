@@ -150,7 +150,7 @@ namespace OpenSquare.UI
                 VisualElement row = view.Row(IconKind.Critical, why, Translations.T("No boat passes until it is repaired."), FactTone.Bad);
                 row.Add(Ui.Box("os-grow"));
                 string price = c.StateOwned ? string.Empty : " " + Money(LockDamage.RepairCents(em, canalId, index));
-                var repair = new Button(() => Send(new RepairCanalLockCommand(canalId, index), id)) { text = Translations.T("Repair") + price };
+                var repair = Ui.Plain(new Button(() => Send(new RepairCanalLockCommand(canalId, index), id)) { text = Translations.T("Repair") + price });
                 row.Add(repair);
             }
 

@@ -73,6 +73,12 @@ namespace OpenSquare.Core.Modding
             "summary", "hint", "caption", "objective", "notice", "subtitle", "button",
         };
 
+        /// <summary>
+        /// Keys that are text in a package's TOML files only: a guide page's figure values
+        /// (<c>value = "a tenth"</c>, issue #673). In Lua <c>value</c> is a number or an id.
+        /// </summary>
+        public static readonly IReadOnlyCollection<string> TomlTextKeys = new HashSet<string>(StringComparer.Ordinal) { "value" };
+
         // ---------- Reading ----------
 
         /// <summary>
@@ -224,9 +230,13 @@ namespace OpenSquare.Core.Modding
             return texts;
         }
 
+        /// <summary>Most texts of one package or file the check looks at.</summary>
+        const int MaxTexts = 50_000;
+
         static void AddText(List<PackageText> texts, string english, string file, int line, string note)
         {
-            if (!string.IsNullOrWhiteSpace(english))
+            // The rest of a package's texts are left out: the check must not grow with a hostile file (#1068).
+            if (!string.IsNullOrWhiteSpace(english) && texts.Count < MaxTexts)
             {
                 texts.Add(new PackageText { English = english, File = file, Line = Math.Max(1, line), Note = note });
             }
@@ -265,6 +275,7 @@ namespace OpenSquare.Core.Modding
             }
 
             string[] lines = source.Split('\n');
+            var lineIndex = new Dictionary<string, List<int>>(StringComparer.Ordinal);
             var found = new List<PackageText>();
             Walk(root, string.Empty);
             texts.AddRange(found.OrderBy(t => t.Line));
@@ -284,22 +295,39 @@ namespace OpenSquare.Core.Modding
                             Walk(item, path.Length == 0 ? kv.Key : path + "." + kv.Key);
                         }
                     }
-                    else if (kv.Value is string s && TextKeys.Contains(kv.Key))
+                    else if (kv.Value is string s && (TextKeys.Contains(kv.Key) || TomlTextKeys.Contains(kv.Key)))
                     {
-                        int line = FindLine(lines, kv.Key, s);
+                        int line = FindLine(lines, lineIndex, kv.Key, s);
                         AddText(found, s, file, line, path.Length == 0 ? kv.Key : $"{kv.Key} of [{path}]");
                     }
                 }
             }
         }
 
-        static int FindLine(string[] lines, string key, string value)
+        /// <summary>Most entries of an English file reported one by one as not the package's own.</summary>
+        const int MaxForeignWarnings = 100;
+
+        /// <summary>Most lines of one key looked through for a text's line; the line is only for the message (#1068).</summary>
+        const int MaxLinesPerKey = 512;
+
+        static int FindLine(string[] lines, Dictionary<string, List<int>> index, string key, string value)
         {
-            string start = value.Length > 20 ? value.Substring(0, 20) : value;
-            for (int i = 0; i < lines.Length; i++)
+            // The lines starting with each key are listed once per file, not once per text.
+            if (!index.TryGetValue(key, out List<int> candidates))
             {
-                string l = lines[i].TrimStart();
-                if (l.StartsWith(key, StringComparison.Ordinal) && l.IndexOf(start, StringComparison.Ordinal) >= 0)
+                candidates = new List<int>();
+                for (int i = 0; i < lines.Length && candidates.Count < MaxLinesPerKey; i++)
+                {
+                    if (lines[i].TrimStart().StartsWith(key, StringComparison.Ordinal)) candidates.Add(i);
+                }
+
+                index[key] = candidates;
+            }
+
+            string start = value.Length > 20 ? value.Substring(0, 20) : value;
+            foreach (int i in candidates)
+            {
+                if (lines[i].TrimStart().IndexOf(start, StringComparison.Ordinal) >= 0)
                 {
                     return i + 1;
                 }
@@ -646,7 +674,7 @@ namespace OpenSquare.Core.Modding
                 List<PoEntry> foreign = translated.Where(e => !own.Contains(e.Id)).ToList();
                 if (english)
                 {
-                    foreach (PoEntry e in foreign)
+                    foreach (PoEntry e in foreign.Take(MaxForeignWarnings))
                     {
                         report.Warnings.Add($"{file}: \"{Clip(e.Id)}\" is not a text of this package; {code}.po may only correct the package's own English");
                     }
@@ -656,7 +684,8 @@ namespace OpenSquare.Core.Modding
                     report.Infos.Add($"{file}: {foreign.Count} entries translate text that is not this package's (the game's or another package's); they apply only where no other translation exists, or with #, override");
                 }
 
-                int done = own.Count(t => translated.Any(e => e.Id == t));
+                var translatedIds = new HashSet<string>(translated.Select(e => e.Id), StringComparer.Ordinal);
+                int done = own.Count(t => translatedIds.Contains(t));
                 report.Infos.Add($"{file}: {done} of {own.Count} texts translated");
             }
 

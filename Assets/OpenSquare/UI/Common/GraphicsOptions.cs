@@ -35,18 +35,26 @@ namespace OpenSquare.UI
                 }
             }
 
+            // After the quality level: SetQualityLevel puts the level's own mipmap limit and filtering back (#1268).
+            GraphicsQualityOptions.Apply(s);
+
             QualitySettings.vSyncCount = s.VSync ? 1 : 0;
             Presentation.Sky.NightWork.Spotlight = s.NightSpotlight;
             Presentation.Sky.NightWork.LiftStrength = s.NightLift;
             Presentation.Utilities.NetworkLinesView.DetailDistanceM = s.WallDetailDistance;
             Application.targetFrameRate = s.FrameRateCap > 0 ? s.FrameRateCap : -1;
+            BackgroundFrameCap.SettingsApplied(); // in the background or idle, its pace again; the new settings when it ends (#1268)
 
             if (CanChangePipeline && GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
             {
                 urp.renderScale = Mathf.Clamp(s.RenderScale, 0.5f, 2f);
                 urp.shadowDistance = Mathf.Clamp(s.ShadowDistance, 100f, 5000f);
+                urp.shadowCascadeCount = Core.Setup.GraphicsPresets.CascadesFor(s.ShadowDistance); // two for the short distance (#1013)
                 urp.msaaSampleCount = Array.IndexOf(MsaaSamples, s.Msaa) >= 0 ? s.Msaa : 1;
+                UpscaleHdrOutput.ApplyPipeline(urp, s); // upscaler, after the scale and antialiasing it depends on (#1268)
             }
+
+            UpscaleHdrOutput.ApplyHdr(s);
         }
     }
 }

@@ -46,6 +46,8 @@
 *.terrainlayer text eol=lf merge=unityyamlmerge linguist-generated
 
 # Binary assets: Git LFS
+# Saves shipped with scenarios (deflated, up to 6 MB each)
+*.ossave filter=lfs diff=lfs merge=lfs -text
 # Images
 *.png  filter=lfs diff=lfs merge=lfs -text
 *.jpg  filter=lfs diff=lfs merge=lfs -text
@@ -99,3 +101,5 @@ LightingData.asset filter=lfs diff=lfs merge=lfs -text
 # Archives
 *.zip filter=lfs diff=lfs merge=lfs -text
 *.7z  filter=lfs diff=lfs merge=lfs -text
+# Git hooks run under sh: LF on every system (issue #1033).
+Tools/hooks/* text eol=lf

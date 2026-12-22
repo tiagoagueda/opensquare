@@ -319,6 +319,10 @@ or tariff for car parks and a bike rack asset (#195 hubs); the household's car
 is not marked as out while left at a site, so another member may still drive it;
 reverse park-and-ride (ride out, drive the last part) and kiss-and-ride.
 
+Since issue #720 a ruleset may sell a park-and-ride ticket at the city's own
+car parks: one price for the parking and the rides out and back (docs/TRANSIT.md,
+"Park-and-ride ticket").
+
 ## Not yet
 
 - Driving times for mode choice from this search (the car layer, #180; mode

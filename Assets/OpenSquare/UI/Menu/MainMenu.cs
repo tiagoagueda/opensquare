@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using OpenSquare.Core.Modding;
 using OpenSquare.Presentation.Debugging;
 using OpenSquare.Presentation.Tools;
@@ -47,6 +48,7 @@ namespace OpenSquare.UI
         NewGamePage m_NewGamePage;
         string m_PendingScenario;
         string m_PendingTutorial;
+        CreditsPage.Tab? m_CreditsTab;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Install()
@@ -77,6 +79,9 @@ namespace OpenSquare.UI
         void Awake()
         {
             GameSpeed.Paused = true;
+            // #869: a downloaded and checked upgrade is applied now: the helper takes over and the game closes.
+            if (UpdateNotice.AtStart()) return;
+            UpdateNotice.CheckInBackground(); // #869: at most once a day, release builds only, never in scripted launches
             GitContentPanel.UpdateOnLoad(); // #405: pull content installed from git, in the background
             RepositoryPanel.CheckOnLoad(); // #362: look for updates in the repositories, in the background (never installs)
             m_Root = Ui.CreateDocument(gameObject);
@@ -166,10 +171,13 @@ namespace OpenSquare.UI
             var sidebar = new ScrollView(ScrollViewMode.Vertical);
             sidebar.AddToClassList("os-sidebar-scroll");
             frame.Add(sidebar);
-            sidebar.Add(Ui.Raw("Open<color=#F2B544>Square</color>", "os-title")); // i18n-ignore: the name
+            sidebar.Add(Ui.Rich("Open<color=#F2B544>Square</color>", "os-title")); // i18n-ignore: the name
             sidebar.Add(Ui.Text("A city builder at real scale, on real places.", "os-subtitle"));
+            sidebar.Add(BuildIncomplete());
             sidebar.Add(BuildContinue());
             sidebar.Add(BuildQuickStart());
+            string settingsNotice = UserSettings.TakeDamagedNotice(); // #1026: once, when the settings file could not be read
+            if (settingsNotice != null) sidebar.Add(Ui.Raw(settingsNotice, "os-error", "os-wrap"));
             AddNav(sidebar, Page.NewGame, "New game");
             AddNav(sidebar, Page.Tutorials, "Tutorials");
             AddNav(sidebar, Page.ScenarioEditor, "Scenario editor");
@@ -181,8 +189,34 @@ namespace OpenSquare.UI
             AddNav(sidebar, Page.Credits, "Credits");
             sidebar.Add(Ui.Box("os-grow"));
             sidebar.Add(Ui.Button("Quit", GameFlow.Quit, "os-nav", "os-quiet"));
-            sidebar.Add(Ui.Raw($"v{GameVersion.Current} · MIT · {Application.unityVersion}", "os-version")); // i18n-ignore: version and licence names
+            // #869 and #863: the new-version arrow and the support heart, beside the version line.
+            sidebar.Add(UpdateNotice.Build(ShowSupport));
+            // The build's version and short commit (#1008); release or dev and Unity's version on mouse-over, so the line fits the sidebar.
+            Label version = Ui.Raw($"v{Core.BuildInfo.Version} ({Core.BuildInfo.ShortCommit}) · MIT", "os-version"); // i18n-ignore: version and licence names
+            version.tooltip = $"{Core.BuildInfo.Describe()} · Unity {Application.unityVersion}"; // i18n-ignore: version names
+            sidebar.Add(version);
             return frame;
+        }
+
+        Label m_Incomplete;
+
+        /// <summary>
+        /// One line when a package this build ships could not be opened or is gone (a cut-short
+        /// download, a file an antivirus removed), with the packages on mouse-over (#1025).
+        /// </summary>
+        VisualElement BuildIncomplete()
+        {
+            m_Incomplete = Ui.Raw(string.Empty, "os-error", "os-wrap");
+            m_Incomplete.SetShown(false);
+            return m_Incomplete;
+        }
+
+        void RefreshIncomplete()
+        {
+            List<string> missing = ShippedPackages.Missing(ModPaths.BasePackagesFolder, InstalledPackages.Open(null));
+            m_Incomplete.SetShown(missing.Count > 0);
+            m_Incomplete.text = missing.Count == 0 ? string.Empty : Translations.T("This copy of the game is incomplete. Extract the zip again.");
+            m_Incomplete.tooltip = string.Join(", ", missing.Take(20));
         }
 
         VisualElement m_Continue;
@@ -230,6 +264,7 @@ namespace OpenSquare.UI
         // Read again whenever a page opens: saves may have been deleted on the load page.
         void RefreshContinue()
         {
+            RefreshIncomplete();
             GameEntry newest = SaveGames.Newest();
             // With no save to continue, the quick start is the first thing to press.
             m_QuickStart.EnableInClassList("os-primary", newest == null);
@@ -330,9 +365,18 @@ namespace OpenSquare.UI
                         "support" => CreditsPage.Tab.Support,
                         _ => null,
                     };
+                    if (m_CreditsTab != null) creditsTab = m_CreditsTab;
+                    m_CreditsTab = null;
                     m_Content.Add(CreditsPage.Build(creditsTab));
                     break;
             }
+        }
+
+        /// <summary>The support heart's click (#863): the Credits page on its Support tab.</summary>
+        void ShowSupport()
+        {
+            m_CreditsTab = CreditsPage.Tab.Support;
+            Show(Page.Credits);
         }
 
         void Update()

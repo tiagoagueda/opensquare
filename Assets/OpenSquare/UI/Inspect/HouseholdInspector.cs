@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Explain;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Naming;
 using OpenSquare.Core.People;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Zoning;
@@ -217,8 +219,17 @@ namespace OpenSquare.UI
             DynamicBuffer<Person> members = em.GetBuffer<Person>(e, true);
             PeopleSettings settings = Settings(em);
 
-            view.Title(IconKind.Home, Translations.T(HouseholdFacts.Kind((int)h.Kind)),
-                Translations.T("{0} · here since {1}", Translations.N(members.Length, "{0} person", "{0} people"), GameDates.Day(h.MovedInDay * GameCalendar.MsPerDay)));
+            // Headed by its family name (#758) where the culture gives one, else by its kind.
+            string name = HouseholdFacts.HouseholdName(ResidentNames.Household(h.Id));
+            view.Title(IconKind.Home, name ?? Translations.T(HouseholdFacts.Kind((int)h.Kind)),
+                name == null
+                    ? Translations.T("{0} · here since {1}", Translations.N(members.Length, "{0} person", "{0} people"), GameDates.Day(h.MovedInDay * GameCalendar.MsPerDay))
+                    : Translations.T("{0} · {1} · here since {2}", Translations.T(HouseholdFacts.Kind((int)h.Kind)), Translations.N(members.Length, "{0} person", "{0} people"),
+                        GameDates.Day(h.MovedInDay * GameCalendar.MsPerDay)));
+
+            // What they think (#680), in one sentence; its why glyph opens their satisfaction in parts (#664).
+            Entity household = e;
+            ThoughtRow(view, Thoughts.ForHousehold(ThoughtInputsOf(em, h, members)), () => SatisfactionWhy(em, household));
 
             // Home.
             if (h.IsHomeless)
@@ -267,7 +278,8 @@ namespace OpenSquare.UI
             view.Section(IconKind.Opinion, Translations.T("Life here"));
             view.Row(IconKind.Opinion, Translations.T("{0}: {1} of 100", Translations.T(HouseholdFacts.Satisfaction(h.Satisfaction).English), h.Satisfaction),
                 Translations.T("Jobs, money, quality of life, commute, health and a place of worship nearby all count"),
-                HouseholdFacts.Satisfaction(h.Satisfaction).Tone);
+                HouseholdFacts.Satisfaction(h.Satisfaction).Tone)
+                .Add(WhyCard.Glyph(() => SatisfactionWhy(em, household), HudSlot.Selected));
             if (wellbeing != null) WellbeingRow(view, wellbeing);
             if (h.CommuteMinutes > 0)
             {
@@ -284,12 +296,66 @@ namespace OpenSquare.UI
             {
                 Person p = members[i];
                 ulong id = p.Id;
-                Link(view.Row(ActivityIcon(p.Activity), Translations.T("{0}, {1}: {2}", Translations.TC("household", HouseholdFacts.Role((int)p.Role)),
+                string who = ResidentNames.Person(h.Id, p.Id, p.Sex, p.Role);
+                Link(view.Row(ActivityIcon(p.Activity), Translations.T("{0}, {1}: {2}", string.IsNullOrWhiteSpace(who) ? Translations.TC("household", HouseholdFacts.Role((int)p.Role)) : who,
                         Demography.AgeOn(p.BirthDay, today), Doing(p)),
-                    Translations.T("Click to look at this person")), () => Open(e, id));
+                    Translations.T("{0}. Click to look at this person", Translations.TC("household", HouseholdFacts.Role((int)p.Role)))), () => Open(e, id));
             }
 
             Trips(em, e, h, members, clock, 0, view);
+        }
+
+        // ---- Thoughts and why (#680, #664) ----
+
+        /// <summary>The thought under the title: a speech bubble and one sentence, with the why glyph of their satisfaction.</summary>
+        static void ThoughtRow(InspectView view, in Thought thought, System.Func<WhyParts> why)
+        {
+            VisualElement row = view.Row(IconKind.Opinion, HouseholdFacts.Say(thought), Translations.T("What they say. The why glyph shows what makes their satisfaction."),
+                thought.Weight < 0 ? FactTone.Warning : thought.Weight > 0 ? FactTone.Good : FactTone.Normal);
+            row.AddToClassList("os-thought");
+            row.Add(WhyCard.Glyph(why, HudSlot.Selected));
+        }
+
+        /// <summary>The household's satisfaction parts as things stand now: the very terms its monthly score adds.</summary>
+        static SatisfactionParts PartsNow(in Household h, DynamicBuffer<Person> members) =>
+            HouseholdRules.SatisfactionPartsOf(members.AsNativeArray(), h, h.IsHomeless ? 0 : HouseholdMonthSystem.HomeQuality(h),
+                !h.IsHomeless && CityMarkets.Life.ReligiousServiceNear(h.HomePosition));
+
+        /// <summary>The satisfaction why card's parts for a household, read again each time the card refreshes; null once it has gone.</summary>
+        static WhyParts SatisfactionWhy(EntityManager em, Entity e)
+        {
+            if (!em.Exists(e) || !em.HasComponent<Household>(e) || !em.HasBuffer<Person>(e)) return null;
+            WhyParts why = WhyBuilders.Satisfaction(PartsNow(em.GetComponentData<Household>(e), em.GetBuffer<Person>(e, true)));
+            why.NoteEnglish = Translations.Mark("As things stand now. Every household starts at 50; its score is worked out again each month, and below 50 it thinks of leaving the city.");
+            return why;
+        }
+
+        /// <summary>What the household's thought is weighed from: its satisfaction's parts, its members and its own view of the town's topics.</summary>
+        static ThoughtInputs ThoughtInputsOf(EntityManager em, in Household h, DynamicBuffer<Person> members)
+        {
+            int working = 0, seeking = 0;
+            for (int i = 0; i < members.Length; i++)
+            {
+                if (members[i].Activity == Activity.Working) working++;
+                else if (members[i].Activity == Activity.JobSeeking) seeking++;
+            }
+
+            int[] topics = null;
+            Core.Politics.PoliticsWorld politics = Core.Politics.PoliticsSession.Current;
+            if (politics != null && politics.Electorate.TryGet((int)h.Id, out Core.Politics.HouseholdOpinion opinion)) topics = opinion.Satisfaction;
+            return new ThoughtInputs
+            {
+                HouseholdId = h.Id,
+                Parts = PartsNow(h, members),
+                Members = members.Length,
+                Working = working,
+                Seeking = seeking,
+                CommuteMinutes = h.CommuteMinutes,
+                Sheltered = h.Sheltered,
+                OnNotice = h.OnNotice,
+                HomelessMonths = h.HomelessMonths,
+                TopicSatisfaction = topics,
+            };
         }
 
         // ---- A person ----
@@ -301,8 +367,15 @@ namespace OpenSquare.UI
             Person p = members[IndexOf(members, personId)];
             int age = Demography.AgeOn(p.BirthDay, today);
 
-            view.Title(IconKind.Person, Translations.T("{0}, aged {1}", Translations.TC("household", HouseholdFacts.Role((int)p.Role)), age),
+            // A full name (#758) where the culture gives one, else the role.
+            string fullName = ResidentNames.Person(h.Id, p.Id, p.Sex, p.Role);
+            view.Title(IconKind.Person, Translations.T("{0}, aged {1}", string.IsNullOrWhiteSpace(fullName) ? Translations.TC("household", HouseholdFacts.Role((int)p.Role)) : fullName, age),
                 Translations.T("{0} · born {1}", p.Sex == Sex.Female ? Translations.T("Woman") : Translations.T("Man"), GameDates.Day(p.BirthDay * GameCalendar.MsPerDay)));
+
+            // Their own thought when one stands out, else the household's (#680).
+            Entity household = e;
+            Thought? own = Thoughts.ForPerson(p.Activity == Activity.Pupil && !p.School.IsSet, p.Activity == Activity.JobSeeking, p.MonthsSeeking, p.Health);
+            ThoughtRow(view, own ?? Thoughts.ForHousehold(ThoughtInputsOf(em, h, members)), () => SatisfactionWhy(em, household));
 
             Link(view.Row(IconKind.Home, Translations.T("Household: {0}", Translations.T(HouseholdFacts.Kind((int)h.Kind))), Translations.T("Click to look at the whole household")),
                 () => Open(e));
@@ -415,7 +488,8 @@ namespace OpenSquare.UI
             int sampleEvery = SampleEvery(em);
             if (sampleEvery > 1)
             {
-                view.Note(Translations.T("At this pace only one trip in {0} is driven on the roads; every trip is listed.", sampleEvery));
+                // TRANSLATORS: Note under a household's trips in its inspector. {0} is a number: one trip in that many is driven, set by the pace and the simulation detail.
+                view.Note(Translations.T("At this pace and detail only one trip in {0} is driven on the roads; every trip is listed.", sampleEvery));
             }
         }
 

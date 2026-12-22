@@ -192,6 +192,8 @@ namespace OpenSquare.Tests
                 foreach (Electrification e in (Electrification[])Enum.GetValues(typeof(Electrification))) next.Add(RailPicker.With(from, rules, electrification: e));
                 foreach (PowerSystem power in RailPicker.PowerSystems(rules)) next.Add(RailPicker.With(from, rules, power: power));
                 foreach ((int gauge, int second) in RailPicker.Gauges(rules)) next.Add(RailPicker.With(from, rules, gauge: (gauge, second)));
+                // The running-gear row (#1189): steel rails, or rubber-tyred track where the rules offer it.
+                foreach (bool rubber in new[] { false, true }) next.Add(RailPicker.With(from, rules, rubberTyred: rubber));
                 foreach (string id in next)
                 {
                     if (id != null && reached.Add(id)) open.Enqueue(id);

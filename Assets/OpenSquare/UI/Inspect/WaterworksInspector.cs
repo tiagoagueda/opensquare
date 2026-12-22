@@ -90,7 +90,7 @@ namespace OpenSquare.UI
         /// <summary>A button with text already translated.</summary>
         static Button Act(string text, System.Action clicked, params string[] classes)
         {
-            var button = new Button(clicked) { text = text };
+            var button = Ui.Plain(new Button(clicked) { text = text });
             foreach (string c in classes) button.AddToClassList(c);
             return button;
         }

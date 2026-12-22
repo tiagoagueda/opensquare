@@ -507,6 +507,12 @@ driven. At 1 week per hour only 1 in 7 trips is handed to traffic, at 1 month
 per hour 1 in 30, each with `Weight` 7 or 30 for statistics (see the roadmap
 Decisions). A person's trip out and trip home are sampled together, by a draw
 from the person's own seeded stream, so replays sample the same trips.
+The **simulation detail** (issue #816, `SimClock.Detail`) multiplies this
+rate: Full by 1, Reduced by 2, Light by 4 (so 1 in 2 trips at 1 day per hour
+on Reduced, 1 in 120 at 1 month per hour on Light), with the weights to
+match (`TripSampling.SampleEvery(pace, detail)`, `SimClock.TripSampleEvery`).
+Ambulance calls are sampled at the same rate. A change applies from the next
+day's plan; trips already planned keep their weights.
 
 ### Sampling and statistics
 
@@ -827,7 +833,12 @@ fees). Opinions are kept by `Household.Id`. See [POLITICS.md](POLITICS.md),
 
 `PopulationStatsSystem` recounts everything each day into `PopulationStats`,
 an `AgePyramidBand` buffer (21 five-year bands by sex) and a
-`PopulationMonth` history (ten years). Rulesets read `population`,
+`PopulationMonth` history (ten years). Commands that settle or move
+households ask for a recount at their tick (`RecountNow`, internal to the
+simulation and the commands). The population panel and the statistics window
+never write these: when opened they show a count of their own
+(`PopulationStatsSystem.Count`), made as the daily count makes it, until the
+next daily count (#1016). Rulesets read `population`,
 `households`, `electors`, `workers`, `unemployed` and `unemployment_rate`
 (`Scripting/PeopleRuleStats.cs`).
 
@@ -844,6 +855,30 @@ living in it (`Household.HomeBuilding`). The household and person
 panels show money, satisfaction, members, jobs, schools and the day's trips
 (`UI/Inspect/HouseholdInspector.cs`; see [UI.md](UI.md), "Inspecting").
 People travelling on the map cannot be picked as people yet; the vehicle inspector can open a household with `HouseholdInspector.Open`.
+
+## Thoughts and names on the cards
+
+A household card is headed by its family name ("The Silva household") and
+each person by a full name, from the region kit's culture
+(`ResidentNames`, #758; display only, never saved).
+
+Under the title is **one sentence in the household's own voice** (#680,
+`Core/People/Thoughts.cs`): "We can't keep up with the rent.", "3 of us are
+still looking for work.", "We like it here: the school is close." It is the
+heaviest part of its satisfaction, good or bad, by the points the score
+gives it (`SatisfactionParts`); a poor or good neighbourhood is named by
+the household's own worst or best topic (dirty air, noise, crime, no school
+near). Taxes it finds too heavy and a quick commute can be said too. Ties
+go by household id, so the sentence is the same on every machine and after
+a reload. A person's card has its own sentence when one stands out (a
+pupil with no school place, months looking for work, poor health),
+otherwise the household's. The why glyph beside it opens the satisfaction
+in parts (see [UI.md](UI.md), "Why cards"). Read only; constant work per
+open card.
+
+Not yet: today's trip outcomes per household (a trip given up, a long
+search for parking). The sentences for them exist, but no household keeps
+its own outcomes yet, only the city's totals.
 
 ## Saved games
 

@@ -195,6 +195,8 @@ namespace OpenSquare.Tests
         public void ADecodedCommandIsReadyToApply()
         {
             // HubCommands keeps what it placed in a readonly List<Entity>: not sent, but a fresh empty list after decoding.
+            // The wire alone, as above: sample values need not keep a command's own bounds (a real line's minutes, #500).
+            var wire = new WireCodec(CommandCodec.Schema, CommandCodec.Limits);
             foreach (Type t in CommandCodec.Schema.CommandTypes)
             {
                 foreach (WireField f in CommandCodec.Schema.LayoutOf(t).Fields)
@@ -206,7 +208,7 @@ namespace OpenSquare.Tests
                     }
 
                     object command = WireSamples.Make(CommandCodec.Schema, t, 0);
-                    ISimCommand back = CommandCodec.Decode(CommandCodec.Encode((ISimCommand)command));
+                    var back = (ISimCommand)wire.Decode(wire.Encode(command));
                     Assert.That(f.Field.GetValue(back), Is.Not.Null, $"{t.Name}.{f.Name}");
                 }
             }

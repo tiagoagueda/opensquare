@@ -13,7 +13,7 @@ namespace OpenSquare.Core.Modding
     /// </summary>
     public sealed class TomlWriter
     {
-        static readonly Regex s_BareKey = new Regex("^[A-Za-z0-9_-]+$", RegexOptions.CultureInvariant);
+        static readonly Regex s_BareKey = new Regex("^[A-Za-z0-9_-]+\\z", RegexOptions.CultureInvariant);
 
         readonly StringBuilder m_Text = new StringBuilder();
 
@@ -46,6 +46,8 @@ namespace OpenSquare.Core.Modding
         public TomlWriter Set(string key, bool value) => Line(key, value ? "true" : "false");
         public TomlWriter Set(string key, IEnumerable<string> values) => Line(key, "[" + string.Join(", ", values.Select(Quote)) + "]");
         public TomlWriter Set(string key, IEnumerable<long> values) => Line(key, "[" + string.Join(", ", values.Select(v => v.ToString(CultureInfo.InvariantCulture))) + "]");
+
+        public TomlWriter Set(string key, IEnumerable<double> values) => Line(key, "[" + string.Join(", ", values.Select(Number)) + "]");
 
         /// <summary>One [x, y, z] point.</summary>
         public TomlWriter Set(string key, (double, double, double) point) =>

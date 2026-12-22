@@ -1,0 +1,9 @@
+# gitleaks' settings (issue #1035; Tools/ci/check.sh scans the pushed commits).
+# The default rules, plus a path that holds real secrets on a machine running
+# the report relay and is never committed (it is in .gitignore).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "The relay's secrets folder (Tools/report-relay/compose.sample.yml reads it)"
+paths = ['''Tools/report-relay/secrets/''']

@@ -1,0 +1,12 @@
+# A region kit for the United States (issue #771; docs/MODDING.md "Region kits"):
+# one file that bundles the units, currency, speed signs, road markings, building
+# tradition, vehicles and names of a region. It is data only.
+id = "core.kit-us"
+name = "Region kit: United States"
+description = "Miles per hour and white-on-black limit signs, yellow centre lines, North American buildings and vehicles, dollars, and American names."
+author = "OpenSquare"
+version = "1.0.0"
+game = ">=0.1"
+api = "1"
+kind = ["lua"]
+category = "rules"

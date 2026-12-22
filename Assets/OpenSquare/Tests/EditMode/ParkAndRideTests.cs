@@ -37,7 +37,7 @@ namespace OpenSquare.Tests
         /// A suburb with roads and cycle lanes to the station at x = 0 (no footpath
         /// there), a line on to the centre at x = 5000 with streets round its stop.
         /// </summary>
-        static RouteNetwork Suburb(bool carBothWays = false)
+        internal static RouteNetwork Suburb(bool carBothWays = false)
         {
             TravelGraph car = Street(-3000f, 0f, Drive100, carBothWays);
             TravelGraph bike = Street(-3000f, 0f, Bike100, bothWays: false);
@@ -55,10 +55,10 @@ namespace OpenSquare.Tests
             return net;
         }
 
-        static ParkAndRideSite CarPark(float x, int capacity = 100, long fee = 0) =>
+        internal static ParkAndRideSite CarPark(float x, int capacity = 100, long fee = 0) =>
             new ParkAndRideSite { Kind = ParkAndRideKind.Car, Key = 77, X = x, Z = 0f, Capacity = capacity, FeePerHourCents = fee, Municipal = true };
 
-        static ParkAndRideSites SitesOf(params ParkAndRideSite[] sites)
+        internal static ParkAndRideSites SitesOf(params ParkAndRideSite[] sites)
         {
             var s = new ParkAndRideSites();
             s.Set(sites);

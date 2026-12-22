@@ -227,7 +227,7 @@ namespace OpenSquare.UI
             foreach (Toast toast in m_Queue.Shown) m_Root.Add(Card(toast));
             if (m_Queue.Waiting > 0)
             {
-                var more = new Button(() => Toasts.OpenFeed?.Invoke());
+                var more = Ui.Plain(new Button(() => Toasts.OpenFeed?.Invoke()));
                 more.AddToClassList("os-toast-more");
                 more.text = "+" + m_Queue.Waiting;
                 more.tooltip = Translations.N(m_Queue.Waiting, "{0} more notice, in the notifications", "{0} more notices, in the notifications");
@@ -335,11 +335,11 @@ namespace OpenSquare.UI
         /// <summary>"Go to": moves the camera to where it happened, like a click on the feed's entry.</summary>
         public static Button GoToButton(Notification n, Action done)
         {
-            var button = new Button(() =>
+            var button = Ui.Plain(new Button(() =>
             {
                 UnityEngine.Object.FindAnyObjectByType<RtsCameraController>()?.JumpTo(n.Location);
                 done?.Invoke();
-            });
+            }));
             button.AddToClassList("os-icon-button");
             button.Add(new Icon("map-pin"));
             button.tooltip = Translations.T("Go to");
@@ -351,11 +351,11 @@ namespace OpenSquare.UI
         public static Button FixButton(NoticeAction action, Action done)
         {
             string label = Translations.T(action.Label);
-            var button = new Button(() =>
+            var button = Ui.Plain(new Button(() =>
             {
                 Run(action);
                 done?.Invoke();
-            });
+            }));
             button.AddToClassList("os-toast-fix");
             button.text = label;
             button.tooltip = label;

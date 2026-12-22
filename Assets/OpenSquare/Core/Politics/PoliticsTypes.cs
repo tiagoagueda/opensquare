@@ -175,13 +175,45 @@ namespace OpenSquare.Core.Politics
         /// <summary>A speed in km/h, shown as <see cref="Setup.DisplayUnits.Speed"/>.</summary>
         public static LocalText Speed(double kilometresPerHour) => Measure(SpeedValue, kilometresPerHour);
 
+        // Money and rates kept as whole numbers and written in the reader's language when shown (#1018):
+        // text formatted when a proposal is made would differ between two players' languages, and it is saved.
+        const string MoneyValue = "unit-value:money", PercentValue = "unit-value:percent", HundredthsValue = "unit-value:hundredths";
+        const string ChargeValue = "unit-value:charge", WholeChargeValue = "unit-value:charge-whole";
+
+        /// <summary>An amount of money in cents, shown as <see cref="Setup.DisplayUnits.Money"/> in whole units.</summary>
+        public static LocalText Money(long cents) => new LocalText(MoneyValue, new object[] { cents }); // i18n-ignore
+
+        /// <summary>A share or rate in basis points, shown as a percentage with up to two decimals ("12.5 %").</summary>
+        public static LocalText Percent(long basisPoints) => new LocalText(PercentValue, new object[] { basisPoints }); // i18n-ignore
+
+        /// <summary>A number held in hundredths, shown with up to two decimals ("12.5"), for a text that writes its own unit.</summary>
+        public static LocalText Hundredths(long hundredths) => new LocalText(HundredthsValue, new object[] { hundredths }); // i18n-ignore
+
+        /// <summary>
+        /// A charge in cents with what it is per after it ("€1.50/h"), shown as
+        /// <see cref="Setup.DisplayUnits.Money"/> with cents, or in whole units when <paramref name="whole"/>.
+        /// </summary>
+        public static LocalText Charge(long cents, string per, bool whole) =>
+            new LocalText(whole ? WholeChargeValue : ChargeValue, new object[] { cents, per ?? string.Empty }); // i18n-ignore
+
+        static string Number(long hundredths) => Setup.DisplayUnits.Number(hundredths / 100.0, "0.##");
+
         /// <summary>The text in the player's language.</summary>
         public override string ToString()
         {
+            if (Args.Length == 2 && Args[0] is long charge && Args[1] is string per)
+            {
+                if (English == ChargeValue) return Setup.DisplayUnits.Money(charge / 100.0, "#,0.00") + per;
+                if (English == WholeChargeValue) return Setup.DisplayUnits.Money(charge / 100.0, "#,0") + per;
+            }
+
             if (Args.Length == 1 && Args[0] is long measured)
             {
                 switch (English)
                 {
+                    case MoneyValue: return Setup.DisplayUnits.Money(measured / 100.0);
+                    case PercentValue: return Number(measured) + " %";
+                    case HundredthsValue: return Number(measured);
                     case AreaValue: return Setup.DisplayUnits.Area(measured);
                     case LengthValue: return Setup.DisplayUnits.Length(measured);
                     case SpeedValue: return Setup.DisplayUnits.Speed(measured);

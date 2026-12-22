@@ -169,12 +169,12 @@ public sealed class ForgejoClient
     }
 
     /// <summary>Attaches a file to the issue under a name the relay chose; false when it failed.</summary>
-    public async Task<bool> AttachAsync(long issue, string fileName, byte[] content, CancellationToken cancel)
+    public async Task<bool> AttachAsync(long issue, string fileName, ReadOnlyMemory<byte> content, CancellationToken cancel)
     {
         try
         {
             using var form = new MultipartFormDataContent();
-            var file = new ByteArrayContent(content);
+            var file = new ReadOnlyMemoryContent(content);
             file.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
             form.Add(file, "attachment", fileName);
             using HttpResponseMessage response = await m_Http.PostAsync(RepoPath + $"issues/{issue}/assets?name={Uri.EscapeDataString(fileName)}", form, cancel);

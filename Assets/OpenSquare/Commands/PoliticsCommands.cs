@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.Linq;
 using OpenSquare.Core;
 using OpenSquare.Core.Localization;
@@ -59,7 +58,7 @@ namespace OpenSquare.Commands
             var city = new int[Topics.Count];
             city[(int)Topic.Taxes] = raise ? -2_000 : 2_000;
             city[(int)Topic.Services] = raise ? 800 : -800;
-            string rate = (command.RateBp / 100.0).ToString("0.##", CultureInfo.CurrentCulture);
+            LocalText rate = LocalText.Hundredths(command.RateBp); // a value, written in the reader's language when shown (#1018)
             var request = new ProposalRequest
             {
                 Kind = Decisions.TaxRate,

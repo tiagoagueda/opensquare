@@ -407,11 +407,11 @@ namespace OpenSquare.AssetEditor
         /// <summary>One of a list of file words (roles, cargo kinds, energy sources), shown through <paramref name="label"/>.</summary>
         DropdownField Pick(List<string> choices, string current, Func<string, string> label, Action<string> changed, bool rebuild = false)
         {
-            var field = new DropdownField(choices, Math.Max(0, choices.IndexOf(current ?? string.Empty)))
+            var field = Ui.PlainChoices(new DropdownField(choices, Math.Max(0, choices.IndexOf(current ?? string.Empty)))
             {
                 formatListItemCallback = label,
                 formatSelectedValueCallback = label,
-            };
+            });
             field.RegisterValueChangedCallback(e =>
             {
                 changed(e.newValue ?? string.Empty);
@@ -817,6 +817,20 @@ namespace OpenSquare.AssetEditor
                 c.Add(Section(IconKind.Train, "Rail"));
                 c.Add(IconRow(IconKind.Ruler, "Track gauge in millimetres: 1435 standard, 1668 Iberian, 1000 metre gauge", Int(s.GaugeMm, 0, v => s.GaugeMm = v)));
                 c.Add(IconRow(IconKind.Ruler, "The other gauge of a variable-gauge train, in millimetres; 0 for one gauge", Int(s.SecondGaugeMm, 0, v => s.SecondGaugeMm = v)));
+                c.Add(IconRow(IconKind.Train, "What it runs on: steel wheels on rails, rubber tyres on rolling tracks (a rubber-tyred train keeps to track equipped for it), or rubber tyres guided by a central rail (a guided tram keeps to tram track with a central rail)",
+                    Ui.Segmented(new List<(RunningGear, string)>
+                    {
+                        // TRANSLATORS: Asset editor, the "Running gear" choice of a train: "Steel" is steel wheels on rails, "Rubber tyres" is rubber tyres on rolling tracks (as on some metros), "Central rail" is a tram on rubber tyres guided by one rail in the middle (#1261). Three buttons of one switch.
+                        (RunningGear.Steel, Translations.Mark("Steel")), (RunningGear.RubberTyred, Translations.Mark("Rubber tyres")),
+                        (RunningGear.CentralRail, Translations.Mark("Central rail")),
+                    }, () => s.RunningGear, v =>
+                    {
+                        s.RunningGear = v;
+                        // A central rail has no gauge (0, #1307); back on rails it is standard gauge until given another.
+                        if (v == RunningGear.CentralRail) s.GaugeMm = OpenSquare.Core.Rail.CentralRail.GaugeMm;
+                        else if (OpenSquare.Core.Rail.CentralRail.Is(s.GaugeMm)) s.GaugeMm = VehicleSpec.StandardGaugeMm;
+                        Changed();
+                    })));
                 c.Add(IconRow(IconKind.SwitchView, "Driving cabs: 1 (turns on a loop) or 2 (changes ends); 0 if not given, taken as 2", Int(s.Cabs, 0, v => s.Cabs = Math.Min(2, v))));
                 c.Add(IconRow(IconKind.Electric, "Electrification systems it takes, separated by commas, such as 25kV 50Hz, 1.5kV DC. Empty for any of its kind",
                     Checked(AssetEditing.PowerSystemsText(s), v => AssetEditing.TrySetPowerSystems(s, v), () => AssetEditing.PowerSystemsText(s))));
@@ -1419,8 +1433,8 @@ namespace OpenSquare.AssetEditor
             try
             {
                 Directory.CreateDirectory(GameModsFolder);
-                string target = Path.Combine(GameModsFolder, Path.GetFileName(m_LastPacked));
-                File.Copy(m_LastPacked, target, overwrite: true);
+                // Beside the old file first, then moved over it: the game keeps an installed package open (#1011, #1080).
+                string target = AssetInstall.Copy(m_LastPacked, GameModsFolder);
                 Status(string.Format(T("Copied to {0}. Switch it on in the game's Content page."), target));
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)

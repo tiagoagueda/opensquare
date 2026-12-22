@@ -77,6 +77,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void TrafficTickOfABusyGrid()
         {
             TrafficSim sim = BusyGrid(out ulong tick);
@@ -119,6 +120,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void TrafficSavesAndLoadsThroughTheSaveFile()
         {
             TrafficSim sim = BusyGrid(out _);
@@ -143,6 +145,112 @@ namespace OpenSquare.Tests
             });
             Assert.That(loaded.LoadedExactly, Is.True);
             Assert.That(loaded.ActiveCount, Is.EqualTo(sim.ActiveCount));
+        }
+
+        // ------------------------------------------------------------ road edits (#1012)
+
+        /// <summary>
+        /// A grid of <paramref name="side"/> by <paramref name="side"/> junctions of avenues 100 m apart, built
+        /// by the road code (lanes keyed as the game keys them); with <paramref name="edited"/>, one more segment
+        /// goes east from the middle of the east edge to a new dead end.
+        /// </summary>
+        static Core.Roads.Lanes.NetworkInput AvenueGrid(int side, bool edited)
+        {
+            var input = new Core.Roads.Lanes.NetworkInput();
+            for (int x = 0; x < side; x++)
+            {
+                for (int z = 0; z < side; z++)
+                {
+                    input.Nodes.Add(new Core.Roads.Lanes.NetworkInput.Node { Position = new float3(x * 100f, 0f, z * 100f) });
+                }
+            }
+
+            ulong key = 1;
+            void Road(int a, int b) => input.Segments.Add(new Core.Roads.Lanes.NetworkInput.Segment
+            {
+                Key = key++,
+                Start = a,
+                End = b,
+                Curve = Core.Roads.Bezier3.Line(input.Nodes[a].Position, input.Nodes[b].Position),
+                Section = Core.Roads.Lanes.RoadPresets.Get(Core.Roads.Lanes.RoadPresets.Avenue),
+            });
+
+            for (int x = 0; x < side; x++)
+            {
+                for (int z = 0; z < side; z++)
+                {
+                    if (x + 1 < side) Road(x * side + z, (x + 1) * side + z);
+                    if (z + 1 < side) Road(x * side + z, x * side + z + 1);
+                }
+            }
+
+            if (edited)
+            {
+                int from = (side - 1) * side + side / 2;
+                input.Nodes.Add(new Core.Roads.Lanes.NetworkInput.Node { Position = input.Nodes[from].Position + new float3(100f, 0f, 0f) });
+                key = 1_000_000;
+                Road(from, input.Nodes.Count - 1);
+            }
+
+            input.ShapeJunctions();
+            return input;
+        }
+
+        static TrafficNetwork AvenueTraffic(int side, bool edited) =>
+            Core.Roads.Lanes.TrafficNetworkAdapter.Build(Core.Roads.Lanes.LaneNetworkBuilder.Build(AvenueGrid(side, edited))).Network;
+
+        /// <summary>
+        /// The lanes built again after a road edit (issues #1012, #1081), as <c>LaneNetworkSystem</c> and the
+        /// traffic system do on every edit: a 4 by 4 grid of avenues with one segment added at the edge, then
+        /// taken away again, each run one edit, the lanes built with the junctions of the build before kept
+        /// (<see cref="Core.Roads.Lanes.JunctionCache"/>) and made into a traffic network. Then, for
+        /// comparison, the whole network built from nothing, as every edit did before #1081.
+        /// </summary>
+        [Test]
+        public void RoadEditLanesOfAGridOfAvenues()
+        {
+            const int side = 4;
+            Core.Roads.Lanes.NetworkInput before = AvenueGrid(side, false), after = AvenueGrid(side, true);
+            var junctions = new Core.Roads.Lanes.JunctionCache();
+            Core.Roads.Lanes.LaneNetworkBuilder.Build(before, junctions);
+            bool edited = false;
+            Benchmark.Measure($"road edit, lanes of a {side} x {side} grid of avenues built again, untouched junctions kept", 100.0, 1, 5, () =>
+            {
+                edited = !edited;
+                Core.Roads.Lanes.TrafficNetworkAdapter.Build(Core.Roads.Lanes.LaneNetworkBuilder.Build(edited ? after : before, junctions));
+            });
+            TestContext.Out.WriteLine($"[benchmark] road edit: {junctions.Reused} junctions kept, {junctions.Built} built");
+            Assert.That(junctions.Built, Is.LessThan(side * side / 2), "an edit at the edge builds only the junctions near it");
+
+            Benchmark.Result result = Benchmark.Measure($"road edit, lanes of a {side} x {side} grid of avenues built from nothing (before #1081)", 500.0, 0, 3,
+                () => AvenueTraffic(side, true));
+            TestContext.Out.WriteLine($"[benchmark] road edit: {result.MedianMs / (side * side + 1):0.0} ms a junction built from nothing");
+        }
+
+        /// <summary>
+        /// The traffic following a road edit with 2 000 cars on the roads (issue #1012): the busy grid
+        /// of <see cref="TrafficTickOfABusyGrid"/>, its roads rebuilt, so every route is checked and kept
+        /// (the most checking an edit can cost); then, for comparison, every route searched again, as
+        /// before #1012. Which routes an edit keeps is <c>TrafficOnRoadsTests</c>'s.
+        /// </summary>
+        [Test]
+        [Category(TestCategories.Slow)]
+        public void RoadEditWithTwoThousandCarsOnTheRoads()
+        {
+            TrafficSim sim = BusyGrid(out _);
+            int live = sim.ActiveCount + sim.PendingCount;
+            Assert.That(live, Is.GreaterThan(1000), "the streets are busy when the edit comes");
+            TrafficNetwork roads = Grid(12);
+
+            TrafficSim rebuilt = null;
+            Benchmark.Measure($"road edit, {live} cars follow it, routes kept", 50.0, 1, 5, () => rebuilt = TrafficSim.Rebuild(sim, roads));
+            TestContext.Out.WriteLine($"[benchmark] road edit: {rebuilt.EditRoutesKept} routes kept, {rebuilt.EditRouteSearches} searched again");
+            Assert.That(rebuilt.EditRouteSearches, Is.LessThan(live / 20), "on the same roads nearly every route is kept");
+
+            sim.KeepRoutesOnEdit = false;
+            Benchmark.Measure($"road edit, {live} cars follow it, every route searched again (before #1012)", 2000.0, 0, 1,
+                () => rebuilt = TrafficSim.Rebuild(sim, roads));
+            Assert.That(rebuilt.EditRoutesKept, Is.EqualTo(0));
         }
 
         // ------------------------------------------------------------ people

@@ -125,13 +125,17 @@ namespace OpenSquare.Tests
             Assert.That(again.Reason, Is.Not.Null, "it has overhead wires already");
         }
 
-        /// <summary>The undo the game keeps for a command that applied (built at tick 0), applied at tick 1.</summary>
+        /// <summary>
+        /// The undo the game keeps for a command that applied (built at tick 0), applied at tick 1,
+        /// with the proof every machine notes as the edit applies (issue #1070).
+        /// </summary>
         UndoNetworkEditCommand Undo(ISimCommand command)
         {
             UndoEntry<ISimCommand> entry = BuildUndo.EntryOf(command, 0, 0, 0.0);
             Assert.That(entry, Is.Not.Null, "an edit is undone");
             var undo = (UndoNetworkEditCommand)entry.Inverse;
             Assert.That(undo.Validate(), Is.Null);
+            UndoLedger.Keep(Em, undo.Issuer, 0, undo);
             undo.Apply(Em, 1);
             Assert.That(undo.Reason, Is.Null);
             return undo;
@@ -251,6 +255,7 @@ namespace OpenSquare.Tests
             var bigger = new ChangeUtilityLinesCommand(new[] { new float3(100f, 0f, 2000f) }, "water.pipe_300", editor: true);
             bigger.Apply(Em, 0);
             UndoNetworkEditCommand undo = (UndoNetworkEditCommand)BuildUndo.EntryOf(bigger, 0, 0, 0.0).Inverse;
+            UndoLedger.Keep(Em, undo.Issuer, 0, undo);
             new ChangeUtilityLinesCommand(new[] { new float3(100f, 0f, 2000f) }, "water.pipe_150", editor: true).Apply(Em, 0);
             undo.Apply(Em, 1);
             Assert.That(undo.Undone, Is.EqualTo(0));
@@ -349,14 +354,15 @@ namespace OpenSquare.Tests
             var warnings = new List<string>();
             List<SaveChunk> chunks = WorldSaver.Capture(Em, sections, warnings);
             SaveChunk junctions = chunks.Find(c => c.Id == "core.junctions");
-            Assert.That(junctions.Version, Is.EqualTo(9));
+            Assert.That(junctions.Version, Is.EqualTo(14));
 
             WorldSaver.Restore(Em, chunks, sections, warnings);
             Assert.That(warnings, Is.Empty);
             CrossSection Loaded() => SegmentCrossSection.Read(Em, RoadNetworkEditor.FindSegment(Em, new float3(150f, 0f, -1700f), RoadSpec.SnapRadius, out _));
             Assert.That(Loaded().Unlit, Is.True, "saved");
 
-            // The same save written before version 8: the road's last two bytes, its lamps and (version 9) its one kerb layout, were not there.
+            // The same save written before version 8: the road's last five bytes, its lamps, (version 9) its one kerb layout and
+            // (version 11) its centre line and return rail and (version 13) its link flag, were not there.
             var older = new List<SaveChunk>();
             foreach (SaveChunk c in chunks)
             {
@@ -366,7 +372,7 @@ namespace OpenSquare.Tests
                     continue;
                 }
 
-                var data = new byte[c.Data.Length - 2];
+                var data = new byte[c.Data.Length - 5];
                 System.Array.Copy(c.Data, data, data.Length);
                 older.Add(new SaveChunk(c.Id, 7, data));
             }

@@ -60,6 +60,12 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>Transit priority here (#430): as the ruleset says, none, trams, or trams and buses (with queue jumps).</summary>
         public OpenSquare.Core.Traffic.TransitPrioritySetting TransitPriority;
 
+        /// <summary>
+        /// Railway switches here (#1147): the size the player chose (<c>RailSwitches.Sizes</c> index + 1),
+        /// or 0 for the game's, by the line's speed. Saved in core.junctions version 10.
+        /// </summary>
+        public byte SwitchSize;
+
         /// <summary>No override: the game chooses everything.</summary>
         public static JunctionSettings Auto => new JunctionSettings { OffsetMs = -1 };
 
@@ -67,7 +73,7 @@ namespace OpenSquare.Core.Roads.Lanes
             new JunctionSettings { Override = true, Control = control, OffsetMs = -1 };
 
         public bool IsAuto => !Override && GreenMs == 0 && OffsetMs < 0 && TollCents == 0 && TollServiceMs == 0 && Mode == SignalMode.FixedTime &&
-                              TransitPriority == OpenSquare.Core.Traffic.TransitPrioritySetting.Auto;
+                              TransitPriority == OpenSquare.Core.Traffic.TransitPrioritySetting.Auto && SwitchSize == 0;
 
         public bool IsToll => Override && (Control == IntersectionControl.TollBarrier || Control == IntersectionControl.TollGantry);
 
@@ -90,6 +96,7 @@ namespace OpenSquare.Core.Roads.Lanes
             s.TransitPriority = s.TransitPriority <= OpenSquare.Core.Traffic.TransitPrioritySetting.TramsAndBuses
                 ? s.TransitPriority
                 : OpenSquare.Core.Traffic.TransitPrioritySetting.Auto;
+            s.SwitchSize = s.SwitchSize <= Rail.RailSwitches.Sizes.Length && !(s.SwitchSize > 0 && Rail.RailSwitches.Sizes[s.SwitchSize - 1].Tram) ? s.SwitchSize : (byte)0;
             return s;
         }
 
@@ -111,18 +118,21 @@ namespace OpenSquare.Core.Roads.Lanes
 
         public bool Equals(JunctionSettings other) =>
             Override == other.Override && Control == other.Control && GreenMs == other.GreenMs && OffsetMs == other.OffsetMs &&
-            TollCents == other.TollCents && TollServiceMs == other.TollServiceMs && Mode == other.Mode && TransitPriority == other.TransitPriority;
+            TollCents == other.TollCents && TollServiceMs == other.TollServiceMs && Mode == other.Mode && TransitPriority == other.TransitPriority &&
+            SwitchSize == other.SwitchSize;
 
         public override bool Equals(object obj) => obj is JunctionSettings other && Equals(other);
 
-        public override int GetHashCode() => HashCode.Combine(Override, (int)Control, GreenMs, OffsetMs, TollCents, TollServiceMs, (int)Mode, (int)TransitPriority);
+        public override int GetHashCode() =>
+            HashCode.Combine(HashCode.Combine(Override, (int)Control, GreenMs, OffsetMs, TollCents, TollServiceMs, (int)Mode, (int)TransitPriority), SwitchSize);
 
         public override string ToString() =>
             (Override ? Control.ToString() : "Auto") + (GreenMs > 0 ? $" green {GreenMs / 1000f:0.#} s" : string.Empty) +
             (OffsetMs >= 0 ? $" offset {OffsetMs / 1000f:0.#} s" : string.Empty) +
             (Mode != SignalMode.FixedTime ? $" {Mode.ToString().ToLowerInvariant()}" : string.Empty) +
             (TollCents > 0 ? $" toll {TollCents / 100f:0.00}" : string.Empty) +
-            (TransitPriority != OpenSquare.Core.Traffic.TransitPrioritySetting.Auto ? $" transit {TransitPriority.ToString().ToLowerInvariant()}" : string.Empty);
+            (TransitPriority != OpenSquare.Core.Traffic.TransitPrioritySetting.Auto ? $" transit {TransitPriority.ToString().ToLowerInvariant()}" : string.Empty) +
+            (SwitchSize > 0 ? $" switches {SwitchSize}" : string.Empty);
     }
 
     /// <summary>What the player set for one road where it meets a junction. Part of the save format.</summary>
@@ -193,6 +203,9 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>Allowed but giving way to the stage's protected movements (a left turn on a plain green).</summary>
         public bool Yield;
+
+        /// <summary>Whose movement it is, where cars and trams go the same way (#1296).</summary>
+        public StageTraffic Traffic;
     }
 
     /// <summary>One stage of a player's signal plan (issue #162): its movements and its green.</summary>

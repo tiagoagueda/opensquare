@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using OpenSquare.Core.Networks;
+using OpenSquare.Core.Roads.Markings;
 using OpenSquare.Core.Transport;
 using Unity.Mathematics;
 
@@ -82,6 +83,19 @@ namespace OpenSquare.Core.Roads.Lanes
         /// </summary>
         public LaneVehicles Vehicles;
 
+        /// <summary>
+        /// Tram track that runs both ways only (#1280): laid as gauntlet or plain single track in the lane
+        /// editor; the default is as the road's preset has it (<see cref="CrossSection.TramForm"/>).
+        /// </summary>
+        public Rail.TramStripForm TramForm;
+
+        /// <summary>
+        /// Tram track that came with a city import (#1319): real trams climb it, so the tram grade limit leaves it
+        /// alone. Never set on track a player lays. Where the track comes from, not how it is built:
+        /// <see cref="Equals(LaneSpec)"/> leaves it out.
+        /// </summary>
+        public bool Mapped;
+
         public LaneSpec(LaneType type, LaneDirection direction, float width = 0f, Surface? surface = null, TurnMask turns = TurnMask.None)
         {
             Type = type;
@@ -92,6 +106,8 @@ namespace OpenSquare.Core.Roads.Lanes
             Change = LaneChangeBan.None;
             SpeedLimit = 0f;
             Vehicles = LaneVehicles.None;
+            TramForm = Rail.TramStripForm.AsPreset;
+            Mapped = false;
         }
 
         /// <summary>Whether the lane has a speed limit or road users of its own (issues #923, #926).</summary>
@@ -100,7 +116,7 @@ namespace OpenSquare.Core.Roads.Lanes
         public bool Equals(LaneSpec other) =>
             Type == other.Type && Direction == other.Direction && Width.Equals(other.Width) &&
             Surface == other.Surface && Turns == other.Turns && Change == other.Change &&
-            SpeedLimit.Equals(other.SpeedLimit) && Vehicles == other.Vehicles;
+            SpeedLimit.Equals(other.SpeedLimit) && Vehicles == other.Vehicles && TramForm == other.TramForm;
 
         /// <summary>The same strip as built, whatever its signs say: its own limit and road users aside (they cost nothing to change).</summary>
         public bool SameBuilt(LaneSpec other)
@@ -112,7 +128,7 @@ namespace OpenSquare.Core.Roads.Lanes
 
         public override bool Equals(object obj) => obj is LaneSpec other && Equals(other);
 
-        public override int GetHashCode() => HashCode.Combine((int)Type, (int)Direction, Width, (int)Surface, (int)Turns, (int)Change, SpeedLimit, (int)Vehicles);
+        public override int GetHashCode() => HashCode.Combine((int)Type, (int)Direction, Width, (int)Surface, (int)Turns, (int)Change, SpeedLimit, HashCode.Combine((int)Vehicles, (int)TramForm));
 
         public override string ToString() => $"{Type} {Direction} {Width:0.##} m {Surface}";
     }
@@ -190,8 +206,28 @@ namespace OpenSquare.Core.Roads.Lanes
             LeftKerb = KerbPerSide ? left : default;
         }
 
-        /// <summary>Gauge of its tram track in millimetres; 0 for standard gauge (1435 mm).</summary>
-        public int TrackGaugeMm;
+        // As set, kept when the track is taken out of a road in hand, so putting it back gives the same track.
+        int m_TrackGaugeMm = Rail.TrackGauges.Unset;
+
+        /// <summary>
+        /// Gauge of its track in millimetres (#1307): 1435 for standard gauge, which track has until it is
+        /// given another, 0 for a central guide rail (<see cref="Rail.CentralRail"/>), and
+        /// <see cref="Rail.TrackGauges.Unset"/> for a road with no track.
+        /// </summary>
+        public int TrackGaugeMm
+        {
+            get
+            {
+                foreach (LaneSpec lane in Lanes)
+                {
+                    if (lane.Type.IsTrack()) return Rail.TrackGauges.OrStandard(m_TrackGaugeMm);
+                }
+
+                return Rail.TrackGauges.Unset;
+            }
+
+            set => m_TrackGaugeMm = Rail.TrackGauges.IsSet(value) ? value : Rail.TrackGauges.Unset;
+        }
 
         /// <summary>A preset's own say on bus stops over its class's rule (<see cref="BusStopRules"/>). Not saved per road: read from the road's preset.</summary>
         public BusStoppingRule BusStops;
@@ -203,14 +239,55 @@ namespace OpenSquare.Core.Roads.Lanes
         public float NoiseWallHeight;
 
         /// <summary>
-        /// No street lamps along it (issue #435). Roads are lit unless the
-        /// player turns their lamps off, so a new road and every road of an
-        /// older save are lit. Only roads carry lamps (<see cref="Lit"/>).
+        /// Its street lamps (issues #435, #1146): the whole way, none, or automatic (lit through
+        /// towns, near junctions and in tunnels, dark across open country; <see cref="LampCoverage"/>).
+        /// A new road from a preset gets its kind's default (<see cref="LampRules"/>); every road of an
+        /// older save is <see cref="LampChoice.Lit"/>, as it was. Only roads carry lamps (<see cref="Lit"/>).
         /// </summary>
-        public bool Unlit;
+        public LampChoice Lamps;
 
-        /// <summary>Whether street lamps stand along it: a road's, not a railway's or a waterway's, and not turned off.</summary>
+        /// <summary>No street lamps along it (issue #435): <see cref="Lamps"/> is <see cref="LampChoice.Dark"/>. Setting it makes the road dark, or lit the whole way.</summary>
+        public bool Unlit
+        {
+            get => Lamps == LampChoice.Dark;
+            set => Lamps = value ? LampChoice.Dark : LampChoice.Lit;
+        }
+
+        /// <summary>
+        /// The centre line between its two directions of traffic, as the player chose it in the lane
+        /// editor (issue #1139); <see cref="CentreLineChoice.Auto"/>, the default and every road of an
+        /// older save, follows the region's rules.
+        /// </summary>
+        public CentreLineChoice CentreLine;
+
+        /// <summary>
+        /// Third-rail track only (issue #1150): a fourth rail, the return rail, lies between the running
+        /// rails of each track, as on the London Underground. Off by default; a railway kind's rules
+        /// (<see cref="Rail.RailKindRules.ReturnRail"/>) or the player in the lane editor turn it on.
+        /// </summary>
+        public bool ReturnRail;
+
+        /// <summary>
+        /// A slip road (issue #1244): an imported OSM <c>*_link</c> way (<c>motorway_link</c>, <c>trunk_link</c>,
+        /// <c>primary_link</c>...). It keeps its road's <see cref="Class"/>, but climbs to the ruleset's link grade
+        /// (<see cref="RoadEngineering.MaxGrade(RoadClass, bool)"/>), is designed for the link design speed
+        /// (<see cref="RoadCurves.LinkDesignSpeedKmh"/>) and lies below its carriageway where they overlap
+        /// (<see cref="RoadSurfaceOrder.Rank(RoadClass, int, bool)"/>). Ask this, not the class and lane count, to tell a
+        /// link. Saved by the core.junctions section (version 13); older saves and every road the player draws: false.
+        /// </summary>
+        public bool Link;
+
+        /// <summary>Whether a fourth rail lies between the running rails: a return rail on third-rail track.</summary>
+        public bool HasReturnRail => ReturnRail && (Overhead & OverheadWires.ThirdRail) != 0;
+
+        /// <summary>
+        /// Whether street lamps may stand along it: a road's, not a railway's or a waterway's, and not
+        /// turned off. An automatic road (<see cref="LampsAuto"/>) has them only where <see cref="LampCoverage"/> says.
+        /// </summary>
         public bool Lit => !Unlit && Lanes.Count > 0 && Network == TrackNetwork.Road;
+
+        /// <summary>Whether its lamps are automatic: lit only through towns, near junctions and in tunnels (issue #1146).</summary>
+        public bool LampsAuto => Lamps == LampChoice.Auto && Lit;
 
         /// <summary>The usual noise wall height, metres, and the range allowed.</summary>
         public const float DefaultNoiseWallHeight = 3f, MinNoiseWallHeight = 1f, MaxNoiseWallHeight = 8f;
@@ -236,8 +313,8 @@ namespace OpenSquare.Core.Roads.Lanes
         {
             var copy = new CrossSection(Id, Name, Class, SpeedLimit, Lanes)
             {
-                Overhead = Overhead, Kerb = Kerb, KerbPerSide = KerbPerSide, LeftKerb = LeftKerb, TrackGaugeMm = TrackGaugeMm, NoiseWalls = NoiseWalls, NoiseWallHeight = NoiseWallHeight,
-                BusStops = BusStops, Unlit = Unlit,
+                Overhead = Overhead, Kerb = Kerb, KerbPerSide = KerbPerSide, LeftKerb = LeftKerb, TrackGaugeMm = m_TrackGaugeMm, NoiseWalls = NoiseWalls, NoiseWallHeight = NoiseWallHeight,
+                BusStops = BusStops, Lamps = Lamps, CentreLine = CentreLine, ReturnRail = ReturnRail, Link = Link,
             };
             copy.Modules.AddRange(Modules);
             return copy;
@@ -259,6 +336,10 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>The road users strip <paramref name="index"/> carries: its own within its kind's, or all its kind's (issue #926).</summary>
         public LaneVehicles LaneVehiclesOf(int index) => LaneRules.VehiclesOf(Lanes[index].Type, Lanes[index].Vehicles);
+
+        /// <summary>How the tram track in strip <paramref name="index"/> is laid: a track of a double line, single track or gauntlet (#1263, #1280).</summary>
+        public Rail.TramTrackForm TramForm(int index) =>
+            Rail.TramForms.FormOf(Lanes[index].Type == LaneType.LightRail && Lanes[index].Direction == LaneDirection.Both, Id, Lanes[index].TramForm);
 
         /// <summary>Whether any strip has a speed limit or road users of its own.</summary>
         public bool HasLaneRules
@@ -501,6 +582,7 @@ namespace OpenSquare.Core.Roads.Lanes
             NegateModuleOffsets(copy);
             copy.NoiseWalls = SwapSides(copy.NoiseWalls);
             SwapKerbs(copy);
+            copy.CentreLine = CentreLineChoices.Reversed(copy.CentreLine);
             return copy;
         }
 
@@ -526,9 +608,11 @@ namespace OpenSquare.Core.Roads.Lanes
             for (int i = 0; i < Lanes.Count; i++)
             {
                 LaneSpec lane = Lanes[i];
-                if (lane.Width < lane.Type.MinWidth() - 1e-4f)
+                // A guided tram's own track (#1283) is as narrow as its track in a street.
+                float least = lane.Type == LaneType.Rail && Rail.CentralRail.Is(TrackGaugeMm) ? LaneType.LightRail.MinWidth() : lane.Type.MinWidth();
+                if (lane.Width < least - 1e-4f)
                 {
-                    problems.Add($"lane {i} ({lane.Type}) is {lane.Width:0.##} m wide, under the {lane.Type.MinWidth():0.##} m minimum");
+                    problems.Add($"lane {i} ({lane.Type}) is {lane.Width:0.##} m wide, under the {least:0.##} m minimum");
                 }
 
                 string own = LaneRules.Problem(lane.Type, lane.SpeedLimit, lane.Vehicles, i); // issues #923, #926
@@ -538,8 +622,8 @@ namespace OpenSquare.Core.Roads.Lanes
                 }
 
                 bool directed = lane.Type.IsForMovingVehicles() || lane.Type == LaneType.Parking;
-                // A railway track may be worked both ways (a single or reversible track).
-                if (directed && lane.Direction == LaneDirection.Both && lane.Type != LaneType.Rail)
+                // A railway track may be worked both ways (a single or reversible track), and a tram track (single or gauntlet track, #1263).
+                if (directed && lane.Direction == LaneDirection.Both && !lane.Type.MayRunBothWays())
                 {
                     problems.Add($"lane {i} ({lane.Type}) needs a direction");
                 }
@@ -638,9 +722,14 @@ namespace OpenSquare.Core.Roads.Lanes
                 text.Append(" ^").Append(Overhead);
             }
 
-            if (TrackGaugeMm != 0)
+            int gauge = TrackGaugeMm;
+            if (Rail.CentralRail.Is(gauge))
             {
-                text.Append(" gauge ").Append(TrackGaugeMm).Append(" mm");
+                text.Append(" central rail");
+            }
+            else if (Rail.TrackGauges.IsSet(gauge) && (gauge != Rail.RailRules.StandardGaugeMm || Network == TrackNetwork.Rail))
+            {
+                text.Append(" gauge ").Append(gauge).Append(" mm");
             }
 
             if (KerbPerSide && Has(LaneType.Parking))
@@ -661,6 +750,21 @@ namespace OpenSquare.Core.Roads.Lanes
             if (Unlit)
             {
                 text.Append(" unlit");
+            }
+
+            if (CentreLine != CentreLineChoice.Auto)
+            {
+                text.Append(" centre ").Append(CentreLine);
+            }
+
+            if (HasReturnRail)
+            {
+                text.Append(" return rail");
+            }
+
+            if (Link)
+            {
+                text.Append(" link");
             }
 
             return text.ToString();

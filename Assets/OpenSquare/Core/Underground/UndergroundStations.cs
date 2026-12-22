@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Transport;
 
 namespace OpenSquare.Core.Underground
 {
@@ -135,10 +136,10 @@ namespace OpenSquare.Core.Underground
         /// <summary>
         /// The box's envelope, centred on (x, z) at the track, its length
         /// along <paramref name="along"/> (x and z of a unit vector along the
-        /// track). <paramref name="index"/> is the station entity's index (-1 for one being placed).
+        /// track). <paramref name="id"/> is the station entity's persistent id (-1 for one being placed).
         /// </summary>
-        public static UndergroundVolume Volume(int index, float x, float z, Vector2 along, float length, float width, float rail, float ground) =>
-            UndergroundVolume.Box(new UndergroundOwner(UndergroundKind.Station, index, BoxDetail), x, z, along, length, width,
+        public static UndergroundVolume Volume(long id, float x, float z, Vector2 along, float length, float width, float rail, float ground) =>
+            UndergroundVolume.Box(new UndergroundOwner(UndergroundKind.Station, id, BoxDetail), x, z, along, length, width,
                 BoxTop(rail, ground), BoxBottom(rail));
 
         /// <summary><see cref="UndergroundOwner.Detail"/> of a platform drawn in the underground view (never in the index: the box holds it).</summary>
@@ -239,13 +240,13 @@ namespace OpenSquare.Core.Underground
         /// <paramref name="platformMetres"/> long, from the track bed up to
         /// <see cref="PlatformHeight"/> over the rails.
         /// </summary>
-        public static UndergroundVolume[] Platforms(int index, float x, float z, Vector2 along, float platformMetres, float boxWidth, float rail)
+        public static UndergroundVolume[] Platforms(long id, float x, float z, Vector2 along, float platformMetres, float boxWidth, float rail)
         {
             Vector2 a = along.LengthSquared() > 1e-6f ? Vector2.Normalize(along) : Vector2.UnitX;
             var across = new Vector2(-a.Y, a.X);
             float room = Math.Max(0f, boxWidth * 0.5f - Wall - PlatformWidth - PlatformGap);
             float off = room + PlatformGap + PlatformWidth * 0.5f;
-            var owner = new UndergroundOwner(UndergroundKind.Station, index, PlatformDetail);
+            var owner = new UndergroundOwner(UndergroundKind.Station, id, PlatformDetail);
             var result = new UndergroundVolume[2];
             for (int k = 0; k < 2; k++)
             {
@@ -257,12 +258,47 @@ namespace OpenSquare.Core.Underground
         }
 
         /// <summary>
+        /// The middle of every 20 m section of the given platforms (the volumes
+        /// <see cref="Platforms"/> returns), on the ground plane: the same points a surface
+        /// station's laid sections give (<see cref="StationPlatforms"/>), so trains in a
+        /// station box open their doors on the platform's side too (#1192).
+        /// </summary>
+        public static List<(float x, float z)> PlatformSectionMiddles(IEnumerable<UndergroundVolume> platforms)
+        {
+            var result = new List<(float x, float z)>();
+            if (platforms == null)
+            {
+                return result;
+            }
+
+            foreach (UndergroundVolume p in platforms)
+            {
+                float length = p.Length;
+                if (!(length > 1e-3f))
+                {
+                    continue;
+                }
+
+                float ax = (p.B.X - p.A.X) / length, az = (p.B.Z - p.A.Z) / length;
+                float cx = (p.A.X + p.B.X) * 0.5f, cz = (p.A.Z + p.B.Z) * 0.5f;
+                int sections = StationPlatforms.Sections(length);
+                for (int i = 0; i < sections; i++)
+                {
+                    float along = (float)StationPlatforms.SectionAlong(i, sections);
+                    result.Add((cx + ax * along, cz + az * along));
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
         /// A stair head's shaft: from the ground at (x, z) down to the box's
         /// roof, or <see cref="EntranceDepth"/> if that is deeper, its stairs
         /// along the stair head's facing (<paramref name="yaw"/>).
         /// </summary>
-        public static UndergroundVolume EntranceVolume(int index, float x, float z, float yaw, float ground, float boxTop) =>
-            UndergroundVolume.Box(new UndergroundOwner(UndergroundKind.Station, index, EntranceDetail), x, z,
+        public static UndergroundVolume EntranceVolume(long id, float x, float z, float yaw, float ground, float boxTop) =>
+            UndergroundVolume.Box(new UndergroundOwner(UndergroundKind.Station, id, EntranceDetail), x, z,
                 new Vector2((float)Math.Sin(yaw), (float)Math.Cos(yaw)), EntranceLength, EntranceWidth, ground, Math.Min(ground - EntranceDepth, boxTop));
 
         /// <summary>

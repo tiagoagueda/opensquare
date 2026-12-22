@@ -888,10 +888,22 @@ lower person id now always wins, and where a search for many gives a drive a
 second or so different from the one-by-one search's (the latter crosses the
 route hierarchy's cells on a large network). The first hour of the benchmark
 town asks 652 questions and 3 searches for many rather than 4 399 questions
-for the same 690 hires (see [PERFORMANCE.md](PERFORMANCE.md)). The first
-day's matching still runs in one step: spreading it over the day's hours
-would change who is hired on a new game's first day and need the half-done
-matching saved, and what is left is about one short search a hire.
+for the same 690 hires (see [PERFORMANCE.md](PERFORMANCE.md)).
+
+**Hiring through the day** (issue #814). The day's matching no longer runs
+in one step at midnight: each firm hires in its own hour of the day, the
+hour its slice produces in (its id modulo `EconomyWorld.Slices`, 24), so no
+hour asks every commute of the town. At midnight the day's leavers go and
+the public posts are filled first, as before; in each hour the firms of that
+slice fill their posts from whoever is still looking then; and at the day's
+last hour the residents still looking take work in the regions. A step that
+skips hours (a slow machine, a test) hires for every slice it passed
+(`EconomyWorld.SliceDue`). Nothing new is saved: the hour each slice hires
+in follows from the calendar and the economy's saved last hour, the same on
+every machine. An hour whose firms have no post to fill gathers no seekers.
+On a new game the town is hired over its first day rather than in its first
+hour; the vacancies and seekers shown are those after the latest hour's
+hiring.
 
 **Public service staff** (issue #299). Every public service building's
 staff are jobs in the same market: the services post them
@@ -1010,6 +1022,34 @@ once the state grants it (`MunicipalBudget.AwardGrant`, line
 `grant:state_<tag>`, 24 months); the city's share of state works it
 granted is paid as `cofunding:state_works`. A negative balance pays overdraft
 interest. The unlimited-money cheat never charges the balance.
+
+### Challenges
+
+A few times a year the state or region offers the city a goal with a reward
+(issue #651): "Every child within reach of a primary school", "All sewage
+collected and treated", "Commutes under 25 minutes on average". It shows on
+the goal card, bottom left, with its picture, a tick to accept and a cross
+to decline; the words, the reward and the deadline are on mouse-over. The
+budget panel's Grants section lists the offers too, those under way with
+their progress, and those settled. Accepting or declining is the finance
+office's (`finance.grants`), like applying for a grant.
+
+An accepted challenge runs from the day it is accepted. Met by its
+deadline, it pays its whole reward at once (`grant:challenge_<id>`), with a
+short banner. Missed, it goes quietly, with a notice, and costs nothing; it
+may be offered again after a few years. An offer not answered in three
+months lapses. At most two offers are open and three challenges under way;
+a challenge met is not offered again. "Within reach" means served by a
+building of the service with a place free, as the services' coverage map
+says, not a number of minutes.
+
+The challenges are the ruleset's ([RULESETS.md](RULESETS.md)
+"Challenges"): the default rules offer nine, France and Portugal eight each,
+named after their state programmes. They are on in sandbox and career games,
+off in scenarios unless the scenario asks for them, and the new game's
+Advanced settings can turn them off ("State challenges"). Cheats do not turn
+them off; with unlimited money the reward is paid and ignored, as
+everything else is.
 
 The tags a finished project reports (`ProjectTags`), and so what a grant's
 `requires` can name:
@@ -1291,6 +1331,39 @@ lists the latest eight, each with its books and a "Go to" button. Not yet:
 what lay behind a reason (an outage, a rent or tax rise, a lost supplier),
 and closures charted over time.
 
+### Firms that need help (issue #753)
+
+`EconomyWorld.FirmsInNeed` (`FirmNeeds.cs`; read only) lists the active firms
+short of workers or customers, with what would help each. A firm is short of
+workers when it has under nine tenths of its posts filled; each skill level
+that is short is a line, with how many are missing. If nobody of that skill is
+looking for work the help is homes for such people or schooling; if people are
+looking, it is roads or transit between their homes and the firm. A shop,
+service or office whose trade is weak (the review's own test) is short of
+customers: homes and better roads or transit nearby help; a factory or farm
+whose stock piles up needs freight links to its buyers. A firm held back by an
+outage is listed with what to restore. Firms under a month old are not judged
+on custom. The list is worst first (most workers missing), then by kind and
+firm id, so every machine lists it alike. The economy panel shows the first
+eight, each with a "Go to" button and the help in its tooltip. A works with
+workers but under a day's stock of a good it makes things from is short of that
+good (the supplier's help: a maker of it, and roads, rail, a port or an airport
+between them). The map mode "Firms that need help" (`firms-in-need`, `EconomyLenses.cs`
+and `UI/Hud/EconomyLensOverlay.cs`) colours the ground within 150 m of each firm
+by how many needs stand there; its legend names the three worst firms where the
+camera looks, each with what is short and what would help. It is built at most
+every five seconds of real time, never in the tick. Not yet: a list longer than
+eight in the panel.
+
+### Residents working in other towns on the map (issue #682)
+
+The map mode "Residents working in other towns" (`out-commuters`) colours the
+ground within 150 m of the homes of residents who work in a neighbouring
+region (`OutCommuterMap`, from `EconomyWorld.OutsideJobs`): the more of them
+live there, the darker. Its legend says how many live where the camera looks,
+which towns they work in, and how many in all. The economy panel already lists
+them by region with their pay. They still use no road capacity at the edge.
+
 ### Budget forecast (issue #667)
 
 `MunicipalBudget.Forecast` (`BudgetForecast.cs`; read only) projects twelve
@@ -1376,9 +1449,9 @@ loops to Burst jobs is the path if cities of hundreds of thousands need it.
 - Commuting out: out-commuters use no road capacity at the edge (in-commuters
   fill the morning peak inward, they go the other way); a city post is filled
   by an in-commuter before a resident working outside is called back, which
-  only happens at the month's end; the Economy panel and statistics do not
-  show out-commuters yet (`SkillMarket.OutCommuters`, `EconomyWorld.OutsideJobs`
-  have the figures); regions' jobs do not move with whom they hire from the city.
+  only happens at the month's end; the Economy panel lists them by neighbouring
+  region with their pay together (`EconomyWorld.OutCommutersByRegion`, issue
+  #682); the statistics window does not show them yet (the map mode does); regions' jobs do not move with whom they hire from the city.
 - A governed neighbour (#305) retires its region, but its coarse residents
   and jobs do not yet become households and firms of their own (see
   "Governed neighbours" in [PEOPLE.md](PEOPLE.md)); in-commuters it lent

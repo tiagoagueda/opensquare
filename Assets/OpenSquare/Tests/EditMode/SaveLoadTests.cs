@@ -301,6 +301,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void SaveLoadAndRunGivesTheSameStateAsRunningOn()
         {
             const ulong saveAt = 12, end = 60;
@@ -370,6 +371,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void SavingALoadedGameGivesTheSameBytes()
         {
             Sim a = NewSim();
@@ -634,8 +636,9 @@ namespace OpenSquare.Tests
             int mapBytes = file.Find("core.map").Data.Length;
             // The player's actions also change the land-use plan and zones (category layers), saved as changed tiles too.
             long categoryBytes = MapSession.Current.AllLayers.Sum(l => (long)l.OverrideTileCount * (CategoryLayer.Size * CategoryLayer.Size + 8));
-            // Graded roads and pads also write the detail layer (issue #129): each tile its residuals and 9 bytes of header.
-            long detailBytes = MapSession.Current.Detail.SortedTiles().Sum(t => (long)t.Residuals.Length * 4 + 9);
+            // Graded roads and pads also write the detail layer (issue #129): each tile its coordinate, and each block of it
+            // (issue #1084) its residuals and a byte, with a byte for each split (fewer than the blocks).
+            long detailBytes = MapSession.Current.Detail.SortedTiles().Sum(t => (long)t.SampleCount * 4 + 8 + 2L * t.BlockCount);
             Assert.That(mapBytes, Is.LessThan(MapSession.Current.DeltaTileCount * 256 * 256 * 4 + categoryBytes + detailBytes + 8192),
                 "only the edited layer 1, detail and category tiles and a reference to layer 0");
 

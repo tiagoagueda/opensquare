@@ -98,23 +98,42 @@ namespace OpenSquare.UI
             swatch.tooltip = Translations.T("Line colour on the map: click for the next one");
             head.Add(swatch);
             head.Add(Ui.Raw(type != null ? Translations.T(type.Name) : line.TypeId, "os-grow"));
-            head.Add(Ui.IconButton(IconKind.Remove, "Take this monorail down", () =>
+            Button remove = Ui.IconButton(IconKind.Remove, "Take this monorail down", () =>
             {
                 CommandQueue.Enqueue(new RemoveMonorailLineCommand(number));
                 m_SelectedMonorail = 0;
-            }));
+            });
+            if (MonorailEditor.RemoveRefusal(em, number) is string refused)
+            {
+                // Another line starts on its beams (#1145): the reason on the button, before the click.
+                remove.SetEnabled(false);
+                remove.tooltip = Translations.T(refused);
+            }
+
+            head.Add(remove);
             m_Detail.Add(head);
             BuildNameAndColour(NamedLineKind.Monorail, number, TransitLineNames.Get(em, e), line.ColourRgb,
                 colour => CommandQueue.Enqueue(new SetMonorailColourCommand(number, colour)));
 
             if (type != null)
             {
-                MonorailLayout built = MonorailLayout.Of(MonorailEditor.Supports(em, e));
-                double cycle = Monorails.CycleSeconds(type, built.SectionMetres);
+                MonorailLayout built = MonorailEditor.Built(em, e);
+                double cycle = built.CycleSeconds(type);
                 int trains = Monorails.ClampTrains(type, cycle, line.Trains);
                 m_Detail.Add(Ui.Raw(Translations.T("{0} stations, {1} of beam, {2} trains, one every {3} s, {4} people an hour each way.",
                     built.Stations, DisplayUnits.Length(built.BeamMetres), trains, Monorails.HeadwaySeconds(cycle, trains),
                     Monorails.CapacityPerHour(type, Monorails.HeadwaySeconds(cycle, trains))), "os-note"));
+
+                // Its switches and crossovers or loops, and the lines it shares beams with (#1145).
+                built.CountSwitches(type, out int switches, out int loops);
+                var shared = new List<string>();
+                foreach ((Entity _, MonorailLine other) in MonorailEditor.Family(em, number)) shared.Add("M" + other.Number.ToString(Translations.Culture));
+                m_Detail.Add(Ui.Raw(shared.Count == 0
+                    // TRANSLATORS: a monorail line's beam switches and the loops its trains turn round at the ends; {0} and {1} counts.
+                    ? Translations.T("{0} switches, {1} turning loops.", switches, loops)
+                    // TRANSLATORS: as above; {2} other monorail lines such as "M2, M3", {3} a count of trains.
+                    : Translations.T("{0} switches, {1} turning loops; shares beams with {2}, {3} trains an hour through the junctions at most.", switches, loops,
+                        string.Join(", ", shared), (int)MonorailJunctions.JunctionTrainsPerHour(type)), "os-note"));
 
                 var fleet = Ui.Box("os-row", "os-lines-section");
                 fleet.Add(Ui.Text("Trains", "os-grow"));

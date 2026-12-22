@@ -56,7 +56,17 @@ crashlytics-build.properties
 # files, ignore their build output.
 !/DotNet/**/*.csproj
 !/DotNet/*.sln
+# The C# plugin template's project (issue #1014; docs/PLUGINS.md).
+!/Tools/modding/**/*.csproj
 /DotNet/**/bin/
 /DotNet/**/obj/
 /DotNet/TestResults/
+/DotNet/*/TestResults/
 Tools/assets/__pycache__/
+
+# Python caches, and the report relay's secrets (Tools/report-relay/compose.sample.yml reads them; issue #1035).
+__pycache__/
+.venv/
+.ruff_cache/
+Tools/report-relay/secrets/
+/Tools/report-relay/TestResults/

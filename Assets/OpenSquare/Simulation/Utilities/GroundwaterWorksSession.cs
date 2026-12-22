@@ -186,36 +186,37 @@ namespace OpenSquare.Simulation.Utilities
                     }
 
                     bool powered = (unpowered == null || !unpowered.Contains(e)) && !em.HasComponent<UnderDemolition>(e);
-                    WorksSite site = Site(UndergroundIndex.Foundation(e.Index, b), KeyOf(b), left, powered);
+                    WorksSite site = Site(UndergroundIndex.Foundation(UndergroundIndex.OwnerId(em, e), b), KeyOf(b), left, powered);
                     sites.Add(site);
-                    // Two buildings on one plot key: the lower entity index, as every machine sorts them alike.
-                    if (!s_BuildingsByKey.TryGetValue(site.Key, out Entity had) || e.Index < had.Index) s_BuildingsByKey[site.Key] = e;
+                    // Two buildings on one plot key: the lower persistent id, which every machine agrees on (#1017; entity indices differ).
+                    if (!s_BuildingsByKey.TryGetValue(site.Key, out Entity had) || OpenSquare.Simulation.Roads.RoadNetworkEditor.CompareOrder(em, e, had) < 0) s_BuildingsByKey[site.Key] = e;
                 }
             }
 
             // The city's own works (issue #572): a mall as its builder chose to keep it dry; a tunnel's pumps on the tunnel's own supply.
-            var mitigations = new Dictionary<int, GroundMitigation>();
+            // Owners by their persistent ids, as the underground index names them (#1077).
+            var mitigations = new Dictionary<long, GroundMitigation>();
             foreach ((Entity e, UndergroundMall m) in UndergroundMallEditor.Malls(em))
             {
-                mitigations[e.Index] = m.Mitigation;
+                mitigations[UndergroundIndex.OwnerId(em, e)] = m.Mitigation;
             }
 
-            Dictionary<int, GroundMitigation> chosen = UndergroundMitigation.ByIndex(em);
-            HashSet<int> darkTunnels = TunnelPower.UnpoweredIndices();
+            Dictionary<long, GroundMitigation> chosen = UndergroundMitigation.ById(em);
+            HashSet<long> darkTunnels = TunnelPower.UnpoweredIds(em);
             uint kinds = ClashCheck.Mask(UndergroundKind.CarPark) | ClashCheck.Mask(UndergroundKind.Tunnel)
                 | ClashCheck.Mask(UndergroundKind.Station) | ClashCheck.Mask(UndergroundKind.Gallery);
             foreach (UndergroundVolume v in UndergroundIndex.Collect(em, null, kinds))
             {
                 float x = (v.A.X + v.B.X) * 0.5f, z = (v.A.Z + v.B.Z) * 0.5f;
-                bool powered = v.Kind != UndergroundKind.Tunnel || !darkTunnels.Contains(v.Owner.Index);
+                bool powered = v.Kind != UndergroundKind.Tunnel || !darkTunnels.Contains(v.Owner.Id);
                 WorksSite site = Site(v, GroundwaterWorks.KeyOf(v.Kind, x, z, v.Bottom), 0, powered);
                 site.CityPays = true;
                 if (v.Kind == UndergroundKind.Station && v.Owner.Detail == UndergroundMalls.OwnerDetail)
                 {
-                    if (mitigations.TryGetValue(v.Owner.Index, out GroundMitigation mitigation)) site.Mitigation = mitigation;
+                    if (mitigations.TryGetValue(v.Owner.Id, out GroundMitigation mitigation)) site.Mitigation = mitigation;
                 }
                 else if ((v.Kind == UndergroundKind.CarPark || v.Kind == UndergroundKind.Station)
-                    && chosen.TryGetValue(v.Owner.Index, out GroundMitigation choice))
+                    && chosen.TryGetValue(v.Owner.Id, out GroundMitigation choice))
                 {
                     // An underground car park or station, as its builder chose (issue #572).
                     site.Mitigation = choice;

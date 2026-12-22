@@ -1,0 +1,35 @@
+# Guide page: How a building gets connected (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - Core/Utilities/Hookup.cs (GraceMs 12 hours, WarnIntervalMs 1 day)
+#   - docs/UI.md 'Markers over the city'
+#   - docs/POLITICS.md ('Outages come from the real city'; OutageScandalBp 1000, OutageGraceDays 2, OutageCooldownDays 30)
+title = "How a building gets connected"
+summary = "Why a new building may stay dark for a while, and what never connected means."
+keywords = ["connect", "connection", "never connected", "hookup", "unconnected", "blackout", "outage", "new building", "dark"]
+panels = []
+related = ["power-and-water", "other-networks", "city-problems"]
+picture = "plug-zap"
+
+[[section]]
+title = "Give it a little time"
+text = "A finished building takes power, water and sewage from the networks under its street. They find it at the next solve, which may take a little while. A building is called never connected only after it has stood finished for 12 hours and no network has reached it."
+
+[[section.figures]]
+label = "Time before it counts"
+value = "12 hours"
+
+[[section]]
+title = "Never connected or cut off"
+text = "A building a network has reached at least once and that later goes without is an outage, such as a tripped line or a dry main. A building no network has ever reached is never connected. They have different fixes: restore the supply for one, and join a network for the other."
+
+[[section]]
+title = "Outages have a price"
+text = "When at least a tenth of the city's buildings have been without power or water for two days, it is a scandal for the mayor's party and costs trust. Half the city or more is a big one. There is at most one such scandal for each utility every 30 days."
+
+[[section.figures]]
+label = "Share of buildings"
+value = "a tenth"
+
+[[section.figures]]
+label = "Time without"
+value = "2 days"

@@ -40,6 +40,14 @@ namespace OpenSquare.Core.Roads.Osm
         public bool Lifted;
 
         /// <summary>
+        /// A bridge is never laid on the ground when the road editor refuses it as a structure (issues #1104, #1110):
+        /// on the ground it would grade away the valley under it, or run through what it spans. It is tried straight
+        /// between its ends as a structure, else refused with the editor's reason. Until #1110 a bridge OSM tags no
+        /// higher (no <c>layer</c>, not a viaduct) fell back to the ground.
+        /// </summary>
+        public bool StaysAStructure => Profile != null && Bridge;
+
+        /// <summary>
         /// Where its street's ends are and how far along it this piece runs, so
         /// a bridge or tunnel split into pieces keeps one even grade end to end.
         /// </summary>
@@ -55,6 +63,26 @@ namespace OpenSquare.Core.Roads.Osm
         /// piece has a start control and its last an end control.
         /// </summary>
         public OsmStreetControl StartControl, EndControl;
+
+        /// <summary>
+        /// A railway's short piece at a switch (issue #1116): no longer than <see cref="ImportCurves.TurnoutLength"/>
+        /// and ending at a switch (three or more tracks, or OSM's <c>railway=switch</c>), or all of a street that
+        /// short between two junctions one of which is a switch. Judged by its mean radius, not by the kink its
+        /// few OSM points make.
+        /// </summary>
+        public bool Turnout;
+
+        /// <summary>
+        /// On a piece on piers, the streets of the import built after it that pass under it (issue #1246,
+        /// <c>OsmStreetNetwork.Under.cs</c>): its bridge keeps its piers off them. Null for none.
+        /// </summary>
+        public OsmStreetUnder[] Under;
+
+        /// <summary>
+        /// On an ordinary street's piece on the ground, the line the street takes on past its start and past its end
+        /// (issue #1319, <c>OsmStreetNetwork.Onward.cs</c>), from the end itself outwards; null where it runs on no further.
+        /// </summary>
+        public Vector2[] Before, After;
     }
 
     /// <summary>
@@ -91,8 +119,32 @@ namespace OpenSquare.Core.Roads.Osm
         public int Ways;
         public int SkippedWays;
 
+        /// <summary>OSM's railway switches (<c>railway=switch</c> nodes), read with the ways (issue #1116).</summary>
+        readonly HashSet<long> m_Switches = new HashSet<long>();
+
         /// <summary>Junctions merged because they were closer than <see cref="MinPiece"/>.</summary>
         public int MergedJunctions;
+
+        /// <summary>
+        /// How long each step of reading took, milliseconds, in order (issue #1100): the city
+        /// import's benchmark prints them, so a step that grows faster than the map shows.
+        /// </summary>
+        public readonly List<KeyValuePair<string, double>> Timings = new List<KeyValuePair<string, double>>();
+
+        System.Diagnostics.Stopwatch m_Clock;
+
+        /// <summary>Ends the step going on (named <paramref name="step"/>) in <see cref="Timings"/> and starts the next.</summary>
+        void Lap(string step)
+        {
+            if (m_Clock == null)
+            {
+                m_Clock = System.Diagnostics.Stopwatch.StartNew();
+                return;
+            }
+
+            Timings.Add(new KeyValuePair<string, double>(step, m_Clock.Elapsed.TotalMilliseconds));
+            m_Clock.Restart();
+        }
 
         /// <summary>
         /// How many pieces from <paramref name="start"/> to build in one go when a
@@ -110,19 +162,86 @@ namespace OpenSquare.Core.Roads.Osm
         }
 
         /// <summary>
+        /// The order the import builds <paramref name="pieces"/> in (issue #1211): the order they come in, except
+        /// a street on the ground that comes down from a lifted or sunk street at its far end
+        /// (<see cref="BuiltFromItsEnd"/>), whose pieces are built from that end back. Each piece of such a ramp
+        /// then finds its far end still free and may stand it off the ground as far as its grade needs (#1112,
+        /// <c>ImportStreetsCommand.BuildSteep</c>); built from the near end, the piece beside the structure found
+        /// both its ends built, one on the ground and one in the air, and was refused as too steep, leaving two
+        /// dead ends where OSM joins its street. Indexes into <paramref name="pieces"/>; a street's pieces stay together.
+        /// </summary>
+        public static int[] BuildOrder(IReadOnlyList<OsmStreetPiece> pieces)
+        {
+            var order = new int[pieces?.Count ?? 0];
+            int start = 0;
+            while (start < order.Length)
+            {
+                int end = start + 1;
+                while (end < order.Length && pieces[end].Edge == pieces[start].Edge) end++;
+                bool back = BuiltFromItsEnd(pieces[start]);
+                for (int i = start; i < end; i++) order[i] = back ? end - 1 - (i - start) : i;
+                start = end;
+            }
+
+            return order;
+        }
+
+        /// <summary>
+        /// Whether a piece's street is built from its end back (<see cref="BuildOrder"/>): a road on the ground
+        /// (not a bridge, tunnel or lifted street, not a railway) that starts on the ground and ends at a level
+        /// above or below it, where it meets a lifted or sunk street.
+        /// </summary>
+        public static bool BuiltFromItsEnd(OsmStreetPiece piece) =>
+            piece?.Profile != null && piece.Profile.Rail == null && !piece.Bridge && !piece.Tunnel && !piece.Lifted &&
+            piece.EdgeStartLevel == 0 && piece.EdgeEndLevel != 0;
+
+        /// <summary>
         /// The Overpass query for every way this reads, inside a rectangle (west, south, east, north).
         /// Paths and cycleways are included, so one download serves every <see cref="OsmStreetOptions"/>.
         /// </summary>
         public static string OverpassQuery(double west, double south, double east, double north)
         {
-            string box = string.Format(CultureInfo.InvariantCulture, "({0:0.#####},{1:0.#####},{2:0.#####},{3:0.#####})", south, west, north, east);
-            return "[timeout:300];(" +
-                   "way[\"highway\"~\"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|road|track|busway|" +
-                   "pedestrian|footway|path|cycleway|bridleway|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link)$\"]" + box + ";" +
-                   // Signals and crossings, and tram ways the streets carry (issue #566).
-                   "node[\"highway\"~\"^(traffic_signals|crossing)$\"]" + box + ";way[\"railway\"=\"tram\"]" + box + ";" +
-                   ");out geom;";
+            return Terrain.Import.OverpassBudget.Header(Terrain.Import.OverpassBudget.SquareSeconds, Terrain.Import.OverpassBudget.SquareBytes) +
+                   "(" + StreetStatements(Box(west, south, east, north)) + ");out geom;";
         }
+
+        /// <summary>
+        /// One query for a square's streets and its railways (issue #1082):
+        /// half the requests of asking for them apart. Cached as
+        /// <see cref="StreetsAndRailsFileName"/>; <see cref="Merge"/> reads it
+        /// as it reads the two files of older caches.
+        /// </summary>
+        public static string StreetsAndRailsQuery(double west, double south, double east, double north, Terrain.Import.RealMapHighways highways = null)
+        {
+            string box = Box(west, south, east, north);
+            return Terrain.Import.OverpassBudget.Header(Terrain.Import.OverpassBudget.SquareSeconds, Terrain.Import.OverpassBudget.SquareBytes) +
+                   "(" + StreetStatements(box, highways) + (highways != null && !highways.Rails ? string.Empty : RailStatements(box)) + ");out geom;";
+        }
+
+        /// <summary>Cache file of a square's streets and railways downloaded together (issue #1082), on the same grid as <see cref="TileFileName"/>.</summary>
+        public static string StreetsAndRailsFileName(double west, double south) =>
+            string.Format(CultureInfo.InvariantCulture, "streetsrail1_{0:0.000}_{1:0.000}_{2:0.###}.osm", west, south, TileDegrees);
+
+        /// <summary>
+        /// Cache file of a square asked for with only some road classes (<c>-osrealmaphighways</c>, issue #1239): a
+        /// file of its own, so a square cached with every class is never replaced by a partial one. Without a filter, <see cref="StreetsAndRailsFileName(double, double)"/>.
+        /// </summary>
+        public static string StreetsAndRailsFileName(double west, double south, Terrain.Import.RealMapHighways highways) =>
+            highways == null
+                ? StreetsAndRailsFileName(west, south)
+                : string.Format(CultureInfo.InvariantCulture, "streetsrail1_{0:0.000}_{1:0.000}_{2:0.###}_hw-{3}.osm", west, south, TileDegrees, highways.FileKey);
+
+        /// <summary>An Overpass bounding box (south, west, north, east).</summary>
+        static string Box(double west, double south, double east, double north) =>
+            string.Format(CultureInfo.InvariantCulture, "({0:0.#####},{1:0.#####},{2:0.#####},{3:0.#####})", south, west, north, east);
+
+        static string StreetStatements(string box, Terrain.Import.RealMapHighways highways = null) =>
+            "way[\"highway\"~\"^(" + (highways != null ? highways.QueryPattern :
+            "motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|road|track|busway|" +
+            "pedestrian|footway|path|cycleway|bridleway|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link") + ")$\"]" + box + ";" +
+            // Signals and crossings, and tram ways the streets carry (issue #566).
+            "node[\"highway\"~\"^(traffic_signals|crossing)$\"]" + box + ";" +
+            (highways != null && !highways.Rails ? string.Empty : "way[\"railway\"=\"tram\"]" + box + ";"); // no railways without rail in the list (#1239)
 
         /// <summary>Side of the squares streets are downloaded in, degrees (about 5.5 km north to south): a city at once is too much for Overpass.</summary>
         public const double TileDegrees = 0.05;
@@ -153,7 +272,7 @@ namespace OpenSquare.Core.Roads.Osm
         /// once: a way that runs across squares is in each of their downloads.
         /// Returns how many ways it wrote.
         /// </summary>
-        public static int Merge(IEnumerable<string> inputs, string output)
+        public static int Merge(IEnumerable<string> inputs, string output, Terrain.Import.RealMapHighways highways = null)
         {
             var ways = new HashSet<string>();
             var nodes = new HashSet<string>();
@@ -176,8 +295,24 @@ namespace OpenSquare.Core.Roads.Osm
                         if (reader.NodeType == XmlNodeType.Element && (reader.Name == "way" || reader.Name == "node"))
                         {
                             string id = reader.GetAttribute("id") ?? string.Empty;
-                            if ((reader.Name == "way" ? ways : nodes).Add(id)) writer.WriteNode(reader, true);
-                            else reader.Skip();
+                            bool isWay = reader.Name == "way";
+                            if (!(isWay ? ways : nodes).Add(id)) reader.Skip();
+                            else if (isWay && highways != null)
+                            {
+                                // Only the classes asked for (#1239): squares cached before hold every class. A way with no highway tag (a railway, a tram way) stays only when the list names rail.
+                                var doc = new XmlDocument();
+                                using (XmlReader subtree = reader.ReadSubtree()) doc.Load(subtree);
+                                reader.Read(); // past the way's end
+                                string highway = null;
+                                foreach (XmlNode child in doc.DocumentElement.ChildNodes)
+                                {
+                                    if (child is XmlElement tag && tag.Name == "tag" && tag.GetAttribute("k") == "highway") highway = tag.GetAttribute("v");
+                                }
+
+                                if (highway == null ? highways.Rails : highways.Keeps(highway)) doc.DocumentElement.WriteTo(writer);
+                                else ways.Remove(id);
+                            }
+                            else writer.WriteNode(reader, true);
                         }
                         else if (reader.NodeType == XmlNodeType.Element)
                         {
@@ -211,6 +346,10 @@ namespace OpenSquare.Core.Roads.Osm
         sealed class Way
         {
             public long Id;
+
+            /// <summary>Which part of its OSM way it is, in order, when the way was cut where a carriageway beside it ends (issue #1115).</summary>
+            public int Part;
+
             public OsmStreetProfile Profile;
             public readonly List<long> Nodes = new List<long>();
         }
@@ -231,6 +370,7 @@ namespace OpenSquare.Core.Roads.Osm
             bool leftHandTraffic, OsmStreetOptions options = null)
         {
             var network = new OsmStreetNetwork { m_RailRules = options?.RailRules };
+            network.Lap(null);
             var ways = new List<Way>();
             var positions = new Dictionary<long, Vector2>();
             using XmlReader xml = XmlReader.Create(stream, new XmlReaderSettings { IgnoreWhitespace = true, DtdProcessing = DtdProcessing.Ignore });
@@ -238,6 +378,8 @@ namespace OpenSquare.Core.Roads.Osm
             var nodeTags = new Dictionary<string, string>();
             var controls = new Dictionary<long, OsmStreetControl>();
             var trams = new List<List<long>>();
+            // -osrealmaphighways without rail in the list (#1239): no railway, tram way, switch or station is read.
+            bool railsIn = (options ?? OsmStreetOptions.Default).Highways?.Rails ?? true;
             long tagged = 0; // the node whose tags are being read
             Way current = null;
             while (xml.Read())
@@ -289,17 +431,24 @@ namespace OpenSquare.Core.Roads.Osm
                 {
                     OsmStreetControl control = ControlOf(nodeTags);
                     if (control != OsmStreetControl.None) controls[tagged] = control;
+                    if (railsIn) network.NoteRailNode(tagged, nodeTags);   // switches, stations (#1116, #1147; OsmStreetNetwork.Rail.cs)
                     tagged = 0;
                 }
                 else if (xml.NodeType == XmlNodeType.EndElement && xml.Name == "way" && current != null)
                 {
-                    current.Profile = OsmStreetTags.Read(tags, leftHandTraffic, options) ?? RailProfile(tags, options);
+                    network.TagKnownGuidedLine(current, tags, positions, centreLatitude, centreLongitude); // #1282, OsmStreetNetwork.Rail.cs
+                    current.Profile = OsmStreetTags.Read(tags, leftHandTraffic, options) ?? RailProfile(tags, options ?? OsmStreetOptions.Default);
                     if (current.Profile != null && current.Profile.Rail == null) current.Profile.LaneControl = LaneControlTags.Read(tags); // issue #926
                     if (current.Profile != null && current.Nodes.Count >= 2) ways.Add(current);
                     else
                     {
                         // A tram way is no street of its own: the street it runs along carries it (issue #566).
-                        if (tags.TryGetValue("railway", out string railway) && railway == "tram" && current.Nodes.Count >= 2) trams.Add(new List<long>(current.Nodes));
+                        if (railsIn && tags.TryGetValue("railway", out string railway) && railway == "tram" && current.Nodes.Count >= 2)
+                        {
+                            var line = new List<long>(current.Nodes);
+                            trams.Add(line);
+                            if (OpenSquare.Core.Rail.CentralRail.IsGuidedWay(tags)) network.m_GuidedTramLines.Add(line); // #1261
+                        }
                         network.SkippedWays++;
                     }
 
@@ -307,6 +456,7 @@ namespace OpenSquare.Core.Roads.Osm
                 }
             }
 
+            network.Lap("parse");
             network.Build(ways, positions, min, max, null, controls, trams);
             return network;
         }
@@ -367,6 +517,14 @@ namespace OpenSquare.Core.Roads.Osm
             public int Level;
             public bool Lifts;
             public OsmStreetControl StartControl, EndControl;
+
+            /// <summary>Its own profile when not its way's (issue #1107: a stretch sunk under a street it crosses with no level tag).</summary>
+            public OsmStreetProfile Profile;
+
+            /// <summary>Whether a lifted or sunk edge's start and end stand at its level; a ramp down to an underpass has one end on the ground (issue #1107).</summary>
+            public bool StartAtLevel = true, EndAtLevel = true;
+
+            public OsmStreetProfile ProfileOrWay => Profile ?? Way.Profile;
         }
 
         /// <summary>For tests: builds the network from ways given in code (node ids and positions in map metres).</summary>
@@ -393,6 +551,7 @@ namespace OpenSquare.Core.Roads.Osm
             Dictionary<long, OsmStreetControl> controls = null, List<List<long>> trams = null)
         {
             controls ??= new Dictionary<long, OsmStreetControl>();
+            if (m_Clock == null) Lap(null);
             // A way with no profile (tags that are neither a street nor a railway) builds nothing.
             SkippedWays += ways.RemoveAll(w => w == null || w.Profile == null || w.Nodes == null);
             if (given != null)
@@ -401,11 +560,26 @@ namespace OpenSquare.Core.Roads.Osm
             }
 
             // OSM draws each track of a railway as its own way: lay them as one line of several tracks.
-            MergeParallelTracks(ways, positions);
+            MergeParallelTracks(ways, positions, controls);   // crossovers marked in controls (#1116)
+            Lap("parallel tracks");
+
+            Dictionary<long, Vector2> unmoved = WayNodePositions(ways, positions);   // streets follow moved junctions (#1108)
 
             // Dual carriageways into one divided street, and the streets trams run along (issue #566).
             MergeDualCarriageways(ways, positions);
+            Lap("dual carriageways");
             MarkTrams(ways, trams, positions);
+            Lap("trams");
+
+            // A junction a metre off a street that passes it with no shared node is put on it (issue #1115, OsmStreetNetwork.Overlaps.cs).
+            SnapNearJunctions(ways, positions);
+            Lap("junctions beside streets");
+            // Streets are pushed apart first, then slip roads follow every junction that moved, the pushed ones too:
+            // the other way round a pushed gore left the slip road's next points where they were, a kink (#1247).
+            KeepApart(ways, positions);   // streets beside each other (#1115), OsmStreetNetwork.Apart.cs
+            Lap("streets side by side");
+            FollowMovedJunctions(ways, positions, unmoved);   // OsmStreetNetwork.Junctions.cs
+            Lap("streets follow moved junctions");
 
             // Keep a metre inside the map: the road editor refuses anything that touches its edge.
             min += Vector2.One;
@@ -455,14 +629,18 @@ namespace OpenSquare.Core.Roads.Osm
                 foreach (long n in forced) uses[n] += 2;
             }
 
+            Lap("junctions and controls");
+
             // Split ways at junctions, then clip to the map (a cut at the edge is a dead end).
             long nextSynthetic = -1;
             var edges = new List<Edge>();
+            var built = new HashSet<long>();   // a way cut into parts (#1115) counts once
+            var skipped = new HashSet<long>();
             foreach (Way way in ways)
             {
                 if (way.Nodes.Count < 2)
                 {
-                    SkippedWays++;
+                    skipped.Add(way.Id);
                     continue;
                 }
 
@@ -480,9 +658,15 @@ namespace OpenSquare.Core.Roads.Osm
                     }
                 }
 
-                if (edges.Count > before) Ways++;
-                else SkippedWays++;
+                if (edges.Count > before) built.Add(way.Id);
+                else skipped.Add(way.Id);
             }
+
+            Ways += built.Count;
+            skipped.ExceptWith(built);
+            SkippedWays += skipped.Count;
+
+            Lap("split and clip");
 
             // Merge junctions closer than a segment can be, until none is left (each merge moves a junction).
             var parent = new Dictionary<long, long>();
@@ -492,11 +676,22 @@ namespace OpenSquare.Core.Roads.Osm
                 return n;
             }
 
+            // Each junction's most important way (issue #1115): a merged junction stands where its main road or railway runs.
+            var nodeRanks = new Dictionary<long, int>();
+            foreach (Edge edge in edges)
+            {
+                int rank = MergeRank(edge.Way.Profile);
+                foreach (long n in new[] { edge.Nodes[0], edge.Nodes[edge.Nodes.Count - 1] })
+                {
+                    if (!nodeRanks.TryGetValue(n, out int had) || rank < had) nodeRanks[n] = rank;
+                }
+            }
+
             Dictionary<long, Vector2> merged = positions;
             var alive = new List<Edge>(edges);
             for (int pass = 0; pass < 8; pass++)
             {
-                merged = MergedPositions(positions, parent, Root);
+                merged = MergedPositions(positions, parent, Root, nodeRanks);
                 bool changed = false;
                 var keep = new List<Edge>(alive.Count);
                 foreach (Edge edge in alive)
@@ -504,11 +699,7 @@ namespace OpenSquare.Core.Roads.Osm
                     long a = Root(edge.Nodes[0]), b = Root(edge.Nodes[edge.Nodes.Count - 1]);
                     if (a != b && LineLength(edge, merged, Root) < MinPiece)
                     {
-                        // The lower id is the root, so the result does not depend on the order of ways.
-                        long lo = Math.Min(a, b), hi = Math.Max(a, b);
-                        parent[hi] = lo;
-                        if (!parent.ContainsKey(lo)) parent[lo] = lo;
-                        MergedJunctions++;
+                        Join(a, b);
                         changed = true;
                         continue;
                     }
@@ -517,10 +708,25 @@ namespace OpenSquare.Core.Roads.Osm
                 }
 
                 alive = keep;
+
+                // Short streets side by side between the same two junctions (issue #1115): one junction, not
+                // two arms leaving it together and lying over each other (a service loop beside a street, a
+                // road beside a railway between two level crossings).
+                if (!changed) changed = JoinShortTwins(alive, merged, Root, Join);
                 if (!changed) break;
             }
 
-            merged = MergedPositions(positions, parent, Root);
+            void Join(long a, long b)
+            {
+                // The lower id is the root, so the result does not depend on the order of ways.
+                long lo = Math.Min(a, b), hi = Math.Max(a, b);
+                parent[hi] = lo;
+                if (!parent.ContainsKey(lo)) parent[lo] = lo;
+                MergedJunctions++;
+            }
+
+            merged = MergedPositions(positions, parent, Root, nodeRanks);
+            Lap("merge close junctions");
 
             // Signals belong to the junction they were merged into; a crossing to the street it is on, at that end.
             var signals = new HashSet<long>();
@@ -570,11 +776,37 @@ namespace OpenSquare.Core.Roads.Osm
             }
 
             final.RemoveAll(e => e.Line.Length < 2 || Length(e.Line) < MinPiece);
-            Levels(final, out Dictionary<long, int> nodeLevels);
+            Lap("lines");
+            MergeOverlappingTwins(final);   // issue #1114, OsmStreetNetwork.Overlaps.cs
+            Lap("streets over each other");
+            SeparateCrossings(final, ref nextSynthetic);   // issue #1107, OsmStreetNetwork.Crossings.cs
+            Lap("crossings with no level");
+            Levels(final, ref nextSynthetic, out Dictionary<long, int> nodeLevels);
+            Lap("levels");
+
+            // Tracks at each junction, and OSM's switches merged in: where a short piece of track is a turnout's (#1116).
+            var tracksAt = new Dictionary<long, int>();
+            foreach (Edge edge in final)
+            {
+                if (edge.ProfileOrWay.Rail == null) continue;
+                foreach (long n in new[] { edge.Nodes[0], edge.Nodes[edge.Nodes.Count - 1] })
+                {
+                    tracksAt.TryGetValue(n, out int count);
+                    tracksAt[n] = count + 1;
+                }
+            }
+
+            var switches = new HashSet<long>();
+            foreach (long n in m_Switches) switches.Add(Root(n));
             for (int e = 0; e < final.Count; e++)
             {
-                Fit(final[e], e, nodeLevels);
+                Fit(final[e], e, nodeLevels, tracksAt, switches);
             }
+
+            StraightenTurnouts(final, Root);   // the straight road of a switch OSM gives a side for (#1147, OsmStreetNetwork.Turnouts.cs)
+            SmoothJoins(final);   // two streets meeting end to end run on without a kink (#1208, OsmStreetNetwork.Joins.cs)
+
+            Lap("curves");
 
             // Lifted and sunk streets first, so the streets crossing them pass under or over; then
             // the other bridges and tunnels, then the rest by kind, main roads first.
@@ -585,6 +817,11 @@ namespace OpenSquare.Core.Roads.Osm
                 c = x.Edge.CompareTo(y.Edge);
                 return c != 0 ? c : x.Index.CompareTo(y.Index);
             });
+            Lap("order");
+            MarkStreetsUnder();   // the streets still to come under each bridge, for its piers (#1246, OsmStreetNetwork.Under.cs)
+            Lap("streets under bridges");
+            MarkOnward();   // each street's line on past its pieces' ends, to tell roofs from hills (#1319, OsmStreetNetwork.Onward.cs)
+            Lap("streets run on");
         }
 
         static int Rank(OsmStreetPiece p)
@@ -625,7 +862,13 @@ namespace OpenSquare.Core.Roads.Osm
             return line.Count / 2;
         }
 
-        static Dictionary<long, Vector2> MergedPositions(Dictionary<long, Vector2> positions, Dictionary<long, long> parent, Func<long, long> root)
+        /// <summary>
+        /// Where each merged junction stands: the middle of its junctions on its most important way
+        /// (issue #1115: <see cref="MergeRank"/>), so a railway or a main road through it stays
+        /// straight and the lesser streets bend to meet it; the middle of them all when they rank alike.
+        /// </summary>
+        static Dictionary<long, Vector2> MergedPositions(Dictionary<long, Vector2> positions, Dictionary<long, long> parent, Func<long, long> root,
+            Dictionary<long, int> ranks)
         {
             var result = new Dictionary<long, Vector2>(positions);
             var groups = new SortedDictionary<long, List<long>>();
@@ -639,12 +882,78 @@ namespace OpenSquare.Core.Roads.Osm
             foreach (KeyValuePair<long, List<long>> group in groups)
             {
                 group.Value.Sort();
+                int best = int.MaxValue;
+                foreach (long n in group.Value) best = Math.Min(best, RankOf(ranks, n));
                 Vector2 sum = Vector2.Zero;
-                foreach (long n in group.Value) sum += positions[n];
-                result[group.Key] = sum / group.Value.Count;
+                int count = 0;
+                foreach (long n in group.Value)
+                {
+                    if (RankOf(ranks, n) != best) continue;
+                    sum += positions[n];
+                    count++;
+                }
+
+                result[group.Key] = sum / count;
             }
 
             return result;
+        }
+
+        static int RankOf(Dictionary<long, int> ranks, long n) => ranks != null && ranks.TryGetValue(n, out int rank) ? rank : int.MaxValue - 1;
+
+        /// <summary>How much a way holds a merged junction in place (issue #1115), lowest first: railways and motorways, then the classes down to paths.</summary>
+        static int MergeRank(OsmStreetProfile p)
+        {
+            if (p == null) return 9;
+            if (p.Rail != null) return 0;
+            return p.Class switch
+            {
+                RoadClass.Motorway => 0,
+                RoadClass.Trunk => 1,
+                RoadClass.Arterial => 2,
+                RoadClass.Collector => 3,
+                RoadClass.Local => 4,
+                RoadClass.Rural => 5,
+                _ => 6,
+            };
+        }
+
+        /// <summary>
+        /// Joins the two junctions of streets that run between the same two junctions when one of
+        /// them is shorter than two of <see cref="MinPiece"/> (issue #1115): built apart, they would
+        /// leave both junctions side by side and lie over each other. Pairs are taken in the order
+        /// of their junctions' ids; true when it joined any.
+        /// </summary>
+        static bool JoinShortTwins(List<Edge> alive, Dictionary<long, Vector2> merged, Func<long, long> root, Action<long, long> join)
+        {
+            var between = new SortedDictionary<(long, long), float>();
+            var count = new Dictionary<(long, long), int>();
+            foreach (Edge edge in alive)
+            {
+                long a = root(edge.Nodes[0]), b = root(edge.Nodes[edge.Nodes.Count - 1]);
+                if (a == b) continue;
+                var key = (Math.Min(a, b), Math.Max(a, b));
+                float length = LineLength(edge, merged, root);
+                count.TryGetValue(key, out int seen);
+                count[key] = seen + 1;
+                between[key] = seen == 0 ? length : Math.Min(between[key], length);
+            }
+
+            bool joined = false;
+            var done = new HashSet<long>();
+            foreach (KeyValuePair<(long, long), float> pair in between)
+            {
+                (long a, long b) = pair.Key;
+                if (count[pair.Key] < 2 || pair.Value >= 2f * MinPiece) continue;
+                long ra = root(a), rb = root(b);
+                if (ra == rb || done.Contains(ra) || done.Contains(rb)) continue;   // once per pass: positions move after it
+                join(ra, rb);
+                done.Add(ra);
+                done.Add(rb);
+                joined = true;
+            }
+
+            return joined;
         }
 
         static float LineLength(Edge edge, Dictionary<long, Vector2> positions, Func<long, long> root)
@@ -812,6 +1121,9 @@ namespace OpenSquare.Core.Roads.Osm
 
         // ---------------------------------------------------------------- levels
 
+        /// <summary>Lifted streets that land on the ground at an end, up a ramp of their own, where the street there is too short to climb to them.</summary>
+        public int Landings;
+
         /// <summary>
         /// A bridge that crosses a street on a lower level (without meeting it)
         /// is lifted over it, a tunnel that crosses one on a higher level sunk
@@ -819,8 +1131,15 @@ namespace OpenSquare.Core.Roads.Osm
         /// the ramps leading to it then climb or descend to. Bridges over water
         /// alone, and tunnels through hills alone, stay at 0 and the road editor
         /// lays them as it would for the player.
+        ///
+        /// A lifted street rises one level above the highest it crosses, not to
+        /// its OSM layer: a layer is an order, and a motorway viaduct of layer 4
+        /// over streets on the ground is no 26 m climb. Where its end meets
+        /// streets on the ground too short to climb to it, and it has more room
+        /// before what it crosses than they have, it lands there: the stretch to
+        /// its first crossing is split off as its own ramp, up from the ground.
         /// </summary>
-        static void Levels(List<Edge> edges, out Dictionary<long, int> nodeLevels)
+        void Levels(List<Edge> edges, ref long synthetic, out Dictionary<long, int> nodeLevels)
         {
             const float cell = 64f;
             var grid = new Dictionary<(int, int), List<(int edge, int segment)>>();
@@ -839,40 +1158,67 @@ namespace OpenSquare.Core.Roads.Osm
                 }
             }
 
+            // What each street off the ground crosses on another level, and how far along it.
+            var crossings = new Dictionary<int, List<(float At, int Other)>>();
+            var seen = new HashSet<(int, int)>();
             for (int e = 0; e < edges.Count; e++)
             {
                 Edge edge = edges[e];
                 if (edge.Level == 0) continue;
                 Vector2[] line = edge.Line;
-                for (int s = 1; s < line.Length && !edge.Lifts; s++)
+                float run = 0f;
+                for (int s = 1; s < line.Length; s++)
                 {
+                    float length = Vector2.Distance(line[s - 1], line[s]);
                     Vector2 lo = Vector2.Min(line[s - 1], line[s]), hi = Vector2.Max(line[s - 1], line[s]);
-                    for (int x = (int)Math.Floor(lo.X / cell); x <= (int)Math.Floor(hi.X / cell) && !edge.Lifts; x++)
-                    for (int z = (int)Math.Floor(lo.Y / cell); z <= (int)Math.Floor(hi.Y / cell) && !edge.Lifts; z++)
+                    seen.Clear();
+                    for (int x = (int)Math.Floor(lo.X / cell); x <= (int)Math.Floor(hi.X / cell); x++)
+                    for (int z = (int)Math.Floor(lo.Y / cell); z <= (int)Math.Floor(hi.Y / cell); z++)
                     {
                         if (!grid.TryGetValue((x, z), out List<(int edge, int segment)> list)) continue;
                         foreach ((int other, int segment) in list)
                         {
                             Edge o = edges[other];
-                            if (other == e || SharesNode(edge, o)) continue;
+                            if (other == e || !seen.Add((other, segment)) || SharesNode(edge, o)) continue;
                             bool differs = edge.Level > 0 ? o.Level < edge.Level : o.Level > edge.Level;
-                            if (!differs) continue;
-                            if (Crosses(line[s - 1], line[s], o.Line[segment - 1], o.Line[segment]))
-                            {
-                                edge.Lifts = true;
-                                break;
-                            }
+                            if (!differs || !Crosses(line[s - 1], line[s], o.Line[segment - 1], o.Line[segment])) continue;
+                            if (!crossings.TryGetValue(e, out List<(float, int)> found)) crossings[e] = found = new List<(float, int)>();
+                            found.Add((run + length * Fraction(line[s - 1], line[s], o.Line[segment - 1], o.Line[segment]), other));
                         }
                     }
+
+                    run += length;
                 }
             }
+
+            // Lifted (or sunk) one level past the farthest it crosses on its side of the ground, lowest layers first.
+            var lifted = new List<int>(crossings.Keys);
+            lifted.Sort((a, b) => Math.Abs(edges[a].Level) != Math.Abs(edges[b].Level) ? Math.Abs(edges[a].Level).CompareTo(Math.Abs(edges[b].Level)) : a.CompareTo(b));
+            foreach (int e in lifted)
+            {
+                Edge edge = edges[e];
+                edge.Lifts = true;
+                crossings[e].Sort((a, b) => a.At.CompareTo(b.At));
+                int sign = Math.Sign(edge.Level), beyond = 0;
+                foreach ((float _, int other) in crossings[e])
+                {
+                    int level = edges[other].Level;
+                    if (Math.Sign(level) == sign) beyond = Math.Max(beyond, Math.Abs(level));
+                }
+
+                edge.Level = sign * Math.Min(Math.Abs(edge.Level), beyond + 1);
+            }
+
+            Land(edges, crossings, ref synthetic);
 
             nodeLevels = new Dictionary<long, int>();
             foreach (Edge edge in edges)
             {
                 if (!edge.Lifts) continue;
-                foreach (long n in new[] { edge.Nodes[0], edge.Nodes[edge.Nodes.Count - 1] })
+                for (int end = 0; end < 2; end++)
                 {
+                    if (!(end == 0 ? edge.StartAtLevel : edge.EndAtLevel)) continue;   // a ramp's end on the ground (#1107)
+                    long n = end == 0 ? edge.Nodes[0] : edge.Nodes[edge.Nodes.Count - 1];
                     nodeLevels.TryGetValue(n, out int old);
                     int level = edge.Level;
                     // Up wins over level ground, the highest over lower; a node both up and down stays level.
@@ -881,6 +1227,161 @@ namespace OpenSquare.Core.Roads.Osm
                     else nodeLevels[n] = Math.Abs(level) > Math.Abs(old) ? level : old;
                 }
             }
+
+            KeepUp(edges, crossings, nodeLevels);
+        }
+
+        /// <summary>Streets on the ground kept up between two lifted ends (<see cref="KeepUp"/>).</summary>
+        public int KeptUp;
+
+        /// <summary>
+        /// A street on the ground between two lifted ends, too short to come down to the ground and climb back
+        /// (<see cref="UnderpassReach"/> a level each way), stays up at its lower end's level (#1248): a link between
+        /// two flyovers. Brought down in between, its first and last pieces would be far too steep, the road editor
+        /// would refuse them, and the joins at both its ends would be lost. Roads only, not OSM's bridges and tunnels,
+        /// which keep their own heights, and not a street a lifted one passes over.
+        /// </summary>
+        void KeepUp(List<Edge> edges, Dictionary<int, List<(float At, int Other)>> crossings, Dictionary<long, int> nodeLevels)
+        {
+            var under = new HashSet<int>();
+            foreach (KeyValuePair<int, List<(float At, int Other)>> lifted in crossings)
+            {
+                foreach ((float _, int other) in lifted.Value) under.Add(other);
+            }
+
+            for (int e = 0; e < edges.Count; e++)
+            {
+                Edge edge = edges[e];
+                OsmStreetProfile profile = edge.ProfileOrWay;
+                if (edge.Lifts || under.Contains(e) || profile.Rail != null || profile.Bridge || profile.Tunnel) continue;
+                nodeLevels.TryGetValue(edge.Nodes[0], out int start);
+                nodeLevels.TryGetValue(edge.Nodes[edge.Nodes.Count - 1], out int end);
+                int level = Math.Min(start, end);
+                if (level <= 0 || Length(edge.Line) >= UnderpassReach * level) continue;
+                edge.Lifts = true;
+                edge.Level = level;
+                KeptUp++;
+            }
+        }
+
+        /// <summary>
+        /// Lifted streets that land where they end (ImportedMotorwayLanesTests): an end that meets no other
+        /// lifted street, and a street on the ground there too short to climb its levels
+        /// (<see cref="UnderpassReach"/> a level), when it has more room before its first crossing than that
+        /// street has. The stretch to the crossing becomes its own ramp, its end there on the ground.
+        /// </summary>
+        void Land(List<Edge> edges, Dictionary<int, List<(float At, int Other)>> crossings, ref long synthetic)
+        {
+            var at = new Dictionary<long, List<int>>();
+            for (int e = 0; e < edges.Count; e++)
+            {
+                foreach (long n in new[] { edges[e].Nodes[0], edges[e].Nodes[edges[e].Nodes.Count - 1] })
+                {
+                    if (!at.TryGetValue(n, out List<int> list)) at[n] = list = new List<int>();
+                    if (!list.Contains(e)) list.Add(e);
+                }
+            }
+
+            // The shortest street on the ground at the node too short to climb the levels; 0 for none, or where another lifted street goes on.
+            float ShortApproach(long node, int e)
+            {
+                float shortest = 0f;
+                foreach (int other in at[node])
+                {
+                    if (other == e) continue;
+                    if (edges[other].Lifts) return 0f;
+                    float length = Length(edges[other].Line);
+                    if (length < UnderpassReach * Math.Abs(edges[e].Level) && (shortest == 0f || length < shortest)) shortest = length;
+                }
+
+                return shortest;
+            }
+
+            int count = edges.Count;
+            var lines = new Vector2[count][];   // as before any landing: a street crossed may land itself, its line cut
+            var crossed = new OsmStreetProfile[count];
+            for (int e = 0; e < count; e++)
+            {
+                lines[e] = edges[e].Line;
+                crossed[e] = edges[e].ProfileOrWay;
+            }
+
+            for (int e = 0; e < count; e++)
+            {
+                Edge edge = edges[e];
+                if (!edge.Lifts || !crossings.TryGetValue(e, out List<(float At, int Other)> found) || found.Count == 0) continue;
+                float length = Length(edge.Line), first = found[0].At, last = found[found.Count - 1].At;
+                float startApproach = edge.StartAtLevel ? ShortApproach(edge.Nodes[0], e) : 0f;
+                float endApproach = edge.EndAtLevel ? ShortApproach(edge.Nodes[edge.Nodes.Count - 1], e) : 0f;
+                bool startLands = startApproach > 0f && first > startApproach && first >= MinPiece;
+                bool endLands = endApproach > 0f && length - last > endApproach && length - last >= MinPiece;
+                if (!startLands && !endLands) continue;
+
+                // The ramp tops out short of the street it crosses, clear of its edge (#1211, #1215), not on its line: a cut
+                // there is a node on the street below, and the road editor joined the two where an end of that street lay
+                // under it (its snap is flat), a false junction of the ramp and the street it passes over.
+                float startCut = startLands ? Math.Max(MinPiece, ClearOf(edge.Line, first, -1f, lines[found[0].Other], crossed[found[0].Other])) : first;
+                float endCut = endLands ? Math.Min(length - MinPiece, ClearOf(edge.Line, last, 1f, lines[found[found.Count - 1].Other], crossed[found[found.Count - 1].Other])) : last;
+
+                // No cut leaves a part shorter than a piece (#1248): the road editor refuses one that short, and the join
+                // at the street's end goes with it. A crossing that near the far end is passed by the ramp itself.
+                var cuts = new List<float> { 0f };
+                if (startLands && length - startCut >= MinPiece) cuts.Add(startCut);
+                if (endLands && endCut - cuts[cuts.Count - 1] >= MinPiece) cuts.Add(endCut);
+                cuts.Add(length);
+
+                long previous = edge.Nodes[0];
+                for (int k = 1; k < cuts.Count; k++)
+                {
+                    bool firstPart = k == 1, lastPart = k == cuts.Count - 1;
+                    long end = lastPart ? edge.Nodes[edge.Nodes.Count - 1] : synthetic--;
+                    var part = new Edge
+                    {
+                        Way = edge.Way,
+                        Line = Cut(edge.Line, cuts[k - 1], cuts[k]),
+                        Level = edge.Level,
+                        Lifts = true,
+                        StartControl = firstPart ? edge.StartControl : OsmStreetControl.None,
+                        EndControl = lastPart ? edge.EndControl : OsmStreetControl.None,
+                        Profile = edge.Profile,
+                        StartAtLevel = firstPart ? edge.StartAtLevel && !startLands : true,
+                        EndAtLevel = lastPart ? edge.EndAtLevel && !endLands : true,
+                    };
+                    part.Nodes.Add(previous);
+                    part.Nodes.Add(end);
+                    if (firstPart) edges[e] = part;
+                    else edges.Add(part);
+                    previous = end;
+                }
+
+                Landings++;
+            }
+        }
+
+        /// <summary>How far clear of the edge of a street it crosses a landing's ramp tops out, metres (#1211, #1215).</summary>
+        public const float LandingClearance = 1f;
+
+        /// <summary>The longest stretch a landing's ramp is shortened by to clear the street it crosses, metres: a street crossed at a glancing angle.</summary>
+        const float LandingClearReach = 40f;
+
+        /// <summary>
+        /// From <paramref name="at"/> metres along <paramref name="line"/>, where it crosses <paramref name="other"/> (a street of profile <paramref name="p"/>), the
+        /// nearest point back towards its start (<paramref name="towards"/> -1) or on towards its end (+1) that is clear of
+        /// the crossed street: <see cref="LandingClearance"/> beyond half its width from its line. Metres along the line,
+        /// at most <see cref="LandingClearReach"/> from the crossing, and never past the line's ends.
+        /// </summary>
+        static float ClearOf(Vector2[] line, float at, float towards, Vector2[] other, OsmStreetProfile p)
+        {
+            float half = p == null ? 0f : (p.Rail != null ? p.Rail.TotalWidth : p.TotalWidth) * 0.5f;
+            float clear = half + LandingClearance, length = Length(line);
+            for (float d = 0.5f; d <= LandingClearReach; d += 0.5f)
+            {
+                float along = at + towards * d;
+                if (along <= 0f || along >= length) return Math.Max(0f, Math.Min(length, along));
+                if (DistanceToPolyline(PointAlong(line, along), other, 0, other.Length - 1) >= clear) return along;
+            }
+
+            return at + towards * LandingClearReach;
         }
 
         static bool SharesNode(Edge a, Edge b)
@@ -909,7 +1410,7 @@ namespace OpenSquare.Core.Roads.Osm
         /// tolerance, each with the line's direction at its ends, so the street
         /// runs on smoothly from one curve to the next.
         /// </summary>
-        void Fit(Edge edge, int index, Dictionary<long, int> nodeLevels)
+        void Fit(Edge edge, int index, Dictionary<long, int> nodeLevels, Dictionary<long, int> tracksAt = null, HashSet<long> switches = null)
         {
             Vector2[] line = edge.Line;
             int n = line.Length;
@@ -923,6 +1424,9 @@ namespace OpenSquare.Core.Roads.Osm
             var along = new float[n];
             for (int i = 1; i < n; i++) along[i] = along[i - 1] + Vector2.Distance(line[i - 1], line[i]);
 
+            bool rail = edge.ProfileOrWay.Rail != null;
+            bool switchAtStart = rail && IsSwitch(edge.Nodes[0], tracksAt, switches), switchAtEnd = rail && IsSwitch(edge.Nodes[edge.Nodes.Count - 1], tracksAt, switches);
+            bool shortEdge = along[n - 1] <= ImportCurves.TurnoutLength;
             nodeLevels.TryGetValue(edge.Nodes[0], out int startLevel);
             nodeLevels.TryGetValue(edge.Nodes[edge.Nodes.Count - 1], out int endLevel);
             int inner = edge.Lifts ? edge.Level : 0;
@@ -931,6 +1435,14 @@ namespace OpenSquare.Core.Roads.Osm
             {
                 int end = start + 1;
                 while (end + 1 < n && Fits(line, tangents, start, end + 1)) end++;
+                if (!rail)
+                {
+                    // No piece of a road shorter than the road editor builds (#1248): it would be refused, and the join at
+                    // its end lost (an OSM point a metre or two from where a ramp lands). The curve strays a little instead.
+                    while (end + 1 < n && along[end] - along[start] < MinPiece) end++;
+                    if (end + 1 < n && along[n - 1] - along[end] < MinPiece) end = n - 1;
+                }
+
                 Vector2 a = line[start], d = line[end];
                 float third = Vector2.Distance(a, d) / 3f;
                 var points = new Vector2[end - start + 1];
@@ -940,7 +1452,7 @@ namespace OpenSquare.Core.Roads.Osm
                     WayId = edge.Way.Id,
                     Edge = index,
                     Index = piece++,
-                    Profile = edge.Way.Profile,
+                    Profile = edge.ProfileOrWay,
                     A = a,
                     B = a + tangents[start] * third,
                     C = d - tangents[end] * third,
@@ -948,8 +1460,8 @@ namespace OpenSquare.Core.Roads.Osm
                     Points = points,
                     StartLevel = start == 0 ? startLevel : inner,
                     EndLevel = end == n - 1 ? endLevel : inner,
-                    Bridge = edge.Way.Profile.Bridge,
-                    Tunnel = edge.Way.Profile.Tunnel,
+                    Bridge = edge.ProfileOrWay.Bridge,
+                    Tunnel = edge.ProfileOrWay.Tunnel,
                     Lifted = edge.Lifts,
                     EdgeStart = line[0],
                     EdgeStartLevel = startLevel,
@@ -960,10 +1472,16 @@ namespace OpenSquare.Core.Roads.Osm
                     EndAlong = along[end],
                     StartControl = start == 0 ? edge.StartControl : OsmStreetControl.None,
                     EndControl = end == n - 1 ? edge.EndControl : OsmStreetControl.None,
+                    // The whole short street at a switch, or a short piece of a longer one that ends there.
+                    Turnout = (switchAtStart || switchAtEnd) && (shortEdge ||
+                              (along[end] - along[start] <= ImportCurves.TurnoutLength && ((start == 0 && switchAtStart) || (end == n - 1 && switchAtEnd)))),
                 });
                 start = end;
             }
         }
+
+        static bool IsSwitch(long node, Dictionary<long, int> tracksAt, HashSet<long> switches) =>
+            (switches != null && switches.Contains(node)) || (tracksAt != null && tracksAt.TryGetValue(node, out int tracks) && tracks >= 3);
 
         static bool Fits(Vector2[] line, Vector2[] tangents, int start, int end)
         {

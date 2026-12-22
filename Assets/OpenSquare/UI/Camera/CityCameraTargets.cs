@@ -214,7 +214,7 @@ namespace OpenSquare.UI
                     }
 
                     sim.GetDrawPose(agent, out float3 p, out _); // each queue worked out once a frame (#554)
-                    float3 centre = VehicleInspector.OnGround(p) + new float3(0f, PersonCameraTarget.WalkerHeight * 0.5f, 0f);
+                    float3 centre = VehicleInspector.OnGround(p, sim.Network.OnSurface(agent.CurrentStep.Traversable)) + new float3(0f, PersonCameraTarget.WalkerHeight * 0.5f, 0f);
                     float off = CameraTargets.DistanceToRay(centre, origin, direction, out float along);
                     if (along > 0f && InspectMaths.InFrontOfGround(along, ground) && along < distanceAlongRay
                         && off <= math.max(PickRadius, along * 0.01f))
@@ -437,7 +437,7 @@ namespace OpenSquare.UI
             if (m_OnFoot)
             {
                 sim.GetPose(agent, out float3 p, out float3 dir);
-                m_Position = VehicleInspector.OnGround(p);
+                m_Position = VehicleInspector.OnGround(p, sim.Network.OnSurface(agent.CurrentStep.Traversable));
                 m_Forward = VehicleInspector.Level(dir);
                 m_Height = WalkerHeight;
                 m_Eyes = WalkerEyes;

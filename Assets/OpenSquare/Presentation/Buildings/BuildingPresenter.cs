@@ -16,9 +16,11 @@ namespace OpenSquare.Presentation.Buildings
     /// <summary>
     /// Draws the buildings, building sites and demolition sites. Meshes are
     /// grouped in square chunks of the map and rebuilt when a building is
-    /// placed, finished or removed, and once a calendar day while there are
-    /// sites (so frames rise and come down storey by storey, see
-    /// <see cref="SiteStages"/>). Each frame it also turns the tower cranes'
+    /// placed, finished or removed. Once a calendar day while there are sites
+    /// only the chunks that hold one are built again (so frames rise and come
+    /// down storey by storey, see <see cref="SiteStages"/>), and as models
+    /// arrive only the chunks waiting for one, at most twice a second (issue
+    /// #1029); when the ground moves, only the chunks on it. Each frame it also turns the tower cranes'
     /// tops on their generated masts and draws the site kit (cabins, plant,
     /// materials, the tower crane's top) from core.europe-construction. Reads simulation data, never writes it.
     /// </summary>
@@ -36,7 +38,31 @@ namespace OpenSquare.Presentation.Buildings
 
             /// <summary>What fire left on its buildings (issue #391): scorched or burnt out, bits 4-5 of the key.</summary>
             public FireMark Fire;
+
+            /// <summary>Its buildings grown from package models (#555), cached with it, so it is built again alone (issue #1029).</summary>
+            public readonly ModelSet Models = new ModelSet();
+
+            /// <summary>Whether it held a building or demolition site when built: a new day builds it again.</summary>
+            public bool HasSite;
+
+            /// <summary>Models its buildings wait for (drawn as boxes meanwhile): one arriving builds it again.</summary>
+            public readonly HashSet<uint> Waiting = new HashSet<uint>();
+
+            /// <summary>The lowest ground under each damaged building, from its last build, for <see cref="DamageView"/>.</summary>
+            public readonly Dictionary<Entity, float> Lowest = new Dictionary<Entity, float>();
+
+            /// <summary>The ground its buildings, plots and site kit stand on (min x, min z, max x, max z).</summary>
+            public float4 Ground;
         }
+
+        /// <summary>Chunks to build again at the next rebuild that is not of every chunk (issue #1029).</summary>
+        readonly HashSet<long> m_Dirty = new HashSet<long>();
+
+        /// <summary>How often arriving models are looked for while they load, seconds (issue #1029).</summary>
+        const float ModelLookSeconds = 0.5f;
+
+        float m_NextModelLook;
+        int m_BuiltCatalog = -1;
 
         readonly Dictionary<long, Chunk> m_Chunks = new Dictionary<long, Chunk>();
         readonly Dictionary<long, List<(Building building, SiteLook look, FootprintOutline outline, int site, Entity entity, DamageLook damage)>> m_Groups =
@@ -60,14 +86,9 @@ namespace OpenSquare.Presentation.Buildings
         Mesh m_Cube;
         readonly BuildingMeshBuilder m_Builder = new BuildingMeshBuilder();
         Material[] m_Materials;
-        /// <summary>
-        /// Buildings grown from package models (#555): their still parts cached
-        /// chunk by chunk, each worn (<see cref="Weathering"/>, issue #389) and
-        /// marked by fire (<see cref="DamageMarks"/>, issue #391) as it looks;
-        /// tagged with the premises whose firm's hours drive its <c>hours</c>
-        /// parts, or -1 (<see cref="Shutters"/>, issue #384).
-        /// </summary>
-        readonly ModelSet m_Models = new ModelSet();
+        // Buildings grown from package models (#555) are cached chunk by chunk (Chunk.Models), each worn
+        // (Weathering, issue #389) and marked by fire (DamageMarks, issue #391) as it looks; tagged with the
+        // premises whose firm's hours drive its hours parts, or -1 (Shutters, issue #384).
 
         ModelPose m_Pose;
         long m_CalendarMs;
@@ -142,30 +163,49 @@ namespace OpenSquare.Presentation.Buildings
 
         void OnGroundChanged(float4 area) => m_GroundChanges.Add(area);
 
-        /// <summary>Whether the ground changed under or beside a building since the last frame, and forgets the changes.</summary>
-        bool GroundMovedUnderBuildings()
+        /// <summary>Marks the chunks whose ground changed since the last frame (issue #1028), and forgets the changes.</summary>
+        void MarkChunksOnMovedGround()
         {
-            if (m_GroundChanges.Count == 0) return false;
-            bool moved = false;
-            using (NativeArray<Building> buildings = m_Buildings.ToComponentDataArray<Building>(Allocator.Temp))
+            if (m_GroundChanges.Count == 0) return;
+            foreach (KeyValuePair<long, Chunk> pair in m_Chunks)
             {
-                for (int i = 0; i < buildings.Length && !moved; i++)
+                if (!pair.Value.Used) continue;
+                float4 box = pair.Value.Ground;
+                foreach (float4 a in m_GroundChanges)
                 {
-                    Building b = buildings[i];
-                    float4 box = (b.Plot.Area > 0f ? b.Plot.Bounds() : b.Footprint.Bounds()) + new float4(-KitReach, -KitReach, KitReach, KitReach);
-                    foreach (float4 a in m_GroundChanges)
+                    if (a.x <= box.z && a.z >= box.x && a.y <= box.w && a.w >= box.y)
                     {
-                        if (a.x <= box.z && a.z >= box.x && a.y <= box.w && a.w >= box.y)
-                        {
-                            moved = true;
-                            break;
-                        }
+                        m_Dirty.Add(pair.Key);
+                        break;
                     }
                 }
             }
 
             m_GroundChanges.Clear();
-            return moved;
+        }
+
+        /// <summary>Marks the chunks that hold a site (issue #1029): a new day moves them on.</summary>
+        void MarkSiteChunks()
+        {
+            foreach (KeyValuePair<long, Chunk> pair in m_Chunks)
+            {
+                if (pair.Value.Used && pair.Value.HasSite) m_Dirty.Add(pair.Key);
+            }
+        }
+
+        /// <summary>Marks the chunks with a building whose model has arrived since they were built (issue #1029).</summary>
+        void MarkChunksWithArrivals()
+        {
+            foreach (KeyValuePair<long, Chunk> pair in m_Chunks)
+            {
+                if (!pair.Value.Used || pair.Value.Waiting.Count == 0) continue;
+                foreach (uint key in pair.Value.Waiting)
+                {
+                    if (!AssetModels.TryGet(key, out _)) continue;
+                    m_Dirty.Add(pair.Key);
+                    break;
+                }
+            }
         }
 
         void DisposeQueries()
@@ -183,6 +223,7 @@ namespace OpenSquare.Presentation.Buildings
 
         void LateUpdate()
         {
+            using var timing = DrawTimings.Measure(DrawTimings.Buildings);
             World world = World.DefaultGameObjectInjectionWorld;
             if (world == null || !world.IsCreated || !MapSession.HasMap)
             {
@@ -202,23 +243,38 @@ namespace OpenSquare.Presentation.Buildings
             }
 
             if (MapSession.Current != m_Watched) Watch(MapSession.Current);
-            bool groundMoved = GroundMovedUnderBuildings();
+            MarkChunksOnMovedGround();
             uint version = m_Registry.TryGetSingleton(out BuildingRegistry registry) ? registry.Version : 0u;
             SimClock clock = m_Clock.TryGetSingleton(out SimClock c) ? c : default;
-            long day = SiteCount > 0 ? clock.DayNumber : m_BuiltDay;
             BuildingStyle style = CurrentStyle();
             // Fires breaking out and going out, floods rising and their repairs ending (issue #391): marks show or go.
             int damage = DamageView.Signature(m_Fires, clock.CalendarMs, DamageView.DisastersOf(world));
             // Conditions change once a month (BuildingAgeingSystem): buildings then show their new wear.
-            if (version != m_BuiltVersion || day != m_BuiltDay || MapSession.Current != m_BuiltMap || AssetModels.Version != m_BuiltModels || style != m_BuiltStyle
-                || BuildingAgeingSystem.Revision != m_BuiltAgeing || damage != m_BuiltDamage || groundMoved)
+            bool all = version != m_BuiltVersion || MapSession.Current != m_BuiltMap || style != m_BuiltStyle || AssetCatalog.Generation != m_BuiltCatalog
+                       || BuildingAgeingSystem.Revision != m_BuiltAgeing || damage != m_BuiltDamage;
+            if (!all)
+            {
+                // A new day while there are sites: only the chunks that hold one (issue #1029).
+                if (SiteCount > 0 && clock.DayNumber != m_BuiltDay) MarkSiteChunks();
+                // Models arriving: only the chunks waiting for one, looked for at most twice a second while they come (issue #1029).
+                if (AssetModels.Version != m_BuiltModels && Time.unscaledTime >= m_NextModelLook)
+                {
+                    m_NextModelLook = Time.unscaledTime + ModelLookSeconds;
+                    m_BuiltModels = AssetModels.Version;
+                    MarkChunksWithArrivals();
+                }
+            }
+
+            if (all || m_Dirty.Count > 0)
             {
                 m_BuiltAgeing = BuildingAgeingSystem.Revision;
                 m_BuiltDamage = damage;
-                m_BuiltModels = AssetModels.Version;
+                m_BuiltCatalog = AssetCatalog.Generation;
+                if (all) m_BuiltModels = AssetModels.Version;
                 ApplyStyle(style);
                 m_BuiltStyle = style;
-                Rebuild(world.EntityManager, clock);
+                Rebuild(world.EntityManager, clock, all);
+                m_Dirty.Clear();
                 m_BuiltVersion = version;
                 m_BuiltDay = clock.DayNumber;
                 m_BuiltMap = MapSession.Current;
@@ -230,7 +286,10 @@ namespace OpenSquare.Presentation.Buildings
             m_Pose = pose;
             m_CalendarMs = clock.CalendarMs;
             m_PoseOfSite ??= site => Shutters.PoseFor(m_Pose, site, m_CalendarMs);
-            m_Models.Draw(pose, m_PoseOfSite);
+            foreach (Chunk chunk in m_Chunks.Values)
+            {
+                if (chunk.Used) chunk.Models.Draw(pose, m_PoseOfSite);
+            }
 
             // Fire and flood (issue #391): flames and smoke over buildings on fire, the flood's mark on the walls.
             m_Damage.Draw(world.EntityManager, m_Cube, BuildingMeshBuilder.Crane, pose.Seconds);
@@ -469,10 +528,13 @@ namespace OpenSquare.Presentation.Buildings
             if (look.DemolitionExcavator) Put(SiteStages.DemolitionExcavatorAsset, f.Point(new float2(0f, f.HalfSize.y + 7f)), 180f);
         }
 
-        void Rebuild(EntityManager em, in SimClock clock)
+        /// <summary>
+        /// Gathers every building and builds again every chunk (<paramref name="all"/>) or only those in
+        /// <see cref="m_Dirty"/> (issue #1029), then the site kit and the damage marks.
+        /// </summary>
+        void Rebuild(EntityManager em, in SimClock clock, bool all)
         {
             foreach (var list in m_Groups.Values) list.Clear();
-            m_Models.Clear();
             m_Damage.Clear();
             m_Cranes.Clear();
             m_Kit.Clear();
@@ -543,12 +605,24 @@ namespace OpenSquare.Presentation.Buildings
                 list.Add((b, look, BuildingOutlines.Of(em, entities[i]), premises, entities[i], damage));
             }
 
-            foreach (Chunk chunk in m_Chunks.Values) chunk.Used = false;
+            if (all)
+            {
+                foreach (Chunk chunk in m_Chunks.Values) chunk.Used = false;
+            }
+
             TerrainMap map = MapSession.Current;
             foreach (var pair in m_Groups)
             {
-                if (pair.Value.Count == 0) continue;
-                if (!m_Chunks.TryGetValue(pair.Key, out Chunk chunk))
+                bool known = m_Chunks.TryGetValue(pair.Key, out Chunk chunk);
+                // Only the chunks marked, unless every chunk is built (issue #1029).
+                if (!all && known && !m_Dirty.Contains(pair.Key)) continue;
+                if (pair.Value.Count == 0)
+                {
+                    if (known) chunk.Used = false;
+                    continue;
+                }
+
+                if (!known)
                 {
                     m_Chunks[pair.Key] = chunk = new Chunk { Mesh = new Mesh { name = "Buildings" } };
                     chunk.Mesh.MarkDynamic();
@@ -556,29 +630,61 @@ namespace OpenSquare.Presentation.Buildings
 
                 chunk.Wear = WearLook.FromIndex((int)(pair.Key & 15));
                 chunk.Fire = (FireMark)((pair.Key >> 4) & 3);
+                chunk.Models.Clear();
+                chunk.Waiting.Clear();
+                chunk.Lowest.Clear();
+                chunk.HasSite = false;
+                chunk.Ground = new float4(float.MaxValue, float.MaxValue, float.MinValue, float.MinValue);
                 m_Builder.Clear();
                 foreach (var (building, look, outline, premises, entity, damage) in pair.Value)
                 {
                     SlopeSurvey ground = BuildingPlacement.Survey(map, building.Footprint);
                     float lowest = ground.Lowest;
                     bool site = look.Phase != SitePhase.Done || look.IsDemolition;
+                    // Its plot and, for a site, the kit around it stand on this ground (#838).
+                    float4 box = (building.Plot.Area > 0f ? building.Plot.Bounds() : building.Footprint.Bounds()) + new float4(-KitReach, -KitReach, KitReach, KitReach);
+                    chunk.Ground = new float4(math.min(chunk.Ground.xy, box.xy), math.max(chunk.Ground.zw, box.zw));
+                    chunk.HasSite |= site;
                     if (site) m_Builder.AddSite(building, look, lowest);
                     if (!look.ShowBuilding) continue;
-                    if (!damage.IsNone) m_Damage.Add(entity, building, damage, lowest);
+                    if (!damage.IsNone) chunk.Lowest[entity] = lowest;
                     if (building.AssetKey != 0 && AssetModels.TryGet(building.AssetKey, out AssetModel asset))
                     {
                         // The model stands at its ground floor level; a plinth or stepped base fills the slope below it.
                         m_Builder.AddBase(building, ground, BuildingMeshBuilder.WallSlotOf(building, m_Builder.Style, m_Builder.StyleFallbackYear));
                         float2 c = building.Footprint.Centre;
-                        m_Models.Add(building.AssetKey, Matrix4x4.TRS(new Vector3(c.x, building.GroundLevel, c.y),
+                        chunk.Models.Add(building.AssetKey, Matrix4x4.TRS(new Vector3(c.x, building.GroundLevel, c.y),
                             Quaternion.Euler(0f, AssetModels.YawOf(building.Footprint.Forward), 0f), Vector3.one),
                             chunk.Wear, chunk.Fire, Shutters.SiteFor(asset, premises));
                     }
-                    else m_Builder.AddBuilding(building, ground, outline);
+                    else
+                    {
+                        // A box until its model arrives (issue #1029: then only this chunk is built again).
+                        if (building.AssetKey != 0) chunk.Waiting.Add(building.AssetKey);
+                        m_Builder.AddBuilding(building, ground, outline);
+                    }
                 }
 
                 m_Builder.ToMesh(chunk.Mesh);
                 chunk.Used = true;
+            }
+
+            // Chunks no longer used draw nothing.
+            foreach (Chunk chunk in m_Chunks.Values)
+            {
+                if (!chunk.Used) chunk.Models.Clear();
+            }
+
+            // Fire and flood marks (issue #391), for every chunk: the ground under each from its chunk's last build.
+            foreach (var pair in m_Groups)
+            {
+                if (!m_Chunks.TryGetValue(pair.Key, out Chunk chunk) || !chunk.Used) continue;
+                foreach (var (building, look, _, _, entity, damage) in pair.Value)
+                {
+                    if (!look.ShowBuilding || damage.IsNone) continue;
+                    float lowest = chunk.Lowest.TryGetValue(entity, out float kept) ? kept : BuildingPlacement.Survey(map, building.Footprint).Lowest;
+                    m_Damage.Add(entity, building, damage, lowest);
+                }
             }
 
             // The site kit, when its package is loaded.

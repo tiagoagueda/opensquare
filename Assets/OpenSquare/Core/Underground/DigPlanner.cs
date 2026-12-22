@@ -104,6 +104,9 @@ namespace OpenSquare.Core.Underground
             Rise = rise;
         }
 
+        /// <summary>Height of the works' top (outside) above the route.</summary>
+        public float Top => Rise + Height * 0.5f;
+
         /// <summary>The same works for every method, one bore, centred on the route.</summary>
         public static DigShape[] Same(float width, float height)
         {
@@ -432,7 +435,11 @@ namespace OpenSquare.Core.Underground
                 Fail(ref plan.Estimates[3], Translations.Mark("Too deep under the bed to dredge a trench for an immersed tube."));
             }
 
-            if (plan.MinCover < 0f)
+            // Where the ground over it is thin every method digs a box from the surface (the cut and cover
+            // box, an immersed tube's land approaches, a bored or blasted tunnel's shallow approaches), so
+            // the route is out of the ground where that box's top is (#1096); a bore's crown above the
+            // ground there is no matter, the box is dug instead.
+            if (Math.Min(minCrown[0], minCrown[3]) < 0f)
             {
                 for (int m = 0; m < M; m++)
                 {

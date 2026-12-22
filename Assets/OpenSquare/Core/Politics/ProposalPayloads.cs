@@ -60,6 +60,9 @@ namespace OpenSquare.Core.Politics
             return s_Discovered.TryGetValue(payloadId, out reader) ? reader : null;
         }
 
+        /// <summary>The most bytes one saved payload may hold.</summary>
+        public const int MaxPayloadBytes = 1 << 20;
+
         /// <summary>Writes a payload: its id, then its bytes with their length (so an unknown id can be passed over).</summary>
         internal static void Write(BinaryWriter o, IProposalPayload payload)
         {
@@ -77,8 +80,9 @@ namespace OpenSquare.Core.Politics
         /// <summary>Reads what <see cref="Write"/> wrote; null, with <paramref name="warning"/> set, when no reader knows the id or it fails.</summary>
         internal static object Read(BinaryReader i, out string warning)
         {
-            string id = i.ReadString();
-            byte[] bytes = i.ReadBytes(i.ReadInt32());
+            // The length comes from a save someone else may have made: checked against the bytes left before anything is allocated (#1071, F55).
+            string id = Saving.BoundedRead.String(i, 1024);
+            byte[] bytes = Saving.BoundedRead.Bytes(i, i.ReadInt32(), MaxPayloadBytes);
             warning = null;
             Func<BinaryReader, object> reader = Reader(id);
             if (reader == null)

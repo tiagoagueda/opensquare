@@ -130,7 +130,8 @@ namespace OpenSquare.Simulation.Shipping
             }
 
             uint version = roadVersion ?? RoadNetworkEditor.GetVersion(em);
-            if (!force && version == s_RoadVersion)
+            // Every segment is looked at: that waits for a city import's last batch of streets (issue #1100).
+            if (!force && (version == s_RoadVersion || (s_RoadVersion != uint.MaxValue && RoadImport.Holding(em))))
             {
                 return;
             }

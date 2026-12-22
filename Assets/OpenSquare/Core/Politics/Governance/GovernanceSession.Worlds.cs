@@ -114,12 +114,20 @@ namespace OpenSquare.Core.Politics
                     var budget = new MunicipalBudget(EconomySession.Rules, calendarMs);
                     if (w.PendingBudget != null)
                     {
-                        using (var reader = new BinaryReader(new MemoryStream(w.PendingBudget)))
-                        {
-                            budget.Read(reader);
-                        }
-
+                        byte[] pending = w.PendingBudget;
                         w.PendingBudget = null;
+                        try
+                        {
+                            using (var reader = new Saving.BoundedBinaryReader(new MemoryStream(pending)))
+                            {
+                                budget.Read(reader);
+                            }
+                        }
+                        catch (Exception e) when (!(e is OutOfMemoryException))
+                        {
+                            // Hostile or damaged bytes: dropped once, the budget starts as a new one's (#1071, F55).
+                            budget = new MunicipalBudget(EconomySession.Rules, calendarMs);
+                        }
                     }
 
                     w.Budget = budget;
@@ -129,21 +137,27 @@ namespace OpenSquare.Core.Politics
                 if (w.Politics == null && home != null)
                 {
                     var services = new PoliticsServices { Voters = new TerritoryVoters(() => PoliticsSession.Services.Voters, n), City = new NeighbourCity(n) };
-                    PoliticsWorld politics;
+                    PoliticsWorld politics = null;
                     if (w.PendingPolitics != null)
                     {
-                        using (var reader = new BinaryReader(new MemoryStream(w.PendingPolitics)))
-                        {
-                            politics = PoliticsWorld.Read(reader, home.Rules, services, w.PendingPoliticsVersion);
-                        }
-
+                        byte[] pending = w.PendingPolitics;
                         w.PendingPolitics = null;
-                        w.WasMayor = politics.PlayerIsMayor;   // a loaded game already holds its offices
+                        try
+                        {
+                            using (var reader = new Saving.BoundedBinaryReader(new MemoryStream(pending)))
+                            {
+                                politics = PoliticsWorld.Read(reader, home.Rules, services, w.PendingPoliticsVersion);
+                            }
+
+                            w.WasMayor = politics.PlayerIsMayor;   // a loaded game already holds its offices
+                        }
+                        catch (Exception e) when (!(e is OutOfMemoryException))
+                        {
+                            politics = null;   // hostile or damaged bytes: dropped once, never retried each tick (#1071, F55)
+                        }
                     }
-                    else
-                    {
-                        politics = new PoliticsWorld(home.Rules, services, unchecked(home.Seed * 31u + n), calendarMs);
-                    }
+
+                    politics ??= new PoliticsWorld(home.Rules, services, unchecked(home.Seed * 31u + n), calendarMs);
 
                     politics.PlayerKeepsOffice = home.PlayerKeepsOffice;
                     politics.PlayerActsAsState = home.PlayerActsAsState;

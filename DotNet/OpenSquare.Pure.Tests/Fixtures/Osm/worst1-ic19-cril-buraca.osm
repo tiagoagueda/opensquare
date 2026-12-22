@@ -1,0 +1,1382 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Map data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). -->
+<!-- worst1-ic19-cril-buraca: worst square 1 of the 78 km run: IC19 meets the CRIL (IC17), trunk ramps on several levels. Cut by Tools/osm/cut_clips.py from portugal-2026-12-13.osm.pbf: motorway, trunk and link ways with a node within 400 m of 38.74047, -9.20474 (issue #1242). -->
+<osm version="0.6" generator="OpenSquare cut_clips.py">
+  <bounds minlat="38.7368768" minlon="-9.2093468" maxlat="38.7440632" maxlon="-9.2001332"/>
+  <node id="33078626" lat="38.7417202" lon="-9.1991542"/>
+  <node id="49543745" lat="38.7400673" lon="-9.2081779">
+    <tag k="exit_to" v="Algés;Sul;Cascais;Campismo"/>
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="1"/>
+  </node>
+  <node id="49543752" lat="38.7402978" lon="-9.2053914"/>
+  <node id="49543760" lat="38.7403887" lon="-9.2040607"/>
+  <node id="49543776" lat="38.7405305" lon="-9.2021509"/>
+  <node id="49543779" lat="38.7408403" lon="-9.2001970"/>
+  <node id="49543786" lat="38.7412147" lon="-9.1994709"/>
+  <node id="49543803" lat="38.7413569" lon="-9.1995465"/>
+  <node id="49543805" lat="38.7409936" lon="-9.2002503"/>
+  <node id="49543811" lat="38.7407656" lon="-9.2011340"/>
+  <node id="49543819" lat="38.7406727" lon="-9.2023518"/>
+  <node id="49543830" lat="38.7403424" lon="-9.2063965"/>
+  <node id="49543837" lat="38.7402146" lon="-9.2085931"/>
+  <node id="232978542" lat="38.7329751" lon="-9.2083590"/>
+  <node id="232978567" lat="38.7401285" lon="-9.2044404"/>
+  <node id="232978582" lat="38.7408499" lon="-9.2044251">
+    <tag k="exit_to" v="Sintra;Amadora;Buraca"/>
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="6"/>
+  </node>
+  <node id="232978596" lat="38.7412671" lon="-9.2044849"/>
+  <node id="232978645" lat="38.7399849" lon="-9.2046299"/>
+  <node id="232978660" lat="38.7406642" lon="-9.2046292"/>
+  <node id="232978704" lat="38.7412082" lon="-9.2046824"/>
+  <node id="232978723" lat="38.7330318" lon="-9.2085331"/>
+  <node id="232978769" lat="38.7381250" lon="-9.2053224"/>
+  <node id="233085067" lat="38.7385536" lon="-9.2048834">
+    <tag k="exit_to" v="2ª Circular;Aeroporto;Lisboa;Campolide"/>
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="6"/>
+  </node>
+  <node id="233085079" lat="38.7389952" lon="-9.2044209"/>
+  <node id="233085093" lat="38.7391135" lon="-9.2041263"/>
+  <node id="233085104" lat="38.7392445" lon="-9.2036067"/>
+  <node id="233085112" lat="38.7396085" lon="-9.2030507"/>
+  <node id="233085124" lat="38.7400724" lon="-9.2027955"/>
+  <node id="233085137" lat="38.7402845" lon="-9.2026083"/>
+  <node id="233085179" lat="38.7402787" lon="-9.2034764"/>
+  <node id="233085188" lat="38.7399118" lon="-9.2032046"/>
+  <node id="233085201" lat="38.7397042" lon="-9.2032479"/>
+  <node id="233085207" lat="38.7395750" lon="-9.2033680"/>
+  <node id="233085215" lat="38.7394224" lon="-9.2037809"/>
+  <node id="233085319" lat="38.7405245" lon="-9.2040732"/>
+  <node id="233085474" lat="38.7387077" lon="-9.2052575"/>
+  <node id="233085508" lat="38.7400327" lon="-9.2077831"/>
+  <node id="233085523" lat="38.7399267" lon="-9.2071374"/>
+  <node id="233085534" lat="38.7393448" lon="-9.2061257"/>
+  <node id="233085543" lat="38.7390181" lon="-9.2054586"/>
+  <node id="430244896" lat="38.7318896" lon="-9.2090907"/>
+  <node id="430272877" lat="38.7398628" lon="-9.2113449"/>
+  <node id="469805679" lat="38.7404013" lon="-9.2038711">
+    <tag k="exit_to" v="Norte;Sul;Damaia"/>
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="1"/>
+  </node>
+  <node id="906379918" lat="38.7374613" lon="-9.2057514"/>
+  <node id="906379919" lat="38.7384339" lon="-9.2052644"/>
+  <node id="906379922" lat="38.7404764" lon="-9.2061594"/>
+  <node id="906379923" lat="38.7405662" lon="-9.2063393"/>
+  <node id="906379924" lat="38.7407078" lon="-9.2064876"/>
+  <node id="906379925" lat="38.7410042" lon="-9.2065494"/>
+  <node id="906379926" lat="38.7411947" lon="-9.2064508"/>
+  <node id="906379927" lat="38.7413747" lon="-9.2054148"/>
+  <node id="906379928" lat="38.7411119" lon="-9.2048609"/>
+  <node id="906379929" lat="38.7410498" lon="-9.2048043"/>
+  <node id="1105122255" lat="38.7434833" lon="-9.2054340"/>
+  <node id="1105122260" lat="38.7417045" lon="-9.2053450"/>
+  <node id="1105122262" lat="38.7414860" lon="-9.2055465"/>
+  <node id="1105122265" lat="38.7421025" lon="-9.2042037"/>
+  <node id="1105122294" lat="38.7421883" lon="-9.2048761"/>
+  <node id="1105122298" lat="38.7423326" lon="-9.2047160"/>
+  <node id="1105122300" lat="38.7441545" lon="-9.2061081"/>
+  <node id="1105122307" lat="38.7410399" lon="-9.2057427"/>
+  <node id="1105122311" lat="38.7410389" lon="-9.2055169"/>
+  <node id="1105122314" lat="38.7408263" lon="-9.2016096"/>
+  <node id="1105122333" lat="38.7426360" lon="-9.2048184"/>
+  <node id="1105122335" lat="38.7412192" lon="-9.2056854"/>
+  <node id="1105122340" lat="38.7398861" lon="-9.2050955"/>
+  <node id="1105122342" lat="38.7409899" lon="-9.2021771"/>
+  <node id="1105122345" lat="38.7406534" lon="-9.2062860"/>
+  <node id="1105122365" lat="38.7413490" lon="-9.2061533"/>
+  <node id="1105122368" lat="38.7416558" lon="-9.2045445"/>
+  <node id="1105122372" lat="38.7417379" lon="-9.2047539"/>
+  <node id="1105122374" lat="38.7407451" lon="-9.2060168"/>
+  <node id="1105122377" lat="38.7415077" lon="-9.2054446"/>
+  <node id="1105122379" lat="38.7457896" lon="-9.2080447"/>
+  <node id="1105122404" lat="38.7421204" lon="-9.2046568"/>
+  <node id="1105122406" lat="38.7424250" lon="-9.2049642"/>
+  <node id="1105122408" lat="38.7403129" lon="-9.2080568"/>
+  <node id="1105122409" lat="38.7425728" lon="-9.2050371"/>
+  <node id="1105122410" lat="38.7434363" lon="-9.2056575"/>
+  <node id="1105122428" lat="38.7440599" lon="-9.2062915"/>
+  <node id="1105128841" lat="38.7457768" lon="-9.2078454"/>
+  <node id="1108440083" lat="38.7413911" lon="-9.2057734"/>
+  <node id="1108440086" lat="38.7403217" lon="-9.2050530"/>
+  <node id="1108440091" lat="38.7485905" lon="-9.2101954"/>
+  <node id="1108440093" lat="38.7465900" lon="-9.2084405"/>
+  <node id="1108440106" lat="38.7404006" lon="-9.2057303">
+    <tag k="exit_to" v="Algés;Cascais;Campismo"/>
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="1"/>
+  </node>
+  <node id="1108440112" lat="38.7465339" lon="-9.2085881"/>
+  <node id="1108442700" lat="38.7420365" lon="-9.2051091"/>
+  <node id="1109852649" lat="38.7489179" lon="-9.2104295"/>
+  <node id="1708827381" lat="38.7401069" lon="-9.2059836"/>
+  <node id="1708827385" lat="38.7393378" lon="-9.2056911"/>
+  <node id="1708827392" lat="38.7391957" lon="-9.2047978"/>
+  <node id="1708827395" lat="38.7395728" lon="-9.2051469"/>
+  <node id="1708827398" lat="38.7394216" lon="-9.2053091"/>
+  <node id="1708827401" lat="38.7396178" lon="-9.2061647"/>
+  <node id="1708827420" lat="38.7398206" lon="-9.2061952"/>
+  <node id="1708827424" lat="38.7394469" lon="-9.2060092"/>
+  <node id="1708827426" lat="38.7398907" lon="-9.2043663"/>
+  <node id="1708827429" lat="38.7392552" lon="-9.2045861"/>
+  <node id="1708827432" lat="38.7395998" lon="-9.2042374"/>
+  <node id="1708827436" lat="38.7396362" lon="-9.2065308"/>
+  <node id="2256232288" lat="38.7393620" lon="-9.2054453"/>
+  <node id="2256232308" lat="38.7410198" lon="-9.1997972"/>
+  <node id="2256232311" lat="38.7413728" lon="-9.2060120"/>
+  <node id="2256232322" lat="38.7401197" lon="-9.2032785"/>
+  <node id="2256232359" lat="38.7412936" lon="-9.2051215"/>
+  <node id="2256232410" lat="38.7394707" lon="-9.2040390"/>
+  <node id="2256232481" lat="38.7408851" lon="-9.2005584"/>
+  <node id="2256232508" lat="38.7412339" lon="-9.2055284"/>
+  <node id="2256232512" lat="38.7408559" lon="-9.2058698"/>
+  <node id="2256232521" lat="38.7408461" lon="-9.2065424"/>
+  <node id="2256232537" lat="38.7393577" lon="-9.2033418"/>
+  <node id="2256232542" lat="38.7404308" lon="-9.2023389"/>
+  <node id="2256232557" lat="38.7400027" lon="-9.2074616"/>
+  <node id="2256232564" lat="38.7413012" lon="-9.2062922"/>
+  <node id="2256232567" lat="38.7406707" lon="-9.2008295"/>
+  <node id="2256232573" lat="38.7396319" lon="-9.2044950"/>
+  <node id="2256232601" lat="38.7413838" lon="-9.2055489"/>
+  <node id="2256232614" lat="38.7400244" lon="-9.2060866"/>
+  <node id="2256232642" lat="38.7396291" lon="-9.2046942"/>
+  <node id="2256232645" lat="38.7397991" lon="-9.2068192"/>
+  <node id="2256232666" lat="38.7411422" lon="-9.1999100"/>
+  <node id="2256232670" lat="38.7394841" lon="-9.2035126"/>
+  <node id="2506693423" lat="38.7414646" lon="-9.1991341"/>
+  <node id="2728987984" lat="38.7403106" lon="-9.2069876"/>
+  <node id="2829101696" lat="38.7414923" lon="-9.2033537"/>
+  <node id="2829101697" lat="38.7415404" lon="-9.2040645"/>
+  <node id="2829101698" lat="38.7411617" lon="-9.2043569"/>
+  <node id="2829101700" lat="38.7413093" lon="-9.2042974"/>
+  <node id="2829102901" lat="38.7407287" lon="-9.2034208"/>
+  <node id="2829102902" lat="38.7415986" lon="-9.2038855"/>
+  <node id="2829102903" lat="38.7413637" lon="-9.2032085"/>
+  <node id="2829102904" lat="38.7409400" lon="-9.2031847"/>
+  <node id="2829102905" lat="38.7415676" lon="-9.2035120"/>
+  <node id="2829102906" lat="38.7405752" lon="-9.2038109"/>
+  <node id="2829102907" lat="38.7408186" lon="-9.2032759"/>
+  <node id="2829102908" lat="38.7416052" lon="-9.2037024"/>
+  <node id="2829102909" lat="38.7410927" lon="-9.2031365"/>
+  <node id="2829102910" lat="38.7406408" lon="-9.2035978"/>
+  <node id="2829102911" lat="38.7414432" lon="-9.2041982"/>
+  <node id="2829102912" lat="38.7412266" lon="-9.2031418"/>
+  <node id="2829104257" lat="38.7406171" lon="-9.2064001"/>
+  <node id="2829105283" lat="38.7421852" lon="-9.2050671"/>
+  <node id="2829105988" lat="38.7428734" lon="-9.2049508"/>
+  <node id="2829105989" lat="38.7428167" lon="-9.2051731"/>
+  <node id="3436475039" lat="38.7478994" lon="-9.2096553"/>
+  <node id="3442209156" lat="38.7406357" lon="-9.2010814"/>
+  <node id="3442209157" lat="38.7407336" lon="-9.2005285"/>
+  <node id="3442209158" lat="38.7408104" lon="-9.2008550"/>
+  <node id="3811029842" lat="38.7391267" lon="-9.2056215"/>
+  <node id="3811029843" lat="38.7392074" lon="-9.2058255"/>
+  <node id="3977192967" lat="38.7419244" lon="-9.1987110"/>
+  <node id="4179135695" lat="38.7316394" lon="-9.2094440"/>
+  <node id="4179229399" lat="38.7319409" lon="-9.2092352"/>
+  <node id="4179229400" lat="38.7373946" lon="-9.2055367"/>
+  <node id="4179229402" lat="38.7407592" lon="-9.2012169">
+    <tag k="exit_to" v="Norte;Sul;Damais"/>
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="1"/>
+  </node>
+  <node id="4179229403" lat="38.7418808" lon="-9.2051838"/>
+  <node id="4179229404" lat="38.7425129" lon="-9.2050075">
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="ref" v="6"/>
+  </node>
+  <node id="4180012447" lat="38.7399401" lon="-9.2098278"/>
+  <node id="4180012451" lat="38.7401096" lon="-9.2098493"/>
+  <node id="4180012452" lat="38.7404515" lon="-9.2073551"/>
+  <node id="4592386395" lat="38.7471721" lon="-9.2090869">
+    <tag k="direction" v="forward"/>
+    <tag k="highway" v="speed_camera"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="note" v="F070390461"/>
+    <tag k="ref" v="PT_FXO 70"/>
+  </node>
+  <node id="8842671674" lat="38.7402860" lon="-9.2073987"/>
+  <node id="8849147387" lat="38.7406520" lon="-9.2053847"/>
+  <node id="8849147388" lat="38.7403829" lon="-9.2052769"/>
+  <node id="8849147389" lat="38.7400961" lon="-9.2051603"/>
+  <node id="8849147390" lat="38.7399725" lon="-9.2051210"/>
+  <node id="8849147391" lat="38.7397913" lon="-9.2050866"/>
+  <node id="8849147392" lat="38.7397079" lon="-9.2050944"/>
+  <node id="8849147393" lat="38.7396373" lon="-9.2051153"/>
+  <node id="8849147394" lat="38.7395140" lon="-9.2051926"/>
+  <node id="8849147395" lat="38.7394666" lon="-9.2052432"/>
+  <node id="8849147396" lat="38.7393936" lon="-9.2053633"/>
+  <node id="8849147397" lat="38.7393421" lon="-9.2055381"/>
+  <node id="8849147398" lat="38.7393370" lon="-9.2056185"/>
+  <node id="8849147399" lat="38.7393497" lon="-9.2057716"/>
+  <node id="8849147400" lat="38.7393737" lon="-9.2058627"/>
+  <node id="8849147401" lat="38.7394037" lon="-9.2059390"/>
+  <node id="8849147402" lat="38.7395011" lon="-9.2060762"/>
+  <node id="8849147403" lat="38.7395619" lon="-9.2061328"/>
+  <node id="8849147404" lat="38.7397154" lon="-9.2061968"/>
+  <node id="8849147405" lat="38.7397741" lon="-9.2062017"/>
+  <node id="8849147406" lat="38.7399144" lon="-9.2061618"/>
+  <node id="8849147407" lat="38.7398711" lon="-9.2061818"/>
+  <node id="8849147408" lat="38.7396624" lon="-9.2061843"/>
+  <node id="8849147409" lat="38.7400611" lon="-9.2060468"/>
+  <node id="8849147410" lat="38.7399740" lon="-9.2061242"/>
+  <node id="8849147411" lat="38.7401463" lon="-9.2059086"/>
+  <node id="8849147412" lat="38.7401701" lon="-9.2058424"/>
+  <node id="8849147413" lat="38.7401911" lon="-9.2057440"/>
+  <node id="8849147414" lat="38.7402144" lon="-9.2056049"/>
+  <node id="8849147415" lat="38.7402582" lon="-9.2052244"/>
+  <node id="8849147416" lat="38.7402517" lon="-9.2059552"/>
+  <node id="8849150517" lat="38.7402984" lon="-9.2052394"/>
+  <node id="10183527358" lat="38.7403068" lon="-9.2052354"/>
+  <node id="10770606047" lat="38.7408868" lon="-9.2019208"/>
+  <node id="10770606061" lat="38.7419856" lon="-9.2048096"/>
+  <node id="10770606065" lat="38.7408019" lon="-9.2059307"/>
+  <node id="10770606066" lat="38.7409261" lon="-9.2058063"/>
+  <node id="10770606067" lat="38.7409816" lon="-9.2057655"/>
+  <node id="10770606068" lat="38.7407000" lon="-9.2061243"/>
+  <node id="10770606069" lat="38.7406739" lon="-9.2062052"/>
+  <node id="10770606070" lat="38.7405280" lon="-9.2062679"/>
+  <node id="10770606071" lat="38.7404423" lon="-9.2060212"/>
+  <node id="10770606072" lat="38.7404565" lon="-9.2060957"/>
+  <node id="10770606073" lat="38.7407882" lon="-9.2065295"/>
+  <node id="10770606074" lat="38.7408981" lon="-9.2065540"/>
+  <node id="10770606075" lat="38.7409578" lon="-9.2065544"/>
+  <node id="10770606076" lat="38.7410537" lon="-9.2065371"/>
+  <node id="10770606077" lat="38.7411109" lon="-9.2065129"/>
+  <node id="10770606078" lat="38.7411465" lon="-9.2064935"/>
+  <node id="10770606079" lat="38.7412402" lon="-9.2063949"/>
+  <node id="10770606080" lat="38.7412675" lon="-9.2063517"/>
+  <node id="10770606081" lat="38.7413279" lon="-9.2062255"/>
+  <node id="10770606082" lat="38.7413644" lon="-9.2060890"/>
+  <node id="10770606083" lat="38.7413865" lon="-9.2058927"/>
+  <node id="10770606084" lat="38.7413526" lon="-9.2052930"/>
+  <node id="10770606085" lat="38.7413273" lon="-9.2052090"/>
+  <node id="10770606086" lat="38.7412450" lon="-9.2050232"/>
+  <node id="10770606087" lat="38.7411974" lon="-9.2049502"/>
+  <node id="10770606088" lat="38.7409503" lon="-9.2047578"/>
+  <node id="10770606089" lat="38.7397385" lon="-9.2043300"/>
+  <node id="10770606090" lat="38.7400229" lon="-9.2043645"/>
+  <node id="10770606091" lat="38.7395564" lon="-9.2041896"/>
+  <node id="10770606092" lat="38.7395156" lon="-9.2041278"/>
+  <node id="10770606093" lat="38.7394465" lon="-9.2039587"/>
+  <node id="10770606094" lat="38.7394295" lon="-9.2038734"/>
+  <node id="10770606095" lat="38.7394300" lon="-9.2036932"/>
+  <node id="10770606096" lat="38.7394501" lon="-9.2036115"/>
+  <node id="10770606097" lat="38.7395225" lon="-9.2034421"/>
+  <node id="10770606098" lat="38.7396396" lon="-9.2032931"/>
+  <node id="10770606099" lat="38.7397644" lon="-9.2032222"/>
+  <node id="10770606100" lat="38.7398367" lon="-9.2032039"/>
+  <node id="10770606101" lat="38.7399788" lon="-9.2032109"/>
+  <node id="10770606102" lat="38.7400482" lon="-9.2032329"/>
+  <node id="10770606103" lat="38.7401728" lon="-9.2033233"/>
+  <node id="10770606104" lat="38.7402275" lon="-9.2033927"/>
+  <node id="10770606105" lat="38.7403154" lon="-9.2035673"/>
+  <node id="10770606106" lat="38.7403323" lon="-9.2036398"/>
+  <node id="10770606107" lat="38.7403471" lon="-9.2037176"/>
+  <node id="10770606108" lat="38.7401950" lon="-9.2027087"/>
+  <node id="10770606109" lat="38.7402482" lon="-9.2026576"/>
+  <node id="10770606110" lat="38.7403661" lon="-9.2024799"/>
+  <node id="10770606111" lat="38.7397944" lon="-9.2029362"/>
+  <node id="10770606112" lat="38.7396793" lon="-9.2030002"/>
+  <node id="10770606113" lat="38.7394926" lon="-9.2031503"/>
+  <node id="10770606114" lat="38.7394199" lon="-9.2032452"/>
+  <node id="10770606115" lat="38.7392972" lon="-9.2034639"/>
+  <node id="10770606116" lat="38.7391361" lon="-9.2040460"/>
+  <node id="10770606117" lat="38.7390487" lon="-9.2043241"/>
+  <node id="10770606118" lat="38.7390846" lon="-9.2042306"/>
+  <node id="10770606119" lat="38.7388750" lon="-9.2045570"/>
+  <node id="10770606120" lat="38.7387790" lon="-9.2046372"/>
+  <node id="10770606121" lat="38.7388249" lon="-9.2046026"/>
+  <node id="10770606122" lat="38.7389330" lon="-9.2044998"/>
+  <node id="10770606123" lat="38.7386747" lon="-9.2047103"/>
+  <node id="10770606124" lat="38.7390323" lon="-9.2046739"/>
+  <node id="10770606125" lat="38.7394481" lon="-9.2045329"/>
+  <node id="10770606126" lat="38.7396776" lon="-9.2042963"/>
+  <node id="10770606127" lat="38.7397907" lon="-9.2043440"/>
+  <node id="10770606128" lat="38.7393835" lon="-9.2047481"/>
+  <node id="10770606129" lat="38.7389212" lon="-9.2048985"/>
+  <node id="10770606130" lat="38.7390634" lon="-9.2048404"/>
+  <node id="10770606228" lat="38.7400231" lon="-9.2076068"/>
+  <node id="10770606229" lat="38.7399756" lon="-9.2073081"/>
+  <node id="10770606230" lat="38.7398708" lon="-9.2069783"/>
+  <node id="10770606231" lat="38.7397222" lon="-9.2066723"/>
+  <node id="10770606232" lat="38.7392899" lon="-9.2060303"/>
+  <node id="10770606233" lat="38.7392499" lon="-9.2059408"/>
+  <node id="10770606234" lat="38.7391637" lon="-9.2057101"/>
+  <node id="10770606235" lat="38.7390808" lon="-9.2055432"/>
+  <node id="10770606236" lat="38.7389353" lon="-9.2053817"/>
+  <node id="10770606237" lat="38.7388512" lon="-9.2053228"/>
+  <node id="10770606238" lat="38.7387815" lon="-9.2052891"/>
+  <node id="10770606239" lat="38.7386112" lon="-9.2052435"/>
+  <node id="10770606240" lat="38.7385238" lon="-9.2052427"/>
+  <node id="10770606365" lat="38.7416059" lon="-9.2054473"/>
+  <node id="10770606366" lat="38.7413992" lon="-9.2054941"/>
+  <node id="10770606367" lat="38.7413609" lon="-9.2056266"/>
+  <node id="10770606369" lat="38.7415760" lon="-9.2039780"/>
+  <node id="10770606370" lat="38.7416061" lon="-9.2037924"/>
+  <node id="11223541078" lat="38.7422261" lon="-9.2046863">
+    <tag k="direction" v="165"/>
+    <tag k="highway" v="speed_camera"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="note" v="Sinal a avisar do controlo por radar à entrada do túnel: https://www.mapillary.com/map/im/1100573327099384"/>
+    <tag k="ref" v="PT_FIXO 706"/>
+  </node>
+  <node id="12287905172" lat="38.7405719" lon="-9.2017297"/>
+  <node id="12287905173" lat="38.7406055" lon="-9.2013881"/>
+  <node id="12500782035" lat="38.7404374" lon="-9.2033902"/>
+  <node id="12520552754" lat="38.7403162" lon="-9.2051201"/>
+  <node id="12549433334" lat="38.7401459" lon="-9.2072309">
+    <tag k="maxspeed" v="80"/>
+    <tag k="traffic_sign" v="maxspeed"/>
+  </node>
+  <node id="13373002439" lat="38.7441872" lon="-9.2061431">
+    <tag k="direction" v="forward"/>
+    <tag k="highway" v="speed_camera"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="note" v="F070390462"/>
+    <tag k="ref" v="PT_FIXO 70"/>
+  </node>
+  <node id="14122209292" lat="38.7422567" lon="-9.2044089"/>
+  <node id="14122209296" lat="38.7424310" lon="-9.2045886"/>
+  <node id="14122266805" lat="38.7426519" lon="-9.2047734"/>
+  <node id="14175041746" lat="38.7427798" lon="-9.2048986"/>
+  <node id="14192146218" lat="38.7443329" lon="-9.2062992"/>
+  <node id="14192148391" lat="38.7429094" lon="-9.2049793">
+    <tag k="highway" v="speed_camera"/>
+    <tag k="maxspeed" v="70"/>
+  </node>
+  <node id="14192148392" lat="38.7430458" lon="-9.2050874"/>
+  <node id="14192164590" lat="38.7443766" lon="-9.2066125">
+    <tag k="highway" v="speed_camera"/>
+    <tag k="maxspeed" v="70"/>
+  </node>
+  <node id="14192164591" lat="38.7451711" lon="-9.2074178"/>
+  <node id="14192169339" lat="38.7427538" lon="-9.2051380">
+    <tag k="highway" v="speed_camera"/>
+    <tag k="maxspeed" v="70"/>
+  </node>
+  <node id="14192169340" lat="38.7432373" lon="-9.2055019"/>
+  <node id="14455149416" lat="38.7470244" lon="-9.2089714"/>
+  <way id="21639490">
+    <nd ref="233085067"/>
+    <nd ref="10770606123"/>
+    <nd ref="10770606120"/>
+    <nd ref="10770606121"/>
+    <nd ref="10770606119"/>
+    <nd ref="10770606122"/>
+    <nd ref="233085079"/>
+    <nd ref="10770606117"/>
+    <nd ref="10770606118"/>
+    <nd ref="233085093"/>
+    <nd ref="10770606116"/>
+    <nd ref="233085104"/>
+    <nd ref="10770606115"/>
+    <nd ref="2256232537"/>
+    <nd ref="10770606114"/>
+    <nd ref="10770606113"/>
+    <nd ref="233085112"/>
+    <nd ref="10770606112"/>
+    <nd ref="10770606111"/>
+    <nd ref="233085124"/>
+    <nd ref="10770606108"/>
+    <nd ref="10770606109"/>
+    <nd ref="233085137"/>
+    <nd ref="10770606110"/>
+    <nd ref="2256232542"/>
+    <nd ref="49543776"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="2ª Circular;Aeroporto;Lisboa;Campolide"/>
+    <tag k="destination:ref" v="IC 19"/>
+    <tag k="destination:symbol" v="airport;centre"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="21639492">
+    <nd ref="232978582"/>
+    <nd ref="2829101698"/>
+    <nd ref="2829101700"/>
+    <nd ref="2829102911"/>
+    <nd ref="2829101697"/>
+    <nd ref="10770606369"/>
+    <nd ref="2829102902"/>
+    <nd ref="10770606370"/>
+    <nd ref="2829102908"/>
+    <nd ref="2829102905"/>
+    <nd ref="2829101696"/>
+    <nd ref="2829102903"/>
+    <nd ref="2829102912"/>
+    <nd ref="2829102909"/>
+    <nd ref="2829102904"/>
+    <nd ref="2829102907"/>
+    <nd ref="2829102901"/>
+    <nd ref="2829102910"/>
+    <nd ref="2829102906"/>
+    <nd ref="233085319"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Sintra;Amadora;Buraca"/>
+    <tag k="destination:ref" v="IC 19"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="21639494">
+    <nd ref="233085319"/>
+    <nd ref="1108440106"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="5"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="maxweight:signed" v="no"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="right_of:2"/>
+    <tag k="ref" v="IC 19;A 37"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through|right|right"/>
+  </way>
+  <way id="21639495">
+    <nd ref="49543760"/>
+    <nd ref="469805679"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="change:lanes" v="yes|not_right|no|no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Avenida Eusébio da Silva Ferreira/2ª Circular"/>
+    <tag k="name:etymology:wikidata" v="Q162043"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="right_of:2"/>
+    <tag k="ref" v="IC 19;A 37"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through|right"/>
+  </way>
+  <way id="21639500">
+    <nd ref="1108440106"/>
+    <nd ref="49543830"/>
+    <nd ref="2728987984"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 19;A 37"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="21639505">
+    <nd ref="49543745"/>
+    <nd ref="233085508"/>
+    <nd ref="10770606228"/>
+    <nd ref="2256232557"/>
+    <nd ref="10770606229"/>
+    <nd ref="233085523"/>
+    <nd ref="10770606230"/>
+    <nd ref="2256232645"/>
+    <nd ref="10770606231"/>
+    <nd ref="1708827436"/>
+    <nd ref="233085534"/>
+    <nd ref="10770606232"/>
+    <nd ref="10770606233"/>
+    <nd ref="3811029843"/>
+    <nd ref="10770606234"/>
+    <nd ref="3811029842"/>
+    <nd ref="10770606235"/>
+    <nd ref="233085543"/>
+    <nd ref="10770606236"/>
+    <nd ref="10770606237"/>
+    <nd ref="10770606238"/>
+    <nd ref="233085474"/>
+    <nd ref="10770606239"/>
+    <nd ref="10770606240"/>
+    <nd ref="906379919"/>
+    <nd ref="232978769"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Algés;Sul;Cascais;Campismo"/>
+    <tag k="destination:ref" v="IC 17"/>
+    <tag k="destination:ref:to" v="A 2;A 5"/>
+    <tag k="destination:symbol" v="motorway"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="sidewalk" v="no"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="21903086">
+    <nd ref="33078626"/>
+    <nd ref="49543803"/>
+    <nd ref="2256232666"/>
+    <nd ref="49543805"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="5"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Avenida Eusébio da Silva Ferreira/2ª Circular"/>
+    <tag k="name:etymology:wikidata" v="Q162043"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="21903093">
+    <nd ref="4179229402"/>
+    <nd ref="49543819"/>
+    <nd ref="233085319"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 19;A 37"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="39218165">
+    <nd ref="12287905172"/>
+    <nd ref="12287905173"/>
+    <tag k="change:lanes" v="yes|not_right|not_left|yes|yes"/>
+    <tag k="destination:lanes" v="aeroporto;Lisboa|aeroporto;Lisboa|aeroporto;Lisboa|SUL;Sete Rios;Campolide|SUL;Sete Rios;Campolide"/>
+    <tag k="destination:ref:to:lanes" v="|||A 2|A 2"/>
+    <tag k="destination:street:lanes" v="2ª circular;IP 7-Eixo N-S|2ª circular;IP 7-Eixo N-S|2ª circular;IP 7-Eixo N-S||"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="5"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 19;A 37"/>
+    <tag k="sidewalk" v="no"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through|right|right"/>
+  </way>
+  <way id="39218166">
+    <nd ref="49543805"/>
+    <nd ref="2256232481"/>
+    <nd ref="3442209158"/>
+    <nd ref="49543811"/>
+    <nd ref="4179229402"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="5"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="maxweight:signed" v="no"/>
+    <tag k="name" v="Avenida Eusébio da Silva Ferreira/2ª Circular"/>
+    <tag k="name:etymology:wikidata" v="Q162043"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 19;A 37"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through|through|slight_right"/>
+  </way>
+  <way id="39218167">
+    <nd ref="49543779"/>
+    <nd ref="2256232308"/>
+    <nd ref="49543786"/>
+    <nd ref="2506693423"/>
+    <nd ref="3977192967"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="change:lanes" v="yes|not_right|not_left|yes|yes"/>
+    <tag k="destination:lanes" v="aeroporto;Lisboa|aeroporto;Lisboa|aeroporto;Lisboa|SUL;Sete Rios;Campolide|SUL;Sete Rios;Campolide"/>
+    <tag k="destination:ref:to:lanes" v="|||A 2|A 2"/>
+    <tag k="destination:street:lanes" v="2ª circular;IP 7-Eixo N-S|2ª circular;IP 7-Eixo N-S|2ª circular;IP 7-Eixo N-S||"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="5"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="name" v="Avenida Eusébio da Silva Ferreira/2ª Circular"/>
+    <tag k="name:etymology:wikidata" v="Q162043"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="sidewalk" v="no"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through|right|right"/>
+  </way>
+  <way id="76960090">
+    <nd ref="1108440106"/>
+    <nd ref="10770606071"/>
+    <nd ref="10770606072"/>
+    <nd ref="906379922"/>
+    <nd ref="10770606070"/>
+    <nd ref="906379923"/>
+    <tag k="destination" v="Algés;Cascais;Campismo"/>
+    <tag k="destination:ref" v="IC 17"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="95273603">
+    <nd ref="4179229402"/>
+    <nd ref="1105122314"/>
+    <nd ref="10770606047"/>
+    <nd ref="1105122342"/>
+    <nd ref="1105122265"/>
+    <nd ref="14122209292"/>
+    <nd ref="14122209296"/>
+    <nd ref="14122266805"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Norte;Sul;Damaia"/>
+    <tag k="destination:ref" v="IC 17"/>
+    <tag k="destination:ref:to" v="A 1;A 12"/>
+    <tag k="destination:symbol" v="motorway"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="95273605">
+    <nd ref="8849147387"/>
+    <nd ref="8849147388"/>
+    <nd ref="8849150517"/>
+    <nd ref="8849147415"/>
+    <nd ref="8849147389"/>
+    <nd ref="8849147390"/>
+    <nd ref="1105122340"/>
+    <nd ref="8849147391"/>
+    <nd ref="8849147392"/>
+    <nd ref="8849147393"/>
+    <nd ref="1708827395"/>
+    <nd ref="8849147394"/>
+    <nd ref="8849147395"/>
+    <nd ref="1708827398"/>
+    <nd ref="8849147396"/>
+    <nd ref="2256232288"/>
+    <nd ref="8849147397"/>
+    <nd ref="8849147398"/>
+    <nd ref="1708827385"/>
+    <nd ref="8849147399"/>
+    <nd ref="8849147400"/>
+    <nd ref="8849147401"/>
+    <nd ref="1708827424"/>
+    <nd ref="8849147402"/>
+    <nd ref="8849147403"/>
+    <nd ref="1708827401"/>
+    <nd ref="8849147408"/>
+    <nd ref="8849147404"/>
+    <nd ref="8849147405"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Sul;2ª Circular;Aeroporto;Lisboa"/>
+    <tag k="destination:ref" v="IC 19"/>
+    <tag k="destination:ref:to" v="A 2"/>
+    <tag k="destination:symbol" v="motorway;airport;centre"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="95273611">
+    <nd ref="1105122333"/>
+    <nd ref="14175041746"/>
+    <nd ref="2829105988"/>
+    <nd ref="14192148391"/>
+    <nd ref="14192148392"/>
+    <nd ref="1105122255"/>
+    <nd ref="1105122300"/>
+    <nd ref="13373002439"/>
+    <nd ref="14192146218"/>
+    <nd ref="1105128841"/>
+    <nd ref="1108440093"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="layer" v="-1"/>
+    <tag k="lit" v="24/7"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="name" v="Circular Regional Interior de Lisboa (CRIL)"/>
+    <tag k="nat_ref" v="IC 17"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 17;A 36"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+    <tag k="tunnel" v="yes"/>
+  </way>
+  <way id="95273632">
+    <nd ref="906379927"/>
+    <nd ref="10770606084"/>
+    <nd ref="10770606085"/>
+    <nd ref="2256232359"/>
+    <nd ref="10770606086"/>
+    <nd ref="10770606087"/>
+    <nd ref="906379928"/>
+    <nd ref="906379929"/>
+    <nd ref="10770606088"/>
+    <nd ref="232978660"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Algés;Cascais;Campismo"/>
+    <tag k="destination:ref" v="IC 17"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="95598969">
+    <nd ref="1108440086"/>
+    <nd ref="49543760"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="change:lanes" v="yes|not_right|not_left|yes"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="maxweight:signed" v="no"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 19;A 37"/>
+    <tag k="sidewalk" v="right"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through|right"/>
+  </way>
+  <way id="95598972">
+    <nd ref="906379924"/>
+    <nd ref="10770606073"/>
+    <nd ref="2256232521"/>
+    <nd ref="10770606074"/>
+    <nd ref="10770606075"/>
+    <nd ref="906379925"/>
+    <nd ref="10770606076"/>
+    <nd ref="10770606077"/>
+    <nd ref="10770606078"/>
+    <nd ref="906379926"/>
+    <nd ref="10770606079"/>
+    <nd ref="10770606080"/>
+    <nd ref="2256232564"/>
+    <nd ref="10770606081"/>
+    <nd ref="1105122365"/>
+    <nd ref="10770606082"/>
+    <nd ref="2256232311"/>
+    <nd ref="10770606083"/>
+    <nd ref="1108440083"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Algés;Cascais;Campismo"/>
+    <tag k="destination:ref" v="IC 17"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="95598973">
+    <nd ref="1108440083"/>
+    <nd ref="2256232601"/>
+    <nd ref="906379927"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="destination" v="Algés;Cascais;Campismo"/>
+    <tag k="destination:ref" v="IC 17"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxweight:signed" v="no"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="95598976">
+    <nd ref="469805679"/>
+    <nd ref="10770606107"/>
+    <nd ref="10770606106"/>
+    <nd ref="10770606105"/>
+    <nd ref="233085179"/>
+    <nd ref="10770606104"/>
+    <nd ref="10770606103"/>
+    <nd ref="2256232322"/>
+    <nd ref="10770606102"/>
+    <nd ref="10770606101"/>
+    <nd ref="233085188"/>
+    <nd ref="10770606100"/>
+    <nd ref="10770606099"/>
+    <nd ref="233085201"/>
+    <nd ref="10770606098"/>
+    <nd ref="233085207"/>
+    <nd ref="10770606097"/>
+    <nd ref="2256232670"/>
+    <nd ref="10770606096"/>
+    <nd ref="10770606095"/>
+    <nd ref="233085215"/>
+    <nd ref="10770606094"/>
+    <nd ref="10770606093"/>
+    <nd ref="2256232410"/>
+    <nd ref="10770606092"/>
+    <nd ref="10770606091"/>
+    <nd ref="1708827432"/>
+    <nd ref="10770606126"/>
+    <nd ref="10770606089"/>
+    <nd ref="10770606127"/>
+    <nd ref="1708827426"/>
+    <nd ref="10770606090"/>
+    <nd ref="232978567"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Norte;Sul;Damaia"/>
+    <tag k="destination:ref" v="IC 17"/>
+    <tag k="destination:ref:to" v="A 1;A 12"/>
+    <tag k="destination:symbol" v="motorway"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="95598977">
+    <nd ref="906379923"/>
+    <nd ref="2829104257"/>
+    <nd ref="906379924"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="destination" v="Algés;Cascais;Campismo"/>
+    <tag k="destination:ref" v="IC 17"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxweight:signed" v="no"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="95599060">
+    <nd ref="1105122335"/>
+    <nd ref="1105122307"/>
+    <nd ref="10770606067"/>
+    <nd ref="10770606066"/>
+    <nd ref="2256232512"/>
+    <nd ref="10770606065"/>
+    <nd ref="1105122374"/>
+    <nd ref="10770606068"/>
+    <nd ref="10770606069"/>
+    <nd ref="1105122345"/>
+    <nd ref="4180012452"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Sintra;Amadora;Buraca"/>
+    <tag k="destination:ref" v="IC 19"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="243247230">
+    <nd ref="49543837"/>
+    <nd ref="4180012451"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="100"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 19;A 37"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="243247231">
+    <nd ref="12549433334"/>
+    <nd ref="8849147416"/>
+    <nd ref="49543752"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="right_of:2"/>
+    <tag k="ref" v="IC 19;A 37"/>
+    <tag k="sidewalk" v="no"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="243247232">
+    <nd ref="430272877"/>
+    <nd ref="4180012447"/>
+    <nd ref="49543745"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 19;A 37"/>
+    <tag k="sidewalk" v="no"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through|right"/>
+  </way>
+  <way id="267438277">
+    <nd ref="2728987984"/>
+    <nd ref="8842671674"/>
+    <nd ref="49543837"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="100"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 19;A 37"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="337119737">
+    <nd ref="3442209156"/>
+    <nd ref="2256232567"/>
+    <nd ref="3442209157"/>
+    <nd ref="49543779"/>
+    <tag k="bridge" v="viaduct"/>
+    <tag k="change:lanes" v="yes|not_right|not_left|yes|yes"/>
+    <tag k="destination:lanes" v="aeroporto;Lisboa|aeroporto;Lisboa|aeroporto;Lisboa|SUL;Sete Rios;Campolide|SUL;Sete Rios;Campolide"/>
+    <tag k="destination:ref:to:lanes" v="|||A 2|A 2"/>
+    <tag k="destination:street:lanes" v="2ª circular;IP 7-Eixo N-S|2ª circular;IP 7-Eixo N-S|2ª circular;IP 7-Eixo N-S||"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="5"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="maxweight:signed" v="no"/>
+    <tag k="name" v="Avenida Eusébio da Silva Ferreira/2ª Circular"/>
+    <tag k="name:etymology:wikidata" v="Q162043"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="sidewalk" v="no"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through|right|right"/>
+  </way>
+  <way id="402800917">
+    <nd ref="1105122409"/>
+    <nd ref="4179229404"/>
+    <nd ref="1105122406"/>
+    <nd ref="1105122294"/>
+    <nd ref="10770606061"/>
+    <nd ref="1105122372"/>
+    <nd ref="232978704"/>
+    <nd ref="232978660"/>
+    <nd ref="232978645"/>
+    <nd ref="2256232642"/>
+    <nd ref="10770606128"/>
+    <nd ref="1708827392"/>
+    <nd ref="10770606130"/>
+    <nd ref="10770606129"/>
+    <nd ref="232978769"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="name" v="Circular Regional Interior de Lisboa (CRIL)"/>
+    <tag k="nat_ref" v="IC 17"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 17;A 36"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+  </way>
+  <way id="402800919">
+    <nd ref="232978567"/>
+    <nd ref="232978582"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="name" v="Circular Regional Interior de Lisboa (CRIL)"/>
+    <tag k="nat_ref" v="IC 17"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 17;A 36"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+    <tag k="turn:lanes" v="through|through|through|right"/>
+  </way>
+  <way id="402800925">
+    <nd ref="232978769"/>
+    <nd ref="906379918"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="5"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="90"/>
+    <tag k="name" v="Circular Regional Interior de Lisboa (CRIL)"/>
+    <tag k="nat_ref" v="IC 17"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 17;A 36"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+  </way>
+  <way id="402800933">
+    <nd ref="233085067"/>
+    <nd ref="10770606124"/>
+    <nd ref="1708827429"/>
+    <nd ref="10770606125"/>
+    <nd ref="2256232573"/>
+    <nd ref="232978567"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Norte;Sul;Damaia"/>
+    <tag k="destination:ref:to" v="A 1;A 12"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="name" v="Circular Regional Interior de Lisboa (CRIL)"/>
+    <tag k="nat_ref" v="IC 17"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="right_of:2"/>
+    <tag k="ref" v="IC 17;A 36"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+  </way>
+  <way id="402800935">
+    <nd ref="232978582"/>
+    <nd ref="232978596"/>
+    <nd ref="1105122368"/>
+    <nd ref="1105122404"/>
+    <nd ref="11223541078"/>
+    <nd ref="1105122298"/>
+    <nd ref="1105122333"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Norte;Sul;Damaia"/>
+    <tag k="destination:ref:to" v="A 1;A 12"/>
+    <tag k="destination:symbol" v="motorway"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="name" v="Circular Regional Interior de Lisboa (CRIL)"/>
+    <tag k="nat_ref" v="IC 17"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 17;A 36"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+  </way>
+  <way id="417357952">
+    <nd ref="430244896"/>
+    <nd ref="232978542"/>
+    <nd ref="4179229400"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="90"/>
+    <tag k="name" v="Circular Regional Interior de Lisboa (CRIL)"/>
+    <tag k="nat_ref" v="IC 17"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 17;A 36"/>
+    <tag k="surface" v="concrete"/>
+    <tag k="toll" v="no"/>
+  </way>
+  <way id="417357963">
+    <nd ref="906379918"/>
+    <nd ref="232978723"/>
+    <nd ref="4179229399"/>
+    <nd ref="4179135695"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="90"/>
+    <tag k="name" v="Circular Regional Interior de Lisboa (CRIL)"/>
+    <tag k="nat_ref" v="IC 17"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 17;A 36"/>
+    <tag k="surface" v="concrete"/>
+    <tag k="toll" v="no"/>
+  </way>
+  <way id="417365598">
+    <nd ref="49543752"/>
+    <nd ref="10183527358"/>
+    <nd ref="12520552754"/>
+    <nd ref="1108440086"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="change:lanes" v="yes|not_right|not_left|yes"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="right_of:2"/>
+    <tag k="ref" v="IC 19;A 37"/>
+    <tag k="sidewalk" v="right"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through|right"/>
+  </way>
+  <way id="417365604">
+    <nd ref="12500782035"/>
+    <nd ref="49543776"/>
+    <tag k="destination:lanes" v="aeroporto;Lisboa|aeroporto;Lisboa|aeroporto;Lisboa;SUL;Sete Rios;Campolide"/>
+    <tag k="destination:ref:to:lanes" v="||A 2"/>
+    <tag k="destination:street:lanes" v="2ª circular;IP 7-Eixo N-S|2ª circular;IP 7-Eixo N-S|2ª circular;IP 7-Eixo N-S"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 19;A 37"/>
+    <tag k="sidewalk" v="no"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through;right"/>
+  </way>
+  <way id="417365610">
+    <nd ref="4179229400"/>
+    <nd ref="233085067"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="90"/>
+    <tag k="name" v="Circular Regional Interior de Lisboa (CRIL)"/>
+    <tag k="nat_ref" v="IC 17"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 17;A 36"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+    <tag k="turn:lanes" v="through|through|through;right|right"/>
+  </way>
+  <way id="417365618">
+    <nd ref="4179229404"/>
+    <nd ref="2829105283"/>
+    <nd ref="1108442700"/>
+    <nd ref="4179229403"/>
+    <nd ref="1105122260"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Sintra;Sul;2.ª Circular;aeroporto"/>
+    <tag k="destination:ref" v="IC 19;A 2"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="left|right"/>
+  </way>
+  <way id="417441170">
+    <nd ref="1105122260"/>
+    <nd ref="10770606365"/>
+    <nd ref="1105122262"/>
+    <nd ref="10770606367"/>
+    <nd ref="1105122335"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Sintra;Amadora;Buraca"/>
+    <tag k="destination:ref" v="IC 19"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="417441173">
+    <nd ref="4180012452"/>
+    <nd ref="1105122408"/>
+    <nd ref="49543837"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Sintra;Amadora;Buraca"/>
+    <tag k="destination:ref" v="IC 19"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="1324996108">
+    <nd ref="1109852649"/>
+    <nd ref="1108440091"/>
+    <nd ref="3436475039"/>
+    <nd ref="4592386395"/>
+    <nd ref="14455149416"/>
+    <nd ref="1108440112"/>
+    <nd ref="1105122379"/>
+    <nd ref="14192164591"/>
+    <nd ref="14192164590"/>
+    <nd ref="1105122428"/>
+    <nd ref="1105122410"/>
+    <nd ref="14192169340"/>
+    <nd ref="2829105989"/>
+    <nd ref="14192169339"/>
+    <nd ref="1105122409"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="-1"/>
+    <tag k="lit" v="24/7"/>
+    <tag k="maxspeed" v="70"/>
+    <tag k="name" v="Circular Regional Interior de Lisboa (CRIL)"/>
+    <tag k="nat_ref" v="IC 17"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 17;A 36"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="toll" v="no"/>
+    <tag k="tunnel" v="yes"/>
+  </way>
+  <way id="1328129949">
+    <nd ref="49543776"/>
+    <nd ref="12287905172"/>
+    <tag k="change:lanes" v="yes|yes|not_right|not_left|yes"/>
+    <tag k="destination:lanes" v="aeroporto;Lisboa|aeroporto;Lisboa|aeroporto;Lisboa|SUL;Sete Rios;Campolide|SUL;Sete Rios;Campolide"/>
+    <tag k="destination:ref:to:lanes" v="|||A 2|A 2"/>
+    <tag k="destination:street:lanes" v="2ª circular;IP 7-Eixo N-S|2ª circular;IP 7-Eixo N-S|2ª circular;IP 7-Eixo N-S||"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="5"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 19;A 37"/>
+    <tag k="sidewalk" v="no"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through|right|right"/>
+  </way>
+  <way id="1328129950">
+    <nd ref="12287905173"/>
+    <nd ref="3442209156"/>
+    <tag k="change:lanes" v="yes|not_right|not_left|yes|yes"/>
+    <tag k="destination:lanes" v="aeroporto;Lisboa|aeroporto;Lisboa|aeroporto;Lisboa|SUL;Sete Rios;Campolide|SUL;Sete Rios;Campolide"/>
+    <tag k="destination:ref:to:lanes" v="|||A 2|A 2"/>
+    <tag k="destination:street:lanes" v="2ª circular;IP 7-Eixo N-S|2ª circular;IP 7-Eixo N-S|2ª circular;IP 7-Eixo N-S||"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="5"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 19;A 37"/>
+    <tag k="sidewalk" v="no"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|through|through|right|right"/>
+  </way>
+  <way id="1351204905">
+    <nd ref="469805679"/>
+    <nd ref="12500782035"/>
+    <tag k="change:lanes" v="yes|not_right|no"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="80"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="IC 19;A 37"/>
+    <tag k="sidewalk" v="no"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="1352742254">
+    <nd ref="8849147405"/>
+    <nd ref="1708827420"/>
+    <nd ref="8849147407"/>
+    <nd ref="8849147406"/>
+    <nd ref="8849147410"/>
+    <nd ref="2256232614"/>
+    <nd ref="8849147409"/>
+    <nd ref="1708827381"/>
+    <nd ref="8849147411"/>
+    <nd ref="8849147412"/>
+    <nd ref="8849147413"/>
+    <nd ref="8849147414"/>
+    <nd ref="49543752"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Sul;2ª Circular;Aeroporto;Lisboa"/>
+    <tag k="destination:ref" v="IC 19"/>
+    <tag k="destination:ref:to" v="A 2"/>
+    <tag k="destination:symbol" v="motorway;airport;centre"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="1352742255">
+    <nd ref="1105122260"/>
+    <nd ref="1105122377"/>
+    <nd ref="10770606366"/>
+    <nd ref="2256232508"/>
+    <nd ref="1105122311"/>
+    <nd ref="8849147387"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Sul;2ª Circular;Aeroporto;Lisboa"/>
+    <tag k="destination:ref" v="IC 19"/>
+    <tag k="destination:ref:to" v="A 2"/>
+    <tag k="destination:symbol" v="motorway;airport;centre"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="1355979399">
+    <nd ref="49543745"/>
+    <nd ref="12549433334"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="placement" v="right_of:2"/>
+    <tag k="ref" v="IC 19;A 37"/>
+    <tag k="sidewalk" v="no"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="1558288415">
+    <nd ref="14122266805"/>
+    <nd ref="14175041746"/>
+    <tag k="bicycle" v="no"/>
+    <tag k="destination" v="Norte;Sul;Damaia"/>
+    <tag k="destination:ref" v="IC 17"/>
+    <tag k="destination:ref:to" v="A 1;A 12"/>
+    <tag k="destination:symbol" v="motorway"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="-1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="tunnel" v="yes"/>
+  </way>
+</osm>

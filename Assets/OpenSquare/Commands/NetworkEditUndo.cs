@@ -71,6 +71,8 @@ namespace OpenSquare.Commands
                     return Sections(track.Edits, track.Context, builtTick, now);
                 case SetPieceFeatureCommand feature when feature.Edits != null && feature.Edits.Count > 0:
                     return Sections(feature.Edits, feature.Context, builtTick, now);
+                case SetLampChoiceCommand lamps when lamps.Edits != null && lamps.Edits.Count > 0:
+                    return Sections(lamps.Edits, lamps.Context, builtTick, now); // #1146
                 default:
                     return null;
             }
@@ -100,8 +102,11 @@ namespace OpenSquare.Commands
     /// the city paid comes back. A piece changed again since stays as it is.
     /// The refund is what was paid, never more than the change costs now, so
     /// a peer's copy cannot ask for more. Addressed by position, as the edits.
+    /// It applies only for an edit its sender made, noted on every machine as
+    /// it applied (issue #1070, <see cref="UndoLedger"/>): a peer cannot make
+    /// one up for an edit never made, nor for another player's.
     /// </summary>
-    public sealed class UndoNetworkEditCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IWorldGovernedCommand, IPlacedCommand
+    public sealed class UndoNetworkEditCommand : ISimCommand, IValidatedCommand, IMultiGovernedCommand, IWorldGovernedCommand, IPlacedCommand, IIssuedCommand
     {
         /// <summary>How far from a line's middle it is looked for, metres (<see cref="ChangeUtilityLineTypeCommand.Reach"/>).</summary>
         const float Reach = ChangeUtilityLineTypeCommand.Reach;
@@ -131,6 +136,9 @@ namespace OpenSquare.Commands
 
         /// <summary>Why nothing was undone, marked for translation; null otherwise.</summary>
         public string Reason { get; private set; }
+
+        /// <summary>Who sent it: only the player who made the edit may undo it (issue #1070).</summary>
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
 
         UndoNetworkEditCommand(UndoKind kind, ulong builtTick, float3[] points, string[] wasTypes, string[] becameTypes,
             CrossSection[] wasSections, CrossSection[] becameSections, long[] roadPaid, long[] utilityPaid, TerraformContext context)
@@ -225,7 +233,9 @@ namespace OpenSquare.Commands
             {
                 for (int i = 0; i < (Points?.Length ?? 0); i++)
                 {
-                    seen.Add(RoadCharges.PermissionAt(em, Points[i], RoadSpec.SnapRadius, Permissions.RoadsBuild));
+                    // As the edit it undoes would ask: making a road the state's again is the state's (issue #1070).
+                    CrossSection becomes = i < (WasSections?.Length ?? 0) ? WasSections[i] : null;
+                    seen.Add(RoadCharges.PermissionAt(em, Points[i], RoadSpec.SnapRadius, Permissions.RoadsBuild, becomes));
                     if (i < (UtilityPaid?.Length ?? 0) && UtilityPaid[i] > 0) seen.Add(Permissions.UtilitiesBuild);
                 }
 
@@ -260,6 +270,14 @@ namespace OpenSquare.Commands
             }
 
             if (Validate() != null) return;
+
+            // The edit must be one its sender made, within the window, and is undone once (issue #1070).
+            if (!UndoLedger.Take(entityManager, Issuer, tick, this))
+            {
+                Reason = UndoLedger.NotYours;
+                return;
+            }
+
             if (Kind == UndoKind.LineChange) UndoLines(entityManager);
             else UndoSections(entityManager);
 
@@ -367,7 +385,7 @@ namespace OpenSquare.Commands
 
         /// <summary>Whether a stretch is still as the edit left it: its strips, wires, lines under it, noise walls and preset.</summary>
         internal static bool SameBuilt(CrossSection a, CrossSection b) =>
-            LaneDraft.Same(a, b) && a.NoiseWalls == b.NoiseWalls && a.Unlit == b.Unlit && a.Id == b.Id;
+            LaneDraft.Same(a, b) && a.NoiseWalls == b.NoiseWalls && a.Lamps == b.Lamps && a.Id == b.Id;
 
         static bool SameModules(CrossSection a, CrossSection b)
         {

@@ -138,15 +138,20 @@ namespace OpenSquare.Core.Transit
     /// <summary>
     /// The fares the player (or whoever runs the buses, by the ruleset's
     /// <c>networks.transit</c>) set over the ruleset's: a single ticket, a
-    /// monthly pass, a price for each zone beyond the first, and the zones.
-    /// Without <see cref="Custom"/> prices are the ruleset's; the zones and
-    /// their price apply either way. Saved with the transport network.
+    /// monthly pass, a park-and-ride ticket, a price for each zone beyond the
+    /// first, and the zones. Without <see cref="Custom"/> prices are the
+    /// ruleset's; the zones and their price apply either way. Saved with the
+    /// transport network.
     /// </summary>
     public sealed class FarePolicy
     {
         public const long MaxSingleCents = 2_000;
         public const long MaxMonthlyPassCents = 30_000;
         public const long MaxPerZoneCents = 1_000;
+        public const long MaxParkAndRideTicketCents = 5_000;
+
+        /// <summary><see cref="ParkAndRideTicketCents"/> when the player never set it: the ruleset's ticket (older saves and proposals).</summary>
+        public const long RulesetTicket = -1;
 
         /// <summary>The single ticket and the pass are the player's, not the ruleset's.</summary>
         public bool Custom;
@@ -156,6 +161,13 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>What each zone beyond the first adds to a ticket, cents.</summary>
         public long PerZoneCents;
+
+        /// <summary>
+        /// The park-and-ride ticket (issue #720), cents, with <see cref="Custom"/>:
+        /// parking at a municipal park-and-ride car park and the rides there and
+        /// back; 0 sells none; <see cref="RulesetTicket"/> keeps the ruleset's.
+        /// </summary>
+        public long ParkAndRideTicketCents = RulesetTicket;
 
         /// <summary>The rings, or null for one zone over the whole map.</summary>
         public FareZones Zones;
@@ -176,6 +188,11 @@ namespace OpenSquare.Core.Transit
             if (PerZoneCents < 0 || PerZoneCents > MaxPerZoneCents)
             {
                 return Translations.Mark("That price per extra zone is out of range.");
+            }
+
+            if (ParkAndRideTicketCents < RulesetTicket || ParkAndRideTicketCents > MaxParkAndRideTicketCents)
+            {
+                return Translations.Mark("That park-and-ride ticket price is out of range.");
             }
 
             return FareZones.Check(Zones?.Rings);
@@ -201,6 +218,11 @@ namespace OpenSquare.Core.Transit
                 {
                     f.Kind = FareKind.Flat;
                 }
+
+                if (ParkAndRideTicketCents >= 0)
+                {
+                    f.ParkAndRideTicketCents = ParkAndRideTicketCents;
+                }
             }
 
             if (Zones != null && Zones.Rings.Count > 0)
@@ -221,6 +243,8 @@ namespace OpenSquare.Core.Transit
                 SingleCents = current.Kind == FareKind.Free ? 0 : current.SingleCents,
                 MonthlyPassCents = current.MonthlyPassCents,
                 PerZoneCents = now?.PerZoneCents ?? current.PerZoneCents,
+                // Still the ruleset's when the player never set it, so an untouched panel is no change.
+                ParkAndRideTicketCents = now != null && now.ParkAndRideTicketCents == RulesetTicket ? RulesetTicket : current.ParkAndRideTicketCents,
                 Zones = now?.Zones?.Clone(),
             };
             return p;
@@ -228,7 +252,7 @@ namespace OpenSquare.Core.Transit
 
         public bool SameAs(FarePolicy o) =>
             o != null && Custom == o.Custom && SingleCents == o.SingleCents && MonthlyPassCents == o.MonthlyPassCents && PerZoneCents == o.PerZoneCents
-            && SameZones(Zones, o.Zones);
+            && ParkAndRideTicketCents == o.ParkAndRideTicketCents && SameZones(Zones, o.Zones);
 
         static bool SameZones(FareZones a, FareZones b)
         {

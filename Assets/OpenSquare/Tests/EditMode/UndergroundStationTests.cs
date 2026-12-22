@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using NUnit.Framework;
+using OpenSquare.Core.Assets;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
 using OpenSquare.Core.Underground;
@@ -244,6 +245,28 @@ namespace OpenSquare.Tests
             }
 
             Assert.That((platforms[0].A.Z + platforms[0].B.Z) * (platforms[1].A.Z + platforms[1].B.Z), Is.LessThan(0f), "one each side");
+        }
+
+        [Test]
+        public void ThePlatformSectionsOfAStationBoxGiveTheDoorsTheirSideInBothDirections()
+        {
+            // A two-track box: tracks at z = -2 and +2, a platform each side (#1192).
+            UndergroundVolume[] platforms = UndergroundStations.Platforms(3, 0f, 0f, new Vector2(1f, 0f), 100f, UndergroundStations.BoxWidth(4f), 30f);
+            var middles = UndergroundStations.PlatformSectionMiddles(platforms);
+            Assert.That(middles.Count, Is.EqualTo(10), "five 20 m sections each side");
+            // Eastbound on the track at z = -2: the platform at negative z is on its left (dz = 0, dx = 1: right is +z).
+            sbyte east = ModelMotion.PlatformSideAt(0f, -2f, 1f, 0f, 40f, middles, 7);
+            sbyte west = ModelMotion.PlatformSideAt(0f, -2f, -1f, 0f, 40f, middles, 7);
+            Assert.That(east, Is.Not.EqualTo((sbyte)7), "found a platform");
+            Assert.That(west, Is.EqualTo((sbyte)-east), "the other way round, the other side");
+            // Far from any platform: the guess stands.
+            Assert.That(ModelMotion.PlatformSideAt(500f, 0f, 1f, 0f, 40f, middles, 7), Is.EqualTo((sbyte)7));
+        }
+
+        [Test]
+        public void NoPlatformsGiveNoSections()
+        {
+            Assert.That(UndergroundStations.PlatformSectionMiddles(null), Is.Empty);
         }
     }
 }

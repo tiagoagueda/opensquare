@@ -67,7 +67,10 @@ curving north-east; the motorway on a concrete deck and, since 1999, the
 railway beneath it in a red Warren truss between twin concrete columns
 (street views from Rua Primeiro de Maio). The road leaves the bridge at its
 level and fall and lands at 47.5 m, the GLO-30 level of the motorway for
-400 m beyond the viaduct's end. Its piers' spacing is an estimate.
+400 m beyond the viaduct's end. Its piers' spacing is an estimate, about 70 m,
+with a longer span where each street the map importer found under it passes
+(Rua Primeiro de Maio, Rua Leão de Oliveira; VIADUCT_UNDERPASSES), so the
+street falls between two piers (#1112).
 
 The next six are Lisbon's and Porto's best-known monuments (#897), drawn in
 the bridge's real-world axes (+X a right angle clockwise from +Z) and, where
@@ -214,14 +217,16 @@ the same bytes on every run.
 
 import argparse
 import bisect
+import functools
 import importlib
 import math
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lowpoly import Mesh, write_glb  # noqa: E402
-from europe_starter import REPO, num, quote, write_metas  # noqa: E402
+from landmark_kit import Kit, coord, poly_prism, rows  # noqa: E402
+from europe_starter import REPO, num, quote  # noqa: E402
+from track_sleepers import sleepers, sleepers_z  # noqa: E402
 import europe_city  # noqa: E402
 import release_hold  # noqa: E402
 import generic_landmarks  # noqa: E402
@@ -237,11 +242,6 @@ PACK = dict(
     category='"buildings"',
     assets=[],
 )
-
-
-def coord(v):
-    """Degrees to the 7th decimal (about a centimetre), as OSM keeps them."""
-    return repr(round(v, 7))
 
 
 def landmark(id, name, description, real_name, location, broadcast=None, storeys=1, jobs=0, visitors=0,
@@ -362,10 +362,10 @@ def transmitter_tower(m, t):
         dishes(m, y, r, n, size)
 
     # Steel sections: (sides, y0, y1, r0, r1, bays, panel rows or 0).
-    for sides, y0, y1, ra, rb, bays, rows in t["steel"]:
+    for sides, y0, y1, ra, rb, bays, panel_rows in t["steel"]:
         lattice(m, "steel", sides, y0, y1, ra, rb, bays)
-        if rows:
-            panels(m, "paint_grey", sides, y0, y1, min(ra, rb), rows)
+        if panel_rows:
+            panels(m, "paint_grey", sides, y0, y1, min(ra, rb), panel_rows)
 
     # Mast and UHF sleeve to the top.
     my0, my1, mr = t["mast"]
@@ -523,20 +523,8 @@ def above_road(d):
 
 # Lights each model declares for the game ([lights]): asset id -> [(kind, x, y, z)].
 LIGHTS = {}
-
-
-def to_game_axes(m, light_id):
-    """The bridge and viaduct are drawn in real-world axes, +X a right angle clockwise from
-    +Z (the side of the southbound carriageway). The game turns glTF into Unity's axes by
-    negating X (and its light points with it), so mirror the model, its normals, its
-    triangles' winding and its lights before writing them, to stand the right way round."""
-    for pos, nor, idx in m.parts.values():
-        pos[:] = [(round(-x, 4) + 0.0, y, z) for x, y, z in pos]
-        nor[:] = [(-a + 0.0, b, c) for a, b, c in nor]
-        for i in range(0, len(idx), 3):
-            idx[i + 1], idx[i + 2] = idx[i + 2], idx[i + 1]
-    pts = LIGHTS.get(light_id, [])
-    pts[:] = [(k, round(-x, 2) + 0.0, y, z) for k, x, y, z in pts]
+KIT = Kit(LIGHTS)
+to_game_axes = KIT.to_game_axes
 
 
 def wedge(m, mat, x0, x1, z0, z1, y0, top0, top1):
@@ -715,6 +703,7 @@ def ponte_25_de_abril(m):
     span(m, "concrete_dark", -4.6, 4.6, z_face, gallery, R(-0.6 - b["truss_depth"] + 0.8), rail)
     gauge = 1.668 + 0.07
     for track in (-2.1, 2.1):
+        sleepers(m, lambda s, a, track=track: (track + a, rail(s) + 0.02, s), rail_cuts[0], rail_cuts[-1])     # #988
         for r in (-1, 1):
             x = track + r * gauge / 2
             run(m, "steel", x - 0.04, x + 0.04, rail_cuts, rail, R(-RAIL_UNDER_ROAD + 0.17))
@@ -800,7 +789,7 @@ def ponte(m):
 # The axis, midway between the two carriageways of OSM ways 10073105 and 22286596, in the
 # bridge's own axes (metres; +Z towards Almada): straight from Pilar 7, then curving
 # north-east up the side of the Alcantara valley. The railway's ways (26739898, 22281159,
-# 1161702514/5) keep under it to the end.
+# 1161702514/5) keep under it until they curve off for Campolide (VIADUCT_RAIL_LEAVES).
 VIADUCT_ID = "ponte-25-de-abril-viaduto-norte"
 VIADUCT_AXIS = [(0.0, -1198.0), (0.0, -1276.0), (-2.0, -1350.0), (-9.7, -1426.5), (-24.0, -1502.0),
                 (-44.6, -1576.0), (-71.0, -1645.0), (-100.0, -1715.5), (-136.5, -1780.0), (-171.0, -1847.5),
@@ -852,6 +841,100 @@ PONTE_LOCATION = dict(latitude=38.6894977, longitude=-9.1770581, heading_deg=170
 VIADUCT_LAT, VIADUCT_LON = offset_location(PONTE_LOCATION, *viaduct_origin())
 
 
+def bridge_point(lat, lon):
+    """The point (x, z) in the bridge's axes of a latitude and longitude: offset_location the other way."""
+    h = math.radians(PONTE_LOCATION["heading_deg"])
+    north = (lat - PONTE_LOCATION["latitude"]) * 111320.0
+    east = (lon - PONTE_LOCATION["longitude"]) * 111320.0 * math.cos(math.radians(lat))
+    return east * math.cos(h) - north * math.sin(h), east * math.sin(h) + north * math.cos(h)
+
+
+# Streets that pass under the viaduct, where no pier may stand (#1112). The repository holds no
+# surveyed pier places (no OSM bridge:support or pier nodes, no extract of the place), so the piers
+# keep the estimated spacing (VIADUCT["span"]) except where these streets pass. Each is the straight
+# line between its OSM way's ends as the #1098 import audit of 13 Dec 2026 placed them (map "Ponte 25
+# Norte 500 Sul", centred 38.70401,-9.1780; the two ways it refused for the piers, from (-165,-120) to
+# (-125,-61) and from (-90,220) to (-75,179) in that map's metres), carried 10 m on past each end (both
+# streets go on), and the half width the game imports a street of its kind at (OSM secondary: two
+# 3.25 m lanes and 3 m pavements; residential: two 3 m lanes and 2 m pavements) with 0.75 m to spare.
+# (OSM way, name, (latitude, longitude) of each end, half width in metres.)
+VIADUCT_UNDERPASSES = [
+    (1387133090, "Rua Primeiro de Maio", (38.702932, -9.1798993), (38.703462, -9.1794389), 7.0),
+    (35593496, "Rua Leão de Oliveira", (38.7059863, -9.179036), (38.705618, -9.1788634), 5.75),
+]
+
+
+def viaduct_column(at, s, t, half_along, half_across):
+    """The box (x, z, half_x, half_z) in the bridge's axes round a column s metres from Pilar 7 and t
+    across the axis, half_along by half_across: its four corners' bounds, as [clearance] gives it."""
+    xs, zs = [], []
+    for ds, dt in ((-1, -1), (-1, 1), (1, 1), (1, -1)):
+        x, z, dx, dz = at(s + ds * half_along)
+        across = t + dt * half_across
+        xs.append(x - across * dz)
+        zs.append(z + across * dx)
+    return (min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2, (max(xs) - min(xs)) / 2, (max(zs) - min(zs)) / 2
+
+
+# Where the railway leaves the road's axis (#1105): it runs under the motorway from Pilar 7, then
+# curves off to the east for Campolide on a viaduct of its own while the road goes on to land on the
+# hillside. The point is the node of OSM way 1161702515 (the railway's bridge) where it leaves the
+# axis, as the #1098 import audit of 13 Dec 2026 placed it: (-12,-93) on its map "Ponte 25 Norte 500"
+# (centred 38.7085,-9.1780), within a metre of the axis; the way's next node, (23,-29), is 21 m off it.
+VIADUCT_RAIL_LEAVES = (38.7076646, -9.1781382)
+
+
+@functools.cache
+def viaduct_rail_end():
+    """The distance from Pilar 7 at which the railway leaves the road's axis: the axis point nearest
+    VIADUCT_RAIL_LEAVES, to the metre."""
+    length, at, _ = viaduct_road()
+    x, z = bridge_point(*VIADUCT_RAIL_LEAVES)
+    return min(range(math.floor(length) + 1), key=lambda s: math.hypot(at(s)[0] - x, at(s)[1] - z)) * 1.0
+
+
+@functools.cache
+def viaduct_piers():
+    """The distances from Pilar 7 at which the viaduct's piers stand. Each street under it
+    (VIADUCT_UNDERPASSES) needs a stretch with no pier, where neither column's box (3 m each way along
+    the axis, 2 m across, as viaduto_norte draws its foot), widened by the street's half width as the
+    game does, takes in any point of the street: one span crosses that stretch whole, with a pier at
+    each end, and the rest of the viaduct is shared out evenly in spans of about VIADUCT["span"]."""
+    v = VIADUCT
+    length, at, _ = viaduct_road()
+    stretches = []
+    for _, _, a, c, half in VIADUCT_UNDERPASSES:
+        (ax, az), (cx, cz) = bridge_point(*a), bridge_point(*c)
+        run = math.hypot(cx - ax, cz - az)
+        ux, uz = (cx - ax) / run, (cz - az) / run
+        ax, az, cx, cz = ax - 10.0 * ux, az - 10.0 * uz, cx + 10.0 * ux, cz + 10.0 * uz
+        n = math.ceil((run + 20.0) / 0.5)
+        street = [(ax + (cx - ax) * k / n, az + (cz - az) * k / n) for k in range(n + 1)]
+        blocked = []
+        for i in range(math.floor(length / 0.5) + 1):
+            s = i * 0.5
+            for side in (-1, 1):
+                bx, bz, hx, hz = viaduct_column(at, s, side * v["column_t"], 3.0, 2.0)
+                if any(abs(x - bx) <= hx + half and abs(z - bz) <= hz + half for x, z in street):
+                    blocked.append(s)
+                    break
+        if blocked:
+            stretches.append((max(0.0, min(blocked) - 1.0), min(length, max(blocked) + 1.0)))
+    stretches.sort()
+    merged = []
+    for a, c in stretches:
+        if merged and a <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], c))
+        else:
+            merged.append((a, c))
+    ends = [0.0] + [s for st in merged for s in st] + [length]
+    piers = []
+    for a, c in zip(ends[0::2], ends[1::2]):
+        n = max(1, round((c - a) / v["span"]))
+        piers += [a + (c - a) * k / n for k in range(n + 1)]
+    return sorted({round(s, 2) for s in piers if 0.0 < s < length})
+
+
 def viaduto_norte(m):
     v, b = VIADUCT, BRIDGE
     lights = LIGHTS.setdefault(VIADUCT_ID, [])
@@ -892,6 +975,7 @@ def viaduto_norte(m):
     cuts = [length * k / steps for k in range(steps + 1)]
     gauge = 1.668 + 0.07
     tt = v["truss_t"]
+    rail_end = viaduct_rail_end()
     for s0, s1 in zip(cuts, cuts[1:]):
         # The motorway: a concrete box girder with a wide deck slab, parapets, the
         # guardrail between the carriageways, edge lines.
@@ -904,7 +988,11 @@ def viaduto_norte(m):
                 ribbon("paint_white", s0, s1, s * edge - 0.08, s * edge + 0.08, 0.0, 0.02)
         ribbon("paint_silver", s0, s1, -0.3, 0.3, 0.0, 0.35)
         ribbon("paint_silver", s0, s1, -0.12, 0.12, 0.35, 0.8)
-        # The railway: a red Warren truss slung under the deck, its tracks and catenary.
+        # The railway, as far as it runs under the road: a red Warren truss slung under the deck,
+        # its tracks and catenary.
+        if s0 >= rail_end:
+            continue
+        s1 = min(s1, rail_end)
         for s in (-1, 1):
             ribbon("bridge_red", s0, s1, s * tt - 0.5, s * tt + 0.5, top_dy - 1.0, top_dy)
             ribbon("bridge_red", s0, s1, s * tt - 0.5, s * tt + 0.5, bottom_dy, bottom_dy + 1.0)
@@ -915,6 +1003,8 @@ def viaduto_norte(m):
                 ribbon("steel", s0, s1, x - 0.04, x + 0.04, rail_dy, rail_dy + 0.17)
             for h in (5.5, 6.6):
                 ribbon("iron", s0, s1, track - 0.03, track + 0.03, rail_dy + h, rail_dy + h + 0.06)
+    for track in (-2.1, 2.1):                         # the sleepers under both tracks (#988)
+        sleepers(m, lambda s_, a, track=track: p(s_, track + a, rail_dy + 0.02), 0.0, rail_end)
 
     for lane in (4.05, 7.5):
         for s in (-1, 1):
@@ -923,8 +1013,8 @@ def viaduto_norte(m):
                 ribbon("paint_white", d, d + 4.5, s * lane - 0.08, s * lane + 0.08, 0.0, 0.02)
                 d += 12.0
 
-    panels = max(1, round(length / v["panel"]))
-    nodes = [length * k / panels for k in range(panels + 1)]
+    panels = max(1, round(rail_end / v["panel"]))
+    nodes = [rail_end * k / panels for k in range(panels + 1)]
     for i, s_ in enumerate(nodes):
         for s in (-1, 1):
             m.beam("bridge_red", p(s_, s * tt, bottom_dy + 1.0), p(s_, s * tt, top_dy - 1.0), 0.4)
@@ -934,7 +1024,7 @@ def viaduto_norte(m):
         if i % 2 == 0:
             ribbon("bridge_red", s_ - 0.35, s_ + 0.35, -tt, tt, bottom_dy, bottom_dy + 0.8)
     d = 25.0
-    while d < length:
+    while d < rail_end:
         for s in (-1, 1):
             m.beam("paint_grey", p(d, s * 5.9, rail_dy), p(d, s * 5.9, rail_dy + 6.9), 0.22)
         m.beam("paint_grey", p(d, -5.9, rail_dy + 6.9), p(d, 5.9, rail_dy + 6.9), 0.22)
@@ -942,10 +1032,8 @@ def viaduto_norte(m):
 
     # Piers: twin concrete columns, tapering as they rise, either side of the railway truss
     # to under the deck slab, with a cross beam that carries the truss.
-    spans = max(2, round(length / v["span"]))
     ct = v["column_t"]
-    for k in range(1, spans):
-        sp = length * k / spans
+    for sp in viaduct_piers():
         for s in (-1, 1):
             base = [p(sp + ds * 3.0, s * ct + dt * 2.0, -6.0, True) for ds, dt in ((-1, -1), (-1, 1), (1, 1), (1, -1))]
             head = [p(sp + ds * 2.4, s * ct + dt * 1.5, yr(sp) - 1.0, True) for ds, dt in ((-1, -1), (-1, 1), (1, 1), (1, -1))]
@@ -992,11 +1080,6 @@ def viaduto(m):
 
 # Extra asset.toml tables per asset id, written after [lights].
 TABLES = {}
-
-
-def rows(points):
-    """A TOML list of number rows."""
-    return "[" + ", ".join("[" + ", ".join(num(v) for v in p) + "]" for p in points) + "]"
 
 
 def deck_table(name, line, **keys):
@@ -1100,18 +1183,22 @@ def viaduct_tables():
         return model(x, yr(s) + dy, z)
 
     # Points every 75 m or so along the curve (the Bezier pieces through them keep within a few
-    # centimetres of the drawn axis). The railway ends 15 m before the road lands on the hillside
-    # (it carries on to Campolide on a viaduct of its own), so its end and the road's are apart.
-    # Under the road there it would be some 9 m inside the hillside: the game cuts a deck's end
-    # back to where its line meets the map's terrain (StructureDeck.TrimToGround), so on a real
-    # map of Lisbon the railway ends at the ground, for a cutting or tunnel built on from it.
+    # centimetres of the drawn axis). The railway ends where it leaves the road's axis for
+    # Campolide (viaduct_rail_end), some 80 m before the road lands on the hillside, so its end
+    # and the road's are apart, and the railway OSM draws on from there joins it. Where its end
+    # is under the ground, the game cuts a deck's end back to where its line meets the map's
+    # terrain (StructureDeck.TrimToGround), for a cutting or tunnel built on from it.
     n = round(length / 75.0)
     road = [on_axis(length * k / n, 0.0) for k in range(n + 1)]
-    rail_end = length - 15.0
+    rail_end = viaduct_rail_end()
     rail = [on_axis(rail_end * k / n, -RAIL_UNDER_ROAD) for k in range(n + 1)]
     text = deck_table("motorway", road, **MOTORWAY) + "\n" + deck_table("railway", rail, **LINHA_DO_SUL)
 
-    # Solids: each pier (its twin columns and cross beam) as the box round it, and the abutment.
+    # Solids: each pier's two columns, one box each, and the abutment (#1112). A box round the
+    # whole pier, 23 m across, took in the 15 m between its columns, where streets pass under
+    # the viaduct: the cross beam that joins the columns is up under the railway truss, part of
+    # the deck. Each column's box is the one round its foot (3 m each way along the axis, 2 m
+    # across, where viaduto_norte draws it), in the model's axes, at viaduct_piers()'s places.
     def box(s, half_along, half_across, top):
         x, z, dx, dz = at(s)
         hx = abs(dz) * half_across + abs(dx) * half_along
@@ -1119,8 +1206,15 @@ def viaduct_tables():
         mx, _, mz = model(x, 0.0, z)
         return (mx, mz, hx, hz, top)
 
-    spans = max(2, round(length / v["span"]))
-    solids = [box(length * k / spans, 3.0, v["column_t"] + 2.0, yr(length * k / spans) - 1.0) for k in range(1, spans)]
+    def column(s, t, half_along, half_across, top):
+        x, z, hx, hz = viaduct_column(at, s, t, half_along, half_across)
+        mx, _, mz = model(x, 0.0, z)
+        return (mx, mz, hx, hz, top)
+
+    solids = []
+    for sp in viaduct_piers():
+        for side in (-1, 1):
+            solids.append(column(sp, side * v["column_t"], 3.0, 2.0, yr(sp) - 1.0))
     solids.append(box(length, 3.0, 13.0, yr(length) - 0.6))
     # The deck's underside (the railway truss's bottom chord) along the curve, every 30 m or so, to
     # 30 m short of where the road lands: there the deck is at the ground, and a road built on from
@@ -1166,20 +1260,6 @@ def hull(points):
 
     lower, upper = half(pts), half(reversed(pts))
     return lower[:-1] + upper[:-1]
-
-
-def poly_prism(m, mat, pts, y0, y1, grow=0.0):
-    """A convex polygon (x, z points) extruded from y0 to y1, its outline pushed out by `grow`."""
-    cx = sum(p[0] for p in pts) / len(pts)
-    cz = sum(p[1] for p in pts) / len(pts)
-    ring = []
-    for x, z in pts:
-        d = math.hypot(x - cx, z - cz)
-        ring.append((x + (x - cx) / d * grow, z + (z - cz) / d * grow) if d > 0 and grow else (x, z))
-    n = len(ring)
-    points = [(x, y0, z) for x, z in ring] + [(x, y1, z) for x, z in ring]
-    faces = [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
-    m.solid(mat, points, faces)
 
 
 def edge_box(m, mat, p, q, t0, t1, y0, y1, s0, s1, centre):
@@ -1727,6 +1807,8 @@ def ponte_luis_i(m):
             for r in (-1, 1):
                 x = track + r * 0.7175
                 m.box("steel", x - 0.06, x + 0.06, b["deck"] + 0.05, b["deck"] + 0.2, -half, half)
+    for track in (-2.0, 2.0):                                                   # the metro's sleepers (#988)
+        sleepers_z(m, track, b["deck"] + 0.07, -half, half)
     for track in (-2.0, 2.0):
         m.box("iron", track - 0.04, track + 0.04, b["deck"] + 5.0, b["deck"] + 5.1, -half, half)
     z = -half + 12.0
@@ -2100,6 +2182,7 @@ def ponte_de_sao_joao(m):
         m.box("concrete_light", -hw, hw, slab - 0.8, slab, c0, c1)
     m.box("gravel", -5.4, 5.4, slab, slab + 0.45, za, zb)
     for tx in (-2.0, 2.0):                                                  # two tracks, rails 1.668 m apart
+        sleepers_z(m, tx, slab + 0.47, za, zb)                              # on sleepers (#988)
         for r in (-1, 1):
             x = tx + r * 0.834
             m.box("steel", x - 0.07, x + 0.07, slab + 0.45, top, za, zb)

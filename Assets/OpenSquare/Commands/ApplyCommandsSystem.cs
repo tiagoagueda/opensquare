@@ -35,6 +35,10 @@ namespace OpenSquare.Commands
 
             SimClock clock = SystemAPI.GetSingleton<SimClock>();
             ulong tick = clock.Tick;
+
+            // A government loaded with a snapshot runs before the first command is checked (#1069 F58):
+            // not after this tick's commands, nor never while a shared pause runs only this system.
+            GovernanceSession.StartBeforeCommands(clock.CalendarMs, Multiplayer.MultiplayerRuntime.InSession);
             while (CommandQueue.TryDequeue(out ISimCommand command, out int issuer))
             {
                 // A player who dropped out of a live game acts no more until they return (issue #376):
@@ -100,6 +104,15 @@ namespace OpenSquare.Commands
                 else
                 foreach (string needed in CommandPermissions.AllFor(command, EntityManager))
                 {
+                    // No government running in a multiplayer game: a player's governed command is refused, the same
+                    // on every machine, rather than allowed to everyone (#1069 F58).
+                    if (!CommandPermissions.MayActUngoverned(issuer))
+                    {
+                        permission = needed;
+                        refusal = GovernanceText.Missing(needed);
+                        break;
+                    }
+
                     places ??= GovernanceSession.Current == null || issuer == GovernanceActors.Rules
                         ? new[] { GovernedPlace.CityWide }
                         : CommandPermissions.PlacesOf(command, EntityManager);
@@ -151,6 +164,15 @@ namespace OpenSquare.Commands
                     UnityEngine.Debug.LogException(e);
                     Applied?.Invoke(command, issuer, false);
                     continue;
+                }
+
+                try
+                {
+                    UndoLedger.Note(EntityManager, command, issuer);   // what its issuer may undo, on every machine (issue #1070)
+                }
+                catch (System.Exception e)
+                {
+                    UnityEngine.Debug.LogException(e);
                 }
 
                 CommandQueue.Record(tick, command, issuer);

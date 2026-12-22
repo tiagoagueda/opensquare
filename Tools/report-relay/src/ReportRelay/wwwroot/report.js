@@ -12,6 +12,7 @@
   const messages = {
     "rate-limited": "Too many reports from here. Try again in an hour.",
     "daily-cap": "Too many reports today. Try again tomorrow, or sign in to report it.",
+    "busy": "Many reports are being sent right now. Try again in a minute.",
     "proof": "The check before sending failed. Try again.",
     "too-large": "The report is too large. Try again without the file, or with a smaller one.",
     "attachment-type": "The file must be the game's log (text) or a saved city (.ossave).",

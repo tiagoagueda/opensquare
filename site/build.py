@@ -275,6 +275,18 @@ def alt_from_name(filename):
     return (words[:1].upper() + words[1:]) if words else "Screenshot of OpenSquare"
 
 
+def load_alts(path):
+    """site/media/screenshots/alts.txt, one "file.png|what it shows" a line (Tools/showcase/shoot.ps1
+    writes it with the pictures): the alt text of a screenshot, in place of one made from its name."""
+    alts = {}
+    if os.path.isfile(path):
+        for line in read(path).splitlines():
+            name, bar, alt = line.lstrip("\ufeff").partition("|")
+            if bar and name.strip() and alt.strip():
+                alts[name.strip()] = alt.strip()
+    return alts
+
+
 # Build -----------------------------------------------------------------------
 
 class Media:
@@ -349,11 +361,12 @@ def build(out, outreach_path, release_tag):
     shots_dir = os.path.join(SITE, "media", "screenshots")
     shots = []
     if os.path.isdir(shots_dir):
+        alts = load_alts(os.path.join(shots_dir, "alts.txt"))
         for f in sorted(os.listdir(shots_dir)):
             if f.lower().endswith(IMAGE_EXT) and is_real_file(os.path.join(shots_dir, f)):
                 os.makedirs(os.path.join(media.dir, "screenshots"), exist_ok=True)
                 shutil.copyfile(os.path.join(shots_dir, f), os.path.join(media.dir, "screenshots", f))
-                shots.append(("media/screenshots/" + f, alt_from_name(f)))
+                shots.append(("media/screenshots/" + f, alts.get(f) or alt_from_name(f)))
     shots_zip = None
     if shots:
         shots_zip = "media/opensquare-screenshots.zip"
@@ -431,8 +444,9 @@ def build(out, outreach_path, release_tag):
         '<p>Before sending, check that your wallet shows this address character for character. '
         'A payment sent to another address cannot be taken back.</p></div>'
         '</div>'
-        f'<p class="dim narrow">Both go to the project\'s maintainer. Buy Me a Coffee and the Bitcoin network take '
-        f'their own fees. More in <a href="{esc(links["funding"])}">FUNDING.md</a>.</p>')
+        f'<p class="dim narrow">Both go to the project\'s maintainer, for the servers, translation hosting and time '
+        f'to work on the game. Buy Me a Coffee and the Bitcoin network take their own fees. Nothing in the game is '
+        f'behind a donation. Thank you. More in <a href="{esc(links["funding"])}">FUNDING.md</a>.</p>')
     good_first = (f'<p>New here? Try a <a href="{esc(links["good_first_issues"])}">good first issue</a>.</p>'
                   if links.get("good_first_issues") else "")
     release = (f'<p>The latest release is <strong>{esc(release_tag)}</strong>.</p>' if release_tag else "")

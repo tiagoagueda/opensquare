@@ -97,7 +97,7 @@ namespace OpenSquare.Core.Roads
         /// </summary>
         public static RoadCostEstimate Build(CrossSection section, double metres)
         {
-            if (section?.Id == RailSections.GaugeChangerId)
+            if (RailSections.IsGaugeChanger(section))
             {
                 RoadCostEstimate changer = new RoadCostEstimate();
                 changer.Add(RoadCostItem.Railway, (long)Math.Round(RailSections.GaugeChangerCentsPerMetre * Math.Max(0.0, metres)));
@@ -121,7 +121,11 @@ namespace OpenSquare.Core.Roads
             return e;
         }
 
-        /// <summary>The price of rebuilding <paramref name="metres"/> of road from one cross-section to another.</summary>
+        /// <summary>
+        /// The price of rebuilding <paramref name="metres"/> of road from one cross-section to another. Track
+        /// given another gauge is laid anew (#1314): a street's tram track costs its full price and the paving
+        /// is opened as for changed lanes, a railway costs what new track of its kind does.
+        /// </summary>
         public static RoadCostEstimate Upgrade(CrossSection from, CrossSection to, double metres)
         {
             bool layoutChanged = from == null || to == null || from.Lanes.Count != to.Lanes.Count;
@@ -135,7 +139,13 @@ namespace OpenSquare.Core.Roads
                 layoutChanged = true;
             }
 
-            return RoadCostRules.Current.Upgrade(Quantities(from, metres), Quantities(to, metres), layoutChanged);
+            bool relaid = RailSections.ChangesGauge(from, to);
+            RoadCostQuantities was = Quantities(from, metres), becomes = Quantities(to, metres);
+            if (relaid) was.TramTrack = 0.0;
+            Rail.RailCrossSection rail = relaid ? RailSections.RailOf(to) : null;
+            RoadCostEstimate e = RoadCostRules.Current.Upgrade(was, becomes, layoutChanged || (relaid && rail == null));
+            if (rail != null) e.Add(RoadCostItem.Railway, (long)Math.Round(Rail.RailRules.Current.CostPerMetreCents(rail) * Math.Max(0.0, metres)));
+            return e;
         }
 
         /// <summary>What a railway's price adds to its track: the pipes and cables under it and its noise walls.</summary>
@@ -149,7 +159,7 @@ namespace OpenSquare.Core.Roads
 
         /// <summary>Who owns roads like this, or for a railway, lines of its kind (the ruleset's <c>networks.rail</c>).</summary>
         public static TransportOwner OwnerOf(CrossSection section) =>
-            section?.Id == RailSections.GaugeChangerId ? Rail.RailRules.Current.OwnerOf(Rail.RailKind.HighSpeed)
+            RailSections.IsGaugeChanger(section) ? Rail.RailRules.Current.OwnerOf(Rail.RailKind.HighSpeed)
             : RailSections.RailOf(section) is Rail.RailCrossSection rail
                 ? Rail.RailRules.Current.OwnerOf(rail.Kind)
                 : RoadCostRules.Current.OwnerOf(section?.Class ?? RoadClass.Local);
@@ -159,7 +169,7 @@ namespace OpenSquare.Core.Roads
 
         /// <summary>True for a railway's cross-section (track or a gauge changer), which the rail rules own and price.</summary>
         public static bool IsRail(CrossSection section) =>
-            section != null && (section.Id == RailSections.GaugeChangerId || RailSections.RailOf(section) != null);
+            section != null && (RailSections.IsGaugeChanger(section) || RailSections.RailOf(section) != null);
 
         /// <summary>
         /// The state's permission for this kind of way (issue #329): a

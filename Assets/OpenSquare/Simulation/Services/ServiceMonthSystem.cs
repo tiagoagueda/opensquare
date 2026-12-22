@@ -22,7 +22,8 @@ namespace OpenSquare.Simulation.Services
     /// services department's service level times each category's
     /// (<see cref="ServiceLevels"/>), as far as the economy's labour market
     /// filled their posts (<see cref="PostStaff"/>, issue #299), and shares their capacity out
-    /// between the homes (<see cref="ServiceCoverageMap.Assign"/>).</item>
+    /// between the homes (<see cref="ServiceCoverageMap.Assign"/>), and works out
+    /// the served shares the statistics read (<see cref="Core.Goals.ServedShareState"/>).</item>
     /// </list>
     /// </summary>
     [UpdateInGroup(typeof(PeopleSystemGroup))]
@@ -115,7 +116,7 @@ namespace OpenSquare.Simulation.Services
             var posts = new List<PublicPost>();
             foreach (ServiceBuilding b in ServiceBuildings.All(em))
             {
-                ServiceType type = ServiceRegistry.Current.Find(b.TypeKey);
+                ServiceType type = ServiceGrowth.Of(ServiceRegistry.Current.Find(b.TypeKey), b.Wings);
                 posts.Add(ServiceStaffing.Post(b.Id, b.Position.x, b.Position.y, type, b.Open, levels.StaffingBp(type?.CategoryId, levelBp)));
             }
 
@@ -193,13 +194,14 @@ namespace OpenSquare.Simulation.Services
                 foreach (Entity e in entities)
                 {
                     ServiceBuilding b = em.GetComponentData<ServiceBuilding>(e);
-                    ServiceType type = ServiceRegistry.Current.Find(b.TypeKey);
+                    ServiceType type = ServiceGrowth.Of(ServiceRegistry.Current.Find(b.TypeKey), b.Wings);
                     Staff(ref b, type, levels.StaffingBp(type?.CategoryId, levelBp), economy);
                     em.SetComponentData(e, b);
                 }
             }
 
-            ServiceCoverageMap map = ServiceCoverageMap.Assign(ServiceRegistry.Current, Sites(em), ServiceBuildings.Points(em), ServiceBuildings.Reach);
+            List<ServiceSite> sites = Sites(em);
+            ServiceCoverageMap map = ServiceCoverageMap.Assign(ServiceRegistry.Current, sites, ServiceBuildings.Points(em), ServiceBuildings.Reach);
             using (EntityQuery q = em.CreateEntityQuery(typeof(ServiceBuilding)))
             using (NativeArray<Entity> entities = q.ToEntityArray(Allocator.Temp))
             {
@@ -212,6 +214,8 @@ namespace OpenSquare.Simulation.Services
             }
 
             ServiceBuildings.SetCoverage(em, map);
+            // The served shares the rules and challenges read (#651): one pass over the same homes per category.
+            Core.Goals.ServedShareState.Of(em).Remember(map, sites);
             return map;
         }
 

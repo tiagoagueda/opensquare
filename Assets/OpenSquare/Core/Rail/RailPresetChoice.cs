@@ -5,7 +5,8 @@ namespace OpenSquare.Core.Rail
 {
     /// <summary>
     /// The railway preset a player is choosing, one axis at a time: kind,
-    /// tracks, electrification, power system and gauge. Words can come in any
+    /// tracks, electrification, power system, gauge and running gear (steel, or
+    /// rubber-tyred metro, #1189). Words can come in any
     /// order ("heavy quad overhead 15kV iberian"), so a pictogram picker and
     /// the console share it. Choosing is local to this computer; laying track
     /// goes through the command queue.
@@ -19,9 +20,16 @@ namespace OpenSquare.Core.Rail
         /// <summary>The power system, or none for the kind's own.</summary>
         public PowerSystem Power;
 
-        /// <summary>The gauge, or 0 for the kind's own; a second gauge makes the track dual gauge.</summary>
-        public int GaugeMm;
+        /// <summary>The gauge, or <see cref="TrackGauges.Unset"/> for the kind's own; a second gauge makes the track dual gauge.</summary>
+        public int GaugeMm = TrackGauges.Unset;
         public int SecondGaugeMm;
+
+        /// <summary>
+        /// Track equipped for rubber-tyred trains (#1189): rolling tracks and guide bars
+        /// beside the rails. Only where the rules offer it (<see cref="RailPresets.OffersRubberTyred"/>);
+        /// elsewhere the track is plain.
+        /// </summary>
+        public bool RubberTyred;
 
         /// <summary>A preset picked by id (a package's, say); cleared when an axis changes.</summary>
         public string PresetId;
@@ -35,6 +43,7 @@ namespace OpenSquare.Core.Rail
             Power = section.Power;
             GaugeMm = section.GaugeMm;
             SecondGaugeMm = section.SecondGaugeMm;
+            RubberTyred = section.RubberTyred;
             PresetId = RailPresets.IsPackaged(section.Id) ? section.Id : null;
         }
 
@@ -61,7 +70,7 @@ namespace OpenSquare.Core.Rail
                 }
             }
 
-            return RailPresets.Compose(Kind, Tracks, Electrification, rules, GaugeMm, SecondGaugeMm, power);
+            return RailPresets.Compose(Kind, Tracks, Electrification, rules, GaugeMm, SecondGaugeMm, power, rubberTyred: RubberTyred);
         }
 
         /// <summary>
@@ -69,7 +78,8 @@ namespace OpenSquare.Core.Rail
         /// tracks ("quad", "2"), an electrification ("none", "overhead",
         /// "third"), a power system ("15kV", "3kV DC", "25kV 50Hz"), a gauge
         /// ("iberian", "1000mm"), "dual" (dual gauge with the rules' first pair
-        /// for the gauge chosen), "single-gauge", or a preset id. Returns the
+        /// for the gauge chosen), "single-gauge", "central" (light rail with a central guide
+        /// rail, #1283), "rubber" (track for rubber-tyred trains, #1189) or "steel" (plain track), or a preset id. Returns the
         /// first word not understood, or null.
         /// </summary>
         public string Apply(IReadOnlyList<string> words, RailRules rules)
@@ -92,9 +102,10 @@ namespace OpenSquare.Core.Rail
                 if (RailKindExtensions.TryParse(w, out RailKind kind))
                 {
                     // A gauge the new kind is not built to gives way to the kind's own.
-                    if (kind != Kind && GaugeMm > 0 && !RailPresets.GaugeOptions(kind, rules).Contains((GaugeMm, SecondGaugeMm)))
+                    if (kind != Kind && TrackGauges.IsSet(GaugeMm) && !RailPresets.GaugeOptions(kind, rules).Contains((GaugeMm, SecondGaugeMm)))
                     {
-                        GaugeMm = SecondGaugeMm = 0;
+                        GaugeMm = TrackGauges.Unset;
+                        SecondGaugeMm = 0;
                     }
 
                     Kind = kind;
@@ -107,6 +118,11 @@ namespace OpenSquare.Core.Rail
                 {
                     Electrification = e;
                 }
+                else if (IsCentralRailWord(w))
+                {
+                    GaugeMm = CentralRail.GaugeMm; // #1283: light rail for guided trams
+                    SecondGaugeMm = 0;
+                }
                 else if (rules.TryParseGauge(w, out int gauge))
                 {
                     GaugeMm = gauge;
@@ -114,7 +130,7 @@ namespace OpenSquare.Core.Rail
                 }
                 else if (w.ToLowerInvariant() == "dual")
                 {
-                    int own = GaugeMm > 0 ? GaugeMm : rules.Kind(Kind).GaugeMm;
+                    int own = TrackGauges.Or(GaugeMm, rules.Kind(Kind).GaugeMm);
                     SecondGaugeMm = 0;
                     foreach ((int first, int second) in rules.DualGauges)
                     {
@@ -135,6 +151,14 @@ namespace OpenSquare.Core.Rail
                 {
                     SecondGaugeMm = 0;
                 }
+                else if (IsRubberWord(w))
+                {
+                    RubberTyred = true;
+                }
+                else if (w.ToLowerInvariant() == "steel")
+                {
+                    RubberTyred = false;
+                }
                 else if (TryPower(words, ref i, out PowerSystem power))
                 {
                     Power = power;
@@ -150,6 +174,26 @@ namespace OpenSquare.Core.Rail
             }
 
             return null;
+        }
+
+        /// <summary>The words that ask for light rail with a central guide rail (#1283), as <c>road gauge</c> takes them.</summary>
+        static bool IsCentralRailWord(string w)
+        {
+            switch (w.ToLowerInvariant())
+            {
+                case CentralRail.Word: case "central-rail": case "guided": return true;
+                default: return false;
+            }
+        }
+
+        /// <summary>The words that ask for track equipped for rubber-tyred trains (#1189).</summary>
+        static bool IsRubberWord(string w)
+        {
+            switch (w.ToLowerInvariant())
+            {
+                case RailPresets.RubberWord: case "rubber-tyred": case "rubber-tired": case "tyres": case "tires": case "pneumatic": return true;
+                default: return false;
+            }
         }
 
         /// <summary>A power system in one word ("15kV", "750V-DC") or two ("3kV DC", "25kV 50Hz").</summary>
@@ -189,10 +233,11 @@ namespace OpenSquare.Core.Rail
         /// The id of the built preset like <paramref name="current"/> with the
         /// axes given changed, or null when the rules do not offer the kind
         /// that. A change of electrification keeps the power system if the new
-        /// one has it, else takes the kind's own.
+        /// one has it, else takes the kind's own. Track for rubber-tyred trains
+        /// (#1189) stays so while the rules offer it, and plain track otherwise.
         /// </summary>
         public static string With(RailCrossSection current, RailRules rules, int? tracks = null, Electrification? electrification = null,
-            PowerSystem? power = null, (int gauge, int second)? gauge = null)
+            PowerSystem? power = null, (int gauge, int second)? gauge = null, bool? rubberTyred = null)
         {
             if (current == null || rules == null)
             {
@@ -232,8 +277,22 @@ namespace OpenSquare.Core.Rail
                 (main, second) = (k.GaugeMm, 0);
             }
 
+            if (CentralRail.Is(main) && !RailPresets.CentralRailForm(kind, e, second))
+            {
+                // No central guide rail with a conductor rail (#1283).
+                if (gauge.HasValue) return null;
+                (main, second) = (k.GaugeMm, 0);
+            }
+
             string rack = kind == RailKind.Rack && rules.RackSystems.Count > 0 ? current.RackSystem ?? rules.RackSystems[0].Key : null;
-            string id = RailPresets.IdOf(kind, n, e, p, RailPresets.GaugeWord(main, second, rules), rack);
+            bool rubber = rubberTyred ?? current.RubberTyred;
+            if (rubber && !RailPresets.OffersRubberTyred(kind, e, rules, second))
+            {
+                if (rubberTyred == true) return null;
+                rubber = false;
+            }
+
+            string id = RailPresets.IdOf(kind, n, e, p, RailPresets.GaugeWord(main, second, rules), rack, rubber);
             return RailPresets.Get(id) == null ? null : id;
         }
 
@@ -263,6 +322,33 @@ namespace OpenSquare.Core.Rail
             foreach (RailKind kind in (RailKind[])Enum.GetValues(typeof(RailKind)))
             {
                 foreach ((int gauge, int second) option in RailPresets.GaugeOptions(kind, rules))
+                {
+                    if (!result.Contains(option)) result.Add(option);
+                }
+            }
+
+            result.Sort((a, b) =>
+            {
+                int c = (a.second > 0).CompareTo(b.second > 0);
+                if (c != 0) return c;
+                c = a.gauge.CompareTo(b.gauge);
+                return c != 0 ? c : a.second.CompareTo(b.second);
+            });
+            return result;
+        }
+
+        /// <summary>
+        /// Every gauge (and dual pair) any kind is offered by these rules or by them in any of their regions
+        /// (#1151), in <see cref="Gauges"/>' order: the picker's gauge buttons, made once, each shown only
+        /// where the rules in force offer the railway in hand its gauge.
+        /// </summary>
+        public static List<(int gauge, int second)> GaugesAnywhere(RailRules rules)
+        {
+            List<(int gauge, int second)> result = Gauges(rules);
+            foreach (GaugeRegion region in rules.Regions)
+            {
+                if (region.Countries.Length == 0) continue;
+                foreach ((int gauge, int second) option in Gauges(rules.ForCountry(region.Countries[0])))
                 {
                     if (!result.Contains(option)) result.Add(option);
                 }

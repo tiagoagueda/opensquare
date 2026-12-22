@@ -389,6 +389,8 @@ namespace OpenSquare.Simulation.Traffic
                 m_Waiting[i] = new List<int>();
             }
 
+            FindSharedStretches(); // lanes on one path past a tram stop (#1286): TrafficSim.SharedStretches.cs
+            FindTapers(); // lanes that bend round a tram stop (#1322): TrafficSim.Tapers.cs
             SetDetail(DetailMode.Everything, default);
             KeepCarTable(); // with car following in Burst: TrafficSim.Burst.cs
         }
@@ -485,7 +487,7 @@ namespace OpenSquare.Simulation.Traffic
         {
             Stats.TripsAdded++;
             profile ??= AgentProfile.For(mode);
-            Route route = m_Pathfinder.Find(mode, profile.MaxSpeed, startLane, startDist, endLane, endDist, null, profile.LaneFilter,
+            Route route = m_Pathfinder.Find(mode, profile.MaxSpeed, startLane, startDist, endLane, endDist, profile.BannedTurns, profile.LaneFilter,
                 profile.ClassFor(mode), profile.RoadClassCost);
             if (route == null)
             {
@@ -575,6 +577,11 @@ namespace OpenSquare.Simulation.Traffic
             m_JamSearchesLeft = JamSearchesPerTick;
             m_OutsideFlows.Advance(tick); // the summed flows beyond the municipality forget what is an hour old
             SpawnPending();
+            if (m_RouteQueue.Count > 0)
+            {
+                SearchWaitingRoutes(); // routes put off after a road edit (#1012): TrafficSim.RouteQueue.cs
+            }
+
             EndPart(TrafficStepPart.Spawning);
             RunEvents();
             EndPart(TrafficStepPart.Events);
@@ -592,6 +599,7 @@ namespace OpenSquare.Simulation.Traffic
                 }
             }
 
+            FollowTramBlocks(); // trams held apart on single track (#1259, #1263): TrafficSim.TramBlocks.cs
             EndPart(TrafficStepPart.Requests);
             AdmitAll();
             EndPart(TrafficStepPart.Admission);
@@ -682,8 +690,15 @@ namespace OpenSquare.Simulation.Traffic
         public void GetPoseBehind(TrafficAgent agent, float back, out float3 position, out float3 direction) =>
             PoseBehind(agent, CurrentDistance(agent), back, out position, out direction);
 
+        /// <summary>As <see cref="GetPoseBehind(TrafficAgent, float, out float3, out float3)"/>, with the lane or turn it is on (#1329: whether that lies on the ground).</summary>
+        public void GetPoseBehind(TrafficAgent agent, float back, out float3 position, out float3 direction, out int traversable) =>
+            PoseBehind(agent, CurrentDistance(agent), back, out position, out direction, out traversable);
+
         /// <summary><see cref="GetPoseBehind"/> from a front <paramref name="front"/> metres along the current step.</summary>
-        void PoseBehind(TrafficAgent agent, float front, float back, out float3 position, out float3 direction)
+        void PoseBehind(TrafficAgent agent, float front, float back, out float3 position, out float3 direction) =>
+            PoseBehind(agent, front, back, out position, out direction, out _);
+
+        void PoseBehind(TrafficAgent agent, float front, float back, out float3 position, out float3 direction, out int traversable)
         {
             int step = agent.Step;
             float d = front - back;
@@ -694,6 +709,7 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             RouteStep s = agent.Route.Steps[step];
+            traversable = s.Traversable;
             Polyline path = m_Network.PathOf(s.Traversable);
             d = math.clamp(d, 0f, path.Length);
             if (s.Forward)
@@ -714,14 +730,16 @@ namespace OpenSquare.Simulation.Traffic
         /// Traffic on a rebuilt network after the roads changed. Lanes are matched by
         /// <see cref="Lane.RoadId"/> (the road lane's stable key); every agent keeps its
         /// id, its place (scaled to the new lane length; agents inside a junction move
-        /// to the start of the lane they were turning into) and its destination, and
-        /// gets a new route. Agents whose lane or destination is gone, or that have no
-        /// way left, are dropped (<see cref="TrafficStats.EditRemovals"/>). Junction
-        /// requests start over.
+        /// to the start of the lane they were turning into) and its destination. It keeps
+        /// the rest of its route when every lane and turn of it is still there and open to
+        /// it (#1012: <see cref="KeptRoute"/>), so an edit costs path searches only for the
+        /// agents whose way it touched; the others get a new route. Agents whose lane or
+        /// destination is gone, or that have no way left, are dropped
+        /// (<see cref="TrafficStats.EditRemovals"/>). Junction requests start over.
         /// </summary>
         public static TrafficSim Rebuild(TrafficSim old, TrafficNetwork network)
         {
-            var sim = new TrafficSim(network) { Tick = old.Tick, Stats = old.Stats, Gridlocks = old.Gridlocks };
+            var sim = new TrafficSim(network) { Tick = old.Tick, Stats = old.Stats, Gridlocks = old.Gridlocks, KeepRoutesOnEdit = old.KeepRoutesOnEdit };
             sim.SetWeather(old.WeatherSpeedFactor, old.WeatherHeadwayFactor);
             sim.CarryEmergencyFrom(old); // TrafficSim.Emergency.cs
             sim.Views.CopyFrom(old.Views);
@@ -735,9 +753,14 @@ namespace OpenSquare.Simulation.Traffic
                 byKey.TryAdd(lane.RoadId, lane.Id);
             }
 
+            // Keys more than one lane has, before or after (lanes not built from roads): they cannot say which lane is which, so routes on them are searched again.
+            HashSet<long> sharedKeys = SharedKeys(old.m_Network);
+            sharedKeys.UnionWith(SharedKeys(network));
+
             // Level crossings with their barriers down and movable bridges barred stay so (#540): the
             // trains' service and the bridges set them again only after this traffic's first step.
             sim.CarryBarriersFrom(old, byKey);
+            sim.CarryHoldsFrom(old, byKey, sharedKeys); // and so do traffic behind a tram at its stop and turns at danger (#1289): TrafficSim.HoldState.cs
 
             // Lanes that are still there keep their measured speeds, before anyone looks for a new route.
             sim.Congestion.CarryFrom(old.Congestion, l => byKey.TryGetValue(old.m_Network.Lanes[l].RoadId, out int n) ? n : -1);
@@ -767,6 +790,11 @@ namespace OpenSquare.Simulation.Traffic
                 return true;
             }
 
+            // Agents waiting for a route since an edit before (#1012): those still waiting keep their place in the queue.
+            HashSet<int> oldQueue = old.m_RouteQueue.Count > 0 ? new HashSet<int>(old.m_RouteQueue) : null;
+            var stillWaiting = new HashSet<int>();
+            var newlyWaiting = new List<int>();
+
             // Kept agents only, in id order; forgotten ones stay forgotten (TrafficSim.Agents.cs).
             foreach (TrafficAgent previous in old.m_Agents.KeptAgents())
             {
@@ -791,13 +819,15 @@ namespace OpenSquare.Simulation.Traffic
                     continue;
                 }
 
-                // Where it is now, in lane coordinates (from the lane's start).
+                // Where it is now, in lane coordinates (from the lane's start), and the step of its route it is on.
                 RouteStep at = previous.Spawned ? previous.CurrentStep : previous.Route.Steps[0];
                 int laneId;
                 float along;
+                int fromStep = previous.Spawned ? previous.Step : 0;
                 if (old.m_Network.IsTurnTraversable(at.Traversable))
                 {
-                    RouteStep next = previous.Route.Steps[previous.Step + 1];
+                    fromStep = previous.Step + 1;
+                    RouteStep next = previous.Route.Steps[fromStep];
                     laneId = next.Traversable;
                     along = next.Forward ? 0f : old.m_Network.Lanes[laneId].Length;
                 }
@@ -811,8 +841,35 @@ namespace OpenSquare.Simulation.Traffic
                 Route route = null;
                 if (Map(laneId, along, out int startLane, out float startDist) && Map(previous.EndLane, previous.EndDistance, out int endLane, out float endDist))
                 {
-                    route = sim.m_Pathfinder.Find(previous.Mode, previous.Profile.MaxSpeed, startLane, startDist, endLane, endDist, null, previous.Profile.LaneFilter,
-                        previous.Profile.ClassFor(previous.Mode), previous.Profile.RoadClassCost);
+                    // The rest of its route, if every lane and turn of it is still there and open to it (#1012); a new search only if not.
+                    // One still waiting for its search after an edit before has only the start of its way: it waits on.
+                    bool waiting = old.m_RouteQueue.Count > 0 && oldQueue.Contains(previous.Id);
+                    route = old.KeepRoutesOnEdit && !waiting
+                        ? sim.KeptRoute(old, previous, fromStep, startLane, startDist, endLane, endDist, byKey, sharedKeys)
+                        : null;
+                    // Past the searches an edit makes at once, one on its way carries on along what is left of its
+                    // route and waits its turn for a search in the ticks after (#1012, TrafficSim.RouteQueue.cs).
+                    Route start = route == null && old.KeepRoutesOnEdit && previous.Spawned && WaitsForSearch(previous.Mode) &&
+                                  sim.m_EditSearched.Count >= EditSearchesAtOnce
+                        ? sim.KeptRoute(old, previous, fromStep, startLane, startDist, endLane, endDist, byKey, sharedKeys, prefix: true)
+                        : null;
+                    if (route != null)
+                    {
+                        sim.EditRoutesKept++;
+                    }
+                    else if (start != null)
+                    {
+                        route = start;
+                        if (waiting) stillWaiting.Add(previous.Id);
+                        else newlyWaiting.Add(previous.Id);
+                    }
+                    else
+                    {
+                        route = sim.m_Pathfinder.Find(previous.Mode, previous.Profile.MaxSpeed, startLane, startDist, endLane, endDist, previous.Profile.BannedTurns, previous.Profile.LaneFilter,
+                            previous.Profile.ClassFor(previous.Mode), previous.Profile.RoadClassCost);
+                        sim.m_EditSearched.Add(previous.Id);
+                    }
+
                     agent.EndLane = endLane;
                     agent.EndDistance = endDist;
                 }
@@ -835,11 +892,240 @@ namespace OpenSquare.Simulation.Traffic
                 }
             }
 
+            // The queue: those that waited before, in their order, then the new ones, in id order.
+            foreach (int id in old.m_RouteQueue)
+            {
+                if (stillWaiting.Contains(id))
+                {
+                    sim.m_RouteQueue.Add(id);
+                }
+            }
+
+            sim.m_RouteQueue.AddRange(newlyWaiting);
             sim.m_Agents.SetCount(old.m_Agents.Count);
             sim.QueueFinishedKept();
             sim.m_Active.RemoveAll(id => !sim.m_Agents[id].Spawned); // put back on a lane beyond the municipality: handed over
             sim.CarryIncidentsFrom(old); // vehicles stopped by incidents stay stopped (TrafficSim.Incidents.cs, #580)
+            sim.CarryParkedTramsFrom(old, byKey); // trams standing at stops on single track keep it (TrafficSim.TramBlocks.cs, #1259)
+            sim.CarryTramPointsFrom(old, byKey); // tram points lie as they did (TrafficSim.TramSignals.cs, #1295)
             return sim;
+        }
+
+        /// <summary>
+        /// Whether a road edit keeps the routes it did not touch (#1012, the game's way). False gives
+        /// every agent a new search, as before, for the benchmarks to compare. Carried to the traffic
+        /// <see cref="Rebuild"/> makes; the same on every machine, since nothing but a test sets it.
+        /// </summary>
+        public bool KeepRoutesOnEdit { get; set; } = true;
+
+        /// <summary>When made by <see cref="Rebuild"/>: the agents that kept the rest of their route, and those that needed a new search.</summary>
+        public int EditRoutesKept { get; private set; }
+
+        /// <inheritdoc cref="EditRoutesKept"/>
+        public int EditRouteSearches => m_EditSearched.Count;
+
+        /// <summary>When made by <see cref="Rebuild"/>: the ids of the agents that needed a new search, in id order (for tests).</summary>
+        public IReadOnlyList<int> EditSearched => m_EditSearched;
+
+        readonly List<int> m_EditSearched = new();
+
+        /// <summary>A kept route whose end is this little behind the agent on its own lane ends where the agent is (#1012).</summary>
+        const float EndSlackMetres = 0.5f;
+
+        /// <summary>Road keys (<see cref="Lane.RoadId"/>) more than one lane of the network has.</summary>
+        static HashSet<long> SharedKeys(TrafficNetwork network)
+        {
+            var seen = new HashSet<long>();
+            var shared = new HashSet<long>();
+            foreach (Lane lane in network.Lanes)
+            {
+                if (!seen.Add(lane.RoadId))
+                {
+                    shared.Add(lane.RoadId);
+                }
+            }
+
+            return shared;
+        }
+
+        /// <summary>The lane of this traffic with the old lane's key and kind, or -1 (gone, or its key is not one lane's).</summary>
+        int SameLane(TrafficNetwork before, int oldLane, Dictionary<long, int> byKey, HashSet<long> sharedKeys)
+        {
+            Lane was = before.Lanes[oldLane];
+            return !sharedKeys.Contains(was.RoadId) && byKey.TryGetValue(was.RoadId, out int lane) && m_Network.Lanes[lane].Kind == was.Kind ? lane : -1;
+        }
+
+        /// <summary>The turn of this traffic between the same lanes, at the same ends and of the same kind as an old one, or -1.</summary>
+        int SameTurn(TrafficNetwork before, Turn was, Dictionary<long, int> byKey, HashSet<long> sharedKeys)
+        {
+            int from = SameLane(before, was.FromLane, byKey, sharedKeys);
+            int to = SameLane(before, was.ToLane, byKey, sharedKeys);
+            if (from < 0 || to < 0)
+            {
+                return -1;
+            }
+
+            Lane lane = m_Network.Lanes[from];
+            IReadOnlyList<int> turns = was.FromLaneEnd ? lane.TurnsAtEnd : lane.TurnsAtStart;
+            for (int i = 0; i < turns.Count; i++)
+            {
+                Turn turn = m_Network.Turns[turns[i]];
+                if (turn.FromLane == from && turn.ToLane == to && turn.FromLaneEnd == was.FromLaneEnd && turn.ToLaneStart == was.ToLaneStart &&
+                    turn.Kind == was.Kind)
+                {
+                    return turn.Id;
+                }
+            }
+
+            return -1;
+        }
+
+        /// <summary>
+        /// After a road edit (#1012): the rest of an agent's old route, from step <paramref name="from"/>
+        /// (a lane), on this traffic's lanes and turns, or null when any of them is gone or no longer
+        /// open to it, so it needs a new search. Each lane is matched by its key and kind, each turn
+        /// by its lanes, ends and kind; the lanes and turns must take the agent's mode and vehicle
+        /// class, its lane filter and the water on them as a search would, and lead one into the next
+        /// (vehicles by changing lanes where the route did, unless they could not already: one that
+        /// overtook onto a lane beside its way stays as it was). It keeps the way it had, even where the
+        /// edit opened a quicker one: the reroutes round jams find those. Reads only the two networks
+        /// and the agent, so every machine keeps the same routes.
+        /// <para>With <paramref name="prefix"/> (#1012, a search put off to a later tick): as much of it as is
+        /// still there, up to the end of the last lane before the first step gone, as long as that is at
+        /// least the next junction and the lane beyond; null otherwise.</para>
+        /// </summary>
+        Route KeptRoute(TrafficSim old, TrafficAgent agent, int from, int startLane, float startDist, int endLane, float endDist,
+            Dictionary<long, int> byKey, HashSet<long> sharedKeys, bool prefix = false)
+        {
+            TrafficNetwork before = old.m_Network;
+            List<RouteStep> steps = agent.Route?.Steps;
+            if (steps == null || from < 0 || from >= steps.Count || before.IsTurnTraversable(steps[from].Traversable))
+            {
+                return null;
+            }
+
+            TravelMode mode = agent.Mode;
+            VehicleClasses vehicle = agent.Profile.ClassFor(mode);
+            Func<Lane, bool> laneOk = agent.Profile.LaneFilter;
+            bool wet = m_Network.IsWet;
+            var kept = new Route();
+            int lastLane = -1; // the lane step before, on this traffic
+            int oldLastLane = -1; // and on the old one
+            int intoLane = -1; // the lane the turn just before leads onto, or -1 after a lane
+            for (int s = from; s < steps.Count; s++)
+            {
+                RouteStep step = steps[s];
+                if (before.IsTurnTraversable(step.Traversable))
+                {
+                    Turn was = before.Turns[before.TurnOf(step.Traversable)];
+                    int turnId = SameTurn(before, was, byKey, sharedKeys);
+                    if (turnId < 0 || lastLane < 0 || intoLane >= 0 || !m_Network.Allows(m_Network.Turns[turnId], mode, vehicle))
+                    {
+                        if (prefix) break;
+                        return null;
+                    }
+
+                    Turn turn = m_Network.Turns[turnId];
+                    int trav = m_Network.TurnTraversable(turnId);
+                    int leaves = step.Forward ? turn.FromLane : turn.ToLane;
+                    if (wet && m_Network.IsFloodedFor(trav, mode))
+                    {
+                        if (prefix) break;
+                        return null;
+                    }
+
+                    // A vehicle may be on a lane beside the one its next turn leaves from (it overtook, or changed
+                    // lanes and means to change back): the edit must not take away a way across it had.
+                    if (leaves != lastLane && m_Network.ChangeToward(lastLane, leaves, mode, vehicle) < 0)
+                    {
+                        int oldLeaves = step.Forward ? was.FromLane : was.ToLane;
+                        if (before.ChangeToward(oldLastLane, oldLeaves, mode, vehicle) >= 0)
+                        {
+                            if (prefix) break;
+                            return null;
+                        }
+                    }
+
+                    kept.Steps.Add(new RouteStep(trav, step.Forward));
+                    intoLane = step.Forward ? turn.ToLane : turn.FromLane;
+                    continue;
+                }
+
+                int laneId = SameLane(before, step.Traversable, byKey, sharedKeys);
+                if (laneId < 0 || laneId != (s == from ? startLane : intoLane))
+                {
+                    if (prefix && s != from) break;
+                    return null;
+                }
+
+                // The lane it is on needs only to take its mode (one may drive off a lane closed to it); the others as a search has them.
+                Lane lane = m_Network.Lanes[laneId];
+                bool open = s == from
+                    ? TrafficNetwork.Allows(lane, mode)
+                    : TrafficNetwork.Allows(lane, mode, vehicle) && !(wet && m_Network.IsFloodedFor(laneId, mode));
+                if (!open || laneOk != null && !laneOk(lane))
+                {
+                    if (prefix && s != from) break;
+                    return null;
+                }
+
+                kept.Steps.Add(new RouteStep(m_Network.LaneTraversable(laneId), step.Forward));
+                lastLane = laneId;
+                oldLastLane = step.Traversable;
+                intoLane = -1;
+            }
+
+            if (prefix)
+            {
+                if (intoLane >= 0)
+                {
+                    kept.Steps.RemoveAt(kept.Steps.Count - 1); // a turn with its lane gone: up to the junction
+                }
+
+                if (kept.Steps.Count < 3)
+                {
+                    return null;
+                }
+
+                kept.StartOffset = kept.Steps[0].Forward ? startDist : m_Network.Lanes[startLane].Length - startDist;
+                kept.EndOffset = m_Network.Lanes[lastLane].Length;
+                kept.Seconds = m_Pathfinder.SecondsAhead(mode, agent.Profile.MaxSpeed, kept, 0, kept.StartOffset, vehicle);
+                return kept;
+            }
+
+            if (intoLane >= 0)
+            {
+                return null;
+            }
+
+            RouteStep first = kept.Steps[0];
+            RouteStep last = kept.Steps[kept.Steps.Count - 1];
+            kept.StartOffset = first.Forward ? startDist : m_Network.Lanes[startLane].Length - startDist;
+            if (lastLane == endLane)
+            {
+                kept.EndOffset = last.Forward ? endDist : m_Network.Lanes[endLane].Length - endDist;
+            }
+            else
+            {
+                // A vehicle that changed onto a lane beside its destination's ends its trip there: the same share along it.
+                float oldLength = before.Lanes[oldLastLane].Length;
+                float length = m_Network.Lanes[lastLane].Length;
+                kept.EndOffset = oldLength > 0f ? math.clamp(agent.Route.EndOffset / oldLength * length, 0f, length) : 0f;
+            }
+
+            if (kept.Steps.Count == 1 && kept.EndOffset < kept.StartOffset)
+            {
+                // Its end is behind it on its own lane. By a hair, from scaling (one at its end, about to arrive): it is there.
+                if (kept.StartOffset - kept.EndOffset > EndSlackMetres)
+                {
+                    return null;
+                }
+
+                kept.StartOffset = kept.EndOffset;
+            }
+
+            kept.Seconds = m_Pathfinder.SecondsAhead(mode, agent.Profile.MaxSpeed, kept, 0, kept.StartOffset, vehicle);
+            return kept;
         }
 
         /// <summary>Puts an agent on its route's first step without checking for room (after a road edit).</summary>
@@ -953,6 +1239,11 @@ namespace OpenSquare.Simulation.Traffic
                     return false; // would appear on top of a vehicle coming off the junction (TrafficSim.Collisions.cs)
                 }
 
+                if (!ClearOnStretch(agent, trav, d))
+                {
+                    return false; // a vehicle of a lane on the same path past a tram stop is there (#1286)
+                }
+
                 m_Reserved[trav] += footprint;
             }
 
@@ -1012,8 +1303,8 @@ namespace OpenSquare.Simulation.Traffic
             int trav = agent.CurrentStep.Traversable;
             agent.EnterTick = Tick;
             agent.EnterDistance = distance;
-            agent.Speed = FreeSpeed(agent, trav);
-            float target = Target(agent);
+            agent.Speed = FreeRunSpeed(agent, trav, distance, FreeSpeedHere(agent, trav)); // braking for what comes next: TrafficSim.TrainBraking.cs
+            float target = RunTarget(agent); // short of a tram at its stop (#1287): TrafficSim.StopHolds.cs
             int ticks = (int)math.ceil(math.max(0f, target - distance) / agent.Speed / Dt);
             agent.FreeExitTick = Tick + (ulong)math.max(ticks, 1);
             agent.Queued = false;
@@ -1163,6 +1454,7 @@ namespace OpenSquare.Simulation.Traffic
         {
             agent.Finished = true;
             agent.EventGeneration++;
+            TramTripEnded(agent); // its single-track holds (#1259): TrafficSim.TramBlocks.cs
             NoteFinished(agent); // forgotten an hour on: TrafficSim.Agents.cs
             TripEnded?.Invoke(agent);
         }
@@ -1235,6 +1527,18 @@ namespace OpenSquare.Simulation.Traffic
         {
             agent.Queued = true;
             agent.LastProgressTick = Tick;
+            if (IsRunHeld(agent, out _))
+            {
+                agent.Speed = 0f;
+                return; // behind a tram at its stop, or behind others there; it runs on when the lane is let go (#1287)
+            }
+
+            // At the end of what is left of its way after a road edit: its route from here (#1012), or it is gone.
+            if (agent.OnLastStep && TakeWaitingRoute(agent) && agent.Finished)
+            {
+                return;
+            }
+
             if (agent.OnLastStep)
             {
                 // Vehicles park at their destination even if others are queued ahead of it.
@@ -1281,7 +1585,7 @@ namespace OpenSquare.Simulation.Traffic
 
         float FreeDistance(TrafficAgent agent)
         {
-            float target = Target(agent);
+            float target = RunTarget(agent);
             if (agent.Queued || Tick >= agent.FreeExitTick)
             {
                 return target;
@@ -1294,8 +1598,11 @@ namespace OpenSquare.Simulation.Traffic
         float Target(TrafficAgent agent) =>
             agent.OnLastStep ? agent.Route.EndOffset : LengthOf(agent.CurrentStep.Traversable);
 
+        // A train keeps to its braking for lower speeds ahead (#1002): TrafficSim.TrainBraking.cs.
+        float FreeSpeed(TrafficAgent agent, int trav) => BrakeAhead(agent, trav, FreeSpeedHere(agent, trav));
+
         // The city-wide weather, then the snow on this lane (RoadSnow, ploughed or not), then its road's wear (RoadWear).
-        float FreeSpeed(TrafficAgent agent, int trav) => EmergencySpeedCap(agent, trav, // through red with care: TrafficSim.Emergency.cs
+        float FreeSpeedHere(TrafficAgent agent, int trav) => EmergencySpeedCap(agent, trav, // through red with care: TrafficSim.Emergency.cs
             math.max(0.5f, math.min(agent.Profile.MaxSpeed, SpeedLimitFor(trav, agent.Mode, agent.Profile.IsHeavy(agent.Mode))) // TrafficSim.Flat.cs
                 * WeatherSpeedOf(agent.Mode) * m_Network.SnowSpeedOf(trav, agent.Mode) * m_Network.WearSpeedOf(trav, agent.Mode)));
 
@@ -1335,7 +1642,8 @@ namespace OpenSquare.Simulation.Traffic
             }
 
             agent.Ticked = false;
-            bool atLine = distance >= Target(agent) - 0.5f;
+            agent.EnterDistance = distance;
+            bool atLine = distance >= RunTarget(agent) - 0.5f;
             if (atLine && agent.Speed < 0.5f)
             {
                 agent.EnterTick = Tick;
@@ -1460,6 +1768,11 @@ namespace OpenSquare.Simulation.Traffic
                 {
                     if (agent.Distance >= agent.Route.EndOffset - 0.01f)
                     {
+                        if (TakeWaitingRoute(agent))
+                        {
+                            continue; // the end of what was left of its way after a road edit: on by its new route, or gone (#1012)
+                        }
+
                         ArriveOrStand(agent);
                     }
 
@@ -1511,7 +1824,32 @@ namespace OpenSquare.Simulation.Traffic
         float VehicleAccel(TrafficAgent agent, int place) => IdmMath.Accel(IdmInputAt(agent, place));
 
         /// <summary>Bumper gap to the next obstacle (vehicle or stop line) within two steps, its speed, and whether it is a vehicle.</summary>
+        // A place held behind a tram at its stop counts too, when it is nearer (#1262, TrafficSim.StopHolds.cs).
         (float gap, float speed, bool vehicle) GapAhead(TrafficAgent agent, int trav)
+        {
+            (float gap, float speed, bool vehicle) found = GapAheadOf(agent, trav);
+            if (m_StopHolds.Count > 0)
+            {
+                float held = StopHoldGap(agent, trav);
+                if (held < found.gap)
+                {
+                    found = (held, 0f, false);
+                }
+            }
+
+            if (m_IsShared != null)
+            {
+                // The others on lanes that share the road past a tram stop (#1286): TrafficSim.SharedStretches.cs.
+                (float gap, float speed, bool vehicle) beside = SharedGap(agent, trav);
+                if (!beside.vehicle) beside.gap = IdmMath.Plus(beside.gap, agent.Profile.MinGap); // a line, as a stop line counts
+                if (beside.gap < found.gap) found = beside;
+            }
+
+            return found;
+        }
+
+        /// <summary><see cref="GapAhead"/> without the stop holds: vehicles and stop lines.</summary>
+        (float gap, float speed, bool vehicle) GapAheadOf(TrafficAgent agent, int trav)
         {
             List<int> queue = m_Queues[trav];
             int index = QueueIndexOf(agent, trav);
@@ -1820,13 +2158,37 @@ namespace OpenSquare.Simulation.Traffic
                 return WaitReason.Barrier;
             }
 
+            // A railway route held at danger by the train service (#1148, TrafficSim.RouteHolds.cs).
+            if (m_HeldTurns.Count > 0 && m_HeldTurns.Contains(turn.Id))
+            {
+                return WaitReason.Barrier;
+            }
+
+            // A tram-train in the street before railway blocks it does not have yet (#1278, TrafficSim.RouteHolds.cs).
+            if (m_HeldVehicles.Count > 0 && VehicleHeldAt(agent.Id) == turn.Id)
+            {
+                return WaitReason.Barrier;
+            }
+
+            // A tram at the signal before single track another tram holds (#1259, #1263; TrafficSim.TramBlocks.cs).
+            if (HeldAtTramBlock(agent, turn))
+            {
+                return WaitReason.Barrier;
+            }
+
+            // A tram before facing points that do not lie its way yet, or are still moving (#1295; TrafficSim.TramSignals.cs).
+            if (HeldAtPoints(agent, turn))
+            {
+                return WaitReason.Barrier;
+            }
+
             if (turn.Kind == TurnKind.SidewalkCorner)
             {
                 return WaitReason.None;
             }
 
-            // Barriers down: road users and people on foot wait for the train.
-            if (agent.Mode != TravelMode.Train && m_ClosedCrossings.Contains(junction))
+            // Barriers down: road users and people on foot wait for the train; a tram-train on the railway goes by its signals (#1278).
+            if (agent.Mode != TravelMode.Train && m_ClosedCrossings.Contains(junction) && !(agent.Mode == TravelMode.Tram && OnMainLine(turn)))
             {
                 return WaitReason.Barrier;
             }
@@ -2476,7 +2838,7 @@ namespace OpenSquare.Simulation.Traffic
             if (GridlockLog.MayRetry(agent.GridlockRetries))
             {
                 OnLane(agent, out int lane, out float along);
-                route = m_Pathfinder.Find(agent.Mode, agent.Profile.MaxSpeed, lane, along, agent.EndLane, agent.EndDistance, null, agent.Profile.LaneFilter,
+                route = m_Pathfinder.Find(agent.Mode, agent.Profile.MaxSpeed, lane, along, agent.EndLane, agent.EndDistance, agent.Profile.BannedTurns, agent.Profile.LaneFilter,
                     agent.Profile.ClassFor(agent.Mode), agent.Profile.RoadClassCost);
             }
 

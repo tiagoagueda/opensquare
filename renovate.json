@@ -1,0 +1,52 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "description": "Keeps the pins current (issue #1019; docs/CI.md, \"Dependency updates\"). Run weekly by .forgejo/workflows/renovate.yml. Unity packages (Packages/manifest.json) and the Unity editor are updated by hand.",
+  "timezone": "UTC",
+  "schedule": ["before 6am on monday"],
+  "labels": ["type/chore", "area/build"],
+  "prConcurrentLimit": 4,
+  "pinDigests": true,
+  "enabledManagers": ["github-actions", "dockerfile", "nuget", "pep621", "pip-compile", "custom.regex"],
+  "github-actions": {
+    "managerFilePatterns": ["/^\\.forgejo/workflows/.+\\.ya?ml$/", "/^\\.github/workflows/.+\\.ya?ml$/"]
+  },
+  "pip-compile": {
+    "managerFilePatterns": ["/^Tools/ci/requirements-lint\\.txt$/"]
+  },
+  "customManagers": [
+    {
+      "description": "The Renovate version renovate.yml runs",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.forgejo/workflows/renovate\\.yml$/"],
+      "matchStrings": ["# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>[^\\s]+)\\n\\s+RENOVATE_VERSION: \"(?<currentValue>[^\"]+)\""]
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Minor and patch updates, and digest refreshes, in one pull request a week",
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest", "pinDigest"],
+      "groupName": "weekly updates"
+    },
+    {
+      "description": "Major updates one by one: each needs a look",
+      "matchUpdateTypes": ["major"],
+      "groupName": null,
+      "addLabels": ["priority/medium"]
+    },
+    {
+      "description": "The Unity-free test projects keep to the .NET version the SDK pins (global.json)",
+      "matchPackageNames": ["dotnet-sdk", "mcr.microsoft.com/dotnet/sdk", "mcr.microsoft.com/dotnet/aspnet"],
+      "groupName": "dotnet"
+    },
+    {
+      "description": "LibGit2Sharp also exists as a DLL under Assets/Plugins, replaced by hand (Tools/ci/third-party-binaries.json): a bot's change to the test project alone would make the two disagree",
+      "matchPackageNames": ["LibGit2Sharp"],
+      "enabled": false
+    }
+  ],
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["before 6am on the first day of the month"]
+  }
+}

@@ -49,7 +49,7 @@ namespace OpenSquare.Core.Multiplayer
                 foreach (NetPeerInfo p in m_Session.Players)
                 {
                     if (p.Player < 0) continue;
-                    list.Add(new LobbyMember { Number = p.Player, Name = p.Name ?? string.Empty, Connected = p.Connected });
+                    list.Add(new LobbyMember { Number = p.Player, Name = p.Name ?? string.Empty, Connected = p.Connected, MayHead = !Dedicated || m_Session.IsAdmin(p.Player) });
                 }
 
                 return list;
@@ -61,6 +61,12 @@ namespace OpenSquare.Core.Multiplayer
         public void Send(byte[] data) => m_Session.SendLobby(data);
 
         public void SendTo(int player, byte[] data) => m_Session.SendLobbyTo(player, data);
+
+        /// <summary>The lobby removed a player (#1069 F59): the session forgets their rejoin token and, on the coordinator, puts them out.</summary>
+        public void Remove(int player)
+        {
+            if (player >= 0) m_Session.RemovePlayer(player);
+        }
 
         void OnLobby(int player, byte[] data) => Received?.Invoke(player == LockstepSession.NoPlayer ? LobbyState.DedicatedServer : player, data);
 

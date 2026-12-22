@@ -6,6 +6,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
+using OpenSquare.Core.Localization;
 
 namespace OpenSquare.Core.Modding
 {
@@ -311,10 +312,38 @@ namespace OpenSquare.Core.Modding
     /// owner-only ACL without inherited entries on Windows), and only then
     /// filled; when it cannot be restricted it is deleted and a
     /// <see cref="ModException"/> thrown, so a key is never left readable.
+    /// On Linux and macOS the file is made inside a folder only its owner can
+    /// enter and moved into place when it is complete, so no other account can
+    /// hold it open before it is restricted (#1068).
     /// </summary>
     public static class PrivateFile
     {
         public static void Write(string path, string text)
+        {
+            if (Environment.OSVersion.Platform == PlatformID.Win32NT)
+            {
+                WriteInPlace(path, text);
+                return;
+            }
+
+            // The folder is restricted before the file exists, so nobody else can open it at any moment.
+            string full = Path.GetFullPath(path);
+            string folder = full + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            Directory.CreateDirectory(folder);
+            try
+            {
+                RestrictUnix(folder, OwnerAll);
+                string inside = Path.Combine(folder, "key");
+                WriteInPlace(inside, text);
+                File.Move(inside, full); // refuses an existing file, as CreateNew does
+            }
+            finally
+            {
+                try { Directory.Delete(folder, true); } catch (Exception) { /* best effort */ }
+            }
+        }
+
+        static void WriteInPlace(string path, string text)
         {
             using (new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
@@ -345,35 +374,36 @@ namespace OpenSquare.Core.Modding
             }
             else
             {
-                RestrictUnix(full);
+                RestrictUnix(full, OwnerReadWrite);
             }
         }
 
         const int OwnerReadWrite = 0x180; // 0600
+        const int OwnerAll = 0x1C0; // 0700, for a folder
 
         [DllImport("libc", EntryPoint = "chmod", SetLastError = true)]
         static extern int Chmod(string path, int mode);
 
-        static void RestrictUnix(string path)
+        static void RestrictUnix(string path, int mode)
         {
             // .NET 7+: File.SetUnixFileMode, found by reflection (this code builds against .NET Standard 2.1).
             Type modeType = Type.GetType("System.IO.UnixFileMode");
             System.Reflection.MethodInfo set = modeType == null ? null : typeof(File).GetMethod("SetUnixFileMode", new[] { typeof(string), modeType });
             if (set != null)
             {
-                set.Invoke(null, new[] { path, Enum.ToObject(modeType, OwnerReadWrite) });
+                set.Invoke(null, new[] { path, Enum.ToObject(modeType, mode) });
                 return;
             }
 
             try
             {
-                if (Chmod(path, OwnerReadWrite) == 0) return; // Mono maps "libc" to the system's C library
+                if (Chmod(path, mode) == 0) return; // Mono maps "libc" to the system's C library
             }
             catch (Exception e) when (e is DllNotFoundException || e is EntryPointNotFoundException)
             {
             }
 
-            RunTool(path, "chmod", "600", path);
+            RunTool(path, "chmod", Convert.ToString(mode, 8), path);
         }
 
         static void RestrictWindows(string path)
@@ -789,10 +819,13 @@ namespace OpenSquare.Core.Modding
         /// Leaves out packages whose signature is invalid (changed after
         /// signing, or unreadable), adding a line to <paramref name="errors"/>
         /// for each; unsigned and unknown-key packages stay (the mod manager
-        /// labels them).
+        /// labels them). Also leaves out every package that claims a
+        /// <c>core.*</c> id but was not found in the game's own packages
+        /// folder (<see cref="DropForeignCore"/>, #1047).
         /// </summary>
         public static List<ModPackage> DropInvalid(List<ModPackage> packages, ModTrust trust, List<string> errors)
         {
+            packages = DropForeignCore(packages, ModPaths.BasePackagesFolder, errors);
             var kept = new List<ModPackage>(packages.Count);
             foreach (ModPackage p in packages)
             {
@@ -809,6 +842,50 @@ namespace OpenSquare.Core.Modding
             }
 
             return kept;
+        }
+
+        /// <summary>
+        /// Leaves out (and reports) every package whose id starts with
+        /// <c>core.</c> but which does not lie inside <paramref name="gameFolder"/>,
+        /// the game's own packages folder (#1047). The game treats a
+        /// <c>core.*</c> package as its own: loaded without being switched on,
+        /// never switched off, not counted as modded. That is decided by where
+        /// a package was found, never by the id its author wrote, so one in the
+        /// content folder (from git, a repository or a copied file) never loads.
+        /// </summary>
+        public static List<ModPackage> DropForeignCore(List<ModPackage> packages, string gameFolder, List<string> errors)
+        {
+            var kept = new List<ModPackage>(packages.Count);
+            foreach (ModPackage p in packages)
+            {
+                if (!p.Manifest.IsCore || IsInside(gameFolder, p.Location))
+                {
+                    kept.Add(p);
+                    continue;
+                }
+
+                errors?.Add(Translations.T("{0}: the id {1} starts with \"core.\", which only the game's own packages may use; it will not load.",
+                    Path.GetFileName(p.Location ?? string.Empty), p.Id));
+                p.Dispose();
+            }
+
+            return kept;
+        }
+
+        /// <summary>True when <paramref name="location"/> is <paramref name="folder"/> or lies below it.</summary>
+        static bool IsInside(string folder, string location)
+        {
+            if (string.IsNullOrEmpty(folder) || string.IsNullOrEmpty(location) || location.StartsWith("memory:", StringComparison.Ordinal)) return false;
+            try
+            {
+                string root = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                string full = Path.GetFullPath(location);
+                return full.StartsWith(root, StringComparison.OrdinalIgnoreCase);
+            }
+            catch (Exception e) when (e is ArgumentException || e is NotSupportedException || e is PathTooLongException)
+            {
+                return false;
+            }
         }
 
         /// <summary>

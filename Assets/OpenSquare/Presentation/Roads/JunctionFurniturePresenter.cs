@@ -5,6 +5,7 @@ using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Traffic;
 using OpenSquare.Presentation.Assets;
+using OpenSquare.Presentation.Rendering;
 using OpenSquare.Simulation.Roads;
 using Unity.Collections;
 using Unity.Entities;
@@ -48,7 +49,7 @@ namespace OpenSquare.Presentation.Roads
         readonly ModelSet m_Models = new();
         uint m_BuiltVersion = uint.MaxValue;
         int m_BuiltCatalog = -1;
-        uint m_BuiltTerrain = uint.MaxValue;
+        readonly GroundWatch m_Ground = new();
         World m_World;
         EntityQuery m_Network;
 
@@ -58,6 +59,7 @@ namespace OpenSquare.Presentation.Roads
 
         void LateUpdate()
         {
+            using var timing = DrawTimings.Measure(DrawTimings.Furniture);
             World world = World.DefaultGameObjectInjectionWorld;
             if (world == null || !world.IsCreated) return;
             EntityManager em = world.EntityManager;
@@ -68,14 +70,16 @@ namespace OpenSquare.Presentation.Roads
                 m_BuiltVersion = uint.MaxValue;
             }
 
-            // Signs and bollards stand on the ground: placed again when disasters or terraforming move it (#838).
-            uint terrain = MapSession.Current?.DeltaRevision ?? 0;
-            if (m_Network.TryGetSingleton(out RoadNetwork network) && (network.Version != m_BuiltVersion || AssetCatalog.Generation != m_BuiltCatalog || terrain != m_BuiltTerrain))
+            // Signs and bollards stand on the ground: placed again when disasters or terraforming move it (#838),
+            // only when it moved where they read it (issue #1028).
+            TerrainMap map = MapSession.Current;
+            // Every road at once: that waits for a city import's last batch of streets (issue #1100).
+            if (m_Network.TryGetSingleton(out RoadNetwork network) && (network.Version != m_BuiltVersion || AssetCatalog.Generation != m_BuiltCatalog || m_Ground.Moved(map))
+                && (m_BuiltVersion == uint.MaxValue || !OpenSquare.Simulation.Roads.RoadImport.Holding(em)))
             {
                 m_BuiltVersion = network.Version;
                 m_BuiltCatalog = AssetCatalog.Generation;
-                m_BuiltTerrain = terrain;
-                Build(em);
+                using (m_Ground.Watching(map)) Build(em);
             }
 
             m_Models.Draw();
@@ -104,7 +108,7 @@ namespace OpenSquare.Presentation.Roads
                         if (key == 0) continue;
                         // Traffic comes up on its right (left, where it keeps left): the sign stands outside that edge, facing it.
                         float offset = leftHand ? ap.Carriageway.y + SignAside : ap.Carriageway.x - SignAside;
-                        AddSign(key, ap.End + ap.Away * SignBack + ap.Right * offset, ap.Away);
+                        AddSign(key, ap.End + ap.Away * SignBack + ap.Right * offset, ap.Away, ap.Lift);
                     }
                 }
             }
@@ -120,8 +124,8 @@ namespace OpenSquare.Presentation.Roads
                 {
                     // A bus gate: its sign at both kerbs, the carriageway left open for the buses.
                     if (busGate == 0) continue;
-                    AddSign(busGate, at + ap.Right * (ap.Carriageway.x - SignAside), ap.Away);
-                    AddSign(busGate, at + ap.Right * (ap.Carriageway.y + SignAside), -ap.Away);
+                    AddSign(busGate, at + ap.Right * (ap.Carriageway.x - SignAside), ap.Away, ap.Lift);
+                    AddSign(busGate, at + ap.Right * (ap.Carriageway.y + SignAside), -ap.Away, ap.Lift);
                     continue;
                 }
 
@@ -135,15 +139,16 @@ namespace OpenSquare.Presentation.Roads
                     {
                         float o = math.lerp(ap.Carriageway.x + 0.3f, ap.Carriageway.y - 0.3f, i / (float)(count - 1));
                         float3 p = at + ap.Right * o;
-                        p.y = MapSession.GroundHeight(p.x, p.z);
+                        p.y = MapSession.GroundHeight(p.x, p.z) + ap.Lift;
                         m_Models.Add(bollard, (Vector3)p, AssetModels.YawOf(ap.Away.xz));
                     }
                 }
 
-                if (kind == ModalFilterKind.Closed && closed != 0) AddSign(closed, at + ap.Right * (ap.Carriageway.x - SignAside), ap.Away);
+                if (kind == ModalFilterKind.Closed && closed != 0) AddSign(closed, at + ap.Right * (ap.Carriageway.x - SignAside), ap.Away, ap.Lift);
             }
 
             PlaceSpeedSigns(em, leftHand);
+            PlaceTrackRestrictionBoards(em); // a board at each end of a speed restriction on railway track (#1002)
         }
 
         /// <summary>
@@ -191,9 +196,92 @@ namespace OpenSquare.Presentation.Roads
                     if (key == 0 || !Mouth(em, node, arms[i].segment, out Approach ap) || !MayEnter(em, node, arms[i].segment, arms[i].section)) continue;
                     // Traffic turning in heads away from the junction on its right (left, where it keeps left): the sign stands there, facing it.
                     float offset = leftHand ? ap.Carriageway.x - SignAside : ap.Carriageway.y + SignAside;
-                    AddSign(key, ap.End + ap.Away * SignBack + ap.Right * offset, -ap.Away);
+                    AddSign(key, ap.End + ap.Away * SignBack + ap.Right * offset, -ap.Away, ap.Lift);
                 }
             }
+        }
+
+        /// <summary>How far into a stretch of railway its speed board stands, metres, and how far outside the formation.</summary>
+        const float BoardBack = 6f, BoardAside = 1f;
+
+        /// <summary>
+        /// Speed boards at each end of a speed restriction on railway track
+        /// (#1002, <see cref="TrackRestrictions.NeedsBoard"/>): where a stretch is
+        /// entered at another speed than the railways it comes from, a board of
+        /// its speed stands beside it a little in, on the side trains run on,
+        /// facing them; so one where a restriction starts and the line speed's
+        /// where it ends. The road signs' look (the player's units) stands in for
+        /// rail boards; nothing is drawn for a speed it has no model of.
+        /// </summary>
+        void PlaceTrackRestrictionBoards(EntityManager em)
+        {
+            var keys = new Dictionary<string, uint>();
+            SpeedSignStyle style = SpeedSignStyles.For(Core.Setup.DisplayUnits.System);
+            bool leftRunning = Core.Setup.GameSetup.Current?.TrafficSides.HeavyRail != Core.Setup.TrafficSide.Right;
+            var arms = new List<(Entity segment, float kmh)>();
+            var others = new List<float>();
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<RoadNode>(), ComponentType.ReadOnly<NodeSegment>());
+            using NativeArray<Entity> nodes = query.ToEntityArray(Allocator.Temp);
+            foreach (Entity node in nodes)
+            {
+                DynamicBuffer<NodeSegment> buffer = em.GetBuffer<NodeSegment>(node, isReadOnly: true);
+                if (buffer.Length < 2) continue;
+                arms.Clear();
+                bool restricted = false;
+                for (int i = 0; i < buffer.Length; i++)
+                {
+                    Entity segment = buffer[i].Segment;
+                    if (!em.Exists(segment)) continue;
+                    CrossSection section = SegmentCrossSection.Read(em, segment);
+                    if (section == null || section.Network != TrackNetwork.Rail) continue;
+                    restricted |= TrackRestrictions.OfKmh(section) > 0f;
+                    arms.Add((segment, TrackRestrictions.EffectiveKmh(section)));
+                }
+
+                if (!restricted || arms.Count < 2) continue;
+                for (int i = 0; i < arms.Count; i++)
+                {
+                    others.Clear();
+                    for (int j = 0; j < arms.Count; j++)
+                    {
+                        if (j != i) others.Add(arms[j].kmh);
+                    }
+
+                    if (!TrackRestrictions.NeedsBoard(arms[i].kmh, true, others)) continue;
+                    string model = style.ModelFor(arms[i].kmh / 3.6f);
+                    if (model == null) continue;
+                    if (!keys.TryGetValue(model, out uint key)) keys[model] = key = Key(model);
+                    if (key == 0 || !TrackMouth(em, node, arms[i].segment, out float3 end, out float3 away, out float halfWidth, out float lift)) continue;
+                    // Trains entering head away from the node: the board stands on their running side, facing them.
+                    float3 right = Bezier3.RightOf(away);
+                    float side = leftRunning ? -1f : 1f;
+                    AddSign(key, end + away * BoardBack + right * side * (halfWidth + BoardAside), -away, lift);
+                }
+            }
+        }
+
+        /// <summary>Where a railway meets a node, looking away from it: its end, which way it leaves, its half width and how high its deck stands; false where it is in a tunnel.</summary>
+        static bool TrackMouth(EntityManager em, Entity node, Entity segment, out float3 end, out float3 away, out float halfWidth, out float lift)
+        {
+            end = away = float3.zero;
+            halfWidth = lift = 0f;
+            if (!em.HasComponent<RoadSegment>(segment)) return false;
+            RoadSegment s = em.GetComponentData<RoadSegment>(segment);
+            if (s.Start != node && s.End != node) return false;
+            bool atStart = s.Start == node;
+            float3 d = RoadGeometry.ArmDirection(s.Curve, atStart);
+            away = math.normalizesafe(new float3(d.x, 0f, d.z), new float3(0f, 0f, 1f));
+            float t = atStart ? s.StartT : s.EndT;
+            end = s.Curve.Position(t);
+            halfWidth = SegmentCrossSection.HalfWidth(em, segment);
+            if (MapSession.HasMap)
+            {
+                float ground = MapSession.GroundHeight(end.x, end.z);
+                if (s.InTunnelAt(t, ground, OpenSquare.Simulation.Underground.UndergroundTunnels.TunnelFrom(em, segment))) return false;
+                if (s.OnStructureAt(t, ground)) lift = end.y - ground;
+            }
+
+            return true;
         }
 
         /// <summary>
@@ -231,7 +319,7 @@ namespace OpenSquare.Presentation.Roads
                 if (model == null) continue;
                 if (!keys.TryGetValue(model, out uint key)) keys[model] = key = Key(model);
                 if (key == 0) continue;
-                AddSign(key, ap.End + ap.Away * (SignBack + LaneSignStep * (k + 1)) + ap.Right * offset, -ap.Away);
+                AddSign(key, ap.End + ap.Away * (SignBack + LaneSignStep * (k + 1)) + ap.Right * offset, -ap.Away, ap.Lift);
             }
         }
 
@@ -254,9 +342,9 @@ namespace OpenSquare.Presentation.Roads
             return false;
         }
 
-        void AddSign(uint key, float3 at, float3 facing)
+        void AddSign(uint key, float3 at, float3 facing, float lift = 0f)
         {
-            at.y = MapSession.GroundHeight(at.x, at.z);
+            at.y = MapSession.GroundHeight(at.x, at.z) + lift;
             // A sign's face is its +Z: turned to the drivers who come up to it.
             m_Models.Add(key, (Vector3)at, AssetModels.YawOf(math.normalizesafe(facing.xz, new float2(0f, 1f))));
             SignCount++;
@@ -267,6 +355,9 @@ namespace OpenSquare.Presentation.Roads
         {
             public float3 End, Away, Right;
             public float2 Carriageway;
+
+            /// <summary>How far the road stands above the ground at its end, metres: a viaduct's deck; 0 on the ground.</summary>
+            public float Lift;
         }
 
         static bool Mouth(EntityManager em, Entity node, Entity segment, out Approach ap)
@@ -283,7 +374,16 @@ namespace OpenSquare.Presentation.Roads
             float3 d = RoadGeometry.ArmDirection(s.Curve, atStart);
             ap.Away = math.normalizesafe(new float3(d.x, 0f, d.z), new float3(0f, 0f, 1f));
             ap.Right = Bezier3.RightOf(ap.Away);
-            ap.End = s.Curve.Position(atStart ? s.StartT : s.EndT);
+            float t = atStart ? s.StartT : s.EndT;
+            ap.End = s.Curve.Position(t);
+            // Furniture does not stand on the ground above a tunnelled road (#1152), and stands on a viaduct's deck.
+            if (MapSession.HasMap)
+            {
+                float ground = MapSession.GroundHeight(ap.End.x, ap.End.z);
+                if (s.InTunnelAt(t, ground, OpenSquare.Simulation.Underground.UndergroundTunnels.TunnelFrom(em, segment))) return false;
+                if (s.OnStructureAt(t, ground)) ap.Lift = ap.End.y - ground;
+            }
+
             // Looking away from the junction, a segment's right side is its left at its End.
             ap.Carriageway = atStart ? cw : -cw.yx;
             return true;

@@ -15,6 +15,7 @@ namespace OpenSquare.Core.Assets
     /// heading_deg = 0.0        # optional: which way the model's front (+Z) faces, clockwise from north
     /// elevation_m = 187.0      # optional: ground height above sea level, for reference
     /// osm = "node/1165292664"  # optional: the OpenStreetMap object it stands for
+    /// stands_in_for = ["core.landmarks-portugal/ponte-vasco-da-gama-viaduto-norte"]  # optional: located assets it replaces on real maps
     /// </code>
     /// </summary>
     public sealed class AssetLocation
@@ -30,6 +31,27 @@ namespace OpenSquare.Core.Assets
         public double ElevationMetres = double.NaN;
         /// <summary>OpenStreetMap reference such as "node/1165292664" or "way/123"; empty when none.</summary>
         public string Osm = string.Empty;
+
+        /// <summary>
+        /// Full ids of located assets this one stands in for on a real map
+        /// (issue #977): while its package is on, a new game places it and not
+        /// them (<see cref="AssetCatalog.LocatedOn"/>). A what-if rebuild of a
+        /// real landmark at the shipped one's place. Empty for none.
+        /// </summary>
+        public List<string> StandsInFor = new List<string>();
+
+        /// <summary>Most located assets one may stand in for (an asset file is untrusted content).</summary>
+        public const int MaxStandsInFor = 64;
+
+        /// <summary>How far apart, metres, an asset and one it stands in for may stand before the asset checks warn.</summary>
+        public const double StandInWarnMetres = 1000;
+
+        /// <summary>Metres between this place and <paramref name="other"/>, across the ground (the map's projection centred here).</summary>
+        public double MetresTo(AssetLocation other)
+        {
+            (double x, double z) = other.ToMap(Latitude, Longitude);
+            return Math.Sqrt(x * x + z * z);
+        }
 
         public bool IsValid => Latitude >= -90 && Latitude <= 90 && Longitude >= -180 && Longitude <= 180;
 
@@ -71,6 +93,22 @@ namespace OpenSquare.Core.Assets
             double east = Math.Sin(h) - lean * Math.Cos(h), north = Math.Cos(h);
             double deg = Math.Atan2(east, north) * 180.0 / Math.PI;
             return deg < 0 ? deg + 360.0 : deg;
+        }
+
+        /// <summary>
+        /// The projection's local linear map at the point (issue #951), placed
+        /// turned <paramref name="mapYawDegrees"/> (the yaw it is placed with,
+        /// <see cref="MapHeading"/> snapped): what a model must be drawn
+        /// through, beyond its turn, for its every point to land where
+        /// <see cref="ToMap"/> puts the real place under it. A step of e metres
+        /// east and n north moves the map point by (e - lean n, n), lean as in
+        /// <see cref="MapHeading"/>; the identity on a map that is not geographic.
+        /// </summary>
+        public PlacementFrame MapFrame(double centreLatitude, double centreLongitude, double mapYawDegrees)
+        {
+            if (double.IsNaN(centreLongitude) || double.IsNaN(centreLatitude) || !IsValid) return PlacementFrame.Identity;
+            double lean = (Longitude - centreLongitude) * Math.PI / 180.0 * Math.Sin(Latitude * Math.PI / 180.0);
+            return PlacementFrame.Of(Heading, mapYawDegrees, 1.0, -lean, 0.0, 1.0);
         }
 
         /// <summary>
@@ -384,13 +422,13 @@ namespace OpenSquare.Core.Assets
         /// Rail: the kind's key ("heavy"), number of tracks, electrification
         /// ("overhead"), power system (none for the rules' own for the kind
         /// and electrification; the type vehicles' <c>power_systems</c> are
-        /// read into too) and gauge (0 for the kind's).
+        /// read into too) and gauge (<see cref="Rail.TrackGauges.Unset"/> for the kind's).
         /// </summary>
         public string RailKind = "heavy";
         public int Tracks = 2;
         public string Electrification = "overhead";
         public Rail.PowerSystem Power;
-        public int GaugeMm;
+        public int GaugeMm = Rail.TrackGauges.Unset;
 
         /// <summary>Rail: the second gauge of dual-gauge track (a third rail), or 0 for one gauge.</summary>
         public int SecondGaugeMm;
@@ -704,7 +742,7 @@ namespace OpenSquare.Core.Assets
                 throw new Modding.ModException($"{where} presets are for road and path decks");
             }
 
-            if (d.SecondGaugeMm > 0 && (d.GaugeMm == 0 || d.SecondGaugeMm == d.GaugeMm))
+            if (d.SecondGaugeMm > 0 && (!Rail.TrackGauges.IsSet(d.GaugeMm) || d.SecondGaugeMm == d.GaugeMm))
             {
                 throw new Modding.ModException($"{where} second_gauge_mm needs a gauge_mm of another width");
             }
@@ -714,7 +752,7 @@ namespace OpenSquare.Core.Assets
                 throw new Modding.ModException($"{where} a rail deck with choices names its railway by rail, tracks, gauge_mm and electrification, not by preset");
             }
 
-            if (d.GaugeChoices.Count > 0 && d.GaugeMm == 0)
+            if (d.GaugeChoices.Count > 0 && !Rail.TrackGauges.IsSet(d.GaugeMm))
             {
                 throw new Modding.ModException($"{where} a deck offering gauges states its own gauge_mm");
             }
@@ -896,7 +934,7 @@ namespace OpenSquare.Core.Assets
             if (Network == DeckNetwork.Rail)
             {
                 if (choice.Tracks > 0) d.Tracks = choice.Tracks;
-                if (choice.GaugeMm > 0)
+                if (Rail.TrackGauges.IsSet(choice.GaugeMm))
                 {
                     d.GaugeMm = choice.GaugeMm;
                     d.SecondGaugeMm = choice.SecondGaugeMm;
@@ -966,7 +1004,7 @@ namespace OpenSquare.Core.Assets
                 w.Set("tracks", Tracks);
                 w.Set("electrification", Electrification);
                 if (!Power.IsNone) w.Set("power", Power.ToString());
-                if (GaugeMm > 0) w.Set("gauge_mm", GaugeMm);
+                if (Rail.TrackGauges.IsSet(GaugeMm)) w.Set("gauge_mm", GaugeMm);
                 if (SecondGaugeMm > 0) w.Set("second_gauge_mm", SecondGaugeMm);
                 if (GaugeChoices.Count > 0) w.Set("gauges", GaugeChoices.ConvertAll(g => GaugeText(g.Gauge, g.Second)));
                 if (ElectrificationChoices.Count > 0) w.Set("electrifications", ElectrificationChoices);
@@ -994,7 +1032,14 @@ namespace OpenSquare.Core.Assets
         /// world Y <paramref name="baseY"/>; the model's x mirrored as the game
         /// draws glTF models (x negated), as <see cref="ClearanceSpec.Place"/>.
         /// </summary>
-        public List<(double X, double Y, double Z)> Place(double x, double z, double yawDegrees, double baseY)
+        public List<(double X, double Y, double Z)> Place(double x, double z, double yawDegrees, double baseY) => Place(x, z, yawDegrees, baseY, PlacementFrame.Identity);
+
+        /// <summary>
+        /// <see cref="Place(double, double, double, double)"/> through a real
+        /// map's projection at the asset's place (issue #951, <see cref="PlacementFrame"/>),
+        /// so pieces of a long structure meet end to end on any map.
+        /// </summary>
+        public List<(double X, double Y, double Z)> Place(double x, double z, double yawDegrees, double baseY, PlacementFrame frame)
         {
             double a = yawDegrees * Math.PI / 180.0;
             double fx = Math.Sin(a), fz = Math.Cos(a);
@@ -1002,7 +1047,8 @@ namespace OpenSquare.Core.Assets
             var world = new List<(double, double, double)>(Line.Count);
             foreach ((double mx, double my, double mz) in Line)
             {
-                world.Add((x + rx * -mx + fx * mz, baseY + my, z + rz * -mx + fz * mz));
+                (double gx, double gz) = frame.Apply(-mx, mz);
+                world.Add((x + rx * gx + fx * gz, baseY + my, z + rz * gx + fz * gz));
             }
 
             return world;

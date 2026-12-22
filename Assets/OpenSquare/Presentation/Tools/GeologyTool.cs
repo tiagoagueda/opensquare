@@ -4,6 +4,7 @@ using OpenSquare.Core;
 using OpenSquare.Core.Keys;
 using OpenSquare.Core.Geology;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Politics;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Terrain.Layers;
@@ -60,6 +61,23 @@ namespace OpenSquare.Presentation.Tools
         bool m_HasHover;
         float3 m_Hover;
         Mesh m_BrushMesh;
+
+        // The preview of the permit in hand (issue #899): who counts as a neighbour and how the vote would go.
+        Mesh m_HomesMesh, m_AgainstMesh;
+        Material m_HomesMaterial, m_AgainstMaterial;
+        readonly RoadMeshBuilder m_HomesBuilder = new RoadMeshBuilder(), m_AgainstBuilder = new RoadMeshBuilder();
+        VotePreview m_Preview;
+        float2 m_PreviewAt;
+        int m_PreviewRadius;
+        string m_PreviewResource;
+        float m_PreviewTime = float.NegativeInfinity;
+        bool m_PreviewDirty;
+
+        /// <summary>How often the vote is worked out again while a permit is carried over the map, seconds.</summary>
+        const float PreviewSeconds = 0.4f;
+
+        /// <summary>The neighbourhood and vote of the permit in hand, as of where it hovers (issue #899); null when none is in hand or no politics runs.</summary>
+        public VotePreview PermitPreview => m_Permit != null ? m_Preview : null;
         readonly RoadMeshBuilder m_Builder = new RoadMeshBuilder();
         Material m_BrushMaterial;
 
@@ -74,6 +92,10 @@ namespace OpenSquare.Presentation.Tools
         {
             m_BrushMesh = new Mesh { name = "Geology brush" };
             m_BrushMaterial = ViewColours.Unlit(ViewTone.Guide);
+            m_HomesMesh = new Mesh { name = "Permit neighbours" };
+            m_AgainstMesh = new Mesh { name = "Permit neighbours against" };
+            m_HomesMaterial = ViewColours.Unlit(ViewTone.Mark);
+            m_AgainstMaterial = ViewColours.Unlit(ViewTone.Bad);
         }
 
         void OnEnable()
@@ -89,7 +111,12 @@ namespace OpenSquare.Presentation.Tools
             Show(false);
         }
 
-        void OnDestroy() => Destroy(m_BrushMesh);
+        void OnDestroy()
+        {
+            Destroy(m_BrushMesh);
+            Destroy(m_HomesMesh);
+            Destroy(m_AgainstMesh);
+        }
 
         void OnToolActivated(object tool)
         {
@@ -143,6 +170,20 @@ namespace OpenSquare.Presentation.Tools
             }
         }
 
+        /// <summary>
+        /// The numbers behind the ring and the dots, for the hint beside the cursor (issue #899): neighbouring homes, how
+        /// many are against, and the assembly's seats on today's count. Empty without a preview.
+        /// </summary>
+        public static string PermitNumbers(VotePreview v)
+        {
+            if (v == null) return string.Empty;
+            // TRANSLATORS: Shown while placing a mining or quarry permit. {0} is the number of homes in the ring, {1} how many of those households are against it.
+            string homes = Translations.T("Homes in the ring: {0}, against: {1}.", DisplayUnits.Count(v.NeighbourHouseholds), DisplayUnits.Count(v.NeighbourHouseholdsAgainst));
+            if (v.DecidedBy != Approver.Body || v.SeatsTotal <= 0) return homes;
+            // TRANSLATORS: Shown while placing a mining or quarry permit. {0} is the seats for, {1} the seats against, {2} all seats.
+            return homes + " " + Translations.T("Assembly today: {0} for, {1} against, of {2}.", DisplayUnits.Count(v.SeatsFor), DisplayUnits.Count(v.SeatsAgainst), DisplayUnits.Count(v.SeatsTotal));
+        }
+
         /// <summary>Makes the disc of the next permit larger or smaller.</summary>
         public void ResizePermit(bool larger) =>
             m_PermitRadius = ExtractionPermits.ClampRadius(m_PermitRadius + (larger ? 1 : -1) * (m_PermitRadius + (larger ? 0 : -1) >= 500 ? 100 : 50));
@@ -152,8 +193,10 @@ namespace OpenSquare.Presentation.Tools
         {
             if (m_Permit != null)
             {
-                return Translations.T("Click the middle of the ground to ask a permit for {0}, {1} around ([ and ] change it). Politics decides; Esc cancels.",
+                string ask = Translations.T("Click the middle of the ground to ask a permit for {0}, {1} around ([ and ] change it). Politics decides; Esc cancels.",
                     Translations.T(ExtractionPermits.Label(m_Permit)), DisplayUnits.Length(m_PermitRadius));
+                string numbers = PermitNumbers(m_Preview);
+                return numbers.Length > 0 ? ask + "\n" + numbers : ask;
             }
 
             string hint = GameSession.IsScenarioEditor
@@ -420,6 +463,7 @@ namespace OpenSquare.Presentation.Tools
             Ray ray = camera.ScreenPointToRay(pointer);
             if (!MapSession.Current.Raycast(ray.origin, ray.direction, camera.farClipPlane, out m_Hover)) return;
             m_HasHover = true;
+            RefreshPreview();
             if (!mouse.leftButton.wasPressedThisFrame) return;
 
             var command = new RequestExtractionPermitCommand(m_Permit, m_Hover.xz, m_PermitRadius);
@@ -427,6 +471,55 @@ namespace OpenSquare.Presentation.Tools
             m_Asked = command;
             m_Permit = null;
             m_PlacedFrame = Time.frameCount;
+        }
+
+        /// <summary>
+        /// Works out the permit's neighbourhood and vote again where it hovers (issue #899): when it moved 10 m or was resized,
+        /// and at most every <see cref="PreviewSeconds"/>. Reads the electorate; changes nothing.
+        /// </summary>
+        void RefreshPreview()
+        {
+            PoliticsWorld politics = PoliticsSession.Current;
+            if (politics == null)
+            {
+                m_Preview = null;
+                return;
+            }
+
+            float2 at = math.round(m_Hover.xz);
+            bool moved = m_Preview == null || m_PreviewResource != m_Permit || m_PreviewRadius != m_PermitRadius || math.distance(at, m_PreviewAt) >= 10f;
+            if (!moved || Time.unscaledTime - m_PreviewTime < PreviewSeconds) return;
+            m_PreviewTime = Time.unscaledTime;
+            m_PreviewAt = at;
+            m_PreviewRadius = m_PermitRadius;
+            m_PreviewResource = m_Permit;
+            ProposalRequest request = ExtractionPermits.Request(politics.PlayerPartyId, m_Permit, new OpenSquare.Core.Economy.MapPoint((int)at.x, (int)at.y), m_PermitRadius, null);
+            m_Preview = politics.Preview(request);
+            m_PreviewDirty = true;
+        }
+
+        /// <summary>Draws the neighbourhood's edge and its homes (against: red) round the permit in hand.</summary>
+        void DrawPreview()
+        {
+            if (m_Permit == null || m_Preview == null || !m_HasHover) return;
+            if (m_PreviewDirty)
+            {
+                m_PreviewDirty = false;
+                m_HomesBuilder.Clear();
+                m_AgainstBuilder.Clear();
+                for (int i = 0; i < m_Preview.Homes.Count; i++)
+                {
+                    OpenSquare.Core.Economy.MapPoint home = m_Preview.Homes[i];
+                    var at = new float3(home.X, MapSession.Current.HeightAt(new float2(home.X, home.Z)), home.Z);
+                    (m_Preview.HomeAgainst[i] ? m_AgainstBuilder : m_HomesBuilder).AddDisc(at, 4f, 0.8f);
+                }
+
+                m_HomesBuilder.ToMesh(m_HomesMesh);
+                m_AgainstBuilder.ToMesh(m_AgainstMesh);
+            }
+
+            Graphics.RenderMesh(new RenderParams(m_HomesMaterial), m_HomesMesh, RoadMeshBuilder.AsphaltSubMesh, Matrix4x4.identity);
+            Graphics.RenderMesh(new RenderParams(m_AgainstMaterial), m_AgainstMesh, RoadMeshBuilder.AsphaltSubMesh, Matrix4x4.identity);
         }
 
         /// <summary>Finishes the stroke and puts it on the undo stack.</summary>
@@ -452,8 +545,11 @@ namespace OpenSquare.Presentation.Tools
             m_Builder.Clear();
             float radius = m_Permit != null ? m_PermitRadius : m_Radius;
             m_Builder.AddRing(m_Hover, radius, math.max(1.5f, radius * 0.03f), 0.6f);
+            // The edge of the neighbourhood: homes inside it count their say (issue #899).
+            if (m_Permit != null) m_Builder.AddRing(m_Hover, radius + ExtractionPermits.NeighbourhoodM, 3f, 0.6f);
             m_Builder.ToMesh(m_BrushMesh);
             Graphics.RenderMesh(new RenderParams(m_BrushMaterial), m_BrushMesh, RoadMeshBuilder.AsphaltSubMesh, Matrix4x4.identity);
+            DrawPreview();
         }
     }
 }

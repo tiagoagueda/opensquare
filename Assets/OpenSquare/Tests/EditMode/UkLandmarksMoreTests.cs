@@ -91,7 +91,7 @@ namespace OpenSquare.Tests
                 }
 
                 Assert.That(asset.Description, Is.Not.Empty);
-                Assert.That(model.Triangles, Is.InRange(380, 12100), $"{asset.Id} triangles");
+                Assert.That(model.Triangles, Is.InRange(380, 20000), $"{asset.Id} triangles"); // the Forth Bridge's rail decks carry sleepers (#988)
             }
 
             Assert.That(problems, Is.Empty, string.Join("\n", problems));

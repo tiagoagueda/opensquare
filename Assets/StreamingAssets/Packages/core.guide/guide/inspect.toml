@@ -1,0 +1,21 @@
+# Guide page: Inspecting things (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/UI.md 'Inspecting'
+title = "Inspecting things"
+summary = "Click a building, road, vehicle, stop or line to open its card."
+keywords = ["inspect", "card", "building", "road", "vehicle", "household", "firm", "history", "back", "pin", "select"]
+panels = ["inspect"]
+related = ["people", "city-problems"]
+picture = "info"
+
+[[section]]
+title = "Open a card"
+text = "With no tool in hand, click anything in the city to open its card on the left. A click on nothing closes it, unless it is pinned. Esc closes it too."
+
+[[section]]
+title = "Move about"
+text = "The card keeps a history. Back and forward in its header walk it, and a short trail under the title jumps to an earlier card, such as school, pupil, household. Links on a card open the thing it names."
+
+[[section]]
+title = "Act from the card"
+text = "The foot of a card offers **Go to**, a map mode that explains what you see, **Follow** for a vehicle, and **Edit**, which takes the tool you need in hand. A building's card has tabs for its homes and jobs, its services and its surroundings."

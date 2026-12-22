@@ -163,6 +163,16 @@ namespace OpenSquare.Core.Traffic
     }
 
     /// <summary>
+    /// A stretch of road several lanes going the same way run on together (#1286), one vehicle behind the other
+    /// whichever lane it is in: each lane's number, and the metres along it where the stretch begins and ends.
+    /// </summary>
+    public sealed class SharedStretch
+    {
+        public int[] Lanes;
+        public float[] From, To;
+    }
+
+    /// <summary>
     /// One lane of a road: a one-way strip for vehicles, or a sidewalk walked
     /// both ways. Runs from <see cref="From"/> to <see cref="To"/> (intersection ids).
     /// </summary>
@@ -183,6 +193,9 @@ namespace OpenSquare.Core.Traffic
         /// </summary>
         public float HeavySpeedLimit { get; internal set; }
 
+        /// <summary>Tram track: its curves that are run slower than <see cref="SpeedLimit"/> (#1308), metres along the lane, in order; null when none.</summary>
+        public IReadOnlyList<Rail.SpeedStretch> Curves { get; internal set; }
+
         /// <summary>
         /// The class of the lane's road (issue #431), for vehicles that prefer some roads to
         /// others (coaches keep to motorways and main roads, <see cref="Transit.CoachLinks.RoadClassCost"/>);
@@ -195,6 +208,9 @@ namespace OpenSquare.Core.Traffic
 
         /// <summary>Parking lanes: how the bays are laid out and which are reserved.</summary>
         public OpenSquare.Core.Transport.KerbParking Kerb { get; internal set; }
+
+        /// <summary>Parking lanes: the stretches where no car parks because a tram's body sweeps over them on a curve (#1291); null for none.</summary>
+        public IReadOnlyList<OpenSquare.Core.Transport.KerbStretch> NoParking { get; internal set; }
 
         /// <summary>
         /// A turn pocket: the lane it widens out of before the junction, -1 for every
@@ -226,8 +242,18 @@ namespace OpenSquare.Core.Traffic
         /// </summary>
         public bool Wired { get; internal set; }
 
-        /// <summary>Tram track: its gauge in millimetres, 0 for standard gauge. Railway track: its gauge.</summary>
-        public int GaugeMm { get; internal set; }
+        /// <summary>Track: its gauge in millimetres, 0 for a central guide rail (#1307); <see cref="Rail.TrackGauges.Unset"/> for none given, which trams take for standard gauge.</summary>
+        public int GaugeMm { get; internal set; } = Rail.TrackGauges.Unset;
+
+        /// <summary>
+        /// Tram track that came with a city import (#1272, #1319): the real trams climb it, whatever slope its ground has here.
+        /// A mapped city's heights are a surface 30 m coarse with its roofs in it, so a street between houses comes out
+        /// two or three times as steep as it is.
+        /// </summary>
+        public bool MappedTrack { get; internal set; }
+
+        /// <summary>A tram's turning loop beyond the map's edge (#1323, <see cref="Roads.Lanes.TramEdgeLinks"/>): run through, never stopped on.</summary>
+        public bool EdgeLoop { get; internal set; }
 
         /// <summary>Railway track: the kind of line it is (<see cref="Rail.RailKind"/> + 1), 0 for anything else.</summary>
         public byte RailKind { get; internal set; }
@@ -237,6 +263,9 @@ namespace OpenSquare.Core.Traffic
 
         /// <summary>A gauge changer: only variable-gauge trains pass, changing from one of their gauges to the other.</summary>
         public bool GaugeChanger { get; internal set; }
+
+        /// <summary>Railway track equipped for rubber-tyred trains (#1189): rolling tracks and guide bars beside its rails.</summary>
+        public bool RubberTyred { get; internal set; }
 
         /// <summary>
         /// Railway track: the power system of its wire or conductor rail (#932: 25 kV 50 Hz,
@@ -318,6 +347,12 @@ namespace OpenSquare.Core.Traffic
             }
         }
 
+        /// <summary>
+        /// The lane's road lies on the ground (#1329), which <see cref="Path"/>'s heights only come near on a long road
+        /// over a hill: traffic is drawn on the ground. Where it is off the ground (a deck, a tunnel) the path's heights hold.
+        /// </summary>
+        public bool OnSurface { get; internal set; }
+
         /// <summary>Length over which <see cref="GradePermille"/> is measured, metres.</summary>
         public const float GradeWindowMetres = 20f;
 
@@ -392,6 +427,13 @@ namespace OpenSquare.Core.Traffic
         /// vehicle is not in the network at all.
         /// </summary>
         public VehicleClasses ClosedTo { get; internal set; }
+
+        /// <summary>
+        /// A track turn's curve radius, metres (#1258): a tram or train whose tightest curve is wider
+        /// (its asset's <c>min_curve_radius_m</c>) cannot take it. Infinite for straight track and
+        /// anything but track.
+        /// </summary>
+        public float TrackRadius { get; internal set; } = float.PositiveInfinity;
 
         /// <summary>Turns at the same intersection that may not be used at the same time as this one.</summary>
         public IReadOnlyCollection<int> Conflicts => ConflictSet;
@@ -478,6 +520,25 @@ namespace OpenSquare.Core.Traffic
         /// <summary>The turn that keeps to the kerb, which turning on red allows: right where traffic keeps right, left where it keeps left.</summary>
         public TurnKind NearSideTurn { get; internal set; } = TurnKind.Right;
 
+        /// <summary>
+        /// The single-track sections of its tram track by lane (#1263), the blocks tram signals hold trams
+        /// apart with (#1259); set by the lane network's adapter, <see cref="TramBlockMap.None"/> otherwise.
+        /// </summary>
+        public TramBlockMap TramBlocks { get; set; } = TramBlockMap.None;
+
+        /// <summary>
+        /// Where lanes run on the same path past a tram stop (#1286): the lanes a boarding cape takes over the
+        /// track beside it, or a lane an island takes over the next. Set by the lane network's adapter.
+        /// </summary>
+        public IReadOnlyList<SharedStretch> SharedStretches { get; private set; } = Array.Empty<SharedStretch>();
+
+        /// <summary>Gives lanes the paths they take past the tram stops in their street, and where they share them (#1286). Their neighbours, turns and numbers stay as built.</summary>
+        public void BendLanes(IReadOnlyList<(int lane, Polyline path)> paths, IReadOnlyList<SharedStretch> shared)
+        {
+            foreach ((int lane, Polyline path) in paths) LaneList[lane].Path = path;
+            SharedStretches = shared ?? Array.Empty<SharedStretch>();
+        }
+
         /// <summary>Whether a vehicle facing red at a signalled <paramref name="intersection"/> may make <paramref name="turn"/> after stopping.</summary>
         public bool MayTurnOnRed(Intersection intersection, Turn turn)
         {
@@ -509,6 +570,15 @@ namespace OpenSquare.Core.Traffic
 
         public Polyline PathOf(int traversable) =>
             traversable < LaneList.Count ? LaneList[traversable].Path : TurnList[traversable - LaneList.Count].Path;
+
+        /// <summary>Whether a lane lies on the ground (<see cref="Lane.OnSurface"/>), or a turn between two that do (#1329).</summary>
+        public bool OnSurface(int traversable)
+        {
+            if (traversable < 0 || traversable >= LaneList.Count + TurnList.Count) return false;
+            if (traversable < LaneList.Count) return LaneList[traversable].OnSurface;
+            Turn turn = TurnList[traversable - LaneList.Count];
+            return LaneList[turn.FromLane].OnSurface && LaneList[turn.ToLane].OnSurface;
+        }
 
         public float LengthOf(int traversable) => PathOf(traversable).Length;
 
@@ -971,7 +1041,16 @@ namespace OpenSquare.Core.Traffic
         };
 
         /// <summary>Whether <paramref name="mode"/> may travel along this very lane: its kind allows it and no rule of the road keeps the mode off (<see cref="Lane.NoBikes"/>).</summary>
-        public static bool Allows(Lane lane, TravelMode mode) => Allows(lane.Kind, mode) && !(mode == TravelMode.Bike && lane.NoBikes);
+        public static bool Allows(Lane lane, TravelMode mode) =>
+            (Allows(lane.Kind, mode) || TramOnLightRail(lane, mode)) && !(mode == TravelMode.Bike && lane.NoBikes);
+
+        /// <summary>
+        /// Trams run on from their street track onto light-rail track (#1111), and tram-trains onto
+        /// commuter and main-line track (#1263): railway lanes of those kinds take them too. Which
+        /// tram may run where is its line's lane filter's (<see cref="Transit.TramTrains.MayRun"/>).
+        /// </summary>
+        static bool TramOnLightRail(Lane lane, TravelMode mode) =>
+            mode == TravelMode.Tram && lane.Kind == LaneKind.Rail && lane.RailKind > 0 && Transit.TramTrains.TakesTrams((Rail.RailKind)(lane.RailKind - 1));
 
         /// <summary>
         /// Whether a vehicle of <paramref name="mode"/> and <paramref name="vehicle"/> class may
@@ -1185,6 +1264,9 @@ namespace OpenSquare.Core.Traffic
         /// <summary>Sets how a parking lane's bays are laid out and reserved.</summary>
         public void SetKerbParking(int lane, OpenSquare.Core.Transport.KerbParking kerb) => m_Network.LaneList[lane].Kerb = kerb;
 
+        /// <summary>The stretches of a parking lane where no car parks (<see cref="Lane.NoParking"/>, #1291).</summary>
+        public void SetNoParking(int lane, IReadOnlyList<OpenSquare.Core.Transport.KerbStretch> stretches) => m_Network.LaneList[lane].NoParking = stretches;
+
         /// <summary>Marks a lane as the turn pocket that widens out of <paramref name="parentLane"/> (see <see cref="Lane.PocketOf"/>).</summary>
         public void SetPocket(int lane, int parentLane, float changeFrom = 0f)
         {
@@ -1192,14 +1274,23 @@ namespace OpenSquare.Core.Traffic
             m_Network.LaneList[lane].PocketChangeFrom = math.max(0f, changeFrom);
         }
 
+        /// <summary>Marks a lane as a tram's turning loop beyond the map's edge (<see cref="Lane.EdgeLoop"/>, #1323).</summary>
+        public void SetEdgeLoop(int lane) => m_Network.LaneList[lane].EdgeLoop = true;
+
         /// <summary>Sets the lower limit heavy goods vehicles and buses keep to on a lane, m/s (0: the lane's own).</summary>
         public void SetHeavySpeedLimit(int lane, float speedLimit) => m_Network.LaneList[lane].HeavySpeedLimit = math.max(0f, speedLimit);
+
+        /// <summary>The curves a tram slows for on its track (<see cref="Lane.Curves"/>, #1308); null for none.</summary>
+        public void SetCurves(int lane, IReadOnlyList<Rail.SpeedStretch> curves) => m_Network.LaneList[lane].Curves = curves;
 
         /// <summary>The class of a lane's road (issue #431).</summary>
         public void SetRoadClass(int lane, Roads.Lanes.RoadClass roadClass) => m_Network.LaneList[lane].RoadClass = roadClass;
 
         /// <summary>Forbids changing lanes into or out of a lane (a solid line, as in tunnels).</summary>
         public void SetNoLaneChange(int lane, bool noChange = true) => m_Network.LaneList[lane].NoLaneChange = noChange;
+
+        /// <summary>Says a lane's road lies on the ground (<see cref="Lane.OnSurface"/>, #1329).</summary>
+        public void SetOnSurface(int lane) => m_Network.LaneList[lane].OnSurface = true;
 
         /// <summary>Forbids changing out of a lane to one side or both, as its drivers see them (change:lanes, issue #566).</summary>
         public void SetChangeBan(int lane, Roads.Lanes.LaneChangeBan ban) => m_Network.LaneList[lane].ChangeBan = ban;
@@ -1217,6 +1308,9 @@ namespace OpenSquare.Core.Traffic
             m_Network.TurnList[turn].ClosedTo = closedTo;
             m_Network.ClosedClasses |= closedTo;
         }
+
+        /// <summary>Sets a track turn's curve radius (<see cref="Turn.TrackRadius"/>, #1258), metres.</summary>
+        public void SetTurnTrackRadius(int turn, float radius) => m_Network.TurnList[turn].TrackRadius = radius > 0f ? radius : float.PositiveInfinity;
 
         /// <summary>Keeps some road vehicles off a lane (<see cref="Lane.ClosedTo"/>, issue #166).</summary>
         public void SetLaneClosedTo(int lane, VehicleClasses closedTo)
@@ -1241,22 +1335,24 @@ namespace OpenSquare.Core.Traffic
         /// <summary>Sets the time-gap factor road vehicles keep on a lane (<see cref="Lane.HeadwayFactor"/>), clamped to 1-3.</summary>
         public void SetHeadwayFactor(int lane, float factor) => m_Network.LaneList[lane].HeadwayFactor = math.clamp(factor, 1f, 3f);
 
-        /// <summary>Marks a lane as under a live wire, and its track gauge (0: standard).</summary>
-        public void SetTraction(int lane, bool wired, int gaugeMm = 0)
+        /// <summary>Marks a lane as under a live wire, its track gauge (none given: standard) and whether it is tram track that came with a city import (<see cref="Lane.MappedTrack"/>).</summary>
+        public void SetTraction(int lane, bool wired, int gaugeMm = Rail.TrackGauges.Unset, bool mapped = false)
         {
             Lane l = m_Network.LaneList[lane];
             l.Wired = wired;
             l.GaugeMm = gaugeMm;
+            l.MappedTrack = mapped;
         }
 
-        /// <summary>A railway lane: its kind of line (RailKind + 1), conductor rail, and whether it is a gauge changer.</summary>
-        public void SetRailway(int lane, byte railKind, bool thirdRail, bool gaugeChanger, Rail.PowerSystem power = default)
+        /// <summary>A railway lane: its kind of line (RailKind + 1), conductor rail, whether it is a gauge changer, its power system, and whether it is equipped for rubber-tyred trains (#1189).</summary>
+        public void SetRailway(int lane, byte railKind, bool thirdRail, bool gaugeChanger, Rail.PowerSystem power = default, bool rubberTyred = false)
         {
             Lane l = m_Network.LaneList[lane];
             l.RailKind = railKind;
             l.ThirdRail = thirdRail;
             l.GaugeChanger = gaugeChanger;
             l.Power = power;
+            l.RubberTyred = rubberTyred;
         }
 
         /// <summary>
@@ -1342,6 +1438,57 @@ namespace OpenSquare.Core.Traffic
         const float MaxNeighbourSpacing = 5.5f;
 
         /// <summary>
+        /// Whether <paramref name="o"/> runs beside <paramref name="lane"/> (#1249): across is how far to
+        /// its left (positive) or right, in metres. Lanes whose middles are level (within 3 m along) are
+        /// measured middle to middle, as ever. Where a fork trims the lanes of a piece at a skew the
+        /// middles drift apart along the road, so then the other lane is measured at the point nearest
+        /// this lane's middle, provided the two overlap along the road: lane order decides, not distance along.
+        /// </summary>
+        internal static bool SideBySide(Lane lane, float3 dir, float3 mid, Lane o, out float across)
+        {
+            float3 rel = o.Path.PointAt(o.Length * 0.5f) - mid;
+            float along = math.abs(math.dot(rel.xz, dir.xz));
+            across = dir.x * rel.z - dir.z * rel.x;
+            if (along > 3f)
+            {
+                // Skewed: measure at the other lane's point nearest this lane's middle.
+                float3 near = NearestPoint(o.Path, mid);
+                float3 d = near - mid;
+                float shift = math.dot(d.xz, dir.xz);
+                if (math.abs(shift) > (lane.Length + o.Length) * 0.5f - 1f)
+                {
+                    return false; // they do not run alongside each other
+                }
+
+                across = dir.x * d.z - dir.z * d.x;
+            }
+
+            float side = math.abs(across);
+            return side >= 0.5f && side <= MaxNeighbourSpacing;
+        }
+
+        static float3 NearestPoint(Polyline path, float3 p)
+        {
+            float3 best = path.Start;
+            float bestSq = float.PositiveInfinity;
+            for (int i = 0; i + 1 < path.PointCount; i++)
+            {
+                float3 a = path[i];
+                float3 ab = path[i + 1] - a;
+                float t = math.clamp(math.dot(p.xz - a.xz, ab.xz) / math.max(1e-6f, math.lengthsq(ab.xz)), 0f, 1f);
+                float3 q = a + ab * t;
+                float sq = math.lengthsq((q - p).xz);
+                if (sq < bestSq)
+                {
+                    bestSq = sq;
+                    best = q;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>
         /// Sets each driving and bus lane's <see cref="Lane.LeftLane"/> and <see cref="Lane.RightLane"/>:
         /// among the lanes running the same way between the same two junctions, the nearest to
         /// either side, measured across at the middle of the lane.
@@ -1395,16 +1542,12 @@ namespace OpenSquare.Core.Traffic
                             continue;
                         }
 
-                        float3 rel = o.Path.PointAt(o.Length * 0.5f) - mid;
-                        float along = math.abs(math.dot(rel.xz, dir.xz));
-                        // Positive to the left of the way the lane runs (x east, z north).
-                        float across = dir.x * rel.z - dir.z * rel.x;
-                        float side = math.abs(across);
-                        if (along > 3f || side < 0.5f || side > MaxNeighbourSpacing)
+                        if (!SideBySide(lane, dir, mid, o, out float across))
                         {
                             continue;
                         }
 
+                        float side = math.abs(across);
                         if (across > 0f && side < bestLeft)
                         {
                             bestLeft = side;

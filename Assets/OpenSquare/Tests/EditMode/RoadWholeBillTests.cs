@@ -88,6 +88,7 @@ namespace OpenSquare.Tests
         static bool Untouched(float x, float z) => math.abs(Map.HeightAt(new float2(x, z)) - Map.BaseHeightAt(new float2(x, z))) < 0.01f;
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void TheCityMustAffordAGridsEarthworksBeforeItIsBuilt()
         {
             // Two by two blocks of 100 m over the hilltop: its middle streets cross it.
@@ -154,6 +155,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void TheCityMustAffordARebuildsEarthworksBeforeItIsRebuilt()
         {
             // A street through the hilltop, built free; then widened to an avenue in a game.

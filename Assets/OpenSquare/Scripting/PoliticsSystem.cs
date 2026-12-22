@@ -46,6 +46,9 @@ namespace OpenSquare.Scripting
             }
 
             SimClock clock = SystemAPI.GetSingleton<SimClock>();
+            // Residents' names are drawn from the world seed (issue #758); a new or loaded city
+            // changes it, so it is set here every update (one assignment) rather than at each start.
+            Core.Naming.ResidentNames.Use(clock.WorldSeed);
             if (m_World == null || m_Rules.Ruleset != rules || PoliticsSession.Current != m_World)
             {
                 Begin(rules, clock);
@@ -116,6 +119,8 @@ namespace OpenSquare.Scripting
             m_World = PoliticsSession.Start(m_Rules, clock.WorldSeed, clock.CalendarMs);
             m_World.PlayerKeepsOffice = GameSetup.Current.Has(Cheats.TakeMunicipalityWithoutElection);
             m_World.PlayerActsAsState = Rules.GodMode;
+            m_World.RuleByDecree = GameSetup.Current.Has(Cheats.RuleByDecree);
+            m_World.StateGrantsRequests = GameSetup.Current.Has(Cheats.StateGrantsRequests);
             m_World.News.Published += OnNews;
             m_World.Enacted += OnEnacted;
             m_World.Settled += OnSettled;
@@ -124,6 +129,12 @@ namespace OpenSquare.Scripting
             {
                 // A proposal's decision the save kept but nothing loaded can read (a mod was removed).
                 NotificationFeed.Post(clock.CalendarMs, NotificationArea.Politics, Importance.Warning, warning, source: "politics");
+            }
+
+            // The save's politics could not be read and started afresh: say so once, the reason on mouse-over (issue #1095).
+            if (PoliticsSession.TakeLoadNotice(out LocalText lost, out LocalText why))
+            {
+                NotificationFeed.Post(clock.CalendarMs, NotificationArea.Politics, Importance.Warning, lost, why.ToString(), source: "politics");
             }
 
             RuleStats.Register("approval", StatUnit.ShareBp, () => PoliticsSession.Current?.ApprovalBp ?? 0);
@@ -167,7 +178,10 @@ namespace OpenSquare.Scripting
             // As LocalText: shown translated, and kept with its English headline and values (#513).
             // The campaign opening and the result (not the smaller election stories) can pause the game (issue #709).
             AlertKind alert = n.Kind == NewsKind.Election && n.Importance >= 2 ? AlertKind.Election : AlertKind.None;
-            NotificationFeed.Post(m_LastCalendarMs, area, importance, new LocalText(n.Headline, n.Args), source: "politics", alert: alert);
+            // The monthly citizen feed quotes a named resident (#680): display only, read from the electorate as it stands.
+            string quote = n.Kind == NewsKind.Citizens
+                ? Core.People.Thoughts.CitizenQuoteText(m_World?.Electorate, n.Sentiment < 0, Core.Naming.ResidentNames.Household) : null;
+            NotificationFeed.Post(m_LastCalendarMs, area, importance, new LocalText(n.Headline, n.Args), body: quote, source: "politics", alert: alert);
         }
 
         /// <summary>

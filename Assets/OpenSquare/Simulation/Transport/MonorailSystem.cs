@@ -121,6 +121,9 @@ namespace OpenSquare.Simulation.Transport
             EntityManager em = EntityManager;
             var g = new TransitGraph();
             m_Lines.Clear();
+
+            // A line that starts at another's station (issue #1145) calls at the same stop: changing there is a walk along the platform.
+            var stops = new Dictionary<(float, float), long>();
             foreach ((Entity e, MonorailLine line) in MonorailEditor.Lines(em))
             {
                 MonorailType type = MonorailCatalog.Type(line.TypeId);
@@ -129,17 +132,29 @@ namespace OpenSquare.Simulation.Transport
                     continue;
                 }
 
-                MonorailLayout built = MonorailLayout.Of(MonorailEditor.Supports(em, e));
+                MonorailLayout built = MonorailEditor.Built(em, e);
                 var keys = new List<long>();
                 int station = 0;
-                foreach (MonorailSupport s in built.Supports)
+                for (int i = 0; i < built.Supports.Count; i++)
                 {
+                    MonorailSupport s = built.Supports[i];
                     if (!s.Station)
                     {
                         continue;
                     }
 
                     long key = PeopleMovers.StationKey(PeopleMoverKind.Monorail, line.Number, station++);
+                    // A station shared with the line it starts or ends on is one stop (#1145).
+                    bool sharedStop = (i == 0 && line.Shared > 0) || (i == built.Supports.Count - 1 && line.EndShared > 0);
+                    if (sharedStop && stops.TryGetValue((s.X, s.Z), out long shared))
+                    {
+                        key = shared;
+                    }
+                    else
+                    {
+                        stops[(s.X, s.Z)] = key;
+                    }
+
                     keys.Add(key);
                     g.AddStop(key, s.X, s.Z);
                 }
@@ -149,7 +164,7 @@ namespace OpenSquare.Simulation.Transport
                     continue;
                 }
 
-                double cycle = Monorails.CycleSeconds(type, built.SectionMetres);
+                double cycle = built.CycleSeconds(type);
                 int trains = Monorails.ClampTrains(type, cycle, line.Trains);
                 m_Lines[line.Number] = new Running
                 {

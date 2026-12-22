@@ -1,4 +1,4 @@
-# Edit-mode tests on every push; the Windows player on main and on demand.
+# Edit-mode tests on every push (which of them: docs/CI.md, "Test tiers"); the Windows player on main and on demand.
 # Runs on whichever Windows machine with the label "unity" (host mode) takes
 # the job first: pegasus ("pegasus-unity") or frigg. Both have Unity
 # 6000.3.29f1 installed and activated. No Unity secret is stored in Forgejo.
@@ -34,103 +34,99 @@ concurrency:
 jobs:
   editmode:
     name: Edit-mode tests and the Windows player
+    # Only pushes to this repository and manual runs, whatever the triggers
+    # above say (issue #1042): Tools/ci/check_workflows.py checks every host job.
+    if: github.repository == 'tiagoagueda/opensquare' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: unity
     # frigg, the slower Unity runner, needs far longer than pegasus.
     timeout-minutes: 240
     steps:
+      - name: Fetch the CI scripts
+        # The steps below call scripts under Tools/ci. They come from a checkout
+        # of their own in the workspace (Tools/ci only), not from the clone that
+        # stays on the runner: that clone does not exist on a first run, and its
+        # checkout replaces them (issue #1021).
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          path: ci-scripts
+          sparse-checkout: Tools/ci
+          persist-credentials: false
       - name: Stop Unity and players a cancelled run left
-        # Cancelling a run kills the step's shell, not Unity.exe or the smoke
-        # test's player, which keep the project locked; the next job would then
-        # check out under a live editor (issue #522). The runner takes one job
-        # at a time, so whatever still runs from this clone is left over.
+        # Cancelling a run kills the step's shell, not Unity.exe or the smoke test's
+        # player; the script stops what is left (issue #522; Tools/ci/runner-cleanup.ps1).
         shell: pwsh
-        run: |
-          $dir = Join-Path $env:USERPROFILE 'forgejo-ci\opensquare'
-          $names = @($dir, $dir.Replace('\', '/'))
-          $left = @(Get-CimInstance Win32_Process | Where-Object {
-            $p = $_
-            $fromClone = $p.ExecutablePath -and $p.ExecutablePath.StartsWith($dir + '\', [StringComparison]::OrdinalIgnoreCase)
-            $namesClone = ($p.Name -like 'Unity*' -or $p.Name -like 'bee_backend*') -and $p.CommandLine -and
-              @($names | Where-Object { $p.CommandLine.IndexOf($_, [StringComparison]::OrdinalIgnoreCase) -ge 0 }).Count -gt 0
-            $p.ProcessId -ne $PID -and ($fromClone -or $namesClone)
-          })
-          foreach ($p in $left) {
-            "Stopping $($p.Name) ($($p.ProcessId)), left by an earlier run: $($p.CommandLine)"
-            # /T: Unity's own helpers (shader compiler, ILPP runner) go with it.
-            taskkill /PID $p.ProcessId /T /F | Out-Host
-          }
-          if ($left.Count) {
-            Wait-Process -Id $left.ProcessId -Timeout 60 -ErrorAction SilentlyContinue
-          }
-          exit 0
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/runner-cleanup.ps1 -Clone opensquare; exit 0
       - name: Check out
+        # Into the clone that stays on the runner (Tools/ci/runner-checkout.ps1).
         shell: pwsh
         env:
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}.git
           REF: ${{ github.ref }}
           SHA: ${{ github.sha }}
+          RUN: ${{ github.run_number }}
         run: |
-          $ErrorActionPreference = 'Stop'
-          $ci = Join-Path $env:USERPROFILE 'forgejo-ci'
-          $dir = Join-Path $ci 'opensquare'
-          $env:GIT_LFS_SKIP_SMUDGE = '1'
-          if ($env:SHA -notmatch '^[0-9a-f]{40}$') { "Not a commit id: $env:SHA"; exit 1 }
-          # No hooks and no fsmonitor command from the clone's own .git, whatever
-          # an earlier run left there (issue #521). An empty folder outside the clone.
-          $hooks = Join-Path $ci 'no-hooks'
-          New-Item -ItemType Directory -Force -Path $hooks | Out-Null
-          $safe = @('-c', "core.hooksPath=$hooks", '-c', 'core.fsmonitor=false')
-          if (-not (Test-Path (Join-Path $dir '.git'))) {
-            git @safe clone --no-checkout $env:REPO_URL $dir
-            if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          }
-          git @safe -C $dir config core.hooksPath $hooks
-          $refspec = '+' + $env:REF + ':refs/remotes/ci/head'
-          git @safe -C $dir fetch --force --prune origin $refspec
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          git @safe -C $dir checkout --force --detach $env:SHA
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          # -x: ignored files go too (baked EntityScenes, Assets/AssetStoreTools*,
-          # Build, Temp, generated project files), so nothing an earlier branch
-          # left is compiled or shipped. Only Unity's import cache and the logs stay.
-          git @safe -C $dir clean -ffdx -e /Library/ -e /Logs/
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          git @safe -C $dir lfs pull
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          # First run: start from the Library of pegasus's own Unity clone, if there is one,
-          # instead of importing every asset from nothing.
-          $library = Join-Path $dir 'Library'
-          $seed = Join-Path $env:USERPROFILE 'unity-ci\opensquare\Library'
-          if (-not (Test-Path $library) -and (Test-Path $seed)) {
-            robocopy $seed $library /E /MT:8 /NFL /NDL /NJH /NJS /NP | Out-Null
-            if ($LASTEXITCODE -ge 8) { Write-Host "Copying the Library failed ($LASTEXITCODE); Unity will import from nothing." }
-          }
-          "Checked out $env:SHA in $dir"
-          # robocopy exits 1-7 on SUCCESS (1 = files copied). Its code would otherwise be the
-          # step's exit status, so the first run with a seed Library failed after checking out.
-          exit 0
+          # Each part of the run notes its start; the last step prints the timing line (issue #1301).
+          pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/run-timing.ps1 -Run $env:RUN -Mark checkout -First
+          pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/runner-checkout.ps1 -Clone opensquare -SeedLibrary
+          $code = $LASTEXITCODE
+          # Logs stays between runs: an older run's build log must not pass for this one's.
+          Remove-Item (Join-Path $env:USERPROFILE 'forgejo-ci\opensquare\Logs\ci-build-windows.log') -ErrorAction SilentlyContinue
+          exit $code
+      - name: Choose the test tier
+        # full on main, by hand and with an open pull request; fast (all but Slow) on
+        # other branches; text on weblate (issue #1303; Tools/ci/test-tier.ps1). When the
+        # pull request opens, unity-pr.yml restarts this run, which then chooses full.
+        shell: pwsh
+        env:
+          RUN: ${{ github.run_number }}
+          REF: ${{ github.ref }}
+          EVENT: ${{ github.event_name }}
+          SERVER: ${{ github.server_url }}
+          REPO: ${{ github.repository }}
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/test-tier.ps1 -Out (Join-Path $env:USERPROFILE "forgejo-ci\results\$env:RUN\tier.txt")
       - name: Run edit-mode tests
         shell: pwsh
         env:
           RUN: ${{ github.run_number }}
+          REF: ${{ github.ref }}
         run: |
+          pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/run-timing.ps1 -Run $env:RUN -Mark tests
           $dir = Join-Path $env:USERPROFILE 'forgejo-ci\opensquare'
           $out = Join-Path $env:USERPROFILE ('forgejo-ci\results\' + $env:RUN)
           New-Item -ItemType Directory -Force -Path $out | Out-Null
+          # Each run leaves a folder here: keep the newest 50 (issue #1021).
+          pwsh -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir 'Tools\ci\runner-prune.ps1') -Folder results -Keep 50 -Current $env:RUN
           $xml = Join-Path $out 'editmode-results.xml'
-          pwsh -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir 'Tools\ci\unity.ps1') test-editmode $xml
+          # The benchmarks' report: only on pegasus, the reference machine, and only for main, so the history
+          # compares like with like (issue #1040; docs/PERFORMANCE.md, "Benchmarks over time").
+          $bench = $null
+          if ($env:COMPUTERNAME -eq 'pegasus' -and $env:REF -eq 'refs/heads/main') {
+            $bench = Join-Path $out 'bench.csv'
+            $env:OPENSQUARE_BENCH_REPORT = $bench
+          }
+          # A re-run keeps its run number: its results must not be the first attempt's.
+          Remove-Item $xml -ErrorAction SilentlyContinue
+          $tier = "$(Get-Content (Join-Path $out 'tier.txt') -ErrorAction SilentlyContinue)".Trim()
+          $categories = switch ($tier) { 'fast' { '!Slow' } 'text' { 'Text' } default { $tier = 'full'; '' } }
+          $testArgs = @('test-editmode', $xml)
+          if ($categories) { $testArgs += $categories }
+          pwsh -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir 'Tools\ci\unity.ps1') @testArgs
           $code = $LASTEXITCODE
           Copy-Item (Join-Path $dir 'Logs\ci-editmode.log') $out -ErrorAction SilentlyContinue
           if (Test-Path $xml) {
-            $run = ([xml](Get-Content $xml -Raw)).'test-run'
-            "Tests: $($run.total) total, $($run.passed) passed, $($run.failed) failed, $($run.skipped) skipped"
-            foreach ($t in ([xml](Get-Content $xml -Raw)).SelectNodes("//test-case[@result='Failed']")) {
-              "FAILED $($t.fullname)"
-              "  $($t.failure.message.InnerText.Trim())"
-            }
+            & (Join-Path $dir 'Tools\ci\test-summary.ps1') $xml "Tests ($tier)"
           } else {
             'No test results: Unity did not run the tests. Last lines of its log:'
             Get-Content (Join-Path $dir 'Logs\ci-editmode.log') -Tail 80 -ErrorAction SilentlyContinue
+          }
+          $py = Get-Command python, python3, py -ErrorAction SilentlyContinue | Select-Object -First 1
+          # Which tests should gain or lose the category Slow: a warning, never a failure (issue #1303).
+          if ($tier -eq 'full' -and $py) { & $py.Source (Join-Path $dir 'Tools\ci\slow_tests.py') $xml }
+          if ($bench -and (Test-Path $bench)) {
+            # A warning for a person to read, never a failure; needs Python on the runner.
+            if ($py) { & $py.Source (Join-Path $dir 'Tools\ci\bench_history.py') (Split-Path $out -Parent) $env:RUN }
+            else { 'No Python on this runner: the benchmark history was not compared.' }
           }
           "Results and log kept on $env:COMPUTERNAME in $out"
           # For the upload below, which only takes paths inside the workspace.
@@ -145,6 +141,34 @@ jobs:
           name: editmode-results
           path: results
 
+      - name: Run play-mode tests
+        # Assets/OpenSquare/Tests/PlayMode: tests that load scenes (issue #1021).
+        # Only on main and by hand, after the edit-mode tests. They have not run
+        # in CI before, so for now a failure is reported and the run stays green
+        # (continue-on-error); remove that line once they pass on main.
+        if: success() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+        continue-on-error: true
+        timeout-minutes: 60
+        shell: pwsh
+        env:
+          RUN: ${{ github.run_number }}
+        run: |
+          pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/run-timing.ps1 -Run $env:RUN -Mark playmode
+          $dir = Join-Path $env:USERPROFILE 'forgejo-ci\opensquare'
+          $out = Join-Path $env:USERPROFILE ('forgejo-ci\results\' + $env:RUN)
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          $xml = Join-Path $out 'playmode-results.xml'
+          pwsh -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir 'Tools\ci\unity.ps1') test-playmode $xml
+          $code = $LASTEXITCODE
+          Copy-Item (Join-Path $dir 'Logs\ci-playmode.log') $out -ErrorAction SilentlyContinue
+          if (Test-Path $xml) {
+            & (Join-Path $dir 'Tools\ci\test-summary.ps1') $xml "Play-mode tests"
+          } else {
+            'No play-mode test results: Unity did not run the tests. Last lines of its log:'
+            Get-Content (Join-Path $dir 'Logs\ci-playmode.log') -Tail 80 -ErrorAction SilentlyContinue
+          }
+          "Results and log kept on $env:COMPUTERNAME in $out"
+          exit $code
       - name: Build
         # In the test job, not a job of its own: with two runners carrying
         # `unity`, a separate job could land on the other machine, whose clone
@@ -156,6 +180,7 @@ jobs:
           RUN: ${{ github.run_number }}
         run: |
           $dir = Join-Path $env:USERPROFILE 'forgejo-ci\opensquare'
+          pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/run-timing.ps1 -Run $env:RUN -Mark build
           # The test steps above checked out this commit in this clone.
           $head = (git -C $dir rev-parse HEAD).Trim()
           if ($head -ne $env:SHA) { "The clone is at $head, not $env:SHA."; exit 1 }
@@ -176,29 +201,9 @@ jobs:
             Select-String -Path $buildLog -Pattern 'shortcut' -SimpleMatch | Select-Object -First 5 | ForEach-Object { $_.Line }
             exit 1
           }
-          # Smoke test: the player must start and stay up for 40 s. A type the
-          # player's Mono cannot load crashes it before any scene, which the
-          # edit-mode tests (run in the editor) do not see.
-          $exe = Join-Path $dir 'Build\StandaloneWindows64\OpenSquare.exe'
-          if (-not (Test-Path $exe)) { "The build made no player at $exe."; exit 1 }
-          $smoke = Join-Path $dir 'Logs\ci-player-smoke.log'
-          Remove-Item $smoke -ErrorAction SilentlyContinue
-          # Start-Process joins the arguments with spaces: quote the log's path,
-          # which has a space when the user profile's folder does (issue #524).
-          $p = Start-Process $exe -ArgumentList '-batchmode', '-nographics', '-osfreshsettings', '-logFile', ('"' + $smoke + '"') -PassThru
-          Start-Sleep -Seconds 40
-          $alive = -not $p.HasExited
-          if ($alive) { Stop-Process -Id $p.Id -Force }
-          if (-not (Test-Path $smoke)) {
-            "The player wrote no log at $smoke (it $(if ($alive) { 'was running' } else { "exited with $($p.ExitCode)" }))."
-            exit 1
-          }
-          if (-not $alive -or (Select-String -Path $smoke -Pattern 'Crash!!!' -SimpleMatch -Quiet)) {
-            'The built player crashed at start-up. Last lines of its log:'
-            Get-Content $smoke -Tail 60 -ErrorAction SilentlyContinue
-            exit 1
-          }
-          'The built player starts.'
+          # Smoke test: the player must start and stay up for 40 s (Tools/ci/player-smoke.ps1).
+          pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/player-smoke.ps1 -Clone opensquare
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $builds = Join-Path $env:USERPROFILE 'forgejo-ci\builds'
           New-Item -ItemType Directory -Force -Path $builds | Out-Null
           $short = $env:SHA.Substring(0, 8)
@@ -251,6 +256,7 @@ jobs:
           RUN: ${{ github.run_number }}
         run: |
           $ErrorActionPreference = 'Continue'
+          pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/run-timing.ps1 -Run $env:RUN -Mark screenshots
           $started = Get-Date
           # The upload below takes this folder even when no picture was made.
           New-Item -ItemType Directory -Force -Path screens | Out-Null
@@ -278,8 +284,11 @@ jobs:
             else {
               # An earlier run's pictures must not pass for this run's.
               Remove-Item $shots -Recurse -Force -ErrorAction SilentlyContinue
-              Write-StepLog "Playing $script against $exe into $shots"
-              pwsh -NoProfile -ExecutionPolicy Bypass -File $script -Player $exe -Out $shots -Minutes 10 -Budget 30 -CheckMinutes 15 -CheckBudget 40 -Log $log
+              # Two players at once where there are four cores; frigg has two (issue #1304).
+              $cores = [int](Get-CimInstance Win32_Processor | Measure-Object NumberOfCores -Sum).Sum
+              $parallel = if ($cores -ge 4) { 2 } else { 1 }
+              Write-StepLog "Playing $script against $exe into $shots, $parallel at once ($cores cores)"
+              pwsh -NoProfile -ExecutionPolicy Bypass -File $script -Player $exe -Out $shots -Minutes 10 -Budget 30 -CheckMinutes 15 -CheckBudget 40 -Parallel $parallel -Log $log -TimingMarks (Join-Path $results 'timing-marks.csv')
               Write-StepLog "screens.ps1 exited with $LASTEXITCODE"
               $summary = Join-Path $shots 'summary.txt'
               if (Test-Path $summary) {
@@ -306,6 +315,7 @@ jobs:
             $_.Path -and $_.Path.StartsWith($dir + '\', [StringComparison]::OrdinalIgnoreCase) })
           foreach ($p in $left) { Write-StepLog "Stopping a player left running ($($p.Id))." }
           $left | Stop-Process -Force -ErrorAction SilentlyContinue
+          pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/run-timing.ps1 -Run $env:RUN -Mark rest
           Write-StepLog "Done in $([math]::Round(((Get-Date) - $started).TotalMinutes, 1)) minutes. This log: $log"
           exit 0
       - name: Upload the screenshots
@@ -321,7 +331,9 @@ jobs:
         # buttons, bus stops on decks, disaster notices; docs/CI.md). screens.ps1 plays
         # them after the pictures and writes checks-failed.txt when one answers wrongly.
         # For now a failed check only WARNS: this step prints the failures and the run
-        # stays green. Set CHECKS_FAIL_RUN to true to make the run red on them again.
+        # stays green. Set CHECKS_FAIL_RUN to true to make the run red on them again:
+        # once #995 is fixed and the checks have passed on ten main runs in a row,
+        # starting with the four quit-* checks (issue #1021; docs/CI.md).
         # The folder is cleaned with the clone, so an older run's file cannot be read here.
         if: always() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
         shell: pwsh
@@ -337,15 +349,53 @@ jobs:
             exit 0
           }
           Write-Host 'No check in the running game failed (or the screenshots did not run).'
-      - name: Upload the build log
-        if: failure() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+      - name: Build the C# plugin template against the player
+        # Tools/modding/csharp-plugin-template compiles against the Managed
+        # folder of the player just built, so a change to the plugin API that
+        # breaks it turns the run red (issue #1014; docs/PLUGINS.md). Needs a
+        # .NET SDK on the runner; without one the step says so and passes.
+        if: success() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:USERPROFILE 'forgejo-ci\opensquare'
+          $managed = Join-Path $dir 'Build\StandaloneWindows64\OpenSquare_Data\Managed'
+          $project = Join-Path $dir 'Tools\modding\csharp-plugin-template\Example.Plugin.csproj'
+          $sdks = if (Get-Command dotnet -ErrorAction SilentlyContinue) { @(dotnet --list-sdks) } else { @() }
+          if ($sdks.Count -eq 0) {
+            "WARNING: no .NET SDK on $env:COMPUTERNAME, so the plugin template was not built (install the .NET 10 SDK; docs/CI.md)."
+            exit 0
+          }
+          if (-not (Test-Path (Join-Path $managed 'OpenSquare.Scripting.dll'))) { "No player assemblies in $managed."; exit 1 }
+          # Restore first, on its own and three times at most: it fetches the
+          # netstandard2.1 reference pack from NuGet, and a network failure
+          # there is not a broken plugin API (run 927: api.nuget.org not found).
+          for ($try = 1; $try -le 3; $try++) {
+            dotnet restore $project "-p:GameManaged=$managed" -nologo
+            if (-not $LASTEXITCODE) { break }
+            if ($try -lt 3) { Start-Sleep -Seconds (20 * $try) }
+          }
+          if ($LASTEXITCODE) { "The C# plugin template's packages could not be restored on $env:COMPUTERNAME (NuGet unreachable?): the plugin API was not checked."; exit $LASTEXITCODE }
+          dotnet build $project -c Release "-p:GameManaged=$managed" --no-restore -nologo
+          if ($LASTEXITCODE) { 'The C# plugin template no longer builds against this player: the plugin API changed under it.'; exit $LASTEXITCODE }
+          'The C# plugin template builds against this player.'
+      - name: Keep the build log
+        # On every main run, not only a failed one: its timestamps say where the build's time goes (issue #1301).
+        if: always() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path buildlog | Out-Null
           Copy-Item (Join-Path $env:USERPROFILE 'forgejo-ci\opensquare\Logs\ci-build-windows.log') buildlog -ErrorAction SilentlyContinue
       - name: Upload the build log (artifact)
-        if: failure() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+        if: always() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
         uses: actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3.2.1
         with:
           name: build-log-windows
           path: buildlog
+      - name: Timing
+        # Where the run's time went, one line, also kept as timing.txt in the run's results
+        # folder (Tools/ci/run-timing.ps1). Tools/ci/ci_times.py reads it from many runs.
+        if: always()
+        shell: pwsh
+        env:
+          RUN: ${{ github.run_number }}
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/run-timing.ps1 -Run $env:RUN -Summary

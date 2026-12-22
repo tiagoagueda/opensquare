@@ -47,6 +47,9 @@ namespace OpenSquare.Simulation.Services
 
         /// <summary>Game day it was built.</summary>
         public int BuiltDay;
+
+        /// <summary>Extensions built on since (issue #740, <see cref="ServiceGrowth"/>), 0 to <see cref="ServiceGrowth.MaxWings"/>.</summary>
+        public int Wings;
     }
 
     /// <summary>Singleton: <see cref="Version"/> changes whenever a service building is added, removed, opened or closed.</summary>
@@ -174,6 +177,16 @@ namespace OpenSquare.Simulation.Services
             return true;
         }
 
+        /// <summary>Builds one more extension on a building (issue #740); false when there is none with that id.</summary>
+        public static bool AddWing(EntityManager em, int id)
+        {
+            if (!TryFind(em, id, out Entity e, out ServiceBuilding b)) return false;
+            b.Wings++;
+            em.SetComponentData(e, b);
+            Bump(em);
+            return true;
+        }
+
         /// <summary>Every service building, by id.</summary>
         public static List<ServiceBuilding> All(EntityManager em)
         {
@@ -190,7 +203,7 @@ namespace OpenSquare.Simulation.Services
             var points = new List<ServicePoint>();
             foreach (ServiceBuilding b in All(em))
             {
-                points.Add(new ServicePoint { Id = b.Id, TypeKey = b.TypeKey, X = b.Position.x, Z = b.Position.y, StaffingBp = b.StaffingBp, Open = b.Open });
+                points.Add(new ServicePoint { Id = b.Id, TypeKey = b.TypeKey, X = b.Position.x, Z = b.Position.y, StaffingBp = b.StaffingBp, Open = b.Open, Wings = b.Wings });
             }
 
             return points;
@@ -258,7 +271,7 @@ namespace OpenSquare.Simulation.Services
     public sealed class ServiceBuildingSaveSection : SaveSection
     {
         public override string Id => "services.buildings";
-        public override int Version => 1;
+        public override int Version => 2;
 
         /// <summary>After the zoned buildings (410), before the households (450).</summary>
         public override int Order => 430;
@@ -292,6 +305,7 @@ namespace OpenSquare.Simulation.Services
                 o.Write(b.Staffed);
                 o.Write(b.Load);
                 o.Write(b.BuiltDay);
+                o.Write(b.Wings);
             }
 
             ServiceBuildings.Coverage(em).Write(o);
@@ -321,6 +335,7 @@ namespace OpenSquare.Simulation.Services
                 b.Staffed = i.ReadInt32();
                 b.Load = i.ReadInt32();
                 b.BuiltDay = i.ReadInt32();
+                if (r.Version >= 2) b.Wings = i.ReadInt32();   // version 1 saves have none
                 if (e == Entity.Null) e = em.CreateEntity();
                 em.AddComponentData(e, b);
             }

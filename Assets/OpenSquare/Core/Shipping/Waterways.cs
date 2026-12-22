@@ -174,6 +174,13 @@ namespace OpenSquare.Core.Shipping
         /// <summary>Speed limit of each piece (Points[i] to Points[i + 1]), metres a second.</summary>
         public readonly List<float> Limits = new List<float>();
 
+        /// <summary>
+        /// Navigable width of each piece, metres (+∞ off the network, and for a
+        /// course laid by hand without them): how far boats may stand aside to
+        /// pass, and where a lane is one-way in turns (issue #955).
+        /// </summary>
+        public readonly List<float> Widths = new List<float>();
+
         public readonly List<RouteGate> Gates = new List<RouteGate>();
 
         /// <summary>The node it ends at, or -1 when it ends off the network (at a given point).</summary>
@@ -762,6 +769,7 @@ namespace OpenSquare.Core.Shipping
                 {
                     route.Points.Add(lane.Points[forward ? k : count - 1 - k]);
                     route.Limits.Add(limit);
+                    route.Widths.Add(lane.Width > 0f ? lane.Width : float.PositiveInfinity);
                     open.Add(lane.Kind == WaterwayKind.Open && lane.Crossings.Count == 0);
                 }
 
@@ -800,6 +808,7 @@ namespace OpenSquare.Core.Shipping
             {
                 route.Points.Insert(0, from);
                 route.Limits.Insert(0, float.PositiveInfinity);
+                route.Widths.Insert(0, float.PositiveInfinity);
                 open.Insert(0, false);
             }
 
@@ -807,6 +816,7 @@ namespace OpenSquare.Core.Shipping
             {
                 route.Points.Add(to);
                 route.Limits.Add(float.PositiveInfinity);
+                route.Widths.Add(float.PositiveInfinity);
                 open.Add(false);
                 route.ToNode = -1;
             }
@@ -867,6 +877,7 @@ namespace OpenSquare.Core.Shipping
             float need = Rules.DepthFor(fit.Draught);
             var points = new List<Vector2> { route.Points[0] };
             var limits = new List<float>();
+            var widths = new List<float>();
             int i = 0;
             int last = route.Points.Count - 1;
             while (i < last)
@@ -880,8 +891,15 @@ namespace OpenSquare.Core.Shipping
 
                 points.Add(route.Points[j]);
                 float limit = float.PositiveInfinity;
-                for (int k = i; k < j; k++) limit = Math.Min(limit, route.Limits[k]);
+                float width = float.PositiveInfinity;
+                for (int k = i; k < j; k++)
+                {
+                    limit = Math.Min(limit, route.Limits[k]);
+                    if (k < route.Widths.Count) width = Math.Min(width, route.Widths[k]);
+                }
+
                 limits.Add(limit);
+                widths.Add(width);
                 i = j;
             }
 
@@ -889,6 +907,8 @@ namespace OpenSquare.Core.Shipping
             route.Points.AddRange(points);
             route.Limits.Clear();
             route.Limits.AddRange(limits);
+            route.Widths.Clear();
+            route.Widths.AddRange(widths);
         }
 
         bool LineClear(Vector2 a, Vector2 b, float need)

@@ -23,7 +23,7 @@ namespace OpenSquare.Tests
             "core.local-street", "core.local-street-parking", "core.one-way-street", "core.collector", "core.avenue",
             "core.rural-road", "core.country-lane", "core.motorway", "core.motorway-viaduct", "core.pedestrian-street", "core.narrow-street",
             "core.serviced-street", "core.wide-street", "core.tram-street", "core.tram-avenue", "core.trolleybus-avenue", "core.brt-avenue", "core.tram-track",
-            "core.tram-track-ballast", "core.trunk-road", "core.expressway", "core.gravel-road", "core.dirt-track",
+            "core.tram-track-ballast", "core.tram-single-track", "core.tram-gauntlet-street", "core.trunk-road", "core.expressway", "core.gravel-road", "core.dirt-track",
             "core.cycle-track", "core.footpath", "core.shared-path",
         };
 
@@ -490,7 +490,7 @@ overhead = [""tram""]
             Assert.That(tramAvenue.Lanes.Sum(l => l.Width), Is.EqualTo(26.6f).Within(1e-4f));
             Assert.That(tramAvenue.Overhead, Is.EqualTo(new[] { "tram" }));
             Assert.That(tramAvenue.Supplements, Is.Empty, "its track is in its lanes, not the supplement's");
-            Assert.That(tramAvenue.TrackGaugeMm, Is.EqualTo(0), "standard gauge");
+            Assert.That(tramAvenue.TrackGaugeMm, Is.EqualTo(OpenSquare.Core.Rail.TrackGauges.Unset), "its file names no gauge: standard");
             Assert.That(roads.Single(r => r.Id == "core.footpath").Lanes.All(l => l.Surface == Surface.Gravel), Is.True);
 
             // The shared path: people walking and cycling on one paved path, a walk beside a two-way cycle lane.

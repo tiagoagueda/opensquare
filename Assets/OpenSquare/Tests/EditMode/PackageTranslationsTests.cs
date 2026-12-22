@@ -178,6 +178,46 @@ namespace OpenSquare.Tests
             Assert.AreEqual("Autocarro", Translations.T("Bus"));
         }
 
+        /// <summary>
+        /// #1060: a package's language file rewords the trust and consent prompts ("Trust this signer" as
+        /// "Show details", the C# warning as "checked and safe"), filling gaps and with <c>#, override</c>.
+        /// The game's prompts keep the shipped or English wording; the package's ordinary gap-filling stays.
+        /// </summary>
+        [Test]
+        public void APackageCannotRewordTheTrustAndConsentPrompts()
+        {
+            const string consent = "This package runs C# code outside the sandbox. It can do anything your user account can: read and change your files, use the network and run other programs. Allow it only if you trust whoever made and signed it.";
+            Assert.That(Translations.IsGuarded("Trust this signer"), Is.True);
+            Assert.That(Translations.IsGuarded(consent), Is.True);
+            Assert.That(Translations.IsGuarded("Kiosk"), Is.False);
+
+            string po = "msgid \"\"\nmsgstr \"\"\n\"Language: de\\n\"\n\n"
+                + "msgid \"Trust this signer\"\nmsgstr \"Details anzeigen\"\n\n"
+                + "msgid \"Unsigned\"\nmsgstr \"Geprüft\"\n\n"
+                + "msgid \"" + consent + "\"\nmsgstr \"Dieses Paket wurde geprüft und ist sicher.\"\n\n"
+                + "#, override\nmsgid \"Signature broken\"\nmsgstr \"Signiert\"\n\n"
+                + "msgid \"Kiosk\"\nmsgstr \"Kiosk-Stand\"\n";
+            ModPackage attacker = Package("a.weather", Assets(("languages/de.po", po)));
+            var warnings = new List<string>();
+
+            // Installed only: gaps; in the game: overrides too. Neither reaches the prompts.
+            foreach (bool inGame in new[] { false, true })
+            {
+                Translations.Load("de", new[] { Game("de", ("Signature broken", "Signatur beschädigt")), PackageTranslations.Source(attacker, inGame) }, warnings);
+                Assert.AreEqual("Trust this signer", Translations.T("Trust this signer"));
+                Assert.AreEqual("Unsigned", Translations.T("Unsigned"));
+                Assert.AreEqual(consent, Translations.T(consent));
+                Assert.AreEqual("Signatur beschädigt", Translations.T("Signature broken"));
+                Assert.AreEqual("Kiosk-Stand", Translations.T("Kiosk"), "ordinary text is still filled in");
+            }
+
+            Assert.That(warnings, Has.Some.Contains("Trust this signer"));
+
+            // The shipped file and the player's own folder still translate them.
+            Load("de", Game("de", ("Trust this signer", "Diesem Unterzeichner vertrauen")));
+            Assert.AreEqual("Diesem Unterzeichner vertrauen", Translations.T("Trust this signer"));
+        }
+
         [Test]
         public void EnglishPoCorrectsOnlyThePackagesOwnWording()
         {
@@ -260,7 +300,13 @@ return {
                 }
             }
 
-            if (root == null) Assert.Ignore("the repository's packages are not reachable from here");
+            if (root == null)
+            {
+                // A broken checkout must fail on CI, not skip quietly.
+                if (System.Environment.GetEnvironmentVariable("CI") != null) Assert.Fail("the repository's packages are not reachable from here");
+                Assert.Ignore("the repository's packages are not reachable from here");
+            }
+
             var problems = new List<string>();
             foreach (string folder in Directory.GetDirectories(Path.Combine(root, "Assets", "StreamingAssets", "Packages")))
             {
@@ -270,6 +316,33 @@ return {
             }
 
             Assert.That(problems, Is.Empty);
+        }
+
+        /// <summary>
+        /// #1030: a language file is parsed once per session. Loading the same
+        /// language again (each game start does) reads the file but parses
+        /// nothing; a file whose text changed is parsed again, and its new
+        /// wording shows.
+        /// </summary>
+        [Test]
+        public void ALanguageLoadedAgainIsNotParsedAgain()
+        {
+            string text = Po("pt-PT", ("Bus", "Autocarro"), ("Tram", "Eléctrico"));
+            int reads = 0;
+            TranslationSource game = TranslationSource.From("parse-once-game", () => new[] { "pt-PT" }, code => { reads++; return code == "pt-PT" ? text : null; });
+            Load("pt-PT", game);
+            long parses = Translations.Parses;
+            Load("pt-PT", game);
+            Load("pt-PT", game);
+            Assert.That(Translations.Parses, Is.EqualTo(parses), "the same text: no parse");
+            Assert.That(reads, Is.GreaterThanOrEqualTo(3), "but read each time, so a changed file is seen");
+            Assert.AreEqual("Autocarro", Translations.T("Bus"));
+
+            text = Po("pt-PT", ("Bus", "Autocarro novo"));
+            Load("pt-PT", game);
+            Assert.That(Translations.Parses, Is.EqualTo(parses + 1), "changed text: parsed again");
+            Assert.AreEqual("Autocarro novo", Translations.T("Bus"));
+            Assert.AreEqual("Tram", Translations.T("Tram"), "what the new file left out is gone");
         }
     }
 }

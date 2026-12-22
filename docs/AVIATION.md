@@ -185,6 +185,8 @@ one agent each, at their true speed on the movement clock. Code:
 `Core/Air/AirTraffic.cs` (runways, stands and airports as the flights see
 them, plane types, the geometry of every leg in `FlightPlans`, and the
 traffic itself in `AirTraffic`; all plain C#, tested by `FlightsTests`),
+`Core/Air/Holding.cs` and `GoAround.cs` (holding stacks and go-arounds,
+issue #955, tested by `ArrivalHoldingTests`),
 `Simulation/Transport/AirTrafficSystem.cs` (`AirTrafficSession` and the
 system that flies them every tick), `AirTrafficSaveSection.cs`,
 `Presentation/Transport/AircraftView.cs` (the models, nose up as they
@@ -227,16 +229,58 @@ phase, the place and speed on it and the time left parked are saved:
 
 | Phase | Path | Speed |
 | --- | --- | --- |
-| Approach | from the air route 1.5 km beyond the map's edge, at most 1 500 m above the runway, descending at 5 % (swinging out 3 km to the side when the route comes from ahead or abeam) to the final approach fix 6 km out, then straight down the 3° glide slope to the aiming point 300 m in | climb speed slowing to the approach speed |
+| Stack | waits in a racetrack beyond the map's edge on its air route (below) | climb speed |
+| Approach | from the holding fix on the air route, 2.7 km beyond the map's edge, at most 1 500 m above the runway, descending at 5 % (swinging out 3 km to the side when the route comes from ahead or abeam) to the final approach fix 6 km out, then straight down the 3° glide slope to the aiming point 300 m in | climb speed slowing to the approach speed |
 | Landing | the landing run, braking to taxiing speed | braking |
-| TaxiIn | off the runway to the apron's side, along the taxiway, lined up with the stand 40 m out | 10 m/s |
+| TaxiIn | off the runway to the apron's side (waiting there, clear of the runway, until the way to its stand is free), along the taxiway, lined up with the stand 40 m out | 10 m/s |
 | AtStand | parked for the turnaround | |
-| Pushback | tail first off the stand, the tail swung away from the way it will taxi | 1.5 m/s |
-| TaxiOut | along the taxiway to the holding point 60 m beside the runway's end | 10 m/s |
-| Holding | waits until the runway is clear, 60 s after the last take-off, and no arrival is within 75 s of touching down | |
+| Pushback | tail first off the stand, the tail swung away from the way it will taxi, once its way to the holding point is free | 1.5 m/s |
+| TaxiOut | along the taxiway, into the holding bay at its far end and along it, waiting in line, to the holding point 60 m beside the runway's end | 10 m/s |
+| Holding | waits until the runway is clear (no plane on it, turning off it or crossing it), 60 s after the last take-off, and no arrival is within 75 s of touching down | |
 | LineUp | onto the runway and lined up on the centre line | 5 m/s |
 | TakeOffRoll | the take-off run to lift-off | the type's acceleration |
 | Climb | straight ahead 2.5 km at 8 %, then a turn (through a point 3 km to the side when the route lies behind) onto the air route, up to 1 500 m, gone 1.5 km beyond the map's edge | climb speed |
+| GoAround | from where it went around, straight ahead over the runway and 2.5 km beyond at 8 %, then a turn back out along its air route to its stack, joined at 1 500 m | climb speed |
+
+**On the ground** (issue #955, `Core/Air/TaxiBlocks.cs`, tested by
+`TaxiBlocksTests`), planes keep clear of each other as trains do, by
+blocks: the taxiway in lengths of about 100 m, each stand's lead-in, and
+for each runway the runway itself, its exit, its holding point and the
+places of its holding bay. A plane claims every block it passes within
+half its size and 20 m, and moves only on blocks it holds; it lets each go
+once its tail is clear. It claims its whole way at once, from where it
+waits to the next place it can wait: from its stand, the pushback, the
+taxiway and the last place of the holding bay; from the runway exit, the
+way to its stand. So a plane waits to push back while another taxies
+behind its stand or while the bay is full, and two planes facing each
+other on the taxiway never meet: the second waits at its stand, or at the
+runway exit clear of the runway, until the first has passed. A plane
+waiting never holds a taxiway block, so the planes holding them are all
+moving and none waits on another for good. Landed planes waiting at the
+exit go first; planes ready to push back go in turn by number.
+
+**The holding bay.** Behind each runway's holding point, beside the
+runway and parallel to it, departures wait in a line: up to four places,
+each as long as the longest plane the airport takes on that runway and
+20 m. Planes turn into the bay at its far end, past where they let go of
+the taxiway, and move up a place as the one ahead comes free, so they
+line up first come, first served. There are as many places as fit short
+of the nearest runway exit and a plane's reach clear of the taxiway, the
+stands and the other runways; an airport with no room has no bay, and
+one departure at a time taxis to its holding point. Planes in the bay
+hold only their places, never the taxiway, the runway or its exit, so a
+departure held there (for the runway, or for a slot in another
+airport's airspace) never stops an arrival turning off or taxiing in. A
+taxi
+route across a runway claims it too, and crosses only when no plane is on
+it and no arrival is within 75 s of touching down. A departure lines up
+only when the runway is clear of planes turning off or crossing it. The
+runway as shared ground (`AirTraffic.RunwayBlockOf`, a `RunwayBlock`) says
+whether it is clear and when it will be (`IsFree`, `FreeAt`: when the
+planes lining up, rolling, landing, turning off or crossing it are off it;
+never, while a landed plane waits on it for a taken exit). Nothing of this
+is saved: who holds what is worked out again each step from the planes'
+phase and place.
 
 Turns in the air are rounded at 1.2 km radius, on the ground at 30 m
 (`FlightPath.Rounded`). The runway takes one plane at a time (lining up,
@@ -254,10 +298,71 @@ on it or climbing away) and the hour's mean wind blows more than 2.5 m/s
 from behind, it is turned round. Departures leave by, and arrivals come in
 from, one of the airport's air routes, by chance.
 
+**Holding stacks** (issue #955). When an arrival's touchdown would come
+less than 120 s after the one before, or planes already wait, it does not
+fly straight in: it waits in a holding stack off the map's edge along the
+air route it comes in by. The stack's fix is 1.2 km (a turn's radius)
+beyond where the route crosses the edge, 1.5 km out; the racetrack starts
+there heading in, turns right, flies 3 km out, turns right and flies 3 km
+back to the fix, all beyond the edge. Its levels are 300 m apart from the
+route's 1 500 m above the runway upwards; a stack holds at most six. The
+lowest plane leaves first, when it passes the fix and its touchdown keeps
+the 120 s; the planes above then step down a level at 8 m/s. Across the
+stacks of one runway, the lowest waiting plane that came first leaves
+first. With its stack full, a new arrival comes a minute later instead.
+Waiting planes keep their stand, and they are drawn where they fly, so the
+camera sees them when it looks out past the edge.
+
+**Go-arounds** (issue #955). From 20 s before touchdown, a landing plane
+checks that the runway will be clear by then: no plane still on its landing
+run (and 15 s to turn off), lining up or rolling for take-off, and nothing
+else keeping it: the ground's runway block (planes crossing it, or a landed
+plane waiting for its exit) and `AirTraffic.RunwayOccupancy`, an
+`IRunwayOccupancy`, for anything more. If not, it goes around: it climbs away
+on the missed-approach path and joins its stack on top (even a full one),
+then waits its turn like any arrival. `AirTraffic.GoArounds` counts them.
+
+**Between airports** (issue #955, `Core/Air/AirspaceBook.cs` and
+`AirTraffic.Airspace.cs`, tested by `AirspaceTests`). The airspace book
+keeps every airport's protected paths: for the runway its planes use, each
+way and each air route, the approach and the climb a typical airliner
+flies. Where two airports' paths cross on the ground they are kept apart:
+
+- **By height first.** At the crossing the paths must be 300 m (1 000 ft)
+  apart. If they are not, one of them gets a height level for 1 km either
+  side of the crossing, joined to its path at 8 %: a climb is held under
+  the other path, else an approach is kept over it, else an approach is
+  brought down under it, else a climb is kept over it. The final approach
+  (from the fix 6 km out) and a climb's first 300 m are never moved, no
+  level is lower than 300 m above the runway or higher than 600 m above the
+  air route, and a level must not undo a crossing already kept apart.
+- **Else by time.** Each plane books a slot of 25 s either side of its time
+  at each such crossing ahead of it: on the approach, lining up, rolling
+  or climbing (worked out from where it is, every step). A departure waits
+  at the holding point, and an arrival in its holding stack off the
+  map's edge (it leaves the stack only when its crossings are free, then
+  flies the levelled approach), until no plane of another airport holds a
+  slot that overlaps its own. An airport's own
+  planes are spaced by its runway, not by the slots.
+
+The book is built again only when an airport's runway or air routes change
+(or the map's edge); the levels and slots follow from the airports and the
+planes, so nothing more is saved. Airports by id, paths by key, crossings
+in key order: every machine gets the same. Cost: an airport the city
+builds (one runway, no air routes) has 8 paths; six airports with eight
+air routes each (192 paths, about 4 600 crossings) take about half a second
+to build, once, and a step with 75 planes and their slots about 0.4 ms
+(`AirspaceTests.SeveralAirportsCostLittleToBuildAndToFly`).
+
+**Balloons, airships and helicopters** keep clear of the same paths
+(docs/TRANSIT.md, "Balloons and airships" and "Passenger helicopters"): a
+craft whose way passes within 500 m of a path flies at least 300 m above or
+below it, or waits.
+
 **Shut airports.** `AirTraffic.Shut` (an airport id to whether it is shut
 now; not saved, worked out from saved state) closes an airport: no new
 arrivals, parked planes stay at their stands, planes at the holding point
-wait; planes already on the approach still land. Volcanic ash shuts the
+wait; planes already on the approach or in a stack still land. Volcanic ash shuts the
 airports it reaches (issue #354, "Volcanic eruption" in
 [design/DISASTERS.md](design/DISASTERS.md)).
 
@@ -280,18 +385,24 @@ above the runway, in 100 m pieces, each with the energy over the speed
 there, less 10 log10(1 + height / 50 m) for its height. So homes under the
 flight paths lose quality of life and land value like those by a busy road.
 
-**Saving.** Section `air.flights` (version 1): the clock, the next id, the
+**Saving.** Section `air.flights` (version 2): the clock, the next id, the
 seed, take-offs and landings so far; each airport's runways (direction,
-last take-off and arrival, the noise and what was last heard); every plane.
+last take-off and arrival, the noise and what was last heard); every plane;
+then the go-arounds so far and each plane's stack level and height and
+where it went around (version 2, issue #955; a version 1 save loads with
+none).
 A save without it opens with no planes. Deterministic: airports by id,
 planes by id, chance from a hash of the world seed, the airport and a
 counter.
 
 **Not yet.** One runway per airport is flown (the longest; the others are
-kept for later); no go-arounds (departures wait instead), no wake
-turbulence categories, holding stacks or crossing runways; planes taxi
-through each other on the ground; the approach does not avoid the balloons
-and airships (#222) or terrain; air routes are bearings, not the
+kept for later); no wake turbulence categories or crossing runways; the
+holding stacks of two airports on the same bearing are not kept apart;
+the holding bay is one line, so no departure overtakes another in it; the
+approach does not avoid terrain; paths of two airports that run side by
+side without crossing are not kept apart, and the levels are worked out
+for a typical airliner (a slower climb is a little lower); emergency
+helicopters (police, air ambulance) do not ask the airspace; air routes are bearings, not the
 neighbours' airports (#223); no night curfew and no passengers boarding
 (the airport's capacity, #219, carries the economy); no air pollution from
 the engines; the noise uses a typical airliner's path for every type and

@@ -37,21 +37,99 @@ namespace OpenSquare.Core.Terrain
         /// <summary>The rivers for a map of this size, or null when the layout has none.</summary>
         internal InventedRivers RiversFor(in MapDefinition map)
         {
-            if (Settings.Layout != MapLayout.Sides) return null;
-            if (MapLayouts.SidesOf(Settings, SideKind.River) == MapSides.None && Settings.Middle != MiddleKind.Lake) return null; // a lake has its outlet
+            bool drains = Drains(Settings);
+            if (!drains && Settings.Layout != MapLayout.Sides) return null;
+            if (!drains && MapLayouts.SidesOf(Settings, SideKind.River) == MapSides.None && Settings.Middle != MiddleKind.Lake) return null; // a lake has its outlet
             var size = new float4(map.Width, map.Length, map.CellSize, map.SeaLevel);
+            TerrainDrainage drainage = drains ? DrainageFor(map) : null;
             lock (m_RiversLock)
             {
                 if (!math.all(size == m_RiversFor))
                 {
                     MapDefinition d = map;
                     ProceduralSettings s = Settings;
-                    m_Rivers = InventedRivers.Build(s, d, xz => Evaluate(s, d, xz));
+                    m_Rivers = drains
+                        ? InventedRivers.FromDrainage(s, d, drainage, xz => WornAt(s, d, drainage, xz))
+                        : InventedRivers.Build(s, d, xz => Evaluate(s, d, xz));
                     m_RiversFor = size;
                 }
 
                 return m_Rivers;
             }
+        }
+
+        /// <summary>
+        /// True when the ground is worn by water and its rivers and lakes come from where the water drains
+        /// (issues #958, #959): maps laid out by the seed made from <see cref="ProceduralSettings.CurrentShape"/> 1 on.
+        /// </summary>
+        internal static bool Drains(in ProceduralSettings s) => s.Shape >= 1 && s.Layout == MapLayout.Any;
+
+        /// <summary>The drainage grid's spacing for a map, metres: 256 cells across its longer side, at least 16 m.</summary>
+        internal static float DrainageCell(in MapDefinition map) => math.max(16f, math.max(map.Width, map.Length) / 256f);
+
+        // The drainage of the map, made once for its size; read without a lock once made.
+        sealed class DrainageCache
+        {
+            public float4 Size;
+            public TerrainDrainage Drainage;
+        }
+
+        readonly object m_DrainageLock = new object();
+        volatile DrainageCache m_Drainage;
+
+        /// <summary>
+        /// The map's ground worn by water and its drainage (<see cref="TerrainDrainage"/>), worked out once from the
+        /// noise on a coarse grid, or null when the map is not made so (<see cref="Drains"/>).
+        /// </summary>
+        internal TerrainDrainage DrainageFor(in MapDefinition map)
+        {
+            if (!Drains(Settings)) return null;
+            var size = new float4(map.Width, map.Length, map.CellSize, map.SeaLevel);
+            DrainageCache cache = m_Drainage;
+            if (cache != null && math.all(cache.Size == size)) return cache.Drainage;
+            lock (m_DrainageLock)
+            {
+                cache = m_Drainage;
+                if (cache != null && math.all(cache.Size == size)) return cache.Drainage;
+                float cell = DrainageCell(map);
+                int width = (int)math.ceil(map.Width / cell) + 1, length = (int)math.ceil(map.Length / cell) + 1;
+                var raw = new float[width * length];
+                ProceduralSettings s = Settings;
+                MapDefinition d = map;
+                // Each sample on its own, so the threads cannot change the bytes; the wearing itself runs in one thread.
+                System.Threading.Tasks.Parallel.For(0, length, j =>
+                {
+                    for (int i = 0; i < width; i++) raw[j * width + i] = Evaluate(s, d, d.Min + new float2(i, j) * cell);
+                });
+                TerrainDrainage drainage = TerrainDrainage.Build(width, length, cell, map.SeaLevel, raw, DrainageOptions.For(s.SeaShare, s.Shape));
+                m_Drainage = new DrainageCache { Size = size, Drainage = drainage };
+                return drainage;
+            }
+        }
+
+        /// <summary>The ground before the rivers: the noise, worn by water where the map is made so.</summary>
+        static float WornAt(in ProceduralSettings s, in MapDefinition map, TerrainDrainage drainage, float2 xz)
+        {
+            float h = Evaluate(s, map, xz);
+            if (drainage == null) return h;
+            return h + drainage.CorrectionAt((xz.x - map.Min.x) / drainage.Cell, (xz.y - map.Min.y) / drainage.Cell);
+        }
+
+        /// <summary>The lake in a hollow (issue #959) at a point, or -1: each lake has its own number, the same everywhere.</summary>
+        internal int HollowLakeIdAt(in MapDefinition map, float2 xz)
+        {
+            TerrainDrainage drainage = DrainageFor(map);
+            if (drainage == null) return -1;
+            return drainage.LakeAt((xz.x - map.Min.x) / drainage.Cell, (xz.y - map.Min.y) / drainage.Cell);
+        }
+
+        /// <summary>The level of a lake in a hollow (issue #959) where the ground at a point is below it, else NaN.</summary>
+        internal float HollowLakeAt(in MapDefinition map, float2 xz, float ground)
+        {
+            TerrainDrainage drainage = DrainageFor(map);
+            if (drainage == null) return float.NaN;
+            float level = drainage.LakeLevelNear((xz.x - map.Min.x) / drainage.Cell, (xz.y - map.Min.y) / drainage.Cell);
+            return ground < level ? level : float.NaN;
         }
 
         /// <summary>The surface of the lake in the middle (above the sea) at a point in it, else NaN.</summary>
@@ -75,11 +153,13 @@ namespace OpenSquare.Core.Terrain
             var source = new ProceduralHeightSource(settings);
             var map = new TerrainMap(definition, source, source.WaterFor(definition));
             map.WaterLines = source.RiverLines(definition);
+            MapStorage.BuildShoreDetail(map); // finer ground along its shores (issue #1085)
             return map;
         }
 
-        /// <summary>The water source a map from this generator needs: null (the sea alone) unless it has rivers.</summary>
-        public IWaterSource WaterFor(in MapDefinition map) => RiversFor(map) != null ? new InventedWaterSource(this) : null;
+        /// <summary>The water source a map from this generator needs: null (the sea alone) unless it has rivers or lakes in hollows.</summary>
+        public IWaterSource WaterFor(in MapDefinition map) =>
+            RiversFor(map) != null || DrainageFor(map)?.LakeLevels.Count > 0 ? new InventedWaterSource(this) : null;
 
         public void FillTile(in MapDefinition map, TileKey key, float[] heights)
         {
@@ -93,6 +173,19 @@ namespace OpenSquare.Core.Terrain
                 Heights = output,
             }.Schedule(output.Length, 1024).Complete();
             output.CopyTo(heights);
+            TerrainDrainage drainage = DrainageFor(map);
+            if (drainage != null)
+            {
+                // Worn by water (issue #958): the coarse correction, added to the noise sample by sample.
+                int step = 1 << key.Level;
+                for (int index = 0; index < heights.Length; index++)
+                {
+                    int i = math.min(((key.X << HeightTile.Shift) + (index & HeightTile.Mask)) * step, map.SamplesX - 1);
+                    int j = math.min(((key.Z << HeightTile.Shift) + (index >> HeightTile.Shift)) * step, map.SamplesZ - 1);
+                    heights[index] += drainage.CorrectionAt(i * map.CellSize / drainage.Cell, j * map.CellSize / drainage.Cell);
+                }
+            }
+
             InventedRivers rivers = RiversFor(map);
             if (rivers != null) rivers.Apply(map, key, heights, new float[heights.Length], true);
         }
@@ -113,12 +206,13 @@ namespace OpenSquare.Core.Terrain
         /// </summary>
         public float GroundAt(in MapDefinition map, float2 xz, out float surface)
         {
-            float ground = Evaluate(Settings, map, xz);
+            float ground = WornAt(Settings, map, DrainageFor(map), xz);
             surface = float.NaN;
             InventedRivers rivers = RiversFor(map);
             if (rivers != null) ground = rivers.GroundAt(map, xz, ground, out surface);
             if (!float.IsNaN(surface)) return ground;
             surface = LakeSurfaceAt(map, xz);
+            if (float.IsNaN(surface)) surface = HollowLakeAt(map, xz, ground);
             if (float.IsNaN(surface) && ground < map.SeaLevel) surface = map.SeaLevel;
             return ground;
         }
@@ -166,6 +260,8 @@ namespace OpenSquare.Core.Terrain
 
             float continent = Fbm(q * 0.22f + 3.3f, 4);
             float seaBias = math.lerp(0.45f, -0.45f, math.saturate(s.SeaShare));
+            if (s.Coast != CoastKind.Beach || s.BaseElevation > 0f) return map.SeaLevel + ShapedHeight(s, xz, q, continent, seaBias);
+
             float land = math.smoothstep(-0.08f, 0.12f, continent + seaBias);
 
             float plains = (Fbm(q * 0.8f, 4) * 0.5f + 0.5f) * s.HillHeight * 0.4f;
@@ -178,6 +274,80 @@ namespace OpenSquare.Core.Terrain
             float seaFloor = -5f - math.saturate(-(continent + seaBias) * 3f) * 60f;
 
             return map.SeaLevel + math.lerp(seaFloor, landHeight, land);
+        }
+
+        /// <summary>
+        /// The ground of a map laid out by the seed with a coast other than a beach or a base elevation (issue
+        /// #960): the shore is where the noise puts it, as on every such map, but the ground is shaped by how far
+        /// it is from the shore, in metres, as on maps laid out by side (<see cref="CoastHeight"/>), and the land
+        /// rises to the base elevation over the first 1.5 km inland. Inlets cut long bays into the land first.
+        /// </summary>
+        static float ShapedHeight(in ProceduralSettings s, float2 xz, float2 q, float continent, float seaBias)
+        {
+            bool inlets = s.Coast == CoastKind.Inlets;
+            float c = continent + seaBias - (inlets ? InletCut(q, continent + seaBias) : 0f);
+
+            // Metres from the shore: the noise over how fast it changes there, good near the shore where it matters.
+            const float Probe = 20f;
+            float step = Probe / math.max(s.FeatureSize, 1f);
+            float2 qx = q + new float2(step, 0f), qz = q + new float2(0f, step);
+            float cx = Fbm(qx * 0.22f + 3.3f, 4) + seaBias, cz = Fbm(qz * 0.22f + 3.3f, 4) + seaBias;
+            if (inlets)
+            {
+                cx -= InletCut(qx, cx);
+                cz -= InletCut(qz, cz);
+            }
+
+            float gradient = math.max(math.length(new float2(cx - c, cz - c)) / Probe, 2e-5f);
+            float shore = c / gradient;
+
+            float plains = (Fbm(q * 0.8f, 4) * 0.5f + 0.5f) * s.HillHeight * 0.4f;
+            float hills = math.max(0f, Fbm(q * 1.7f + 5.1f, 5)) * s.HillHeight;
+            float mountainMask = math.smoothstep(0.15f, 0.55f, Fbm(q * 0.13f - 7.7f, 3) + c * 0.3f);
+            float ridges = Ridged(q * 0.9f + 1.9f, 5) * s.MountainHeight * mountainMask;
+            float landHeight = 2f + math.saturate(c * 4f) * 8f + plains + hills * (0.3f + mountainMask) + ridges
+                + math.max(0f, s.BaseElevation) * math.smoothstep(0f, 1500f, shore);
+            return CoastHeight(s, shore, landHeight, xz, q);
+        }
+
+        /// <summary>
+        /// Long bays (issue #960): narrow winding lines of the noise, lowering the land near the shore so the sea
+        /// runs in along them. <paramref name="c"/> is the land's noise there; far inland nothing is cut.
+        /// </summary>
+        static float InletCut(float2 q, float c)
+        {
+            return 0.35f * InletLine(q) * (1f - math.smoothstep(0.05f, 0.4f, c));
+        }
+
+        /// <summary>
+        /// The ground at <paramref name="shore"/> metres from the shore (positive on land) for the map's coast
+        /// (issue #960), given the land's height away from it. A beach rises from 0.4 m over 150 m, and the sea
+        /// floor falls from 0.6 m under the water to 60 m, as before. Cliffs rise 20 to 80 m (the noise picks)
+        /// between 12 and 40 m from the water, over a narrow shore at 1.5 m, and the sea is deep close in. A rocky
+        /// shore rises 3 to 10 m over its first 20 m, broken by boulders. Inlets are beaches, deep in their bays.
+        /// </summary>
+        static float CoastHeight(in ProceduralSettings s, float shore, float landHeight, float2 xz, float2 q)
+        {
+            float pick = Fbm(q * 0.6f + 41.3f, 2) * 0.5f + 0.5f;
+            if (shore >= 0f)
+            {
+                switch (s.Coast)
+                {
+                    case CoastKind.Cliffs:
+                        return math.lerp(1.5f, landHeight, math.smoothstep(0f, 150f, shore)) + (20f + 60f * pick) * math.smoothstep(12f, 40f, shore);
+                    case CoastKind.Rocky:
+                        float boulders = math.abs(noise.snoise(xz / 14f)) * 2.5f * (1f - math.smoothstep(40f, 120f, shore));
+                        return math.lerp(0.8f, landHeight, math.smoothstep(0f, 150f, shore)) + (3f + 7f * pick) * math.smoothstep(0f, 20f, shore) + boulders;
+                    default:
+                        return math.lerp(0.4f, landHeight, math.smoothstep(0f, 150f, shore));
+                }
+            }
+
+            float near = s.Coast == CoastKind.Cliffs ? 30f : s.Coast == CoastKind.Rocky ? 60f : 120f;
+            float seaFloor = s.Coast == CoastKind.Inlets
+                ? -8f - math.saturate(-shore / 600f) * 52f
+                : -5f - math.saturate(-shore / 1500f) * 55f;
+            return math.lerp(-0.6f, seaFloor, math.smoothstep(0f, near, -shore));
         }
 
         /// <summary>
@@ -204,9 +374,12 @@ namespace OpenSquare.Core.Terrain
             float landHeight = 2f + plains + hills * (0.3f + mountainMask) + ridges + massif;
             if (lake) landHeight += MapLayouts.LakeUplift(s, map.Width, map.Length, xz.x, xz.y);
 
+            if (s.Coast == CoastKind.Inlets) shore -= 900f * InletLine(q) * (1f - math.smoothstep(0f, 1500f, shore)); // long bays (#960)
             if (shore >= 0f)
             {
-                float ground = math.lerp(0.4f, landHeight, math.smoothstep(0f, 150f, shore));
+                float ground = s.Coast == CoastKind.Beach
+                    ? math.lerp(0.4f, landHeight, math.smoothstep(0f, 150f, shore))
+                    : CoastHeight(s, shore, landHeight, xz, q); // the coast chosen (#960)
                 if (!lake) return ground;
 
                 // The lake stands at its level: a rim a little above it, and a bed under it.
@@ -217,8 +390,18 @@ namespace OpenSquare.Core.Terrain
                 return level - 0.4f - depth * math.smoothstep(0f, 120f, -edge);
             }
 
+            if (s.Coast != CoastKind.Beach) return CoastHeight(s, shore, landHeight, xz, q);
             float seaFloor = -5f - math.saturate(-shore / 1500f) * 55f;
             return math.lerp(-0.6f, seaFloor, math.smoothstep(0f, 120f, -shore));
+        }
+
+        /// <summary>The winding lines inlets follow, 0 to 1 (1 on the line): the same as <see cref="InletCut"/>'s.</summary>
+        static float InletLine(float2 q)
+        {
+            float line = 1f - math.abs(noise.snoise(q * 3f + 71.1f));
+            line *= line;
+            line *= line;
+            return line * line;
         }
 
         static float Fbm(float2 p, int octaves)

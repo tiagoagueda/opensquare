@@ -139,7 +139,7 @@ namespace OpenSquare.UI
             {
                 YearReview review = all[i];
                 YearReview target = review;
-                var button = new Button(() => Open(target)) { text = review.Year + "  " + Letter(review.OverallGrade) };
+                var button = Ui.Plain(new Button(() => Open(target)) { text = review.Year + "  " + Letter(review.OverallGrade) });
                 button.AddToClassList(review == shown ? "os-primary" : "os-quiet");
                 button.tooltip = Translations.T("The review of {0}", review.Year);
                 row.Add(button);

@@ -112,7 +112,7 @@ the glTF preview, packing). Check those on the first runner or machine.
    and a name. It becomes a folder in `Documents/OpenSquare Assets`.
    **Open** (folder icon) takes any package folder.
 2. **Import** (file-up icon) a `.glb` or `.gltf`. A `.gltf` brings its
-   `.bin` and textures along; they must sit next to it. Each model becomes one
+   `.bin` and textures along; they must sit next to it. The game reads only files inside the asset's own package or folder: a model that names a web address, another drive or a folder above its own is not loaded. Each model becomes one
    asset of the package.
 3. **Check the size.** The editor measures the model and shows width, depth
    and height in metres on the model, next to a 1.75 m person and a metre
@@ -260,13 +260,13 @@ boarding_s = 2.0       # seconds per passenger per door, boarding or alighting
 step_free = true       # low floor or level boarding
 loading_min = 0.0      # minutes to load or unload a full cargo
 max_units = 1          # rail: most cars of this kind in one train
-gauge_mm = 1435        # rail only: track gauge it runs on (1435 standard, 1000 metre); default 1435
+gauge_mm = 1435        # rail only: track gauge it runs on (1435 standard, 1000 metre, 0 with running_gear = "central_rail"); default 1435
 cabs = 2               # rail only: driving cabs, 1 single-ended (a tram turns on a loop) or 2 double-ended; default 2
 # second_gauge_mm = 1668          # rail only: a variable-gauge train's other gauge
 # power_systems = ["25kV 50Hz", "3kV DC"]  # rail only, needed for electric ones: every electrification system it runs on
 # line_kind = "high_speed"        # rail only: tram, light_rail, metro, commuter, intercity, high_speed, rack, maglev or vacuum_tube
 # system = "metro"                # the transit system whose lines it joins, by id, a package's too (#434; docs/TRANSIT.md "Transit systems")
-# train_cars = 8                  # rail only: cars in its usual train (a whole unit or trainset)
+# train_cars = 8                  # rail only: cars in its usual train (a whole unit or trainset), 0 to 100
 # end_cars = 2                    # rail only: cars of this model at the ends, 2 (a cab each end) or 1 (a locomotive)
 # middle_car = "my-trainset-car"  # rail only: the asset (same package) of the cars between, when they differ
 # rack_only = true               # rail only: a rack-only locomotive, no adhesion drive: its train keeps to rack track (#427)
@@ -276,6 +276,9 @@ cabs = 2               # rail only: driving cabs, 1 single-ended (a tram turns o
 # coupler = "scharfenberg-10"    # rail only: its coupler type; units couple when theirs match (#932, #933)
 # tilt_max_deg = 8.0             # rail only: a tilting train's most body lean on curves, 0 to 15 (#932)
 # articulated = true             # rail only: a car of an articulated unit, sharing its bogies: drawn with both ends on the track (#941)
+# running_gear = "rubber_tyred"  # rail only: "steel" (default), "rubber_tyred": a rubber-tyred train keeps to track equipped for it (#1189), or "central_rail": a guided tram keeps to tram track with a central rail (#1261)
+# tram_train = true              # rail only: a tram-train, also running from the street onto commuter and main-line track of its gauge (#1263)
+# carries_vehicles = ["car", "coach", "car"]  # rail only: a car-shuttle wagon's places for road vehicles, front to back ("car", "coach", "lorry"; a coach's place also takes a car), one for each load part it shows (#1197)
 
 [vehicle_performance]
 acceleration_ms2 = 1.3       # from standstill at full load; 0 when hauled
@@ -287,6 +290,7 @@ gross_mass_t = 19.0
 axles = 2                    # on the ground; 0 for ships and aircraft
 turning_radius_m = 11.0      # see below
 max_gradient_pct = 15.0      # steepest start at full load; 0 if not applicable
+min_curve_radius_m = 0.0     # rail only: tightest curve, track centre (#1258); 0 or left out for no check
 
 [vehicle_energy]
 primary = "diesel"           # see the sources below
@@ -340,7 +344,13 @@ The same keys serve every mode:
   train (a locomotive with its train, a power car with its trainset); hauled
   coaches and wagons have `power_kw = 0`, no acceleration and
   `primary = "none"`, but brakes of their own. `turning_radius_m` is the
-  tightest curve it can take; `max_units` how many run coupled;
+  tightest curve it can take; `min_curve_radius_m` (#1258) the same for
+  the curve check: a tram line through a street corner tighter than any of
+  its vehicles' is refused, with the reason on its card, and its trams keep
+  off such corners where another way leads on (5 to 2000 m; a rail vehicle
+  without it is not checked; a tram without it gets a note from the asset
+  checks; road vehicles may not have it). Every shipped tram has it: the
+  Lisbon two-axle car 10 m, the others their turning radius; `max_units` how many run coupled;
   `gauge_mm` the track gauge (a metre-gauge tram only runs on metre-gauge
   track, see the rail presets; a train with none runs on the rules' gauge
   for its kind and is built to the other gauges that kind's track is laid
@@ -364,7 +374,21 @@ The same keys serve every mode:
   locomotive may be `rack_only` and push its coaches (`pushes_uphill`,
   docs/TRANSIT.md, "Rack railways"). A locomotive (`end_cars = 1`) runs
   round its coaches at every terminus unless it works `push_pull`, with a
-  driving trailer at the far end (docs/TRANSIT.md, "Running round"). Only rail vehicles take these keys; a second gauge must differ from the first.
+  driving trailer at the far end (docs/TRANSIT.md, "Running round").
+  `running_gear` is `steel` unless it says `rubber_tyred` (#1189: the Paris,
+  Montreal, Mexico City, Santiago and Lausanne metros' trains); a
+  rubber-tyred train runs only on metro track equipped for rubber tyres,
+  pistes and guide bars beside the rails, while steel-wheeled trains run on
+  that track too (docs/TRANSIT.md, "Rubber-tyred metro"). `central_rail`
+  (#1261) is a guided tram on rubber tyres steered by one central rail, of
+  the Translohr type: it runs only on tram track with a central rail, and
+  no tram on steel wheels runs there; its `gauge_mm` is 0 or left out, as that
+  track has none; the running gear decides, so a 0 on steel wheels is only
+  warned of and runs as standard gauge (#1307) (docs/TRANSIT.md, "Guided trams on a central rail").
+  Another word is refused. A tram with `tram_train = true` (#1263) also runs from street
+  track onto commuter and main-line track of its gauge, under a wire of one
+  of its `power_systems` (docs/TRANSIT.md, "Single track, gauntlet track and
+  tram-trains"). Only rail vehicles take these keys; a second gauge must differ from the first.
 - **Water.** Acceleration and braking are tiny (a ferry's crash stop is
   about 0.1 m/s²); `turning_radius_m` is the turning circle; no axles.
 - **Air.** Acceleration is on the take-off run and braking on the landing
@@ -423,6 +447,176 @@ the road, a source the mode cannot use, a hybrid without a second
 source, missing consumption or range, and a missing price, life or
 reliability. The asset editor edits every one of these fields (see "Using
 it") and shows the checks as you type.
+
+### Body sections of articulated vehicles (#1330)
+
+A multi-section tram, a bendy bus, a lorry and its semi-trailer are each
+one asset, one model and one vehicle to the simulation, with one length,
+one set of doors and one cost. To bend at its joints when drawn, the model
+keeps each body section in a node of its own and `asset.toml` says where
+the joints are and what carries each section. A model without the table
+is drawn in one rigid piece, as it always was. (A train whose cars are
+models of their own uses `train_cars` and `articulated` instead; a car of
+such a train may itself have sections, as each car of two coupled
+articulated trams does.)
+
+**The nodes.** Build the vehicle straight, standing where it always
+stood: its middle at the origin, the front towards +Z.
+
+| Node | Holds |
+|---|---|
+| `section-1`, `section-2`, ... | One body section each, `section-1` at the front (+Z). Everything that belongs to the section is inside its node, at any depth: body, glass, `wheel` and `bogie` nodes, door leaves, lamps, `mirror+z`, the `pantograph` with its arms, `load-*` parts. They keep their own motions and move with their section |
+| `bellows-1`, `bellows-2`, ... | The gangway bellows at each joint, `bellows-1` between sections 1 and 2, beside the section nodes and not inside one. Give the node several thin rings along z (child nodes of any name, or nodes called `bellows-1.1`, `bellows-1.2`...): each ring turns by its place between the two ends of the bellows, the first with the section in front and the last with the one behind, so they fan out on a curve. One solid block turns half-way between the two sections. Bellows are optional; leave 0.3 to 0.6 m between the bodies for them |
+
+- A section node may have any transform; what counts is where its meshes
+  are in the whole model. Generators leave it at the origin, so every
+  place inside it is the same as before: `m.child("section-1", (0, 0, 0))`
+  and then build in it with the coordinates of the whole vehicle.
+- Blender's suffixes are ignored (`section-1.001` is also section 1), and
+  two nodes of the same number are one section.
+- A bogie that two sections share, under the joint, may sit in the
+  `bellows-N` node as a `bogie` node with its wheels: it then turns half-way
+  between them, as a real one does. Otherwise put it in one of the two.
+- Leave no mesh outside the sections and bellows. One that is goes with the
+  section its node's origin is in, and the checks warn of it.
+
+**The table**, in `asset.toml` after the `[vehicle_costs]` table. All
+places are z in metres in the model as built, and every list runs from the
+front (+z) to the back:
+
+```toml
+[vehicle_sections]
+joints_m = [10.0, 3.0, -3.0, -10.0]          # each joint: the turning point, in the middle of the gap; one fewer than the sections
+carried_m = [[12.8], [], [0.0], [], [-12.8]] # one list for each section: the centres of its bogies, or its axles
+```
+
+| What carries a section | Write | How it is placed |
+|---|---|---|
+| One bogie fixed under it (a low-floor tram's carried section) | `[12.8]` | The bogie's centre on the track, the body along the track there. Joined straight to the section in front with no hung one between: from that joint to its bogie |
+| Two bogies or axles | `[12.0, 4.0]` | Both on the track, the body along the line between them |
+| Nothing: hung between its neighbours (a suspended module) | `[]` | From joint to joint. Both neighbours must be carried; the first and the last section always are |
+| A bogie or guided axle shared with the next section, under the joint (Jacobs) | The joint's place, in both lists: `[[11.0, 0.0], [0.0, -11.0]]` | That joint is on the track |
+| Road: the front section | `[6.3, 0.4]`, its front axle first | The front axle follows the lane, the others trail behind it |
+| Road: each section behind a hinge | `[-6.8]`, or a trailer's `[-4.2, -5.5, -6.8]` | Towed by the hinge, its axles (their middle) trailing as real ones do, cutting the corner. On the road every section needs an axle |
+
+A bogie is written once, at its centre, whatever its number of axles; a
+two-axle tram's or a road vehicle's axles are written one by one. `axles`
+in `[vehicle_performance]` still counts every axle. `mode` decides which
+rules hold: `rail` follows the track, `road` trails. The file is refused
+when a section would have nothing to stand on (`VehicleSections.Problem`);
+the asset checks say when table and model disagree: a section node
+missing, numbered from the wrong end or not reaching its joint, bellows
+where there is no joint, a bogie beyond the ends.
+
+The game slides each bogie the few centimetres along the track that keep
+every joint closed, so joints meet exactly on the tightest street corner,
+and bends the vehicle up and down the same way over crests and dips
+(#1331). On the road the turn is worked out afresh from the way behind the
+front, so a vehicle looks the same at every game speed. Over 1.5 km from the
+camera it is drawn rigid, and after a crash too. `-osmotiondemo` shows every
+vehicle with sections bent round a tight corner that climbs.
+
+**Vehicles on slopes (#1331).** A vehicle in one piece tilts by the height of
+the road under its first and its last `wheel` nodes, so give them their true
+places along z; without wheel nodes the game takes 30 % of the length on each
+side of the middle. Each car of a train tilts for itself, an `articulated`
+one by its two ends. Doors, lamps, pantographs, loads and a cyclist on the
+bicycle tilt with it, and a tilting train's lean comes on top.
+
+**Example: a five-section tram**, 32 m, three carried sections and two
+hung between them:
+
+```python
+L, JOINTS = 32.0, (10.0, 3.0, -3.0, -10.0)
+ends = (L / 2,) + JOINTS + (-L / 2,)
+for i in range(5):
+    s = m.child(f"section-{i + 1}", (0, 0, 0))
+    z1 = ends[i] - (0.2 if i > 0 else 0)          # 0.4 m between bodies at each joint
+    z0 = ends[i + 1] + (0.2 if i < 4 else 0)
+    s.box("paint_white", -1.32, 1.32, 0.35, 3.2, z0, z1)   # in the whole tram's coordinates
+    if i in (0, 2, 4):
+        zb = {0: 12.8, 2: 0.0, 4: -12.8}[i]
+        bogie = s.child("bogie", (0, 0, zb))
+        for dz in (0.9, -0.9):
+            for sx in (-1, 1):
+                spin_wheel(bogie, "steel", sx * 0.72, 0.3, dz, 0.3, 0.12)
+        # doors, lamps, mirrors and the pantograph go in `s` too
+for j, z in enumerate(JOINTS):
+    b = m.child(f"bellows-{j + 1}", (0, 0, 0))
+    for k in range(4):                            # four rings, each a node of its own
+        ring = b.child("ring", (0, 0, z - 0.15 + 0.1 * k))
+        ring.box("rubber", -1.2, 1.2, 0.45, 3.0, -0.045, 0.045)
+```
+
+with the `[vehicle_sections]` table above.
+
+**Example: an articulated bus**, 18 m, its front part on two axles and its
+rear part on one, the hinge behind the middle axle:
+
+```python
+front, rear = m.child("section-1", (0, 0, 0)), m.child("section-2", (0, 0, 0))
+bus_body(front, -2.0, 9.0, "paint_teal", rear=False)
+bus_body(rear, -9.0, -2.6, "paint_teal", front=False)
+wheels(front, 2.55, (6.3, 0.4), 0.5, 0.3)         # the doors go in their own part too
+wheels(rear, 2.55, (-6.8,), 0.5, 0.3)
+```
+
+```toml
+[vehicle_sections]
+joints_m = [-2.3]
+carried_m = [[6.3, 0.4], [-6.8]]
+```
+
+A semi-trailer is the same: `section-1` the tractor with its front and
+drive axles, `section-2` the trailer, and the joint at the kingpin, which
+is over the drive axle, so the two bodies overlap along z.
+
+A rail vehicle in one piece may have the table with one section and no
+joints (`joints_m = []`, `carried_m = [[4.0, -4.0]]`), and then needs no
+section nodes: it keeps both its bogies on the track through a curve
+instead of turning with the track at its front.
+
+### The shipped vehicles in sections (#1330)
+
+Every articulated tram, bus and lorry of the base packages is built in
+sections, and every tram has the table, the one-piece ones with one section.
+
+| Vehicles | Sections | Carried by |
+|---|---|---|
+| `core.europe-vehicles`: the long modern tram | 3 | two axles under each end section, the middle one hung |
+| its articulated bus and trolleybus (and their left-hand twins) | 2 | road: the front section's two axles, then the trailing one |
+| its bi-articulated bus | 3 | road, as above, one axle for each trailing section |
+| its articulated lorry and timber lorry | 2, no bellows | road: a tractor of three axles and a semi-trailer of three, turning about the kingpin |
+| `cn-tram`, `de-tram`, `es-tram`, `it-tram`, `jp-tram`, `pt-tram`, `uk-tram` | 5 | three bogies, sections 2 and 4 hung |
+| `fr-tram`, `ch-tram`, `pt-light-metro` | 7 | four bogies, every second section hung |
+| `ca-toronto-streetcar` (#1317) | 5 | three bogies, sections 2 and 4 hung |
+| `us-streetcar` | 3 | two bogies, the middle section hung |
+| `us-light-rail` | 2 | three bogies, the middle one shared under the joint |
+| `pt-lisbon-articulated-tram` | 3 | three bogies, one to a section |
+| `fr-articulated-bus` | 2 | road |
+| `tram-train` | 3 | four bogies, the two middle ones shared under the joints |
+| Translohr STE3, STE4, STE5, STE6 | 7, 9, 11, 13 | one guided axle under each cab and each axle module, the passenger modules hung |
+| the heritage tram, hill tram and streetcar, `pt-lisbon-two-axle-tram`, `hk-double-deck-tram`, `au-w-class-tram` | 1 | both axles or both bogies |
+
+The joints and bogies are where the drawing has them; where a real type's
+drawing was not to hand, their places are estimates. What types like these
+have: Siemens' Combino alternates wheeled and suspended sections, five
+modules on three bogies in Poznań; CAF's Urbos of five cars stands on three
+bogies; Porto's seven-module Eurotram stands on eight axles (Wikipedia,
+"Siemens Combino", "CAF Urbos", "Socimi Eurotram"). So `axles` in some
+files was corrected to two for each bogie drawn: 6 for `es-tram`, `uk-tram` and
+`cn-tram` (were 10), 8 for `ch-tram` (was 14), 4 for `us-streetcar`
+(was 6) and 2 for `pt-lisbon-two-axle-tram` (was 4). The semi-trailer's
+kingpin follows Directive 96/53/EC: at most 12.00 m from it to the
+trailer's rear and 2.04 m from it to any point of the trailer's front.
+
+In the generators, `europe_vehicles.split(m, joints, carried)` makes the
+section nodes and `bellows(m, n, z, gap, ...)` the rings between two of them;
+`vehicle_toml(..., sections=m.sections)` writes the table. `check_sections`
+stops the generator at a part outside the sections, a section that does not
+reach its joints or is carried outside its body, or a door outside its own
+section. `ArticulatedVehiclePackTests`
+checks the table, the model's nodes and the axles of each.
 
 ### Car parks, depots and stops
 
@@ -521,6 +715,12 @@ clear of the solids and, where it passes over the deck, over its top plus
 viaduct) gives its points as `[x, z, underside_m]`, in the deck's order
 (issue #591; the Ponte 25 de Abril's north viaduct), and `deck_x` is then
 unused.
+A pier of separate columns gives each column its own solid, so a street
+can pass between them under the cross beam (the north viaduct's twin
+columns, issue #1112). Where no surveyed pier places exist, the generator
+keeps the piers clear of the streets that really pass under the structure:
+the north viaduct spans Rua Primeiro de Maio and Rua Leão de Oliveira whole,
+between two piers (`VIADUCT_UNDERPASSES` in `Tools/assets/landmarks_portugal.py`).
 
 ### Decks a structure carries
 
@@ -537,6 +737,16 @@ above the asset's base, from the deck's start to its end; forward lanes and
 tracks run that way. Curves through its points follow a vertical curve (a
 parabola) exactly with three points, and a curving line smoothly; each point
 is a node.
+
+Since the game draws nothing of a deck, a model that carries railway track
+draws it whole: ballast, rails and sleepers (issue #988). Sleepers come from
+`Tools/assets/track_sleepers.py`, the game's own (`Core/Rail/SleeperLayout.cs`: 2.6 m long on standard gauge, every 0.65 m,
+a flat strip on the ballast, two triangles each); a track longer than 1.5 km
+in one model, and a depot's yard roads, get every other one, to keep the
+triangle count down. The landmark rail decks, the depots' yards, the tram
+depots' yard roads and the Lisbon canopied station use them; track in a
+street (trams in a road deck, a tram yard in asphalt) has none, as in the
+game. `infra.py`'s `track()` (core.europe-railways) draws its own, as boxes.
 
 ```toml
 [deck-motorway]
@@ -677,6 +887,7 @@ longitude = -9.1890835   # WGS 84 degrees, east positive
 heading_deg = 0.0        # optional: where the model's front (+Z) faces, clockwise from north (default north)
 elevation_m = 187.0      # optional: ground above sea level there, for reference only
 osm = "node/1165292664"  # optional: the OpenStreetMap object it stands for
+stands_in_for = []       # optional: full ids of located assets this one replaces on real maps (#977)
 
 [broadcast]
 antenna_height_m = 116.0 # highest transmitting antenna above the ground (default: the model's height)
@@ -710,11 +921,58 @@ turned to `heading_deg` as the map draws north there: the map scales each
 point's longitude by its own latitude, so away from the map's middle
 meridian true north leans by a few hundredths of a degree, and the heading
 leans with it (`AssetLocation.MapHeading`, issue #945). Placed assets keep
-their heading to a hundredth of a degree (`PlacementSnap`). A real structure
-in several pieces still opens a little at its joins on a map centred some
-kilometres away, along the line (the projection stretches it by up to 0.03 %
-there): its generator should let each piece reach a little under the next,
-as the Ponte Vasco da Gama's do (1.5 m).
+their heading to a hundredth of a degree (`PlacementSnap`). The projection
+also stretches and shears the map a little away from that meridian (up to
+0.03 % along the Ponte Vasco da Gama on a map centred on Lisbon), which a
+rigid model cannot follow, so the asset also keeps the projection's local
+map at its place (issue #951, `AssetLocation.MapFrame`, `PlacementFrame`: a
+2 x 2 matrix within a thousandth of a turn), and its model, lamps,
+clearance and decks are drawn and built through it. The pieces of a long
+structure then meet end to end on any map of the place: the Vasco da
+Gama's joins within 2 cm, and 5 cm at one join from its files' own rounding,
+on maps centred on the bridge, on Lisbon and 20 km around it (rigid, they
+opened by 0.4 to 1.5 m). The frame is set only when a new game on a real
+map places the asset; moved by the player, or placed by hand, an asset is
+rigid. Close every surface at a piece's ends all the same: a road drawn as
+a sheet over a hollow shows that hollow through any gap, as a faint line
+across the deck (issue #979). The Vasco da Gama's pieces still reach 1.5 m
+under each other (#945), and that sleeve stays: through the frame, a join
+still opens by a centimetre or two (1.6 cm at Central 2/3 on the Tejo map)
+or overlaps by as much. Draw a sleeve's road and lines at the running
+surface's own height, not a little below it: where pieces overlap, two
+coplanar surfaces of one colour show as one, while a sleeve a centimetre
+lower showed the step down and back up through a gap as a faint line
+across both carriageways (#979). A dash that crosses a join is drawn on
+both sides of it.
+
+**Standing in for a shipped landmark** (issue #977). A located asset may
+name, in `[location] stands_in_for`, the full ids of other located assets
+it replaces: a what-if rebuild of a real landmark, at the shipped one's
+place. While its package is on, a new game on a real map places it and
+none of those it names (`AssetCatalog.StoodIn`, `LocatedOn`); with its
+package off, the shipped ones come back. Package `replaces` and
+`former_id` are for saves and renames; this is only about what a real map
+places. Several stand-ins naming one asset are decided by load order: the
+first takes it, and a later one that names any asset already taken is not
+placed at all (reported with the package errors), so every machine in a
+multiplayer game places the same set. A stand-in may name several assets
+(nine new pieces for eight shipped ones), up to 64. The checks refuse an
+entry that is not a full id (`package/asset`), an asset that names itself,
+and a named asset that has no location; they warn when the two stand more
+than 1 km apart. A named asset that is not loaded is passed over. A saved
+game keeps what was placed.
+
+A real structure longer than the map (issue #1110: the Ponte 25 de Abril's
+north viaduct, nearly a kilometre, on a map 500 m across) stands on every
+map its road, railway or path decks run onto by 30 m or more, its centre
+on the map or not, and the same rule decides which mapped ways its decks
+take the place of. Its decks are built only as far as the map goes: each
+is cut 1 m inside the map's edge, and an end cut there joins nothing, as
+the imported streets are cut at the same edge (`LandmarkMapFit`). Its
+model is cut along the map's edge too: deck, piers and all, its lamps past
+the edge left out (`MapEdgeClip`, drawn by `PlacedAssetPresenter`). This
+holds for landmarks and any structure with decks; a model whose meshes the
+game cannot read is still drawn whole.
 
 **Lights and structures.** Two more optional tables:
 
@@ -861,6 +1119,13 @@ errors`), never the whole package. Each asset is known by its full id
 (`core.europe-starter/tree-plane`) and a key, FNV-1a of the full id, which
 buildings, placed props and saves keep.
 
+The parsed `asset.toml` files are kept in `<persistent data>/Cache/Assets`
+(#1030), one file per package version and place: each file is read at every
+launch, and its parsed form used only while its text is the same. Deleting
+the folder is always safe. A city started with the packages the main menu's
+game loaded keeps that game's catalogue (see [PERFORMANCE.md](PERFORMANCE.md),
+"Content read once").
+
 **Pictures** (issue #466). The menus, the selected card and the lists show
 each asset as a small picture. An asset's own `picture` is used as it is;
 otherwise the game renders its model once, off-screen, always the same way:
@@ -921,7 +1186,12 @@ small places, the 16 and 24 ones. Code: `Core/Pictures/GlyphNames.cs`,
 scene built from the core packages' own models, so it follows the art: re-run
 the script and commit the PNGs when a model it shows changes. It is not one
 of the byte-stable generators `check_generated.py` runs, since it needs
-Blender. A mod restyles any of them by shipping a picture of the same id.
+Blender. Each run records which models each picture imported, with their
+hashes, in `Tools/assets/pictures-sources.json`; `Tools/ci/check_pictures.py`
+(no Blender) fails in CI when a model changed and names the pictures to render
+again (docs/CI.md, "Generated files outside the generators' check"). The sounds
+of `core.audio` (`Tools/audio/synth.py`) are stamped the same way:
+`synth.sha256` beside the script. A mod restyles any of them by shipping a picture of the same id.
 
 - The dock, managers, advisors and lenses: three-quarter view, flat-shaded,
   transparent background, 256 pixels.
@@ -950,6 +1220,16 @@ cut-out), so a player build needs none of glTFast's shaders. They are drawn
 at their real size, never scaled, and GPU-instanced. Until a model has
 loaded, the game shows its stand-in (a generated building, a box).
 
+Before glTFast reads a model, the game checks what it would have to decode
+(`GltfLimits`, #1091), and a model past a limit keeps its stand-in. Each
+image's pixel size is read from its PNG or JPEG header: at most 8192 on a
+side, and 67 million pixels (one 8192 x 8192 image) for all of a model's
+images together. Every buffer must hold the bytes it says, every buffer
+view and accessor must lie inside what holds it, no accessor may have more
+than 33 million elements, and all accessors together may hold at most four
+times the model's own bytes plus 16 MB. Every model the game ships passes
+(`GltfLimitsTests`).
+
 **Zoning grows package buildings** (`PackBuildings`). When the zoning grows
 a building on a plot, it first looks for a model that fits:
 
@@ -976,7 +1256,13 @@ fits, a building is generated as before.
 **Props and trees are placed by hand** with the props tool (toolbar button
 with the trees pictogram, or T): one at a time, or a row at an exact
 spacing; turned in 15° or 1° steps; snapped to a 0.5 to 5 m grid if wanted;
-the hint reads out position, heading, spacing and count. Any asset that is
+the hint reads out position, heading, spacing and count. A prop at least a
+metre wide and twice as wide as it is deep (a hedge, a railing, a stretch of
+wall) is a run piece: a row of it is a fence, wall or hedge, its pieces laid
+end to end along the line, their long side along it, as many as cover the
+line without a gap (the last ones overlap a little), and the next line
+carries on from the end of this one (`RunPieces`, issue #703). R turns them
+half a turn to face the other way. Any asset that is
 not a vehicle or a growable building can be placed this way
 (`PlaceAssetsCommand`); the menu lists the `prop` type, landmarks, port
 facilities and assets that say `props_menu = true`. The menu's move tool
@@ -994,7 +1280,62 @@ a road skips the points that fall on the road and keeps its spacing on both
 sides; the ghost marks each skipped point with a red ring and the card by the
 cursor counts them, and one prop on a road is refused with its reason before the
 click. Real landmarks, structures with decks, port facilities and vehicles are
-not checked. Placed assets are
+not checked.
+
+**The forest brush** (issue #698) paints woods. Its radius is 10 to 200 m
+(`[` and `]`) and its density 50 to 800 trees a hectare (Shift+`[` and
+Shift+`]`, or the menu). Clicking tree tiles in the menu while the brush is
+in hand puts them into the mix or takes them out; the brush plants the mix in
+equal shares, or the tree picked last when the mix is empty. Holding the
+button plants a dab where it is pressed and another each time the brush has
+moved three quarters of its radius. Trunks keep a minimum distance (half the
+mean spacing, at least 1.5 m) from each other and from anything placed by
+hand, trees already in the circle count towards the density, and points on
+water are left out; the place commands leave out roads, tracks, buildings and
+facilities as for any prop. Each tree gets a random heading and a size up to
+15 % smaller or larger than its model, kept to a hundredth (the place
+command's sizes, saved with each placed asset). Points come from
+a seeded stream (`ForestBrush`) and travel in ordinary place commands, one
+per species, at most 2000 trees a dab; each is undone as props are. With Ctrl
+held, the brush thins the hand-placed trees under it down to its density
+(`ThinPlacedTreesCommand`): which trees go is drawn from the command's seed
+and each tree's id, so every machine takes the same ones; props and
+structures stay.
+
+A painted wood is a forest stand. Any 64 m stand holding at least 41
+hand-placed trees (100 a hectare) is a managed stand even on land the plan
+gives to neither nature nor a reserve: it starts at age 0 and grows, and once
+mature a forestry firm within reach fells and replants it, as any managed
+woodland (`ForestStands.PaintedWoods`, docs/design/FORESTRY.md). The trees
+themselves stay standing when it is felled. Thinned below 41, or cleared, the
+stand goes. On natural or protected land the stand is already there and
+nothing changes.
+
+Placed props and trees are drawn by 256 m chunk (`PropDrawing`): a chunk no
+camera sees costs nothing; a chunk more than 700 m from every camera is drawn
+from batches made once, its trees standing still in the season's look (made
+again every four days of the year, or when snow comes or goes); only nearer
+chunks are drawn tree by tree, swaying in the wind. Painting elsewhere keeps
+the batches of chunks that did not change.
+
+**Copy** (issue #706) takes every hand-placed prop, tree and placed building
+within the reach of a click (`[` and `]`), except real landmarks, with the
+roads and tracks and the utility lines that have both ends in the reach and
+the service buildings standing in it (at most 200 of these), and holds
+the copy at the cursor. R turns it as a whole about its middle (15°, or 1°
+with Shift), M mirrors it across its north–south line, and each click puts
+a copy down: its roads first (one road command per segment, joining as drawn
+roads do), then its lines and service buildings, each built, priced and
+refused as by its own tool, then one place command per asset, each skipping
+what is in the way, as placing by hand does; right-click or Esc lets it go.
+Heights are kept above the ground, so a copy follows the ground where it
+lands. Mirroring flips the layout and the headings; a model itself is not
+mirrored, so a lamp's arm still reaches the same way from its post, and a
+road keeps its cross-section, so traffic keeps to its side (`PlacedGroup`,
+`CopyPieces`). A landmark's own decks stay with it. Not yet: saved
+blueprints (#688).
+
+Placed assets are
 saved (section `assets.placed`) with their full id; a save opened without
 the package keeps them, hidden, until it is back.
 
@@ -1240,7 +1581,7 @@ already.
 | `core.nature` | Trees from starter, city and parks; new species | Trees, hedges and shrubs tagged by climate; animals in a later wave |
 | `core.people` | europe-people | As is |
 | `core.signs` | europe-signs | The Vienna Convention set, with its `-lh` variants |
-| `core.railways` | europe-railways (neutral parts) | Buffer stop, sidings, goods shed, depot, footbridge, colour-light signals, gantry |
+| `core.railways` | europe-railways (neutral parts) | Buffer stop, sidings, goods shed, depot, footbridge, colour-light signals, gantry, tram signal heads by region and the tram points indicator (#1259) |
 | `core.catenary` | europe-catenary | Generic AC and DC masts, tram and trolleybus poles; later one family per power system |
 | `core.transit` | europe-transit (neutral parts) | Stops, BRT, depots, metro entrances, cable cars, monorail, maglev, tube, platforms |
 | `core.ports`, `core.airports` | europe-ports, europe-airports | Renamed only |
@@ -1255,6 +1596,8 @@ These stay as they are:
 - **Landmarks are unique and located,** so they need no gating by region.
 
 ### Region packs
+
+Region kits (#771) are separate from these asset packs: a `regions/<id>.toml` in any package bundles a region's units, signs, markings, currency, building tradition, culture of names and the packages it needs. `core.kit-us` is the first. See MODDING.md, "Region kits and names per culture".
 
 There are nine regions:
 
@@ -1419,8 +1762,8 @@ python3 Tools/assets/europe_starter.py --list   # also prints each size and tria
 ```
 
 `Tools/assets/lowpoly.py` holds the building blocks (boxes, roofs, cylinders,
-beams, rows of windows) and a dependency-free `.glb` writer; Python 3.8 or
-later is all it needs. Sizes in each `asset.toml` are measured from the
+beams, rows of windows) and a dependency-free `.glb` writer; Python 3.11 or
+later (what CI runs, `pyproject.toml`) is all it needs. Sizes in each `asset.toml` are measured from the
 generated model, and the output is the same byte for byte on every run and
 on every machine: the writer rounds every stored position (4 decimals) and
 normal (6), and never writes -0.0, so the last-bit differences of `math.cos`
@@ -1434,6 +1777,14 @@ error or warning, checks sizes against real ones, and packs it into an
 `.osmod` that must read back. Every building has at least one basement level
 (a surface car park is paved ground, not a building); street furniture and
 trees declare a footing.
+
+The landmark generators (`landmarks_*.py`) share their helpers in
+`Tools/assets/landmark_kit.py` (issue #1037): `coord`, `rows`, `move`,
+`lerp_table`, `poly_prism`, `mirror_x`, and a `Kit` bound to the generator's
+own lights and shifts for `to_game_axes`, `finish`, `origin_at` and `beacon`.
+The mirror for the game's negated X lives there once: a new generator imports
+it rather than copying it. A generator that needs something different says
+so in a comment (the UK's beacon, the Mediterranean's `origin_at`).
 
 Asset names and descriptions are en-GB. `osi18n extract` adds the name and
 description of every asset in the game's own packages to the translation
@@ -1503,7 +1854,7 @@ liveries. Ids start with the country's code (`pt-`, `es-`, `fr-`, `it-`,
 | --- | --- | --- |
 | `core.vehicles-portugal` | Iberian-gauge 25 kV suburban unit and double-deck commuter unit, a 1.5 kV DC riverside unit, diesel railcar, tilting intercity unit, locomotive and coaches; a standard-gauge high-speed train available from 2031 | Lisbon-style metro (third rail), Porto-style light metro, articulated tram; Lisbon's 900 mm two-axle and articulated trams (#568) |
 | `core.vehicles-spain` | Iberian-gauge 3 kV commuter unit and diesel unit, metre-gauge units of the north (1977-2008 and current), standard-gauge high-speed train, a variable-gauge high-speed train (1435 and 1668 mm, 25 kV and 3 kV), dual-system (3 kV DC and 25 kV) locomotives for Iberian and standard gauge with their coaches | Metro (overhead), tram |
-| `core.vehicles-france` | Double-deck suburban unit, the six- and seven-car double-deck RER unit (#997) and regional bi-mode unit (25 kV and 1.5 kV DC), double-deck high-speed trainset with power cars, dual-voltage locomotive and coaches | Rubber-tyred and steel-wheeled metros, 43 m tram, city bus and battery articulated bus |
+| `core.vehicles-france` | Double-deck suburban unit, the six- and seven-car double-deck RER unit (#997) and regional bi-mode unit (25 kV and 1.5 kV DC), double-deck high-speed trainset with power cars, dual-voltage locomotive and coaches | Rubber-tyred and steel-wheeled metros; every type of the Paris metro from 1900 to the MF 19 (#1189); 43 m tram, city bus and battery articulated bus |
 | `core.vehicles-italy` | 3 kV double-deck and single-deck regional units, high-speed train (25 kV and 3 kV), locomotive and coaches | Metro (overhead), 600 V tram |
 | `core.vehicles-switzerland` | 15 kV 16.7 Hz double-deck commuter unit, locomotive and double-deck coaches, metre-gauge mountain unit (7 %), metre-gauge rack railcar (25 %), rack-only locomotive pushing two coaches (25 %) | Automated rubber-tyred metro, metre-gauge tram |
 | `core.vehicles-austria` | Metre-gauge rack-only diesel locomotive pushing two coaches (25 %), diesel rack railcar (25 %), for Abt rack track | none |
@@ -1512,6 +1863,8 @@ liveries. Ids start with the country's code (`pt-`, `es-`, `fr-`, `it-`,
 | `core.vehicles-united-states` | Diesel push-pull bilevel commuter train, overhead and third-rail commuter unit, diesel intercity train with bilevel coaches, high-speed trainset, to the large loading gauge | Subway, light rail, streetcar |
 | `core.vehicles-china` | 350 km/h high-speed trainset (3.36 m wide), suburban unit, six-axle locomotive and long-distance coaches | Wide-bodied metro, tram |
 | `core.vehicles-japan` | 1067 mm commuter units (current and 1963-1984), limited express unit, diesel car; 16-car standard-gauge Shinkansen | Subway, tram |
+| `core.vehicles-guided-trams` | none | Guided trams on a central rail of the Translohr type (#1261, below): STE3 25 m, STE4 32 m, STE5 39 m (#1285), STE6 46 m |
+| `core.vehicles-channel-tunnel` | The Channel Tunnel's shuttles for cars, coaches and lorries, Eurostar's Class 373 and 374, the Class 92, through-freight wagons, diesel rescue locomotives (#1196, below) | none |
 
 Every rail vehicle has a `line_kind`, its gauge (and `second_gauge_mm`
 for variable-gauge trains), its `power_systems` and, for trains, its
@@ -1537,6 +1890,7 @@ gauge, loading gauge, power system and dates, with no maker's class names:
 | `core.vehicles-france` | 25 kV and 1.5 kV DC electric (2001), four-axle diesel (2006) | Container flat, covered, tank, covered hopper (grain), open, car carrier |
 | `core.vehicles-italy` | 3 kV DC on three bogies (1989-1996), four-axle 3 kV DC (2007), diesel shunter (1982) | Container flat, covered, tank, open hopper, open |
 | `core.vehicles-switzerland` | Multi-system 15 kV, 25 kV and 3 kV DC (2004), six-axle 15 kV mountain locomotive (1972-1980), diesel shunter (2003); 1000 mm: 11 kV 16.7 Hz mountain locomotive (1993) | Container flat, covered, tank, open hopper, open, stanchion; 1000 mm: stanchion |
+| `core.vehicles-austria` | 15 kV 16.7 Hz four-axle electric (2000), diesel shunter (1995); 760 mm: diesel locomotive (2005) | Container flat, covered, tank, open hopper, open, stanchion, car carrier; 760 mm: stanchion, open, covered (all 1975) |
 | `core.vehicles-germany` | Multi-system 15 kV, 25 kV, 3 kV and 1.5 kV DC (2012), 15 kV and 25 kV (2000), six-axle diesel (1973-1982), diesel-hydraulic shunter (2010) | Container flat, covered, tank, open hopper, open, car carrier |
 | `core.vehicles-united-kingdom` | Six-axle diesel (1998), 25 kV and 750 V third-rail electric (1993), six-wheeled shunter (1953-1962) | Low-deck container flat, bogie hopper, tank, box wagon, all to the small loading gauge |
 | `core.vehicles-united-states` | Six-axle road diesel (2005), four-axle switcher (1966-1987); no electric freight | Double-stack well car, tank car, covered hopper, coal hopper, 50 ft boxcar, mill gondola, three-deck autorack |
@@ -1544,7 +1898,7 @@ gauge, loading gauge, power system and dates, with no maker's class names:
 | `core.vehicles-japan` | 1067 mm: 1.5 kV DC electric on three bogies (1996), two-section 1.5 kV DC and 20 kV AC electric (1997), eight-axle diesel (1992), centre-cab shunter (1966-1978) | 1067 mm: container flat for five 12 ft boxes, tank |
 
 **Stanchion wagons for logs (#939).** Every pack with open wagons (all but
-Japan's and Austria's) also has a four-axle flat wagon with stanchions for
+Japan's) also has a four-axle flat wagon with stanchions for
 logs and sawn timber (`<code>-log-wagon`, `us-log-car`), on the pack's gauge
 and of the `timber` cargo kind. The European ones follow the Snps 719 (DB
 Cargo's wagon catalogue): 19.0 m loading length, 2.72 m between eight pairs
@@ -1557,9 +1911,35 @@ LGB's 1:22.5 model, six pairs of stanchions, centre couplers, 28 t on 11 t,
 80 km/h; all but the length estimates), the usual train of a metre-gauge
 11 kV locomotive (`ch-metre-freight`, an RhB Ge 4/4 III kind: 16.0 m, 62 t,
 2 400 kW, 100 km/h, from de.wikipedia), so a metre-gauge yard under wires
-can send logs. Austria's pack has no freight stock. The load is modelled: four layers of logs, `load-25` to `load-100`
+can send logs. Austria's pack has a 760 mm one too, with its own
+locomotive (`at-narrow-log-wagon`, `at-narrow-freight`, #947). The load is modelled: four layers of logs, `load-25` to `load-100`
 (Moving parts, below), so a wagon is drawn empty, half or fully loaded, and
 its logs come and go layer by layer while it is worked at a yard.
+Austria's 760 mm stock follows the Zillertalbahn (de.wikipedia: 760 mm, a
+12.5 t axle load, goods wagons at 50 km/h, trains of about eight wagons for
+timber); its locomotive, wagons, tares, payloads, prices and dates are
+estimates kept to that axle load, and its standard-gauge locomotive is of the
+Taurus family (figures from memory, to be checked against the source).
+
+**Load stages on the other wagons** (#944). Every freight wagon that shows what it carries
+uses the same `load-NN` parts: a container flat has a node for each container (the first
+from a tenth of a full load on a five-box Japanese flat, a lone container from half), a
+well car its lower box and then its top one, a hopper or an open wagon a heap in four
+layers (`load-25` to `load-100`, the hopper's heap inside its rim and the open wagon's up
+to the top of its sides, so neither is taller than when empty), and a car carrier a car for
+each place on its decks, the lower deck first. Tanks, covered wagons, boxcars, covered
+hoppers and the works flat carry what cannot be seen and have no load parts. Not done yet:
+doors or hatches that open while a covered wagon loads.
+
+**Timber lorries** (#943, #944). Road lorries show a load only where it can be seen. A timber lorry
+(`timber-lorry`, a three-axle rigid with 9 t of logs, and `timber-lorry-artic`, a tractor and
+semi-trailer with 25 t) has a stanchion bed, the logs in four layers (`load-25` to `load-100`, as on the
+log wagons) and a rear knuckle crane folded over the load. Shipments of timber by road go in them
+(`LorryLoads.TimberAsset`), and each is drawn as full as its payload (`LorryLoads.Share`), so a lorry
+that leaves a camp shows its logs. They have the role `other`, so ordinary lorry traffic never picks
+them. Box lorries, vans, tankers and refuse lorries carry what cannot be seen and have no load parts.
+Not done yet: the crane working and the logs appearing layer by layer while a lorry loads at the
+bay.
 Estimates: the European wagon's 20.8 m over buffers (from a 1:87 model),
 every figure of the British, American and Chinese ones, the dates, prices and
 loading times.
@@ -1792,6 +2172,255 @@ wheels, the places of doors, windows, bogies and pantographs (from
 photographs), the coupler type, energy and prices. The older
 `fr-suburban-double-deck` stays as it was.
 
+**The Paris metro's rolling stock** (#1189, `fr-paris-*`): every type that
+has run on it, each available and discontinued by its real years, in its
+era's colours, with no operator's name or marks (an operator's livery
+belongs in a personal package, #920). The type names stay in names and
+descriptions.
+
+| Type | Train (end car id) | Years | Cars | Length | Running gear | Power |
+| --- | --- | --- | --- | --- | --- | --- |
+| Wooden train of 1900 | `fr-paris-1900` | 1900-1931 | 4 (motor car and three trailers) | 33.65 m | steel, two axles | 600 V |
+| Sprague-Thomson | `fr-paris-sprague` | 1908-1983 | 5 | 71.0 m | steel | 600 V, 750 V |
+| Nord-Sud | `fr-paris-nord-sud` | 1910-1983 | 5 | 68.0 m | steel | wire and third rail, 600 V, 750 V |
+| MA 51 | `fr-paris-ma51` | 1952-1994 | 3, articulated | 36.6 m | steel | 600 V, 750 V |
+| MP 51 | `fr-paris-mp51` | 1952-1956 | 1 | 15.4 m | rubber | 600 V |
+| MP 55 | `fr-paris-mp55` | 1956-1999 | 4 | 59.0 m | rubber | 600 V, 750 V |
+| MP 59 | `fr-paris-mp59` | 1963-2024 | 6 | 90.4 m | rubber | 600 V, 750 V |
+| MF 67 | `fr-paris-mf67` | 1967 on | 5 | 73.45 m | steel | 600 V, 750 V |
+| MF 67 "Zébulon" | `fr-paris-mf67-zebulon` | 1968-1975 | 5 | 73.45 m | steel | 600 V, 750 V |
+| MP 73 | `fr-paris-mp73` | 1974-2026 | 5 | 73.45 m | rubber | 750 V |
+| MF 77 | `fr-paris-mf77` | 1978 on | 5 | 77.44 m | steel | 750 V |
+| MF 88 | `fr-paris-mf88` | 1993-2026 | 3 | 46.5 m | steel | 750 V |
+| MP 89 CC | `fr-paris-mp89cc`, `fr-paris-mp89cc-5` | 1997 on (5 cars 2023) | 6 or 5 | 90.28 m, 75.4 m | rubber | 750 V |
+| MP 89 CA (driverless) | `fr-paris-mp89ca` | 1998 on | 6 | 90.28 m | rubber | 750 V |
+| MP 05 (driverless) | `fr-paris-mp05` | 2011 on | 6 | 90.28 m | rubber | 750 V |
+| MF 01 | `fr-paris-mf01` | 2008 on | 5 | 75.8 m | steel | 750 V |
+| MP 14 | `fr-paris-mp14-ca8`, `-ca6`, `-cc5` | 2020 on (6 cars 2022, 5 cars 2023) | 8, 6 or 5 | 120.3 m, 90.2 m, 75.2 m | rubber | 750 V |
+| MF 19 | `fr-paris-mf19-5`, `-4`, `fr-paris-mf19-long` | 2025 on (4 cars 2026, long cars 2027) | 5 or 4 | 76.0 m, 60.8 m, 77.4 m | steel | 750 V |
+
+All are standard gauge (1435 mm) and `line_kind = "metro"`, 2.40 m to
+2.47 m wide (the network's narrow loading gauge). The network was at 600 V
+until 1969 and at 750 V DC since, so stock that ran on both sides of 1969
+takes both (`power_systems`). The rubber-tyred types say
+`running_gear = "rubber_tyred"` and run only on track equipped for rubber
+tyres (TRANSIT.md, "Rubber-tyred metro"); the steel-wheeled types run on
+both. A rubber-tyred bogie is drawn with its tyres on the pistes, 1.98 m
+apart, steel safety wheels inside them on the rails, and horizontal guide
+wheels against the guide bars, whose inner faces are 2.42 m apart
+(`ThirdRailLayout.PisteOffset`, `GuideBarOffset`; the generator's
+`PM_PISTE` and `PM_BAR` must agree with them).
+
+Each train is an end car with the train's figures and its `formation` of
+middle cars (first-class cars in their own colours, as the era had them),
+the back half turned round; the middle cars carry no power or energy of
+their own, so the train's power and energy are the end cars'. The trains of
+1900 turned on loops at the termini, so one motor car leads
+(`end_cars = 1`); the MA 51 is articulated on shared bogies; the MP 51 is
+a single car. Doors are double-leaf sliding doors on both sides
+(`door+z`, `door-z`), each leaf sliding its own width, and only on the
+platform's side (TrafficPresenter's door side; #1192 for island
+platforms); the leaf is drawn outside the doorway's recess and the side's
+bands and windows each on its own layer, so nothing shows through when the
+doors are open or closed. Cab cars carry headlights and tail lights
+(`headlight+z`, `taillight+z`; three headlights on the MP 14 and MF 19), the
+Nord-Sud its pantograph for the wire.
+
+Sources: French and English Wikipedia's article on each type, Marc
+Dufour's "Principe du métro sur pneumatiques", French Wikipedia's "Métro sur
+pneumatiques" and "Ligne 14 du métro de Paris", and techno-science.net's pages
+on the M1 and the MP 89. Estimates (marked E in the
+generator): widths and heights where no source gives them, the oldest
+stock's doors and speeds, the MP 59, MP 73 and MP 89 cars' lengths (from the
+trains' lengths), the MF 19's cars (from the trains), the rubber-tyred
+track's sizes (pistes, guide bars, safety and guide wheels), seats and
+standing places per car, masses no source gives, energy and prices; the
+MF 67's train is the sum of its bodies, 2 x 15.145 m and 3 x 14.39 m,
+73.45 m (the sources' 75.40 m is the overall length, with the ends' projections); the Zébulon's and the Nord-Sud's last years. Left out: the BOA and
+MF 67 CX prototypes.
+
+**The Channel Tunnel's stock** (#1196, `core.vehicles-channel-tunnel`, ids
+`ct-`): the trains, locomotives and wagons that run through the tunnel, in
+one cross-border pack, as stylised models at true scale, in general livery
+colours with no operator's name or marks (an operator's livery belongs in a
+personal package, #920). The shuttles' carriers list their places in
+`carries_vehicles` (a car, a coach and a car on a single-deck carrier, eight
+cars on a double-deck one, a lorry on a lorry carrier), so a line of these
+trains is a car shuttle (#1197, [TRANSIT.md](TRANSIT.md), "Car shuttles"):
+their carriers show the road vehicles really aboard.
+
+| Train or vehicle | Ids | Years | Cars | Length | Power |
+| --- | --- | --- | --- | --- | --- |
+| Passenger shuttle for cars and coaches | `ct-pax-shuttle` (Class 9 at each end), `ct-pax-sd-loader`, `-sd-carrier`, `-dd-loader`, `-dd-carrier` | 1994 on | 30: a single-deck half (loader, 12 carriers, loader) and a double-deck half (loader, 12 carriers, loader) | 775 m | 25 kV |
+| Lorry shuttle, Breda carriers | `ct-hgv-shuttle-breda`, `ct-hgv-carrier-breda` | 1994-2020 | 34: club car, loader, 14 carriers, loader, 14 carriers, loader | 701.7 m | 25 kV |
+| Lorry shuttle, Arbel carriers | `ct-hgv-shuttle-arbel`, `ct-hgv-carrier-arbel` | 2000-2012 | 36, 15 carriers a half | 741.7 m | 25 kV |
+| Lorry shuttle, open Arbel carriers | `ct-hgv-shuttle-arbel-open`, `ct-hgv-carrier-arbel-open` | 2008 on | 36 | 741.7 m | 25 kV |
+| Lorry shuttle, third generation | `ct-hgv-shuttle-wbn`, `ct-hgv-carrier-wbn`, `ct-hgv-loader-wbn`, `-wbn-middle` | 2017 on | 38, 16 carriers a half | 785.0 m | 25 kV |
+| Club car of the lorry shuttles | `ct-hgv-club-car` | 1994 on | | 25.72 m | |
+| Eurostar Class 373 | `ct-class373` (with third-rail shoes), `ct-class373-e300` (refurbished), `-end-coach`, `-coach` | 1994-2015; e300 2015 on | 20: two power cars, 18 trailers | 393.5 m | 25 kV, 3 kV, 1.5 kV; 750 V third rail until 2015 |
+| Eurostar Class 373 "North of London" | `ct-class373-nol` | 1995-2014 | 16 | 318.7 m | as the 373 |
+| Eurostar Class 374 | `ct-class374`, `-motor`, `-trailer` | 2015 on | 16, distributed power | 397.2 m | 25 kV, 1.5 kV, 3 kV |
+| Class 92 | `ct-class92`, `ct-class92-red` (later livery) | 1994 on; red 2009 on | | 21.36 m | 25 kV wire, 750 V third rail |
+| Through-freight wagons | `ct-megafret`, `ct-multifret`, `ct-cargowaggon`, `ct-car-carrier` | 1977 on | | 36.44 m, 20 m, 21.7 m, 27 m | |
+| Diesel rescue and works locomotives | `ct-class0001` (Class 0001), `ct-class0031` (Class 0031 shunter) | 1992 on, 1994 on | | 14.4 m, 7.5 m | diesel |
+| Works flat | `ct-works-flat` | 1994 on | | 14 m | |
+
+All are standard gauge. The shuttle wagons are built to the tunnel's own
+loading gauge, about 4.0 m wide and 5.5 m high (the double-deck carriers
+too), so they belong to no other line; everything else fits the lines either
+side (under 3 m wide). The shuttles take only the tunnel's and the
+terminals' 25 kV; the Class 373 took the third rail into Waterloo until
+2007 (`ct-class373` keeps the shoes, the e300 has none); the Class 92 takes
+the wire and the third rail; the Class 0001 and 0031 are diesels, so they
+reach a train when the current is off.
+
+Each train is a cab car (a Class 9, a 373 power car, a 374 end car) with
+its `formation`, `end_cars = 2`, the back half turned round. Back-half
+carriers of the lorry shuttles come as `-b` variants built facing back, so
+their lorries still face the way the train runs; the passenger shuttle's
+double-deck carrier is built facing back, as its half is the back one.
+
+**Loading and unloading.** The shuttles carry their vehicles as load parts
+(`load-NN`): the single-deck carrier a car, a coach and a car, the
+double-deck carrier four cars on each deck, each lorry carrier one lorry.
+Places are people: about 2.5 for each car and 55 for a coach and its cars,
+20 on a double-deck carrier; the lorry drivers ride in the club car's 52
+seats. Running, the carriers fill from the front by the train's occupancy;
+standing, the vehicles drive off the front carrier first over the first
+half of the stop, then drive on front first over the second half
+(`CarrierLoads`, Moving parts). As the train stands its wagons open:
+
+- every carrier has a fire barrier at each end of each deck, hung from the
+  lintel (`hinge-x+90`, `hinge-x-90`), that folds up under the roof;
+- the passenger loaders have sliding side doors (`door+z`, `door-z`: two
+  6 m doors a side on the double-deck loader, a 10 m opening with two
+  leaves on the single-deck one), a bridging plate behind each that folds
+  down over the gap to the platform (`hinge-z90`), and on the single-deck
+  loader a hood over its outer end that lifts for coaches (`hinge-x-70`);
+  the double-deck loader has a ramp inside to the upper deck;
+- the lorry loaders lower a side flap to the platform (`hinge-z90`) and
+  four propping jacks (`door-y`).
+
+Doors, flaps and plates open on the platform's side only; barriers, hoods
+and jacks on both. The coaches of the 373, 374 and club car have double
+sliding doors on both sides (`door+z`, `door-z`), the leaves just outside
+the body's side so nothing shows through. The cab cars carry headlights
+and tail lights, the power cars and Class 9 their pantographs.
+
+Sources: English, French and German Wikipedia on the Class 9, LeShuttle,
+the Class 373, Class 374, Class 92, Class 0001 and Class 0031 and the
+Channel Tunnel; Getlink's rolling stock pages and press releases; the
+BEA-TT and RAIB fire and accident reports (2007, 2009, 2010, 2016); JRTR
+26; Kent Rail; Lococarriage's 1995 lecture; Siemens' Velaro e320 sheet;
+VTG's Megafret sheet; Network Rail's "International Rail Freight" (2023);
+Eurotunnel's Network Statement 2027. Estimates: the shuttle wagons' and
+loaders' sizes (the sources give 25 m to 28 m), the hinges' axes, angles
+and sizes, the side flaps, the jacks, the ramp and the hood, the Multifret
+and Cargowaggon lengths, the Arbel and open-carrier dates, the club car's
+seats, people per vehicle, masses no source gives, energy and prices. The
+lorry shuttles' lengths are the cars' sum: sources give 650 m for the first
+ones and about 800 m for the third generation. The North of London set is
+318.7 m against the sources' 312.36 m. Left out: the Class 373's other
+variants, the ICE 3 and other trains tested in the tunnel, the construction
+locomotives.
+
+### Guided trams on a central rail (#1261)
+
+`core.vehicles-guided-trams`, made by `Tools/assets/guided_trams.py`, holds
+trams of the Translohr type: rubber tyres on the road, steered by one
+central guide rail that pairs of steel guide wheels clamp on every axle
+(`running_gear = "central_rail"`, docs/TRANSIT.md, "Guided trams on a
+central rail"). They run only on tram track with a central rail. No gauge
+is written: that track has none.
+
+| Asset | Length | Axles | Places | In service from | Runs in |
+| --- | --- | --- | --- | --- | --- |
+| `translohr-ste3` | 25 m | 4 | 34 seats, 93 standing | 2007 | Paris T5, Padua |
+| `translohr-ste4` | 32 m | 5 | 44 seats, 126 standing | 2006 | Clermont-Ferrand, Venice-Mestre |
+| `translohr-ste5` (#1285) | 39 m | 6 | 54 seats, 159 standing | 2015 | Medellín (Ayacucho) |
+| `translohr-ste6` | 46 m | 7 | 64 seats, 190 standing | 2014 | Paris T6 |
+
+Sourced (#1257: the NTL 2013 comparison and an Alstom Translohr brochure):
+the lengths, 2.20 m wide, 2.9 m to the roof, the tightest curve of 10.5 m
+(`min_curve_radius_m` and `turning_radius_m`), the steepest grade of 13 %,
+at most 9 t an axle, 750 V DC overhead with one pantograph. The years are
+each length's first line (Wikipedia, "Translohr"). Estimates: 70 km/h
+(French Wikipedia only), places (about 5 standing a square metre), masses
+(0.95 t a metre, which keeps every axle under 9 t), power, energy and
+prices. The STE5 (#1285) has its length, five modules and five double doors
+a side from Spanish Wikipedia's list of the Valle de Aburrá's vehicles, six
+axles and 213 places in all from a published comparison of the four lengths,
+and 35.7 t empty from Translohr's press dossier for Medellín (the last two
+read in search extracts only); its share of seats is an estimate.
+
+The models are stylised and the same on both sides: a cab module at each
+end with a sloped nose and a deep windscreen in a black mask, headlights
+and tail lights named for their end (`headlight+z`, `taillight-z`, ...),
+passenger modules with glazing and a double sliding door each side
+(`door+z`, `door-z`), short axle modules between them with the gangway's
+dark bellows, twin tyres on each axle 1.7 m apart over the tyre paths, the
+guide wheels in a V over the rail, and the pantograph on the middle
+passenger module. White with a dark glazing band and grey skirts, as the
+Paris trams run; no operator's logo or name. How many modules each length
+has is a drawing choice, not the maker's. Each module is a body section of
+its own (#1330), so an STE3 bends at six places and an STE6 at twelve.
+
+## Trams of the world (#1264)
+
+`core.vehicles-trams` (`Tools/assets/world_trams.py`) holds trams the
+country packs and `core.europe-vehicles` do not cover, each after a real
+type in its real colours, without logos. They are drawn from the country
+packs' parts (bogies, sliding doors, pantographs, lamps `headlight±z` and
+`taillight±z`) and their `asset.toml` is written by
+`country_vehicles.vehicle_toml`, so they read like the rest of the stock.
+
+| Id | After | Size | Gauge, power | Tightest curve |
+|---|---|---|---|---|
+| `tram-train` | the Karlsruhe-type dual-system tram-trains (GT8-100D/2S-M, Stadler CITYLINK VDV TramTrain) | 37.2 × 2.65 m, three sections, 4 doors a side, 100 km/h | 1435 mm; 750 V DC and 15 kV 16.7 Hz | 22 m |
+| `hk-double-deck-tram` | Hong Kong Island's double-deck trams | 8.84 × 1.9 m, two decks (4.25 m roof), one two-axle truck, a trolley pole | 1067 mm; 550 V DC (600 V too) | 11.0 m |
+| `au-w-class-tram` | Melbourne's W-class (W5/W6) | 14.6 × 2.74 m, drop centre, two bogies, a pantograph | 1435 mm; 600 V DC | 15 m (estimate) |
+| `ca-toronto-streetcar` | Toronto's low-floor streetcars (Flexity Outlook), #1317 | 30.2 × 2.54 m, five sections on three bogies, 4 doors on the right, a pantograph and a trolley pole | 1495 mm; 600 V DC | 10.97 m |
+
+- Every one sets `min_curve_radius_m` in `[vehicle_performance]`, the tightest curve
+  it takes (#1258 reads it and refuses a corner tighter than the vehicle).
+  Sources: Stadler's CITYLINK VDV TramTrain data sheet (2025, "smallest
+  traversable curve radius" 22 m, for the Karlsruhe, Saarbrücken and
+  Heilbronn networks; 37.2 m, 2.65 m, 750 V DC + 15 kV AC, 100 km/h); a
+  1967 Hong Kong Government report as quoted on railforums.co.uk (cars
+  "29 feet long, 14 feet 9 inches in height ... designed for ... 36 foot
+  radius curves"), with the University of Hong Kong's record of the
+  fifth-generation car (8.8 × 1.9 m); for the W class no figure was found:
+  Melbourne's old street corners are tighter than the 25 m that Yarra
+  Trams' standard CE-019-ST-0006 sets for new track, and 15 m is an
+  estimate for a 14.6 m bogie car. W-class size: Tramway Museum Society of
+  Victoria (48 ft, 52 seated and 93 standing) and railtram.com.au (the W5's
+  2.74 m body against the W2's 2.29 m).
+- The tram-train is a tram (`role = "tram"`, `line_kind = "tram"`) marked
+  `tram_train = true`, the key the tram-train rule (#1263) reads; its
+  `power_systems` take the main line's 15 kV 16.7 Hz as well as the
+  street's 750 V DC, as it runs onto main-line track only under a wire it
+  takes.
+- The Hong Kong car has its doors on its left only (+x in glTF, which the
+  game mirrors: the right of a vehicle facing +Z is -x), so it is
+  single-ended (`cabs = 1`) and turns on loops, as Hong Kong's do.
+- Toronto's streetcar (#1317) is for 1495 mm track, whose curves may be 11 m
+  (docs/TRANSIT.md, "What a gauge allows"); the standard-gauge trams also
+  built to 1495 mm need wider ones. Its doors are on its right only (-x in glTF) and it has one cab, so a
+  line of it needs a loop at each end. Sources: Transit Toronto's page on
+  car 4506 (smallest horizontal curve 10,973 mm) and the Toronto Transit
+  Commission's operating statistics of 2014, with Wikipedia ("Flexity
+  Outlook (Toronto)") and the 2007 specification as quoted on
+  stevemunro.ca: 30.20 × 2.54 × 3.84 m, 48.2 t empty, 70 seats, 251
+  places at crush load, grades of 8 %, 70 km/h. Estimates: the length of each
+  section, the places of bogies, doors and pantograph, 600 kW, energy
+  and upkeep.
+- The other figures (power, masses, costs, energy) are estimates in the
+  manner of the country packs.
+
+`TramAssetsTests` checks the pack (the checks pass without warnings, the
+gauges, sizes, power systems and tightest curves), and the wall fittings
+below.
+
 ## The base game's city assets
 
 `core.europe-city` widens the choice for every zone, so streets do not
@@ -2007,6 +2636,32 @@ sizes, the `.osmod` reads back).
   stands and where each wire hangs (rail contact wire 5.5 m, messenger
   6.7 m; tram 6 m; trolleybus 5.8 m, span-wire eye 7 m). The road wire
   presenter stands the span-wire pole along streets with trolleybus wires.
+  Railway masts come in families by the wire's power system (#967,
+  `CatenaryFamilies`): 25 kV 50/60 Hz, 15 kV 16.7 Hz, 3 kV DC, 1.5 kV DC and the US
+  bridges; a family's models are `<family>-rail-...` and any missing one falls back to the
+  original set. Only the original set is drawn so far; the other families' models and the
+  presenter's choice of family are still to do.
+  Round tight tram corners, as in Lisbon (#1264), two fittings that hang
+  where the wires need them, type `prop` (drawn by the wires, not bought)
+  and drawn about their fixing rather than the ground: `tram-wall-rosette`,
+  a cast rosette bolted to a building's front with a rod insulator and a
+  turnbuckle (wall face 0.29 m behind its origin, eye 0.31 m in front, +Z
+  out to the street), and `tram-curve-pull-off`, the clamp, registration
+  arm and insulator where a pull-off wire holds a tram's contact wire on a
+  curve (clamp 0.367 m behind its origin, pulled along +Z). On a street
+  with tram wires whose pavement on one side is narrower than 2.1 m (a pole
+  0.6 m from the kerb, the pole and 1.2 m to walk past it:
+  `TramWireAnchors`), the presenter fixes that side's span wires, and the
+  pull-off wires at its junction corners and curves, to a rosette on the
+  building's front, 7 m up, instead of a pole; a
+  street with a rosette on either side hangs its tram wires from span wires,
+  not tram poles. The rosette goes on the wall itself, where a finished
+  building's front stands within 3 m of the street's edge and reaches above
+  it (#1281, `TramWireAnchors.FrontInReach`, `BuildingFronts`); anywhere
+  else a pole stands on the narrow pavement after all. A building going up
+  or coming down there has the wires strung again. Every pull-off wire over a tram's contact wire (not a
+  railway's, nor one shared with trolleybus wires) clamps it with a
+  pull-off fitting.
   On streets with tram wires only it stands a centre pole between two
   tracks on a reservation (a median, planting or buffer between them, or
   tram track of its own), otherwise a side pole at the kerb for each track;
@@ -2172,6 +2827,14 @@ other packs (checks without warnings, sizes, the `.osmod` reads back).
   and work as port facilities when placed on the shore (issue #213, see
   "Ports and piers" above); the airport and railway pieces are not in
   play yet.
+  `core.europe-railways` also carries the tram signal heads of #1259, from
+  `tram_signals.py` (which europe_railways.py imports): `tram-signal-bars`,
+  `tram-signal-bars-north-america`, `tram-signal-arrows`,
+  `tram-signal-four-lights`, `tram-signal-t-lights` (#1297) and
+  `tram-points-indicator`, only the head (back
+  at z = 0, facing +Z, the game stands it on a post), its lenses dark: the
+  game lights them itself where Core's `TramSignals.ShapeOf` puts the lamps
+  (docs/design/TRAFFIC.md, "Tram signals").
 - **`core.europe-landmarks`** (`europe_landmarks.py`): fourteen original,
   generic landmarks for any map, placed by hand: gothic cathedral,
   romanesque church, ruined abbey, hilltop castle, town walls and gate,
@@ -2827,6 +3490,9 @@ parts named. The part's mesh sits on that node, about the node's origin.
 | `wheel` (also `wheel.001`, `wheel_front`...) | Turns about its own X axis (the axle) through its origin, forwards as the vehicle goes forwards | The distance the vehicle has travelled; its radius is the mesh's half height |
 | `door+z`, `door-z` | Slides by its own depth along +Z or -Z (a door leaf; two leaves make a double door) | Doors open over 1.5 s once a bus, trolleybus or tram has stopped, and are shut by the time it leaves (`ModelMotion.DoorOpening`) |
 | `door+y` | Rises its own height (a sectional bay door) | Nothing yet (a fire station's engines leaving, when there is a fire service); shut |
+| `door-y` | Comes down its own height (the mesh's height), the mirror of `door+y`: the props under a loading wagon, on both sides (`ModelMotion.LiftBy`) | The doors of the vehicle it belongs to, as `door+z` (#1196) |
+| `hinge-x+90`, `hinge-x-75` (a sign and whole degrees from 1 to 360; no sign is +) | Turns about the node's X axis, across the vehicle, through its origin (the hinge line), by the angle in its name times how open the doors are: an end plate, a canopy or a ramp inside. Positive by the right-hand rule about +X as the glTF file has it, so `hinge-x+90` lays a plate standing up (+Y) down along +Z. A name with no angle, 0 or more than 360 does not move (`ModelMotion.HingeDegrees`, `HingeTurn`) | The doors, as `door+z`, whichever side the platform is on (#1196) |
+| `hinge-z90` (whole degrees from 1 to 360; a minus turns the other way) | Turns about the node's Z axis, along the vehicle, through its origin by the angle in its name times how open the doors are, its top (+Y) swinging out away from the vehicle's centre line on whichever side the node is, so a plate standing up on its hinge lies down to bridge to the platform; `hinge-z-90` swings a flap hanging below its hinge out and up instead. The side comes from where the node is, so the author need not mind the X the importer negates | The doors, as `door+z`, and only on the platform side, as door leaves (#1196) |
 | `leg-l`, `leg-r`, `arm-l`, `arm-r` | Swing about X at the hip or shoulder, left and right in opposite phase, arms against legs | Distance walked, one stride per 1.5 m, scaled by walking speed (`ModelMotion.SwingDegrees`) |
 | `pedal-l`, `pedal-r` | A cyclist's legs rise and fall about the hip | Distance ridden, one pedal turn per 4.4 m |
 | `swing` | A pendulum about X through its origin (the top bar), 25° each way | The movement clock, while the place is open (7:00 to 21:00) |
@@ -2837,7 +3503,8 @@ parts named. The part's mesh sits on that node, about the node's origin.
 | `pump-crank` | The pump's cranks and counterweights turn about X (the gearbox shaft), a turn a stroke; modelled pointing up (+Y), level towards +Z when the beam is level, at the top as the beam's +Z end is | As `beam-pump` (`"pump-crank:clock"`), at the phase of the beam at the same X |
 | `pantograph`, `pantograph-z`, `pantograph+z` | The pantograph's frame on the roof, which stays put; inside it `pan-lower` (the lower arm, its origin at its hinge on the frame), `pan-upper` (the upper arm, its origin at the knee) and `pan-head` (the head, its origin where the upper arm holds it), modelled raised. Away from wires the head comes straight down until the arms lie nearly flat, the knee keeping the side it was modelled on and the arms their lengths (`ModelMotion.FoldPantograph`); they rise and fold over 3 s of game time, eased, each vehicle's own (`ModelMotion.PantographStep`). A pantograph without the three arm nodes stays as modelled. Pictures show it as modelled: raised | Raised only while the vehicle runs under overhead wires (the lane it is on, or stands at). A vehicle with two names them for their end, `-z` at the back and `+z` at the front, and raises only the trailing one: `-z` going forwards, `+z` going backwards, so a train's far end car, drawn turned round, raises its other one (`ModelMotion.PantographRaised`, #919). When a train reverses, the one that trailed folds as the other rises: the view keeps each car's by its place in its run's train (`TrainPantographs`). Declared in `[animation]` parts with the `wire` driver (`"pantograph-z:wire"`); moved the same way when not declared |
 | `bogie` | Stays upright on the track while the body above it tilts; it holds its wheels | A tilting train's lean (below) |
-| `load-25`, `load-50`, `load-75`, `load-100` (any share from 1 to 100; also `load-half`, `load-full`) | A part of the vehicle's load, a layer of logs on a stanchion wagon: drawn only while the vehicle is at least that full (`ModelMotion.LoadShare`, `LoadShown`); a bare `load` only when full. Pictures and anything that does not know the load draw it full, as modelled | How much the vehicle carries (#939): a freight train's wagons fill one after another with the goods aboard, the first behind the locomotive as it leaves the yard. At a call the goods for the stop come off from the last loaded wagon forwards, then those there go on from the first empty one back, as many wagons at once as the yard has positions for the cargo, each over the seconds a wagon takes there (`WagonLoads`), so the layers leave and appear one by one. Not declared in `[animation]` |
+| `section-1`, `section-2`..., `bellows-1`... | A body section of an articulated vehicle with everything nested in it, and the bellows between two (#1330): see "Body sections of articulated vehicles" | Where its bogies, axles and joints are on its way |
+| `load-25`, `load-50`, `load-75`, `load-100` (any share from 1 to 100; also `load-half`, `load-full`) | A part of the vehicle's load, a layer of logs on a stanchion wagon, a container, a layer of a heap or a car on the other freight wagons (#944): drawn only while the vehicle is at least that full (`ModelMotion.LoadShare`, `LoadShown`); a bare `load` only when full. Pictures and anything that does not know the load draw it full, as modelled | How much the vehicle carries (#939): a freight train's wagons fill one after another with the goods aboard, the first behind the locomotive as it leaves the yard. At a call the goods for the stop come off from the last loaded wagon forwards, then those there go on from the first empty one back, as many wagons at once as the yard has positions for the cargo, each over the seconds a wagon takes there (`WagonLoads`), so the layers leave and appear one by one. A passenger train's cars with load parts (#1196: the Channel Tunnel shuttles' carrier wagons, the vehicles on their decks) show the vehicles aboard by its occupancy, passengers out of capacity, filling the carriers one after another from the leading end and skipping the cars without load parts; at a stop the vehicles drive off over the first half of the stop, the front carrier first, and drive on over the second half, filling from the front again (`CarrierLoads`). On a car shuttle (#1197, wagons with `carries_vehicles`) each carrier shows instead the road vehicles really on it, out of its places, as they drive off and on (`ShuttleRun.Fill`). Not declared in `[animation]` |
 | `headlight+z`, `headlight-z`, `taillight+z`, `taillight-z` | Lamps at the +Z or -Z end, white and red (`light_head`, `light_tail` materials, lit day and night, brightest after dark). A lamp not lit is not drawn | The end that leads shows its headlights, the end that trails its tail lights; a reversal swaps them, and the ends where two cars or two coupled units meet stay dark (`ModelMotion.CarLamps`, #932). A vehicle alone shows both: headlights in front, tail lights behind |
 | `mirror+z`, `mirror-z` | A cab's rear-view mirror at the +Z or -Z end, hinged at the node's origin on the cab side and modelled folded along the body towards the vehicle's middle. It swings 80° out about its Y axis, away from the body on its side, eased at both ends (`ModelMotion.MirrorDegrees`) | Out on the cab that leads the train, the one showing headlights, and folded on every other cab, the trailing one and those where coupled units meet (`ModelMotion.MirrorTarget`, #941). When a train reverses the old leading cab's fold as the new one's swing out, over 2 s of game time: the view keeps each run's (`TrainMirrors`). A model drawn outside a train, as in pictures, keeps them folded |
 
@@ -2881,7 +3548,11 @@ beyond the body. The electric rail vehicles of `core.europe-vehicles` and
 of the rolling stock packs by country have their pantographs as moving
 parts, declared with the `wire` driver. `-osmotiondemo` shows them all at
 rest and moving, the moving row under wires.
-Trains open their doors at their stops on the platform side, as buses do.
+Trains open their doors at their stops on the side of the platform laid beside
+them (one side, or both where platforms stand on both sides; an island platform
+is on the inner side of each of its two tracks). Only where no platform is
+known (an underground station, or track with no platform laid) do they guess:
+the outer side of a double track, both sides on a single track.
 Named in `core.europe-ports`, `-airports` and `-railways`: `boom`, `jib`,
 `ramp`, `barrier` (hinge about the horizontal axis through the origin,
 positive raises the tip), `slew` and `vane` (turn about Y), `trolley`
@@ -3260,6 +3931,7 @@ achievement that allows asset packages.
 | `Tests/EditMode/CoreAssetUseTests.cs` | Every core asset is used (grown, chosen by its tables, named by code or content) or listed as props-menu-only or not placed yet (#436) |
 | `Presentation/Assets/PlacedAssetPresenter.cs` | Draws the placed props |
 | `Presentation/Tools/PropTool.cs`, `UI/Hud/PropsHud.cs` | The props tool, its menu and console commands |
+| `Core/Assets/ForestBrush.cs`, `RunPieces.cs`, `PlacedGroup.cs` | The forest brush's scatter and thinning, fences laid end to end, and copies that turn and mirror (Unity-free, tested in .NET) |
 | `Tests/EditMode/AssetCatalogTests.cs`, `PackAssetsInGameTests.cs` | The catalog, fitting models to plots, placing and saving props |
 | `Core/Assets/GltfInfo.cs` | Size, triangles, files and extensions of a `.glb`/`.gltf` without loading it; throws only `FormatException`, and walks the nodes with an explicit stack and a budget of `MaxVisits` (200,000) nodes and parts, so repeated children or a 100,000-node chain neither hang nor overflow (`Tests/EditMode/ParserFuzzTests.cs`) |
 | `Core/Assets/JsonLite.cs` | The JSON reader `GltfInfo` uses |

@@ -48,12 +48,14 @@ namespace OpenSquare.UI
             ["protected"] = ("land", new uint[] { 0x9BC87A, 0x4E9A5A, 0xC9A66B }),
             ["rent"] = ("land", new uint[] { 0x2E8B57, 0xE8D44D, 0xD7402E }),
             ["displacement"] = ("land", new uint[] { 0xFFF0C8, 0xF2A65A, 0xB5301F }),
+            ["harvest"] = ("land", new uint[] { 0xE8C547, 0x4E9A5A, 0x2E8B7A }),
 
             ["traffic"] = ("transport", new uint[] { 0x2E9E4F, 0xF2C230, 0xD7302E }),
             ["accidents"] = ("transport", new uint[] { 0xFFE9B0, 0xF08A3C, 0xB5201F }),
             ["parking"] = ("transport", new uint[] { 0x2E8B57, 0xE8D44D, 0xD7402E }),
             ["parking-walk"] = ("transport", new uint[] { 0x2E8B57, 0xE8D44D, 0xD7402E }),
             ["transit.lines"] = ("transport", new uint[] { 0xE23B3B, 0x3B82E2, 0x37B26C }),
+            ["cargo-flows"] = ("transport", new uint[] { 0xFDE0C5, 0xF59E58, 0x6B1D5C }),
             ["accessibility"] = ("transport", new uint[] { 0x440154, 0x21908C, 0xFDE725 }),
             ["walkability"] = ("transport", new uint[] { 0xC94F4F, 0xE8D44D, 0x3E9E5A }),
 
@@ -70,6 +72,8 @@ namespace OpenSquare.UI
             ["opinion"] = ("people", new uint[] { 0xC94F4F, 0xE8E0C8, 0x3E9E5A }),
             ["wellbeing"] = ("people", new uint[] { 0xC94F4F, 0xE8D44D, 0x3E9E5A }),
             ["crime"] = ("people", new uint[] { 0xF5E6C0, 0xE0803C, 0x7A1F2B }),
+            ["out-commuters"] = ("people", new uint[] { 0xD9E8F5, 0x7FB0E8, 0x1B2F6B }),
+            ["firms-in-need"] = ("people", new uint[] { 0xFDD49E, 0xFC8D59, 0x54278F }),
             ["phone-coverage"] = ("people", new uint[] { 0x6A6A6A, 0x6FB0E8, 0x2F6FBF }),
 
             ["power"] = ("utilities", new uint[] { 0x4A4A4A, 0xF2C230, 0xFFF08A }),
@@ -104,7 +108,7 @@ namespace OpenSquare.UI
         static readonly HashSet<string> s_GoodToBad = new HashSet<string>
         {
             "traffic", "accidents", "parking", "parking-walk", "pollution", "noise", "crime", "fire-risk", "landslide",
-            "contamination", "water-pollution", "displacement", "rent", "response-times",
+            "contamination", "water-pollution", "displacement", "rent", "response-times", "firms-in-need",
         };
 
         static readonly HashSet<string> s_BadToGood = new HashSet<string> { "services", "opinion", "wellbeing", "walkability", "trees" };

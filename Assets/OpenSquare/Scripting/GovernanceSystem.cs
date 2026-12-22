@@ -38,6 +38,7 @@ namespace OpenSquare.Scripting
             LobbyStart.MapNeighbours = MapNeighbours;
             GovernanceSession.TerritoryAt = TerritoryAtPoint;
             GovernanceSession.NeighbourEnacted = OnNeighbourEnacted;
+            GovernanceSession.StartPending = StartIfPending;   // before commands are checked (#1069 F58)
         }
 
         /// <summary>The municipality's number on the territory layer at a map point (issue #442), 0 with no map.</summary>
@@ -77,6 +78,11 @@ namespace OpenSquare.Scripting
                 GovernanceSession.NeighbourEnacted = null;
             }
 
+            if (GovernanceSession.StartPending == (System.Action<long>)StartIfPending)
+            {
+                GovernanceSession.StartPending = null;
+            }
+
             Detach();
             GovernanceSession.EndGame();
         }
@@ -92,7 +98,7 @@ namespace OpenSquare.Scripting
             SimClock clock = SystemAPI.GetSingleton<SimClock>();
             m_NowMs = clock.CalendarMs;
             m_WorldSeed = clock.WorldSeed;
-            if (m_State == null || m_Ruleset != rules || GovernanceSession.Current != m_State)
+            if (m_State == null || m_Ruleset != rules || GovernanceSession.Current != m_State || GovernanceSession.PendingLoad != null)
             {
                 Begin(rules);
             }
@@ -289,6 +295,26 @@ namespace OpenSquare.Scripting
             foreach (NewsItem n in GovernanceText.StatementNews(st, m_State.Definition, politics.Parties, politics.MayorPartyId, politics.Day))
             {
                 politics.News.Publish(n);
+            }
+        }
+
+        /// <summary>
+        /// The commands are about to be checked (#1069 F58): a government loaded
+        /// with the game, or none yet, starts now instead of at this tick's turn of
+        /// this system, which a shared pause never reaches.
+        /// </summary>
+        void StartIfPending(long calendarMs)
+        {
+            Ruleset rules = Rules.Current;
+            if (rules == null || rules.Governance == null)
+            {
+                return;
+            }
+
+            if (m_State == null || m_Ruleset != rules || GovernanceSession.Current != m_State || GovernanceSession.PendingLoad != null)
+            {
+                m_NowMs = calendarMs;
+                Begin(rules);
             }
         }
 

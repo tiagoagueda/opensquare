@@ -1,0 +1,27 @@
+# Guide page: Pollution and noise (issue #673). Format: docs/design/LEARNING.md '#673'.
+# Sources, checked against the code and docs when this page was written:
+#   - docs/design/ENVIRONMENT.md 'Pollution', 'Air pollution: what is built'
+#   - docs/design/LAYERS.md 'Traffic noise'
+#   - UI/Hud/LensHelp.cs
+title = "Pollution and noise"
+summary = "Air, water, ground and noise: where they come from and what they do."
+keywords = ["pollution", "air", "noise", "water pollution", "contamination", "heat", "trees", "health", "industry", "traffic"]
+panels = ["pollution", "noise", "contamination", "water-pollution", "heat", "trees", "pollution.legend", "noise.legend"]
+related = ["land-value", "traffic-and-gridlock", "approval-and-elections"]
+picture = "wind"
+
+[[section]]
+title = "Air"
+text = "Fine particles come from traffic, industry, burning power and heating plants, and homes' own heating. They drift downwind and clear with time, faster in wind and rain. Over a certain level, people's health slowly worsens. Keep industry and burning plants away and downwind from homes."
+
+[[section]]
+title = "Noise"
+text = "Noise comes from road traffic, trains and trams, and falls with distance. Terrain, noise walls and buildings can block it. It lowers quality of life and land value. Lower speed limits, move through traffic and lorries away from homes, or build noise walls."
+
+[[section]]
+title = "Water and ground"
+text = "Water pollution flows downstream from outfalls and spills. Untreated sewage is the main cause, so treat it. Ground contamination stays until cleaned up and can reach groundwater, so keep waste plants and fuel stores away from homes and farms."
+
+[[section]]
+title = "Heat and green"
+text = "Trees and parks cool the streets and raise land value. The Heat island and Tree cover map modes show where to plant."

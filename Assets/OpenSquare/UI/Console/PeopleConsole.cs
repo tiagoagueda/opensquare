@@ -3,6 +3,7 @@ using System.Text;
 using OpenSquare.Commands;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Naming;
 using OpenSquare.Core.People;
 using OpenSquare.Core.Setup;
 using OpenSquare.Simulation.People;
@@ -124,6 +125,7 @@ namespace OpenSquare.UI
             using NativeArray<Entity> entities = query.ToEntityArray(Allocator.Temp);
             using EntityQuery clockQuery = em.CreateEntityQuery(typeof(Core.SimClock));
             int today = clockQuery.TryGetSingleton(out Core.SimClock clock) ? (int)clock.DayNumber : 0;
+            if (clockQuery.TryGetSingleton(out Core.SimClock seeded)) ResidentNames.Use(seeded.WorldSeed);
             foreach (Entity e in entities)
             {
                 Household h = em.GetComponentData<Household>(e);
@@ -133,6 +135,8 @@ namespace OpenSquare.UI
                 }
 
                 var text = new StringBuilder();
+                string family = ResidentNames.Household(h.Id);
+                if (family.Length > 0) text.Append(Translations.T("The {0} household.", family)).Append('\n');
                 text.Append(Translations.T("Household {0}: {1}, home {2}, income {3}/month, rent {4}, savings {5}, happiness {6}, commute {7} min",
                     h.Id, h.Kind, h.HomeId, DisplayUnits.Money(h.MonthlyIncomeCents / 100.0), DisplayUnits.Money(h.MonthlyRentCents / 100.0),
                     DisplayUnits.Money(h.CashCents / 100.0), h.Satisfaction, h.CommuteMinutes));
@@ -150,6 +154,8 @@ namespace OpenSquare.UI
                     text.Append('\n').Append(Translations.T("  {0}: {1}, {2} years, {3}, {4}, {5}, {6}, health {7}, {8}",
                         p.Id, p.Role, Demography.AgeOn(p.BirthDay, today), p.Sex, p.Activity, p.Education, p.Skill, p.Health,
                         p.IsReligious ? Translations.T("religious") : Translations.T("not religious")));
+                    string name = ResidentNames.Person(h.Id, p.Id, p.Sex, p.Role);
+                    if (name.Length > 0) text.Append(" - ").Append(name);
                 }
 
                 return text.ToString();

@@ -33,6 +33,13 @@ namespace OpenSquare.Core.Multiplayer
 
         public const int NoSections = -1000;
 
+        /// <summary>
+        /// Sections that differ but are not named (#1069 F41, #1078): ids this
+        /// machine does not hash itself, or not made like the game's own ids.
+        /// Only their number is told.
+        /// </summary>
+        public int UnnamedDiffering;
+
         public bool LocalDiverged => NewlyDiverged.Contains(LocalPlayer);
 
         /// <summary>Every section that differs for anyone, in id order.</summary>
@@ -46,6 +53,55 @@ namespace OpenSquare.Core.Multiplayer
 
             return all.ToList();
         }
+
+        /// <summary>
+        /// The differing sections to show: at most <see cref="DesyncSections.MaxNamed"/>
+        /// ids, in id order; <paramref name="more"/> is how many more differ
+        /// (the rest of the named ones and the unnamed).
+        /// </summary>
+        public List<string> ShownDiffering(out int more)
+        {
+            List<string> all = AllDiffering();
+            List<string> shown = all.Take(DesyncSections.MaxNamed).ToList();
+            more = all.Count - shown.Count + UnnamedDiffering;
+            return shown;
+        }
+    }
+
+    /// <summary>
+    /// Which section ids a desync notice, report or log may name (#1069 F41,
+    /// #1078). The ids come from other machines, so only those this machine
+    /// hashes itself, and made like the game's own ids (letters, digits and
+    /// <c>. _ - : /</c>, at most <see cref="MaxIdChars"/>), are named; and
+    /// at most <see cref="MaxNamed"/> of them.
+    /// </summary>
+    public static class DesyncSections
+    {
+        /// <summary>Ids named in a notice, the report's header or the log, at most.</summary>
+        public const int MaxNamed = 12;
+
+        /// <summary>The longest id named (the wire allows <see cref="SectionHashesMessage.MaxIdBytes"/> bytes).</summary>
+        public const int MaxIdChars = 64;
+
+        /// <summary>Made like the game's own section ids: no spaces, no line breaks, nothing but ASCII letters, digits and <c>. _ - : /</c>.</summary>
+        public static bool IsWellFormed(string id)
+        {
+            if (string.IsNullOrEmpty(id) || id.Length > MaxIdChars)
+            {
+                return false;
+            }
+
+            foreach (char c in id)
+            {
+                bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-' || c == ':' || c == '/';
+                if (!ok)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
     }
 
     /// <summary>
@@ -55,7 +111,13 @@ namespace OpenSquare.Core.Multiplayer
     /// <see cref="PeerSections"/>), and call <see cref="Update"/> after each.
     ///
     /// <para>A turn is judged once everyone playing has reported it, or
-    /// <see cref="DecideAfterMs"/> after the first hash. When it is out of
+    /// <see cref="DecideAfterMs"/> after this machine's own hash for it (never
+    /// sooner because a peer sent one early, #1056). Only the hashes of
+    /// players who play now count (<see cref="Members"/>). A star game waits
+    /// for the server's hash, however long. A mesh decides before everyone
+    /// reported only when a strict majority of the members agree; once all
+    /// reported, the largest group wins as <see cref="DesyncJudge"/> says.
+    /// When it is out of
     /// sync, this machine shares its section hashes for the turn
     /// (<see cref="ShareSections"/>, once) and waits for the diverged players'
     /// and a reference player's, up to <see cref="SectionsWaitMs"/>; then
@@ -75,6 +137,9 @@ namespace OpenSquare.Core.Multiplayer
             public readonly Dictionary<int, ulong> Hashes = new Dictionary<int, ulong>();
             public readonly Dictionary<int, IReadOnlyList<NetSectionHash>> Sections = new Dictionary<int, IReadOnlyList<NetSectionHash>>();
             public long FirstMs;
+
+            /// <summary>When this machine's own hash for the turn came: the decide timer starts here (#1056).</summary>
+            public long OwnMs;
             public bool HaveOwn;
             public bool Dirty = true;
             public bool Shared;
@@ -141,6 +206,11 @@ namespace OpenSquare.Core.Multiplayer
 
             t.Hashes[LocalPlayer] = set.Combined;
             t.Sections[LocalPlayer] = set.Sections;
+            if (!t.HaveOwn)
+            {
+                t.OwnMs = m_Clock();
+            }
+
             t.HaveOwn = true;
             t.Dirty = true;
         }
@@ -203,14 +273,37 @@ namespace OpenSquare.Core.Multiplayer
                     continue;
                 }
 
-                bool complete = members != null && members.All(p => t.Hashes.ContainsKey(p));
-                if (!complete && now - t.FirstMs < DecideAfterMs)
+                // A mesh: only the players who play now have a say (#1056); this machine always. A star
+                // client may not know every other client, and the server passes on only its playing
+                // clients' hashes: the server's hash decides there anyway.
+                Dictionary<int, ulong> hashes = t.Hashes;
+                if (members != null && !CoordinatorDecides)
+                {
+                    members.Add(LocalPlayer);
+                    hashes = t.Hashes.Where(kv => members.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
+                }
+
+                bool complete = members != null && members.All(p => hashes.ContainsKey(p));
+                if (!complete && now - t.OwnMs < DecideAfterMs)
+                {
+                    continue;
+                }
+
+                // A star game: only the server decides; without its hash there is nothing to judge yet (#1056).
+                if (CoordinatorDecides && !hashes.ContainsKey(Coordinator))
+                {
+                    continue;
+                }
+
+                DesyncVerdict v = DesyncJudge.Judge(t.Turn, hashes, Coordinator, CoordinatorDecides);
+
+                // A mesh, before everyone reported: only a strict majority of the members is taken as right (#1056).
+                if (!CoordinatorDecides && members != null && !complete && v.ReferencePlayers.Count * 2 <= members.Count)
                 {
                     continue;
                 }
 
                 t.Dirty = false;
-                DesyncVerdict v = DesyncJudge.Judge(t.Turn, t.Hashes, Coordinator, CoordinatorDecides);
                 foreach (int p in v.ReferencePlayers)
                 {
                     m_Reported.Remove(p); // back in sync (reloaded)
@@ -251,10 +344,19 @@ namespace OpenSquare.Core.Multiplayer
             DesyncVerdict v = t.Waiting;
             var f = new DesyncFinding { Verdict = v, Coordinator = Coordinator, LocalPlayer = LocalPlayer };
             f.NewlyDiverged.AddRange(t.WaitingNew);
+
+            // Only ids this machine hashes itself, made like the game's own, are named (#1069 F41, #1078):
+            // the others came from a peer and could say anything. Without its own sections, the well-formed.
+            HashSet<string> known = t.Sections.TryGetValue(LocalPlayer, out IReadOnlyList<NetSectionHash> own)
+                ? new HashSet<string>(own.Select(s => s.Id), StringComparer.Ordinal)
+                : null;
+            bool Nameable(string id) => DesyncSections.IsWellFormed(id) && (known == null || known.Contains(id));
             foreach (KeyValuePair<int, IReadOnlyList<NetSectionHash>> kv in t.Sections)
             {
-                f.Sections[kv.Key] = kv.Value;
+                f.Sections[kv.Key] = kv.Value.Where(s => Nameable(s.Id)).ToList();
             }
+
+            var unnamed = new HashSet<string>(StringComparer.Ordinal);
 
             // The reference machine to compare with: the coordinator, else this one, else the lowest.
             IEnumerable<int> candidates = v.ReferencePlayers.OrderBy(p => p == Coordinator ? 0 : p == LocalPlayer ? 1 : 2).ThenBy(p => p);
@@ -271,7 +373,9 @@ namespace OpenSquare.Core.Multiplayer
             {
                 if (f.SectionReference != DesyncFinding.NoSections && t.Sections.TryGetValue(p, out IReadOnlyList<NetSectionHash> theirs))
                 {
-                    f.DifferingByPlayer[p] = DesyncJudge.DifferingSections(t.Sections[f.SectionReference], theirs);
+                    List<string> differing = DesyncJudge.DifferingSections(t.Sections[f.SectionReference], theirs);
+                    f.DifferingByPlayer[p] = differing.Where(Nameable).ToList();
+                    unnamed.UnionWith(differing.Where(id => !Nameable(id)));
                 }
 
                 m_Reported.Add(p);
@@ -283,6 +387,7 @@ namespace OpenSquare.Core.Multiplayer
                 }
             }
 
+            f.UnnamedDiffering = unnamed.Count;
             t.Waiting = null;
             t.WaitingNew = null;
             Found?.Invoke(f);

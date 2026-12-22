@@ -10,9 +10,18 @@ use it through `Simulation/Underground/UndergroundTunnels.cs`.
 ## Building one
 
 Pick the fourth slope mode in the road tool (G, "tunnel where deep"). Where
-the road runs at least its clear height, a 1 m roof and 2 m of ground below
-the surface (or the river or sea bed), it is in a tunnel; shallower, it runs
-in a cutting.
+the road or the rails run deep enough below the surface (or the river or sea
+bed) for the top of the box their tunnel would be dug as from the surface to
+have 2 m of ground over it, they are in a tunnel; shallower, they run in a
+cutting (`UndergroundTunnels.TunnelFrom`, #1096). The box is sized for what
+runs inside (see "Bore sizes"), one bore or twin bores, whichever is taller:
+a road's clear height, its equipment space and roof (8 m down for an ordinary
+road, 8.6 m with tram wires), a railway's overhead line (8.6 m for a double-track main
+line under its wire, 6.9 m for a third-rail metro, 12.6 m for a high-speed line,
+whose twin boxes are tall for the air its trains push). Jet fans, which hang
+further in, do not count. Every check of whether a point of a road is in its
+tunnel (lane rules, noise, wires, utilities, picking, bulldozing, the network
+audit) uses that depth; a tunnel stretch is in its tunnel end to end.
 
 Each tunnel is a stretch of road of its own: the build puts a node at each
 portal (where the road is exactly deep enough), so the tunnel's segments
@@ -37,8 +46,13 @@ Down) or start further back.
 - **Shift+M** cycles the bore layout: as the rules suggest, one bore, twin bores.
   The roads menu's bores row picks it too (#617).
 - The hint gives length, ground, method, days, water table, metres under
-  water, bores and their size, the safety works, the speed limit inside and
-  the price.
+  water (with the deepest water over it and the least bed left above it),
+  bores and their size, the safety works, the speed limit inside and the
+  price.
+- **Shift+I** hides the water (#1267), so the bed of a river or the sea
+  shows, coloured by depth with a line every 5 m, and the hint reads the
+  depth under the cursor. With the underground view (U) the tunnel under the
+  water shows whole through the bed. A view only: it never changes the city.
 
 ## Bore sizes (`TunnelProfiles`)
 
@@ -95,7 +109,10 @@ direction and a 1.5 m gallery between.
 | Drill and blast | rock only, half a diameter above; 25 m of rock under water | the approaches as boxes too |
 | Immersed tube | needs open water on the route, 1.5 m of backfill over it on the bed, its floor no more than 30 m under the bed | elements cast in a basin (60 M€, 300 days), sunk into a dredged trench (6 m a day); the land approaches are cut and cover |
 
-The cheapest feasible method is suggested.
+The cheapest feasible method is suggested. Where the ground over a tunnel is
+thin every method digs a box from the surface, so a route is out of the
+ground ("Part of the route is above the ground") only where that box's top
+is, not where a round bore's or a horseshoe's crown would be (#1096).
 
 ## Construction takes time (`TunnelConstruction`)
 
@@ -358,6 +375,39 @@ detail `TunnelWorks.Detail` plus the kind), so the underground view shows
 and names them and basements, car parks and new tunnels are checked
 against them.
 
+### Junctions below ground (#1153)
+
+Where two or more tunnels meet at a node below ground, one chamber encloses
+the junction: a cavern mined round it when the tunnels were bored or
+blasted (its roof arched, up to 5 m higher in the middle), a widened box when
+any of them was dug as cut and cover or an immersed tube (flat roof). Two
+tunnels running on within 30 degrees of straight have none.
+
+`TunnelJunctions` (Core, tested by `TunnelJunctionsTests`) sizes it: each
+tube reaches out from the node until it clears its neighbours (at right
+angles, one neighbour's half-width; the narrower the angle, the further),
+plus 1 m, but never past 45 % of its tunnel's length; the chamber is the
+smallest rectangle round those tubes, from the lowest floor to the highest
+roof. Each tube stops at its reach, inside the chamber, so they no longer
+overlap. `UndergroundTunnels.ChamberAt` reads a built node; the chamber's
+envelope is in the underground index with the road tunnels (owner the
+lowest persistent id of its arms, detail `TunnelJunctions.Detail` plus the
+kind), so the x-ray and slice views draw and name it, and clash checks see
+it. Nothing is saved: it is derived from the roads.
+
+A road that joins a tunnel below ground pays for the chamber with its own
+tunnel: the plan beyond the tubes, mined (blasted in rock, dug in stages at
+a bored tunnel's rate in soil) or dug from the surface between walls, with
+slabs, for a box; the days of a face as wide as the chamber; and the
+tunnel's fit-out (lighting, ventilation, safety) for that much more tunnel.
+Joining a junction that has a chamber already, only its growth is paid. The
+hint's price includes it.
+
+The junction's plate (asphalt, or ballast where only track meets) is drawn at
+the node's depth, not on the ground above it (`UndergroundTunnels.NodeBelowGround`).
+`TunnelPresenter` lights the chamber with strips under its roof while a
+tunnel meeting there has power.
+
 ## Wires and shared tunnels (#34)
 
 A road tunnel for trolleybuses or trams has no masts: the wires hang from
@@ -393,7 +443,9 @@ its platforms and the trains below ground.
   laid in tunnel mode that never goes deep enough still counts.
   `UndergroundTunnels.IsInTunnel` is the exact test.
 - Roads from saves before #224 are not split: their limits still cover the
-  whole tunnelled segment until rebuilt.
+  whole tunnelled segment until rebuilt. Their tunnel part is found from the
+  ground, so since #1096 it starts where their section's box has its cover:
+  their portals are drawn a little further in than when they were built.
 - A dive under water follows the deepest of the bed along the whole level
   part; it does not yet follow the bed's shape, and the crossings decided
   before the dive (a road crossed under the water) see the undived grade.
@@ -413,9 +465,14 @@ its platforms and the trains below ground.
 - A shared tunnel's cells are sized, drawn and checked for clashes as two
   bores side by side, not one wider box with a dividing wall; the cell
   added is not checked against what is already underground; there are no
-  double-deck tunnels; tunnel depth (`TunnelFrom`) does not yet count the
-  wires' extra height.
+  double-deck tunnels.
 - The safety works are placed on built tunnels only: a planned road's
   clash check sees its bores, not yet its shafts. An escape gallery and
   emergency stations are priced but not drawn; a tunnel split into
   stretches at a junction is equipped stretch by stretch.
+- Junctions below ground (#1153): the chamber is a level box in the
+  underground view, a cavern's arch only in its height; a chamber is priced
+  when a road's end joins a tunnel, not when a road is laid through the
+  middle of one, and it is not checked for clashes before it is built (the
+  tubes are). Construction does not draw it.
+

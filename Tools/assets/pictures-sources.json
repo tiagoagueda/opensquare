@@ -1,0 +1,1379 @@
+{
+ "pictures": {
+  "advisor/citizens": {
+   "models": {
+    "core.europe-people/walker-child": "716a10071872c215e2bf663d50bd4b26ffd7f957a9a02a76f78958c8b6dba180",
+    "core.europe-people/walker-older-stick": "dee26ecb3f7c17ccdfb269fac1cd291b62e38ba20aeb56ad170f816dcbfe82f0",
+    "core.europe-people/walker-pushchair": "bf7108c2e16ee4fc545b93f315573cf2e3efa83026b739a4d1b713d0c934f74f"
+   }
+  },
+  "advisor/environment": {
+   "models": {
+    "core.europe-people/walker-teen": "b7646abc902d662a318070ab7d93401dac8d82a8ccc80c385bec75feadc8c38f",
+    "core.europe-starter/tree-birch": "5e4e4abdc8fa5d9c1bc487c4499fb93ca01325f7ec8e9c18e68bbcc000be34a5"
+   }
+  },
+  "advisor/finance": {
+   "models": {
+    "core.europe-people/walker-business": "29ac660f9d530831696b90c710d823a084872645db2d88105cca9b5e8bd1d5db"
+   }
+  },
+  "advisor/general": {
+   "models": {
+    "core.europe-people/walker-woman-trousers": "650776a66feefd6e11880f92d5cfbe3ab4e0168b6d926e3f9fad5b5a4caa1c44"
+   }
+  },
+  "advisor/planning": {
+   "models": {
+    "core.europe-people/walker-man-tall": "d4f3bbde45704cf131974888063001a0a194dc3f28e91ac4dfdf8c97aa6c5118",
+    "core.europe-starter/steep-roof-house": "4c1d4d0423ed696149770d4e4a4364982828602a085d50c14fe14a5e95bc608f"
+   }
+  },
+  "advisor/politics": {
+   "models": {
+    "core.europe-people/walker-woman-short": "d2bc7c5ba92e68333b76f1eb09d1084cb02ca746853b16af840035951a4bec19"
+   }
+  },
+  "advisor/services": {
+   "models": {
+    "core.europe-people/walker-woman-dress": "e3370661561f9fd929961e13f16a506d5fd38085936bce4746bcbc6b2b38c3f0"
+   }
+  },
+  "advisor/transport": {
+   "models": {
+    "core.europe-people/walker-backpack": "8c70f11291a7e6cbb5c28ffb46d24b0800e2e10744fe78a656e8a500e6052387",
+    "core.europe-starter/bus-stop-pole": "79a71ace2e720f10835c2e8121b933ac183572cad7b9e83e7473a881600e8f3d"
+   }
+  },
+  "advisor/utilities": {
+   "models": {
+    "core.europe-people/walker-man-coat": "ee01c63afa01539a1eb1653ef2e1026700b34fc1839816c4df344a0d83f04fa5"
+   }
+  },
+  "dock/landscape": {
+   "models": {
+    "core.europe-starter/tree-birch": "5e4e4abdc8fa5d9c1bc487c4499fb93ca01325f7ec8e9c18e68bbcc000be34a5",
+    "core.europe-starter/tree-plane": "6759d84922e2f552f8f7ee31738fa7b0fe36d7778547b799c84a61479a88aab9",
+    "core.europe-starter/tree-spruce": "db9f8cc12b4dfbdb5fc7fe28c3054ef6600934dbce17008446f22c5dd1a6d52e"
+   }
+  },
+  "dock/landscape/geology": {
+   "models": {
+    "core.europe-workplaces/mine-headframe": "5d19696df781eb15ea3614248ef832bdd1ffead04a93360728dae338835bae29"
+   }
+  },
+  "dock/landscape/props": {
+   "models": {
+    "core.europe-city/tree-lime": "3d63354ceccffa80f6b343091fd702fe9e908003c37face484a746b1815223c6",
+    "core.europe-starter/litter-bin": "b80cd13571e69a900a63ba88a483a6d9a623ffbf26fdea05f59778c9df69db2a",
+    "core.europe-starter/park-bench": "1389b5f4a37983bd84795b9c562bc1bca3a4bc789d574752a47686e1cf987366",
+    "core.europe-starter/street-lamp-heritage": "04f5948b907846bbfdda23c559de2486db6a809c4ea91a26f45d2f04535e6bb1",
+    "core.europe-starter/tree-plane": "6759d84922e2f552f8f7ee31738fa7b0fe36d7778547b799c84a61479a88aab9"
+   }
+  },
+  "dock/landscape/terrain": {
+   "models": {}
+  },
+  "dock/landscape/waterworks": {
+   "models": {
+    "core.europe-vehicles/motor-launch": "eb10c2e28a79e33a5827b7b819971ceab6149da6ed3ba97ce496b39bd5de7e7c"
+   }
+  },
+  "dock/more": {
+   "models": {
+    "core.europe-city/statue": "8ccdaedffea39bec65100af08429592934ff7d5d56768bab4f7ab28ccca5d9dd",
+    "core.europe-city/town-hall": "eea38403e10338216636abf20f7b1ecf41523e5f90f1b3111483c2c03170c216",
+    "core.europe-city/tree-lime": "3d63354ceccffa80f6b343091fd702fe9e908003c37face484a746b1815223c6"
+   }
+  },
+  "dock/more/camera": {
+   "models": {}
+  },
+  "dock/more/city": {
+   "models": {
+    "core.europe-city/fountain": "21a76c11b48116116f410042db5fe5c1e21af5006f1c5973c275fba77a886673",
+    "core.europe-city/town-hall": "eea38403e10338216636abf20f7b1ecf41523e5f90f1b3111483c2c03170c216"
+   }
+  },
+  "dock/more/disasters": {
+   "models": {
+    "core.europe-services/warning-siren": "75d744543dfe2fb560a9523c8634d1a803161c988c1e7e1443e0e955cfc24eee",
+    "core.europe-vehicles/fire-engine": "0a865f4de502ea020adf639d5b5d956335658aa4955d3cca76bee9d07678b335"
+   }
+  },
+  "dock/more/plugins": {
+   "models": {}
+  },
+  "dock/more/politics": {
+   "models": {
+    "core.europe-people/walker-woman-short": "d2bc7c5ba92e68333b76f1eb09d1084cb02ca746853b16af840035951a4bec19"
+   }
+  },
+  "dock/more/scenario": {
+   "models": {}
+  },
+  "dock/more/underground": {
+   "models": {
+    "core.europe-transit/metro-entrance": "e25c5422bce4968d3839fffb288fe48990ee94c007f4e68a48d39389065c7be5"
+   }
+  },
+  "dock/roads": {
+   "models": {
+    "core.europe-city/tree-lime": "3d63354ceccffa80f6b343091fd702fe9e908003c37face484a746b1815223c6",
+    "core.europe-starter/street-lamp-column": "b968a336ceefa2aa10940898bc54804e3027c33481b7ea8201d86255811571b1",
+    "core.europe-vehicles/city-bus": "6b83feb527d7bcb1931bf459001361170b57d3844bf4395f9287fef42b5e7ebc",
+    "core.europe-vehicles/hatchback": "4c7edaec9e1f12501bb2cc0d7c6268d0987d70579b9f8e8211b10505aa8b9789"
+   }
+  },
+  "dock/roads/bridges": {
+   "models": {
+    "core.europe-vehicles/hatchback": "4c7edaec9e1f12501bb2cc0d7c6268d0987d70579b9f8e8211b10505aa8b9789"
+   }
+  },
+  "dock/roads/junctions": {
+   "models": {
+    "core.europe-city/traffic-signal": "eda98bcfac4eec31d464553bf967315befab406c39b2a33828d5bd6f6e292598",
+    "core.europe-vehicles/city-bus": "6b83feb527d7bcb1931bf459001361170b57d3844bf4395f9287fef42b5e7ebc",
+    "core.europe-vehicles/hatchback": "4c7edaec9e1f12501bb2cc0d7c6268d0987d70579b9f8e8211b10505aa8b9789"
+   }
+  },
+  "dock/roads/parking": {
+   "models": {
+    "core.europe-vehicles/estate": "1152f81204bddac6c73e5590e1791f316ca171a9e7a4bb44845b7a19d298d909",
+    "core.europe-vehicles/hatchback": "4c7edaec9e1f12501bb2cc0d7c6268d0987d70579b9f8e8211b10505aa8b9789",
+    "core.europe-vehicles/saloon": "00e30e59cd49737684a8e1495636a6d12c4c6fca767341a71100e4b1c375aa21"
+   }
+  },
+  "dock/roads/roads": {
+   "models": {
+    "core.europe-vehicles/estate": "1152f81204bddac6c73e5590e1791f316ca171a9e7a4bb44845b7a19d298d909",
+    "core.europe-vehicles/saloon": "00e30e59cd49737684a8e1495636a6d12c4c6fca767341a71100e4b1c375aa21"
+   }
+  },
+  "dock/services": {
+   "models": {
+    "core.europe-services/fire-station-small": "33559d918ba14cbc2ab6b8f9a5483dd396f1055b973dd4b8f66ef6680b906874",
+    "core.europe-vehicles/fire-engine": "0a865f4de502ea020adf639d5b5d956335658aa4955d3cca76bee9d07678b335"
+   }
+  },
+  "dock/services/services": {
+   "models": {
+    "core.europe-city/hospital": "ea8908fdc9149fd34b5ea214c91d2b938de746043fae1852ecd1d7c438966e61",
+    "core.europe-vehicles/ambulance": "011dc01728f53927ff68d4ec2d9874d7e99bb365cea52d9f736814342de4e86b"
+   }
+  },
+  "dock/transport": {
+   "models": {
+    "core.europe-vehicles/city-bus": "6b83feb527d7bcb1931bf459001361170b57d3844bf4395f9287fef42b5e7ebc",
+    "core.europe-vehicles/tram": "9e39bbf2a82ff7915d84a5eb8185cb7fcb078eaa633ecbb04362938c9e6d7d7b"
+   }
+  },
+  "dock/transport/air": {
+   "models": {
+    "core.europe-vehicles/narrow-body-airliner": "bc43d880c6155ca9a1b9a2be20a0f4524805a596113cf7d46a5fa891e5e605d7"
+   }
+  },
+  "dock/transport/air/airports": {
+   "models": {
+    "core.europe-vehicles/narrow-body-airliner": "bc43d880c6155ca9a1b9a2be20a0f4524805a596113cf7d46a5fa891e5e605d7"
+   }
+  },
+  "dock/transport/air/helicopters": {
+   "models": {
+    "core.europe-airports/heliport": "ee93456f793dd4b212bc251459022158ef1863574abba91427e496cd93799dc0",
+    "core.europe-vehicles/helicopter": "75cf2094d0e2d27d60502c2595711e9f59f8d336871341c22360d215e2806c19"
+   }
+  },
+  "dock/transport/air/tours": {
+   "models": {
+    "core.europe-vehicles/hot-air-balloon": "68b3c28deec76fe94f6b7edd2c6d3c9fed69a46465dd363b8c095fd1d60536fa"
+   }
+  },
+  "dock/transport/buses": {
+   "models": {
+    "core.europe-starter/bus-shelter": "ecc6fbf0bcb580e7b63237e27c0eb57f5951e19fa095db425c29129a57d49ba5",
+    "core.europe-vehicles/city-bus": "6b83feb527d7bcb1931bf459001361170b57d3844bf4395f9287fef42b5e7ebc"
+   }
+  },
+  "dock/transport/buses/brt": {
+   "models": {
+    "core.europe-transit/bus-brt-station": "a40896696ba5b217d81f4de51d04e71dce5b00e3c54790deef637f584430f13e",
+    "core.europe-vehicles/articulated-bus": "e49a4274d0b541b84461ab398a9f5d663892ab8bcd1d5fe3d0fb8fd1273193ba"
+   }
+  },
+  "dock/transport/buses/buses": {
+   "models": {
+    "core.europe-starter/bus-shelter": "ecc6fbf0bcb580e7b63237e27c0eb57f5951e19fa095db425c29129a57d49ba5",
+    "core.europe-vehicles/city-bus": "6b83feb527d7bcb1931bf459001361170b57d3844bf4395f9287fef42b5e7ebc"
+   }
+  },
+  "dock/transport/buses/coaches": {
+   "models": {
+    "core.europe-vehicles/coach": "865468c5aafd228d10630fd6563bbba8bf8487f334c59139896448b30a84c58d"
+   }
+  },
+  "dock/transport/cable-cars": {
+   "models": {
+    "core.europe-transit/gondola-cabin": "05f1590b801aeb3c5d464053e8d930f6afa9a01cc47168c758a607aff6c25708"
+   }
+  },
+  "dock/transport/cable-cars/cable-cars": {
+   "models": {
+    "core.europe-transit/gondola-cabin": "05f1590b801aeb3c5d464053e8d930f6afa9a01cc47168c758a607aff6c25708"
+   }
+  },
+  "dock/transport/cable-cars/ski": {
+   "models": {
+    "core.europe-starter/tree-spruce": "db9f8cc12b4dfbdb5fc7fe28c3054ef6600934dbce17008446f22c5dd1a6d52e",
+    "core.europe-transit/ski-lift-tower": "679325c5d5026d7ae6d66b74a42e6239882d36b998ca60853e23bd51c676987a"
+   }
+  },
+  "dock/transport/funiculars": {
+   "models": {
+    "core.europe-transit/funicular-car-hill": "53bb90d721f5312f271c2a6f149fb4a701a34345856e4711e259334322f9c71e"
+   }
+  },
+  "dock/transport/funiculars/funiculars": {
+   "models": {
+    "core.europe-transit/funicular-car-hill": "53bb90d721f5312f271c2a6f149fb4a701a34345856e4711e259334322f9c71e"
+   }
+  },
+  "dock/transport/funiculars/lifts": {
+   "models": {
+    "core.europe-transit/street-lift-tower": "fcfc09c1e3502793ea18afa89db07c40235827cfcd92ad7707a1bdda799bf559"
+   }
+  },
+  "dock/transport/funiculars/rack": {
+   "models": {
+    "core.europe-vehicles/hill-tram": "9e5f8b5f2a71267d89dfeb8211af3493b0e7ec338d4e7d5636c14512d0f2d321"
+   }
+  },
+  "dock/transport/individual": {
+   "models": {
+    "core.europe-people/rider-commuter": "cf8d2b7ce1331ee0a2974e0c816e4c0d4506ee44fd1cf46563dea789414f9d54",
+    "core.europe-vehicles/bicycle": "ad62f0ff85efdbdf98832ea9699244686e9da89d52854a27c663e1b5db6b5b46",
+    "core.europe-vehicles/taxi": "cffc111c00d5c22bf0da59984a63059ffc694f6186b629b8fbb277646cbefc5e"
+   }
+  },
+  "dock/transport/individual/parking": {
+   "models": {
+    "core.europe-vehicles/estate": "1152f81204bddac6c73e5590e1791f316ca171a9e7a4bb44845b7a19d298d909",
+    "core.europe-vehicles/hatchback": "4c7edaec9e1f12501bb2cc0d7c6268d0987d70579b9f8e8211b10505aa8b9789",
+    "core.europe-vehicles/saloon": "00e30e59cd49737684a8e1495636a6d12c4c6fca767341a71100e4b1c375aa21"
+   }
+  },
+  "dock/transport/individual/sharing": {
+   "models": {
+    "core.europe-transit/bike-share-dock": "184a1339bab716a4f4d7ca92b05906f7678086defeab6ca94d5aa85eaf8dc883",
+    "core.europe-vehicles/bicycle": "ad62f0ff85efdbdf98832ea9699244686e9da89d52854a27c663e1b5db6b5b46"
+   }
+  },
+  "dock/transport/individual/taxis": {
+   "models": {
+    "core.europe-vehicles/robotaxi": "2f0112dfc9bd2e1daaec07998db0f55c148261f40a55e35e7a08f02a92fe9905",
+    "core.europe-vehicles/taxi": "cffc111c00d5c22bf0da59984a63059ffc694f6186b629b8fbb277646cbefc5e"
+   }
+  },
+  "dock/transport/metro-and-light-rail": {
+   "models": {
+    "core.europe-transit/metro-entrance": "e25c5422bce4968d3839fffb288fe48990ee94c007f4e68a48d39389065c7be5",
+    "core.europe-vehicles/metro-car": "fa04f5604294b41f95411a0b0fb018e7fe59d46056f6726ad8e8b7935503d04c"
+   }
+  },
+  "dock/transport/metro-and-light-rail/light-rail": {
+   "models": {
+    "core.europe-transit/tram-stop": "d1ef6f029e631de8a4dd20f58dddbd21ab91bfac38601cd9b33922ecb3597c42",
+    "core.europe-vehicles/tram": "9e39bbf2a82ff7915d84a5eb8185cb7fcb078eaa633ecbb04362938c9e6d7d7b"
+   }
+  },
+  "dock/transport/metro-and-light-rail/metro": {
+   "models": {
+    "core.europe-transit/metro-entrance": "e25c5422bce4968d3839fffb288fe48990ee94c007f4e68a48d39389065c7be5",
+    "core.europe-vehicles/metro-car": "fa04f5604294b41f95411a0b0fb018e7fe59d46056f6726ad8e8b7935503d04c"
+   }
+  },
+  "dock/transport/metro-and-light-rail/monorail": {
+   "models": {
+    "core.europe-transit/monorail-station": "36128385d1ba9ba2ce27aba13b2302a801bff51080bd6d78f7f3f15c3ec6382e"
+   }
+  },
+  "dock/transport/rail": {
+   "models": {
+    "core.europe-vehicles/electric-locomotive": "05e80b9c636161d478f116b0afff49dadd0b27932dba1132e2c1193d5a857b4d"
+   }
+  },
+  "dock/transport/rail/freight": {
+   "models": {
+    "core.europe-vehicles/container-wagon": "6976f8e29c7daf26f3a9b2e7711919f775c679cda039af0804288b0937d96125",
+    "core.europe-vehicles/tank-wagon": "0064454d9b639812dac5ff6b147a4224e690dca5e6d2023aa6fe36f3659d4e0e"
+   }
+  },
+  "dock/transport/rail/future": {
+   "models": {}
+  },
+  "dock/transport/rail/heavy": {
+   "models": {
+    "core.europe-vehicles/commuter-train-car": "9fe3177970193be8ffaf3250a2ecefe66184b45ef29a6b837591265c353ce892"
+   }
+  },
+  "dock/transport/rail/high-speed": {
+   "models": {
+    "core.europe-vehicles/high-speed-power-car": "484a2653ab14f31d84805808335432ca76cfa6fb225393e3fe3a512e6d44dfc5"
+   }
+  },
+  "dock/transport/trams": {
+   "models": {
+    "core.europe-vehicles/tram": "9e39bbf2a82ff7915d84a5eb8185cb7fcb078eaa633ecbb04362938c9e6d7d7b"
+   }
+  },
+  "dock/transport/trams/trams": {
+   "models": {
+    "core.europe-vehicles/tram": "9e39bbf2a82ff7915d84a5eb8185cb7fcb078eaa633ecbb04362938c9e6d7d7b"
+   }
+  },
+  "dock/transport/trams/trolleybuses": {
+   "models": {
+    "core.europe-catenary/trolleybus-bracket-pole": "a961016eff3e638fd3076d42ef6986cb732d78d02b9953c6ede9ae25fad9a374",
+    "core.europe-vehicles/trolleybus": "481f313ba8cf3ce0e5b6a75ad81189e8f19ffc83d25ead54476777089437ce5f"
+   }
+  },
+  "dock/transport/water": {
+   "models": {
+    "core.europe-vehicles/ro-pax-ferry": "6e8e227fcb106f172867534eb2071284a70c5911634787c852d44a9b9a3f5ec5"
+   }
+  },
+  "dock/transport/water/cargo": {
+   "models": {
+    "core.europe-ports/container-crane": "9fcd70c78f02e600c70cca35c4a8e5acf1882c4faba57a61941af8fe587117f8",
+    "core.europe-vehicles/container-feeder": "77f2c1591da05d8aeb4457ef102dce24f68a96c553440d0eeb6f77ee8230a7e5"
+   }
+  },
+  "dock/transport/water/cruise": {
+   "models": {
+    "core.europe-vehicles/cruise-ship-small": "55ae3cfa2dcd0ed84434d2f20b7d43e251ed1697e3dc519d91dd3099abd67f5b"
+   }
+  },
+  "dock/transport/water/ferries": {
+   "models": {
+    "core.europe-vehicles/ro-pax-ferry": "6e8e227fcb106f172867534eb2071284a70c5911634787c852d44a9b9a3f5ec5"
+   }
+  },
+  "dock/utilities": {
+   "models": {
+    "core.europe-starter/pylon-132kv": "091d3a5ab92463e9c98f24b91c2fe06ae4593f43489d905e14153396b4fd48d1"
+   }
+  },
+  "dock/utilities/electricity": {
+   "models": {
+    "core.europe-starter/compact-substation": "271f0062f3f5dd6841ac34b2e9d5d371b0acdbaccf1c69603d1ef391b23ee065",
+    "core.europe-starter/pylon-400kv": "0f21ea586c82f8580d91d31c3af82ff1820f0b52b4d455ce8b905b60006bbb10"
+   }
+  },
+  "dock/utilities/gas": {
+   "models": {
+    "core.europe-utilities/gas-regulator": "6e1f761b1f54e8be8a257713388d97c4ad8029f28627fb6d5cc94c34d308efbc"
+   }
+  },
+  "dock/utilities/heating": {
+   "models": {
+    "core.europe-utilities/heat-boiler-plant": "c212c80166209a0b0f0c408600be5f2ff7549e00bf8d47a2fa0ec2337272459f"
+   }
+  },
+  "dock/utilities/parallel": {
+   "models": {}
+  },
+  "dock/utilities/sewage": {
+   "models": {}
+  },
+  "dock/utilities/storm": {
+   "models": {
+    "core.europe-utilities/storm-outfall": "7dc0ee81fd6cd13e8f49817ed06ddf11e2c8afcb2e69c6af0cdef6689a44c41d"
+   }
+  },
+  "dock/utilities/telecom": {
+   "models": {
+    "core.europe-utilities/radio-cell-mast": "5bede30c3efa044ed03ff412847ca73933e1e8747af9ad2e479488a40fdc4c6a"
+   }
+  },
+  "dock/utilities/water": {
+   "models": {
+    "core.europe-starter/water-tower": "8349c72c50580cece596db06de8f1dffe3a8d169eeeaa8d91e392a3fca8212e4",
+    "core.europe-underground/fire-hydrant-pillar": "b48b19bb284da1132c5f0347f4b05851df7f52e741a1eab8e60a2b0945b9cab9"
+   }
+  },
+  "dock/zones": {
+   "models": {
+    "core.europe-city/kiosk": "27853530cccdd689263ca0605c36402591ba992dcd9ecf95c06aa9b9e3ac76e6",
+    "core.europe-city/workshop": "8c5073135fbfd142d538fec15497fbd38a677a3a4e0e82143b20769c354b943b",
+    "core.europe-starter/nordic-wooden-house": "ad0e4c2dcc38f4535c220e77476d886d11bfd8b5f84e76da2b56cf13a184fb4b",
+    "core.europe-starter/steep-roof-house": "4c1d4d0423ed696149770d4e4a4364982828602a085d50c14fe14a5e95bc608f"
+   }
+  },
+  "dock/zones/districts": {
+   "models": {
+    "core.europe-starter/nordic-wooden-house": "ad0e4c2dcc38f4535c220e77476d886d11bfd8b5f84e76da2b56cf13a184fb4b",
+    "core.europe-starter/steep-roof-house": "4c1d4d0423ed696149770d4e4a4364982828602a085d50c14fe14a5e95bc608f",
+    "core.europe-starter/terraced-houses": "67035c7646568b33a02858fb3580b98b7435d574b4aa22824ef405058420feb2"
+   }
+  },
+  "dock/zones/plan": {
+   "models": {}
+  },
+  "dock/zones/protected": {
+   "models": {
+    "core.europe-landmarks/ruined-abbey": "645d8c6e504f388f02a6f4fe24905e6e2162920e6725d7c8ef0e1e683a25c801",
+    "core.europe-starter/tree-birch": "5e4e4abdc8fa5d9c1bc487c4499fb93ca01325f7ec8e9c18e68bbcc000be34a5",
+    "core.europe-starter/tree-spruce": "db9f8cc12b4dfbdb5fc7fe28c3054ef6600934dbce17008446f22c5dd1a6d52e"
+   }
+  },
+  "dock/zones/zones": {
+   "models": {
+    "core.europe-city/kiosk": "27853530cccdd689263ca0605c36402591ba992dcd9ecf95c06aa9b9e3ac76e6",
+    "core.europe-city/workshop": "8c5073135fbfd142d538fec15497fbd38a677a3a4e0e82143b20769c354b943b",
+    "core.europe-starter/steep-roof-house": "4c1d4d0423ed696149770d4e4a4364982828602a085d50c14fe14a5e95bc608f"
+   }
+  },
+  "glyph/accessibility": {
+   "models": {}
+  },
+  "glyph/ambulance": {
+   "models": {}
+  },
+  "glyph/anvil": {
+   "models": {}
+  },
+  "glyph/aperture": {
+   "models": {}
+  },
+  "glyph/apple": {
+   "models": {}
+  },
+  "glyph/armchair": {
+   "models": {}
+  },
+  "glyph/arrow-big-up": {
+   "models": {}
+  },
+  "glyph/arrow-down-left": {
+   "models": {}
+  },
+  "glyph/arrow-down-to-line": {
+   "models": {}
+  },
+  "glyph/arrow-left-right": {
+   "models": {}
+  },
+  "glyph/arrow-up-from-line": {
+   "models": {}
+  },
+  "glyph/arrow-up-right": {
+   "models": {}
+  },
+  "glyph/award": {
+   "models": {}
+  },
+  "glyph/axe": {
+   "models": {}
+  },
+  "glyph/baby": {
+   "models": {}
+  },
+  "glyph/backpack": {
+   "models": {}
+  },
+  "glyph/badge-check": {
+   "models": {}
+  },
+  "glyph/ban": {
+   "models": {}
+  },
+  "glyph/battery-charging": {
+   "models": {}
+  },
+  "glyph/beef": {
+   "models": {}
+  },
+  "glyph/bell": {
+   "models": {}
+  },
+  "glyph/bike": {
+   "models": {}
+  },
+  "glyph/blocks": {
+   "models": {}
+  },
+  "glyph/book-open": {
+   "models": {}
+  },
+  "glyph/bookmark": {
+   "models": {}
+  },
+  "glyph/bot": {
+   "models": {}
+  },
+  "glyph/box": {
+   "models": {}
+  },
+  "glyph/boxes": {
+   "models": {}
+  },
+  "glyph/brick-wall": {
+   "models": {}
+  },
+  "glyph/briefcase": {
+   "models": {}
+  },
+  "glyph/building": {
+   "models": {}
+  },
+  "glyph/building-2": {
+   "models": {}
+  },
+  "glyph/bus": {
+   "models": {}
+  },
+  "glyph/bus-front": {
+   "models": {}
+  },
+  "glyph/cable": {
+   "models": {}
+  },
+  "glyph/cable-car": {
+   "models": {}
+  },
+  "glyph/calendar": {
+   "models": {}
+  },
+  "glyph/camera": {
+   "models": {}
+  },
+  "glyph/car": {
+   "models": {}
+  },
+  "glyph/car-taxi-front": {
+   "models": {}
+  },
+  "glyph/chart-column": {
+   "models": {}
+  },
+  "glyph/chart-no-axes-column": {
+   "models": {}
+  },
+  "glyph/check": {
+   "models": {}
+  },
+  "glyph/check-circle": {
+   "models": {}
+  },
+  "glyph/chevrons-up": {
+   "models": {}
+  },
+  "glyph/church": {
+   "models": {}
+  },
+  "glyph/circle": {
+   "models": {}
+  },
+  "glyph/circle-dashed": {
+   "models": {}
+  },
+  "glyph/circle-dot": {
+   "models": {}
+  },
+  "glyph/circle-off": {
+   "models": {}
+  },
+  "glyph/circle-parking": {
+   "models": {}
+  },
+  "glyph/clock": {
+   "models": {}
+  },
+  "glyph/close": {
+   "models": {}
+  },
+  "glyph/cloud": {
+   "models": {}
+  },
+  "glyph/cloud-drizzle": {
+   "models": {}
+  },
+  "glyph/cloud-fog": {
+   "models": {}
+  },
+  "glyph/cloud-hail": {
+   "models": {}
+  },
+  "glyph/cloud-lightning": {
+   "models": {}
+  },
+  "glyph/cloud-moon": {
+   "models": {}
+  },
+  "glyph/cloud-rain": {
+   "models": {}
+  },
+  "glyph/cloud-snow": {
+   "models": {}
+  },
+  "glyph/cloud-sun": {
+   "models": {}
+  },
+  "glyph/cog": {
+   "models": {}
+  },
+  "glyph/coins": {
+   "models": {}
+  },
+  "glyph/construction": {
+   "models": {}
+  },
+  "glyph/container": {
+   "models": {}
+  },
+  "glyph/copy-day": {
+   "models": {}
+  },
+  "glyph/cpu": {
+   "models": {}
+  },
+  "glyph/critical": {
+   "models": {}
+  },
+  "glyph/crown": {
+   "models": {}
+  },
+  "glyph/cup-soda": {
+   "models": {}
+  },
+  "glyph/cylinder": {
+   "models": {}
+  },
+  "glyph/diamond": {
+   "models": {}
+  },
+  "glyph/dices": {
+   "models": {}
+  },
+  "glyph/door-open": {
+   "models": {}
+  },
+  "glyph/droplet": {
+   "models": {}
+  },
+  "glyph/droplets": {
+   "models": {}
+  },
+  "glyph/earlier": {
+   "models": {}
+  },
+  "glyph/ellipsis-vertical": {
+   "models": {}
+  },
+  "glyph/equal": {
+   "models": {}
+  },
+  "glyph/eraser": {
+   "models": {}
+  },
+  "glyph/eye": {
+   "models": {}
+  },
+  "glyph/eye-off": {
+   "models": {}
+  },
+  "glyph/factory": {
+   "models": {}
+  },
+  "glyph/fence": {
+   "models": {}
+  },
+  "glyph/file-up": {
+   "models": {}
+  },
+  "glyph/fish": {
+   "models": {}
+  },
+  "glyph/flag": {
+   "models": {}
+  },
+  "glyph/flame": {
+   "models": {}
+  },
+  "glyph/flask-conical": {
+   "models": {}
+  },
+  "glyph/flip-horizontal-2": {
+   "models": {}
+  },
+  "glyph/flower-2": {
+   "models": {}
+  },
+  "glyph/focus": {
+   "models": {}
+  },
+  "glyph/fold-horizontal": {
+   "models": {}
+  },
+  "glyph/folder": {
+   "models": {}
+  },
+  "glyph/folder-open": {
+   "models": {}
+  },
+  "glyph/follow": {
+   "models": {}
+  },
+  "glyph/footprints": {
+   "models": {}
+  },
+  "glyph/fuel": {
+   "models": {}
+  },
+  "glyph/gamepad-2": {
+   "models": {}
+  },
+  "glyph/gauge": {
+   "models": {}
+  },
+  "glyph/gavel": {
+   "models": {}
+  },
+  "glyph/gem": {
+   "models": {}
+  },
+  "glyph/globe": {
+   "models": {}
+  },
+  "glyph/graduation-cap": {
+   "models": {}
+  },
+  "glyph/grid-3x3": {
+   "models": {}
+  },
+  "glyph/hammer": {
+   "models": {}
+  },
+  "glyph/hand-coins": {
+   "models": {}
+  },
+  "glyph/hand-heart": {
+   "models": {}
+  },
+  "glyph/handshake": {
+   "models": {}
+  },
+  "glyph/headphones": {
+   "models": {}
+  },
+  "glyph/heart-handshake": {
+   "models": {}
+  },
+  "glyph/heart-pulse": {
+   "models": {}
+  },
+  "glyph/heater": {
+   "models": {}
+  },
+  "glyph/hospital": {
+   "models": {}
+  },
+  "glyph/house": {
+   "models": {}
+  },
+  "glyph/image-down": {
+   "models": {}
+  },
+  "glyph/info": {
+   "models": {}
+  },
+  "glyph/join": {
+   "models": {}
+  },
+  "glyph/key-round": {
+   "models": {}
+  },
+  "glyph/lamp": {
+   "models": {}
+  },
+  "glyph/lamp-floor": {
+   "models": {}
+  },
+  "glyph/landmark": {
+   "models": {}
+  },
+  "glyph/later": {
+   "models": {}
+  },
+  "glyph/layers": {
+   "models": {}
+  },
+  "glyph/layout-grid": {
+   "models": {}
+  },
+  "glyph/leaf": {
+   "models": {}
+  },
+  "glyph/lightbulb": {
+   "models": {}
+  },
+  "glyph/link": {
+   "models": {}
+  },
+  "glyph/lock": {
+   "models": {}
+  },
+  "glyph/log-out": {
+   "models": {}
+  },
+  "glyph/mail": {
+   "models": {}
+  },
+  "glyph/map": {
+   "models": {}
+  },
+  "glyph/map-pin": {
+   "models": {}
+  },
+  "glyph/map-pinned": {
+   "models": {}
+  },
+  "glyph/megaphone": {
+   "models": {}
+  },
+  "glyph/menu": {
+   "models": {}
+  },
+  "glyph/message-circle": {
+   "models": {}
+  },
+  "glyph/milestone": {
+   "models": {}
+  },
+  "glyph/milk": {
+   "models": {}
+  },
+  "glyph/minus": {
+   "models": {}
+  },
+  "glyph/monitor": {
+   "models": {}
+  },
+  "glyph/moon": {
+   "models": {}
+  },
+  "glyph/moon-star": {
+   "models": {}
+  },
+  "glyph/motorbike": {
+   "models": {}
+  },
+  "glyph/mountain": {
+   "models": {}
+  },
+  "glyph/move-down": {
+   "models": {}
+  },
+  "glyph/move-right": {
+   "models": {}
+  },
+  "glyph/move-up": {
+   "models": {}
+  },
+  "glyph/music": {
+   "models": {}
+  },
+  "glyph/network": {
+   "models": {}
+  },
+  "glyph/next": {
+   "models": {}
+  },
+  "glyph/nfc": {
+   "models": {}
+  },
+  "glyph/notable": {
+   "models": {}
+  },
+  "glyph/octagon": {
+   "models": {}
+  },
+  "glyph/os-bridge-arch": {
+   "models": {}
+  },
+  "glyph/os-bridge-auto": {
+   "models": {}
+  },
+  "glyph/os-bridge-cable-stayed": {
+   "models": {}
+  },
+  "glyph/os-bridge-girder": {
+   "models": {}
+  },
+  "glyph/os-bridge-suspension": {
+   "models": {}
+  },
+  "glyph/os-bridge-viaduct": {
+   "models": {}
+  },
+  "glyph/os-gauge-1000": {
+   "models": {}
+  },
+  "glyph/os-gauge-1067": {
+   "models": {}
+  },
+  "glyph/os-gauge-1435": {
+   "models": {}
+  },
+  "glyph/os-gauge-1520": {
+   "models": {}
+  },
+  "glyph/os-gauge-1668": {
+   "models": {}
+  },
+  "glyph/os-gauge-600": {
+   "models": {}
+  },
+  "glyph/os-gauge-762": {
+   "models": {}
+  },
+  "glyph/os-lane-backward": {
+   "models": {}
+  },
+  "glyph/os-lane-both": {
+   "models": {}
+  },
+  "glyph/os-lane-forward": {
+   "models": {}
+  },
+  "glyph/os-road-height": {
+   "models": {}
+  },
+  "glyph/os-track-gauntlet": {
+   "models": {}
+  },
+  "glyph/os-turn-left": {
+   "models": {}
+  },
+  "glyph/os-turn-right": {
+   "models": {}
+  },
+  "glyph/os-turn-slight-left": {
+   "models": {}
+  },
+  "glyph/os-turn-slight-right": {
+   "models": {}
+  },
+  "glyph/os-turn-straight": {
+   "models": {}
+  },
+  "glyph/os-turn-u": {
+   "models": {}
+  },
+  "glyph/os-yard-crane": {
+   "models": {}
+  },
+  "glyph/os-yard-forklift": {
+   "models": {}
+  },
+  "glyph/os-yard-hopper": {
+   "models": {}
+  },
+  "glyph/os-yard-pump": {
+   "models": {}
+  },
+  "glyph/os-yard-ramp": {
+   "models": {}
+  },
+  "glyph/package": {
+   "models": {}
+  },
+  "glyph/package-plus": {
+   "models": {}
+  },
+  "glyph/paintbrush": {
+   "models": {}
+  },
+  "glyph/palmtree": {
+   "models": {}
+  },
+  "glyph/pause": {
+   "models": {}
+  },
+  "glyph/pen-line": {
+   "models": {}
+  },
+  "glyph/percent": {
+   "models": {}
+  },
+  "glyph/phone": {
+   "models": {}
+  },
+  "glyph/pickaxe": {
+   "models": {}
+  },
+  "glyph/piggy-bank": {
+   "models": {}
+  },
+  "glyph/pill": {
+   "models": {}
+  },
+  "glyph/pin": {
+   "models": {}
+  },
+  "glyph/pipette": {
+   "models": {}
+  },
+  "glyph/plane-landing": {
+   "models": {}
+  },
+  "glyph/plane-takeoff": {
+   "models": {}
+  },
+  "glyph/play": {
+   "models": {}
+  },
+  "glyph/plug": {
+   "models": {}
+  },
+  "glyph/plug-zap": {
+   "models": {}
+  },
+  "glyph/plus": {
+   "models": {}
+  },
+  "glyph/previous": {
+   "models": {}
+  },
+  "glyph/rabbit": {
+   "models": {}
+  },
+  "glyph/radio-tower": {
+   "models": {}
+  },
+  "glyph/receipt": {
+   "models": {}
+  },
+  "glyph/rectangle-horizontal": {
+   "models": {}
+  },
+  "glyph/rectangle-vertical": {
+   "models": {}
+  },
+  "glyph/recycle": {
+   "models": {}
+  },
+  "glyph/refresh-ccw": {
+   "models": {}
+  },
+  "glyph/refresh-ccw-dot": {
+   "models": {}
+  },
+  "glyph/remove": {
+   "models": {}
+  },
+  "glyph/repeat": {
+   "models": {}
+  },
+  "glyph/reset-view": {
+   "models": {}
+  },
+  "glyph/restore": {
+   "models": {}
+  },
+  "glyph/route": {
+   "models": {}
+  },
+  "glyph/rows-3": {
+   "models": {}
+  },
+  "glyph/ruler": {
+   "models": {}
+  },
+  "glyph/satellite-dish": {
+   "models": {}
+  },
+  "glyph/save": {
+   "models": {}
+  },
+  "glyph/scale": {
+   "models": {}
+  },
+  "glyph/scan": {
+   "models": {}
+  },
+  "glyph/scroll-text": {
+   "models": {}
+  },
+  "glyph/search": {
+   "models": {}
+  },
+  "glyph/settings": {
+   "models": {}
+  },
+  "glyph/shield": {
+   "models": {}
+  },
+  "glyph/shield-check": {
+   "models": {}
+  },
+  "glyph/ship": {
+   "models": {}
+  },
+  "glyph/shirt": {
+   "models": {}
+  },
+  "glyph/shopping-bag": {
+   "models": {}
+  },
+  "glyph/shovel": {
+   "models": {}
+  },
+  "glyph/signpost": {
+   "models": {}
+  },
+  "glyph/siren": {
+   "models": {}
+  },
+  "glyph/slash": {
+   "models": {}
+  },
+  "glyph/smile": {
+   "models": {}
+  },
+  "glyph/sofa": {
+   "models": {}
+  },
+  "glyph/sparkles": {
+   "models": {}
+  },
+  "glyph/speed1": {
+   "models": {}
+  },
+  "glyph/speed2": {
+   "models": {}
+  },
+  "glyph/speed3": {
+   "models": {}
+  },
+  "glyph/spline": {
+   "models": {}
+  },
+  "glyph/split": {
+   "models": {}
+  },
+  "glyph/sprout": {
+   "models": {}
+  },
+  "glyph/square-dashed": {
+   "models": {}
+  },
+  "glyph/square-parking": {
+   "models": {}
+  },
+  "glyph/stethoscope": {
+   "models": {}
+  },
+  "glyph/store": {
+   "models": {}
+  },
+  "glyph/sun": {
+   "models": {}
+  },
+  "glyph/sun-medium": {
+   "models": {}
+  },
+  "glyph/switch-camera": {
+   "models": {}
+  },
+  "glyph/tag": {
+   "models": {}
+  },
+  "glyph/target": {
+   "models": {}
+  },
+  "glyph/terminal": {
+   "models": {}
+  },
+  "glyph/thermometer": {
+   "models": {}
+  },
+  "glyph/thumbs-down": {
+   "models": {}
+  },
+  "glyph/thumbs-up": {
+   "models": {}
+  },
+  "glyph/ticket": {
+   "models": {}
+  },
+  "glyph/timer": {
+   "models": {}
+  },
+  "glyph/tractor": {
+   "models": {}
+  },
+  "glyph/traffic-cone": {
+   "models": {}
+  },
+  "glyph/train-front": {
+   "models": {}
+  },
+  "glyph/train-front-tunnel": {
+   "models": {}
+  },
+  "glyph/tram-front": {
+   "models": {}
+  },
+  "glyph/tree-pine": {
+   "models": {}
+  },
+  "glyph/trees": {
+   "models": {}
+  },
+  "glyph/trending-down": {
+   "models": {}
+  },
+  "glyph/trending-up": {
+   "models": {}
+  },
+  "glyph/triangle": {
+   "models": {}
+  },
+  "glyph/trophy": {
+   "models": {}
+  },
+  "glyph/truck": {
+   "models": {}
+  },
+  "glyph/tv": {
+   "models": {}
+  },
+  "glyph/unfold-horizontal": {
+   "models": {}
+  },
+  "glyph/user": {
+   "models": {}
+  },
+  "glyph/user-check": {
+   "models": {}
+  },
+  "glyph/user-plus": {
+   "models": {}
+  },
+  "glyph/user-search": {
+   "models": {}
+  },
+  "glyph/user-x": {
+   "models": {}
+  },
+  "glyph/users": {
+   "models": {}
+  },
+  "glyph/utensils": {
+   "models": {}
+  },
+  "glyph/utility-pole": {
+   "models": {}
+  },
+  "glyph/volume-2": {
+   "models": {}
+  },
+  "glyph/vote": {
+   "models": {}
+  },
+  "glyph/wait": {
+   "models": {}
+  },
+  "glyph/wallet": {
+   "models": {}
+  },
+  "glyph/warehouse": {
+   "models": {}
+  },
+  "glyph/warning": {
+   "models": {}
+  },
+  "glyph/waves": {
+   "models": {}
+  },
+  "glyph/waypoints": {
+   "models": {}
+  },
+  "glyph/wheat": {
+   "models": {}
+  },
+  "glyph/wind": {
+   "models": {}
+  },
+  "glyph/zap": {
+   "models": {}
+  },
+  "glyph/zoom-in": {
+   "models": {}
+  },
+  "lens/landvalue": {
+   "models": {}
+  },
+  "lens/traffic": {
+   "models": {
+    "core.europe-vehicles/city-bus": "6b83feb527d7bcb1931bf459001361170b57d3844bf4395f9287fef42b5e7ebc",
+    "core.europe-vehicles/estate": "1152f81204bddac6c73e5590e1791f316ca171a9e7a4bb44845b7a19d298d909",
+    "core.europe-vehicles/hatchback": "4c7edaec9e1f12501bb2cc0d7c6268d0987d70579b9f8e8211b10505aa8b9789",
+    "core.europe-vehicles/saloon": "00e30e59cd49737684a8e1495636a6d12c4c6fca767341a71100e4b1c375aa21"
+   }
+  },
+  "lens/zoning": {
+   "models": {
+    "core.europe-city/kiosk": "27853530cccdd689263ca0605c36402591ba992dcd9ecf95c06aa9b9e3ac76e6",
+    "core.europe-city/workshop": "8c5073135fbfd142d538fec15497fbd38a677a3a4e0e82143b20769c354b943b",
+    "core.europe-starter/nordic-wooden-house": "ad0e4c2dcc38f4535c220e77476d886d11bfd8b5f84e76da2b56cf13a184fb4b",
+    "core.europe-starter/steep-roof-house": "4c1d4d0423ed696149770d4e4a4364982828602a085d50c14fe14a5e95bc608f"
+   }
+  },
+  "manager/economy.budget": {
+   "models": {}
+  },
+  "manager/economy.economy": {
+   "models": {
+    "core.europe-vehicles/rigid-lorry": "80e9c502066c56d94a34ec480ce2384fc72ffd0592e294132dd7e546da82c95d",
+    "core.europe-workplaces/factory-chimneys": "621f439aad7afc03912a40019f83b81966e2c7718fa6ca8f73974cbc30871663"
+   }
+  },
+  "manager/emergency": {
+   "models": {
+    "core.europe-services/warning-siren": "75d744543dfe2fb560a9523c8634d1a803161c988c1e7e1443e0e955cfc24eee",
+    "core.europe-vehicles/ambulance": "011dc01728f53927ff68d4ec2d9874d7e99bb365cea52d9f736814342de4e86b"
+   }
+  },
+  "manager/notifications": {
+   "models": {}
+  },
+  "manager/planning.districts": {
+   "models": {
+    "core.europe-starter/nordic-wooden-house": "ad0e4c2dcc38f4535c220e77476d886d11bfd8b5f84e76da2b56cf13a184fb4b",
+    "core.europe-starter/steep-roof-house": "4c1d4d0423ed696149770d4e4a4364982828602a085d50c14fe14a5e95bc608f",
+    "core.europe-starter/terraced-houses": "67035c7646568b33a02858fb3580b98b7435d574b4aa22824ef405058420feb2"
+   }
+  },
+  "manager/politics.panel": {
+   "models": {
+    "core.europe-landmarks/town-hall-belfry": "14508a63f7c8e905138f5adf9d55f3c9fae04e1c6df62414ab49189f9096ef37"
+   }
+  },
+  "manager/politics.team": {
+   "models": {
+    "core.europe-people/walker-business": "29ac660f9d530831696b90c710d823a084872645db2d88105cca9b5e8bd1d5db",
+    "core.europe-people/walker-man-casual": "d2450d08c90fe2e9cdcb529afe077da121bc0ac46e1b7dfffc7d5af7019ab265",
+    "core.europe-people/walker-woman-dress": "e3370661561f9fd929961e13f16a506d5fd38085936bce4746bcbc6b2b38c3f0"
+   }
+  },
+  "manager/statistics": {
+   "models": {}
+  },
+  "manager/transport.lines.panel": {
+   "models": {}
+  }
+ },
+ "version": 1
+}

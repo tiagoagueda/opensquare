@@ -1,0 +1,5 @@
+# Height fixtures (issue #1254): an OSM clip cut by cut_clips.py --boxes Tools/osm/height_clips.tsv --out DotNet/OpenSquare.Pure.Tests/Fixtures/Heights,
+# and the ground under it cut by cut_ground.py from a local Copernicus GLO-30 tile. Tab-separated; lines starting with # are notes.
+# steep-a1-alverca: the worst piece built over its grade in the wave 2 boxes (#1238): way 22940976, a motorway link built at 174 % where it meets the A1 next to a bridge of OSM layer 2.
+name	lat	lon	half_m	what
+steep-a1-alverca	38.893014	-9.048352	400	A1 at Alverca: approach to a layer 2 bridge, links built at 108-174 % in wave 2

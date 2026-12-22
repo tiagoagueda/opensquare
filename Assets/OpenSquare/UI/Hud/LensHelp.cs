@@ -29,6 +29,7 @@ namespace OpenSquare.UI
             ["districts"] = Translations.Mark("To use: give a district its own policies where one place needs different rules from the rest."),
             ["fire-risk"] = Translations.Mark("To improve: cover the area with fire stations, and break up woods and dense blocks with roads or open ground."),
             ["flood-depth"] = Translations.Mark("To improve: build flood walls or levees, add storm drains against rain, and keep new buildings off low ground."),
+            ["harvest"] = Translations.Mark("To improve: water dry fields, rest worn ones and fell ready woods; keep fishing light where stock is low, or make a reserve."),
             ["geology"] = Translations.Mark("To use: the ground stays as it is, so choose where to build and how deep to dig by what lies there."),
             ["heat"] = Translations.Mark("To improve: plant trees and add parks or water among the buildings that run hot."),
             ["height-limits"] = Translations.Mark("To use: build lower under these limits, or put tall buildings outside them."),
@@ -72,6 +73,9 @@ namespace OpenSquare.UI
             ["transit.lines"] = Translations.Mark("To improve: add lines where homes and jobs are far from a stop, and more vehicles where lines are full."),
             ["underground"] = Translations.Mark("To use: cut deeper or shallower to see pipes, tunnels and basements at each depth."),
             ["zoning"] = Translations.Mark("To use: zone land along roads for the buildings wanted there, each colour a kind of zone."),
+            ["cargo-flows"] = Translations.Mark("To improve: give heavy flows a rail line, a port or a road of their own, and keep lorries off the streets people live on."),
+            ["out-commuters"] = Translations.Mark("To improve: zone workplaces near these homes, so residents can work in the city instead of leaving it."),
+            ["firms-in-need"] = Translations.Mark("To improve: read each firm's need in its card, then bring it workers, customers or supplies, or restore its power, water or broadband."),
         };
 
         /// <summary>

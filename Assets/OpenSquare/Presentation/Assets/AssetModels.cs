@@ -47,10 +47,17 @@ namespace OpenSquare.Presentation.Assets
             /// <summary>A pantograph's arm or head (#919): its pantograph's hinges in the model, as modelled (<see cref="ModelMotion.FoldPantograph"/>).</summary>
             public readonly PantographRig Rig;
 
+            /// <summary>The body section an articulated vehicle's part is in, 0 at the front (#1330); for bellows the joint they bridge (-1 for no bellows) and how far from the section in front to the one behind the ring turns, 0 to 1.</summary>
+            public readonly int Section, Bellows;
+            public readonly float RingShare;
+
             public Part(Mesh mesh, int subMesh, Material material, Matrix4x4 local, PartMotion motion = PartMotion.None, float amount = 0f,
                 string node = null, AnimationDriver driver = AnimationDriver.Unknown, string outerNode = null, Matrix4x4 outerPivot = default,
-                PantographRig rig = default)
+                PantographRig rig = default, int section = 0, int bellows = -1, float ringShare = 0f)
             {
+                Section = section;
+                Bellows = bellows;
+                RingShare = ringShare;
                 Rig = rig;
                 Mesh = mesh;
                 SubMesh = subMesh;
@@ -63,12 +70,23 @@ namespace OpenSquare.Presentation.Assets
                 OuterNode = outerNode;
                 OuterPivot = outerPivot;
             }
+
+            /// <summary>The same part in this body section, or in the bellows behind it.</summary>
+            internal Part InSection(int section, int bellows, float ringShare) =>
+                new Part(Mesh, SubMesh, Material, Local, Motion, Amount, Node, Driver, OuterNode, OuterPivot, Rig, section, bellows, ringShare);
         }
 
         public CatalogAsset Asset { get; }
 
         /// <summary>Whether any part moves (wheels, doors), so a pose changes how it is drawn.</summary>
         public bool HasMovingParts { get; internal set; }
+
+        /// <summary>Whether any part is a load (<c>load-*</c>, #939): a wagon, or a passenger train's vehicle carrier (#1196, <see cref="Core.Transit.CarrierLoads"/>).</summary>
+        public bool HasLoadParts { get; internal set; }
+
+        /// <summary>The places of the first and the last wheel parts along the model, metres (#1331); both 0 for a model without wheels.</summary>
+        public float FrontWheelZ { get; internal set; }
+        public float BackWheelZ { get; internal set; }
         public IReadOnlyList<Part> Parts => m_Parts;
         internal readonly List<Part> m_Parts = new List<Part>();
         internal GltfImport Import;
@@ -233,7 +251,7 @@ namespace OpenSquare.Presentation.Assets
     /// once and poses only the moving parts each frame.
     /// Presentation only: nothing here touches the simulation.
     /// </summary>
-    public static class AssetModels
+    public static partial class AssetModels
     {
         enum State
         {
@@ -292,6 +310,9 @@ namespace OpenSquare.Presentation.Assets
             model = slot.Model;
             return true;
         }
+
+        /// <summary>Whether an asset's model is loaded and has load parts (<see cref="AssetModel.HasLoadParts"/>): a passenger train's vehicle carrier (#1196). Starts loading it otherwise.</summary>
+        public static bool HasLoadParts(uint key) => TryGet(key, out AssetModel model) && model.HasLoadParts;
 
         public static bool TryGet(string fullId, out AssetModel model)
         {
@@ -372,16 +393,22 @@ namespace OpenSquare.Presentation.Assets
             foreach (AssetModel.Part part in model.Parts)
             {
                 if (posedOnly && !IsPosed(part)) continue;
-                // Headlights and tail lights only at the train's front and back ends (#932).
-                if (ModelMotion.IsLamp(part.Motion) && !ModelMotion.LampLit(part.Motion, pose.LampsPlusZ, pose.LampsMinusZ)) continue;
-                // A load's layers only as full as the vehicle is (#939); its share is the part's amount.
-                if (part.Motion == PartMotion.Load && pose.LoadKnown && !ModelMotion.LoadShown(part.Amount, pose.Load)) continue;
-                // Snow on roofs (#387): only while it lies.
-                if (!snowShows && SeasonalModels.IsSnow(part.Material)) continue;
-                Material material = MaterialFor(part.Material, wear, fire);
-                if (material == null) continue;
-                Enqueue(part.Mesh, part.SubMesh, material, Pose(part, world, pose));
+                QueuePart(part, world, pose, wear, fire, snowShows);
             }
+        }
+
+        /// <summary>Queues one part of a model whose origin (or whose section's, #1330) is at <paramref name="world"/>.</summary>
+        static void QueuePart(in AssetModel.Part part, in Matrix4x4 world, in ModelPose pose, WearLook wear, FireMark fire, bool snowShows)
+        {
+            // Headlights and tail lights only at the train's front and back ends (#932).
+            if (ModelMotion.IsLamp(part.Motion) && !ModelMotion.LampLit(part.Motion, pose.LampsPlusZ, pose.LampsMinusZ)) return;
+            // A load's layers only as full as the vehicle is (#939); its share is the part's amount.
+            if (part.Motion == PartMotion.Load && pose.LoadKnown && !ModelMotion.LoadShown(part.Amount, pose.Load)) return;
+            // Snow on roofs (#387): only while it lies.
+            if (!snowShows && SeasonalModels.IsSnow(part.Material)) return;
+            Material material = MaterialFor(part.Material, wear, fire);
+            if (material == null) return;
+            Enqueue(part.Mesh, part.SubMesh, material, Pose(part, world, pose));
         }
 
         /// <summary>A part's matrix in the world for this pose.</summary>
@@ -418,16 +445,17 @@ namespace OpenSquare.Presentation.Assets
         internal static void QueueLights(AssetModel model, in Matrix4x4 world, WearLook wear, List<Matrix4x4> lamps, List<Matrix4x4> beacons)
         {
             List<AssetLight> lights = model.Asset.Definition.Lights;
-            for (int i = 0; i < lights.Count; i++)
-            {
-                AssetLight l = lights[i];
-                // An abandoned building's lamps are out; aviation beacons stay on.
-                if (wear.Dark && l.Kind != AssetLightKind.Beacon) continue;
-                // glTF is right-handed and the importer turns it into Unity's left-handed space by negating X; so do the light points.
-                Vector3 at = world.MultiplyPoint3x4(new Vector3(-l.X, l.Y, l.Z));
-                (l.Kind == AssetLightKind.Beacon ? beacons : lamps).Add(Matrix4x4.TRS(at, Quaternion.identity,
-                    Vector3.one * (l.Kind == AssetLightKind.Beacon ? BeaconHalo : LampHalo)));
-            }
+            for (int i = 0; i < lights.Count; i++) QueueLight(lights[i], world, wear, lamps, beacons);
+        }
+
+        static void QueueLight(AssetLight l, in Matrix4x4 world, WearLook wear, List<Matrix4x4> lamps, List<Matrix4x4> beacons)
+        {
+            // An abandoned building's lamps are out; aviation beacons stay on.
+            if (wear.Dark && l.Kind != AssetLightKind.Beacon) return;
+            // glTF is right-handed and the importer turns it into Unity's left-handed space by negating X; so do the light points.
+            Vector3 at = world.MultiplyPoint3x4(new Vector3(-l.X, l.Y, l.Z));
+            (l.Kind == AssetLightKind.Beacon ? beacons : lamps).Add(Matrix4x4.TRS(at, Quaternion.identity,
+                Vector3.one * (l.Kind == AssetLightKind.Beacon ? BeaconHalo : LampHalo)));
         }
 
         /// <summary>Chimney smoke and steam (#382) and fountains' water (#386) from the asset's living effects.</summary>
@@ -859,7 +887,17 @@ namespace OpenSquare.Presentation.Assets
                     float swing = ModelMotion.SwingDegrees(part.Motion, pose.Travelled, pose.Gait);
                     return swing != 0f ? Matrix4x4.Rotate(Quaternion.Euler(swing, 0f, 0f)) : Matrix4x4.identity;
                 case PartMotion.DoorPlusY:
-                    return pose.DoorsOpen > 0f ? Matrix4x4.Translate(new Vector3(0f, part.Amount * pose.DoorsOpen, 0f)) : Matrix4x4.identity;
+                case PartMotion.DoorMinusY:
+                    // A bay door rises its own height; props under a loading wagon come down theirs while it loads, both sides (#1196).
+                    return pose.DoorsOpen > 0f ? Matrix4x4.Translate(new Vector3(0f, ModelMotion.LiftBy(part.Motion, part.Amount, pose.DoorsOpen), 0f)) : Matrix4x4.identity;
+                case PartMotion.HingeX:
+                    // An end plate, canopy or ramp turns about its hinge across the vehicle while it loads (#1196); the amount is its degrees.
+                    float acrossHinge = ModelMotion.HingeTurn(part.Motion, part.Amount, part.Local.m03, pose.DoorsOpen, pose.DoorSide);
+                    return acrossHinge != 0f ? Matrix4x4.Rotate(Quaternion.Euler(acrossHinge, 0f, 0f)) : Matrix4x4.identity;
+                case PartMotion.HingeZ:
+                    // A side flap turns out about its hinge along the vehicle to bridge to the platform, on the platform side only (#1196).
+                    float alongHinge = ModelMotion.HingeTurn(part.Motion, part.Amount, part.Local.m03, pose.DoorsOpen, pose.DoorSide);
+                    return alongHinge != 0f ? Matrix4x4.Rotate(Quaternion.Euler(0f, 0f, alongHinge)) : Matrix4x4.identity;
                 case PartMotion.Swing:
                     return Matrix4x4.Rotate(Quaternion.Euler(ModelMotion.TurnDegrees(part.Motion, pose.Seconds, pose.PlaceOpen), 0f, 0f));
                 case PartMotion.Spin:
@@ -973,8 +1011,15 @@ namespace OpenSquare.Presentation.Assets
             try
             {
                 byte[] bytes = asset.Package.ReadBytes(asset.ModelPath);
-                import = new GltfImport(materialGenerator: new CityMaterialGenerator(), logger: new ConsoleLogger());
-                bool ok = await import.Load(bytes, new Uri("osmod://" + asset.FullId + "/" + asset.Definition.Model));
+                if (bytes.LongLength > GltfInfo.MaxFileBytes) throw new Exception("glTF is too large");
+                // A model's own buffers and images are read from its package and nowhere else (#1074).
+                var root = new Uri("osmod://" + asset.FullId + "/");
+                var provider = new ConfinedDownloadProvider(root, path => asset.Package.ReadBytes(path));
+                // Image pixel sizes and accessor totals within limits, read before anything is decoded (#1091).
+                string tooLarge = ConfinedDownloadProvider.CheckModel(bytes, new Uri(root, asset.ModelPath), root, path => asset.Package.ReadBytes(path));
+                if (tooLarge != null) throw new Exception(tooLarge);
+                import = new GltfImport(provider, materialGenerator: new CityMaterialGenerator(), logger: new ConsoleLogger());
+                bool ok = await import.Load(bytes, new Uri(root, asset.ModelPath));
                 if (!ok) throw new Exception("glTF could not be read");
                 if (generation != s_Generation) { import.Dispose(); return; }
 
@@ -988,6 +1033,8 @@ namespace OpenSquare.Presentation.Assets
                 Matrix4x4 units = Matrix4x4.Scale(new Vector3(scale, scale, scale));
                 Matrix4x4 toModel = holder.transform.worldToLocalMatrix;
                 WindowUse windowUse = LitWindows.UseOf(asset.Definition.Type);
+                // Which body section of an articulated vehicle each part is in (#1330).
+                var sectionNodes = new List<(int part, int section, int bellows, bool bogie)>();
                 foreach (MeshFilter filter in holder.GetComponentsInChildren<MeshFilter>(true))
                 {
                     var renderer = filter.GetComponent<MeshRenderer>();
@@ -1013,15 +1060,20 @@ namespace OpenSquare.Presentation.Assets
                         driven = true;
                     }
 
-                    // A wheel turns by its radius in metres; a door leaf slides its own depth, in its node's units; any other driven part gets its height.
+                    // A wheel turns by its radius in metres; a door leaf slides its own depth, in its node's units, and one that rises or
+                    // lowers its own height; a hinged part turns by the degrees its node names (#1196); any other driven part gets its height.
                     float amount = motion == PartMotion.Wheel ? mesh.bounds.extents.y * local.lossyScale.y
                         : motion == PartMotion.Load ? LoadShareOf(filter.transform, holder.transform)
-                        : motion == PartMotion.DoorPlusY ? mesh.bounds.size.y
+                        : motion == PartMotion.HingeX || motion == PartMotion.HingeZ ? HingeDegreesOf(filter.transform, holder.transform)
+                        : motion == PartMotion.DoorPlusY || motion == PartMotion.DoorMinusY ? mesh.bounds.size.y
                         : motion != PartMotion.None ? mesh.bounds.size.z
                         : driven ? mesh.bounds.size.y : 0f;
                     if (motion != PartMotion.None || driven) slot.Model.HasMovingParts = true;
+                    if (motion == PartMotion.Load) slot.Model.HasLoadParts = true;
                     // A pantograph's arm or head knows its pantograph's hinges (#919).
                     PantographRig rig = ModelMotion.IsPantographArm(motion) ? RigOf(filter.transform, holder.transform, units * toModel) : default;
+                    (int section, int bellows, bool bogie) = SectionOf(filter.transform, holder.transform);
+                    int firstPart = slot.Model.m_Parts.Count;
                     s_WindowSubMeshes.Clear();
                     for (int s = 0; s < mesh.subMeshCount; s++)
                     {
@@ -1040,8 +1092,11 @@ namespace OpenSquare.Presentation.Assets
                         }
                     }
 
+                    for (int p = firstPart; p < slot.Model.m_Parts.Count; p++) sectionNodes.Add((p, section, bellows, bogie));
                     SeedWindows(mesh, s_WindowSubMeshes);
                 }
+
+                SetSections(slot.Model, sectionNodes); // AssetModels.Sections.cs
 
                 SeasonalModels.AddSnowParts(slot.Model);
                 UnityEngine.Object.Destroy(holder);
@@ -1088,6 +1143,18 @@ namespace OpenSquare.Presentation.Assets
             }
 
             return 1f;
+        }
+
+        /// <summary>How far a hinged part turns, degrees (#1196): the angle its nearest <c>hinge-*</c> node names (<see cref="ModelMotion.HingeDegrees"/>).</summary>
+        static float HingeDegreesOf(Transform node, Transform root)
+        {
+            for (Transform t = node; t != null && t != root; t = t.parent)
+            {
+                PartMotion motion = ModelMotion.FromNodeName(t.name);
+                if (motion == PartMotion.HingeX || motion == PartMotion.HingeZ) return ModelMotion.HingeDegrees(t.name);
+            }
+
+            return 0f;
         }
 
         /// <summary>The part of [animation] parts the nearest named node belongs to, from the mesh's own up to the model's root.</summary>
@@ -1243,6 +1310,15 @@ namespace OpenSquare.Presentation.Assets
         readonly List<Matrix4x4> m_Lamps = new List<Matrix4x4>(), m_Beacons = new List<Matrix4x4>();
         bool m_Dirty = true;
         int m_BuiltVersion = int.MinValue;
+        int m_BuiltLook = int.MinValue;
+
+        /// <summary>
+        /// Drawn still (issue #698, far props and trees): trees that sway stand still in the
+        /// batches, seasonal models in the look they had when the batches were made (made again
+        /// when <see cref="SeasonalModels.LookToken"/> changes), snow only while it shows. Other
+        /// moving parts (swings, gates) still move.
+        /// </summary>
+        public bool Still { get; set; }
 
         static readonly Dictionary<(Mesh, int, Material, long), List<Matrix4x4>> s_Groups = new Dictionary<(Mesh, int, Material, long), List<Matrix4x4>>();
 
@@ -1283,7 +1359,7 @@ namespace OpenSquare.Presentation.Assets
         /// </summary>
         public void Draw(in ModelPose pose, Func<int, ModelPose> poseOf = null)
         {
-            if (m_Dirty || m_BuiltVersion != AssetModels.Version) Build();
+            if (m_Dirty || m_BuiltVersion != AssetModels.Version || Still && m_BuiltLook != SeasonalModels.LookToken) Build();
             if (m_Instances.Count == 0) return;
             foreach ((int index, bool whole) in m_Live)
             {
@@ -1304,6 +1380,13 @@ namespace OpenSquare.Presentation.Assets
         {
             m_Dirty = false;
             m_BuiltVersion = AssetModels.Version;
+            bool snowShows = true;
+            if (Still)
+            {
+                m_BuiltLook = SeasonalModels.LookToken;
+                snowShows = SeasonalModels.SnowShows;
+            }
+
             m_Live.Clear();
             m_Batches.Clear();
             m_Lamps.Clear();
@@ -1313,22 +1396,32 @@ namespace OpenSquare.Presentation.Assets
             for (int index = 0; index < m_Instances.Count; index++)
             {
                 Instance i = m_Instances[index];
-                // Seasonal looks change with the day of the year and the place: drawn whole each frame.
-                if (seasons != null && seasons.HasLooks(i.Key))
+                uint key = i.Key;
+                // Seasonal looks change with the day of the year and the place: drawn whole each frame, or still in today's look.
+                if (seasons != null && seasons.HasLooks(key))
                 {
-                    m_Live.Add((index, true));
-                    continue;
+                    if (!Still)
+                    {
+                        m_Live.Add((index, true));
+                        continue;
+                    }
+
+                    key = SeasonalModels.Pick(key, i.World);
                 }
 
-                if (!AssetModels.TryGet(i.Key, out AssetModel model)) continue;
+                if (!AssetModels.TryGet(key, out AssetModel model)) continue;
                 bool posed = false;
+                // Drawn still, a tree's swaying crown is baked in; a model with other moving parts too is posed as a whole, so no part is drawn twice.
+                bool bakeSway = Still && OnlySways(model);
                 foreach (AssetModel.Part part in model.Parts)
                 {
-                    if (AssetModels.IsPosed(part))
+                    if (AssetModels.IsPosed(part) && !(bakeSway && WindSway.Sways(part)))
                     {
                         posed = true;
                         continue;
                     }
+
+                    if (Still && !snowShows && SeasonalModels.IsSnow(part.Material)) continue;
 
                     Material material = AssetModels.MaterialFor(part.Material, i.Wear, i.Fire);
                     if (material == null || part.Mesh == null) continue;
@@ -1360,6 +1453,18 @@ namespace OpenSquare.Presentation.Assets
             if (s_Groups.Count > 4096) s_Groups.Clear();
         }
 
+        /// <summary>Whether every moving part of a model only sways in the wind (a tree), and it has no living effects.</summary>
+        static bool OnlySways(AssetModel model)
+        {
+            if (AssetModels.IsLiving(model)) return false;
+            foreach (AssetModel.Part part in model.Parts)
+            {
+                if (AssetModels.IsPosed(part) && !WindSway.Sways(part)) return false;
+            }
+
+            return true;
+        }
+
         /// <summary>Draws the cached batches in view. Called by <see cref="AssetModels.Flush"/> in a frame the set was drawn.</summary>
         internal void FlushStatic()
         {
@@ -1388,7 +1493,11 @@ namespace OpenSquare.Presentation.Assets
             s_Instance = go.AddComponent<AssetModelRenderer>();
         }
 
-        void LateUpdate() => AssetModels.Flush();
+        void LateUpdate()
+        {
+            using var timing = Rendering.DrawTimings.Measure(Rendering.DrawTimings.Models);
+            AssetModels.Flush();
+        }
 
         void OnDestroy()
         {

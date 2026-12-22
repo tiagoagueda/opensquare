@@ -331,6 +331,12 @@ namespace OpenSquare.Presentation.Audio
                 return;
             }
 
+            // Every road at once: that waits for a city import's last batch of streets (issue #1100).
+            if (AmbienceSources.Roads.Version != uint.MaxValue && OpenSquare.Simulation.Roads.RoadImport.Holding(m_QueryWorld.EntityManager))
+            {
+                return;
+            }
+
             using NativeArray<RoadSegment> segments = m_SegmentQuery.ToComponentDataArray<RoadSegment>(Allocator.Temp);
             var lines = new List<IReadOnlyList<float3>>(segments.Length);
             foreach (RoadSegment segment in segments)

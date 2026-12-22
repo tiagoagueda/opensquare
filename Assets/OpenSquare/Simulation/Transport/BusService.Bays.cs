@@ -130,6 +130,8 @@ namespace OpenSquare.Simulation.Transport
                 run.ReadyTick += (ulong)math.ceil(StopBerths.PullOutSeconds * SimConstants.TicksPerSecond);
                 run.DwellSeconds += StopBerths.PullOutSeconds;
             }
+
+            run.RestedTick = run.ReadyTick;
         }
 
         /// <summary>A free bay for the bus at a place of its round; true when it has one (or the stop takes any number).</summary>

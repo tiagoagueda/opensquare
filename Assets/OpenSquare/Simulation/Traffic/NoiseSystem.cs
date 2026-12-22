@@ -219,7 +219,9 @@ namespace OpenSquare.Simulation.Traffic
             long hour = SystemAPI.GetSingleton<SimClock>().CalendarMs / GameCalendar.MsPerHour;
             long last = NoiseSession.LastHour;
             // Terraforming changes what the ground hides: rebuild with it, as a load would.
-            bool build = NoiseSession.Stale || segments != m_BuiltSegments || MapSession.Current.DeltaRevision != m_BuiltTerrain ||
+            // A city import's grading of each street waits for its last batch (issue #1100), as the lanes do.
+            bool terrainMoved = MapSession.Current.DeltaRevision != m_BuiltTerrain && !(m_ScreeningMap == MapSession.Current && RoadImport.Holding(EntityManager));
+            bool build = NoiseSession.Stale || segments != m_BuiltSegments || terrainMoved ||
                          MapSession.Current != m_ScreeningMap || TurbinesChanged();
             if (last == long.MinValue || hour < last)
             {
@@ -316,7 +318,7 @@ namespace OpenSquare.Simulation.Traffic
                         continue;
                     }
 
-                    AddPieces(lines, map, segment, section != null ? section.Class : RoadClass.Local, power);
+                    AddPieces(lines, map, segment, Underground.UndergroundTunnels.TunnelFrom(EntityManager, e), power);
                 }
             }
 
@@ -386,13 +388,14 @@ namespace OpenSquare.Simulation.Traffic
             RoadSegment segment = em.GetComponentData<RoadSegment>(e);
             float height = info.NoiseWallHeight > 0f ? info.NoiseWallHeight : CrossSection.DefaultNoiseWallHeight;
             float offset = info.HalfWidth + WallOutside;
-            if ((info.NoiseWalls & NoiseWallSides.Left) != 0) AddWall(walls, map, segment, info.Class, -offset, height);
-            if ((info.NoiseWalls & NoiseWallSides.Right) != 0) AddWall(walls, map, segment, info.Class, offset, height);
+            float tunnelFrom = Underground.UndergroundTunnels.TunnelFrom(em, e);
+            if ((info.NoiseWalls & NoiseWallSides.Left) != 0) AddWall(walls, map, segment, tunnelFrom, -offset, height);
+            if ((info.NoiseWalls & NoiseWallSides.Right) != 0) AddWall(walls, map, segment, tunnelFrom, offset, height);
             return height;
         }
 
         /// <summary>One edge's wall, <paramref name="offset"/> metres right of the centre line (negative: left).</summary>
-        static void AddWall(List<NoiseWall> walls, TerrainMap map, RoadSegment segment, RoadClass roadClass, float offset, float height)
+        static void AddWall(List<NoiseWall> walls, TerrainMap map, RoadSegment segment, float tunnelFrom, float offset, float height)
         {
             float t0 = segment.StartT, t1 = segment.EndT;
             float length = segment.Length * (t1 - t0);
@@ -408,7 +411,7 @@ namespace OpenSquare.Simulation.Traffic
                 float t = math.lerp(t0, t1, p / (float)pieces);
                 float tMid = math.lerp(t0, t1, (p - 0.5f) / pieces);
                 float3 to = EdgeAt(segment.Curve, t, offset);
-                if (!segment.InTunnelAt(tMid, map.HeightAt(segment.Curve.Position(tMid).xz), roadClass))
+                if (!segment.InTunnelAt(tMid, map.HeightAt(segment.Curve.Position(tMid).xz), tunnelFrom))
                 {
                     walls.Add(new NoiseWall(from.x, from.z, from.y + height, to.x, to.z, to.y + height));
                 }
@@ -495,7 +498,7 @@ namespace OpenSquare.Simulation.Traffic
         }
 
         /// <summary>Cuts a segment's centre line into straight pieces, leaving out those in a tunnel.</summary>
-        static void AddPieces(List<NoiseLine> lines, TerrainMap map, RoadSegment segment, RoadClass roadClass, float power)
+        static void AddPieces(List<NoiseLine> lines, TerrainMap map, RoadSegment segment, float tunnelFrom, float power)
         {
             float3 a = segment.Curve.Position(0f), d = segment.Curve.Position(1f);
             float chord = math.distance(a.xz, d.xz);
@@ -506,7 +509,7 @@ namespace OpenSquare.Simulation.Traffic
                 float3 to = segment.Curve.Position(p / (float)pieces);
                 float tMid = (p - 0.5f) / pieces;
                 float3 mid = segment.Curve.Position(tMid);
-                if (!segment.InTunnelAt(tMid, map.HeightAt(mid.xz), roadClass))
+                if (!segment.InTunnelAt(tMid, map.HeightAt(mid.xz), tunnelFrom))
                 {
                     lines.Add(new NoiseLine(from.x, from.y, from.z, to.x, to.y, to.z, power));
                 }

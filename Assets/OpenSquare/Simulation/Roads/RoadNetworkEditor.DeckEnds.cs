@@ -86,7 +86,7 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
 
-            ends.Sort((a, b) => a.Node.Index != b.Node.Index ? a.Node.Index.CompareTo(b.Node.Index) : a.Node.Version.CompareTo(b.Node.Version));
+            ends.Sort((a, b) => CompareOrder(em, a.Node, b.Node)); // persistent ids: the same on every machine (#1017)
             return ends;
         }
 
@@ -245,7 +245,7 @@ namespace OpenSquare.Simulation.Roads
                     float own = math.abs(at.y - p.y), byLevel = math.abs(at.y - level);
                     if (own > LandmarkDeckJoinHeight && byLevel > LandmarkDeckJoinHeight) continue; // not this end's height: as before
                     float score = own <= LandmarkDeckJoinHeight ? own : 1000f + byLevel;
-                    if (score < bestScore || (score == bestScore && node.Index < best.Index))
+                    if (score < bestScore || (score == bestScore && OrderKey(em, node) < OrderKey(em, best)))
                     {
                         best = node;
                         bestScore = score;

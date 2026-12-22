@@ -318,7 +318,7 @@ namespace OpenSquare.UI
             Register(new ConsoleCommand
             {
                 Name = "version", Help = "Shows the game and Unity versions.",
-                Run = _ => $"OpenSquare {GameVersion.Current} · Unity {UnityEngine.Application.unityVersion}",
+                Run = _ => $"OpenSquare {Core.BuildInfo.Describe()} · packages for {GameVersion.Current} · Unity {UnityEngine.Application.unityVersion}",
             });
 
             SaveConsoleCommands.Register();
@@ -337,6 +337,7 @@ namespace OpenSquare.UI
             MonorailConsoleCommands.Register(); // monorails (#199)
             AirTourConsoleCommands.Register(); // balloons and airships (#222)
             HeliConsoleCommands.Register(); // helicopter shuttles (#425)
+            ShuttleConsoleCommands.Register(); // car shuttles (#1197)
             RobotaxiConsoleCommands.Register(); // robotaxi service areas (#423)
             StreetLiftConsoleCommands.Register();
             // follow, view, citizencam, photo, screenshot, bookmark, camera.

@@ -153,9 +153,12 @@ namespace OpenSquare.Commands
     /// stays navigable without it, and never a lock the plan placed. Found by
     /// where along its canal it stands. As the undo of placing it (within the
     /// minute, <see cref="BuiltTick"/> set), what was paid for it comes back;
-    /// otherwise the earth moved is paid for.
+    /// otherwise the earth moved is paid for. The undo is proved from the
+    /// undo proofs every machine noted as the lock was placed
+    /// (<see cref="UndoLedger"/>, issue #1094), never from the tick its sender
+    /// says: only its own player's, once.
     /// </summary>
-    public sealed class RemoveCanalLockCommand : ISimCommand, IValidatedCommand, IWorldGovernedCommand, IPlacedCommand
+    public sealed class RemoveCanalLockCommand : ISimCommand, IValidatedCommand, IWorldGovernedCommand, IPlacedCommand, IIssuedCommand
     {
         public readonly int CanalId;
         public readonly float Along;
@@ -164,6 +167,9 @@ namespace OpenSquare.Commands
         public readonly ulong BuiltTick;
 
         [Net.RulesOnly] public readonly bool Editor;
+
+        /// <summary>Who sent it (set by <see cref="ApplyCommandsSystem"/>): an undo takes back only its sender's own lock (issue #1094).</summary>
+        [Net.NotSent] public int Issuer { get; set; } = Core.Politics.GovernanceActors.LocalPlayer;
 
         public bool Removed { get; private set; }
         public long CostCents { get; private set; }
@@ -206,6 +212,13 @@ namespace OpenSquare.Commands
             if (undo && (tick < BuiltTick || tick - BuiltTick > UndoBuildCommand.MaxTicks))
             {
                 Reason = Translations.Mark("Too late to undo: it was built too long ago.");
+                return;
+            }
+
+            // The tick it names is the sender's word: the undo applies only with the proof its placing left (issue #1094).
+            if (undo && !UndoLedger.Take(entityManager, Issuer, tick, this))
+            {
+                Reason = UndoLedger.NotYours;
                 return;
             }
 

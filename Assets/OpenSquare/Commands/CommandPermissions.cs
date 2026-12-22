@@ -80,6 +80,7 @@ namespace OpenSquare.Commands
             { typeof(PaintZoneCommand), Permissions.PlanningZone },
             { typeof(ZoneAreaCommand), Permissions.PlanningZone }, // issue #687
             { typeof(SetSpeedZoneCommand), Permissions.RoadsTraffic }, // issue #734
+            { typeof(SetTrackRestrictionCommand), Permissions.RoadsTraffic }, // issue #1002
             { typeof(ChangeLandUsePlanCommand), Permissions.PlanningLandUsePlan },
             { typeof(RestoreLandUsePlanCommand), Permissions.PlanningLandUsePlan },
             { typeof(RequestExtractionPermitCommand), Permissions.PlanningLandUsePlan }, // environmental permits, issue #136
@@ -145,6 +146,7 @@ namespace OpenSquare.Commands
             { typeof(RemovePlacedAssetsCommand), Permissions.PropsPlace },
             { typeof(MovePlacedAssetCommand), Permissions.PropsPlace }, // issue #591
             { typeof(ClearPlacedAssetsCommand), Permissions.PropsPlace },
+            { typeof(ThinPlacedTreesCommand), Permissions.PropsPlace }, // the forest brush (#698)
             { typeof(UpgradeAssetDeckCommand), Permissions.RoadsBuild }, // #823: the state's road or railway needs the state's (PermissionIn)
 
             // Utilities.
@@ -152,6 +154,8 @@ namespace OpenSquare.Commands
             { typeof(BuildSolarPlantCommand), Permissions.UtilitiesBuild },
             { typeof(BuildUtilityLineCommand), Permissions.UtilitiesBuild },
             { typeof(LayRoadUtilityCommand), Permissions.UtilitiesBuild },
+            { typeof(FillAreaMainsCommand), Permissions.UtilitiesBuild }, // #739
+            { typeof(ConnectToNetworkCommand), Permissions.UtilitiesBuild }, // #697
             { typeof(RemoveUtilityCommand), Permissions.UtilitiesRemove },
             { typeof(SetUtilityOperatorCommand), Permissions.UtilitiesOperator },
             // Concessions of one project, buying one back, renewing one (M13 decision 6); a project is built too (ConcedeFacilityCommand.PermissionsIn).
@@ -180,6 +184,7 @@ namespace OpenSquare.Commands
             { typeof(SetBusLineBusesCommand), Permissions.TransportLines },
             { typeof(RemoveBusLineCommand), Permissions.TransportLines },
             { typeof(SetBusLineServiceCommand), Permissions.TransportLines },
+            { typeof(SetLineTopSpeedCommand), Permissions.TransportLines }, // issue #1002
             { typeof(SetTransitLineNameCommand), Permissions.TransportLines }, // issue #721
             { typeof(SetBusLineTimetableCommand), Permissions.TransportLines },
             { typeof(SetBusLineMixCommand), Permissions.TransportLines },
@@ -198,6 +203,8 @@ namespace OpenSquare.Commands
             { typeof(TakeLoanCommand), Permissions.FinanceLoans },
             { typeof(RepayLoanCommand), Permissions.FinanceLoans },
             { typeof(ApplyForGrantCommand), Permissions.FinanceGrants },
+            { typeof(AcceptChallengeCommand), Permissions.FinanceGrants }, // issue #651: the state's challenges, like a grant
+            { typeof(DeclineChallengeCommand), Permissions.FinanceGrants },
             { typeof(SetIncentiveCommand), Permissions.FinanceIncentives },
             { typeof(SetLandIncentiveCommand), Permissions.FinanceIncentives },
             { typeof(SetTrainingProgrammeCommand), Permissions.FinanceIncentives },
@@ -262,6 +269,7 @@ namespace OpenSquare.Commands
             // The game itself: the host's.
             { typeof(SetCalendarPaceCommand), Permissions.GamePace },
             { typeof(SetConstructionSpeedCommand), Permissions.GamePace }, // how long building takes (#714)
+            { typeof(SetSimulationDetailCommand), Permissions.GamePace }, // how many trips are agents (#816)
             { typeof(SetGameSpeedCommand), Permissions.GamePace }, // a multiplayer game's shared pace (#371)
             { typeof(SetWeatherCommand), Permissions.GameWeather },
             { typeof(SetDisastersCommand), Permissions.GamePace }, // which disasters happen and how often (#765)
@@ -403,6 +411,12 @@ namespace OpenSquare.Commands
             // A player dropping out of a live game and returning (issue #376): the rules' only (each machine enqueues them
             // from the session's own turn entries, never from the network); a player's copy is refused by the command itself.
             "PlayerDroppedCommand", "PlayerReturnedCommand",
+            // Real public transport lines (issue #1070): the city import's and the console's, placed as the editor places, free.
+            "ImportTransitLinesCommand",
+            // Map pins (issue #806): a player's own notes, which any player may place and only their owner remove.
+            "PlaceMapPinCommand", "RemoveMapPinCommand",
+            // The state's challenges (issue #651): offered and settled by the rules only.
+            "OfferChallengeCommand", "ChallengeResultCommand",
         };
 
         /// <summary>
@@ -419,6 +433,8 @@ namespace OpenSquare.Commands
             { "AddRandomTripsCommand", Core.Setup.Cheats.None }, { "AddStubHomesAndJobsCommand", Core.Setup.Cheats.None },
             { "AdvanceCalendarCommand", Core.Setup.Cheats.None }, { "AdvanceConstructionCommand", Core.Setup.Cheats.InstantConstruction },
             { "BeginRulesCommand", Core.Setup.Cheats.None }, { "ClearTrafficCommand", Core.Setup.Cheats.None },
+            // The whole city's traffic detail, a console setting that changes trip times for everyone (issue #1044).
+            { "SetTrafficDetailCommand", Core.Setup.Cheats.None },
             { "ObjectiveResultCommand", Core.Setup.Cheats.None }, { "PlayOnAfterScenarioCommand", Core.Setup.Cheats.None },
             { "UnlockFeatureCommand", Core.Setup.Cheats.None }, { "PostNotificationCommand", Core.Setup.Cheats.None }, { "CareerMilestoneCommand", Core.Setup.Cheats.None },
             { "PaintGeologyCommand", Core.Setup.Cheats.None }, { "PaintGeologyOverrideCommand", Core.Setup.Cheats.None },
@@ -434,6 +450,10 @@ namespace OpenSquare.Commands
             { "StartHighWaterCommand", Core.Setup.Cheats.GodModeDisasters }, { "StartTunnelFireCommand", Core.Setup.Cheats.GodModeDisasters },
             { "SetSurgeClimateCommand", Core.Setup.Cheats.GodModeDisasters },
             { "TriggerDisasterCommand", Core.Setup.Cheats.GodModeDisasters }, { "EndDisasterCommand", Core.Setup.Cheats.GodModeDisasters },
+            // Real lines placed free with the editor's powers (issue #1070): never a player's to send in a game.
+            { "ImportTransitLinesCommand", Core.Setup.Cheats.None },
+            // The state's challenges (issue #651): the rules offer and settle them, never a player.
+            { "OfferChallengeCommand", Core.Setup.Cheats.None }, { "ChallengeResultCommand", Core.Setup.Cheats.None },
         };
 
         /// <summary>
@@ -470,6 +490,16 @@ namespace OpenSquare.Commands
 
             return GovernanceSession.Allows(issuer, Permissions.GameRoles);
         }
+
+        /// <summary>
+        /// Whether <paramref name="issuer"/> may give a command that needs an
+        /// office while no government runs (#1069 F58): always with a government,
+        /// in single player and for the rules and the AI; never for a player of a
+        /// multiplayer game, where a government always runs once the game has
+        /// (the command layer starts a loaded one before checking any command).
+        /// </summary>
+        public static bool MayActUngoverned(int issuer) =>
+            GovernanceSession.Current != null || !GovernanceActors.IsHuman(issuer) || !Multiplayer.MultiplayerRuntime.InSession;
 
         /// <summary>Every command type the table governs, with its permission, for docs and tests.</summary>
         public static IEnumerable<KeyValuePair<Type, string>> Table => s_ByType;
