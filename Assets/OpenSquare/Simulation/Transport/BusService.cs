@@ -584,7 +584,8 @@ namespace OpenSquare.Simulation.Transport
             }
 
             rider.StartTick = tick;
-            Queues.Enqueue(rider, tick);
+            // A full platform (#1399, A14): they wait in the concourse, or, with none, go elsewhere.
+            if (Queues.TryEnqueue(rider, tick) == WaitingPlace.Leave) Strand(new List<Rider> { rider }, tick);
             return true;
         }
 
@@ -851,6 +852,7 @@ namespace OpenSquare.Simulation.Transport
                     }
 
                     m_Lines.Add(line);
+                    SetWaitingRooms(line); // crowding at drawn platforms (#1399): BusService.Platforms.cs
                 }
 
                 sim.TripEnded += OnTripEnded;
@@ -2704,7 +2706,7 @@ namespace OpenSquare.Simulation.Transport
                 else
                 {
                     r.LegIndex++;
-                    Queues.Enqueue(r, tick);
+                    if (Queues.TryEnqueue(r, tick) == WaitingPlace.Leave) Strand(new List<Rider> { r }, tick); // #1399
                 }
             }
 
@@ -3506,7 +3508,7 @@ namespace OpenSquare.Simulation.Transport
         /// </summary>
         public void DropRiders()
         {
-            Queues.Clear();
+            Queues.ClearWaiting(); // the waiting rooms of drawn platforms (#1399) stay with their lines
             m_Finished.Clear();
             foreach (Line l in m_Lines)
             {

@@ -63,6 +63,92 @@ namespace OpenSquare.Core.Transit
     {
         readonly Dictionary<(int line, int index), List<Rider>> m_Queues = new Dictionary<(int, int), List<Rider>>();
 
+        // Drawn platforms with a waiting capacity (#1399): by place of a line's round, and the places each platform serves.
+        readonly Dictionary<(int line, int index), long> m_PlatformOf = new Dictionary<(int, int), long>();
+        readonly Dictionary<long, PlatformSlot> m_Slots = new Dictionary<long, PlatformSlot>();
+
+        sealed class PlatformSlot
+        {
+            public float Area, ConcourseArea;
+            public CrowdingRules Rules;
+            public readonly List<(int line, int index)> Places = new List<(int, int)>();
+        }
+
+        /// <summary>
+        /// Gives the place <paramref name="index"/> of a line's round a drawn platform (#1399): <paramref name="key"/> names
+        /// the platform (lines calling at the same one share it), <paramref name="area"/> m² is the space people wait on and
+        /// <paramref name="concourseArea"/> m² the station's concourse, where those who do not fit wait. No area (0 or less):
+        /// no limit, as an old station's legacy platform or a stop in the street has none. Not saved: set again when a line is built.
+        /// </summary>
+        public void SetPlatform(int line, int index, long key, float area, float concourseArea, CrowdingRules rules)
+        {
+            ClearPlatform(line, index);
+            if (area <= 0f || float.IsNaN(area) || rules == null) return;
+            if (!m_Slots.TryGetValue(key, out PlatformSlot slot)) m_Slots[key] = slot = new PlatformSlot();
+            slot.Area = area;
+            slot.ConcourseArea = Math.Max(0f, float.IsNaN(concourseArea) ? 0f : concourseArea);
+            slot.Rules = rules;
+            slot.Places.Add((line, index));
+            m_PlatformOf[(line, index)] = key;
+        }
+
+        /// <summary>Takes a place's platform off it (the line was built again, or closed).</summary>
+        public void ClearPlatform(int line, int index)
+        {
+            if (!m_PlatformOf.TryGetValue((line, index), out long key)) return;
+            m_PlatformOf.Remove((line, index));
+            if (m_Slots.TryGetValue(key, out PlatformSlot slot))
+            {
+                slot.Places.Remove((line, index));
+                if (slot.Places.Count == 0) m_Slots.Remove(key);
+            }
+        }
+
+        /// <summary>How crowded a drawn platform is (#1399): who waits on it and in the concourse, its capacity and the band; null for a key without a limit.</summary>
+        public PlatformLoad? Load(long key)
+        {
+            if (!m_Slots.TryGetValue(key, out PlatformSlot slot)) return null;
+            int waiting = 0;
+            foreach ((int line, int index) place in slot.Places) waiting += Waiting(place.line, place.index);
+            int capacity = PlatformCrowding.Capacity(slot.Area, slot.Rules);
+            (int onPlatform, int inConcourse) = PlatformCrowding.Split(waiting, capacity);
+            return new PlatformLoad(onPlatform, inConcourse, capacity, PlatformCrowding.Band(slot.Area, onPlatform, slot.Rules));
+        }
+
+        /// <summary>The load of the platform the place <paramref name="index"/> of a line's round stands at; null where it has no limit.</summary>
+        public PlatformLoad? LoadAt(int line, int index) => m_PlatformOf.TryGetValue((line, index), out long key) ? Load(key) : null;
+
+        /// <summary>Seconds each boarding takes longer at a place because of crowding on its platform (#1399); 0 where there is no limit.</summary>
+        public float CrowdingSecondsAt(int line, int index)
+        {
+            if (!m_PlatformOf.TryGetValue((line, index), out long key) || !m_Slots.TryGetValue(key, out PlatformSlot slot)) return 0f;
+            return slot.Rules.ExtraBoardingSeconds(LoadAt(line, index)?.Band ?? CrowdingBand.Comfortable);
+        }
+
+        /// <summary>
+        /// A rider comes to wait (#1399): at a place with a platform that is full they wait in the station's concourse,
+        /// or, with none or when that is full too, they are not queued (<see cref="WaitingPlace.Leave"/>; the caller
+        /// sends them off). Other places queue them as <see cref="Enqueue"/> does.
+        /// </summary>
+        public WaitingPlace TryEnqueue(Rider rider, ulong tick)
+        {
+            TransitLeg leg = rider.Leg;
+            WaitingPlace place = WaitingPlace.Platform;
+            if (m_PlatformOf.TryGetValue((leg.Line, leg.BoardAt), out long key) && m_Slots.TryGetValue(key, out PlatformSlot slot))
+            {
+                int capacity = PlatformCrowding.Capacity(slot.Area, slot.Rules);
+                int waiting = 0;
+                foreach ((int line, int index) p in slot.Places) waiting += Waiting(p.line, p.index);
+                int concourse = slot.ConcourseArea > 0f && slot.Rules.Comfortable > 0f ? (int)(slot.ConcourseArea / slot.Rules.Comfortable) : 0;
+                (int onPlatform, int inConcourse) = PlatformCrowding.Split(waiting, capacity);
+                place = PlatformCrowding.Place(capacity, onPlatform, concourse, inConcourse, rider.Count);
+                if (place == WaitingPlace.Leave) return place;
+            }
+
+            Enqueue(rider, tick);
+            return place;
+        }
+
         public void Enqueue(Rider rider, ulong tick)
         {
             rider.WaitingSince = tick;
@@ -154,6 +240,13 @@ namespace OpenSquare.Core.Transit
             }
 
             keys.Sort((a, b) => a.index.CompareTo(b.index));
+            var held = new List<(int line, int index)>();
+            foreach ((int line, int index) p in m_PlatformOf.Keys)
+            {
+                if (p.line == line) held.Add(p);
+            }
+
+            foreach ((int line, int index) p in held) ClearPlatform(p.line, p.index);
             var riders = new List<Rider>();
             foreach ((int line, int index) k in keys)
             {
@@ -204,7 +297,30 @@ namespace OpenSquare.Core.Transit
 
         internal List<Rider> QueueForBoarding(int line, int index) => m_Queues.TryGetValue((line, index), out List<Rider> q) ? q : null;
 
-        public void Clear() => m_Queues.Clear();
+        /// <summary>Everyone waiting leaves; the platforms' waiting rooms stay (a load forgets the riders, not the lines).</summary>
+        public void ClearWaiting() => m_Queues.Clear();
+
+        public void Clear()
+        {
+            m_Queues.Clear();
+            m_PlatformOf.Clear();
+            m_Slots.Clear();
+        }
+    }
+
+    /// <summary>A drawn platform's crowding now (#1399): people on it and in the concourse, what it holds, and the band of the busiest stretch.</summary>
+    public readonly struct PlatformLoad
+    {
+        public readonly int OnPlatform, InConcourse, Capacity;
+        public readonly CrowdingBand Band;
+
+        public PlatformLoad(int onPlatform, int inConcourse, int capacity, CrowdingBand band)
+        {
+            OnPlatform = onPlatform;
+            InConcourse = inConcourse;
+            Capacity = capacity;
+            Band = band;
+        }
     }
 
     /// <summary>Who is on one vehicle.</summary>
@@ -329,7 +445,9 @@ namespace OpenSquare.Core.Transit
             float getOff = type.AlightSeconds * level + steps * StepAlightSeconds;
             // Assisted boarding (#1391, X14): each expected rider who waits for the ramp adds about a minute.
             float assisted = boarding * stop.AssistSecondsPerBoarding;
-            return door + BusiestDoorSeconds(type, alighting, boarding, getOff, getOn, stop.OffBoardFares || type.AllDoorBoarding) + assisted;
+            // A crowded platform (#1399, A14): each boarding takes a little longer through the crowd.
+            float crowded = boarding * stop.CrowdingSecondsPerBoarding;
+            return door + BusiestDoorSeconds(type, alighting, boarding, getOff, getOn, stop.OffBoardFares || type.AllDoorBoarding) + assisted + crowded;
         }
 
         /// <summary>The slowest door's time: its share of everyone, each at their seconds, over its channels.</summary>
@@ -478,15 +596,19 @@ namespace OpenSquare.Core.Transit
         /// </summary>
         public readonly float AssistSecondsPerBoarding;
 
-        public StopBoarding(bool levelBoarding, bool offBoardFares, int? platformHeightMm = null, float screenDoorSeconds = 0f, float assistSecondsPerBoarding = 0f)
+        /// <summary>Seconds of dwell each person boarding adds because the platform is crowded (#1399, A14: <see cref="PlatformCrowding"/>); 0 without crowding.</summary>
+        public readonly float CrowdingSecondsPerBoarding;
+
+        public StopBoarding(bool levelBoarding, bool offBoardFares, int? platformHeightMm = null, float screenDoorSeconds = 0f, float assistSecondsPerBoarding = 0f, float crowdingSecondsPerBoarding = 0f)
         {
             LevelBoarding = levelBoarding;
             OffBoardFares = offBoardFares;
             PlatformHeightMm = platformHeightMm;
             ScreenDoorSeconds = screenDoorSeconds;
             AssistSecondsPerBoarding = float.IsNaN(assistSecondsPerBoarding) ? 0f : Math.Max(0f, assistSecondsPerBoarding);
+            CrowdingSecondsPerBoarding = float.IsNaN(crowdingSecondsPerBoarding) ? 0f : Math.Max(0f, crowdingSecondsPerBoarding);
         }
 
-        public bool Any => LevelBoarding || OffBoardFares || PlatformHeightMm.HasValue || ScreenDoorSeconds > 0f || AssistSecondsPerBoarding > 0f;
+        public bool Any => LevelBoarding || OffBoardFares || PlatformHeightMm.HasValue || ScreenDoorSeconds > 0f || AssistSecondsPerBoarding > 0f || CrowdingSecondsPerBoarding > 0f;
     }
 }
