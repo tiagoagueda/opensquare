@@ -54,9 +54,15 @@ VEHICLE_COUNTRIES = (
     ("ie-", ("IE",)),
 )
 
-# Growables taller than the default zones allow: they wait for the high-rise zones (decision 1).
-TOWERS = {a["id"] for a in rb.ASSETS if a.get("tower")}
-europe_city.GROWS_NOWHERE.update({i: "real height, grows in the high-rise zones" for i in TOWERS})
+# The high-rise zones of the default ruleset (default.lua, #962): europe_workplaces.py's table of the zones, which the
+# fit check reads, does not have them yet, so they are added here with the ruleset's own figures.
+from europe_workplaces import ZONES  # noqa: E402
+ZONES.setdefault("residential_tower", dict(
+    group="residential", h=200, far=10.0, cov=0.5, set=(6, 8, 10), plot=(40, 80, 40, 80),
+    uses=dict(housing=(0.7, 1), shops=(0, 0.3), offices=(0, 0.2)), park=(0.8, 0, 1.5, 1.0, 0)))
+ZONES.setdefault("business_district", dict(
+    group="commercial", h=350, far=15.0, cov=0.7, set=(5, 5, 8), plot=(40, 90, 40, 90),
+    uses=dict(offices=(0, 1), shops=(0, 1), housing=(0, 0.5)), park=(0.5, 0, 1, 0.5, 0)))
 
 
 def inject(text, lines):

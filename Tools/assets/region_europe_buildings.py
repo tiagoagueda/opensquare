@@ -472,7 +472,7 @@ def tower25(m):
 
 
 @asset("glass-office-tower-30", "Thirty-storey glass tower", "A thirty-storey office tower in a glass and steel skin with a lower podium and a plant crown, the business-district tower of the capitals.",
-       "office", storeys=30, jobs=2000, visitors=200, zones=["commercial", "mixed"], available="1995", real_height=True)
+       "office", storeys=30, jobs=2000, visitors=200, zones=["commercial"], available="1995", real_height=True)
 def glass_tower(m):
     w, d, st, n = 36.0, 36.0, 3.9, 30
     hw, hd = w / 2, d / 2

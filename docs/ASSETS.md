@@ -2613,10 +2613,11 @@ livery or mark, no star, hammer and sickle, flag or lettering.
 - **Street furniture, 6:** a concrete bus shelter, a glazed wind shelter, a concrete lamp post, a
   play frame, a wayside cross and a bicycle shelter.
 
-The two towers and the 30-storey glass tower are drawn at their real height (59, 78 and 137 m), over
-the 60 m and 25 m limits of today's zones: they grow in the high-rise zones, and the generator
-exempts them from the fit check (`GROWS_NOWHERE`) until those zones exist. Every other growable
-fits some plot of every zone group it lists; the panel blocks fit only the largest plots.
+The two towers and the 30-storey glass tower are drawn at their real height (59, 78 and 137 m). They grow in
+the high-rise zones of the default ruleset (`residential_tower`, 200 m, and `business_district`, 350 m;
+#962): the residential towers name the group `residential`, the glass tower `commercial`. The generator
+adds both zones to the fit check's table with the ruleset's figures, so every growable fits some plot of
+every zone group it lists; the panel blocks fit only the largest plots.
 
 ## The base game's road signs
 
