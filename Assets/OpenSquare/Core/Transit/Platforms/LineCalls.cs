@@ -327,6 +327,16 @@ namespace OpenSquare.Core.Transit
             return limit;
         }
 
+        /// <summary>
+        /// The kind of platform a line's vehicles call at (A6): trams (on street track or of their own) at tram platforms,
+        /// trains at their rail kind's; null for road vehicles (their stops are street stops, phase 4).
+        /// </summary>
+        public static PlatformKind? KindOf(TransitMode mode)
+        {
+            if (TransitSystems.Of(mode).StreetTrack) return PlatformKind.Tram;
+            return TrainRoutes.KindOf(mode) is RailKind rail ? PlatformKinds.OfRail(rail) : (PlatformKind?)null;
+        }
+
         /// <summary>Which calls of a line are termini (A7): the first always (trains rest there); the last on a line there and back.</summary>
         public static bool IsTerminus(int call, int calls, LineShape shape) => call == 0 || (shape == LineShape.TwoWay && call == calls - 1);
 

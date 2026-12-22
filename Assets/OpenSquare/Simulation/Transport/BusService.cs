@@ -118,6 +118,13 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>The player turned headway holding off for the line (#718, <see cref="BusLine.HoldingOff"/>).</summary>
         public bool HoldingOff;
+
+        /// <summary>
+        /// The drawn platform of each stop that has one (#1392, <see cref="PlatformStop"/>), by key: the way there's (and
+        /// the termini's), and the way back's where it differs. Trains stand at it (BusService.Platforms.cs); stops not here
+        /// are found by their place, as before.
+        /// </summary>
+        public readonly Dictionary<long, (PlatformStop there, PlatformStop? back)> Platforms = new Dictionary<long, (PlatformStop, PlatformStop?)>();
     }
 
     /// <summary>
@@ -1292,12 +1299,16 @@ namespace OpenSquare.Simulation.Transport
 
             KeepToSides(line, input, locator);
             CentreOnPlatforms(line, locator); // trams (#1322): BusService.WayBack.cs
+            StopAtPlatforms(line, input, locator); // drawn platforms (#1392): BusService.Platforms.cs
             float dwell = DwellModel.PlannedSeconds(type);
             for (int i = 0; i < round.Count; i++)
             {
                 float metres = math.max(1f, math.distance(line.Round[i].Position, line.Round[(i + 1) % round.Count].Position) * StreetDetour);
                 line.LegMetres.Add(metres);
-                line.LegSeconds.Add(metres / RunningSpeed + dwell);
+                // A drawn platform's height and screen doors change the planned stop (#1392, #1393).
+                float planned = line.PlatformAt(i) is PlatformStop platform
+                    ? DwellModel.PlannedSeconds(type, new StopBoarding(false, false, platform.HeightMm, platform.ScreenDoorSeconds)) : dwell;
+                line.LegSeconds.Add(metres / RunningSpeed + planned);
             }
 
             // The trip beyond the map counts in the leg back from the edge, as the coach's rest there does (see Serve).
@@ -2643,7 +2654,8 @@ namespace OpenSquare.Simulation.Transport
             m_Boarded.Clear();
             bool outside = QueueOutsideRiders(line, index, tick, hour);
             // A bus rapid transit station's level platform and ticket gates shorten the dwell (#421).
-            StopBoarding boarding = index >= 0 && index < line.Round.Count ? BerthsOf(line.Round[index].Key).Boarding : default;
+            // A drawn platform's height and screen doors too (#1392, #1393: BusService.Platforms.cs).
+            StopBoarding boarding = BoardingAt(line, index);
             StopCall call = Boarding.Serve(line.TypeOf(run), run.Load, Queues, line.Number, index, tick, m_Alighted, m_Boarded, boarding);
             if (outside)
             {
