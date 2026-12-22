@@ -4703,7 +4703,8 @@ timetable and are not drawn.
   cells that are not dense or are a corridor (an A* with the corners cut),
   within `max_detour` of the straight line; the cells next to each pad are
   free (the approach surface). Where no corridor does, the ruleset's
-  `no_corridor` says: `refuse` (the line does not open, or stops flying when
+  `no_corridor` says: `refuse` (the default since issue #1418, decision AX4:
+  the line does not open, or stops flying when
   the town grows over its way) or `fly_high` (straight over at the tallest
   dense building plus the clearance, the extra climb and descent at
   `climb_rate` added to every flight's minutes, so its flight hours cost
