@@ -28,10 +28,13 @@ Code, all plain C# tested in .NET (`AirportTests`, `AirportPartsTests`):
 | `Core/Air/AirportPresets.cs` | The presets' format, checks and layout, and converting an old airport to parts; the presets themselves are `core.transport/transport/airport-presets.toml` |
 | `Core/Air/AirportReview.cs` | The checks, the fire cover and the capacity of an airport of parts |
 | `Core/Air/Turnaround.cs` | The turnaround as a task graph (issue #1417) |
+| `Core/Air/AirportHandling.cs`, `AirportPlan.Handling.cs`, `AerodromeRules.Handling.cs` | Ground handling (#1417 follow-up): apron roads and vehicle yards worked out (`GroundService`), handlers, the money and the checks |
+| `Core/Air/GroundVehicles.cs`, `GroundMovements.cs` | The ground vehicles' kinds, prices and fleets, and where each is during a turn |
 | `Core/Air/AirportBook.cs` | The built airports, their save, and the money (`AirportCharges`) |
 | `Simulation/Transport/AirportSystem.cs` | Placing, converting, adding and removing parts (`AirportEditor`), upkeep, reporting, the save section |
 | `Commands/AirportCommands.cs` | The commands |
 | `Presentation/Transport/AirportView.cs` | Drawing, each part at its own construction stage |
+| `Presentation/Transport/GroundVehicleView.cs` | Drawing the ground vehicles round the parked planes and in their yards |
 | `UI/Hud/PathToolsHud.Airports.cs` | The airport tools; console `airport` (see [COMMANDS.md](COMMANDS.md)) |
 
 The models are core.europe-airports (`Tools/assets/europe_airports.py`);
@@ -117,6 +120,23 @@ ruleset loads. The defaults are ICAO's, with EASA's visual code 3 values.
 | `concession_fee_bp` | 2 500 | what a concessionaire pays the city, basis points of the charges |
 | `upkeep_building_bp`, `upkeep_mechanical_bp` | 250, 500 | yearly upkeep, basis points of a part's price |
 
+Ground handling's keys (#1417 follow-up) are in a sub-table,
+`aerodrome_rules.handling` (and a region's `handling`):
+
+| Key | Default | What |
+| --- | --- | --- |
+| `road_required` | true | a stand that needs an apron road does not open without one (false: it only warns) |
+| `road_letter` | C | the smallest code letter of a stand that needs an apron road |
+| `road_reach_m`, `yard_reach_m` | 30, 40 | how near a stand's head or tail, and a yard's gate, an apron road must pass |
+| `road_speed_kmh`, `stand_speed_kmh` | 25, 10 | the ground vehicles' speed on the apron roads and near a stand |
+| `yard_stands` | 10 | the stands a vehicle yard serves when its part does not say |
+| `vehicles_per_charger` | 2.5 | electric vehicles one charging bay keeps going |
+| `diesel_cents_per_litre`, `km_per_vehicle_year` | 150, 6 000 | the fleet's fuel price and how far a vehicle drives a year |
+| `fleet_upkeep_bp` | 800 | a fleet's yearly upkeep, basis points of its price |
+| `fee_cents_per_seat`, `wide_body_factor` | 550, 1.5 | the handling fee a turn, a seat, and for code D and up |
+| `licence_fee_bp` | 1 000 | what a licensed handler pays the operator, basis points of its fees |
+| `min_handlers`, `min_handlers_passengers` | 0, 2 000 000 | warn below this many handlers above this many passengers a year (the default ruleset's `eu` region: 2, after the EU's ground-handling directive, for the EU and EEA) |
+
 ### Parts
 
 `AirportPart` (`AirportPartKind`, saved by value): its id (from 1 in its
@@ -140,6 +160,8 @@ price and opening day.
 | Bowser bay | refuellers | €0.5 M + €0.5 M each | 30 | 3 a refueller, fuel |
 | Hangar | — | €1 500/m² | 300 | 80 operator |
 | Windsock | — | €20 000 | 3 | — |
+| Apron service road (#1417) | count: lanes (1 or 2) | €120/m² | 30 + 1 a 100 m | — |
+| Vehicle yard (#1417) | value: stands served (0: the rules' 10) / count: charging bays | €1.5 M + €200/m² + €40 000 a bay | 120 | 4 + 1 for two stands, its handler's |
 
 Each part opens its build days (at the game's construction speed) after it
 is ordered; until then it is drawn as a site and does nothing. A stand
@@ -290,6 +312,71 @@ twin-aisle in 60–75. The flights use it: `Airfield.TurnaroundSeconds` (by
 stand and the planes turning round there) at an airport of parts, which also
 turns away the types it cannot take (`Airfield.Admits`) and those whose
 crosswind limit today's wind exceeds (`Airfield.CrosswindLimitKt`).
+
+### Ground handling (issue #1417 follow-up)
+
+An apron service road (`AirportPartKind.ServiceRoad`, the road kind
+`core.apron-service-road`: two 3.5 m concrete lanes at 25 km/h, or one) is
+drawn as a line; it is the ground vehicles' own, not the city's (no public
+traffic). A stand of code C and up (`handling.road_letter`) whose head or
+tail no apron road passes within `road_reach_m` does not open (decision
+AG3): it is drawn shut and takes no planes, and the check says so. An apron
+road across a stand's aircraft is refused.
+
+A vehicle yard (`AirportPartKind.GseYard`, decision AG4; about 60 × 40 m
+for ten stands, deeper or shallower in proportion) keeps the vehicles of the
+stands it serves ("road serves N": its value, else `yard_stands`). The ground
+service (`GroundService`) gives each stand the nearest yard by road with room
+left, in a fixed order. A yard's fleet is the standard one for its stands
+(`GroundVehicles.Fleet`: a tug at each nose-in stand, two baggage trains,
+container loaders at code C and up, a belt loader, catering lorries, buses at
+remote stands, stairs where there are no bridges, dispensers at hydrant
+stands, cleaning, an ambulift now and then, a follow-me, and de-icers with a
+de-icing pad) times its fleet share (`YardSetting.FleetPct`); its electric
+share (`ElectricPct`) is electric, and the electric vehicles beyond its
+charging bays × `vehicles_per_charger` stand idle. These are the
+turnaround's pools (`Turnaround.Setting.Pools`), now limited: a stand's turns
+share them with the other turns of its yard's stands, so a small fleet or a
+stand without a yard waits longer. A stand below code C needs no yard and has
+enough.
+
+Handlers (decision AC7): the airport company (id 0, always there) handles by
+default; the operator licenses others (`AddAirportHandlerCommand`: a licensed
+handler or a self-handling airline) and gives them yards
+(`SetAirportYardCommand`). Each handler has a colour, its vehicles' paint
+until the liveries of #1432. A turn's fee (`fee_cents_per_seat`,
+`wide_body_factor` for code D and up) goes to its stand's handler: the
+airport company's is the operator's (the city's, `tariff:airport_handling`,
+or the concessionaire's, who pays the city its `concession_fee_bp`), a
+licensed handler pays the operator `licence_fee_bp` of it
+(`tariff:airport_handling_licence`). The airport company's fleets are
+leased: the city pays their price over 12 years, `fleet_upkeep_bp` of it and
+their diesel or electricity over `km_per_vehicle_year`; a licensed handler
+pays its own, and its yard's posts and its stands' handler posts are not the
+city's. Above `min_handlers_passengers` passengers a year, fewer handlers
+with a yard than `min_handlers` warns.
+
+The ground vehicles are drawn (decision AG1, `GroundMovements`) from the
+45 models of core.vehicles-airport, the electric ones with `-e`: agents
+(tugs, baggage tractors with their carts or dollies, loaders, catering,
+stairs, buses, dispensers, the ambulift, de-icers, the follow-me) drive
+from their yard's gate over the apron roads at `road_speed_kmh`, the last
+stretch at `stand_speed_kmh`, to their place round the plane for their task
+and back; drawn-only ones (cleaning van, lavatory and water trucks, the
+power unit) stand there for it. Chocks and cones lie at the nose the whole
+turn and a turboprop has its tail stand while its hold is worked
+(core.europe-airports' `gse-chocks-cones`, `gse-tail-stand`). The vehicles
+not out on a turn stand in rows in their yard. Nothing of it is saved.
+
+Old plans (format 1) and converted old airports keep version 1's counted
+vehicles (`AirportGround.Counted`: no roads needed, enough of everything)
+until a yard is placed; the presets lay a road along the stands' heads with
+yards beyond the terminal's ends.
+
+The tools: "Airport: draw an apron road" and "Airport: place a vehicle
+yard" (its middle, then the way its gate faces), the submenu setting a new
+yard's electric share and the roads' lanes; console `airport handling`,
+`handler` and `yard` (see [COMMANDS.md](COMMANDS.md)).
 
 ### Fuel (issue #1420, version 1)
 
@@ -446,11 +533,14 @@ within its own runway range.
 number, then each airport's number, type, runway (middle, heading, length,
 width, the heights of both ends), side, price, the tick it was ordered,
 (version 2) the day it opens and (version 3) whether it has parts and then
-its plan (`AirportPlan.Write`, its own format version 1: the next part id,
+its plan (`AirportPlan.Write`, its own format version 2: the next part id,
 the owner, the contract-tower flag, then each part's id, kind, flags,
 letter, stand kind, bridges, width, heading, size, value, count, price,
 opening day, model and points; a part's id is its own for life and never
-reused, and planes keep their stand by it). Version 1 has no opening day: those
+reused, and planes keep their stand by it; then (format 2, #1417) the
+ground mode, the next handler id, each handler's id, kind, name and colour,
+and each vehicle yard's part id, handler, electric share and fleet share.
+A format 1 plan has counted vehicles and only the airport company). Version 1 has no opening day: those
 airports are open. Versions 1 and 2 have no parts: those airports stay of
 the old layout. A save without the section has no airports.
 
@@ -461,8 +551,11 @@ the old layout. A save without the section has no airports.
 - The flights keep to one taxiway line (`Spine`); routing each plane over
   the whole network, with its holding positions and rapid exits, is a
   follow-up, as is moving a stand's or taxiway's points once built.
-- The ground vehicles are counted, not drawn moving (decision AS6); the
-  pools are all "enough" but the refuellers.
+- The ground vehicles drive their routes for the view only; they do not
+  yet meet or queue on the apron roads, and the tug does not draw the
+  pushback (#1417 follow-up). The third tier ("later", decision AG1) has
+  no kinds or models yet: three placeholders in `GroundVehicles.All`.
+- Handler liveries are #1432; handlers do not yet bid for a licence.
 - Terminals are one part, not built from station parts (#1416 needs
   #1362); air cargo (#1421) and the fuel's supply to the farm (#1420
   version 2) wait for #1363's loading places.
