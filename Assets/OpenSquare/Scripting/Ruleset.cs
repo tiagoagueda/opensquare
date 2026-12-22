@@ -788,7 +788,7 @@ namespace OpenSquare.Scripting
             {
                 if (key != "regions")
                 {
-                    fields.Add(new KeyValuePair<string, string>(key, AerodromeText(t, key, value)));
+                    AerodromeFields(t, key, value, (k, v) => fields.Add(new KeyValuePair<string, string>(k, v)));
                     continue;
                 }
 
@@ -806,7 +806,7 @@ namespace OpenSquare.Scripting
                     {
                         if (field != "countries")
                         {
-                            r.Set(field, AerodromeText(region, field, v));
+                            AerodromeFields(region, field, v, (k, text) => r.Set(k, text));
                         }
                     }
 
@@ -821,6 +821,22 @@ namespace OpenSquare.Scripting
             catch (FormatException e)
             {
                 throw t.Error(e.Message);
+            }
+        }
+
+        /// <summary>One aerodrome-rules entry as its fields: a value as itself, a sub-table (as <c>runways</c>, issue #1419) as each of its values under "table.field".</summary>
+        static void AerodromeFields(LuaTableReader t, string key, LuaValue value, Action<string, string> add)
+        {
+            if (value.Type != LuaValueType.Table)
+            {
+                add(key, AerodromeText(t, key, value));
+                return;
+            }
+
+            LuaTableReader sub = t.Child(value, key);
+            foreach ((string field, LuaValue v) in sub.Entries())
+            {
+                add(key + "." + field, AerodromeText(sub, field, v));
             }
         }
 
