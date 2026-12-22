@@ -164,7 +164,11 @@ the rest:
   A change (`Changed`, raised by `CommitDeltas` for detail as for layer 1)
   throws away only the chunks it overlaps, at every level; they are rebuilt
   within the same per-frame build budget (`m_BuildBudgetMs`, 6 ms), coarse
-  ones first, the nearest built ancestor standing in meanwhile. A detail
+  ones first, the nearest built ancestor standing in meanwhile. When no
+  ancestor is built either, as after a quick zoom out from a close view,
+  the chunk's built descendants stand in, so the ground of the old view
+  stays drawn instead of leaving a black hole for a few seconds
+  (`TerrainStandIns`, tested in `TerrainStandInsTests`). A detail
   chunk costs about what a level-0 chunk does to build and draw.
 - **Writing.** Only through `Terraformer`, so it is priced and comes only from
   player actions (but for a new map's shores, below): `Terraformer.GradeDetail(map, area, spacing, shape, context,
