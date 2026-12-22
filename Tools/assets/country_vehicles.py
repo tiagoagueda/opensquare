@@ -11,7 +11,9 @@ Stylised low-poly models at true scale, drawn from a few parametric bodies
 (multiple-unit car, double-deck car, high-speed end car, locomotive, coach,
 metro car, tram, bus) with each country's dimensions, gauge, power and
 general livery colours. They are original designs in the manner of each
-country's stock: no operator logos, names or trademarked liveries.
+country's stock: no operator logos, names or trademarked liveries. The Chinese
+production high-speed extension uses generic display names; its reference roster,
+original family profiles and approximations are in docs/CHINA_HIGH_SPEED.md.
 
 Each train carries what the route rules check (TrainRoutes): its gauge (and
 a second gauge for variable-gauge trains), its power (the electrification
@@ -41,6 +43,7 @@ from lowpoly import MATERIALS, Mesh, write_glb  # noqa: E402
 from europe_starter import REPO, num, quote, region_lines, write_metas  # noqa: E402
 from europe_vehicles import (  # noqa: E402
     bellows, check_doors, door, fnum, hinged_pantograph, moving_parts, sections_toml, spin_wheel, split, wheels)
+from china_high_speed import register as register_china_high_speed  # noqa: E402
 
 PACKAGE_VERSION = "1.0.0"
 PACKAGES_DIR = os.path.join(REPO, "Assets", "StreamingAssets", "Packages")
@@ -2915,7 +2918,7 @@ hauled(CN, "cn-intercity-loco", "Electric locomotive, China", "A six-axle 25 kV 
 metro(CN, "cn-metro-car", "Metro car, China", "One 22 m wide-bodied car of a six-car metro train, 1.5 kV DC from overhead wires.",
       cars=6, speed=80, gauge=STANDARD, power=[DC15], third_rail=False, L=22.8, W=3.0, H=3.8, doors=4,
       liv=dict(body="livery_stainless", band="livery_red", front="paint_white"), seats=56, standing=254, empty=38.0, gross=58.0, available="1995")
-maglev(CN, "cn-maglev", "Airport maglev, China", "A car of a five-car Transrapid-style maglev, 430 km/h on its own guideway, wrapped round it on its levitation frames.",
+maglev(CN, "cn-maglev", "Airport maglev, China", "A car of a five-car high-speed maglev, 430 km/h on its own guideway, wrapped round it on its levitation frames.",
        cars=5, speed=430, liv=dict(body="paint_white", band="blue_paint", front="paint_white", lower="paint_grey"), L=25.0, W=3.7, H=4.7,
        floor=MAGLEV_FLOOR, seats=88, available="2004")
 tram(CN, "cn-tram", "Low-floor tram, China", "A 35 m five-section low-floor tram, 750 V.",
@@ -5033,6 +5036,9 @@ def main():
         if args.country and country != args.country:
             continue
         write_country(country, os.path.join(args.out, f"core.vehicles-{country}"), args.list)
+
+
+register_china_high_speed(sys.modules[__name__])
 
 
 if __name__ == "__main__":

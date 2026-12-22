@@ -25,7 +25,7 @@ from asset_dates import date_lines  # noqa: E402
 from europe_starter import REPO, num, quote, region_lines, write_metas  # noqa: E402
 
 PACKAGE_ID = "core.europe-vehicles"
-PACKAGE_VERSION = "1.4.0"
+PACKAGE_VERSION = "1.5.0"
 DEFAULT_OUT = os.path.join(REPO, "Assets", "StreamingAssets", "Packages", PACKAGE_ID)
 
 VEHICLES = []
@@ -1290,6 +1290,77 @@ def regional_turboprop(m):
     spin_wheel(m, "tyre", 0, 0.3, hl - 3.2, 0.3, 0.25)
 
 
+def wide_body_body(m, L, windows, cargo_door):
+    """A twin-aisle twin-jet airframe at code E: 64.8 m span (inside the 65 m limit), 6.2 m fuselage, 18.5 m tail,
+    two six-wheel main gear bogies 10.9 m across their outer wheels (#1425, AS9). Windows or the main-deck cargo
+    door on the port side (the game's -X, glTF +X)."""
+    span, r = 64.8, 3.1
+    hl = L / 2
+    yc = 3.0 + r  # fuselage axis above the ground on the gear
+    m.tube("paint_white", (0, yc, -hl + 16.0), (0, yc, hl - 9.0), r, r, seg=16)
+    m.tube("paint_white", (0, yc, hl - 9.0), (0, yc - 0.8, hl), r, 0.5, seg=16)
+    m.tube("paint_white", (0, yc, -hl + 16.0), (0, yc + 2.2, -hl), r, 0.6, seg=16)
+    m.box("glass", -1.8, 1.8, yc + 0.8, yc + 1.6, hl - 7.0, hl - 5.5)
+    wx = math.sqrt(r * r - 1.0)
+    if windows:
+        for sx in (-1, 1):
+            m.box("window", sx * wx - 0.05, sx * wx + 0.05, yc + 0.7, yc + 1.2, -hl + 17.0, hl - 11.0)
+    else:
+        m.box("paint_grey", wx - 0.05, wx + 0.1, yc - 0.6, yc + 2.0, -hl + 14.0, -hl + 20.0)  # main-deck cargo door, port side, aft
+        m.box("window", -wx - 0.05, -wx + 0.05, yc + 0.7, yc + 1.2, hl - 8.5, hl - 6.5)        # the crew's windows
+        m.box("window", wx - 0.05, wx + 0.05, yc + 0.7, yc + 1.2, hl - 8.5, hl - 6.5)
+    for sx in (-1, 1):
+        swept_wing(m, "paint_silver", 4.0, 12.0, 3.0, span / 2, 17.0, yc - 2.2, yc - 0.6, 0.9, sx)
+        ex = sx * 21.0
+        le = 4.0 - 17.0 * 21.0 / (span / 2)               # the wing's leading edge at the engine
+        m.box("paint_grey", ex - 0.25, ex + 0.25, 3.0, 4.95, le - 1.0, le + 3.0)        # pylon
+        m.tube("paint_grey", (ex, 3.0, le + 4.5), (ex, 3.0, le - 3.5), 1.7, 1.4, seg=14)
+        m.tube("paint_black", (ex, 3.0, le + 4.5), (ex, 3.0, le + 4.3), 1.45, 1.45, seg=14)  # intake
+        swept_wing(m, "paint_white", -hl + 9.0, 8.0, 3.0, 10.5, 6.0, yc + 0.8, yc + 1.6, 0.5, sx)
+        m.box("paint_grey", sx * 4.7 - 0.2, sx * 4.7 + 0.2, 0.0, 4.1, -2.9, -2.1)      # main gear leg
+        for z in (-3.9, -2.5, -1.1):
+            m.box("paint_grey", sx * 4.7 - 0.5, sx * 4.7 + 0.5, 0.5, 0.7, z - 0.05, z + 0.05)
+            for x in (5.2, 4.2):
+                spin_wheel(m, "tyre", sx * x, 0.6, z, 0.6, 0.5)
+    fin(m, "paint_navy", -hl + 13.0, 11.0, 3.0, 11.4, 7.0, yc + 1.0, thick=0.4)
+    m.box("paint_grey", -0.12, 0.12, 0.0, yc - 1.4, hl - 9.7, hl - 9.3)                  # nose gear leg
+    for sx in (-1, 1):
+        spin_wheel(m, "tyre", sx * 0.45, 0.55, hl - 9.5, 0.55, 0.4)
+
+
+@vehicle("wide-body-airliner", "Wide-body airliner", "A twin-aisle twin-jet airliner for long routes, about 350 seats: ICAO code E, 64.8 m span, 18.5 m tail.", "air", 905, passengers=350, cargo=20.0)
+def wide_body_airliner(m):
+    wide_body_body(m, 73.9, True, False)
+
+
+@vehicle("air-freighter", "Air freighter", "A twin-jet freighter on the wide-body airframe, about 100 t of cargo on the main deck and in the holds, with a side cargo door: ICAO code E.", "air", 905, passengers=0, cargo=100.0)
+def air_freighter(m):
+    wide_body_body(m, 63.7, False, True)
+
+
+@vehicle("floatplane", "Floatplane", "A high-wing single-engine floatplane for six passengers, for water aerodromes and lakes.", "air", 250, passengers=6, cargo=0.5)
+def floatplane(m):
+    L, span, r = 10.3, 14.6, 0.6
+    hl = L / 2
+    yc = 1.7 + r  # on floats 1.7 m above the water
+    m.tube("paint_white", (0, yc, -hl + 3.0), (0, yc, hl - 2.0), r, r, seg=10)
+    m.tube("paint_white", (0, yc, hl - 2.0), (0, yc + 0.1, hl), r, 0.35, seg=10)
+    m.tube("paint_white", (0, yc, -hl + 3.0), (0, yc + 0.5, -hl), r, 0.2, seg=10)
+    m.box("glass", -0.5, 0.5, yc + 0.2, yc + 0.6, hl - 3.2, hl - 2.2)
+    m.tube("paint_black", (0, yc, hl), (0, yc, hl + 0.3), 0.45, 0.45, seg=10)   # the engine cowling
+    m.tube("paint_black", (0, yc, hl + 0.3), (0, yc, hl + 0.33), 1.1, 1.1, seg=10)  # the propeller disc edge
+    for sx in (-1, 1):
+        swept_wing(m, "paint_white", 1.8, 1.7, 1.5, span / 2, 0.3, yc + r - 0.1, yc + r, 0.25, sx)
+        swept_wing(m, "paint_white", -hl + 1.6, 1.5, 0.9, 2.6, 0.5, yc + 0.3, yc + 0.4, 0.15, sx)
+        m.beam("paint_grey", (sx * 0.5, yc - 0.1, 1.0), (sx * 1.4, 0.7, 1.0), 0.07)     # float struts
+        m.beam("paint_grey", (sx * 0.5, yc - 0.1, -1.0), (sx * 1.4, 0.7, -1.0), 0.07)
+        m.beam("paint_grey", (sx * 0.9, yc + r, 1.3), (sx * 3.0, yc + r, 1.3), 0.06)    # wing strut
+        m.tube("paint_silver", (sx * 1.4, 0.4, -3.4), (sx * 1.4, 0.45, 3.0), 0.4, 0.4, seg=8)   # float
+        m.tube("paint_silver", (sx * 1.4, 0.45, 3.0), (sx * 1.4, 0.35, 3.7), 0.4, 0.05, seg=8)  # its bow
+        m.box("paint_black", sx * 1.4 - 0.03, sx * 1.4 + 0.03, 0.0, 0.5, -2.0, -1.97)           # water rudder
+    fin(m, "awning_blue", -hl + 2.2, 1.6, 0.9, 1.5, 0.8, yc + 0.4, 0.15)
+
+
 @vehicle("helicopter", "Helicopter", "A light twin-engine helicopter for air ambulance or police work.", "air", 280, passengers=6)
 def helicopter(m):
     helicopter_body(m, "red_paint")
@@ -1501,6 +1572,9 @@ CAPACITY = {
     "harbour-tug":          (0, 0, 0, 4, 0, "", 0, 0, False, 0, 1),
     "narrow-body-airliner": (180, 0, 0, 6, 37.0, "general", 1, 5, False, 30, 1),
     "regional-turboprop":   (70, 0, 0, 4, 10.0, "general", 1, 5, False, 20, 1),
+    "wide-body-airliner":   (350, 0, 0, 14, 160.0, "general", 3, 5, False, 90, 1),
+    "air-freighter":        (0, 0, 0, 3, 650.0, "general", 0, 0, False, 90, 1),
+    "floatplane":           (6, 0, 0, 1, 1.0, "general", 1, 8, False, 15, 1),
     "helicopter":           (6, 0, 0, 1, 0, "", 2, 8, False, 0, 1),
     "evtol-air-taxi":       (4, 0, 0, 1, 0.3, "", 2, 8, False, 0, 1),
     "hot-air-balloon":      (4, 0, 0, 1, 0, "", 1, 20, False, 0, 1),
@@ -1569,6 +1643,9 @@ PERFORMANCE = {
     "harbour-tug":          (0.2, 0.2, 0.4, 3800, 400.0, 550.0, 0, 30.0, 0),
     "narrow-body-airliner": (2.0, 2.0, 4.0, 20000, 42.0, 79.0, 0, 22.0, 0),
     "regional-turboprop":   (2.2, 2.0, 3.5, 3700, 13.5, 23.0, 0, 18.0, 0),
+    "wide-body-airliner":   (1.8, 1.8, 3.5, 55000, 167.0, 351.0, 0, 40.0, 0),
+    "air-freighter":        (1.7, 1.8, 3.5, 55000, 144.0, 347.0, 0, 38.0, 0),
+    "floatplane":           (1.2, 1.0, 2.0, 340, 1.0, 2.4, 0, 0, 0),
     "helicopter":           (2.0, 2.0, 3.0, 940, 1.9, 3.0, 0, 0, 0),
     "evtol-air-taxi":       (2.0, 2.0, 3.0, 600, 1.6, 2.2, 0, 0, 0),
     "hot-air-balloon":      (0.2, 0.2, 0.5, 0, 0.4, 0.85, 0, 0, 0),
@@ -1639,6 +1716,9 @@ ENERGY = {
     "harbour-tug":          ("diesel", 18, 2000, None, 0, 0, "single", 47000, 900, 25000, 85),
     "narrow-body-airliner": ("kerosene", 3.8, 6000, None, 0, 0, "single", 9500, 36, 100, 125),
     "regional-turboprop":   ("kerosene", 1.85, 1500, None, 0, 0, "single", 4700, 15, 60, 115),
+    "wide-body-airliner":   ("kerosene", 10.3, 14000, None, 0, 0, "single", 26000, 110, 220, 128),
+    "air-freighter":        ("kerosene", 9.8, 9000, None, 0, 0, "single", 24800, 105, 210, 128),
+    "floatplane":           ("avgas", 0.55, 700, None, 0, 0, "single", 1400, 8, 40, 95),
     "helicopter":           ("kerosene", 1.1, 650, None, 0, 0, "single", 2800, 8, 40, 105),
     "evtol-air-taxi":       ("battery", 1.2, 150, None, 0, 0, "single", 0, 0, 0, 70),
     "hot-air-balloon":      ("lpg", 2.7, 30, None, 0, 0, "single", 8100, 5, 0, 85),
@@ -1709,6 +1789,9 @@ COSTS = {
     "harbour-tug":          (9_000_000, 35, 1_000_000, "straight_line", 5, 8.0, 400_000, 3, 15_000, 0.6),
     "narrow-body-airliner": (50_000_000, 25, 50_000_000, "straight_line", 10, 3.0, 500_000, 3, 100_000, 0.4),
     "regional-turboprop":   (25_000_000, 25, 25_000_000, "straight_line", 10, 2.0, 250_000, 3, 80_000, 0.4),
+    "wide-body-airliner":   (330_000_000, 25, 90_000_000, "straight_line", 10, 6.0, 1_800_000, 3, 120_000, 0.4),
+    "air-freighter":        (160_000_000, 30, 90_000_000, "straight_line", 10, 5.5, 1_500_000, 3, 120_000, 0.4),
+    "floatplane":           (2_200_000, 30, 6_000_000, "straight_line", 10, 0.6, 40_000, 3, 30_000, 0.4),
     "helicopter":           (7_000_000, 25, 3_000_000, "straight_line", 15, 8.0, 150_000, 4, 20_000, 0.4),
     "evtol-air-taxi":       (4_500_000, 15, 2_000_000, "straight_line", 10, 3.0, 120_000, 4, 15_000, 0.4),
     "hot-air-balloon":      (50_000, 10, 5_000, "straight_line", 5, 2.0, 3000, 5, 1_000, 0.5),
@@ -1833,6 +1916,72 @@ def spec_toml(v):
 
 
 # =============================================================================
+# Aircraft data for airports (#1425, decision AN1)
+# =============================================================================
+
+# The [vehicle_aircraft] table: what an airport's checks need to know about a plane (docs/AVIATION.md "Aircraft data").
+# Every key is optional; the game derives what a mod leaves out. Numbers are the typical type's, rounded [E] where the
+# designers publish none.
+#
+#   code_letter      ICAO aerodrome reference code letter A-F, by wingspan (A < 15 m, B < 24, C < 36, D < 52, E < 65, F < 80)
+#   omgws_m          outer main gear wheel span, metres
+#   omgws_band       its band: 1 below 4.5 m, 2 to 6, 3 to 9, 4 to 15 (Annex 14 widths)
+#   tail_height_m    height of the tail on the ground
+#   approach_speed_kt  reference speed at the landing mass (knots); its FAA approach category follows
+#   wake_category    ICAO wake category: L (7 t or less), M, H (136 t or more), J (super)
+#   length_m, fuselage_width_m   overall length and widest fuselage, for the airport's fire category
+#   boarding_doors   doors the stand serves with bridges, stairs or ambulifts
+#   holds            cargo compartments a loader serves (a freighter's main deck counts)
+#   fuel_l_per_km    fuel burned per km on a typical flight (the same as [vehicle_energy] primary_per_km)
+# Helicopters and eVTOL:
+#   d_m              largest dimension with the rotors turning; rd_m rotor diameter; ucw_m undercarriage contact width
+#   perf_class_capable  can fly performance class 1 (twin-engine or equivalent redundancy); perf_class its best class
+#   rtod_m           rejected take-off distance, metres
+# Seaplanes:
+#   tod50_water_m    take-off distance to 50 ft on water, metres; min_depth_m least water depth; max_wave_m highest wave
+#   amphibian        can also use a runway
+AIRCRAFT = {
+    "narrow-body-airliner": dict(code_letter="C", omgws_m=8.7, omgws_band=3, tail_height_m=11.8, approach_speed_kt=135, wake_category="M",
+                                 length_m=37.6, fuselage_width_m=3.95, boarding_doors=2, holds=2, fuel_l_per_km=3.8),
+    "regional-turboprop": dict(code_letter="C", omgws_m=4.1, omgws_band=1, tail_height_m=7.6, approach_speed_kt=105, wake_category="M",
+                               length_m=27.2, fuselage_width_m=2.86, boarding_doors=2, holds=2, fuel_l_per_km=1.85),
+    "wide-body-airliner": dict(code_letter="E", omgws_m=10.9, omgws_band=4, tail_height_m=18.5, approach_speed_kt=149, wake_category="H",
+                               length_m=73.9, fuselage_width_m=6.2, boarding_doors=4, holds=3, fuel_l_per_km=10.3),
+    "air-freighter": dict(code_letter="E", omgws_m=10.9, omgws_band=4, tail_height_m=18.5, approach_speed_kt=148, wake_category="H",
+                          length_m=63.7, fuselage_width_m=6.2, boarding_doors=1, holds=4, fuel_l_per_km=9.8),
+    "helicopter": dict(d_m=13.7, rd_m=11.0, ucw_m=2.2, length_m=13.0, fuselage_width_m=1.9, boarding_doors=2, perf_class_capable=True,
+                       perf_class=1, rtod_m=120.0, fuel_l_per_km=0.9),
+    "police-helicopter": dict(d_m=13.7, rd_m=11.0, ucw_m=2.2, length_m=13.0, fuselage_width_m=1.9, boarding_doors=2, perf_class_capable=True,
+                              perf_class=1, rtod_m=120.0, fuel_l_per_km=0.9),
+    "evtol-air-taxi": dict(d_m=12.0, rd_m=2.6, ucw_m=1.8, length_m=8.5, fuselage_width_m=1.7, boarding_doors=2, perf_class_capable=True,
+                           perf_class=1, rtod_m=40.0),
+    "floatplane": dict(code_letter="A", omgws_m=2.8, omgws_band=1, tail_height_m=2.7, approach_speed_kt=60, wake_category="L",
+                       length_m=10.3, fuselage_width_m=1.2, boarding_doors=1, holds=1, fuel_l_per_km=0.55,
+                       tod50_water_m=490.0, min_depth_m=1.2, max_wave_m=0.3, amphibian=False),
+    "hot-air-balloon": dict(length_m=25.0, fuselage_width_m=16.7, boarding_doors=1),
+    "airship": dict(code_letter="B", length_m=76.7, fuselage_width_m=21.8, tail_height_m=17.5, wake_category="L", boarding_doors=1),
+}
+
+
+def aircraft_toml(vid):
+    """The [vehicle_aircraft] table of an aircraft: its airport data keys, in the order of AIRCRAFT."""
+    if vid not in AIRCRAFT:
+        return []
+    lines = ["[vehicle_aircraft]"]
+    for key, value in AIRCRAFT[vid].items():
+        if isinstance(value, bool):
+            lines.append(f"{key} = {'true' if value else 'false'}")
+        elif isinstance(value, str):
+            lines.append(f"{key} = {quote(value)}")
+        elif isinstance(value, int):
+            lines.append(f"{key} = {value}")
+        else:
+            lines.append(f"{key} = {fnum(value)}")
+    return lines + [""]
+
+
+
+# =============================================================================
 # Writing
 # =============================================================================
 
@@ -1845,7 +1994,7 @@ ROLES = {
     "tram": "tram", "heritage-tram": "tram", "hill-tram": "tram", "heritage-streetcar": "tram", "metro-car": "metro", "commuter-train-car": "train", "high-speed-power-car": "train",
     "high-speed-coach": "train", "electric-locomotive": "locomotive", "container-wagon": "wagon",
     "tank-wagon": "wagon", "hopper-wagon": "wagon", "ro-pax-ferry": "ship", "container-feeder": "ship",
-    "fishing-trawler": "ship", "narrow-body-airliner": "aircraft", "regional-turboprop": "aircraft",
+    "fishing-trawler": "ship", "narrow-body-airliner": "aircraft", "regional-turboprop": "aircraft", "wide-body-airliner": "aircraft", "air-freighter": "aircraft", "floatplane": "aircraft",
     "helicopter": "aircraft", "hot-air-balloon": "aircraft",
     "evtol-air-taxi": "aircraft", "biarticulated-bus": "bus", "autonomous-shuttle": "bus", "robotaxi": "taxi",
     "oil-tanker": "ship", "lng-carrier": "ship", "river-tank-barge": "ship",
@@ -1883,7 +2032,7 @@ def vehicle_toml(v, lo, hi, parts=(), sections=(), regions=None, countries=None)
         f"passengers = {v['passengers']}",
         f"cargo_t = {num(v['cargo'])}",
         f"role = {quote(ROLES[LEFT_HAND.get(v['id'], v['id'])])}",
-    ] + spec_toml(v) + [""] + list(sections)
+    ] + spec_toml(v) + [""] + aircraft_toml(v["id"]) + list(sections)
     if parts:
         lines += ["[animation]", "parts = [" + ", ".join(quote(p) for p in parts) + "]", ""]
     return "\n".join(lines)

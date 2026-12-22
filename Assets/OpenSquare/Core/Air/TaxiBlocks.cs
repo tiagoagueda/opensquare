@@ -359,9 +359,10 @@ namespace OpenSquare.Core.Air
             var route = new TaxiRoute { Blocks = this, Outbound = outbound, FromA = a.FromA, Stand = a.Stand, Runway = a.Runway, Type = a.Type };
             route.Release = a.Type.Length * 0.5 + ClearanceM;
             Runway runway = Airfield.Runways[a.Runway];
+            int stand = Airfield.StandIndex(a.Stand);
             if (outbound)
             {
-                FlightPath push = FlightPlans.Pushback(Airfield, runway, a.FromA, a.Type, a.Stand);
+                FlightPath push = FlightPlans.Pushback(Airfield, runway, a.FromA, a.Type, stand);
                 if (push != null)
                 {
                     var swept = new List<TaxiClaim>();
@@ -369,7 +370,7 @@ namespace OpenSquare.Core.Air
                     foreach (TaxiClaim c in swept) route.PushBlocks.Add(c.Block);
                 }
 
-                FlightPath taxiOut = FlightPlans.TaxiOut(Airfield, runway, a.FromA, a.Type, a.Stand, BayLength(a.Runway));
+                FlightPath taxiOut = FlightPlans.TaxiOut(Airfield, runway, a.FromA, a.Type, stand, BayLength(a.Runway), a.Runway);
                 Claim(taxiOut, a.Type, -1, route.Claims, out _);
                 route.OutLength = taxiOut.Length;
                 route.Spacing = BaySpacing(a.Runway);
@@ -382,7 +383,7 @@ namespace OpenSquare.Core.Air
             }
             else
             {
-                FlightPath taxi = FlightPlans.TaxiIn(Airfield, runway, a.FromA, a.Type, a.Stand);
+                FlightPath taxi = FlightPlans.TaxiIn(Airfield, runway, a.FromA, a.Type, stand, a.Runway);
                 Claim(taxi, a.Type, a.Runway, route.Claims, out double clear);
                 double first = route.Claims.Count > 0 ? route.Claims[0].From : taxi.Length;
                 // It waits clear of the runway, and short of the first block it will claim.

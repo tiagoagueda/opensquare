@@ -348,12 +348,14 @@ namespace OpenSquare.UI
             MallConsoleCommands.Register();
             FunicularConsoleCommands.Register();
             AirportConsoleCommands.Register();
+            AtcConsoleCommands.Register();
             FlightConsoleCommands.Register(); // planes (#220)
             CableCarConsoleCommands.Register();
             FerryConsoleCommands.Register(); // ferry lines (#215)
             MonorailConsoleCommands.Register(); // monorails (#199)
             AirTourConsoleCommands.Register(); // balloons and airships (#222)
             HeliConsoleCommands.Register(); // helicopter shuttles (#425)
+            SeaplaneConsoleCommands.Register(); // seaplane bases and lines (#1424)
             ShuttleConsoleCommands.Register(); // car shuttles (#1197)
             RobotaxiConsoleCommands.Register(); // robotaxi service areas (#423)
             StreetLiftConsoleCommands.Register();
