@@ -2310,6 +2310,51 @@ verdict under the pointer, prices by level, resizes, handles, the swept deck)
 and `StationToolCommandTests` (Unity: the charge, the editor, overlaps, the
 undo of a draw and of a reshape, an old station's platform).
 
+## Old stations and imported ones as platforms (#1396)
+
+Every pre-modelled rail station (the 160, 240 and 400 m surface stations and
+the underground ones) has **legacy platforms**, so lines, stopping and walking
+have one code path (A4, E5). `LegacyStations` (`Simulation/Stations`, with the
+Unity-free `Core/Transit/Platforms/LegacyPlatforms.cs`) gives each one a
+`Station` that stands for its facility and platforms worked out from today's
+geometry:
+
+- a **surface** station's are the same 20 m sections the building lays
+  (`StationPlatforms`: beside the track that runs past its front, and the twin
+  across the line where the same track serves it), joined into one platform for
+  each unbroken stretch of one track and side; a section with no track beside
+  it breaks the platform in two or is not there;
+- an **underground** station's are the box's two sides, as long as the type's
+  platform, centred on it, 6 m wide at the box's 1,000 mm; its stair heads
+  become `StreetEntranceStairs` parts of the station, below the street, linked
+  to its platforms (so walking can use them).
+
+They are marked legacy and exempt and have no cost; lines pass no height for
+them, so **an old station keeps today's step-free result** (X18) until the
+player converts it. They are not reshaped, and not drawn by `PlatformView`: the
+building still draws its own sections. The track under them stays free to
+change, as it always was (`PlatformGuard.Guarded` leaves them out: no refusal
+to remove, split or rebuild track, no refusal of a faster train; their
+sections go when their track does). The game works them out when a game opens,
+or when track is laid or a station placed (`LegacyStationSystem`, once for each
+road or facility change, for stations that have none); a station already made
+is never made again, so lines keep their platforms. Removing the station takes
+its platforms, entrances and station with it. They are saved as any platform.
+
+**Import** (E4): a rail stop of an imported line is a station placed beside the
+nearest track (underground where it runs in a tunnel), and its platforms are
+exempt ones of the line's first train's length (the type's, where that is
+shorter), beside the track as the old station lays them. The real outline of
+OpenStreetMap's platform (#1320) still only gives the stop its side; drawing the
+platform on it is later work.
+
+**Convert to preset** (A4, X3): the pre-modelled building stays until the player
+converts it, free, and its value becomes the sum of its parts. Which preset
+replaces which old type comes with the presets (#1381, `LegacyConversions`);
+until one is registered for a type the action is hidden, and `platform convert`
+says so. `platform list` lists every station with its platforms, the legacy
+ones marked.
+
 ## Lines at drawn platforms (#1392)
 
 A line's call still names a station: a drawn station, or an old station's
