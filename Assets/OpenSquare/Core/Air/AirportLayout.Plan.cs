@@ -49,7 +49,7 @@ namespace OpenSquare.Core.Air
 
             // The side: where the terminal stands, else the stands, else the right.
             (float x, float z)? anchor = null;
-            AirportPart terminal = plan.First(AirportPartKind.Terminal);
+            AirportPart terminal = AirportTerminals.MainBuilding(plan);   // the old single terminal, or a processor hall (#1416)
             if (terminal != null) anchor = terminal.At;
             else
             {
@@ -74,6 +74,7 @@ namespace OpenSquare.Core.Air
             MakeSpine(runway);
 
             BuildPlanPieces(runwayPart, code, Open);
+            BuildTerminalPieces(Open);
             BuildPlanStands(Open);
 
             // Where the terminal and its forecourt are, for the road check and the air routes.
@@ -369,6 +370,8 @@ namespace OpenSquare.Core.Air
             foreach (AirportPart p in Plan.Parts)
             {
                 float margin;
+                // Landside parts stand by the city's roads, outside the fence; their ground is checked on its own (#1416).
+                if (AirportTerminals.IsLandside(p.Kind)) continue;
                 switch (p.Kind)
                 {
                     case AirportPartKind.Runway:
@@ -398,6 +401,10 @@ namespace OpenSquare.Core.Air
                     case AirportPartKind.Apron:
                     case AirportPartKind.HydrantLine:
                         margin = 0f;
+                        break;
+                    case AirportPartKind.Pier:
+                    case AirportPartKind.Connector:
+                        margin = AirportTerminals.PierWidth(p) * 0.5f;
                         break;
                     default:
                     {

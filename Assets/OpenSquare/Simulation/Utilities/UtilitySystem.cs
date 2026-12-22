@@ -57,6 +57,9 @@ namespace OpenSquare.Simulation.Utilities
         /// <summary>Rating of a medium-voltage cable (15 kV), which 150 kW chargers need.</summary>
         const ushort MediumVoltageRating = 150;
 
+        /// <summary>How far from an airport's main terminal building its load looks for a line, metres (issue #1416: the terminal, its piers and support buildings take it as one).</summary>
+        const float AirportPowerReach = 400f;
+
         /// <summary>How far past the road's middle a charger looks for a cable, metres (beyond half the road's length).</summary>
         const float ChargerReach = 20f;
 
@@ -891,6 +894,13 @@ namespace OpenSquare.Simulation.Utilities
             {
                 int shareNode = power.Attach(at, ChargerReach, e => e.Rating == ServiceRating);
                 if (shareNode >= 0) power.Graph.AddConsumer(shareNode, math.max(1, watts), priority: 0, tag: tag);
+            }
+
+            // Airports' terminals and support buildings (#1416, decision AT6): one load each, on medium voltage or below near the main building.
+            foreach ((float x, float z, long watts, int tag) in OpenSquare.Core.Air.AirportTerminals.GridLoads(OpenSquare.Simulation.Transport.AirportSystem.Of(World)?.Book))
+            {
+                int airportNode = power.Attach(new float3(x, 0f, z), AirportPowerReach, e => e.Rating <= PlantMaxRating);
+                if (airportNode >= 0) power.Graph.AddConsumer(airportNode, math.max(1L, watts), priority: 2, tag: tag);
             }
 
             // Street lamps (#435): in the dark, each lit road draws its lamps from the low-voltage cable under it.

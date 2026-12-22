@@ -35,8 +35,8 @@ namespace OpenSquare.Core.Air
             AirportPartKind.BowserBay => Pack + "bowser-bay",
             AirportPartKind.Hangar => Pack + "hangar",
             AirportPartKind.Windsock => part != null && part.Value > 0 ? AtcParts.LitWindsockAsset : Pack + "windsock",
-            // The air traffic control parts (issue #1418) have their models; the heliport parts (#1423) none of their own yet: the view draws a plain slab or skips them.
-            _ => part != null && AtcParts.Is(kind) ? AtcParts.DefaultAsset(part) : string.Empty,
+            // The terminal parts (#1416) and air traffic control parts (#1418) have their models; the heliport parts (#1423) none of their own yet: the view draws a plain slab or skips them.
+            _ => part != null && AirportTerminals.IsTerminalKind(kind) ? AirportTerminals.DefaultAsset(part) : part != null && AtcParts.Is(kind) ? AtcParts.DefaultAsset(part) : string.Empty,
         };
 
         /// <summary>A tower up to this tall, metres, is drawn as the small tower (27 m), a fire station up to this category as the two-bay one (#1425's models).</summary>
@@ -49,7 +49,7 @@ namespace OpenSquare.Core.Air
             AirportPartKind.FireStation => p.Value > 0 && p.Value <= SmallFireCategory ? (26f, 28f) : (48f, 34f),
             AirportPartKind.FuelFarm => (95f, 40f),
             AirportPartKind.BowserBay => (26f, 12f),
-            _ => DefaultSize(p),
+            _ => AirportTerminals.IsTerminalKind(p.Kind) ? AirportTerminals.ModelSize(p) : DefaultSize(p),
         };
 
         /// <summary>A building part's footprint when it gives none, metres (across its front, deep): the models' sizes.</summary>
@@ -64,7 +64,7 @@ namespace OpenSquare.Core.Air
             AirportPartKind.FuelFarm => AirportFuel.FarmSize(p),
             AirportPartKind.BowserBay => (26f, 12f),
             AirportPartKind.FuelRack => (14f, 22f),
-            _ => AtcParts.Is(p.Kind) ? AtcParts.Size(p) : HeliportCatalog.Size(p),   // issue #1418, #1423
+            _ => AirportTerminals.IsTerminalKind(p.Kind) ? AirportTerminals.DefaultSize(p) : AtcParts.Is(p.Kind) ? AtcParts.Size(p) : HeliportCatalog.Size(p),   // #1416, #1418, #1423
         };
 
         /// <summary>
@@ -90,7 +90,7 @@ namespace OpenSquare.Core.Air
                     (float x, float z) = Size(part);
                     return (x, z, piece.Kind == AirportPieceKind.FuelFarm ? 12f : piece.Kind == AirportPieceKind.BowserBay ? 3f : 0.1f);
                 }
-                default: return (0f, 0f, 0f);
+                default: return AirportTerminals.SlabOf(piece, part);
             }
         }
 
@@ -194,7 +194,7 @@ namespace OpenSquare.Core.Air
                 case AirportPartKind.FuelRack:
                     return AirportFuel.PriceCents(p);
                 default:
-                    return AtcParts.Is(p.Kind) ? AtcParts.PriceCents(p) : HeliportCatalog.PriceCents(p);   // issue #1418, #1423
+                    return AirportTerminals.IsTerminalKind(p.Kind) ? AirportTerminals.PriceCents(p) : AtcParts.Is(p.Kind) ? AtcParts.PriceCents(p) : HeliportCatalog.PriceCents(p);   // #1416, #1418, #1423
             }
         }
 
@@ -231,7 +231,7 @@ namespace OpenSquare.Core.Air
                 case AirportPartKind.Windsock: return 3;
                 case AirportPartKind.FuelPipeline:
                 case AirportPartKind.FuelRack: return AirportFuel.BuildDays(p);
-                default: return AtcParts.Is(p.Kind) ? AtcParts.BuildDays(p) : HeliportCatalog.IsHeliKind(p.Kind) ? HeliportCatalog.BuildDays(p) : 30;   // issue #1418, #1423
+                default: return AirportTerminals.IsTerminalKind(p.Kind) ? AirportTerminals.BuildDays(p) : AtcParts.Is(p.Kind) ? AtcParts.BuildDays(p) : HeliportCatalog.IsHeliKind(p.Kind) ? HeliportCatalog.BuildDays(p) : 30;
             }
         }
 
@@ -240,7 +240,7 @@ namespace OpenSquare.Core.Air
             p.Kind == AirportPartKind.FuelFarm || p.Kind == AirportPartKind.HydrantLine || p.Kind == AirportPartKind.BowserBay ||
             p.Kind == AirportPartKind.FuelPipeline || p.Kind == AirportPartKind.FuelRack ||
             (p.Kind == AirportPartKind.Stand && (p.Stand == StandKind.Contact || p.Stand == StandKind.Mars || p.Has(AirportPart.Hydrant))) ||
-            AtcParts.Mechanical(p);
+            AirportTerminals.Mechanical(p) || AtcParts.Mechanical(p);
 
         /// <summary>A part's yearly upkeep, cents: its price (or what it would cost, for a converted one) by the rules' rate.</summary>
         public static long UpkeepCentsPerYear(AirportPart p, AerodromeRules rules = null)
@@ -286,7 +286,8 @@ namespace OpenSquare.Core.Air
                 case AirportPartKind.FuelPipeline:
                 case AirportPartKind.FuelRack: Add(AirportEmployer.Fuel, AirportFuel.Posts(p)); break;
                 default:
-                    if (AtcParts.Is(p.Kind)) AtcParts.AddPosts(p, into);   // issue #1418
+                    if (AirportTerminals.IsTerminalKind(p.Kind)) AirportTerminals.AddPosts(p, into);
+                    else if (AtcParts.Is(p.Kind)) AtcParts.AddPosts(p, into);   // issue #1418
                     else HeliportCatalog.AddPosts(p, into);
                     break;
             }

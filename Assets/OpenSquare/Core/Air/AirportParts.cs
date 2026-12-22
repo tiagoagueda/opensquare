@@ -57,6 +57,61 @@ namespace OpenSquare.Core.Air
         /// <summary>A windsock: one point; <see cref="AirportPart.Value"/> 1 for a lit one on a mast (needed at night, #1418).</summary>
         Windsock = 12,
 
+        // ---- Terminals from parts (issue #1416; docs/AVIATION.md "Terminals"; AirportTerminals.cs).
+        // Their own block of values, 40 to 59, so the other airport issues' kinds never clash with them.
+
+        /// <summary>The processor hall: one point and a facing (its airside front), a footprint snapped to 18 × 36 m bays (decision AC15); its levels (<see cref="AirportPart.Value"/>, 1 to 3); <see cref="AirportPart.International"/>.</summary>
+        ProcessorHall = 40,
+
+        /// <summary>Check-in desks (<see cref="AirportPart.Count"/>), a module of the hall whose footprint holds its point (decision AT1).</summary>
+        CheckIn = 41,
+
+        /// <summary>Bag drops (<see cref="AirportPart.Count"/>), a module of the hall.</summary>
+        BagDrop = 42,
+
+        /// <summary>Security lanes (<see cref="AirportPart.Count"/>), a module of the hall.</summary>
+        Security = 43,
+
+        /// <summary>Passport and customs desks (<see cref="AirportPart.Count"/>), a module of the hall (decision AT2).</summary>
+        Passport = 44,
+
+        /// <summary>Baggage reclaim belts (<see cref="AirportPart.Count"/>); letter D and up: wide-body belts.</summary>
+        Reclaim = 45,
+
+        /// <summary>Shops and food (<see cref="AirportPart.Count"/>: m² of floor), a module of a hall or satellite (decision AT3).</summary>
+        Retail = 46,
+
+        /// <summary>A pier: its centre line from the hall (or a satellite) out, its width (<see cref="AirportPart.WidthM"/>), the letter of its gates.</summary>
+        Pier = 47,
+
+        /// <summary>A satellite: one point and a facing, a footprint; levels (<see cref="AirportPart.Value"/>). Joined to the hall by a connector or a pier.</summary>
+        Satellite = 48,
+
+        /// <summary>A connector between terminal buildings: its centre line; <see cref="AirportPart.PeopleMover"/>, <see cref="AirportPart.Tunnel"/>.</summary>
+        Connector = 49,
+
+        /// <summary>A gate lounge: one point (on a hall's, pier's or satellite's face) and its facing; the letter of the aircraft it boards. Contact stands attach to the nearest within the bridges' reach.</summary>
+        GateLounge = 50,
+
+        /// <summary>A bus gate: a lounge at apron level whose passengers ride to remote stands.</summary>
+        BusGate = 51,
+
+        /// <summary>The kerb at the terminal's forecourt: its line (decision AT4).</summary>
+        Kerb = 52,
+
+        /// <summary>A car park: one point and a facing, a footprint; its spaces (<see cref="AirportPart.Count"/>) and levels (<see cref="AirportPart.Value"/>; 1 a surface car park). Parking fees (decision AT4).</summary>
+        CarPark = 53,
+
+        /// <summary>The rail or metro hub: one point and a footprint under or beside the hall; a station in it is a terminal entrance (the modular-hub seam, #1367).</summary>
+        RailHub = 54,
+
+        /// <summary>Support buildings (decision AT6): one point and a facing, a footprint; jobs, upkeep and grid load. A hotel's rooms are its <see cref="AirportPart.Count"/>.</summary>
+        Catering = 55,
+        MaintenanceBase = 56,
+        Hotel = 57,
+        Utilities = 58,
+        GaTerminal = 59,
+
         // Each lane takes its own block of values (the numbers are saved): fuel (issue #1420) from 60.
 
         /// <summary>
@@ -152,6 +207,13 @@ namespace OpenSquare.Core.Air
         Vor = 132,
     }
 
+    /// <summary>Which values of <see cref="AirportPartKind"/> are parts (the commands refuse the rest).</summary>
+    public static class AirportPartKinds
+    {
+        /// <summary>Whether <paramref name="kind"/> is a defined part kind: every lane's block (#1415 0 to 12, terminals #1416 40 to 59, fuel #1420 60 on, seaplanes #1424 100 on, heliports #1423 200 on).</summary>
+        public static bool IsKnown(int kind) => kind >= 0 && kind <= byte.MaxValue && Enum.IsDefined(typeof(AirportPartKind), (byte)kind);
+    }
+
     /// <summary>The kinds of stand (decision AR6). Part of the save format (by value).</summary>
     public enum StandKind : byte
     {
@@ -188,6 +250,12 @@ namespace OpenSquare.Core.Air
 
         /// <summary>The fuel supplier.</summary>
         Fuel = 5,
+
+        /// <summary>A firm on airport land (issue #1416): the flight caterer, the maintenance firm, the hotel, a general-aviation operator. Never the city's wages.</summary>
+        Tenant = 6,
+
+        /// <summary>The state's border and customs officers at the passport desks (issue #1416, decision AT2). Never the city's wages.</summary>
+        Border = 7,
     }
 
     /// <summary>Who runs the airport (decision AC6). Part of the save format (by value).</summary>
@@ -212,6 +280,8 @@ namespace OpenSquare.Core.Air
         /// <summary>Flags (<see cref="Flags"/>).</summary>
         public const byte RapidExit = 1, Hydrant = 2, LegacySize = 4, PrecisionA = 8, PrecisionB = 16, InstrumentA = 32, InstrumentB = 64;
 
+        /// <summary>Flags of the terminal parts (issue #1416), each its own kind's: a hall that takes international flights (decision AT2); a connector that is a people mover, or runs in a tunnel.</summary>
+        public const byte International = 1, PeopleMover = 1, Tunnel = 2;
         /// <summary>A fuel farm's bund, sized at the rules' share of its largest tank (issue #1420): a farm without it is refused.</summary>
         public const byte Bunded = 128;
 

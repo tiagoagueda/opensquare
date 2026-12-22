@@ -246,8 +246,8 @@ namespace OpenSquare.Tests
         public void CapacityIsCappedByTheTierAndItsStaff()
         {
             Airport regional = Preset("regional");
-            AirportCapacity full = AirportReview.Capacity(regional.Layout, long.MinValue, null, null, 1);
-            AirportCapacity empty = AirportReview.Capacity(regional.Layout, long.MinValue, null, null, 0);
+            AirportCapacity full = AirportReview.Capacity(regional.Layout, long.MinValue, null, null, atcStaffing: 1);
+            AirportCapacity empty = AirportReview.Capacity(regional.Layout, long.MinValue, null, null, atcStaffing: 0);
             Assert.Greater(full.RunwayMovementsPerHour, empty.RunwayMovementsPerHour);
             Assert.AreEqual(AerodromeRules.Current.Atc.AfisMovements, empty.RunwayMovementsPerHour, "an unstaffed tower: the AFIS rate");
         }

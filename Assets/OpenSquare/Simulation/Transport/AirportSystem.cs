@@ -22,7 +22,7 @@ namespace OpenSquare.Simulation.Transport
     /// world's <see cref="AirportBook"/>. Called by the commands, so edits
     /// replay the same.
     /// </summary>
-    public static class AirportEditor
+    public static partial class AirportEditor
     {
         /// <summary>The terminal's forecourt needs a road within this many metres.</summary>
         public const float ForecourtReachM = 80f;
@@ -183,7 +183,8 @@ namespace OpenSquare.Simulation.Transport
             // Air traffic control (#1418): a new airport's final approach crossing another airport's too low (one already built keeps its runway).
             if (self == null && AirportAirspace.Refusal(em, layout, null) is string airspace) return airspace;
 
-            if (TransportEditor.OverlapsRoad(em, footprint))
+            // Tunnels may pass under it: the railway to a station under the hall (issue #1416), a road under the runway.
+            if (OverlapsSurfaceRoad(em, footprint))
             {
                 return Translations.Mark("A road or railway runs through it.");
             }
@@ -201,6 +202,8 @@ namespace OpenSquare.Simulation.Transport
             foreach ((Entity _, TransportFacility f) in TransportEditor.Facilities(em))
             {
                 Core.Transport.TransportFacilityType ft = Core.Transport.TransportCatalog.Type(f.Type.ToString());
+                // A station in the hall or its rail hub is the terminal's own (issue #1416).
+                if (ft != null && ft.Kind == Core.Transport.TransportFacilityKind.RailStation && InTerminal(layout.Plan, f.Position.xz)) continue;
                 if (ft != null && Rect2.Overlap(footprint, f.Footprint(ft)))
                 {
                     return Translations.Mark("Something else stands here.");
@@ -214,13 +217,14 @@ namespace OpenSquare.Simulation.Transport
 
             (float fx, float fz) = layout.Forecourt;
             float fy = MapSession.HasMap ? MapSession.GroundHeight(fx, fz) : 0f;
-            bool terminal = layout.Plan == null || layout.Plan.Count(AirportPartKind.Terminal) > 0;
+            bool terminal = layout.Plan == null || AirportTerminals.MainBuilding(layout.Plan) != null;
             if (terminal && RoadNetworkEditor.FindSegment(em, new float3(fx, fy, fz), ForecourtReachM, out _, TrackNetwork.Road) == Entity.Null)
             {
                 return Translations.Mark("The terminal's forecourt, on the side away from the runway, needs a road.");
             }
 
-            return null;
+            // The kerb, car parks and the rest of the landside, outside the fence (issue #1416).
+            return CheckLandside(em, layout);
         }
 
         /// <summary>
@@ -419,6 +423,8 @@ namespace OpenSquare.Simulation.Transport
                 return 0;
             }
 
+            part = part.Clone();
+            AirportTerminals.Snap(part);   // a hall or satellite on whole bays (decision AC15)
             reason = CheckPart(em, a, part, editor);
             if (reason != null)
             {
@@ -441,6 +447,7 @@ namespace OpenSquare.Simulation.Transport
             if (part.Kind == AirportPartKind.Runway && SurveyRunwayPart(part) is string ground) return ground;
             AirportPlan trial = a.Plan.Clone();
             AirportPart added = trial.Add(part.Clone());
+            AirportTerminals.Snap(added);
             var layout = new AirportLayout(a.Type, a.Runway, trial);
             foreach (AirportFinding f in AirportReview.Check(layout))
             {
@@ -584,6 +591,7 @@ namespace OpenSquare.Simulation.Transport
         {
             // Airports open when their construction time is over (#570).
             if (SystemAPI.TryGetSingleton(out SimClock clock)) Book.Advance(clock.DayNumber);
+            RefreshAccess(SystemAPI.TryGetSingleton(out SimClock today) ? today.DayNumber : long.MinValue);   // the stations at each terminal (#1416)
             ReportSites();
             EconomyWorld economy = EconomySession.Current;
             // Air traffic control (#1418): the survey, the staffing and the flights' gate.

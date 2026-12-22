@@ -185,6 +185,9 @@ namespace OpenSquare.Core.Air
         public int PassengersPerHour;
         public AirportLimit Limit;
 
+        /// <summary>A terminal of parts' capacity chain (issue #1416): each processor's passengers, the bottleneck among them; null for an old airport or one with no processor hall.</summary>
+        public TerminalChain Chain;
+
         /// <summary>Movements an hour at that (the passengers over the flights' loads, at most the runway's and the stands').</summary>
         public int MovementsPerHour;
 

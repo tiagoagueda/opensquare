@@ -140,9 +140,16 @@ namespace OpenSquare.Core.Air
             return n;
         }
 
+        /// <summary>
+        /// What serves its terminal from the city's network (issue #1416, decision
+        /// AT4): the stations in its hall or rail hub, the bus stops by its kerb. Set
+        /// by the simulation (<c>AirportSystem</c>) from what is built; not saved.
+        /// </summary>
+        public TerminalAccess Access;
+
         /// <summary>What it handles: an old airport's from its type, runway and the aerodrome's elevation; one of parts from its parts (<see cref="AirportReview.Capacity"/>).</summary>
         public AirportCapacity Capacity => Plan != null
-            ? AirportReview.Capacity(Layout, Today, null, null, AtcStaffing)
+            ? AirportReview.Capacity(Layout, Today, null, null, Access, AtcStaffing)
             : Airports.Capacity(Type, (int)Math.Round(Runway.LengthM), Runway.Elevation);
 
         /// <summary>
@@ -255,7 +262,7 @@ namespace OpenSquare.Core.Air
                 AirportPart stand = parts.Find(s => s.Id == standId);
                 if (stand != null)
                 {
-                    here.Stand = stand.Stand;
+                    here.Stand = AirportTerminals.BoardsAs(plan, stand, day);   // by bus when its bridges reach no gate (#1416)
                     here.Bridges = stand.Bridges;
                     here.Fuel = supply[stand.Id];
                 }
@@ -531,6 +538,10 @@ namespace OpenSquare.Core.Air
         /// <summary>A concession's fee (decision AC4): the share of the charges the operator pays the city (<see cref="AerodromeRules.ConcessionFeeBp"/>).</summary>
         public const string ConcessionLine = "tariff:airport_concession";
 
+        /// <summary>The shops' takings and the parking fees at an airport with a terminal of parts (issue #1416, decisions AT3, AT4).</summary>
+        public const string RetailLine = "tariff:airport_retail";
+        public const string ParkingLine = "tariff:airport_parking";
+
         /// <summary>Jet fuel and avgas sold into planes at the city's airports (issue #1420 version 1), and what the city paid for it.</summary>
         public const string FuelSaleLine = "tariff:airport_fuel";
         public const string FuelPurchaseLine = "airport_fuel";
@@ -555,16 +566,19 @@ namespace OpenSquare.Core.Air
             if (airport == null) return;
             int seats = Airports.AircraftOfLength(plane.Type.Length)?.Seats ?? 0;
             (long landing, long passengers) = Airports.LandingCharges(airport.Type, seats);
+            (long retail, long parking) = Takings(airport, seats);
             if (airport.Plan != null && airport.Plan.Ownership == AirportOwnership.Concession)
             {
-                // The operator keeps the charges and pays the city its fee on them.
-                budget.Receive(ConcessionLine, (landing + passengers) * AerodromeRules.Current.ConcessionFeeBp / 10_000);
+                // The operator keeps the charges (and the shops' and car parks' takings) and pays the city its fee on them.
+                budget.Receive(ConcessionLine, (landing + passengers + retail + parking) * AerodromeRules.Current.ConcessionFeeBp / 10_000);
             }
             else
             {
                 budget.Receive(LandingLine, landing);
                 budget.Receive(PassengerLine, passengers);
                 BookAtc(airport, budget);
+                if (retail > 0) budget.Receive(RetailLine, retail);
+                if (parking > 0) budget.Receive(ParkingLine, parking);
             }
 
             BookFuel(airport, budget, plane.Type);
@@ -588,6 +602,19 @@ namespace OpenSquare.Core.Air
             long fee = AerodromeRules.Current.Atc.AnspFeeCentsPerLanding;
             if (fee > 0) budget?.Pay(AtcLine, fee);
             return fee;
+        }
+
+        /// <summary>
+        /// What the passengers leaving on a landed plane of <paramref name="seats"/>
+        /// (at the load factor) bring in the shops and car parks of an airport with a
+        /// terminal of parts (issue #1416, <see cref="AirportTerminals.EarningsPerDeparting"/>), cents.
+        /// </summary>
+        public static (long retail, long parking) Takings(Airport airport, int seats)
+        {
+            if (airport?.Plan == null || !AirportTerminals.HasHall(airport.Plan) || seats <= 0) return (0, 0);
+            int leaving = seats * Airports.LoadFactorPct / 100;
+            (long retail, long parking) each = AirportTerminals.EarningsPerDeparting(airport.Plan, airport.Today, airport.Capacity);
+            return (each.retail * leaving, each.parking * leaving);
         }
 
         /// <summary>
@@ -657,11 +684,11 @@ namespace OpenSquare.Core.Air
             }
 
             int city = 0, other = 0;
-            for (AirportEmployer e = AirportEmployer.Operator; e <= AirportEmployer.Fuel; e++)
+            foreach (KeyValuePair<AirportEmployer, int> kv in by)
             {
-                if (!by.TryGetValue(e, out int n)) continue;
-                if (AirportPartCatalog.CityPays(e, a.Plan)) city += n;
-                else other += n;
+                // Sums only, so the dictionary's order does not matter.
+                if (AirportPartCatalog.CityPays(kv.Key, a.Plan)) city += kv.Value;
+                else other += kv.Value;
             }
 
             return (city, other);

@@ -240,7 +240,7 @@ namespace OpenSquare.Core.Air
                 case "upkeep_building_bp": UpkeepBuildingBp = (int)Num(key, value, 0, 10_000); break;
                 case "upkeep_mechanical_bp": UpkeepMechanicalBp = (int)Num(key, value, 0, 10_000); break;
                 default:
-                    // A lane's own sub-table (aerodrome_rules.fuel, issue #1420) arrives as "fuel.<field>".
+                    // The lanes' own sub-tables, their fields as "<table>.<field>": aerodrome_rules.fuel (issue #1420), aerodrome_rules.terminals (#1416).
                     if (key.StartsWith("fuel.", StringComparison.Ordinal))
                     {
                         ApplyFuel(key.Substring(5), value);
@@ -254,7 +254,8 @@ namespace OpenSquare.Core.Air
                         break;
                     }
 
-                    throw new FormatException($"aerodrome_rules has no field '{key}' (one of: {string.Join(", ", Keys)}, or fuel.<field>: {string.Join(", ", FuelKeys)}, or atc.<field>)");
+                    if (ApplyTerminals(key, value)) break;
+                    throw new FormatException($"aerodrome_rules has no field '{key}' (one of: {string.Join(", ", Keys)}, or fuel.<field>: {string.Join(", ", FuelKeys)}, or {string.Join(", ", TerminalKeys)}, or atc.<field>)");
             }
         }
 

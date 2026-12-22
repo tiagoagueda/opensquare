@@ -64,6 +64,15 @@ namespace OpenSquare.Core.Air
         /// <summary>Air traffic control and navigation aids (issue #1418): the approach kit (<see cref="AtcParts.AddKit"/>), a surveillance radar with ADS-B/MLAT, an AFIS unit where it has no tower.</summary>
         public AtcKitLevel Navaids;
         public bool Radar, Afis;
+        /// <summary>
+        /// The terminal of parts (issue #1416): whether its hall takes international
+        /// flights (passport control, decision AT2); a rail hub under the hall; the car
+        /// park's spaces (0: sized to the terminal's passengers). The hall, its
+        /// processors, the gates, the kerb and the car park are sized from
+        /// <see cref="TerminalPassengersPerHour"/>.
+        /// </summary>
+        public bool International, RailHub;
+        public int CarParkSpaces;
         // ---- Seaplane bases (kind = "seaplane-base", #1424): see SeaplanePresets. The lane's range is min_runway_m, max_runway_m and default_runway_m.
 
         /// <summary>The aircraft it is designed for, as &lt;package id&gt;/&lt;asset id&gt;.</summary>
@@ -107,7 +116,7 @@ namespace OpenSquare.Core.Air
     /// terminal behind them; the tower and the fire station at the apron's
     /// ends; the fuel, de-icing pad and hangar beyond.
     /// </summary>
-    public static class AirportPresets
+    public static partial class AirportPresets
     {
         /// <summary>The airport presets in play, in catalogue order (what the airport tool offers).</summary>
         public static IReadOnlyList<AirportPreset> All => OfKind(AirportPresetKind.Airport);
@@ -183,6 +192,8 @@ namespace OpenSquare.Core.Air
             if (p.Navaids != AtcKitLevel.None && p.Approach == ApproachKind.Visual) problems.Add("'navaids' needs an instrument runway ('approach' non-precision or precision)");
             if (p.Navaids >= AtcKitLevel.Cat1 && p.Approach != ApproachKind.Precision) problems.Add("'navaids' cat1 and up needs 'approach' precision");
             if (p.Afis && p.TowerM > 0) problems.Add("'afis' is for an airport without a tower ('tower_m' 0)");
+            if (p.CarParkSpaces < 0 || p.CarParkSpaces > 100_000) problems.Add("'car_park_spaces' is 0 to 100000");
+            if ((p.International || p.RailHub || p.CarParkSpaces > 0) && p.TerminalPassengersPerHour <= 0) problems.Add("'international', 'rail_hub' and 'car_park_spaces' need a terminal (terminal_passengers_per_hour)");
             if (p.FuelTankers < 0 || p.FuelTankers > 100) problems.Add("'fuel_tankers' is 0 to 100");
             if ((p.FuelTankers > 0 || p.FuelPipeline) && p.FuelFarmM3 <= 0) problems.Add("'fuel_tankers' and 'fuel_pipeline' bring fuel to a farm: set 'fuel_farm_m3'");
         }
@@ -286,13 +297,12 @@ namespace OpenSquare.Core.Air
             if (rowDepth <= 0f) rowDepth = AerodromeCode.StandDepth(preset.ContactLetter);
 
             (float w, float d) terminal = (0f, 0f);
+            TerminalPlan hall = default;
             if (preset.TerminalPassengersPerHour > 0)
             {
-                // A terminal of about 25 m² a busy-hour passenger [E], as wide as the contact stands' row where it has one.
-                double area = Math.Max(800, preset.TerminalPassengersPerHour * 25.0);
-                float depth = preset.TerminalPassengersPerHour > 800 ? 75f : (float)Math.Max(20, Math.Min(42, Math.Sqrt(area / 2)));
-                float width = Math.Max(rowWidth, (float)(area / depth / (preset.TerminalPassengersPerHour > 800 ? 2 : 1)));
-                terminal = (width, depth);
+                // The processor hall (issue #1416), sized for the terminal's passengers and as wide as the contact stands' row.
+                hall = PlanHall(preset, rowWidth);
+                terminal = (hall.Width, hall.Depth);
             }
 
             var standAt = new List<(float along, (StandKind kind, CodeLetter letter) k)>();
@@ -349,9 +359,9 @@ namespace OpenSquare.Core.Air
             float apronHalf = Math.Max(Math.Abs(left), Math.Abs(right));
             if (preset.TerminalPassengersPerHour > 0)
             {
-                var t = new AirportPart { Kind = AirportPartKind.Terminal, Value = preset.TerminalPassengersPerHour, HeadingDeg = facing, SizeX = terminal.w, SizeZ = terminal.d };
-                t.Points.Add(P(0f, behind + 5f + terminal.d * 0.5f));
-                Add(t);
+                var stands = new List<(float along, AirportPart stand)>();
+                for (int i = 0; i < standParts.Count; i++) stands.Add((standAt[i].along, standParts[i]));
+                LayOutTerminal(preset, hall, stands, behind + 5f, facing, P, Add);
             }
 
             AirportPart Building(AirportPartKind kind, float along, float acrossM, Action<AirportPart> fill = null)

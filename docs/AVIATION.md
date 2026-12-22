@@ -252,6 +252,11 @@ price and opening day.
 The control and navigation parts (issue #1418) are in "Air traffic control"
 below.
 
+The terminal's own parts (processor hall, processors, piers, satellites,
+connectors, gates, kerb, car parks, rail hub, support buildings) are listed
+under "Terminals" below. An airport built before them keeps its single
+Terminal part, which still counts as before.
+
 Each part opens its build days (at the game's construction speed) after it
 is ordered; until then it is drawn as a site and does nothing. A stand
 still being built keeps its number, so the planes keep theirs, and takes no
@@ -316,6 +321,8 @@ by its id; the keys are `AirportPreset`'s fields in snake_case:
 | `de_icing_pad`, `hangar` | true or false |
 | `navaids` | the approach kit (issue #1418): `none` (the default), `rnav`, `cat1`, `cat2`, `cat3` ("Air traffic control" below); `rnav` needs an instrument runway, `cat1` and up a precision one |
 | `radar`, `afis` | a surveillance radar and ADS-B/MLAT; an AFIS unit where there is no tower (true or false) |
+| `international`, `rail_hub` | true or false: the hall takes international flights (passport control), and a rail hub is laid out under it (#1416) |
+| `car_park_spaces` | the car park's spaces; 0 or left out: sized for the busy hour |
 
 A preset is refused, and left out, when a key is not one of these (a part
 the format does not know) or it breaks the code's rules
@@ -383,7 +390,9 @@ Then, as before, the least of three passengers an hour, and `Limit` names it:
   of staff lower (`Tower`; "Air traffic control" below) [E, after FAA AC 150/5060-5];
 - **stands**: each open stand that takes the aircraft turns it round in its
   own turnaround time (below), 120 / minutes movements an hour each;
-- **terminal**: the open terminals' busy-hour passengers.
+- **terminal**: the open terminals' busy-hour passengers: an old Terminal
+  part's figure, plus the capacity chain of a terminal of parts (below,
+  "Terminals"), whose slowest link it is.
 
 A year is the busy hours of the airport's size, banded by its passengers a
 year (decision AC7): 2 000 under a million, 2 500 under ten, 2 900 under
@@ -873,6 +882,122 @@ helicopter rules' `no_corridor` is now `refuse` by default, so a line where
 no corridor (water, main roads, the corridors drawn) goes round the dense
 town does not open; a ruleset may set `fly_high` again.
 
+### Terminals (issue #1416)
+
+A terminal is built from parts like the airside (`AirportTerminals`,
+`Core/Air/AirportTerminals.cs`): no new save fields, only part kinds 40 to
+59 in the plan's own format (2 since the fuel state, #1420; the terminals add
+nothing to it). The concept (linear, pier, satellite, open apron)
+is not chosen: it follows from what is drawn.
+
+| Kind | Drawn as | Value / count, flags | Price [E] | Build days [E] | Posts [E] |
+| --- | --- | --- | --- | --- | --- |
+| Processor hall | footprint: front edge and depth, snapped to 18 m bays, 36 m deep (decision AC15) | levels 1–3; flag: international (decision AT2) | €3 500/m² of floor, €5 500 on more levels | 240 + 1 a 50 m², at most 900 | 1 a 400 m² (at least 10), operator |
+| Check-in desk, bag drop | by picture, a click in the hall (decision AT1) | count | €150 000, €250 000 each | 30 | 3, 1 handler |
+| Security lane | by picture | count | €1.5 M | 60 | 8 operator |
+| Passport desk | by picture | count | €200 000 | 30 | 4 border |
+| Reclaim belt | by picture | count; letter D and up: wide-body belt | €2.5 M, wide €4 M | 90 | 2 handler |
+| Shops and food | by picture, 100 m² a click | m² | €1 500/m² | 60 | 1 a 25 m², shops |
+| Pier | centre line from the hall; #1425's pier models (wide from letter D) | letter, width | €5 000/m² | 300 + 1 a 20 m | 4 operator |
+| Satellite | footprint, like a hall | levels | as a hall | as a hall | as a hall |
+| Connector | centre line between buildings | flags: people mover, tunnel | €10 000/m; people mover €80 000/m | 180; people mover 540 | people mover 10 operator |
+| Gate lounge | place and facing, on a building's or pier's face | letter (its floor: B 90 m² … F 500 m²) | its floor at €5 500 + €300 000 | 120 | 4 handler |
+| Bus gate | place and facing | — | €1.5 M | 60 | 4 handler |
+| Kerb | line along the landside face | — | €4 000/m | 90 | — |
+| Car park | footprint | spaces; levels (above 1: multi-storey) | €3 800 a space, €18 500 multi-storey | 60, 300 | 2 + 1 a 500 spaces, operator |
+| Rail hub | footprint under the hall | — | €15 000/m² | 720 | — |
+| Catering, maintenance base, hotel, utilities, general aviation | footprint (decision AT6) | hotel: rooms | €3 000/m², €1 500/m², €150 000 a room, €20 M, €3 000/m² | 300, 300, 540, 360, 240 | tenants (a 40 m², a 50 m², a two rooms, —, 15); utilities 12 operator |
+
+Processors (check-in to shops) are parts of their own, inside the building
+whose footprint holds them (`AirportTerminals.BuildingOf`); more desks are
+a new part built in its own time, fewer come off the newest
+(`SetAirportProcessorsCommand`). Check-in, bag drops and reclaim belong in a hall,
+security, passport and shops in a hall or satellite. Tenants and border
+officers are never the city's staff (decision AC4).
+
+**The capacity chain** (`AirportTerminals.Chain`, both ways, passengers an
+hour; `TerminalChain`): check-in (desks and bag drops) and security twice
+their departing rates; passport desks their rate when a hall is
+international, else unlimited; gates twice what their lounges (each at most
+its lounge's passengers at 1.2 m² each) and bus gates board an hour, only
+those a walk reaches; reclaim twice the flights the belts unload; landside
+the kerb (1 000 / 120 passengers a metre) and car parks (0.4 an hour a
+space) over the share that comes by road. The slowest link is the
+bottleneck (`Bottleneck`, `BottleneckPartId`), and each link has a band
+against what the runway and stands bring (`Band`, after IATA's ADRM: over
+1.5 over-design, 1 to 1.5 optimum, 0.8 to 1 sub-optimum, under it
+under-provided). Parts still being built do not count.
+
+**Gates and walks.** A contact or MARS stand boards through the nearest
+open gate lounge within the bridges' reach (45 m) of its head; with none, at
+an airport with a hall, it boards by bus (`BoardsAs`), which the turnaround
+times. The walk to each gate (`Walks`) goes from the hall's middle through
+the buildings, piers and connectors joined to it (an end within 15 m):
+rectilinear in a building, along and across a pier; a people mover's ride
+counts nothing. A farthest walk over 300 m warns; over 600 m without a
+people mover it warns that one is needed.
+
+**Landside** (decision AT4). The kerb, car parks, hotel and rail hub stand
+outside the airport's fence: they are not in its area, may not stand on
+surface roads, buildings or utilities, and the kerb needs a road beside it.
+The share of passengers by rail, metro and bus follows from what is built:
+a railway station in the hall or its rail hub takes 40 %, an underground
+one (metro) 25 %, bus or coach stops within 150 m of the hall or kerb 8 %,
+together at most 70 % (`TransitShare`, `Airport.Access`, refreshed by the
+simulation, not saved). Tracks may run in tunnels under the airport, and a
+station in the hall or rail hub is the terminal's own, not in its way.
+
+**Money.** Each departing passenger (seats at the load factor) brings the
+shops' takings, `aerodrome_rules.terminals.retail_cents_per_pax` (€6) at
+full provision (1 000 m² a million passengers a year) and less below it
+(`tariff:airport_retail`, decision AT3); and the parking fees of those who
+come by road and park, for their days, as far as the spaces go
+(`tariff:airport_parking`). A concession keeps both and pays its fee on
+them with the charges. Every terminal part draws from the grid (decision
+AT6), one load an airport at its main building on a line of medium voltage
+or below within 400 m (`AirportTerminals.GridLoads`).
+
+**Checks.** Refused: a processor outside a building (check-in, bag drops
+and reclaim outside a hall); processors over the building's floor × 0.6; a
+pier or walkway (not a tunnel) within a taxiway's object clearance. Warned: no check-in, no
+security, no reclaim, no gates; international flights without passport
+desks; no kerb or station; a contact stand without a gate in reach; remote
+stands without a bus gate; wide-body flights without a wide belt; a gate
+joined to nothing; the walks above.
+
+**Presets.** A preset's hall is sized for its busy hour
+(`AirportTerminals.Size`): its processors at the rules' rates, one level and
+one bay deep up to 800 an hour, two above; a lounge at each contact and MARS
+stand's head, a lounge for each walk-out stand, a bus gate for every two
+remote; the kerb behind it, a car park beside it, a rail hub where the preset
+asks (`rail_hub`).
+
+**The rules** (`aerodrome_rules.terminals`, a sub-table; regions set the
+same fields in a `terminals` table of their own):
+
+| Key | Default | What |
+| --- | --- | --- |
+| `check_in_pax_h`, `bag_drop_pax_h`, `security_pax_h`, `passport_pax_h` | 40, 75, 180, 75 | passengers an hour a desk, bag drop, lane or passport desk handles |
+| `reclaim_min`, `reclaim_narrow_max_pax` | 25, 200 | minutes a belt takes for a flight, and the largest flight a narrow belt takes |
+| `gate_cycle_min`, `bus_gate_cycle_min` | 45, 30 | minutes a lounge, or a bus gate, takes to board a load |
+| `walk_preferred_m`, `walk_limit_m` | 300, 600 | the walks that warn, and that need a people mover |
+| `bridge_reach_m` | 45 | from a contact stand's head to its lounge |
+| `usable_floor_share` | 0.6 | the floor processors may take |
+| `retail_cents_per_pax`, `retail_m2_per_million` | 600, 1 000 | shops' takings a departing passenger, and the floor that is full provision |
+| `kerb_m_per_thousand`, `car_park_pax_h_per_space` | 120, 0.4 | landside capacity |
+| `park_share_pct`, `park_stay_days`, `parking_cents_per_day` | 25, 2.5, 1 500 | who parks, for how long, at what fee |
+| `rail_share_pct`, `metro_share_pct`, `bus_share_pct`, `transit_share_max_pct` | 40, 25, 8, 70 | the mode share of what serves the terminal |
+
+**Seams.** The hall is a footprint with counted processors and the gates
+are boarding places as parts, the shape station parts (#1362) and modular
+hubs (#1367) are planned in: when they exist, a hall can become a station
+building whose processors are its modules without changing the chain. Air
+cargo's loading places are the documented extension point
+`ICargoLoadingPlaces` (#1363, for #1421); nothing implements it yet.
+
+**Not yet.** Presets lay out linear terminals only (piers and satellites are
+drawn by hand); hotel guests are not modelled as visitors; the walk is
+counted, not walked by people; processors are not drawn inside the hall.
 ### Noise, curfews and zoning (issue #1422)
 
 The airports' noise is a map of contours, not the road-style layer's 500 m. `Core/Air/AirportNoise.cs`
@@ -995,12 +1120,13 @@ unchanged (version 5): the pads' rules read the pads and the line types, not the
   follow-up, as is moving a stand's or taxiway's points once built.
 - The ground vehicles are counted, not drawn moving (decision AS6); the
   pools are all "enough" but the refuellers.
-- Terminals are one part, not built from station parts (#1416 needs
-  #1362); air cargo (#1421) and the fuel's rail and barge supply (#1420)
-  wait for #1363's loading places.
+- Terminals are built from their own airport parts (#1416, "Terminals"),
+  shaped for station parts to adopt once #1362 builds them; air cargo
+  (#1421) and the fuel's rail and barge supply (#1420) wait for #1363's
+  loading places.
 - The tools do not yet place buildings (tower, fire station, hangar) one by
   one; only the presets lay them out. The fuel farm, pipeline and tanker rack
-  have tools.
+  and the terminal's parts have tools.
 - Heliport parts have no models yet (the view draws nothing for them), and the pads
   of heliports from parts have no tool in the HUD (the `heli place` command and
   `PlaceHeliportCommand` build them); pads, stands and chargers cannot be drawn one by one.

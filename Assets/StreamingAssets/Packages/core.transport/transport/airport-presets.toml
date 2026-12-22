@@ -30,6 +30,14 @@
 #                   ends), cat3 (and a ground radar)
 #   radar           a surveillance radar and ADS-B/MLAT (true or false)
 #   afis            an AFIS unit where there is no tower (true or false)
+#   international   the terminal takes international flights: passport
+#                   control (#1416, decision AT2)
+#   rail_hub        a rail hub under the hall, for a station (#1416)
+#   car_park_spaces the car park's spaces (0: sized to the terminal)
+# The terminal (#1416) is a processor hall with its check-in, bag drops,
+# security, passport desks, reclaim belts and shops sized for
+# terminal_passengers_per_hour, a gate at each contact and MARS stand, ground
+# lounges and bus gates for the others, the kerb and a car park.
 #   Heliports and vertiports (kind = "heliport"; docs/AVIATION.md "Heliports and
 #   vertiports"): type_id and the runway keys are not used, and these are:
 #   pad_d_m         the design helicopter's length D with its rotors turning, metres
@@ -115,6 +123,7 @@ remote_stands = 4
 terminal_passengers_per_hour = 1800
 tower_m = 44
 fire_category = 9
+international = true
 fuel_farm_m3 = 8_000
 fuel_tankers = 4
 fuel_pipeline = true
@@ -142,6 +151,8 @@ remote_letter = "e"
 terminal_passengers_per_hour = 3000
 tower_m = 60
 fire_category = 10
+international = true
+rail_hub = true
 fuel_farm_m3 = 20_000
 fuel_tankers = 8
 fuel_pipeline = true
