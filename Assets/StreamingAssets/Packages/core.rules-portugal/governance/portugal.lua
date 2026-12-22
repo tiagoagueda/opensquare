@@ -60,6 +60,18 @@ return {
     { id = "primeiro_ministro", name = "Primeiro-Ministro", icon = "landmark", level = "estado",
       filled_by = "election", elected_by = "assembleia_republica", head = true, playable = "god_mode",
       permissions = { "state.*", "politics.*", "team.*" } },
+    -- Ministros (issue #1413), played only in god mode: in god-mode co-op
+    -- each player can take a ministry. The primeiro-ministro keeps every
+    -- state.* power and runs a ministry nobody holds.
+    { id = "ministro_infraestruturas", name = "Ministro das Infraestruturas", icon = "train-front", level = "estado",
+      appointed_by = "primeiro_ministro", playable = "god_mode",
+      permissions = { "state.roads", "state.rail" } },
+    { id = "secretario_comunicacoes", name = "Secretário de Estado das Comunicações", icon = "radio-tower", level = "estado",
+      appointed_by = "primeiro_ministro", playable = "god_mode",
+      permissions = { "state.telecom" } },
+    { id = "ministro_energia", name = "Ministro do Ambiente e Energia", icon = "zap", level = "estado",
+      appointed_by = "primeiro_ministro", playable = "god_mode",
+      permissions = { "state.grid" } },
 
     -- Região: the CCDR plans regional funds and gives opinions on plans.
     -- Playable from the lobby (docs/GOVERNANCE.md, "Above the town"); it

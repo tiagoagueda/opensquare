@@ -368,7 +368,7 @@ game uses: `police`, `fire`, `health` (clinics), `hospitals` (hospitals and thei
 `deathcare`, `civil_protection`, `social_housing`, `post`, `courts`,
 `prisons` (`social_housing`'s owner and `municipal_cost_share` decide whether the player takes buildings into social housing and the city's share of its costs; see "Social housing" in [PEOPLE.md](PEOPLE.md)). Network parts: `power` (`generation`, `transmission`, `high`,
 `medium`, `low`), `gas` (`transmission`: city gate stations and high-pressure pipelines,
-`distribution`: mains in the streets), `telecom` (`backbone`: fibre and telephone exchanges and cable television headends, `access`: fibre,
+`distribution`: mains in the streets), `telecom` (`backbone`: fibre and telephone exchanges and cable television headends, which the municipality requests and, where the backbone is `"state"` or `"private"`, the state places itself in god mode under `state.telecom`, issue #1413, `access`: fibre,
 telephone and cable television cables, `radio`: television transmitters and mobile masts, which the player asks for wherever its owner is), `heating` (`production`: district heating plants, which the municipality may build whoever
 owns the rest, `distribution`: its pipes), `water` (`sources`, `bulk`, `distribution`), `sewage` (`treatment`:
 works and interceptors, `collection`: street sewers and lift stations, `storm`: storm drains,
@@ -1139,7 +1139,11 @@ ruleset gives to the `state` becomes the player's to build, demolish, buy
 and sell: national roads and motorways, heavy rail, the national grid,
 state health, police, courts and the rest (roads: `state.roads`, see
 "Roads: costs and owners"). Decisions with `by = "state"`
-become the player's alone. Local votes still apply, and intermunicipal and
+become the player's alone. A governance file names the state's offices
+that god mode makes playable with `playable = "god_mode"` (the head of
+government with `state.*`, and the shipped files' ministers of transport,
+telecoms and energy with `state.roads` and `state.rail`, `state.telecom`
+and `state.grid`; [GOVERNANCE.md](GOVERNANCE.md#god-mode-ministers)). Local votes still apply, and intermunicipal and
 private assets are still negotiated or bought. The exceptions to the local
 votes: placing services, utility works and dams, expropriating, and listing
 or delisting heritage skip contested-project consent and the other approvals
@@ -1152,8 +1156,11 @@ new-game screen):
 
 - a scenario's locked features (`RulesState.IsUnlocked`), and what an
   achievement unlocks;
-- co-op roles: in multiplayer the state's offices go to one player, and
-  every player's permissions still hold ([GOVERNANCE.md](GOVERNANCE.md));
+- co-op roles: in multiplayer the head of government goes to one player
+  and every player's permissions still hold; other players may take the
+  state's sector ministries (transport, telecoms, energy: issue #1413,
+  "God-mode ministers" in [GOVERNANCE.md](GOVERNANCE.md#god-mode-ministers)),
+  and each acts as the state only through their own office;
 - track eras: a railway preset is not offered before the first year of its
   kind (or rack system) in `RailRules`; only the scenario editor offers
   everything. The "every asset at any date" cheat covers assets

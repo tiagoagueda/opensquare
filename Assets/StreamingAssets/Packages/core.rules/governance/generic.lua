@@ -33,6 +33,18 @@ return {
     { id = "head_of_government", name = "Head of government", icon = "landmark", level = "state",
       filled_by = "election", elected_by = "parliament", head = true, playable = "god_mode",
       permissions = { "state.*", "politics.*" } },
+    -- Sector ministers (issue #1413), also played only in god mode: in
+    -- god-mode co-op each player can take a share of the state. The head of
+    -- government keeps every state.* power and runs a ministry nobody holds.
+    { id = "minister_transport", name = "Minister of transport", icon = "train-front", level = "state",
+      appointed_by = "head_of_government", playable = "god_mode",
+      permissions = { "state.roads", "state.rail" } },
+    { id = "minister_telecom", name = "Minister of telecommunications", icon = "radio-tower", level = "state",
+      appointed_by = "head_of_government", playable = "god_mode",
+      permissions = { "state.telecom" } },
+    { id = "minister_energy", name = "Minister of energy", icon = "zap", level = "state",
+      appointed_by = "head_of_government", playable = "god_mode",
+      permissions = { "state.grid" } },
 
     -- The region: it co-funds what the town builds, builds and runs the
     -- intermunicipal networks, and gives its opinion where the approvals ask

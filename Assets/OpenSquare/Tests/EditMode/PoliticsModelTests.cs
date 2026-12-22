@@ -292,7 +292,7 @@ namespace OpenSquare.Tests
             rules.Approvals[Decisions.Loan] = new ApprovalRule { By = Approver.State };
             PoliticsWorld w = World(out _, rules: rules);
             Assert.AreNotEqual(ProposalStage.Enacted, w.Submit(PlayerRequests.Loan(w.PlayerPartyId, 10_000, 5, null)).Stage, "the state decides");
-            w.PlayerActsAsState = true;
+            w.StateRoles = StatePlayers.Local;
             Assert.AreEqual(ProposalStage.Enacted, w.Submit(PlayerRequests.Loan(w.PlayerPartyId, 10_000, 5, null)).Stage, "god mode: the player is the state");
         }
 
@@ -328,7 +328,7 @@ namespace OpenSquare.Tests
             Assert.AreEqual(ProposalStage.AwaitingDecision, p.Stage, "waiting for the state");
             Assert.IsFalse(w.DecideAsState(p.Id, false), "outside god mode the game's state decides");
 
-            w.PlayerActsAsState = true;
+            w.StateRoles = StatePlayers.Local;
             Assert.IsFalse(w.DecideAsMayor(p.Id, false), "not the mayor's to decide");
             Assert.IsTrue(w.DecideAsState(p.Id, false));
             Assert.AreEqual(ProposalStage.Rejected, p.Stage);
@@ -345,7 +345,7 @@ namespace OpenSquare.Tests
             Assert.AreEqual(ProposalStage.StateOpinion, p.Stage);
             Assert.IsFalse(w.GiveStateOpinion(p.Id, false), "outside god mode the game's state gives it");
 
-            w.PlayerActsAsState = true;
+            w.StateRoles = StatePlayers.Local;
             Assert.IsTrue(w.GiveStateOpinion(p.Id, false));
             Assert.AreEqual(-1, p.StateOpinion, "the state objects");
             Assert.AreNotEqual(ProposalStage.StateOpinion, p.Stage, "the proposal moves on");
@@ -363,7 +363,7 @@ namespace OpenSquare.Tests
             Assert.AreEqual(ProposalStage.StateOpinion, p.Stage);
             Assert.IsTrue(p.AwaitsRegion, "the region is asked first");
             Assert.AreEqual(w.Day + PoliticsWorld.RegionOpinionDays, p.StageEndsDay);
-            w.PlayerActsAsState = true;
+            w.StateRoles = StatePlayers.Local;
             Assert.IsFalse(w.GiveStateOpinion(p.Id, true), "not the state's turn yet");
 
             Assert.IsTrue(w.GiveRegionOpinion(p.Id, false));
@@ -428,10 +428,10 @@ namespace OpenSquare.Tests
             Assert.AreEqual(1, b.Proposal(given.Id).RegionOpinion);
             Assert.AreEqual(Approver.Region, b.Proposal(merger.Id).Rule.By);
 
-            // Version 13 ends before the region's list.
+            // Version 13 ends before the region's list (and version 15's people answering for the state after it).
             PoliticsWorld plain = World(out _);
             byte[] current = Save(plain);
-            byte[] v13 = current.Take(current.Length - 4).ToArray();
+            byte[] v13 = current.Take(current.Length - 8).ToArray();
             using (var reader = new System.IO.BinaryReader(new System.IO.MemoryStream(v13)))
             {
                 b = PoliticsWorld.Read(reader, new SimpleRules(), services, 13);
@@ -714,7 +714,7 @@ namespace OpenSquare.Tests
             rules.Approvals[Decisions.Merger] = new ApprovalRule { By = Approver.State };
             PoliticsWorld w = World(out _, rules: rules, player: new Ideology(100, -100, 100, -100));
             w.PlayerKeepsOffice = true;
-            w.PlayerActsAsState = true;
+            w.StateRoles = StatePlayers.Local;
             w.PlayerParty.TrustBp = 500;
             Assert.AreEqual(ProposalStage.Enacted, w.Submit(new ProposalRequest { Kind = Decisions.Merger, Title = "Merge with the next town", SponsorParty = w.PlayerPartyId }).Stage);
             RunUntil(w, w.NextElectionDay);
@@ -857,7 +857,9 @@ namespace OpenSquare.Tests
             // Version 13 then adds the state's ledger for them (#893): a version 12 save is a current one without its month and count.
             // Version 14 then adds the region's say on proposals (#1408): a version 13 save is a current one without its count.
             byte[] settled = Save(b);
-            byte[] version13 = settled.Take(settled.Length - 4).ToArray();
+            byte[] version14 = settled.Take(settled.Length - 4).ToArray();
+            CollectionAssert.AreEqual(settled, Save(Load(version14, 14)), "nobody answering for the state: an empty count");
+            byte[] version13 = version14.Take(version14.Length - 4).ToArray();
             CollectionAssert.AreEqual(settled, Save(Load(version13, 13)), "no region's say: an empty count");
             byte[] version12 = version13.Take(version13.Length - 8).ToArray();
             CollectionAssert.AreEqual(settled, Save(Load(version12, 12)), "no state ledger: no month booked, an empty count");
@@ -872,7 +874,7 @@ namespace OpenSquare.Tests
             CollectionAssert.AreEqual(settled, Save(Load(version8.Concat(new byte[4]).ToArray(), 9)), "no referendum: an empty count");
             byte[] version7 = version8.Take(version8.Length - PollAndReasonBytes(b)).ToArray();
             CollectionAssert.AreEqual(new byte[8], version7.Skip(version7.Length - 8).ToArray(), "nothing settled long enough for the history, no state projects");
-            byte[] emptied = version7.Concat(new byte[16]).Concat(programme).Concat(new byte[16]).ToArray(); // what a version 7 save reads as: no polls, no reasons, no referendums, no works; the programme; no state lines or ledger, no region's say
+            byte[] emptied = version7.Concat(new byte[16]).Concat(programme).Concat(new byte[20]).ToArray(); // what a version 7 save reads as: no polls, no reasons, no referendums, no works; the programme; no state lines or ledger, no region's say, nobody answering for the state
             CollectionAssert.AreEqual(emptied, Save(Load(version7, 7)));
             byte[] version6 = version7.Take(version7.Length - 4).ToArray();
             CollectionAssert.AreEqual(emptied, Save(Load(version6, 6)));

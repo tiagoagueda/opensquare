@@ -97,6 +97,8 @@ namespace OpenSquare.Scripting
             SaveMigrations.RegisterSection("politics", 12, bytes => AppendEmptyCounts(bytes, 2));
             // Version 14 (#1408) adds the region's say on proposals, one counted list.
             SaveMigrations.RegisterSection("politics", 13, bytes => AppendEmptyCounts(bytes, 1));
+            // Version 15 (#1413) adds who answers the town's waiting requests for the state, one counted list.
+            SaveMigrations.RegisterSection("politics", 14, bytes => AppendEmptyCounts(bytes, 1));
         }
 
         static byte[] AppendEmptyCounts(byte[] bytes, int counts)

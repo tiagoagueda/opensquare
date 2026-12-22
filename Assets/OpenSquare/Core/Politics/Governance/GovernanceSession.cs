@@ -25,6 +25,16 @@ namespace OpenSquare.Core.Politics
         /// </summary>
         public static VacancyPolicy NextVacancies { get; set; } = VacancyPolicy.AppointerActs;
 
+        /// <summary>
+        /// God mode for the next new government (issue #1413): null outside
+        /// god mode, else the person who takes the state's head office (or
+        /// <see cref="GovernanceActors.Ai"/>). Applied by <see cref="Start"/>
+        /// before <see cref="Started"/>, so the lobby can seat people in the
+        /// god-mode offices (the ministers) and the head of government's
+        /// election does not end their terms. A loaded government keeps its own.
+        /// </summary>
+        public static int? NextGodMode { get; set; }
+
         /// <summary>Saved state waiting for the game's first tick, or null.</summary>
         public static byte[] PendingLoad { get; set; }
 
@@ -54,8 +64,8 @@ namespace OpenSquare.Core.Politics
             }
         }
 
-        /// <summary>Starts the government (a saved one when <see cref="PendingLoad"/> holds one).</summary>
-        public static GovernanceState Start(GovernanceDefinition definition, VacancyPolicy vacancies)
+        /// <summary>Starts the government (a saved one when <see cref="PendingLoad"/> holds one); a new one's clock starts at <paramref name="nowMs"/>.</summary>
+        public static GovernanceState Start(GovernanceDefinition definition, VacancyPolicy vacancies, long nowMs = 0)
         {
             ClearNeighbours();
             if (PendingLoad != null)
@@ -71,8 +81,14 @@ namespace OpenSquare.Core.Politics
             }
             else
             {
-                Current = new GovernanceState(definition, vacancies);
+                Current = new GovernanceState(definition, vacancies) { NowMs = nowMs };
+                if (NextGodMode is int god)
+                {
+                    Current.SetGodMode(god);
+                }
             }
+
+            NextGodMode = null;
 
             Started?.Invoke(Current);
             return Current;
@@ -100,6 +116,7 @@ namespace OpenSquare.Core.Politics
             ClearNeighbours();
             Current = null;
             PendingLoad = null;
+            NextGodMode = null;
             LocalPlayer = GovernanceActors.LocalPlayer;
         }
     }

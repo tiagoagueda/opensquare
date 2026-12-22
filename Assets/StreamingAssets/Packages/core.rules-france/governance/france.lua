@@ -60,6 +60,18 @@ return {
     { id = "premier_ministre", name = "Premier ministre", icon = "landmark", level = "etat",
       filled_by = "election", elected_by = "parlement", head = true, playable = "god_mode",
       permissions = { "state.*", "politics.*", "team.*" } },
+    -- Ministres (issue #1413), played only in god mode: in god-mode co-op
+    -- each player can take a ministry. The premier ministre keeps every
+    -- state.* power and runs a ministry nobody holds.
+    { id = "ministre_transports", name = "Ministre des Transports", icon = "train-front", level = "etat",
+      appointed_by = "premier_ministre", playable = "god_mode",
+      permissions = { "state.roads", "state.rail" } },
+    { id = "ministre_numerique", name = "Ministre délégué chargé du Numérique", icon = "radio-tower", level = "etat",
+      appointed_by = "premier_ministre", playable = "god_mode",
+      permissions = { "state.telecom" } },
+    { id = "ministre_energie", name = "Ministre de l'Énergie", icon = "zap", level = "etat",
+      appointed_by = "premier_ministre", playable = "god_mode",
+      permissions = { "state.grid" } },
     -- The préfet represents the État in the département: appointed by the
     -- government, oversees the legality of the commune's decisions.
     { id = "prefet", name = "Préfet", icon = "shield", level = "departement",

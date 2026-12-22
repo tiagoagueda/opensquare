@@ -77,6 +77,9 @@ namespace OpenSquare.Core.Politics
         public const string StateRoads = "state.roads";
         public const string StateRail = "state.rail";
         public const string StateGrid = "state.grid";
+
+        /// <summary>The state's telecom backbone: its exchanges and headends, and trading the telecom networks (issue #1413).</summary>
+        public const string StateTelecom = "state.telecom";
         public const string StateServices = "state.services";
         public const string StateTaxes = "state.taxes";
         public const string StateOversight = "state.oversight";
@@ -104,7 +107,7 @@ namespace OpenSquare.Core.Politics
             FinanceTaxes, FinanceFees, FinanceLoans, FinanceGrants, FinanceIncentives, FinanceBudget,
             PoliticsVote, PoliticsPropose, PoliticsDecide, PoliticsReferendum, PoliticsPetition, PoliticsCoalition, PoliticsCampaign, PoliticsMotion, PoliticsTerritory, PoliticsLobby, PoliticsAgreements,
             TeamAppoint, TeamDismiss, TeamDelegate,
-            StateRoads, StateRail, StateGrid, StateServices, StateTaxes, StateOversight,
+            StateRoads, StateRail, StateGrid, StateTelecom, StateServices, StateTaxes, StateOversight,
             RegionFunding, RegionNetworks, RegionOpinion,
             GamePace, GameWeather, GameRoles,
         };

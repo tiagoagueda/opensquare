@@ -11,7 +11,7 @@ The game ships three hierarchies:
 
 | Id | What it is |
 | --- | --- |
-| `core.rules/generic` | The default: a mayor elected through the municipal assembly, who appoints a deputy, a treasurer and heads of planning, public works, transport, utilities and services (the co-op roles); councillors; a regional president a player may hold ([Above the town](#above-the-town)); a state run by the game |
+| `core.rules/generic` | The default: a mayor elected through the municipal assembly, who appoints a deputy, a treasurer and heads of planning, public works, transport, utilities and services (the co-op roles); councillors; a regional president a player may hold ([Above the town](#above-the-town)); a state run by the game (its head of government and ministers played in god mode) |
 | `core.rules-portugal/portugal` | Presidente da Câmara, vice-presidente and vereadores with pelouros, vereadores and deputados municipais, presidentes de junta (who sit ex officio in the assembleia), CIM or área metropolitana, CCDR (its presidente playable), Governo |
 | `core.rules-france/france` | Maire elected by the conseil municipal, adjoints (elected by the council, removed by its vote) and conseillers délégués with délégations, conseillers municipaux, intercommunalité, département with its préfet, région (its président playable), État |
 
@@ -36,7 +36,10 @@ The game ships three hierarchies:
   seated, the same person on every machine (an AI head: elections move no
   person; [MULTIPLAYER.md](MULTIPLAYER.md#lobby)).
 - **God mode.** The player also holds the state's head office, with its
-  `state.*` permissions.
+  `state.*` permissions. The state's sector ministers (transport, telecoms,
+  energy; issue #1413) are played only in god mode too: in god-mode co-op
+  other players can take a ministry and share the state ([God-mode
+  ministers](#god-mode-ministers)).
 - **Delegation.** Some offices (a vereador with a pelouro, an adjoint, a
   deputy mayor) have no fixed area: the appointer hands them part of what
   they may do themselves, and can change or take it back at any time.
@@ -158,7 +161,7 @@ A grant is a permission id, an area (`finance.*`) or everything (`*`).
 | `politics.agreements` | Negotiate, sign and end agreements with neighbouring municipalities and the region (issue #336; signing is decided by the ruleset's `agreement` approvals). Covered by the mayors' `politics.*` | `NegotiateAgreementCommand`, `SignAgreementCommand`, `EndAgreementCommand`; the `agreements` console command |
 | `team.appoint`, `team.dismiss`, `team.delegate` | The team | `AppointCommand`, `DismissCommand`, `DelegateCommand` (also checked against the hierarchy) |
 | `region.funding`, `region.networks`, `region.opinion` | The region's (issue #1408; held by the regional president, [Above the town](#above-the-town)). `region.funding`: answer the town's requests for regional co-funding and offer co-funding of the region's own accord. `region.networks`: build and run what the ruleset gives the intermunicipal level (`TransportOwner.Regional`, `UtilityOwner.Regional`), instead of `transport.*` or `utilities.*`, while a player holds it. `region.opinion`: decide proposals the ruleset leaves to the region (`by = "region"`) and give the region's opinion where an approval asks for it (`region_opinion`) | `AnswerRegionalFundingCommand`, `OfferRegionalFundingCommand`, the politics panel's region cards, the `agreements answer` and `agreements offer` console commands (`region.funding`); `PlaceTransportFacilityCommand`, `RemoveTransportFacilityCommand`, the bus line commands and `SetTransitFaresCommand` on the region's depots, lines and buses, `PlaceUtilityFacilityCommand`, `BuildUtilityLineCommand` and `SetUtilityOperatorCommand` on a regional layer (`region.networks`, `IRegionalNetworkCommand`); `DecideAsRegionCommand`, `GiveRegionOpinionCommand`, the politics panel's region buttons (`region.opinion`) |
-| `state.roads`, `state.rail`, `state.grid`, `state.services`, `state.taxes`, `state.oversight` | The central government's (issue #329: each is checked on the commands it covers). `state.roads`: build, rebuild and remove state roads (trunk roads, motorways by default; the ruleset's road class owners), instead of `roads.build` and `roads.demolish`. `state.rail`: the same for the state's railways (main, commuter and high-speed lines by default; the ruleset's `networks.rail` owners), and for the junction commands at a level crossing of one. `state.grid`: the dams, power lines and substations the ruleset gives the state. `state.services`: build and run the services the ruleset gives the state or a private concession (below), instead of `services.build` and `services.level`. `state.taxes`: set a tax the state sets (`set_by = "state"`: VAT, IMT, the state's income tax), instead of `finance.taxes`; no municipal vote. `state.oversight`: the state's say on local decisions, deciding proposals the ruleset leaves to the state (`by = "state"`) and giving the state's opinion where an approval asks for it (`state_opinion`) | God mode; `BuildRoadCommand`, `SetCrossSectionCommand`, `BulldozeRoadCommand`, `BuildRoundaboutCommand`, `BuildRoadGridCommand` (either of its two roads), `AddStructureDeckCommand` and the junction and lane commands on state roads and railways, their presets (`state.roads`, `state.rail`); `BuildDamCommand`, `RemoveDamCommand`, `SetDamRulesCommand`, `ChooseDamVillageCommand`, `BreakDamCommand`, `PlaceUtilityFacilityCommand`, `BuildUtilityLineCommand` asked of the state, and the removals and road works that would take out the state's lines, with `AsState` (issue #818; see the `utilities.build` row) (`state.grid`); the service commands (`state.services`); `SetTaxRateCommand` on a state tax (`state.taxes`); `DecideAsStateCommand`, `GiveStateOpinionCommand`, the politics panel's state buttons (`state.oversight`); `TransferNationalAssetCommand` (buying and selling national assets, issue #330: the asset's own, `state.roads`, `state.rail`, `state.grid` or `state.services`; see "National assets" in [POLITICS.md](POLITICS.md)) |
+| `state.roads`, `state.rail`, `state.grid`, `state.telecom`, `state.services`, `state.taxes`, `state.oversight` | The central government's (issue #329: each is checked on the commands it covers). `state.roads`: build, rebuild and remove state roads (trunk roads, motorways by default; the ruleset's road class owners), instead of `roads.build` and `roads.demolish`. `state.rail`: the same for the state's railways (main, commuter and high-speed lines by default; the ruleset's `networks.rail` owners), and for the junction commands at a level crossing of one. `state.grid`: the dams, power lines and substations the ruleset gives the state. `state.telecom` (issue #1413): the telecom backbone the ruleset gives the state (`networks.telecom.backbone = "state"`, or a private operator's): a fibre or telephone exchange or a cable headend placed as the state (`PlaceUtilityFacilityCommand` with `AsState`) is the state's work, at no cost to the city; asked by the municipality it stays the town's request to the operator, under `utilities.build`. `state.services`: build and run the services the ruleset gives the state or a private concession (below), instead of `services.build` and `services.level`. `state.taxes`: set a tax the state sets (`set_by = "state"`: VAT, IMT, the state's income tax), instead of `finance.taxes`; no municipal vote. `state.oversight`: the state's say on local decisions, deciding proposals the ruleset leaves to the state (`by = "state"`) and giving the state's opinion where an approval asks for it (`state_opinion`) | God mode; `BuildRoadCommand`, `SetCrossSectionCommand`, `BulldozeRoadCommand`, `BuildRoundaboutCommand`, `BuildRoadGridCommand` (either of its two roads), `AddStructureDeckCommand` and the junction and lane commands on state roads and railways, their presets (`state.roads`, `state.rail`); `BuildDamCommand`, `RemoveDamCommand`, `SetDamRulesCommand`, `ChooseDamVillageCommand`, `BreakDamCommand`, `PlaceUtilityFacilityCommand`, `BuildUtilityLineCommand` asked of the state, and the removals and road works that would take out the state's lines, with `AsState` (issue #818; see the `utilities.build` row) (`state.grid`); the service commands (`state.services`); `SetTaxRateCommand` on a state tax (`state.taxes`); `DecideAsStateCommand`, `GiveStateOpinionCommand`, the politics panel's state buttons (`state.oversight`); `TransferNationalAssetCommand` (buying and selling national assets, issue #330: the asset's own, `state.roads`, `state.rail`, `state.grid`, `state.telecom` for a telecom network such as `utilities.telecom.backbone`, or `state.services`; see "National assets" in [POLITICS.md](POLITICS.md)) |
 | `game.pace`, `game.weather`, `game.roles` | The game itself: always the host's | `SetCalendarPaceCommand`, `SetConstructionSpeedCommand` (construction speed), `SetGameSpeedCommand` (multiplayer pace), `SetWeatherCommand`, `TakeOfficeCommand`, `SetDisastersCommand`, `SetDisasterKindCommand` (`game.pace`: which disasters happen and how often, issue #765) |
 
 **Services by who runs them.** A public service's permission follows the
@@ -265,6 +268,80 @@ The console's `time +N` and `time hh:mm` say before trying when they are
 not allowed. Moving the calendar forward is one of the commands above that
 change the rules: in a game with a government only the host may, or the
 scenario editor.
+
+## God-mode ministers
+
+The player is local government; the state is the game's
+([design/POLITICS.md](design/POLITICS.md), "never central government").
+God mode is the exception, and since issue #1413 the state it opens is
+split into offices that several players can share:
+
+| Ruleset | Transport (`state.roads`, `state.rail`) | Telecoms (`state.telecom`) | Energy (`state.grid`) |
+| --- | --- | --- | --- |
+| Generic | Minister of transport | Minister of telecommunications | Minister of energy |
+| Portugal | Ministro das Infraestruturas | Secretário de Estado das Comunicações | Ministro do Ambiente e Energia |
+| France | Ministre des Transports | Ministre délégué chargé du Numérique | Ministre de l'Énergie |
+
+- Each is `playable = "god_mode"`, on the state level, appointed by the
+  head of government. Outside god mode nobody plays them ("This office is
+  run by the game") and they do nothing.
+- **The head of government keeps all of `state.*`**, the three split areas
+  too, as a presidente da Câmara keeps the areas a pelouro holds. So
+  single-player god mode is unchanged: the player holds the head of
+  government and with it every state power. In co-op a minister shares
+  their sector with the head of government, and has nothing else: no
+  town tools, not `state.services`, `state.taxes` or `state.oversight`.
+- **Who may play them.** In a god-mode game (`GovernanceState.GodMode`)
+  any person may hold an office marked `"god_mode"`, not only the player
+  who holds the head of government (`GodModePlayer`). The head of
+  government still goes to the municipality's head (or the coordinator,
+  [MULTIPLAYER.md](MULTIPLAYER.md#lobby)); in single player an empty
+  ministry is run by its appointer as every office is.
+- **Acting as the state is per player.** A person acts as the state when
+  they hold a god-mode office in a god-mode game
+  (`GovernanceState.ActsAsState`); before, one world-wide flag made "the
+  player" the state. Politics asks through `PoliticsWorld.StateRoles`:
+  deciding a proposal the ruleset leaves to the state and giving the
+  state's opinion need the issuer to act as the state (and
+  `state.oversight`, as before); a proposal of the town's own side that the
+  state approves is enacted at once only when the municipality's head acts
+  as the state too, otherwise it waits for a state player's decision (or
+  the game's national government at the end of its days). While anyone
+  acts as the state, the game's own state builds no services of its own,
+  as god mode did.
+- **Ministers answer the town's requests.** While anyone acts as the
+  state, a request the town makes to it (lobbying, [POLITICS.md](POLITICS.md))
+  goes to the person answering for its sector: the minister whose office
+  grants the request's state permission (`PoliticsWorld.StatePermissionOf`:
+  `state.roads` for roads, `state.rail` for railways, big transport and
+  the state's lines, `state.telecom` for its telecom lines and stations,
+  `state.grid` for the rest of its grid), else the head of government
+  (services and co-funding are theirs: `state.services`, `state.taxes`),
+  the lowest-numbered person when several hold the office
+  (`GovernanceState.AnswererFor`). When that person is the town's own head
+  (single player, or a mayor who heads the government with the ministry
+  empty) the request is granted at once, as before; when nobody plays the
+  state it goes to the state's review as outside god mode. The person
+  answering sees it at the top of the politics panel's state tab (a
+  picture of the sector, its title, what it costs on mouse-over) and
+  grants or turns it down with `AnswerLobbyCommand`, which needs the
+  sector's permission and is refused to anyone else; it is final, with no
+  undo, like the state's review. The town hears the answer as from the
+  review ("The state grants ...", the mayor's credit, "The state turns
+  down ..."). A request whose minister leaves passes to whoever answers
+  its sector then (`PoliticsWorld.AnswererOf`), back to the review when
+  that is nobody; the quarterly review leaves the others to their person
+  and only shelves those left unanswered for two years. Only the home
+  town's requests go to people; a neighbour's are granted at once as
+  before. Who answers a waiting request is saved (politics version 15).
+- **Saves and multiplayer.** Who holds which ministry is in the government
+  every machine holds alike and saves (layout 5 adds `GodMode`; an older
+  save is in god mode when it had a god-mode player). Nothing per player
+  is kept in politics: the world-wide flag's slot in the politics save is
+  written as false and ignored when read.
+- **The lobby** offers the ministers as roles of the governed
+  municipality only when the game is in god mode
+  ([MULTIPLAYER.md](MULTIPLAYER.md#lobby)).
 
 ## Territory
 

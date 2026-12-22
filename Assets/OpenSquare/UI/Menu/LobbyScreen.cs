@@ -106,6 +106,16 @@ namespace OpenSquare.UI
         GovernanceDefinition Definition =>
             m_Definition ?? (m_Definition = GovernanceCatalog.Find(GovernanceDefaults.GenericId) ?? GovernanceDefaults.Minimal());
 
+        /// <summary>
+        /// Whether the game the lobby leads to is in god mode, so the state's
+        /// ministers may be played (issue #1413): the running game's (a
+        /// dedicated server, a game from the command line), else the god-mode
+        /// cheat of the coordinator's last new game, the one the New game page
+        /// starts from. The game start checks again (<c>LobbyStart</c>).
+        /// </summary>
+        static bool GodMode =>
+            Rules.GodMode || (UserSettings.Current.LastSetup?.Has(Core.Setup.Cheats.GodModeGovernment) ?? false);
+
         static string Name(LobbyState s, int player) =>
             // TRANSLATORS: "the server": A text in the lobby screen. Short text: keep the translation short too | "Player {0}": A text in the lobby screen. {0} is the player
             player == LobbyState.DedicatedServer ? Translations.T("the server") : s.Player(player)?.Name ?? Translations.T("Player {0}", player + 1);
@@ -186,7 +196,7 @@ namespace OpenSquare.UI
             panel.Add(Ui.Text("Chat", "os-h3"));
             panel.Add(Chat(c));
 
-            List<string> problems = s.StartProblems(Definition);
+            List<string> problems = s.StartProblems(Definition, GodMode);
             var footer = Ui.Box("os-col");
             if (!string.IsNullOrEmpty(m_Error))
             {
@@ -207,7 +217,7 @@ namespace OpenSquare.UI
             buttons.Add(Ui.Box("os-grow"));
             if (c.IsCoordinator)
             {
-                Button start = Ui.Button("Choose the game and start", () => Report(c.StartGame(Definition)));
+                Button start = Ui.Button("Choose the game and start", () => Report(c.StartGame(Definition, GodMode)));
                 start.SetEnabled(problems.Count == 0);
                 start.tooltip = Translations.T("Then choose a new game or a saved one on the menu. The others join from your game once it starts.");
                 buttons.Add(start);
@@ -281,7 +291,7 @@ namespace OpenSquare.UI
         /// town (issue #1408), then the head and roles of each neighbour the
         /// lobby lists (issue #442).
         /// </summary>
-        List<LobbyRole> Roles(LobbyState s) => LobbyRoles.List(s, Definition, Districts());
+        List<LobbyRole> Roles(LobbyState s) => LobbyRoles.List(s, Definition, Districts(), GodMode);
 
         /// <summary>The loaded map's districts, by number and name; none before a map is loaded.</summary>
         static IEnumerable<(byte, string)> Districts()

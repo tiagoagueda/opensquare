@@ -150,8 +150,8 @@ namespace OpenSquare.Core.Politics
     /// </summary>
     public sealed partial class GovernanceState
     {
-        /// <summary>2: each holder's territory (issue #327). 3: the team's politics, after the history (issue #328, GovernanceTeamPolitics.cs). 4: players who dropped out, after the team (issue #376, GovernanceCover.cs).</summary>
-        public const int SaveVersion = 4;
+        /// <summary>2: each holder's territory (issue #327). 3: the team's politics, after the history (issue #328, GovernanceTeamPolitics.cs). 4: players who dropped out, after the team (issue #376, GovernanceCover.cs). 5: <see cref="GodMode"/>, at the end (issue #1413).</summary>
+        public const int SaveVersion = 5;
         const int MaxHistory = 200;
 
         readonly SortedDictionary<string, List<OfficeHolder>> m_Holders = new SortedDictionary<string, List<OfficeHolder>>(StringComparer.Ordinal);
@@ -163,8 +163,16 @@ namespace OpenSquare.Core.Politics
         /// <summary>The player who hosts the game: they alone set the game's pace and weather.</summary>
         public int Host { get; set; } = GovernanceActors.LocalPlayer;
 
-        /// <summary>The player acting as central government (god mode), or <see cref="GovernanceActors.Ai"/>.</summary>
+        /// <summary>The player who holds the state's head office in god mode (the head of government), or <see cref="GovernanceActors.Ai"/>.</summary>
         public int GodModePlayer { get; private set; } = GovernanceActors.Ai;
+
+        /// <summary>
+        /// A god-mode game (issue #1413): any person may hold the offices
+        /// marked <c>playable = "god_mode"</c> (the head of government, the
+        /// ministers), and whoever holds one acts as the state
+        /// (<see cref="ActsAsState"/>). Set by <see cref="SetGodMode"/>; saved.
+        /// </summary>
+        public bool GodMode { get; private set; }
 
         /// <summary>Calendar time stamped on events.</summary>
         public long NowMs { get; set; }
@@ -543,11 +551,17 @@ namespace OpenSquare.Core.Politics
             }
         }
 
-        /// <summary>God mode: <paramref name="player"/> also holds the state's head office (or nobody, with <see cref="GovernanceActors.Ai"/>).</summary>
+        /// <summary>
+        /// God mode: the god-mode offices become playable by people
+        /// (<see cref="GodMode"/>), and <paramref name="player"/> also holds
+        /// the state's head office (or nobody, with <see cref="GovernanceActors.Ai"/>:
+        /// the game keeps it, and the ministers may still be played).
+        /// </summary>
         public void SetGodMode(int player)
         {
+            GodMode = true;
             string state = Definition.StateOffice;
-            if (GodModePlayer == player || state == null)
+            if (GodModePlayer == player || state == null || !GovernanceActors.IsHuman(player))
             {
                 GodModePlayer = player;
                 return;
@@ -556,6 +570,44 @@ namespace OpenSquare.Core.Politics
             GodModePlayer = player;
             SetElected(state, player);
         }
+
+        /// <summary>
+        /// True when <paramref name="player"/> acts as the state (issue #1413):
+        /// a person who holds a god-mode office (<c>playable = "god_mode"</c>:
+        /// the head of government, a minister, a préfet) in a god-mode game.
+        /// The rules always do; the AI never does (the game's own national
+        /// government decides as it always has).
+        /// </summary>
+        public bool ActsAsState(int player)
+        {
+            if (player == GovernanceActors.Rules)
+            {
+                return true;
+            }
+
+            if (!GodMode || !GovernanceActors.IsHuman(player) || m_Dropped.Contains(player))
+            {
+                return false;
+            }
+
+            foreach (OfficeDefinition o in Definition.Offices)
+            {
+                if (o.Playable == Playability.GodMode && Holds(player, o.Id))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>The people who act as the state (<see cref="ActsAsState"/>), by number.</summary>
+        public IReadOnlyList<int> StatePlayers =>
+            !GodMode
+                ? (IReadOnlyList<int>)Array.Empty<int>()
+                : Definition.Offices.Where(o => o.Playable == Playability.GodMode)
+                    .SelectMany(o => HoldersOf(o.Id)).Select(h => h.Player)
+                    .Where(ActsAsState).Distinct().OrderBy(p => p).ToList();
 
         /// <summary>
         /// Moves <paramref name="player"/> out of every office and into
@@ -793,7 +845,7 @@ namespace OpenSquare.Core.Politics
             return o != null && o.Delegated && ActsAs(actor, o.AppointedBy) && Allows(actor, Permissions.TeamDelegate);
         }
 
-        /// <summary>True when <paramref name="player"/>, a person, may hold <paramref name="officeId"/> (it is playable, or playable in god mode and they are its player).</summary>
+        /// <summary>True when <paramref name="player"/>, a person, may hold <paramref name="officeId"/> (it is playable, or playable in god mode and this is a god-mode game, <see cref="GodMode"/>).</summary>
         public bool IsPlayableBy(string officeId, int player)
         {
             OfficeDefinition o = Definition.Office(officeId);
@@ -801,7 +853,7 @@ namespace OpenSquare.Core.Politics
         }
 
         bool Playable(OfficeDefinition o, int player) =>
-            o.Playable == Playability.Yes || (o.Playable == Playability.GodMode && player == GodModePlayer);
+            o.Playable == Playability.Yes || (o.Playable == Playability.GodMode && GodMode && GovernanceActors.IsHuman(player));
 
         bool MayDismiss(int actor, OfficeDefinition o)
         {
@@ -956,6 +1008,7 @@ namespace OpenSquare.Core.Politics
 
             WriteTeam(o);
             WriteCover(o);
+            o.Write(GodMode);
         }
 
         /// <summary>
@@ -1027,6 +1080,9 @@ namespace OpenSquare.Core.Politics
             {
                 s.ReadCover(i);   // versions 1 to 3: nobody dropped out
             }
+
+            // Versions 1 to 4: god mode had a single player, who held the state's head office.
+            s.GodMode = version >= 5 ? i.ReadBoolean() : GovernanceActors.IsHuman(s.GodModePlayer);
 
             return s;
         }

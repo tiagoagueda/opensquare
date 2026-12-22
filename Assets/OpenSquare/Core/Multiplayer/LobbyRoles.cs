@@ -83,7 +83,7 @@ namespace OpenSquare.Core.Multiplayer
         /// district not yet known: districts are drawn in the game, so the
         /// next number is the next district drawn.
         /// </summary>
-        public static List<LobbyRole> List(LobbyState lobby, GovernanceDefinition definition, IEnumerable<(byte id, string name)> districts = null)
+        public static List<LobbyRole> List(LobbyState lobby, GovernanceDefinition definition, IEnumerable<(byte id, string name)> districts = null, bool godMode = false)
         {
             const byte home = LobbyState.GovernedMunicipality;
             var list = new List<LobbyRole> { new LobbyRole(home, null), new LobbyRole(home, string.Empty) };
@@ -113,6 +113,15 @@ namespace OpenSquare.Core.Multiplayer
                 list.Add(new LobbyRole(home, o.Id, section: LobbyRoleSection.AboveTown));
             }
 
+            // God-mode co-op (issue #1413): the state's ministers, shared among the players; only in a god-mode game.
+            if (godMode)
+            {
+                foreach (OfficeDefinition o in Ministers(definition))
+                {
+                    list.Add(new LobbyRole(home, o.Id, section: LobbyRoleSection.AboveTown));
+                }
+            }
+
             if (lobby != null)
             {
                 foreach (LobbyMunicipality m in lobby.Municipalities)
@@ -132,6 +141,19 @@ namespace OpenSquare.Core.Multiplayer
         /// <summary>The co-op offices: playable, of the player's level, not the head, not held ex officio, not territorial.</summary>
         public static IEnumerable<OfficeDefinition> Coop(GovernanceDefinition d) =>
             d.Offices.Where(o => o.Id != d.HeadOffice && o.Level == d.PlayerLevel && o.Playable == Playability.Yes && o.Filling != OfficeFilling.ExOfficio && !o.Territorial);
+
+        /// <summary>
+        /// The god-mode offices a player can be seated in (issue #1413): the
+        /// ministers and any other office playable in god mode, but not the
+        /// state's head office (the head of government goes with the
+        /// municipality's head, <c>LobbyStartPlan.GodModePlayer</c>), not
+        /// held ex officio, not territorial.
+        /// </summary>
+        public static IEnumerable<OfficeDefinition> Ministers(GovernanceDefinition d) => d.Offices.Where(o => IsMinister(d, o));
+
+        /// <summary>True for an office <see cref="Ministers"/> lists.</summary>
+        public static bool IsMinister(GovernanceDefinition d, OfficeDefinition o) =>
+            o != null && o.Playable == Playability.GodMode && o.Id != d.StateOffice && o.Id != d.HeadOffice && o.Filling != OfficeFilling.ExOfficio && !o.Territorial;
 
         /// <summary>The territorial offices a player can be seated in: playable, not the head, not held ex officio.</summary>
         public static IEnumerable<OfficeDefinition> Territorial(GovernanceDefinition d) =>

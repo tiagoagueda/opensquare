@@ -141,7 +141,7 @@ namespace OpenSquare.Tests
         public void TheStatePaysWhatTheWorksReallyCost()
         {
             PoliticsWorld w = World();
-            w.PlayerActsAsState = true;   // granted at once
+            w.StateRoles = StatePlayers.Local;   // granted at once
             LobbyRequest r = w.RequestFromState(new LobbySpec { Kind = LobbyKind.Grid, Target = "power.transmission", CostCents = 1_000_000_00, CityShareBp = 2_000 }, out string refusal);
             Assert.That(r, Is.Not.Null, refusal);
             Assert.That(r.Stage, Is.EqualTo(LobbyStage.Granted));
