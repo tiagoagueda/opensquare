@@ -117,6 +117,105 @@ ruleset loads. The defaults are ICAO's, with EASA's visual code 3 values.
 | `concession_fee_bp` | 2 500 | what a concessionaire pays the city, basis points of the charges |
 | `upkeep_building_bp`, `upkeep_mechanical_bp` | 250, 500 | yearly upkeep, basis points of a part's price |
 
+### Heliports and vertiports (issue #1423)
+
+The heliports of #221/#425 (the `heliport` prop, a building's `[helipad]`) stay as
+they are. Beside them a heliport or vertiport can be **built from parts**, with no
+runway: `HeliportBook` (`HeliShuttleSystem.Heliports`) holds them, each a `Heliport`
+(number, preset, price, `AirportPlan`), and an airport's plan may hold pads too. Their
+pads join the shuttle lines' (`HeliShuttleSystem.Pads`: ids from `HeliportBook.PadId`,
+an airport plan's from `HeliShuttleSystem.AirportPlanPadIdBase`).
+
+**Parts** (`AirportPartKind`, numbered from 60):
+
+| Kind | Holds |
+| --- | --- |
+| `HeliPad` | a point; `SizeX` the design helicopter's length D (0: an old pad, `heliport.default_d_m`, 13 m: AH1); `SizeZ` its height above the ground; `Value` flags (`HeliportDesign.Flags`: vertiport, lift core, stair core, the host facility); `Count` the player's cap on movements an hour (0: none) |
+| `HeliApproach` | an approach and take-off path: `Value` the pad's part id, `HeadingDeg` the heading helicopters come in on |
+| `HeliStand` | a 1.2 D stand: `Value` the pad it serves (0: any) |
+| `HeliFireCover` | the fire cover: `Value` its category H0 to H3 |
+| `HeliCharger` | a vertiport charger: `Value` kW, `Count` the stand it serves (0: any within 15 m) |
+
+**Sizes** (`HeliportDesign.Size`, from D): the take-off area (FATO) 1.5 D, the
+touchdown area (TLOF) 0.83 D, the safety area round the FATO a quarter D and 3 m at
+least. A 13 m helicopter: FATO 19.5 m, TLOF 10.8 m, a 26 m site. A stand is 1.2 D.
+
+**Approach paths** (`HeliportReview.Check`): a pad needs at least two (none: refused;
+fewer than `min_paths` or the widest pair under `path_separation_deg`, 135°: warned).
+The surface along each path rises 12.5 % (1:8, `slope_pct`) from the safety area's edge
+and widens 15 % a side, 1 km long; anything above the pad's own level on the take-off
+and safety areas, or piercing a surface, refuses. A **vertiport** also keeps its
+reference volume clear: 30.5 m tall, 3 D wide and 4 D long (EASA PTS-VPT-DSN D.485).
+
+**Class 1** (decision AH2): at an **elevated or congested** pad (`HeliPad.HeightM > 0`; a
+dense cell of the town, which `AddHeliLineCommand` reads from the helicopters' airspace),
+a craft that cannot fly performance class 1 (`HelicopterServiceType.Class1`, a twin or
+a multi-motor electric craft; `class1 = true` in `helicopters.toml`) is refused
+(`heliport.class1 = 2`), only warned (1) or not asked (0). The EU and the UK refuse; the
+US warns (see the region example below). A craft longer than the pad's D
+(`HelicopterServiceType.DiameterM`) is refused.
+
+**Movements** (AH3): a shuttle line is a take-off and a landing a headway at each end
+(`HeliportDesign.LineMovementsPerHour`); a pad's busy hour is the sum of its lines.
+More than 6 an hour warns, more than 12 refuses (`movements_preferred`,
+`movements_limit`), lowered by the region's `movement_cap` and the player's own cap on
+the pad (`AirportPart.Count`). `HeliLineSet.Add` takes the types of the other lines
+(`typeOf`) to count them and refuses the line that would pass the limit.
+
+**Fire cover** (AH4): the category H0 to H3 a pad needs follows its helicopter's
+fuselage (D × `fuselage_share` 0.8: under 8, 12, 16 m begin H1, H2, H3; Annex 14 table
+6-1). An elevated pad without a `HeliFireCover` of that category is refused
+(`fire_elevated`); a pad on the ground only warns (`fire_ground`). An elevated pad on a
+building also needs a lift or a stair core (`elevated_core`).
+
+**Hub faces** (the seam for #1367): a pad's host (`HeliHost`: station, car park,
+building, terminal) and its core are in its flags; `HeliportDesign.HubFace(pad)` gives
+the pad as a `HeliHubFace` (the host, the height, lift, stair) for a hub to adopt as
+one face of its building. Today no station or car park is built from parts, so the
+presets stand a roof pad on a host that is only named: the building must be placed
+there by the player.
+
+**Rules** (`aerodrome_rules.heliport`, and the same names in a `regions` entry, read
+as `heliport.<name>`: see `HeliportRules.Keys`):
+
+| Key | Default | What |
+| --- | --- | --- |
+| `default_d_m` | 13 | D of a pad that gives none (the old pads) |
+| `fato_factor`, `fato_min_m` | 1.5, 0 | the take-off area (the FAA's transport pads 1.66 D and 30.5 m) |
+| `tlof_factor` | 0.83 | the touchdown area |
+| `safety_factor`, `safety_min_m` | 0.25, 3 | the safety area |
+| `min_paths`, `path_separation_deg` | 2, 135 | approach paths |
+| `slope_pct`, `divergence_pct`, `surface_length_m` | 12.5, 15, 1 000 | the approach surface |
+| `class1` | 2 | the class 1 rule: 0 off, 1 warns, 2 refuses |
+| `movements_preferred`, `movements_limit`, `movement_cap` | 6, 12, 0 | busy-hour movements a pad; the cap is the region's (0: none) |
+| `fire_elevated`, `fire_ground`, `elevated_core` | 2, 1, 2 | levels as `class1` |
+| `fuselage_share`, `fire_h1_m`, `fire_h2_m`, `fire_h3_m` | 0.8, 8, 12, 16 | the fire category |
+| `vertical_box_m`, `vertical_box_width_d`, `vertical_box_length_d` | 30.5, 3, 4 | a vertiport's reference volume |
+| `stand_factor` | 1.2 | a stand's size in D |
+
+```lua
+aerodrome_rules = {
+  heliport = { class1 = 2, movement_cap = 0 },        -- the EASA default
+  regions = { us = { countries = { "US" }, heliport = { class1 = 1 } } },  -- the US only warns
+}
+```
+
+**Presets** (AP1, kind `heliport` in `airport-presets.toml`; the keys are `pad_d_m`,
+`pads`, `paths`, `pad_height_m`, `host`, `lift`, `stair`, `vertiport`, `heli_stands`,
+`charger_kw`, `fire_cover`; `HeliportPresets.Build` lays them out and
+`AirportPresets.Heliports` lists them; `AirportPresets.All` is the airports only):
+
+| Id | What |
+| --- | --- |
+| `heliport-ground` | one pad (D 13) on the ground, 2 paths, 2 stands, fire cover |
+| `heliport-roof` | one pad 40 m up on a building, lift and stair, fire cover |
+| `heliport-twin` | two pads (D 16), 3 paths each, 4 stands, fire cover |
+| `vertiport` | one pad (D 12), vertical box, 3 stands with 350 kW chargers |
+| `vertiport-roof` | a vertiport 18 m up on a car park, lift and stair, 2 stands with chargers |
+
+Build one with the `heli place` console command or `PlaceHeliportCommand`; `heli ports`
+lists the heliports and their findings.
+
 ### Parts
 
 `AirportPart` (`AirportPartKind`, saved by value): its id (from 1 in its
@@ -192,10 +291,10 @@ by its id; the keys are `AirportPreset`'s fields in snake_case:
 | Key | What it is |
 | --- | --- |
 | `name` | English, translated when shown (needed) |
-| `kind` | `airport` (the default); `heliport` (#1423) and `seaplane-base` (#1424) will share the format and are refused until they are built |
-| `type_id` | the `airports` type it is shown and charged as (needed) |
-| `min_runway_m`, `max_runway_m`, `default_runway_m` | the runway's range, metres (needed) |
-| `letter`, `approach` | the runway's and main taxiways' code letter `a` to `f` (needed), and `visual`, `non-precision` or `precision` at both ends |
+| `kind` | `airport` (the default); `heliport` (heliports and vertiports, #1423: see "Heliports and vertiports"); `seaplane-base` (#1424) will share the format and is refused until it is built |
+| `type_id` | the `airports` type it is shown and charged as (needed for an airport) |
+| `min_runway_m`, `max_runway_m`, `default_runway_m` | the runway's range, metres (needed for an airport) |
+| `letter`, `approach` | the runway's and main taxiways' code letter `a` to `f` (needed for an airport), and `visual`, `non-precision` or `precision` at both ends |
 | `rapid_exits` | 0, 1 or 2 |
 | `contact_stands`, `mars_stands`, `walk_out_stands`, `remote_stands` | how many of each |
 | `contact_letter`, `remote_letter` | the contact and walk-out stands' letter, and the remote stands' (default `c`; MARS stands are code E) |
@@ -454,6 +553,12 @@ reused, and planes keep their stand by it). Version 1 has no opening day: those
 airports are open. Versions 1 and 2 have no parts: those airports stay of
 the old layout. A save without the section has no airports.
 
+`transport.heliports` (`HeliportSaveSection`, version 1, Order 543; issue #1423): whether
+the system ran, then the next number and each heliport's number, preset id, price,
+opening day and plan (`AirportPlan.Write`, format 1: the heliport parts are new kinds, by
+value, so no format changed). A save without it has none. `transport.helicopters` is
+unchanged (version 5): the pads' rules read the pads and the line types, not the lines.
+
 ### Not yet
 
 - One runway an airport (parallel and crosswind runways, and the
@@ -468,6 +573,9 @@ the old layout. A save without the section has no airports.
   version 2) wait for #1363's loading places.
 - The tools do not yet place buildings (tower, fire station, fuel parts,
   hangar) one by one; only the presets lay them out.
+- Heliport parts have no models yet (the view draws nothing for them), and the pads
+  of heliports from parts have no tool in the HUD (the `heli place` command and
+  `PlaceHeliportCommand` build them); pads, stands and chargers cannot be drawn one by one.
 - The gradient and stand-slope rules are read but the survey still uses the
   old fixed values.
 

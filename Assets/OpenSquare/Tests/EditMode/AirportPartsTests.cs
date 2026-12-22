@@ -707,7 +707,7 @@ namespace OpenSquare.Tests
             TransportContent content = TransportContent.LoadBase(errors);
             Assert.That(errors, Is.Empty, string.Join("\n", errors));
             Assert.That(TransportContent.BaseErrors, Is.Empty);
-            CollectionAssert.AreEqual(new[] { "ga-airfield", "regional", "low-cost", "international", "hub-starter" }, content.AirportPresets.All.Select(p => p.Id).ToArray(), "smallest first");
+            CollectionAssert.AreEqual(new[] { "ga-airfield", "regional", "low-cost", "international", "hub-starter" }, content.AirportPresets.All.Where(p => p.Kind == AirportPresetKind.Airport).Select(p => p.Id).ToArray(), "smallest first");
             Assert.AreEqual("core.transport", content.PackageOf("international"));
             AirportPreset hub = content.AirportPresets.Find("hub-starter");
             Assert.AreEqual(AirportPresetKind.Airport, hub.Kind);
@@ -718,7 +718,7 @@ namespace OpenSquare.Tests
             Assert.AreEqual(20_000, hub.FuelFarmM3);
             Assert.IsTrue(hub.Hydrant && hub.DeIcingPad && hub.Hangar);
             Assert.AreEqual(CodeLetter.B, content.AirportPresets.Find("ga-airfield").ContactLetter);
-            foreach (AirportPreset p in content.AirportPresets.All)
+            foreach (AirportPreset p in content.AirportPresets.All.Where(p => p.Kind == AirportPresetKind.Airport))
             {
                 Assert.NotNull(content.Airports.Find(p.TypeId), p.Id + " is shown as an airports type");
                 long sum = AirportPresets.PriceCents(p, Runway(AirportPresets.ClampRunway(p, 0)), 1);
@@ -733,7 +733,7 @@ namespace OpenSquare.Tests
             Assert.That(errors, Is.Empty, string.Join("\n", errors));
             AirportPreset strip = content.AirportPresets.Find("someone.strip");
             Assert.NotNull(strip);
-            Assert.AreEqual(6, content.AirportPresets.Count);
+            Assert.AreEqual(5 + 5 + 1, content.AirportPresets.Count, "five airports, the five heliports of #1423 and the mod's");
             AirportPlan plan = AirportPresets.Build(strip, Runway(1_800), 1);
             Assert.AreEqual(2, plan.Count(AirportPartKind.Stand));
             Assert.AreEqual(0, plan.Count(AirportPartKind.Tower), "a part left out is not built");
@@ -761,7 +761,7 @@ namespace OpenSquare.Tests
                 ("rapid_exits = 1\nmin_runway_m = 900\ndefault_runway_m = 900\n", "rapid exits are for code 3 and 4 runways"),
                 ("hydrant = true\n", "a hydrant needs a fuel farm"),
                 ("fire_category = 11\n", "'fire_category' is 0 to 10"),
-                ("kind = \"heliport\"\n", "only 'airport' presets are built yet"),
+                ("kind = \"seaplane-base\"\n", "presets are built yet"),
                 ("default_runway_m = 3000\n", "runway lengths must be"),
                 ("letter = \"x\"\n", "'letter' must be one of a, b, c, d, e, f"),
             };
