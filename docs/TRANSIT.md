@@ -2166,7 +2166,9 @@ the last 10 m (a quarter of a short platform), a height in mm (0: its kind's)
 and its kind, which is the track's (A6: rail kinds as the rail kind, light
 rail, tram track, maglev, vacuum tube). Its edge stands 1.7 m from the
 centre of the outermost track on its side (a maglev's at the guideway's own
-offset). One check judges it, `PlatformPlan.Check` (`Core/Transit/Platforms/`,
+offset). A monorail station's platforms stand instead beside its stretch of
+beam (#1400, see "Stations as platforms" under Monorails), kind monorail,
+1.55 m outside each beam. One check judges it, `PlatformPlan.Check` (`Core/Transit/Platforms/`,
 Unity-free, tested by `PlatformPlanTests`), or `StationQueries.Check` on a
 built segment; the drawing tool's preview, its command, the line tool and
 presets all call it, so the preview never promises what the build refuses.
@@ -5633,8 +5635,9 @@ the beam curves round (the first and last points are stations). The beam
 runs straight between the points and round each bend on an arc of the
 type's least radius; a bend may turn at most 120 degrees and its curve must
 fit its legs (with half a platform's length straight beside a station),
-and a station stands on a straight stretch (it may turn 15 degrees at
-most). Stations are at least the type's spacing apart along the beam and at
+and a station where the beam turns stands on its own arc over its length,
+as tight as the monorail platforms' radius allows (#1400, A16: the old
+15 degrees went; below). Stations are at least the type's spacing apart along the beam and at
 most 6 km (`MonorailLayout.Plan`). A pier stands at every station and
 evenly between them, no further apart than a beam may span. Each pier is
 tall enough for the beam to keep its height over the highest ground (or
@@ -5652,6 +5655,45 @@ loops at its ends and any switches (below) and the trains
 `RemoveMonorailLineCommand`, `transport.remove`; paid as
 `construction:transport`, reported as a transport and transit project). The
 line is kept as built: later terraforming does not move its piers.
+
+**Stations as platforms** (#1400, plan I4; `Core/Transit/Platforms/MonorailPlatforms.cs`,
+`Simulation/Stations/MonorailStations.cs`; `MonorailPlatformTests`,
+`MonorailStationsTests`). A monorail station is a station of the platform
+model ("Drawn platforms and stations: the model" above): a `Station` with a platform beside each
+beam, of the monorail kind, standing beside the station's stretch of beam
+(`MonorailStationBeam`: from half the station's length before its point to
+half after, along the middle line between the beams; where the beam turns
+there, the arc tangent to the beam at both ends). The platforms' edge is
+1.55 m outside each beam's centre (straddle cars about 3 m wide), and they
+are as wide as the station's footprint leaves (5.2 m on a straddle line,
+2.95 m on a suspended one). The line is laid out to the monorail kind's
+`platforms` rules: the turn at a station is judged as that arc's radius,
+(L / 2) / tan(θ / 2), against the kind's limit (300 m refuses, below 400 m
+warns: the tool builds the line and says so; A16, in place of the old
+15 degrees, which allowed about 266 m), and the beam is no steeper along a
+station than the kind's platform grade (1 %), the piers there raised as
+needed. A line's calls are a `LineCall` buffer on the line, as a train
+line's (#1392): each station, the platform beside the beam its trains take
+going out (to the right of the line's way) and the one coming back; a
+branch calls at its host's station there. A platform a monorail calls at
+cannot be removed ("Monorail 3 stops here: take the line down first."), and
+the platforms a station was built with keep their shape (its model draws
+them); the station tool finds the stretch of beam, draws further platforms
+beside it under the monorail rules where there is room (drawn by the
+platform view), and the parts tool puts stairs, lifts and the rest on its
+platforms, which the walk graph and the accessibility mark then read. The
+stations, their platforms and parts go with their line. An old save's lines
+get theirs when the game opens it, as legacy, exempt platforms
+(`MonorailStations.AdoptAll`, as #1396 for old rail stations), so lines
+built under the 15 degrees keep running as they were. Saved in
+`transport.monorails` v5 (the stretches and each line's calls).
+
+Not yet (#1400): the journey planner still reaches a monorail stop at the
+station's point, not through its walk graph's entrances; monorail stations
+are not staffed by `StationStaffSystem` (their upkeep stays the type's
+`station_upkeep_cents`); a station tool cannot add a station to a built
+line (stations come with the line from the monorail tool); island
+platforms between the beams need the islands work and a wider beam gauge.
 
 **Switches and branches** (issue #1145). A straddle beam switches by
 sliding or flexing a whole section of beam sideways; a suspended line

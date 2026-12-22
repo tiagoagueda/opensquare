@@ -121,11 +121,25 @@ namespace OpenSquare.Presentation.Transport
             foreach (Entity e in StationQueries.Platforms(em))
             {
                 Platform p = em.GetComponentData<Platform>(e);
-                if (p.Legacy || p.Segment == Entity.Null || !em.Exists(p.Segment) || !em.HasComponent<RoadSegment>(p.Segment)) continue;
-                Bezier3 curve = em.GetComponentData<RoadSegment>(p.Segment).Curve;
-                CrossSection section = SegmentCrossSection.Read(em, p.Segment);
-                float edge = PlatformGeometry.EdgeOffset(section, p.Side);
-                if (float.IsNaN(edge)) continue;
+                if (p.Legacy || p.Segment == Entity.Null || !em.Exists(p.Segment)) continue;
+                Bezier3 curve;
+                CrossSection section = null;
+                float edge;
+                if (MonorailStations.IsBeam(em, p.Segment))
+                {
+                    // #1400: beside a monorail station's beam; the platforms it was built with are its model's.
+                    if (MonorailStations.IsBuiltWithStation(em, e)) continue;
+                    StationQueries.CurveOf(em, p.Segment, p.Side, out curve, out edge);
+                }
+                else
+                {
+                    if (!em.HasComponent<RoadSegment>(p.Segment)) continue;
+                    curve = em.GetComponentData<RoadSegment>(p.Segment).Curve;
+                    section = SegmentCrossSection.Read(em, p.Segment);
+                    edge = PlatformGeometry.EdgeOffset(section, p.Side);
+                    if (float.IsNaN(edge)) continue;
+                }
+
                 float top = Top(p, section);
                 var arc = new ArcLength(curve);
                 PlatformGeometry.Lines(curve, arc, p.From, p.To, p.Side, edge, p.Width, p.EndWidth, top, m_Edge, m_Back, null);

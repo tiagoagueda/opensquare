@@ -37,6 +37,7 @@ namespace OpenSquare.Simulation.Stations
         /// <summary>The level a platform from <paramref name="from"/> to <paramref name="to"/> metres along <paramref name="segment"/> is priced at.</summary>
         public static StationLevel LevelOf(EntityManager em, Entity segment, float from, float to)
         {
+            if (MonorailStations.IsBeam(em, segment)) return StationLevel.Elevated;   // #1400: a monorail station stands up on its beam
             if (segment == Entity.Null || !em.Exists(segment) || !em.HasComponent<RoadSegment>(segment)) return StationLevel.Surface;
             RoadSegment road = em.GetComponentData<RoadSegment>(segment);
             var arc = new ArcLength(road.Curve);
@@ -67,6 +68,17 @@ namespace OpenSquare.Simulation.Stations
         {
             Entity rail = Roads.RoadNetworkEditor.FindSegment(em, point, radius, out _, Core.Roads.Lanes.TrackNetwork.Rail);
             Entity tram = Roads.RoadNetworkEditor.FindSegment(em, point, radius, out _, Core.Roads.Lanes.TrackNetwork.Tram);
+            // #1400: a monorail station's stretch of beam, unless railway or tram track is nearer (a street under it is not).
+            Entity beam = MonorailStations.FindBeam(em, point, radius);
+            if (beam != Entity.Null)
+            {
+                float db = em.GetComponentData<MonorailStationBeam>(beam).Curve.DistanceXZ(point);
+                bool nearer = true;
+                if (rail != Entity.Null && em.GetComponentData<RoadSegment>(rail).Curve.DistanceXZ(point) < db) nearer = false;
+                if (tram != Entity.Null && em.GetComponentData<RoadSegment>(tram).Curve.DistanceXZ(point) < db) nearer = false;
+                if (nearer) return beam;
+            }
+
             if (rail != Entity.Null && tram != Entity.Null)
             {
                 float dr = em.GetComponentData<RoadSegment>(rail).Curve.DistanceXZ(point), dt = em.GetComponentData<RoadSegment>(tram).Curve.DistanceXZ(point);
@@ -98,16 +110,14 @@ namespace OpenSquare.Simulation.Stations
         public static float3 DeckMiddle(EntityManager em, Entity platform)
         {
             Platform p = em.GetComponentData<Platform>(platform);
-            if (p.Segment == Entity.Null || !em.Exists(p.Segment) || !em.HasComponent<RoadSegment>(p.Segment)) return float3.zero;
+            if (!StationQueries.CurveOf(em, p.Segment, p.Side, out _, out _)) return float3.zero;   // #1400: track or a monorail beam
             return DeckMiddle(em, p.Segment, p.From, p.To, p.Side, p.Width);
         }
 
         /// <summary>The middle of a deck from <paramref name="from"/> to <paramref name="to"/> beside <paramref name="segment"/>, half its width from the edge.</summary>
         public static float3 DeckMiddle(EntityManager em, Entity segment, float from, float to, int side, float width)
         {
-            Bezier3 curve = em.GetComponentData<RoadSegment>(segment).Curve;
-            float edge = PlatformGeometry.EdgeOffset(SegmentCrossSection.Read(em, segment), side);
-            if (float.IsNaN(edge)) edge = PlatformGeometry.TrackToEdge;
+            StationQueries.CurveOf(em, segment, side, out Bezier3 curve, out float edge);   // #1400: track or a monorail beam
             float t = new ArcLength(curve).TAt((from + to) * 0.5f);
             return PlatformGeometry.Beside(curve, t, (side < 0 ? -1f : 1f) * (edge + width * 0.5f));
         }

@@ -329,12 +329,30 @@ namespace OpenSquare.Simulation.Stations
     public sealed partial class LegacyStationSystem : SystemBase
     {
         ulong m_Seen = ulong.MaxValue;
+        uint m_SeenMonorails = uint.MaxValue;
+        EntityQuery m_MonorailsWithoutCalls;
 
-        protected override void OnCreate() => RequireForUpdate<SimClock>();
+        protected override void OnCreate()
+        {
+            RequireForUpdate<SimClock>();
+            m_MonorailsWithoutCalls = GetEntityQuery(new EntityQueryDesc
+            {
+                All = new[] { ComponentType.ReadOnly<MonorailLine>() },
+                None = new[] { ComponentType.ReadOnly<LineCall>() },
+            });
+        }
 
         protected override void OnUpdate()
         {
             EntityManager em = EntityManager;
+            // #1400: an old save's monorail stations get their legacy platforms, and every monorail line its calls.
+            uint monorails = MonorailEditor.Version(em);
+            if (monorails != m_SeenMonorails || !m_MonorailsWithoutCalls.IsEmptyIgnoreFilter)
+            {
+                m_SeenMonorails = monorails;
+                MonorailStations.AdoptAll(em);
+            }
+
             ulong now = ((ulong)RoadNetworkEditor.GetVersion(em) << 32) | TransportEditor.Version(em);
             if (now == m_Seen) return;
             m_Seen = now;

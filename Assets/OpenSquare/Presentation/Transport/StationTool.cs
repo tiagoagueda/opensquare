@@ -464,13 +464,14 @@ namespace OpenSquare.Presentation.Transport
             if (platform == Entity.Null) return PlatformHandle.None;
             Platform p = em.GetComponentData<Platform>(platform);
             PlatformTrack track = StationQueries.Track(em, p.Segment);
-            if (p.Legacy || p.Exempt || track == null)
+            // #1400: nor the platforms a monorail station was built with (its model draws them).
+            if (p.Legacy || p.Exempt || track == null || MonorailStations.IsBuiltWithStation(em, platform))
             {
                 platform = Entity.Null;
                 return PlatformHandle.None;
             }
 
-            float edge = PlatformGeometry.EdgeOffset(track.Section, p.Side);
+            float edge = track.Beam ? track.BeamEdgeOffset : PlatformGeometry.EdgeOffset(track.Section, p.Side);
             if (float.IsNaN(edge)) return PlatformHandle.None;
             return PlatformDrawing.HandleAt(PlatformDrawing.Along(track, hit), PlatformDrawing.Across(track.Curve, hit, p.Side), p.From, p.To, edge, p.Width);
         }
@@ -505,7 +506,7 @@ namespace OpenSquare.Presentation.Transport
             switch (m_Handle)
             {
                 case PlatformHandle.Back:
-                    float edge = PlatformGeometry.EdgeOffset(m_Track.Section, m_Side);
+                    float edge = m_Track.Beam ? m_Track.BeamEdgeOffset : PlatformGeometry.EdgeOffset(m_Track.Section, m_Side);   // #1400
                     m_Width = PlatformDrawing.WidthTo(m_Track.Curve, hit, m_Side, float.IsNaN(edge) ? PlatformGeometry.TrackToEdge : edge);
                     break;
                 case PlatformHandle.Start:

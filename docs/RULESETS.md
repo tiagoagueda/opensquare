@@ -858,7 +858,10 @@ platforms = {
 The kinds are `bus`, `articulated_bus`, `coach`, `brt`, `tram`,
 `guided_tram`, `light_rail`, `metro`, `commuter`, `heavy`, `high_speed`,
 `narrow_gauge`, `rack`, `funicular`, `monorail`, `maglev` and
-`vacuum_tube`. Each takes:
+`vacuum_tube`. Each takes the fields below. The `monorail` kind's radius and
+grade also lay out new monorail lines (#1400): a station may turn only as far
+as its length allows at `min_radius` (warned below `preferred_min_radius`),
+and the beam is held to `max_grade` along a station.
 
 | Field | What it sets |
 |---|---|
