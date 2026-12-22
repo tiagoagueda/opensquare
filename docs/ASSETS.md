@@ -2777,6 +2777,24 @@ sizes, the `.osmod` reads back).
   down to the ground as boxes of the same section. Cabins and cars have a
   `line_livery` material (neutral grey in the file) that the views draw in
   the line's colour.
+  `Tools/assets/transit_station_parts.py` adds the parts of drawn stations
+  (#1390, docs/TRANSIT.md "Station parts"), `station-part-<key>` for the 26
+  parts the station tool places (stairs, escalator, lift, ramp, footbridge,
+  underpass, foot crossing, concourse, concourse over the tracks, building,
+  street entrance, stairs from the street, canopy, bench, end barrier, end
+  ramp, mini-high, airlock, half- and full-height screen doors, ticket gate,
+  validator, ticket machine, staff point, control room, vacuum plant) and two
+  pieces the view adds (`station-part-support`, a trestle under a deck's end;
+  `station-part-crossing-light`); type `transport` (dated) but for the
+  furniture and the low parts, which are props (`PROPS`). They are drawn in
+  the game's axes and mirrored for the glTF X the game negates (on a
+  platform the edge is the game's +X); origin on the part's floor in the
+  middle of its footprint, length along +Z (an end ramp's top at -Z). Each is built for one size, the
+  module's `DESIGN` table, which `StationPartModels` repeats and
+  `StationPartModelsTests` checks against the asset.toml: the view stretches
+  them to the placed part (stairs, escalators and ramps by their rise too)
+  or repeats a section along it (footbridge 4 m, underpass 5 m, canopy 10 m,
+  screen doors 5 m).
 - **`core.europe-catenary`** (`Tools/assets/europe_catenary.py`): supports
   for traction wires, type `utility` like the power poles. Railway: single
   and twin cantilever masts, 2- and 4-track portals, and a tension mast that
