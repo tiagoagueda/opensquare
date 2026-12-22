@@ -2383,6 +2383,69 @@ verdict under the pointer, prices by level, resizes, handles, the swept deck)
 and `StationToolCommandTests` (Unity: the charge, the editor, overlaps, the
 undo of a draw and of a reshape, an old station's platform).
 
+## Island platforms and spreading tracks (#1397, plan I1)
+
+The station tool's island button (`StationTool.Mode.Island`) draws an island
+platform between two tracks: a press between them picks the nearer track and
+the side the pointer is on, and the next railway or tram track across from that
+side's platform edge, within 30 m (`IslandBuilds.FarTrack`); a drag along it
+sets the stretch; the release builds it as one `DrawIslandCommand`. Both
+tracks must be separate segments of the same kind of track (a double track
+laid as one segment, and faces of two kinds, A13, wait for later).
+
+- **Two faces.** An island is two `Platform`s, one beside each track, each
+  half the island wide and facing the other, in one station; each names the
+  other (`Platform.Island`, `IslandFaces`). Each face is judged by the same
+  checks as any platform (radius, grade, switches, height, end room) but with
+  the kind's island widths, the whole island against them (A9: on main
+  lines, commuter and high-speed track twice the danger zone and the walkway
+  between; `PlatformOptions.Island`, `PlatformPlan.WidthAtSpeed`). The island
+  starts at its kind's preferred island width (`IslandPlan.StartWidth`); Ctrl
+  and the wheel or the row's buttons change it. Where the tracks are further
+  apart than that, the island fills the gap between them.
+- **Spreading the tracks (A11).** Where the gap between the two edges is
+  narrower than the island, the tracks are moved apart: both by half, else
+  the one that can by all of it. Each moved track leaves its line with a
+  reverse curve (an S-bend, d·(3u² − 2u³) across, L = √(6 R d) long, R the
+  line's tightest curve for its speed, `RailRules.MinCurveRadius`), runs
+  along the island and comes back the same way (`TrackSpread`); on curved
+  track the curves are lengthened until they are wide enough. The preview
+  shows the new line live (marked where it fits, red where it does not) and
+  the card adds its price (`StationPricing.SpreadTrackCents`) and the
+  earthworks. It is refused, with the reason, when the curves would run past
+  a junction or the end of the track, would be too tight, or the new line
+  comes too near other track (its track spacing), a road, a platform or a
+  building, when the track is on a bridge, a viaduct or in a tunnel there,
+  and when a platform stands beside the stretch that would move. The old
+  stretch is cut out and the three new pieces laid with the track's own
+  cross-section and vertical mode; if a piece cannot be laid the old stretch
+  is laid again.
+- **Lines.** A line calls at either face; of the two, it picks the one on the
+  track its trains keep to in this game (`CallPlatform.RunningSide`,
+  `LineCalls.OnRunningSide`, the kind's running side from the setup), then
+  as before. Its trains stop by the face beside their track.
+- **Walking and parts.** The two faces are one floor: a staircase or lift
+  reaching one reaches the other (`StationWalks`). A part on an island may
+  stand across both faces and keeps the clear width from both edges
+  (`PartPlatform.Island`); parts and canopy columns go down the middle unless
+  placed elsewhere.
+- **Removing and undo.** Removing either face removes the island (refused
+  while lines call at either face). Each drag is one undo as a platform
+  (`UndoKind.Platform`): the island goes with its faces' price back; the
+  tracks stay where they were moved, and what moving them cost is not given
+  back. Island faces are not reshaped by the handles: remove the island and
+  draw it again.
+- **Saved** in the platform's block `platforms.island` ([SAVES.md](SAVES.md));
+  a face whose other face did not load becomes a side platform.
+
+Tested by `IslandPlanTests` (.NET: the reverse curves, their length, radius and
+price, both tracks or one moved, the far face, the island widths, refusals,
+the line's choice, parts across an island).
+
+Not yet: islands within one segment of double track (the segment split into
+two tracks first); faces of two kinds (A13); resizing an island; speed
+restrictions on the stretch laid again are not carried over.
+
 ## Old stations and imported ones as platforms (#1396)
 
 Every pre-modelled rail station (the 160, 240 and 400 m surface stations and
@@ -2711,7 +2774,7 @@ over the tracks with escalators and lifts), the underground station (two
 entrances, ticket gates; no building) and the vacuum-tube station (one
 60 m platform, the concourse hall as a unit, four airlocks and the vacuum
 plant, so it costs about what the old one did). Platforms
-are side platforms, as islands come with #1346's phase 3; a preset's
+are side platforms (presets with islands, #1397, come later); a preset's
 pre-modelled units show once the parts are drawn.
 
 Tested by `StationPresetTests` (.NET: the format, fitting, pricing and the
