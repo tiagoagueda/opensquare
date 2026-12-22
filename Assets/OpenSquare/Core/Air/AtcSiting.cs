@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Setup;
 
 namespace OpenSquare.Core.Air
 {
@@ -202,9 +203,9 @@ namespace OpenSquare.Core.Air
                         double inward = (ga - threshold) * toward, side = Math.Abs(gr);
                         if (inward < r.GlidePathInMinM || inward > r.GlidePathInMaxM || side < r.GlidePathSideMinM || side > r.GlidePathSideMaxM)
                         {
-                            // TRANSLATORS: A check of the airport tool: the ILS glide path aerial is too far from where planes touch down; {0}–{1} and {2}–{3} are metres.
-                            Warn(Translations.Mark("The glide path should stand {0}–{1} m in from the threshold and {2}–{3} m to the side."), p.Id,
-                                Math.Round(r.GlidePathInMinM), Math.Round(r.GlidePathInMaxM), Math.Round(r.GlidePathSideMinM), Math.Round(r.GlidePathSideMaxM));
+                            // TRANSLATORS: A check of the airport tool: the ILS glide path aerial is too far from where planes touch down; {0}–{1} and {2}–{3} are distances with their units.
+                            Warn(Translations.Mark("The glide path should stand {0}–{1} in from the threshold and {2}–{3} to the side."), p.Id,
+                                DisplayUnits.Length(r.GlidePathInMinM), DisplayUnits.Length(r.GlidePathInMaxM), DisplayUnits.Length(r.GlidePathSideMinM), DisplayUnits.Length(r.GlidePathSideMaxM));
                         }
                     }
 
@@ -330,8 +331,8 @@ namespace OpenSquare.Core.Air
                         if (worst > 0)
                         {
                             s.Raise(runway.Id, end, worst + r.ObstacleMarginM);
-                            // TRANSLATORS: A check of the airport tool: a building under the approach raises how low planes may come down in bad weather; {0} is metres.
-                            Warn(Translations.Mark("A building under the approach raises the minima by {0} m."), runway.Id, Math.Round(worst + r.ObstacleMarginM));
+                            // TRANSLATORS: A check of the airport tool: a building under the approach raises how low planes may come down in bad weather; {0} is a height with its unit.
+                            Warn(Translations.Mark("A building under the approach raises the minima by {0}."), runway.Id, DisplayUnits.Height(worst + r.ObstacleMarginM));
                         }
                     }
                 }

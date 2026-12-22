@@ -67,7 +67,7 @@ namespace OpenSquare.Core.Air
             // TRANSLATORS: Refusal of the restricted airspace tool: the city has drawn as many restricted areas as it may.
             if (m_Areas.Count >= MaxAreas) reason = Translations.Mark("There are as many restricted areas as a city may draw.");
             // TRANSLATORS: Refusal of the restricted airspace tool: the area drawn is too small or too large.
-            else if (!(area.RadiusM >= MinRadiusM && area.RadiusM <= MaxRadiusM)) reason = Translations.Mark("A restricted area is 100 m to 50 km across its radius.");
+            else if (!(area.RadiusM >= MinRadiusM && area.RadiusM <= MaxRadiusM)) reason = Translations.Mark("A restricted area that small or that large may not be drawn.");
             // TRANSLATORS: Refusal of the restricted airspace tool: its ceiling must be above its floor.
             else if (!(area.CeilingM > area.FloorM && area.FloorM >= 0f)) reason = Translations.Mark("A restricted area's ceiling must be above its floor.");
             if (reason != null) return 0;
