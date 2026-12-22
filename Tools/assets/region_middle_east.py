@@ -39,6 +39,17 @@ from europe_starter import REPO, num, quote, write_metas  # noqa: E402
 import europe_vehicles as ev  # noqa: E402
 import country_vehicles as cv  # noqa: E402
 
+import europe_workplaces  # noqa: E402
+
+# The high-rise zones of core.rules/rulesets/default.lua (#962), which the shared mirror of the zones does not hold yet:
+# added here so the towers are checked against them.
+europe_workplaces.ZONES.setdefault("residential_tower", dict(
+    group="residential", h=200, far=10.0, cov=0.5, set=(6, 8, 10), plot=(40, 80, 40, 80),
+    uses=dict(housing=(0.7, 1), shops=(0, 0.3), offices=(0, 0.2)), park=(0.8, 0, 1.5, 1, 0)))
+europe_workplaces.ZONES.setdefault("business_district", dict(
+    group="commercial", h=350, far=15.0, cov=0.7, set=(5, 5, 8), plot=(40, 90, 40, 90),
+    uses=dict(offices=(0, 1), shops=(0, 1), housing=(0, 0.5)), park=(0.5, 0, 1, 0.5, 0)))
+
 PACK_ID = "core.region-middle-east"
 KIT_ID = "core.kit-middle-east"
 PACKAGE_VERSION = "1.0.0"
@@ -728,7 +739,7 @@ def check_city(entries):
     from europe_workplaces import ZONES
     refused = []
     for a in entries:
-        if a["type"] not in ("residential", "commercial", "office", "industrial", "agricultural") or a["tall"]:
+        if a["type"] not in ("residential", "commercial", "office", "industrial", "agricultural"):
             continue
         m = Mesh()
         a["build"](m)
@@ -783,7 +794,7 @@ def write_pack(out, listing):
             grows = ""
             if a["zones"]:
                 share = ec.growth(a, hi[0] - lo[0], hi[2] - lo[2], hi[1] - max(0, lo[1]))
-                grows = "  grows in " + (" ".join(f"{z}:{v:.0%}" for z, v in share.items() if v > 0) or ("nothing (a tower: waits for the high-rise zones)" if a["tall"] else "nothing"))
+                grows = "  grows in " + (" ".join(f"{z}:{v:.0%}" for z, v in share.items() if v > 0) or "nothing")
             print(f"{a['id']:28} {hi[0]-lo[0]:6.2f} x {hi[2]-lo[2]:6.2f} x {hi[1]-max(0, lo[1]):6.2f} m  {m.triangles():6d} tris{grows}")
     write_metas(out)
     print(f"{len(vehicles)} vehicles and {len(entries)} buildings, props and signs written to {os.path.relpath(out, REPO)}")

@@ -1778,7 +1778,7 @@ cultures (`names/`), its region service types (`services/middle-east.lua`) and `
 | Road vehicles | `me-ambulance`, `me-artic-container`, `me-artic-curtain`, `me-box-lorry`, `me-city-car`, `me-classic-saloon`, `me-fire-engine`, `me-flatbed`, `me-fuel-tanker`, `me-hatchback`, `me-minitruck`, `me-motorbike`, `me-panel-van`, `me-pickup`, `me-police-car`, `me-refuse-lorry`, `me-saloon`, `me-scooter`, `me-suv`, `me-taxi-grand`, `me-taxi-petit`, `me-tipper`, `me-tuktuk`, `me-water-tanker` |
 | Low and medium density housing | `courtyard-house`, `gulf-villa`, `adobe-dome-house`, `riad`, `maghreb-apartments`, `hejazi-rawshan-house`, `tower-house`, `cairo-block-medium` |
 | High density housing | `cairo-block-high`, `tehran-slab`, `gulf-apartments` |
-| High-rise towers | `gulf-tower-30`, `gulf-tower-45`, `curved-tower`, `business-bay-office`, `office-tower-35`, `skyscraper-60`, `mixed-podium-tower` |
+| High-rise towers | `gulf-tower-30`, `gulf-tower-45`, `curved-tower`, `business-bay-office`, `office-tower-35`, `skyscraper-45`, `mixed-podium-tower` |
 | Commercial and offices | `souk-arcade`, `shop-row`, `gulf-strip-mall`, `tea-house`, `khan-bazaar`, `shopping-mall`, `glass-office-block`, `bank-block` |
 | Mixed use | `mashrabiya-shop-flats`, `fondouk-mixed`, `mixed-midrise` |
 | Industry and farms | `workshop-row`, `factory-hall`, `logistics-hub`, `phosphate-works`, `palm-grove-shed`, `greenhouse-oasis` |
@@ -1791,9 +1791,7 @@ cultures (`names/`), its region service types (`services/middle-east.lua`) and `
   Tunisia's metre gauge and the Hejaz Railway's 1050 mm gauge are not built; the rules already hold
   the first and the second was left out (wave 15).
 - **Buildings** are drawn to fit the default zones (`europe_city.growth` prints the share of plots each
-  fits). The towers (30 to 60 storeys, 90 to 284 m) are at real height and fit no zone of today's rules:
-  they list the groups `residential`, `commercial` or `mixed` and wait for the high-rise zones of this wave (`residential_tower`, `business_district`, built by the gating lane), so the generator does not refuse them.
-  Houses are low, flat-roofed and have a parapet, a roof water tank and often a courtyard; the khan and
+  fits). The towers (30 to 45 storeys, 82 to 217 m) are at real height and grow in the high-rise zones: the residential ones in `residential_tower`, the office ones in `business_district`, and the generator checks them against both like any other growable. Houses are low, flat-roofed and have a parapet, a roof water tank and often a courtyard; the khan and
   fondouk are built round one.
 - **The signs** have Arabic words drawn in strokes (a simple letter set of the generator, in its own block,
   not a font): the red octagon of stop, and school, hospital and exit plates. The speed signs of

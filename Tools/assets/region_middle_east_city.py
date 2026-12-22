@@ -428,19 +428,19 @@ def gulf_tower_30(m):
 
 
 @reg("gulf-tower-45", "Residential tower, 45 storeys",
-     "A 150 m glass residential tower with a stepped crown and a spire, taller than anything older in the city.",
-     "residential", storeys=45, households=380, zones=["residential"], available="2008", tall=True)
+     "A 190 m glass residential tower with a stepped crown and a spire, taller than anything older in the city.",
+     "residential", storeys=45, households=258, zones=["residential"], available="2008", tall=True)
 def gulf_tower_45(m):
-    w = d = 30.0
+    w = d = 26.0
     base = 6.0
     m.cbox("concrete_light", 0, 0, w, d, 0.0, base)
     for s in ("front", "back", "left", "right"):
         m.windows("aluminium", s, w / 2, d / 2, [0.8, 3.2], 3.6, 1.4, 4.8, margin=0.8)
     top = glass_tower(m, w - 4.0, d - 4.0, 45, 3.3, "glass", "steel", base_h=base, band_every=5)
     # A stepped top: two setbacks.
-    m.cbox("glass", 0, 0, w - 10, d - 10, top, top + 12.0)
-    m.cbox("glass", 0, 0, w - 16, d - 16, top + 12.0, top + 22.0)
-    crown(m, w - 16, d - 16, top + 22.0, "me_gold", 22.0)
+    m.cbox("glass", 0, 0, w - 10, d - 10, top, top + 10.0)
+    m.cbox("glass", 0, 0, w - 16, d - 16, top + 10.0, top + 18.0)
+    crown(m, w - 16, d - 16, top + 18.0, "me_gold", 14.0)
 
 
 @reg("curved-tower", "Curved residential tower",
@@ -652,7 +652,7 @@ def bank_block(m):
 
 @reg("business-bay-office", "Office tower, 18 storeys",
      "A 70 m glass office tower with vertical sun fins and a tiered crown, the first high-rise of a business bay.",
-     "office", storeys=18, jobs=1200, visitors=100, zones=["commercial", "mixed"], available="2000", tall=True)
+     "office", storeys=18, jobs=1200, visitors=100, zones=["commercial"], available="2000", tall=True)
 def business_bay_office(m):
     w = d = 30.0
     base = 6.4
@@ -668,7 +668,7 @@ def business_bay_office(m):
 
 @reg("office-tower-35", "Office tower, 35 storeys",
      "A 140 m glass office tower on a stone plinth with a cut-away crown and a lit mast, the headquarters of a financial district.",
-     "office", storeys=35, jobs=3400, visitors=300, zones=["commercial", "mixed"], available="2006", tall=True)
+     "office", storeys=35, jobs=3400, visitors=300, zones=["commercial"], available="2006", tall=True)
 def office_tower_35(m):
     w = d = 36.0
     base = 8.0
@@ -680,21 +680,21 @@ def office_tower_35(m):
     crown(m, w - 20.0, d - 20.0, top + 8.0, "aluminium", 18.0)
 
 
-@reg("skyscraper-60", "Skyscraper, 60 storeys",
-     "A 240 m tapering glass skyscraper with setbacks, an observation floor and a spire: the sign that a city has arrived.",
-     "office", storeys=60, jobs=5200, visitors=900, zones=["commercial", "mixed"], available="2012", tall=True, basement_levels=4)
-def skyscraper_60(m):
-    w = d = 44.0
+@reg("skyscraper-45", "Skyscraper, 45 storeys",
+     "A 220 m tapering glass skyscraper with setbacks, an observation floor and a spire: the sign that a city has arrived.",
+     "office", storeys=45, jobs=3900, visitors=900, zones=["commercial"], available="2012", tall=True, basement_levels=4)
+def skyscraper_45(m):
+    w = d = 36.0
     base = 10.0
     m.cbox("me_stone", 0, 0, w, d, 0.0, base)
     for s in ("front", "back", "left", "right"):
         m.windows("glass", s, w / 2, d / 2, [1.0, 5.0], 6.0, 3.0, 7.0, margin=2.0)
     y = base
-    sizes = [(w - 8, 20), (w - 14, 16), (w - 20, 12), (w - 26, 8), (w - 32, 4)]
+    sizes = [(w - 6, 15), (w - 10, 12), (w - 14, 9), (w - 18, 6), (w - 22, 3)]
     for k, (s, floors) in enumerate(sizes):
         top = glass_tower(m, s, s, floors, 3.8, "me_glass_blue" if k % 2 == 0 else "glass", "steel", base_h=y, band_every=4)
         y = top
-    crown(m, w - 36.0, w - 36.0, y, "me_gold", 40.0)
+    crown(m, w - 26.0, w - 26.0, y, "me_gold", 30.0)
 
 
 # =============================================================================
@@ -768,7 +768,7 @@ def mixed_midrise(m):
 
 @reg("mixed-podium-tower", "Podium and tower",
      "A 90 m tower of flats and offices above a three-storey podium of shops, with a landscaped roof deck between them, the mixed-use landmark of a new centre.",
-     "residential", storeys=26, households=110, jobs=260, visitors=300, zones=["mixed"], available="2005", tall=True)
+     "residential", storeys=26, households=110, jobs=260, visitors=300, zones=["residential"], available="2005", tall=True)
 def mixed_podium_tower(m):
     pw, pd_ = 28.0, 30.0
     base = 12.0
