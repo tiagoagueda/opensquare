@@ -93,10 +93,10 @@ namespace OpenSquare.Tests
         public void KindsAreOfferedTheirOwnGaugesAndNotEveryNamedOne()
         {
             RailRules rules = RailRules.Default();
-            Assert.That(rules.GaugesOf(RailKind.Heavy), Is.EquivalentTo(new[] { 1000, 1067, 1435, 1668 }));
+            Assert.That(rules.GaugesOf(RailKind.Heavy), Is.EquivalentTo(new[] { 600, 762, 1000, 1067, 1435, 1668 }));
             Assert.That(rules.GaugesOf(RailKind.Commuter), Has.No.Member(RailRules.RussianGaugeMm));
             Assert.That(rules.GaugesOf(RailKind.Metro), Has.No.Member(RailRules.IndianGaugeMm));
-            Assert.That(RailPresets.GaugeOptions(RailKind.Heavy, rules), Is.EquivalentTo(new[] { (1000, 0), (1067, 0), (1435, 0), (1668, 0), (1668, 1435) }));
+            Assert.That(RailPresets.GaugeOptions(RailKind.Heavy, rules), Is.EquivalentTo(new[] { (600, 0), (762, 0), (1000, 0), (1067, 0), (1435, 0), (1668, 0), (1668, 1435) }));
             Assert.That(RailPicker.Gauges(rules), Has.Member((RailRules.RussianGaugeMm, 0)), "offered to tram track (#1260)");
             Assert.That(RailPicker.Gauges(rules), Has.No.Member((RailRules.IndianGaugeMm, 0)));
 
@@ -114,6 +114,13 @@ namespace OpenSquare.Tests
             Assert.That(rules.GaugesWork(1445, 1435), Is.True, "Madrid's metro");
             Assert.That(rules.GaugesWork(1432, 1445), Is.True);
             Assert.That(rules.GaugesWork(1676, 1668), Is.False, "India's broad gauge is its own");
+            Assert.That(rules.GaugesWork(760, 762), Is.True, "Bosnian gauge and 2 ft 6 in (#966)");
+            Assert.That(rules.GaugesWork(600, 610), Is.False);
+            Assert.That(rules.LoadingGaugeOf(600).Width, Is.LessThan(rules.LoadingGaugeOf(762).Width), "600 mm stock is the smaller (#966)");
+            Assert.That(rules.FitsLoadingGauge(762, 2.0, 2.8, out _), Is.True);
+            Assert.That(rules.FitsLoadingGauge(600, 2.0, 2.8, out _), Is.True);
+            Assert.That(rules.FitsLoadingGauge(600, 2.6, 3.0, out _), Is.False, "762 mm stock is too big for 600 mm track");
+            Assert.That(rules.Regauges(762, 600, 1.3, 2.0), Is.False, "narrow-gauge stock stays on its own gauge");
             Assert.That(rules.GaugesWork(1520, 1435), Is.False);
             Assert.That(rules.GaugesWork(1000, 1067), Is.False);
             Assert.That(rules.GaugesWork(TrackGauges.Unset, TrackGauges.Unset), Is.False);
