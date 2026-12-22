@@ -193,6 +193,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\CentralAsiaLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MoroccoLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SubSaharanAfricaLandmarksPackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RegionAfricaPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CaucasusLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\AustraliaLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\OceaniaLandmarksPackTests.cs" />
