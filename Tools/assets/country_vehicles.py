@@ -38,7 +38,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import MATERIALS, Mesh, write_glb  # noqa: E402
-from europe_starter import REPO, num, quote, write_metas  # noqa: E402
+from europe_starter import REPO, num, quote, region_lines, write_metas  # noqa: E402
 from europe_vehicles import (  # noqa: E402
     bellows, check_doors, door, fnum, hinged_pantograph, moving_parts, sections_toml, spin_wheel, split, wheels)
 
@@ -90,6 +90,14 @@ COUNTRIES = {
 # The future pack names no country.
 ISO = {"portugal": "PT", "spain": "ES", "france": "FR", "italy": "IT", "switzerland": "CH", "austria": "AT",
        "germany": "DE", "united-kingdom": "GB", "united-states": "US", "china": "CN", "japan": "JP", "channel-tunnel": "", "future": "", "narrow-gauge": ""}
+
+# The world region each pack's stock is tagged with (regions = [...], #962): offered only
+# where that region is active. Packs for no one place stay untagged (every region).
+REGION = {"portugal": "europe", "spain": "europe", "france": "europe", "italy": "europe", "switzerland": "europe",
+          "austria": "europe", "germany": "europe", "united-kingdom": "europe", "channel-tunnel": "europe",
+          "united-states": "north-america", "china": "east-asia", "japan": "east-asia",
+          "narrow-gauge": None, "future": None}
+
 
 # Heaviest axle, tonnes, as core.rules sets it (rail.axle_loads): North America's
 # heavy-haul lines 32.5 t (286 000 lb cars), Europe's main lines and the rest 25 t.
@@ -4648,7 +4656,9 @@ TRAM_CURVE = {
     "pt-lisbon-two-axle-tram": 10.0,
 }
 
-def vehicle_toml(v, lo, hi, parts=(), sections=()):
+def vehicle_toml(v, lo, hi, parts=(), sections=(), regions=None, countries=None):
+    """The asset.toml of a vehicle. regions and countries (#962), or the vehicle's own
+    "regions" and "countries" entries, tag it with its world regions and countries."""
     f = figures(v)
     rail = f["mode"] == "rail"
     passengers = f["seats"] + f["standing"]
@@ -4676,6 +4686,8 @@ def vehicle_toml(v, lo, hi, parts=(), sections=()):
         lines.append(f'available = "{f["available"]}"')
     if f["discontinued"]:
         lines.append(f'discontinued = "{f["discontinued"]}"')
+    lines += region_lines(regions if regions is not None else v.get("regions"),
+                          countries if countries is not None else v.get("countries"))
     lines += [
         "",
         "[vehicle]",
@@ -5001,7 +5013,10 @@ def write_country(country, out, listing):
         os.makedirs(folder, exist_ok=True)
         write_glb(m, os.path.join(folder, "model.glb"), v["id"])
         with open(os.path.join(folder, "asset.toml"), "w", encoding="utf-8", newline="\n") as f:
-            f.write(vehicle_toml(v, lo, hi, moving_parts(m), sections_toml(m)))
+            # Road vehicles are national (a British double-decker): narrowed to their country too.
+            road = figures(v)["mode"] == "road" and ISO[country]
+            f.write(vehicle_toml(v, lo, hi, moving_parts(m), sections_toml(m), regions=REGION[country],
+                                 countries=ISO[country] if road else None))
         if listing:
             print(f"{v['id']:28} {hi[0]-lo[0]:6.2f} w {hi[2]-lo[2]:7.2f} l {hi[1]-max(0, lo[1]):6.2f} h  below {min(0, lo[1]):6.2f}  {m.triangles():6d} tris")
     write_metas(out)

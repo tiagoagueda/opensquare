@@ -90,7 +90,7 @@ namespace OpenSquare.UI
                 List(TransportGroups.Of(type), new HudTool
                 {
                     Id = "transport." + id, Group = menu, Order = type.IsParking ? 40 : 41, Name = type.Name,
-                    Icon = IconOf(type), Feature = FeatureOf(type), Refusal = () => EraRefusal(type.FirstYear),
+                    Icon = IconOf(type), Feature = FeatureOf(type), Refusal = () => EraRefusal(type.FirstYear) ?? RegionRefusal(type.AssetId),
                     // As placed by default, on ordinary ground (#600).
                     Price = () => HudPrice.Each(Core.Transport.TransportRules.Current.BuildCostCents(type, type.DefaultLevels)),
                     IsActive = () => tool.Is(TransportTool.Mode.Place, id),
@@ -189,6 +189,18 @@ namespace OpenSquare.UI
         /// Why a type that opens in <paramref name="firstYear"/> cannot be built on the game's date (marked English), or null: its
         /// tool is greyed with it (issue #829, <see cref="TransportEra"/>). The scenario editor and a game with no clock refuse nothing.
         /// </summary>
+        /// <summary>
+        /// Why a facility drawn as an asset of other world regions than the game's cannot be built (#962), or null:
+        /// a region pack's own depot or signal tower is offered only where its region is active.
+        /// </summary>
+        internal static string RegionRefusal(string assetId)
+        {
+            if (string.IsNullOrEmpty(assetId)) return null;
+            Core.Assets.CatalogAsset asset = Core.Assets.AssetCatalog.Current?.Find(assetId);
+            // TRANSLATORS: A tooltip in the transport hud: the building belongs to other world regions than the map's (#962).
+            return asset != null && !Core.Regions.ActiveRegions.Shows(asset.Definition) ? Translations.Mark("Not of this map's world region") : null;
+        }
+
         internal static string EraRefusal(int firstYear)
         {
             if (firstYear <= 0 || Core.GameSession.IsScenarioEditor) return null;

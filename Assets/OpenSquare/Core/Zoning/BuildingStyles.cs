@@ -389,8 +389,22 @@ namespace OpenSquare.Core.Zoning
                 case "EE": case "LV": case "LT": case "RO": case "BG": case "RS": case "BA": case "XK": case "UA": case "BY": case "MD":
                     return BuildingRegion.CentralEurope;
                 default:
-                    return BuildingRegion.Generic;
+                    // The other world regions (#962): the country's region in the place table, when one is loaded.
+                    return OtherRegion(Regions.RegionPlaces.Current.RegionsOfCountry(country));
             }
+        }
+
+        /// <summary>The tradition of the first region outside Europe in a list (#962); generic for none.</summary>
+        static BuildingRegion OtherRegion(System.Collections.Generic.IReadOnlyList<string> regions)
+        {
+            foreach (string region in regions)
+            {
+                if (region == Regions.WorldRegions.Europe) return BuildingRegion.Generic;
+                BuildingRegion style = Regions.WorldRegions.StyleOf(region);
+                if (style != BuildingRegion.Generic) return style;
+            }
+
+            return BuildingRegion.Generic;
         }
 
         /// <summary>
@@ -402,6 +416,9 @@ namespace OpenSquare.Core.Zoning
         public static BuildingRegion RegionAt(double latitude, double longitude)
         {
             if (double.IsNaN(latitude) || double.IsNaN(longitude)) return BuildingRegion.Generic;
+            // Outside Europe, the place table's region (#962), so Monterrey builds as Latin America, not the US.
+            BuildingRegion other = OtherRegion(Regions.RegionPlaces.Current.RegionsAt(latitude, longitude));
+            if (other != BuildingRegion.Generic) return other;
             if (latitude >= 50.7 && latitude <= 53.6 && longitude >= 2.55 && longitude <= 7.2) return BuildingRegion.LowCountries;
             return RegionOfZone(TimeZones.IdForPlace(latitude, longitude));
         }

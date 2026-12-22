@@ -23,7 +23,7 @@ namespace OpenSquare.Presentation.Tools
         /// <summary>Footprint used for a type with no model in the loaded packages, metres.</summary>
         public const float StandInSize = 20f;
 
-        /// <summary>The categories that have types, in registry order, each with its types in registration order.</summary>
+        /// <summary>The categories that have types offered in the game's world regions (#962), in registry order, each with its types in registration order.</summary>
         public static List<(ServiceCategory category, List<ServiceType> types)> Menu(ServiceRegistry registry)
         {
             var menu = new List<(ServiceCategory, List<ServiceType>)>();
@@ -31,6 +31,7 @@ namespace OpenSquare.Presentation.Tools
             foreach (ServiceCategory category in registry.Categories)
             {
                 var types = new List<ServiceType>(registry.TypesOf(category.Id));
+                Core.Regions.ServiceRegions.Filter(types, false);
                 if (types.Count > 0) menu.Add((category, types));
             }
 
