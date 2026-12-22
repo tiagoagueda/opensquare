@@ -36,6 +36,12 @@ namespace OpenSquare.Core.Routing
         public float FromHeight;
         public float ToHeight;
 
+        /// <summary>
+        /// The traveller needs step-free access (#1391, B2): only step-free ways (lifts, ramps, level walks) and level or
+        /// assisted boarding, the latter with its wait (<see cref="RouteEdge.StepFreeSeconds"/>).
+        /// </summary>
+        public bool StepFree;
+
         public RouteQuery(float fromX, float fromZ, float toX, float toZ, RouteModes modes)
         {
             FromX = fromX;
@@ -48,6 +54,7 @@ namespace OpenSquare.Core.Routing
             VehicleStart = false;
             FromHeight = float.NaN;
             ToHeight = float.NaN;
+            StepFree = false;
         }
     }
 
@@ -242,6 +249,7 @@ namespace OpenSquare.Core.Routing
         {
             costs ??= new RouteCosts();
             Clear();
+            m_StepFree = q.StepFree;
             RouteModes modes = q.Modes | RouteModes.Walk;
             bool transit = (modes & RouteModes.Transit) != 0;
             float access = q.AccessMetres > 0f ? q.AccessMetres : DefaultAccessMetres;
@@ -304,12 +312,12 @@ namespace OpenSquare.Core.Routing
                 {
                     ref readonly RouteEdge edge = ref m_Graph.Edge(e);
                     int to = edge.To;
-                    if (m_Done[to] || (edge.Kind == RouteEdgeKind.Board && !transit))
+                    if (m_Done[to] || (edge.Kind == RouteEdgeKind.Board && !transit) || (m_StepFree && float.IsPositiveInfinity(edge.StepFreeSeconds)))
                     {
                         continue;
                     }
 
-                    float c = cost + costs.Cost(edge, m_Graph, out float s, out float cents);
+                    float c = cost + EdgeCost(edge, costs, out float s, out float cents);
                     if (c < m_Cost[to] && c <= limit)
                     {
                         Touch(to);
@@ -384,6 +392,23 @@ namespace OpenSquare.Core.Routing
             }
         }
 
+        // Whether the search under way is for a traveller who needs step-free access (#1391).
+        bool m_StepFree;
+
+        /// <summary>The edge's cost as <see cref="RouteCosts.Cost"/>, plus, for a step-free traveller, its wait for assistance (weighed as waiting).</summary>
+        float EdgeCost(in RouteEdge e, RouteCosts costs, out float seconds, out float cents)
+        {
+            float c = costs.Cost(e, m_Graph, out seconds, out cents);
+            if (m_StepFree && e.StepFreeSeconds > 0f)
+            {
+                if (float.IsPositiveInfinity(e.StepFreeSeconds)) return float.PositiveInfinity;
+                seconds += e.StepFreeSeconds;
+                c += e.StepFreeSeconds * costs.WaitWeight;
+            }
+
+            return c;
+        }
+
         RouteResult Trace(int endNode, float cost, float seconds, float cents, RouteCosts costs)
         {
             var edges = new List<RouteEdge>();
@@ -406,7 +431,7 @@ namespace OpenSquare.Core.Routing
             {
                 RouteEdge e = edges[i];
                 bool door = i == 0 || i == edges.Count - 1;
-                float c = costs.Cost(e, m_Graph, out float s, out float money);
+                float c = EdgeCost(e, costs, out float s, out float money);
                 if (e.Kind == RouteEdgeKind.Board && !boarded)
                 {
                     // The first boarding is not a change.

@@ -2250,7 +2250,7 @@ reshaping are priced and undone as the station tool's (below). Saved in
 ([SAVES.md](SAVES.md)). Tested by `PlatformPlanTests` (.NET) and
 `StationPlatformTests` (Unity).
 
-Not yet: placing parts, walking through stations, converting old stations,
+Not yet: placing parts, converting old stations,
 presets (the rest of #1346's
 phase 2); a platform along more than one segment; joining two segments into
 one (no editor does yet: `StationEditor.CarryOverJoin` is ready for it).
@@ -2447,8 +2447,79 @@ station. For each call the line keeps the platform its trains stand at
 Not yet: a panel to pin a platform with the mouse (the console and the
 command do it); trains calling at a drawn station on the way back of a
 street line (the stops across the street are a street stop's, #1321);
-walking to the chosen platform (the walk lane, P5): riders still walk to the
-station's point.
+riders walking to the chosen platform: the walk graph takes it
+(`TransitGraph.SetCallPlatform`, #1391) but `BusService.BuildGraph` does not
+pass it yet, so they may board at any platform of the station.
+
+**Walking inside stations and step-free routes (#1391, plan P5).** Each
+station has a small walk graph (`Core/Transit/Platforms/StationWalk.cs`, built
+from its platforms and parts by `Simulation/Stations/StationWalks.cs`; nothing
+saved, it is built again at each transport rebuild):
+
+- **Nodes:** each platform (at its middle), each way in from the street (a
+  street entrance, a stair head, an end ramp's foot, a unit entrance, and a
+  building, concourse or hall at street level), and the spaces inside
+  (footbridges, underpasses, concourses over the tracks).
+- **Ways**, timed by kind (`WalkTimes`, constants until tuned in play):
+  walking 1.3 m/s on the level; stairs at 0.3 m/s up their rise plus 2.5 m at
+  each end; escalators along their length at 0.75 m/s; a lift's 30 s mean wait
+  and 10 s of doors plus its ride at 1 m/s; ramps at 1 m/s; a foot crossing's
+  walk plus 10 s for its lights. A climb joins the first two things it links;
+  linking one only, it leads from there to the street at its own place (a stair
+  from a platform up to a road bridge). A space joins what it links on the level;
+  a foot crossing joins every pair.
+- **Step-free:** lifts (they stay open, D7), level walks, foot crossings and
+  ramps no steeper than the access ramp (`ramp.max_grade`, 1:12; an end ramp
+  at the 1:8 end grade is not). Stairs and escalators are not.
+- A platform no way reaches has no access (A3): nobody boards there. An old
+  station's platform that no part reaches is reached at its middle, step-free,
+  as today (X18).
+
+**Boarding for step-free riders** (`StepFreeBoarding.At`, A5, X9, X18) at a
+drawn platform: *level* when the platform's height (its own, or the kind's
+first) is within `step_free.vertical` of the vehicle's step-free floor (its
+accessible door group's, less its kneel), on a platform straight or no tighter
+than `step_free.level_min_radius` unless the vehicle has a gap filler or a
+sliding step; a mini-high part makes the platform level for one door. Kinds
+that board by ramp (buses) are level when the vehicle is step-free and the
+kerb reaches `ramp_min_kerb`; kinds that board by lift (coaches) are assisted
+with a lift, else not step-free; kinds whose height is the vehicle's take its
+`step_free`. Otherwise boarding is *assisted* while the station is staffed
+(its staffing state, #1377) or where the crew help (`step_free.onboard_assist`,
+true in every region of core.rules), and *not step-free* without either. An
+old platform, and every stop that is not a drawn station (street stops, old
+stations, today's underground stations), keeps today's answer: the vehicle's
+own `step_free`.
+
+**The journey planner** (`RouteGraphBuilder`) reaches a drawn station through
+its entrances (linked to the nearest street corners), never at its middle, and
+boards each call at its platform (the lines lane's `LineCall`, given with
+`TransitGraph.SetCallPlatform`; a call without one boards at any platform).
+Changes between platforms of a station run through its graph; in a hub, a
+platform joins the hub's transfer node. A share of travellers,
+`step_free.share` (0.05: about 5 % of trips, B2), need step-free access: the
+same people every time (a hash of household and person). Their trips
+(`RouteQuery.StepFree`) take only step-free ways and level or assisted
+boarding; an assisted boarding adds `step_free.assist_seconds` (60 s, X14) to
+their wait, and they find no route through stations with steps only, so they
+go another way. Each assisted boarding also holds the train: `StopBoarding`'s
+`AssistSecondsPerBoarding` (the share × 60 s for each person boarding) adds to
+the dwell where boarding at the platform is assisted (the lines lane passes it).
+
+**The accessibility mark** on a station's card (`Station.Access`, saved with
+the station; `StationWalks.RefreshMarks` at each rebuild): *step-free* when
+every platform has a step-free way from the street and level boarding for the
+vehicles calling there, *step-free, assisted* when some board assisted,
+*partly step-free* when some platforms do neither, *not step-free* when none
+does. A platform no line calls at yet counts its way only. The stop card shows
+the mark for an old station's facility (`StationAccessCard`); the station
+tool's card calls the same row for a drawn station. Tested by
+`StationWalkTests` (.NET) and `StationWalksTests` (Unity).
+
+Not yet: capacities on stairs, escalators and lifts and crowding in the walk
+graph (phase 3, A14); luggage and pram travellers taking stairs slower rather
+than refusing them; ticket gates' time on the way in; the wait for the ramp
+counted per door rather than added up.
 
 **Pricing functions (#1395, #1378 on station track).** `Core/Transit/StationPricing.cs`
 turns the tables into prices, in cents at the 2024 EU level made regional

@@ -327,7 +327,9 @@ namespace OpenSquare.Core.Transit
             }
 
             float getOff = type.AlightSeconds * level + steps * StepAlightSeconds;
-            return door + BusiestDoorSeconds(type, alighting, boarding, getOff, getOn, stop.OffBoardFares || type.AllDoorBoarding);
+            // Assisted boarding (#1391, X14): each expected rider who waits for the ramp adds about a minute.
+            float assisted = boarding * stop.AssistSecondsPerBoarding;
+            return door + BusiestDoorSeconds(type, alighting, boarding, getOff, getOn, stop.OffBoardFares || type.AllDoorBoarding) + assisted;
         }
 
         /// <summary>The slowest door's time: its share of everyone, each at their seconds, over its channels.</summary>
@@ -469,14 +471,22 @@ namespace OpenSquare.Core.Transit
         /// <summary>Seconds the platform's screen doors add to the stop (<see cref="PlatformKindRules.PsdDwellSeconds"/>); 0 without.</summary>
         public readonly float ScreenDoorSeconds;
 
-        public StopBoarding(bool levelBoarding, bool offBoardFares, int? platformHeightMm = null, float screenDoorSeconds = 0f)
+        /// <summary>
+        /// Seconds of dwell each person boarding adds for assisted boarding (#1391, X14): the share of riders who need
+        /// step-free access times the wait for the ramp, where boarding at this platform is assisted
+        /// (<see cref="StepFreeBoarding.AssistDwellPerBoarding"/>); 0 where it is level or has steps.
+        /// </summary>
+        public readonly float AssistSecondsPerBoarding;
+
+        public StopBoarding(bool levelBoarding, bool offBoardFares, int? platformHeightMm = null, float screenDoorSeconds = 0f, float assistSecondsPerBoarding = 0f)
         {
             LevelBoarding = levelBoarding;
             OffBoardFares = offBoardFares;
             PlatformHeightMm = platformHeightMm;
             ScreenDoorSeconds = screenDoorSeconds;
+            AssistSecondsPerBoarding = float.IsNaN(assistSecondsPerBoarding) ? 0f : Math.Max(0f, assistSecondsPerBoarding);
         }
 
-        public bool Any => LevelBoarding || OffBoardFares || PlatformHeightMm.HasValue || ScreenDoorSeconds > 0f;
+        public bool Any => LevelBoarding || OffBoardFares || PlatformHeightMm.HasValue || ScreenDoorSeconds > 0f || AssistSecondsPerBoarding > 0f;
     }
 }

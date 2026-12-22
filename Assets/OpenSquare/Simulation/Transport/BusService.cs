@@ -1333,13 +1333,22 @@ namespace OpenSquare.Simulation.Transport
                     if (!CoachLinks.IsEdgeKey(p.Key)) g.AddStop(p.Key, p.Position.x, p.Position.y, p.DeckHeight ?? float.NaN);
                 }
 
-                g.AddLine(TransitGraph.Line.Of(line.Def, line.LegSeconds, line.LegMetres, line.HeadwayNow));
+                TransitGraph.Line graphLine = TransitGraph.Line.Of(line.Def, line.LegSeconds, line.LegMetres, line.HeadwayNow);
+                // What a rider who needs step-free access finds at the door (#1391).
+                graphLine.Boarding = BoardingVehicle.Of(line.Type);
+                g.AddLine(graphLine);
             }
 
             // Underground stations: reached from their stair heads at street level (issue #203).
             foreach (KeyValuePair<long, List<TransitGraph.StopEntrance>> access in StopAccess)
             {
                 g.SetEntrances(access.Key, access.Value);
+            }
+
+            // Drawn stations (#1391): reached through their entrances, parts and platforms.
+            foreach (KeyValuePair<long, StationWalk> station in DrawnStations)
+            {
+                g.SetStationWalk(station.Key, station.Value);
             }
 
             Graph = g;
@@ -1351,6 +1360,13 @@ namespace OpenSquare.Simulation.Transport
         /// Stops not here are reached where they stand.
         /// </summary>
         public readonly SortedDictionary<long, List<TransitGraph.StopEntrance>> StopAccess = new SortedDictionary<long, List<TransitGraph.StopEntrance>>();
+
+        /// <summary>
+        /// The walk graphs of drawn stations, by stop key (set by the transport system before each rebuild, from the
+        /// stations' platforms and parts; #1391). The platform each call boards at is the lines lane's (LineCall), set
+        /// with <c>TransitGraph.SetCallPlatform</c>; until then a call boards at any of the station's platforms.
+        /// </summary>
+        public readonly SortedDictionary<long, StationWalk> DrawnStations = new SortedDictionary<long, StationWalk>();
 
         /// <summary>
         /// The agent profiles of a line's vehicles: the model and its length,
