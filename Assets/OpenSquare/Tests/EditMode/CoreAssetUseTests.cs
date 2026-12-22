@@ -28,6 +28,7 @@ namespace OpenSquare.Tests
         static readonly Dictionary<string, string[]> MenuOnly = new Dictionary<string, string[]>
         {
             ["core.europe-city"] = new[] { "statue", "tree-oak", "tree-poplar" },
+            ["core.region-south-asia"] = new[] { "in-bus-shelter", "in-chai-stall", "in-dustbin", "in-hand-pump", "in-roadside-shrine", "in-stone-bench" },
             ["core.europe-parks"] = new[]
             {
                 "bandstand", "park-railing", "plaza-paving-granite", "plaza-paving-wave", "plaza-planter-bench", "plaza-steps", "pond-edge",
