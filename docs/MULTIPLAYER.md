@@ -1703,7 +1703,17 @@ election, which would differ per machine. With a lobby plan it uses the
 lobby's head instead (`LobbySession.ElectionPlayer`, the same on every
 machine); with an AI head elections move no person. The god-mode state
 office goes to the head if a person, else the coordinator
-(`LobbySession.GodModePlayer`). `GovernanceSystem.Begin` also restores the
+(`LobbySession.GodModePlayer`), set as the government starts
+(`GovernanceSession.NextGodMode`) so the lobby's other seats survive its
+election. In a god-mode game the lobby also offers the state's sector
+ministers (transport, telecoms, energy; issue #1413) as roles of the
+governed municipality: `LobbyRoles.List(..., godMode)`, `SeatProblem` and
+`StartProblems` take the lobby screen's guess (the running game's god
+mode, else the god-mode cheat of the coordinator's last new game), and the
+game start seats a minister only if the game really is in god mode
+(otherwise that player watches, reported as skipped). Each player acts as
+the state through their own office ([GOVERNANCE.md](GOVERNANCE.md#god-mode-ministers)).
+`GovernanceSystem.Begin` also restores the
 plan's local player, since tearing down a world on the way
 (`GovernanceSession.EndGame`) resets it. Single player is unchanged: with no
 plan, both are the local player as before.
