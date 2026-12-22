@@ -75,8 +75,8 @@ namespace OpenSquare.Tests
             Dictionary<string, AssetDefinition> a = Assets(package);
             int Count(BuildingType type) => a.Values.Count(x => x.Type == type);
             Assert.That(Count(BuildingType.Residential), Is.EqualTo(19), "homes from houses to towers, and the mixed blocks");
-            Assert.That(Count(BuildingType.Commercial), Is.EqualTo(9));
-            Assert.That(Count(BuildingType.Office), Is.EqualTo(3));
+            Assert.That(Count(BuildingType.Commercial), Is.EqualTo(8));
+            Assert.That(Count(BuildingType.Office), Is.EqualTo(4));
             Assert.That(Count(BuildingType.Industrial), Is.EqualTo(4));
             Assert.That(Count(BuildingType.Agricultural), Is.EqualTo(2));
             Assert.That(Count(BuildingType.Service), Is.EqualTo(9));

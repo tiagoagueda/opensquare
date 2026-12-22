@@ -401,7 +401,7 @@ def butterfly_block(m):
 
 @bld("ea-podium-towers", "Podium tower of flats",
      "Thirty-six storeys of small flats in a cross-plan tower over a four-storey podium of shops, car park and a garden deck, the tower of a Hong Kong new town.",
-     "residential", 40, ["residential"], households=288, jobs=60, countries=["HK", "MO", "CN"], available="1985", basement_levels=2)
+     "residential", 40, ["residential"], households=240, jobs=60, countries=["HK", "MO", "CN"], available="1985", basement_levels=2)
 def podium_towers(m):
     st, n = 2.9, 36
     m.cbox("concrete_light", 0, 0, 30.0, 28.0, 0.0, 14.0)
@@ -624,7 +624,7 @@ def office_tower(m):
 
 @bld("ea-mall-tower", "Mall and office tower",
      "A tower of offices and a hotel rising twenty-six storeys from a six-storey shopping mall, glass bands and a crown lit at night.",
-     "commercial", 32, ["commercial"], jobs=5200, visitors=8000, countries=["CN", "HK", "MO", "TW", "KR"], available="2005", basement_levels=4)
+     "office", 32, ["commercial"], jobs=5200, visitors=8000, countries=["CN", "HK", "MO", "TW", "KR"], available="2005", basement_levels=4)
 def mall_tower(m):
     m.cbox("ea_tile_white", 0, 0, 46.0, 40.0, 0.0, 30.0)
     for y in (4.0, 12.0, 20.0):

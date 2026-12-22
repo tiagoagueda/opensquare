@@ -54,16 +54,14 @@ PACKAGES_DIR = os.path.join(REPO, "Assets", "StreamingAssets", "Packages")
 # Zones: will each growable grow?
 # =============================================================================
 
-# The high-rise zones of decisions.md item 5, with this lane's estimates of
-# their rules (Hong Kong's plot ratios: 10 for homes, 15 for business), in
-# the residential and commercial groups the towers list; they check the
-# towers until the default ruleset has them (then europe_workplaces.ZONES
-# does). A tower lists its group: an asset's zones are groups.
+# The high-rise zones of decisions.md item 5, as the default ruleset has them
+# (core.rules/rulesets/default.lua, #962), for europe_workplaces.ZONES does
+# not list them. A tower lists its group: an asset's zones are groups.
 TOWER_ZONES = {
-    "residential_tower": dict(group="residential", h=200, far=10.0, cov=0.5, set=(5, 8, 8), plot=(30, 60, 35, 60),
-                              uses=dict(housing=(0.7, 1), shops=(0, 0.3), offices=(0, 0.2)), park=(0.4, 0, 1, 0.5, 0)),
-    "business_district": dict(group="commercial", h=350, far=15.0, cov=0.7, set=(0, 0, 5), plot=(30, 70, 30, 70),
-                              uses=dict(shops=(0, 1), offices=(0, 1), housing=(0, 0.3)), park=(0.3, 0, 0.5, 0.4, 0)),
+    "residential_tower": dict(group="residential", h=200, far=10.0, cov=0.5, set=(6, 8, 10), plot=(40, 80, 40, 80),
+                              uses=dict(housing=(0.7, 1), shops=(0, 0.3), offices=(0, 0.2)), park=(0.8, 0, 1.5, 1, 0)),
+    "business_district": dict(group="commercial", h=350, far=15.0, cov=0.7, set=(5, 5, 8), plot=(40, 90, 40, 90),
+                              uses=dict(offices=(0, 1), shops=(0, 1), housing=(0, 0.5)), park=(0.5, 0, 1, 0.5, 0)),
 }
 
 

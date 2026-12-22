@@ -16,7 +16,7 @@ regions = ["east-asia"]
 countries = ["HK", "MO", "CN"]
 
 [capacity]
-households = 288
+households = 240
 jobs = 60
 visitors = 0
 

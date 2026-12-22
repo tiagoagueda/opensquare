@@ -3,7 +3,7 @@
 id = "ea-mall-tower"
 name = "Mall and office tower"
 description = "A tower of offices and a hotel rising twenty-six storeys from a six-storey shopping mall, glass bands and a crown lit at night."
-type = "commercial"
+type = "office"
 zones = ["commercial"]
 model = "model.glb"
 model_units = "m"
