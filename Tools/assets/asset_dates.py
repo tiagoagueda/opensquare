@@ -276,6 +276,9 @@ DATES = {
     "fishing-trawler": ("1960", None),          # stern trawlers
     "narrow-body-airliner": ("1988", None),
     "regional-turboprop": ("1989", None),
+    "wide-body-airliner": ("1995", None),       # the first twin-jet 777 (#1425)
+    "air-freighter": ("2009", None),            # the first twin-jet freighters (#1425)
+    "floatplane": ("1947", None),               # float-equipped bush planes (#1425)
     "helicopter": ("1970", None),
     "hot-air-balloon": ("1960", None),
     "biarticulated-bus": ("1990", None),        # double-articulated buses on busways (#421)
@@ -332,6 +335,9 @@ DATES = {
     "rail-station": ("1850", None),
     "taxi-rank": ("1950", None),
     "tram-stop": ("1990", None),                # for low-floor trams
+    "tram-stop-kerbside": ("1990", None),       # kerbside stop furniture, tactile edge (#1262)
+    "tram-stop-cape": ("1990", None),           # boarding capes, Vienna from the 1990s (#1262)
+    "tram-stop-central": ("1990", None),        # central platform for low-floor trams (#1262)
 
     # --- core.europe-railways ---------------------------------------------------
     "buffer-stop": ("1870", None),
@@ -341,9 +347,16 @@ DATES = {
     "level-crossing": ("1961", None),           # automatic half barriers
     "rail-signal": ("1920", None),              # colour-light signals
     "shunting-signal": ("1930", None),
+    "shuttle-terminal": ("1930", None),         # car-shuttle terminals: Alpine car trains (#1197)
     "signal-box": ("1860", None),
     "signal-gantry": ("1930", None),
     "train-depot": ("1950", None),
+    "tram-signal-bars": ("1960", None),          # white-bar tram signals, BOStrab and R17 (#1259)
+    "tram-signal-bars-north-america": ("1981", None),   # light rail signals, San Diego's first modern line (#1259)
+    "tram-signal-arrows": ("1960", None),        # tram arrows under the car signal, Japan (#1259)
+    "tram-signal-four-lights": ("1960", None),   # four white lights as a T, the Soviet rules (#1259)
+    "tram-signal-t-lights": ("1999", None),      # T lights; an estimate, the year of the first Australian Road Rules, whose rules 274 to 278 they are (#1297)
+    "tram-points-indicator": ("1950", None),     # electric points with an indicator for the driver (#1259)
 
     # --- core.europe-catenary ---------------------------------------------------
     "rail-cantilever-mast": ("1950", None),
@@ -353,12 +366,59 @@ DATES = {
     "rail-twin-cantilever-mast": ("1950", None),
     "tram-centre-pole": ("1900", None),
     "tram-side-pole": ("1900", None),
+    "tram-wall-rosette": ("1895", None),         # span wires fixed to house fronts, from the first electric tramways (#1264)
+    "tram-curve-pull-off": ("1895", None),
     "trolleybus-bracket-pole": ("1930", None),
     "trolleybus-span-pole": ("1930", None),
+    # The catenary families (#967): the first lines of each system on masts of this kind.
+    "ac-16hz7-rail-cantilever-mast": ("1960", None),     # spun-concrete masts with swivel cantilevers, Germany
+    "ac-16hz7-rail-twin-cantilever-mast": ("1960", None),
+    "ac-16hz7-rail-portal-2-track": ("1960", None),
+    "ac-16hz7-rail-portal-4-track": ("1960", None),
+    "ac-16hz7-rail-tension-mast": ("1960", None),
+    "dc-3kv-rail-cantilever-mast": ("1920", None),        # lattice masts, the Italian and Belgian 3 kV lines
+    "dc-3kv-rail-twin-cantilever-mast": ("1920", None),
+    "dc-3kv-rail-portal-2-track": ("1920", None),
+    "dc-3kv-rail-portal-4-track": ("1920", None),
+    "dc-3kv-rail-tension-mast": ("1920", None),
+    "dc-1500v-rail-cantilever-mast": ("1925", None),      # steel-pipe poles and beams, the Japanese and Dutch 1.5 kV lines
+    "dc-1500v-rail-twin-cantilever-mast": ("1925", None),
+    "dc-1500v-rail-portal-2-track": ("1925", None),
+    "dc-1500v-rail-portal-4-track": ("1925", None),
+    "dc-1500v-rail-tension-mast": ("1925", None),
+    "us-bridge-rail-cantilever-mast": ("1907", None),     # the New Haven's catenary bridges, 1907
+    "us-bridge-rail-twin-cantilever-mast": ("1907", None),
+    "us-bridge-rail-portal-2-track": ("1907", None),
+    "us-bridge-rail-portal-4-track": ("1907", None),
+    "us-bridge-rail-tension-mast": ("1907", None),
 
     # --- core.europe-airports ---------------------------------------------------
     "airship-mast": ("1997", None),
     "airship-hangar": ("1997", None),
+    "ils-localiser": ("1946", None),            # navigation aids, surveillance, tower tiers, fuel, cargo and piers (#1425)
+    "ils-glide-path": ("1946", None),
+    "papi": ("1974", None),
+    "approach-lights": ("1950", None),
+    "vor-beacon": ("1946", None),
+    "surveillance-radar": ("1950", None),
+    "ground-radar": ("1960", None),
+    "met-station": ("1950", None),
+    "rvr-sensor": ("1960", None),
+    "adsb-mlat-mast": ("2005", None),
+    "windsock-mast": ("1930", None),
+    "afis-hut": ("1950", None),
+    "control-tower-small": ("1950", None),
+    "remote-tower-mast": ("2015", None),        # the first remote towers in service (Sweden, 2015)
+    "airport-fire-station-small": ("1950", None),
+    "fuel-tank": ("1930", None),
+    "fuel-farm": ("1930", None),
+    "hydrant-pit": ("1960", None),
+    "bowser-bay": ("1930", None),
+    "cargo-shed": ("1950", None),
+    "terminal-pier": ("1960", None),
+    "terminal-pier-wide": ("1970", None),       # wide-body piers, from the first jumbo jets
+    "gse-chocks-cones": ("1930", None),
+    "gse-tail-stand": ("1990", None),
     "aircraft-stand": ("1960", None),
     "airport-fire-station": ("1960", None),
     "control-tower": ("1960", None),

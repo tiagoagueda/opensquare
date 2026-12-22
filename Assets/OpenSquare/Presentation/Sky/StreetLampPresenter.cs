@@ -100,6 +100,7 @@ namespace OpenSquare.Presentation.Sky
         public const float DetailDistance = 2000f;
         uint m_ColumnKey;
         int m_ColumnCatalog = -1;
+        int m_ColumnKit = -1; // RegionKitCatalog.InForceVersion the column was picked for (#962)
         bool m_ColumnPartsDirty = true;
 
         World m_World;
@@ -215,10 +216,12 @@ namespace OpenSquare.Presentation.Sky
         AssetModel Column()
         {
             if (AssetCatalog.Current == null) return null;
-            if (m_ColumnCatalog != AssetCatalog.Generation)
+            if (m_ColumnCatalog != AssetCatalog.Generation || m_ColumnKit != Core.Regions.RegionKitCatalog.InForceVersion)
             {
                 m_ColumnCatalog = AssetCatalog.Generation;
-                m_ColumnKey = AssetCatalog.Current.Find(ColumnModel)?.Key ?? 0;
+                m_ColumnKit = Core.Regions.RegionKitCatalog.InForceVersion;
+                // The region kit's lamp column where it names one (#962, [models] lamp), drawn in the same frame.
+                m_ColumnKey = AssetCatalog.Current.Find(Core.Regions.RegionKitCatalog.Model("lamp", ColumnModel))?.Key ?? 0;
             }
 
             return m_ColumnKey != 0 && AssetModels.TryGet(m_ColumnKey, out AssetModel model) ? model : null;

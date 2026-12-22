@@ -798,9 +798,10 @@ namespace OpenSquare.Core.Net
             public long WaitingSinceMs;
             public int ListenPort;
 
-            /// <summary>A Hello answered with a Challenge, and the challenge's nonce, waiting for the Proof (#1058).</summary>
+            /// <summary>A Hello answered with a Challenge, waiting for the Proof (#1058), and the Challenge's SPAKE2 exchanges for the password and the admin secret, null without (#1164).</summary>
             public HelloMessage PendingHello;
-            public byte[] Nonce;
+            public Spake2.Exchange PasswordExchange;
+            public Spake2.Exchange AdminExchange;
 
             /// <summary>The last turn this link's hash and section hashes were taken for: one each per hash turn, in order (#1054, #1056).</summary>
             public long LastHashTurn = -1;

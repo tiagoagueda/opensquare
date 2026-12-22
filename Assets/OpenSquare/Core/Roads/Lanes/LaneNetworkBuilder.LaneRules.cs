@@ -228,6 +228,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     EndTrim = seg.EndTrim,
                     Section = seg.Section,
                     Tunnel = seg.Tunnel,
+                    OnSurface = seg.OnSurface, // #1329
                     Lorries = seg.Lorries, // issue #167
                     DangerousGoods = seg.DangerousGoods, // issue #235
                     FilterAtStart = seg.FilterAtStart,

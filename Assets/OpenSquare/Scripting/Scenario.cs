@@ -108,6 +108,7 @@ namespace OpenSquare.Scripting
             if (Stats != null) parts.Add(UnlockHints.Conditions(Stats.AnyOf));
             if (FromCalendarMs != long.MinValue)
             {
+                // TRANSLATORS: A text in the scenario condition. {0} is a value
                 parts.Add(Core.Localization.Translations.T("from {0}", ScenarioDay.FromMilliseconds(FromCalendarMs).ToString()));
             }
 
@@ -441,7 +442,7 @@ namespace OpenSquare.Scripting
                 {
                     if (start.Has("year"))
                     {
-                        s.StartCalendarMs = ReadDate(start) + 6 * GameCalendar.MsPerHour;
+                        s.StartCalendarMs = ReadDate(start) + GameCalendar.NewGameStartHour * GameCalendar.MsPerHour;
                     }
 
                     if (start.Has("money"))

@@ -119,8 +119,18 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>Wires over the lane's road (trolleybus wires over its vehicle lanes, a contact wire over its tram track).</summary>
         public OverheadWires Overhead;
 
-        /// <summary>Tram track: its gauge in millimetres, 0 for standard gauge. Railway track: its gauge.</summary>
-        public int GaugeMm;
+        // Packed (TrackGauges.Pack), so a lane that starts as zeros has no gauge, not a central guide rail.
+        ushort m_Gauge;
+
+        /// <summary>Track: its gauge in millimetres, 0 for a central guide rail (#1307); <see cref="Rail.TrackGauges.Unset"/> for any other lane.</summary>
+        public int GaugeMm
+        {
+            readonly get => Rail.TrackGauges.Unpack(m_Gauge);
+            set => m_Gauge = Rail.TrackGauges.Pack(value);
+        }
+
+        /// <summary>Tram track that came with a city import (#1272, #1319, <see cref="OpenSquare.Core.Traffic.Lane.MappedTrack"/>).</summary>
+        public bool MappedTrack;
 
         /// <summary>Railway track: its kind of line (RailKind + 1), 0 for anything else; and whether it is a gauge changer.</summary>
         public byte RailKind;
@@ -135,6 +145,12 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>Railway track equipped for rubber-tyred trains (#1189), from its rail preset; false for anything else.</summary>
         public bool RubberTyred;
 
+        /// <summary>Railway track in a glass-topped vacuum tube (#1179), from its rail preset; false for anything else.</summary>
+        public bool Glazed;
+
+        /// <summary>Maglev track laid as a trough (#1178), from its rail preset; false for anything else.</summary>
+        public bool Trough;
+
         /// <summary>
         /// Railway track run one way that trains may also run the other way, under signals
         /// (wrong-line running, #1116): from a crossover between tracks that run opposite ways,
@@ -142,6 +158,13 @@ namespace OpenSquare.Core.Roads.Lanes
         /// Its traffic gets a lane each way, as a two-way track's.
         /// </summary>
         public bool WrongLine;
+
+        /// <summary>
+        /// Tram track worked both ways that is gauntlet (interlaced) track (#1263): its road's
+        /// preset is a gauntlet's (<see cref="Rail.TramForms.IsGauntlet"/>), or that the lane editor made one (#1280). Like single track,
+        /// one tram at a time (<see cref="TramSections"/>); drawn with four rails, no switches.
+        /// </summary>
+        public bool Gauntlet;
 
         /// <summary>Centre of the lane in travel direction, between the junctions (trimmed).</summary>
         public Bezier3 Curve;
@@ -166,6 +189,9 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>The lane's road runs in a tunnel (<see cref="NetworkInput.Segment.Tunnel"/>).</summary>
         public bool Tunnel;
+
+        /// <summary>The lane's road lies on the ground (<see cref="NetworkInput.Segment.OnSurface"/>, #1329).</summary>
+        public bool OnSurface;
 
         /// <summary>The class of the lane's road (a turn pocket's is its road's), for route preferences by class (#431).</summary>
         public RoadClass Class;
@@ -267,6 +293,12 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>Bit i set when this movement conflicts with the junction's movement i (at most 64 per junction).</summary>
         public ulong ConflictMask;
+
+        /// <summary>
+        /// A tram's movement, out of tram track (#1259): kept apart from the cars' going the same way, so a
+        /// tram can have a stage, and a signal head, of its own.
+        /// </summary>
+        public bool Tram;
     }
 
     /// <summary>One road end at a junction, counter-clockwise order inside the junction.</summary>
@@ -306,6 +338,9 @@ namespace OpenSquare.Core.Roads.Lanes
         /// <summary>Shortest and longest green under actuated or adaptive control, in milliseconds (issue #162).</summary>
         public int MinGreenMs;
         public int MaxGreenMs;
+
+        /// <summary>A tram stage that runs only when a tram calls it (#1259; <see cref="OpenSquare.Core.Traffic.TramSignals.PlanStages"/>).</summary>
+        public bool OnCall;
 
         public readonly int TotalMs => GreenMs + AmberMs + AllRedMs;
     }

@@ -492,6 +492,14 @@ namespace OpenSquare.Core.Terrain.Import
                     MapStorage.WriteCategoryLayer(outputFolder, protection, LandUseFeatures.ProtectedAttribution, skipEmpty: true);
                 }
 
+                // What covers the land, from the same file (issue #956): woods, heath, marsh, rock, drawn by WoodsPresenter.
+                var cover = LandUseFeatures.LoadCover(osmLandUseFile, definition);
+                if (cover.AreaCount > 0)
+                {
+                    using var coverLayer = new Layers.CategoryLayer(LandCover.LayerName, definition, Layers.LandUsePlan.CellFactor, cover);
+                    MapStorage.WriteCategoryLayer(outputFolder, coverLayer, LandUseFeatures.Attribution, skipEmpty: true);
+                }
+
                 // Geology hints from the same file: wetlands, dunes, quarries.
                 hints = LandUseFeatures.LoadGeologyHints(osmLandUseFile, definition);
                 UnityEngine.Debug.Log($"OpenSquare: {hints.AreaCount} geology hints");

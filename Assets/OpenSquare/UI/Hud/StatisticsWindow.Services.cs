@@ -59,6 +59,7 @@ namespace OpenSquare.UI
 
             TerrainMap map = MapSession.Current;
             ResponseReport report = ResponseReport.Of(dispatcher.Responses.Samples, (x, z) => ResponseTimeOverlay.DistrictAt(map, x, z));
+            // TRANSLATORS: A text in the statistics window (element os-note). {0} is a number
             body.Add(Ui.Raw(Translations.T("From the call to the first vehicle there, over the latest emergency calls ({0}). The Emergency response times map mode shows them by district.",
                 DisplayUnits.Count(dispatcher.Responses.Count)), "os-note"));
 
@@ -91,6 +92,7 @@ namespace OpenSquare.UI
                 }
 
                 AddChart(body, ChartKind.Bar, charted.Select(d => d.Name).ToArray(), null,
+                    // TRANSLATORS: A text in the statistics window. {0} is a number
                     v => Translations.T("{0} min", DisplayUnits.Number(v, "0.#")), v => DisplayUnits.Number(v, "0.#"), series);
             }
 
@@ -115,7 +117,9 @@ namespace OpenSquare.UI
                 ResponseFigures f = report.Of(district, id);
                 if (f.Calls == 0) continue;
                 string line = f.Answered == 0
+                    // TRANSLATORS: A text in the statistics window. {0} is the category name; {1} is a number
                     ? Translations.T("{0}: no vehicle came to any of the calls ({1}).", ResponseTimeOverlay.CategoryName(id), DisplayUnits.Count(f.Unanswered))
+                    // TRANSLATORS: A text in the statistics window. {0} is the category name; {1} is a number; {2} is a number; {3} is a number; {4} is a number
                     : Translations.T("{0}: {1} min on average, slowest {2} min; calls answered: {3}; no vehicle came: {4}.", ResponseTimeOverlay.CategoryName(id),
                         DisplayUnits.Number(f.MeanMinutes, "0.#"), DisplayUnits.Number(f.SlowestSeconds / 60.0, "0.#"),
                         DisplayUnits.Count(f.Answered), DisplayUnits.Count(f.Unanswered));
@@ -129,6 +133,7 @@ namespace OpenSquare.UI
 
         static void FillWaste(VisualElement body, WasteLedger ledger, WasteFacilities facilities, ServiceDispatcher dispatcher)
         {
+            // TRANSLATORS: A heading in the statistics window, beside the remove icon. Short text: keep the translation short too
             Heading(body, IconKind.Remove, "Waste");
             if (ledger == null || (ledger.Count == 0 && ledger.Stats.GeneratedGrams == 0))
             {
@@ -156,6 +161,7 @@ namespace OpenSquare.UI
             StatTile(top, IconKind.Building, DisplayUnits.Permille(glance.CoveragePermille), "Collection coverage: buildings whose waste still fits in their bins");
             StatTile(top, IconKind.Remove, Tonnes(glance.WaitingGrams), "Waste waiting at buildings");
             StatTile(top, IconKind.Calendar, Tonnes(glance.DailyGrams), "Waste made a day");
+            // TRANSLATORS: A text in the statistics window (element os-note). {0} is a number; {1} is a number; {2} is a number; {3} is a number
             body.Add(Ui.Raw(Translations.T("Buildings with too much waste piled up: {0} of {1}. Refuse trucks free: {2} of {3}.",
                 DisplayUnits.Count(glance.Buildings - glance.KeptUp), DisplayUnits.Count(glance.Buildings),
                 DisplayUnits.Count(free), DisplayUnits.Count(fleet)), "os-note"));
@@ -169,9 +175,11 @@ namespace OpenSquare.UI
             {
                 string[] places =
                 {
+                    // TRANSLATORS: "Recycled": A text in the statistics window. Short text: keep the translation short too | "Composted": A text in the statistics window. Short text: keep the translation short too | "Burned": A text in the statistics window. Short text: keep the translation short too
                     Translations.T("Recycled"), Translations.T("Composted"), Translations.T("Burned"), Translations.T("Landfill"), Translations.T("Sent out of the city"),
                 };
                 AddChart(body, ChartKind.Bar, places, null, v => DisplayUnits.Mass(v), Short,
+                    // TRANSLATORS: A text in the statistics window. Short text: keep the translation short too
                     new ChartSeries("Tonnes", new[]
                     {
                         glance.Recycled / 1e6, glance.Composted / 1e6, glance.Incinerated / 1e6, glance.Landfilled / 1e6, glance.SentAway / 1e6,
@@ -192,7 +200,9 @@ namespace OpenSquare.UI
                     : Translations.T(WasteFacilitySpec.Name(f.Kind));
                 string full = DisplayUnits.Permille(f.FillPermille);
                 string line = f.Kind == WasteFacilityKind.Landfill
+                    // TRANSLATORS: A text in the statistics window. {0} is a name; {1} is the full; {2} is the tonnes; {3} is the tonnes
                     ? Translations.T("{0}: {1} full ({2} of {3}).", name, full, Tonnes(f.UsedGrams), Tonnes(f.CapacityGrams))
+                    // TRANSLATORS: A text in the statistics window. {0} is a name; {1} is the full; {2} is the tonnes; {3} is the tonnes
                     : Translations.T("{0}: {1} of a day's capacity used yesterday ({2} of {3}).", name, full, Tonnes(f.UsedGrams), Tonnes(f.CapacityGrams));
                 if (!f.Working) line += " " + Translations.T("Closed or without staff.");
                 body.Add(Ui.Raw(line, "os-note"));
@@ -240,6 +250,7 @@ namespace OpenSquare.UI
             var capacity = new double[DemandOutlook.Years + 1];
             for (int y = 0; y <= DemandOutlook.Years; y++)
             {
+                // TRANSLATORS: A text in the statistics window. Short text: keep the translation short too
                 labels[y] = y == 0 ? Translations.T("Now") : year > 0 ? (year + y).ToString(Translations.Culture) : "+" + y;
                 capacity[y] = outlook.Capacity;
             }
@@ -250,7 +261,9 @@ namespace OpenSquare.UI
             string growth = DisplayUnits.Number(outlook.GrowthPermille / 10.0, "0.#");
             string basis = outlook.Basis switch
             {
+                // TRANSLATORS: A text in the statistics window. {0} is the growth
                 OutlookBasis.Demand => Translations.T("Demand carried forward at {0} % a year, its growth over the last year.", growth),
+                // TRANSLATORS: A text in the statistics window. {0} is the growth
                 OutlookBasis.Residents => Translations.T("Demand carried forward at {0} % a year, as the residents have grown lately.", growth),
                 _ => Translations.T("Too little history to see a trend: demand is shown as it is now."),
             };
@@ -259,6 +272,7 @@ namespace OpenSquare.UI
                 -1 => Translations.T("Capacity as it is now covers it for the years shown."),
                 0 => Translations.T("Peak demand is already over capacity."),
                 1 => Translations.T("Peak demand passes capacity within a year."),
+                // TRANSLATORS: A text in the statistics window. {0} is a value
                 int y => Translations.T("Peak demand passes capacity in {0} years.", y),
             };
             body.Add(Ui.Raw(basis + " " + verdict, "os-note"));
@@ -283,6 +297,7 @@ namespace OpenSquare.UI
             }
 
             MarkEvents(AddChart(body, ChartKind.Line, labels, titles, format, format,
+                // TRANSLATORS: "Average demand": A text in the statistics window. Short text: keep the translation short too | "Highest demand": A text in the statistics window. Short text: keep the translation short too | "Average capacity": A text in the statistics window. Short text: keep the translation short too
                 new ChartSeries("Average demand", demand), new ChartSeries("Highest demand", peak), new ChartSeries("Average capacity", capacity)), at);
         }
     }

@@ -73,10 +73,13 @@ namespace OpenSquare.Core.Draw
 
             if (!string.IsNullOrEmpty(quote.Note)) lines.AddRange(quote.Note.Split('\n'));
             if (quote.CostCents > 0) lines.Add(DisplayUnits.Money(quote.CostCents / 100.0));
+            // TRANSLATORS: A text in the cost preview. {0} is an amount of money
             if (quote.RefundCents > 0) lines.Add(Translations.T("Refund {0}", DisplayUnits.Money(quote.RefundCents / 100.0)));
             else if (quote.RefundCents < 0) lines.Add(DisplayUnits.Money(-quote.RefundCents / 100.0));
             if (!affordable) lines.Add(Translations.T("Can't afford it"));
+            // TRANSLATORS: A text in the cost preview. {0} is an amount of money
             if (quote.UpkeepPerYearCents > 0) lines.Add(Translations.T("Upkeep {0} a year.", DisplayUnits.Money(quote.UpkeepPerYearCents / 100.0)));
+            // TRANSLATORS: A text in the cost preview. {0} is the count
             if (quote.BuildDays > 0) lines.Add(Translations.N(quote.BuildDays, "{0} day to build", "{0} days to build", DisplayUnits.Count(quote.BuildDays)));
             return lines;
         }

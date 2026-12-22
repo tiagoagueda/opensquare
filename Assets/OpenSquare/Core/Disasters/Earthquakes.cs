@@ -352,14 +352,23 @@ namespace OpenSquare.Core.Disasters
         /// <summary>What people feel and see at an intensity, in a few words, marked for translation.</summary>
         public static string Felt(double mmi) => (int)Math.Floor(mmi + 0.5) switch
         {
+            // TRANSLATORS: A name or label in the ground motion. Short text: keep the translation short too
             <= 2 => Translations.Mark("not felt"),
+            // TRANSLATORS: A name or label in the ground motion. Short text: keep the translation short too
             3 => Translations.Mark("weak"),
+            // TRANSLATORS: A name or label in the ground motion. Short text: keep the translation short too
             4 => Translations.Mark("light"),
+            // TRANSLATORS: A name or label in the ground motion. Short text: keep the translation short too
             5 => Translations.Mark("moderate"),
+            // TRANSLATORS: A name or label in the ground motion. Short text: keep the translation short too
             6 => Translations.Mark("strong"),
+            // TRANSLATORS: A name or label in the ground motion. Short text: keep the translation short too
             7 => Translations.Mark("very strong"),
+            // TRANSLATORS: A name or label in the ground motion. Short text: keep the translation short too
             8 => Translations.Mark("severe"),
+            // TRANSLATORS: A name or label in the ground motion. Short text: keep the translation short too
             9 => Translations.Mark("violent"),
+            // TRANSLATORS: A name or label in the ground motion. Short text: keep the translation short too
             _ => Translations.Mark("extreme"),
         };
     }

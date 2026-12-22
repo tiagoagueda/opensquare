@@ -50,6 +50,9 @@ namespace OpenSquare.Core.Roads
 
         /// <summary>Allowed but giving way to the stage's protected movements.</summary>
         public bool Yield;
+
+        /// <summary>Whose movement it is, where cars and trams go the same way (#1296).</summary>
+        public Lanes.StageTraffic Traffic;
     }
 
     /// <summary>

@@ -64,7 +64,7 @@ namespace OpenSquare.Commands
         /// </summary>
         static int BuildOverLimits(EntityManager em, OsmStreetPiece piece, CrossSection section, RoadVerticalMode mode, float2 heights, Bezier3 curve)
         {
-            if (piece.Profile == null || piece.Profile.Rail != null) return 0;   // railways keep their kinds' limits
+            if (piece.Profile == null || (piece.Profile.Rail != null && !OsmStreetSections.IsTramTrack(piece.Profile))) return 0;   // railways keep their kinds' limits; tram track (#1327) is built as mapped
             bool whole = KeepsWhole(piece);   // a motorway or trunk road: over any limit it may be built over (#1238)
             if (!Engineering(s_FirstRefusal) && !Engineering(RoadNetworkEditor.LastRefusal)) return 0;
 

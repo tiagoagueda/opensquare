@@ -33,6 +33,18 @@ namespace OpenSquare.Core.Terrain
         Much = 2,
     }
 
+    /// <summary>How much of an invented map's natural land is nature reserves (issue #956), a New game choice. Stored in <c>map.json</c> by number: never renumber.</summary>
+    public enum ReserveAmount
+    {
+        /// <summary>No reserves: every map made before the choice.</summary>
+        None = 0,
+
+        /// <summary>A few reserves on the best natural land, away from the town (the default).</summary>
+        AFew = 1,
+
+        Many = 2,
+    }
+
     /// <summary>The climate as the land cover reads it: from the map's climate (its station or its own file), never from a region's constants.</summary>
     public readonly struct CoverClimate
     {
@@ -69,6 +81,12 @@ namespace OpenSquare.Core.Terrain
     /// </summary>
     public static class LandCover
     {
+        /// <summary>
+        /// The layer a real map's import writes its land cover in (issue #956): a <see cref="LandCoverKind"/> + 1 a
+        /// cell, 0 where the map does not say. Maps imported before have none.
+        /// </summary>
+        public const string LayerName = "cover";
+
         /// <summary>Trees grow where the warmest month's mean reaches this, °C (the tree line).</summary>
         public const float TreeLineWarmestMonth = 10f;
 
@@ -87,6 +105,27 @@ namespace OpenSquare.Core.Terrain
         /// <summary>The land-use plan's class for a cover (a <c>LandUse</c> byte): woods, heath, wetland and rock are Natural (6); open land and water stay unplanned (0).</summary>
         public static byte PlanClass(LandCoverKind kind) =>
             kind == LandCoverKind.Woods || kind == LandCoverKind.Heath || kind == LandCoverKind.Wetland || kind == LandCoverKind.Rock ? (byte)6 : (byte)0;
+
+        /// <summary>
+        /// Whether natural land at a point of a map (its corner <paramref name="minX"/>, <paramref name="minZ"/> and its
+        /// size, metres) is a nature reserve (issue #956): broad patches of the seed's noise about 2 km across, the
+        /// strongest few with <see cref="ReserveAmount.AFew"/>, more with <see cref="ReserveAmount.Many"/>, and never
+        /// within a third of the map's shorter side and 600 m of its middle, where the town grows. The cover decides
+        /// whether the land is natural; this only where among it the reserves lie.
+        /// </summary>
+        public static bool ReserveAt(float x, float z, uint seed, ReserveAmount amount, float minX, float minZ, float width, float length)
+        {
+            if (amount == ReserveAmount.None) return false;
+            float dx = x - (minX + 0.5f * width), dz = z - (minZ + 0.5f * length);
+            float clear = ReserveClearance(width, length);
+            float d2 = dx * dx + dz * dz;
+            if (d2 < clear * clear) return false;
+            float patch = Fbm(x / 1600f, z / 1600f, seed ^ 0x5E5E7A11u, 3) * 0.85f + Value(x / 240f, z / 240f, seed ^ 0x2E5Eu) * 0.15f;
+            return patch > (amount == ReserveAmount.Many ? 0.55f : 0.61f);
+        }
+
+        /// <summary>How far from a map's middle no reserve lies, metres: a third of its shorter side and 600 m.</summary>
+        public static float ReserveClearance(float width, float length) => Math.Min(width, length) / 3f + 600f;
 
         /// <summary>Hard rock that stands out as outcrops and crags.</summary>
         public static bool IsHardRock(GeologyUnit unit) =>

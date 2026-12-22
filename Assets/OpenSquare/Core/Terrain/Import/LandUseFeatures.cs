@@ -95,6 +95,39 @@ namespace OpenSquare.Core.Terrain.Import
         public static LandUseFeatures LoadOsm(string path, in MapDefinition map) =>
             Load(path, map, tags => Classify(tags) is LandUse use ? (((byte)use, 0f, use == LandUse.Protected)) : ((byte, float, bool)?)null, (byte)LandUse.Unplanned);
 
+        /// <summary>
+        /// What an OSM area's tags say covers the land (issue #956), or null when they say nothing of it: woods
+        /// (landuse=forest, natural=wood), heath and scrub, wetland, bare rock and scree, and grassland and meadows
+        /// as open land.
+        /// </summary>
+        public static LandCoverKind? ClassifyCover(IReadOnlyDictionary<string, string> tags)
+        {
+            string Tag(string k) => tags.TryGetValue(k, out string v) ? v : null;
+            switch (Tag("natural"))
+            {
+                case "wood": return LandCoverKind.Woods;
+                case "scrub": case "heath": return LandCoverKind.Heath;
+                case "wetland": return LandCoverKind.Wetland;
+                case "bare_rock": case "scree": return LandCoverKind.Rock;
+                case "grassland": return LandCoverKind.Open;
+            }
+
+            switch (Tag("landuse"))
+            {
+                case "forest": return LandCoverKind.Woods;
+                case "meadow": case "grass": return LandCoverKind.Open;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// The same OSM file read as the land cover layer (<see cref="LandCover.LayerName"/>, issue #956): a cell holds
+        /// its <see cref="LandCoverKind"/> + 1, 0 where no area says.
+        /// </summary>
+        public static LandUseFeatures LoadCover(string path, in MapDefinition map) =>
+            Load(path, map, tags => ClassifyCover(tags) is LandCoverKind kind ? (((byte)((byte)kind + 1), 0f, false)) : ((byte, float, bool)?)null, 0);
+
         public const string ProtectedAttribution = "Protected areas: (c) OpenStreetMap contributors, ODbL 1.0.";
 
         /// <summary>

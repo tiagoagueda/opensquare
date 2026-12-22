@@ -21,6 +21,13 @@ namespace OpenSquare.Core.Traffic
         public int MinGreenTicks;
         public int MaxGreenTicks;
 
+        /// <summary>
+        /// A tram stage that runs only when a tram calls it (#1259, <see cref="TramSignals.PlanStages"/>):
+        /// a fixed-time cycle leaves it out (the tram's call brings it in, TrafficSim.TransitPriority.cs);
+        /// actuated and adaptive control skip it while nobody wants it.
+        /// </summary>
+        public bool OnCall;
+
         /// <summary>The shortest green when none is set: 7 s, never more than the planned green.</summary>
         public int MinGreen => MinGreenTicks > 0 ? MinGreenTicks : math.max(1, math.min(GreenTicks, 7 * SimConstants.TicksPerSecond));
 
@@ -59,6 +66,7 @@ namespace OpenSquare.Core.Traffic
                 timing.Min[i] = stage.MinGreen;
                 timing.Max[i] = stage.MaxGreen;
                 timing.Lanes[i] = lanesOf != null ? lanesOf(stage) : 1;
+                timing.OnCall[i] = stage.OnCall; // #1259
             }
 
             return timing;
@@ -71,6 +79,7 @@ namespace OpenSquare.Core.Traffic
                 int total = 0;
                 foreach (SignalStage stage in Stages)
                 {
+                    if (stage.OnCall) continue; // only when a tram calls (#1259)
                     total += stage.GreenTicks + AmberTicks + AllRedTicks;
                 }
 
@@ -91,6 +100,11 @@ namespace OpenSquare.Core.Traffic
             for (int i = 0; i < Stages.Count; i++)
             {
                 SignalStage stage = Stages[i];
+                if (stage.OnCall)
+                {
+                    continue; // not in the fixed cycle (#1259)
+                }
+
                 if (t < stage.GreenTicks)
                 {
                     return (i, SignalPhase.Green, stage.GreenTicks - t);

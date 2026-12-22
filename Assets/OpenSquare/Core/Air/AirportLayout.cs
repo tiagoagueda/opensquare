@@ -16,6 +16,34 @@ namespace OpenSquare.Core.Air
         FireStation,
         Hangar,
         Windsock,
+
+        /// <summary>Paved apron, in tiles (issue #1415; drawn as a plain slab until its model comes).</summary>
+        Apron,
+
+        /// <summary>A runway-holding position's marking across a taxiway.</summary>
+        HoldingPosition,
+
+        DeIcingPad,
+        FuelFarm,
+        HydrantPit,
+        BowserBay,
+
+        /// <summary>An apron service road's stretch (#1417 follow-up), drawn as a slab of its width until the road kind has a model.</summary>
+        ServiceRoad,
+
+        /// <summary>A ground vehicle yard (#1417 follow-up), drawn as its paved footprint.</summary>
+        GseYard,
+
+        /// <summary>Air traffic control and navigation kit (issue #1418): an AFIS unit, a remote tower mast, an ILS, lights, sensors, radars.</summary>
+        Navaid,
+        /// <summary>Terminals from parts (issue #1416): a pier in pieces along its line, a connector, the kerb, a car park, a support building (the halls and satellites are <see cref="Terminal"/> pieces).</summary>
+        Pier,
+        Connector,
+        Kerb,
+        CarPark,
+        SupportBuilding,
+        /// <summary>A fuel tank in its bund beyond the three of a fuel farm's model (issue #1420).</summary>
+        FuelTank,
     }
 
     /// <summary>
@@ -37,7 +65,18 @@ namespace OpenSquare.Core.Air
         /// <summary>Metres from the runway's middle towards end B, and towards the terminal's side.</summary>
         public readonly float Along, Across;
 
+        /// <summary>The model's scale along its X and its Z (1: as modelled), for pieces sized to their part (issue #1415).</summary>
+        public readonly float ScaleX, ScaleZ;
+
+        /// <summary>The part it belongs to (<see cref="AirportPart.Id"/>; 0 for an old airport's layout).</summary>
+        public readonly int PartId;
+
         public AirportPiece(AirportPieceKind kind, string assetId, float x, float z, float yawDeg, float along, float across)
+            : this(kind, assetId, x, z, yawDeg, along, across, 1f, 1f, 0)
+        {
+        }
+
+        public AirportPiece(AirportPieceKind kind, string assetId, float x, float z, float yawDeg, float along, float across, float scaleX, float scaleZ, int partId)
         {
             Kind = kind;
             AssetId = assetId;
@@ -46,6 +85,9 @@ namespace OpenSquare.Core.Air
             YawDeg = AirportRunway.NormaliseDegrees(yawDeg);
             Along = along;
             Across = across;
+            ScaleX = scaleX > 0f ? scaleX : 1f;
+            ScaleZ = scaleZ > 0f ? scaleZ : 1f;
+            PartId = partId;
         }
 
         public bool OnRunway => Kind == AirportPieceKind.RunwaySection || Kind == AirportPieceKind.RunwayThreshold;
@@ -75,8 +117,14 @@ namespace OpenSquare.Core.Air
         /// <summary>A contact stand at the terminal (a jet bridge where the terminal has them); otherwise remote.</summary>
         public readonly bool Contact;
 
-        public AirportStand(int index, float x, float z, float noseDeg, float stopX, float stopZ, float entryX, float entryZ, bool contact)
+        /// <summary>The widest wingspan it takes, metres (0: any, an old airport's stand); the part it is (0 for an old airport's).</summary>
+        public readonly float MaxSpanM;
+        public readonly int PartId;
+
+        public AirportStand(int index, float x, float z, float noseDeg, float stopX, float stopZ, float entryX, float entryZ, bool contact, float maxSpanM = 0f, int partId = 0)
         {
+            MaxSpanM = maxSpanM;
+            PartId = partId;
             Index = index;
             X = x;
             Z = z;
@@ -170,7 +218,7 @@ namespace OpenSquare.Core.Air
     /// (docs/ASSETS.md), so the threshold's bar, at the model's -X in glTF,
     /// is at its +X in the game: it faces out of the runway's end.
     /// </summary>
-    public sealed class AirportLayout
+    public sealed partial class AirportLayout
     {
         /// <summary>The runway and taxiway models' lengths, and a stand's size (across, deep), metres.</summary>
         public const float RunwayPieceM = 60f, TaxiwayPieceM = 50f, StandWidthM = 45f, StandDepthM = 50f;
@@ -197,6 +245,9 @@ namespace OpenSquare.Core.Air
         public AirportType Type { get; }
         public AirportRunway Runway { get; }
 
+        /// <summary>The parts it was laid out from (issue #1415); null for an old airport's fixed layout.</summary>
+        public AirportPlan Plan { get; }
+
         /// <summary>+1: the terminal side is to the right of the runway's heading (looking from end A to B); -1: to the left.</summary>
         public int Side { get; }
 
@@ -212,15 +263,15 @@ namespace OpenSquare.Core.Air
         public float TerminalAcross { get; }
 
         /// <summary>Along the runway: the link taxiways from each end to the parallel taxiway (end A's, end B's).</summary>
-        public float LinkAlongA => -Runway.LengthM * 0.5f + RunwayPieceM * 0.5f;
-        public float LinkAlongB => Runway.LengthM * 0.5f - RunwayPieceM * 0.5f;
+        public float LinkAlongA => Plan != null ? m_LinkA : -Runway.LengthM * 0.5f + RunwayPieceM * 0.5f;
+        public float LinkAlongB => Plan != null ? m_LinkB : Runway.LengthM * 0.5f - RunwayPieceM * 0.5f;
 
         /// <summary>The heading of the across direction (towards the terminal), degrees.</summary>
         public float AcrossDeg => AirportRunway.NormaliseDegrees(Runway.HeadingDeg + 90f * Side);
 
         /// <summary>The terminal's model origin and the middle of its forecourt (its landside edge, where the road comes), map metres.</summary>
-        public (float x, float z) Terminal => Point(0f, TerminalAcross);
-        public (float x, float z) Forecourt => Point(0f, TerminalAcross + Type.TerminalDepthM * 0.5f);
+        public (float x, float z) Terminal => Plan != null ? m_Terminal : Point(0f, TerminalAcross);
+        public (float x, float z) Forecourt => Plan != null ? m_Forecourt : Point(0f, TerminalAcross + Type.TerminalDepthM * 0.5f);
 
         /// <summary>The ground the airport takes: the runway with its strip and clear ends, the taxiway, apron, terminal and the rest.</summary>
         public AirportArea Area { get; }
@@ -234,6 +285,7 @@ namespace OpenSquare.Core.Air
             StandsAcross = TaxiwayAcross + TaxiwayHalfM + StandDepthM * 0.5f;
             TerminalAcross = StandsAcross + type.TerminalSetbackM;
             Build();
+            LegacyRunways(type.PrecisionApproach ? ApproachKind.Precision : ApproachKind.NonPrecision);
 
             float near = -type.StripHalfWidthM;
             float far = TerminalAcross + type.TerminalDepthM * 0.5f;
@@ -275,8 +327,11 @@ namespace OpenSquare.Core.Air
             for (int i = 0; i < n; i++)
             {
                 float along = -half + RunwayPieceM * (i + 0.5f);
+                // TRANSLATORS: A text in the airport layout. Short text: keep the translation short too
                 if (i == 0) Add(AirportPieceKind.RunwayThreshold, pack + "runway-threshold", along, 0f, h + 90f);
+                // TRANSLATORS: A text in the airport layout. Short text: keep the translation short too
                 else if (i == n - 1) Add(AirportPieceKind.RunwayThreshold, pack + "runway-threshold", along, 0f, h - 90f);
+                // TRANSLATORS: A text in the airport layout. Short text: keep the translation short too
                 else Add(AirportPieceKind.RunwaySection, pack + "runway-section", along, 0f, alongYaw);
             }
 
@@ -284,6 +339,7 @@ namespace OpenSquare.Core.Air
             int m = Math.Max(1, (int)Math.Ceiling(Runway.LengthM / TaxiwayPieceM - 0.001));
             for (int i = 0; i < m; i++)
             {
+                // TRANSLATORS: A text in the airport layout. Short text: keep the translation short too
                 Add(AirportPieceKind.Taxiway, pack + "taxiway-section", -m * TaxiwayPieceM * 0.5f + TaxiwayPieceM * (i + 0.5f), TaxiwayAcross, alongYaw);
             }
 
@@ -294,6 +350,7 @@ namespace OpenSquare.Core.Air
             {
                 for (int i = 0; i < links; i++)
                 {
+                    // TRANSLATORS: A text in the airport layout. Short text: keep the translation short too
                     Add(AirportPieceKind.Taxiway, pack + "taxiway-section", along, linkTo - TaxiwayPieceM * (i + 0.5f), acrossYaw);
                 }
             }
@@ -319,6 +376,7 @@ namespace OpenSquare.Core.Air
             {
                 (float along, bool contact) = standsAlong[i];
                 apronHalf = Math.Max(apronHalf, Math.Abs(along) + StandWidthM * 0.5f);
+                // TRANSLATORS: A text in the airport layout. Short text: keep the translation short too
                 Add(AirportPieceKind.Stand, pack + "aircraft-stand", along, StandsAcross, facingRunway);
                 (float x, float z) = Point(along, StandsAcross);
                 (float sx, float sz) = Point(along, StandsAcross + StopBarM);
@@ -333,18 +391,23 @@ namespace OpenSquare.Core.Air
                 float bridgeAcross = TerminalAcross - JetBridgeSetbackM;
                 foreach ((float along, bool contact) in standsAlong)
                 {
+                    // TRANSLATORS: A text in the airport layout. Short text: keep the translation short too
                     if (contact) Add(AirportPieceKind.JetBridge, pack + "jet-bridge", along, bridgeAcross, facingRunway);
                 }
             }
 
+            // TRANSLATORS: A text in the airport layout. Short text: keep the translation short too
             // The tower and the fire station at the ends of the apron, the hangar beyond the tower, the windsock across from end A's touchdown zone.
             Add(AirportPieceKind.ControlTower, pack + "control-tower", apronHalf + 60f, StandsAcross + 10f, facingRunway);
+            // TRANSLATORS: A text in the airport layout. Short text: keep the translation short too
             Add(AirportPieceKind.FireStation, pack + "airport-fire-station", -(apronHalf + 60f), StandsAcross, facingRunway);
             if (Type.Hangar)
             {
+                // TRANSLATORS: A text in the airport layout. Short text: keep the translation short too
                 Add(AirportPieceKind.Hangar, pack + "hangar", apronHalf + 200f, TaxiwayAcross + TaxiwayHalfM + 32f, facingRunway);
             }
 
+            // TRANSLATORS: A text in the airport layout. Short text: keep the translation short too
             Add(AirportPieceKind.Windsock, pack + "windsock", -half + 300f, -(Type.StripHalfWidthM - 15f), 0f);
         }
 
@@ -358,6 +421,7 @@ namespace OpenSquare.Core.Air
         /// </summary>
         public List<(float x, float z)> TaxiRoute(int stand, int end)
         {
+            if (Plan != null) return PlanTaxiRoute(stand, end);
             var route = new List<(float x, float z)>();
             if (stand < 0 || stand >= m_Stands.Count) return route;
             AirportStand s = m_Stands[stand];

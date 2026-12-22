@@ -165,7 +165,7 @@ namespace OpenSquare.Tests
             Assert.That(v["hill-tram"].Spec.GaugeMm, Is.EqualTo(1000), "metre gauge");
             Assert.That(v["hill-tram"].Spec.MaxGradientPercent, Is.GreaterThan(v["tram"].Spec.MaxGradientPercent));
             Assert.That(v["hill-tram"].Spec.TurningRadiusMetres, Is.LessThan(v["tram"].Spec.TurningRadiusMetres));
-            Assert.That(v.Values.Where(a => a.Mode != VehicleMode.Rail).All(a => a.Spec.GaugeMm == 0), Is.True);
+            Assert.That(v.Values.Where(a => a.Mode != VehicleMode.Rail).All(a => a.Spec.GaugeMm == OpenSquare.Core.Rail.TrackGauges.Unset), Is.True);
 
             // Small buses for quiet lines: battery-electric, assigned to lines like any bus.
             foreach (string id in new[] { "electric-midibus", "electric-minibus" })
@@ -230,6 +230,47 @@ namespace OpenSquare.Tests
         }
 
         /// <summary>
+        /// The timber lorries' crane (#943) is three hinges nested in each other, the inner boom, the outer boom and the grapple, which
+        /// unfold while the lorry loads (hinge-x, by how open its doors are): the grapple turns back by what the booms turned so that it
+        /// hangs, and the booms lift and reach rather than fold the other way.
+        /// </summary>
+        [Test]
+        public void TheTimberLorriesCraneIsThreeNestedHingesAndTheGrappleHangsWhenItWorks()
+        {
+            using ModPackage package = ModPackage.Open(PackageFolder());
+            foreach (string id in new[] { "timber-lorry", "timber-lorry-artic" })
+            {
+                AssetDefinition a = ReadAssets(package).Single(x => x.Id == id);
+                GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{a.Id}/{a.Model}"));
+                List<string> hinges = model.NodeNames.Where(n => ModelMotion.FromNodeName(n) == PartMotion.HingeX).ToList();
+                Assert.That(hinges.Count, Is.EqualTo(3), $"{id}: inner boom, outer boom and grapple");
+                Assert.That(hinges.Sum(n => ModelMotion.HingeDegrees(n)), Is.EqualTo(0f).Within(1e-4f), $"{id}: the grapple hangs again with the crane out");
+                Assert.That(hinges.Count(n => ModelMotion.HingeDegrees(n) < 0f), Is.EqualTo(2), $"{id}: the booms lift and unfold");
+            }
+        }
+
+        /// <summary>
+        /// The base pack's wagons (#944): the container flat shows each container as it fills (the 40 ft from a quarter, the 20 ft from three
+        /// quarters), the hopper its heap in four layers, and the tank wagon, which carries what cannot be seen, lifts its dome's lid.
+        /// </summary>
+        [Test]
+        public void TheBaseWagonsShowTheirLoadsAndTheTankOpensItsLid()
+        {
+            using ModPackage package = ModPackage.Open(PackageFolder());
+            Dictionary<string, List<string>> nodes = new Dictionary<string, List<string>>();
+            foreach (string id in new[] { "container-wagon", "hopper-wagon", "tank-wagon" })
+            {
+                AssetDefinition a = ReadAssets(package).Single(x => x.Id == id);
+                nodes[id] = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{a.Id}/{a.Model}")).NodeNames.ToList();
+            }
+
+            Assert.That(nodes["container-wagon"].Where(n => ModelMotion.FromNodeName(n) == PartMotion.Load), Is.EquivalentTo(new[] { "load-25", "load-75" }));
+            Assert.That(nodes["hopper-wagon"].Where(n => ModelMotion.FromNodeName(n) == PartMotion.Load), Is.EquivalentTo(new[] { "load-25", "load-50", "load-75", "load-100" }));
+            Assert.That(nodes["tank-wagon"].Count(n => ModelMotion.FromNodeName(n) == PartMotion.Load), Is.EqualTo(0));
+            Assert.That(nodes["tank-wagon"].Count(n => ModelMotion.FromNodeName(n) == PartMotion.HingeX), Is.EqualTo(1), "the dome's lid");
+        }
+
+        /// <summary>
         /// The timber lorries (#943) carry logs in four layers (load-25 to load-100), as the stanchion wagons do
         /// (#939); every other road vehicle carries what cannot be seen (a box body, a tank, passengers) and has no load parts (#944).
         /// </summary>
@@ -286,6 +327,75 @@ namespace OpenSquare.Tests
 
             Assert.That(v["airship"].DepthMetres, Is.InRange(70, 80));
             Assert.That(v["airship"].Passengers, Is.EqualTo(12), "the seats of the airship mast's flights (air-tours.toml)");
+        }
+
+        static Dictionary<string, object> AircraftTable(string id)
+        {
+            Dictionary<string, object> root = TomlLite.Parse(File.ReadAllText(Path.Combine(PackageFolder(), "assets", id, "asset.toml")));
+            Assert.That(root.ContainsKey("vehicle_aircraft"), Is.True, $"{id}: needs a [vehicle_aircraft] table (docs/AVIATION.md \"Aircraft data\")");
+            return (Dictionary<string, object>)root["vehicle_aircraft"];
+        }
+
+        static double Number(Dictionary<string, object> t, string id, string key)
+        {
+            Assert.That(t.ContainsKey(key), Is.True, $"{id}: {key}");
+            return Convert.ToDouble(t[key], System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        [Test]
+        public void EveryAircraftCarriesItsAirportData()
+        {
+            // The ICAO code letter by wingspan (docs/AVIATION.md): A under 15 m, B under 24, C under 36, D under 52, E under 65, F under 80.
+            string[] letters = { "A", "B", "C", "D", "E", "F" };
+            double[] limits = { 15, 24, 36, 52, 65, 80 };
+            using ModPackage package = ModPackage.Open(PackageFolder());
+            Dictionary<string, AssetDefinition> v = ReadAssets(package).ToDictionary(a => a.Id);
+            foreach (string id in new[] { "narrow-body-airliner", "regional-turboprop", "wide-body-airliner", "air-freighter", "floatplane" })
+            {
+                Dictionary<string, object> t = AircraftTable(id);
+                string letter = (string)t["code_letter"];
+                int expected = Array.FindIndex(limits, l => v[id].WidthMetres < l);
+                Assert.That(letter, Is.EqualTo(letters[expected]), $"{id}: its {v[id].WidthMetres} m span");
+                double omgws = Number(t, id, "omgws_m");
+                double band = omgws < 4.5 ? 1 : omgws < 6 ? 2 : omgws < 9 ? 3 : 4;
+                Assert.That(Number(t, id, "omgws_band"), Is.EqualTo(band), $"{id}: band of {omgws} m");
+                Assert.That(new[] { "L", "M", "H", "J" }, Does.Contain(t["wake_category"]), id);
+                Assert.That(Number(t, id, "tail_height_m"), Is.InRange(2, 25), id);
+                Assert.That(Number(t, id, "approach_speed_kt"), Is.InRange(40, 170), id);
+                Assert.That(Number(t, id, "length_m"), Is.InRange(8, 80), id);
+                Assert.That(Number(t, id, "fuselage_width_m"), Is.InRange(1, 7), id);
+                Number(t, id, "boarding_doors");
+                Number(t, id, "holds");
+                Assert.That(Number(t, id, "fuel_l_per_km"), Is.EqualTo(v[id].Spec.PrimaryPerKm).Within(0.01), $"{id}: the same fuel as [vehicle_energy]");
+            }
+
+            // The code E pair of #1425 (AS9): both under 65 m, the freighter on the same airframe, both heavy.
+            Assert.That(v["wide-body-airliner"].WidthMetres, Is.InRange(52, 65));
+            Assert.That(v["air-freighter"].WidthMetres, Is.InRange(52, 65));
+            Assert.That(v["wide-body-airliner"].MaxSpeedKmh, Is.GreaterThan(AircraftType.FixedWingKmh));
+            Assert.That(v["air-freighter"].Spec.CargoCubicMetres, Is.GreaterThan(v["wide-body-airliner"].Spec.CargoCubicMetres));
+            Assert.That(v["air-freighter"].Passengers, Is.EqualTo(0));
+            Assert.That(AircraftTable("wide-body-airliner")["wake_category"], Is.EqualTo("H"));
+            Assert.That(v["wide-body-airliner"].HeightMetres, Is.InRange(17, 20), "the tail of a 777-class aircraft");
+            Assert.That(v["floatplane"].MaxSpeedKmh, Is.LessThan(AircraftType.FixedWingKmh), "a seaplane needs water, not a runway");
+
+            // Helicopters and eVTOL: the dimension that sizes the pad (D) and the rotor, and the performance class.
+            foreach (string id in new[] { "helicopter", "police-helicopter", "evtol-air-taxi" })
+            {
+                Dictionary<string, object> t = AircraftTable(id);
+                Assert.That(Number(t, id, "d_m"), Is.GreaterThanOrEqualTo(v[id].WidthMetres - 0.01), $"{id}: D is the largest dimension with the rotors turning");
+                Assert.That(Number(t, id, "rd_m"), Is.GreaterThan(0), id);
+                Assert.That(Number(t, id, "perf_class"), Is.InRange(1, 3), id);
+                Assert.That(t.ContainsKey("perf_class_capable"), Is.True, id);
+                Number(t, id, "rtod_m");
+                Number(t, id, "ucw_m");
+            }
+
+            // Seaplanes: water run to 50 ft, least depth (the rule's 1.2 m), and whether it also lands on a runway.
+            Dictionary<string, object> f = AircraftTable("floatplane");
+            Assert.That(Number(f, "floatplane", "tod50_water_m"), Is.InRange(300, 800));
+            Assert.That(Number(f, "floatplane", "min_depth_m"), Is.InRange(0.5, 2.0));
+            Assert.That(f["amphibian"], Is.False);
         }
 
         [Test]

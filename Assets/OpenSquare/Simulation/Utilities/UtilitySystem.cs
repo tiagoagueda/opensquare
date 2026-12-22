@@ -33,6 +33,7 @@ namespace OpenSquare.Simulation.Utilities
     /// </summary>
     [UpdateInGroup(typeof(SimulationTickGroup))]
     [UpdateAfter(typeof(SimTickBeginGroup))]
+    [UpdateAfter(typeof(LaneNetworkSystem))] // charging bays go round what trams sweep over (#1324, UtilitySystem.ChargingBays.cs)
     public partial class UtilitySystem : SystemBase
     {
         /// <summary>Calendar time between solves when nothing changes.</summary>
@@ -55,6 +56,9 @@ namespace OpenSquare.Simulation.Utilities
 
         /// <summary>Rating of a medium-voltage cable (15 kV), which 150 kW chargers need.</summary>
         const ushort MediumVoltageRating = 150;
+
+        /// <summary>How far from an airport's main terminal building its load looks for a line, metres (issue #1416: the terminal, its piers and support buildings take it as one).</summary>
+        const float AirportPowerReach = 400f;
 
         /// <summary>How far past the road's middle a charger looks for a cable, metres (beyond half the road's length).</summary>
         const float ChargerReach = 20f;
@@ -816,6 +820,7 @@ namespace OpenSquare.Simulation.Utilities
             // While cars are simulated, the chargers draw what the plugged-in cars
             // draw now (ChargingGrid); otherwise their average over a day.
             var chargers = new List<(Entity segment, int consumer, int bays, long watts, List<long> laneKeys)>();
+            bool kerbsRead = false;
             for (int i = 0; i < segmentEntities.Length; i++)
             {
                 Entity segment = segmentEntities[i];
@@ -837,13 +842,15 @@ namespace OpenSquare.Simulation.Utilities
                 bool medium = false;
                 var laneKeys = new List<long>();
                 ulong segmentKey = LaneNetworkSystem.SegmentKey(em, segment);
+                if (!kerbsRead) ReadKerbs(em); // the real bays along each parking lane (#1324), once a solve
+                kerbsRead = true;
                 DynamicBuffer<SegmentLane> lanes = em.GetBuffer<SegmentLane>(segment, true);
                 for (int l = 0; l < lanes.Length; l++)
                 {
                     if (lanes[l].Lane.Type == Core.Roads.Lanes.LaneType.Parking)
                     {
                         KerbParking strip = SegmentCrossSection.KerbOf(info, lanes, l);
-                        int stripBays = strip.EvCharging == 0 ? 0 : strip.Split(seg.Length)[(int)BayUse.EvCharging];
+                        int stripBays = strip.EvCharging == 0 ? 0 : ChargingBays(strip, Core.Roads.Lanes.LaneNetworkBuilder.LaneKey(segmentKey, l), seg.Length);
                         if (stripBays == 0) continue;
                         bays += stripBays;
                         average += stripBays * Chargers.AverageWatts(strip.Charger);
@@ -887,6 +894,13 @@ namespace OpenSquare.Simulation.Utilities
             {
                 int shareNode = power.Attach(at, ChargerReach, e => e.Rating == ServiceRating);
                 if (shareNode >= 0) power.Graph.AddConsumer(shareNode, math.max(1, watts), priority: 0, tag: tag);
+            }
+
+            // Airports' terminals and support buildings (#1416, decision AT6): one load each, on medium voltage or below near the main building.
+            foreach ((float x, float z, long watts, int tag) in OpenSquare.Core.Air.AirportTerminals.GridLoads(OpenSquare.Simulation.Transport.AirportSystem.Of(World)?.Book))
+            {
+                int airportNode = power.Attach(new float3(x, 0f, z), AirportPowerReach, e => e.Rating <= PlantMaxRating);
+                if (airportNode >= 0) power.Graph.AddConsumer(airportNode, math.max(1L, watts), priority: 2, tag: tag);
             }
 
             // Street lamps (#435): in the dark, each lit road draws its lamps from the low-voltage cable under it.
@@ -1249,6 +1263,7 @@ namespace OpenSquare.Simulation.Utilities
                 coaxTotals = FlowTotals(flowResult[UtilityKind.Coax], consumers.Length);
             var telecomTotals = new TelecomTotals { Year = year, ExpectedKbps = Telecom.ExpectedKbps(year), Buildings = consumers.Length };
             int heatCuts = 0;
+            bool utilitiesEverywhere = Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.UtilitiesEverywhere) ?? false;
             for (int i = 0; i < consumers.Length; i++)
             {
                 UtilityService old = em.GetComponentData<UtilityService>(consumerEntities[i]);
@@ -1291,6 +1306,16 @@ namespace OpenSquare.Simulation.Utilities
                     HeatW = s.Heat == PowerService.On ? flows[UtilityKind.Heating].Graph.Consumers[heatConsumer[i]].Demand : 0,
                 };
                 s.Meter.SewerMlps = s.HasSewage ? s.Meter.WaterMlps : 0;
+                if (utilitiesEverywhere)
+                {
+                    // The utilities-everywhere cheat (issue #894): served whatever the networks reach.
+                    s.Power = PowerService.On;
+                    s.Water = WaterService.Ok;
+                    s.Sewage = DrainService.Ok;
+                    s.Storm = DrainService.Ok;
+                    s.PowerOutageSinceMs = s.WaterOutageSinceMs = s.SewageOutageSinceMs = 0;
+                }
+
                 em.SetComponentData(consumerEntities[i], s);
 
                 switch (s.Power)
@@ -1833,10 +1858,13 @@ namespace OpenSquare.Simulation.Utilities
             if (powerOut && !m_PowerOutage)
             {
                 string why = tripped > 0
+                    // TRANSLATORS: A text in the utility system. {0} is the tripped
                     ? Translations.T("Overloaded lines tripped: {0} buildings are dark.", tripped)
+                    // TRANSLATORS: A text in the utility system. {0} is the shed
                     : Translations.T("Not enough electricity: rolling blackouts in {0} buildings.", shed);
                 // What failed and what to do about it (issue #745).
                 why += CauseLines(UtilityKind.Power);
+                // TRANSLATORS: A text in the utility system. Short text: keep the translation short too
                 NotificationFeed.Post(now, NotificationArea.Utilities, Importance.Warning, Translations.T("Blackout"), why, dark);
             }
             else if (!powerOut && m_PowerOutage)
@@ -1847,6 +1875,7 @@ namespace OpenSquare.Simulation.Utilities
             bool waterOut = dry > 0;
             if (waterOut && !m_WaterOutage)
             {
+                // TRANSLATORS: A text in the utility system. {0} is the count
                 // One alert for them all, its number in the title; the timeline groups it with later ones (#679).
                 NotificationFeed.Post(now, NotificationArea.Utilities, Importance.Warning, Translations.N(dry, "{0} building without water", "{0} buildings without water"),
                     Translations.T("Taps running dry: they get too little water or none.") + CauseLines(UtilityKind.Water), dryAt);

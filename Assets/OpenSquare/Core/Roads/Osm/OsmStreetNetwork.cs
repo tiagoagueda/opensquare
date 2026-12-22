@@ -103,6 +103,12 @@ namespace OpenSquare.Core.Roads.Osm
 
         /// <summary>A copy that what the import does to this piece later (<see cref="OsmDeckJoins"/>) leaves as OSM has it.</summary>
         public OsmStreetPiece Copy() => (OsmStreetPiece)MemberwiseClone();
+
+        /// <summary>
+        /// On an ordinary street's piece on the ground, the line the street takes on past its start and past its end
+        /// (issue #1319, <c>OsmStreetNetwork.Onward.cs</c>), from the end itself outwards; null where it runs on no further.
+        /// </summary>
+        public Vector2[] Before, After;
     }
 
     /// <summary>
@@ -589,6 +595,7 @@ namespace OpenSquare.Core.Roads.Osm
                 }
                 else if (xml.NodeType == XmlNodeType.EndElement && xml.Name == "way" && current != null)
                 {
+                    network.TagKnownGuidedLine(current, tags, positions, centreLatitude, centreLongitude); // #1282, OsmStreetNetwork.Rail.cs
                     current.Profile = OsmStreetTags.Read(tags, leftHandTraffic, options) ?? RailProfile(tags, options ?? OsmStreetOptions.Default);
                     if (current.Profile == null && filter != null && tags.TryGetValue("highway", out string highway) && filter.MayJoin(highway))
                     {
@@ -602,7 +609,12 @@ namespace OpenSquare.Core.Roads.Osm
                     else
                     {
                         // A tram way is no street of its own: the street it runs along carries it (issue #566).
-                        if (railsIn && tags.TryGetValue("railway", out string railway) && railway == "tram" && current.Nodes.Count >= 2) trams.Add(new List<long>(current.Nodes));
+                        if (railsIn && tags.TryGetValue("railway", out string railway) && railway == "tram" && current.Nodes.Count >= 2)
+                        {
+                            var line = new List<long>(current.Nodes);
+                            trams.Add(line);
+                            if (OpenSquare.Core.Rail.CentralRail.IsGuidedWay(tags)) network.m_GuidedTramLines.Add(line); // #1261
+                        }
                         network.SkippedWays++;
                     }
 
@@ -1029,6 +1041,8 @@ namespace OpenSquare.Core.Roads.Osm
             Lap("streets under bridges");
             MarkPasses(final);   // the streets each piece passes over or under, never joined to it (#1205, #1206, OsmStreetNetwork.Passes.cs)
             Lap("streets on two levels");
+            MarkOnward();   // each street's line on past its pieces' ends, to tell roofs from hills (#1319, OsmStreetNetwork.Onward.cs)
+            Lap("streets run on");
         }
 
         static int Rank(OsmStreetPiece p)

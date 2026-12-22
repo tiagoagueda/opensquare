@@ -99,8 +99,11 @@ namespace OpenSquare.UI
             if (flow == null) return;
             int index = (int)target.Id;
             RiverReach reach = flow.Reach(index);
+            // TRANSLATORS: A text in the river inspector. Short text: keep the translation short too
             string name = string.IsNullOrEmpty(reach.KnownName) ? Translations.T("River") : reach.KnownName;
+            // TRANSLATORS: A heading in the river inspector, beside the water icon. {0} is a name; {1} is the index
             view.Title(IconKind.Water, Translations.T("{0}, stretch {1}", name, index + 1),
+                // TRANSLATORS: A heading in the river inspector, beside the water icon. {0} is a length; {1} is a length
                 Translations.T("{0} wide, {1} long", DisplayUnits.Length(reach.Width), DisplayUnits.Length(reach.LengthM)));
             int mid = reach.PointCount / 2;
             if (reach.PointCount > 0)
@@ -115,19 +118,25 @@ namespace OpenSquare.UI
             FactTone tone = mean > 0 && now < mean * 0.25 ? FactTone.Bad
                 : mean > 0 && now < mean * 0.5 ? FactTone.Warning
                 : mean > 0 && now > mean * 3 ? FactTone.Warning : FactTone.Normal;
+            // TRANSLATORS: A row in a panel in the river inspector, beside the water icon. {0} is a flow
             view.Row(IconKind.Water, Translations.T("Flowing now: {0}", Flow(now)), Translations.T("What passes this stretch's lower end."), tone);
+            // TRANSLATORS: A row in a panel in the river inspector, beside the calendar icon. {0} is a flow
             view.Row(IconKind.Calendar, Translations.T("Yearly mean: {0}", Flow(mean)));
+            // TRANSLATORS: A row in a panel in the river inspector, beside the lower icon. {0} is a flow
             view.Row(IconKind.Lower, Translations.T("Lowest of the year: {0}", Flow(lowest)));
+            // TRANSLATORS: A text in the river inspector. {0} is a percentage
             if (mean > 0) view.Note(Translations.T("Now {0} of its mean.", DisplayUnits.Permille((int)math.round(math.min(9999.0, now / mean * 1000.0)))));
 
             // Where its mean comes from (#581): the map's real figure, or the model's estimate.
             RiverMeanSource source = flow.LineSource(index);
             if (source == RiverMeanSource.MapData)
             {
+                // TRANSLATORS: A row in a panel in the river inspector, beside the info icon. {0} is a flow
                 view.Row(IconKind.Info, Translations.T("Its inflow from beyond the map is the real mean flow the map gives: {0}.", Flow(reach.KnownMeanM3s)));
             }
             else if (!double.IsNaN(reach.KnownMeanM3s))
             {
+                // TRANSLATORS: A row in a panel in the river inspector, beside the info icon. {0} is a flow
                 view.Row(IconKind.Info, Translations.T("The map gives its real mean flow as {0}; the rain over its catchment is set to run off as much, corrected each year.", Flow(reach.KnownMeanM3s)));
             }
             else if (source == RiverMeanSource.Width)
@@ -166,6 +175,7 @@ namespace OpenSquare.UI
                     if (lake != null)
                     {
                         int id = lake.Id;
+                        // TRANSLATORS: A row in a panel in the river inspector, beside the water icon. {0} is the dam name
                         Link(view.Row(IconKind.Water, Translations.T("Runs through the reservoir of {0}", DamInspector.DamName(lake)), Translations.T("Click to look at the dam")),
                             () => DamInspector.Open(id));
                     }
@@ -177,10 +187,15 @@ namespace OpenSquare.UI
             }
 
             view.Section(IconKind.Groundwater, Translations.T("Where its water comes from"));
+            // TRANSLATORS: A row in a panel in the river inspector, beside the mountain icon. {0} is an area; {1} is an area
             view.Row(IconKind.Mountain, Translations.T("Land draining to it: {0}, {1} of it on this stretch", DisplayUnits.Area(reach.UpstreamM2), DisplayUnits.Area(reach.CatchmentM2)));
+            // TRANSLATORS: A row in a panel in the river inspector, beside the import icon. {0} is a flow; {1} is a flow
             view.Row(IconKind.Import, Translations.T("From upstream: {0}; from its own land: {1}", Flow(reach.InflowM3s), Flow(reach.LocalM3s)));
+            // TRANSLATORS: A row in a panel in the river inspector, beside the globe icon. {0} is a flow
             if (reach.EdgeMeanM3s > 0) view.Row(IconKind.Globe, Translations.T("It comes in from beyond the map with a mean of {0}.", Flow(reach.EdgeMeanM3s)));
+            // TRANSLATORS: A row in a panel in the river inspector, beside the pump icon. {0} is a flow
             if (reach.TakenM3s > 0) view.Row(IconKind.Pump, Translations.T("Intakes take {0}.", Flow(reach.TakenM3s)));
+            // TRANSLATORS: A row in a panel in the river inspector, beside the building icon. {0} is a percentage; {1} is a percentage
             view.Row(IconKind.Building, Translations.T("Sealed ground {0}, trees {1}", DisplayUnits.Permille((int)math.round(reach.SealedShare * 1000f)),
                 DisplayUnits.Permille((int)math.round(reach.TreeShare * 1000f))), Translations.T("Sealed ground sends rain straight off; trees catch some of it."));
 
@@ -193,7 +208,9 @@ namespace OpenSquare.UI
                     if (DamSession.ReachOf(d, flow) != index) continue;
                     int id = d.Id;
                     Link(view.Row(IconKind.Water, reach.Regulated
+                        // TRANSLATORS: A row in a panel in the river inspector, beside the water icon. {0} is the dam name
                         ? Translations.T("Regulated by {0}", DamInspector.DamName(d))
+                        // TRANSLATORS: A row in a panel in the river inspector, beside the water icon. {0} is the dam name
                         : Translations.T("Dam on it: {0}", DamInspector.DamName(d)), Translations.T("Click to look at the dam")), () => DamInspector.Open(id));
                 }
             }
@@ -201,6 +218,7 @@ namespace OpenSquare.UI
             if (reach.Down >= 0 && reach.Down < flow.Count)
             {
                 int down = reach.Down;
+                // TRANSLATORS: A row in a panel in the river inspector, beside the next icon. {0} is the down
                 Link(view.Row(IconKind.Next, Translations.T("Flows into stretch {0}", down + 1), Translations.T("Click to follow the river down")), () => Open(down));
             }
             else

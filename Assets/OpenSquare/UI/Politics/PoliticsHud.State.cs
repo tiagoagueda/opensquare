@@ -70,6 +70,7 @@ namespace OpenSquare.UI
                     string presetId = id;
                     string name = Translations.T(preset.Name ?? id);
                     works.Add(Ui.IconButton(RoadCosts.IsRail(preset) ? IconKind.Train : IconKind.Road,
+                        // TRANSLATORS: A button label in the politics hud, beside the train icon. {0} is a name
                         Translations.T("Draw a {0} to ask the state for it", name), () => DrawForTheState(presetId)));
                 }
 
@@ -83,6 +84,7 @@ namespace OpenSquare.UI
                     {
                         long amount = System.Math.Max(1_000_000, b.YearCents / 10_000 * sizeBp / 1_000_000 * 1_000_000); // whole 10 000s
                         string chosen = tag;
+                        // TRANSLATORS: A button label in the politics hud, beside the grant icon. {0} is the euros
                         row.Add(Ui.IconButton(sizeBp > 1_000 ? IconKind.Grant : IconKind.Money, Translations.T("Ask for {0}", Euros(amount)),
                             () => Act(new LobbyForFundingCommand(chosen, amount, FundingCityShareBp))));
                     }
@@ -91,6 +93,7 @@ namespace OpenSquare.UI
                 }
             }
 
+            // TRANSLATORS: A label in the politics hud (element os-h3). Short text: keep the translation short too
             into.Add(Ui.Text("Our requests", "os-h3"));
             if (w.Lobbies.Count == 0)
             {
@@ -114,17 +117,21 @@ namespace OpenSquare.UI
             card.Add(row);
 
             string money = r.Kind == LobbyKind.Funding
+                // TRANSLATORS: A text in the politics hud. {0} is the euros; {1} is the city share bp
                 ? Translations.T("{0} from the state; we pay {1} % of the whole", Euros(r.CostCents), r.CityShareBp / 100)
+                // TRANSLATORS: A text in the politics hud. {0} is the euros; {1} is the euros; {2} is the euros
                 : Translations.T("About {0}: the state {1}, we {2}", Euros(r.CostCents), Euros(r.StateShareCents), Euros(r.CityShareCents));
             card.Add(Ui.Raw(money, "os-tiny", "os-dim"));
             if (r.IsWaiting)
             {
+                // TRANSLATORS: A text in the politics hud (element os-tiny). {0} is a date; {1} is the meetings; {2} is the lobby score
                 // The rating as it stands today, not as the last review found it: meetings and a share move it at once (#887).
                 card.Add(Ui.Raw(Translations.T("Asked on {0}; meetings: {1}; rating: {2}", Date(r.SubmittedDay), r.Meetings, w.LobbyScore(r)), "os-tiny", "os-dim"));
                 if (canLobby && w.PlayerIsMayor)
                 {
                     var actions = Ui.Box("os-row");
                     int id = r.Id;
+                    // TRANSLATORS: A button label in the politics hud, beside the handshake icon. {0} is the euros
                     Button meet = Ui.IconButton(IconKind.Handshake, Translations.T("Meet the government about it ({0} from party funds)", Euros(w.LobbyMeetingCostCents)),
                         () => Act(new LobbyMeetingCommand(id)));
                     // For scripted runs (-osuiscript): state.meet.tram.depot, and state.meet.rail.station.2 for a second one waiting.
@@ -132,6 +139,7 @@ namespace OpenSquare.UI
                     meet.name = "state.meet." + r.Target + (earlier > 0 ? "." + (earlier + 1) : string.Empty);
                     actions.Add(meet);
                     actions.Add(Ui.Box("os-grow"));
+                    // TRANSLATORS: A button label in the politics hud, beside the restore icon. Short text: keep the translation short too
                     actions.Add(Ui.IconButton(IconKind.Restore, "Withdraw it", () => Act(new WithdrawLobbyCommand(id)), "os-quiet"));
                     card.Add(actions);
                 }
@@ -149,8 +157,11 @@ namespace OpenSquare.UI
             switch (s)
             {
                 case LobbyStage.Waiting: return Translations.T("Waiting for the state");
+                // TRANSLATORS: A text in the politics hud. Short text: keep the translation short too
                 case LobbyStage.Granted: return Translations.T("Granted");
+                // TRANSLATORS: A text in the politics hud. Short text: keep the translation short too
                 case LobbyStage.Refused: return Translations.T("Turned down");
+                // TRANSLATORS: A text in the politics hud. Short text: keep the translation short too
                 default: return Translations.T("Withdrawn");
             }
         }

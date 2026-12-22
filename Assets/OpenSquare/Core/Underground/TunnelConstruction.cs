@@ -209,9 +209,13 @@ namespace OpenSquare.Core.Underground
         /// <summary>The name of a phase, in English, marked for translation.</summary>
         public static string PhaseName(TunnelConstructionPhase phase) => phase switch
         {
+            // TRANSLATORS: A name or label in the tunnel construction. Short text: keep the translation short too
             TunnelConstructionPhase.SettingUp => Translations.Mark("setting up"),
+            // TRANSLATORS: A name or label in the tunnel construction. Short text: keep the translation short too
             TunnelConstructionPhase.Digging => Translations.Mark("digging"),
+            // TRANSLATORS: A name or label in the tunnel construction. Short text: keep the translation short too
             TunnelConstructionPhase.FittingOut => Translations.Mark("fitting out"),
+            // TRANSLATORS: A name or label in the tunnel construction. Short text: keep the translation short too
             _ => Translations.Mark("open"),
         };
     }

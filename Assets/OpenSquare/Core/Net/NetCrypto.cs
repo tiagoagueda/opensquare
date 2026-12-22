@@ -17,7 +17,7 @@ namespace OpenSquare.Core.Net
         /// <summary>
         /// 32 bytes both ends of this one connection share after the key
         /// exchange and nobody else has; null before it. A password proof made
-        /// over it is good on this connection only (<see cref="LockstepSession.PasswordProof"/>).
+        /// over it is good on this connection only (<see cref="LockstepSession.PasswordAad"/>).
         /// </summary>
         byte[] ChannelBinding { get; }
 

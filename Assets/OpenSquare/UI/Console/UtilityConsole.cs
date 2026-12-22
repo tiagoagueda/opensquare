@@ -148,25 +148,31 @@ namespace OpenSquare.UI
             var text = new StringBuilder();
             text.Append(streets.Count == 0
                 ? Translations.T("No streets under water.")
+                // TRANSLATORS: Console output in the utility console. {0} is the count; {1} is the closed segments
                 : Translations.T("{0} streets under water, {1} closed to cars:", streets.Count, UtilityStatus.ClosedSegments));
             foreach ((Entity segment, int mm) in streets.Take(12))
             {
                 string who = !StreetFlooding.Passable(Wader.Bus, mm) ? Translations.T("closed to everyone")
+                    // TRANSLATORS: Console output in the utility console. Short text: keep the translation short too
                     : !StreetFlooding.Passable(Wader.Car, mm) ? Translations.T("buses only")
                     : !StreetFlooding.Passable(Wader.Walk, mm) ? Translations.T("buses and cars, slowly")
                     : !StreetFlooding.Passable(Wader.Bike, mm) ? Translations.T("no bicycles, everyone else slowly")
+                    // TRANSLATORS: Console output in the utility console. Short text: keep the translation short too
                     : Translations.T("everyone, slowly");
+                // TRANSLATORS: Console output in the utility console. {0} is the index; {1} is the water depth; {2} is the who
                 text.Append('\n').Append(Translations.T("  road {0}: {1}, {2}", segment.Index, UtilityHud.WaterDepth(mm), who));
             }
 
             if (streets.Count > 12)
             {
+                // TRANSLATORS: Console output in the utility console. {0} is the count
                 text.Append('\n').Append(Translations.T("  and {0} more", streets.Count - 12));
             }
 
             Simulation.Traffic.TrafficSim sim = Simulation.Traffic.TrafficSystem.Of(World.DefaultGameObjectInjectionWorld);
             if (sim != null)
             {
+                // TRANSLATORS: Console output in the utility console. {0} is the flood reroutes; {1} is the flood removals
                 text.Append('\n').Append(Translations.T("Traffic: {0} trips went round flooded streets, {1} gave up.", sim.Stats.FloodReroutes, sim.Stats.FloodRemovals));
             }
 
@@ -175,9 +181,13 @@ namespace OpenSquare.UI
             if (total.TotalCents > 0)
             {
                 text.Append('\n').Append(FloodDamageSession.Active
+                    // TRANSLATORS: Console output in the utility console. {0} is the buildings; {1} is the streets; {2} is the vehicles; {3} is the losses text
                     ? Translations.T("This flood so far: {0} buildings, {1} streets and {2} cars damaged, {3}", flood.Buildings, flood.Streets, flood.Vehicles, LossesText(flood))
+                    // TRANSLATORS: Console output in the utility console. {0} is the buildings; {1} is the streets; {2} is the vehicles; {3} is the losses text
                     : Translations.T("The last flood: {0} buildings, {1} streets and {2} cars damaged, {3}", flood.Buildings, flood.Streets, flood.Vehicles, LossesText(flood)));
+                // TRANSLATORS: Console output in the utility console. {0} is the losses text
                 text.Append('\n').Append(Translations.T("Every flood since the game began: {0}", LossesText(total)));
+                // TRANSLATORS: Console output in the utility console. {0} is the count; {1} is the count
                 text.Append('\n').Append(Translations.T("Being repaired: {0} buildings and {1} streets.", FloodDamageSession.Buildings.Count, FloodDamageSession.Roads.Count));
             }
 
@@ -186,6 +196,7 @@ namespace OpenSquare.UI
 
         /// <summary>What floods cost and who paid it, for the <c>flood</c> command.</summary>
         static string LossesText(in FloodLosses l) =>
+            // TRANSLATORS: Console output in the utility console. {0} is an amount of money; {1} is an amount of money; {2} is an amount of money; {3} is an amount of money; {4} is an amount of money
             Translations.T("{0} in all: the city {1}, households {2}, firms {3}, owners not in the game {4}",
                 Core.Economy.MunicipalBudget.Money(l.TotalCents), Core.Economy.MunicipalBudget.Money(l.CityCents),
                 Core.Economy.MunicipalBudget.Money(l.HouseholdCents), Core.Economy.MunicipalBudget.Money(l.FirmCents),
@@ -196,8 +207,11 @@ namespace OpenSquare.UI
             SanitationField field = SanitationSession.Field;
             string[] names =
             {
+                // TRANSLATORS: "cesspits": Console output in the utility console. Short text: keep the translation short too | "untreated spills": Console output in the utility console. Short text: keep the translation short too
                 Translations.T("sewage backing up"), Translations.T("cesspits"), Translations.T("untreated spills"),
+                // TRANSLATORS: "floods": Console output in the utility console. Short text: keep the translation short too | "dirty wells": Console output in the utility console. Short text: keep the translation short too | "power cuts": Console output in the utility console. Short text: keep the translation short too | "water cuts": Console output in the utility console. Short text: keep the translation short too
                 Translations.T("floods"), Translations.T("dirty wells"), Translations.T("power cuts"), Translations.T("water cuts"),
+                // TRANSLATORS: "cold homes": Console output in the utility console. Short text: keep the translation short too | "no television": Console output in the utility console. Short text: keep the translation short too
                 Translations.T("cold homes"), Translations.T("slow or no internet"), Translations.T("no television"),
             };
 
@@ -216,6 +230,7 @@ namespace OpenSquare.UI
                 }
 
                 HomeHazards h = field.HazardsAt(x, z);
+                // TRANSLATORS: Console output in the utility console. {0} is a value; {1} is the quality penalty; {2} is the health penalty; {3} is the land value permille
                 return Translations.T("Here: {0}. Homes lose {1} points of quality of life and {2} of health; land is worth {3}% of a clean, dry place.",
                     at, h.QualityPenalty, h.HealthPenalty, h.LandValuePermille / 10);
             }
@@ -232,12 +247,14 @@ namespace OpenSquare.UI
                 worstValue = Math.Min(worstValue, SanitationField.HazardsOf(kv.Value).LandValuePermille);
             }
 
+            // TRANSLATORS: Console output in the utility console. {0} is the cell size m
             var text = new StringBuilder(Translations.T("Areas of {0} m hit lately:", SanitationField.CellSizeM));
             for (int n = 0; n < SanitationField.NuisanceCount; n++)
             {
                 text.Append(n == 0 ? " " : ", ").Append(names[n]).Append(' ').Append(cells[n]);
             }
 
+            // TRANSLATORS: Console output in the utility console. {0} is the worst value
             text.Append(". ").Append(Translations.T("Lowest land value {0}% of clean and dry.", worstValue / 10));
             return text.ToString();
         }

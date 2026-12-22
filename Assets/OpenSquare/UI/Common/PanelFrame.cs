@@ -104,6 +104,7 @@ namespace OpenSquare.UI
                 header.Add(m_Pin);
             }
 
+            // TRANSLATORS: A button label in the panel frame, beside the close icon. Short text: keep the translation short too
             header.Add(Ui.IconButton(IconKind.Close, "Close", Close, "os-frame-button", "os-frame-close"));
             Root.Add(header);
 

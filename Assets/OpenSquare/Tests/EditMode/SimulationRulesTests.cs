@@ -268,6 +268,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void EveryRandomStreamHasItsOwnId()
         {
             var streams = new List<StreamUse>();

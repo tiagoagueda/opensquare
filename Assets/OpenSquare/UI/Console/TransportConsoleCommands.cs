@@ -111,6 +111,7 @@ namespace OpenSquare.UI
                     }
 
                     CommandQueue.Enqueue(new SetBusLineBusesCommand(line, buses));
+                    // TRANSLATORS: Console output in the transport console commands. {0} is the line; {1} is the buses
                     return Translations.T("Line {0} will run {1} buses.", line, buses);
                 }
 
@@ -122,6 +123,7 @@ namespace OpenSquare.UI
                     }
 
                     CommandQueue.Enqueue(new RemoveBusLineCommand(line));
+                    // TRANSLATORS: Console output in the transport console commands. {0} is the line
                     return Translations.T("Closing line {0}.", line);
                 }
 
@@ -137,7 +139,9 @@ namespace OpenSquare.UI
                     LineShape shape = args[2].ToLowerInvariant() == "loop" ? LineShape.Loop : LineShape.TwoWay;
                     CommandQueue.Enqueue(new SetBusLineServiceCommand(line, shape: shape));
                     return shape == LineShape.Loop
+                        // TRANSLATORS: Console output in the transport console commands. {0} is the line
                         ? Translations.T("Line {0} will run round its stops.", line)
+                        // TRANSLATORS: Console output in the transport console commands. {0} is the line
                         : Translations.T("Line {0} will run out through its stops and back.", line);
                 }
 
@@ -147,10 +151,12 @@ namespace OpenSquare.UI
                 {
                     if (args.Length < 3 || !int.TryParse(args[1], out int line))
                     {
+                        // TRANSLATORS: Console output in the transport console commands. {0} is the vehicle types
                         return Translations.T("Use: bus vehicle <line> <type>, one of: {0}", VehicleTypes());
                     }
 
                     CommandQueue.Enqueue(new SetBusLineServiceCommand(line, vehicleType: args[2]));
+                    // TRANSLATORS: Console output in the transport console commands. {0} is the line; {1} is the args
                     return Translations.T("Line {0} will run {1}.", line, args[2]);
                 }
 
@@ -172,10 +178,12 @@ namespace OpenSquare.UI
                 {
                     if (args.Length < 3 || !int.TryParse(args[1], out int line))
                     {
+                        // TRANSLATORS: Console output in the transport console commands. {0} is the operators
                         return Translations.T("Use: bus operator <line> <operator>, one of: {0}", Operators());
                     }
 
                     CommandQueue.Enqueue(new SetBusLineServiceCommand(line, operatorId: args[2]));
+                    // TRANSLATORS: Console output in the transport console commands. {0} is the line; {1} is the args
                     return Translations.T("Line {0} will be run by {1}.", line, args[2]);
                 }
 
@@ -189,6 +197,7 @@ namespace OpenSquare.UI
         /// <summary>bus mix &lt;line&gt; &lt;type&gt; &lt;n&gt; [&lt;type&gt; &lt;n&gt;...] | off: other vehicle types a line runs besides its own, and how many (#190).</summary>
         static string SetMix(string[] args)
         {
+            // TRANSLATORS: Console output in the transport console commands. {0} is the vehicle types
             string usage = Translations.T("Use: bus mix <line> <type> <number> [<type> <number>...] | bus mix <line> off; the line's own type runs the rest. Types: {0}", VehicleTypes());
             if (args.Length < 3 || !int.TryParse(args[1], out int line))
             {
@@ -216,7 +225,9 @@ namespace OpenSquare.UI
 
             CommandQueue.Enqueue(new SetBusLineMixCommand(line, mix));
             return mix.Count == 0
+                // TRANSLATORS: Console output in the transport console commands. {0} is the line
                 ? Translations.T("Line {0} will run only its own vehicle type.", line)
+                // TRANSLATORS: Console output in the transport console commands. {0} is the line
                 : Translations.T("Line {0} will run a mixed fleet.", line);
         }
 
@@ -232,6 +243,7 @@ namespace OpenSquare.UI
             if (args[2].ToLowerInvariant() == "off")
             {
                 CommandQueue.Enqueue(new SetBusLineOutsideCommand(line, null));
+                // TRANSLATORS: Console output in the transport console commands. {0} is the line
                 return Translations.T("Line {0} will stay in town.", line);
             }
 
@@ -248,6 +260,7 @@ namespace OpenSquare.UI
             }
 
             CommandQueue.Enqueue(new SetBusLineOutsideCommand(line, new float3(x, 0f, z), km));
+            // TRANSLATORS: Console output in the transport console commands. {0} is the line; {1} is a value; {2} is a value
             return Translations.T("Line {0} will leave the map by the road nearest ({1:0}, {2:0}).", line, x, z);
         }
 
@@ -263,6 +276,7 @@ namespace OpenSquare.UI
             if (kind == "preset" && args.Length > 3 && System.Enum.TryParse(args[3], true, out TimetablePreset preset))
             {
                 CommandQueue.Enqueue(new SetBusLineTimetableCommand(line, Timetable.Preset(preset)));
+                // TRANSLATORS: Console output in the transport console commands. {0} is the line; {1} is the to lower invariant
                 return Translations.T("Line {0} will run the {1} timetable.", line, args[3].ToLowerInvariant());
             }
 
@@ -296,23 +310,27 @@ namespace OpenSquare.UI
                 }
 
                 CommandQueue.Enqueue(new SetBusLineTimetableCommand(line, t));
+                // TRANSLATORS: Console output in the transport console commands. {0} is the count; {1} is the line
                 return Translations.N(periods.Count, "Line {0}: {1} service period on that day.", "Line {0}: {1} service periods on that day.", line, periods.Count);
             }
             if (kind == "standard")
             {
                 CommandQueue.Enqueue(new SetBusLineServiceCommand(line, peakMinutes: 0, offPeakMinutes: 0));
+                // TRANSLATORS: Console output in the transport console commands. {0} is the line
                 return Translations.T("Line {0} will run the standard timetable.", line);
             }
 
             if (kind == "every" && args.Length > 3 && int.TryParse(args[3], out int every) && every > 0)
             {
                 CommandQueue.Enqueue(new SetBusLineServiceCommand(line, peakMinutes: every, offPeakMinutes: every));
+                // TRANSLATORS: Console output in the transport console commands. {0} is the line; {1} is the every
                 return Translations.T("Line {0} will run every {1} minutes.", line, every);
             }
 
             if (kind == "peak" && args.Length > 5 && int.TryParse(args[3], out int peak) && args[4].ToLowerInvariant() == "offpeak" && int.TryParse(args[5], out int off) && peak > 0 && off > 0)
             {
                 CommandQueue.Enqueue(new SetBusLineServiceCommand(line, peakMinutes: peak, offPeakMinutes: off));
+                // TRANSLATORS: Console output in the transport console commands. {0} is the line; {1} is the peak; {2} is the off
                 return Translations.T("Line {0} will run every {1} minutes at peak and {2} off-peak.", line, peak, off);
             }
 
@@ -368,10 +386,13 @@ namespace OpenSquare.UI
 
         static string FleetState(FleetVehicleState s) => s switch
         {
+            // TRANSLATORS: Console output in the transport console commands. Short text: keep the translation short too
             FleetVehicleState.InService => Translations.T("in service"),
+            // TRANSLATORS: Console output in the transport console commands. Short text: keep the translation short too
             FleetVehicleState.Spare => Translations.T("spare"),
             FleetVehicleState.Workshop => Translations.T("in the workshop"),
             FleetVehicleState.Charging => Translations.T("charging at the depot"),
+            // TRANSLATORS: Console output in the transport console commands. Short text: keep the translation short too
             _ => Translations.T("idle"),
         };
 
@@ -398,17 +419,21 @@ namespace OpenSquare.UI
                 value += worth;
                 TransitVehicleType type = TransitVehicleCatalog.Type(v.TypeId);
                 sb.Append('#').Append(v.Id.ToString(CultureInfo.InvariantCulture)).Append(' ');
+                // TRANSLATORS: Console output in the transport console commands. {0} is the null; {1} is the operator id; {2} is the line; {3} is the fleet state; {4} is the age days; {5} is the metres; {6} is the condition bp; {7} is the breakdowns; {8} is an amount of money
                 sb.Append(Translations.T("{0}, {1}, line {2}, {3}: {4:0.0} years, {5} km, condition {6} %, {7} breakdowns, worth {8}",
                     type != null ? Translations.T(type.Name) : v.TypeId, v.OperatorId, v.Line, FleetState(v.State),
                     v.AgeDays(day) / 365.0, v.Metres / 1000, v.ConditionBp / 100, v.Breakdowns, MunicipalBudget.Money(worth)));
                 if (FleetEconomics.IsPastLife(v, day)) sb.Append(' ').Append(Translations.T("(past its service life)"));
+                // TRANSLATORS: Console output in the transport console commands. {0} is a percentage
                 if (BusBatteries.CapacityWh(v) > 0) sb.Append(' ').Append(Translations.T("battery {0} %", BusBatteries.Permille(v) / 10));
                 sb.Append('\n');
             }
 
+            // TRANSLATORS: Console output in the transport console commands. {0} is the count; {1} is the broken; {2} is an amount of money
             sb.Append(Translations.T("{0} vehicles, {1} in the workshop, worth {2}.", count, broken, MunicipalBudget.Money(value)));
             if (transport.Fleet.Short.Count > 0)
             {
+                // TRANSLATORS: Console output in the transport console commands. {0} is a list of names, joined with commas
                 sb.Append('\n').Append(Translations.T("Short of vehicles (not on sale, or not affordable): lines {0}.", string.Join(", ", transport.Fleet.Short)));
             }
 
@@ -420,12 +445,14 @@ namespace OpenSquare.UI
         {
             if (args.Length < 2)
             {
+                // TRANSLATORS: Console output in the transport console commands. {0} is the vehicle types
                 return Translations.T("Use: bus buy <type> [number] [operator], type one of: {0}", VehicleTypes());
             }
 
             int count = args.Length > 2 && int.TryParse(args[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out int c) ? c : 1;
             string op = args.Length > 3 ? args[3] : null;
             CommandQueue.Enqueue(new BuyTransitVehiclesCommand(args[1], count, op));
+            // TRANSLATORS: Console output in the transport console commands. {0} is the count; {1} is the args
             return Translations.T("Buying {0} × {1}.", count, args[1]);
         }
 
@@ -454,6 +481,7 @@ namespace OpenSquare.UI
                 {
                     if (!int.TryParse(args[i].TrimStart('#'), NumberStyles.Integer, CultureInfo.InvariantCulture, out int id))
                     {
+                        // TRANSLATORS: Console output in the transport console commands. {0} is the args
                         return Translations.T("'{0}' is not a number from bus fleet.", args[i]);
                     }
 
@@ -467,6 +495,7 @@ namespace OpenSquare.UI
             }
 
             CommandQueue.Enqueue(new SellTransitVehiclesCommand(ids));
+            // TRANSLATORS: Console output in the transport console commands. {0} is the count
             return Translations.N(ids.Count, "Selling {0} vehicle; lines that lose one buy a new one.", "Selling {0} vehicles; lines that lose one buy new ones.", ids.Count);
         }
 
@@ -486,15 +515,18 @@ namespace OpenSquare.UI
 
             LineGeometry g = LineGeometry.FromLegs(line.Type.Mode, line.LegMetres, line.LegSeconds, DwellModel.PlannedSeconds(line.Type), line.Termini.Count);
             var sb = new StringBuilder();
+            // TRANSLATORS: Console output in the transport console commands. {0} is the number; {1} is the round km
             sb.Append(Translations.T("Line {0}: round {1:0.0} km", number, g.RoundKm)).Append('\n');
-            foreach (FleetEstimate e in FleetEstimate.Compare(g, t, TransitVehicleCatalog.Types.Where(v => TransitModes.GuidewayOf(v.Mode) == TransitModes.GuidewayOf(line.Type.Mode))))
+            foreach (FleetEstimate e in FleetEstimate.Compare(g, t, TransitVehicleCatalog.ChoicesForLine(line.Type)))
             {
                 sb.Append(e.Type.Id == line.Type.Id ? "> " : "  ");
+                // TRANSLATORS: Console output in the transport console commands. {0} is the t; {1} is the type; {2} is the vehicles; {3} is the fleet; {4} is the peak places per hour; {5} is an amount of money; {6} is an amount of money; {7} is an amount of money; {8} is the yearly co2 tonnes
                 sb.Append(Translations.T("{0} ({1}): {2} in service, fleet {3} · {4} places an hour at peak · {5} a year ({6} running, {7} fleet) · {8:0.0} t CO2",
                     Translations.T(e.Type.Name), e.Type.Id, e.Vehicles, e.Fleet, e.PeakPlacesPerHour,
                     MunicipalBudget.Money(e.YearlyCents), MunicipalBudget.Money(e.YearlyRunningCents), MunicipalBudget.Money(e.YearlyFixedCents), e.YearlyCo2Tonnes));
                 if (e.RangeVehicles > e.PeakVehicles)
                 {
+                    // TRANSLATORS: Console output in the transport console commands. {0} is the range vehicles
                     sb.Append(' ').Append(Translations.T("(range needs {0})", e.RangeVehicles));
                 }
 
@@ -518,6 +550,7 @@ namespace OpenSquare.UI
                 string token = args[i].TrimStart('#');
                 if (!int.TryParse(token, out int n) || n < 1 || n > all.Count)
                 {
+                    // TRANSLATORS: Console output in the transport console commands. {0} is the args
                     return Translations.T("'{0}' is not a number from bus list.", args[i]);
                 }
 
@@ -525,6 +558,7 @@ namespace OpenSquare.UI
             }
 
             CommandQueue.Enqueue(new SetBusLineStopsCommand(number, points, 1f));
+            // TRANSLATORS: Console output in the transport console commands. {0} is the count; {1} is the number
             return Translations.N(points.Count, "Line {0} will call at {1} stop.", "Line {0} will call at {1} stops.", number, points.Count);
         }
 
@@ -576,15 +610,19 @@ namespace OpenSquare.UI
                 st ??= new LineDayStats();
                 ServicePlan plan = line.Plan;
                 int needed = plan.VehiclesFor(line.Def.Timetable.PeakHeadwaySeconds);
+                // TRANSLATORS: Console output in the transport console commands. {0} is the number; {1} is the loop; {2} is the t; {3} is the count; {4} is the needed; {5} is the headway now; {6} is a value
                 sb.Append(Translations.T("Line {0} ({1}, {2}): {3} buses, {4} needed at peak · every {5} min now · round {6} min",
+                    // TRANSLATORS: Console output in the transport console commands. Short text: keep the translation short too
                     line.Number, line.Def.Shape == LineShape.Loop ? Translations.T("loop") : Translations.T("there and back"), Translations.T(line.Type.Name),
                     line.Runs.Count, needed, line.HeadwayNow > 0 ? (line.HeadwayNow / 60.0).ToString("0.#", CultureInfo.CurrentCulture) : "-",
                     (plan.CycleSeconds / 60.0).ToString("0", CultureInfo.CurrentCulture))).Append('\n');
+                // TRANSLATORS: Console output in the transport console commands. {0} is the scale; {1} is the total boardings; {2} is a percentage; {3} is the max of; {4} is the capacity; {5} is the total denied; {6} is a value; {7} is the peak hour; {8} is the waiting for; {9} is an amount of money
                 sb.Append("   ").Append(Translations.T("{0} riders ({1} simulated) · load {2}, peak {3} of {4} · {5} left behind · wait {6} min · busiest hour {7}:00 · {8} waiting now · fares {9}",
                     st.TotalBoardings * scale, st.TotalBoardings, Percent(st.LoadFactorBp), MaxOf(st.MaxLoad), line.Type.Capacity, st.TotalDenied,
                     (st.AverageWaitSeconds / 60.0).ToString("0.#", CultureInfo.CurrentCulture), st.PeakHour < 0 ? 0 : st.PeakHour,
                     buses.Queues.WaitingFor(line.Number), MunicipalBudget.Money(st.FaresCents))).Append('\n');
                 LineAccounts a = TransitAccounting.Settle(line.Operator, line.Type, new LineMonth { VehicleKm = st.VehicleKm, VehicleHours = st.VehicleHours, FaresCents = st.FaresCents });
+                // TRANSLATORS: Console output in the transport console commands. {0} is the t; {1} is the vehicle km; {2} is an amount of money; {3} is a percentage
                 sb.Append("   ").Append(Translations.T("{0}: {1:0} bus-km, running cost {2}, fares cover {3}",
                     Translations.T(line.Operator.Name), st.VehicleKm, MunicipalBudget.Money(a.OperatorCostCents), Percent(a.FareboxRatioBp(st.FaresCents)))).Append('\n');
             }
@@ -615,9 +653,11 @@ namespace OpenSquare.UI
 
                     ModeSplit m = verb == "yesterday" ? buses.Book.ModesYesterday : buses.Book.Modes;
                     var sb = new StringBuilder();
+                    // TRANSLATORS: Console output in the transport console commands. {0} is the total; {1} is a percentage; {2} is a percentage; {3} is a percentage; {4} is a percentage; {5} is a percentage
                     sb.Append(Translations.T("{0} trips: walking {1}, cycling {2}, car {3}, public transport {4}, taxi {5}",
                         m.Total, Percent(m.ShareBp(TripMode.Walk)), Percent(m.ShareBp(TripMode.Bike)), Percent(m.ShareBp(TripMode.Car)), Percent(m.ShareBp(TripMode.PublicTransport)),
                         Percent(m.ShareBp(TripMode.Taxi)))).Append('\n');
+                    // TRANSLATORS: Console output in the transport console commands. {0} is the no transit journey; {1} is the gave up; {2} is the transit demand system
                     sb.Append(Translations.T("{0} trips found no public transport journey · {1} riders gave up or were stranded · {2} riding now",
                         m.NoTransitJourney, m.GaveUp, World.GetExistingSystemManaged<TransitDemandSystem>()?.Riding ?? 0)).Append('\n');
                     TaxiFleet taxis = TaxiSystem.Of(World)?.Fleet;
@@ -625,6 +665,7 @@ namespace OpenSquare.UI
                     {
                         int ranks = 0;
                         foreach (TaxiRank _ in taxis.Ranks) ranks++;
+                        // TRANSLATORS: Console output in the transport console commands. {0} is the count; {1} is the waiting; {2} is the ranks; {3} is the rides; {4} is the gave up; {5} is an amount of money
                         sb.Append(Translations.T("Taxis: {0} on the road ({1} waiting at {2} ranks) · {3} rides, {4} gave up waiting · {5} in fares",
                             taxis.Count, taxis.Waiting, ranks, taxis.Stats.Rides, taxis.Stats.GaveUp, MunicipalBudget.Money(taxis.Stats.FareCents))).Append('\n');
                     }
@@ -633,11 +674,13 @@ namespace OpenSquare.UI
                     OnDemandSystem onDemand = OnDemandSystem.Of(World);
                     if (onDemand != null)
                     {
+                        // TRANSLATORS: Console output in the transport console commands. {0} is a percentage; {1} is a percentage
                         sb.Append(Translations.T("Booked by app {0}, shared cars {1}", Percent(m.ShareBp(TripMode.RideHail)), Percent(m.ShareBp(TripMode.CarShare)))).Append('\n');
                         foreach (OnDemandService s in onDemand.Mobility.Services)
                         {
                             MobilityServiceType type = MobilityCatalog.Type(s.TypeId);
                             OnDemandStats st = s.Stats;
+                            // TRANSLATORS: Console output in the transport console commands. {0} is the null; {1} is the vehicles; {2} is the surge bp; {3} is the trips; {4} is a value; {5} is a value; {6} is the zone pickups; {7} is the kerb pickups; {8} is the accidents; {9} is an amount of money
                             sb.Append(Translations.T("{0}: {1} cars, fares at {2} % · {3} trips, {4} km empty of {5} km · {6} picked up at zones, {7} at the kerb · {8} collisions · {9} in fares",
                                 type != null ? Translations.T(type.Name) : s.TypeId, s.Vehicles, s.SurgeBp / 100, st.Trips, (st.EmptyMetres / 1000).ToString(CultureInfo.InvariantCulture),
                                 ((st.PaidMetres + st.EmptyMetres) / 1000).ToString(CultureInfo.InvariantCulture), st.ZonePickups, st.KerbPickups, st.Accidents,
@@ -645,9 +688,11 @@ namespace OpenSquare.UI
                         }
                     }
                     FareRules f = FareState.Effective(Em, TransitRules.Current.Fares);
+                    // TRANSLATORS: Console output in the transport console commands. {0} is an amount of money; {1} is an amount of money; {2} is the transfer minutes
                     sb.Append(Translations.T("Fares: single {0}, monthly pass {1}, {2} minutes to change", MunicipalBudget.Money(f.SingleFor(0)), MunicipalBudget.Money(f.MonthlyPassCents), f.TransferMinutes));
                     if (f.Zones != null)
                     {
+                        // TRANSLATORS: Console output in the transport console commands. {0} is the count; {1} is an amount of money
                         sb.Append('\n').Append(Translations.T("{0} fare zones, {1} more for each zone beyond the first", f.Zones.Count, MunicipalBudget.Money(f.PerZoneCents)));
                     }
                     return sb.ToString();
@@ -658,6 +703,7 @@ namespace OpenSquare.UI
                     ImportTransitLinesCommand import = ImportTransitLinesCommand.EnqueueFromMap();
                     return import == null
                         ? Translations.T("This map has no real lines: add GTFS feeds (zip files) to its gtfs folder, or build the place again to download its OpenStreetMap routes.")
+                        // TRANSLATORS: Console output in the transport console commands. {0} is the count
                         : Translations.T("Opening {0} real lines; the notifications say how many could run.", import.Lines.Count);
                 }
 
@@ -670,11 +716,13 @@ namespace OpenSquare.UI
                     }
 
                     FreightStats st = carrier.Stats;
+                    // TRANSLATORS: Console output in the transport console commands. {0} is the trucks on the road; {1} is the vehicles; {2} is the vehicles; {3} is the vehicles; {4} is the handled; {5} is the handled; {6} is the handled; {7} is the at loading zones; {8} is the no loading zone; {9} is the double parked; {10} is the bay wait seconds; {11} is the delivered; {12} is the estimated
                     string road = Translations.T("{0} on the road · sent {1} vans, {2} rigid lorries, {3} articulated · handled at the kerb {4}, in yards {5}, at docks {6} · {7} at loading zones, {8} with none near · {9} double-parked · {10:0} min queuing for bays · {11} delivered, {12} by estimate",
                         carrier.TrucksOnTheRoad, st.Vehicles[0], st.Vehicles[1], st.Vehicles[2], st.Handled[0], st.Handled[1], st.Handled[2], st.AtLoadingZones, st.NoLoadingZone, st.DoubleParked,
                         st.BayWaitSeconds / 60.0, st.Delivered, st.Estimated);
                     if (st.KerbStands > 0 || st.WindowWaits > 0)
                     {
+                        // TRANSLATORS: Console output in the transport console commands. {0} is the kerb stands; {1} is the kerb stand seconds; {2} is the window waits; {3} is the window wait seconds
                         road += "\n" + Translations.T("Kerbside: {0} vans and lorries stood in the traffic lane to load (no loading bay free), {1:0.0} vehicle-hours in all · {2} lorries waited for a delivery window, {3:0.0} hours in all",
                             st.KerbStands, st.KerbStandSeconds / 3600.0, st.WindowWaits, st.WindowWaitSeconds / 3600.0);
                     }
@@ -682,6 +730,7 @@ namespace OpenSquare.UI
                     Core.Transit.RailFreightStats rail = carrier.Rail.Stats;
                     long waitingKg = 0;
                     foreach (Core.Transit.Consignment c in carrier.Rail.Waiting) waitingKg += c.MassKg;
+                    // TRANSLATORS: Console output in the transport console commands. {0} is the count; {1} is the shipments; {2} is the loadings; {3} is the kg carried; {4} is the waiting kg; {5} is the splits; {6} is the released
                     return road + "\n" + Translations.T("Freight trains: {0} services · {1} shipments by train · {2} loadings, {3:0} t carried · {4:0} t waiting · {5} loads split between trains · {6} handed on when their service went",
                         carrier.Rail.Routes.Count, rail.Shipments, rail.Loadings, rail.KgCarried / 1000.0, waitingKg / 1000.0, rail.Splits, rail.Released)
                         + "\n" + FreightYardsLine(carrier)
@@ -752,6 +801,7 @@ namespace OpenSquare.UI
             }
 
             int inSidings = TransportSystem.Of(World)?.Buses.TrainsInSidings() ?? 0;
+            // TRANSLATORS: Console output in the transport console commands. {0} is the at yards; {1} is the at yards; {2} is the in sidings
             return Translations.T("Freight yards: {0} services at a freight yard, {1} at a rail station · {2} trains in sidings now", atYards, carrier.Rail.Routes.Count - atYards, inSidings);
         }
 
@@ -770,6 +820,7 @@ namespace OpenSquare.UI
             long waitingKg = 0;
             foreach (Core.Transit.Consignment c in sea.Book.Waiting) waitingKg += c.MassKg;
             Core.Transit.SeaFreightStats st = sea.Stats;
+            // TRANSLATORS: Console output in the transport console commands. {0} is the count; {1} is the at sea; {2} is the berthed; {3} is the anchored; {4} is the shipments; {5} is the port calls; {6} is the kg off; {7} is the kg on; {8} is the waiting kg; {9} is the anchor waits; {10} is the anchor seconds
             return Translations.T("Cargo ships: {0} services · {1} ships at sea, {2} alongside, {3} at anchor · {4} shipments by sea · {5} port calls, {6:0} t off and {7:0} t on · {8:0} t waiting · {9} waits at anchor, {10:0.0} hours in all",
                 sea.Services.Count, atSea, berthed, anchored, sea.Book.Stats.Shipments, st.PortCalls, st.KgOff / 1000.0, st.KgOn / 1000.0, waitingKg / 1000.0, st.AnchorWaits, st.AnchorSeconds / 3600.0);
         }
@@ -779,6 +830,7 @@ namespace OpenSquare.UI
             TransportFacilityType type = TransportCatalog.Type(typeId);
             if (type == null)
             {
+                // TRANSLATORS: Console output in the transport console commands. {0} is the type id
                 return Translations.T("There is no '{0}'.", typeId);
             }
 
@@ -796,6 +848,7 @@ namespace OpenSquare.UI
             }
 
             CommandQueue.Enqueue(new PlaceTransportFacilityCommand(type.Id, at, yaw, levels));
+            // TRANSLATORS: Console output in the transport console commands. {0} is the t; {1} is an amount of money
             return Translations.T("Placing {0} where the camera looks, for {1}.", Translations.T(type.Name),
                 MunicipalBudget.Money(TransportEditor.CostCents(type, at, levels)));
         }
@@ -829,17 +882,21 @@ namespace OpenSquare.UI
                 sb.Append('#').Append(number).Append(' ').Append(Translations.T(type.Name));
                 if (type.IsUnderground)
                 {
+                    // TRANSLATORS: Console output in the transport console commands. {0} is the count
                     sb.Append(' ').Append(Translations.N(f.Levels, "({0} level)", "({0} levels)", f.Levels));
                 }
 
                 if (type.BusBays > 0)
                 {
+                    // TRANSLATORS: Console output in the transport console commands. {0} is the free bays; {1} is the bus bays
                     sb.Append(' ').Append(Translations.T("({0} of {1} bays free)", TransportEditor.FreeBays(Em, e), type.BusBays));
                 }
 
+                // TRANSLATORS: Console output in the transport console commands. {0} is the position; {1} is the position
                 sb.Append(Translations.T(" at {0:0}, {1:0}", f.Position.x, f.Position.z)).Append('\n');
             }
 
+            // TRANSLATORS: Console output in the transport console commands. Short text: keep the translation short too
             return sb.Length == 0 ? Translations.T("None yet.") : sb.ToString().TrimEnd();
         }
 
@@ -850,6 +907,7 @@ namespace OpenSquare.UI
             foreach ((Entity e, BusLine line) in TransportEditor.Lines(Em))
             {
                 int stops = Em.GetBuffer<BusLineStop>(e, true).Length;
+                // TRANSLATORS: Console output in the transport console commands. {0} is the number; {1} is the stops; {2} is the buses
                 sb.Append(Translations.T("Line {0}: {1} stops, {2} buses", line.Number, stops, line.Buses)).Append('\n');
             }
 
@@ -875,6 +933,7 @@ namespace OpenSquare.UI
                 {
                     if (!Core.Transit.LineKinds.TryParse(args[i + 1], out Core.Transit.TransitMode k))
                     {
+                        // TRANSLATORS: Console output in the transport console commands. {0} is the args
                         return Translations.T("'{0}' is not a kind of line: bus, trolleybus, coach, tram, metro, commuter, intercity or high_speed.", args[i + 1]);
                     }
 
@@ -886,6 +945,7 @@ namespace OpenSquare.UI
                 string token = args[i].TrimStart('#');
                 if (!int.TryParse(token, out int n) || n < 1 || n > all.Count)
                 {
+                    // TRANSLATORS: Console output in the transport console commands. {0} is the args
                     return Translations.T("'{0}' is not a number from bus list.", args[i]);
                 }
 
@@ -898,6 +958,7 @@ namespace OpenSquare.UI
             }
 
             CommandQueue.Enqueue(new AddBusLineCommand(points[0], points.GetRange(1, points.Count - 1), buses, 1f, kind));
+            // TRANSLATORS: Console output in the transport console commands. {0} is the count; {1} is the count
             return Translations.N(points.Count - 1, "Opening a line through {0} stop with {1} buses.", "Opening a line through {0} stops with {1} buses.", points.Count - 1, buses);
         }
 
@@ -911,6 +972,7 @@ namespace OpenSquare.UI
 
             ParkingSupply s = parking.Supply;
             ParkingStats st = parking.Stats;
+            // TRANSLATORS: Console output in the transport console commands. {0} is the parked in; {1} is the capacity of; {2} is the parked in; {3} is the capacity of; {4} is the cars heading to bays; {5} is the parked; {6} is the no bay found; {7} is the bay lost; {8} is an amount of money
             string street = Translations.T(
                 "Kerb: {0} of {1} bays taken · car parks: {2} of {3} · {4} cars on their way to a bay · {5} parked so far, {6} found no bay near, {7} lost their bay · charges {8}",
                 s.ParkedIn(ParkingPlaceKind.Kerb), s.CapacityOf(ParkingPlaceKind.Kerb), s.ParkedIn(ParkingPlaceKind.CarPark), s.CapacityOf(ParkingPlaceKind.CarPark),
@@ -921,10 +983,12 @@ namespace OpenSquare.UI
                 return street;
             }
 
+            // TRANSLATORS: Console output in the transport console commands. {0} is the parked in; {1} is the capacity of; {2} is the parked in buildings; {3} is the parked public; {4} is the no bay; {5} is the bay lost; {6} is the cars fetched
             return street + "\n" + Translations.T(
                 "Buildings: {0} of {1} bays taken · households' cars parked so far: {2} in buildings, {3} in public bays, {4} found no bay, {5} lost their bay, {6} fetched home",
                 s.ParkedIn(ParkingPlaceKind.Building), s.CapacityOf(ParkingPlaceKind.Building),
                 households.ParkedInBuildings, households.ParkedPublic, households.NoBay, households.BayLost, households.CarsFetched)
+                // TRANSLATORS: Console output in the transport console commands. {0} is the of; {1} is a number; {2} is the cruised; {3} is a number; {4} is a length; {5} is the cruise found bay; {6} is the parked illegally
                 + "\n" + Translations.T(
                 "Cruising for a space: {0} cars now · {1}% of car trips so far ({2}), {3} min and {4} each on average · {5} found a bay, {6} left at the roadside unlawfully",
                 Simulation.People.HouseholdTrafficSystem.Of(World)?.CruisingNow ?? 0, DisplayUnits.Number(households.CruiseShare * 100, "0.#"), households.Cruised,
@@ -950,6 +1014,7 @@ namespace OpenSquare.UI
             }
 
             ParkingRuleStats st = parking.Zones.Stats;
+            // TRANSLATORS: Console output in the transport console commands. {0} is the count; {1} is the skipped permits; {2} is the skipped time limit; {3} is the cars charged; {4} is an amount of money; {5} is the permit parkings; {6} is an amount of money
             sb.Append(Translations.T(
                 "{0} districts with kerb rules · {1} car trips passed over residents' bays, {2} bays with too short a time limit · {3} cars paid {4}, {5} parked on a permit · permits {6}",
                 parking.Zones.Count, st.SkippedPermits, st.SkippedTimeLimit, st.CarsCharged, DisplayUnits.Money(st.ChargesCents / 100.0), st.PermitParkings,
@@ -1017,6 +1082,7 @@ namespace OpenSquare.UI
             }
 
             CommandQueue.Enqueue(new SetDistrictParkingCommand(district, rules));
+            // TRANSLATORS: Console output in the transport console commands. {0} is the district; {1} is the to string
             return Translations.T("Setting the kerb rules of district {0}: {1}.", district, rules.ToString());
         }
 
@@ -1037,6 +1103,7 @@ namespace OpenSquare.UI
                 charge += car.Permille;
             }
 
+            // TRANSLATORS: Console output in the transport console commands. {0} is the cars; {1} is the cars; {2} is the cars charging; {3} is the bays for; {4} is the total watts; {5} is the destination charges; {6} is the charging stops; {7} is the no free charger; {8} is the stranded; {9} is the public wh; {10} is the home wh; {11} is the work wh; {12} is an amount of money
             return Translations.T(
                 "{0} electric cars, {1} % charged on average · {2} plugged in at {3} kerb chargers ({4} kW now) · {5} charged at their destination, {6} stopped on the way, {7} found no free charger, {8} ran flat · kerb {9} kWh, home {10} kWh, work {11} kWh · charging fees {12}",
                 cars, cars == 0 ? 0 : charge / cars / 10, parking.CarsCharging, parking.Supply.BaysFor(BayUse.EvCharging), ChargingGrid.TotalWatts / 1000,
@@ -1059,6 +1126,7 @@ namespace OpenSquare.UI
                 riding += line.OnBoard;
             }
 
+            // TRANSLATORS: Console output in the transport console commands. {0} is the count; {1} is the running; {2} is the riding; {3} is the stop calls; {4} is the riders arrived; {5} is the riders stranded; {6} is the no route; {7} is the lost
             string text = Translations.T("{0} lines, {1} buses on the road with {2} riders · {3} stop calls · {4} riders arrived, {5} gave up or stranded · {6} legs without a route · {7} buses lost on the way",
                 buses.Lines.Count, buses.Running, riding, st.StopCalls, st.RidersArrived, st.RidersStranded, st.NoRoute, st.Lost);
             int electric = 0, unpowered = 0;
@@ -1073,18 +1141,21 @@ namespace OpenSquare.UI
 
             if (electric > 0)
             {
+                // TRANSLATORS: Console output in the transport console commands. {0} is the electric; {1} is the unpowered; {2} is the no power; {3} is the battery legs
                 text += "\n" + Translations.T("{0} tram and trolleybus lines, {1} without power on the wires · {2} departures held for want of power or battery · {3} trolleybus legs on the battery",
                     electric, unpowered, st.NoPower, st.BatteryLegs);
             }
 
             if (st.BayWaits > 0 || st.StreetSeconds > 0)
             {
+                // TRANSLATORS: Console output in the transport console commands. {0} is the bay waits; {1} is the bay wait seconds; {2} is the street seconds
                 text += "\n" + Translations.T("Stop bays: {0} times a bus found them all taken and waited, {1:0} min in all · {2:0.0} bus-hours standing in the traffic lane (kerbside bays and queues)",
                     st.BayWaits, st.BayWaitSeconds / 60.0, st.StreetSeconds / 3600.0);
             }
 
             if (st.OutsideIn > 0 || st.OutsideOut > 0 || st.OutsideTurnedAway > 0)
             {
+                // TRANSLATORS: Console output in the transport console commands. {0} is the outside in; {1} is the outside out; {2} is the outside turned away
                 text += "\n" + Translations.T("Beyond the map: {0} passengers came in and got off in town, {1} left the map, {2} left behind by full vehicles",
                     st.OutsideIn, st.OutsideOut, st.OutsideTurnedAway);
             }

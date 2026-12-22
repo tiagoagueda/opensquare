@@ -230,6 +230,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void TheSurfacesAreSavedAndReadBack()
         {
             NumberLayerSet set = Set();
@@ -265,6 +266,26 @@ namespace OpenSquare.Tests
             }
 
             return stream.ToArray();
+        }
+
+        [Test]
+        public void ThePlanningLimitsCheatLetsAnythingFit()
+        {
+            // Issue #894.
+            var prior = OpenSquare.Core.Setup.GameSetup.Current;
+            try
+            {
+                OpenSquare.Core.Setup.GameSetup.Current = new OpenSquare.Core.Setup.GameSetup();
+                Assert.That(HeightLimits.Fits(60f, 50f, 40f), Is.False);
+                Assert.That(HeightLimits.Refusal(60f, 50f, 40f, HeightLimitSource.Airport), Is.Not.Null);
+                OpenSquare.Core.Setup.GameSetup.Current.Cheats = OpenSquare.Core.Setup.Cheats.IgnorePlanningLimits;
+                Assert.That(HeightLimits.Fits(60f, 50f, 40f), Is.True);
+                Assert.That(HeightLimits.Refusal(60f, 50f, 40f, HeightLimitSource.Airport), Is.Null);
+            }
+            finally
+            {
+                OpenSquare.Core.Setup.GameSetup.Current = prior;
+            }
         }
     }
 }

@@ -19,16 +19,25 @@ namespace OpenSquare.UI
         static void BuildCamera(VisualElement scroll)
         {
             UserSettings s = UserSettings.Current;
+            // TRANSLATORS: A label in the settings page (element os-h3). Short text: keep the translation short too
             scroll.Add(Ui.Text("SPEED", "os-h3"));
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(CameraSpeed("Pan speed", () => s.CameraPanSpeed, v => s.CameraPanSpeed = v));
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(CameraSpeed("Turn sensitivity", () => s.CameraTurnSpeed, v => s.CameraTurnSpeed = v));
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(CameraSpeed("Zoom speed", () => s.CameraZoomSpeed, v => s.CameraZoomSpeed = v));
             scroll.Add(Ui.Text("Pan speed is for the keys and the screen edges; a middle-drag always keeps the ground under the pointer.", "os-note"));
 
+            // TRANSLATORS: A label in the settings page (element os-h3). Short text: keep the translation short too
             scroll.Add(Ui.Text("MOUSE", "os-h3"));
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(Ui.Field("Edge scrolling", Check(() => s.EdgeScrolling, v => s.EdgeScrolling = v)));
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(Ui.Field("Invert turning", Check(() => s.InvertTurn, v => s.InvertTurn = v)));
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(Ui.Field("Invert tilt", Check(() => s.InvertTilt, v => s.InvertTilt = v)));
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(Ui.Field("Invert zoom", Check(() => s.InvertZoom, v => s.InvertZoom = v)));
         }
 

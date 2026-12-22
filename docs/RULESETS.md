@@ -50,6 +50,7 @@ return {
   id = "portugal",
   name = "Portugal",
   country = "PT",                  -- ISO code, or leave out for a generic ruleset; invented maps build in its regional style (design/LAND.md) and places are named in it (MAPS.md "City names")
+  region = "europe",               -- optional (#962): the world region, or a list of them, whose buildings and vehicles an invented map uses; left out, the regions of `country`, else every region. A real map's place always decides
   currency = { ... },              -- how money is shown ("Currency" below)
   description = "...",
   governance = "portugal",         -- the government hierarchy (GOVERNANCE.md); default core.rules/generic
@@ -336,6 +337,20 @@ there is no permit step and no fee, and `base_days` should include the
 licensing. See
 [design/LAND.md](design/LAND.md) for how the game uses them.
 
+The default ruleset's high-rise zones (#962) come last in its list, so old
+saves keep their zone numbers:
+
+| Zone | Group | Height | Floor area ratio | Coverage | Plot (m) | Uses |
+|---|---|---|---|---|---|---|
+| `residential_tower` (Residential towers) | residential | 200 m | 10 | 0.5 | 40–80 × 40–80 | housing 70–100 %, shops 30 %, offices 20 % |
+| `business_district` (Business district) | commercial | 350 m | 15 | 0.7 | 40–90 × 40–90 | offices first; shops up to 100 %, housing 50 % |
+
+A tower grows only where a model's height and floor area fit the zone, so the
+other zones' caps (60 m for high-density housing, 25 m for commercial) stay. A tower names the existing
+zone groups in its `zones`: `residential` for towers of homes (residential towers), `commercial` for office and
+mixed towers (the business district; `mixed` as well only if it should also grow in mixed zones).
+The zone itself is the ruleset's, and an asset never names it.
+
 ### Services and networks
 
 ```lua
@@ -547,6 +562,12 @@ transit = {
     flag_fall = 3.25, per_km = 0.50, per_hour = 15.00,   -- euros
     max_wait_minutes = 15, max_pickup_km = 4,
   },
+  car_shuttles = {              -- issue #1197: trains that carry road vehicles; each terminal's booths and lanes are its building's
+    check_in_seconds = 30,      -- a vehicle at a booth
+    drive_on_seconds = 8, drive_off_seconds = 5,   -- a lane's vehicle a move
+    boarding_closes_seconds = 120,   -- before the train leaves its terminus
+    car_fare = 30, coach_fare = 150, lorry_fare = 120,   -- euros a vehicle, people included
+  },
   bike_share = {
     operator = "municipal",     -- or "concession" / "authority": private, the city neither earns nor pays
     bike_unlock = 0, bike_per_minute = 0.10,          -- euros
@@ -571,7 +592,7 @@ transit = {
   helicopters = {               -- issue #425: flight paths over the dense town
     dense_floor_area_ratio = 1.0,     -- a 200 m cell is dense built-up from this floor area to ground
     min_clearance_m = 300,      -- least height over the tallest building of a dense area
-    no_corridor = "fly_high",   -- or "refuse": where no corridor (water, main roads) goes round it
+    no_corridor = "refuse",     -- or "fly_high": where no corridor (water, main roads) goes round it (refuse by default, #1418)
     max_detour = 1.6,           -- longest a corridor's way may be, against the straight line
     climb_rate = 5,             -- m/s, for the longer climb of flying high
   },
@@ -581,6 +602,8 @@ transit = {
   },
   default_operator = { bus = "municipal" },
   max_wait_minutes = 30,
+  way_back_stop_m = 100,        -- #1321: how far along the street the stop on the other side may be to serve a line's way back; 0: none is looked for
+  own_side_detour_seconds = 120, -- #1321: what a bus or tram may lose going round to the side its stop is on
 },
 ```
 
@@ -608,6 +631,9 @@ minute), how the stations are stocked and how often vans rebalance them; and
 the defaults for ride-hailing, robotaxis, car sharing and self-driving cars
 before any policy (see "On-demand mobility" in [TRANSIT.md](TRANSIT.md));
 the services themselves are content (core.transport's `mobility.toml`).
+`car_shuttles` sets the car shuttles' check-in, how fast vehicles drive on
+and off, when boarding closes and the fares (issue #1197; see "Car shuttles"
+in [TRANSIT.md](TRANSIT.md)).
 `helicopters` sets where passenger helicopter lines may fly over the town:
 what is dense built-up, the height over it, and whether a line with no
 corridor round it is refused or flies higher at a cost (see "Passenger
@@ -663,8 +689,8 @@ The Portuguese ruleset gives Programa de Apoio a Edifícios Mais Sustentáveis
 
 ```lua
 rail = {
-  gauges = { metre = 1000, cape = 1067, standard = 1435, russian = 1520, iberian = 1668, ["762mm"] = 762 },   -- every gauge by name (mm), for ids and the console
-  offered_gauges = { "metre", "cape", "standard", "iberian" },   -- what kinds with no other_gauges are offered; left out, every one in gauges
+  gauges = { metre = 1000, cape = 1067, standard = 1435, russian = 1520, iberian = 1668, ["600mm"] = 600, ["762mm"] = 762 },   -- every gauge by name (mm), for ids and the console
+  offered_gauges = { "600mm", "762mm", "metre", "cape", "standard", "iberian" },   -- what kinds with no other_gauges are offered; left out, every one in gauges
   dual_gauge = { "iberian+standard" },             -- gauges that can share a track (a third rail)
   gauge_families = { "russian+finnish", "standard+1432+1445" },   -- gauges whose trains run on each other's track (#1151)
   loading_gauges = { russian = { width = 3.75, height = 5.3 } },  -- metres: the widest and tallest body on a family's lines
@@ -683,7 +709,7 @@ rail = {
   narrow_gauge_min_radius = 60,  -- metres: narrow gauge may curve tighter than the kind's min_radius
   heavy = {
     gauge = "iberian",           -- a gauge name or millimetres: the kind's own gauge
-    other_gauges = { "standard", "metre" },   -- other gauges offered; left out, the default (every one in gauges, and for light_rail also 900 mm, Lisbon's trams)
+    other_gauges = { "standard", "metre" },   -- other gauges offered; left out, the default (every one in gauges, and for light_rail the tram gauges: 900, 950, 1000, 1067, 1445, 1450, 1458, 1495, 1520, 1524, 1581, 1588 and 1668 mm, #1260, #1276, #1277)
     overhead = { "25kV 50Hz", "3kV DC" },   -- systems offered as presets, the kind's own first
     third_rail = { "750V DC" },
     design_speed = 160,          -- km/h
@@ -713,8 +739,12 @@ maglev and vacuum tubes #420). What a kind is can be retuned too:
   metro = { joins_with = { "commuter" } },                   -- a link track the rail editor allows though no train runs on both (#433)
   -- metro = { return_rail = true },                         -- its third-rail track has a fourth rail, the return rail, between the running rails (London; #1150)
   -- metro = { third_rail_side = "inner" },                  -- its conductor rail lies between the two tracks: outer (default), inner, left, right or away-from-platform (#1177)
+  -- metro = { third_rail_contact = "bottom" },              -- how its trains' shoes touch the conductor rail: top (default), side or bottom (#1177); the player can change both per stretch
+  -- commuter = { catenary = "us-bridge" },                  -- the family of its catenary masts: auto (default, by the power system), ac-50hz, ac-16hz7, dc-3kv, dc-1500v or us-bridge (#967)
   -- commuter = { foot_crossings = true },                   -- footpaths may cross its third-rail track on the level, the rail gapped (Britain; #1150)
   vacuum_tube = { airlocks = true, available_from = 2045 },  -- calls only at stations with airlocks; offered from 2045
+  -- vacuum_tube = { glazed_premium = 0.5 },                 -- the glass-topped tube costs this share more to build and keep (#1179)
+  -- vacuum_tube = { track_spacing = 6.0 },                  -- between the twin tubes' centres: 4.4 m tubes, 1.6 m clear between them (#1179)
   -- Rack systems (#427), one rack preset each: retune or add (speed km/h, cost_premium a share of the track's price).
   rack_systems = { locher = { max_grade = 0.48, speed = 12, cost_premium = 0.8 }, abt = { max_grade = 0.25 } },
   -- Heaviest axle rolling stock may carry, tonnes, by the place its package is made for (#919).
@@ -744,27 +774,51 @@ everywhere; see `RailRules.Default`). Owners come from `networks.rail`.
 use (core.rules names metre, cape, standard, russian 1520, finnish 1524,
 irish 1600, iberian 1668, iberian-old 1672, indian 1676, and the narrow
 gauges by their width: `600mm`, `610mm`, `750mm`, `760mm`, `762mm`, `891mm`,
-`914mm`). Only `offered_gauges` and a kind's `other_gauges` become presets in
+`914mm`, `950mm`). Only `offered_gauges` and a kind's `other_gauges` become presets in
 the track menu; a line the map import finds in another named gauge is still
 built to it. Trains run on track of their gauge or of its family in
 `gauge_families` (core.rules: 1520 and 1524 mm, 1668 and 1672 mm, 1432, 1435
-and 1445 mm); 1676 mm is its own. `regions`: a game takes the region of its
+and 1445 mm, 760 and 762 mm); 1676 mm is its own. `offered_gauges` in core.rules
+includes 600 and 762 mm (#966), with a loading gauge each, so the narrow-gauge
+stock has commuter and main-line track to run on. Light rail is
+offered the tram gauges by default (#1260, TRANSIT.md "Tram gauges and what they allow"):
+tram track of a gauge with figures of its own (narrow gauge, and 1445 to 1588 mm) may curve tighter and climb steeper than
+the kind's `min_radius` and `max_grade`, by gauge. `regions`: a game takes the region of its
 ruleset's `country`, else of its map's country, when it starts, and keeps it
 in its save (a save from before has none). There each kind the region names
 is built to its gauge, still offered in the gauge it had and in the region's
 `offered`. core.rules has regions for the 1520 mm countries, Poland,
-Finland, Ireland, Brazil, Australia, the 1676 mm countries and Spain. A
+Finland, Ireland, Brazil, Australia, the 1676 mm countries, Spain and Italy
+(950 mm offered beside standard gauge, #1277). A
 train of standard gauge is also offered in the gauge of a family with a
 `loading_gauges` entry its body fits (new bogies, as for Russian and Indian
-lines, and on Irish lines, whose loading gauge core.rules sets from an
-estimate); Iberian gauge has none, so a train of standard gauge is not rebuilt
-for it; narrow-gauge trains stay on their own gauge. The gauge changers the
+lines, on Irish lines, whose loading gauge core.rules sets from an
+estimate, and on Iberian lines, #966); narrow-gauge trains stay on their own gauge.
+A `loading_gauges` key `"standard@british"` is the gauge's loading gauge in one
+region only (a region's key from `regions`; a region may name no gauges, as
+core.rules' `british`, `north_american` and `japanese`); a bare key is for every
+region and the region's own entry wins. A train whose model is wider or taller
+than the loading gauge of its track's gauge is refused on it, with the reason
+(TRANSIT.md, "Loading gauge"); track with no loading gauge takes any body. The gauge changers the
 track menu offers follow the `dual_gauge` pairs in force (see TRANSIT.md).
 `axle_loads` sets the heaviest axle the asset checks allow a rail vehicle:
 the region whose key or country list matches the `country` of the vehicle's
 package manifest (an ISO 3166 code such as `"US"`, or a region key such as
 `"north_america"`), else `default`. A region left out keeps the game's
 figure (North America 32.5 t, Europe 25 t, default 25 t).
+`guided_lines` lists real guided tram lines (one central guide rail) whose
+track OpenStreetMap does not tag as such, for the city import (#1282): by a
+key, the place (`lat`, `lon` in degrees, `radius` in km, 10 when left out) and
+what its tram ways are known by there: `lines` (a `ref`, or a word of the
+name), `names` (words of the name) and `operators` (who run no other tram
+there). core.rules lists `paris_t5`, `paris_t6`, `clermont_ferrand_a` and
+`medellin_ayacucho`. A mod adds a line with a key of its own, retunes one by
+its key, or takes it out with `enabled = false`; a line left out stays:
+
+```lua
+rail = { guided_lines = { my_line = { lat = 45.4, lon = 11.88, radius = 6, lines = { "SIR1" } } } }
+```
+
 `freight_handling` sets how long a freight yard takes to load or unload a
 wagon, by its cargo kind (`cargo_kind`): `wagon_s` seconds whatever it
 carries, plus `per_tonne_s` seconds a tonne in it, at a yard worked at the
@@ -833,6 +887,7 @@ traffic = {
   emergency_signal_preemption = true,  -- emergency vehicles turn signals green for their approach (default true)
   transit_signal_priority = true,      -- trams, and buses on bus lanes, get green held or brought forward (default true)
   tram_priority = true,                -- trams have right of way at junctions without signals (default true)
+  tram_signals = "bars",               -- tram signal heads (#1259): bars, bars_north_america, arrows, four_lights, t_lights (#1297), car_heads, or regions by country
   min_driving_age = 18,
   motorcycle_share = 0.04,             -- share of drivers (0 to 1) who ride a motorcycle or moped instead (issue #926; default 0), or by country:
   -- motorcycle_share = { default = 0.01, south_east_asia = { share = 0.8, countries = { "VN", "ID" } } },
@@ -864,7 +919,19 @@ an approaching tram, or a bus on a bus lane, or ends a conflicting green
 early once it has had its shortest green, within limits (trams before
 buses); `tram_priority` (default true) gives trams right of way at stop and
 give-way signs, roundabouts and junctions without control (design/TRAFFIC.md,
-"Transit priority"). `lorry_delivery_window` (hours, decimals for minutes; `to`
+"Transit priority"). `tram_signals` (#1259) is the style of the tram signal
+heads: `"bars"` (white bars on black, most of Europe), `"bars_north_america"`
+(MUTCD bars, the upright one flashing before a stop), `"arrows"` (Japan's
+yellow arrows under the car signal), `"four_lights"` (four white lights as a
+T, Russian rules 6.8), `"t_lights"` (#1297: a letter T, red, yellow or
+white, Australian Road Rules 274 to 278; for a city in the United States
+whose light rail shows a T, name it there) or `"car_heads"` (no tram heads:
+trams obey the car signals); or a table, `{ default = "bars", japan = { style = "arrows",
+countries = { "JP" } } }`, taken for the ruleset's country, else the map's,
+as `motorcycle_share` is (a country in two regions is an error). Left out,
+the game's built-in regions choose: Japan's arrows, the United States' and
+Canada's bars, Australia's and New Zealand's T lights, the four lights from Russia to Central Asia and the Baltic
+states, else Europe's bars (design/TRAFFIC.md, "Tram signals"). `lorry_delivery_window` (hours, decimals for minutes; `to`
 before `from` runs past midnight) is the window a district gets when the
 players keep lorries to delivery hours there without giving their own
 (docs/TRANSIT.md, "Freight"); left out, 07:00 to 11:00. A road class without `min_curve_radius` takes
@@ -1323,6 +1390,20 @@ calendar stops for three minutes, fails with exit code 2 and says where
 it stopped. Copy `<out>/maps`, `<out>/cities` and `<out>/pictures` into
 `Assets/StreamingAssets/Packages/core.scenarios/` and let the editor make
 their `.meta` files.
+
+Mill town (issue #1170) plans 8 000 residents again: on 16 December 2026
+its valley held 4 968, for its steep plots stayed empty; homes now take
+hillsides up to 60 %, split-level, with their lower-ground floors lived in,
+and dense zones grow denser buildings. Every town is rebuilt after such a
+change. If Mill town's rebuild falls more than 15 % short of its plan, its
+plan and its scenario's text are cut to what it reached. Its first rebuild,
+on 21 December 2026, held 6 454: its grid, centred on the end of the road to
+the outside, reached into a bend of the river, and a street that crosses
+water is refused whole, so half its blocks were never closed and had no
+plots. The builder now moves a grid laid on the road's end (a town with no
+twist, or Mill town's and its works) until nothing within 70 m of it is water
+or off the map (`ScenarioTowns.ClearOfWater`), leads the road on to it, and
+logs any streets of a grid it could not build. The rebuild held 8 035.
 
 The island's town has no bridge to the mainland: its scenario locks
 `tool.bridge` until the town has 8 000 people. While `tool.bridge` is

@@ -109,6 +109,7 @@ namespace OpenSquare.UI
             if (w == null) return;
             string kind = Translations.T(WaterworksSession.KindName(w.Kind));
             view.Title(w.Kind == WallKind.Quay ? IconKind.Water : IconKind.Building, Translations.T("{0} {1}", kind, w.Id),
+                // TRANSLATORS: A heading in the waterworks inspector, beside the water icon. {0} is a length; {1} is a height
                 Translations.T("{0} long, {1} high at most", DisplayUnits.Length(w.LengthM), DisplayUnits.Height(w.MaxHeightM)));
             view.GoTo(Middle(w.Xs, w.Zs));
             view.Lens("flood-depth");
@@ -116,29 +117,37 @@ namespace OpenSquare.UI
             view.Edit(gated ? "waterworks.gate.add" : null);
             view.Role("waterworks.gate.add");
 
+            // TRANSLATORS: A row in a panel in the waterworks inspector, beside the raise icon. {0} is a height; {1} is a height
             view.Row(IconKind.Raise, Translations.T("Top at {0}, {1} over the ground on average", DisplayUnits.Height(w.TopY), DisplayUnits.Height(w.MeanHeightM)));
+            // TRANSLATORS: A row in a panel in the waterworks inspector, beside the water icon. {0} is a height
             if (w.HoldsWater && !float.IsNaN(w.WaterY)) view.Row(IconKind.Water, Translations.T("Holds water up to {0}", DisplayUnits.Height(w.WaterY)));
             if (w.Kind == WallKind.Quay)
             {
+                // TRANSLATORS: A row in a panel in the waterworks inspector, beside the lower icon. {0} is a height; {1} is a height
                 view.Row(IconKind.Lower, Translations.T("Berth {0} deep at low water: ships drawing up to {1}", DisplayUnits.Height(w.LeastDepthM), DisplayUnits.Height(w.MaxDraughtM)));
             }
 
+            // TRANSLATORS: A row in a panel in the waterworks inspector, beside the money icon. {0} is an amount of money; {1} is an amount of money
             view.Row(IconKind.Money, Translations.T("Cost {0}; upkeep {1} a month", Money(w.CostCents), Money(w.StateOwned ? w.UpkeepCentsPerMonth : Difficulty.Upkeep(w.UpkeepCentsPerMonth))),
                 w.StateOwned ? Translations.T("The state's: it builds and keeps it.") : null);
+            // TRANSLATORS: A row in a panel in the waterworks inspector, beside the warning icon. {0} is a height
             if (w.MaxOvertopM > 0f) view.Row(IconKind.Warning, Translations.T("Overtopped by up to {0}", DisplayUnits.Height(w.MaxOvertopM)), null, FactTone.Warning);
 
             // Repairs (#569): a breach is mended for half as much again as the length rebuilt.
             if (w.Breached)
             {
+                // TRANSLATORS: A row in a panel in the waterworks inspector, beside the critical icon. {0} is a length
                 VisualElement row = view.Row(IconKind.Critical, Translations.T("Breached over {0}", DisplayUnits.Length(w.BreachWidthM)), null, FactTone.Bad);
                 int id = w.Id;
                 row.Add(Ui.Box("os-grow"));
+                // TRANSLATORS: A text in the waterworks inspector. {0} is an amount of money
                 row.Add(Act(Translations.T("Repair for {0}", Money(Waterworks.RepairCents(w))), () => Send(new RepairWallCommand(id), id)));
             }
 
             // Gates (#569): each opened or closed, all at once, and a new one where the wall was clicked.
             if (gated)
             {
+                // TRANSLATORS: A text in the waterworks inspector, beside the water icon. Short text: keep the translation short too
                 view.Section(IconKind.Water, Translations.T("Gates"));
                 int id = w.Id;
                 for (int g = 0; g < w.Gates.Count; g++)
@@ -147,8 +156,10 @@ namespace OpenSquare.UI
                     int index = g;
                     bool closed = gate.Closed;
                     VisualElement row = view.Row(closed ? IconKind.Ban : IconKind.Connection,
+                        // TRANSLATORS: "Gate {0}, {1} wide: {2}": A row in a panel in the waterworks inspector, beside the ban icon. {0} is a value; {1} is a length; {2} is the closed | "closed": A row in a panel in the waterworks inspector, beside the ban icon. Short text: keep the translation short too | "open": A row in a panel in the waterworks inspector, beside the ban icon. Short text: keep the translation short too
                         Translations.T("Gate {0}, {1} wide: {2}", g + 1, DisplayUnits.Length(gate.WidthM), closed ? Translations.T("closed") : Translations.T("open")));
                     row.Add(Ui.Box("os-grow"));
+                    // TRANSLATORS: "Open": A text in the waterworks inspector. Short text: keep the translation short too | "Close": A text in the waterworks inspector. Short text: keep the translation short too
                     row.Add(Act(closed ? Translations.T("Open") : Translations.T("Close"), () => Send(new FloodGateCommand(id, index, !closed), id)));
                 }
 
@@ -170,6 +181,7 @@ namespace OpenSquare.UI
 
             var remove = Ui.Box("os-row");
             int wallId = w.Id;
+            // TRANSLATORS: A text in the waterworks inspector (element os-quiet). Short text: keep the translation short too
             remove.Add(Act(Translations.T("Remove"), () => Send(new RemoveWallCommand(wallId), wallId), "os-quiet"));
             view.Add(remove);
         }
@@ -177,30 +189,38 @@ namespace OpenSquare.UI
         void FillCanal(WaterCanal c, InspectView view)
         {
             if (c == null) return;
+            // TRANSLATORS: A heading in the waterworks inspector, beside the water icon. {0} is a value
             view.Title(IconKind.Water, Translations.T("Canal {0}", c.Id),
+                // TRANSLATORS: A heading in the waterworks inspector, beside the water icon. {0} is a length; {1} is a length; {2} is a height
                 Translations.T("{0} long, {1} wide and {2} deep at least", DisplayUnits.Length(c.LengthM), DisplayUnits.Length(c.MinWidthM), DisplayUnits.Height(c.MinDepthM)));
             view.GoTo(Middle(c.Xs, c.Zs));
             view.Lens("flood-depth");
             view.Role("waterworks.remove.canal");
+            // TRANSLATORS: "Walled banks": A row in a panel in the waterworks inspector, beside the building icon. Short text: keep the translation short too | "Earth banks": A row in a panel in the waterworks inspector, beside the building icon. Short text: keep the translation short too
             view.Row(IconKind.Building, c.Bank == CanalBank.Walled ? Translations.T("Walled banks") : Translations.T("Earth banks"));
             if (c.Navigable)
             {
                 int locks = 0;
                 foreach (CanalLock l in c.Locks) if (l.Navigable) locks++;
+                // TRANSLATORS: A row in a panel in the waterworks inspector, beside the freight icon. {0} is a length; {1} is a height; {2} is the waterway class; {3} is the locks
                 view.Row(IconKind.Freight, Translations.T("Navigable: boats up to {0} wide drawing {1} (class {2}); {3} locks", DisplayUnits.Length(c.MaxBeamM),
                     DisplayUnits.Height(c.MaxDraughtM), c.WaterwayClass, locks));
             }
             else
             {
+                // TRANSLATORS: A row in a panel in the waterworks inspector, beside the water icon. {0} is the count
                 view.Row(IconKind.Water, Translations.T("Not navigable: weirs step it down; {0} drops", c.Locks.Count));
             }
 
+            // TRANSLATORS: A row in a panel in the waterworks inspector, beside the water source icon. {0} is a height
             if (!float.IsNaN(c.SourceLevel)) view.Row(IconKind.WaterSource, Translations.T("Fed at {0}", DisplayUnits.Height(c.SourceLevel)));
             if (c.Navigable && Waterworks.LockDemandM3s(c) > 0d)
             {
                 // Its lockings' water (#842): what they drew yesterday, and whether its source gives enough.
                 bool dry = Waterworks.IsShort(c);
+                // TRANSLATORS: A row in a panel in the waterworks inspector, beside the warning icon. {0} is a volume
                 view.Row(dry ? IconKind.Warning : IconKind.Water, Translations.T("Its locks use {0} of water a day", DisplayUnits.Volume(Waterworks.NavigationDemandM3s(c) * 86_400d)),
+                    // TRANSLATORS: A row in a panel in the waterworks inspector, beside the warning icon. {0} is a volume
                     dry ? Translations.T("Short of water: the water it fills from gives {0} a day.", DisplayUnits.Volume(c.SupplyM3s * 86_400d)) : null,
                     dry ? FactTone.Warning : FactTone.Normal);
 
@@ -217,11 +237,13 @@ namespace OpenSquare.UI
 
                 if (waiting > 0)
                 {
+                    // TRANSLATORS: "{0} locks wait for water: up t": A row in a panel in the waterworks inspector, beside the clock icon. {0} is the waiting; {1} is the t | "{0} min": A row in a panel in the waterworks inspector, beside the clock icon. {0} is the max
                     view.Row(IconKind.Clock, Translations.T("{0} locks wait for water: up to {1}", waiting, Translations.T("{0} min", Mathf.Max(1, Mathf.RoundToInt(longest / 60f)))),
                         Translations.T("Boats are delayed until the canal's source fills the pounds again."), FactTone.Warning);
                 }
             }
 
+            // TRANSLATORS: A row in a panel in the waterworks inspector, beside the money icon. {0} is an amount of money; {1} is an amount of money
             view.Row(IconKind.Money, Translations.T("Cost {0}; upkeep {1} a month", Money(c.CostCents), Money(c.StateOwned ? c.UpkeepCentsPerMonth : Difficulty.Upkeep(c.UpkeepCentsPerMonth))),
                 c.StateOwned ? Translations.T("The state's: it builds and keeps it.") : null);
             int id = c.Id;
@@ -229,16 +251,20 @@ namespace OpenSquare.UI
             // Repairs (#569): flood water over its banks washes a gap in them and drains that pound.
             if (c.Breached)
             {
+                // TRANSLATORS: A row in a panel in the waterworks inspector, beside the critical icon. {0} is a length
                 VisualElement row = view.Row(IconKind.Critical, Translations.T("Breached over {0}: a stretch of it is dry", DisplayUnits.Length(c.BreachWidthM)), null, FactTone.Bad);
                 row.Add(Ui.Box("os-grow"));
                 string price = c.StateOwned ? string.Empty : " " + Money(Waterworks.CanalRepairCents(c));
+                // TRANSLATORS: A text in the waterworks inspector. Short text: keep the translation short too
                 row.Add(Act(Translations.T("Repair") + price, () => Send(new RepairCanalCommand(id), -id)));
             }
             else if (c.OvertopM > 0f)
             {
+                // TRANSLATORS: A row in a panel in the waterworks inspector, beside the warning icon. {0} is a height
                 view.Row(IconKind.Warning, Translations.T("Flood water {0} over its banks", DisplayUnits.Height(c.OvertopM)), null, FactTone.Warning);
             }
 
+            // TRANSLATORS: A text in the waterworks inspector, beside the water icon. Short text: keep the translation short too
             // Gates (#569): stop gates across it, each opened or closed, all at once, and a new pair where it was clicked.
             view.Section(IconKind.Water, Translations.T("Gates"));
             for (int g = 0; g < c.Gates.Count; g++)
@@ -246,8 +272,10 @@ namespace OpenSquare.UI
                 int index = g;
                 bool closed = c.Gates[g].Closed;
                 VisualElement row = view.Row(closed ? IconKind.Ban : IconKind.Connection,
+                    // TRANSLATORS: "Gate {0}, {1} along: {2}": A row in a panel in the waterworks inspector, beside the ban icon. {0} is a value; {1} is a length; {2} is the closed | "closed": A row in a panel in the waterworks inspector, beside the ban icon. Short text: keep the translation short too | "open": A row in a panel in the waterworks inspector, beside the ban icon. Short text: keep the translation short too
                     Translations.T("Gate {0}, {1} along: {2}", g + 1, DisplayUnits.Length(c.Gates[g].Along), closed ? Translations.T("closed") : Translations.T("open")));
                 row.Add(Ui.Box("os-grow"));
+                // TRANSLATORS: "Open": A text in the waterworks inspector. Short text: keep the translation short too | "Close": A text in the waterworks inspector. Short text: keep the translation short too
                 row.Add(Act(closed ? Translations.T("Open") : Translations.T("Close"), () => Send(new CanalGateCommand(id, index, !closed), -id)));
             }
 
@@ -299,10 +327,12 @@ namespace OpenSquare.UI
                     break;
                 case FloodGateCommand g when g.Reason != null || g.GateIndex >= 0:
                     m_Said = g.Reason != null ? Translations.T(g.Reason)
+                        // TRANSLATORS: A text in the waterworks inspector. {0} is the gate index
                         : Translations.T("Gate {0} is built.", g.GateIndex + 1) + (g.CostCents > 0 ? " " + Money(g.CostCents) : string.Empty);
                     m_Pending = null;
                     break;
                 case RepairWallCommand r when r.Reason != null || r.CostCents > 0:
+                    // TRANSLATORS: A text in the waterworks inspector. Short text: keep the translation short too
                     m_Said = r.Reason != null ? Translations.T(r.Reason) : Translations.T("Repaired.") + " " + Money(r.CostCents);
                     m_Pending = null;
                     break;
@@ -320,10 +350,12 @@ namespace OpenSquare.UI
                     break;
                 case CanalGateCommand g when g.Reason != null || g.GateIndex >= 0:
                     m_Said = g.Reason != null ? Translations.T(g.Reason)
+                        // TRANSLATORS: A text in the waterworks inspector. {0} is the gate index
                         : Translations.T("Gate {0} is built.", g.GateIndex + 1) + (g.CostCents > 0 ? " " + Money(g.CostCents) : string.Empty);
                     m_Pending = null;
                     break;
                 case RepairCanalCommand r when r.Reason != null || r.Repaired:
+                    // TRANSLATORS: A text in the waterworks inspector. Short text: keep the translation short too
                     m_Said = r.Reason != null ? Translations.T(r.Reason) : Translations.T("Repaired.") + (r.CostCents > 0 ? " " + Money(r.CostCents) : string.Empty);
                     m_Pending = null;
                     break;

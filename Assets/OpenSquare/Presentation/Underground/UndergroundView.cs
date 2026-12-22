@@ -538,26 +538,36 @@ namespace OpenSquare.Presentation.Underground
             {
                 UndergroundKind.UtilityLine => (UtilityKind)(v.Owner.Detail - 1) switch
                 {
+                    // TRANSLATORS: A text in the underground view. Short text: keep the translation short too
                     UtilityKind.Water => Translations.T("Water main"),
+                    // TRANSLATORS: A text in the underground view. Short text: keep the translation short too
                     UtilityKind.Power => Translations.T("Power cable"),
+                    // TRANSLATORS: A text in the underground view. Short text: keep the translation short too
                     UtilityKind.Sewage => Translations.T("Sewer"),
                     UtilityKind.Heating => Translations.T("District heating pipe"),
                     UtilityKind.Fibre => Translations.T("Fibre duct"),
+                    // TRANSLATORS: A text in the underground view. Short text: keep the translation short too
                     UtilityKind.Copper => Translations.T("Telephone cable"),
                     UtilityKind.Coax => Translations.T("Cable television cable"),
+                    // TRANSLATORS: A text in the underground view. Short text: keep the translation short too
                     UtilityKind.Gas => Translations.T("Gas main"),
+                    // TRANSLATORS: A text in the underground view. Short text: keep the translation short too
                     _ => Translations.T("Utility line"),
                 },
                 UndergroundKind.Foundation => Translations.T("Basement and foundations"),
                 UndergroundKind.CarPark => Translations.T("Underground car park"),
                 UndergroundKind.Tunnel => TunnelWorks.IsWork(v.Owner.Detail, out TunnelWorkKind work) ? Translations.T(TunnelWorks.Name(work))
+                    // TRANSLATORS: A text in the underground view. Short text: keep the translation short too
                     : TunnelJunctions.IsChamber(v.Owner.Detail, out ChamberKind chamberKind) ? Translations.T(TunnelJunctions.ChamberName(chamberKind)) : Translations.T("Road tunnel"),
+                // TRANSLATORS: A text in the underground view. Short text: keep the translation short too
                 UndergroundKind.Gallery => Translations.T("Utility gallery"),
+                // TRANSLATORS: A text in the underground view. Short text: keep the translation short too
                 _ => Translations.T("Station"),
             };
 
             float top = Mathf.Max(0f, surface - v.Top), bottom = Mathf.Max(0f, surface - v.Bottom);
             DigClass ground = GroundModel.Current.DigClassAt(mid.x, mid.z, (top + bottom) * 0.5f);
+            // TRANSLATORS: A text in the underground view. {0} is the what; {1} is a length; {2} is a length; {3} is the t
             return Translations.T("{0}, {1} to {2} below ground, in {3}.", what, DisplayUnits.Length(top), DisplayUnits.Length(bottom),
                 Translations.T(GroundModel.Name(ground)).ToLowerInvariant());
         }
@@ -566,8 +576,10 @@ namespace OpenSquare.Presentation.Underground
         public static string Hint()
         {
             string line = Mode == UndergroundViewMode.Slice
+                // TRANSLATORS: A text in the underground view. {0} is a length; {1} is the display; {2} is the display; {3} is the display
                 ? Translations.T("Ground cut away to {0} below the surface. {1} and {2} move the cut, {3} changes the view.", DisplayUnits.Length(SliceDepth),
                     KeyInput.Display(KeyIds.SliceShallower), KeyInput.Display(KeyIds.SliceDeeper), KeyInput.Display(KeyIds.Underground))
+                // TRANSLATORS: A text in the underground view. {0} is the display; {1} is the display
                 : Translations.T("Seeing through the ground. {0} cuts it away, {1} changes the view.", KeyInput.Display(KeyIds.SliceDeeper), KeyInput.Display(KeyIds.Underground));
             return Hovered != null ? Hovered + "\n" + line : line;
         }

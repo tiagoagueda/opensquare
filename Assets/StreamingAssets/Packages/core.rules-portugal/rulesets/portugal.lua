@@ -330,11 +330,11 @@ return {
     -- Metre gauge survives on the Linha do Vouga (Espinho - Oliveira de
     -- Azeméis, Aveiro - Sernada do Vouga), unelectrified.
     gauges = {
-      ["600mm"] = 600, ["610mm"] = 610, ["750mm"] = 750, ["760mm"] = 760, ["762mm"] = 762, ["891mm"] = 891, ["914mm"] = 914,
+      ["600mm"] = 600, ["610mm"] = 610, ["750mm"] = 750, ["760mm"] = 760, ["762mm"] = 762, ["891mm"] = 891, ["914mm"] = 914, ["950mm"] = 950,
       metre = 1000, cape = 1067, standard = 1435, russian = 1520, finnish = 1524, irish = 1600,
       iberian = 1668, ["iberian-old"] = 1672, indian = 1676,
     },
-    offered_gauges = { "metre", "cape", "standard", "iberian" },   -- the others by name only (#1151)
+    offered_gauges = { "600mm", "762mm", "metre", "cape", "standard", "iberian" },   -- the others by name only (#1151); 600 and 762 mm for the narrow-gauge stock (#966)
     dual_gauge = { "iberian+standard" },
     dual_gauge_premium = 1.5,
     commuter = { gauge = "iberian", overhead = { "25kV 50Hz", "1.5kV DC", "3kV DC", "15kV 16.7Hz" } },

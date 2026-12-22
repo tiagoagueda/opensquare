@@ -39,11 +39,18 @@
         "East": 1,
         "South": 1,
         "West": 1,
-        "Middle": 0
+        "Middle": 0,
+        "Shape": 0,
+        "BaseElevation": 0.0,
+        "Coast": 0,
+        "Rivers": 0,
+        "Woods": 0,
+        "Reserves": 0
     },
     "FlatHeight": 0.0,
     "Attribution": "",
     "TimeZone": "Europe/Lisbon",
     "Climate": "",
-    "Territory": "default"
+    "Territory": "default",
+    "Layers": ""
 }

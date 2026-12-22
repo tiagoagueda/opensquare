@@ -78,6 +78,25 @@ setts, gravel or dirt; a cycle lane asphalt, concrete, pavers, setts, gravel or
 dirt (#1138). Gravel and dirt slow cycling as they slow driving
 (`SurfaceInfo.SpeedFactor`: 0.60 and 0.45 of the limit) and cost less to lay. A
 
+**Trails, gravel routes and mud (#1138).** Two presets take the new surfaces:
+the *Trail* (`core.trail`, a 2.4 m dirt footpath, 5 km/h) and the *Gravel cycle
+route* (`core.gravel-route`, a two-way gravel cycle track, 3 m, 25 km/h). Dirt
+and gravel lanes turn to mud in the rain (`RoadMud`, `Core/Sky/RoadMud.cs`,
+pure, tested in plain .NET): the weather's ground wetness above 0.2 makes mud,
+at its worst from 0.8, none while the air is below freezing. In full mud cars,
+buses, cycles and people on foot keep half their speed on dirt, and gravel
+takes a quarter of that loss; trams and trains are not slowed. Nothing is
+stored: the level comes from the saved weather each tick
+(`TrafficNetwork.SetMudLevel`, `MudSpeedOf`, folded into `SnowSpeedOf`), so
+nothing is added to the save and every machine agrees. People on foot are also
+a little slower on dry dirt (0.8) and gravel (0.9), and a walking strip of dirt
+or gravel is not step-free for wheelchairs and prams (`RoadMud.StepFree`): the
+lane editor's mouse-over on those surfaces for a pavement or cycle lane says
+so, and says it turns to mud (`LaneStripChoices.SurfaceHint`). No simulated
+person uses a wheelchair or pram yet, so step-free is a rule and a hint for
+now. Mud is drawn too: `RoadMeshPresenter.TintMud` darkens the dirt and gravel materials with the mud level (dirt to 0.6 of its colour in full mud, gravel to 0.9), so every dirt or gravel carriageway, path and junction plate goes dark and wet together, and dries with the ground; snow lies on the dry colours.
+
+
 junction's plate takes the best-made surface of the roads meeting there
 (asphalt and concrete alike, then pavers, setts, calçada, gravel, dirt), so a gravel lane joining an
 asphalt road meets an asphalt junction; where only gravel roads meet, it is
@@ -170,7 +189,7 @@ with the chosen road (`RoadTool.Section`) as a lane strip, every strip left to r
 way the road is drawn, as wide as it is, with its pictogram, direction arrow
 and width. Click a strip to retype it, turn it round, narrow or widen it
 (0.25 m steps, from the type's minimum to three times its usual width), repave
-it, mark its turns, move it, add a strip like it beside it or remove it. What
+it, mark its turns, lay two-way tram track as a gauntlet (#1280), move it, add a strip like it beside it or remove it. What
 is offered for each type is `LaneStripChoices` (Core, plain .NET; roadworks
 and railway track are not offered). Every change goes through
 `CrossSectionEdits`, is tidied, and is taken only when the road stays valid.
@@ -336,8 +355,37 @@ for it on third-rail track.
 **Which side the conductor rail lies** (#1177): outer, away from the next track, unless a ruleset says
 otherwise for a kind (`third_rail_side` in its `rail` table: `outer`, `inner`, `left`, `right`
 or `away-from-platform`, docs/RULESETS.md). The inner side needs room for both rails and their
-clearances (`ThirdRailLayout.InnerFits`); on tracks too close together it is drawn outer. Choosing
-it per segment, in the track picker and the saves, and the platform side at stations, are not built yet.
+clearances (`ThirdRailLayout.InnerFits`); on tracks too close together it is drawn outer.
+
+**The conductor rail per stretch** (#1177): the player chooses its side and the shoes' contact for
+each stretch of third-rail track, in the Tracks menu's rail picker (two rows of pictograms beside
+the electrification and power system, shown while third-rail track is in hand) for track about to
+be laid, and in the lane editor for track already built, which takes the change in place like any
+other change of cross-section. The choice is kept on the cross-section
+(`CrossSection.ThirdRailSideChoice`, `ThirdRailContactChoice`, through `ThirdRailChoices`) as 0 for
+the kind's rules, else the choice, and saved by core.junctions (version 15); an older save, and
+every stretch nobody chose for, follows its kind's rules (`third_rail_side`, `third_rail_contact`),
+outer and top by default. The inner side is refused, greyed with the reason on mouse-over, where
+the tracks are too close for it with the chosen contact. Left and right are of the way the track
+was drawn, and swap when a stretch is turned round. **Away from the platform** moves the rail, along
+each platform beside its track and 10 m past its ends (`ThirdRailLayout.AwayFromPlatforms`, from the
+platform sections stations lay), to the side opposite the platform, through a ramped gap of about
+5 m at each change; elsewhere it lies outer, and where platforms flank a track on both sides it
+stays where it was. Where a line runs straight on from one stretch into another whose rail lies on
+another side or has another contact, the rail stops in the same short ramped gap at the joint
+(`ThirdRailChoices.ChangesAt`); at a switch it changes sides through the junction's own gap.
+**Contact** sets the rail's clearance (`ThirdRailLayout.RailOffset`) and its cover
+(`ThirdRailLayout.CoverFor`): top contact a board held over the rail on brackets, reaching past
+its outer side; side contact a board lying on the rail's top, the shoe pressing on its track
+side; bottom contact the rail hung higher (0.2 m over the running rails) under a hood over its
+top and down its outer side, on brackets from that side. The fence and the rule against level
+crossings are the same for every side and contact.
+The junction test grid shows each side and contact (`thirdrail@<kind>`, see "The junction test
+grid"); on 21 December 2026 the double-track 750 V metro, 2 arms every 30° and 3 arms every 60°:
+outer lies outside both tracks, inner between them, left and right on the same side of each track
+(between the tracks on one, outside on the other), and inner with side contact is refused on that
+kind's track spacing and lies outer, as the picker refuses it. Only the straight and 150° cells
+are built: the sharper bends have no room on 120 m arms (`TrackBend`).
 
 **Overhead wires** (`CrossSection.Overhead`, flags): trolleybus wires over
 driving or bus lanes, tram catenary over tram track. They are saved with the
@@ -534,6 +582,10 @@ the roads menu on the toolbar (its third row) or the G key, or with `road slope`
 | Follow the terrain (default) | Smoothed ground, never steeper than the class's grade limit, bent onto the junction heights (`RoadGrading.Profile`) | Graded to the profile through layer 1 |
 | Constant slope, adapt the terrain | One even grade from junction to junction (`RoadGrading.ConstantProfile`) | Cut and filled to it through layer 1, 1:1.5 side slopes |
 | Constant slope, elevated where high | The same even grade | Where the road is 6 m or more above the ground (`RoadEngineering.ViaductFrom`) it is on a viaduct and the ground under it is only cut, never filled; lower down it is graded as above |
+
+A grade is the rise over the distance on the map, not along the slope (#1293,
+`GradeRun.Limit`): tram track over ground that falls at just its 12 % is laid
+at 12 % and accepted, with 0.05 % of slack for rounded heights; 12.5 % is not.
 
 All earthworks are priced like terraforming (free in the scenario editor).
 "Through layer 1" also means through the detail layer at 2 m (issue #129,
@@ -1175,6 +1227,35 @@ The outline joins the trimmed ends and the kerb corners, counter-clockwise.
 The road editor stores the trims on `RoadSegment` and the outline in the node's
 `JunctionOutline` buffer.
 
+**Tram corners (#1258).** Each arm with tram track (tram track in a street,
+or light-rail track meeting streets) carries its gauge's tightest street
+curve and where its tracks lie across it (`IntersectionGeometry.WithTram`).
+For each two such arms a tram turns between (10° to 120°; 30° or more at a
+two-road bend), the inner track's curve is made as large as the kerb
+corners inside the turn allow (the carriageway's edges, not the pavements' far
+edges), keeping 1.6 m from them
+(`TramCurves.CornerRadius`), never below the track's tightest street curve
+(the rules' light-rail curve off the open line, by gauge: #1260) and never
+above 25 m; both arms are cut back to where that curve begins
+(`IntersectionGeometry.Trams.cs`). So the curve may cross the opposite
+lanes, the junction box grows round it, and the cars' stop lines on those
+arms stand back behind it. Light-rail track that meets streets no longer
+takes the railway room of 25 m there, and the lane network joins its
+corners as trams', down to that gauge's street curve. Where that curve still
+comes within 1.6 m of a pavement's corner, the kerb and the pavement there are
+rounded off (#1325, TRANSIT.md, "The kerb inside a tram corner"). A tram takes a corner
+at its curve's speed laid level (at least 10 km/h), not the junction's; a
+bend of the street is run by the same rule (#1308, TRANSIT.md, "Tram speed in
+curves").
+
+A tram corner may cut an arm back by up to 60 %. A street shorter than 150 m
+keeps room for the junction at its other end (#1290,
+`IntersectionGeometry.FarRoom`): where a tram corner turns into it there too,
+each end keeps to 45 %; otherwise the two cuts together take at most 95 %. So
+they never meet, whichever end is worked out first, and an edit at one end
+shapes the other again. A fork (below) is drawn no nearer the node than the
+trams' curves start on its arms (`IntersectionGeometry.TramTrims`).
+
 Where only two segments meet, one road or track runs on (#837): there is no
 margin, so a bend is cut back only as far as its inner kerbs cross and a curve
 running through its node not at all; the outline and the drawn plate reach out
@@ -1780,6 +1861,37 @@ NativeArrays or blobs for jobs.
   crossing needs time to walk across at 1.2 m/s), amber 3 s, all-red 2 s, in
   integer milliseconds of movement time; `StageAt(junction, ms)` gives the
   current stage. Each junction has an offset so they do not switch together.
+
+### Single and gauntlet tram track (#1263)
+
+A tram strip may run both ways (`LaneDirection.Both`, `LaneType.MayRunBothWays`),
+as a railway track may: single tram track. It is one `NetLane` that comes
+into and leaves a node by either end (`LaneNetworkBuilder.IsTwoWayTrack`), and
+two traffic lanes, one each way, keyed apart by `TrafficNetworkAdapter.ReverseKeyBit`,
+both with the tram wire. `TrafficNetworkAdapter.Result.RoadLane` now has an
+entry for both of them (before #1263 the second way of a two-way railway track
+had none, so the entries after it were one out). Where it meets double track
+each way runs into the track of its own way. A tram has nothing to choose
+there, but its wheels pass a switch, so both turns carry one (#1279,
+`LaneNetworkBuilder.MarkLoopEnds`; `TrackSwitch.Loop`), and the two roads are
+cut back for a curve of 26 m (`IntersectionGeometry.RaiseForTramLoops`, about
+8 m each; before, the track jumped sideways at the node). `NetLane.Gauntlet` marks such a strip in a road
+built from a gauntlet preset (`TramForms.IsGauntlet`, the preset id), drawn with
+four interlaced rails (`RoadMeshBuilder`, `TramForms.RailOffsets`). The
+presets are `core.tram-single-track` (track menu) and `core.tram-gauntlet-street`
+(road menu); docs/TRANSIT.md, "Single track, gauntlet track and tram-trains",
+has the rest.
+
+**In the lane editor (#1280).** A tram strip that runs both ways has a switch
+beside its directions, a picture of four interlaced rails: lit, the strip is
+gauntlet track, and the strip's own cell shows the picture instead of the two-way
+arrow. It can be plain single track again, in a road of the gauntlet preset too
+(`CrossSectionEdits.SetGauntlet`). A strip says so itself (`LaneSpec.TramForm`,
+`TramStripForm`) only when it differs from its road's preset, so roads already
+built are as they were; `CrossSection.TramForm` gives how a strip is laid. Turned
+one way or made another kind of strip, it is no gauntlet. `core.roads` version 10
+saves it, and a road file says `light-rail both 3.2 setts gauntlet`
+([MODDING.md](MODDING.md)).
 
 ### Turn pockets
 
@@ -2675,6 +2787,27 @@ where the viaduct lands, not over the valley under it. Nodes already
 built keep their height. Not yet: a railway mapped steeper than its kind
 may climb is cut into the hill rather than refused with its reason.
 
+Ordinary streets on the ground follow it, and a city's steep streets are real,
+so they are not planned within a grade: only the roofs go (#1319,
+`ImportStreetGround`). The ground is read every 4 m along each street and 120 m
+on past the ends of its piece (`OsmStreetPiece.Before`, `After`, so it does not
+matter which batch the next piece comes in). A hump is a rise and fall at most
+110 m long and at least 1 m high whose two sides are both 12 percentage points
+steeper than the street before it and after it (the middle slope over 40 m).
+Under it the street runs on as it does on either side, whichever is lower, and
+never under the straight line between its feet: a steep street, a hilltop, a
+valley and a step keep their heights. A junction takes the height the streets
+running on through it have there, and a street that ends at it comes down to it;
+a junction with a bridge, a tunnel, a railway or a trunk road, a node already
+built, and a junction whose lowering would leave a short street beside it steeper
+than it was keep theirs. The ground is graded to the street's width before
+anything else is planned. Over the Copernicus heights of the middle of Lisbon
+(3 km square, 3252 pieces) that takes a hump out of one piece in ten. Streets
+with tram track steeper than 30 % over 12 m go from 18 to 11, and none becomes
+steeper; what is left is mostly a house on one side only of a slope, which is
+not told from a hill, so imported tram track stays free of the tram grade limit
+([TRANSIT.md](TRANSIT.md)).
+
 Motorways and trunk roads on the ground, and their slip roads, are planned
 the same way (#1254), so a row of trees or a roof no longer lifts the end of
 a piece and leaves the next one too steep. Their ground is read every 8 m
@@ -2881,7 +3014,14 @@ draws them yet (#1370).
 **Tram tracks** in the street: a street tagged `railway=tram` or
 `embedded_rails=tram`, or one a `railway=tram` way runs along (most of the
 street's nodes within 4 m of it), is built with the street's tram option
-(`CrossSection.WithTramTracks`). A tram way that runs along no street (a reserved track, a depot's yard or siding) is laid as overhead light-rail track of its own (#1120).
+(`CrossSection.WithTramTracks`). A tram way that runs along no street (a reserved track, a depot's yard or siding) is laid as tram track of its own (#1120), since #1327 as the tram track presets lay it rather than as a light railway
+(`OsmStreetSections.MakeTramTrack`): tram stops stand beside it, guided trams run on it, and where its track meets a street
+there are tram signals, not a railway's barriers, lights and crossing slabs (as stood in the middle of Melbourne's tram
+junctions). Two tracks side by side are one double line; one track runs the way OSM gives it (`oneway`, else
+`railway:preferred_direction`), or both ways. It lies in the way's `surface` (grass, ballast, concrete, asphalt, setts),
+else a guided line in concrete, a line faster than 50 km/h on ballast and the rest on grass. It is built as mapped over its
+grade and curve limits as streets are, its heights planned within its trams' grade. Ways tagged `railway=light_rail` stay
+railways, with stations and level crossings: light rail trains call there, and trams and tram-trains run on onto them.
 
 **Dual carriageways** (`OsmStreetNetwork.MergeDualCarriageways`): two
 one-way ways of the same class, level and name, running opposite ways at
@@ -3584,8 +3724,26 @@ state road is not refused for want of permission.
   `Calcada` or `Ballast` (tracks are laid where it has none, #1134).
   Shorthands: `all` (the built-in
   roads, the default), `rail` (every rail preset), `lines` (every utility
-  line type), `supplements@<road>` (every supplement on that road) and
+  line type), `gauges` (#1151: the metro and the main line in every gauge and
+  dual-gauge pair of every region, and each gauge changer between two gauges, so
+  a junction in a new gauge and a dual-gauge junction are looked at),
+  `supplements@<road>` (every supplement on that road) and
   `tramsurfaces@<road>` (its tram corridor in each of the seven surfaces).
+- `<kind>+thirdrail:<side>[:<contact>]` (#1177): a third-rail kind with
+  its conductor rail as the track picker would lay it, on `outer`,
+  `inner`, `left`, `right` or `away-from-platform` (outer here, for the
+  grid has no platforms), with `top`, `side` or `bottom` contact (the
+  kind's own when left out). A side the tracks are too close for is
+  logged and the kind's rule followed. `thirdrail@<kind>` stands for the
+  kind on each of the four sides with each contact, twelve kinds.
+- `<kind>+gauge:<mm>` (#1257): the kind's tram track laid to that gauge,
+  500 to 2000 mm (`core.tram-street+gauge:900`, Lisbon's), or 0 for a central
+  guide rail (#1307). `tramcorners`
+  stands for every kind with tram track: the tram street (also at 900 mm),
+  the tram avenue, tram track on grass and on ballast, and a local street
+  with tram tracks in setts. With 2 arms and a small step it gives tram
+  corners of every angle; with `-osjunctiontilt` on steep ground too
+  (TRANSIT.md, "Tram figures and the Lisbon corner fixture").
 - `switch:<main>[,<branch>][#<size>]`: a railway switch (#1147). The main
   line runs straight through the centre as one piece, and the branch (the
   main line's kind when not given) leaves it from the centre at every angle
@@ -3651,7 +3809,11 @@ state road is not refused for want of permission.
   turning more than 120°, or too near another switch, is refused with the
   reason; two arms leaving the same way to opposite sides share one
   three-way switch). Every monorail line has a crossover (a turning loop, suspended)
-  at each end.
+  at each end. `monorail:<type>@depot` (#1145): the first line runs
+  straight through the centre, and each further arm is a depot whose switch
+  is at the centre and whose yard lies at the arm's end, 400 m out (a depot
+  turning back along the line, or whose ramp has no room, is refused with
+  the reason).
 - `funicular:<type>`: a ridge raised along x to the cell's grade (shapes
   from the step to 60 %, one a cell), a funicular up the west side to a
   top station on the crest and a second from there down the east side.
@@ -3697,7 +3859,10 @@ whether it was built, the segments made, the arms at the centre node (road
 nodes, utility points and oil pipeline ends), the nodes near it, how many
 lane ends at the centre have no turn out of them (`unjoined`: built but not
 joined, counted and logged as a failure like a refused arm), `parts`,
-`fall`, `network` and why any arm was refused.
+`fall`, `network`, why any arm was refused, `road_m`, `lit_m`, and for
+trams (#1257) `tram_turns`, how many tram turns through the centre node
+turn by 10° or more, and `tram_r`, the least radius of those turns' curves
+in metres (`-` for none).
 
 The network check (#1129), for utility lines, oil pipelines and road
 supplements that are utility lines (water, gas, sewer, storm drain,
@@ -3729,7 +3894,10 @@ each grade: the least angle between two arms of a cell built whole (no arm
 refused, no lane end unjoined), the greatest angle of a cell with an arm
 refused or unjoined, and the rules' least curve radius for the line's speed
 (`RailRules.MinCurveRadius`): where the turnouts and curves stop being
-refused. And `shots/NNNN-<kind>-<gaps>[-g<grade>]-<view>.png`, in photo
+refused. And a `tram:` line for each kind with tram track at each grade
+(#1257): its gauge, how many cells turn a tram at the centre, the tightest
+such turn, and how many are tighter than the least radius the rules allow
+light rail of that gauge on the open line and on depot track. And `shots/NNNN-<kind>-<gaps>[-g<grade>]-<view>.png`, in photo
 mode's light at 13:00 with no panels: `top` (170 m above), `low` (120 m
 away at 32 degrees, looking into the widest gap), `near` (45 m), for a
 buried line or a tunnel `xray` (the underground view), and for each tunnel

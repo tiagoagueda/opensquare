@@ -130,8 +130,11 @@ namespace OpenSquare.Core.Economy
 
         public static readonly IReadOnlyList<PipelineType> Types = new[]
         {
+            // TRANSLATORS: A name or label in the oil pipelines. {0} is a value
             new PipelineType { Id = "oil.crude_300", Name = Translations.Mark("Crude oil pipeline, {0}"), Product = "crude", DiameterMm = 300, CapacityKgPerDay = 8_000_000 },
+            // TRANSLATORS: A name or label in the oil pipelines. {0} is a value
             new PipelineType { Id = "oil.crude_600", Name = Translations.Mark("Crude oil pipeline, {0}"), Product = "crude", DiameterMm = 600, CapacityKgPerDay = 40_000_000 },
+            // TRANSLATORS: A name or label in the oil pipelines. {0} is a value
             new PipelineType { Id = "oil.products_250", Name = Translations.Mark("Oil products pipeline, {0}"), Product = "products", DiameterMm = 250, CapacityKgPerDay = 5_000_000 },
         };
 
@@ -214,6 +217,7 @@ namespace OpenSquare.Core.Economy
             b = Snap(b, type.Product);
             if (a.DistanceTo(b) < MinLengthM)
             {
+                // TRANSLATORS: A text in the oil pipelines. {0} is a length
                 reason = Translations.T("A pipeline needs its ends at least {0} apart.", Setup.DisplayUnits.Length(MinLengthM));
                 return null;
             }

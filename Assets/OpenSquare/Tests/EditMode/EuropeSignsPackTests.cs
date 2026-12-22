@@ -137,6 +137,7 @@ namespace OpenSquare.Tests
         {
             foreach (AssetDefinition s in Assets().Values)
             {
+                if (s.Id.StartsWith("rail-speed-", StringComparison.Ordinal)) continue; // lineside boards, below (#1002)
                 // Bottom edge 2.2 m above the pavement, plus the sign itself.
                 Assert.That(s.HeightMetres, Is.InRange(2.7, 3.1), s.Id);
                 Assert.That(s.DepthMetres, Is.LessThan(0.2), $"{s.Id} is a plate on a post");
@@ -146,6 +147,31 @@ namespace OpenSquare.Tests
             Assert.That(a["speed-limit-50"].WidthMetres, Is.EqualTo(0.6).Within(0.02), "600 mm disc");
             Assert.That(a["warning-danger"].WidthMetres, Is.EqualTo(0.9).Within(0.02), "900 mm triangle");
             Assert.That(a["stop"].WidthMetres, Is.EqualTo(0.6).Within(0.02), "600 mm octagon");
+        }
+
+        /// <summary>
+        /// Rail speed boards (#1002): a board for every 10 km/h from 10 to 200 and every 5 mph from 5 to 125, as the
+        /// built-in rail board styles name them (<see cref="Core.Rail.RailBoardStyles"/>), each a plate on a post
+        /// about a driver's eye height above the rail, wider for three figures.
+        /// </summary>
+        [Test]
+        public void EveryRailBoardOfTheBuiltInStylesIsThere()
+        {
+            Dictionary<string, AssetDefinition> a = Assets();
+            foreach (Core.Rail.RailBoardStyle style in new[] { Core.Rail.RailBoardStyles.Metric, Core.Rail.RailBoardStyles.Imperial })
+            {
+                foreach (int limit in style.Limits)
+                {
+                    string model = style.ModelPrefix + limit;
+                    Assert.That(model.StartsWith(Signs + "/", StringComparison.Ordinal), Is.True, model);
+                    string id = model.Substring(Signs.Length + 1);
+                    Assert.That(a.ContainsKey(id), Is.True, model);
+                    Assert.That(a[id].HeightMetres, Is.InRange(1.8, 2.4), $"{id}: a lineside board");
+                    Assert.That(a[id].DepthMetres, Is.LessThan(0.2), $"{id} is a plate on a post");
+                }
+            }
+
+            Assert.That(a["rail-speed-200"].WidthMetres, Is.GreaterThan(a["rail-speed-60"].WidthMetres), "wider for three figures");
         }
 
         /// <summary>The x extent (min, max) of a sign's geometry in one material, from its glTF accessor bounds.</summary>

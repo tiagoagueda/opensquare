@@ -132,6 +132,7 @@ namespace OpenSquare.Tests
                 @"m_Materials[Steel] = CityMaterials.Lit(new Color(0.62f, 0.60f, 0.58f));",
                 @"m_Materials[Frog] = CityMaterials.Lit(new Color(0.33f, 0.31f, 0.30f));",
                 @"m_Materials[Machine] = CityMaterials.Lit(new Color(0.52f, 0.53f, 0.50f));",
+                @"m_TubeMaterial = CityMaterials.Lit(new Color(0.55f, 0.56f, 0.58f), 0.7f);",
             }),
             ["Roads/RoadMeshPresenter.cs"] = ("asphalt, kerbs, markings, ballast, rails, paving and snow", new[]
             {
@@ -150,6 +151,7 @@ namespace OpenSquare.Tests
                 @"CityMaterials.Lit(new Color(0.86f, 0.84f, 0.79f)),",
                 @"static readonly Color AsphaltColor = new Color(0.22f, 0.22f, 0.24f);",
                 @"static readonly Color SnowColor = new Color(0.86f, 0.88f, 0.92f);",
+                @"if (shader == null) return CityMaterials.Lit(new Color(0.62f, 0.74f, 0.80f), 0.9f);",
             }),
             ["Sky/CursorSpotlight.cs"] = ("the light round the pointer at night", new[]
             {
@@ -206,6 +208,14 @@ namespace OpenSquare.Tests
             {
                 @"pixels[j * OverlayTexels + i] = new Color32((byte)(c >> 24), (byte)(c >> 16), (byte)(c >> 8), (byte)c);",
             }),
+            ["Terrain/WoodsPresenter.cs"] = ("the canopy's colour from afar, woods, heath, marsh and rock (#956)", new[]
+            {
+                @"LandCoverKind.Woods => broadleaf ? new Color32(62, 96, 40, 230) : new Color32(34, 64, 38, 235),",
+                @"LandCoverKind.Heath => new Color32(96, 92, 62, 150),",
+                @"LandCoverKind.Wetland => new Color32(88, 104, 64, 140),",
+                @"LandCoverKind.Rock => new Color32(122, 118, 110, 150),",
+                @"_ => new Color32(0, 0, 0, 0),",
+            }),
             ["Thumbnails/ThumbnailRenderer.cs"] = ("the picture studio's light and clear background", new[]
             {
                 @"static readonly Color SunColour = new Color(1f, 0.96f, 0.9f);",
@@ -233,6 +243,13 @@ namespace OpenSquare.Tests
                 @"Draw(m_Amber, CityMaterials.Unlit(new Color(1f, 0.7f, 0.1f)));",
                 @"Draw(m_Red, CityMaterials.Unlit(new Color(0.95f, 0.1f, 0.1f)));",
                 @"Material steel = CityMaterials.Lit(new Color(0.22f, 0.24f, 0.26f));",
+            }),
+            ["Traffic/TrafficPresenter.TramSignals.cs"] = ("tram signal heads (#1259, #1297): a black plate, white, yellow or red lamps as in the street", new[]
+            {
+                @"Draw(m_TramPlates, CityMaterials.Lit(new Color(0.06f, 0.06f, 0.07f)));",
+                @"Material lit = CityMaterials.Unlit(new Color(0.95f, 0.95f, 0.88f));",
+                @"if (m_TramLitYellow.Count > 0) Draw(m_TramLitYellow, CityMaterials.Unlit(new Color(1f, 0.78f, 0.15f)));",
+                @"if (m_TramLitRed.Count > 0) Draw(m_TramLitRed, CityMaterials.Unlit(new Color(0.95f, 0.1f, 0.1f)));",
             }),
             ["Transport/AirTourView.cs"] = ("balloons, airships and their landing sites", new[]
             {
@@ -265,6 +282,7 @@ namespace OpenSquare.Tests
                 @"CityMaterials.Lit(new Color(0.66f, 0.66f, 0.64f)),",
                 @"CityMaterials.Lit(new Color(0.58f, 0.58f, 0.57f)),",
                 @"Colour = new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f),",
+                @"view.Colour = new Color(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f);",   // a depot's trains in their line's colour (#1145)
             }),
             ["Transport/RopewayView.cs"] = ("ropeway towers, cable and cabins, and each line's own colour (data)", new[]
             {

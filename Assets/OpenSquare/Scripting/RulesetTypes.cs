@@ -393,6 +393,16 @@ namespace OpenSquare.Scripting
         /// <summary><c>tram_priority</c>: trams have right of way at junctions without signals (#430). Default true.</summary>
         public bool TramPriority { get; internal set; } = true;
 
+        /// <summary>
+        /// <c>tram_signals</c> (#1259): how tram signal heads look, one style for every country (<c>"bars"</c>,
+        /// <c>"bars_north_america"</c>, <c>"arrows"</c>, <c>"four_lights"</c>, <c>"t_lights"</c>, <c>"car_heads"</c>) or the table's
+        /// <c>default</c>; null when the ruleset names none (the built-in regions, <see cref="Core.Traffic.TramSignalRules.BuiltIn"/>).
+        /// </summary>
+        public Core.Traffic.TramSignalStyle? TramSignals { get; internal set; }
+
+        /// <summary><c>tram_signals = { default = "bars", japan = { style = "arrows", countries = { "JP" } } }</c>: the styles by ISO country code; null for one style.</summary>
+        public IReadOnlyDictionary<string, Core.Traffic.TramSignalStyle> TramSignalsByCountry { get; internal set; }
+
         /// <summary><c>lamp_junction_reach</c>: how far from a junction a road with automatic street lamps is lit, metres (#1146). Default 60.</summary>
         public int LampJunctionReachMetres { get; internal set; } = (int)Core.Roads.LampRules.DefaultJunctionReach;
         public int MinDrivingAge { get; internal set; }

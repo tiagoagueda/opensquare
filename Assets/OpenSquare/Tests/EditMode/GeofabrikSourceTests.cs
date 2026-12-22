@@ -75,7 +75,7 @@ namespace OpenSquare.Tests.EditMode
             // Transit: a bus route with a stop far away, its route master (a lower id), and a route elsewhere.
             .Node(50, 38.712, -9.150, "public_transport=platform", "name=Stop A")
             .Node(51, 39.400, -9.150, "public_transport=platform", "name=Stop B")
-            .Relation(200, new[] { "n50:platform", "w10:", "n51:platform" }, "type=route", "route=bus", "ref=728")
+            .Relation(200, new[] { "n50:platform", "w10:", "w13:platform", "n51:platform" }, "type=route", "route=bus", "ref=728")
             .Relation(150, new[] { "r200:" }, "type=route_master", "route_master=bus", "ref=728")
             .Relation(201, new[] { "n7:platform" }, "type=route", "route=bus", "ref=1")
             // The country, all of whose outline lies outside what is cut out, and a municipality.
@@ -150,7 +150,9 @@ namespace OpenSquare.Tests.EditMode
         static readonly string TransitQuery =
             "[timeout:120][maxsize:268435456];" +
             $"relation[\"type\"=\"route\"][\"route\"~\"^(bus|trolleybus|coach|tram|light_rail|subway|train|ferry)$\"]{Box}->.r;" +
-            ".r out body;rel(br.r)[\"type\"=\"route_master\"];out body;node(r.r);out;";
+            ".r out body;rel(br.r)[\"type\"=\"route_master\"];out body;" +
+            "(way(r.r:\"platform\");way(r.r:\"platform_entry_only\");way(r.r:\"platform_exit_only\");" +
+            "rel(r.r:\"platform\");rel(r.r:\"platform_entry_only\");rel(r.r:\"platform_exit_only\"););out geom;node(r.r);out;";
 
         // ------------------------------------------------------------ answers from the extract
 
@@ -206,9 +208,12 @@ namespace OpenSquare.Tests.EditMode
 
             Assert.That(Ids(doc, "relation"), Is.EqualTo(new long[] { 200, 150 }), "the route, then its master (two outs); not the route elsewhere");
             XElement route = doc.Root.Elements("relation").First();
-            Assert.That(route.Elements("member").Count(), Is.EqualTo(3));
+            Assert.That(route.Elements("member").Count(), Is.EqualTo(4));
             Assert.That(route.Elements("member").First().Attribute("lat"), Is.Null, "out body: no geometry");
             Assert.That(Ids(doc, "node"), Is.EqualTo(new long[] { 50, 51 }), "both stops, the far one too");
+            Assert.That(Ids(doc, "way"), Is.EqualTo(new long[] { 13 }), "the platform drawn as an area (#1320), not the street the route runs on");
+            Assert.That(doc.Root.Elements("way").Single().Elements("nd").First().Attribute("lat"), Is.Not.Null, "with its shape");
+            Assert.That(TransitQuery, Does.EndWith(Core.Transit.OsmTransitRoutes.OverpassQuery(-9.2, 38.7, -9.15, 38.75).Split("->.r;")[1]), "the query the game sends");
             Assert.That(Tag(doc.Root.Elements("node").Last(), "name"), Is.EqualTo("Stop B"));
         }
 

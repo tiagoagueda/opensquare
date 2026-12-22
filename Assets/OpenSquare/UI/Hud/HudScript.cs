@@ -406,6 +406,9 @@ namespace OpenSquare.UI
                 case "git-check":
                     GitCheck(outcome);
                     return null;
+                case "lines":
+                    LinesNow(outcome);
+                    return null;
                 case "asks":
                     Asks(outcome);
                     return null;
@@ -1405,7 +1408,9 @@ namespace OpenSquare.UI
                 .Select(g => $"{g.Key} {g.Count()} ({g.Sum(f => f.Workers)} at work)");
             var wanted = Enumerable.Range(1, uses.Length - 1).Select(u => $"{uses[u]} {economy.PremisesWantedM2(u)} m²");
             Core.Zoning.DevelopmentDemand demand = Simulation.Zoning.DevelopmentSystem.LastDemand;
+            // Full demand (the cheat, or no people simulated) has no limit: its shortfall is a sentinel, not a number to print.
             string built = demand == null ? "no demand yet"
+                : demand.Unconstrained ? "every use at full, with no limit (full demand)"
                 : string.Join(", ", Enumerable.Range(0, uses.Length).Select(u => $"{uses[u]} {demand.Permille[u]}‰ short {demand.Shortfall[u]}")) + $", main reason {demand.MainReason()}";
             Core.Economy.MunicipalBudget budget = economy.Budget;
             string money = budget == null ? "no budget" : budget.UnlimitedMoney ? "money unlimited"
@@ -1423,6 +1428,31 @@ namespace OpenSquare.UI
             Debug.Log(line);
             outcome.Detail = line;
             if (!ok) outcome.Fail(line);
+        }
+
+        /// <summary>
+        /// Each transport line: vehicles on the move and, since the game was opened, departures from its termini, stop
+        /// calls and km on its track, so a script shows that lines really run (#1307). Not the day's figures: they start
+        /// again at midnight, which the default calendar has every two minutes, and their km are scaled to real days (#1332).
+        /// </summary>
+        static void LinesNow(Outcome outcome)
+        {
+            BusService service = TransportSystem.Of(World.DefaultGameObjectInjectionWorld)?.Buses;
+            if (service == null || service.Lines.Count == 0)
+            {
+                outcome.Fail("no line");
+                return;
+            }
+
+            var lines = new List<string>();
+            foreach (BusService.Line line in service.Lines)
+            {
+                lines.Add(string.Format(CultureInfo.InvariantCulture, "{0} {1} {2}: {3} of {4} on the move, {5} terminus departures, {6} stop calls, {7:0.0} km so far, {8}{9}",
+                    line.Number, line.Travel, line.Type?.Id, line.Runs.Count(r => r.Agent >= 0), line.Runs.Count, line.DeparturesSoFar, line.CallsSoFar,
+                    line.MetresSoFar / 1000.0, line.HeadwayNow > 0 ? $"every {line.HeadwayNow} s now" : "no service at this hour", line.Suspended ? ", SUSPENDED" : string.Empty));
+            }
+
+            outcome.Detail = string.Join("; ", lines);
         }
 
         /// <summary>

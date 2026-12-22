@@ -145,6 +145,7 @@ namespace OpenSquare.Simulation.Utilities
                 {
                     case RiverFloodEventKind.Surge:
                         NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Warning, Translations.T("Flood coming down the river"),
+                            // TRANSLATORS: A text in the river flood session. {0} is the hours
                             Translations.T("Heavy rain upstream is sending a flood down the river: it reaches the map's edge and peaks in about {0} hours.", Hours(e.LeadHours)),
                             where);
                         break;
@@ -152,7 +153,9 @@ namespace OpenSquare.Simulation.Utilities
                         WarnDisasters(nowMs);
                         if (s_WarnedThisFlood || s_FloodedThisFlood) break;
                         s_WarnedThisFlood = true;
+                        // TRANSLATORS: A text in the river flood session. Short text: keep the translation short too
                         NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Warning, Translations.T("Flood warning"),
+                            // TRANSLATORS: A text in the river flood session. {0} is the hours
                             Translations.T("The river is rising and is expected to burst its banks in about {0} hours. Keep away from the riverside; roads under water will close.",
                                 Hours(e.LeadHours)), where, alert: AlertKind.DisasterWarning);
                         break;
@@ -160,7 +163,9 @@ namespace OpenSquare.Simulation.Utilities
                         WarnDisasters(nowMs);
                         if (s_FloodedThisFlood) break;
                         s_FloodedThisFlood = true;
+                        // TRANSLATORS: A text in the river flood session. Short text: keep the translation short too
                         NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Critical, Translations.T("River flood"),
+                            // TRANSLATORS: A text in the river flood session. {0} is a height
                             Translations.T("The river has burst its banks and is flooding the plain, {0} above them. Roads under water are closed; buildings in the water are damaged.",
                                 Core.Setup.DisplayUnits.Height(e.RiseM)), where,
                             alert: s_WarnedThisFlood ? AlertKind.None : AlertKind.DisasterWarning);
@@ -169,6 +174,7 @@ namespace OpenSquare.Simulation.Utilities
                         s_WarnedThisFlood = s_FloodedThisFlood = false;
                         NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Info, Translations.T("The river flood is over"),
                             e.Count > 0
+                                // TRANSLATORS: A text in the river flood session. {0} is a number; {1} is a height
                                 ? Translations.T("The rivers are back within their banks. {0} stretches went over them, the water at most {1} above them.",
                                     Core.Setup.DisplayUnits.Count(e.Count), Core.Setup.DisplayUnits.Height(e.RiseM))
                                 : Translations.T("The rivers stayed within their banks; the warning is lifted."),
@@ -176,11 +182,13 @@ namespace OpenSquare.Simulation.Utilities
                         break;
                     case RiverFloodEventKind.GatesClosed:
                         NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Info, Translations.T("Flood gates closed"),
+                            // TRANSLATORS: A text in the river flood session. {0} is a number
                             Translations.T("{0} flood gates in the flood walls and levees were closed against the coming flood.", Core.Setup.DisplayUnits.Count(e.Count)),
                             where);
                         break;
                     case RiverFloodEventKind.GatesOpened:
                         NotificationFeed.Post(nowMs, NotificationArea.Utilities, Importance.Info, Translations.T("Flood gates opened"),
+                            // TRANSLATORS: A text in the river flood session. {0} is a number
                             Translations.T("The flood is over: {0} flood gates were opened again.", Core.Setup.DisplayUnits.Count(e.Count)));
                         break;
                 }
@@ -196,6 +204,7 @@ namespace OpenSquare.Simulation.Utilities
             if (flow == null) return Translations.T("This map has no rivers.");
             floods.Attach(flow);
             string text = floods.Active
+                // TRANSLATORS: A text in the river flood session. {0} is a number; {1} is a number; {2} is a height
                 ? Translations.T("A river flood: {0} stretches over their banks now, {1} in this flood, the water at most {2} above them.",
                     Core.Setup.DisplayUnits.Count(floods.Flooding), Core.Setup.DisplayUnits.Count(floods.ReachesFlooded), Core.Setup.DisplayUnits.Height(floods.PeakRiseM))
                 : Translations.T("The rivers are within their banks.");
@@ -207,14 +216,17 @@ namespace OpenSquare.Simulation.Utilities
                 if (r.Stage == RiverFloodStage.Normal) continue;
                 RiverReach reach = flow.Reach(r.Reach);
                 text += "\n" + (r.Stage == RiverFloodStage.Flooding
+                    // TRANSLATORS: A text in the river flood session. {0} is the to string; {1} is a flow; {2} is a flow; {3} is a height
                     ? Translations.T("Stretch {0}: {1}, bankfull {2}; {3} above the banks.", r.Reach.ToString(Translations.Culture),
                         Core.Setup.DisplayUnits.Flow(reach.FlowM3s), Core.Setup.DisplayUnits.Flow(r.BankfullM3s), Core.Setup.DisplayUnits.Height(r.RiseM))
+                    // TRANSLATORS: A text in the river flood session. {0} is the to string; {1} is a flow; {2} is a flow
                     : Translations.T("Stretch {0}: {1}, bankfull {2}; flood warning.", r.Reach.ToString(Translations.Culture),
                         Core.Setup.DisplayUnits.Flow(reach.FlowM3s), Core.Setup.DisplayUnits.Flow(r.BankfullM3s)));
             }
 
             foreach (RiverFloodSurge s in floods.Surges)
             {
+                // TRANSLATORS: A text in the river flood session. {0} is the to string; {1} is a flow
                 text += "\n" + Translations.T("A flood from upstream into stretch {0}: {1} more at its peak.", s.Reach.ToString(Translations.Culture),
                     Core.Setup.DisplayUnits.Flow(s.PeakM3s, "#,0"));
             }
@@ -294,6 +306,7 @@ namespace OpenSquare.Simulation.Utilities
     {
         public override string Id => DisasterIds.RiverFlood;
 
+        // TRANSLATORS: A name or label in the river flood disaster. Short text: keep the translation short too
         public override string Name => Translations.Mark("River flood");
 
         public override DisasterHazard Hazards => DisasterHazard.Water;

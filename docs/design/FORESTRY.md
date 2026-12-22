@@ -126,9 +126,11 @@ do; heath, wetland and rock get stands too, on their poorer soil.
 
 ## Not yet
 
-- Placed tree props do not age or grow; only the stands do. Stands are
-  not drawn: the woods look the same felled or grown (no 3D forest yet;
-  seasonal looks #387 do not see them).
+- Placed tree props do not age or grow; only the stands do. Since #956 the
+  stands are drawn ([MAPS.md](../MAPS.md) "Woods drawn"): young stands as
+  small trees, felled and burnt ones bare, each stand's kind as its biome's
+  conifers or broadleaves, in their seasons; a stand on a nature reserve
+  of an invented map (#956) is a reserve, never felled.
 - Abandoned farmland that stays farmland in the plan does not regrow:
   only land the plan gives back to nature does.
 - One kind of tree per stand; no eucalyptus or cork rotations, thinning,

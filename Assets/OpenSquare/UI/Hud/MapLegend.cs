@@ -55,6 +55,7 @@ namespace OpenSquare.UI
                 header.Add(guide);
             }
 
+            // TRANSLATORS: A button label in the map legend, beside the close icon. Short text: keep the translation short too
             header.Add(Ui.IconButton(IconKind.Close, "Hide", close, "os-quiet"));
             Root.Add(header);
 

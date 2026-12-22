@@ -37,6 +37,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void DefaultMapsGetRiversFromTheirDrainage()
         {
             MapDefinition d = Map;
@@ -76,6 +77,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void RiversNeverRiseDownstreamAndEndInTheirWater()
         {
             MapDefinition d = Map;
@@ -115,6 +117,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void LakesStandInTheirHollowsAtTheLevelTheySpillAt()
         {
             MapDefinition d = Map;
@@ -173,16 +176,17 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void OldMapsAndMapsLaidOutBySideAreNotWorn()
+        public void OldMapsAndMapsLaidOutBySideBeforeShapeThreeAreNotWorn()
         {
             MapDefinition d = Map;
             using var old = new ProceduralHeightSource(ProceduralSettings.Default(2026));
             Assert.That(old.DrainageFor(d), Is.Null, "a map made before keeps its ground");
             ProceduralSettings sides = ProceduralSettings.Fresh(2026);
+            sides.Shape = 2; // laid out by side before #958's side drainage
             sides.Layout = MapLayout.Sides;
             sides.West = SideKind.Sea;
             using var laid = new ProceduralHeightSource(sides);
-            Assert.That(laid.DrainageFor(d), Is.Null, "a map laid out by side keeps its own rivers");
+            Assert.That(laid.DrainageFor(d), Is.Null, "a map laid out by side before shape 3 keeps its own rivers");
             ProceduralSettings before = ProceduralSettings.Default(2026);
             before.Layout = MapLayout.Sides;
             before.West = SideKind.Sea;
@@ -192,6 +196,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void TheRoadToTheOutsideIsFoundAndTheStarterAreaIsDry()
         {
             MapDefinition d = Map;
@@ -224,6 +229,34 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
+        public void EveryCoastLeavesARoadOutAndAStarterArea()
+        {
+            // Issue #960: cliffs, rocky shores and inlets, as beaches, on maps laid out by the seed and by side.
+            MapDefinition d = Map;
+            foreach (CoastKind coast in new[] { CoastKind.Beach, CoastKind.Cliffs, CoastKind.Rocky, CoastKind.Inlets })
+            foreach (bool bySide in new[] { false, true })
+            foreach (uint seed in new uint[] { 2026, 7 })
+            {
+                ProceduralSettings s = ProceduralSettings.Fresh(seed);
+                s.Coast = coast;
+                if (bySide)
+                {
+                    Assert.That(MapLayoutSpec.TryParse(new[] { "llsl" }, 0, ref s, out string error), Is.True, error);
+                    s.BaseElevation = 300f;
+                }
+
+                using var source = new ProceduralHeightSource(s);
+                Func<double, double, double> ground = MapCreation.GroundForRoad(source, d);
+                OutsideRoadPlan plan = OutsideRoadPlan.Find(d.Width, d.Length, ground);
+                string what = $"{coast}, {(bySide ? "sea to the south" : "by the seed")}, seed {seed}";
+                Assert.That(plan, Is.Not.Null, what);
+                Assert.That(plan.StarterArea(d.Width, d.Length, ground), Is.Not.Empty, what);
+            }
+        }
+
+        [Test]
+        [Category(TestCategories.Slow)]
         public void MapJsonKeepsTheChoicesAndOlderMapsLoadAsBefore()
         {
             MapDefinition d = Map;
@@ -235,7 +268,7 @@ namespace OpenSquare.Tests
             using (var map = new TerrainMap(d, new ProceduralHeightSource(s)))
             {
                 string json = MapStorage.Describe(map, "Shaped");
-                Assert.That(json, Does.Contain("\"Version\": 3"), "a game from before refuses it");
+                Assert.That(json, Does.Contain("\"Version\": 4"), "a game from before refuses it (version 4 since shape 3 and reserves, #956, #958)");
                 using TerrainMap loaded = MapStorage.FromDescription(json, null, out _);
                 ProceduralSettings back = ((ProceduralHeightSource)loaded.Source).Settings;
                 Assert.That((back.Shape, back.Coast, back.BaseElevation, back.Rivers, back.FeatureSize), Is.EqualTo((s.Shape, s.Coast, s.BaseElevation, s.Rivers, s.FeatureSize)));
@@ -249,10 +282,11 @@ namespace OpenSquare.Tests
                 Assert.That(((ProceduralHeightSource)loaded.Source).Settings.Shape, Is.EqualTo(0), "a map made before keeps its generator");
             }
 
-            Assert.Throws<System.IO.InvalidDataException>(() => MapStorage.FromDescription("{\"Version\": 4, \"Source\": \"procedural\"}", null, out _));
+            Assert.Throws<System.IO.InvalidDataException>(() => MapStorage.FromDescription("{\"Version\": 5, \"Source\": \"procedural\"}", null, out _));
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void CliffsRiseSteeplyFromANarrowShore()
         {
             MapDefinition d = Map;
@@ -324,6 +358,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void TheRiverWidthChoiceWidensTheRivers()
         {
             MapDefinition d = Map;

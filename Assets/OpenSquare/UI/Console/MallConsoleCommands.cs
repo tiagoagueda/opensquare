@@ -62,6 +62,7 @@ namespace OpenSquare.UI
             MallType type = UndergroundMalls.Type(typeId);
             if (type == null)
             {
+                // TRANSLATORS: Console output in the mall console commands. {0} is the type id
                 return Translations.T("There is no '{0}'.", typeId);
             }
 
@@ -78,6 +79,7 @@ namespace OpenSquare.UI
             }
 
             CommandQueue.Enqueue(new PlaceUndergroundMallCommand(type.Id, at, yaw, levels));
+            // TRANSLATORS: Console output in the mall console commands. {0} is the t; {1} is the units; {2} is an amount of money
             return Translations.T("Building {0} under where the camera looks, {1} shops, for {2}.", Translations.T(type.Name), type.Units(levels),
                 MunicipalBudget.Money(UndergroundMallEditor.CostCents(type, at, levels) + relocate));
         }
@@ -106,6 +108,7 @@ namespace OpenSquare.UI
                 }
 
                 (int units, int let) = UndergroundMallEditor.Occupancy(Em, e);
+                // TRANSLATORS: Console output in the mall console commands. {0} is the t; {1} is the position; {2} is the position; {3} is the levels; {4} is the let; {5} is the units
                 sb.Append(Translations.T("{0} at {1:0}, {2:0}: {3} levels, {4} of {5} shops let", Translations.T(type.Name), m.Position.x, m.Position.z, m.Levels, let, units));
                 sb.Append(UndergroundMallEditor.IsLinked(Em, type, m)
                     ? Translations.T(", linked to a station.")

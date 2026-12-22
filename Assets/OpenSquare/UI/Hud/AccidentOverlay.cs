@@ -68,6 +68,7 @@ namespace OpenSquare.UI
         {
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A text in the accident overlay, beside the warning icon. Short text: keep the translation short too
                 Id = Id, Name = "Accident blackspots", Icon = IconKind.Warning,
                 IsShown = () => s_Shown,
                 Show = Show,
@@ -75,6 +76,7 @@ namespace OpenSquare.UI
 
             // Registered again (a new HUD): the old legend leaves the screen.
             s_Legend?.Root.RemoveFromHierarchy();
+            // TRANSLATORS: A map lens title in the accident overlay, beside the warning icon. Short text: keep the translation short too
             s_Legend = new MapLegend(IconKind.Warning, "Accident blackspots", () => Show(false), lens: Id);
             string language = null;
             var legend = s_Legend;
@@ -121,6 +123,7 @@ namespace OpenSquare.UI
                 if (AccidentHistory.LevelOf(s.Count) == AccidentSpotLevel.Blackspot) blackspots++;
             }
 
+            // TRANSLATORS: A text in the accident overlay. {0} is a number; {1} is a number; {2} is a number
             return Translations.T("Incidents of late: {0}, of them deadly crashes: {1}. Blackspots: {2}.",
                 DisplayUnits.Count(incidents), DisplayUnits.Count(deaths), DisplayUnits.Count(blackspots));
         }
@@ -129,6 +132,7 @@ namespace OpenSquare.UI
         {
             yield return new MapLegend.Entry { Colour = Colours[(int)AccidentSpotLevel.Blackspot], Name = Translations.T("Blackspot: four or more incidents") };
             yield return new MapLegend.Entry { Colour = Colours[(int)AccidentSpotLevel.Repeated], Name = Translations.T("Two or three incidents") };
+            // TRANSLATORS: A map lens title in the accident overlay. Short text: keep the translation short too
             yield return new MapLegend.Entry { Colour = Colours[(int)AccidentSpotLevel.Once], Name = Translations.T("One incident") };
             yield return new MapLegend.Entry { Colour = Colours[DeathBucket], Name = Translations.T("Dark centre: someone was killed there") };
         }

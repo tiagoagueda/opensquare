@@ -121,8 +121,11 @@ namespace OpenSquare.Core.Utilities
 
         public static string TurbineName(TurbineKind kind) => kind switch
         {
+            // TRANSLATORS: A name or label in the hydro power. Short text: keep the translation short too
             TurbineKind.Kaplan => Localization.Translations.Mark("Kaplan"),
+            // TRANSLATORS: A name or label in the hydro power. Short text: keep the translation short too
             TurbineKind.Francis => Localization.Translations.Mark("Francis"),
+            // TRANSLATORS: A name or label in the hydro power. Short text: keep the translation short too
             TurbineKind.Pelton => Localization.Translations.Mark("Pelton"),
             _ => string.Empty,
         };

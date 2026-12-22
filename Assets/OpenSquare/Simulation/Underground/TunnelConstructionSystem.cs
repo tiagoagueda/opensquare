@@ -118,6 +118,7 @@ namespace OpenSquare.Simulation.Underground
             {
                 // Bumps the road network's version: the lanes are rebuilt with the tunnel open.
                 RoadNetworkEditor.Touch(em, node);
+                // TRANSLATORS: A text in the tunnel construction system. Short text: keep the translation short too
                 NotificationFeed.Post(nowMs, NotificationArea.Transport, Importance.Notable, Translations.T("Tunnel open"),
                     Translations.T("The works are done and traffic can use it."), at);
             }

@@ -1623,6 +1623,7 @@ namespace OpenSquare.Core.Terrain
             bool navigable = use == CanalUse.Navigation;
             if (navigable && (plan.MinDepthM - WaterworksDesign.UnderKeelM < 0.5f || plan.MinWidthM - 2f * WaterworksDesign.BankClearanceM < 2f))
             {
+                // TRANSLATORS: A text in the waterworks. {0} is a height; {1} is a height
                 plan.Reason = Translations.T("Too narrow or too shallow for boats: make it at least {0} wide and {1} deep.", Setup.DisplayUnits.Height(4), Setup.DisplayUnits.Height(0.8));
                 return plan;
             }
@@ -1922,6 +1923,7 @@ namespace OpenSquare.Core.Terrain
             plan.MinDepthM = Min(plan.Depths);
             if (canal.Navigable && (plan.MinDepthM - WaterworksDesign.UnderKeelM < 0.5f || plan.MinWidthM - 2f * WaterworksDesign.BankClearanceM < 2f))
             {
+                // TRANSLATORS: A text in the waterworks. {0} is a height; {1} is a height
                 plan.Reason = Translations.T("Too narrow or too shallow for boats: make it at least {0} wide and {1} deep.", Setup.DisplayUnits.Height(4), Setup.DisplayUnits.Height(0.8));
                 return plan;
             }

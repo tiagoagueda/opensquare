@@ -227,6 +227,15 @@ namespace OpenSquare.Simulation.Zoning
         public static Entity Place(EntityManager em, in Plot plot, in SimClock clock, TerrainMap map, float replacesFloorArea = 0f, bool weighGround = false)
         {
             ZoneRules zone = ZoneCatalog.FromValue(plot.Zone);
+            // Airport noise (issue #1422, decision AX6): no new homes where the airports' contours reach the refusal level
+            // (65 dB); a mixed zone there still grows its other uses, and a zone of homes alone grows nothing.
+            if (zone != null && map != null && zone.Share(BuildingUse.Housing) != null &&
+                Core.Air.AirportNoiseZoning.RefusesHomes(map.NumberLayers, plot.Area.Centre.x, plot.Area.Centre.y, Core.Air.AerodromeRules.NoiseNow))
+            {
+                zone = zone.WithoutHousing();
+                if (zone == null) return Entity.Null;
+            }
+
             Random random = SimRandom.ForEntity(clock.WorldSeed, GenerateStream, clock.Tick, (int)(plot.Key ^ (plot.Key >> 32)));
             // Under a bridge or viaduct (issue #35) a building grows only as tall as fits below the deck, its clearance kept,
             // and nothing grows on a pier.
@@ -306,6 +315,20 @@ namespace OpenSquare.Simulation.Zoning
                 if (padWalls) OpenSquare.Simulation.Utilities.WaterworksSession.PadWalls(PadWallEdges(map, plot.Area, building.Footprint, building.GroundLevel), clock.CalendarMs, true);
                 TerraformResult pad = Terraformer.GradePad(map, plot.Area, building.Footprint, building.GroundLevel, TerraformContext.Game, walls: padWalls);
                 building.BuildDays += SlopedSite.EarthworksDays(pad.Volume, padDig);
+
+                // Split-level homes (issue #1170): on a hillside the base steps down the slope, and the lower-ground
+                // floors it shows on the low side, drawn with windows (BuildingMeshBuilder.AddBase, from the same
+                // graded ground), are lived in: flats beyond the zone's floor area ratio, or a bigger house.
+                if (building.MainUse == BuildingUse.Housing)
+                {
+                    float plate = outline != null ? outline.Area : building.Footprint.Area;
+                    float lower = SlopedSite.LowerGroundArea(Survey(map, building.Footprint), building.GroundLevel, plate);
+                    if (lower > 0f)
+                    {
+                        building.Homes = SlopedSite.HomesWithLowerGround(building.Homes, lower, BuildingGenerator.FlatArea);
+                        building.HousingArea += lower;
+                    }
+                }
             }
 
             // The year it goes up picks its regional style's era (Core.Zoning.BuildingStyles).

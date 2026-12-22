@@ -113,7 +113,9 @@ namespace OpenSquare.Simulation.Transport
                 }
 
                 m_HeldNews[e.Line] = day;
+                // TRANSLATORS: A text in the transport system. {0} is the line
                 NotificationFeed.Post(calendarMs, NotificationArea.Transport, Importance.Info, Translations.T("Line {0}: a bus is charging", e.Line),
+                    // TRANSLATORS: A text in the transport system. {0} is the vehicle
                     Translations.T("Bus {0} ran low on charge and went back to the depot; a spare takes its runs if the line has one. A fast charger at a terminus keeps battery buses on the road.", e.Vehicle));
             }
 

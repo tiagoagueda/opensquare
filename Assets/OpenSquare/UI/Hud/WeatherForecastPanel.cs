@@ -48,6 +48,7 @@ namespace OpenSquare.UI
         public WeatherForecastPanel(Func<SimClock?> clock)
         {
             m_Clock = clock;
+            // TRANSLATORS: A text in the weather forecast panel, beside the weather icon. Short text: keep the translation short too
             m_Frame = new PanelFrame(PanelId, HudSlot.Manage, IconKind.Weather, "Weather forecast");
             m_Frame.SetHelp();
             m_Frame.Root.AddToClassList("os-forecast");
@@ -164,6 +165,7 @@ namespace OpenSquare.UI
             if (Math.Abs(feels - w.Temperature) >= 1f)
             {
                 Label feelsLabel = Ui.Raw(DisplayUnits.Temperature(feels), "os-dim", "os-fc-feels");
+                // TRANSLATORS: A tooltip in the weather forecast panel. {0} is a temperature
                 feelsLabel.tooltip = Translations.T("Feels like {0}", DisplayUnits.Temperature(feels));
                 top.Add(feelsLabel);
             }
@@ -172,10 +174,14 @@ namespace OpenSquare.UI
 
             var stats = Ui.Box("os-row", "os-wrap-items", "os-fc-stats");
             stats.Add(Stat(IconKind.Wind, DisplayUnits.WindSpeed(w.WindSpeed) + " " + Compass(w.WindFrom),
+                // TRANSLATORS: A row in a panel in the weather forecast panel, beside the wind icon. {0} is a wind speed; {1} is a number; {2} is a wind speed
                 Translations.T("Wind {0} from {1}°, gusts {2}", DisplayUnits.WindSpeed(w.WindSpeed), DisplayUnits.Number(w.WindFrom), DisplayUnits.WindSpeed(w.WindGust))));
+            // TRANSLATORS: A row in a panel in the weather forecast panel, beside the drizzle icon. Short text: keep the translation short too
             stats.Add(Stat(IconKind.Drizzle, DisplayUnits.Number(w.Humidity * 100f) + "%", Translations.T("Humidity")));
             stats.Add(Stat(IconKind.Rain, DisplayUnits.RainRate(w.PrecipitationRate), Translations.T("Rain or snow falling now")));
+            // TRANSLATORS: A row in a panel in the weather forecast panel, beside the cloud icon. Short text: keep the translation short too
             stats.Add(Stat(IconKind.Cloud, DisplayUnits.Number(w.CloudCover * 100f) + "%", Translations.T("Cloud cover")));
+            // TRANSLATORS: "over {0}": A row in a panel in the weather forecast panel, beside the eye icon. {0} is a length | "Visibility": A row in a panel in the weather forecast panel, beside the eye icon. Short text: keep the translation short too
             stats.Add(Stat(IconKind.Eye, w.Visibility >= 10000f ? Translations.T("over {0}", DisplayUnits.Length(10000)) : DisplayUnits.Length(w.Visibility), Translations.T("Visibility")));
 
             MapTimeZone zone = SkySession.Zone;
@@ -183,7 +189,9 @@ namespace OpenSquare.UI
             long fromUtc = TimeZones.ToUtc(zone, midnight);
             long? rise = Astronomy.NextSunCrossing(fromUtc, SkySession.Latitude, SkySession.Longitude, rising: true);
             long? set = Astronomy.NextSunCrossing(fromUtc, SkySession.Latitude, SkySession.Longitude, rising: false);
+            // TRANSLATORS: A row in a panel in the weather forecast panel, beside the sun icon. Short text: keep the translation short too
             stats.Add(Stat(IconKind.Sun, rise.HasValue ? GameDates.Time(TimeZones.ToLocal(zone, rise.Value)) : "-", Translations.T("Sunrise")));
+            // TRANSLATORS: A row in a panel in the weather forecast panel, beside the moon icon. Short text: keep the translation short too
             stats.Add(Stat(IconKind.Moon, set.HasValue ? GameDates.Time(TimeZones.ToLocal(zone, set.Value)) : "-", Translations.T("Sunset")));
             body.Add(stats);
         }
@@ -198,14 +206,18 @@ namespace OpenSquare.UI
                 if (!w.WasIssued || w.Stage == WarningStage.Over) continue;
                 long left = w.ImpactMs - (w.Clock == WarningClock.Movement ? movementMs : clock.CalendarMs);
                 string name = WarningRules.KindName(w.Kind);
+                // TRANSLATORS: A text in the weather forecast panel. Short text: keep the translation short too
                 string when = left > 0 ? LeadText((int)Math.Min(int.MaxValue, left / GameCalendar.MsPerHour)) : Translations.T("now");
+                // TRANSLATORS: A text in the weather forecast panel, beside the critical icon. {0} is a name; {1} is the when
                 list.Add(Warning(IconKind.Critical, when, Translations.T("Warning: {0}, {1}", name, when), true));
             }
 
             foreach (ForecastWarning f in m_Forecast.Warnings(WeatherReport.Climate))
             {
                 (IconKind icon, string name) = Describe(f.Kind);
+                // TRANSLATORS: A text in the weather forecast panel. Short text: keep the translation short too
                 string when = f.InHours <= 0 ? Translations.T("now") : LeadText(f.InHours);
+                // TRANSLATORS: A text in the weather forecast panel. {0} is a name; {1} is the when
                 list.Add(Warning(icon, when, Translations.T("Forecast: {0}, {1}", name, when), false));
             }
 
@@ -236,14 +248,21 @@ namespace OpenSquare.UI
 
         static (IconKind, string) Describe(ForecastWarningKind kind) => kind switch
         {
+            // TRANSLATORS: A text in the weather forecast panel, beside the sun icon. Short text: keep the translation short too
             ForecastWarningKind.Heat => (IconKind.Sun, Translations.T("Heat")),
+            // TRANSLATORS: A text in the weather forecast panel, beside the sun icon. Short text: keep the translation short too
             ForecastWarningKind.Cold => (IconKind.Temperature, Translations.T("Cold")),
+            // TRANSLATORS: A text in the weather forecast panel, beside the sun icon. Short text: keep the translation short too
             ForecastWarningKind.HeavyRain => (IconKind.Rain, Translations.T("Heavy rain")),
+            // TRANSLATORS: A text in the weather forecast panel, beside the sun icon. Short text: keep the translation short too
             ForecastWarningKind.Snow => (IconKind.Snow, Translations.T("Snow")),
+            // TRANSLATORS: A text in the weather forecast panel, beside the sun icon. Short text: keep the translation short too
             ForecastWarningKind.Storm => (IconKind.Storm, Translations.T("Thunderstorm")),
+            // TRANSLATORS: A text in the weather forecast panel, beside the sun icon. Short text: keep the translation short too
             _ => (IconKind.Wind, Translations.T("Strong wind")),
         };
 
+        // TRANSLATORS: "in {0} h": A text in the weather forecast panel. {0} is the hours | "in {0} d": A text in the weather forecast panel. {0} is the hours
         static string LeadText(int hours) => hours < 48 ? Translations.T("in {0} h", hours) : Translations.T("in {0} d", hours / 24);
 
         void BuildHours(VisualElement body, in SimClock clock)
@@ -271,6 +290,7 @@ namespace OpenSquare.UI
                 var track = Ui.Box("os-fc-rain-track");
                 track.Add(bar);
                 cell.Add(track);
+                // TRANSLATORS: A tooltip in the weather forecast panel. {0} is a time; {1} is the condition name; {2} is a temperature; {3} is a number; {4} is a percentage; {5} is the millimetres
                 cell.tooltip = Translations.T("{0}: {1}, {2} (±{3}); {4} chance of rain or snow, about {5}",
                     GameDates.Time(ms), SkyConsoleCommands.ConditionName(h.Condition), DisplayUnits.Temperature(h.Temperature),
                     DisplayUnits.Number(h.TemperatureSpread, "0"), DisplayUnits.Permille((int)(h.PrecipitationChance * 1000f)), DisplayUnits.Millimetres(h.PrecipitationMm));
@@ -285,6 +305,7 @@ namespace OpenSquare.UI
             body.Add(scroll);
             var chart = new Chart { Format = v => DisplayUnits.Temperature(v), IncludeZero = false };
             chart.SetData(ChartKind.Line, labels, titles,
+                // TRANSLATORS: A text in the weather forecast panel. Short text: keep the translation short too
                 new ChartSeries("Expected", estimate), new ChartSeries("Likely at most", high), new ChartSeries("Likely at least", low));
             body.Add(chart);
         }
@@ -311,8 +332,10 @@ namespace OpenSquare.UI
                 var wind = Ui.Box("os-fc-chance");
                 wind.Add(new Icon(IconKind.Wind).Classes("os-icon-sm"));
                 wind.Add(Ui.Raw(DisplayUnits.WindSpeed(d.WindSpeed), "os-fc-value"));
+                // TRANSLATORS: A tooltip in the weather forecast panel. {0} is a wind speed
                 wind.tooltip = Translations.T("Wind up to {0}", DisplayUnits.WindSpeed(d.WindSpeed));
                 row.Add(wind);
+                // TRANSLATORS: A tooltip in the weather forecast panel. {0} is the day; {1} is the condition name; {2} is a temperature; {3} is a temperature; {4} is a number; {5} is a percentage; {6} is the millimetres; {7} is a wind speed
                 row.tooltip = Translations.T("{0}: {1}. High {2}, low {3}, give or take {4} degrees; {5} chance of rain or snow, about {6}; wind up to {7}",
                     GameDates.Day(ms), SkyConsoleCommands.ConditionName(d.Condition), DisplayUnits.Temperature(d.High), DisplayUnits.Temperature(d.Low),
                     DisplayUnits.Number(d.Spread, "0"), DisplayUnits.Permille((int)(d.PrecipitationChance * 1000f)), DisplayUnits.Millimetres(d.PrecipitationMm),
@@ -348,7 +371,9 @@ namespace OpenSquare.UI
             chips.Add(Trend(IconKind.Temperature, warmer, Math.Abs(warmer) < 1.0,
                 DisplayUnits.TemperatureRise(Math.Round(warmer, 1)),
                 Math.Abs(warmer) < 1.0 ? Translations.T("The next ten days are about as warm as usual for the time of year.")
+                    // TRANSLATORS: A text in the weather forecast panel, beside the temperature icon. {0} is the temperature rise
                     : warmer > 0 ? Translations.T("The next ten days are {0} warmer than usual for the time of year.", DisplayUnits.TemperatureRise(Math.Round(warmer, 1)))
+                    // TRANSLATORS: A text in the weather forecast panel, beside the temperature icon. {0} is the temperature rise
                     : Translations.T("The next ten days are {0} colder than usual for the time of year.", DisplayUnits.TemperatureRise(Math.Round(-warmer, 1)))));
 
             if (normalRain > 1.0)
@@ -366,6 +391,7 @@ namespace OpenSquare.UI
                 var change = Ui.Box("os-fc-warning", "os-fc-danger");
                 change.Add(new Icon(IconKind.Environment).Classes("os-icon-sm"));
                 change.Add(Ui.Raw(DisplayUnits.TemperatureRise(Math.Round(now.Warming, 1)), "os-fc-value"));
+                // TRANSLATORS: A tooltip in the weather forecast panel. {0} is the temperature rise
                 change.tooltip = Translations.T("Climate change: {0} warmer than at the start of the game.", DisplayUnits.TemperatureRise(Math.Round(now.Warming, 1)));
                 chips.Add(change);
             }

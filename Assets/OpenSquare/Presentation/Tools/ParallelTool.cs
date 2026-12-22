@@ -241,6 +241,7 @@ namespace OpenSquare.Presentation.Tools
             }
             else if (t.IsBuiltIn)
             {
+                // TRANSLATORS: A text in the parallel tool. {0} is the t
                 t.Name = Translations.T("{0} (mine)", Translations.T(t.Name));
                 t.Id = ParallelTemplate.UserIdFor(t.Name);
             }
@@ -614,6 +615,7 @@ namespace OpenSquare.Presentation.Tools
             StrandPlan refused = m_Plans?.FirstOrDefault(p => !p.Ok);
             if (refused != null)
             {
+                // TRANSLATORS: A text in the parallel tool. {0} is the index; {1} is the problem
                 CostPreview.Show(new CostQuote { Refusal = Translations.T("Strand {0} cannot be laid: {1}", refused.Index + 1, refused.Problem) }, Time.frameCount);
             }
         }
@@ -759,6 +761,7 @@ namespace OpenSquare.Presentation.Tools
         {
             if (Math.Abs(offset) < 0.005) return Translations.T("on the path");
             string m = DisplayUnits.Length((float)Math.Abs(offset));
+            // TRANSLATORS: "{0} right": A text in the parallel tool. {0} is a value | "{0} left": A text in the parallel tool. {0} is a value
             return offset > 0 ? Translations.T("{0} right", m) : Translations.T("{0} left", m);
         }
 
@@ -772,8 +775,11 @@ namespace OpenSquare.Presentation.Tools
                 ParallelStrand s = t.Strands[i];
                 StrandPlan plan = m_Plans.FirstOrDefault(p => p.Index == i);
                 string line = $"{(i == Selected ? "▶" : "  ")} {i + 1}. {StrandName(s)}, {Side(s.Offset)}";
+                // TRANSLATORS: A text in the parallel tool. {0} is a length
                 if (s.Kind == StrandKind.PropRow) line += ", " + Translations.T("every {0}", DisplayUnits.Length((float)s.Spacing));
+                // TRANSLATORS: A text in the parallel tool. Short text: keep the translation short too
                 if (s.Reversed) line += ", " + Translations.T("reversed");
+                // TRANSLATORS: A text in the parallel tool. {0} is a length
                 if (plan?.GapRight is double gap && plan.Ok) line += ", " + Translations.T("gap {0}", DisplayUnits.Length((float)gap));
                 if (plan != null && !plan.Ok) line += " ✗ " + plan.Problem;
                 else if (plan != null && s.Kind == StrandKind.Rail) line += " · " + Translations.T("rail is drawn but waits for the rail network");
@@ -795,6 +801,7 @@ namespace OpenSquare.Presentation.Tools
                 _ => null,
             };
             if (what == null) return null;
+            // TRANSLATORS: A text in the parallel tool. {0} is the display; {1} is the display; {2} is the display; {3} is the strip width; {4} is the strip width; {5} is the display; {6} is the display; {7} is the display; {8} is the display; {9} is the display
             string keys = Translations.T("{0} strand, {1} {2} move {3} (Shift {4}), {5} mirror, {6} reverse, {7} preset, {8} turn the path round, {9} save.",
                 KeyInput.Display(KeyIds.ParallelSelect), KeyInput.Display(KeyIds.StepLess), KeyInput.Display(KeyIds.StepMore),
                 DisplayUnits.StripWidth(0.5), DisplayUnits.StripWidth(0.1), KeyInput.Display(KeyIds.ParallelMirror), KeyInput.Display(KeyIds.ParallelReverse),

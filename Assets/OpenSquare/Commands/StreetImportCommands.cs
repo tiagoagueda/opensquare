@@ -48,7 +48,7 @@ namespace OpenSquare.Commands
         /// <summary>The piece's ends on the map, metres.</summary>
         public float AX, AZ, DX, DZ;
 
-        /// <summary>The OSM highway tag, "railway: kind" for a railway, or "?".</summary>
+        /// <summary>The OSM highway tag, "railway: kind" for a railway, "tram track" for a tram way off the street, or "?".</summary>
         public string What;
 
         public bool Bridge, Tunnel;
@@ -242,7 +242,7 @@ namespace OpenSquare.Commands
                     RoadNetworkEditor.TakeThroughLandmark();   // forgets the last piece's (#1212)
                     phase = ImportPhases.Start();
                     if (profile != mapped.Profile) Slowed++;
-                    int created = mapped.Profile?.Rail != null
+                    int created = mapped.Profile?.Rail != null && !OsmStreetSections.IsTramTrack(mapped.Profile) // tram track curves as streets do (#1327)
                         ? RoadNetworkEditor.WithImportRailCurve(RailLeastRadius(mapped.Profile.Rail), mapped.Turnout,
                             () => BuildPiece(entityManager, piece, pieceSection, edgeHeights))
                         : RoadNetworkEditor.WithImportCurve(radii[index], ImportCurves.IsRamp(mapped.Profile?.Highway),
@@ -647,7 +647,7 @@ namespace OpenSquare.Commands
             AZ = piece.A.Y,
             DX = piece.D.X,
             DZ = piece.D.Y,
-            What = piece.Profile?.Rail != null ? "railway: " + piece.Profile.Rail.Kind : piece.Profile?.Highway ?? "?",
+            What = OsmStreetSections.IsTramTrack(piece.Profile) ? "tram track" : piece.Profile?.Rail != null ? "railway: " + piece.Profile.Rail.Kind : piece.Profile?.Highway ?? "?",
             Bridge = piece.Bridge,
             Tunnel = piece.Tunnel,
             Length = piece.EndAlong - piece.StartAlong,

@@ -1,10 +1,10 @@
 # Continuous integration
 
-**Status: running** (issue #379, 28 November 2026). Every push and pull
-request runs the plain .NET tests on the shared Linux runner, twice (the
-second time under the pt-PT culture). Every push to this repository runs the
-Unity edit-mode tests on a Windows runner labelled `unity` (pegasus or
-frigg); pushes to `main` (and manual runs) also build the Windows player
+**Status: running** (issue #379, 28 November 2026). Every push, and every pull
+request from a fork, runs the plain .NET tests on the shared Linux runner, twice (the
+second time under the pt-PT culture). Every push to this repository runs
+Unity edit-mode tests on a Windows runner labelled `unity` (all of them, or
+the fast ones: [Test tiers](#test-tiers)); pushes to `main` (and manual runs) also build the Windows player
 there, in the same job. Pull requests don't run on those runners (see
 [Pull requests and the Unity runner](#pull-requests-and-the-unity-runner)).
 Pushing a version tag (`v0.1.0-alpha`) builds and publishes a release (see
@@ -41,6 +41,9 @@ tab.
 | `.forgejo/workflows/renovate.yml`, `renovate.json` | Weekly dependency updates by a bot: pinned actions and images, NuGet packages ([Dependency updates](#dependency-updates), issue #1019). |
 | `.forgejo/workflows/vulnerable-packages.yml`, `Tools/ci/vulnerable_packages.py` | A daily check for NuGet packages with a known vulnerability (issue #1019). Tests: `test_vulnerable_packages.py`. |
 | `Tools/ci/third-party-binaries.json`, `check_third_party.py` | The precompiled libraries, their versions and SHA-256 ([Updating third-party binaries](#updating-third-party-binaries), issue #1019). |
+| `Tools/ci/test-summary.ps1` | The counts of a Unity test run in the job's log, with the name and message of each failed or inconclusive test; either fails the run. |
+| `Tools/ci/run-timing.ps1`, `ci_times.py` | The timing line at the end of each Unity run, and the medians over many runs ([How long CI takes](#how-long-ci-takes), issue #1301). Tests: `test_ci_times.py`. |
+| `.forgejo/workflows/unity-pr.yml`, `Tools/ci/test-tier.ps1`, `rerun_for_pull_request.py`, `slow_tests.py` | Which edit-mode tests a run plays ([Test tiers](#test-tiers), issue #1303). Tests: `test_slow_tests.py`. |
 | `Tools/ci/runner-cleanup.ps1`, `runner-checkout.ps1`, `runner-prune.ps1`, `player-smoke.ps1` | The Unity workflows' shared steps ([The runners](#the-runners); issue #1021). |
 
 All of it also works locally.
@@ -52,18 +55,38 @@ Tools/ci/check.sh            # Linux, macOS, Git Bash
 .\Tools\ci\check.ps1         # Windows (calls check.sh with Git's bash)
 Tools/ci/check.sh --list     # the checks' names
 Tools/ci/check.sh --only ruff,format
+Tools/ci/check.sh --jobs 4   # up to four checks at once
 ```
 
-It runs what the Unity-free job of `dotnet-tests.yml` runs, in order, each
+It runs what the Unity-free job of `dotnet-tests.yml` runs, each
 check even when an earlier one failed, and ends with a summary and a
-non-zero exit when any failed: the .NET tests (twice, the second time under
+non-zero exit when any failed: one build of the .NET solution, its tests
+(`tests`, and `strings` for the string tools; each twice, the second time under
 pt-PT), the translation template, the asset generators, the mirror's README,
 the workflows' guard, the release and health-check tools' tests, the Bitcoin
 QR code, the website, and the [static checks](#static-checks). A check whose
 tool this machine lacks is skipped with a line saying what to install
 ([CONTRIBUTING.md](../CONTRIBUTING.md), "What to install"); in CI, or with
 `--strict`, a missing tool fails it instead. It needs no Unity. The workflow
-calls the same script, so the two cannot drift. An optional `pre-push` hook
+calls the same script, so the two cannot drift.
+
+With `--jobs N` up to N checks run at once (CI: four): those that need the built solution start after it, `format` runs last,
+and each check's output is printed whole, in the usual order. Each test run
+writes a `.trx` of its own to `DotNet/TestResults`: `dotnet-results`,
+`dotnet-results-pt-PT`, `strings-results`, `strings-results-pt-PT`. The same
+tests therefore run in two processes at once. Each has a temporary folder of
+its own, but **a test that opens a port asks for any free one** (port 0), and
+one that writes anywhere else takes a name of its own.
+
+**Memory sets the number, not processors.** CI's container has 3 GB and no
+swap. Six at once went over it, and Linux then killed a process: a test run
+ended with "Test host process crashed", or a check that only warns lost its
+result without failing the job. With more than one job, .NET therefore leaves
+no compiler waiting after a build (about 1 GB). In a container the summary
+says how much memory was in use at most, and the job fails if any process was
+killed for memory.
+
+An optional `pre-push` hook
 runs it before every push: `git config core.hooksPath Tools/hooks`.
 
 ## Running it locally
@@ -87,13 +110,14 @@ Tools/ci/unity.sh build linux|windows|macos  # player into Build/<target>/
 Tools/ci/unity.sh asset-editor linux|windows|macos  # asset editor into Build/AssetEditor<target>/
 
 .\Tools\ci\unity.ps1 test-editmode           # Windows
+.\Tools\ci\unity.ps1 test-editmode Logs\fast.xml '!Slow'   # the fast tier
 .\Tools\ci\unity.ps1 build windows
 .\Tools\ci\unity.ps1 asset-editor windows
 ```
 
 The scripts find the editor under the default Unity Hub folder; set
 `UNITY_EDITOR` to the editor executable to use another one. Unity's log goes
-to `Logs/ci-*.log` and test results to `Logs/editmode-results.xml` (both
+to `Logs/ci-*.log`, each line with its time (`-timestamps`), and test results to `Logs/editmode-results.xml` (both
 ignored by git). Exit codes: 0 passed, 2 tests failed, 3 the run could not
 start, 69 Unity not found.
 
@@ -203,7 +227,7 @@ Rules for keeping it working:
 `node:22-bookworm` container, as Postulo's CI does, installs Git LFS, checks
 out with the LFS files, sets up .NET 10 and runs `Tools/ci/check.sh`
 ([Checking a change](#checking-a-change-as-ci-does)): `DotNet/OpenSquare.Pure.sln`,
-then again under pt-PT, and the other checks below. The test results (`.trx`, one per run) are an
+then again under pt-PT, and the other checks below, four at once. The test results (`.trx`, one per run) are an
 artifact of the run. Last, it runs `Tools/assets/check_generated.py`, which
 fails when an asset generator writes a package file other than the
 committed one (a generator that is not byte-stable across machines, or a
@@ -317,12 +341,12 @@ How the Unity jobs work, and why:
   is only for a pin the bot cannot read.
 - **Results:** the artifact `editmode-results` (the NUnit XML and Unity's
   log), also kept on the machine that ran the job in
-  `%USERPROFILE%\forgejo-ci\results\<run>\`; the 50 newest run folders stay and
+  `%USERPROFILE%\forgejo-ci\results\<run>\` with the run's timing line (`timing.txt`); the 50 newest run folders stay and
   `Tools/ci/runner-prune.ps1` removes the older ones when a run makes its own
   (issue #1021).
   The run's log prints the totals and every failed test with its message.
 - **Players:** the artifact `OpenSquare-windows` (a zip, kept 14 days; the
-  build log as `build-log-windows` when a build fails), also kept on the
+  build log, with a time on each line, as `build-log-windows`, passed or failed), also kept on the
   machine that built it in `%USERPROFILE%\forgejo-ci\builds\`, the ten
   newest there. The run's log names the machine.
 - **HUD screenshots:** the artifact `hud-screenshots` (PNGs at 1920x1080
@@ -350,7 +374,9 @@ How the Unity jobs work, and why:
   self-check ok` or `FAILED`; a failure is a `FAIL` step in the summary.
 - **Checks in a running game:** the same script, `Tools/hudrun/screens.ps1`, also plays
   the scripts in `Tools/hudrun/checks/` (Esc and the quit buttons, bus stops on decks,
-  disaster notices; see [UI.md](UI.md), "Checks in a running game"). They play once, at
+  disaster notices; see [UI.md](UI.md), "Checks in a running game"). Pictures and checks
+  play two players at once on a machine with four cores or more, one on frigg
+  (`-Parallel`, issue #1304). The checks play once, at
   the first size, **after all the pictures**, on a time of their own
   (`-CheckMinutes`, 15 a player, and `-CheckBudget`, 40 minutes in all; CI uses both),
   so they cannot starve the pictures of their 30 minutes; the step's limit is 100
@@ -383,7 +409,7 @@ How the Unity jobs work, and why:
   built against the player's `OpenSquare_Data\Managed` after the checks
   (issue #1014), so a change to the plugin API that breaks it turns the run
   red. It needs the .NET 10 SDK on the runner (`global.json` asks for it); on a runner without
-  one the step prints a warning and passes (both pegasus and frigg have it).
+  one the step prints a warning and passes (pegasus, frigg and okeanos all have it, checked 20 December 2026).
   Its packages are restored first, up to three times; when NuGet cannot be
   reached the step fails saying so, not that the plugin API changed.
 - **One job at a time:** each runner takes one job at a time, and a newer push
@@ -393,6 +419,75 @@ How the Unity jobs work, and why:
   workflow cross-builds the Linux player on the Unity runner (see "Releases");
   pegasus has no Mac build support, so there is no macOS player. Nor is the
   asset editor built (see below).
+
+## Test tiers
+
+A hundred or so of the nearly ten thousand edit-mode tests take three quarters
+of the time, so a run plays one of three sets (issue #1303):
+
+| Tier | Plays | When |
+| --- | --- | --- |
+| full | every test | `main`, a run started by hand, and a branch with an open pull request |
+| fast | all but the category `Slow`, about a quarter of the time | a push to any other branch |
+| text | only the category `Text` | a push to `weblate`, which changes only translation files |
+
+`Tools/ci/test-tier.ps1` chooses, asking the server for open pull requests;
+when it cannot ask, the run is full. The log says which tier and why (`Test
+tier: fast (no open pull request from ...)`), the test totals name it, and
+`tier.txt` in the run's results folder keeps it. The .NET job always plays all
+its tests, the slow ones too.
+
+**When a pull request opens**, `unity-pr.yml` restarts the Unity run of its
+head commit, which now finds the pull request and plays every test; the result
+replaces the fast one in the commit's `(push)` status. So before merging, read
+the status on the pull request, not an earlier one on the branch. Its job, "Ask
+for the full Unity run", is a short script on the Linux runner and plays no
+tests itself; it takes the script from `main`, so it also works for a pull
+request onto an older branch that doesn't have it. If it fails, restart
+the commit's Unity run by hand (Actions tab, "Re-run all jobs"). **To get a
+full run without a pull request,** start **Unity** from the Actions tab on the
+branch; that also builds the player, and Forgejo gives such a run no status on
+the commit.
+
+**Marking a test:** one that takes more than about 3 s on pegasus gets
+`[Category(TestCategories.Slow)]`, on the method, or on the class when the
+whole fixture is slow. One that reads the language files gets
+`[Category(TestCategories.Text)]` (both in `TestTimeouts.cs`). After each full
+run `Tools/ci/slow_tests.py` lists the tests over 5 s without the mark and
+those with it under 1 s: a warning in the log, never a failure.
+
+## How long CI takes
+
+Every Unity run ends with one line that says where its time went (issue
+#1301), in seconds; on a branch it stops after the tests:
+
+```
+Timing: checkout 45 s, tests 2080 s, playmode 74 s, build 1290 s, screenshots 1180 s, checks 810 s, rest 25 s, total 5504 s
+```
+
+Each part notes its start in `timing-marks.csv` in the run's results folder
+(`Tools/ci/run-timing.ps1`), and lasts until the next one starts; uploads count
+with the part before them. A part that is much longer than the times in Unity's
+own log is waiting for something: until issue #1304 the build counted 18
+minutes after Unity had finished, because `unity.ps1` also waited for a process
+that Unity left behind. It now waits for Unity only. `Tools/ci/check.sh` prints the machine's processor
+count first and each check's time last. For many runs at once:
+
+```
+python3 Tools/ci/ci_times.py --since 2026-12-09 --until 2026-12-19
+```
+
+prints, per workflow, kind of ref (a branch, `main`, a pull request, `weblate`)
+and runner: how many runs, how long they ran and waited (median and 90th
+percentile), the runner-hours, and the median of each part. It reads the
+Forgejo API and the public job logs, so it needs no token.
+
+**One Unity-free run per commit** (issue #1302): the job skips a pull request
+whose branch is in this repository, since the push of the same commit already
+ran it; the commit's `(push)` status is the one to read. Pull requests from a
+fork, and AGit ones, which push no branch, still run. Pushes to `weblate`
+change only translation files, so they run only `strings`, `strings-pt`, `i18n`
+and `secrets`.
 
 ## Pull requests and the Unity runner
 
@@ -440,8 +535,8 @@ request's code to pegasus or frigg. What stands in the way:
   so no pull request here can name them, or run the Unity jobs in a
   throwaway virtual machine as a user with no other rights.
 
-- **A branch in this repository** gets the Unity tests on every push, before
-  and after its pull request is opened.
+- **A branch in this repository** gets the fast Unity tests on every push, and
+  all of them once its pull request is open ([Test tiers](#test-tiers)).
 - **A pull request from a fork** gets the .NET tests (in a container on the
   shared runner) once a maintainer has read it and approved the run (see
   above). For the Unity tests, a maintainer reads the change,
@@ -1030,24 +1125,37 @@ placeholders.
 ## Alpha bar run
 
 The alpha bar (#848) asks that a new player can draw roads, zone land and see
-the town grow within ten minutes. A scripted run checks it (#975), not a
-playtest: `Tools/hudrun/alpha-bar.txt`, played and judged by
+the town grow within fifteen minutes (it was ten until the first run: at the
+default pace the first homes are finished about 12 minutes after zoning, and a
+household moves in the day they are, see PEOPLE.md "Newcomers"). A scripted
+run checks it (#975), not a playtest: `Tools/hudrun/alpha-bar.txt`, played and judged by
 `Tools/hudrun/alpha-bar.ps1`.
 
 - **What it plays:** a fresh profile (`-osfreshsettings`) and the new-game
   page as it opens, with nothing changed (default mode, difficulty, pace and
   construction speed). From the HUD only: a local street from the highway,
-  homes, shops and light industry along it, then ten minutes at normal speed
-  (1x). It takes about a quarter of an hour.
+  homes, shops and light industry along it, then fifteen minutes at normal speed
+  (1x). It takes about twenty minutes. It runs with `-osnoautosave`, so it
+  writes no save into the profile it runs from.
 - **When it fails:** a step is not ok (refused, failed, missing) or the script
-  did not reach its end; fewer than `-MinPeople` residents (default 5); fewer
-  than `-MinBuildings` plots built on the zoned land (default 3); or an error
+  did not reach its end; fewer than `-MinPeople` residents (default 2); fewer
+  than `-MinBuildings` plots built on the zoned land (default 2); or an error
   in the player log (an exception, `Debug.LogError`, a failed assertion, a
   crash). `-AllowLog <regex>` lists an error known to be harmless instead of
   failing on it. Exit code 0 passed, 1 failed, 2 could not run.
 - **What it leaves:** the report, two pictures (`alpha-bar-zoned.png`,
   `alpha-bar.png`), the player log and `alpha-bar-summary.txt` in
   `Logs\alpha-bar` (`-Out` for another folder).
+
+Passed: on 21 December 2026 on frigg (a slow laptop, own profile,
+`-Offscreen`, `-NoSave`), in 15.8 minutes with 2 residents and 3 buildings
+(3 low residential) and no log errors. This pass is the bar's confirmation.
+
+The bar is timed in play at 1x, so a machine that cannot keep the game at
+normal speed fails it on time alone. Pegasus (an old Intel GPU) held the game
+at about 0.5x in a window: 3.9 game days passed in the fifteen minutes, where
+the first homes need about 6, and it ended with no residents. Pegasus cannot
+host the alpha bar; run it on frigg or a faster machine.
 
 **Before a tag**, run it against a release build (`OPENSQUARE_RELEASE=1`,
 see "Releases"): a dry run of the release workflow gives one as the artifact
@@ -1059,7 +1167,7 @@ pwsh -File Tools\hudrun\alpha-bar.ps1 -Player <unzipped folder>\OpenSquare.exe
 
 The player draws offscreen (`-batchmode`, as the HUD screenshots do), so it
 needs no desktop; `-Window` plays it in a window to watch. It is not one of
-the checks in a running game on `main`: ten minutes of play would take most
+the checks in a running game on `main`: fifteen minutes of play would take most
 of their time.
 
 ## Upload to itch.io

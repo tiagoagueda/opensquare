@@ -31,6 +31,7 @@ namespace OpenSquare.UI.Economy
             ForecastMonth m = forecast.Months[forecast.RunsOut];
             string text = world.Budget.BalanceCents < 0
                 ? Translations.T("The money has run out")
+                // TRANSLATORS: A text in the economy panels. {0} is the month and year
                 : Translations.T("Money runs out in {0}", MonthAndYear(m.Year, m.Month));
             m_Body.Add(Line(new Icon(IconKind.Warning),
                 Translations.T("As things stand now. The next twelve months are at the bottom of this panel."),
@@ -46,20 +47,27 @@ namespace OpenSquare.UI.Economy
                 return;
             }
 
+            // TRANSLATORS: A text in the economy panels. {0} is a percentage
             string growth = Translations.T("Last month's taxes and fees at today's rates; the city grows {0} a month, as its jobs did lately. Building, new loans, grants, sales and disasters are left out.",
                 Percent(forecast.GrowthBpPerMonth));
             string runsOut = forecast.RunsOut < 0
                 ? Translations.T("The money lasts the twelve months")
+                // TRANSLATORS: A text in the economy panels. {0} is the month and year
                 : Translations.T("Money runs out in {0}", MonthAndYear(forecast.Months[forecast.RunsOut].Year, forecast.Months[forecast.RunsOut].Month));
             m_Body.Add(Line(new Icon(forecast.RunsOut < 0 ? IconKind.Money : IconKind.Warning), growth,
                 Cell(runsOut, "os-econ-strong", forecast.RunsOut < 0 ? "os-econ-good" : "os-econ-bad")));
 
             foreach (ForecastMonth m in forecast.Months)
             {
+                // TRANSLATORS: A text in the economy panels. {0} is an amount of money
                 string tip = MonthAndYear(m.Year, m.Month) + "\n" + Translations.T("Income: {0}", Money(m.IncomeCents))
+                    // TRANSLATORS: A text in the economy panels. {0} is an amount of money
                     + "\n" + Translations.T("Upkeep: {0}", Money(m.UpkeepCents))
+                    // TRANSLATORS: A text in the economy panels. {0} is an amount of money
                     + "\n" + Translations.T("Loans: {0}", Money(m.LoanCents))
+                    // TRANSLATORS: A text in the economy panels. {0} is an amount of money
                     + "\n" + Translations.T("Other spending: {0}", Money(m.OtherCents));
+                // TRANSLATORS: A text in the economy panels. {0} is an amount of money
                 if (m.OverdraftCents > 0) tip += "\n" + Translations.T("Overdraft interest: {0}", Money(m.OverdraftCents));
                 m_Body.Add(Line(new Icon(IconKind.Calendar), tip,
                     Cell(MonthAndYear(m.Year, m.Month)),
@@ -90,13 +98,16 @@ namespace OpenSquare.UI.Economy
             var top = Ui.Box("os-row", "os-wrap");
             top.Add(Stat(IconKind.Income, Money(exports), "Exports: what outside buyers paid, hotel guests' rooms included"));
             top.Add(Stat(IconKind.Expense, Money(imports), "Imports: goods bought outside, household shopping outside and outside hauliers included"));
+            // TRANSLATORS: "Trade balance": A row in a panel in the economy panels, beside the money icon. Short text: keep the translation short too
             top.Add(Stat(IconKind.Money, Signed(exports - imports), "Trade balance", exports < imports ? "os-econ-bad" : "os-econ-good"));
             m_Body.Add(top);
 
             foreach (TradeLine l in lines)
             {
                 GoodDef g = world.Catalog.Goods[l.Good];
+                // TRANSLATORS: A text in the economy panels. {0} is an amount of money; {1} is the unit; {2} is an amount of money
                 string tip = Translations.T(g.Name) + "\n" + Translations.T("Exported: {0} {1}, {2}", DisplayUnits.Money(l.ExportedMu / 1000.0), g.Unit, Money(l.ExportCents))
+                    // TRANSLATORS: A text in the economy panels. {0} is an amount of money; {1} is the unit; {2} is an amount of money
                     + "\n" + Translations.T("Imported: {0} {1}, {2}", DisplayUnits.Money(l.ImportedMu / 1000.0), g.Unit, Money(l.ImportCents));
                 VisualElement row = Line(new Icon(g.Icon), tip,
                     Cell("↑" + Money(l.ExportCents), "os-econ-good"),
@@ -143,6 +154,7 @@ namespace OpenSquare.UI.Economy
             {
                 int jobs = group.Sum(c => c.Workers);
                 VisualElement row = Line(new Icon(IconKind.Warning),
+                    // TRANSLATORS: A text in the economy panels, beside the warning icon. {0} is the count
                     ReasonHelp(group.Key) + "\n" + Translations.N(jobs, "{0} job lost", "{0} jobs lost"),
                     Cell(group.Count().ToString("#,0", Inv), "os-econ-strong"),
                     Cell(ReasonText(group.Key), "os-econ-right"));
@@ -158,14 +170,19 @@ namespace OpenSquare.UI.Economy
                 string when = MonthAndYear(1970 + c.Month / 12, c.Month % 12 + 1);
                 FirmAccounts a = c.LastMonth;
                 string tip = name + ", " + when + "\n" + ReasonText(c.Reason)
+                    // TRANSLATORS: A text in the economy panels. {0} is an amount of money
                     + "\n" + Translations.T("Last month: sales {0}", Money(a.Revenue))
+                    // TRANSLATORS: A text in the economy panels. {0} is an amount of money; {1} is an amount of money; {2} is an amount of money
                     + "\n" + Translations.T("Wages {0}, rent {1}, taxes {2}", Money(a.Wages), Money(a.Rent), Money(a.Taxes))
+                    // TRANSLATORS: A text in the economy panels. {0} is an amount of money; {1} is an amount of money
                     + "\n" + Translations.T("Supplies {0}, freight {1}", Money(a.Inputs), Money(a.Freight))
+                    // TRANSLATORS: A text in the economy panels. {0} is an amount of money
                     + "\n" + Translations.T("Cash when it closed: {0}", Money(c.CashCents));
                 var point = new float3(c.Position.X, 0f, c.Position.Z);
                 VisualElement row = Line(new Icon(IconKind.Building), tip,
                     Cell(name, "os-econ-right"),
                     Cell(when, "os-dim"),
+                    // TRANSLATORS: "Go to": A text in the economy panels, beside the building icon. Short text: keep the translation short too
                     Small(IconKind.Focus, "Go to", () => UnityEngine.Object.FindAnyObjectByType<RtsCameraController>()?.JumpTo(point)));
                 row.name = "closure-" + c.FirmId;
                 m_Body.Add(row);

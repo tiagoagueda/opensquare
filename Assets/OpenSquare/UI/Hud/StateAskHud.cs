@@ -67,6 +67,7 @@ namespace OpenSquare.UI
                 button.tooltip = r != null ? Translations.T(PoliticsWorld.LobbyStatus(r))
                     : line ? Translations.T("Ask the state to run this line: it buys the trains, pays to run them and keeps the fares.") : null;
                 share.SetShown(!pending && !draft.CityPaysAll && !line);   // the city pays all of a woodland permit's fee (M13 wave 3); the state all of a line
+                // TRANSLATORS: A label in the state ask hud. {0} is the share bp
                 shareText.text = Translations.T("{0} %", StateAsks.ShareBp / 100);
                 share.tooltip = Translations.T("The share of the cost the city offers to pay: the more, the likelier the state agrees. The city pays it if the state does. Click for another.");
                 if (sent == draft && r != null)

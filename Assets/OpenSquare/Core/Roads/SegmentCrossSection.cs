@@ -36,8 +36,15 @@ namespace OpenSquare.Core.Roads
         /// <summary>The left kerb's layout when <see cref="KerbPerSide"/>; default otherwise.</summary>
         public OpenSquare.Core.Transport.KerbParking LeftKerb;
 
-        /// <summary>Gauge of its tram track, millimetres; 0 for standard gauge (saved by the core.junctions section).</summary>
-        public ushort TrackGaugeMm;
+        // Packed (TrackGauges.Pack), so a component that starts as zeros has no gauge, not a central guide rail.
+        ushort m_TrackGauge;
+
+        /// <summary>Gauge of its track, millimetres, 0 for a central guide rail, <see cref="Rail.TrackGauges.Unset"/> for a road with no track (#1307; saved by the core.junctions section).</summary>
+        public int TrackGaugeMm
+        {
+            readonly get => Rail.TrackGauges.Unpack(m_TrackGauge);
+            set => m_TrackGauge = Rail.TrackGauges.Pack(value);
+        }
 
         /// <summary>Noise walls along its edges and their height in metres, 0 for the default (saved by the core.junctions section).</summary>
         public NoiseWallSides NoiseWalls;
@@ -51,6 +58,12 @@ namespace OpenSquare.Core.Roads
 
         /// <summary>A fourth rail between the running rails of its third-rail track (issue #1150; saved by the core.junctions section, version 11).</summary>
         public bool ReturnRail;
+
+        /// <summary>
+        /// Its third-rail track's conductor rail side and contact as the player chose them (issue #1177,
+        /// <see cref="CrossSection.ThirdRailSideChoice"/>; saved by the core.junctions section, version 15): 0 for the kind's rule.
+        /// </summary>
+        public byte ThirdRailSide, ThirdRailContact;
 
         /// <summary>A slip road, an OSM <c>*_link</c> way (issue #1244, <see cref="CrossSection.Link"/>; saved by the core.junctions section, version 13).</summary>
         public bool Link;
@@ -97,6 +110,8 @@ namespace OpenSquare.Core.Roads
                 Lamps = info.Lamps,
                 CentreLine = info.CentreLine,
                 ReturnRail = info.ReturnRail,
+                ThirdRailSideChoice = info.ThirdRailSide, // #1177
+                ThirdRailContactChoice = info.ThirdRailContact,
                 Link = info.Link,
             };
 
@@ -165,12 +180,14 @@ namespace OpenSquare.Core.Roads
                 Kerb = section.Kerb,
                 KerbPerSide = section.KerbPerSide,
                 LeftKerb = section.KerbPerSide ? section.LeftKerb : default,
-                TrackGaugeMm = (ushort)System.Math.Max(0, System.Math.Min(ushort.MaxValue, section.TrackGaugeMm)),
+                TrackGaugeMm = section.TrackGaugeMm,
                 NoiseWalls = section.NoiseWalls,
                 NoiseWallHeight = section.NoiseWalls == NoiseWallSides.None ? 0f : section.NoiseWallHeight,
                 Lamps = section.Lamps,
                 CentreLine = section.CentreLine,
                 ReturnRail = section.HasReturnRail,
+                ThirdRailSide = (section.Overhead & OverheadWires.ThirdRail) != 0 ? section.ThirdRailSideChoice : (byte)0, // #1177
+                ThirdRailContact = (section.Overhead & OverheadWires.ThirdRail) != 0 ? section.ThirdRailContactChoice : (byte)0,
                 Link = section.Link,
             };
 

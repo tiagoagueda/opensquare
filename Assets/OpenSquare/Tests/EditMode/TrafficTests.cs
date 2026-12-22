@@ -486,6 +486,7 @@ namespace OpenSquare.Tests
         [TestCase(DetailMode.Everything)]
         [TestCase(DetailMode.Nothing)]
         [TestCase(DetailMode.Area)]
+        [Category(TestCategories.Slow)]
         public void BusyGridIsSafeAndEveryTripEnds(DetailMode detail)
         {
             TrafficSim sim = BusyGrid(detail, new float4(-50, -50, 120, 120), 7);
@@ -520,6 +521,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void MovingTheDetailAreaKeepsEveryAgent()
         {
             TrafficSim sim = BusyGrid(DetailMode.Nothing, default, 3);

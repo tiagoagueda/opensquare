@@ -114,6 +114,8 @@ namespace OpenSquare.Simulation.Services
             using NativeArray<Building> buildings = query.ToComponentDataArray<Building>(Allocator.Temp);
             using NativeArray<PersistentId> ids = query.ToComponentDataArray<PersistentId>(Allocator.Temp);
             if (entities.Length == 0) return;
+            // The no-fires cheat (issue #894): nothing catches fire by itself.
+            if (Core.Setup.GameSetup.Current?.Has(Core.Setup.Cheats.NoFires) ?? false) return;
             var order = new List<int>(entities.Length);
             for (int i = 0; i < entities.Length; i++) order.Add(i);
             order.Sort((a, c) => ids[a].Value.CompareTo(ids[c].Value));

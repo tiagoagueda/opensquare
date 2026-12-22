@@ -6,6 +6,8 @@ countries = ["US"]
 units = "imperial"
 culture = "us"                  # core.names/names/united-states.toml
 buildings = "NorthAmerica"      # the building tradition generated buildings are drawn in
+region = "north-america"        # the world region (#962): its assets grow and are offered here
+traffic = "right"               # the side new games on US maps keep to (#962)
 packages = ["core.europe-signs", "core.vehicles-united-states", "core.names"]
 
 [signs]
@@ -13,6 +15,12 @@ id = "us"
 model_prefix = "core.europe-signs/speed-limit-mph-"
 limits = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80]
 lane_signs = false
+
+# Lineside speed boards on railway track (#1002): the plain board's figures, in miles an hour.
+[rail_boards]
+id = "us-rail"
+model_prefix = "core.europe-signs/rail-speed-mph-"
+limits = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125]
 
 [markings]
 centre_colour = "yellow"

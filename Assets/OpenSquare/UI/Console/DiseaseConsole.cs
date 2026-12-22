@@ -51,6 +51,7 @@ namespace OpenSquare.UI
                 int level = System.Array.IndexOf(Responses, args[1].ToLowerInvariant());
                 if (level < 0) return Usage;
                 CommandQueue.Enqueue(new SetEpidemicResponseCommand((EpidemicResponse)level));
+                // TRANSLATORS: Console output in the disease console. {0} is the response name
                 return Translations.T("Epidemic response from tomorrow: {0}.", ResponseName((EpidemicResponse)level));
             }
 
@@ -68,11 +69,13 @@ namespace OpenSquare.UI
             if (verb == "seed" && args.Length >= 4)
             {
                 Pathogen pathogen = epidemics.Find(args[1]);
+                // TRANSLATORS: Console output in the disease console. {0} is the args
                 if (pathogen == null) return Translations.T("No such disease: {0}.", args[1]);
                 if (!float.TryParse(args[2], NumberStyles.Float, Inv, out float x) || !float.TryParse(args[3], NumberStyles.Float, Inv, out float z)) return Usage;
                 int people = 10;
                 if (args.Length > 4 && !int.TryParse(args[4], NumberStyles.Integer, Inv, out people)) return Usage;
                 CommandQueue.Enqueue(new SeedOutbreakCommand(pathogen.Id, new float2(x, z), people));
+                // TRANSLATORS: Console output in the disease console. {0} is the people; {1} is the t
                 return Translations.T("{0} cases of {1} brought in.", people, Translations.T(pathogen.Name));
             }
 
@@ -84,20 +87,28 @@ namespace OpenSquare.UI
             var text = new StringBuilder();
             foreach (Pathogen p in e.Pathogens)
             {
+                // TRANSLATORS: Console output in the disease console. {0} is the t; {1} is a number; {2} is a number
                 text.Append(Translations.T("{0}: {1} infected, {2} immune.", Translations.T(p.Name),
                     DisplayUnits.Number(e.Infected(p.Id)), DisplayUnits.Number(e.Immune(p.Id)))).Append('\n');
             }
 
             DiseaseStats m = e.Month;
+            // TRANSLATORS: Console output in the disease console. {0} is a number; {1} is the cases; {2} is the peak ill; {3} is the work absences; {4} is the school absences; {5} is the critical; {6} is the admitted; {7} is the deaths
             text.Append(Translations.T("This month: {0} infections, {1} fell ill (at most {2} on one day), {3} days off work, {4} off school, {5} ambulances, {6} admitted, {7} deaths.",
                 DisplayUnits.Number(m.Infections), m.Cases, m.PeakIll, m.WorkAbsences, m.SchoolAbsences, m.Critical, m.Admitted, m.Deaths)).Append('\n');
+            // TRANSLATORS: Console output in the disease console. {0} is the inpatients; {1} is the campaign
             text.Append(Translations.T("In hospital with disease: {0}. Flu vaccination campaign: {1}.", e.Inpatients,
+                // TRANSLATORS: "on": Console output in the disease console. Short text: keep the translation short too | "off": Console output in the disease console. Short text: keep the translation short too
                 e.Campaign ? Translations.T("on") : Translations.T("off")));
+            // TRANSLATORS: Console output in the disease console. {0} is the response name
             text.Append('\n').Append(Translations.T("Epidemic response: {0}.", ResponseName(e.Response)));
             foreach (Epidemic ep in e.Outbreaks.All)
             {
+                // TRANSLATORS: Console output in the disease console. Short text: keep the translation short too
                 string phase = ep.Phase == EpidemicPhase.Reported ? Translations.T("reported abroad")
+                    // TRANSLATORS: Console output in the disease console. Short text: keep the translation short too
                     : ep.Phase == EpidemicPhase.Spreading ? Translations.T("in the city") : Translations.T("over");
+                // TRANSLATORS: Console output in the disease console. {0} is the number; {1} is the t; {2} is the severity; {3} is the phase; {4} is the cases; {5} is the peak ill; {6} is the deaths
                 text.Append('\n').Append(Translations.T("Epidemic {0}: {1}, severity {2}, {3}; {4} fell ill (at most {5} on one day), {6} died.",
                     ep.Number, Translations.T(ep.Name), ep.Severity, phase, ep.Totals.Cases, ep.Totals.PeakIll, ep.Totals.Deaths));
             }
@@ -110,8 +121,11 @@ namespace OpenSquare.UI
             switch (r)
             {
                 case EpidemicResponse.Advice: return Translations.T("public health advice");
+                // TRANSLATORS: Console output in the disease console. Short text: keep the translation short too
                 case EpidemicResponse.SchoolsClosed: return Translations.T("schools shut");
+                // TRANSLATORS: Console output in the disease console. Short text: keep the translation short too
                 case EpidemicResponse.Lockdown: return Translations.T("lockdown");
+                // TRANSLATORS: Console output in the disease console. Short text: keep the translation short too
                 default: return Translations.T("none");
             }
         }

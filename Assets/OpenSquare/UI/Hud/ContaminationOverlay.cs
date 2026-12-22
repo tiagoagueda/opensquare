@@ -41,6 +41,7 @@ namespace OpenSquare.UI
         {
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A text in the contamination overlay, beside the pollution icon. Short text: keep the translation short too
                 Id = "contamination", Name = "Ground contamination", Icon = IconKind.Pollution,
                 IsShown = () => Shown,
                 Show = Show,
@@ -49,6 +50,7 @@ namespace OpenSquare.UI
             s_Ramp ??= GroundContamination.Ramp();
             if (s_Legend == null)
             {
+                // TRANSLATORS: A map lens title in the contamination overlay, beside the pollution icon. Short text: keep the translation short too
                 s_Legend = new MapLegend(IconKind.Pollution, "Ground contamination", () => Show(false), lens: "contamination");
                 s_Legend.SetEntries(Entries());
                 s_Legend.Root.schedule.Execute(Refresh).Every(250);
@@ -115,6 +117,7 @@ namespace OpenSquare.UI
             yield return new MapLegend.Entry
             {
                 Colour = UiColours.Clear,
+                // TRANSLATORS: A map lens title in the contamination overlay. {0} is a length
                 Name = Translations.T("Clean up where the camera looks ({0} around)", DisplayUnits.Length(CleanUpRadius)),
                 IsPicked = () => false,
                 Pick = CleanUpHere,
@@ -122,6 +125,7 @@ namespace OpenSquare.UI
         }
 
         static string Label(float value) =>
+            // TRANSLATORS: A label in the contamination overlay. {0} is a number; {1} is the t
             Translations.T("{0} × the intervention value: {1}", DisplayUnits.Number(value / GroundContamination.Intervention, "0.0"),
                 Translations.T(GroundContamination.Label(GroundContamination.LevelOf(value))));
 
@@ -133,7 +137,9 @@ namespace OpenSquare.UI
             float here = layer.Sample(at.x, at.y);
             long cost = GroundContamination.Quote(layer, at.x, at.y, CleanUpRadius, out _, out int cells);
             string level = Translations.T(GroundContamination.Label(GroundContamination.LevelOf(here)));
+            // TRANSLATORS: A text in the contamination overlay. {0} is the level
             if (cells == 0) return Translations.T("Where the camera looks: {0}. Nothing to clean up.", level);
+            // TRANSLATORS: A text in the contamination overlay. {0} is the level; {1} is a length; {2} is an amount of money
             return Translations.T("Where the camera looks: {0}. Cleaning up {1} around costs {2}.", level, DisplayUnits.Length(CleanUpRadius),
                 DisplayUnits.Money(cost / 100.0));
         }

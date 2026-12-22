@@ -14,6 +14,7 @@ namespace OpenSquare.UI
         {
             HudRegistry.Register(new HudTool
             {
+                // TRANSLATORS: A text in the grid hud, beside the road icon. Short text: keep the translation short too
                 Id = "road.grid", Group = "Roads", Order = 0, Name = "Street grid", Icon = IconKind.Road, LucideIcon = "grid-3x3",
                 IsActive = () => road != null && road.CurrentMode == RoadTool.Mode.Grid,
                 Toggle = () => road.SetMode(road.CurrentMode == RoadTool.Mode.Grid ? RoadTool.Mode.None : RoadTool.Mode.Grid),

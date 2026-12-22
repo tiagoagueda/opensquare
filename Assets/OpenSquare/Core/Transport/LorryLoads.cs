@@ -36,5 +36,39 @@ namespace OpenSquare.Core.Transport
             if (payload <= 0 || massKg <= 0) return 0f;
             return Math.Min(1f, massKg / (float)payload);
         }
+
+        /// <summary>The part of a lorry's loading (or unloading), from its start (0) to its end (1), over which its crane lifts into work and, at the end, folds away again (#943).</summary>
+        public const float CraneEase = 0.08f;
+
+        /// <summary>
+        /// How far its crane is out while a timber lorry is loaded or unloaded, 0 folded to 1 working, at <paramref name="progress"/>
+        /// of the way through the handling (0 to 1): unfolds over the first <see cref="CraneEase"/>, works, folds again over the last.
+        /// A lorry not being handled (outside 0 to 1) has it folded.
+        /// </summary>
+        public static float CraneWork(float progress)
+        {
+            if (progress <= 0f || progress >= 1f) return 0f;
+            return Math.Min(1f, Math.Min(progress, 1f - progress) / CraneEase);
+        }
+
+        /// <summary>
+        /// How much of its load is on a timber lorry <paramref name="progress"/> of the way through loading it, 0 to 1 of what it is to carry
+        /// (<paramref name="unloading"/>: through unloading it, so the logs go): the crane lifts the logs on or off while it is out
+        /// (<see cref="CraneWork"/>), so none are on before it is, all are once it has folded.
+        /// </summary>
+        public static float Handled(float progress, bool unloading)
+        {
+            float p = Math.Max(0f, Math.Min(1f, (progress - CraneEase) / (1f - 2f * CraneEase)));
+            return unloading ? 1f - p : p;
+        }
+
+        /// <summary>How far through the handling it is at <paramref name="tick"/>, 0 to 1, of one that runs from tick <paramref name="from"/> to <paramref name="to"/>; below 0 before it starts and above 1 after it.</summary>
+        public static float Progress(ulong tick, ulong from, ulong to)
+        {
+            if (to <= from) return tick >= to ? 1.5f : -0.5f;
+            if (tick < from) return -0.5f;
+            if (tick >= to) return 1.5f;
+            return (tick - from) / (float)(to - from);
+        }
     }
 }

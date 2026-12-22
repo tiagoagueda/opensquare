@@ -95,6 +95,37 @@ namespace OpenSquare.Core.Roads.Osm
         public bool Tram;
 
         /// <summary>
+        /// On a one-way street with tram track: trams run against its traffic, on a track of their own, and (<see cref="TramWith"/>)
+        /// with it too. From the one-way tram ways along it (#1327); neither: one track, the traffic's way.
+        /// </summary>
+        public bool TramAgainst, TramWith;
+
+        /// <summary>
+        /// The gauge of the tram track in the street, millimetres (issue #1260): that of the tram way folded
+        /// into it, the commonest by length where several run along it; else the street's own <c>gauge</c> tag where
+        /// the street is tagged as having tram track (issue #1275). <see cref="TrackGauges.Unset"/> for none known: standard gauge.
+        /// On a tram way itself (<see cref="Rail"/>), the gauge its own tag gives, Unset where it has no such tag.
+        /// </summary>
+        public int TramGaugeMm = TrackGauges.Unset;
+
+        /// <summary>
+        /// The street's tram track has a central guide rail (#1261, <see cref="CentralRail"/>): the way
+        /// or a tram way folded into it is tagged so (<see cref="CentralRail.IsGuidedWay"/>). Built
+        /// with the tram option at the central rail's gauge.
+        /// </summary>
+        public bool TramCentralRail;
+
+        /// <summary>
+        /// A tram way's one direction (#1327): +1 along the way (<c>oneway=yes</c>, or
+        /// <c>railway:preferred_direction=forward</c>), -1 against it, 0 for both or unknown. It counts while the
+        /// way is a single track; folded into a double line, each track has its direction from the running side.
+        /// </summary>
+        public sbyte TrackDirection;
+
+        /// <summary>What a tram way's track lies in, from its <c>surface</c> tag (#1327); null where it has none the game knows.</summary>
+        public Surface? TrackSurface;
+
+        /// <summary>
         /// Metres to the right (looking along the way) from the OSM line to the
         /// middle of the street (issue #566, <c>placement</c>): the line is drawn
         /// along one lane's edge or middle rather than the carriageway's middle.
@@ -191,6 +222,9 @@ namespace OpenSquare.Core.Roads.Osm
             }
 
             if (Tram) text.Append(" +tram");
+            if (Tram && TrackGauges.IsSet(TramGaugeMm)) text.Append(' ').Append(TramGaugeMm).Append("mm");   // #1260
+            if (Tram && TramCentralRail) text.Append(" central-rail"); // #1261
+            if (Tram && TramAgainst) text.Append(TramWith ? " both-ways" : " against"); // #1327
             if (Link) text.Append(" link");
             if (Lit.HasValue) text.Append(" lit:").Append(Lit.Value);
             return text.ToString();
@@ -342,6 +376,8 @@ namespace OpenSquare.Core.Roads.Osm
             Street(tags, profile, kind, link, surface);
             profile.Tram = Tag(tags, "railway") == "tram" || (Tag(tags, "embedded_rails") ?? string.Empty).Contains("tram") ||
                            Tag(tags, "railway:embedded") == "tram";
+            profile.TramCentralRail = profile.Tram && CentralRail.IsGuidedWay(tags); // #1261
+            if (profile.Tram) profile.TramGaugeMm = OsmRail.TaggedTramGauge(tags, options.RailRules ?? RailRules.Current); // #1275: the street's own gauge tag
             profile.PlacementOffset = PlacementOffset(Tag(tags, "placement") ?? Tag(tags, "placement:forward"), profile);
             return profile;
         }

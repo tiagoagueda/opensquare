@@ -207,22 +207,28 @@ namespace OpenSquare.Presentation.Tools
         string GridHint()
         {
             string size = GridBlockDepth == GridBlockSize
+                // TRANSLATORS: A text in the road tool. {0} is a length
                 ? Translations.T("Blocks of {0}. [ and ] change the size.", DisplayUnits.Length(GridBlockSize))
+                // TRANSLATORS: A text in the road tool. {0} is a length; {1} is a length
                 : Translations.T("Blocks of {0} by {1}. [ and ] change the length, Shift with them the depth.", DisplayUnits.Length(GridBlockSize), DisplayUnits.Length(GridBlockDepth));
             if (m_PointCount == 0) return Translations.T("Click a corner of the street grid.") + "\n" + size;
             if (m_PointCount == 1) return Translations.T("Click along the grid's first side. Esc to stop.") + "\n" + size;
             if (!m_HasGrid) return size;
 
+            // TRANSLATORS: A text in the road tool. {0} is the columns; {1} is the rows; {2} is a length; {3} is a length
             string line = Translations.T("{0} by {1} blocks, {2} by {3}.", m_Grid.Columns, m_Grid.Rows,
                 DisplayUnits.Length(m_Grid.Width), DisplayUnits.Length(m_Grid.Depth));
             if (GameSession.TerraformContext != TerraformContext.ScenarioEditor)
             {
+                // TRANSLATORS: A text in the road tool. {0} is an amount of money
                 line += " " + Translations.T("Costs {0}.", DisplayUnits.Money(m_GridCost));
+                // TRANSLATORS: A text in the road tool. {0} is an amount of money
                 line += " " + Translations.T("Upkeep {0} a year.", DisplayUnits.Money(m_GridUpkeepCents / 100.0));
             }
 
             if (m_GridBadStreets > 0)
             {
+                // TRANSLATORS: A text in the road tool. {0} is the grid bad streets; {1} is the grid streets
                 line += " " + Translations.T("{0} of {1} streets cannot be built (red).", m_GridBadStreets, m_GridStreets);
             }
 

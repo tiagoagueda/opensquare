@@ -28,6 +28,7 @@ namespace OpenSquare.UI
             s_Tool = tool;
             HudRegistry.Register(new HudTool
             {
+                // TRANSLATORS: A text in the mall hud, beside the building icon. Short text: keep the translation short too
                 Id = "zoning.build.mall", Group = "Zoning", Order = 60, Name = "Underground mall", Icon = IconKind.Building,
                 IsActive = () => s_Open,
                 Toggle = () =>
@@ -49,12 +50,15 @@ namespace OpenSquare.UI
             s_Panel = Ui.Box("os-panel", "os-malls", "os-col", "os-hidden");
             var header = Ui.Box("os-row", "os-legend-header");
             header.Add(new Icon(IconKind.Building));
+            // TRANSLATORS: A label in the mall hud (element os-legend-title). Short text: keep the translation short too
             header.Add(Ui.Text("Underground mall", "os-legend-title", "os-grow"));
+            // TRANSLATORS: A button label in the mall hud, beside the close icon. Short text: keep the translation short too
             header.Add(Ui.IconButton(IconKind.Close, "Hide", () => { s_Open = false; s_Tool?.Arm(null); }, "os-quiet"));
             s_Panel.Add(header);
 
             s_Types = Ui.Box("os-col");
             s_Panel.Add(s_Types);
+            // TRANSLATORS: A label in the mall hud (element os-h3). Short text: keep the translation short too
             s_Panel.Add(Ui.Text("SHOPPING LEVELS", "os-h3"));
             s_Levels = Ui.Box("os-row");
             s_Panel.Add(s_Levels);
@@ -93,8 +97,10 @@ namespace OpenSquare.UI
             else
             {
                 string wet = s_Tool.PreviewWetMm > 0
+                    // TRANSLATORS: A text in the mall hud. {0} is the strip width
                     ? Translations.T("Its floor is {0} below the water table.", Core.Setup.DisplayUnits.StripWidth(System.Math.Round(s_Tool.PreviewWetMm / 100.0) / 10.0))
                     : Translations.T("Its floor is above the water table.");
+                // TRANSLATORS: A label in the mall hud. {0} is the units; {1} is an amount of money; {2} is the wet
                 s_Status.text = Translations.T("{0} shops for {1}. {2}", type.Units(s_Tool.Levels), MunicipalBudget.Money(s_Tool.PreviewCents), wet);
             }
 

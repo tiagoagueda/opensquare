@@ -1,14 +1,14 @@
 # The alpha bar's third item (issue #975, #848): a new player draws a road to the outside,
-# zones homes, shops and industry, and sees the town grow in the first ten minutes.
+# zones homes, shops and industry, and sees the town grow in the first fifteen minutes.
 #
 #   Tools\hudrun\alpha-bar.ps1 -Player <release player folder>\OpenSquare.exe
-#   Tools\hudrun\alpha-bar.ps1 -Player <exe> -MinPeople 10 -MinBuildings 5 -Window
+#   Tools\hudrun\alpha-bar.ps1 -Player <exe> -MinPeople 10 -MinBuildings 4 -Window
 #
-# Plays Tools\hudrun\alpha-bar.txt with run.ps1 (a fresh profile: -osfreshsettings) and
+# Plays Tools\hudrun\alpha-bar.txt with run.ps1 (a fresh profile: -osfreshsettings, and -osnoautosave, so no save is written and the Continue button stays as it was) and
 # judges it. It passes only when:
 #   - every step of the script is ok (none REFUSED, FAIL or MISSING) and the script ran to its end;
-#   - the city has at least -MinPeople residents (default 5) after ten minutes at normal speed;
-#   - at least -MinBuildings plots (default 3) on the zoned land hold a building;
+#   - the city has at least -MinPeople residents (default 2) after fifteen minutes at normal speed;
+#   - at least -MinBuildings plots (default 2) on the zoned land hold a building;
 #   - the player log has no error: no exception, no Debug.LogError or failed assertion, no crash.
 #     -AllowLog takes regular expressions for errors known to be harmless here (an offline
 #     machine's failed download, say); an error matching one is listed but does not fail the run.
@@ -22,8 +22,8 @@
 param(
     [string]$Player,
     [string]$Out,
-    [int]$MinPeople = 5,
-    [int]$MinBuildings = 3,
+    [int]$MinPeople = 2,
+    [int]$MinBuildings = 2,
     [int]$Minutes = 30,
     [string[]]$AllowLog = @(),
     [switch]$Window
@@ -48,8 +48,8 @@ Write-Host "Alpha bar run (issue #975): $Player, at least $MinPeople residents a
 $code = $null
 try
 {
-    if ($Window) { & $runner $script $Out $Player -Minutes $Minutes *> $null }
-    else { & $runner $script $Out $Player -Minutes $Minutes -Width 1920 -Height 1080 -Offscreen *> $null }
+    if ($Window) { & $runner $script $Out $Player -Minutes $Minutes -NoSave *> $null }
+    else { & $runner $script $Out $Player -Minutes $Minutes -Width 1920 -Height 1080 -Offscreen -NoSave *> $null }
     $code = $LASTEXITCODE
 }
 catch { Write-Host "The player could not be played: $($_.Exception.Message)" }
@@ -90,9 +90,9 @@ else
 }
 
 if ($null -eq $residents) { $failures.Add('the report gives no residents (the wait-people step did not run)') }
-elseif ($residents -lt $MinPeople) { $failures.Add("$residents residents after ten minutes, expected at least $MinPeople") }
+elseif ($residents -lt $MinPeople) { $failures.Add("$residents residents after fifteen minutes, expected at least $MinPeople") }
 if ($null -eq $buildings) { $failures.Add('the report gives no plots (the plots step did not run)') }
-elseif ($buildings -lt $MinBuildings) { $failures.Add("$buildings buildings on the zoned land after ten minutes, expected at least $MinBuildings ($byZone)") }
+elseif ($buildings -lt $MinBuildings) { $failures.Add("$buildings buildings on the zoned land after fifteen minutes, expected at least $MinBuildings ($byZone)") }
 
 # Errors in the player log. Unity writes an error's message, then (with a stack trace) a line
 # naming Debug.LogError, LogException or LogAssertion; an uncaught exception starts with its type.

@@ -45,8 +45,10 @@ namespace OpenSquare.UI
                 if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) Ok();
                 else if (e.keyCode == KeyCode.Escape) Close();
             }, TrickleDown.TrickleDown);
+            // TRANSLATORS: A button label in the content name dialog (element os-quiet). Short text: keep the translation short too
             Button cancel = Ui.Button("Cancel", Close, "os-quiet");
             cancel.name = "content.name.cancel";
+            // TRANSLATORS: A button label in the content name dialog (element os-primary). Short text: keep the translation short too
             Button ok = Ui.Button("OK", Ok, "os-primary");
             ok.name = "content.name.ok";
             panel.Add(Ui.Box("os-footer").With(cancel, ok));

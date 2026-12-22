@@ -130,6 +130,7 @@ namespace OpenSquare.UI
             int count = ModRuntimeErrors.All.Count;
             if (count == 0 || MultiplayerStart) return;
             NotificationFeed.Post(calendarMs, NotificationArea.General, Importance.Warning,
+                // TRANSLATORS: A text in the game flow. {0} is the count
                 Translations.N(count, "{0} content error while loading", "{0} content errors while loading", count),
                 Translations.T("Some content could not be loaded and is left out. The main menu's Content page lists what failed and how to fix it."));
         }
@@ -292,10 +293,14 @@ namespace OpenSquare.UI
 
             // Railways are built to the gauges of the ruleset's country, else the map's (#1151), the same on every machine.
             setup.RailCountry = Core.Rail.RailRules.RegionCountry(Rules.Current?.Country, map?.Territory?.Country);
+            // The world regions whose content it shows (#962): the map's place, else the ruleset's, else every region.
+            if (ScriptedLaunch.AsksAllRegions(System.Environment.GetCommandLineArgs())) setup.AllRegions = true; // sandbox only, as Choose keeps it
+            Core.Saving.GameRegions.Choose(setup, map);
 
             Rules.SetGodMode(setup.Has(Cheats.GodModeGovernment));
             GameSetup.Current = setup.Clone();
             GameSetup.Current.Achievements = GameAchievements.ForNewGame(editor); // what the player's achievements unlock
+            Core.Saving.GameRegions.Apply(GameSetup.Current);
             GameSession.IsScenarioEditor = editor;
             UserSettings.Current.ReloadLanguage(); // the game's packages may bring translations
             ResetClock(setup);
@@ -317,17 +322,21 @@ namespace OpenSquare.UI
             }
 
             NotificationFeed.Post(setup.StartCalendarMs, NotificationArea.General, Importance.Notable,
+                // TRANSLATORS: A text in the game flow. {0} is the city name or
                 Translations.T("Welcome to {0}", setup.CityNameOr(mapName)),
                 editor
                     ? Translations.T("Scenario editor: terraforming and building are free. F9 switches to game prices.")
                     : setup.Mode == GameMode.Sandbox || Scenarios.Current == null
+                        // TRANSLATORS: A text in the game flow. {0} is the pace name
                         ? Translations.T("Sandbox: build what you like. Time runs at {0}.", PaceName(setup.Pace))
+                        // TRANSLATORS: A text in the game flow. {0} is a name (of the current); {1} is the description
                         : Translations.T("Scenario {0}: {1}", Scenarios.Current.Name, Scenarios.Current.Description));
             if (scenario && Scenarios.Current != null)
             {
                 foreach (Objective objective in Scenarios.Current.Objectives)
                 {
                     NotificationFeed.Post(setup.StartCalendarMs, NotificationArea.General, objective.Optional ? Importance.Info : Importance.Notable,
+                        // TRANSLATORS: "Optional objective: {0}": A text in the game flow. {0} is the text | "Objective: {0}": A text in the game flow. {0} is the text
                         objective.Optional ? Translations.T("Optional objective: {0}", objective.Text) : Translations.T("Objective: {0}", objective.Text),
                         source: "scenario");
                 }
@@ -340,6 +349,7 @@ namespace OpenSquare.UI
             if (setup.Cheats != Cheats.None)
             {
                 NotificationFeed.Post(setup.StartCalendarMs, NotificationArea.General, Importance.Info,
+                    // TRANSLATORS: A text in the game flow. {0} is the cheat list
                     Translations.T("Cheats on: {0}", CheatList(setup.Cheats)));
             }
 
@@ -481,6 +491,7 @@ namespace OpenSquare.UI
             catch (System.Exception e)
             {
                 Debug.LogException(e);
+                // TRANSLATORS: A text in the game flow. {0} is the message
                 errors.Add(Translations.T("The scenario's starting city could not be read: {0}", e.Message));
                 MapSession.Close();
                 RecreateWorld();
@@ -651,6 +662,7 @@ namespace OpenSquare.UI
                         return;
                     }
 
+                    // TRANSLATORS: A heading in the game flow. {0} is the title
                     // The city is closed by now and the timeline with it (#1007): say it on the menu.
                     late.Insert(0, Translations.T("Could not open {0}", header.Title));
                     LateErrors(late);
@@ -675,6 +687,7 @@ namespace OpenSquare.UI
             {
                 SaveChunk chunk = file.Find(section.Id);
                 if (chunk == null || chunk.Version <= section.Version) continue;
+                // TRANSLATORS: A text in the game flow. {0} is the section; {1} is the version; {2} is the version
                 errors.Add(Translations.T("This save was made by a newer version of the game: its {0} data is version {1}, and this game reads up to {2}.",
                     section.Id, chunk.Version, section.Version));
                 readable = false;
@@ -735,6 +748,7 @@ namespace OpenSquare.UI
             if (!quiet)
             {
                 NotificationFeed.Post(file.Header.CalendarMs, NotificationArea.General, Importance.Info,
+                    // TRANSLATORS: A heading in the game flow. {0} is the title
                     Translations.T("Loaded {0}", file.Header.Title));
                 PostContentErrors(file.Header.CalendarMs);
                 string interrupted = CityImport.MissingText(file.Header.ImportStage);
@@ -762,6 +776,21 @@ namespace OpenSquare.UI
             UnityEditor.EditorApplication.isPlaying = false;
 #else
             Application.Quit();
+#endif
+        }
+
+        /// <summary>
+        /// Quits with an exit code, as a command-line tool ends a run (the junction grid, the network audit, the
+        /// scenario towns). Past the question about unsaved changes, which a windowed player would otherwise wait on
+        /// for ever with a city open.
+        /// </summary>
+        public static void Quit(int exitCode)
+        {
+            s_QuitConfirmed = true;
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit(exitCode);
 #endif
         }
 
@@ -832,6 +861,7 @@ namespace OpenSquare.UI
                 if (!LoadGame(path, late))
                 {
                     NotificationFeed.Post(CalendarNow(), NotificationArea.General, Importance.Warning,
+                        // TRANSLATORS: A text in the game flow. {0} is the title
                         Translations.T("Could not open {0}", title), string.Join(" ", late));
                 }
             });
@@ -888,16 +918,22 @@ namespace OpenSquare.UI
 
         public static string ConstructionSpeedName(ConstructionSpeed speed) => speed switch
         {
+            // TRANSLATORS: A text in the game flow. Short text: keep the translation short too
             ConstructionSpeed.Brisk => Translations.T("Brisk"),
+            // TRANSLATORS: A text in the game flow. Short text: keep the translation short too
             ConstructionSpeed.Fast => Translations.T("Fast"),
+            // TRANSLATORS: A text in the game flow. Short text: keep the translation short too
             _ => Translations.T("Realistic"),
         };
 
         public static string CheatName(Cheats cheat) => cheat switch
         {
+            // TRANSLATORS: A text in the game flow. Short text: keep the translation short too
             Cheats.UnlimitedMoney => Translations.T("Unlimited money"),
+            // TRANSLATORS: A text in the game flow. Short text: keep the translation short too
             Cheats.UnlimitedResources => Translations.T("Unlimited resources"),
             Cheats.TakeMunicipalityWithoutElection => Translations.T("Take the municipality without an election"),
+            // TRANSLATORS: A text in the game flow. Short text: keep the translation short too
             Cheats.InstantConstruction => Translations.T("Instant construction"),
             Cheats.GodModeDisasters => Translations.T("God mode disasters"),
             Cheats.GodModeGovernment => Translations.T("God mode: act as the central government"),
@@ -909,6 +945,18 @@ namespace OpenSquare.UI
             Cheats.FullDemand => Translations.T("Full demand"),
             // TRANSLATORS: Name of a cheat in the cheats list: every building, vehicle and tool is available at once.
             Cheats.UnlockEverything => Translations.T("Unlock everything"),
+            // TRANSLATORS: A cheat's name, in the list of the game's cheats (new game screen, cheats badge). Short text: keep the translation short too
+            Cheats.AlwaysPopular => Translations.T("Always popular"),
+            Cheats.NoDebtLimit => Translations.T("No debt limit"),
+            Cheats.IgnoreDesignRules => Translations.T("Ignore the design rules"),
+            Cheats.IgnorePlanningLimits => Translations.T("Ignore planning limits"),
+            // TRANSLATORS: A cheat's name, in the list of the game's cheats (new game screen, cheats badge). Short text: keep the translation short too
+            Cheats.FreeTerraform => Translations.T("Free earthworks"),
+            // TRANSLATORS: A cheat's name, in the list of the game's cheats (new game screen, cheats badge). Short text: keep the translation short too
+            Cheats.NoFires => Translations.T("No fires"),
+            // TRANSLATORS: A cheat's name, in the list of the game's cheats (new game screen, cheats badge). Short text: keep the translation short too
+            Cheats.UtilitiesEverywhere => Translations.T("Utilities everywhere"),
+            Cheats.NoTraffic => Translations.T("No traffic"),
             _ => cheat.ToString(),
         };
 
@@ -927,6 +975,14 @@ namespace OpenSquare.UI
             Cheats.StateGrantsRequests => Translations.T("The state grants every request you lobby for at once, without scores or money checks. You do not become the state."),
             Cheats.FullDemand => Translations.T("Developers build whatever the zones allow, whatever the demand says."),
             Cheats.UnlockEverything => Translations.T("Features and assets that achievements or the scenario keep locked are open."),
+            Cheats.AlwaysPopular => Translations.T("Households always approve of the mayor, and no party loses the town's trust."),
+            Cheats.NoDebtLimit => Translations.T("Loans may go past the legal debt limit, and while the state oversees the budget."),
+            Cheats.IgnoreDesignRules => Translations.T("Roads and railways may be steeper and tighter than the design rules allow."),
+            Cheats.IgnorePlanningLimits => Translations.T("Height limits, such as airport approaches and protected views, and protected areas refuse no building or zone."),
+            Cheats.FreeTerraform => Translations.T("Earthworks cost nothing, and each stroke may move more ground."),
+            Cheats.NoFires => Translations.T("Buildings never catch fire by themselves."),
+            Cheats.UtilitiesEverywhere => Translations.T("Every building has power, water, sewage and drainage, whatever the networks reach."),
+            Cheats.NoTraffic => Translations.T("No cars, taxis or lorries on the roads: people walk, cycle or take transit, and goods still arrive. Buses, trams, trains and ships still run."),
             _ => string.Empty,
         };
 
@@ -957,6 +1013,8 @@ namespace OpenSquare.UI
             // No utility solve yet (#445): the last one was another world's, by its entities, and billing,
             // costs, firms and growth read it until the new world's first solve.
             OpenSquare.Simulation.Utilities.UtilityStatus.Clear();
+            // Every region shows until the new game chooses its own, or a save reads them (#962).
+            Core.Saving.GameRegions.Apply(null);
         }
 
         /// <summary>Starts both clocks again from the setup's seed, date and pace.</summary>

@@ -436,6 +436,7 @@ namespace OpenSquare.Tests
 
         [Test]
         [Timeout(TestTimeouts.Slow)]
+        [Category(TestCategories.Slow)]
         public void PumpingDrawsTheTableDownAndItRecoversWhenPumpingStops()
         {
             var geo = new FlatGround();
@@ -462,6 +463,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void AWellOnABigMapStoresOnlyTheTilesAroundIt()
         {
             var geo = new FlatGround();
@@ -566,6 +568,7 @@ namespace OpenSquare.Tests
 
         [Test]
         [Timeout(TestTimeouts.Slow)]
+        [Category(TestCategories.Slow)]
         public void LeakingSewagePollutesWellsUntilTheyClose()
         {
             var geo = new FlatGround();

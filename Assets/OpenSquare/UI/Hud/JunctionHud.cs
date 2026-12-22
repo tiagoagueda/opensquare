@@ -339,6 +339,7 @@ namespace OpenSquare.UI
             Control("circle-off", noSigns, Core.Roads.Lanes.IntersectionControl.Uncontrolled);
             Control("diamond", Translations.Mark("Priority road"), Core.Roads.Lanes.IntersectionControl.Priority);
             Control("octagon", Translations.Mark("Stop on every road"), Core.Roads.Lanes.IntersectionControl.AllWayStop);
+            // TRANSLATORS: A name or label in the junction hud. Short text: keep the translation short too
             Control("ellipsis-vertical", Translations.Mark("Traffic lights"), Core.Roads.Lanes.IntersectionControl.Signal);
             Control("receipt", Translations.Mark("Toll barrier: every vehicle stops and pays"), Core.Roads.Lanes.IntersectionControl.TollBarrier);
             Control("nfc", Translations.Mark("Electronic toll: vehicles pay without stopping"), Core.Roads.Lanes.IntersectionControl.TollGantry);
@@ -496,7 +497,9 @@ namespace OpenSquare.UI
                     tile.AddToClassList("os-junction-preset");
                     tile.Add(new Icon(preset.Icon));
                     tile.tooltip = refusal != null
+                        // TRANSLATORS: A tooltip in the junction hud. {0} is the t; {1} is the t
                         ? Translations.T("{0}: {1}", Translations.T(preset.Name), Translations.T(refusal))
+                        // TRANSLATORS: A tooltip in the junction hud. {0} is the t; {1} is the t
                         : Translations.T("{0}: {1}", Translations.T(preset.Name), Translations.T(preset.Gain));
                     tile.SetSelected(preset == inForce);
                     tile.SetEnabled(fits);
@@ -575,10 +578,12 @@ namespace OpenSquare.UI
             row.Add(new Icon("hourglass").Classes("os-lead"));
             if (before)
             {
+                // TRANSLATORS: A text in the junction hud (element os-junction-value). {0} is the to string
                 row.Add(Ui.Raw(Translations.T("{0} s", earlier.ToString("0")), "os-junction-value", "os-dim"));
                 row.Add(new Icon("move-right"));
             }
 
+            // TRANSLATORS: A text in the junction hud (element os-junction-value). {0} is the to string
             Label after = Ui.Raw(now ? Translations.T("{0} s", seconds.ToString("0")) : "…", "os-junction-value");
             if (before && now)
             {
@@ -588,7 +593,9 @@ namespace OpenSquare.UI
 
             row.Add(after);
             row.tooltip = before
+                // TRANSLATORS: A tooltip in the junction hud. {0} is the vehicles
                 ? Translations.T("Mean wait here before your change, and since it ({0} vehicles so far)", vehicles)
+                // TRANSLATORS: A tooltip in the junction hud. {0} is the vehicles
                 : Translations.T("Mean wait here since the roads last changed ({0} vehicles)", vehicles);
             m_Body.Add(row);
         }
@@ -601,6 +608,7 @@ namespace OpenSquare.UI
                 CommandQueue.Enqueue(new SetJunctionCommand(point, Toll(Core.Roads.Lanes.IntersectionControl.TollBarrier), alongRoad: true))));
             row.Add(ControlButton("nfc", Translations.Mark("Electronic toll: vehicles pay without stopping"), false, true, () =>
                 CommandQueue.Enqueue(new SetJunctionCommand(point, Toll(Core.Roads.Lanes.IntersectionControl.TollGantry), alongRoad: true))));
+            // TRANSLATORS: A button label in the junction hud. Short text: keep the translation short too
             row.Add(ControlButton("footprints", Translations.Mark("Zebra crossing"), false, true, () =>
             {
                 CommandQueue.Enqueue(new SetJunctionCommand(point, JunctionSettings.Auto, alongRoad: true));
@@ -660,8 +668,10 @@ namespace OpenSquare.UI
                 row.Add(ControlButton(icon, name, arm.Crossing == crossing, true,
                     () => CommandQueue.Enqueue(new SetJunctionArmCommand(at, towards,
                         new ArmSettings { OverrideRule = arm.OverrideRule, Rule = arm.Rule, Crossing = crossing, TurnOnRed = arm.TurnOnRed }))));
+            // TRANSLATORS: A name or label in the junction hud. Short text: keep the translation short too
             Crossing("footprints", Translations.Mark("Zebra crossing"), CrossingRule.Marked);
             Crossing("square-dashed", Translations.Mark("Crossing without markings"), CrossingRule.Unmarked);
+            // TRANSLATORS: A name or label in the junction hud. Short text: keep the translation short too
             Crossing("ban", Translations.Mark("No crossing"), CrossingRule.None);
 
             if (signalled)
@@ -762,6 +772,7 @@ namespace OpenSquare.UI
                 byte chosen = (byte)(i + 1);
                 var button = Ui.Plain(new Button(() => Send(at, Changed(settings, s => s.SwitchSize = chosen))) { text = size.Name });
                 button.AddToClassList("os-icon-button");
+                // TRANSLATORS: A tooltip in the junction hud. {0} is a name (of the size); {1} is a speed; {2} is a length
                 button.tooltip = Translations.T("Switch {0}: trains take the branch at up to {1}; {2} long", size.Name,
                     Core.Setup.DisplayUnits.Speed(size.DivergingKmh), Core.Setup.DisplayUnits.Length(size.Length));
                 button.SetSelected(settings.SwitchSize == chosen);
@@ -809,6 +820,7 @@ namespace OpenSquare.UI
                 return;
             }
 
+            // TRANSLATORS: A text in the junction hud (element os-note). {0} is the to string; {1} is the trams; {2} is the to string; {3} is the buses; {4} is the to string; {5} is the others
             m_Body.Add(Ui.Raw(Translations.T("Mean wait here: trams {0} s ({1}), buses {2} s ({3}), other traffic {4} s ({5}).",
                 tramWait.ToString("0"), trams, busWait.ToString("0"), buses, otherWait.ToString("0"), others), "os-note"));
         }
@@ -1105,7 +1117,19 @@ namespace OpenSquare.UI
                     m_Dirty = true;
                 }) { text = (s + 1).ToString() });
                 pick.AddToClassList("os-icon-button");
-                Ui.LocaliseTooltip(pick, Translations.Mark("Signal stage"));
+                if (IsTramStage(plan[s]))
+                {
+                    // Its picture, not its number: it is no part of the cycle (#1259, #1296).
+                    pick.text = string.Empty;
+                    pick.Add(new Icon("tram-front"));
+                    Ui.LocaliseTooltip(pick, Translations.Mark("Tram stage: runs when a tram comes"));
+                }
+                else
+                {
+                    // TRANSLATORS: A tooltip in the junction hud. Short text: keep the translation short too
+                    Ui.LocaliseTooltip(pick, Translations.Mark("Signal stage"));
+                }
+
                 pick.SetSelected(s == m_Stage);
                 stages.Add(pick);
             }
@@ -1171,20 +1195,31 @@ namespace OpenSquare.UI
                 arrow.style.rotate = new Rotate(new Angle(angle, AngleUnit.Degree));
                 row.Add(arrow);
                 bool any = false;
-                for (int m = 0; m < count; m++)
+
+                // The trams' movements from here after everyone else's, behind a tram's picture (#1296).
+                bool tramsShown = false;
+                for (int i = 0; i < 2 * count; i++)
                 {
+                    int m = i % count;
+                    bool trams = i >= count;
                     NetMovement movement = network.Movements[junction.MovementStart + m];
-                    if (movement.FromArm != a)
+                    if (movement.FromArm != a || movement.Tram != trams)
                     {
                         continue;
                     }
 
+                    if (trams && !tramsShown)
+                    {
+                        tramsShown = true;
+                        row.Add(new Icon("tram-front").Classes("os-lead"));
+                    }
+
                     any = true;
-                    SignalMovementEdit edit = MovementEdit(em, node, lanes, junction, movement, at);
+                    SignalMovementEdit edit = MovementEdit(em, node, lanes, junction, m, at);
                     int found = current.Movements.FindIndex(e => SameMovement(e, edit));
                     bool isProtected = found >= 0 && !current.Movements[found].Yield;
                     bool yields = found >= 0 && current.Movements[found].Yield;
-                    (string icon, string name, float turn) = MovementLook(movement.Type);
+                    (string icon, string name, float turn) = trams ? TramMovementLook(movement.Type) : MovementLook(movement.Type);
                     Button chip = ControlButton(icon, name, isProtected, true, () =>
                     {
                         // Off, then protected, then giving way, then off again.
@@ -1231,6 +1266,25 @@ namespace OpenSquare.UI
             _ => ("footprints", Translations.Mark("Pedestrian crossing over this road: off or green"), 0f),
         };
 
+        /// <summary><see cref="MovementLook"/> for a tram's movement (#1296): the same pictures, behind the tram's.</summary>
+        static (string icon, string name, float turn) TramMovementLook(TurnType type)
+        {
+            (string icon, string name, float turn) = MovementLook(type);
+            name = type switch
+            {
+                TurnType.Straight => Translations.Mark("Trams straight on: off, go, or go giving way"),
+                TurnType.Left => Translations.Mark("Trams to the left: off, go, or go giving way"),
+                TurnType.Right => Translations.Mark("Trams to the right: off, go, or go giving way"),
+                TurnType.UTurn => Translations.Mark("Trams turning back: off, go, or go giving way"),
+                _ => name,
+            };
+            return (icon, name, turn);
+        }
+
+        /// <summary>Whether a stage lets only trams go (people on foot may cross with them): it runs when one comes.</summary>
+        static bool IsTramStage(SignalStageEdit stage) =>
+            stage.Movements.Exists(m => m.Traffic == StageTraffic.Trams) && !stage.Movements.Exists(m => m.Traffic != StageTraffic.Trams && !m.Crossing);
+
         /// <summary>
         /// The stages at the node as edits: the player's as set (empty ones included, so a
         /// stage just added can be filled), or else the game's in force, to start from.
@@ -1238,6 +1292,7 @@ namespace OpenSquare.UI
         static List<SignalStageEdit> CurrentStages(EntityManager em, Entity node, float3 at, LaneNetworkSingleton lanes, NetJunction junction)
         {
             var plan = new List<SignalStageEdit>();
+            int count = math.min(junction.MovementCount, 64);
             if (JunctionEditor.HasStages(em, node))
             {
                 var stored = new List<Core.Roads.JunctionSignalStage>();
@@ -1250,19 +1305,24 @@ namespace OpenSquare.UI
 
                 foreach (Core.Roads.JunctionStageMovement m in moves)
                 {
-                    plan[m.Stage].Movements.Add(new SignalMovementEdit
+                    // Cars' and trams' apart, as they are shown (#1296).
+                    (bool cars, bool trams) = m.Crossing ? (true, false) : WhoGoes(lanes, junction, count, m.From, m.To);
+                    foreach (StageTraffic traffic in StageTraffics.Shown(m.Traffic, cars, trams))
                     {
-                        FromTowards = Towards(em, node, at, m.From),
-                        ToTowards = Towards(em, node, at, m.To),
-                        Crossing = m.Crossing,
-                        Yield = m.Yield,
-                    });
+                        plan[m.Stage].Movements.Add(new SignalMovementEdit
+                        {
+                            FromTowards = Towards(em, node, at, m.From),
+                            ToTowards = Towards(em, node, at, m.To),
+                            Crossing = m.Crossing,
+                            Yield = m.Yield,
+                            Traffic = traffic,
+                        });
+                    }
                 }
 
                 return plan;
             }
 
-            int count = math.min(junction.MovementCount, 64);
             for (int s = 0; s < junction.StageCount; s++)
             {
                 SignalStage stage = lanes.Network.Stages[junction.StageStart + s];
@@ -1275,7 +1335,7 @@ namespace OpenSquare.UI
                         continue;
                     }
 
-                    SignalMovementEdit movement = MovementEdit(em, node, lanes, junction, lanes.Network.Movements[junction.MovementStart + m], at);
+                    SignalMovementEdit movement = MovementEdit(em, node, lanes, junction, m, at);
                     movement.Yield = (stage.ProtectedMask & bit) == 0;
                     edit.Movements.Add(movement);
                 }
@@ -1286,15 +1346,38 @@ namespace OpenSquare.UI
             return plan;
         }
 
-        /// <summary>A movement as the command names it: points along the roads it comes from and goes to.</summary>
-        static SignalMovementEdit MovementEdit(EntityManager em, Entity node, LaneNetworkSingleton lanes, NetJunction junction, NetMovement movement, float3 at)
+        /// <summary>Whether cars, and trams, go from one road to another at the junction.</summary>
+        static (bool cars, bool trams) WhoGoes(LaneNetworkSingleton lanes, NetJunction junction, int count, Entity from, Entity to)
         {
+            bool cars = false, trams = false;
+            for (int m = 0; m < count; m++)
+            {
+                NetMovement movement = lanes.Network.Movements[junction.MovementStart + m];
+                if (movement.Type.IsCrossing() || lanes.Segments[lanes.Network.Arms[junction.ArmStart + movement.FromArm].Segment] != from ||
+                    lanes.Segments[lanes.Network.Arms[junction.ArmStart + movement.ToArm].Segment] != to)
+                {
+                    continue;
+                }
+
+                if (movement.Tram) trams = true;
+                else cars = true;
+            }
+
+            return (cars, trams);
+        }
+
+        /// <summary>The junction's movement <paramref name="m"/> as the command names it: points along the roads it comes from and goes to, and whose it is where cars and trams both go that way.</summary>
+        static SignalMovementEdit MovementEdit(EntityManager em, Entity node, LaneNetworkSingleton lanes, NetJunction junction, int m, float3 at)
+        {
+            NetMovement movement = lanes.Network.Movements[junction.MovementStart + m];
+            bool hasTwin = StageTraffics.TwinOf(lanes.Network.Movements, junction.MovementStart, math.min(junction.MovementCount, 64), m) >= 0;
             Entity Road(int arm) => lanes.Segments[lanes.Network.Arms[junction.ArmStart + arm].Segment];
             return new SignalMovementEdit
             {
                 FromTowards = Towards(em, node, at, Road(movement.FromArm)),
                 ToTowards = Towards(em, node, at, Road(movement.ToArm)),
                 Crossing = movement.Type.IsCrossing(),
+                Traffic = StageTraffics.NameOf(movement.Tram, hasTwin),
             };
         }
 
@@ -1311,7 +1394,7 @@ namespace OpenSquare.UI
         }
 
         static bool SameMovement(SignalMovementEdit a, SignalMovementEdit b) =>
-            a.Crossing == b.Crossing && math.all(a.FromTowards == b.FromTowards) && math.all(a.ToTowards == b.ToTowards);
+            a.Crossing == b.Crossing && a.Traffic == b.Traffic && math.all(a.FromTowards == b.FromTowards) && math.all(a.ToTowards == b.ToTowards);
 
         static void SendStages(float3 at, List<SignalStageEdit> plan) => CommandQueue.Enqueue(new SetSignalStagesCommand(at, plan));
 

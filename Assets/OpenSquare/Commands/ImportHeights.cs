@@ -18,7 +18,8 @@ namespace OpenSquare.Commands
     /// roads on the ground is set to their planned height (a pad of a few metres, as a track bed graded there); a
     /// bridge's ends take the plan's height (<see cref="TryPlanned"/>). A motorway's or trunk road's piece on the ground
     /// has the ground along its whole planned line graded to it first (#1254, <see cref="ImportHeightPlan.Beds"/>), as
-    /// the road editor grades a player's road: cuttings and embankments. Part of <see cref="ImportStreetsCommand"/>.
+    /// the road editor grades a player's road: cuttings and embankments. Before all of it, the humps roofs make under
+    /// ordinary streets are graded away (#1319, <see cref="ImportStreetGround"/>). Part of <see cref="ImportStreetsCommand"/>.
     /// </summary>
     public static class ImportHeights
     {
@@ -51,6 +52,9 @@ namespace OpenSquare.Commands
             ImportPhases.Stop("import: every road's heights planned at once", phase);
         }
 
+        /// <summary>A road node already built this far above or below the ground under it stands on a structure, metres.</summary>
+        public const double OffGround = 2.0;
+
         /// <summary>The batch being applied's plan; null outside one.</summary>
         static ImportHeightPlan s_Plan;
 
@@ -75,6 +79,25 @@ namespace OpenSquare.Commands
             if (!MapSession.HasMap || pieces == null || pieces.Count == 0 || sections == null) return;
             TerrainMap map = MapSession.Current;
             ImportHeightPlan.Rules rules = RulesFor(em, map, sections, (x, z) => map.HeightAt(new float2((float)x, (float)z)));
+
+            // First the roofs' humps go from under the ordinary streets (#1319), so the plan reads the ground they leave.
+            long roofs = ImportPhases.Start();
+            // A node already built well off the ground stands on a viaduct or in a cutting's tunnel mouth: the
+            // streets meeting it keep the ground under them, as the plan builds them up or down to it (#1350).
+            double? NodeOnTheGround(double x, double z)
+            {
+                if (!(rules.Existing(x, z) is double built)) return null;
+                return System.Math.Abs(built - rules.Ground(x, z)) > OffGround ? double.NaN : built;
+            }
+
+            foreach (ImportStreetGround.Cut cut in ImportStreetGround.Make(pieces, rules.Ground, NodeOnTheGround).Cuts)
+            {
+                var line = new float3[cut.X.Length];
+                for (int k = 0; k < line.Length; k++) line[k] = new float3((float)cut.X[k], (float)cut.Height[k], (float)cut.Z[k]);
+                RoadGrading.GradeProfile(map, line, null, (float)cut.HalfWidth, TerraformContext.ScenarioEditor, apply: true);
+            }
+
+            ImportPhases.Stop("batch: roofs taken out from under streets", roofs);
             s_Plan = ImportHeightPlan.Make(pieces, rules);
 
             // Each motorway's and trunk road's piece on the ground keeps to its planned line between its ends too (#1254):
@@ -165,7 +188,8 @@ namespace OpenSquare.Commands
                 MaxGrade = piece =>
                 {
                     if (grades.TryGetValue(piece.Profile, out double grade)) return grade;
-                    grade = GradeOf(sections.For(piece.Profile));
+                    // Tram track of its own is planned within its trams' grade (#1327), not its street class's.
+                    grade = OsmStreetSections.IsTramTrack(piece.Profile) ? Core.Rail.RailRules.Current.MaxGradeOf(piece.Profile.Rail) : GradeOf(sections.For(piece.Profile));
                     grades[piece.Profile] = grade;
                     return grade;
                 },

@@ -964,6 +964,18 @@ def s_freight():
     return {"azimuth": 22, "elevation": 26}
 
 
+@picture("dock/transport/rail/shuttles")
+def s_shuttles():
+    # Car shuttles (#1197): a shuttle carrier at the platform, cars queueing in the terminal's lane beside it.
+    ground(GRASS, 34, 14, (0, 0, -0.2))
+    ground(ASPHALT, 34, 5, (0, -5.5, 0.0), 0.2)
+    track(34, at=(0, 0), z=0.0)
+    model("core.vehicles-channel-tunnel", "ct-pax-sd-carrier", (0, 0, 0.28), 90)
+    m("vehicles", "hatchback", (-9, -5.5, 0.0), 90)
+    m("vehicles", "hatchback", (-3, -5.5, 0.0), 90)
+    return {"azimuth": 22, "elevation": 26}
+
+
 @picture("dock/transport/rail/future")
 def s_future():
     ground(GRASS, 30, 8, (0, 0, -0.2))

@@ -178,16 +178,26 @@ namespace OpenSquare.UI
             sidebar.Add(BuildQuickStart());
             string settingsNotice = UserSettings.TakeDamagedNotice(); // #1026: once, when the settings file could not be read
             if (settingsNotice != null) sidebar.Add(Ui.Raw(settingsNotice, "os-error", "os-wrap"));
+            // TRANSLATORS: A text in the main menu. Short text: keep the translation short too
             AddNav(sidebar, Page.NewGame, "New game");
+            // TRANSLATORS: A text in the main menu. Short text: keep the translation short too
             AddNav(sidebar, Page.Tutorials, "Tutorials");
+            // TRANSLATORS: A text in the main menu. Short text: keep the translation short too
             AddNav(sidebar, Page.ScenarioEditor, "Scenario editor");
+            // TRANSLATORS: A text in the main menu. Short text: keep the translation short too
             AddNav(sidebar, Page.Load, "Load");
+            // TRANSLATORS: A text in the main menu. Short text: keep the translation short too
             AddNav(sidebar, Page.Multiplayer, "Multiplayer");
+            // TRANSLATORS: A text in the main menu. Short text: keep the translation short too
             AddNav(sidebar, Page.Mods, "Content");
+            // TRANSLATORS: A text in the main menu. Short text: keep the translation short too
             AddNav(sidebar, Page.Achievements, "Achievements");
+            // TRANSLATORS: A text in the main menu. Short text: keep the translation short too
             AddNav(sidebar, Page.Settings, "Settings");
+            // TRANSLATORS: A text in the main menu. Short text: keep the translation short too
             AddNav(sidebar, Page.Credits, "Credits");
             sidebar.Add(Ui.Box("os-grow"));
+            // TRANSLATORS: A button label in the main menu (element os-nav). Short text: keep the translation short too
             sidebar.Add(Ui.Button("Quit", GameFlow.Quit, "os-nav", "os-quiet"));
             // #869 and #863: the new-version arrow and the support heart, beside the version line.
             sidebar.Add(UpdateNotice.Build(ShowSupport));
@@ -233,6 +243,7 @@ namespace OpenSquare.UI
             m_Continue = Ui.Box("os-col", "os-continue");
             m_ContinueDetail = Ui.Raw(string.Empty, "os-note");
             m_ContinueError = Ui.Raw(string.Empty, "os-error", "os-wrap");
+            // TRANSLATORS: A button label in the main menu (element os-big). Short text: keep the translation short too
             m_Continue.With(Ui.Button("Continue", Continue, "os-big", "os-primary"), m_ContinueDetail, m_ContinueError);
             return m_Continue;
         }
@@ -244,6 +255,7 @@ namespace OpenSquare.UI
         VisualElement BuildQuickStart()
         {
             var box = Ui.Box("os-col", "os-continue");
+            // TRANSLATORS: A button label in the main menu (element os-big). Short text: keep the translation short too
             m_QuickStart = Ui.Button("Quick start", QuickStart, "os-big");
             // A tooltip rather than a line under it: the sidebar is already tall.
             m_QuickStart.tooltip = Translations.T("A small new town: a road to the outside, a planned starter area and the tutorial.");
@@ -257,6 +269,7 @@ namespace OpenSquare.UI
             var errors = new List<string>();
             if (!NewGamePage.QuickStart(errors))
             {
+                // TRANSLATORS: A label in the main menu. {0} is a list of names, joined with commas
                 m_QuickStartError.text = Translations.T("Could not start: {0}", string.Join(" ", errors));
             }
         }

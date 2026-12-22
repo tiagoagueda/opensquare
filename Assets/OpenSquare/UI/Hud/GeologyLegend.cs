@@ -20,13 +20,16 @@ namespace OpenSquare.UI
     {
         public static VisualElement Build(GeologyTool tool)
         {
+            // TRANSLATORS: A map lens title in the geology legend, beside the geology icon. Short text: keep the translation short too
             var legend = new MapLegend(IconKind.Geology, "Geology", () => tool.Show(false), lens: "geology");
             bool? editor = null;
 
             var tools = Ui.Box("os-row", "os-mt-s");
+            // TRANSLATORS: A button label in the geology legend, beside the minus icon
             tools.Add(Ui.IconButton(IconKind.Minus, "Smaller brush ([)", () => tool.ResizeBrush(false), "os-quiet"));
             Label size = Ui.Raw(string.Empty, "os-legend-name", "os-grow");
             tools.Add(size);
+            // TRANSLATORS: A button label in the geology legend, beside the plus icon
             tools.Add(Ui.IconButton(IconKind.Plus, "Larger brush (])", () => tool.ResizeBrush(true), "os-quiet"));
             Button undo = Ui.IconButton(IconKind.Restore, "Undo the last change (Ctrl+Z)", () => tool.Undo(), "os-quiet");
             tools.Add(undo);
@@ -36,7 +39,9 @@ namespace OpenSquare.UI
             var overrides = Ui.Box("os-mt-s");
             Label strataValue = Ui.Raw(string.Empty, "os-legend-name", "os-grow");
             Label waterValue = Ui.Raw(string.Empty, "os-legend-name", "os-grow");
+            // TRANSLATORS: A button label in the geology legend (element os-quiet). Short text: keep the translation short too
             Button strataPick = OverrideRow(overrides, tool, GeologyEdit.Strata, Ui.Button("Strata depth", () => tool.PickOverride(tool.OverrideBrush == GeologyEdit.Strata ? (GeologyEdit?)null : GeologyEdit.Strata), "os-quiet"), strataValue);
+            // TRANSLATORS: A button label in the geology legend (element os-quiet). Short text: keep the translation short too
             Button waterPick = OverrideRow(overrides, tool, GeologyEdit.WaterTable, Ui.Button("Water table", () => tool.PickOverride(tool.OverrideBrush == GeologyEdit.WaterTable ? (GeologyEdit?)null : GeologyEdit.WaterTable), "os-quiet"), waterValue);
             legend.AddBelow(overrides);
             Label under = Ui.Raw(string.Empty, "os-note", "os-legend-note");
@@ -74,14 +79,17 @@ namespace OpenSquare.UI
                 strataValue.text = Value(GeologyEdit.Strata, tool.Code(GeologyEdit.Strata));
                 waterValue.text = Value(GeologyEdit.WaterTable, tool.Code(GeologyEdit.WaterTable));
                 GeologyUnit? hovered = tool.Hovered;
+                // TRANSLATORS: A label in the geology legend. {0} is the t
                 under.text = hovered != null ? Translations.T("Under the pointer: {0}", Translations.T(GeologyUnits.Label(hovered.Value))) : string.Empty;
                 GroundColumn column = tool.HoveredColumn;
                 if (column != null && tool.OverrideBrush == GeologyEdit.WaterTable)
                 {
+                    // TRANSLATORS: A text in the geology legend. {0} is a length
                     under.text += "\n" + Translations.T("Water table {0} down", DisplayUnits.Length(column.OriginalSurfaceY - column.WaterTableY));
                 }
                 else if (column != null && tool.OverrideBrush == GeologyEdit.Strata)
                 {
+                    // TRANSLATORS: A text in the geology legend. {0} is a length
                     under.text += "\n" + Translations.T("Rock from {0} down", DisplayUnits.Length(column.DepthToRock()));
                 }
 
@@ -99,8 +107,10 @@ namespace OpenSquare.UI
         {
             var row = Ui.Box("os-row");
             row.Add(pick);
+            // TRANSLATORS: A button label in the geology legend, beside the minus icon. Short text: keep the translation short too
             row.Add(Ui.IconButton(IconKind.Minus, "Less", () => tool.StepCode(edit, false), "os-quiet"));
             row.Add(value);
+            // TRANSLATORS: A button label in the geology legend, beside the plus icon. Short text: keep the translation short too
             row.Add(Ui.IconButton(IconKind.Plus, "More", () => tool.StepCode(edit, true), "os-quiet"));
             parent.Add(row);
             return pick;
@@ -111,7 +121,9 @@ namespace OpenSquare.UI
         {
             if (code == GeologyOverrides.Natural) return Translations.T("As the unit has it");
             return edit == GeologyEdit.Strata
+                // TRANSLATORS: A text in the geology legend. {0} is the strata scale
                 ? Translations.T("{0} × as thick", GeologyOverrides.StrataScale(code).ToString("0.##", System.Globalization.CultureInfo.CurrentCulture))
+                // TRANSLATORS: A text in the geology legend. {0} is a length
                 : Translations.T("{0} down", DisplayUnits.Length(GeologyOverrides.WaterTableDepth(code)));
         }
     }

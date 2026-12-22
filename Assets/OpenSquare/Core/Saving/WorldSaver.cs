@@ -65,7 +65,7 @@ namespace OpenSquare.Core.Saving
             foreach (SaveSection section in sections)
             {
                 using var stream = new MemoryStream();
-                var writer = new SaveWriter(em, stream, warnings);
+                var writer = new SaveWriter(em, stream, warnings) { Section = section.Id };
                 section.Write(writer);
                 writer.Out.Flush();
                 chunks.Add(new SaveChunk(section.Id, section.Version, stream.ToArray()));

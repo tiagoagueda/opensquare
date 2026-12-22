@@ -46,27 +46,86 @@ namespace OpenSquare.UI.Economy
             _ => Translations.T("Restore the power, water or broadband it lacks."),
         };
 
+        /// <summary>Whether the list of firms in need shows all of them (issue #753), and the one kind of need it is cut to, or null for every kind.</summary>
+        bool m_NeedsAll;
+        FirmNeedKind? m_NeedsKind;
+
+        public static IconKind NeedIcon(FirmNeedKind kind) => kind switch
+        {
+            FirmNeedKind.Workers => IconKind.Jobs,
+            FirmNeedKind.Customers => IconKind.Residents,
+            FirmNeedKind.Buyers => IconKind.Freight,
+            FirmNeedKind.Inputs => IconKind.Import,
+            _ => IconKind.Warning,
+        };
+
+        public static string NeedKindName(FirmNeedKind kind) => kind switch
+        {
+            FirmNeedKind.Workers => Translations.T("Short of workers"),
+            FirmNeedKind.Customers => Translations.T("Few customers"),
+            FirmNeedKind.Buyers => Translations.T("Goods piling up unsold"),
+            FirmNeedKind.Inputs => Translations.T("Short of the goods they make things from"),
+            _ => Translations.T("Held back by an outage"),
+        };
+
         void BuildNeeds(EconomyWorld world)
         {
-            m_Body.Add(Section(IconKind.Warning, "Firms that need help, and what would help them"));
-            List<FirmNeed> needs = world.FirmsInNeed(NeedsListed);
-            if (needs.Count == 0)
+            VisualElement heading = Section(IconKind.Warning, "Firms that need help, and what would help them");
+            m_Body.Add(heading);
+            List<FirmNeed> all = world.FirmsInNeed(int.MaxValue);
+            if (all.Count == 0)
             {
                 m_Body.Add(Ui.Text("No firm is short of workers or customers.", "os-dim"));
                 return;
             }
 
-            foreach (FirmNeed n in needs)
+            // One button a kind that is in need, with how many; click to cut the list to it, click again for all.
+            int[] counts = FirmNeedLists.CountByKind(all);
+            foreach (FirmNeedKind kind in System.Enum.GetValues(typeof(FirmNeedKind)))
             {
+                if (counts[(int)kind] == 0) continue;
+                FirmNeedKind k = kind;
+                Button chip = Ui.IconButton(NeedIcon(kind), null, () =>
+                {
+                    m_NeedsKind = m_NeedsKind == k ? (FirmNeedKind?)null : k;
+                    Build(force: true);
+                }, "os-econ-small");
+                // TRANSLATORS: Tooltip on a button that cuts the list of firms in need to one kind of need. {0} is the kind ("Few customers"...); {1} is how many needs of that kind there are.
+                chip.tooltip = Translations.T("{0}: {1}", NeedKindName(kind), counts[(int)kind].ToString("#,0", Inv));
+                chip.EnableInClassList("os-on", m_NeedsKind == kind);
+                chip.name = "need-kind-" + kind;
+                heading.Add(chip);
+            }
+
+            List<FirmNeed> shown = FirmNeedLists.OfKind(all, m_NeedsKind);
+            int limit = m_NeedsAll ? shown.Count : System.Math.Min(NeedsListed, shown.Count);
+            for (int i = 0; i < limit; i++)
+            {
+                FirmNeed n = shown[i];
                 string name = Translations.T(n.Firm.Industry.Name);
                 string tip = name + "\n" + NeedText(n) + "\n" + NeedHelp(n.Help);
                 var point = new float3(n.Firm.Position.X, 0f, n.Firm.Position.Z);
-                VisualElement row = Line(new Icon(IconKind.Building), tip,
+                VisualElement row = Line(new Icon(NeedIcon(n.Kind)), tip,
                     Cell(name, "os-econ-right"),
                     Cell(NeedText(n), "os-dim"),
+                    // TRANSLATORS: "Go to": A text in the economy panels, beside the building icon. Short text: keep the translation short too
                     Small(IconKind.Focus, "Go to", () => UnityEngine.Object.FindAnyObjectByType<RtsCameraController>()?.JumpTo(point)));
                 row.name = "need-" + n.Kind + "-" + n.Firm.Id + "-" + (int)n.Skill;
                 m_Body.Add(row);
+            }
+
+            if (shown.Count > NeedsListed)
+            {
+                // The whole list is a click away, and a click back.
+                Button more = Ui.IconButton(m_NeedsAll ? IconKind.Minus : IconKind.Plus, null, () =>
+                {
+                    m_NeedsAll = !m_NeedsAll;
+                    Build(force: true);
+                }, "os-econ-small");
+                // TRANSLATORS: Tooltip on the button that opens the whole list of firms in need. {0} is how many there are.
+                more.tooltip = m_NeedsAll ? Translations.T("Show the worst eight only") : Translations.T("Show every firm in need ({0})", shown.Count.ToString("#,0", Inv));
+                more.name = "need-show-all";
+                m_Body.Add(more);
             }
         }
 

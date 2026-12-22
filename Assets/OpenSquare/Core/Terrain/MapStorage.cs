@@ -286,9 +286,16 @@ namespace OpenSquare.Core.Terrain
         /// The <c>map.json</c> version of an invented map made by a newer generator or with the New game page's
         /// terrain choices (issues #958, #959, #960: <see cref="ProceduralSettings.Shape"/> from 1, a base
         /// elevation, a coast or a river width chosen): a game from before refuses it rather than making other ground
-        /// from it. The newest version this game reads.
+        /// from it.
         /// </summary>
         const int ShapedMapVersion = 3;
+
+        /// <summary>
+        /// The <c>map.json</c> version of an invented map whose ground or plan a game of version 3 would make
+        /// otherwise (issues #956, #958, #960): <see cref="ProceduralSettings.Shape"/> 3 (a map laid out by side worn by
+        /// water, the geology reckoned from the base elevation) or nature reserves. The newest version this game reads.
+        /// </summary>
+        const int WornMapVersion = 4;
         const uint Layer1Magic = 0x314C534F; // "OSL1"
 
         [Serializable]
@@ -749,6 +756,7 @@ namespace OpenSquare.Core.Terrain
         {
             if (file.Source == "procedural" && file.Procedural.Layout != MapLayout.Any) file.Version = LayoutMapVersion;
             if (file.Source == "procedural" && IsShaped(file.Procedural)) file.Version = ShapedMapVersion;
+            if (file.Source == "procedural" && (file.Procedural.Shape >= 3 || file.Procedural.Reserves != ReserveAmount.None)) file.Version = WornMapVersion;
             return file;
         }
 
@@ -768,7 +776,7 @@ namespace OpenSquare.Core.Terrain
         public static TerrainMap FromDescription(string json, string folder, out string name)
         {
             MapFile file = JsonUtility.FromJson<MapFile>(json);
-            if (file == null || file.Version > ShapedMapVersion)
+            if (file == null || file.Version > WornMapVersion)
             {
                 throw new InvalidDataException($"{folder ?? "This"} is not a map this version can read.");
             }

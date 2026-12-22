@@ -197,6 +197,27 @@ return {
 
     { id = "natural",   name = "Natural area",   group = "natural",   icon = "trees" },
     { id = "protected", name = "Nature reserve", group = "protected", icon = "leaf" },
+
+    -- High-rise zones (#962, wave 15), after the others so saved zoning keeps its numbers:
+    -- residential towers up to 200 m (about 60 storeys) and a business district of office,
+    -- hotel and mixed towers up to 350 m, on big plots, with little parking per floor.
+    { id = "residential_tower", name = "Residential towers", group = "residential", icon = "building-2", colour = "#1d6b1a",
+      other_use_share = 0.2, front_setback_m = 6, parking_per_100m2 = 0.5,  -- short summary for systems that read only these
+      max_height_m = 200, max_floor_area_ratio = 10.0, max_site_coverage = 0.5,
+      setbacks_m = { front = 6, side = 8, rear = 10 },
+      plot_m = { min_frontage = 40, max_frontage = 80, min_depth = 40, max_depth = 80 },
+      main_use = "housing",
+      uses = { housing = { min = 0.7, max = 1 }, shops = 0.3, offices = 0.2 },
+      parking = { per_home = 0.8, per_100m2_shops = 1.5, per_100m2_offices = 1 } },
+
+    { id = "business_district", name = "Business district", group = "commercial", icon = "briefcase", colour = "#2c4fb0",
+      other_use_share = 0.5, front_setback_m = 5, parking_per_100m2 = 0.5,  -- short summary for systems that read only these
+      max_height_m = 350, max_floor_area_ratio = 15.0, max_site_coverage = 0.7,
+      setbacks_m = { front = 5, side = 5, rear = 8 },
+      plot_m = { min_frontage = 40, max_frontage = 90, min_depth = 40, max_depth = 90 },
+      main_use = "offices",
+      uses = { offices = 1, shops = 1, housing = 0.5 },
+      parking = { per_home = 0.5, per_100m2_shops = 1, per_100m2_offices = 0.5 } },
   },
 
   -- How long building takes: the building permit first (building_permits
@@ -273,16 +294,18 @@ return {
     -- Every gauge by name (#1151), for ids and the console: metre and cape gauge (Japan's 1067 mm) are narrow
     -- lines, the narrowest are named by their width; light rail also 900 mm (Lisbon's trams).
     gauges = {
-      ["600mm"] = 600, ["610mm"] = 610, ["750mm"] = 750, ["760mm"] = 760, ["762mm"] = 762, ["891mm"] = 891, ["914mm"] = 914,
+      ["600mm"] = 600, ["610mm"] = 610, ["750mm"] = 750, ["760mm"] = 760, ["762mm"] = 762, ["891mm"] = 891, ["914mm"] = 914, ["950mm"] = 950,
       metre = 1000, cape = 1067, standard = 1435, russian = 1520, finnish = 1524, irish = 1600,
       iberian = 1668, ["iberian-old"] = 1672, indian = 1676,
     },
-    -- What kinds with no other_gauges are offered everywhere; a region below adds its own.
-    offered_gauges = { "metre", "cape", "standard", "iberian" },
+    -- What kinds with no other_gauges are offered everywhere; a region below adds its own. 600 and 762 mm for
+    -- the narrow-gauge stock (#966): estate, forest and tourist lines.
+    offered_gauges = { "600mm", "762mm", "metre", "cape", "standard", "iberian" },
     dual_gauge = { "iberian+standard" },   -- a third rail; costs 150 % more
     -- Gauges whose trains run on each other's track: Russia's and Finland's, Spain's new and old broad
-    -- gauge, standard gauge and its small metro variations (Madrid's 1445 mm). India's 1676 mm is its own.
-    gauge_families = { "russian+finnish", "iberian+iberian-old", "standard+1432+1445" },
+    -- gauge, standard gauge and its small metro variations (Madrid's 1445 mm), Bosnian 760 mm and 2 ft 6 in
+    -- (Austria's 760 mm stock runs on the Welshpool and Llanfair's 762 mm, #966). India's 1676 mm is its own.
+    gauge_families = { "russian+finnish", "iberian+iberian-old", "standard+1432+1445", "760mm+762mm" },
     -- Wider and taller trains on Russian and Indian lines (metres): Russia's T profile (GOST 9238) and
     -- India's broad-gauge moving dimensions (12 ft by 14 ft). Standard-gauge stock that fits them is
     -- offered on their gauge too, with new bogies.
@@ -290,6 +313,18 @@ return {
       russian = { width = 3.75, height = 5.3 },
       indian = { width = 3.66, height = 4.27 },
       irish = { width = 3.2, height = 4.3 },   -- an estimate: Irish Rail's coaches are 2.9 m wide, its freight about 3.2 m
+      iberian = { width = 3.2, height = 5.2 },   -- Spanish and Portuguese bodies are 3.0 to 3.1 m wide (#966)
+      -- Standard gauge has one loading gauge in each of these regions (#966): none elsewhere, where any body runs. Heights
+      -- count a raised pantograph, as the models' do. Britain's is the smaller (W6 to W12 stock is 2.8 m wide), North
+      -- America's the larger (AAR Plate H and above), and Japan's cape gauge narrower than its Shinkansen.
+      ["standard@british"] = { width = 2.9, height = 4.7 },
+      ["standard@north_american"] = { width = 3.4, height = 6.1 },
+      ["standard@japanese"] = { width = 3.4, height = 4.5 },
+      ["cape@japanese"] = { width = 3.0, height = 4.9 },
+      -- The narrow gauges offered everywhere (#966), estimates: 600 mm stock is about 2 m wide (the Ffestiniog's
+      -- coaches, Decauville wagons), 762 mm stock up to 2.5 m (India's and Austria's 760 mm coaches).
+      ["600mm"] = { width = 2.1, height = 2.9 },
+      ["762mm"] = { width = 2.5, height = 3.3 },
     },
     -- Where the railways are built to another gauge (#1151): a game takes the region of its ruleset's
     -- country, else its map's, when it starts. Each kind named is built to that gauge there, still
@@ -312,6 +347,8 @@ return {
         light_rail = "metre", metro = "finnish", commuter = "finnish", heavy = "finnish", high_speed = "finnish",
         offered = { "russian" },
       },
+      -- Italy (#1277): standard-gauge main lines; its narrow lines (Sardinia, Etna's Circumetnea) are 950 mm, not 1000 mm.
+      italian = { countries = { "IT" }, commuter = "standard", heavy = "standard", offered = { "950mm" } },
       -- Ireland: 1600 mm main lines; Dublin's Luas is standard gauge.
       irish = { countries = { "IE" }, commuter = "irish", heavy = "irish" },
       -- Brazil: 1600 mm and metre gauge, dual between them; São Paulo's and Rio's first metro lines are 1600 mm.
@@ -330,6 +367,10 @@ return {
         commuter = "indian", heavy = "indian", metro = "standard",
         offered = { "indian" },
       },
+      -- Regions that keep their gauges and have only a loading gauge of their own (#966), above in 'loading_gauges'.
+      british = { countries = { "GB", "UK" } },
+      north_american = { countries = { "US", "CA", "MX" } },
+      japanese = { countries = { "JP" } },
       -- Spain: Iberian main lines, standard-gauge high speed, the older 1672 mm (Barcelona's metro line 1)
       -- and metre gauge in the north, with dual Iberian and metre-gauge track.
       spain = {
@@ -353,6 +394,16 @@ return {
         "AL", "AT", "BA", "BE", "BG", "CH", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GB", "GR", "HR", "HU",
         "IE", "IS", "IT", "LI", "LT", "LU", "LV", "ME", "MK", "MT", "NL", "NO", "PL", "PT", "RO", "RS", "SE", "SI", "SK",
       } },
+    },
+    -- Guided tram lines (Translohr, one central guide rail) that OpenStreetMap does not tag as such (#1282): the city
+    -- import lays a tram way with a guide rail when it lies within 'radius' km of 'lat', 'lon' and its ref is one of
+    -- 'lines', its name has one of 'lines' or 'names' as a word, or its operator is one of 'operators' (who run no
+    -- other tram there). A way tagged with a gauge never is one. Padua and Venice-Mestre are tagged guide_rail=centre.
+    guided_lines = {
+      paris_t5 = { lat = 48.960, lon = 2.374, radius = 4, lines = { "T5" } },
+      paris_t6 = { lat = 48.793, lon = 2.231, radius = 8, lines = { "T6" } },
+      clermont_ferrand_a = { lat = 45.788, lon = 3.108, radius = 8, lines = { "A" }, operators = { "T2C" } },
+      medellin_ayacucho = { lat = 6.243, lon = -75.556, radius = 4, lines = { "T-A" }, names = { "Ayacucho" } },
     },
     -- How freight yards load and unload each cargo kind (#919): seconds a wagon whatever it carries,
     -- and seconds a tonne in it, at a yard worked at the base rate (a slower yard scales both).
@@ -466,6 +517,23 @@ return {
       southern_europe = { share = 0.05, countries = { "IT", "ES", "GR", "CY", "MT", "PT" } },
     },
     novice_blood_alcohol_limit = 0.2,
+    -- Tram signal heads (#1259), by the ruleset's country, or for this ruleset (which has none) the
+    -- map's: "bars" (white bars on black: horizontal stop, upright go, leaning left or right, a dot
+    -- before a stop; Germany's BOStrab F signals, France's R17, most of Europe), "bars_north_america"
+    -- (MUTCD 2009 Figure 8C-3: lunar white bars, the upright one flashing before a stop), "arrows"
+    -- (Japan: yellow arrows under the car signal), "four_lights" (four white lights as a T, Russian
+    -- traffic rules 6.8), "t_lights" (#1297: a letter T, red, yellow or white; Australian Road Rules 274
+    -- to 278) or "car_heads" (no tram heads: trams obey the car signals).
+    tram_signals = {
+      default = "bars",
+      north_america = { style = "bars_north_america", countries = { "US", "CA" } },
+      japan = { style = "arrows", countries = { "JP" } },
+      australasia = { style = "t_lights", countries = { "AU", "NZ" } },
+      four_lights = {
+        style = "four_lights",
+        countries = { "RU", "BY", "UA", "MD", "KZ", "UZ", "KG", "TJ", "TM", "GE", "AM", "AZ", "LV", "LT", "EE" },
+      },
+    },
     -- Tightest curve per design speed (km/h = metres).
     min_curve_radius = { [30] = 25, [40] = 55, [50] = 85, [60] = 130, [70] = 180, [80] = 240, [90] = 320, [100] = 420, [120] = 700 },
     road_classes = {
@@ -479,6 +547,21 @@ return {
       { id = "motorway",   name = "Motorway",       owner = "state",        game_class = "motorway",        speed_limit = 120, heavy_speed_limit = 90, design_speed = 120, max_grade = 0.04, min_clearance = 5.0,
         link_max_grade = 0.07, link_design_speed = 60,   -- its slip roads (#1244): steeper and slower than the road
         toll = 2.00, toll_stop = 12 },   -- an imported toll booth or gantry (#1369), until there is a toll policy: as Portugal
+    },
+  },
+  -- Aerodrome rules (issue #1415, docs/AVIATION.md "The rules"): the ICAO defaults hold where nothing is set.
+  aerodrome_rules = {
+    regions = {
+      -- Ground handling (issue #1417 follow-up): the EU's ground-handling directive (96/67/EC) wants at least two
+      -- handlers at an airport above 2 million passengers a year, so the review warns below that. Its members
+      -- and the EEA's.
+      eu = {
+        countries = {
+          "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GR", "HR", "HU", "IE", "IT", "LT", "LU",
+          "LV", "MT", "NL", "PL", "PT", "RO", "SE", "SI", "SK", "IS", "LI", "NO", "CH",
+        },
+        handling = { min_handlers = 2, min_handlers_passengers = 2000000 },
+      },
     },
   },
 }

@@ -128,6 +128,7 @@ namespace OpenSquare.UI
             float depth = float.IsNaN(surface) ? 0f : surface - at.y;
             bool bed = depth > MinDepth;
             string text = bed
+                // TRANSLATORS: A text in the contour labels. {0} is a height; {1} is a height
                 ? Translations.T("{0} · {1} deep", DisplayUnits.Height(value), DisplayUnits.Height(depth))
                 : DisplayUnits.Height(value);
             Label label = Ui.Raw(text, "os-contour-label");

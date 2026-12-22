@@ -36,6 +36,7 @@ namespace OpenSquare.UI
             {
                 if (args.Length != 2) return Translations.T("Use: robotaxi whole <type>.");
                 CommandQueue.Enqueue(new SetServiceAreaCommand(args[1], ServiceAreaEdit.WholeMunicipality, null));
+                // TRANSLATORS: Console output in the robotaxi console commands. {0} is the args
                 return Translations.T("{0} will serve the whole municipality.", args[1]);
             }
 
@@ -46,7 +47,9 @@ namespace OpenSquare.UI
                 ServiceArea area = system.Mobility.Area(t.Id);
                 long refused = system.Mobility.Service(t.Id)?.Stats.OutsideArea ?? 0;
                 sb.Append(area == null
+                    // TRANSLATORS: Console output in the robotaxi console commands. {0} is the t; {1} is a value
                     ? Translations.T("{0} ({1}): the whole municipality", Translations.T(t.Name), t.Id)
+                    // TRANSLATORS: Console output in the robotaxi console commands. {0} is the t; {1} is a value; {2} is the to string; {3} is the refused
                     : Translations.T("{0} ({1}): {2} km², {3} rides refused outside it", Translations.T(t.Name), t.Id,
                         area.SquareKm.ToString("0.0", CultureInfo.InvariantCulture), refused)).Append('\n');
             }

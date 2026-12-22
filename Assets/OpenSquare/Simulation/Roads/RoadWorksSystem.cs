@@ -172,11 +172,13 @@ namespace OpenSquare.Simulation.Roads
 
             if (built > 0)
             {
+                // TRANSLATORS: A text in the road works system. Short text: keep the translation short too
                 NotificationFeed.Post(nowMs, NotificationArea.Transport, Importance.Info, Translations.T("Road open"),
                     Translations.T("The road works are done and traffic can use the new road."), at);
             }
             else if (ended > 0)
             {
+                // TRANSLATORS: A text in the road works system. Short text: keep the translation short too
                 NotificationFeed.Post(nowMs, NotificationArea.Transport, Importance.Info, Translations.T("Roadworks finished"),
                     Translations.T("The road is open again."), at);
             }
@@ -261,7 +263,7 @@ namespace OpenSquare.Simulation.Roads
         /// <summary>
         /// How many metres of a cross-section's width rebuilding it into another
         /// reworks: all of the new one when the strips change in number, else the
-        /// strips whose kind, width or surface changes. Speed limits, turn
+        /// strips whose kind, width or surface changes, and track given another gauge (#1314). Speed limits, turn
         /// markings and the lines under the road take no works.
         /// </summary>
         public static float ReworkedWidth(CrossSection from, CrossSection to)
@@ -277,10 +279,11 @@ namespace OpenSquare.Simulation.Roads
             }
 
             float width = 0f;
+            bool relaid = RailSections.ChangesGauge(from, to);
             for (int i = 0; i < to.Lanes.Count; i++)
             {
                 LaneSpec a = from.Lanes[i], b = to.Lanes[i];
-                if (a.Type != b.Type || math.abs(a.Width - b.Width) > 0.01f || a.Surface != b.Surface)
+                if (a.Type != b.Type || (relaid && b.Type.IsTrack()) || math.abs(a.Width - b.Width) > 0.01f || a.Surface != b.Surface)
                 {
                     width += math.max(a.Width, b.Width);
                 }

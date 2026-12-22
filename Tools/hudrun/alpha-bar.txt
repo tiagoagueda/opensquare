@@ -1,5 +1,5 @@
 # Issue #975, the alpha bar's third item (#848): a new player draws a road to the outside, zones homes, shops and
-# industry, and sees the town grow in the first ten minutes, from the HUD only.
+# industry, and sees the town grow in the first fifteen minutes, from the HUD only.
 # A fresh profile and the new-game page as a new player finds it: nothing on it is changed (the default mode, difficulty,
 # pace and construction speed), and time runs at normal speed (1x) throughout.
 # Played and judged by Tools\hudrun\alpha-bar.ps1, against a release build before a tag (docs/CI.md, "Alpha bar run"):
@@ -51,8 +51,10 @@ expect-zone 475 875 industrial_light
 camera 230 725 1100 0
 shot alpha-bar-zoned.png
 
-note Ten minutes at normal speed, as a new player would wait and watch
-wait 600
+note Fifteen minutes at normal speed, as a new player would wait and watch (the first homes are finished about 12 minutes after zoning),
+note in two waits so that each step keeps a time limit short enough to catch a hung run
+wait 450
+wait 450
 
 note What grew. wait-people 0 never fails: it writes the residents, which alpha-bar.ps1 compares with its threshold;
 note plots writes the plots built on the zoned land by zone, which it adds up

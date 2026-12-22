@@ -190,6 +190,7 @@ namespace OpenSquare.UI
 
             if (!found)
             {
+                // TRANSLATORS: A heading in the line station inspector, beside the bus stop icon. Short text: keep the translation short too
                 view.Title(IconKind.BusStop, Translations.T("Station"));
                 return;
             }
@@ -231,8 +232,11 @@ namespace OpenSquare.UI
 
         static string NameOf(NamedLineKind kind) => kind switch
         {
+            // TRANSLATORS: A text in the line station inspector. Short text: keep the translation short too
             NamedLineKind.Ferry => Translations.T("Pier"),
+            // TRANSLATORS: A text in the line station inspector. Short text: keep the translation short too
             NamedLineKind.Helicopter => Translations.T("Helipad"),
+            // TRANSLATORS: A text in the line station inspector. Short text: keep the translation short too
             _ => Translations.T("Station"),
         };
 
@@ -254,6 +258,7 @@ namespace OpenSquare.UI
 
         static void Departures(EntityManager em, List<Station> calling, InspectView view)
         {
+            // TRANSLATORS: A text in the line station inspector, beside the clock icon. Short text: keep the translation short too
             view.Section(IconKind.Clock, Translations.T("Next departures"));
             using EntityQuery clocks = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
             if (!clocks.TryGetSingleton(out SimClock clock))
@@ -316,6 +321,7 @@ namespace OpenSquare.UI
 
                 foreach (BoardDeparture d in own)
                 {
+                    // TRANSLATORS: "return": A text in the line station inspector. Short text: keep the translation short too | "outbound": A text in the line station inspector. Short text: keep the translation short too
                     string way = callsHere > 1 && cycle != null ? (cycle[d.Place].Return ? Translations.T("return") : Translations.T("outbound")) : null;
                     items.Add(new Item { Station = s, Seconds = d.Seconds, Way = way });
                 }
@@ -340,6 +346,7 @@ namespace OpenSquare.UI
 
                 row.Add(Ui.Box("os-grow"));
                 int minutes = (int)(item.Seconds / 60f);
+                // TRANSLATORS: "now": A text in the line station inspector (element os-inspect-value). Short text: keep the translation short too | "{0} min": A text in the line station inspector (element os-inspect-value). {0} is the minutes
                 row.Add(Ui.Raw(minutes < 1 ? Translations.T("now") : Translations.T("{0} min", minutes), "os-inspect-value"));
                 row.tooltip = Translations.T("An estimate from where the vehicles are, in the same minutes as the headways and waits");
                 view.Add(row);
@@ -351,6 +358,7 @@ namespace OpenSquare.UI
                 var row = Ui.Box("os-row", "os-inspect-row");
                 row.Add(Badge(em, s));
                 row.Add(Ui.Box("os-grow"));
+                // TRANSLATORS: A text in the line station inspector (element os-inspect-value). {0} is the max
                 row.Add(Ui.Raw(Translations.T("every {0} min", Mathf.Max(1, Mathf.CeilToInt(seconds / 60f))), "os-inspect-value"));
                 row.tooltip = Translations.T("The cabins are spread evenly round the rope; one comes by about this often");
                 view.Add(row);
@@ -358,11 +366,13 @@ namespace OpenSquare.UI
 
             foreach ((Station s, string why) in quiet)
             {
+                // TRANSLATORS: A text in the line station inspector. {0} is the of; {1} is the why
                 view.Note(Translations.T("Line {0}: {1}", LineLabels.Of(BadgeOf(s.Kind, s.Number), TransitLineNames.Get(em, s.Kind, s.Number)), why));
             }
         }
 
         static string ServiceWhy(int openMinute, int minute) =>
+            // TRANSLATORS: A text in the line station inspector. {0} is the hour minute
             openMinute > minute ? Translations.T("service from {0}", HourMinute(openMinute)) : Translations.T("no more service today");
 
         static List<BoardDeparture> FerryBoard(EntityManager em, in Station s, SimClock clock, ServiceDay day, int minute, out List<CycleDeparture> cycle, out string why)
@@ -374,6 +384,7 @@ namespace OpenSquare.UI
             FerryRoute route = FerryEditor.Route(em, s.Line);
             if (type == null || route.Piers < 2)
             {
+                // TRANSLATORS: A text in the line station inspector. Short text: keep the translation short too
                 why = Translations.T("not running");
                 return null;
             }
@@ -402,6 +413,7 @@ namespace OpenSquare.UI
             MonorailType type = MonorailCatalog.Type(line.TypeId);
             if (type == null)
             {
+                // TRANSLATORS: A text in the line station inspector. Short text: keep the translation short too
                 why = Translations.T("not running");
                 return null;
             }
@@ -416,6 +428,7 @@ namespace OpenSquare.UI
             MonorailRun run = MonorailEditor.Run(em, s.Line);
             if (run.Trains <= 0 || run.CycleSeconds <= 0)
             {
+                // TRANSLATORS: A text in the line station inspector. Short text: keep the translation short too
                 why = Translations.T("not running");
                 return null;
             }
@@ -452,6 +465,7 @@ namespace OpenSquare.UI
             FunicularType type = line.TypeInfo;
             if (type == null || line.LengthM <= 0f)
             {
+                // TRANSLATORS: A text in the line station inspector. Short text: keep the translation short too
                 why = Translations.T("not running");
                 return null;
             }
@@ -475,6 +489,7 @@ namespace OpenSquare.UI
             var run = new RopewayRun(type, RopewayEditor.Supports(em, s.Line));
             if (type == null || run.Cabins <= 0 || run.CycleSeconds <= 0f)
             {
+                // TRANSLATORS: A text in the line station inspector. Short text: keep the translation short too
                 why = Translations.T("not running");
                 return 0f;
             }
@@ -490,6 +505,7 @@ namespace OpenSquare.UI
             HelicopterServiceType type = line == null ? null : TransportContent.Current.Helicopters.Find(line.TypeId);
             if (type == null || type.Charter)
             {
+                // TRANSLATORS: A text in the line station inspector. Short text: keep the translation short too
                 why = Translations.T("on request");
                 return null;
             }

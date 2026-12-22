@@ -166,6 +166,11 @@ namespace OpenSquare.Simulation.Traffic
                 return; // into a turn pocket only over its taper (#563): it drives on until it gets there
             }
 
+            if (!MayChangeBeside(agent, next))
+            {
+                return; // not where the lanes are one path past a tram stop (#1286)
+            }
+
             float urgency = LaneChangeRules.Urgency(left);
             if (RoomOn(agent, next) && Look(agent, next, out Beside beside) && Safe(agent, beside, urgency))
             {
@@ -234,7 +239,8 @@ namespace OpenSquare.Simulation.Traffic
                 int to = side == 0 ? m_Network.Lanes[lane].LeftLane : m_Network.Lanes[lane].RightLane;
                 if (!m_Network.MayChange(lane, to, agent.Mode, p.ClassFor(agent.Mode)) || m_Network.IsPocketPair(lane, to) || // pockets only when the route needs them (#563)
                     p.LaneFilter != null && !p.LaneFilter(m_Network.Lanes[to]) ||
-                    m_Network.WetLanes > 0 && m_Network.IsFloodedFor(to, agent.Mode) || !RoomOn(agent, to))
+                    m_Network.WetLanes > 0 && m_Network.IsFloodedFor(to, agent.Mode) || !RoomOn(agent, to) ||
+                    !MayChangeBeside(agent, to)) // where the lanes are one path past a tram stop (#1286)
                 {
                     continue;
                 }
@@ -452,7 +458,7 @@ namespace OpenSquare.Simulation.Traffic
             m_Pathfinder.StayOnStartLane = true;
             try
             {
-                route = m_Pathfinder.Find(agent.Mode, agent.Profile.MaxSpeed, lane, distance, agent.EndLane, agent.EndDistance, null,
+                route = m_Pathfinder.Find(agent.Mode, agent.Profile.MaxSpeed, lane, distance, agent.EndLane, agent.EndDistance, agent.Profile.BannedTurns,
                     agent.Profile.LaneFilter, agent.Profile.ClassFor(agent.Mode), agent.Profile.RoadClassCost);
             }
             finally

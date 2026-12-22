@@ -37,6 +37,13 @@ namespace OpenSquare.Scripting
         /// <summary>The country these rules model, as an ISO 3166 code ("PT"), or empty for a generic ruleset.</summary>
         public string Country { get; private set; }
 
+        /// <summary>
+        /// The world regions these rules are for (<c>region = "europe"</c> or a list, #962; ids of
+        /// <see cref="Core.Regions.WorldRegions"/>): an invented map shows their assets. Empty: the
+        /// country's regions, or every region for a ruleset with no country.
+        /// </summary>
+        public string[] Regions { get; private set; } = System.Array.Empty<string>();
+
         /// <summary>The money shown, from the <c>currency</c> table (issue #772, docs/RULESETS.md "Currency"); <c>Currency.None</c> when left out. Display only.</summary>
         public Core.Setup.Currency Currency { get; private set; } = Core.Setup.Currency.None;
 
@@ -55,6 +62,12 @@ namespace OpenSquare.Scripting
         public Core.Zoning.ConstructionRules Construction { get; private set; }
         public IReadOnlyList<ServiceRule> Services { get; private set; }
         public TrafficRules Traffic { get; private set; }
+
+        /// <summary>The aerodrome rules (issue #1415, <c>aerodrome_rules</c>: docs/AVIATION.md "Rules"); null when the ruleset has none (the ICAO defaults).</summary>
+        public Core.Air.AerodromeRules Aerodromes { get; private set; }
+
+        /// <summary>The seaplane rules (issue #1424, <c>aerodrome_rules.seaplane</c>: docs/AVIATION.md "Seaplane bases"); null when the ruleset has none (the defaults).</summary>
+        public Core.Air.SeaplaneRules Seaplane { get; private set; }
         public DebtRules Debt { get; private set; }
 
         /// <summary>Costs and parking charges of car parks, bus depots and stops (owners come from <see cref="NetworkOwner"/>).</summary>
@@ -245,6 +258,12 @@ namespace OpenSquare.Scripting
                 r.Name = reader.String("name", r.Id);
                 r.Description = reader.String("description", string.Empty);
                 r.Country = reader.String("country", string.Empty);
+                if (reader.Has("region"))
+                {
+                    // One region id, or a list of them (#962).
+                    List<string> named = reader.Raw("region").TryRead(out string one) ? new List<string> { one } : reader.Strings("region");
+                    r.Regions = Core.Regions.WorldRegions.Parse(named, out string badRegion) ?? throw reader.Error("region: " + badRegion);
+                }
                 r.Currency = ReadCurrency(reader);
                 r.Elections = ReadElections(reader);
                 r.Governance = ReadGovernance(reader, packageId);
@@ -272,6 +291,8 @@ namespace OpenSquare.Scripting
                 r.Rivers = ReadRivers(reader);
                 r.RegionalCostShareBp = (int)(reader.Table("regional_networks")?.Fixed("cost_share", 10_000, 0, 0, 10_000) ?? 0);
                 r.Traffic = ReadTraffic(reader);
+                r.Aerodromes = ReadAerodromeRules(reader, out Core.Air.SeaplaneRules seaplane); // issue #1415
+                r.Seaplane = seaplane; // issue #1424
                 r.Debt = ReadDebt(reader);
                 r.TransportFacilities = ReadTransportFacilities(reader);
                 r.Rail = ReadRail(reader);
@@ -665,6 +686,66 @@ namespace OpenSquare.Scripting
         /// <c>motorcycle_share</c>: a share (0 to 1), or a table of a <c>default</c> and regions, each a
         /// <c>share</c> and its <c>countries</c> (ISO codes, each in one region only), as <c>axle_loads</c>.
         /// </summary>
+        /// <summary><c>tram_signals</c> (#1259): a style, or a table with a <c>default</c> and regions of countries.</summary>
+        static void ReadTramSignals(LuaTableReader t, TrafficRules rules)
+        {
+            if (!t.Has("tram_signals"))
+            {
+                return;
+            }
+
+            if (t.Raw("tram_signals").Type != LuaValueType.Table)
+            {
+                rules.TramSignals = TramStyle(t, t.String("tram_signals"));
+                return;
+            }
+
+            LuaTableReader styles = t.Table("tram_signals");
+            if (styles.Has("default"))
+            {
+                rules.TramSignals = TramStyle(styles, styles.String("default"));
+            }
+
+            var byCountry = new Dictionary<string, Core.Traffic.TramSignalStyle>(StringComparer.Ordinal);
+            foreach ((string key, LuaValue value) in styles.Entries())
+            {
+                if (key == "default")
+                {
+                    continue;
+                }
+
+                LuaTableReader region = styles.Child(value, key);
+                if (!region.Has("style") || !region.Has("countries"))
+                {
+                    throw region.Error("a tram-signal region needs 'style' and 'countries'");
+                }
+
+                Core.Traffic.TramSignalStyle style = TramStyle(region, region.String("style"));
+                foreach (string code in region.Strings("countries"))
+                {
+                    string country = code.Trim().ToUpperInvariant();
+                    if (byCountry.ContainsKey(country))
+                    {
+                        throw region.Error($"country '{country}' is in two tram-signal regions");
+                    }
+
+                    byCountry[country] = style;
+                }
+            }
+
+            rules.TramSignalsByCountry = byCountry.Count > 0 ? byCountry : null;
+        }
+
+        static Core.Traffic.TramSignalStyle TramStyle(LuaTableReader where, string name)
+        {
+            if (!Core.Traffic.TramSignalRules.TryParse(name, out Core.Traffic.TramSignalStyle style))
+            {
+                throw where.Error($"unknown tram signal style '{name}' (one of: {string.Join(", ", Core.Traffic.TramSignalRules.Names())})");
+            }
+
+            return style;
+        }
+
         static void ReadMotorcycleShares(LuaTableReader t, TrafficRules rules)
         {
             if (t.Raw("motorcycle_share").Type != LuaValueType.Table)
@@ -705,6 +786,241 @@ namespace OpenSquare.Scripting
             rules.MotorcycleSharesByCountry = byCountry;
         }
 
+        /// <summary>
+        /// <c>aerodrome_rules</c> (issue #1415): fields by their names (numbers, or
+        /// true/false), and <c>regions</c>, each a table of <c>countries</c> and
+        /// the fields that differ there. Wrong names and values are refused here.
+        /// </summary>
+        static Core.Air.AerodromeRules ReadAerodromeRules(LuaTableReader root, out Core.Air.SeaplaneRules seaplane)
+        {
+            seaplane = null;
+            LuaTableReader t = root.Table("aerodrome_rules");
+            if (t == null)
+            {
+                return null;
+            }
+
+            var fields = new List<KeyValuePair<string, string>>();
+            var regions = new List<Core.Air.AerodromeRegion>();
+            Core.Air.NoiseRules noise = null;
+            foreach ((string key, LuaValue value) in t.Entries())
+            {
+                if (key == "noise")
+                {
+                    noise = ReadNoiseRules(t.Child(value, key)); // issue #1422
+                    continue;
+                }
+
+                if (key == "seaplane")
+                {
+                    seaplane = ReadSeaplaneRules(t.Child(value, key)); // issue #1424
+                    continue;
+                }
+
+                if (key == "heliport")
+                {
+                    // The heliport sub-table (issue #1423): its fields go in as heliport.<name>.
+                    AerodromeSubTable(t, key, value, fields);
+                    continue;
+                }
+
+                if (key != "regions")
+                {
+                    AddAerodromeField(t, key, value, fields);
+                    continue;
+                }
+
+                LuaTableReader all = t.Child(value, key);
+                foreach ((string name, LuaValue body) in all.Entries())
+                {
+                    LuaTableReader region = all.Child(body, name);
+                    if (!region.Has("countries"))
+                    {
+                        throw region.Error("an aerodrome-rules region needs 'countries'");
+                    }
+
+                    var r = new Core.Air.AerodromeRegion(name, region.Strings("countries"));
+                    foreach ((string field, LuaValue v) in region.Entries())
+                    {
+                        if (field == "heliport")
+                        {
+                            var sub = new List<KeyValuePair<string, string>>();
+                            AerodromeSubTable(region, field, v, sub);
+                            foreach (KeyValuePair<string, string> kv in sub)
+                            {
+                                r.Set(kv.Key, kv.Value);
+                            }
+                        }
+                        else if (field != "countries")
+                        {
+                            var group = new List<KeyValuePair<string, string>>();
+                            AddAerodromeField(region, field, v, group);
+                            foreach (KeyValuePair<string, string> kv in group)
+                            {
+                                r.Set(kv.Key, kv.Value);
+                            }
+                        }
+                    }
+
+                    regions.Add(r);
+                }
+            }
+
+            try
+            {
+                Core.Air.AerodromeRules rules = Core.Air.AerodromeRules.Read(fields, regions);
+                rules.Noise = noise;
+                return rules;
+            }
+            catch (FormatException e)
+            {
+                throw t.Error(e.Message);
+            }
+        }
+
+        /// <summary>
+        /// <c>aerodrome_rules.noise</c> (issue #1422): the noise metric, contours, zoning levels,
+        /// insulation and curfew hours by their names, and <c>regions</c> as the table above has them.
+        /// </summary>
+        static Core.Air.NoiseRules ReadNoiseRules(LuaTableReader t)
+        {
+            var fields = new List<KeyValuePair<string, string>>();
+            var regions = new List<Core.Air.AerodromeRegion>();
+            foreach ((string key, LuaValue value) in t.Entries())
+            {
+                if (key != "regions")
+                {
+                    fields.Add(new KeyValuePair<string, string>(key, AerodromeText(t, key, value)));
+                    continue;
+                }
+
+                LuaTableReader all = t.Child(value, key);
+                foreach ((string name, LuaValue body) in all.Entries())
+                {
+                    LuaTableReader region = all.Child(body, name);
+                    if (!region.Has("countries"))
+                    {
+                        throw region.Error("a noise-rules region needs 'countries'");
+                    }
+
+                    var r = new Core.Air.AerodromeRegion(name, region.Strings("countries"));
+                    foreach ((string field, LuaValue v) in region.Entries())
+                    {
+                        if (field != "countries")
+                        {
+                            r.Set(field, AerodromeText(region, field, v));
+                        }
+                    }
+
+                    regions.Add(r);
+                }
+            }
+
+            try
+            {
+                return Core.Air.NoiseRules.Read(fields, regions);
+            }
+            catch (FormatException e)
+            {
+                throw t.Error(e.Message);
+            }
+        }
+
+        /// <summary>A field of <c>aerodrome_rules</c> (or of a region): a number or true/false, or a lane's sub-table (<c>fuel</c>, issue #1420) whose fields come as <c>fuel.&lt;field&gt;</c>.</summary>
+        static void AddAerodromeField(LuaTableReader t, string key, LuaValue value, List<KeyValuePair<string, string>> into)
+        {
+            if (value.Type != LuaValueType.Table)
+            {
+                into.Add(new KeyValuePair<string, string>(key, AerodromeText(t, key, value)));
+                return;
+            }
+
+            LuaTableReader group = t.Child(value, key);
+            foreach ((string field, LuaValue v) in group.Entries())
+            {
+                into.Add(new KeyValuePair<string, string>(key + "." + field, AerodromeText(group, field, v)));
+            }
+        }
+
+        /// <summary>
+        /// <c>aerodrome_rules.seaplane</c> (issue #1424): the same shape as its parent: fields by their
+        /// names and its own <c>regions</c>, each a table of <c>countries</c> and the fields that differ there.
+        /// </summary>
+        static Core.Air.SeaplaneRules ReadSeaplaneRules(LuaTableReader t)
+        {
+            var fields = new List<KeyValuePair<string, string>>();
+            var regions = new List<Core.Air.AerodromeRegion>();
+            foreach ((string key, LuaValue value) in t.Entries())
+            {
+                if (key != "regions")
+                {
+                    fields.Add(new KeyValuePair<string, string>(key, AerodromeText(t, key, value)));
+                    continue;
+                }
+
+                LuaTableReader all = t.Child(value, key);
+                foreach ((string name, LuaValue body) in all.Entries())
+                {
+                    LuaTableReader region = all.Child(body, name);
+                    if (!region.Has("countries"))
+                    {
+                        throw region.Error("a seaplane-rules region needs 'countries'");
+                    }
+
+                    var r = new Core.Air.AerodromeRegion(name, region.Strings("countries"));
+                    foreach ((string field, LuaValue v) in region.Entries())
+                    {
+                        if (field != "countries")
+                        {
+                            r.Set(field, AerodromeText(region, field, v));
+                        }
+                    }
+
+                    regions.Add(r);
+                }
+            }
+
+            try
+            {
+                return Core.Air.SeaplaneRules.Read(fields, regions);
+            }
+            catch (FormatException e)
+            {
+                throw t.Error(e.Message);
+            }
+        }
+
+        /// <summary>A sub-table of <c>aerodrome_rules</c> (<c>heliport</c>, issue #1423): each field as <c>name.field</c>.</summary>
+        static void AerodromeSubTable(LuaTableReader parent, string name, LuaValue value, List<KeyValuePair<string, string>> into)
+        {
+            LuaTableReader sub = parent.Child(value, name);
+            foreach ((string field, LuaValue v) in sub.Entries())
+            {
+                into.Add(new KeyValuePair<string, string>(name + "." + field, AerodromeText(sub, field, v)));
+            }
+        }
+
+        static string AerodromeText(LuaTableReader t, string key, LuaValue v)
+        {
+            // A code letter (handling.road_letter, #1417) is text; the rules check it.
+            if (v.Type == LuaValueType.String && v.TryRead(out string text))
+            {
+                return text;
+            }
+
+            if (v.Type == LuaValueType.Boolean && v.TryRead(out bool b))
+            {
+                return b ? "true" : "false";
+            }
+
+            if (v.Type == LuaValueType.Number && v.TryRead(out double d))
+            {
+                return d.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+            }
+
+            throw t.Error($"'{LuaData.Clip(key)}' must be a number, true/false or a code letter");
+        }
+
         static TrafficRules ReadTraffic(LuaTableReader root)
         {
             LuaTableReader t = root.Table("traffic") ?? new LuaTableReader(new LuaTable(), $"{root.Where}: traffic");
@@ -722,6 +1038,7 @@ namespace OpenSquare.Scripting
                 BloodAlcoholLimitMgPerL = (int)t.Fixed("blood_alcohol_limit", 1000, 500, 0, 5000),
             };
             ReadMotorcycleShares(t, rules); // issue #926
+            ReadTramSignals(t, rules); // #1259
             rules.NoviceBloodAlcoholLimitMgPerL = (int)t.Fixed("novice_blood_alcohol_limit", 1000, rules.BloodAlcoholLimitMgPerL, 0, 5000);
 
             // The hours a district's delivery window for lorries takes when turned on without hours (issue #182).
@@ -1130,7 +1447,8 @@ namespace OpenSquare.Scripting
         /// The <c>transit</c> table: <c>fares</c>, how people choose a mode
         /// (<c>mode_choice</c>), taxi licences and the meter (<c>taxis</c>, issue #184), bike and
         /// scooter sharing (<c>bike_share</c>, issue #175), the <c>operators</c> lines can have and the
-        /// <c>default_operator</c> of each mode, and <c>max_wait_minutes</c>.
+        /// <c>default_operator</c> of each mode, <c>max_wait_minutes</c>, and where lines call on their way back
+        /// (<c>way_back_stop_m</c>, <c>own_side_detour_seconds</c>, #1321).
         /// Money in euros, discounts as fractions (0.5 is half price). Every
         /// entry is optional; what is left out keeps the defaults of
         /// <see cref="Core.Transit.TransitRules.Default"/>.
@@ -1146,6 +1464,8 @@ namespace OpenSquare.Scripting
 
             const long MaxCents = 100_000_000;   // €1 million
             rules.MaxWaitSeconds = (int)t.Integer("max_wait_minutes", rules.MaxWaitSeconds / 60, 1, 240) * 60;
+            rules.WayBackStopMetres = t.Integer("way_back_stop_m", (long)rules.WayBackStopMetres, 0, 400); // #1321
+            rules.OwnSideDetourSeconds = (int)t.Integer("own_side_detour_seconds", rules.OwnSideDetourSeconds, 0, 3600);
 
             LuaTableReader f = t.Table("fares");
             if (f != null)
@@ -1206,6 +1526,29 @@ namespace OpenSquare.Scripting
                     MeteredSpeed = d.MeteredSpeed,
                     MaxWaitSeconds = (int)taxis.Integer("max_wait_minutes", d.MaxWaitSeconds / 60, 1, 240) * 60,
                     MaxPickupMetres = taxis.Fixed("max_pickup_km", 1000, (long)d.MaxPickupMetres, 0, 100_000),
+                };
+            }
+
+            // Car shuttles (issue #1197): fares a vehicle, check-in and boarding; each terminal's booths and lanes are its building's.
+            LuaTableReader shuttles = t.Table("car_shuttles");
+            if (shuttles != null)
+            {
+                Core.Transit.ShuttleRules d = rules.CarShuttles;
+                rules.CarShuttles = new Core.Transit.ShuttleRules
+                {
+                    CheckInBooths = d.CheckInBooths,
+                    CheckInSeconds = (int)shuttles.Integer("check_in_seconds", d.CheckInSeconds, 1, 3_600),
+                    QueueMetres = d.QueueMetres,
+                    CarMetres = d.CarMetres,
+                    CoachMetres = d.CoachMetres,
+                    LorryMetres = d.LorryMetres,
+                    LoadingLanes = d.LoadingLanes,
+                    DriveOnSeconds = (int)shuttles.Integer("drive_on_seconds", d.DriveOnSeconds, 1, 600),
+                    DriveOffSeconds = (int)shuttles.Integer("drive_off_seconds", d.DriveOffSeconds, 1, 600),
+                    BoardingClosesSeconds = (int)shuttles.Integer("boarding_closes_seconds", d.BoardingClosesSeconds, 0, 7_200),
+                    CarFareCents = shuttles.Fixed("car_fare", 100, d.CarFareCents, 0, MaxCents),
+                    CoachFareCents = shuttles.Fixed("coach_fare", 100, d.CoachFareCents, 0, MaxCents),
+                    LorryFareCents = shuttles.Fixed("lorry_fare", 100, d.LorryFareCents, 0, MaxCents),
                 };
             }
 
@@ -1908,6 +2251,7 @@ namespace OpenSquare.Scripting
             }
 
             // Loading gauges by family (#1151): loading_gauges = { russian = { width = 3.75, height = 5.3 } }, metres; replaces the defaults.
+            // ["standard@british"] = ... is one region's own (#966).
             LuaTableReader loading = t.Table("loading_gauges");
             if (loading != null)
             {
@@ -1916,9 +2260,14 @@ namespace OpenSquare.Scripting
                 {
                     LuaTableReader lt = loading.Child(value, key);
                     if (!lt.Has("width") || !lt.Has("height")) throw lt.Error("a loading gauge needs 'width' and 'height' in metres");
+                    // "standard@british": the gauge's loading gauge in one region only (#966); a bare gauge name is for every region.
+                    int at = key.IndexOf('@');
+                    string region = at < 0 ? string.Empty : key.Substring(at + 1).Trim().ToLowerInvariant();
+                    if (at >= 0 && region.Length == 0) throw lt.Error($"'loading_gauges' key \"{LuaData.Clip(key)}\" names no region after the @");
                     list.Add(new Core.Rail.LoadingGauge
                     {
-                        GaugeMm = NamedGauge(loading, "loading_gauges", key),
+                        Region = region,
+                        GaugeMm = NamedGauge(loading, "loading_gauges", at < 0 ? key : key.Substring(0, at)),
                         Width = lt.Fixed("width", 1000, 0, 1_000, 6_000) / 1000.0,
                         Height = lt.Fixed("height", 1000, 0, 1_000, 9_000) / 1000.0,
                     });
@@ -2049,6 +2398,40 @@ namespace OpenSquare.Scripting
                 rules.SetAxleLoads(regions);
             }
 
+            // Guided tram lines OpenStreetMap does not tag (#1282): guided_lines = { paris_t5 = { lat = 48.96, lon = 2.374, radius = 4, lines = { "T5" } } },
+            // retuning a known line (enabled = false takes it out) or adding one; a line left out stays.
+            LuaTableReader guidedLines = t.Table("guided_lines");
+            if (guidedLines != null)
+            {
+                var lines = new List<Core.Rail.GuidedLine>();
+                foreach (Core.Rail.GuidedLine known in rules.KnownGuidedLines) lines.Add(known.Clone());
+                foreach ((string key, LuaValue value) in guidedLines.Entries())
+                {
+                    LuaTableReader gt = guidedLines.Child(value, key);
+                    Core.Rail.GuidedLine line = lines.Find(l => l.Key == key);
+                    if (line == null)
+                    {
+                        if (!gt.Has("lat") || !gt.Has("lon")) throw gt.Error("a guided line needs the place it is in: 'lat' and 'lon' in degrees");
+                        line = new Core.Rail.GuidedLine { Key = key };
+                        lines.Add(line);
+                    }
+
+                    line.Enabled = gt.Bool("enabled", line.Enabled);
+                    line.Latitude = gt.Fixed("lat", 1_000_000, (long)Math.Round(line.Latitude * 1_000_000), -90_000_000, 90_000_000) / 1_000_000.0;
+                    line.Longitude = gt.Fixed("lon", 1_000_000, (long)Math.Round(line.Longitude * 1_000_000), -180_000_000, 180_000_000) / 1_000_000.0;
+                    line.RadiusKm = gt.Fixed("radius", 1000, (long)Math.Round(line.RadiusKm * 1000), 100, 200_000) / 1000.0;
+                    if (gt.Has("lines")) line.Lines = gt.Strings("lines").ToArray();
+                    if (gt.Has("names")) line.Names = gt.Strings("names").ToArray();
+                    if (gt.Has("operators")) line.Operators = gt.Strings("operators").ToArray();
+                    if (line.Enabled && line.Lines.Length + line.Names.Length + line.Operators.Length == 0)
+                    {
+                        throw gt.Error("a guided line needs 'lines', 'names' or 'operators' to know its track by");
+                    }
+                }
+
+                rules.SetGuidedLines(lines);
+            }
+
             // Freight handling (#919): freight_handling = { bulk = { wagon_s = 10, per_tonne_s = 0.25 }, ... }, by cargo kind,
             // retuning a kind's or adding one; a kind left out keeps its default.
             LuaTableReader handling = t.Table("freight_handling");
@@ -2089,7 +2472,7 @@ namespace OpenSquare.Scripting
             rules.NarrowGaugeMinRadius = t.Integer("narrow_gauge_min_radius", (long)Math.Round(rules.NarrowGaugeMinRadius), 10, 2000);
 
             const long MaxCents = 100_000_000_000;
-            var general = new HashSet<string>(StringComparer.Ordinal) { "third_rail_max_speed", "gauges", "dual_gauge", "dual_gauge_premium", "dual_gauge_max_speed", "narrow_gauge_max_speed", "narrow_gauge_min_radius", "rack_systems", "axle_loads", "freight_handling", "offered_gauges", "gauge_families", "loading_gauges", "regions" };
+            var general = new HashSet<string>(StringComparer.Ordinal) { "third_rail_max_speed", "gauges", "dual_gauge", "dual_gauge_premium", "dual_gauge_max_speed", "narrow_gauge_max_speed", "narrow_gauge_min_radius", "rack_systems", "axle_loads", "freight_handling", "offered_gauges", "gauge_families", "guided_lines", "loading_gauges", "regions" };
             foreach ((string key, LuaValue value) in t.Entries())
             {
                 if (general.Contains(key))
@@ -2168,12 +2551,15 @@ namespace OpenSquare.Scripting
                     ThirdRailPerTrackMetreCents = c.Fixed("third_rail_per_track_metre", 100, d.ThirdRailPerTrackMetreCents, 0, MaxCents),
                     UpkeepPerTrackKmCents = c.Fixed("upkeep_per_track_km", 100, d.UpkeepPerTrackKmCents, 0, MaxCents),
                     ElectrifiedUpkeepPremiumBp = (int)c.Fixed("electrified_upkeep_premium", 10_000, d.ElectrifiedUpkeepPremiumBp, 0, 100_000),
+                    GlazedPremiumBp = (int)c.Fixed("glazed_premium", 10_000, d.GlazedPremiumBp, 0, 100_000),   // the glass-topped tube's extra (#1179)
                     // What the kind is (issues #420, #427): kept from the defaults unless the ruleset says otherwise.
                     Electrifications = ReadElectrifications(c, d.Electrifications),
                     PoweredGuideway = c.Bool("powered_guideway", d.PoweredGuideway),
                     LevelCrossings = c.Bool("level_crossings", d.LevelCrossings),
                     ReturnRail = c.Bool("return_rail", d.ReturnRail),   // a fourth rail on its third-rail track (#1150)
                     ThirdRailSide = ReadThirdRailSide(c, d.ThirdRailSide),   // which side of a double track its conductor rail lies (#1177)
+                    ThirdRailContact = ReadThirdRailContact(c, d.ThirdRailContact),   // how the shoes touch the conductor rail (#1177)
+                    Catenary = ReadCatenary(c, d.Catenary),   // the family of catenary masts (#967)
                     ThirdRailFootCrossings = c.Bool("foot_crossings", d.ThirdRailFootCrossings),   // footpaths across its third-rail track, the rail gapped (#1150)
                     MaxTracks = (int)c.Integer("max_tracks", d.MaxTracks, 1, 4),
                     AlsoRunsOn = ReadKinds(c, "also_runs_on", d.AlsoRunsOn),
@@ -2218,6 +2604,33 @@ namespace OpenSquare.Scripting
                         "away-from-platform" => Core.Rail.ThirdRailPlacement.AwayFromPlatform,
                         _ => throw table.Error($"'third_rail_side' must be outer, inner, left, right or away-from-platform, not \"{word}\""),
                     };
+                }
+
+                Core.Rail.ThirdRailContact ReadThirdRailContact(LuaTableReader table, Core.Rail.ThirdRailContact fallback)
+                {
+                    if (!table.Has("third_rail_contact"))
+                    {
+                        return fallback;
+                    }
+
+                    string word = table.String("third_rail_contact");
+                    return Core.Rail.ThirdRailLayout.TryParseContact(word, out Core.Rail.ThirdRailContact contact)
+                        ? contact
+                        : throw table.Error($"'third_rail_contact' must be top, side or bottom, not \"{word}\"");
+                }
+
+                Core.Rail.CatenaryFamily? ReadCatenary(LuaTableReader table, Core.Rail.CatenaryFamily? fallback)
+                {
+                    if (!table.Has("catenary"))
+                    {
+                        return fallback;
+                    }
+
+                    string word = table.String("catenary");
+                    if (word == "auto") return null;
+                    return Core.Rail.CatenaryFamilies.TryParse(word, out Core.Rail.CatenaryFamily family)
+                        ? family
+                        : throw table.Error($"'catenary' must be auto, ac-50hz, ac-16hz7, dc-3kv, dc-1500v or us-bridge, not \"{word}\"");
                 }
 
                 Core.Rail.RailKind[] ReadKinds(LuaTableReader table, string field, Core.Rail.RailKind[] fallback)

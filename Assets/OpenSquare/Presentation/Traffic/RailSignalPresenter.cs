@@ -519,17 +519,19 @@ namespace OpenSquare.Presentation.Traffic
             foreach (TrackEnds.Stop stop in stops)
             {
                 string piece = TrackEnds.EndPieceFor(stop.RailKind);
+                // The region kit's buffer stop where it names one (#962, [models] buffer_stop).
+                if (piece == TrackEnds.BufferStop) piece = Core.Regions.RegionKitCatalog.Model("buffer_stop", piece, catalog);
                 uint key = piece != null ? catalog?.Find(piece)?.Key ?? 0 : 0;
                 if (key == 0) continue;
                 var d = new float3((float)stop.OutX, 0f, (float)stop.OutZ);
                 var at = new float3((float)stop.X, (float)stop.Y, (float)stop.Z) - d * (float)(TrackEnds.Clearance - BufferFaceBeforeOrigin);
                 // Drawn for standard gauge: stretched across the track to stand on its own rails (#1176).
-                float across = (float)TrackEnds.EndPieceAcross(stop.Lane >= 0 && stop.Lane < network.Lanes.Count ? network.Lanes[stop.Lane].GaugeMm : 0);
+                float across = (float)TrackEnds.EndPieceAcross(stop.Lane >= 0 && stop.Lane < network.Lanes.Count ? network.Lanes[stop.Lane].GaugeMm : OpenSquare.Core.Rail.TrackGauges.Unset);
                 m_Models.Add(key, Matrix4x4.TRS(at, Quaternion.Euler(0f, FacingTrains(d), 0f), new Vector3(1f, 1f, across)));
                 BufferStopCount++;
             }
 
-            PlaceSignalBoxes(network, catalog?.Find(TrackEnds.SignalBox)?.Key ?? 0);
+            PlaceSignalBoxes(network, catalog?.Find(Core.Regions.RegionKitCatalog.Model("signal_box", TrackEnds.SignalBox, catalog))?.Key ?? 0);
         }
 
         /// <summary>The signal box's footprint (its model, 9 m along the track by 6.6 m) and how far from any lane its middle must stay, metres.</summary>

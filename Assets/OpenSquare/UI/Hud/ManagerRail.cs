@@ -54,14 +54,22 @@ namespace OpenSquare.UI
 
         static readonly ManagerEntry[] s_All =
         {
+            // TRANSLATORS: A name or label in the manager rail. Short text: keep the translation short too
             new ManagerEntry(Finances, Translations.Mark("Finances")),
+            // TRANSLATORS: A name or label in the manager rail. Short text: keep the translation short too
             new ManagerEntry(Economy, Translations.Mark("Economy")),
+            // TRANSLATORS: A name or label in the manager rail. Short text: keep the translation short too
             new ManagerEntry(Politics, Translations.Mark("Politics"), "P"),
+            // TRANSLATORS: A name or label in the manager rail. Short text: keep the translation short too
             new ManagerEntry(Team, Translations.Mark("Team")),
             new ManagerEntry(Lines, Translations.Mark("Lines and timetables"), "B"),
+            // TRANSLATORS: A name or label in the manager rail. Short text: keep the translation short too
             new ManagerEntry(Statistics, Translations.Mark("Statistics")),
+            // TRANSLATORS: A name or label in the manager rail. Short text: keep the translation short too
             new ManagerEntry(Places, Translations.Mark("Places: districts")),
+            // TRANSLATORS: A name or label in the manager rail. Short text: keep the translation short too
             new ManagerEntry(Emergency, Translations.Mark("Emergency")),
+            // TRANSLATORS: A name or label in the manager rail. Short text: keep the translation short too
             new ManagerEntry(News, Translations.Mark("News")),
         };
 

@@ -231,6 +231,7 @@ namespace OpenSquare.Simulation.Services
             if (best > ThreatMetres * ThreatMetres) return;
             m_Threatened.Add(inc.Id);
             Post(clock, Importance.Critical, Translations.T("Wildfire threatens the city"),
+                // TRANSLATORS: A text in the wildfire system. {0} is a length
                 Translations.T("A wildfire is {0} from the nearest buildings. Keep fire engines free and clear the way.", Core.Setup.DisplayUnits.Length(System.Math.Sqrt(best))), bx, bz,
                 AlertKind.DisasterWarning);
             DisasterScheduler scheduler = DisasterSession.Scheduler;
@@ -243,7 +244,9 @@ namespace OpenSquare.Simulation.Services
             if (inc == null) return;
             m_Threatened.Remove(inc.Id);
             m_ForestBurnt |= inc.CellsBurnt > 0;
+            // TRANSLATORS: A text in the wildfire system. Short text: keep the translation short too
             Post(clock, Importance.Notable, Translations.T("Wildfire out"),
+                // TRANSLATORS: A text in the wildfire system. {0} is an area; {1} is the count
                 Translations.T("The wildfire is out. It burnt {0} and set {1} buildings alight.", Core.Setup.DisplayUnits.Area(inc.Hectares * 10_000.0), inc.Buildings.Count), inc.X, inc.Z);
         }
 
@@ -295,6 +298,7 @@ namespace OpenSquare.Simulation.Services
                 if (FireRules.Roll(clock.WorldSeed, SparkStream, step, f.Building) % 10_000 >= chance) continue;
                 int id = fires.Start(fuel, fuel.CellX(bi), fuel.CellZ(bj), clock.Tick, today);
                 if (id == 0) continue;
+                // TRANSLATORS: A text in the wildfire system. Short text: keep the translation short too
                 Post(clock, Importance.Critical, Translations.T("Wildfire"),
                     Translations.T("Sparks from a burning building have set the vegetation alight."), fuel.CellX(bi), fuel.CellZ(bj));
             }
@@ -310,12 +314,14 @@ namespace OpenSquare.Simulation.Services
             FireDanger now = FireRisk.ClassOf(m_Danger);
             if (now >= FireDanger.High && now > m_PostedDanger)
             {
+                // TRANSLATORS: A text in the wildfire system. {0} is the danger name
                 Post(clock, Importance.Warning, Translations.T("Fire danger: {0}", DangerName(now)),
                     Translations.T("Hot, dry weather: woods and fields catch fire easily. Wildfires spread fast in the wind."), float.NaN, float.NaN);
                 m_PostedDanger = now;
             }
             else if (now < FireDanger.High && m_PostedDanger >= FireDanger.High)
             {
+                // TRANSLATORS: A text in the wildfire system. {0} is the danger name
                 Post(clock, Importance.Info, Translations.T("Fire danger: {0}", DangerName(now)), null, float.NaN, float.NaN);
                 m_PostedDanger = now;
             }
@@ -324,10 +330,15 @@ namespace OpenSquare.Simulation.Services
         /// <summary>The rating's name, translated.</summary>
         public static string DangerName(FireDanger d) => d switch
         {
+            // TRANSLATORS: A text in the wildfire system. Short text: keep the translation short too
             FireDanger.Moderate => Translations.T("moderate"),
+            // TRANSLATORS: A text in the wildfire system. Short text: keep the translation short too
             FireDanger.High => Translations.T("high"),
+            // TRANSLATORS: A text in the wildfire system. Short text: keep the translation short too
             FireDanger.VeryHigh => Translations.T("very high"),
+            // TRANSLATORS: A text in the wildfire system. Short text: keep the translation short too
             FireDanger.Extreme => Translations.T("extreme"),
+            // TRANSLATORS: A text in the wildfire system. Short text: keep the translation short too
             _ => Translations.T("low"),
         };
 
@@ -386,7 +397,9 @@ namespace OpenSquare.Simulation.Services
             int id = fires.Start(fuel, px, pz, clock.Tick, today, radiusCells, disasterId);
             if (id != 0)
             {
+                // TRANSLATORS: A text in the wildfire system. Short text: keep the translation short too
                 Post(clock, Importance.Critical, Translations.T("Wildfire"),
+                    // TRANSLATORS: A text in the wildfire system. {0} is the danger name
                     Translations.T("A wildfire has broken out. Fire danger: {0}.", DangerName(FireRisk.ClassOf(m_Danger))), px, pz);
             }
 

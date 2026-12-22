@@ -80,6 +80,7 @@ namespace OpenSquare.UI
             }
             else
             {
+                // TRANSLATORS: Console output in the coastal flood console. {0} is a number; {1} is a height; {2} is a height; {3} is a height
                 sb.Append(Translations.T("Storm surges: {0} storms worth watching a year; {1} once in 10 years, {2} once in 100, {3} once in 1000.",
                     DisplayUnits.Number(c.StormsPerYear, "0.0"), DisplayUnits.Height(c.ReturnLevelM(10)), DisplayUnits.Height(c.ReturnLevelM(100)),
                     DisplayUnits.Height(c.ReturnLevelM(1000))));
@@ -91,10 +92,13 @@ namespace OpenSquare.UI
             {
                 CoastalSurge s = CoastalFloodKind.SurgeOf(d);
                 if (s == null) continue;
+                // TRANSLATORS: Console output in the coastal flood console. {0} is a value; {1} is the phase; {2} is the is na n; {3} is the is na n; {4} is the warning name
                 sb.Append('\n').Append(Translations.T("Coastal flood {0} ({1}): forecast surge {2}, sea up to {3} above mean sea level; warning: {4}.",
                     d.Id, Phase(d.Phase), float.IsNaN(s.ForecastM) ? "-" : DisplayUnits.Height(s.ForecastM),
                     float.IsNaN(s.ForecastPeakM) ? "-" : DisplayUnits.Height(s.ForecastPeakM), WarningName(s.Level)));
+                // TRANSLATORS: Console output in the coastal flood console. {0} is the count
                 if (s.ClosedGates.Count > 0) sb.Append(' ').Append(Translations.T("Gates closed: {0}.", s.ClosedGates.Count));
+                // TRANSLATORS: Console output in the coastal flood console. {0} is the evacuated people
                 if (s.Evacuated) sb.Append(' ').Append(Translations.T("Evacuated: {0} people.", s.EvacuatedPeople));
             }
 
@@ -103,17 +107,25 @@ namespace OpenSquare.UI
 
         static string Phase(DisasterPhase p) => p switch
         {
+            // TRANSLATORS: Console output in the coastal flood console. Short text: keep the translation short too
             DisasterPhase.Warning => Translations.T("coming"),
+            // TRANSLATORS: Console output in the coastal flood console. Short text: keep the translation short too
             DisasterPhase.Impact => Translations.T("striking"),
+            // TRANSLATORS: Console output in the coastal flood console. Short text: keep the translation short too
             DisasterPhase.Aftermath => Translations.T("aftermath"),
+            // TRANSLATORS: Console output in the coastal flood console. Short text: keep the translation short too
             _ => Translations.T("over"),
         };
 
         static string WarningName(SurgeWarning w) => w switch
         {
+            // TRANSLATORS: Console output in the coastal flood console. Short text: keep the translation short too
             SurgeWarning.Watch => Translations.T("watch"),
+            // TRANSLATORS: Console output in the coastal flood console. Short text: keep the translation short too
             SurgeWarning.Warning => Translations.T("warning"),
+            // TRANSLATORS: Console output in the coastal flood console. Short text: keep the translation short too
             SurgeWarning.Severe => Translations.T("severe"),
+            // TRANSLATORS: Console output in the coastal flood console. Short text: keep the translation short too
             _ => Translations.T("none"),
         };
     }

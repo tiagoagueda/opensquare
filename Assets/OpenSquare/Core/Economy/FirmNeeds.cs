@@ -186,4 +186,33 @@ namespace OpenSquare.Core.Economy
         /// <summary>Workers by <see cref="SkillLevel"/>.</summary>
         public int[] BySkill => m_BySkill ??= new int[GoodDef.SkillCount];
     }
+
+    /// <summary>Counting and sorting the list of firms in need for the panel and the statistics window (issue #753).</summary>
+    public static class FirmNeedLists
+    {
+        /// <summary>How many needs there are of each kind, indexed by <see cref="FirmNeedKind"/>.</summary>
+        public static int[] CountByKind(IEnumerable<FirmNeed> needs)
+        {
+            var counts = new int[Enum.GetValues(typeof(FirmNeedKind)).Length];
+            if (needs != null)
+            {
+                foreach (FirmNeed n in needs) counts[(int)n.Kind]++;
+            }
+
+            return counts;
+        }
+
+        /// <summary>The needs of one kind, in the order given; every kind when <paramref name="kind"/> is null.</summary>
+        public static List<FirmNeed> OfKind(IEnumerable<FirmNeed> needs, FirmNeedKind? kind)
+        {
+            var list = new List<FirmNeed>();
+            if (needs == null) return list;
+            foreach (FirmNeed n in needs)
+            {
+                if (kind == null || n.Kind == kind.Value) list.Add(n);
+            }
+
+            return list;
+        }
+    }
 }

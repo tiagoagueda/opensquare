@@ -146,8 +146,8 @@ namespace OpenSquare.Simulation.Roads
             PowerSystem power = e == Electrification.None ? default
                 : !deck.Power.IsNone ? deck.Power
                 : rules.PowerOf(kind, e);
-            int gauge = deck.GaugeMm > 0 ? deck.GaugeMm : rules.Kind(kind).GaugeMm;
-            int second = deck.GaugeMm > 0 ? deck.SecondGaugeMm : 0; // dual gauge (#823)
+            int gauge = Core.Rail.TrackGauges.Or(deck.GaugeMm, rules.Kind(kind).GaugeMm);
+            int second = Core.Rail.TrackGauges.IsSet(deck.GaugeMm) ? deck.SecondGaugeMm : 0; // dual gauge (#823)
             int tracks = math.clamp(deck.Tracks, 1, 4);
 
             // The rules' own preset when they offer it (so the line is a preset of its kind everywhere), else one composed alike.

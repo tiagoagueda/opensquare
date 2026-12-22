@@ -77,7 +77,7 @@ namespace OpenSquare.Core.Services
             var spare = new List<(int id, int room)>();
             foreach (ServicePoint p in map.Points)
             {
-                ServiceType t = map.Registry.Find(p.TypeKey);
+                ServiceType t = ServiceGrowth.Of(map.Registry.Find(p.TypeKey), p.Wings);
                 if (!p.Open || t == null || t.Demand != ServiceDemand.Students) continue;
                 long room = EconomyMath.MulDiv(t.Capacity, Math.Max(0, Math.Min(EconomyMath.BasisPoints, p.StaffingBp)), EconomyMath.BasisPoints);
                 int left = (int)Math.Max(0L, room - map.Load(p.Id));

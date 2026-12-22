@@ -16,6 +16,7 @@ namespace OpenSquare.Tests
     /// car table and its one job (gap search and formula, TrafficSim.Cars.cs); the <c>RoundFive</c>
     /// tests run that job's code as plain C#, so they need no Burst and run with the others.
     /// </summary>
+    [Category(TestCategories.Slow)]
     public class TrafficBurstTests
     {
         static TrafficSim Traffic(GridNetwork.Options options, int trips, uint seed, bool burst, bool halfCoarse, bool reuse = true, bool motorcycles = false)
@@ -537,7 +538,9 @@ namespace OpenSquare.Tests
         {
             // The player's -osstatehashtrace (TrafficStateTrace): two runs on one machine write the same bytes, and every
             // grid run with Burst matches the managed step. On two machines the files must match too (docs/PERFORMANCE.md).
-            string first = Path.Combine(Path.GetTempPath(), "opensquare-trace-1.txt"), second = Path.Combine(Path.GetTempPath(), "opensquare-trace-2.txt");
+            // A name of its own for each run: another process on the machine may hold a trace of the same name open.
+            string run = System.Guid.NewGuid().ToString("N");
+            string first = Path.Combine(Path.GetTempPath(), $"opensquare-trace-{run}-1.txt"), second = Path.Combine(Path.GetTempPath(), $"opensquare-trace-{run}-2.txt");
             try
             {
                 Assert.That(TrafficStateTrace.Run(300, first), Is.EqualTo(0), "every grid identical to the managed step");
@@ -616,6 +619,7 @@ namespace OpenSquare.Tests
 
     /// <summary>The traffic step with car following managed and in Burst (#565), on the benchmark's busy grid.</summary>
     [Category(Benchmark.Category)]
+    [Category(TestCategories.Slow)]
     public class TrafficBurstBenchmarks
     {
         static TrafficSim BusyGrid(bool burst, out ulong tick, bool reuse = true, bool gather = false, bool admission = false)

@@ -7,12 +7,12 @@ using OpenSquare.Core.Net;
 namespace OpenSquare.Tests
 {
     /// <summary>
-    /// The password proofs are stretched (protocol 6, #1079), the same on every machine, and the
-    /// password mark reaches the LAN list and the probe answer. Plain C#.
+    /// The password is stretched (protocol 6, #1079), the same on every machine, then proved by
+    /// SPAKE2 (protocol 9, #1164), and the password mark reaches the LAN list and the probe answer. Plain C#.
     /// </summary>
     public class NetPasswordTests
     {
-        static readonly byte[] Nonce = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 };
+        static readonly byte[] Salt = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 };
 
         static byte[] Binding()
         {
@@ -42,51 +42,36 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void TheProofIsTheSameOnEveryMachine()
+        public void TheSecretIsStretchedTheSameOnEveryMachine()
         {
-            // Worked out with another implementation (Python's hashlib.pbkdf2_hmac and hmac): a pinned vector.
-            Assert.That(Hex(LockstepSession.PasswordProof("open sesame", Nonce, Binding())),
-                Is.EqualTo("4529dd1d15be0358e826fc98e6df355c7de35cf87d4bbf915860ed953a95bf48"));
-            Assert.That(LockstepSession.PasswordProof("  open sesame ", Nonce, Binding()), Is.EqualTo(LockstepSession.PasswordProof("open sesame", Nonce, Binding())), "spaces around it are dropped, as before");
+            // Worked out with another implementation (Python's hashlib.pbkdf2_hmac): w for SPAKE2 (#1164).
+            Assert.That(Hex(Spake2.SecretScalar("open sesame", Salt)), Is.EqualTo("0a6825f81be83736a498ae34962190862139a117faecf6cdc258ae267d952610"));
+            Assert.That(LockstepSession.KeyIterations, Is.GreaterThanOrEqualTo(50_000), "each guess at w costs real work");
         }
 
         [Test]
-        public void ProofsDifferByPasswordNonceAndPurpose()
+        public void NothingOnTheWireLetsAGuessBeTestedOffline()
         {
-            byte[] a = LockstepSession.PasswordProof("pw one", Nonce, Binding());
-            Assert.That(LockstepSession.PasswordProof("pw two", Nonce, Binding()), Is.Not.EqualTo(a));
-            byte[] other = (byte[])Nonce.Clone();
-            other[0] ^= 1;
-            Assert.That(LockstepSession.PasswordProof("pw one", other, Binding()), Is.Not.EqualTo(a));
-            Assert.That(LockstepSession.HostProof("pw one", Nonce, Binding()), Is.Not.EqualTo(a));
-            Assert.That(LockstepSession.AdminProof("pw one", Nonce, Binding()), Is.Not.EqualTo(a));
-            Assert.That(LockstepSession.PasswordProof("pw one", Nonce, Binding()), Is.EqualTo(a), "the cached key gives the same proof");
+            // Before protocol 9 a joiner's proof was an HMAC under the stretched password:
+            // whoever saw it could try passwords against it. Now what the joiner sends is
+            // its SPAKE2 share and a confirmation under a key that needs the other side's
+            // secret exponent too: the same password, guessed right, still does not give it.
+            byte[] salt = Salt;
+            var host = new Spake2.Exchange(LockstepSession.CoordinatorSecret("open sesame", salt));
+            var joiner = new Spake2.Exchange(LockstepSession.JoinerSecret("open sesame", salt));
+            Assert.That(joiner.TryFinish(host.Share, LockstepSession.PasswordAad(Binding()), out Spake2.Keys sent), Is.True);
+
+            // An eavesdropper who guesses right and plays the coordinator's side with its own exponent.
+            var guess = new Spake2.Exchange(LockstepSession.CoordinatorSecret("open sesame", salt));
+            Assert.That(guess.TryFinish(joiner.Share, LockstepSession.PasswordAad(Binding()), out Spake2.Keys tried), Is.True);
+            Assert.That(tried.ConfirmA, Is.Not.EqualTo(sent.ConfirmA), "a right guess cannot be told from a wrong one");
         }
 
         [Test]
-        public void AGuessMadeTheOldCheapWayNoLongerMatches()
+        public void ProtocolNineIsNotSpokenWithEight()
         {
-            // What an eavesdropper's offline guess cost before protocol 6: one HMAC keyed by the password itself.
-            byte[] message = Encoding.UTF8.GetBytes("OpenSquare password");
-            var all = new byte[message.Length + 1 + Nonce.Length + 32];
-            Buffer.BlockCopy(message, 0, all, 0, message.Length);
-            Buffer.BlockCopy(Nonce, 0, all, message.Length + 1, Nonce.Length);
-            Buffer.BlockCopy(Binding(), 0, all, message.Length + 1 + Nonce.Length, 32);
-            byte[] cheap;
-            using (var h = new HMACSHA256(Encoding.UTF8.GetBytes("open sesame")))
-            {
-                cheap = h.ComputeHash(all);
-            }
-
-            Assert.That(LockstepSession.PasswordProof("open sesame", Nonce, Binding()), Is.Not.EqualTo(cheap));
-            Assert.That(LockstepSession.KeyIterations, Is.GreaterThanOrEqualTo(50_000), "each guess costs real work");
-        }
-
-        [Test]
-        public void ProtocolSixIsNotSpokenWithFive()
-        {
-            // 7 since the PeerHello's proof is bound to its connection (#1090).
-            Assert.That(NetCodec.ProtocolVersion, Is.EqualTo(7));
+            // 7 since the PeerHello's proof is bound to its connection (#1090); 8 since track gauges are real millimetres, 0 the central guide rail (#1307); 9 since SPAKE2 proves the password and the admin secret (#1164).
+            Assert.That(NetCodec.ProtocolVersion, Is.EqualTo(9));
         }
 
         [Test]

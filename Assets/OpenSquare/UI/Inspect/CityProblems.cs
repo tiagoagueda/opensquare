@@ -261,19 +261,28 @@ namespace OpenSquare.UI
         /// <summary>A problem's name, English marked for translation.</summary>
         public static string Title(CityProblemKind kind) => kind switch
         {
+            // TRANSLATORS: A name or label in the city problem tally. Short text: keep the translation short too
             CityProblemKind.Electricity => Translations.Mark("Electricity problems"),
+            // TRANSLATORS: A name or label in the city problem tally. Short text: keep the translation short too
             CityProblemKind.Water => Translations.Mark("Water problems"),
+            // TRANSLATORS: A name or label in the city problem tally. Short text: keep the translation short too
             CityProblemKind.Sewage => Translations.Mark("Sewage problems"),
             CityProblemKind.Heating => Translations.Mark("Heating cut off"),
+            // TRANSLATORS: A name or label in the city problem tally. Short text: keep the translation short too
             CityProblemKind.FloodDamage => Translations.Mark("Flood damage"),
             CityProblemKind.Homeless => Translations.Mark("Households without a home"),
             CityProblemKind.OutOfWork => Translations.Mark("Out of work"),
+            // TRANSLATORS: A name or label in the city problem tally. Short text: keep the translation short too
             CityProblemKind.Crime => Translations.Mark("High crime"),
+            // TRANSLATORS: A name or label in the city problem tally. Short text: keep the translation short too
             CityProblemKind.Gridlock => Translations.Mark("Traffic gridlock"),
             CityProblemKind.RoadAccess => Translations.Mark("No road access"),
+            // TRANSLATORS: A name or label in the city problem tally. Short text: keep the translation short too
             CityProblemKind.Noise => Translations.Mark("Noise"),
+            // TRANSLATORS: A name or label in the city problem tally. Short text: keep the translation short too
             CityProblemKind.Pollution => Translations.Mark("Air pollution"),
             CityProblemKind.MissingService => Translations.Mark("Public services missing"),
+            // TRANSLATORS: A name or label in the city problem tally. Short text: keep the translation short too
             _ => Translations.Mark("Abandoned buildings"),
         };
     }

@@ -479,6 +479,9 @@ namespace OpenSquare.Simulation.Roads
             return plan;
         }
 
+        /// <summary>The design-rules cheat (issue #894): grade and curve limits refuse nothing (a curve that folds on itself still does).</summary>
+        static bool IgnoreDesignRules => GameSetup.Current?.Has(Cheats.IgnoreDesignRules) ?? false;
+
         static RoadPlan Plan(EntityManager em, Bezier3 curve, CrossSection section, RoadVerticalMode mode, TerraformContext context, bool estimate,
             DigMethod? dig = null, TunnelLayout layout = TunnelLayout.Auto, RoadShape shape = default, float2? endHeights = null)
         {
@@ -504,7 +507,7 @@ namespace OpenSquare.Simulation.Roads
                 plan.Radius = RailSections.MinRadius(curve);
                 plan.LeastRadius = Core.Rail.RailRules.Current.MinCurveRadius(railway.Kind, 0f, railway.GaugeMm);
                 ImportRailCurve(curve, plan);   // a city import's limits (#1116, RoadNetworkEditor.ImportRail.cs)
-                if (plan.Radius < plan.LeastRadius)
+                if (plan.Radius < plan.LeastRadius && !(IgnoreDesignRules && plan.Radius >= ImportCurves.FoldRadius))
                 {
                     plan.Issue = RoadPlan.Problem.TooTightCurve;
                     return plan;
@@ -522,13 +525,13 @@ namespace OpenSquare.Simulation.Roads
                 {
                     // An imported piece built as mapped over its limit (#1245, RoadNetworkEditor.ImportOverLimit.cs) goes on;
                     // a curve that folds on itself does not.
-                    if (!s_ImportOverLimit || plan.Radius < ImportCurves.FoldRadius)
+                    if (!(s_ImportOverLimit || IgnoreDesignRules) || plan.Radius < ImportCurves.FoldRadius)
                     {
                         plan.Issue = RoadPlan.Problem.TooTightCurve;
                         return plan;
                     }
 
-                    plan.OverLimit = RoadPlan.Problem.TooTightCurve;
+                    if (s_ImportOverLimit) plan.OverLimit = RoadPlan.Problem.TooTightCurve;
                 }
 
                 plan.AdvisedSpeedKmh = RoadCurves.AdvisedSpeedKmh(section.Class, plan.Radius, limitKmh, section.Link);
@@ -785,6 +788,13 @@ namespace OpenSquare.Simulation.Roads
                 plan.Grade = RoadGrading.SteepestGrade(plan.Profile.ToArray());
             }
 
+            // A glass-topped vacuum tube is never laid underground (#1179): glass is for the open air.
+            if (plan.Tunnel.Problem == null && RailSections.RailOf(section) is Core.Rail.RailCrossSection { Glazed: true } && plan.InTunnel.Contains(true))
+            {
+                plan.Tunnel.Problem = Core.Rail.TubeView.GlazedUnderground;
+                plan.Tunnel.Deeper = float.NaN;
+            }
+
             if (plan.Valid && plan.Tunnel.Problem != null)
             {
                 if (s_ImportThrough && TunnelsLetThrough(plan)) LetThrough(plan, RoadPlan.Problem.Tunnel, TunnelDetail(plan)); // #1238
@@ -795,11 +805,11 @@ namespace OpenSquare.Simulation.Roads
             // even on the ground: a train cannot climb what a road may, so a railway over steep ground is graded or bridged.
             // A ramp up or down to a deck too steep for its viaduct or tunnel is told it is too steep, the cause (#925).
             bool rampFails = (plan.Ramp || plan.TunnelRamp) && (plan.Issue == RoadPlan.Problem.Bridge || plan.Issue == RoadPlan.Problem.Tunnel);
-            if ((plan.Valid || rampFails) && (mode != RoadVerticalMode.FollowTerrain || section.Network != TrackNetwork.Road) && plan.Grade > plan.MaxGrade + 0.0005f)
+            if ((plan.Valid || rampFails) && (mode != RoadVerticalMode.FollowTerrain || section.Network != TrackNetwork.Road) && plan.Grade > plan.MaxGrade + ImportGores.GradeSlack)
             {
                 // An imported piece built as mapped over its limit (#1245) keeps a ramp's real clash (a bridge, a tunnel) as its reason.
                 if (s_ImportOverLimit && plan.Valid && plan.OverLimit == RoadPlan.Problem.None) plan.OverLimit = RoadPlan.Problem.TooSteep;
-                else if (!s_ImportOverLimit) plan.Issue = RoadPlan.Problem.TooSteep;
+                else if (!s_ImportOverLimit && !IgnoreDesignRules) plan.Issue = RoadPlan.Problem.TooSteep;
             }
 
             // How long it would have to be to climb from end to end within the limit (a ramp off a viaduct, #164).
@@ -953,7 +963,7 @@ namespace OpenSquare.Simulation.Roads
         {
             RoadSegment existing = em.GetComponentData<RoadSegment>(segment);
             float ground = MapSession.HasMap ? MapSession.Current.HeightAt(point.xz) : 0f;
-            height = existing.Curve.Position(tOnSegment).y;
+            height = RoadHeight(em, segment, existing, tOnSegment);
             float mine = mode == RoadVerticalMode.FollowTerrain ? ground : math.lerp(startHeight, endHeight, tOnRoad);
             float over = mine - height;
 
@@ -1716,9 +1726,8 @@ namespace OpenSquare.Simulation.Roads
 
                 result = RoadGrading.Grade(map, data, halfWidth, Position(em, data.Start).y, Position(em, data.End).y, context, out float3[] profile, walls, apply, keep);
 
-                // Keep the curve's inner control points at the profile's heights.
-                data.Curve.B.y = profile[profile.Length / 3].y;
-                data.Curve.C.y = profile[profile.Length * 2 / 3].y;
+                // The curve runs as near the profile as a cubic can (#1329).
+                data.Curve = SurfaceFit.Heights(data.Curve, profile);
                 if (apply) em.SetComponentData(segment, data);
             }
             else
@@ -2108,7 +2117,7 @@ namespace OpenSquare.Simulation.Roads
             // The level the new road joins the crossed one at: that road's height there. A node within reach at another
             // level (a flyover near a gore, a ramp's far end) is not this junction (#1248); with no segment to read it from, any node is.
             float level = em.Exists(segment) && em.HasComponent<RoadSegment>(segment)
-                ? em.GetComponentData<RoadSegment>(segment).Curve.Position(t).y
+                ? RoadHeight(em, segment, em.GetComponentData<RoadSegment>(segment), t)
                 : float.NaN;
 
             // Another crossing (for example the four arms of an existing junction)
@@ -2134,7 +2143,7 @@ namespace OpenSquare.Simulation.Roads
             }
 
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
-            level = data.Curve.Position(t).y;
+            level = RoadHeight(em, segment, data, t);
             if (JoinsAt(em, data.Start, point, level))
             {
                 return data.Start;
@@ -2159,6 +2168,26 @@ namespace OpenSquare.Simulation.Roads
             if (d2 >= RoadSpec.JunctionMergeRadius * RoadSpec.JunctionMergeRadius) return false;
             return d2 < RoadSpec.MinSegmentLength * RoadSpec.MinSegmentLength || float.IsNaN(height) ||
                    ImportJoinRules.SameLevel(Position(em, node).y, height, RoadEngineering.JoinTolerance);
+        }
+
+        /// <summary>
+        /// The height of a road's surface at t (#1329): the ground's where the road follows the terrain, which its curve
+        /// only comes near; its curve's on a deck, in a tunnel, over water and with no map.
+        /// </summary>
+        static float RoadHeight(EntityManager em, Entity segment, in RoadSegment data, float t)
+        {
+            float3 p = data.Curve.Position(t);
+            return data.Vertical == RoadVerticalMode.FollowTerrain && MapSession.HasMap && !em.HasComponent<LandmarkDeck>(segment) && !MapSession.Current.IsWater(p.xz)
+                ? MapSession.Current.HeightAt(p.xz)
+                : p.y;
+        }
+
+        /// <summary>A curve between two nodes on the ground, its inner heights fitted to the ground between them (<see cref="SurfaceFit"/>).</summary>
+        static Bezier3 FitToGround(in Bezier3 curve)
+        {
+            float3[] ground = RoadGrading.CurveProfile(curve);
+            for (int k = 1; k + 1 < ground.Length; k++) ground[k].y = MapSession.Current.HeightAt(ground[k].xz);
+            return SurfaceFit.Heights(curve, ground);
         }
 
         /// <summary>Height of the ground for a new free-standing node, or 0 with no map.</summary>
@@ -2217,6 +2246,15 @@ namespace OpenSquare.Simulation.Roads
         {
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
             data.Curve.Split(t, out Bezier3 left, out Bezier3 right);
+            // The new node of a road on the ground stands on the ground, not at its curve's height metres off it (#1329).
+            float onRoad = RoadHeight(em, segment, data, t);
+            if (onRoad != left.D.y)
+            {
+                left.D.y = right.A.y = onRoad;
+                left = FitToGround(left);
+                right = FitToGround(right);
+            }
+
             // Both pieces keep the road's lanes and utility lines; splits keep its direction.
             CrossSection section = SegmentCrossSection.Read(em, segment);
             bool dated = em.HasComponent<RoadBuilt>(segment);
@@ -2365,6 +2403,8 @@ namespace OpenSquare.Simulation.Roads
             var arms = new List<IntersectionGeometry.Arm>();
             var segments = new List<Entity>();
 
+            AddShortTramNeighbours(em, touched); // what their short tram streets may be cut back depends on these nodes too (#1290)
+
             // Sorted so the result never depends on HashSet ordering, nor on entity indices (#1017).
             var nodes = new List<Entity>(touched);
             nodes.Sort((a, b) => CompareOrder(em, a, b));
@@ -2376,26 +2416,8 @@ namespace OpenSquare.Simulation.Roads
                     continue;
                 }
 
-                arms.Clear();
-                segments.Clear();
-                DynamicBuffer<NodeSegment> buffer = em.GetBuffer<NodeSegment>(node);
-                for (int i = 0; i < buffer.Length; i++)
-                {
-                    Entity s = buffer[i].Segment;
-                    RoadSegment data = em.GetComponentData<RoadSegment>(s);
-                    float half = SegmentCrossSection.HalfWidth(em, s);
-                    segments.Add(s);
-                    arms.Add(new IntersectionGeometry.Arm
-                    {
-                        Centre = IntersectionGeometry.Sample(data.Curve, fromEnd: data.Start != node),
-                        LeftHalfWidth = half,
-                        RightHalfWidth = half,
-                        TrackRadius = TrackJunctionRoom.RadiusOf(em, s), // room for railway curves (#1154)
-                        SwitchRadius = TrackJunctionRoom.SwitchRadiusOf(em, s), // and for a branch's switch (#1147)
-                        CrossoverRoom = CrossoverRoomAt(em, node, s), // and for a crossover's diagonal (#1116)
-                    });
-                }
-
+                ArmsAt(em, node, arms, segments);
+                KeepFarRoom(em, node, arms, segments); // a short tram street is cut back at both ends (#1290, RoadNetworkEditor.TramRoom.cs)
                 IntersectionGeometry.Result shape = IntersectionGeometry.Compute(arms);
 
                 for (int i = 0; i < segments.Count; i++)

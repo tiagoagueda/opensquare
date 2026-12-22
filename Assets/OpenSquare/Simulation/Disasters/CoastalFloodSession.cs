@@ -355,20 +355,24 @@ namespace OpenSquare.Simulation.Disasters
                     {
                         case SurgeWarning.None:
                             NotificationFeed.Post(nowMs, NotificationArea.Environment, Importance.Info, Translations.T("Coastal flood warning lifted"),
+                                // TRANSLATORS: A text in the coastal flood session. {0} is the surge
                                 Translations.T("The storm surge is now forecast at {0}: the sea should stay below the coast.", surge), where);
                             break;
                         case SurgeWarning.Watch:
                             NotificationFeed.Post(nowMs, NotificationArea.Environment, Importance.Info, Translations.T("Coastal flood watch"),
+                                // TRANSLATORS: A text in the coastal flood session. {0} is the surge; {1} is the hours; {2} is the peak
                                 Translations.T("A storm surge of {0} is forecast in {1} hours, the sea reaching {2} above mean sea level with the tide: close to flooding the low coast. Be ready.",
                                     surge, hours, peak), where);
                             break;
                         case SurgeWarning.Warning:
                             NotificationFeed.Post(nowMs, NotificationArea.Environment, Importance.Warning, Translations.T("Coastal flood warning"),
+                                // TRANSLATORS: A text in the coastal flood session. {0} is the surge; {1} is the hours; {2} is the peak
                                 Translations.T("A storm surge of {0} is forecast in {1} hours, the sea reaching {2} above mean sea level with the tide: the low coast will flood. The flood gates are being closed.",
                                     surge, hours, peak), where, alert: AlertKind.DisasterWarning);
                             break;
                         default:
                             NotificationFeed.Post(nowMs, NotificationArea.Environment, Importance.Critical, Translations.T("Severe coastal flood warning"),
+                                // TRANSLATORS: A text in the coastal flood session. {0} is the surge; {1} is the hours; {2} is the peak
                                 Translations.T("A storm surge of {0} is forecast in {1} hours, the sea reaching {2} above mean sea level with the tide: over the flood defences or deep over the land. Danger to life: evacuate the low coast.",
                                     surge, hours, peak), where, alert: AlertKind.DisasterWarning);
                             break;
@@ -377,17 +381,22 @@ namespace OpenSquare.Simulation.Disasters
                     break;
                 case CoastalFloodNotice.Arrives:
                     if (s.Level == SurgeWarning.None) break;   // a surge nobody was warned of is the waterworks' high water notice
+                    // TRANSLATORS: A text in the coastal flood session. Short text: keep the translation short too
                     NotificationFeed.Post(nowMs, NotificationArea.Environment, Importance.Warning, Translations.T("Storm surge"),
+                        // TRANSLATORS: A text in the coastal flood session. {0} is a height
                         Translations.T("The sea is rising: a storm surge of {0} on top of the tide.", DisplayUnits.Height(s.SurgeM)), where);
                     break;
                 case CoastalFloodNotice.Receded:
                     if (s.Level == SurgeWarning.None && d.Toll.Damaged == 0) break;
                     NotificationFeed.Post(nowMs, NotificationArea.Environment, Importance.Info, Translations.T("Coastal flood over"),
+                        // TRANSLATORS: A text in the coastal flood session. {0} is the damaged; {1} is an amount of money
                         Translations.T("The sea has gone down. Buildings flooded: {0}; the damage and shelter came to {1}.",
                             d.Toll.Damaged, DisplayUnits.Money(d.Toll.CostCents / 100.0)), where);
                     break;
                 case CoastalFloodNotice.Evacuated:
+                    // TRANSLATORS: A text in the coastal flood session. Short text: keep the translation short too
                     NotificationFeed.Post(nowMs, NotificationArea.Environment, Importance.Info, Translations.T("Coastal evacuation"),
+                        // TRANSLATORS: A text in the coastal flood session. {0} is the evacuated people; {1} is the evacuated households
                         Translations.T("{0} people from {1} households leave the low coast for shelters until the water has gone.", s.EvacuatedPeople, s.EvacuatedHouseholds), where);
                     break;
             }

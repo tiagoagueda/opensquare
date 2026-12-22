@@ -29,6 +29,7 @@ governance = ["governance/portugal.lua"]  # government hierarchies (see GOVERNAN
 policies = ["policies/transport.lua"]     # policy definitions (see POLITICS.md "Policies")
 plugins = ["plugins/hello.lua"]       # general Lua plugins, run in load order (see "Plugins")
 roads = ["roads/presets.toml"]       # road and railway presets (see "Road and rail presets")
+blueprints = ["blueprints"]          # blueprint files, or folders of them (see "Blueprint files")
 transport = ["transport/depots.toml"]  # car parks, depots, stations, ferries, airports... (see "Transport types")
 dock = ["hud/dock.toml"]              # build dock categories, tabs and where tools go (see "The build dock")
 assemblies = ["bin/Heavy.dll"]        # trusted C# plugin code; implies kind csharp (see "Trusted C# plugins")
@@ -917,7 +918,7 @@ name = "Boulevard"                  # translated through the package's languages
 class = "arterial"                  # local, collector, arterial, rural, motorway, footway, trunk
 speed = 50                          # signed limit, km/h (a class's usual limit takes the ruleset's)
 lanes = [                           # left to right looking forward, right-hand traffic
-  "sidewalk both 4 calcada",        # <type> <direction> <width m> [surface] [turns=<turn>+<turn>...] [speed=<km/h>] [users=<user>+<user>...]
+  "sidewalk both 4 calcada",        # <type> <direction> <width m> [surface] [turns=<turn>+<turn>...] [speed=<km/h>] [users=<user>+<user>...] [gauntlet]
   "parking backward 4.8",
   "driving backward 3.5",
   "median both 2",
@@ -929,7 +930,7 @@ lanes = [                           # left to right looking forward, right-hand 
 supplements = ["water", "trees"]    # optional: road menu supplements switched on in order
 starter = ["water", "low-voltage"]  # optional: utility lines the road tool adds when a player picks the preset; not part of it
 overhead = ["trolleybus"]           # optional: trolleybus, tram, rail, third-rail
-gauge = 1000                        # optional: tram track gauge, mm (default standard)
+gauge = 1000                        # optional: tram track gauge, mm (left out: 1435, standard); 0 is a central guide rail (#1307)
 parking = "angled"                  # optional: bays of every parking strip: parallel (default), angled, perpendicular
 bays = ["disabled 2", "ev-charging 1"]  # optional: reserved bays per 100 m of kerb, 1 to 20 each
 charger = "dc-fast"                 # optional, with ev-charging bays: ac-slow (default), ac-fast, dc-fast, dc-high
@@ -947,6 +948,8 @@ speed = 60                          # line speed, km/h
 clearance = 4.8                     # metres above the rails
 strips = ["cess 3", "track both main 4 1000", "cess 3"]  # track <direction> <role> <width> <gauge>[+<second gauge>]
 # rubber_tyred = true              # optional, third-rail only: pistes and guide bars for rubber-tyred trains (#1189)
+# glazed = true                    # optional, vacuum tube only: a glass-topped tube, its pods seen running (#1179)
+# trough = true                    # optional, maglev only: laid as a U-shaped trough, for trough maglevs (#1178)
 ```
 
 Lane types: `driving`, `parking`, `sidewalk`, `shoulder`, `biking`, `bus`,
@@ -954,6 +957,13 @@ Lane types: `driving`, `parking`, `sidewalk`, `shoulder`, `biking`, `bus`,
 `planting`; directions `forward`, `backward`, `both`; surfaces `asphalt`,
 `concrete`, `setts`, `calcada`, `gravel`, `dirt`, `pavers`, `grass`,
 `ballast`.
+
+*Tram gauge* (`gauge`): the width of the street's tram track in millimetres,
+standard gauge (1435) when left out. Since #1307, 0 is a single central guide
+rail, for guided trams of the Translohr type. The game has never written a 0
+for standard gauge, so files it made read as before; in a file written by hand,
+take a `gauge = 0` meant as standard gauge out. A `gauge = 1`, the guide rail
+of builds just before #1307, is read as 0.
 
 *Turn markings* (`turns=`, after the surface if there is one) are the
 arrows painted on a lane before the junction it leads into, like OSM's
@@ -971,6 +981,10 @@ on), and `users=` names the road users it is for: `car`, `motorcycle`,
 `lorry`, `bus`, `taxi`, `bike`, joined by `+`, within those its kind carries
 (a bus lane never takes cars). Without them a lane keeps the road's limit and
 all its kind's users. A landmark deck's preset keeps them on the deck.
+
+*Gauntlet tram track* (#1280; the last word): `light-rail both 3.2 setts
+gauntlet` lays both tracks interlaced in the room of one, as a preset whose id
+starts with `tram-gauntlet` does. Only tram track that runs `both` ways takes it.
 
 *Kerb parking* (`parking`, `bays`, `charger`) is the kerb layout the road
 menu sets (`CrossSection.Kerb`, `KerbParking`), and applies to every parking
@@ -1040,14 +1054,64 @@ two players' roads of one name do not clash. Roads saved before keep the old id 
 package's "player." id is already taken by another package's, the later one loads as "<package>.<id>" instead of
 replacing it. The custom mark also shows on custom vehicle models in the lines panel.
 
+**Blueprint files** (issue #688). A blueprint is a copy kept as a file:
+props, trees and placed buildings, roads and tracks with their
+cross-sections, utility lines and facilities, and service buildings, laid
+out about its middle. A package lists its blueprints under `blueprints` in
+`manifest.toml`: a path ending in `.json` is one file, any other path a
+folder whose `.json` files (not those of its subfolders) are each one, at
+most 500 a package. The player's own content saves into `blueprints/`
+(`PlayerContent.SaveBlueprint`), so blueprints are shared by git as saved
+roads are; any enabled package's blueprints show in the props menu with the
+custom mark.
+
+```json
+{
+  "format": 1,
+  "name": "Corner café",
+  "author": "Ana",
+  "created": "2026-12-20",
+  "picture": "corner-cafe.png",
+  "traffic": "right",
+  "size": [42.5, 30],
+  "packages": {"ana.blocks": "1.2.0"},
+  "props": [{"asset": "ana.blocks/bench", "x": -4, "z": 2.5, "yaw": 90, "size": 1.1}],
+  "roads": [{"points": [-20, 0, 0, -7, 0, 0, 7, 0, 0, 20, 0, 0], "vertical": "FollowTerrain",
+             "preset": "ana.blocks.lane", "section": "[[road]]\nid = \"blueprint.section\"\n..."}],
+  "lines": [{"type": "power-low", "a": [0, 8, 0], "b": [12, 8, 0]}],
+  "facilities": [{"type": "substation-small", "x": 5, "y": 0, "z": 6, "yaw": 0}],
+  "services": [{"asset": "ana.blocks/clinic", "x": 10, "z": -8, "yaw": 180}]
+}
+```
+
+Positions are metres from the middle, x east and z north, with heights
+(`y`, a line's ends' second number) above the ground, so a blueprint
+follows the ground where it is put down; headings are degrees clockwise
+from north. A road's four control points are x, height, z each. Its
+`section` is the road preset text (as "Road and rail presets") laid out
+for right-hand traffic, and is mirrored for a city that drives on the left;
+when it is empty or cannot be read the road is built as its `preset`, and a
+road with neither is left out. `traffic` says where the blueprint was
+made, `packages` which packages its pieces come from and their versions,
+so a repository can offer them. `picture` names a PNG or JPEG beside the
+file (at most 2 MB).
+
+A blueprint is read strictly, as text others wrote: at most 4 MB, 2,000
+props and 200 other pieces, positions within 2 km of the middle and
+heights within 1 km, names and ids at most 400 characters and a
+cross-section at most 32 KB. A piece that cannot be read is left out and
+said; a file of a newer format, or one that is not a blueprint, is refused
+with the reason. Zoned land, the buildings that grew on it, real
+landmarks and transit lines are not in blueprints.
+
 **Transport types.** Car parks, bus, tram and train depots, stops and
 stations, coach terminals and freight yards, ferries, monorails, cable cars,
-balloon fields and airship masts, street lifts, funiculars, airports and
-the airliners they plan for, and the figures tunnel bores are sized with,
+balloon fields and airship masts, street lifts, funiculars, airports, their
+ready-made layouts and the airliners they plan for, and the figures tunnel bores are sized with,
 are package data (issue #79): TOML files listed under `transport`. The base
 game's are the package `core.transport` (`transport/facilities.toml`,
 `ferries.toml`, `monorails.toml`, `cable-cars.toml`, `air-tours.toml`,
-`street-lifts.toml`, `funiculars.toml`, `airports.toml`, `aircraft.toml`,
+`street-lifts.toml`, `funiculars.toml`, `airports.toml`, `airport-presets.toml`, `aircraft.toml`,
 `tunnel-profiles.toml`, `mobility.toml`, `tankers.toml`, `helicopters.toml`). Every new game reads the base game's first, then
 each package's in load order (`TransportContent.Load`, called by
 `GameContent.StartGame`): a type whose id is already there replaces it where
@@ -1067,6 +1131,8 @@ monorails, cable cars, street lifts, funiculars and helicopter services have it.
 
 Each file names its catalogue (`facilities`, `ferries`, `monorails`,
 `cable-cars`, `air-tours`, `street-lifts`, `funiculars`, `airports`,
+`airport-presets` (`AirportPreset`, ready-made airports of parts, #1415:
+docs/AVIATION.md "Presets" has the keys and the code's rules a preset must keep),
 `aircraft`, `tunnel-profiles`, and `mobility` (`MobilityServiceType`:
 ride-hailing apps, robotaxi fleets, car sharing schemes, #422 to #424),
 `tankers` (`TankerType`, #428) and `helicopters` (`HelicopterServiceType`, #425))
@@ -1104,7 +1170,7 @@ jobs = 30
 ```
 
 Every type the tools build (all catalogues here but `aircraft`, `tunnel-profiles`,
-`mobility` and `tankers`) is listed on the toolbar from these files (#610),
+`mobility`, `tankers` and `airport-presets`, which the airport tool offers) is listed on the toolbar from these files (#610),
 so a package's type appears on its own: car parks in the Parking menu, the
 rest in the public transport menu, ordered by `group`: `rail`,
 `metro-and-light-rail`, `trams`, `buses`, `individual`, `air`, `water`,
@@ -1126,6 +1192,11 @@ for the day pass tourists buy (docs/TRANSIT.md, "Ski lifts and runs"). Any
 facility may give `power_kw` (what it draws from the city's grid) and a
 surface one `noise_db` (its sound power); a rail station `airlocks` (a vacuum
 tube's pods call only where there are some).
+A rail station with `shuttle_booths`, `shuttle_lane_metres` and
+`shuttle_loading_lanes` (all above 0) is a car-shuttle terminal (issue
+#1197): its check-in booths, metres of queueing lanes and the vehicles that
+drive on or off at once; road vehicles board car shuttles only there
+(docs/TRANSIT.md, "Car shuttles").
 
 A `tunnel-profiles` file sets any of the figures, by table (`[circular]`
 `lining_share`, `min_lining`, `annulus_gap`; `[box]` `wall`, `gallery`,
@@ -1283,6 +1354,9 @@ culture = "us"                   # the names culture below; left out, the countr
 buildings = "NorthAmerica"       # a building tradition: Generic, Iberian, LowCountries, British, Nordic, CentralEurope, Mediterranean, NorthAmerica
 ruleset = "core.rules/default"   # optional: the ruleset the region plays by, as "package/ruleset"
 packages = ["core.europe-signs", "core.vehicles-united-states"]   # packages the kit's models and vehicles come from
+region = "north-america"         # optional (#962): the world region the kit is of; left out, the region of its countries
+picture = "core.kit-us/strip-mall"   # optional (an example id): an asset whose picture stands for the region on the new-game page
+traffic = "right"                # optional: "left" or "right", the side a new game on the kit's country drives on
 
 [signs]                          # speed limit signs (SpeedSignStyle)
 id = "us"                        # left out: the kit's id
@@ -1290,6 +1364,11 @@ model_prefix = "core.europe-signs/speed-limit-mph-"   # the model of a limit is 
 limits = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80]
 # zone_prefix = "...", zone_limits = [...]   plates for entering a speed zone
 # lane_signs = true                           a sign for each lane signed otherwise than its road
+
+[rail_boards]                    # lineside speed boards on railway track (RailBoardStyle, #1002); optional
+id = "us-rail"                   # left out: the kit's id
+model_prefix = "core.europe-signs/rail-speed-mph-"   # the board of a speed is this plus its figure, in the kit's units
+limits = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125]
 
 [markings]                       # road markings (RoadMarkingStyle); every key is optional
 centre_colour = "yellow"         # "white" or "yellow"; lane_colour the same
@@ -1304,6 +1383,12 @@ code = "USD"
 symbol = "$"
 format = "{symbol}{amount}"
 price_scale = 1.1                # how many of it one unit of the simulation's money is shown as
+
+[models]                         # optional (#962): the models the game places by itself, as full asset ids (these ids are examples)
+lamp = "core.kit-us/cobra-head-lamp"
+stop = "core.kit-us/stop-sign"
+# give_way, turn_on_red, no_turn_on_red, bus_gate, road_closed, bollard,
+# distribution_pole, pylon_132kv, pylon_400kv, buffer_stop, signal_box
 ```
 
 - **Checked when loaded.** An unknown key, a number out of its range, a list over 200 entries, a
@@ -1311,13 +1396,26 @@ price_scale = 1.1                # how many of it one unit of the simulation's m
   A kit that asks for a package that is not loaded is kept, and the missing package is logged.
 - **What a kit registers.** Its signs and markings are added ahead of the game's own for the same
   units (`SpeedSignStyles.Register`, `RoadMarkingStyles.Register`) when content loads, and taken away
-  when it reloads. The region's markings share the signs' id. The shipped US kit says in data what
+  when it reloads. So are its rail speed boards (#1002, `RailBoardStyles.Register`): a speed with no
+  board of its own shows the highest board below it; a kit without `[rail_boards]` uses the game's
+  plain board for its units. The region's markings share the signs' id. The shipped US kit says in data what
   the built-in US style says in code, so loading it changes nothing.
-- **Choosing a kit** for a map's place, a ruleset's country or the player's choice is the region
-  rules' job (#962, not built yet): `RegionKitCatalog.Current.ForCountry("US")` finds the kit, and
+- **The kit in force** (#962) is chosen when a game starts or loads: the kit of the map's country
+  (or the ruleset's), else the kit of the game's first active region (`id` equal to the region's,
+  else the last kit naming that region with no countries). `RegionKitCatalog.InForce` holds it, and
   `CultureFor(country)` gives the culture to name things in.
-- **Not in a kit yet:** the active-region choice, vehicles and buildings by region (`regions = [...]`
-  on assets, #962), and rail gauges. A kit lists the packages it needs but does not switch assets.
+- **`[models]`.** A slot names the model the game places by itself: a street `lamp`, the `stop` and
+  `give_way` signs, `turn_on_red` and `no_turn_on_red` plates, `bus_gate`, `road_closed`, `bollard`,
+  the `distribution_pole` and the `pylon_132kv` and `pylon_400kv` towers, the `buffer_stop` and the
+  `signal_box`. The model must be in a loaded package; otherwise the game's own is placed. The
+  model's frame is the game's own model's: the same origin, facing and size class. An unknown slot
+  leaves the kit out.
+- **`traffic`.** A new game on the kit's country drives on that side when the player left the
+  sides at their defaults. A save keeps its own sides.
+- **One country, one kit.** No two shipped kits list the same country. A kit for a whole region
+  names no countries.
+- **Not in a kit yet:** rail gauges and sign conventions as data. Which assets show is the asset's
+  own `regions` and `countries` (ASSETS.md, "Worldwide content"), not the kit's `packages`.
 
 ### Names per culture
 

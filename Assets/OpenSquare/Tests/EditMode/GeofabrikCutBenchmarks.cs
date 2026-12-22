@@ -153,6 +153,7 @@ namespace OpenSquare.Tests.EditMode
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void CuttingAMapOutOfARegion()
         {
             OsmExtract.Clip(new[] { m_Pbf }, CutWest, CutSouth, CutEast, CutNorth); // warm up
@@ -163,6 +164,7 @@ namespace OpenSquare.Tests.EditMode
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void CuttingMostOfARegion()
         {
             Measure("Geofabrik cut, 2.4° of a 3° region, one thread", () => OsmExtract.Clip(new[] { m_Pbf }, -9.2, 37.8, -6.8, 40.2, 1));

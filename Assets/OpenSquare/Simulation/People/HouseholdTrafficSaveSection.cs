@@ -37,7 +37,7 @@ namespace OpenSquare.Simulation.People
 
             TrafficSystem traffic = world.GetExistingSystemManaged<TrafficSystem>();
             TrafficSim current = traffic != null && !traffic.DemoActive ? traffic.Sim : null;
-            trips.WriteState(w.Out, w.WriteEntity, w.Write, current);
+            trips.WriteState(w.Out, w.WriteEntityOrGone, w.Write, current); // households that moved away mid-trip (#1348)
         }
 
         public override void Read(SaveReader r)

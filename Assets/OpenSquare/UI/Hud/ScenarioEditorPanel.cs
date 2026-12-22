@@ -75,6 +75,7 @@ namespace OpenSquare.UI
 
         void Start()
         {
+            // TRANSLATORS: A text in the scenario editor panel, beside the trophy icon. Short text: keep the translation short too
             // The shared frame in the manage slot (issue #456); the pages scroll on their own, under the tabs.
             m_Frame = new PanelFrame(PanelId, HudSlot.Manage, IconKind.Trophy, "Scenario", scroll: false);
             m_Frame.Root.AddToClassList("os-scenario-editor");
@@ -83,8 +84,11 @@ namespace OpenSquare.UI
 
             m_Tabs = Ui.Segmented(new List<(Page, string)>
             {
+                // TRANSLATORS: A text in the scenario editor panel. Short text: keep the translation short too
                 (Page.Start, "Start"),
+                // TRANSLATORS: A text in the scenario editor panel. Short text: keep the translation short too
                 (Page.Objectives, "Objectives"),
+                // TRANSLATORS: A text in the scenario editor panel. Short text: keep the translation short too
                 (Page.Unlocks, "Unlocks"),
             }, () => m_Page, p =>
             {
@@ -104,7 +108,9 @@ namespace OpenSquare.UI
             content.Add(m_ProblemBox);
 
             var actions = Ui.Box("os-row", "os-scenario-actions");
+            // TRANSLATORS: A button label in the scenario editor panel. Short text: keep the translation short too
             actions.Add(Ui.Button("Check", Check));
+            // TRANSLATORS: A button label in the scenario editor panel. Short text: keep the translation short too
             actions.Add(Ui.Button("Copy Lua", CopyLua));
             actions.Add(Ui.Button("Save Lua file", SaveLua));
             content.Add(actions);
@@ -196,6 +202,7 @@ namespace OpenSquare.UI
             ScenarioDraft.Current = draft ?? new ScenarioDraft
             {
                 Id = "my-scenario",
+                // TRANSLATORS: A text in the scenario editor panel. Short text: keep the translation short too
                 Name = Translations.T("My scenario"),
                 RulesetId = Rules.Current?.FullId ?? (string.IsNullOrEmpty(setup.RulesetId) ? Rules.DefaultRulesetId : setup.RulesetId),
                 StartDate = ScenarioDay.FromMilliseconds(setup.StartCalendarMs),
@@ -237,34 +244,50 @@ namespace OpenSquare.UI
 
         void BuildStart(ScenarioDraft d)
         {
+            // TRANSLATORS: A text in the scenario editor panel. Short text: keep the translation short too
             m_Body.Add(Ui.Field("Id", Input(d.Id, v => d.Id = v.Trim())));
+            // TRANSLATORS: A text in the scenario editor panel. Short text: keep the translation short too
             m_Body.Add(Ui.Field("Name", Input(d.Name, v => d.Name = v)));
+            // TRANSLATORS: A text in the scenario editor panel. Short text: keep the translation short too
             m_Body.Add(Ui.Field("Description", Input(d.Description, v => d.Description = v, multiline: true)));
+            // TRANSLATORS: A text in the scenario editor panel. Short text: keep the translation short too
             m_Body.Add(Ui.Field("Ruleset", Input(d.RulesetId, v => d.RulesetId = v.Trim())));
             m_Body.Add(Ui.Text("The scenario imposes its ruleset: the player cannot change it.", "os-note"));
+            // TRANSLATORS: A text in the scenario editor panel. Short text: keep the translation short too
             m_Body.Add(Ui.Field("Start date", DateInput(d.StartDate, v => d.StartDate = v)));
+            // TRANSLATORS: A text in the scenario editor panel. Short text: keep the translation short too
             m_Body.Add(Ui.Field("Start money", MoneyInput(d.StartMoneyCents, v => d.StartMoneyCents = v)));
             m_Body.Add(Ui.Text("Dates are year-month-day (2026-01-01); money is in euros. Leave either empty to keep the new-game setting.", "os-note"));
+            // TRANSLATORS: A text in the scenario editor panel. Short text: keep the translation short too
             // The city's name (#626); empty keeps the new-game screen's or the map's.
             m_Body.Add(Ui.Field("City name", Input(d.CityName, v => d.CityName = Core.Naming.CityNameCatalog.Clean(v))));
+            // TRANSLATORS: A text in the scenario editor panel. Short text: keep the translation short too
             m_Body.Add(Ui.Field("Pace", Ui.Segmented(new List<(CalendarPace?, string)>
             {
+                // TRANSLATORS: A text in the scenario editor panel. Short text: keep the translation short too
                 (null, "Player's choice"),
                 (CalendarPace.DayPerHour, "1 day per hour"),
                 (CalendarPace.WeekPerHour, "1 week per hour"),
                 (CalendarPace.MonthPerHour, "1 month per hour"),
                 (CalendarPace.QuarterPerHour, "1 quarter per hour"),
             }, () => d.Pace, v => d.Pace = v)));
+            // TRANSLATORS: A text in the scenario editor panel. Short text: keep the translation short too
             m_Body.Add(Ui.Field("Construction speed", Ui.Segmented(new List<(ConstructionSpeed?, string)>
             {
+                // TRANSLATORS: A text in the scenario editor panel. Short text: keep the translation short too
                 (null, "Player's choice"),
+                // TRANSLATORS: A text in the scenario editor panel. Short text: keep the translation short too
                 (ConstructionSpeed.Realistic, "Realistic"),
+                // TRANSLATORS: A text in the scenario editor panel. Short text: keep the translation short too
                 (ConstructionSpeed.Brisk, "Brisk"),
+                // TRANSLATORS: A text in the scenario editor panel. Short text: keep the translation short too
                 (ConstructionSpeed.Fast, "Fast"),
             }, () => d.ConstructionSpeed, v => d.ConstructionSpeed = v)));
             m_Body.Add(Ui.Field("After a win", Ui.Segmented(new List<(ScenarioContinuation, string)>
             {
+                // TRANSLATORS: A text in the scenario editor panel. Short text: keep the translation short too
                 (ScenarioContinuation.ScenarioRules, "Same rules"),
+                // TRANSLATORS: A text in the scenario editor panel. Short text: keep the translation short too
                 (ScenarioContinuation.Sandbox, "Sandbox"),
             }, () => d.ContinueWith, v =>
             {
@@ -292,9 +315,12 @@ namespace OpenSquare.UI
                     Rebuild();
                 }));
                 card.Add(top);
+                // TRANSLATORS: A text in the scenario editor panel. Short text: keep the translation short too
                 card.Add(Ui.Field("Id", Input(o.Id, v => o.Id = v.Trim())));
+                // TRANSLATORS: A text in the scenario editor panel. Short text: keep the translation short too
                 card.Add(Ui.Field("Text", Input(o.Text, v => o.Text = v)));
                 AddCondition(card, o.Condition);
+                // TRANSLATORS: A text in the scenario editor panel. Short text: keep the translation short too
                 card.Add(Ui.Field("Deadline", DateInput(o.By, v => o.By = v)));
                 var optional = Ui.Checkbox("Optional: does not decide a win or a loss", value: o.Optional);
                 optional.RegisterValueChangedCallback(e =>
@@ -316,6 +342,7 @@ namespace OpenSquare.UI
         void BuildUnlocks(ScenarioDraft d)
         {
             m_Body.Add(Ui.Text("Every feature listed here starts locked and unlocks when its condition holds; features not listed are there from the start.", "os-note"));
+            // TRANSLATORS: A text in the scenario editor panel (element os-note). {0} is a fixed text
             m_Body.Add(Ui.Raw(Translations.T("Features: {0}", "service.<id>, transport.bus|tram|metro|rail|parking, utility.<network>, zone.<class>, policy.<id>, tool.terraform"), "os-note"));
             foreach (ScenarioDraftUnlock u in d.Unlocks)
             {
@@ -329,8 +356,10 @@ namespace OpenSquare.UI
                     Rebuild();
                 }));
                 card.Add(top);
+                // TRANSLATORS: A text in the scenario editor panel. Short text: keep the translation short too
                 card.Add(Ui.Field("Feature", Input(u.Feature, v => u.Feature = v.Trim())));
                 AddCondition(card, u.Condition);
+                // TRANSLATORS: A text in the scenario editor panel. Short text: keep the translation short too
                 card.Add(Ui.Field("Message", Input(u.Message, v => u.Message = v)));
                 m_Body.Add(card);
             }
@@ -346,13 +375,17 @@ namespace OpenSquare.UI
         void AddCondition(VisualElement card, ScenarioDraftCondition c)
         {
             TextField stats = Input(c.Stats, v => c.Stats = v.Trim());
+            // TRANSLATORS: A tooltip in the scenario editor panel. {0} is a list of names, joined with commas
             stats.tooltip = Translations.T("Statistics: {0}", string.Join(", ", RuleStats.Names));
+            // TRANSLATORS: A text in the scenario editor panel. Short text: keep the translation short too
             card.Add(Ui.Field("Condition", stats));
+            // TRANSLATORS: A text in the scenario editor panel. Short text: keep the translation short too
             card.Add(Ui.Field("Unlocked first", Input(string.Join(", ", c.After), v =>
             {
                 c.After.Clear();
                 c.After.AddRange(v.Split(',').Select(s => s.Trim()).Where(s => s.Length > 0));
             })));
+            // TRANSLATORS: A text in the scenario editor panel. Short text: keep the translation short too
             card.Add(Ui.Field("Not before", DateInput(c.From, v => c.From = v)));
             if (c.HadLuaFunction)
             {
@@ -381,6 +414,7 @@ namespace OpenSquare.UI
                 ScenarioDay? day = ScenarioDay.Parse(text);
                 if (day == null && !string.IsNullOrWhiteSpace(text))
                 {
+                    // TRANSLATORS: A text in the scenario editor panel. {0} is the trim
                     m_InputProblems[field] = Translations.T("'{0}' is not a day: write it as year-month-day, such as 2026-01-01.", text.Trim());
                     return;
                 }
@@ -408,6 +442,7 @@ namespace OpenSquare.UI
                 if (!decimal.TryParse(clean, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal euros)
                     || Math.Abs(euros) > ScenarioDraft.MaxMoneyCents / 100m)
                 {
+                    // TRANSLATORS: A text in the scenario editor panel. {0} is the trim
                     m_InputProblems[field] = Translations.T("'{0}' is not an amount of euros, such as 2000000 or 1500.50.", text.Trim());
                     return;
                 }
@@ -472,6 +507,7 @@ namespace OpenSquare.UI
             }
             catch (Exception e)
             {
+                // TRANSLATORS: A label in the scenario editor panel. {0} is the message
                 m_Result.text = Translations.T("The written scenario does not load: {0}", e.Message);
                 return null;
             }
@@ -513,10 +549,12 @@ namespace OpenSquare.UI
             {
                 Directory.CreateDirectory(Folder);
                 File.WriteAllText(path, lua, new System.Text.UTF8Encoding(false));
+                // TRANSLATORS: A label in the scenario editor panel. {0} is the path
                 m_Result.text = Translations.T("Written to {0}", path);
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
+                // TRANSLATORS: A label in the scenario editor panel. {0} is the path; {1} is the message
                 m_Result.text = Translations.T("Could not write {0}: {1}", path, e.Message);
             }
         }

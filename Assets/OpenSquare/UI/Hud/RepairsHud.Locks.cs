@@ -62,6 +62,7 @@ namespace OpenSquare.UI
                     if (rows == null)
                     {
                         rows = Ui.Box("os-col", "os-problem");
+                        // TRANSLATORS: A text in the repairs hud (element os-problem-title). {0} is a number
                         rows.Add(Ui.Raw(Translations.T("Canal locks: {0}", DisplayUnits.Count(CountDamaged(works))), "os-problem-title", "os-wrap"));
                         list.Add(rows);
                     }
@@ -93,6 +94,7 @@ namespace OpenSquare.UI
 
             // The lock: its card on a click.
             var lockIcon = new Icon(IconKind.Ferry);
+            // TRANSLATORS: "Lock {0} of canal {1}": A tooltip in the repairs hud. {0} is the index; {1} is the canal id | "Lifts boats {0}": A tooltip in the repairs hud. {0} is a height
             lockIcon.tooltip = Translations.T("Lock {0} of canal {1}", index + 1, canalId) + "\n" + Translations.T("Lifts boats {0}", DisplayUnits.Height(l.RiseM));
             lockIcon.RegisterCallback<ClickEvent>(_ =>
             {
@@ -118,6 +120,7 @@ namespace OpenSquare.UI
             repair.Add(new Icon(IconKind.Construction));
             repair.tooltip = c.StateOwned
                 ? Translations.T("Repair: the state pays")
+                // TRANSLATORS: A tooltip in the repairs hud. {0} is an amount of money
                 : Translations.T("Repair: {0}", DisplayUnits.Money(cents / 100.0));
             row.Add(repair);
             return row;

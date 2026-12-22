@@ -132,7 +132,9 @@ namespace OpenSquare.Core.Politics
             bool holding = p.Spec.Kind == PromiseKind.FreezeTax || p.Spec.Kind == PromiseKind.NoNewDebt;
             switch (p.Status)
             {
+                // TRANSLATORS: A text in the politics world. Short text: keep the translation short too
                 case PromiseStatus.Kept: return new PromiseProgress(10_000, true, holding, Translations.T("Kept"));
+                // TRANSLATORS: A text in the politics world. Short text: keep the translation short too
                 case PromiseStatus.Broken: return new PromiseProgress(0, false, holding, Translations.T("Broken"));
                 case PromiseStatus.Lapsed: return new PromiseProgress(0, false, holding, Translations.T("Never put to the test"));
             }
@@ -145,6 +147,7 @@ namespace OpenSquare.Core.Politics
                 case PromiseKind.Build:
                 {
                     bool built = now > p.Baseline;
+                    // TRANSLATORS: A text in the politics world. Short text: keep the translation short too
                     return new PromiseProgress(built ? 10_000 : 0, built, false, built ? Translations.T("Built") : Translations.T("Not built yet"));
                 }
 
@@ -152,6 +155,7 @@ namespace OpenSquare.Core.Politics
                 {
                     long gain = now - p.Baseline;
                     return new PromiseProgress((int)(Math.Max(0, gain) * 10_000 / ImproveTargetBp), gain >= ImproveTargetBp, false,
+                        // TRANSLATORS: A text in the politics world. {0} is the share percent; {1} is the share percent
                         Translations.T("Satisfaction {0}, aiming for {1}", MunicipalBudget.SharePercent((int)now),
                             MunicipalBudget.SharePercent((int)Math.Min(10_000, p.Baseline + ImproveTargetBp))));
                 }
@@ -160,6 +164,7 @@ namespace OpenSquare.Core.Politics
                 {
                     bool cut = now < p.Baseline;
                     return new PromiseProgress(cut ? 10_000 : 0, cut, false,
+                        // TRANSLATORS: A text in the politics world. {0} is the share percent; {1} is the share percent
                         Translations.T("The rate is {0}; it was {1}", MunicipalBudget.SharePercent((int)now), MunicipalBudget.SharePercent((int)p.Baseline)));
                 }
 
@@ -167,6 +172,7 @@ namespace OpenSquare.Core.Politics
                 {
                     bool fewer = now < p.Baseline;
                     return new PromiseProgress(fewer ? 10_000 : 0, fewer, false,
+                        // TRANSLATORS: A text in the politics world. {0} is the share percent; {1} is the share percent
                         Translations.T("Unemployment is {0}; it was {1}", MunicipalBudget.SharePercent((int)now), MunicipalBudget.SharePercent((int)p.Baseline)));
                 }
 
@@ -174,6 +180,7 @@ namespace OpenSquare.Core.Politics
                 {
                     bool held = now <= p.Baseline;
                     return new PromiseProgress(held ? elapsed : 0, held, true,
+                        // TRANSLATORS: A text in the politics world. {0} is the share percent; {1} is the share percent
                         Translations.T("The rate is {0}; no higher than {1}", MunicipalBudget.SharePercent((int)now), MunicipalBudget.SharePercent((int)p.Baseline)));
                 }
 
@@ -182,6 +189,7 @@ namespace OpenSquare.Core.Politics
                     long limit = DebtLimitCents(p.Baseline);
                     bool held = now <= limit;
                     return new PromiseProgress(held ? elapsed : 0, held, true,
+                        // TRANSLATORS: A text in the politics world. {0} is an amount of money; {1} is an amount of money
                         Translations.T("Debt is {0}; no more than {1}", MunicipalBudget.Money(now), MunicipalBudget.Money(limit)));
                 }
 
@@ -190,7 +198,9 @@ namespace OpenSquare.Core.Politics
                     Proposal target = int.TryParse(p.Spec.Target, out int id) ? Proposal(id) : null;
                     bool stopped = target != null && target.Settled && target.Stage != ProposalStage.Enacted;
                     return new PromiseProgress(stopped ? 10_000 : 0, stopped, false,
+                        // TRANSLATORS: A text in the politics world. Short text: keep the translation short too
                         stopped ? Translations.T("Stopped") : target != null && target.Stage == ProposalStage.Enacted
+                            // TRANSLATORS: A text in the politics world. Short text: keep the translation short too
                             ? Translations.T("It was approved") : Translations.T("Still undecided"));
                 }
             }
@@ -217,11 +227,17 @@ namespace OpenSquare.Core.Politics
             Build("social_housing", "Build social housing", Topic.Housing, new Ideology(-60, 0, 30, 30)),
             Build("school", "Build a school", Topic.Services, new Ideology(-30, 0, 20, 10)),
             Build("road", "Build a new road", Topic.Commute, new Ideology(20, -40, 50, 0)),
+            // TRANSLATORS: A text in the promise catalog. Short text: keep the translation short too
             Improve(Topic.Commute, "Shorter commutes", new Ideology(0, 0, 30, 0)),
+            // TRANSLATORS: A text in the promise catalog. Short text: keep the translation short too
             Improve(Topic.Pollution, "Cleaner air", new Ideology(-10, 70, -20, 10)),
+            // TRANSLATORS: A text in the promise catalog. Short text: keep the translation short too
             Improve(Topic.Safety, "Safer streets", new Ideology(10, 0, 0, -40)),
+            // TRANSLATORS: A text in the promise catalog. Short text: keep the translation short too
             Improve(Topic.Housing, "Affordable homes", new Ideology(-30, 0, 40, 20)),
+            // TRANSLATORS: A text in the promise catalog. Short text: keep the translation short too
             Improve(Topic.Noise, "Quieter neighbourhoods", new Ideology(0, 30, -40, 0)),
+            // TRANSLATORS: A text in the promise catalog. Short text: keep the translation short too
             new PromiseSpec { Kind = PromiseKind.MoreJobs, Topic = Topic.Jobs, Text = "More jobs", Stance = new Ideology(30, -20, 40, 0) },
             new PromiseSpec { Kind = PromiseKind.NoNewDebt, Topic = Topic.Taxes, Text = "No new debt", Stance = new Ideology(60, 0, -30, -10) },
         };
@@ -232,7 +248,9 @@ namespace OpenSquare.Core.Politics
             var list = new List<PromiseSpec>();
             foreach (TaxView tax in rules.MunicipalTaxes)
             {
+                // TRANSLATORS: A text in the promise catalog. {0} is a value
                 list.Add(new PromiseSpec { Kind = PromiseKind.FreezeTax, Target = tax.Id, TargetName = tax.Name, Topic = Topic.Taxes, Text = "Freeze {0}", Stance = new Ideology(50, 0, 0, 0) });
+                // TRANSLATORS: A text in the promise catalog. {0} is a value
                 list.Add(new PromiseSpec { Kind = PromiseKind.CutTax, Target = tax.Id, TargetName = tax.Name, Topic = Topic.Taxes, Text = "Cut {0}", Stance = new Ideology(80, 0, 0, 0) });
             }
 

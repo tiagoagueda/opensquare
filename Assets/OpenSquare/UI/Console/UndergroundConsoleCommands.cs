@@ -49,6 +49,7 @@ namespace OpenSquare.UI
                         UndergroundView.SetMode(UndergroundViewMode.Slice);
                     }
 
+                    // TRANSLATORS: Console output in the underground console commands. {0} is a length
                     return Translations.T("Ground cut away to {0} below the surface.", DisplayUnits.Length(UndergroundView.SliceDepth));
                 case "dig":
                     return Dig(args);
@@ -82,6 +83,7 @@ namespace OpenSquare.UI
             }
 
             var sb = new StringBuilder();
+            // TRANSLATORS: Console output in the underground console commands. {0} is the count; {1} is the count; {2} is the count; {3} is the count; {4} is a length
             sb.AppendLine(Translations.T("Below ground: {0} pieces of utility line, {1} basements, {2} underground car parks, {3} pieces of tunnel. Deepest {4}.",
                 count[(int)UndergroundKind.UtilityLine], count[(int)UndergroundKind.Foundation], count[(int)UndergroundKind.CarPark],
                 count[(int)UndergroundKind.Tunnel], DisplayUnits.Length(deepest)));
@@ -104,6 +106,7 @@ namespace OpenSquare.UI
             {
                 if (!float.TryParse(args[i], NumberStyles.Float, CultureInfo.InvariantCulture, out n[given]))
                 {
+                    // TRANSLATORS: Console output in the underground console commands. {0} is the args
                     return Translations.T("Not a number: {0}", args[i]);
                 }
             }
@@ -120,6 +123,7 @@ namespace OpenSquare.UI
             DigPlan plan = DigPlanner.Plan(new[] { a, b }, width, height, GroundModel.Current, Surface);
 
             var sb = new StringBuilder();
+            // TRANSLATORS: Console output in the underground console commands. {0} is a length; {1} is the t; {2} is a length; {3} is a length; {4} is a length
             sb.AppendLine(Translations.T("{0} long, mostly {1}, {2} below the water table, cover {3} to {4}.",
                 DisplayUnits.Length(plan.Length), Translations.T(GroundModel.Name(plan.MainGround)).ToLowerInvariant(),
                 DisplayUnits.Length(plan.LengthBelowWaterTable), DisplayUnits.Length(plan.MinCover), DisplayUnits.Length(plan.MaxCover)));
@@ -128,8 +132,10 @@ namespace OpenSquare.UI
                 string name = Translations.T(DigPlanner.Name(e.Method));
                 string mark = plan.Recommended == e.Method ? " ★" : "";
                 sb.AppendLine(e.Feasible
+                    // TRANSLATORS: Console output in the underground console commands. {0} is a name; {1} is the mark; {2} is an amount of money; {3} is a number of days
                     ? Translations.T("{0}{1}: {2}, {3} days.", name, mark, DisplayUnits.Money(e.CostCents / 100.0),
                         ConstructionSpeeds.Days(e.Days, GameSetup.Current.ConstructionSpeed))
+                    // TRANSLATORS: Console output in the underground console commands. {0} is a name; {1} is the t
                     : Translations.T("{0}: no. {1}", name, Translations.T(e.Reason)));
             }
 
@@ -143,9 +149,13 @@ namespace OpenSquare.UI
             }
 
             ClashResolution r = ClashCheck.Resolve(volume, existing, Surface, 1f);
+            // TRANSLATORS: Console output in the underground console commands. {0} is the count
             sb.Append(Translations.T("Runs into {0} things below ground.", clashes.Count));
+            // TRANSLATORS: Console output in the underground console commands. {0} is a length
             if (!float.IsNaN(r.Deeper)) sb.Append(" " + Translations.T("{0} deeper clears them.", DisplayUnits.Length(r.Deeper)));
+            // TRANSLATORS: Console output in the underground console commands. {0} is a length
             if (!float.IsNaN(r.Shallower)) sb.Append(" " + Translations.T("{0} shallower clears them.", DisplayUnits.Length(r.Shallower)));
+            // TRANSLATORS: Console output in the underground console commands. {0} is an amount of money
             if (r.CanRelocate) sb.Append(" " + Translations.T("Moving the lines in the way costs {0}.", DisplayUnits.Money(r.RelocateCents / 100.0)));
             return sb.ToString();
         }

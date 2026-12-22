@@ -196,6 +196,7 @@ namespace OpenSquare.Presentation.Underground
             // Portals and lights round the road as it is drawn (#1250); the tube and its shafts stay where they were dug.
             var drawn = new float3[profile.Length];
             for (int k = 0; k < drawn.Length; k++) drawn[k] = Roads.MotorwayRibbonDrawing.Drawn(e, profile[k]);
+            bool tube = OpenSquare.Presentation.Roads.RoadMeshBuilder.IsTube(cross);   // a vacuum tube's bores show their rings (#1179)
             foreach ((int first, int last) in UndergroundTunnels.Runs(tunnel))
             {
                 float length = 0f;
@@ -206,12 +207,12 @@ namespace OpenSquare.Presentation.Underground
                 // A tunnel stretch, split from its approaches, has its portals at its ends.
                 if (first > 0 || (stretch && UndergroundTunnels.PortalAtEnd(em, e, atEnd: false)))
                 {
-                    AddPortal(drawn[first], math.normalizesafe(drawn[first + 1] - drawn[first]), bores, map);
+                    AddPortal(drawn[first], math.normalizesafe(drawn[first + 1] - drawn[first]), bores, map, tube);
                 }
 
                 if (last < profile.Length - 1 || (stretch && UndergroundTunnels.PortalAtEnd(em, e, atEnd: true)))
                 {
-                    AddPortal(drawn[last], math.normalizesafe(drawn[last - 1] - drawn[last]), bores, map);
+                    AddPortal(drawn[last], math.normalizesafe(drawn[last - 1] - drawn[last]), bores, map, tube);
                 }
 
                 for (int k = first + 1; k <= last && lit; k++)
@@ -401,8 +402,11 @@ namespace OpenSquare.Presentation.Underground
 
         static float3 Lift(float3 p, float y) => new float3(p.x, y, p.z);
 
-        /// <summary>A portal at the road point <paramref name="p"/>, the tunnel running on along <paramref name="inward"/>.</summary>
-        void AddPortal(float3 p, float3 inward, in TunnelSection bores, TerrainMap map)
+        /// <summary>
+        /// A portal at the road point <paramref name="p"/>, the tunnel running on along <paramref name="inward"/>;
+        /// for a vacuum tube (<paramref name="tube"/>) in round bores, each bore's lining ring stands out of the headwall.
+        /// </summary>
+        void AddPortal(float3 p, float3 inward, in TunnelSection bores, TerrainMap map, bool tube = false)
         {
             PortalCount++;
             float3 along = math.normalizesafe(new float3(inward.x, 0f, inward.z));
@@ -435,6 +439,36 @@ namespace OpenSquare.Presentation.Underground
                 float w = bores.InnerWidth * 0.5f;
                 float mouthTop = p.y + bores.CentreAbove + bores.InnerHeight * 0.5f;
                 AddMouth(centre, across, -along, w, p.y - 0.1f, mouthTop, bores.Shape != TunnelShape.Box);
+                if (tube && bores.Shape == TunnelShape.Circular)
+                {
+                    AddBoreRing(new float3(centre.x, p.y + bores.CentreAbove, centre.z), along, across, bores.InnerWidth * 0.5f, bores.OuterWidth * 0.5f, p.y - 0.5f);
+                }
+            }
+        }
+
+        /// <summary>How far a vacuum tube's bore ring stands out of the headwall, metres (#1179).</summary>
+        public const float BoreRingOut = 3f;
+
+        /// <summary>
+        /// A vacuum tube's bored tunnel at its portal (#1179): the round lining,
+        /// <see cref="BoreRingOut"/> long, standing out of the headwall round the
+        /// bore's mouth, so the tubes are seen going into a round bore. Outside,
+        /// inside and its front face; nothing under <paramref name="floor"/> (the cutting's floor).
+        /// </summary>
+        void AddBoreRing(float3 centre, float3 inward, float3 across, float inner, float outer, float floor)
+        {
+            const int Sides = 16;
+            float3 up = new float3(0f, 1f, 0f), outward = -inward * BoreRingOut;
+            for (int i = 0; i < Sides; i++)
+            {
+                math.sincos(2f * math.PI * i / Sides, out float s0, out float c0);
+                math.sincos(2f * math.PI * (i + 1) / Sides, out float s1, out float c1);
+                float3 d0 = across * c0 + up * s0, d1 = across * c1 + up * s1;
+                if (centre.y + math.max(d0.y, d1.y) * outer < floor) continue;
+                float3 normal = math.normalizesafe(d0 + d1);
+                AddQuad(ConcreteSubMesh, centre + d0 * outer, centre + d1 * outer, centre + d1 * outer + outward, centre + d0 * outer + outward, normal);
+                AddQuad(ConcreteSubMesh, centre + d0 * inner, centre + d1 * inner, centre + d1 * inner + outward, centre + d0 * inner + outward, -normal);
+                AddQuad(ConcreteSubMesh, centre + d0 * outer + outward, centre + d1 * outer + outward, centre + d1 * inner + outward, centre + d0 * inner + outward, -inward);
             }
         }
 

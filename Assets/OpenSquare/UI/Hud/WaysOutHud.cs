@@ -368,7 +368,9 @@ namespace OpenSquare.UI
             WayOut.Borrow => Money(WaysOut.LoanCents(f)),
             WayOut.AskState => Translations.T("Ask the state"),
             WayOut.StateFunding => Translations.T("Ask the state"),
+            // TRANSLATORS: A text in the ways out hud. {0} is an amount of money
             WayOut.ProjectConcession => Translations.T("from {0} a month", Money(LowestFeeCents(f.CostCents))),
+            // TRANSLATORS: A text in the ways out hud. Short text: keep the translation short too
             _ => Translations.T("Concession"),
         };
 
@@ -435,8 +437,10 @@ namespace OpenSquare.UI
                 chip.AddToClassList("os-ways-out-chip");
                 chip.name = "ways-out.bid." + i; // for scripted runs
                 chip.Add(new Icon(IconKind.Briefcase));
+                // TRANSLATORS: A text in the ways out hud. {0} is an amount of money
                 chip.Add(Ui.Raw(Translations.T("{0} a month", Money(bid.FeeCents(built)))));
                 chip.Add(new Icon(IconKind.Calendar));
+                // TRANSLATORS: A text in the ways out hud. {0} is the count
                 chip.Add(Ui.Raw(Translations.N(bid.TermYears, "{0} year", "{0} years")));
                 chip.tooltip = BidTooltip(bid, built);
                 m_Root.Add(chip);
@@ -447,6 +451,7 @@ namespace OpenSquare.UI
         }
 
         static string BidTooltip(in ConcessionBid bid, long built) =>
+            // TRANSLATORS: A text in the ways out hud. {0} is the count; {1} is the t; {2} is an amount of money; {3} is an amount of money
             Translations.N(bid.TermYears,
                 "{1} builds and runs just this. The city pays it {2} a month for {0} year, {3} in all; then it is the city's. It can be bought back sooner.",
                 "{1} builds and runs just this. The city pays it {2} a month for {0} years, {3} in all; then it is the city's. It can be bought back sooner.",
@@ -461,7 +466,9 @@ namespace OpenSquare.UI
                     MunicipalBudget b = EconomySession.Current?.Budget;
                     long loan = WaysOut.LoanCents(f);
                     int years = LoanYears(b);
+                    // TRANSLATORS: A text in the ways out hud. {0} is a number
                     string rate = b == null ? "-" : Translations.T("{0} %", DisplayUnits.Number(b.OfferedRateBp(b.DebtCents + loan) / 100.0, "0.##"));
+                    // TRANSLATORS: A text in the ways out hud. {0} is the count; {1} is an amount of money; {2} is the rate
                     string tip = Translations.N(years, "Borrow {1} over {0} year at {2} a year", "Borrow {1} over {0} years at {2} a year", Money(loan), rate);
                     return LoanIsVoted(loan) ? tip + "\n" + Translations.T("It goes to the vote first.") : tip;
                 }
@@ -469,7 +476,9 @@ namespace OpenSquare.UI
                 case WayOut.AskState:
                     return Translations.T("Ask the state to build this");
                 case WayOut.StateFunding:
+                    // TRANSLATORS: A text in the ways out hud. {0} is an amount of money; {1} is the t
                     return Translations.T("Ask the state to co-fund it: {0}, the city paying {1} of the whole. The state answers at its next review.",
+                        // TRANSLATORS: A text in the ways out hud. {0} is a number
                         Money(WaysOut.FundingAskCents(f.CostCents)), Translations.T("{0} %", DisplayUnits.Number(WaysOut.FundingCityShareBp / 100.0, "0")));
                 case WayOut.ProjectConcession:
                     return Translations.T("A concessionaire builds and runs just this, and the city pays it a monthly fee; then it is the city's. Concessionaires bid: pick an offer.");

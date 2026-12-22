@@ -188,7 +188,7 @@ namespace OpenSquare.Core.Services
             int n = 0;
             foreach (ServicePoint p in m_Buildings.Values)
             {
-                ServiceType t = m_Registry.Find(p.TypeKey);
+                ServiceType t = ServiceGrowth.Of(m_Registry.Find(p.TypeKey), p.Wings);
                 if (p.Open && t != null && t.Demand == ServiceDemand.Graves) n += Math.Max(0, t.Capacity - GravesUsed(p.Id));
             }
 
@@ -199,7 +199,7 @@ namespace OpenSquare.Core.Services
         public bool HasRoom(int building)
         {
             if (!m_Buildings.TryGetValue(building, out ServicePoint p) || !p.Open) return false;
-            ServiceType t = m_Registry.Find(p.TypeKey);
+            ServiceType t = ServiceGrowth.Of(m_Registry.Find(p.TypeKey), p.Wings);
             if (t == null) return false;
             if (t.Demand == ServiceDemand.Graves) return GravesUsed(p.Id) < t.Capacity;
             if (t.Demand == ServiceDemand.Cremations) return CremationsThisMonth(p.Id) < Deathcare.CremationsPerMonth(t, p.StaffingBp);

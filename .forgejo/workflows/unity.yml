@@ -1,4 +1,4 @@
-# Edit-mode tests on every push; the Windows player on main and on demand.
+# Edit-mode tests on every push (which of them: docs/CI.md, "Test tiers"); the Windows player on main and on demand.
 # Runs on whichever Windows machine with the label "unity" (host mode) takes
 # the job first: pegasus ("pegasus-unity") or frigg. Both have Unity
 # 6000.3.29f1 installed and activated. No Unity secret is stored in Forgejo.
@@ -64,13 +64,34 @@ jobs:
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}.git
           REF: ${{ github.ref }}
           SHA: ${{ github.sha }}
-        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/runner-checkout.ps1 -Clone opensquare -SeedLibrary; exit $LASTEXITCODE
+          RUN: ${{ github.run_number }}
+        run: |
+          # Each part of the run notes its start; the last step prints the timing line (issue #1301).
+          pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/run-timing.ps1 -Run $env:RUN -Mark checkout -First
+          pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/runner-checkout.ps1 -Clone opensquare -SeedLibrary
+          $code = $LASTEXITCODE
+          # Logs stays between runs: an older run's build log must not pass for this one's.
+          Remove-Item (Join-Path $env:USERPROFILE 'forgejo-ci\opensquare\Logs\ci-build-windows.log') -ErrorAction SilentlyContinue
+          exit $code
+      - name: Choose the test tier
+        # full on main, by hand and with an open pull request; fast (all but Slow) on
+        # other branches; text on weblate (issue #1303; Tools/ci/test-tier.ps1). When the
+        # pull request opens, unity-pr.yml restarts this run, which then chooses full.
+        shell: pwsh
+        env:
+          RUN: ${{ github.run_number }}
+          REF: ${{ github.ref }}
+          EVENT: ${{ github.event_name }}
+          SERVER: ${{ github.server_url }}
+          REPO: ${{ github.repository }}
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/test-tier.ps1 -Out (Join-Path $env:USERPROFILE "forgejo-ci\results\$env:RUN\tier.txt")
       - name: Run edit-mode tests
         shell: pwsh
         env:
           RUN: ${{ github.run_number }}
           REF: ${{ github.ref }}
         run: |
+          pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/run-timing.ps1 -Run $env:RUN -Mark tests
           $dir = Join-Path $env:USERPROFILE 'forgejo-ci\opensquare'
           $out = Join-Path $env:USERPROFILE ('forgejo-ci\results\' + $env:RUN)
           New-Item -ItemType Directory -Force -Path $out | Out-Null
@@ -84,23 +105,26 @@ jobs:
             $bench = Join-Path $out 'bench.csv'
             $env:OPENSQUARE_BENCH_REPORT = $bench
           }
-          pwsh -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir 'Tools\ci\unity.ps1') test-editmode $xml
+          # A re-run keeps its run number: its results must not be the first attempt's.
+          Remove-Item $xml -ErrorAction SilentlyContinue
+          $tier = "$(Get-Content (Join-Path $out 'tier.txt') -ErrorAction SilentlyContinue)".Trim()
+          $categories = switch ($tier) { 'fast' { '!Slow' } 'text' { 'Text' } default { $tier = 'full'; '' } }
+          $testArgs = @('test-editmode', $xml)
+          if ($categories) { $testArgs += $categories }
+          pwsh -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir 'Tools\ci\unity.ps1') @testArgs
           $code = $LASTEXITCODE
           Copy-Item (Join-Path $dir 'Logs\ci-editmode.log') $out -ErrorAction SilentlyContinue
           if (Test-Path $xml) {
-            $run = ([xml](Get-Content $xml -Raw)).'test-run'
-            "Tests: $($run.total) total, $($run.passed) passed, $($run.failed) failed, $($run.skipped) skipped"
-            foreach ($t in ([xml](Get-Content $xml -Raw)).SelectNodes("//test-case[@result='Failed']")) {
-              "FAILED $($t.fullname)"
-              "  $($t.failure.message.InnerText.Trim())"
-            }
+            & (Join-Path $dir 'Tools\ci\test-summary.ps1') $xml "Tests ($tier)"
           } else {
             'No test results: Unity did not run the tests. Last lines of its log:'
             Get-Content (Join-Path $dir 'Logs\ci-editmode.log') -Tail 80 -ErrorAction SilentlyContinue
           }
+          $py = Get-Command python, python3, py -ErrorAction SilentlyContinue | Select-Object -First 1
+          # Which tests should gain or lose the category Slow: a warning, never a failure (issue #1303).
+          if ($tier -eq 'full' -and $py) { & $py.Source (Join-Path $dir 'Tools\ci\slow_tests.py') $xml }
           if ($bench -and (Test-Path $bench)) {
             # A warning for a person to read, never a failure; needs Python on the runner.
-            $py = Get-Command python, python3, py -ErrorAction SilentlyContinue | Select-Object -First 1
             if ($py) { & $py.Source (Join-Path $dir 'Tools\ci\bench_history.py') (Split-Path $out -Parent) $env:RUN }
             else { 'No Python on this runner: the benchmark history was not compared.' }
           }
@@ -129,6 +153,7 @@ jobs:
         env:
           RUN: ${{ github.run_number }}
         run: |
+          pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/run-timing.ps1 -Run $env:RUN -Mark playmode
           $dir = Join-Path $env:USERPROFILE 'forgejo-ci\opensquare'
           $out = Join-Path $env:USERPROFILE ('forgejo-ci\results\' + $env:RUN)
           New-Item -ItemType Directory -Force -Path $out | Out-Null
@@ -137,12 +162,7 @@ jobs:
           $code = $LASTEXITCODE
           Copy-Item (Join-Path $dir 'Logs\ci-playmode.log') $out -ErrorAction SilentlyContinue
           if (Test-Path $xml) {
-            $run = ([xml](Get-Content $xml -Raw)).'test-run'
-            "Play-mode tests: $($run.total) total, $($run.passed) passed, $($run.failed) failed, $($run.skipped) skipped"
-            foreach ($t in ([xml](Get-Content $xml -Raw)).SelectNodes("//test-case[@result='Failed']")) {
-              "FAILED $($t.fullname)"
-              "  $($t.failure.message.InnerText.Trim())"
-            }
+            & (Join-Path $dir 'Tools\ci\test-summary.ps1') $xml "Play-mode tests"
           } else {
             'No play-mode test results: Unity did not run the tests. Last lines of its log:'
             Get-Content (Join-Path $dir 'Logs\ci-playmode.log') -Tail 80 -ErrorAction SilentlyContinue
@@ -160,6 +180,7 @@ jobs:
           RUN: ${{ github.run_number }}
         run: |
           $dir = Join-Path $env:USERPROFILE 'forgejo-ci\opensquare'
+          pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/run-timing.ps1 -Run $env:RUN -Mark build
           # The test steps above checked out this commit in this clone.
           $head = (git -C $dir rev-parse HEAD).Trim()
           if ($head -ne $env:SHA) { "The clone is at $head, not $env:SHA."; exit 1 }
@@ -235,6 +256,7 @@ jobs:
           RUN: ${{ github.run_number }}
         run: |
           $ErrorActionPreference = 'Continue'
+          pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/run-timing.ps1 -Run $env:RUN -Mark screenshots
           $started = Get-Date
           # The upload below takes this folder even when no picture was made.
           New-Item -ItemType Directory -Force -Path screens | Out-Null
@@ -262,8 +284,11 @@ jobs:
             else {
               # An earlier run's pictures must not pass for this run's.
               Remove-Item $shots -Recurse -Force -ErrorAction SilentlyContinue
-              Write-StepLog "Playing $script against $exe into $shots"
-              pwsh -NoProfile -ExecutionPolicy Bypass -File $script -Player $exe -Out $shots -Minutes 10 -Budget 30 -CheckMinutes 15 -CheckBudget 40 -Log $log
+              # Two players at once where there are four cores; frigg has two (issue #1304).
+              $cores = [int](Get-CimInstance Win32_Processor | Measure-Object NumberOfCores -Sum).Sum
+              $parallel = if ($cores -ge 4) { 2 } else { 1 }
+              Write-StepLog "Playing $script against $exe into $shots, $parallel at once ($cores cores)"
+              pwsh -NoProfile -ExecutionPolicy Bypass -File $script -Player $exe -Out $shots -Minutes 10 -Budget 30 -CheckMinutes 15 -CheckBudget 40 -Parallel $parallel -Log $log -TimingMarks (Join-Path $results 'timing-marks.csv')
               Write-StepLog "screens.ps1 exited with $LASTEXITCODE"
               $summary = Join-Path $shots 'summary.txt'
               if (Test-Path $summary) {
@@ -290,6 +315,7 @@ jobs:
             $_.Path -and $_.Path.StartsWith($dir + '\', [StringComparison]::OrdinalIgnoreCase) })
           foreach ($p in $left) { Write-StepLog "Stopping a player left running ($($p.Id))." }
           $left | Stop-Process -Force -ErrorAction SilentlyContinue
+          pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/run-timing.ps1 -Run $env:RUN -Mark rest
           Write-StepLog "Done in $([math]::Round(((Get-Date) - $started).TotalMinutes, 1)) minutes. This log: $log"
           exit 0
       - name: Upload the screenshots
@@ -352,15 +378,24 @@ jobs:
           dotnet build $project -c Release "-p:GameManaged=$managed" --no-restore -nologo
           if ($LASTEXITCODE) { 'The C# plugin template no longer builds against this player: the plugin API changed under it.'; exit $LASTEXITCODE }
           'The C# plugin template builds against this player.'
-      - name: Upload the build log
-        if: failure() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+      - name: Keep the build log
+        # On every main run, not only a failed one: its timestamps say where the build's time goes (issue #1301).
+        if: always() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path buildlog | Out-Null
           Copy-Item (Join-Path $env:USERPROFILE 'forgejo-ci\opensquare\Logs\ci-build-windows.log') buildlog -ErrorAction SilentlyContinue
       - name: Upload the build log (artifact)
-        if: failure() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+        if: always() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
         uses: actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5 # v3.2.1
         with:
           name: build-log-windows
           path: buildlog
+      - name: Timing
+        # Where the run's time went, one line, also kept as timing.txt in the run's results
+        # folder (Tools/ci/run-timing.ps1). Tools/ci/ci_times.py reads it from many runs.
+        if: always()
+        shell: pwsh
+        env:
+          RUN: ${{ github.run_number }}
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ci-scripts/Tools/ci/run-timing.ps1 -Run $env:RUN -Summary

@@ -43,6 +43,7 @@ namespace OpenSquare.UI
             {
                 if (args.Length < 2 || !int.TryParse(args[1], NumberStyles.Integer, Inv, out int id)) return Usage;
                 CommandQueue.Enqueue(new RemoveOilPipelineCommand(id));
+                // TRANSLATORS: Console output in the oil pipeline console. {0} is a value
                 return Translations.T("Taking out pipeline {0}.", id);
             }
 
@@ -51,6 +52,7 @@ namespace OpenSquare.UI
             if (!float.TryParse(args[1], NumberStyles.Float, Inv, out float x1) || !float.TryParse(args[2], NumberStyles.Float, Inv, out float z1)
                 || !float.TryParse(args[3], NumberStyles.Float, Inv, out float x2) || !float.TryParse(args[4], NumberStyles.Float, Inv, out float z2)) return Usage;
             CommandQueue.Enqueue(new BuildOilPipelineCommand(type.Id, new float2(x1, z1), new float2(x2, z2)));
+            // TRANSLATORS: Console output in the oil pipeline console. {0} is the label
             return Translations.T("Laying pipeline: {0}.", type.Label);
         }
 
@@ -60,6 +62,7 @@ namespace OpenSquare.UI
             foreach (PipelineType t in OilPipelines.Types)
             {
                 if (text.Length > 0) text.Append('\n');
+                // TRANSLATORS: Console output in the oil pipeline console. {0} is a value; {1} is the label; {2} is a number
                 text.Append(Translations.T("{0}: {1}, up to {2} t a day", t.Id, t.Label, DisplayUnits.Number(t.CapacityKgPerDay / 1000, "0")));
             }
 
@@ -74,6 +77,7 @@ namespace OpenSquare.UI
             foreach (PipelineSegment s in pipelines.Segments)
             {
                 if (text.Length > 0) text.Append('\n');
+                // TRANSLATORS: Console output in the oil pipeline console. {0} is a value; {1} is the label; {2} is a value; {3} is a value; {4} is a value; {5} is a value; {6} is a number
                 text.Append(Translations.T("Pipeline {0}: {1}, ({2}, {3}) to ({4}, {5}), {6} m", s.Id, s.Type.Label, s.A.X, s.A.Z, s.B.X, s.B.Z,
                     DisplayUnits.Number(s.LengthM, "0")));
                 if (pipelines.AtEdge(s.A) || pipelines.AtEdge(s.B)) text.Append(' ').Append(Translations.T("(leaves the map)"));
@@ -81,6 +85,7 @@ namespace OpenSquare.UI
 
             foreach (PipelineNetwork n in pipelines.Networks)
             {
+                // TRANSLATORS: Console output in the oil pipeline console. {0} is a value; {1} is the count; {2} is a number; {3} is a number
                 text.Append('\n').Append(Translations.T("Network {0}: {1} segments, {2} m, up to {3} t a day", n.Id, n.Segments.Count,
                     DisplayUnits.Number(n.LengthM, "0"), DisplayUnits.Number(n.CapacityKgPerDay / 1000, "0")));
             }

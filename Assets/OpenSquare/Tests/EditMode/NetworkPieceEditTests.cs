@@ -354,7 +354,7 @@ namespace OpenSquare.Tests
             var warnings = new List<string>();
             List<SaveChunk> chunks = WorldSaver.Capture(Em, sections, warnings);
             SaveChunk junctions = chunks.Find(c => c.Id == "core.junctions");
-            Assert.That(junctions.Version, Is.EqualTo(13));
+            Assert.That(junctions.Version, Is.EqualTo(15));
 
             WorldSaver.Restore(Em, chunks, sections, warnings);
             Assert.That(warnings, Is.Empty);
@@ -372,7 +372,7 @@ namespace OpenSquare.Tests
                     continue;
                 }
 
-                var data = new byte[c.Data.Length - 5];
+                var data = new byte[c.Data.Length - 7]; // and (version 15, #1177) the conductor rail's side and contact
                 System.Array.Copy(c.Data, data, data.Length);
                 older.Add(new SaveChunk(c.Id, 7, data));
             }

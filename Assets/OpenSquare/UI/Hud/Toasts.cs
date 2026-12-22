@@ -230,6 +230,7 @@ namespace OpenSquare.UI
                 var more = Ui.Plain(new Button(() => Toasts.OpenFeed?.Invoke()));
                 more.AddToClassList("os-toast-more");
                 more.text = "+" + m_Queue.Waiting;
+                // TRANSLATORS: A tooltip in the toast hud. {0} is the count
                 more.tooltip = Translations.N(m_Queue.Waiting, "{0} more notice, in the notifications", "{0} more notices, in the notifications");
                 m_Root.Add(more);
             }
@@ -262,6 +263,7 @@ namespace OpenSquare.UI
                 buttons.Add(NoticeCards.FixButton(action, () => m_Queue.Dismiss(toast)));
             }
 
+            // TRANSLATORS: A button label in the toast hud, beside the close icon. Short text: keep the translation short too
             buttons.Add(Ui.IconButton(IconKind.Close, "Close", () => m_Queue.Dismiss(toast), "os-quiet"));
             card.Add(buttons);
             return card;
@@ -342,6 +344,7 @@ namespace OpenSquare.UI
             }));
             button.AddToClassList("os-icon-button");
             button.Add(new Icon("map-pin"));
+            // TRANSLATORS: A tooltip in the notice cards. Short text: keep the translation short too
             button.tooltip = Translations.T("Go to");
             button.RegisterCallback<ClickEvent>(e => e.StopPropagation());
             return button;

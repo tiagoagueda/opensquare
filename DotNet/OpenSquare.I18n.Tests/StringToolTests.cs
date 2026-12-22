@@ -183,10 +183,23 @@ class Screen
         }
     }
 
+    /// <summary>
+    /// One scan of the whole repository for every test that reads it: the scan
+    /// takes most of this project's time, and the tests only read its results (issue #1302).
+    /// </summary>
+    static class RepositoryScan
+    {
+        public static readonly string Root = Program.FindRoot(Directory.GetCurrentDirectory());
+
+        static readonly System.Lazy<StringScanner> s_Scan = new System.Lazy<StringScanner>(() => Program.Scan(Root));
+
+        public static StringScanner Value => s_Scan.Value;
+    }
+
     /// <summary>The repository itself: no hard-coded text and an up-to-date template. Its language files are only reported.</summary>
     public class RepositoryTests
     {
-        static readonly string s_Root = Program.FindRoot(Directory.GetCurrentDirectory());
+        static readonly string s_Root = RepositoryScan.Root;
 
         [Test]
         public void HasNoStringProblems()
@@ -197,7 +210,7 @@ class Screen
                 TestContext.Progress.WriteLine("warning: " + warning);
             }
 
-            List<string> problems = Program.Problems(s_Root);
+            List<string> problems = Program.Problems(s_Root, RepositoryScan.Value);
             Assert.IsTrue(problems.Count == 0, "Run `dotnet run --project DotNet/OpenSquare.I18n -- check` for details:\n" + string.Join("\n", problems));
         }
 

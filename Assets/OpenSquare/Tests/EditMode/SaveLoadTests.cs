@@ -301,6 +301,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void SaveLoadAndRunGivesTheSameStateAsRunningOn()
         {
             const ulong saveAt = 12, end = 60;
@@ -370,6 +371,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void SavingALoadedGameGivesTheSameBytes()
         {
             Sim a = NewSim();
@@ -420,6 +422,33 @@ namespace OpenSquare.Tests
             Assert.That(GameSetup.Current.Seed, Is.EqualTo(77u));
             Assert.That(GameSetup.Current.EnabledMods, Is.EqualTo(new[] { "someone.props" }));
             Assert.That(GameSession.TerraformSpent, Is.EqualTo(1234.5));
+        }
+
+        /// <summary>
+        /// Headway holding (#718): on for a new line; a line the player turned it off for comes back off, and
+        /// turning it on again saves nothing for it. The command refuses what is not a line.
+        /// </summary>
+        [Test]
+        public void HeadwayHoldingTurnedOffComesBackOff()
+        {
+            Sim a = NewSim();
+            Run(a, 10);
+            Entity line = TransportEditor.FindLine(a.Em, 1);
+            Assert.That(line, Is.Not.EqualTo(Entity.Null), "the bus line opened at tick 6");
+            Assert.That(a.Em.GetComponentData<BusLine>(line).HoldsHeadways, Is.True, "on for a new line");
+            Assert.That(TransportEditor.SetLineHeadwayHolding(a.Em, 1, false), Is.Null);
+            Assert.That(TransportEditor.SetLineHeadwayHolding(a.Em, 99, false), Is.Not.Null, "no such line");
+            SaveFile file = Capture(a);
+
+            Sim b = NewSim();
+            WorldSaver.Restore(b.Em, FromBytes(ToBytes(file)).Chunks, SaveRegistry.Sections, new List<string>());
+            Entity back = TransportEditor.FindLine(b.Em, 1);
+            Assert.That(b.Em.GetComponentData<BusLine>(back).HoldsHeadways, Is.False, "off after the load");
+
+            Assert.That(TransportEditor.SetLineHeadwayHolding(b.Em, 1, true), Is.Null);
+            Sim c = NewSim();
+            WorldSaver.Restore(c.Em, FromBytes(ToBytes(Capture(b))).Chunks, SaveRegistry.Sections, new List<string>());
+            Assert.That(c.Em.GetComponentData<BusLine>(TransportEditor.FindLine(c.Em, 1)).HoldsHeadways, Is.True, "on again");
         }
 
         [Test]

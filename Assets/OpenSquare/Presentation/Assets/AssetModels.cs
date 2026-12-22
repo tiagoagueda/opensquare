@@ -47,10 +47,21 @@ namespace OpenSquare.Presentation.Assets
             /// <summary>A pantograph's arm or head (#919): its pantograph's hinges in the model, as modelled (<see cref="ModelMotion.FoldPantograph"/>).</summary>
             public readonly PantographRig Rig;
 
+            /// <summary>The body section an articulated vehicle's part is in, 0 at the front (#1330); for bellows the joint they bridge (-1 for no bellows) and how far from the section in front to the one behind the ring turns, 0 to 1.</summary>
+            public readonly int Section, Bellows;
+            public readonly float RingShare;
+
+            /// <summary>The hinge nodes a hinged part is nested in, outermost first (a knuckle crane's outer boom in its inner boom, #943); null for none.</summary>
+            public readonly HingeLink[] HingeParents;
+
             public Part(Mesh mesh, int subMesh, Material material, Matrix4x4 local, PartMotion motion = PartMotion.None, float amount = 0f,
                 string node = null, AnimationDriver driver = AnimationDriver.Unknown, string outerNode = null, Matrix4x4 outerPivot = default,
-                PantographRig rig = default)
+                PantographRig rig = default, int section = 0, int bellows = -1, float ringShare = 0f, HingeLink[] hingeParents = null)
             {
+                HingeParents = hingeParents;
+                Section = section;
+                Bellows = bellows;
+                RingShare = ringShare;
                 Rig = rig;
                 Mesh = mesh;
                 SubMesh = subMesh;
@@ -63,6 +74,10 @@ namespace OpenSquare.Presentation.Assets
                 OuterNode = outerNode;
                 OuterPivot = outerPivot;
             }
+
+            /// <summary>The same part in this body section, or in the bellows behind it.</summary>
+            internal Part InSection(int section, int bellows, float ringShare) =>
+                new Part(Mesh, SubMesh, Material, Local, Motion, Amount, Node, Driver, OuterNode, OuterPivot, Rig, section, bellows, ringShare, HingeParents);
         }
 
         public CatalogAsset Asset { get; }
@@ -72,11 +87,28 @@ namespace OpenSquare.Presentation.Assets
 
         /// <summary>Whether any part is a load (<c>load-*</c>, #939): a wagon, or a passenger train's vehicle carrier (#1196, <see cref="Core.Transit.CarrierLoads"/>).</summary>
         public bool HasLoadParts { get; internal set; }
+
+        /// <summary>The places of the first and the last wheel parts along the model, metres (#1331); both 0 for a model without wheels.</summary>
+        public float FrontWheelZ { get; internal set; }
+        public float BackWheelZ { get; internal set; }
         public IReadOnlyList<Part> Parts => m_Parts;
         internal readonly List<Part> m_Parts = new List<Part>();
         internal GltfImport Import;
 
         public AssetModel(CatalogAsset asset) => Asset = asset;
+    }
+
+    /// <summary>A hinge node a hinged part is nested in (#943): its frame in the model (model space to the node, in metres) and the degrees it turns about X when the doors are fully open.</summary>
+    public readonly struct HingeLink
+    {
+        public readonly Matrix4x4 Pivot;
+        public readonly float Degrees;
+
+        public HingeLink(Matrix4x4 pivot, float degrees)
+        {
+            Pivot = pivot;
+            Degrees = degrees;
+        }
     }
 
     /// <summary>
@@ -203,6 +235,10 @@ namespace OpenSquare.Presentation.Assets
         public ModelPose WithMirrors(float plusZ, float minusZ) =>
             new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, Drivers, PantographUp, PantographUpPlusZ, PantographUpMinusZ, LeanDegrees, LeanPivotMetres, LampsPlusZ, LampsMinusZ, plusZ, minusZ, Load, LoadKnown);
 
+        /// <summary>The same pose with its doors, hatches and crane <paramref name="open"/>, 0 shut to 1 open (#943, #944: a wagon worked at a yard, a lorry loading).</summary>
+        public ModelPose WithDoors(float open) =>
+            new ModelPose(Travelled, open < 0f ? 0f : open > 1f ? 1f : open, Gait, Seconds, PlaceOpen, DoorSide, Drivers, PantographUp, PantographUpPlusZ, PantographUpMinusZ, LeanDegrees, LeanPivotMetres, LampsPlusZ, LampsMinusZ, MirrorOutPlusZ, MirrorOutMinusZ, Load, LoadKnown);
+
         /// <summary>The same pose with the vehicle <paramref name="load"/> full, 0 to 1 (#939: <see cref="Core.Transit.WagonLoads"/>).</summary>
         public ModelPose WithLoad(float load) =>
             new ModelPose(Travelled, DoorsOpen, Gait, Seconds, PlaceOpen, DoorSide, Drivers, PantographUp, PantographUpPlusZ, PantographUpMinusZ, LeanDegrees, LeanPivotMetres, LampsPlusZ, LampsMinusZ, MirrorOutPlusZ, MirrorOutMinusZ,
@@ -236,7 +272,7 @@ namespace OpenSquare.Presentation.Assets
     /// once and poses only the moving parts each frame.
     /// Presentation only: nothing here touches the simulation.
     /// </summary>
-    public static class AssetModels
+    public static partial class AssetModels
     {
         enum State
         {
@@ -378,16 +414,22 @@ namespace OpenSquare.Presentation.Assets
             foreach (AssetModel.Part part in model.Parts)
             {
                 if (posedOnly && !IsPosed(part)) continue;
-                // Headlights and tail lights only at the train's front and back ends (#932).
-                if (ModelMotion.IsLamp(part.Motion) && !ModelMotion.LampLit(part.Motion, pose.LampsPlusZ, pose.LampsMinusZ)) continue;
-                // A load's layers only as full as the vehicle is (#939); its share is the part's amount.
-                if (part.Motion == PartMotion.Load && pose.LoadKnown && !ModelMotion.LoadShown(part.Amount, pose.Load)) continue;
-                // Snow on roofs (#387): only while it lies.
-                if (!snowShows && SeasonalModels.IsSnow(part.Material)) continue;
-                Material material = MaterialFor(part.Material, wear, fire);
-                if (material == null) continue;
-                Enqueue(part.Mesh, part.SubMesh, material, Pose(part, world, pose));
+                QueuePart(part, world, pose, wear, fire, snowShows);
             }
+        }
+
+        /// <summary>Queues one part of a model whose origin (or whose section's, #1330) is at <paramref name="world"/>.</summary>
+        static void QueuePart(in AssetModel.Part part, in Matrix4x4 world, in ModelPose pose, WearLook wear, FireMark fire, bool snowShows)
+        {
+            // Headlights and tail lights only at the train's front and back ends (#932).
+            if (ModelMotion.IsLamp(part.Motion) && !ModelMotion.LampLit(part.Motion, pose.LampsPlusZ, pose.LampsMinusZ)) return;
+            // A load's layers only as full as the vehicle is (#939); its share is the part's amount.
+            if (part.Motion == PartMotion.Load && pose.LoadKnown && !ModelMotion.LoadShown(part.Amount, pose.Load)) return;
+            // Snow on roofs (#387): only while it lies.
+            if (!snowShows && SeasonalModels.IsSnow(part.Material)) return;
+            Material material = MaterialFor(part.Material, wear, fire);
+            if (material == null) return;
+            Enqueue(part.Mesh, part.SubMesh, material, Pose(part, world, pose));
         }
 
         /// <summary>A part's matrix in the world for this pose.</summary>
@@ -407,6 +449,8 @@ namespace OpenSquare.Presentation.Assets
             else if (part.Driver == AnimationDriver.Bridge) m *= MovableBridgeParts.Move(part, world);
             // Wind parts (flags, vanes, turbines) need the wind's direction in the model, so they get the world matrix (WindParts).
             else if (part.Driver != AnimationDriver.Unknown) m *= WindParts.TryMove(part, pose, world, out Matrix4x4 windMove) ? windMove : AnimatedParts.Move(part, pose);
+            // A hinged part nested in other hinges (a crane's outer boom) goes with each of them, outermost first (#943).
+            else if (part.HingeParents != null && part.Motion == PartMotion.HingeX && pose.DoorsOpen > 0f) m = body * HingeParentsMove(part, pose) * part.Local * Moved(part, pose);
             else if (part.Motion != PartMotion.None) m *= Moved(part, pose);
             return m;
         }
@@ -424,16 +468,17 @@ namespace OpenSquare.Presentation.Assets
         internal static void QueueLights(AssetModel model, in Matrix4x4 world, WearLook wear, List<Matrix4x4> lamps, List<Matrix4x4> beacons)
         {
             List<AssetLight> lights = model.Asset.Definition.Lights;
-            for (int i = 0; i < lights.Count; i++)
-            {
-                AssetLight l = lights[i];
-                // An abandoned building's lamps are out; aviation beacons stay on.
-                if (wear.Dark && l.Kind != AssetLightKind.Beacon) continue;
-                // glTF is right-handed and the importer turns it into Unity's left-handed space by negating X; so do the light points.
-                Vector3 at = world.MultiplyPoint3x4(new Vector3(-l.X, l.Y, l.Z));
-                (l.Kind == AssetLightKind.Beacon ? beacons : lamps).Add(Matrix4x4.TRS(at, Quaternion.identity,
-                    Vector3.one * (l.Kind == AssetLightKind.Beacon ? BeaconHalo : LampHalo)));
-            }
+            for (int i = 0; i < lights.Count; i++) QueueLight(lights[i], world, wear, lamps, beacons);
+        }
+
+        static void QueueLight(AssetLight l, in Matrix4x4 world, WearLook wear, List<Matrix4x4> lamps, List<Matrix4x4> beacons)
+        {
+            // An abandoned building's lamps are out; aviation beacons stay on.
+            if (wear.Dark && l.Kind != AssetLightKind.Beacon) return;
+            // glTF is right-handed and the importer turns it into Unity's left-handed space by negating X; so do the light points.
+            Vector3 at = world.MultiplyPoint3x4(new Vector3(-l.X, l.Y, l.Z));
+            (l.Kind == AssetLightKind.Beacon ? beacons : lamps).Add(Matrix4x4.TRS(at, Quaternion.identity,
+                Vector3.one * (l.Kind == AssetLightKind.Beacon ? BeaconHalo : LampHalo)));
         }
 
         /// <summary>Chimney smoke and steam (#382) and fountains' water (#386) from the asset's living effects.</summary>
@@ -842,6 +887,19 @@ namespace OpenSquare.Presentation.Assets
             return new PantographRig(b.Value.y, b.Value.z, k.Value.y, k.Value.z, h.Value.y, h.Value.z, end);
         }
 
+        /// <summary>What the hinge nodes a part is nested in do to it (#943): each turns everything inside it about its own origin and the X axis, by its degrees times how open the doors are.</summary>
+        static Matrix4x4 HingeParentsMove(in AssetModel.Part part, in ModelPose pose)
+        {
+            Matrix4x4 moved = Matrix4x4.identity;
+            foreach (HingeLink link in part.HingeParents)
+            {
+                float degrees = ModelMotion.HingeTurn(PartMotion.HingeX, link.Degrees, 0f, pose.DoorsOpen, pose.DoorSide);
+                if (degrees != 0f) moved *= link.Pivot * Matrix4x4.Rotate(Quaternion.Euler(degrees, 0f, 0f)) * link.Pivot.inverse;
+            }
+
+            return moved;
+        }
+
         /// <summary>A moving part's own motion, in its node's space (about its origin).</summary>
         static Matrix4x4 Moved(in AssetModel.Part part, in ModelPose pose)
         {
@@ -1011,6 +1069,8 @@ namespace OpenSquare.Presentation.Assets
                 Matrix4x4 units = Matrix4x4.Scale(new Vector3(scale, scale, scale));
                 Matrix4x4 toModel = holder.transform.worldToLocalMatrix;
                 WindowUse windowUse = LitWindows.UseOf(asset.Definition.Type);
+                // Which body section of an articulated vehicle each part is in (#1330).
+                var sectionNodes = new List<(int part, int section, int bellows, bool bogie)>();
                 foreach (MeshFilter filter in holder.GetComponentsInChildren<MeshFilter>(true))
                 {
                     var renderer = filter.GetComponent<MeshRenderer>();
@@ -1048,6 +1108,9 @@ namespace OpenSquare.Presentation.Assets
                     if (motion == PartMotion.Load) slot.Model.HasLoadParts = true;
                     // A pantograph's arm or head knows its pantograph's hinges (#919).
                     PantographRig rig = ModelMotion.IsPantographArm(motion) ? RigOf(filter.transform, holder.transform, units * toModel) : default;
+                    (int section, int bellows, bool bogie) = SectionOf(filter.transform, holder.transform);
+                    HingeLink[] hingeParents = motion == PartMotion.HingeX ? HingeParentsOf(filter.transform, holder.transform, units * toModel) : null;
+                    int firstPart = slot.Model.m_Parts.Count;
                     s_WindowSubMeshes.Clear();
                     for (int s = 0; s < mesh.subMeshCount; s++)
                     {
@@ -1055,8 +1118,8 @@ namespace OpenSquare.Presentation.Assets
                         if (m == null) continue;
                         m.enableInstancing = true;
                         slot.Model.m_Parts.Add(driven
-                            ? new AssetModel.Part(mesh, s, m, local, motion, amount, declared.Node, declared.Driver, outerNode, outerPivot, rig)
-                            : new AssetModel.Part(mesh, s, m, local, motion, amount, rig: rig));
+                            ? new AssetModel.Part(mesh, s, m, local, motion, amount, declared.Node, declared.Driver, outerNode, outerPivot, rig, hingeParents: hingeParents)
+                            : new AssetModel.Part(mesh, s, m, local, motion, amount, rig: rig, hingeParents: hingeParents));
                         // A building's window glass glows at night: the same submesh again, drawn with the glow of its use.
                         Material glow = windowUse != WindowUse.None && motion == PartMotion.None && !driven && LitWindows.IsWindowMaterial(m.name) ? WindowGlow(windowUse) : null;
                         if (glow != null)
@@ -1066,8 +1129,11 @@ namespace OpenSquare.Presentation.Assets
                         }
                     }
 
+                    for (int p = firstPart; p < slot.Model.m_Parts.Count; p++) sectionNodes.Add((p, section, bellows, bogie));
                     SeedWindows(mesh, s_WindowSubMeshes);
                 }
+
+                SetSections(slot.Model, sectionNodes); // AssetModels.Sections.cs
 
                 SeasonalModels.AddSnowParts(slot.Model);
                 UnityEngine.Object.Destroy(holder);
@@ -1114,6 +1180,23 @@ namespace OpenSquare.Presentation.Assets
             }
 
             return 1f;
+        }
+
+        /// <summary>The hinge nodes above a hinged part's own, outermost first (#943): a knuckle crane's outer boom inside its inner boom; null when it is nested in none.</summary>
+        static HingeLink[] HingeParentsOf(Transform node, Transform root, in Matrix4x4 toModelUnits)
+        {
+            Transform own = node;
+            while (own != null && own != root && ModelMotion.FromNodeName(own.name) != PartMotion.HingeX) own = own.parent;
+            if (own == null || own == root) return null;
+            List<HingeLink> found = null;
+            for (Transform t = own.parent; t != null && t != root; t = t.parent)
+            {
+                if (ModelMotion.FromNodeName(t.name) != PartMotion.HingeX) continue;
+                found ??= new List<HingeLink>();
+                found.Insert(0, new HingeLink(toModelUnits * t.localToWorldMatrix, ModelMotion.HingeDegrees(t.name)));
+            }
+
+            return found?.ToArray();
         }
 
         /// <summary>How far a hinged part turns, degrees (#1196): the angle its nearest <c>hinge-*</c> node names (<see cref="ModelMotion.HingeDegrees"/>).</summary>

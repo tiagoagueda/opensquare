@@ -89,6 +89,7 @@ namespace OpenSquare.Presentation
             AddIfMissing<TankerShipView>(city);   // tankers coming in to the jetties and lying alongside (#428)
             AddIfMissing<AirportView>(city);
             AddIfMissing<AircraftView>(city);   // planes landing, taxiing, parked and taking off (#220)
+            AddIfMissing<GroundVehicleView>(city);   // the airports' ground vehicles round the parked planes and in their yards (#1417)
             AddIfMissing<HeliShuttleView>(city);   // passenger helicopters flying their shuttle lines (#425)
             AddIfMissing<FishingFleetView>(city);   // trawlers going out and back (#218)
             AddIfMissing<StreetLiftView>(city);
@@ -111,6 +112,7 @@ namespace OpenSquare.Presentation
             AddIfMissing<Buildings.BuildingPresenter>(city);
             AddIfMissing<Buildings.FieldPresenter>(city);   // farm fields and their crops (#310)
             AddIfMissing<Assets.PlacedAssetPresenter>(city);
+            AddIfMissing<WoodsPresenter>(city);   // wild trees, shrubs, reeds and rocks of the land cover, and its tint from afar (#956)
             AddIfMissing<Assets.ServiceBuildingPresenter>(city);
             AddIfMissing<PropTool>(city);
             AddIfMissing<ServiceTool>(city);

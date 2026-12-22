@@ -108,7 +108,7 @@ namespace OpenSquare.Presentation.Assets
                 if (snow == null) snow = SnowMaterial();
                 if (snow == null) return;
                 // The same motion and driver, so the snow moves with what it lies on (a swaying crown, a gate).
-                parts.Add(new AssetModel.Part(p.Mesh, p.SubMesh, snow, p.Local, p.Motion, p.Amount, p.Node, p.Driver, p.OuterNode, p.OuterPivot, p.Rig));
+                parts.Add(new AssetModel.Part(p.Mesh, p.SubMesh, snow, p.Local, p.Motion, p.Amount, p.Node, p.Driver, p.OuterNode, p.OuterPivot, p.Rig, p.Section, p.Bellows, p.RingShare));
             }
         }
 

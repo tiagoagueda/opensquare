@@ -52,5 +52,70 @@ namespace OpenSquare.Core.Sky
             long ms = startMsOfDay + (long)(fraction * GameCalendar.MsPerDay);
             return ms % GameCalendar.MsPerDay;
         }
+
+        /// <summary>
+        /// The start hour that puts the street clock at <paramref name="msOfDay"/> after
+        /// <paramref name="tick"/> ticks, so a time asked for (-ostime) shows at the fast
+        /// paces too, where moving the calendar alone leaves the sky at the street clock's hour.
+        /// </summary>
+        public static long StartFor(ulong tick, long msOfDay)
+        {
+            long turned = StreetMsOfDay(tick, 0);
+            long start = (msOfDay - turned) % GameCalendar.MsPerDay;
+            return start < 0 ? start + GameCalendar.MsPerDay : start;
+        }
+    }
+
+    /// <summary>
+    /// Where the street clock stands (#711), anchored to the calendar: when a city opens (a new game, a
+    /// loaded save, whatever tick it carries) and when the pace turns from a slow one to a fast one, the
+    /// street clock starts at the calendar's hour, then runs its own day of <see cref="StreetClock.StreetDaySeconds"/>.
+    /// So the sky agrees with the top bar's hour at those moments, instead of standing wherever the tick
+    /// alone would put it. One per sky view; <see cref="Reset"/> when another city opens.
+    /// </summary>
+    public sealed class StreetClockAnchor
+    {
+        /// <summary>More ticks than this between two frames is a game opened, not play: a street day's worth.</summary>
+        public const ulong LeapTicks = (ulong)(StreetClock.StreetDaySeconds * SimConstants.TicksPerSecond);
+
+        bool m_Anchored;
+        CalendarPace m_Pace;
+        ulong m_LastTick;
+
+        /// <summary>The street clock's hour at tick 0 that the current anchor gives (milliseconds of the day).</summary>
+        public long StartMs { get; private set; } = StreetClock.FirstHourMs;
+
+        /// <summary>The calendar moment to draw the sky at, anchoring first where it must.</summary>
+        public long Shown(long calendarMs, CalendarPace pace, ulong tick)
+        {
+            // A tick that runs backwards, or leaps more than a street day at once, is another game opened in the same world.
+            bool reopened = m_Anchored && (tick < m_LastTick || tick - m_LastTick > LeapTicks);
+            bool turnedFast = m_Anchored && StreetClock.IsDecoupled(pace) && !StreetClock.IsDecoupled(m_Pace);
+            if (!m_Anchored || reopened || turnedFast)
+            {
+                Anchor(tick, MsOfDay(calendarMs));
+            }
+
+            m_Pace = pace;
+            m_LastTick = tick;
+            return StreetClock.ShownMs(calendarMs, pace, tick, StartMs);
+        }
+
+        /// <summary>Turns the street clock to <paramref name="msOfDay"/> at <paramref name="tick"/> (-ostime, or the calendar's hour).</summary>
+        public void Anchor(ulong tick, long msOfDay)
+        {
+            StartMs = StreetClock.StartFor(tick, msOfDay);
+            m_Anchored = true;
+            m_LastTick = tick;
+        }
+
+        /// <summary>Forgets the anchor: the next frame anchors to the calendar again (another city opened).</summary>
+        public void Reset() => m_Anchored = false;
+
+        static long MsOfDay(long calendarMs)
+        {
+            long ms = calendarMs % GameCalendar.MsPerDay;
+            return ms < 0 ? ms + GameCalendar.MsPerDay : ms;
+        }
     }
 }

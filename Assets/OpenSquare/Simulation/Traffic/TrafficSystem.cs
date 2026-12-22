@@ -145,6 +145,9 @@ namespace OpenSquare.Simulation.Traffic
                 WindowAt = DeliveryWindowAt,
                 Calendar = CalendarNow,
             };
+            // Lorries by car shuttle where one beats the road (#1197, CarShuttleSystem.TakeLorry).
+            Freight.Shuttle = (shipment, vehicle, handling, from, to, tick) =>
+                !DemoActive && (OpenSquare.Simulation.Transport.CarShuttleSystem.Of(World)?.TakeLorry(shipment, vehicle, handling, from, to, TravelTimes, tick) ?? false);
             m_ClockQuery = GetEntityQuery(typeof(SimClock));
             TravelTimes = new TrafficTravelTimes(() => Sim)
             {
@@ -262,12 +265,15 @@ namespace OpenSquare.Simulation.Traffic
                 return;
             }
 
+            // TRANSLATORS: A text in the traffic system. {0} is the count
             string title = Translations.N(report.TakenOff, "Gridlock: {0} vehicle taken off the road", "Gridlock: {0} vehicles taken off the road", report.TakenOff);
             string where = report.Places == 1
                 ? Translations.T("All at the junction shown.")
+                // TRANSLATORS: A text in the traffic system. {0} is the places; {1} is the at worst
                 : Translations.T("At {0} places; {1} at the junction shown.", report.Places, report.AtWorst);
             string after = report.GivenUp == 0
                 ? Translations.T("They will try again in a few minutes.")
+                // TRANSLATORS: A text in the traffic system. {0} is the given up
                 : Translations.T("Trips given up after too many tries: {0}. The others will try again in a few minutes.", report.GivenUp);
             NotificationFeed.Post(calendarMs, NotificationArea.Transport, Importance.Warning, title, where + " " + after,
                 new Unity.Mathematics.float3(report.Worst.X, report.Worst.Y, report.Worst.Z), "transport");
@@ -488,10 +494,12 @@ namespace OpenSquare.Simulation.Traffic
             {
                 // Lying snow and ice are on each road's lanes instead (ApplyRoadSnow).
                 Sim.SetWeather(WeatherEffects.TrafficSpeedFactor(now.State, snowPerRoad: true), WeatherEffects.TrafficHeadwayFactor(now.State, snowPerRoad: true));
+                Sim.Network.SetMudLevel(RoadMud.Level(now.State)); // dirt and gravel lanes turn to mud in the wet (#1138)
             }
             else
             {
                 Sim.SetWeather(1f, 1f);
+                Sim.Network.SetMudLevel(0f);
             }
         }
 
@@ -538,7 +546,7 @@ namespace OpenSquare.Simulation.Traffic
         {
             System.Collections.Generic.List<OpenSquare.Core.Transit.StreetLiftSpan> lifts = Transport.StreetLiftEditor.Spans(EntityManager);
             TrafficNetworkAdapter.Result built = TrafficNetworkAdapter.Build(singleton.Network, rules.Junction, rules.PedestriansFirstAtCrossings,
-                rules.RoundaboutEntriesGiveWay, rules.TurnOnRed, lifts);
+                rules.RoundaboutEntriesGiveWay, rules.TurnOnRed, lifts, HalfMap());
             m_LiftVersion = Transport.StreetLiftEditor.Version;
             m_LiftSpans = lifts;
             m_LaneSegment = LaneSegments(singleton, built);
@@ -546,6 +554,11 @@ namespace OpenSquare.Simulation.Traffic
             m_IntersectionNode = singleton?.Nodes;
             return built.Network;
         }
+
+        /// <summary>Half the map's size each way, metres, zero without a map: trams whose track leaves it come back by a loop beyond its edge (#1323).</summary>
+        static Unity.Mathematics.float2 HalfMap() => OpenSquare.Core.Terrain.MapSession.HasMap
+            ? new Unity.Mathematics.float2(OpenSquare.Core.Terrain.MapSession.Current.Definition.Width, OpenSquare.Core.Terrain.MapSession.Current.Definition.Length) * 0.5f
+            : default;
 
         // ---------------------------------------------------------------- saved games
 

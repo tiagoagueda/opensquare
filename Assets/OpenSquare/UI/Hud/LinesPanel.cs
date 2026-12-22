@@ -44,6 +44,7 @@ namespace OpenSquare.UI
         int m_Selected;
         ServiceDay m_Day = ServiceDay.Weekday;
         uint m_ShownVersion = uint.MaxValue;
+        int m_ShownRound; // the stops the selected line runs round: they follow the streets (#1321)
         int m_ShownSelected = -1;
         ServiceDay m_ShownDay;
         int m_ShownServiceLines = -1;
@@ -128,12 +129,14 @@ namespace OpenSquare.UI
             HudRegistry.Register(new HudPanel { Id = "transit.lines.map", Root = m_MapLayer });
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A name or label in the lines panel, beside the bus line icon. Short text: keep the translation short too
                 Id = "transit.lines", Name = Translations.Mark("Transit lines"), Icon = IconKind.BusLine,
                 IsShown = () => LineMapView.Shown,
                 Show = shown => LineMapView.Shown = shown,
             });
             HudRegistry.Register(new HudPanel { Id = "transit.lines", Root = m_Root });
 
+            // TRANSLATORS: A map lens title in the lines panel, beside the bus line icon. Short text: keep the translation short too
             // The lines overlay's key: its title and the line on how to improve it (issue #685).
             var key = new MapLegend(IconKind.BusLine, "Transit lines", () => LineMapView.Shown = false, lens: "transit-lines");
             key.Root.SetShown(false);
@@ -196,13 +199,14 @@ namespace OpenSquare.UI
 
             uint version = TransportEditor.Version(em);
             int serviceLines = service?.Lines.Count ?? 0;
+            int round = BusService.LegLayoutOf(service?.LineByNumber(m_Selected));
             bool faresChanged = FaresChanged(em);
             bool monorailsChanged = MonorailsChanged(em); // monorails in the panel (issue #569)
             bool renewalsChanged = RenewalsChanged(); // auto-replace of worn vehicles (issue #719)
             bool othersChanged = OthersChanged(em); // ferries, cable cars, funiculars and helicopters (#613)
             bool fleetChanged = FleetChanged();
             bool robotaxiChanged = RobotaxiChanged(); // robotaxi service areas (#592)
-            if (version != m_ShownVersion || m_Selected != m_ShownSelected || m_Day != m_ShownDay || serviceLines != m_ShownServiceLines || faresChanged || monorailsChanged || renewalsChanged
+            if (version != m_ShownVersion || m_Selected != m_ShownSelected || m_Day != m_ShownDay || serviceLines != m_ShownServiceLines || round != m_ShownRound || faresChanged || monorailsChanged || renewalsChanged
                 || othersChanged || fleetChanged || robotaxiChanged)
             {
                 if (version != m_ShownVersion)
@@ -215,6 +219,7 @@ namespace OpenSquare.UI
                 m_ShownDay = m_Day;
                 m_ShownServiceLines = serviceLines;
                 Build(em, service);
+                m_ShownRound = BusService.LegLayoutOf(service?.LineByNumber(m_Selected));
                 m_StatsAt = 0f;
             }
 
@@ -388,6 +393,7 @@ namespace OpenSquare.UI
             chip.style.backgroundColor = ColourOf(info.Line);
             chip.Add(new Icon(ModeIcon(info.Type)).Classes("os-icon-sm", "os-lead-sm"));
             chip.Add(Ui.Raw(number.ToString(Translations.Culture), "os-line-chip-number"));
+            // TRANSLATORS: A tooltip in the lines panel. {0} is the of; {1} is the t
             chip.tooltip = Translations.T("Line {0}: {1}", LineLabels.Of(number.ToString(Translations.Culture), info.Name), Translations.T(info.Type.Name));
             return chip;
         }
@@ -413,6 +419,7 @@ namespace OpenSquare.UI
             badge.style.backgroundColor = ColourOf(info.Line);
             badge.Add(new Icon(ModeIcon(info.Type)).Classes("os-lead-sm"));
             badge.Add(Ui.Raw(number.ToString(Translations.Culture), "os-line-badge-number"));
+            // TRANSLATORS: A tooltip in the lines panel. {0} is the number
             badge.tooltip = Translations.T("Line {0}", number);
             head.Add(badge);
 
@@ -439,6 +446,7 @@ namespace OpenSquare.UI
                 IconKind icon = op.Kind == OperatorKind.Municipal ? IconKind.Politics : op.Contract == ConcessionContract.GrossCost ? IconKind.Handshake : IconKind.Loan;
                 string id = op.Id;
                 Button b = Toggle(icon, null, info.Line.OperatorId == id, () => CommandQueue.Enqueue(new SetBusLineServiceCommand(number, operatorId: id)));
+                // TRANSLATORS: A tooltip in the lines panel. {0} is the t
                 b.tooltip = Translations.T("Run by: {0}", Translations.T(op.Name));
                 head.Add(b);
             }
@@ -469,13 +477,13 @@ namespace OpenSquare.UI
             m_Detail.Add(SectionTitle(IconKind.Transport, "Vehicle: what each needs and costs a year on this line's timetable"));
             var cards = Ui.Box("os-row", "os-lines-cards");
             FleetEstimate current = null;
-            Guideway guideway = TransitModes.GuidewayOf(info.Mode);
             // Only vehicles on the market today can be chosen; the one the line runs stays listed.
             long? today = AssetCalendar.Now();
             // Units coupled on the line (#933) are not in the catalog's list: the one it runs is shown too.
-            IEnumerable<TransitVehicleType> choices = TransitVehicleCatalog.Types.Where(t => TransitModes.GuidewayOf(t.Mode) == guideway &&
-                (t.Id == info.Type.Id || !today.HasValue || TransitVehicleCatalog.Offered(t, today.Value)));
-            if (!TransitVehicleCatalog.Types.Contains(info.Type)) choices = choices.Concat(new[] { info.Type });
+            // Each is the build for the line's gauge (#1315).
+            // One too big for the track's loading gauge is left out of these and shown greyed below, with the reason (#966).
+            IEnumerable<TransitVehicleType> choices = TransitVehicleCatalog.ChoicesForLine(info.Type).Where(t =>
+                t.Id == info.Type.Id || ((!today.HasValue || TransitVehicleCatalog.Offered(t, today.Value)) && TransitVehicleCatalog.LoadingGaugeRefusal(t) == null));
             // The fare riders pay on average, for the riders a weekday each vehicle needs to pay its way (#725); 0 while fares are free.
             long averageFare = 0;
             int ridersScale = service?.Book.TripsPerRider ?? 1;
@@ -495,13 +503,18 @@ namespace OpenSquare.UI
                 cards.Add(VehicleCard(number, e, e.Type.Id == info.Type.Id, averageFare, ridersScale));
             }
 
+            foreach (TransitVehicleType t in TransitVehicleCatalog.ChoicesForLine(info.Type))
+            {
+                string tooBig = t.Id != info.Type.Id && (!today.HasValue || TransitVehicleCatalog.Offered(t, today.Value)) ? TransitVehicleCatalog.LoadingGaugeRefusal(t) : null;
+                if (tooBig != null) cards.Add(LockedVehicleCard(t, null, tooBig));
+            }
+
             // Those an achievement still locks follow, greyed, saying which one unlocks them.
             if (today.HasValue)
             {
-                foreach (TransitVehicleType t in TransitVehicleCatalog.Types)
+                foreach (TransitVehicleType t in TransitVehicleCatalog.ChoicesForLine(info.Type))
                 {
-                    string locked = TransitModes.GuidewayOf(t.Mode) == guideway && t.Id != info.Type.Id
-                        ? TransitVehicleCatalog.LockedAsset(t, today.Value) : null;
+                    string locked = t.Id != info.Type.Id ? TransitVehicleCatalog.LockedAsset(t, today.Value) : null;
                     if (locked != null) cards.Add(LockedVehicleCard(t, locked));
                 }
             }
@@ -515,6 +528,7 @@ namespace OpenSquare.UI
             var count = Ui.Box("os-row", "os-lines-stat");
             count.Add(new Icon(ModeIcon(info.Type)).Classes("os-lead-sm"));
             count.Add(Ui.Raw(info.Line.Buses.ToString(Translations.Culture), "os-stat-value"));
+            // TRANSLATORS: A tooltip in the lines panel. {0} is the buses
             count.tooltip = Translations.T("Vehicles on the line: {0}", info.Line.Buses);
             fleet.Add(count);
             fleet.Add(Ui.IconButton(IconKind.Plus, "One vehicle more (from the depot's free bays)", () => CommandQueue.Enqueue(new SetBusLineBusesCommand(number, info.Line.Buses + 1))));
@@ -526,12 +540,16 @@ namespace OpenSquare.UI
                 need.Add(Ui.Raw(current.Vehicles.ToString(Translations.Culture), "os-stat-value"));
                 need.EnableInClassList("os-lines-warn", short_);
                 need.tooltip = current.RangeVehicles > current.PeakVehicles
+                    // TRANSLATORS: A tooltip in the lines panel. {0} is the peak vehicles; {1} is the range vehicles
                     ? Translations.T("The timetable needs {0} in service at peak, and {1} so none runs out of charge in a day", current.PeakVehicles, current.RangeVehicles)
+                    // TRANSLATORS: A tooltip in the lines panel. {0} is the peak vehicles
                     : Translations.T("The timetable needs {0} in service at peak; with fewer, vehicles come less often", current.PeakVehicles);
                 fleet.Add(need);
                 var round = Ui.Box("os-row", "os-lines-stat");
                 round.Add(new Icon(IconKind.Clock).Classes("os-lead-sm"));
+                // TRANSLATORS: A text in the lines panel (element os-stat-value). {0} is a number
                 round.Add(Ui.Raw(Translations.T("{0} min", DisplayUnits.Number(current.CycleSeconds / 60.0, "0")), "os-stat-value"));
+                // TRANSLATORS: A tooltip in the lines panel. {0} is the kilometres
                 round.tooltip = Translations.T("One round with stops and rests: {0}", DisplayUnits.Kilometres(info.Geometry.RoundKm * 1000.0, "0.0"));
                 fleet.Add(round);
             }
@@ -542,10 +560,11 @@ namespace OpenSquare.UI
             // Timetable.
             m_Detail.Add(SectionTitle(IconKind.Calendar, "Timetable: how often vehicles leave, by time of day"));
             BuildTimetable(number, m_Pending != null && m_PendingLine == number ? m_Pending : info.Timetable);
+            BuildHolding(number, info); // headway holding (#718)
 
             // Stops.
             m_Detail.Add(SectionTitle(IconKind.BusStop, "Stops, in order"));
-            BuildStops(number, ColourOf(info.Line), info.Stops);
+            BuildStops(number, ColourOf(info.Line), info.Stops, info.Running);
             if (OutsideLinks.CanLeaveMap(info.Mode))
             {
                 BuildOutside(number, info.Line, info.Mode);
@@ -584,6 +603,7 @@ namespace OpenSquare.UI
             m_LineName.AddToClassList("os-grow");
             Ui.LocaliseTooltip(m_LineName, "The line's name, shown on its stops and on the map; leave it empty for the number alone");
             names.Add(m_LineName);
+            // TRANSLATORS: A button label in the lines panel. Short text: keep the translation short too
             names.Add(Ui.Button("Rename", () => CommandQueue.Enqueue(new SetTransitLineNameCommand(kind, number, m_LineName.value))));
             m_Detail.Add(names);
 
@@ -604,6 +624,7 @@ namespace OpenSquare.UI
             m_LineHex.style.width = 90;
             Ui.LocaliseTooltip(m_LineHex, "Any colour, as #RRGGBB");
             colours.Add(m_LineHex);
+            // TRANSLATORS: A button label in the lines panel. Short text: keep the translation short too
             colours.Add(Ui.Button("Set colour", () =>
             {
                 if (LineColours.TryParse(m_LineHex.value, out int typed)) setColour(typed);
@@ -629,7 +650,7 @@ namespace OpenSquare.UI
         }
 
         /// <summary>A vehicle an achievement locks: greyed, not to be chosen, its tooltip saying what unlocks it.</summary>
-        VisualElement LockedVehicleCard(TransitVehicleType t, string lockedAsset)
+        VisualElement LockedVehicleCard(TransitVehicleType t, string lockedAsset, string reason = null)
         {
             var card = new Button();
             card.AddToClassList("os-vehicle-card");
@@ -640,7 +661,9 @@ namespace OpenSquare.UI
             top.Add(Ui.Raw(DisplayUnits.Height(t.LengthMetres), "os-vehicle-card-small"));
             card.Add(top);
             card.Add(Figure(IconKind.Residents, DisplayUnits.Count(t.Capacity)));
-            card.tooltip = Hud.LockedBecause(Translations.T(t.Name), Scripting.GameAchievements.WhyAssetLocked(lockedAsset));
+            card.tooltip = reason != null
+                ? Translations.T(t.Name) + "\n" + reason
+                : Hud.LockedBecause(Translations.T(t.Name), Scripting.GameAchievements.WhyAssetLocked(lockedAsset));
             return card;
         }
 
@@ -670,6 +693,7 @@ namespace OpenSquare.UI
                 card.Add(pays);
             }
 
+            // TRANSLATORS: A tooltip in the lines panel. {0} is the t; {1} is the seats; {2} is the capacity; {3} is the comfort capacity; {4} is the fleet; {5} is the vehicles; {6} is a number; {7} is an amount of money; {8} is an amount of money; {9} is an amount of money; {10} is a mass; {11} is an amount of money; {12} is the cents per place distance
             card.tooltip = Translations.T(
                 "{0}\n{1} seats, {2} places in all ({3} in comfort)\nFleet {4} ({5} in service and spares) · {6} places an hour at peak\nA year: {7} ({8} running, {9} fleet costs) · {10} of CO₂\nBuying the fleet: {11} · {12}",
                 Translations.T(t.Name) + ", " + DisplayUnits.Height(t.LengthMetres), t.Seats, t.Capacity, t.ComfortCapacity, e.Fleet, e.Vehicles, DisplayUnits.Count(e.PeakPlacesPerHour),
@@ -677,6 +701,7 @@ namespace OpenSquare.UI
                 DisplayUnits.Mass(e.YearlyCo2Tonnes), MunicipalBudget.Money(e.FleetPurchaseCents), DisplayUnits.CentsPerPlaceDistance(e.CentsPerPlaceKm));
             if (e.RangeVehicles > e.PeakVehicles)
             {
+                // TRANSLATORS: A tooltip in the lines panel. {0} is the kilometres; {1} is the range vehicles
                 card.tooltip += "\n" + Translations.T("A charge lasts {0}: the line needs {1} vehicles so each charges overnight", DisplayUnits.Kilometres(t.RangeKm * 1000.0, "#,0"), e.RangeVehicles);
                 card.Add(Figure(IconKind.Battery, DisplayUnits.Count(e.RangeVehicles)));
             }
@@ -699,6 +724,7 @@ namespace OpenSquare.UI
             ownStat.Add(new Icon(ModeIcon(info.Type)).Classes("os-lead-sm"));
             ownStat.Add(Ui.Raw(DisplayUnits.Height(info.Type.LengthMetres), "os-vehicle-card-small"));
             ownStat.Add(Ui.Raw(Math.Max(0, own).ToString(Translations.Culture), "os-stat-value"));
+            // TRANSLATORS: A tooltip in the lines panel. {0} is the t; {1} is the max
             ownStat.tooltip = Translations.T("{0}: {1} on the line", Translations.T(info.Type.Name), Math.Max(0, own));
             row.Add(ownStat);
 
@@ -713,6 +739,7 @@ namespace OpenSquare.UI
                 stat.Add(Ui.Raw(DisplayUnits.Height(t.LengthMetres), "os-vehicle-card-small"));
                 stat.Add(Ui.Raw(info.Mix[i].count.ToString(Translations.Culture), "os-stat-value"));
                 Hud.MarkCustomVehicle(stat, t.Id); // M13 w3 B4
+                // TRANSLATORS: A tooltip in the lines panel. {0} is the t; {1} is the count
                 stat.tooltip = Translations.T("{0}: {1} on the line", Translations.T(t.Name), info.Mix[i].count);
                 row.Add(stat);
                 row.Add(Ui.IconButton(IconKind.Plus, "One vehicle of this kind more, in place of one of the line's own", () => SetMix(number, info.Mix, at, info.Mix[at].count + 1)));
@@ -720,7 +747,7 @@ namespace OpenSquare.UI
 
             if (info.Mix.Count < FleetMix.MaxTypes - 1 && info.Line.Buses > 1)
             {
-                foreach (TransitVehicleType t in TransitVehicleCatalog.Types)
+                foreach (TransitVehicleType t in TransitVehicleCatalog.ChoicesForLine(info.Type))
                 {
                     if (t.Id == info.Type.Id || info.Mix.Exists(m => m.type == t.Id) || !TransportEditor.MixFits(info.Type, t))
                     {
@@ -742,6 +769,7 @@ namespace OpenSquare.UI
                     add.Add(new Icon(ModeIcon(t)).Classes("os-icon-sm"));
                     add.Add(Ui.Raw(DisplayUnits.Height(t.LengthMetres), "os-vehicle-card-small"));
                     Hud.MarkCustomVehicle(add, id); // M13 w3 B4
+                    // TRANSLATORS: A tooltip in the lines panel. {0} is the t; {1} is the capacity
                     add.tooltip = Translations.T("Run some {0} on this line too, {1} places each", Translations.T(t.Name), t.Capacity);
                     row.Add(add);
                 }
@@ -789,7 +817,9 @@ namespace OpenSquare.UI
         static string Short(long cents) => DisplayUnits.ShortMoney(cents / 100.0, Shortened); // the ruleset's currency (#772)
 
         static string Shortened(double amount) =>
+            // TRANSLATORS: A text in the lines panel. {0} is a number
             amount >= 1_000_000 ? Translations.T("{0}M", DisplayUnits.Number(amount / 1_000_000, "0.0"))
+            // TRANSLATORS: A text in the lines panel. {0} is a number
             : amount >= 1_000 ? Translations.T("{0}k", DisplayUnits.Number(amount / 1_000, "0"))
             : DisplayUnits.Number(amount, "0");
 
@@ -807,6 +837,7 @@ namespace OpenSquare.UI
             presets.Add(PresetButton(number, TimetablePreset.DayNight, IconKind.Moon, "Every 10 minutes by day (7 to 20) and every 30 at night, round the clock")); // issue #726
             presets.Add(Ui.Box("os-grow"));
             presets.Add(DayTab(ServiceDay.Weekday, IconKind.Weekday, "Monday to Friday"));
+            // TRANSLATORS: A text in the lines panel, beside the saturday icon. Short text: keep the translation short too
             presets.Add(DayTab(ServiceDay.Saturday, IconKind.Saturday, "Saturdays"));
             presets.Add(DayTab(ServiceDay.Sunday, IconKind.Sunday, "Sundays and public holidays"));
             m_Detail.Add(presets);
@@ -818,6 +849,7 @@ namespace OpenSquare.UI
                 int headway = shown.HeadwayAt(m_Day, h * 60 + 30);
                 var cell = Ui.Box("os-timetable-hour");
                 cell.style.backgroundColor = headway <= 0 ? UiColours.Tone(UiTone.Ground) : Color.Lerp(UiColours.Shade(UiColours.Tone(UiTone.Good), 0.45f), UiColours.Tone(UiTone.Good), Mathf.Clamp01(1f - (headway - 120f) / 1680f));
+                // TRANSLATORS: "{0}: no service": A tooltip in the lines panel. {0} is the clock | "{0}: every {1} min": A tooltip in the lines panel. {0} is the clock; {1} is a number
                 cell.tooltip = headway <= 0 ? Translations.T("{0}: no service", Clock(h * 60)) : Translations.T("{0}: every {1} min", Clock(h * 60), DisplayUnits.Number(headway / 60.0, "0.#"));
                 bar.Add(cell);
             }
@@ -839,6 +871,7 @@ namespace OpenSquare.UI
                 int index = i;
                 ServicePeriod p = periods[i];
                 var row = Ui.Box("os-row", "os-timetable-row");
+                // TRANSLATORS: A text in the lines panel, beside the earlier icon. Short text: keep the translation short too
                 row.Add(Small(IconKind.Earlier, i == 0 ? "Start earlier" : "Move this change earlier", () => Edit(number, shown, t =>
                 {
                     if (index == 0) t.MoveBoundary(m_Day, index, -30, TimetableEdge.Before);
@@ -847,10 +880,13 @@ namespace OpenSquare.UI
                 row.Add(Ui.Raw(Clock(p.StartMinute) + "–" + Clock(p.EndMinute), "os-timetable-range"));
                 row.Add(Small(IconKind.Later, "Run this period later (the next starts later)", () => Edit(number, shown, t => t.MoveBoundary(m_Day, index, 30))));
                 row.Add(Ui.Box("os-lines-gap"));
+                // TRANSLATORS: "More often": A text in the lines panel, beside the plus icon. Short text: keep the translation short too
                 row.Add(Small(IconKind.Plus, "More often", () => Edit(number, shown, t => t.SetHeadway(m_Day, index, Timetable.StepHeadway(p.HeadwaySeconds, true)))));
                 var every = Ui.Box("os-row", "os-timetable-every");
                 every.Add(new Icon(IconKind.Wait).Classes("os-icon-sm", "os-lead-sm"));
+                // TRANSLATORS: A text in the lines panel (element os-stat-value). {0} is a number
                 every.Add(Ui.Raw(p.HeadwaySeconds > 0 ? Translations.T("{0} min", DisplayUnits.Number(p.HeadwaySeconds / 60.0, "0.#")) : "–", "os-stat-value"));
+                // TRANSLATORS: A tooltip in the lines panel. {0} is a number
                 every.tooltip = p.HeadwaySeconds > 0 ? Translations.T("A vehicle every {0} minutes", DisplayUnits.Number(p.HeadwaySeconds / 60.0, "0.#")) : Translations.T("No service in this period");
                 row.Add(every);
                 row.Add(Small(IconKind.Minus, "Less often (past two hours: none)", () => Edit(number, shown, t => t.SetHeadway(m_Day, index, Timetable.StepHeadway(p.HeadwaySeconds, false)))));
@@ -932,7 +968,7 @@ namespace OpenSquare.UI
 
         // ---------- Stops ----------
 
-        void BuildStops(int number, Color colour, List<float3> stops)
+        void BuildStops(int number, Color colour, List<float3> stops, BusService.Line running)
         {
             for (int i = 0; i < stops.Count; i++)
             {
@@ -949,6 +985,13 @@ namespace OpenSquare.UI
                 }
 
                 row.Add(Ui.Box("os-grow"));
+                if (running?.OtherStop(i) is BusService.Point other)
+                {
+                    // Its other stop, across the street (#1321).
+                    var across = new float3(other.Position.x, other.DeckHeight ?? stops[i].y, other.Position.y);
+                    row.Add(Small(IconKind.LineTwoWay, "The other way, the line calls across the street: show that stop", () => FlyTo(across)));
+                }
+
                 row.Add(Small(IconKind.Follow, "Show this stop", () => FlyTo(stops[index])));
                 row.Add(Small(IconKind.MoveUp, "Call here earlier", () => SetStops(number, Moved(stops, index, -1))));
                 row.Add(Small(IconKind.MoveDown, "Call here later", () => SetStops(number, Moved(stops, index, 1))));
@@ -990,6 +1033,7 @@ namespace OpenSquare.UI
                 return;
             }
 
+            // TRANSLATORS: A text in the lines panel (element os-note). {0} is the kilometres
             var km = Ui.Raw(Translations.T("{0} beyond the map", DisplayUnits.Kilometres(line.OutsideKm * 1000.0)), "os-note");
             row.Add(km);
             row.Add(Ui.Box("os-grow"));
@@ -1117,6 +1161,7 @@ namespace OpenSquare.UI
                 {
                     new MapLegend.Entry
                     {
+                        // TRANSLATORS: A map lens title in the lines panel. Short text: keep the translation short too
                         Colour = UiColours.Tone(UiTone.Accent), Name = Translations.T("Ridership"), Id = "transit-lines-ridership",
                         IsPicked = () => LineMapView.Ridership,
                         Pick = () =>
@@ -1147,6 +1192,7 @@ namespace OpenSquare.UI
                 return null;
             }
 
+            // TRANSLATORS: A text in the lines panel. {0} is a number
             string note = Translations.T("Width: riders a day. Busiest leg: {0}.", DisplayUnits.Count(LineMapView.BusiestLeg));
             if (LineMapView.Lines.Any(l => l.Legs.Count > 0 && l.CountingSinceChange))
             {
@@ -1208,6 +1254,7 @@ namespace OpenSquare.UI
         static string LegTip(LineMapView.DrawnLine line, LineMapView.DrawnLeg leg)
         {
             LegRidership f = leg.Figures;
+            // TRANSLATORS: A text in the lines panel. {0} is the of; {1} is the from stop; {2} is the to stop
             string head = Translations.T("{0}: stop {1} to stop {2}", LineLabels.Of(MapBadge(line), line.Name),
                 leg.FromStop > 0 ? leg.FromStop.ToString(Translations.Culture) : "?", leg.ToStop > 0 ? leg.ToStop.ToString(Translations.Culture) : "?");
             if (!line.HasFigures)
@@ -1215,6 +1262,7 @@ namespace OpenSquare.UI
                 return head + "\n" + Translations.T("No riders counted yet");
             }
 
+            // TRANSLATORS: A text in the lines panel. {0} is a number; {1} is a number; {2} is a number; {3} is a number; {4} is a number; {5} is a number
             string body = Translations.T("{0} riders a day; busiest load {1} of {2} comfortable places; {3} of {4} calls crowded; {5} left behind",
                 DisplayUnits.Count(f.Riders), DisplayUnits.Count(f.PeakLoad), DisplayUnits.Count(f.PeakComfort),
                 DisplayUnits.Count(f.Crowded), DisplayUnits.Count(f.Calls), DisplayUnits.Count(f.LeftBehind));
@@ -1262,6 +1310,7 @@ namespace OpenSquare.UI
                 int step = Ridership.Step(leg.Crowding);
                 if (step >= 3) bar.style.backgroundColor = UiColours.Tone(UiTone.Bad);
                 else if (step >= 1) bar.style.backgroundColor = UiColours.Tone(UiTone.Warn);
+                // TRANSLATORS: A tooltip in the lines panel. {0} is a value; {1} is a number; {2} is a number; {3} is a number; {4} is a number; {5} is a number; {6} is a number
                 bar.tooltip = Translations.T("Leg {0}: {1} riders a day; busiest load {2} of {3} comfortable places; {4} of {5} calls crowded; {6} left behind",
                     (i + 1).ToString(Translations.Culture), DisplayUnits.Count(leg.Riders), DisplayUnits.Count(leg.PeakLoad), DisplayUnits.Count(leg.PeakComfort),
                     DisplayUnits.Count(leg.Crowded), DisplayUnits.Count(leg.Calls), DisplayUnits.Count(leg.LeftBehind));
@@ -1337,6 +1386,7 @@ namespace OpenSquare.UI
                 key = key * 31 + line.Colour;
                 key = key * 31 + line.Name.GetHashCode();
                 foreach (float3 s in line.Stops) key = key * 31 + (int)math.round(s.x) * 7 + (int)math.round(s.z);
+                foreach ((float3 s, int _) in line.Across) key = key * 31 + (int)math.round(s.x) * 5 + (int)math.round(s.z);
             }
 
             foreach ((float3 at, int zone) in LineMapView.ZoneLabels) key = key * 31 + zone * 7 + (int)math.round(at.x) * 3 + (int)math.round(at.z);
@@ -1350,7 +1400,7 @@ namespace OpenSquare.UI
                 var calling = new Dictionary<(int, int), List<LineMapView.DrawnLine>>();
                 foreach (LineMapView.DrawnLine line in LineMapView.Lines)
                 {
-                    foreach (float3 s in line.Stops)
+                    foreach (float3 s in line.Stops.Concat(line.Across.Select(a => a.at)))
                     {
                         var at = ((int)math.round(s.x), (int)math.round(s.z));
                         if (!calling.TryGetValue(at, out List<LineMapView.DrawnLine> there)) calling[at] = there = new List<LineMapView.DrawnLine>();
@@ -1381,6 +1431,31 @@ namespace OpenSquare.UI
                         pictogram.style.justifyContent = Justify.Center;
                         Icon icon = MapIcon(line);
                         icon.style.width = icon.style.height = 12;
+                        pictogram.Add(icon);
+                        pictogram.Add(StopTags(calling[((int)math.round(s.x), (int)math.round(s.z))]));
+                        m_MapLayer.Add(pictogram);
+                        m_MapStops.Add((pictogram, s));
+                    }
+                }
+
+                // The stops across the street, smaller: the line calls there the other way (#1321).
+                foreach (LineMapView.DrawnLine line in LineMapView.Lines)
+                {
+                    foreach ((float3 s, int _) in line.Across)
+                    {
+                        if (!seen.Add(((int)math.round(s.x), (int)math.round(s.z)))) continue;
+                        var pictogram = Ui.Box("os-lines-map-stop");
+                        pictogram.pickingMode = PickingMode.Ignore;
+                        pictogram.style.position = Position.Absolute;
+                        pictogram.style.width = pictogram.style.height = 14;
+                        pictogram.style.marginLeft = pictogram.style.marginTop = 3; // centred like the others, 20 across
+                        pictogram.style.borderTopLeftRadius = pictogram.style.borderTopRightRadius =
+                            pictogram.style.borderBottomLeftRadius = pictogram.style.borderBottomRightRadius = 7;
+                        pictogram.style.backgroundColor = ToColor(line.Colour);
+                        pictogram.style.alignItems = Align.Center;
+                        pictogram.style.justifyContent = Justify.Center;
+                        var icon = new Icon(IconKind.LineTwoWay);
+                        icon.style.width = icon.style.height = 10;
                         pictogram.Add(icon);
                         pictogram.Add(StopTags(calling[((int)math.round(s.x), (int)math.round(s.z))]));
                         m_MapLayer.Add(pictogram);
@@ -1522,12 +1597,16 @@ namespace OpenSquare.UI
             LineDayReport r = LineDayReport.Of(day, type, line.Buses + ServicePlan.Spares(line.Buses));
             int scale = service?.Book.TripsPerRider ?? 1;
 
+            // TRANSLATORS: A heading in the lines panel, beside the statistics icon. Short text: keep the translation short too
             m_Stats.Add(SectionTitle(IconKind.Statistics, yesterday ? "Yesterday" : "Today so far"));
             var tiles = Ui.Box("os-lines-tiles");
+            // TRANSLATORS: A text in the lines panel, beside the residents icon. Short text: keep the translation short too
             Tile(tiles, IconKind.Residents, DisplayUnits.Count((long)r.Boardings * scale), "Riders");
             Tile(tiles, IconKind.Pace, DisplayUnits.Permille(r.LoadFactorBp / 10), "Load: the share of the places offered that passengers filled, over the distance run");
+            // TRANSLATORS: A text in the lines panel, beside the wait icon. {0} is a number
             Tile(tiles, IconKind.Wait, Translations.T("{0} min", DisplayUnits.Number(r.AverageWaitSeconds / 60.0, "0.#")), "Average wait at the stop");
             Tile(tiles, IconKind.Ban, DisplayUnits.Count((long)r.LeftBehind * scale), "Left behind by a full vehicle");
+            // TRANSLATORS: A text in the lines panel, beside the ticket icon. Short text: keep the translation short too
             Tile(tiles, IconKind.Ticket, MunicipalBudget.Money(r.FaresCents), "Fares");
             Tile(tiles, IconKind.Expense, MunicipalBudget.Money(r.CostCents), "Costs: running, and a day's share of the fleet");
             VisualElement recovery = Tile(tiles, IconKind.Tax, DisplayUnits.Permille(r.CostRecoveryBp / 10), "Fares cover this share of the costs");
@@ -1540,6 +1619,7 @@ namespace OpenSquare.UI
                 pays.EnableInClassList("os-lines-warn", r.Boardings < breakEven);
             }
 
+            // TRANSLATORS: A text in the lines panel, beside the clock icon. Short text: keep the translation short too
             Tile(tiles, IconKind.Clock, r.PeakHour < 0 ? "–" : Clock(r.PeakHour * 60), "Busiest hour");
             m_Stats.Add(tiles);
 
@@ -1551,6 +1631,7 @@ namespace OpenSquare.UI
                 var bar = Ui.Box("os-spark-bar");
                 bar.style.height = Length.Percent(Math.Max(2f, Math.Min(100f, bp / 100f)));
                 bar.EnableInClassList("os-lines-crowded", day != null && day.CrowdedCalls[h] > 0);
+                // TRANSLATORS: A tooltip in the lines panel. {0} is the clock; {1} is a percentage; {2} is a number; {3} is the day
                 bar.tooltip = Translations.T("{0}: load {1}, {2} riders, highest load {3}", Clock(h * 60), DisplayUnits.Permille(bp / 10),
                     DisplayUnits.Count((long)(day?.Boardings[h] ?? 0) * scale), day?.MaxLoad[h] ?? 0);
                 spark.Add(bar);

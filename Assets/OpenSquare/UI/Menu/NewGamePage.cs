@@ -70,7 +70,7 @@ namespace OpenSquare.UI
         Texture2D m_PreviewTexture;
 
         // The ground of a generated map (issue #892): water level, layout, hills and mountains; the seed is the setup's.
-        ProceduralSettings m_GenGround = ProceduralSettings.Default(0);
+        ProceduralSettings m_GenGround = ProceduralSettings.PageDefault(0);
 
         // What the screen reads from the installed packages, kept between visits until the package folders change (issue #813).
         static readonly PackageListingCache s_Listings = new PackageListingCache();
@@ -110,6 +110,7 @@ namespace OpenSquare.UI
             m_Source = startSource;
 
             Root = Ui.Box("os-col", "os-grow");
+            // TRANSLATORS: "Scenario editor": A label in the new game page (element os-h2). Short text: keep the translation short too | "New game": A label in the new game page (element os-h2). Short text: keep the translation short too
             Root.Add(Ui.Text(editor ? "Scenario editor" : "New game", "os-h2"));
             if (editor)
             {
@@ -135,6 +136,7 @@ namespace OpenSquare.UI
             columns.Add(right);
 
             m_Error = Ui.Raw(string.Empty, "os-error", "os-grow");
+            // TRANSLATORS: A button label in the new game page (element os-primary). Short text: keep the translation short too
             m_Start = Ui.Button(editor ? "Open in the editor" : "Start", StartGame, "os-primary", "os-big");
             m_Start.name = "newgame.start"; // for scripted runs (-osuiscript)
             // A name that holds a map of another place (issue #1222): why Start is greyed, and the free name to use.
@@ -189,6 +191,7 @@ namespace OpenSquare.UI
             void Search()
             {
                 results.Clear();
+                // TRANSLATORS: A label in the new game page (element os-note). Short text: keep the translation short too
                 results.Add(Ui.Text("Searching…", "os-note"));
                 PlaceSearch.Search(searchField.value, (found, error) =>
                 {
@@ -201,6 +204,7 @@ namespace OpenSquare.UI
 
                     if (found.Count == 0)
                     {
+                        // TRANSLATORS: A label in the new game page (element os-note). Short text: keep the translation short too
                         results.Add(Ui.Text("Nothing found.", "os-note"));
                     }
 
@@ -237,6 +241,7 @@ namespace OpenSquare.UI
                 }
             }, TrickleDown.TrickleDown);
             searchRow.Add(searchField);
+            // TRANSLATORS: A button label in the new game page, beside the search icon. Short text: keep the translation short too
             searchRow.Add(Ui.IconButton(IconKind.Search, "Search", Search));
             body.Add(searchRow);
             body.Add(results);
@@ -256,15 +261,18 @@ namespace OpenSquare.UI
                 m_NameTyped = true;
                 QueueNameCheck();
             });
+            // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             body.Add(Ui.Field("Name", m_PlaceName));
             float unit = DisplayUnits.DistanceEntryMetres(); // km or miles, as chosen (#776)
             var width = new FloatField { value = (float)Math.Round(m_Settings.LastWidth / unit, 2) };
             var length = new FloatField { value = (float)Math.Round(m_Settings.LastLength / unit, 2) };
             width.AddToClassList("os-input-narrow");
             length.AddToClassList("os-input-narrow");
+            // TRANSLATORS: A text in the new game page (element os-dim). {0} is the distance symbol
             options.Add(Ui.Raw(Translations.T("Width ({0})", DisplayUnits.DistanceSymbol()), "os-dim"));
             options.Add(width);
             options.Add(Ui.Box("os-gap"));
+            // TRANSLATORS: A text in the new game page (element os-dim). {0} is the distance symbol
             options.Add(Ui.Raw(Translations.T("Length ({0})", DisplayUnits.DistanceSymbol()), "os-dim"));
             options.Add(length);
             body.Add(options);
@@ -286,6 +294,7 @@ namespace OpenSquare.UI
 
             m_PlaceSummary = Ui.Raw(string.Empty, "os-note");
             body.Add(RealGridChooser(() => Summarise()));
+            // TRANSLATORS: A text in the new game page (element os-note). {0} is a height; {1} is a height
             body.Add(Ui.Raw(Translations.T("Grid spacing: a finer grid gives finer terraforming, road grading, zoning and shores, but the map takes four times the disk space and build time for each halving. Elevation data has a sample about every {0}, so {1} adds smoothness, not real detail.",
                 DisplayUnits.Height(30), DisplayUnits.Height(4)), "os-note"));
             body.Add(m_PlaceSummary);
@@ -298,6 +307,7 @@ namespace OpenSquare.UI
                 m_Settings.LastLength = m_Picker.AreaLength;
                 width.SetValueWithoutNotify((float)Math.Round(m_Picker.AreaWidth / unit, 1));
                 length.SetValueWithoutNotify((float)Math.Round(m_Picker.AreaLength / unit, 1));
+                // TRANSLATORS: A label in the new game page. {0} is the describe; {1} is the to string; {2} is the to string
                 m_PlaceSummary.text = Translations.T("{0}, centred on {1}, {2}. Elevation from Copernicus GLO-30.",
                     m_Picker.Describe(),
                     m_Picker.AreaLatitude.ToString("0.0000", CultureInfo.InvariantCulture),
@@ -305,9 +315,11 @@ namespace OpenSquare.UI
                 float cell = Core.Terrain.Import.GridSpacing.ForRealPlace(m_RealCellSize, m_Picker.AreaWidth, m_Picker.AreaLength);
                 if (cell != m_RealCellSize)
                 {
+                    // TRANSLATORS: A text in the new game page. {0} is a height; {1} is a height
                     m_PlaceSummary.text += " " + Translations.T("Too large for a {0} grid; it will be built at {1}.", DisplayUnits.Height(m_RealCellSize), DisplayUnits.Height(cell));
                 }
 
+                // TRANSLATORS: A text in the new game page. {0} is a height; {1} is a value; {2} is the estimated megabytes
                 m_PlaceSummary.text += " " + Translations.T("A {0} grid: {1} million height samples, about {2} MB on disk.", DisplayUnits.Height(cell),
                     (Core.Terrain.Import.GridSpacing.Samples(m_Picker.AreaWidth, m_Picker.AreaLength, cell) / 1e6).ToString("0.#", CultureInfo.InvariantCulture),
                     Core.Terrain.Import.GridSpacing.EstimatedMegabytes(m_Picker.AreaWidth, m_Picker.AreaLength, cell).ToString("0", CultureInfo.InvariantCulture));
@@ -422,7 +434,9 @@ namespace OpenSquare.UI
                 m_Settings.LastCellSize = v;
                 changed?.Invoke();
             });
+            // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             var row = Ui.Field("Grid spacing", chooser);
+            // TRANSLATORS: A tooltip in the new game page. {0} is a height; {1} is a height; {2} is a height
             row.tooltip = Translations.T("Distance between height samples. {0} suits most maps; {1} is finer but limited to smaller maps; {2} is lighter for very large ones.",
                 DisplayUnits.Height(8), DisplayUnits.Height(4), DisplayUnits.Height(16));
             return row;
@@ -436,7 +450,9 @@ namespace OpenSquare.UI
                 m_CellSize = v;
                 m_Settings.LastCellSize = v;
             });
+            // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             var row = Ui.Field("Terrain grid", chooser);
+            // TRANSLATORS: A tooltip in the new game page. {0} is a height
             row.tooltip = Translations.T("Distance between height samples. {0} suits most maps; smaller is more detailed and uses more memory.", DisplayUnits.Height(8));
             return row;
         }
@@ -472,8 +488,11 @@ namespace OpenSquare.UI
                 return Ui.Box("os-row", "os-field").With(Ui.Raw(label, "os-dim", "os-field-label"), field);
             }
 
+            // TRANSLATORS: A text in the new game page. {0} is the distance symbol
             body.Add(Size(Translations.T("Width ({0})", DisplayUnits.DistanceSymbol()), width));
+            // TRANSLATORS: A text in the new game page. {0} is the distance symbol
             body.Add(Size(Translations.T("Length ({0})", DisplayUnits.DistanceSymbol()), length));
+            // TRANSLATORS: "Seed": A button label in the new game page, beside the dice icon. Short text: keep the translation short too | "Another seed": A button label in the new game page, beside the dice icon. Short text: keep the translation short too
             body.Add(Ui.Field("Seed", Ui.Box("os-row").With(seed, Ui.IconButton(IconKind.Dice, "Another seed", () =>
             {
                 seed.value = UnityEngine.Random.Range(1, int.MaxValue);
@@ -491,6 +510,7 @@ namespace OpenSquare.UI
                 m_GenClimate = e.newValue;
                 climateNote.text = TypeNote(e.newValue);
             });
+            // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             body.Add(Ui.Field("Climate", climate));
             body.Add(climateNote);
             BuildGround(body, m_Preview, QueuePreview); // the preview, with what each side becomes around it
@@ -552,8 +572,7 @@ namespace OpenSquare.UI
             {
                 ProceduralSettings ground = m_GenGround;
                 ground.Seed = m_Setup.Seed;
-                ground.Shape = ProceduralSettings.CurrentShape; // worn by water, with rivers and lakes (#958, #959)
-                if (ground.Layout == MapLayout.Sides) ground.BaseElevation = 0f; // for maps laid out by the seed only (#960)
+                ground.Shape = ProceduralSettings.CurrentShape; // worn by water, with rivers and lakes (#958, #959), laid out by side too
                 return ground;
             }
         }
@@ -591,17 +610,25 @@ namespace OpenSquare.UI
 
         static readonly (MapSides side, string name)[] SideNames =
         {
+            // TRANSLATORS: A name or label in the new game page. Short text: keep the translation short too
             (MapSides.North, Translations.Mark("North")),
+            // TRANSLATORS: A name or label in the new game page. Short text: keep the translation short too
             (MapSides.East, Translations.Mark("East")),
+            // TRANSLATORS: A name or label in the new game page. Short text: keep the translation short too
             (MapSides.South, Translations.Mark("South")),
+            // TRANSLATORS: A name or label in the new game page. Short text: keep the translation short too
             (MapSides.West, Translations.Mark("West")),
         };
 
         static readonly (SideKind kind, string name)[] SideKinds =
         {
+            // TRANSLATORS: A name or label in the new game page. Short text: keep the translation short too
             (SideKind.Land, Translations.Mark("Land")),
+            // TRANSLATORS: A name or label in the new game page. Short text: keep the translation short too
             (SideKind.Sea, Translations.Mark("Sea")),
+            // TRANSLATORS: A name or label in the new game page. Short text: keep the translation short too
             (SideKind.River, Translations.Mark("River")),
+            // TRANSLATORS: A name or label in the new game page. Short text: keep the translation short too
             (SideKind.Mountains, Translations.Mark("Mountains")),
         };
 
@@ -634,6 +661,8 @@ namespace OpenSquare.UI
         {
             var textures = new List<Texture2D>();
             var sideButtons = new List<(MapSides side, SideKind kind, Button button)>();
+            var seaPictures = new List<(MapSides side, Image image)>(); // drawn again in the coast chosen (#960)
+            CoastKind picturedCoast = CoastKind.Beach;
 
             Button PictureButton(ProceduralSettings picture, int size, string name, string tooltip, Action clicked, string cls)
             {
@@ -654,9 +683,11 @@ namespace OpenSquare.UI
                     SideKind k = kind;
                     Button button = PictureButton(SidePicture(side, kind), 28,
                         "newgame.side." + side.ToString().ToLowerInvariant() + "." + kind.ToString().ToLowerInvariant(),
+                        // TRANSLATORS: A button label in the new game page (element os-side-choice). {0} is the t; {1} is the t
                         Translations.T("{0}: {1}", Translations.T(sideName), Translations.T(kindName)),
                         () => ChooseSide(s, k), "os-side-choice");
                     sideButtons.Add((side, kind, button));
+                    if (kind == SideKind.Sea) seaPictures.Add((side, button.Q<Image>()));
                     picker.Add(button);
                 }
 
@@ -689,14 +720,28 @@ namespace OpenSquare.UI
                 "os-layout-choice");
             frame.Add(Ui.Box("os-row", "os-side-row").With(any, lake));
 
-            VisualElement baseRow = null; // the base elevation, for maps laid out by the seed only (#960)
             void Show()
             {
                 bool sides = m_GenGround.Layout == MapLayout.Sides;
-                if (baseRow != null)
+                if (m_GenGround.Coast != picturedCoast)
                 {
-                    baseRow.SetEnabled(!sides);
-                    baseRow.tooltip = sides ? Translations.T("Base elevation is only for maps laid out by the seed, not by side.") : string.Empty;
+                    // The sea sides' pictures show the coast chosen (#960): cliffs, a rocky shore or inlets.
+                    picturedCoast = m_GenGround.Coast;
+                    foreach ((MapSides side, Image image) in seaPictures)
+                    {
+                        if (image == null) continue;
+                        ProceduralSettings picture = SidePicture(side, SideKind.Sea);
+                        picture.Coast = picturedCoast;
+                        Texture2D texture = MapCreation.PreviewTexture(MapCreation.LayoutPicture(picture, 28));
+                        if (image.image is Texture2D old)
+                        {
+                            textures.Remove(old);
+                            DropPicture(old);
+                        }
+
+                        textures.Add(texture);
+                        image.image = texture;
+                    }
                 }
 
                 any.SetSelected(!sides);
@@ -739,10 +784,13 @@ namespace OpenSquare.UI
                 return Ui.Box("os-row").With(slider, value);
             }
 
+            // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             body.Add(Ui.Field("Water level", SliderRow("newgame.water", 0f, 1f, () => m_GenGround.SeaShare,
                 v => m_GenGround.SeaShare = v, v => Mathf.RoundToInt(v * 100f) + " %")));
+            // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             body.Add(Ui.Field("Hills", SliderRow("newgame.hills", 0f, ProceduralSettings.MaxHillHeight, () => m_GenGround.HillHeight,
                 v => m_GenGround.HillHeight = v, v => DisplayUnits.Height(Mathf.Round(v)))));
+            // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             body.Add(Ui.Field("Mountains", SliderRow("newgame.mountains", 0f, ProceduralSettings.MaxMountainHeight,
                 () => m_GenGround.MountainHeight, v => m_GenGround.MountainHeight = v, v => DisplayUnits.Height(Mathf.Round(v / 10f) * 10f))));
 
@@ -751,7 +799,7 @@ namespace OpenSquare.UI
             body.Add(Ui.Field("Terrain scale", SliderRow("newgame.scale", ProceduralSettings.MinFeatureSize, ProceduralSettings.MaxFeatureSize,
                 () => m_GenGround.FeatureSize, v => m_GenGround.FeatureSize = v, v => DisplayUnits.Length(Mathf.Round(v / 100f) * 100f))));
             // TRANSLATORS: label of a slider on the new-game page: how high a generated map's land stands above the sea, inland.
-            baseRow = Ui.Field("Base elevation", SliderRow("newgame.base", 0f, ProceduralSettings.MaxBaseElevation,
+            VisualElement baseRow = Ui.Field("Base elevation", SliderRow("newgame.base", 0f, ProceduralSettings.MaxBaseElevation,
                 () => m_GenGround.BaseElevation, v => m_GenGround.BaseElevation = v, v => DisplayUnits.Height(Mathf.Round(v / 10f) * 10f)));
             body.Add(baseRow);
             VisualElement coast = Ui.Segmented(new List<(CoastKind, string)>
@@ -767,7 +815,7 @@ namespace OpenSquare.UI
             }, () => m_GenGround.Coast, v =>
             {
                 m_GenGround.Coast = v;
-                changed();
+                GroundChanged(); // the sea sides' pictures too
             });
             coast.name = "newgame.coast";
             // TRANSLATORS: label of a row of choices on the new-game page: what the generated map's shores are like (beach, cliffs...).
@@ -807,6 +855,23 @@ namespace OpenSquare.UI
             woods.name = "newgame.woods";
             // TRANSLATORS: label of a row of choices on the new-game page: how much of the generated map starts as woods, heath and other natural land.
             body.Add(Ui.Field("Woods", woods));
+            // How much of the natural land is a nature reserve (issue #956): protected, as on real maps.
+            VisualElement reserves = Ui.Segmented(new List<(ReserveAmount, string)>
+            {
+                // TRANSLATORS: a choice on the new-game page for how many nature reserves the generated map has: none at all.
+                (ReserveAmount.None, "None"),
+                // TRANSLATORS: a choice on the new-game page for how many nature reserves the generated map has: a few, out of town.
+                (ReserveAmount.AFew, "A few"),
+                // TRANSLATORS: a choice on the new-game page for how many nature reserves the generated map has: many.
+                (ReserveAmount.Many, "Many"),
+            }, () => m_GenGround.Reserves, v =>
+            {
+                m_GenGround.Reserves = v;
+                changed();
+            });
+            reserves.name = "newgame.reserves";
+            // TRANSLATORS: label of a row of choices on the new-game page: how much of the generated map's natural land is protected as nature reserves, where nothing may be built.
+            body.Add(Ui.Field("Nature reserves", reserves));
             Show();
         }
 
@@ -825,6 +890,7 @@ namespace OpenSquare.UI
             field.AddToClassList("os-grow");
             m_CityNameField = field;
             field.RegisterValueChangedCallback(e => m_TypedCityName = e.newValue);
+            // TRANSLATORS: "City name": A button label in the new game page, beside the dice icon. Short text: keep the translation short too | "Another name": A button label in the new game page, beside the dice icon. Short text: keep the translation short too
             body.Add(Ui.Field("City name", Ui.Box("os-row").With(field, Ui.IconButton(IconKind.Dice, "Another name", () =>
             {
                 m_TypedCityName = null;
@@ -899,10 +965,13 @@ namespace OpenSquare.UI
                 var item = Ui.Box("os-list-item");
                 item.Add(new Icon(m.Definition.IsGeographic ? IconKind.Globe : IconKind.Mountain).Classes("os-lead-lg"));
                 var text = Ui.Box("os-col", "os-grow");
+                // TRANSLATORS: A text in the new game page (element os-list-item-title). {0} is a name; {1} is the package
                 text.Add(Ui.Raw(m.Package == null ? m.Name : Translations.T("{0} (from {1})", m.Name, m.Package), "os-list-item-title"));
                 string where = m.Definition.IsGeographic
                     ? $"{m.Definition.CentreLatitude.ToString("0.000", CultureInfo.InvariantCulture)}, {m.Definition.CentreLongitude.ToString("0.000", CultureInfo.InvariantCulture)}"
+                    // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
                     : Translations.T("generated");
+                // TRANSLATORS: A text in the new game page (element os-note). {0} is a height
                 text.Add(Ui.Raw($"{DisplayUnits.Length(m.Definition.Width)} × {DisplayUnits.Length(m.Definition.Length)} · {Translations.T("grid {0}", DisplayUnits.Height(m.Definition.CellSize))} · {where} · {m.Modified:yyyy-MM-dd}", "os-note"));
                 item.Add(text);
                 item.RegisterCallback<ClickEvent>(_ =>
@@ -929,11 +998,13 @@ namespace OpenSquare.UI
         /// </summary>
         void BuildCheats(VisualElement side)
         {
+            // TRANSLATORS: A label in the new game page (element os-h3). Short text: keep the translation short too
             side.Add(Ui.Text("CHEATS", "os-h3"));
             var list = new VisualElement { name = "cheat-list" };
             list.AddToClassList("os-col");
             var toggles = new List<Toggle>();
             bool on = m_Setup.Cheats != Cheats.None;
+            // TRANSLATORS: A message to the player in the new game page. Short text: keep the translation short too
             VisualElement onOff = Ui.Segmented(new List<(bool, string)> { (false, "Off"), (true, "On") },
                 () => on, v =>
                 {
@@ -983,6 +1054,7 @@ namespace OpenSquare.UI
                 BuildTutorialChoice(side);
             }
 
+            // TRANSLATORS: A label in the new game page (element os-h3). Short text: keep the translation short too
             side.Add(Ui.Text("GAME", "os-h3"));
             m_Scenarios = s_Listings.Get("scenarios", m_PackagesStamp, () => ScenarioCatalog.List());
             var scenarioPanel = Ui.Box("os-col");
@@ -996,6 +1068,7 @@ namespace OpenSquare.UI
                 BuildDifficultyChoice(side);
             }
 
+            // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             // Everything else folds away (issue #644).
             var advanced = new Foldout { text = Translations.T("Advanced settings"), value = false, name = "advanced" };
             side.Add(advanced);
@@ -1003,18 +1076,23 @@ namespace OpenSquare.UI
 
             if (!m_Editor)
             {
+                // TRANSLATORS: A label in the new game page (element os-h3). Short text: keep the translation short too
                 side.Add(Ui.Text("DIFFICULTY SLIDERS", "os-h3"));
+                // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
                 VisualElement money = AddPercentSlider(side, "Start money", "difficulty-money",
                     Difficulty.MinStartMoney, Difficulty.MaxStartMoney, Difficulty.StartMoneyStep,
                     () => m_Setup.StartMoneyPercent, v => m_Setup.StartMoneyPercent = v);
                 m_StartMoneyRow = money;
+                // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
                 AddPercentSlider(side, "Demand", "difficulty-demand", Difficulty.MinDemand, Difficulty.MaxDemand, Difficulty.DemandStep,
                     () => m_Setup.DemandPercent, v => m_Setup.DemandPercent = v);
+                // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
                 AddPercentSlider(side, "Upkeep", "difficulty-upkeep", Difficulty.MinUpkeep, Difficulty.MaxUpkeep, Difficulty.UpkeepStep,
                     () => m_Setup.UpkeepPercent, v => m_Setup.UpkeepPercent = v);
                 side.Add(Ui.Text("100 % is what the rules say. Start money: the sum the city begins with (a scenario that sets one keeps it). Demand: how many want to move in and how much space firms look for. Upkeep: the municipality's monthly running costs. Fixed for the game.", "os-note"));
             }
 
+            // TRANSLATORS: A label in the new game page (element os-h3). Short text: keep the translation short too
             side.Add(Ui.Text("TIME", "os-h3"));
             VisualElement pace = Ui.Segmented(new List<(CalendarPace, string)>
                 {
@@ -1040,11 +1118,15 @@ namespace OpenSquare.UI
             m_ShowPace();
             side.Add(Ui.Text("You can change it during the game: F6, or the clock button on the top bar.", "os-note"));
 
+            // TRANSLATORS: A label in the new game page (element os-h3). Short text: keep the translation short too
             side.Add(Ui.Text("CONSTRUCTION SPEED", "os-h3"));
             VisualElement construction = Ui.Segmented(new List<(ConstructionSpeed, string)>
                 {
+                    // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
                     (ConstructionSpeed.Realistic, "Realistic"),
+                    // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
                     (ConstructionSpeed.Brisk, "Brisk"),
+                    // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
                     (ConstructionSpeed.Fast, "Fast"),
                 },
                 () => m_Setup.ConstructionSpeed, v => { m_Setup.ConstructionSpeed = m_SandboxSpeed = v; m_ShowPace?.Invoke(); m_ShowDifficulty?.Invoke(); });
@@ -1053,22 +1135,32 @@ namespace OpenSquare.UI
 
             BuildCheats(side);
 
+            // TRANSLATORS: A label in the new game page (element os-h3). Short text: keep the translation short too
             side.Add(Ui.Text("TRAFFIC SIDE", "os-h3"));
+            // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             AddSide(side, "Roads", () => m_Setup.TrafficSides.Road, v => m_Setup.TrafficSides.Road = v);
+            // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             AddSide(side, "Heavy rail", () => m_Setup.TrafficSides.HeavyRail, v => m_Setup.TrafficSides.HeavyRail = v);
+            // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             AddSide(side, "Light rail", () => m_Setup.TrafficSides.LightRail, v => m_Setup.TrafficSides.LightRail = v);
             AddSide(side, "Tram", () => m_Setup.TrafficSides.Tram, v => m_Setup.TrafficSides.Tram = v);
+            // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             AddSide(side, "Metro", () => m_Setup.TrafficSides.Metro, v => m_Setup.TrafficSides.Metro = v);
 
+            BuildRegions(side);
+
+            // TRANSLATORS: A label in the new game page (element os-h3). Short text: keep the translation short too
             side.Add(Ui.Text("DISASTERS", "os-h3"));
             var frequency = new Slider(0.1f, 5f) { value = m_Setup.DisasterFrequency };
             var frequencyLabel = Ui.Raw(string.Empty, "os-dim");
             frequencyLabel.AddToClassList("os-slider-value");
             void ShowFrequency() => frequencyLabel.text = $"×{m_Setup.DisasterFrequency:0.0}";
             frequency.RegisterValueChangedCallback(e => { m_Setup.DisasterFrequency = (float)Math.Round(e.newValue, 1); ShowFrequency(); m_ShowDifficulty?.Invoke(); });
+            // TRANSLATORS: A text in the new game page (element os-row). Short text: keep the translation short too
             var frequencyRow = Ui.Field("How often", Ui.Box("os-row").With(frequency, frequencyLabel));
             frequency.AddToClassList("os-grow");
             ShowFrequency();
+            // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             VisualElement disasters = Ui.Segmented(new List<(DisasterSetting, string)> { (DisasterSetting.Off, "Off"), (DisasterSetting.On, "On") },
                 () => m_Setup.Disasters, v => { m_Setup.Disasters = v; frequencyRow.SetShown(v == DisasterSetting.On); m_ShowDifficulty?.Invoke(); });
             side.Add(disasters);
@@ -1081,6 +1173,7 @@ namespace OpenSquare.UI
             };
             frequencyRow.SetShown(m_Setup.Disasters == DisasterSetting.On);
             side.Add(frequencyRow);
+            // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             // Which kinds happen, and how often (#765); kept folded.
             var kinds = new Foldout { text = Translations.T("Which kinds"), value = false, name = "disaster-kinds" };
             kinds.Add(CityOptionsHud.KindRows(() => m_Setup.DisasterKinds,
@@ -1088,12 +1181,15 @@ namespace OpenSquare.UI
             side.Add(kinds);
             side.Add(Ui.Text("1 is a realistic rate for the place; disasters that cannot happen there (a tsunami far from the sea) never do. God mode disasters can set any off by hand.", "os-note"));
 
+            // TRANSLATORS: A label in the new game page (element os-h3). Short text: keep the translation short too
             side.Add(Ui.Text("CLIMATE CHANGE", "os-h3"));
+            // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             side.Add(Ui.Segmented(new List<(bool, string)> { (false, "Off"), (true, "On") },
                 () => m_Setup.ClimateChange, v => m_Setup.ClimateChange = v));
             side.Add(Ui.Text("When on, the climate warms over the decades: hotter, drier summers and heavier storms.", "os-note"));
             BuildChallengeChoice(side);
 
+            // TRANSLATORS: A label in the new game page (element os-h3). Short text: keep the translation short too
             side.Add(Ui.Text("RULES", "os-h3"));
             List<(string id, string name)> rulesets = s_Listings.Get("rulesets", m_PackagesStamp, FindRulesets);
             if (!rulesets.Any(r => r.id == m_Setup.RulesetId))
@@ -1101,6 +1197,7 @@ namespace OpenSquare.UI
                 m_Setup.RulesetId = string.Empty;
             }
 
+            // TRANSLATORS: A text in the new game page. {0} is the default ruleset id
             var rules = new List<(string, string)> { (string.Empty, Translations.T("Default ({0})", Rules.DefaultRulesetId)) };
             rules.AddRange(rulesets.Where(r => r.id != Rules.DefaultRulesetId).Select(r => (r.id, r.name)));
             var dropdown = Ui.PlainChoices(new DropdownField(rules.Select(r => r.Item2).ToList(), Math.Max(0, rules.FindIndex(r => r.Item1 == m_Setup.RulesetId)))
@@ -1114,9 +1211,11 @@ namespace OpenSquare.UI
             side.Add(Ui.Text("Country and local rules (election terms, taxes, land-use classes) are Lua rulesets from packages.", "os-note"));
 
             int community = (m_Setup.EnabledMods ?? new string[0]).Length;
+            // TRANSLATORS: A label in the new game page (element os-h3). Short text: keep the translation short too
             side.Add(Ui.Text("CONTENT", "os-h3"));
             side.Add(Ui.Raw(community == 0
                 ? Translations.T("Only the game's own packages. Switch community packages on in Content.")
+                // TRANSLATORS: A text in the new game page (element os-note). {0} is the community
                 : Translations.T("{0} community packages switched on (see Content).", community), "os-note"));
             // What will load, grouped by category as on the Content page's tabs.
             var contentRow = Ui.Box("os-row", "os-wrap-items");
@@ -1129,6 +1228,7 @@ namespace OpenSquare.UI
 
             side.Add(contentRow);
 
+            // TRANSLATORS: A label in the new game page (element os-h3). Short text: keep the translation short too
             side.Add(Ui.Text("START DATE", "os-h3"));
             long sandboxStart = m_Setup.StartCalendarMs;
             var year = new IntegerField { value = GameCalendar.ToDate(m_Setup.StartCalendarMs).Year, name = "newgame.year" }; // named for scripted runs (#619)
@@ -1136,9 +1236,10 @@ namespace OpenSquare.UI
             {
                 if (m_Setup.Mode == GameMode.Sandbox)
                 {
-                    m_Setup.StartCalendarMs = sandboxStart = GameCalendar.ToMilliseconds(Mathf.Clamp(e.newValue, 1900, 2200), 1, 1, 6);
+                    m_Setup.StartCalendarMs = sandboxStart = GameCalendar.ToMilliseconds(Mathf.Clamp(e.newValue, 1900, 2200), 1, 1, GameCalendar.NewGameStartHour);
                 }
             });
+            // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             side.Add(Ui.Field("Year", year));
 
             // A scenario sets its own ruleset, start date and money.
@@ -1152,6 +1253,7 @@ namespace OpenSquare.UI
                 imposed.SetShown(scenario && chosen != null);
                 if (scenario && chosen != null)
                 {
+                    // TRANSLATORS: A label in the new game page. {0} is the ruleset id
                     imposed.text = Translations.T("Set by the scenario: {0}", chosen.RulesetId);
                     m_Setup.StartCalendarMs = chosen.StartCalendarMs ?? GameCalendar.DefaultStartMs;
                     m_Setup.StartMoneyCents = chosen.StartMoneyCents ?? -1;
@@ -1182,12 +1284,157 @@ namespace OpenSquare.UI
             m_ModeChanged();
         }
 
+        // ---------- World regions (#962) ----------
+
+        // Which world region each country and place is in, read once from the core packages for the menu.
+        static Core.Regions.RegionPlaces s_MenuPlaces;
+
+        static Core.Regions.RegionPlaces MenuPlaces()
+        {
+            if (Core.Regions.RegionPlaces.Current.BoxCount > 0) return Core.Regions.RegionPlaces.Current;
+            if (s_MenuPlaces != null) return s_MenuPlaces;
+            var errors = new List<string>();
+            try
+            {
+                List<ModPackage> installed = GameContent.FindInstalled(errors);
+                s_MenuPlaces = Core.Regions.RegionPlaces.Load(installed.Where(p => p.Manifest.IsCore), errors);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("World regions for the new-game page: " + e.Message);
+                s_MenuPlaces = new Core.Regions.RegionPlaces();
+            }
+
+            return s_MenuPlaces;
+        }
+
+        /// <summary>
+        /// The world regions whose buildings and vehicles the game uses (#962): a tile each, picture first,
+        /// the name on mouse-over. A real place's own regions are marked and always on; a sandbox game
+        /// may add others, or every region; outside sandbox mode the place decides.
+        /// </summary>
+        void BuildRegions(VisualElement side)
+        {
+            // TRANSLATORS: A label in the new game page (element os-h3). Short text: keep the translation short too
+            side.Add(Ui.Text("WORLD REGIONS", "os-h3"));
+            var tiles = Ui.Box("os-row");
+            tiles.name = "newgame.regions"; tiles.style.flexWrap = Wrap.Wrap;
+            side.Add(tiles);
+            // TRANSLATORS: A checkbox in the new game page. Short text: keep the translation short too
+            Toggle every = Ui.Checkbox("Every region", m_Setup.AllRegions);
+            every.name = "newgame.regions.all";
+            side.Add(every);
+            Label note = Ui.Raw(string.Empty, "os-note");
+            side.Add(note);
+
+            var buttons = new List<(string id, Button button)>();
+            foreach (string id in Core.Regions.WorldRegions.Ids)
+            {
+                string region = id;
+                var button = new Button(() => ToggleRegion(region)) { name = "newgame.region." + region, tooltip = RegionConsole.Name(region) };
+                button.AddToClassList("os-region-choice");
+                var picture = new Image { scaleMode = ScaleMode.ScaleAndCrop, pickingMode = PickingMode.Ignore };
+                button.Add(picture);
+                var label = Ui.Raw(RegionConsole.Name(region), "os-dim");
+                label.pickingMode = PickingMode.Ignore;
+                button.Add(label);
+                ShowRegionPicture(region, picture, label);
+                buttons.Add((region, button));
+                tiles.Add(button);
+            }
+
+            every.RegisterValueChangedCallback(e => { m_Setup.AllRegions = e.newValue; Refresh(); });
+
+            void Refresh()
+            {
+                bool sandbox = m_Setup.Mode == GameMode.Sandbox;
+                IReadOnlyList<string> place = PlaceRegions();
+                foreach ((string id, Button button) in buttons)
+                {
+                    bool own = place.Contains(id);
+                    bool picked = sandbox && (m_Setup.AllRegions || (m_Setup.ChosenRegions ?? Array.Empty<string>()).Contains(id));
+                    button.EnableInClassList("os-selected", own || picked || (place.Count == 0 && !sandbox));
+                    button.EnableInClassList("os-region-own", own);
+                    button.SetEnabled(sandbox && !own && !m_Setup.AllRegions);
+                }
+
+                every.SetEnabled(sandbox);
+                every.SetValueWithoutNotify(sandbox && m_Setup.AllRegions);
+                note.text = !sandbox
+                    ? Translations.T("The map's place decides which regions' buildings and vehicles grow; a sandbox game may add others.")
+                    : place.Count > 0
+                        // TRANSLATORS: A note in the new game page. {0} is a list of world regions
+                        ? Translations.T("This place is in {0}. Pick other regions to add theirs.", string.Join(", ", place.Select(RegionConsole.Name)))
+                        : Translations.T("A map with no country uses every region, unless its ruleset names some. Pick regions to add them on a real place.");
+            }
+
+            m_RefreshRegions = Refresh;
+            Refresh();
+            // The place moves with the picker and the tab; the mark follows.
+            tiles.schedule.Execute(Refresh).Every(750);
+        }
+
+        Action m_RefreshRegions;
+
+        void ToggleRegion(string region)
+        {
+            if (m_Setup.Mode != GameMode.Sandbox || m_Setup.AllRegions) return;
+            var picks = new List<string>(m_Setup.ChosenRegions ?? Array.Empty<string>());
+            if (!picks.Remove(region)) picks.Add(region);
+            m_Setup.ChosenRegions = Core.Regions.WorldRegions.Ids.Where(picks.Contains).ToArray();
+            m_RefreshRegions?.Invoke();
+        }
+
+        /// <summary>The regions of the real place the picker shows (none for a generated or an existing map).</summary>
+        IReadOnlyList<string> PlaceRegions()
+        {
+            if (m_Source == Source.RealPlace && m_Picker != null)
+            {
+                return MenuPlaces().RegionsAt(m_Picker.AreaLatitude, m_Picker.AreaLongitude);
+            }
+
+            if (m_Source == Source.Existing && m_SelectedMap != null && m_SelectedMap.Definition.IsGeographic)
+            {
+                return MenuPlaces().RegionsAt(m_SelectedMap.Definition.CentreLatitude, m_SelectedMap.Definition.CentreLongitude);
+            }
+
+            return Array.Empty<string>();
+        }
+
+        /// <summary>The region kit's picture when its asset is loaded (after a game), else the name stays in sight.</summary>
+        static void ShowRegionPicture(string region, Image picture, Label label)
+        {
+            string asset = Core.Regions.RegionKitCatalog.Current.PictureFor(region);
+            picture.SetShown(false);
+            if (string.IsNullOrEmpty(asset) || Core.Assets.AssetCatalog.Current.Find(asset) == null) return;
+            void Put(Texture2D texture)
+            {
+                if (texture == null || texture == Presentation.Thumbnails.ThumbnailService.Placeholder) return;
+                picture.image = texture;
+                picture.SetShown(true);
+                label.SetShown(false);
+            }
+
+            Action<Texture2D> ready = Put;
+            Texture2D now = Presentation.Thumbnails.ThumbnailService.Request(asset, ready);
+            if (now != null && now != Presentation.Thumbnails.ThumbnailService.Placeholder)
+            {
+                Presentation.Thumbnails.ThumbnailService.Cancel(asset, ready);
+                Put(now);
+                return;
+            }
+
+            picture.RegisterCallback<DetachFromPanelEvent>(_ => Presentation.Thumbnails.ThumbnailService.Cancel(asset, ready));
+        }
+
         // ---------- State challenges (issue #651) ----------
 
         /// <summary>The "State challenges" row of the advanced settings: on by default; a scenario has them only if it asks.</summary>
         void BuildChallengeChoice(VisualElement side)
         {
+            // TRANSLATORS: A label in the new game page (element os-h3). Short text: keep the translation short too
             side.Add(Ui.Text("STATE CHALLENGES", "os-h3"));
+            // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             VisualElement choice = Ui.Segmented(new List<(bool, string)> { (false, "Off"), (true, "On") },
                 () => m_Setup.Challenges, v => m_Setup.Challenges = v);
             choice.name = "newgame.challenges"; // for scripted runs (#619)
@@ -1205,10 +1452,14 @@ namespace OpenSquare.UI
         void BuildModeCards(VisualElement side)
         {
             Card = m_Setup.Mode == GameMode.Scenario ? NewGameCard.Scenario : NewGameCard.Sandbox;
+            // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             // The editor makes a new scenario (Sandbox) or edits an installed one.
             if (!m_Editor) AddModeCard(side, NewGameCard.Creative, "Creative", "Build freely: unlimited money and resources, instant construction and every asset at any date.");
+            // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             AddModeCard(side, NewGameCard.Sandbox, "Sandbox", "Everything open and no objectives, on a budget.");
+            // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             if (!m_Editor) AddModeCard(side, NewGameCard.Career, "Career", "Services and transport that open as the city grows.");
+            // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             AddModeCard(side, NewGameCard.Scenario, "Scenario", "A starting point with objectives, from a package.");
             ShowCards();
         }
@@ -1259,11 +1510,15 @@ namespace OpenSquare.UI
 
         void BuildDifficultyChoice(VisualElement side)
         {
+            // TRANSLATORS: A label in the new game page (element os-h3). Short text: keep the translation short too
             side.Add(Ui.Text("DIFFICULTY", "os-h3"));
             VisualElement presets = Ui.Segmented(new List<(DifficultyPreset, string)>
                 {
+                    // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
                     (DifficultyPreset.Relaxed, "Relaxed"),
+                    // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
                     (DifficultyPreset.Standard, "Standard"),
+                    // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
                     (DifficultyPreset.Hard, "Hard"),
                 },
                 () => Difficulty.Of(m_Setup), ChooseDifficulty);
@@ -1296,8 +1551,11 @@ namespace OpenSquare.UI
         static string DifficultyMeaning(GameSetup setup)
         {
             string disasters = setup.Disasters == DisasterSetting.On
+                // TRANSLATORS: A text in the new game page. {0} is the to string
                 ? Translations.T("disasters ×{0}", setup.DisasterFrequency.ToString("0.0", CultureInfo.InvariantCulture))
+                // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
                 : Translations.T("no disasters");
+            // TRANSLATORS: A text in the new game page. {0} is the start money percent; {1} is the demand percent; {2} is the upkeep percent; {3} is the construction speed name; {4} is the disasters
             string figures = Translations.T("Start money {0} %, demand {1} %, upkeep {2} %, construction: {3}, {4}.",
                 setup.StartMoneyPercent, setup.DemandPercent, setup.UpkeepPercent,
                 GameFlow.ConstructionSpeedName(setup.ConstructionSpeed), disasters);
@@ -1359,6 +1617,7 @@ namespace OpenSquare.UI
                 map = MapCreation.Generate(DefaultGeneratedSide, DefaultGeneratedSide, 8f, setup.Seed, Core.Sky.ClimateCatalog.DefaultTypeId);
                 Core.Tutorials.TutorialCatalog tutorials = s_Listings.Get("tutorials", stamp, () => TutorialsPage.Installed(null));
                 TutorialSession.Next = tutorials.Find(QuickStartTutorial) ?? tutorials.All.FirstOrDefault();
+                // TRANSLATORS: A text in the new game page. {0} is the seed
                 if (GameFlow.StartGame(setup, map, Translations.T("Generated map {0}", setup.Seed), errors)) return true;
             }
             catch (Exception e)
@@ -1393,7 +1652,9 @@ namespace OpenSquare.UI
                 return;
             }
 
+            // TRANSLATORS: A label in the new game page (element os-h3). Short text: keep the translation short too
             side.Add(Ui.Text("TUTORIAL", "os-h3"));
+            // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             var choices = new List<(string id, string name)> { (null, Translations.T("None")) };
             choices.AddRange(m_Tutorials.All.Select(t => (t.FullId, Translations.TP(t.PackageId, t.Name))));
             int chosen = Math.Max(0, choices.FindIndex(c => c.id == m_TutorialId));
@@ -1469,7 +1730,9 @@ namespace OpenSquare.UI
             if (s.Hours is double hours)
             {
                 facts.Add(hours < 1
+                    // TRANSLATORS: A text in the new game page. {0} is the card speed
                     ? Translations.T("about half an hour at {0}×", Core.Rules.ScenarioLength.CardSpeed)
+                    // TRANSLATORS: A text in the new game page. {0} is the count; {1} is a value
                     : Translations.N((int)hours, "about {0} hour at {1}×", "about {0} hours at {1}×", (int)hours, Core.Rules.ScenarioLength.CardSpeed));
             }
 
@@ -1477,6 +1740,7 @@ namespace OpenSquare.UI
             foreach ((string text, bool optional) in s.Objectives)
             {
                 string goal = Translations.TP(s.PackageId, text);
+                // TRANSLATORS: "◦ {0} (optional)": A text in the new game page. {0} is the goal | "• {0}": A text in the new game page. {0} is the goal
                 lines.Add(optional ? Translations.T("◦ {0} (optional)", goal) : Translations.T("• {0}", goal));
             }
 
@@ -1514,12 +1778,14 @@ namespace OpenSquare.UI
 
             if (s.ConstructionSpeed.HasValue)
             {
+                // TRANSLATORS: A text in the new game page, beside the building icon. {0} is the construction speed name
                 facts.Add(Fact(IconKind.Building, Translations.T("Construction: {0}", GameFlow.ConstructionSpeedName(s.ConstructionSpeed.Value))));
             }
 
             if (s.HasMap)
             {
                 facts.Add(Fact(s.HasCity ? IconKind.Building : IconKind.Mountain,
+                    // TRANSLATORS: A text in the new game page, beside the building icon. Short text: keep the translation short too
                     s.HasCity ? Translations.T("Own map and city") : Translations.T("Own map")));
             }
 
@@ -1601,6 +1867,7 @@ namespace OpenSquare.UI
 
         static void AddSide(VisualElement parent, [Localised] string english, Func<TrafficSide> get, Action<TrafficSide> set)
         {
+            // TRANSLATORS: "Left": A text in the new game page. Short text: keep the translation short too | "Right": A text in the new game page. Short text: keep the translation short too
             parent.Add(Ui.Field(english, Ui.ToggleGroup(new List<(TrafficSide, string)> { (TrafficSide.Left, "Left"), (TrafficSide.Right, "Right") }, get, set)));
         }
 
@@ -1724,6 +1991,7 @@ namespace OpenSquare.UI
                         ProceduralSettings ground = GeneratedGround;
                         ground.Seed = setup.Seed;
                         TerrainMap map = MapCreation.Generate(m_GenWidth, m_GenLength, m_CellSize, ground, m_GenClimate);
+                        // TRANSLATORS: A text in the new game page. {0} is the seed
                         Launch(setup, map, Translations.T("Generated map {0}", setup.Seed));
                         break;
                     }
@@ -1745,6 +2013,7 @@ namespace OpenSquare.UI
             catch (Exception e)
             {
                 Debug.LogException(e);
+                // TRANSLATORS: A label in the new game page. {0} is the message
                 m_Error.text = Translations.T("Could not start: {0}", e.Message);
             }
         }
@@ -1758,6 +2027,7 @@ namespace OpenSquare.UI
             if (!GameFlow.StartGame(setup, map, name, errors, folder, m_Editor))
             {
                 TutorialSession.Next = null;
+                // TRANSLATORS: A label in the new game page. {0} is a list of names, joined with commas
                 m_Error.text = Translations.T("Could not start: {0}", string.Join(" ", errors));
             }
         }
@@ -1784,12 +2054,15 @@ namespace OpenSquare.UI
             VisualElement host = m_ModalHost();
             var backdrop = Ui.Box("os-modal-backdrop");
             var modal = Ui.Box("os-panel", "os-modal");
+            // TRANSLATORS: A text in the new game page (element os-h2). {0} is a name (of the job)
             modal.Add(Ui.Raw(Translations.T("Building {0}", job.Name), "os-h2"));
             modal.Add(Ui.Text("The first time a place is used, its elevation and water are downloaded and imported. This can take a few minutes for a large area; after that the map opens at once.", "os-note"));
             var progress = new ProgressBar { lowValue = 0f, highValue = 1f };
             progress.AddToClassList("os-build-progress");
+            // TRANSLATORS: A text in the new game page (element os-dim). Short text: keep the translation short too
             var message = Ui.Raw(Translations.T("Starting…"), "os-dim", "os-small");
             message.AddToClassList("os-wrap");
+            // TRANSLATORS: A button label in the new game page. Short text: keep the translation short too
             var cancel = Ui.Button("Cancel", () => job.Cancel());
             modal.Add(progress);
             modal.Add(message);
@@ -1807,10 +2080,12 @@ namespace OpenSquare.UI
                 int wait = job.WaitSeconds;
                 if (wait > 0)
                 {
+                    // TRANSLATORS: A label in the new game page. {0} is the count
                     message.text = Translations.N(wait, "OpenStreetMap is busy, trying again in {0} second", "OpenStreetMap is busy, trying again in {0} seconds");
                 }
                 else if (shownWait)
                 {
+                    // TRANSLATORS: A label in the new game page. Short text: keep the translation short too
                     message.text = string.IsNullOrEmpty(job.LastMessage) ? Translations.T("Starting…") : Translations.T(job.LastMessage);
                 }
 
@@ -1832,12 +2107,14 @@ namespace OpenSquare.UI
                 {
                     // Banned (issue #1099): say so plainly, with the server's own words.
                     Debug.LogWarning(job.Error.Message);
+                    // TRANSLATORS: A label in the new game page. {0} is the reason
                     m_Error.text = Translations.T("OpenStreetMap servers refuse downloads from this computer: {0}", refused.Reason);
                 }
                 else if (job.Error is Core.Terrain.Import.GeofabrikUnavailableException noExtract)
                 {
                     // The region's OpenStreetMap file could not be downloaded (issue #1099).
                     Debug.LogWarning(job.Error.Message);
+                    // TRANSLATORS: A label in the new game page. {0} is the detail
                     m_Error.text = Translations.T("Could not download this place's OpenStreetMap data ({0}). Check the internet connection and try again: what was downloaded is kept.", noExtract.Detail);
                 }
                 else if (job.Error is Core.Terrain.Import.OverpassUnavailableException)
@@ -1849,6 +2126,7 @@ namespace OpenSquare.UI
                 else if (job.Error != null)
                 {
                     Debug.LogException(job.Error);
+                    // TRANSLATORS: A label in the new game page. {0} is the message
                     m_Error.text = Translations.T("Could not build the map: {0}", job.Error.Message);
                 }
                 else

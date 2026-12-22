@@ -100,6 +100,7 @@ namespace OpenSquare.UI
             m_Card.Add(new Icon(IconKind.Info).Classes("os-lead-sm"));
             m_Text = Ui.Raw(string.Empty, "os-wrap", "os-grow");
             m_Card.Add(m_Text);
+            // TRANSLATORS: A button label in the loading tips hud, beside the next icon. Short text: keep the translation short too
             m_Card.Add(Ui.IconButton(IconKind.Next, "Next tip", () => m_Skipped++, "os-quiet"));
             m_Card.Add(Ui.IconButton(IconKind.Close, "Close the tips", () => Destroy(gameObject), "os-quiet"));
             root.Add(m_Card);
@@ -120,6 +121,7 @@ namespace OpenSquare.UI
             int at = LoadingTips.IndexAt(seconds, m_Tips.Count);
             if (at == m_Showing) return;
             m_Showing = at;
+            // TRANSLATORS: A label in the loading tips hud. {0} is a value; {1} is the count; {2} is the tips
             m_Text.text = Translations.T("Tip {0} of {1}: {2}", at + 1, m_Tips.Count, m_Tips[at]);
         }
     }

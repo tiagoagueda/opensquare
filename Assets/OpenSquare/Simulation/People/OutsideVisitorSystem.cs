@@ -105,7 +105,7 @@ namespace OpenSquare.Simulation.People
             if (AlreadyPlanned(em, people, day)) return 0;
 
             EconomyWorld economy = EconomySession.Current;
-            List<Gateway> gateways = Gateways(economy, buses, out OutsideVisitorDay summary);
+            List<Gateway> gateways = Gateways(economy, buses, CarShuttleSystem.Of(em.World), out OutsideVisitorDay summary);
             summary.Day = day;
             TripExchange exchange = em.GetComponentData<TripExchange>(people);
             int sampleEvery = math.max(1, exchange.SampleEvery);
@@ -185,8 +185,11 @@ namespace OpenSquare.Simulation.People
             return false;
         }
 
-        /// <summary>The ways in, in a fixed order: road, sea and air links by id (#223), then stations and coach stops by key.</summary>
-        static List<Gateway> Gateways(EconomyWorld economy, BusService buses, out OutsideVisitorDay summary)
+        /// <summary>
+        /// The ways in, in a fixed order: road, sea and air links by id (#223), then stations and coach stops by key,
+        /// then the road gates of car shuttles to beyond the map edge by line (#1197: people come in by car on their trains).
+        /// </summary>
+        static List<Gateway> Gateways(EconomyWorld economy, BusService buses, CarShuttleSystem shuttles, out OutsideVisitorDay summary)
         {
             summary = default;
             var list = new List<Gateway>();
@@ -218,6 +221,8 @@ namespace OpenSquare.Simulation.People
                 foreach (BusService.Line line in buses.Lines)
                 {
                     if (line == null || line.OutsideIndex < 0 || line.Suspended || line.Type == null || !OutsideLinks.CanLeaveMap(line.Type.Mode)) continue;
+                    // A car shuttle carries road vehicles, not people on foot (#1197): its way in is its terminal's road gate, below.
+                    if (shuttles != null && shuttles.Shuttles.Find(line.Number) != null) continue;
                     GatewayKind kind = OutsideLinks.ByRail(line.Type.Mode) ? GatewayKind.Rail : GatewayKind.Coach;
                     for (int i = 0; i < line.Round.Count; i++)
                     {
@@ -237,6 +242,16 @@ namespace OpenSquare.Simulation.People
                     list.Add(g);
                     if (g.Kind == GatewayKind.Rail) summary.Stations++;
                     else summary.CoachStops++;
+                }
+            }
+
+            if (shuttles != null)
+            {
+                // By car on a shuttle from beyond the map (#1197): a road in, at the terminal's road gate; their trips start and end there and take the trains.
+                foreach ((int line, MapPoint gate) in shuttles.BeyondGates())
+                {
+                    list.Add(new Gateway { Kind = GatewayKind.Road, Id = -1 - line, Position = gate });
+                    summary.Roads++;
                 }
             }
 

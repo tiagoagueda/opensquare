@@ -272,33 +272,42 @@ namespace OpenSquare.Simulation.Utilities
             if (damaged > 0 || repairs > 0)
             {
                 string body = repairs > 0
+                    // TRANSLATORS: A text in the groundwater works session. {0} is the damaged; {1} is an amount of money
                     ? Translations.T("Settlement or flooding damaged {0} buildings and works; repairing the city's own costs {1}. Owners of damaged buildings bear their own repairs.",
                         damaged, OpenSquare.Core.Economy.MunicipalBudget.Money(repairs))
+                    // TRANSLATORS: A text in the groundwater works session. {0} is the damaged
                     : Translations.T("Settlement damaged {0} buildings: their walls crack and they lose condition until their owners renovate.", damaged);
+                // TRANSLATORS: A text in the groundwater works session. Short text: keep the translation short too
                 NotificationFeed.Post(now, NotificationArea.Utilities, Importance.Warning, Translations.T("Ground damage"), body, damagedAt);
             }
 
             if (flooded > 0 && Due(WorksEventKind.Flooded, now, NoticeGapMs))
             {
+                // TRANSLATORS: A text in the groundwater works session. Short text: keep the translation short too
                 NotificationFeed.Post(now, NotificationArea.Utilities, Importance.Warning, Translations.T("Basements flooding"),
+                    // TRANSLATORS: A text in the groundwater works session. {0} is the flooded
                     Translations.T("Groundwater is seeping into {0} basements or underground works: their pumps have stopped or the water table has risen above them.", flooded), floodedAt);
             }
 
             if (dried > 0 && Due(WorksEventKind.Dried, now, NoticeGapMs))
             {
                 NotificationFeed.Post(now, NotificationArea.Utilities, Importance.Info, Translations.T("Basements pumped dry"),
+                    // TRANSLATORS: A text in the groundwater works session. {0} is the dried
                     Translations.T("{0} flooded basements or underground works are dry again.", dried), driedAt);
             }
 
             if (settled > 0 && Due(WorksEventKind.SettlementDamage, now, NoticeGapMs))
             {
+                // TRANSLATORS: A text in the groundwater works session. Short text: keep the translation short too
                 NotificationFeed.Post(now, NotificationArea.Utilities, Importance.Warning, Translations.T("Ground sinking"),
+                    // TRANSLATORS: A text in the groundwater works session. {0} is the settled
                     Translations.T("The lowered water table is drying out soft ground: it is sinking and cracking buildings and streets in {0} places. See the groundwater map.", settled), settledAt);
             }
 
             if (dewatering > 0 && Due(WorksEventKind.DewateringStarted, now, 7 * NoticeGapMs))
             {
                 NotificationFeed.Post(now, NotificationArea.Utilities, Importance.Info, Translations.T("Digging below the water table"),
+                    // TRANSLATORS: A text in the groundwater works session. {0} is the dewatering
                     Translations.T("{0} new digs are pumped dry while they are built, lowering the water table around them.", dewatering), dewateringAt);
             }
         }

@@ -12,6 +12,7 @@ depth_m = 30.0
 height_m = 4.25
 storeys = 1
 available = "2005"
+regions = ["east-asia"]
 
 [vehicle]
 mode = "rail"
@@ -43,6 +44,7 @@ gross_mass_t = 50.2
 axles = 6
 turning_radius_m = 18.0
 max_gradient_pct = 8.0
+min_curve_radius_m = 18.0
 
 [vehicle_energy]
 primary = "overhead_wire"
@@ -68,6 +70,10 @@ maintenance_growth_pct_per_year = 2.0
 mdbf_km = 25000.0
 wear_pct_per_year = 1.5
 wear_pct_per_100k_km = 1.8
+
+[vehicle_sections]
+joints_m = [8.5, 4.5, -4.5, -8.5]
+carried_m = [[11.3], [], [0.0], [], [-11.3]]
 
 [animation]
 parts = ["pantograph:wire"]

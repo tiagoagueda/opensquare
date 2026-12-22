@@ -46,10 +46,12 @@ namespace OpenSquare.UI
                 {
                     if (!Core.GameSession.IsScenarioEditor) return Translations.T("Old contamination can only be laid in the scenario editor.");
                     CommandQueue.Enqueue(new SeedContaminationCommand(at, radius));
+                    // TRANSLATORS: Console output in the contamination console. {0} is a number
                     return Translations.T("Laying old contamination under industry within {0} m.", DisplayUnits.Number(radius, "0"));
                 }
 
                 CommandQueue.Enqueue(new CleanUpContaminationCommand(at, radius));
+                // TRANSLATORS: Console output in the contamination console. {0} is a number
                 return Translations.T("Cleaning up the ground within {0} m.", DisplayUnits.Number(radius, "0"));
             }
 
@@ -70,10 +72,12 @@ namespace OpenSquare.UI
             NumberLayer layer = GroundContamination.Existing(MapSession.Current.NumberLayers);
             if (layer == null || layer.IsEmpty)
             {
+                // TRANSLATORS: Console output in the contamination console. {0} is the last sources
                 return Translations.T("No contaminated ground. Sources last month: {0}.", GroundContaminationSystem.LastSources);
             }
 
             layer.Range(out _, out float high);
+            // TRANSLATORS: Console output in the contamination console. {0} is a number; {1} is the tile count; {2} is the last sources
             return Translations.T("Ground contamination: worst {0} × the intervention value, {1} tiles of 64 × 64 cells hold some. Sources last month: {2}.",
                 DisplayUnits.Number(high, "0.00"), layer.TileCount, GroundContaminationSystem.LastSources);
         }
@@ -84,7 +88,9 @@ namespace OpenSquare.UI
             float here = layer?.Sample(at.x, at.y) ?? 0f;
             long cost = GroundContamination.Quote(layer, at.x, at.y, ContaminationOverlay.CleanUpRadius, out _, out int cells);
             string level = Translations.T(GroundContamination.Label(GroundContamination.LevelOf(here)));
+            // TRANSLATORS: Console output in the contamination console. {0} is the level; {1} is a number
             if (cells == 0) return Translations.T("{0} ({1} × the intervention value). Nothing to clean up.", level, DisplayUnits.Number(here, "0.00"));
+            // TRANSLATORS: Console output in the contamination console. {0} is the level; {1} is a number; {2} is a number; {3} is an amount of money
             return Translations.T("{0} ({1} × the intervention value). Cleaning up {2} m around costs {3}.", level, DisplayUnits.Number(here, "0.00"),
                 DisplayUnits.Number(ContaminationOverlay.CleanUpRadius, "0"), DisplayUnits.Money(cost / 100.0));
         }

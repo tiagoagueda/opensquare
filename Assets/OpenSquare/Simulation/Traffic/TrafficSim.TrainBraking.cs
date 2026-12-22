@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Traffic;
 using Unity.Mathematics;
@@ -12,8 +13,10 @@ namespace OpenSquare.Simulation.Traffic
     /// brings it down to each lower speed ahead by where that starts
     /// (<see cref="RailBraking"/>), looking along its route only as far as it
     /// would take to stop. A train moved by events over a lane runs it at the
-    /// one speed that keeps the braking at its end in its running time. Other
-    /// vehicles are not changed.
+    /// one speed that keeps the braking at its end in its running time. Its
+    /// last car keeps to a lower speed until it has left it, as its front does
+    /// from where it starts (<see cref="FindTrainTail"/>). Other vehicles are
+    /// not changed.
     /// </summary>
     public sealed partial class TrafficSim
     {
@@ -24,6 +27,8 @@ namespace OpenSquare.Simulation.Traffic
         /// </summary>
         float BrakeAhead(TrafficAgent agent, int trav, float free)
         {
+            if (agent.Mode == TravelMode.Tram) return TramFreeSpeed(agent, trav, free); // #1308, TrafficSim.TramCurves.cs
+            if (m_IsTapered != null && SlowsInTapers(agent.Mode)) return TaperFreeSpeed(agent, trav, free); // #1322, TrafficSim.Tapers.cs
             if (agent.Mode != TravelMode.Train || agent.Route == null || agent.Step >= agent.Route.Steps.Count || agent.CurrentStep.Traversable != trav)
             {
                 return free;
@@ -32,7 +37,43 @@ namespace OpenSquare.Simulation.Traffic
             float decel = agent.Profile.Decel;
             float left = math.max(0f, Target(agent) - agent.Distance);
             float exit = SpeedAtStepEnd(agent, free, left);
-            return exit >= free ? free : math.min(free, RailBraking.ApproachSpeed(exit, left, decel));
+            float v = exit >= free ? free : math.min(free, RailBraking.ApproachSpeed(exit, left, decel));
+
+            // Its last car keeps to a lower speed it has not yet left (#1002): a restriction, a switch or slower track behind its front.
+            if (FindTrainTail(agent, agent.Distance, v)) v = math.min(v, SpeedStretches.Allowed(m_TrainTail, agent.Distance, agent.Profile.Length, decel, v));
+            return v;
+        }
+
+        /// <summary>The lower speeds behind a train's front that its tail is still on, metres from the start of its step (reused).</summary>
+        readonly List<SpeedStretch> m_TrainTail = new();
+
+        /// <summary>
+        /// The steps behind the one <paramref name="agent"/> is on that its tail is still on with its front at
+        /// <paramref name="front"/> along its step, each slower than <paramref name="free"/>, into
+        /// <see cref="m_TrainTail"/> (#1002): a train keeps to a restriction, a switch or slower track until its
+        /// last car has left it. Not past a U-turn, which stands for reversing. False when there are none.
+        /// </summary>
+        bool FindTrainTail(TrafficAgent agent, float front, float free)
+        {
+            m_TrainTail.Clear();
+            AgentProfile p = agent.Profile;
+            float tail = front - p.Length;
+            if (tail >= 0f || agent.Step <= 0) return false;
+            bool heavy = p.IsHeavy(agent.Mode);
+            var steps = agent.Route.Steps;
+            float start = 0f;
+            for (int s = agent.Step - 1; s >= 0 && start > tail; s--)
+            {
+                int behind = steps[s].Traversable;
+                if (IsTurn(behind) && m_Network.Turns[m_Network.TurnOf(behind)].Kind == TurnKind.UTurn) break;
+                float end = start;
+                start -= LengthOf(behind);
+                float limit = math.max(0.5f, math.min(p.MaxSpeed, SpeedLimitFor(behind, agent.Mode, heavy)) // as ahead (SpeedAtStepEnd)
+                    * m_Network.SnowSpeedOf(behind, agent.Mode) * m_Network.WearSpeedOf(behind, agent.Mode));
+                if (limit < free) m_TrainTail.Add(new SpeedStretch(start, end, limit));
+            }
+
+            return m_TrainTail.Count > 0;
         }
 
         /// <summary>
@@ -76,9 +117,19 @@ namespace OpenSquare.Simulation.Traffic
         /// </summary>
         float FreeRunSpeed(TrafficAgent agent, int trav, float distance, float free)
         {
+            if (agent.Mode == TravelMode.Tram) return TramRunSpeed(agent, trav, distance, free); // #1308, TrafficSim.TramCurves.cs
+            if (m_IsTapered != null && SlowsInTapers(agent.Mode)) return TaperRunSpeed(agent, trav, distance, free); // #1322, TrafficSim.Tapers.cs
             if (agent.Mode != TravelMode.Train || agent.Route == null || agent.CurrentStep.Traversable != trav) return free;
-            float left = math.max(0f, Target(agent) - distance);
+            float target = Target(agent);
+            float left = math.max(0f, target - distance);
             float exit = SpeedAtStepEnd(agent, free, 0f); // the whole step is run at one speed: what it must be down to by its end
+            if (FindTrainTail(agent, distance, free))
+            {
+                // Its tail still on slower track behind (#1002): the one speed that takes as long, its braking for the step's end counted in.
+                if (exit < free) m_TrainTail.Add(new SpeedStretch(target, float.MaxValue, math.max(0.5f, exit)));
+                return math.max(0.5f, SpeedStretches.MeanSpeed(m_TrainTail, distance, target, agent.Profile.Length, agent.Profile.Decel, free));
+            }
+
             return exit >= free ? free : math.max(0.5f, RailBraking.MeanSpeed(left, free, exit, agent.Profile.Decel));
         }
     }

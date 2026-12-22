@@ -36,6 +36,7 @@ namespace OpenSquare.UI
         {
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A text in the crime overlay, beside the warning icon. Short text: keep the translation short too
                 Id = "crime", Name = "Crime", Icon = IconKind.Warning,
                 IsShown = () => Shown,
                 Show = Show,
@@ -43,7 +44,9 @@ namespace OpenSquare.UI
 
             if (s_Legend == null)
             {
+                // TRANSLATORS: A map lens title in the crime overlay, beside the warning icon. Short text: keep the translation short too
                 s_Legend = new MapLegend(IconKind.Warning, "Crime", () => Show(false), lens: "crime");
+                // TRANSLATORS: A label in the crime overlay. {0} is the t; {1} is the round to int
                 s_Legend.SetEntries(NumberLegend.Entries(s_Ramp, v => Translations.T("{0} ({1} of 100)", Translations.T(LevelLabel(v)), Mathf.RoundToInt(v)), 4,Translations.T("Little or none")));
                 s_Legend.Root.schedule.Execute(Refresh).Every(250);
                 s_Legend.Root.SetShown(false);
@@ -55,9 +58,13 @@ namespace OpenSquare.UI
         /// <summary>English name of the level an index falls in, for <c>Translations.T</c>.</summary>
         static string LevelLabel(float index) => Crime.LevelOf(index) switch
         {
+            // TRANSLATORS: A name or label in the crime overlay. Short text: keep the translation short too
             CrimeLevel.VeryHigh => Translations.Mark("Very high"),
+            // TRANSLATORS: A name or label in the crime overlay. Short text: keep the translation short too
             CrimeLevel.High => Translations.Mark("High"),
+            // TRANSLATORS: A name or label in the crime overlay. Short text: keep the translation short too
             CrimeLevel.Moderate => Translations.Mark("Moderate"),
+            // TRANSLATORS: A name or label in the crime overlay. Short text: keep the translation short too
             _ => Translations.Mark("Low"),
         };
 
@@ -112,6 +119,7 @@ namespace OpenSquare.UI
             else
             {
                 CrimeSession.Report r = CrimeSession.LastMonth;
+                // TRANSLATORS: A text in the crime overlay. {0} is the incidents; {1} is the round to int
                 s_Legend.SetNote(Translations.T("Crimes recorded last month: {0}. Mean index at home: {1}. Police stations bring it down.",
                     r.Incidents, Mathf.RoundToInt(r.MeanAtHomes)));
             }

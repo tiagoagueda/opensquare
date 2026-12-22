@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using OpenSquare.Core.Rail;
+using OpenSquare.Core.Traffic;
 using Unity.Mathematics;
 using Vector3 = System.Numerics.Vector3;
 
@@ -21,6 +22,13 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>Its size, <see cref="RailSwitches.Sizes"/> index + 1.</summary>
         public byte Size;
+
+        /// <summary>
+        /// The end of a passing loop (#1279): single track opens into double, so one of the two turns leaves the single
+        /// track (<see cref="Diverging"/>, facing) and the other comes into it (<see cref="Straight"/>, trailing),
+        /// and the toe is at the first one's start and the second one's end. Both roads may bend alike.
+        /// </summary>
+        public bool Loop;
     }
 
     /// <summary>
@@ -69,7 +77,7 @@ namespace OpenSquare.Core.Roads.Lanes
                     int straight = -1;
                     foreach (int s in siblings)
                     {
-                        if (s != t && !network.Turns[s].Diverging)
+                        if (s != t && !network.Turns[s].Diverging && network.Turns[s].Junction == turn.Junction)
                         {
                             straight = s;
                             break;
@@ -88,7 +96,59 @@ namespace OpenSquare.Core.Roads.Lanes
                 }
             }
 
+            // The ends of passing loops (#1279): the one turn off the single track and the one onto it.
+            for (int t = 0; t < network.Turns.Length; t++)
+            {
+                NetTurn turn = network.Turns[t];
+                if (turn.SwitchSize == 0 || !LaneNetworkBuilder.IsSingleTrack(network.Lanes[turn.From])) continue;
+                int back = -1, others = 0;
+                foreach (int s in outs[turn.From])
+                {
+                    if (s != t && network.Turns[s].Junction == turn.Junction) others++;
+                }
+
+                if (others > 0 || !ins.TryGetValue(turn.From, out List<int> inward)) continue;
+                foreach (int s in inward)
+                {
+                    if (network.Turns[s].Junction != turn.Junction || network.Turns[s].From == turn.To) continue;
+                    back = s;
+                    others++;
+                }
+
+                if (others == 1) found.Add(new TrackSwitch { Diverging = t, Straight = back, Facing = true, Size = turn.SwitchSize, Loop = true });
+            }
+
             return found;
+        }
+
+        /// <summary>
+        /// The loop ends (<see cref="TrackSwitch.Loop"/>, #1279) a tram comes to from the single track: the traffic lane
+        /// that ends there and the side its way on lies to, seen from the cab. The points there lie that way only.
+        /// </summary>
+        public static List<(int lane, PointsLie lie)> FacingLoopEnds(LaneNetwork network, TrafficNetwork traffic)
+        {
+            var ends = new List<(int lane, PointsLie lie)>();
+            if (network?.Turns == null || traffic == null) return ends;
+            Dictionary<ulong, List<Lane>> byRoad = null;
+            foreach (TrackSwitch s in Find(network))
+            {
+                if (!s.Loop || !LaneNetworkBuilder.IsSingleTramTrack(network.Lanes[network.Turns[s.Diverging].From])) continue;   // a railway's points have signals, no tram indicator
+                NetTurn outward = network.Turns[s.Diverging], inward = network.Turns[s.Straight];
+                int lane = SwitchBlades.TrafficLaneOf(network.Lanes[outward.From], outward.Junction, true, byRoad ??= SwitchBlades.TrackLanes(traffic));
+                if (lane < 0) continue;
+                float2 heading = math.normalizesafe(outward.Curve.Direction(0f).xz);
+                float toTheRight = math.dot(outward.Curve.D.xz - inward.Curve.A.xz, new float2(heading.y, -heading.x));
+                ends.Add((lane, toTheRight >= 0f ? PointsLie.Right : PointsLie.Left));
+            }
+
+            return ends;
+        }
+
+        /// <summary>The centre lines of a switch's two roads from its toe on (<see cref="Road"/>).</summary>
+        public static void Roads(LaneNetwork network, in TrackSwitch found, out List<Vector3> straight, out List<Vector3> diverging)
+        {
+            straight = Road(network, found.Straight, found.Facing != found.Loop);
+            diverging = Road(network, found.Diverging, found.Facing);
         }
 
         /// <summary>The centre line of the road a turn of a switch takes, from the toe on: the turn and then the track beyond it.</summary>

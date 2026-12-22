@@ -16,7 +16,7 @@ namespace OpenSquare.Core.Rail
         public TrackDirection Direction;
         public TrackRole Role;
 
-        /// <summary>Tracks only: gauge in millimetres.</summary>
+        /// <summary>Tracks only: gauge in millimetres (a strip that is no track has 0 and is never asked).</summary>
         public int GaugeMm;
 
         /// <summary>Tracks only: the second gauge of a dual-gauge track (a third running rail), or 0.</summary>
@@ -34,7 +34,7 @@ namespace OpenSquare.Core.Rail
 
         /// <summary>True when a train of this gauge can run on the track.</summary>
         public bool Carries(int gaugeMm) =>
-            IsTrack && gaugeMm > 0 && (RailRules.Current.GaugesWork(gaugeMm, GaugeMm) || (SecondGaugeMm > 0 && RailRules.Current.GaugesWork(gaugeMm, SecondGaugeMm)));
+            IsTrack && TrackGauges.IsSet(gaugeMm) && (RailRules.Current.GaugesWork(gaugeMm, GaugeMm) || (SecondGaugeMm > 0 && RailRules.Current.GaugesWork(gaugeMm, SecondGaugeMm)));
 
         public bool IsTrack => Type == RailStripType.Track;
 
@@ -92,6 +92,15 @@ namespace OpenSquare.Core.Rail
         /// <summary>Which side of a double track its conductor rail lies (#1177); set by the kind's rules (<see cref="RailKindRules.ThirdRailSide"/>).</summary>
         public ThirdRailPlacement ThirdRailSide;
 
+        /// <summary>How its trains' shoes touch the conductor rail (#1177); set by the kind's rules (<see cref="RailKindRules.ThirdRailContact"/>).</summary>
+        public ThirdRailContact ThirdRailContact;
+
+        /// <summary>The catenary mast family its kind's rules choose (#967), or null for the power system's own.</summary>
+        public CatenaryFamily? Catenary;
+
+        /// <summary>The family of masts its overhead wires hang from (#967).</summary>
+        public CatenaryFamily MastFamily => CatenaryFamilies.For(Power, Catenary);
+
         /// <summary>Whether a fourth rail lies between the running rails: a return rail on third-rail track.</summary>
         public bool HasReturnRail => ReturnRail && Electrification == Electrification.ThirdRail;
 
@@ -103,6 +112,21 @@ namespace OpenSquare.Core.Rail
         /// trains, which run here too. Rubber-tyred trains run only on such track.
         /// </summary>
         public bool RubberTyred;
+
+        /// <summary>
+        /// A vacuum tube whose upper half is glass, so its pods are seen running
+        /// (issue #1179; it costs more a metre); false for an ordinary closed tube
+        /// and for every other kind.
+        /// </summary>
+        public bool Glazed;
+
+        /// <summary>
+        /// Maglev track laid as a U-shaped trough (issue #1178), as Japan's superconducting
+        /// maglev: the train floats between two side walls that carry its levitation and
+        /// guidance coils, instead of wrapping round a T-shaped beam. Only trough maglevs
+        /// run in it (<see cref="Transit.TrainRoutes.CanRun"/>); id ending "-trough".
+        /// </summary>
+        public bool Trough;
 
         public RailCrossSection()
         {
@@ -120,7 +144,11 @@ namespace OpenSquare.Core.Rail
             Strips.AddRange(strips);
         }
 
-        public RailCrossSection Clone() => new RailCrossSection(Id, Name, Kind, Electrification, Power, SpeedLimit, Clearance, Strips) { RackSystem = RackSystem, ReturnRail = ReturnRail, RubberTyred = RubberTyred };
+        public RailCrossSection Clone() => new RailCrossSection(Id, Name, Kind, Electrification, Power, SpeedLimit, Clearance, Strips) {
+            RackSystem = RackSystem, ReturnRail = ReturnRail, RubberTyred = RubberTyred, Glazed = Glazed, Trough = Trough,
+            // The conductor rail's side and contact (#1177) and the mast family (#967), which a copy lost before.
+            ThirdRailSide = ThirdRailSide, ThirdRailContact = ThirdRailContact, Catenary = Catenary,
+        };
 
         /// <summary>Width of the formation, cess to cess, in metres.</summary>
         public float TotalWidth
@@ -154,7 +182,7 @@ namespace OpenSquare.Core.Rail
             }
         }
 
-        /// <summary>The gauge of the tracks (of the first track if they differ).</summary>
+        /// <summary>The gauge of the tracks (of the first track if they differ); <see cref="TrackGauges.Unset"/> without any.</summary>
         public int GaugeMm
         {
             get
@@ -167,9 +195,12 @@ namespace OpenSquare.Core.Rail
                     }
                 }
 
-                return 0;
+                return TrackGauges.Unset;
             }
         }
+
+        /// <summary>Whether its tracks have a single central guide rail (#1283), for guided trams of the Translohr type.</summary>
+        public bool HasCentralRail => CentralRail.Is(GaugeMm);
 
         /// <summary>The second gauge of dual-gauge track, or 0.</summary>
         public int SecondGaugeMm
@@ -189,6 +220,10 @@ namespace OpenSquare.Core.Rail
         }
 
         public bool IsDualGauge => SecondGaugeMm > 0;
+
+        /// <summary>Whether the two tracks have a gauge in common. 0 is the guide rail as a first gauge, and none as a second one.</summary>
+        public bool SharesGauge(RailCrossSection o) =>
+            GaugeMm == o.GaugeMm || (SecondGaugeMm > 0 && (SecondGaugeMm == o.GaugeMm || SecondGaugeMm == o.SecondGaugeMm)) || (o.SecondGaugeMm > 0 && o.SecondGaugeMm == GaugeMm);
 
         /// <summary>Third rail formations are fenced along their whole length and cannot cross roads on the level.</summary>
         public bool Fenced => Electrification == Electrification.ThirdRail;
@@ -245,7 +280,15 @@ namespace OpenSquare.Core.Rail
                     problems.Add(FormattableString.Invariant($"{s.Type} width {s.Width} m is not between 0 and 20 m"));
                 }
 
-                if (s.IsTrack && (s.GaugeMm < 600 || s.GaugeMm > 1700))
+                if (s.IsTrack && CentralRail.Is(s.GaugeMm))
+                {
+                    // A central guide rail (#1283) has no gauge; only light rail has that form.
+                    if (!RailPresets.CentralRailForm(Kind, Electrification, s.SecondGaugeMm))
+                    {
+                        problems.Add("a central guide rail is for light rail with overhead wire or none, and no second gauge");
+                    }
+                }
+                else if (s.IsTrack && (s.GaugeMm < 600 || s.GaugeMm > 1700))
                 {
                     problems.Add(FormattableString.Invariant($"gauge {s.GaugeMm} mm is not between 600 and 1700 mm"));
                 }

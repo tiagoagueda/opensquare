@@ -122,6 +122,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void CarsMidTripParkedCarsAndBatteriesComeBackAndDriveOnAsBefore()
         {
             using var a = new TrafficTestWorld("Original");
@@ -266,6 +267,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void ABusMidRunWithRidersAndPeopleWaitingComeBackAndRunOnAsBefore()
         {
             using var a = new TrafficTestWorld("Original");
@@ -378,6 +380,7 @@ namespace OpenSquare.Tests
         /// <c>transport.runs</c> opens with nobody waiting or aboard either way.
         /// </summary>
         [Test]
+        [Category(TestCategories.Slow)]
         public void ALoadIntoTheRunningGameKeepsOnlyTheSavedRiders()
         {
             using var a = new TrafficTestWorld("Original");

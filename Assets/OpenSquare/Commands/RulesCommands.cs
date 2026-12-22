@@ -70,6 +70,7 @@ namespace OpenSquare.Commands
 
             long now = RulesCommandUtil.CalendarMs(em);
             em.GetBuffer<UnlockedFeature>(e).Add(new UnlockedFeature { Id = new FixedString64Bytes(FeatureId), CalendarMs = now });
+            // TRANSLATORS: A text in the unlock feature command. {0} is the feature id
             NotificationFeed.Post(now, NotificationArea.General, Importance.Notable, Message ?? Translations.T("Unlocked: {0}", FeatureId), source: "scenario");
         }
     }
@@ -236,6 +237,7 @@ namespace OpenSquare.Commands
             bool stateTax = StateTax;
             if (stateTax && !Core.Economy.MunicipalBudget.GodMode)
             {
+                // TRANSLATORS: A text in the set tax rate command. Short text: keep the translation short too
                 NotificationFeed.Post(RulesCommandUtil.CalendarMs(em), NotificationArea.Finance, Importance.Warning, Translations.T("Not done"),
                     Translations.T("The state sets this rate."), null, "finance");
                 return;
@@ -244,6 +246,7 @@ namespace OpenSquare.Commands
             // Under the state's recovery programme after a bankruptcy, municipal taxes stay at their maximum (issue #306).
             if (Core.Economy.EconomySession.Current?.Budget is Core.Economy.MunicipalBudget budget && RateBp < budget.TaxFloorBp(TaxId))
             {
+                // TRANSLATORS: A text in the set tax rate command. Short text: keep the translation short too
                 NotificationFeed.Post(RulesCommandUtil.CalendarMs(em), NotificationArea.Finance, Importance.Warning, Translations.T("Not done"),
                     Translations.T("Under the state's recovery programme municipal taxes stay at their maximum."), null, "finance");
                 return;

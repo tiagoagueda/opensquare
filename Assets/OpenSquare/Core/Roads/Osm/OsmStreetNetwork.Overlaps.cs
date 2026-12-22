@@ -177,6 +177,8 @@ namespace OpenSquare.Core.Roads.Osm
             both.Lanes.AddRange(right);
             both.SpeedLimit = Math.Max(p.SpeedLimit, q.SpeedLimit);
             both.Tram = p.Tram || q.Tram;
+            both.TramGaugeMm = p.Tram ? OpenSquare.Core.Rail.TrackGauges.Or(p.TramGaugeMm, q.TramGaugeMm) : q.TramGaugeMm;   // #1260, #1275
+            both.TramCentralRail = p.TramCentralRail || q.TramCentralRail; // #1261
             both.PlacementOffset = 0f;
             return both;
         }

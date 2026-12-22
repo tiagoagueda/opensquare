@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using OpenSquare.Core.Networks;
+using OpenSquare.Core.Rail;
 using OpenSquare.Core.Utilities;
 
 namespace OpenSquare.Core.Roads.Audit
@@ -265,6 +266,119 @@ namespace OpenSquare.Core.Roads.Audit
             }
 
             return (built, refused);
+        }
+
+        // ---------- Tram corners (#1257) ----------
+
+        /// <summary>A tram turn through a node counts as a corner from this many degrees; below it the track runs on.</summary>
+        public const float TramCornerDegrees = 10f;
+
+        /// <summary>The kinds <c>tramcorners</c> stands for (#1257): every street and track with tram track, and the tram street in Lisbon's 900 mm gauge.</summary>
+        public static readonly string[] TramCornerKinds =
+        {
+            "core.tram-street", "core.tram-street+gauge:900", "core.tram-avenue", "core.tram-track", "core.tram-track-ballast",
+            "core.local-street+TramTracks:Setts",
+        };
+
+        /// <summary>The sides <c>thirdrail@&lt;kind&gt;</c> lays the conductor rail on (#1177): away-from-platform is outer where no platform is, as in the grid.</summary>
+        public static readonly ThirdRailPlacement[] GridThirdRailSides = { ThirdRailPlacement.Outer, ThirdRailPlacement.Inner, ThirdRailPlacement.Left, ThirdRailPlacement.Right };
+
+        /// <summary>The contacts <c>thirdrail@&lt;kind&gt;</c> gives each side (#1177).</summary>
+        public static readonly ThirdRailContact[] GridThirdRailContacts = { ThirdRailContact.Top, ThirdRailContact.Side, ThirdRailContact.Bottom };
+
+        /// <summary>
+        /// What <c>thirdrail@&lt;kind&gt;</c> stands for (#1177): the third-rail kind with its conductor rail on each side
+        /// and each contact, <c>&lt;kind&gt;+thirdrail:&lt;side&gt;:&lt;contact&gt;</c>, sides first.
+        /// </summary>
+        public static List<string> ThirdRailKinds(string kind)
+        {
+            var kinds = new List<string>();
+            foreach (ThirdRailPlacement side in GridThirdRailSides)
+            {
+                foreach (ThirdRailContact contact in GridThirdRailContacts)
+                {
+                    kinds.Add(kind + "+thirdrail:" + ThirdRailLayout.SideWord(side) + ":" + ThirdRailLayout.ContactWord(contact));
+                }
+            }
+
+            return kinds;
+        }
+
+        /// <summary>
+        /// A kind's <c>thirdrail:&lt;side&gt;[:&lt;contact&gt;]</c> part (#1177), as in
+        /// <c>core.rail.metro-double-third-rail-750v-dc-standard+thirdrail:inner:side</c>: the stretch's conductor rail
+        /// as the track picker would choose it (side by its word, <c>outer</c>, <c>inner</c>, <c>left</c>, <c>right</c>
+        /// or <c>away-from-platform</c>; contact <c>top</c>, <c>side</c> or <c>bottom</c>, the kind's own when left
+        /// out). False when the part is not one; <paramref name="why"/> says what is wrong with one that is.
+        /// </summary>
+        public static bool TryParseThirdRail(string part, out ThirdRailPlacement side, out ThirdRailContact? contact, out string why)
+        {
+            side = ThirdRailPlacement.Outer;
+            contact = null;
+            why = null;
+            const string mark = "thirdrail:";
+            if (part == null || !part.StartsWith(mark, StringComparison.Ordinal)) return false;
+            string[] words = part.Substring(mark.Length).Split(':');
+            if (words.Length > 2 || !ThirdRailLayout.TryParseSide(words[0], out side))
+            {
+                why = "a third rail is thirdrail:<outer|inner|left|right|away-from-platform>[:<top|side|bottom>]: " + part;
+                return true;
+            }
+
+            if (words.Length == 2)
+            {
+                if (!ThirdRailLayout.TryParseContact(words[1], out ThirdRailContact c))
+                {
+                    why = "a third rail's contact is top, side or bottom: " + part;
+                    return true;
+                }
+
+                contact = c;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// A kind's <c>gauge:&lt;mm&gt;</c> part (#1257), as in <c>core.tram-street+gauge:900</c>: the gauge its tram
+        /// track is laid to. False when the part is not a gauge; <paramref name="why"/> says what is wrong with one that
+        /// is (not a number, or not between 500 and 2000 mm); 0 is a central guide rail (#1307).
+        /// </summary>
+        public static bool TryParseGauge(string part, out int gaugeMm, out string why)
+        {
+            gaugeMm = TrackGauges.Unset;
+            why = null;
+            const string mark = "gauge:";
+            if (part == null || !part.StartsWith(mark, StringComparison.Ordinal)) return false;
+            if (!int.TryParse(part.Substring(mark.Length), NumberStyles.None, CultureInfo.InvariantCulture, out gaugeMm)
+                || (!CentralRail.Is(gaugeMm) && (gaugeMm < 500 || gaugeMm > 2000)))
+            {
+                why = "a gauge is millimetres from 500 to 2000, or 0 for a central guide rail: " + part;
+                gaugeMm = TrackGauges.Unset;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// A tram kind's corners over its cells (#1257): the least radius of a tram turn in any cell (infinity when no
+        /// cell has one), how many cells have a tram turn, and how many of those turn tighter than
+        /// <paramref name="allowed"/> metres, the least radius the rules allow the track. A cell's radius is
+        /// infinity when its tram does not turn there.
+        /// </summary>
+        public static (float least, int cornered, int tighter) TramCorners(IEnumerable<float> cellRadii, float allowed)
+        {
+            float least = float.PositiveInfinity;
+            int cornered = 0, tighter = 0;
+            foreach (float r in cellRadii)
+            {
+                if (float.IsInfinity(r) || float.IsNaN(r)) continue;
+                cornered++;
+                least = Math.Min(least, r);
+                if (r < allowed) tighter++;
+            }
+
+            return (least, cornered, tighter);
         }
     }
 }

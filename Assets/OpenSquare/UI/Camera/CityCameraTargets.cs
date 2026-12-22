@@ -214,7 +214,7 @@ namespace OpenSquare.UI
                     }
 
                     PaintedTraffic.Pose(sim, agent, out float3 p, out _); // each queue worked out once a frame (#554)
-                    float3 centre = VehicleInspector.OnGround(p) + new float3(0f, PersonCameraTarget.WalkerHeight * 0.5f, 0f);
+                    float3 centre = VehicleInspector.OnGround(p, sim.Network.OnSurface(agent.CurrentStep.Traversable)) + new float3(0f, PersonCameraTarget.WalkerHeight * 0.5f, 0f);
                     float off = CameraTargets.DistanceToRay(centre, origin, direction, out float along);
                     if (along > 0f && InspectMaths.InFrontOfGround(along, ground) && along < distanceAlongRay
                         && off <= math.max(PickRadius, along * 0.01f))
@@ -265,6 +265,7 @@ namespace OpenSquare.UI
             PersonCameraTarget Get(World world, TrafficSim sim, int id) => m_Cache.Get(world, id, () =>
             {
                 bool resident = HouseholdTrafficSystem.Of(world)?.IsHouseholdTrip(id) ?? false;
+                // TRANSLATORS: "Resident": A name or label in the people source. Short text: keep the translation short too | "Pedestrian": A name or label in the people source. Short text: keep the translation short too
                 string name = resident ? Translations.Mark("Resident") : Translations.Mark("Pedestrian");
                 return new PersonCameraTarget(id, name, !sim.Agents[id].IsVehicle);
             });
@@ -329,6 +330,7 @@ namespace OpenSquare.UI
                 }
 
                 ZoneRules zone = ZoneCatalog.FromValue(em.GetComponentData<Building>(entity).Zone);
+                // TRANSLATORS: A name or label in the building source. Short text: keep the translation short too
                 return new BuildingCameraTarget(world, entity, zone != null ? zone.Name : Translations.Mark("Building"));
             });
         }
@@ -437,7 +439,7 @@ namespace OpenSquare.UI
             if (m_OnFoot)
             {
                 PaintedTraffic.Pose(sim, agent, out float3 p, out float3 dir);
-                m_Position = VehicleInspector.OnGround(p);
+                m_Position = VehicleInspector.OnGround(p, sim.Network.OnSurface(agent.CurrentStep.Traversable));
                 m_Forward = VehicleInspector.Level(dir);
                 m_Height = WalkerHeight;
                 m_Eyes = WalkerEyes;

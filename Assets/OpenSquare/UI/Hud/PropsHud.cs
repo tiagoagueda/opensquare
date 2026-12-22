@@ -32,6 +32,9 @@ namespace OpenSquare.UI
         PropTool m_Tool;
         int m_RegisteredFor = -1;
 
+        /// <summary>The blueprint catalogue's generation the blueprints row was listed for (#688).</summary>
+        int m_BlueprintsFor = -1;
+
         /// <summary>The road traffic side the menu was listed for: only the props that fit it are offered.</summary>
         TrafficSide m_RegisteredSide;
 
@@ -67,7 +70,8 @@ namespace OpenSquare.UI
             }
 
             // The HUD clears its entries when a city closes; a new game brings new packages.
-            if (!HudRegistry.Tools.Any(t => t.Group == Group) || m_RegisteredFor != AssetCatalog.Generation || m_RegisteredSide != RoadSide)
+            if (!HudRegistry.Tools.Any(t => t.Group == Group) || m_RegisteredFor != AssetCatalog.Generation || m_RegisteredSide != RoadSide
+                || m_BlueprintsFor != Core.Blueprints.BlueprintCatalog.Generation)
             {
                 Register();
             }
@@ -118,6 +122,7 @@ namespace OpenSquare.UI
             PropTool tool = m_Tool;
             m_RegisteredFor = AssetCatalog.Generation;
             m_RegisteredSide = RoadSide;
+            m_BlueprintsFor = Core.Blueprints.BlueprintCatalog.Generation;
             foreach (HudTool old in HudRegistry.Tools.Where(t => t.Group == Group).ToList()) HudRegistry.Unregister(old.Id);
             foreach (HudMenuOption old in HudRegistry.Options.Where(o => o.Group == Group).ToList()) HudRegistry.UnregisterOption(old.Id);
 
@@ -149,7 +154,7 @@ namespace OpenSquare.UI
             });
             HudRegistry.Register(new HudTool
             {
-                Id = "props.copy", Group = Group, Order = Order, Name = "Copy, turn and mirror placed props and buildings", Icon = IconKind.CopyDay, LucideIcon = "copy",
+                Id = "props.copy", Group = Group, Order = Order, Name = "Copy, turn and mirror props, buildings, roads and lines; save and share blueprints", Icon = IconKind.CopyDay, LucideIcon = "copy",
                 IsActive = () => tool != null && tool.IsOn(PropTool.Mode.Copy),
                 Toggle = () => tool.Toggle(PropTool.Mode.Copy),
                 Hint = () => tool.Hint(),
@@ -210,6 +215,7 @@ namespace OpenSquare.UI
             });
             HudRegistry.Register(new HudMenuOption
             {
+                // TRANSLATORS: A text in the props hud
                 Id = "props.spacing.less", Group = Group, Row = "precision", Order = 102, Name = "Closer together ([)",
                 LucideIcon = "minus", Select = () => tool.SetSpacing(tool.Spacing - 0.5f),
             });
@@ -220,6 +226,7 @@ namespace OpenSquare.UI
             });
             HudRegistry.Register(new HudMenuOption
             {
+                // TRANSLATORS: A text in the props hud
                 Id = "props.spacing.more", Group = Group, Row = "precision", Order = 104, Name = "Further apart (])",
                 LucideIcon = "plus", Select = () => tool.SetSpacing(tool.Spacing + 0.5f),
             });
@@ -248,6 +255,9 @@ namespace OpenSquare.UI
                 Id = "props.brush.size", Group = Group, Row = "brush", Order = 113, Name = "Width of the brush ([ and ])",
                 LucideIcon = "paintbrush", Value = () => DisplayUnits.Length(tool.BrushRadius * 2f), Select = () => tool.ScaleBrush(1.25f),
             });
+
+            // Blueprints: save the copy, share it as text, and a tile per blueprint of the loaded packages (#688).
+            BlueprintMenu.Register(tool, Group, 200);
         }
 
         /// <summary>The pictogram of a prop: the one its file names when the game has it, else one for trees or a generic one.</summary>
@@ -264,8 +274,13 @@ namespace OpenSquare.UI
         /// <summary>Why the calendar refuses an asset today, for the player.</summary>
         public static string WhyNotOffered(string name, AssetDateBlock block) => block.Kind switch
         {
+            // TRANSLATORS: Console output in the asset console. {0} is a name; {1} is the to string
             AssetDateBlockKind.NotYet => Translations.T("{0} is not available until {1}.", name, block.Date.ToString()),
+            // TRANSLATORS: Console output in the asset console. {0} is a name; {1} is the to string
             AssetDateBlockKind.Discontinued => Translations.T("{0} was discontinued in {1}.", name, block.Date.ToString()),
+            // TRANSLATORS: Console output in the asset console. {0} is a name. The asset belongs to other world regions than the map's (#962)
+            AssetDateBlockKind.Region => Translations.T("{0} is not of this map's world region.", name),
+            // TRANSLATORS: Console output in the asset console. {0} is a name
             _ => Translations.T("{0} is not offered in this game.", name),
         };
 
@@ -293,6 +308,7 @@ namespace OpenSquare.UI
                             string all = string.Join("\n", GameContent.AssetErrors.Concat(failed.Length > 0 ? new[] { failed } : new string[0]));
                             return all.Length > 0 ? all : Translations.T("No asset problems.");
                         default:
+                            // TRANSLATORS: Console output in the asset console. {0} is the count; {1} is the count; {2} is the count; {3} is the count; {4} is the count; {5} is the loaded count; {6} is the loading count; {7} is the failures
                             return Translations.T("{0} assets: {1} buildings that grow on zoned land, {2} props and trees, {3} vehicles, {4} others. {5} models loaded, {6} loading. {7} problems (assets errors).",
                                 c.All.Count, c.Growables.Count, c.Props.Count, c.Vehicles.Count, c.All.Count - c.Growables.Count - c.Props.Count - c.Vehicles.Count,
                                 AssetModels.LoadedCount, AssetModels.LoadingCount, GameContent.AssetErrors.Count + AssetModels.Failures().Count());
@@ -310,7 +326,9 @@ namespace OpenSquare.UI
                         return Translations.T("Usage: prop <asset> <x> <z> [heading]");
                     float heading = args.Length > 3 && TryFloat(args[3], out float h) ? h : 0f;
                     CatalogAsset asset = AssetCatalog.Current.FindLoose(args[0]);
+                    // TRANSLATORS: Console output in the asset console. {0} is the args
                     if (asset == null) return Translations.T("Unknown asset '{0}'. Type assets props for the list.", args[0]);
+                    // TRANSLATORS: Console output in the asset console. {0} is the full id
                     if (!PlaceAssetsCommand.CanPlace(asset.Definition)) return Translations.T("{0} cannot be placed by hand.", asset.FullId);
                     long? now = AssetCalendar.Now();
                     AssetDateBlock? block = now.HasValue ? AssetAvailability.WhyNot(asset, now.Value) : null;
@@ -320,6 +338,7 @@ namespace OpenSquare.UI
                         return why != null ? Hud.LockedBecause(asset.FullId, why) : WhyNotOffered(asset.FullId, block.Value);
                     }
                     CommandQueue.Enqueue(new PlaceAssetsCommand(asset.FullId, new float2(x, z), heading));
+                    // TRANSLATORS: Console output in the asset console. {0} is the full id
                     return Translations.T("Placing {0} queued.", asset.FullId);
                 },
             });
@@ -351,10 +370,12 @@ namespace OpenSquare.UI
                         {
                             AsState = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateGrid),
                         });
+                        // TRANSLATORS: Console output in the asset console. Short text: keep the translation short too
                         return Translations.T("Removal queued.");
                     }
 
                     var all = PlacedAssets.All(world.EntityManager);
+                    // TRANSLATORS: Console output in the asset console. {0} is the count; {1} is the select
                     return Translations.T("{0} props and trees placed by hand, of {1} kinds.", all.Count, all.Select(a => a.AssetKey).Distinct().Count());
                 },
             });

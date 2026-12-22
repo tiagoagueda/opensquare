@@ -245,7 +245,9 @@ namespace OpenSquare.Simulation.Transport
             }
 
             var lines = new List<BusLineInput>();
+            var tramStops = new HashSet<Entity>(); // stops trams call at, where traffic may wait behind them (#1262)
             List<(long id, float x, float z)> edgeEnds = null, railEnds = null;
+            TransportEditor.StreetStops street = null; // for the stops of each way (#1321)
             foreach ((Entity e, BusLine line) in TransportEditor.Lines(em))
             {
                 if (!em.Exists(line.Depot) || !em.HasComponent<TransportFacility>(line.Depot))
@@ -279,17 +281,21 @@ namespace OpenSquare.Simulation.Transport
                     Buses = line.Buses,
                     Mix = em.HasBuffer<BusLineVehicleMix>(e) ? BusLineVehicleMix.ToShares(em.GetBuffer<BusLineVehicleMix>(e, true)) : null,
                     TopSpeedKmh = line.TopSpeedKmh, // #1002
+                    HoldingOff = !line.HoldsHeadways, // #718
                 };
+                var called = new List<Entity>();
                 foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true))
                 {
                     if (em.Exists(s.Stop) && em.HasComponent<TransportFacility>(s.Stop))
                     {
+                        called.Add(s.Stop);
                         TransportFacility stop = em.GetComponentData<TransportFacility>(s.Stop);
                         long stopKey = keys.TryGetValue(s.Stop, out long k) ? k : 0;
                         input.Stops.Add((stopKey, stop.Position.xz));
                         if (TransportCatalog.Type(stop.Type.ToString())?.Kind == TransportFacilityKind.BusStop)
                         {
                             input.Levels[stopKey] = (stop.Position.y, TransportEditor.StopOffGround(stop.Position)); // issue #824
+                            if (TransitSystems.Of(line.Mode).StreetTrack) tramStops.Add(s.Stop);
                         }
                     }
                 }
@@ -306,6 +312,8 @@ namespace OpenSquare.Simulation.Transport
                     input.OutsideGone = !edge.HasValue;
                 }
 
+                input.OneStopEnds = LineHasBatteries(line.Number, TransitVehicleCatalog.Type(line.VehicleTypeId)); // chargers stand at the stops named
+                TransportEditor.AddWayBack(em, e, line, input, called, keys, street ??= new TransportEditor.StreetStops(em, keys), TransitSystems.Of(line.Mode).StreetTrack ? tramStops : null);
                 lines.Add(input);
             }
 
@@ -338,6 +346,19 @@ namespace OpenSquare.Simulation.Transport
             }
 
             Buses.SetBerths(berths);
+
+            // Kerbside stops and capes trams call at (#1262): the middle of each lane whose traffic waits while a tram's doors are open there.
+            var kerbside = new Dictionary<long, float2[]>();
+            var capes = new HashSet<long>();
+            foreach (Entity stop in tramStops)
+            {
+                bool cape = false;
+                float2[] waiting = keys.TryGetValue(stop, out long key) ? TransportEditor.WaitingLanes(em, stop, out cape) : null;
+                if (waiting != null) kerbside[key] = waiting;
+                if (waiting != null && cape) capes.Add(key);
+            }
+
+            Buses.SetKerbsideStops(kerbside, capes);
             FindChargers(keys);
             // The stair heads of underground stations, for the walk down to their platforms (issue #203).
             Buses.StopAccess.Clear();
@@ -627,15 +648,23 @@ namespace OpenSquare.Simulation.Transport
                 var stops = new List<long>();
                 foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true)) stops.Add(keys.TryGetValue(s.Stop, out long k) ? k : 0);
                 long depotKey = keys.TryGetValue(line.Depot, out long dk) ? dk : 0;
+                // TRANSLATORS: "the depot": A text in the transport system. Short text: keep the translation short too | "stop {0}": A text in the transport system. {0} is the index of
                 string Name(long key) => key == depotKey ? Translations.T("the depot") : CoachLinks.IsEdgeKey(key) ? Translations.T("the edge of the map") : Translations.T("stop {0}", stops.IndexOf(key) + 1);
                 (long from, long to) = running.CutLeg.Value;
                 TransitVehicleType type = TransitVehicleCatalog.Type(line.VehicleTypeId);
+                // TRANSLATORS: A text in the transport system. Short text: keep the translation short too
                 // What the system calls its vehicles (#434: vehicles_name), buses when it says nothing.
                 string vehicles = type != null && TransitSystems.Of(type.Mode).VehiclesName is string named ? Translations.T(named) : Translations.T("buses");
                 bool power = !running.CutPower.IsNone;
                 running.CutReason = power
                     ? PowerStops.Reason(vehicles, running.CutPower)
-                    : Translations.T("Suspended: its {0} cannot get from {1} to {2}.", vehicles, Name(from), Name(to));
+                    : running.CutCornerRadius > 0f // a corner too tight for its trams (#1258)
+                        // TRANSLATORS: Why a tram line is stopped. {0} is what the system calls its vehicles, such as "trams"; {1} and {4} are distances such as "12 m"; {2} and {3} are places, such as "stop 2" or "the depot".
+                        ? Translations.T("Suspended: its {0} cannot take a corner of {1} radius between {2} and {3}; they need curves of {4} or more.",
+                            vehicles, OpenSquare.Core.Setup.DisplayUnits.Length(running.CutCornerRadius), Name(from), Name(to),
+                            OpenSquare.Core.Setup.DisplayUnits.Length(running.CurveNeed))
+                        // TRANSLATORS: A text in the transport system. {0} is the vehicles; {1} is the name; {2} is the name
+                        : Translations.T("Suspended: its {0} cannot get from {1} to {2}.", vehicles, Name(from), Name(to));
                 cutNow.Add(line.Number);
                 if (power && m_AfterLoad) m_PowerStopped.Add(line.Number);
                 else if (!m_Cut.Contains(line.Number)) m_NewlyCut.Add((line.Number, running.CutReason));
@@ -678,6 +707,7 @@ namespace OpenSquare.Simulation.Transport
             if (ServiceCuts.Cuts(level))
             {
                 NotificationFeed.Post(now, NotificationArea.Transport, Importance.Warning, Translations.T("Public transport cut back"),
+                    // TRANSLATORS: A text in the transport system. {0} is the level
                     Translations.T("The transport department can pay {0} % of its costs: the lines run less often, {0} % of their service.", level / 100));
             }
             else
@@ -708,6 +738,7 @@ namespace OpenSquare.Simulation.Transport
             if (m_StopsMoved > 0)
             {
                 NotificationFeed.Post(now, NotificationArea.Transport, Importance.Info, Translations.T("Bus stops moved to their decks"),
+                    // TRANSLATORS: A text in the transport system. {0} is the stops moved
                     Translations.T("Bus stops that stood below a bridge or above a tunnel now stand on its road: {0}.", m_StopsMoved));
             }
 
@@ -720,6 +751,7 @@ namespace OpenSquare.Simulation.Transport
                 }
 
                 NotificationFeed.Post(now, NotificationArea.Transport, Importance.Warning, Translations.T("Bus stops left below a deck"),
+                    // TRANSLATORS: A text in the transport system. {0} is the count; {1} is a list of names, joined with commas
                     Translations.T("Bus stops below a deck that takes no stop were left where they were: {0}. {1}", m_StopsLeft.Count, string.Join(" ", why)));
             }
 
@@ -742,11 +774,13 @@ namespace OpenSquare.Simulation.Transport
         {
             foreach ((int line, string reason) in m_NewlyCut)
             {
+                // TRANSLATORS: A text in the transport system. {0} is the line
                 NotificationFeed.Post(now, NotificationArea.Transport, Importance.Warning, Translations.T("Line {0} suspended", line), reason);
             }
 
             foreach (int line in m_Restored)
             {
+                // TRANSLATORS: A text in the transport system. {0} is the line
                 NotificationFeed.Post(now, NotificationArea.Transport, Importance.Info, Translations.T("Line {0} is running again", line));
             }
 
@@ -1332,6 +1366,7 @@ namespace OpenSquare.Simulation.Transport
             using EntityQuery clockQuery = em.CreateEntityQuery(typeof(SimClock));
             long now = clockQuery.TryGetSingleton(out SimClock clock) ? clock.CalendarMs : 0;
             NotificationFeed.Post(now, NotificationArea.Transport, Importance.Warning,
+                // TRANSLATORS: A text in the transport system. {0} is a value; {1} is a value; {2} is a value
                 new Core.Politics.LocalText("{0} {1} does not run: {2}", new Core.Politics.LocalText(LineKinds.Name(line.Mode)), line.Number, new Core.Politics.LocalText(reason)),
                 location: at, source: "transport");
         }
@@ -1363,6 +1398,7 @@ namespace OpenSquare.Simulation.Transport
                 using EntityQuery clockQuery = em.CreateEntityQuery(typeof(SimClock));
                 long now = clockQuery.TryGetSingleton(out SimClock clock) ? clock.CalendarMs : 0;
                 NotificationFeed.Post(now, NotificationArea.Transport, Importance.Info,
+                    // TRANSLATORS: A text in the transport system. {0} is a value; {1} is a value
                     new Core.Politics.LocalText("{0} {1} runs from a depot without a yard for its trains; it keeps running, but new lines of its kind need their own depot.",
                         new Core.Politics.LocalText(LineKinds.Name(type.Mode)), line.Number),
                     location: em.GetComponentData<TransportFacility>(line.Depot).Position, source: "transport");

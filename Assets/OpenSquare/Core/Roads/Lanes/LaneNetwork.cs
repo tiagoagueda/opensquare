@@ -32,6 +32,9 @@ namespace OpenSquare.Core.Roads.Lanes
             /// </summary>
             public bool Tunnel;
 
+            /// <summary>The road lies on the ground, whatever heights its curve has (#1329: it follows the terrain and is no landmark's deck): traffic on it is drawn on the ground.</summary>
+            public bool OnSurface;
+
             /// <summary>
             /// The heavy-traffic ban on the segment (issue #167, <see cref="Core.Traffic.LorryBans"/>):
             /// its own or its district's, whichever is stricter. Its lanes lose lorries
@@ -59,6 +62,9 @@ namespace OpenSquare.Core.Roads.Lanes
             /// as on a tight curve. 0 for none; railway track keeps its limit.
             /// </summary>
             public float AdvisorySpeed;
+
+            /// <summary>The tram stops standing in it or beside it, whose capes, islands and platforms move its lanes (#1286, <see cref="Transit.TramStopShape"/>); null for none.</summary>
+            public List<Transit.StopOnStreet> Stops;
         }
 
         public sealed class Node
@@ -89,33 +95,47 @@ namespace OpenSquare.Core.Roads.Lanes
         /// </summary>
         public void ShapeJunctions()
         {
+            var endsAt = new List<(Segment segment, bool atStart)>[Nodes.Count];
+            var armsAt = new List<IntersectionGeometry.Arm>[Nodes.Count];
             for (int n = 0; n < Nodes.Count; n++)
             {
-                var arms = new List<IntersectionGeometry.Arm>();
-                var ends = new List<(Segment segment, bool atStart)>();
-                foreach (Segment s in Segments)
-                {
-                    if (s.Start == n)
-                    {
-                        ends.Add((s, true));
-                    }
+                endsAt[n] = new List<(Segment, bool)>();
+                armsAt[n] = new List<IntersectionGeometry.Arm>();
+            }
 
-                    if (s.End == n)
-                    {
-                        ends.Add((s, false));
-                    }
-                }
+            foreach (Segment s in Segments)
+            {
+                endsAt[s.Start].Add((s, true));
+                endsAt[s.End].Add((s, false));
+            }
 
-                foreach ((Segment s, bool atStart) in ends)
+            for (int n = 0; n < Nodes.Count; n++)
+            {
+                foreach ((Segment s, bool atStart) in endsAt[n])
                 {
-                    arms.Add(new IntersectionGeometry.Arm
+                    armsAt[n].Add(IntersectionGeometry.WithTram(new IntersectionGeometry.Arm
                     {
                         Centre = IntersectionGeometry.Sample(s.Curve, !atStart),
                         LeftHalfWidth = s.Section.HalfWidth,
                         RightHalfWidth = s.Section.HalfWidth,
                         TrackRadius = TrackJunctionRoom.RadiusOf(s.Section), // #1154
                         SwitchRadius = TrackJunctionRoom.SwitchRadiusOf(s.Section), // #1147
-                    });
+                    }, atStart ? s.Section : s.Section.Reversed())); // tram corners (#1258)
+                }
+            }
+
+            for (int n = 0; n < Nodes.Count; n++)
+            {
+                List<(Segment segment, bool atStart)> ends = endsAt[n];
+                var arms = new List<IntersectionGeometry.Arm>(armsAt[n]);
+                for (int i = 0; i < arms.Count; i++)
+                {
+                    // A short piece of street with a junction at its other end too (#1290).
+                    (Segment s, bool atStart) = ends[i];
+                    int far = atStart ? s.End : s.Start;
+                    IntersectionGeometry.Arm arm = arms[i];
+                    arm.FarRoom = IntersectionGeometry.FarRoom(armsAt[far], endsAt[far].IndexOf((s, !atStart)));
+                    arms[i] = arm;
                 }
 
                 IntersectionGeometry.Result shape = IntersectionGeometry.Compute(arms);
@@ -166,6 +186,13 @@ namespace OpenSquare.Core.Roads.Lanes
 
         /// <summary>First lane of each input segment: lanes of segment s are SegmentLaneStart[s] .. SegmentLaneStart[s + 1].</summary>
         public int[] SegmentLaneStart;
+
+        /// <summary>
+        /// How each input segment is rebuilt round the tram stops in it (#1286), null for one that is not.
+        /// The lanes above are the street's own, as if it had no stop, so nothing at its ends changes;
+        /// the paths traffic moves on bend with the shape (<see cref="TrafficNetworkAdapter"/>).
+        /// </summary>
+        public Transit.TramStopShape[] StopShapes;
 
         public static LaneNetwork Empty => LaneNetworkBuilder.Build(new NetworkInput());
 

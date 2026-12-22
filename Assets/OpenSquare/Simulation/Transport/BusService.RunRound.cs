@@ -54,15 +54,19 @@ namespace OpenSquare.Simulation.Transport
                 foreach (int t in TerminiWithoutLoop)
                 {
                     int stop = t < round.Count ? Def.Outbound.IndexOf(round[t]) : -1;
+                    // TRANSLATORS: A text in the line. {0} is a value
                     names.Add(Translations.T("stop {0}", (stop >= 0 ? stop : t) + 1));
                 }
 
+                // TRANSLATORS: A text in the line. {0} is a list of names, joined with commas
                 return Translations.T("No run-round loop at {0}", string.Join(", ", names));
             }
 
             /// <summary>The warning's explanation, for its tooltip.</summary>
             public static string RunRoundWarningTip() =>
+                // TRANSLATORS: A text in the line. {0} is the t
                 Translations.T("Its locomotive cannot get round its coaches there, so each train waits {0} longer for a shunting engine. Lay a second track beside the platform, or run push-pull trains or multiple units.",
+                    // TRANSLATORS: A text in the line. {0} is a number
                     Translations.T("{0} min", DisplayUnits.Number((RunRound.NoLoopSeconds - RunRound.Seconds) / 60.0, "0")));
         }
 

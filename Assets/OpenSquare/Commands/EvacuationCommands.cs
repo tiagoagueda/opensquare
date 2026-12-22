@@ -56,6 +56,7 @@ namespace OpenSquare.Commands
 
             if (!(RadiusM >= 1f) || RadiusM > 50_000f || float.IsNaN(X) || float.IsNaN(Z))
             {
+                // TRANSLATORS: A text in the order evacuation command. {0} is a length; {1} is a length
                 Reason = Translations.T("An evacuation zone reaches {0} to {1} from its centre.", Core.Setup.DisplayUnits.Length(1), Core.Setup.DisplayUnits.Length(50_000));
                 return;
             }

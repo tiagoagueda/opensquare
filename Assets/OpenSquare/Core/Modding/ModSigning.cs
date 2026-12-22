@@ -864,6 +864,7 @@ namespace OpenSquare.Core.Modding
                     continue;
                 }
 
+                // TRANSLATORS: A text in the mod signing. {0} is the file name; {1} is a value
                 errors?.Add(Translations.T("{0}: the id {1} starts with \"core.\", which only the game's own packages may use; it will not load.",
                     Path.GetFileName(p.Location ?? string.Empty), p.Id));
                 p.Dispose();

@@ -12,6 +12,7 @@ depth_m = 35.1
 height_m = 4.1
 storeys = 1
 available = "2002"
+regions = ["europe"]
 
 [vehicle]
 mode = "rail"
@@ -69,6 +70,10 @@ maintenance_growth_pct_per_year = 2.0
 mdbf_km = 50000.0
 wear_pct_per_year = 1.286
 wear_pct_per_100k_km = 1.125
+
+[vehicle_sections]
+joints_m = [9.2, 6.5, 2.3, -2.3, -6.5, -9.2]
+carried_m = [[12.25], [], [4.4], [], [-4.4], [], [-12.25]]
 
 [animation]
 parts = ["pantograph:wire"]

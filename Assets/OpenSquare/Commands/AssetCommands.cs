@@ -174,7 +174,7 @@ namespace OpenSquare.Commands
 
                 // Under a bridge or viaduct a copy fits below the deck, clear of the piers (issue #35).
                 // Real landmarks stand where they stand in reality.
-                if (!unique && UnderStructure(entityManager, asset.Definition, p, Yaws[i]) is string refused)
+                if (!unique && UnderStructure(entityManager, asset.Definition, p, Yaws[i], FrameAt(i)) is string refused)
                 {
                     Reason = refused;
                     Skipped++;
@@ -223,11 +223,12 @@ namespace OpenSquare.Commands
         }
 
         /// <summary>Why a copy may not stand at a point under a bridge, or null when it fits (or has no size).</summary>
-        static string UnderStructure(EntityManager entityManager, AssetDefinition d, float2 p, float yawDegrees)
+        static string UnderStructure(EntityManager entityManager, AssetDefinition d, float2 p, float yawDegrees, PlacementFrame frame)
         {
             if (d.WidthMetres <= 0 || d.DepthMetres <= 0 || d.HeightMetres <= 0) return null;
-            float yaw = math.radians(yawDegrees);
-            var footprint = new Core.Zoning.Rect2(p, new float2(math.sin(yaw), math.cos(yaw)), new float2((float)d.WidthMetres, (float)d.DepthMetres) * 0.5f);
+            // Through the placement's frame, as the model and its decks are drawn (issue #951).
+            (double fx, double fz, double hw, double hd) = frame.Footprint(yawDegrees, d.WidthMetres, d.DepthMetres);
+            var footprint = new Core.Zoning.Rect2(p, new float2((float)fx, (float)fz), new float2((float)hw, (float)hd));
             float ground = MapSession.GroundHeight(p.x, p.y);
             return Simulation.Roads.OverheadStructures.BuildingRefusal(entityManager, footprint, ground, (float)d.HeightMetres);
         }

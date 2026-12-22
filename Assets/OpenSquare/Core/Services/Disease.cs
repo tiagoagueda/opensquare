@@ -85,6 +85,7 @@ namespace OpenSquare.Core.Services
         /// <summary>Seasonal influenza: winter peaks, a vaccine, harsh on the old.</summary>
         public static Pathogen Flu() => new Pathogen
         {
+            // TRANSLATORS: A name or label in the pathogen. Short text: keep the translation short too
             Id = DiseaseRules.FluId, Name = Translations.Mark("Influenza"), Spread = DiseaseSpread.Contact,
             R0Percent = 135, InfectiousDays = 4, ImmunityDays = 365, SeasonPercent = 40, ImportPpb = 300,
             SymptomaticPercent = 60, HospitalPpm = 1_500, CriticalPpm = 250, FatalityPpm = 80, StayDays = 5, VaccinePercent = 50,
@@ -93,6 +94,7 @@ namespace OpenSquare.Core.Services
         /// <summary>Gastroenteritis: caught from sewage, dirty water and rubbish, then from person to person.</summary>
         public static Pathogen Gastro() => new Pathogen
         {
+            // TRANSLATORS: A name or label in the pathogen. Short text: keep the translation short too
             Id = DiseaseRules.GastroId, Name = Translations.Mark("Gastroenteritis"), Spread = DiseaseSpread.Water,
             R0Percent = 120, InfectiousDays = 3, ImmunityDays = 180, SeasonPercent = 15, ImportPpb = 0,
             SymptomaticPercent = 70, HospitalPpm = 600, CriticalPpm = 60, FatalityPpm = 10, StayDays = 2, EnvironmentPpb = 20,

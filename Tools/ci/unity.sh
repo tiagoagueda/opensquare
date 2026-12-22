@@ -2,10 +2,13 @@
 # Runs Unity in batch mode for CI and local checks. Linux and macOS; on
 # Windows use unity.ps1, which takes the same commands.
 #
-#   Tools/ci/unity.sh test-editmode [results.xml]
+#   Tools/ci/unity.sh test-editmode [results.xml] [categories]
 #   Tools/ci/unity.sh test-playmode [results.xml]
 #   Tools/ci/unity.sh build <linux|windows|macos> [output path]
 #   Tools/ci/unity.sh asset-editor <linux|windows|macos> [output path]
+#
+# [categories] plays only those tests: Text, or all but one with '!Slow'
+# (docs/CI.md, "Test tiers").
 #
 # "build" makes the game's player (Build/<target>/), "asset-editor" the
 # asset editor's (Build/AssetEditor<target>/, docs/ASSETS.md "Builds").
@@ -39,7 +42,8 @@ run_unity() {
   local log="$1"; shift
   echo "Unity $version: $*"
   set +e
-  "$UNITY_EDITOR" -batchmode -nographics -projectPath "$root" -logFile "$log" "$@"
+  # -timestamps: each log line starts with the time, so the log says where a slow run's time went (issue #1301).
+  "$UNITY_EDITOR" -batchmode -nographics -timestamps -projectPath "$root" -logFile "$log" "$@"
   local code=$?
   set -e
   if [ $code -ne 0 ]; then
@@ -54,7 +58,10 @@ case "${1:-}" in
     results="${2:-$root/Logs/editmode-results.xml}"
     # No -quit with -runTests: Unity quits by itself when the run ends.
     # Exit code 2 means tests failed, 3 means the run could not start.
-    run_unity Logs/ci-editmode.log -runTests -testPlatform EditMode -testResults "$results"
+    categories=()
+    if [ -n "${3:-}" ]; then categories=(-testCategory "$3"); fi
+    run_unity Logs/ci-editmode.log -runTests -testPlatform EditMode -testResults "$results" \
+      ${categories[@]+"${categories[@]}"}
     echo "Results: $results"
     ;;
   test-playmode)

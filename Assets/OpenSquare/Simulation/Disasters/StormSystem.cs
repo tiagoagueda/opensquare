@@ -419,6 +419,7 @@ namespace OpenSquare.Simulation.Disasters
             Disaster d = e.Disaster;
             if (d == null || d.KindId != DisasterIds.Storm || !(d.Data is StormRecord r)) return;
             string gust = DisplayUnits.Speed(r.PeakGustMs * 3.6);
+            // TRANSLATORS: "thunderstorm": A text in the storm system. Short text: keep the translation short too | "windstorm": A text in the storm system. Short text: keep the translation short too
             string kind = r.Type == StormType.Thunderstorm ? Translations.T("thunderstorm") : Translations.T("windstorm");
             switch (e.What)
             {
@@ -426,11 +427,16 @@ namespace OpenSquare.Simulation.Disasters
                 {
                     if (r.Warning == StormWarningLevel.None) return;
                     string hours = DisplayUnits.Count(Math.Max(1, (d.ImpactMs - e.NowMs) / DisasterTime.Hour));
+                    // TRANSLATORS: A text in the storm system. {0} is the kind
                     string title = r.Warning == StormWarningLevel.Red ? Translations.T("Red weather warning: {0}", kind)
+                        // TRANSLATORS: A text in the storm system. {0} is the kind
                         : r.Warning == StormWarningLevel.Orange ? Translations.T("Orange weather warning: {0}", kind)
+                        // TRANSLATORS: A text in the storm system. {0} is the kind
                         : Translations.T("Yellow weather warning: {0}", kind);
                     string body = r.Type == StormType.Thunderstorm
+                        // TRANSLATORS: A text in the storm system. {0} is the hours; {1} is the gust
                         ? Translations.T("The weather service forecasts a severe thunderstorm in about {0} hours: gusts up to {1}, a downpour and lightning. Expect fallen trees, power cuts and flooded streets.", hours, gust)
+                        // TRANSLATORS: A text in the storm system. {0} is the hours; {1} is a number; {2} is the gust
                         : Translations.T("The weather service forecasts a windstorm in about {0} hours, blowing for {1} hours: gusts up to {2}. Expect fallen trees, roofs damaged and power cuts.", hours, DisplayUnits.Count(r.Hours), gust);
                     // A yellow warning is everyday weather: only orange and red pause the game (issue #709).
                     NotificationFeed.Post(e.NowMs, NotificationArea.Environment, r.Warning >= StormWarningLevel.Orange ? Importance.Warning : Importance.Notable, title, body, source: DisasterIds.Storm,
@@ -441,7 +447,9 @@ namespace OpenSquare.Simulation.Disasters
                 case DisasterEventKind.Impact:
                     r.WarnedInTime = d.Warned;
                     NotificationFeed.Post(e.NowMs, NotificationArea.Environment, r.Warning >= StormWarningLevel.Orange ? Importance.Critical : Importance.Warning,
+                        // TRANSLATORS: "Severe thunderstorm": A text in the storm system. Short text: keep the translation short too | "Windstorm": A text in the storm system. Short text: keep the translation short too
                         r.Type == StormType.Thunderstorm ? Translations.T("Severe thunderstorm") : Translations.T("Windstorm"),
+                        // TRANSLATORS: A text in the storm system. {0} is the gust
                         Translations.T("The storm is over the city, gusting up to {0}. Line crews wait for the wind to drop before they can mend the lines.", gust),
                         source: DisasterIds.Storm,
                         alert: !d.Warned && r.Warning >= StormWarningLevel.Orange ? AlertKind.DisasterWarning : AlertKind.None);
@@ -449,9 +457,11 @@ namespace OpenSquare.Simulation.Disasters
 
                 case DisasterEventKind.Aftermath:
                 {
+                    // TRANSLATORS: A text in the storm system. {0} is a number; {1} is a number; {2} is a number; {3} is a volume; {4} is a number
                     string body = Translations.T("Its toll: {0} power lines down, {1} buildings damaged, {2} fires from lightning, {3} of timber blown down in the woods. {4} lines are still waiting to be mended.",
                         DisplayUnits.Count(r.LinesDown), DisplayUnits.Count(r.BuildingsDamaged), DisplayUnits.Count(r.Fires), DisplayUnits.Volume(r.TreesDownM3),
                         DisplayUnits.Count(StormSession.Lines.Count));
+                    // TRANSLATORS: A text in the storm system. {0} is a number
                     if (r.RoadsBlocked > 0) body += " " + Translations.T("Fallen trees blocked {0} roads; the road crews are clearing them.", DisplayUnits.Count(r.RoadsBlocked));
                     NotificationFeed.Post(e.NowMs, NotificationArea.Environment, Importance.Notable, Translations.T("The storm has passed"), body, source: DisasterIds.Storm);
                     break;

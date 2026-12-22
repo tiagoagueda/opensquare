@@ -110,7 +110,7 @@ namespace OpenSquare.Presentation.Roads
                 });
             }
 
-            JunctionPlate.Build(node, m_PlateArms, m_Shape);
+            JunctionPlate.Build(node, m_PlateArms, m_Shape, TramTurnLines(arms), OpenSquare.Core.Rail.TramCurves.CornerClearance); // rounded off for trams (#1325)
 
             m_CutArms.Clear();
             for (int i = 0; i < n; i++)

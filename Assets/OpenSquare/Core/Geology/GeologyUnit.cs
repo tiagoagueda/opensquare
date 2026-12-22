@@ -270,20 +270,35 @@ namespace OpenSquare.Core.Geology
         /// <summary>English name, marked for translation by callers that show it.</summary>
         public static string Label(GeologyUnit unit) => unit switch
         {
+            // TRANSLATORS: A name or label in the geology units. Short text: keep the translation short too
             GeologyUnit.Alluvium => Translations.Mark("Alluvium"),
+            // TRANSLATORS: A name or label in the geology units. Short text: keep the translation short too
             GeologyUnit.CoastalMarsh => Translations.Mark("Coastal marsh"),
+            // TRANSLATORS: A name or label in the geology units. Short text: keep the translation short too
             GeologyUnit.DuneSand => Translations.Mark("Dune sand"),
+            // TRANSLATORS: A name or label in the geology units. Short text: keep the translation short too
             GeologyUnit.GlacialTill => Translations.Mark("Glacial till"),
+            // TRANSLATORS: A name or label in the geology units. Short text: keep the translation short too
             GeologyUnit.ClayVale => Translations.Mark("Clay vale"),
+            // TRANSLATORS: A name or label in the geology units. Short text: keep the translation short too
             GeologyUnit.Chalk => Translations.Mark("Chalk"),
+            // TRANSLATORS: A name or label in the geology units. Short text: keep the translation short too
             GeologyUnit.Limestone => Translations.Mark("Limestone"),
+            // TRANSLATORS: A name or label in the geology units. Short text: keep the translation short too
             GeologyUnit.Sandstone => Translations.Mark("Sandstone"),
+            // TRANSLATORS: A name or label in the geology units. Short text: keep the translation short too
             GeologyUnit.MarlBasin => Translations.Mark("Marl basin"),
+            // TRANSLATORS: A name or label in the geology units. Short text: keep the translation short too
             GeologyUnit.Granite => Translations.Mark("Granite"),
+            // TRANSLATORS: A name or label in the geology units. Short text: keep the translation short too
             GeologyUnit.Schist => Translations.Mark("Schist"),
+            // TRANSLATORS: A name or label in the geology units. Short text: keep the translation short too
             GeologyUnit.Volcanic => Translations.Mark("Volcanic"),
+            // TRANSLATORS: A name or label in the geology units. Short text: keep the translation short too
             GeologyUnit.CoalMeasures => Translations.Mark("Coal measures"),
+            // TRANSLATORS: A name or label in the geology units. Short text: keep the translation short too
             GeologyUnit.PeatBog => Translations.Mark("Peat bog"),
+            // TRANSLATORS: A name or label in the geology units. Short text: keep the translation short too
             GeologyUnit.SaltBasin => Translations.Mark("Salt basin"),
             _ => unit.ToString(),
         };
@@ -291,14 +306,23 @@ namespace OpenSquare.Core.Geology
         public static string Label(ResourceKind kind) => kind switch
         {
             ResourceKind.SandGravel => Translations.Mark("Sand and gravel"),
+            // TRANSLATORS: A name or label in the geology units. Short text: keep the translation short too
             ResourceKind.BrickClay => Translations.Mark("Brick clay"),
+            // TRANSLATORS: A name or label in the geology units. Short text: keep the translation short too
             ResourceKind.Limestone => Translations.Mark("Limestone"),
+            // TRANSLATORS: A name or label in the geology units. Short text: keep the translation short too
             ResourceKind.BuildingStone => Translations.Mark("Building stone"),
+            // TRANSLATORS: A name or label in the geology units. Short text: keep the translation short too
             ResourceKind.Coal => Translations.Mark("Coal"),
+            // TRANSLATORS: A name or label in the geology units. Short text: keep the translation short too
             ResourceKind.Oil => Translations.Mark("Oil"),
+            // TRANSLATORS: A name or label in the geology units. Short text: keep the translation short too
             ResourceKind.NaturalGas => Translations.Mark("Natural gas"),
+            // TRANSLATORS: A name or label in the geology units. Short text: keep the translation short too
             ResourceKind.MetalOre => Translations.Mark("Metal ore"),
+            // TRANSLATORS: A name or label in the geology units. Short text: keep the translation short too
             ResourceKind.Salt => Translations.Mark("Salt"),
+            // TRANSLATORS: A name or label in the geology units. Short text: keep the translation short too
             ResourceKind.Geothermal => Translations.Mark("Geothermal"),
             _ => kind.ToString(),
         };

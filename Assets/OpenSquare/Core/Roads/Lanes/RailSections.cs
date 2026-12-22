@@ -20,6 +20,7 @@ namespace OpenSquare.Core.Roads.Lanes
         public const long GaugeChangerCentsPerMetre = 25_000_000;
         public const float GaugeChangerSpeed = 15f / 3.6f;
 
+        // TRANSLATORS: A name or label in the rail sections. Short text: keep the translation short too
         /// <summary>
         /// A gauge changer: a short double track where variable-gauge trains
         /// (Spain's high-speed trains between standard-gauge high-speed lines
@@ -39,6 +40,7 @@ namespace OpenSquare.Core.Roads.Lanes
         {
             string id = GaugeChangers.Id(firstMm, secondMm);
             if (!GaugeChangers.TryParse(id, out int first, out _)) return null;
+            // TRANSLATORS: A name or label in the rail sections. Short text: keep the translation short too
             string name = Localization.Translations.Mark("Gauge changer") + " " +
                           firstMm.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/" + secondMm.ToString(System.Globalization.CultureInfo.InvariantCulture) + " mm";
             return GaugeChangerOf(id, name, first);
@@ -150,6 +152,21 @@ namespace OpenSquare.Core.Roads.Lanes
         public static RailCrossSection RailOf(CrossSection section) =>
             section == null || section.Network != TrackNetwork.Rail || string.IsNullOrEmpty(section.Id) ? null : RailPresets.Get(section.Id);
 
+        /// <summary>
+        /// Whether two sections have track of the same gauges (#1314): the main one and, on a dual-gauge railway,
+        /// the second. Two sections without track do; one with and one without do not.
+        /// </summary>
+        public static bool SameGauges(CrossSection a, CrossSection b)
+        {
+            if (a == null || b == null) return ReferenceEquals(a, b);
+            if (a.TrackGaugeMm != b.TrackGaugeMm) return false;
+            return a.Id == b.Id || (RailOf(a)?.SecondGaugeMm ?? 0) == (RailOf(b)?.SecondGaugeMm ?? 0);
+        }
+
+        /// <summary>Whether rebuilding one section as the other relays track at another gauge (#1314): both have track, of different gauges.</summary>
+        public static bool ChangesGauge(CrossSection from, CrossSection to) =>
+            from != null && to != null && TrackGauges.IsSet(from.TrackGaugeMm) && TrackGauges.IsSet(to.TrackGaugeMm) && !SameGauges(from, to);
+
         /// <summary>A section holding only another's pipes and cables (to price them apart from a railway's track).</summary>
         public static CrossSection WithModulesOf(this CrossSection empty, CrossSection from)
         {
@@ -158,7 +175,10 @@ namespace OpenSquare.Core.Roads.Lanes
             return empty;
         }
 
-        /// <summary>How far a platform's edge stands from the middle of a railway, metres: 1.7 m beyond the outer track's centre.</summary>
+        /// <summary>
+        /// How far a platform's edge stands from the middle of a railway, metres: 1.7 m beyond the outer track's centre;
+        /// beside a maglev's guideway, just clear of its beam or trough and the cars round it (#1178, <see cref="MaglevGuideway.PlatformEdgeOffset"/>).
+        /// </summary>
         public static float PlatformEdge(CrossSection section)
         {
             float outer = 0f;
@@ -167,6 +187,11 @@ namespace OpenSquare.Core.Roads.Lanes
                 if (section.Lanes[i].Type != LaneType.Rail) continue;
                 float2 edges = section.LaneEdges(i);
                 outer = math.max(outer, math.abs((edges.x + edges.y) * 0.5f));
+            }
+
+            if (RailOf(section) is RailCrossSection rail && RailRules.Current.LookOf(rail.Kind) == TrackLook.Guideway)
+            {
+                return outer + MaglevGuideway.PlatformEdgeOffset(rail.Trough);   // #1178
             }
 
             return outer + 1.7f;
@@ -209,6 +234,8 @@ namespace OpenSquare.Core.Roads.Lanes
             var lanes = new List<LaneSpec>();
             foreach (RailStrip strip in rail.Strips)
             {
+                // A guided tram's tyres run on a concrete slab, not on sleepers in ballast (#1283).
+                Surface bed = strip.IsTrack && CentralRail.Is(strip.GaugeMm) ? Surface.Concrete : Surface.Ballast;
                 lanes.Add(strip.IsTrack
                     ? new LaneSpec(LaneType.Rail, strip.Direction switch
                     {
@@ -216,7 +243,7 @@ namespace OpenSquare.Core.Roads.Lanes
                         TrackDirection.Backward => LaneDirection.Backward,
                         // A single or reversible track: trains run it either way (one lane, a traffic lane each way).
                         _ => LaneDirection.Both,
-                    }, strip.Width, Surface.Ballast)
+                    }, strip.Width, bed)
                     : new LaneSpec(LaneType.Buffer, LaneDirection.Both, strip.Width, Surface.Ballast));
             }
 

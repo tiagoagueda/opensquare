@@ -66,6 +66,7 @@ namespace OpenSquare.UI
         {
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A text in the resource amounts overlay, beside the resources icon. Short text: keep the translation short too
                 Id = "resource-amounts", Name = "Resource amounts", Icon = IconKind.Resources,
                 IsShown = () => Shown,
                 Show = Show,
@@ -73,6 +74,7 @@ namespace OpenSquare.UI
 
             if (s_Legend == null)
             {
+                // TRANSLATORS: A map lens title in the resource amounts overlay, beside the resources icon. Short text: keep the translation short too
                 s_Legend = new MapLegend(IconKind.Resources, "Resource amounts", () => Show(false), lens: "resource-amounts");
                 s_Legend.SetEntries(Entries());
                 s_Legend.Root.schedule.Execute(Refresh).Every(500);
@@ -132,7 +134,9 @@ namespace OpenSquare.UI
                 {
                     Colour = UiColours.Clear,
                     Name = m == SurveyMethod.Boreholes
+                        // TRANSLATORS: A map lens title in the resource amounts overlay. {0} is a length
                         ? Translations.T("Survey by boreholes where the camera looks ({0} around)", DisplayUnits.Length(ResourceSurveys.DefaultRadius(m)))
+                        // TRANSLATORS: A map lens title in the resource amounts overlay. {0} is a length
                         : Translations.T("Survey by geophysics where the camera looks ({0} around)", DisplayUnits.Length(ResourceSurveys.DefaultRadius(m))),
                     Id = m == SurveyMethod.Boreholes ? "survey.boreholes" : "survey.geophysics",
                     IsPicked = () => false,
@@ -154,9 +158,11 @@ namespace OpenSquare.UI
             ResourceSurveys.Quote(deposits, SurveyMethod.Geophysics, at.x, at.y, ResourceSurveys.DefaultRadius(SurveyMethod.Geophysics), out long geoCents, out int geoDays);
             ResourceSurveys.Quote(deposits, SurveyMethod.Boreholes, at.x, at.y, ResourceSurveys.DefaultRadius(SurveyMethod.Boreholes), out long boreCents, out int boreDays);
             int underWay = ResourceSurveySession.Current.Jobs.Count;
+            // TRANSLATORS: A text in the resource amounts overlay. {0} is an amount of money; {1} is the geo days; {2} is the uncertainty permille; {3} is an amount of money; {4} is the bore days; {5} is the uncertainty permille
             string quotes = Translations.T("Geophysics here: {0}, {1} days, ± {2} %. Boreholes: {3}, {4} days, ± {5} %.",
                 DisplayUnits.Money(geoCents / 100.0), geoDays, ResourceSurveys.UncertaintyPermille(SurveyMethod.Geophysics) / 10,
                 DisplayUnits.Money(boreCents / 100.0), boreDays, ResourceSurveys.UncertaintyPermille(SurveyMethod.Boreholes) / 10);
+            // TRANSLATORS: A text in the resource amounts overlay. {0} is the under way
             return underWay == 0 ? quotes : quotes + " " + Translations.T("Surveys under way: {0}.", underWay);
         }
 
@@ -217,6 +223,7 @@ namespace OpenSquare.UI
 
         static string Amount(ResourceKind kind, float amount) =>
             ResourceDeposits.UnitOf(kind) == ResourceUnit.MegawattHours
+                // TRANSLATORS: A text in the resource amounts overlay. {0} is a number
                 ? Translations.T("{0} MWh", DisplayUnits.Number(amount, "#,0"))
                 : DisplayUnits.Mass(amount, "#,0");
 
@@ -230,15 +237,19 @@ namespace OpenSquare.UI
             if (ShownView == ResourceView.Known)
             {
                 string quotes = Quotes(deposits, at);
+                // TRANSLATORS: A text in the resource amounts overlay. {0} is a name
                 if (!deposits.IsSurveyed(s_Kind, i, j)) return Translations.T("{0} where the camera looks: not surveyed.", name) + "\n" + quotes;
+                // TRANSLATORS: A text in the resource amounts overlay. {0} is a name; {1} is a length; {2} is the amount; {3} is the round to int
                 return Translations.T("{0} where the camera looks, in {1}: about {2} left (± {3} %).", name,
                     DisplayUnits.Length(deposits.Grid.CellSize), Amount(s_Kind, deposits.KnownRemaining(s_Kind, i, j)),
                     Mathf.RoundToInt(deposits.UncertaintyAt(s_Kind, i, j) / 10f)) + "\n" + quotes;
             }
 
             Deposit[] beds = deposits.DepositsAt(s_Kind, i, j);
+            // TRANSLATORS: A text in the resource amounts overlay. {0} is a name
             if (beds.Length == 0) return Translations.T("{0} where the camera looks: none.", name);
             float surface = MapSession.Current.HeightAt(at);
+            // TRANSLATORS: A text in the resource amounts overlay. {0} is a name; {1} is a length; {2} is the amount; {3} is the amount; {4} is a height; {5} is a height
             return Translations.T("{0} where the camera looks, in {1}: {2} left of {3}, from {4} to {5} deep.", name,
                 DisplayUnits.Length(deposits.Grid.CellSize), Amount(s_Kind, deposits.Remaining(s_Kind, i, j)), Amount(s_Kind, deposits.Original(s_Kind, i, j)),
                 DisplayUnits.Height(math.max(0f, surface - beds[0].TopY)), DisplayUnits.Height(surface - beds[beds.Length - 1].BottomY));

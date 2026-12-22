@@ -142,6 +142,7 @@ namespace OpenSquare.Commands
             {
                 if (!p.Ok)
                 {
+                    // TRANSLATORS: A text in the build parallel command. {0} is the index; {1} is the problem
                     Reason = Translations.T("Strand {0}: {1}", p.Index + 1, p.Problem);
                     return;
                 }
@@ -168,6 +169,7 @@ namespace OpenSquare.Commands
                                 () => RoadNetworkEditor.Plan(em, curve, section, Vertical, Context, Dig, Layout, Shape));
                             if (!plan.Valid)
                             {
+                                // TRANSLATORS: A text in the build parallel command. {0} is the index; {1} is the why
                                 Reason = Translations.T("Strand {0}: {1}", p.Index + 1, RoadPlanText.Why(plan, section)); // the road tool's words (#1181)
                                 return;
                             }
@@ -188,6 +190,7 @@ namespace OpenSquare.Commands
                             string why = UtilityEditor.CheckLine(em, type, a, b, Editor);
                             if (why != null)
                             {
+                                // TRANSLATORS: A text in the build parallel command. {0} is the index; {1} is the t
                                 Reason = Translations.T("Strand {0}: {1}", p.Index + 1, Translations.T(why));
                                 return;
                             }
@@ -200,6 +203,7 @@ namespace OpenSquare.Commands
                         string broke = PlaceUtilityFacilityCommand.CannotAfford(em, type.Layer, utilityEstimate, Editor);
                         if (broke != null)
                         {
+                            // TRANSLATORS: A text in the build parallel command. {0} is the index; {1} is the t
                             Reason = Translations.T("Strand {0}: {1}", p.Index + 1, Translations.T(broke));
                             return;
                         }

@@ -45,6 +45,7 @@ namespace OpenSquare.UI
         public static VisualElement Build(Action<Tutorial> start, bool inCity = false)
         {
             var page = Ui.Box("os-col", "os-grow");
+            // TRANSLATORS: A label in the tutorials page (element os-h2). Short text: keep the translation short too
             page.Add(Ui.Text("Tutorials", "os-h2"));
             page.Add(inCity
                 ? Ui.Text("Played in this city, step by step: follow the card at the bottom left; the controls it talks about light up.", "os-note")
@@ -88,6 +89,7 @@ namespace OpenSquare.UI
                 if (!header)
                 {
                     header = true;
+                    // TRANSLATORS: A label in the tutorials page (element os-h3). Short text: keep the translation short too
                     list.Add(Ui.Text("Lessons", "os-h3", "os-mt-m"));
                 }
 
@@ -111,8 +113,10 @@ namespace OpenSquare.UI
             item.Add(new Icon(GlyphPictures.Has(t.Icon) ? t.Icon : Tutorial.DefaultIcon));
             var text = Ui.Box("os-col", "os-grow");
             text.Add(Ui.Raw(Translations.TP(t.PackageId, t.Name), "os-list-item-title"));
+            // TRANSLATORS: A text in the tutorials page (element os-tiny). {0} is the min; {1} is the count
             text.Add(Ui.Raw(Translations.T("Ended at step {0} of {1}", Math.Min(run.StepIndex + 1, t.Steps.Count), t.Steps.Count), "os-tiny", "os-faint"));
             item.Add(text);
+            // TRANSLATORS: A button label in the tutorials page (element os-primary). Short text: keep the translation short too
             Button resume = Ui.Button("Resume", () =>
             {
                 TutorialSession.Resume();
@@ -130,12 +134,16 @@ namespace OpenSquare.UI
             switch (progress.State)
             {
                 case TutorialState.Finished:
+                    // TRANSLATORS: A text in the tutorials page. Short text: keep the translation short too
                     return Translations.T("Finished");
                 case TutorialState.Started:
+                    // TRANSLATORS: A text in the tutorials page. {0} is the min; {1} is the steps
                     return Translations.T("Reached step {0} of {1}", Math.Min(progress.Step + 1, steps), steps);
                 case TutorialState.Abandoned:
+                    // TRANSLATORS: A text in the tutorials page. {0} is the min; {1} is the steps
                     return Translations.T("Ended at step {0} of {1}", Math.Min(progress.Step + 1, steps), steps);
                 default:
+                    // TRANSLATORS: A text in the tutorials page. {0} is the count
                     return Translations.N(steps, "Not started: {0} step", "Not started: {0} steps");
             }
         }
@@ -148,6 +156,7 @@ namespace OpenSquare.UI
             var title = Ui.Box("os-row").With(Ui.Raw(Translations.TP(t.PackageId, t.Name), "os-list-item-title"));
             if (progress.State == TutorialState.Finished)
             {
+                // TRANSLATORS: A label in the tutorials page (element os-badge). Short text: keep the translation short too
                 title.Add(Ui.Text("finished", "os-badge", "os-badge--core"));
             }
 
@@ -160,9 +169,12 @@ namespace OpenSquare.UI
             text.Add(Ui.Raw(Status(progress, t.Steps.Count), "os-tiny", "os-faint"));
             item.Add(text);
             Button button = inCity
+                // TRANSLATORS: A button label in the tutorials page (element os-primary). Short text: keep the translation short too
                 ? Ui.Button("Start here", () => start(t), "os-primary")
                 : progress.State == TutorialState.NotStarted
+                    // TRANSLATORS: A button label in the tutorials page (element os-primary). Short text: keep the translation short too
                     ? Ui.Button("Start", () => start(t), "os-primary")
+                    // TRANSLATORS: A button label in the tutorials page (element os-primary). Short text: keep the translation short too
                     : Ui.Button("Start again", () => start(t), "os-primary");
             button.name = "tutorials.start." + t.Id; // for scripted runs (-osuiscript)
             string refusal = inCity ? TutorialSession.Refusal(t) : null;

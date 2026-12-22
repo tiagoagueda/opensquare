@@ -248,10 +248,12 @@ namespace OpenSquare.Simulation.Multiplayer
             List<string> shown = f.ShownDiffering(out int more);
             if (shown.Count == 0)
             {
+                // TRANSLATORS: A text in the multiplayer desync. {0} is the count
                 return more == 0 ? Translations.T("none of the sections hashed this turn") : Translations.N(more, "{0} section not known here", "{0} sections not known here");
             }
 
             string named = string.Join(", ", shown);
+            // TRANSLATORS: A text in the multiplayer desync. {0} is the named; {1} is the more
             return more == 0 ? named : Translations.T("{0} and {1} more", named, more);
         }
 
@@ -260,7 +262,9 @@ namespace OpenSquare.Simulation.Multiplayer
             string diverged = string.Join(", ", f.NewlyDiverged.Select(report.Label));
             string reference = string.Join(", ", f.Verdict.ReferencePlayers.Select(report.Label));
             NotificationFeed.Post(calendarMs, NotificationArea.General, Importance.Critical,
+                // TRANSLATORS: A text in the multiplayer desync. {0} is the turn
                 Translations.T("The game went out of sync at turn {0}", f.Turn),
+                // TRANSLATORS: "{0} no longer matched {1}. Dif": A text in the multiplayer desync. {0} is the diverged; {1} is the reference; {2} is the sections; {3} is the path | "not written": A text in the multiplayer desync. Short text: keep the translation short too
                 Translations.T("{0} no longer matched {1}. Differing: {2}. Report: {3}", diverged, reference, Sections(f), path ?? Translations.T("not written")));
 
             long minutes = s_Strikes.WindowMs / 60000;
@@ -272,7 +276,9 @@ namespace OpenSquare.Simulation.Multiplayer
                 }
 
                 NotificationFeed.Post(calendarMs, NotificationArea.General, Importance.Critical,
+                    // TRANSLATORS: A label in the multiplayer desync. {0} is the label
                     Translations.T("{0} keeps going out of sync", report.Label(p)),
+                    // TRANSLATORS: A label in the multiplayer desync. {0} is the strike counts; {1} is the minutes
                     Translations.T("{0} times in {1} minutes: the simulation is not deterministic on that machine.", f.StrikeCounts[p], minutes));
             }
         }
@@ -294,6 +300,7 @@ namespace OpenSquare.Simulation.Multiplayer
             if (f.Broken.Contains(f.LocalPlayer))
             {
                 long minutes = s_Strikes.WindowMs / 60000;
+                // TRANSLATORS: A text in the multiplayer desync. {0} is the local player; {1} is the minutes
                 string text = Translations.T("This machine went out of sync {0} times in {1} minutes: the simulation is not deterministic on it, so it leaves the game. The others play on; you can join again.", f.StrikeCounts[f.LocalPlayer], minutes);
                 NotificationFeed.Post(calendarMs, NotificationArea.General, Importance.Critical, Translations.T("Determinism is broken on this machine"), text);
                 Debug.LogError(text);
@@ -304,6 +311,7 @@ namespace OpenSquare.Simulation.Multiplayer
             bool reloading = false;
             try
             {
+                // TRANSLATORS: A text in the multiplayer desync. {0} is the turn
                 reloading = Resync != null && Resync(Translations.T("out of sync at turn {0}", f.Turn), f.Verdict.ReferencePlayers);
             }
             catch (Exception e)
@@ -314,6 +322,7 @@ namespace OpenSquare.Simulation.Multiplayer
             NotificationFeed.Post(calendarMs, NotificationArea.General, Importance.Critical,
                 Translations.T("This machine went out of sync"),
                 reloading
+                    // TRANSLATORS: A label in the multiplayer desync. {0} is the label
                     ? Translations.T("It reloads the game from {0} and catches up.", report.Label(f.Coordinator))
                     : Translations.T("It cannot reload by itself: leave the game and join it again."));
         }

@@ -89,24 +89,32 @@ namespace OpenSquare.Core.Utilities
             Family(WindArrayCables, Translations.Mark("Wind farm array cable, 30 kV"), UtilityKind.Power),
             Family(WindSubstations, Translations.Mark("Wind farm substation, 30/60 kV"), UtilityKind.Power),
             Family(WindSubstationsMv, Translations.Mark("Wind farm substation, 30/15 kV"), UtilityKind.Power),
+            // TRANSLATORS: A name or label in the utility families. Short text: keep the translation short too
             Family(Mains, Translations.Mark("Water main"), UtilityKind.Water),
+            // TRANSLATORS: A name or label in the utility families. Short text: keep the translation short too
             Family(WaterSources, Translations.Mark("Water source"), UtilityKind.Water),
             Family(WaterTreatment, Translations.Mark("Water treatment works"), UtilityKind.Water),
             Family(WaterStorage, Translations.Mark("Reservoir or water tower"), UtilityKind.Water),
             Family(Pumps, Translations.Mark("Pumping station"), UtilityKind.Water),
+            // TRANSLATORS: A name or label in the utility families. Short text: keep the translation short too
             Family(Sewers, Translations.Mark("Sewer"), UtilityKind.Sewage),
             Family(SewageTreatment, Translations.Mark("Treatment works or interceptor connection"), UtilityKind.Sewage),
             Family(LiftStations, Translations.Mark("Sewage lift station"), UtilityKind.Sewage),
             Family(RisingMains, Translations.Mark("Rising main from a lift station"), UtilityKind.Sewage),
+            // TRANSLATORS: A name or label in the utility families. Short text: keep the translation short too
             Family(StormDrains, Translations.Mark("Storm drain"), UtilityKind.Storm),
             Family(StormOutlets, Translations.Mark("Outfall, retention basin or storm pump"), UtilityKind.Storm),
+            // TRANSLATORS: A name or label in the utility families. Short text: keep the translation short too
             Family(GasMains, Translations.Mark("Gas main"), UtilityKind.Gas),
             Family(GasConnections, Translations.Mark("Gas city gate station"), UtilityKind.Gas),
             Family(GasRegulators, Translations.Mark("Pressure regulating station, from the pipeline to the mains"), UtilityKind.Gas),
             Family(GasWells, Translations.Mark("Natural gas well"), UtilityKind.Gas),
             Family(GasLngTerminals, Translations.Mark("LNG regasification terminal, by an LNG jetty"), UtilityKind.Gas),
+            // TRANSLATORS: A name or label in the utility families. Short text: keep the translation short too
             Family(FibreCables, Translations.Mark("Fibre cable"), UtilityKind.Fibre),
+            // TRANSLATORS: A name or label in the utility families. Short text: keep the translation short too
             Family(FibreExchanges, Translations.Mark("Fibre exchange"), UtilityKind.Fibre),
+            // TRANSLATORS: A name or label in the utility families. Short text: keep the translation short too
             Family(CopperCables, Translations.Mark("Telephone line"), UtilityKind.Copper),
             Family(CopperExchanges, Translations.Mark("Telephone exchange"), UtilityKind.Copper),
             Family(CoaxCables, Translations.Mark("Cable television cable"), UtilityKind.Coax),

@@ -48,6 +48,7 @@ namespace OpenSquare.UI
             if (what == "remove" && args.Length == 2 && int.TryParse(args[1], NumberStyles.Integer, Inv, out int gone))
             {
                 CommandQueue.Enqueue(new RemoveIrrigationCommand(gone));
+                // TRANSLATORS: Console output in the irrigation console. {0} is the to string
                 return Translations.T("Removing irrigation scheme {0}.", gone.ToString(Inv));
             }
 
@@ -88,6 +89,7 @@ namespace OpenSquare.UI
                 IrrigationScheme planned = IrrigationSession.Plan(source, damId, points.ToArray(), reach, out string reason);
                 if (reason != null) return Translations.T(reason);
                 CommandQueue.Enqueue(new BuildIrrigationCommand(source, damId, points.ToArray(), reach));
+                // TRANSLATORS: Console output in the irrigation console. {0} is a length; {1} is an amount of money
                 return Translations.T("Building an irrigation canal of {0} for {1}.", Core.Setup.DisplayUnits.Length(planned.LengthM),
                     Core.Economy.MunicipalBudget.Money(planned.CostCents));
             }
@@ -95,6 +97,7 @@ namespace OpenSquare.UI
             if (args.Length == 1 && int.TryParse(args[0], NumberStyles.Integer, Inv, out int id))
             {
                 IrrigationScheme s = works.Get(id);
+                // TRANSLATORS: Console output in the irrigation console. {0} is the to string
                 return s == null ? Translations.T("No irrigation scheme {0}.", id.ToString(Inv)) : IrrigationSession.Describe(s);
             }
 

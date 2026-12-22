@@ -42,6 +42,7 @@ namespace OpenSquare.UI
         Label m_PlayerRole;
         Label m_CheatsBadge;
         Cheats m_CheatsShown;
+        bool m_ToolsShown;
         Label m_Date;
         Label m_Time;
         int m_TimeOffset = int.MinValue;
@@ -347,8 +348,11 @@ namespace OpenSquare.UI
             m_Search?.Close();
             m_Search = new ToolSearchBox(OpenDockTab, new[]
             {
+                // TRANSLATORS: A text in the hud, beside the residents icon. Short text: keep the translation short too
                 new ToolSearchBox.Window("people", "Residents", IconKind.Residents, () => m_People.SetOpen(true)),
+                // TRANSLATORS: A text in the hud, beside the residents icon. Short text: keep the translation short too
                 new ToolSearchBox.Window("notifications", "Notifications", IconKind.Bell, () => m_Timeline.SetOpen(true)),
+                // TRANSLATORS: A text in the hud, beside the residents icon. Short text: keep the translation short too
                 new ToolSearchBox.Window("pause", "Pause menu", IconKind.Menu, () => SetPauseMenu(true)),
             });
             hud.Add(m_Search.Root);
@@ -378,13 +382,20 @@ namespace OpenSquare.UI
         {
             if (m_CheatsBadge == null) return;
             Cheats cheats = GameSetup.Current.Cheats; // a loaded save brings its own
-            if (cheats != m_CheatsShown)
+            bool tools = GameSetup.Current.UsedConsoleTools; // a console tool was used (issue #894)
+            if (cheats != m_CheatsShown || tools != m_ToolsShown)
             {
                 m_CheatsShown = cheats;
-                m_CheatsBadge.tooltip = Translations.T("This game's cheats: {0}", GameFlow.CheatList(cheats));
+                m_ToolsShown = tools;
+                string list = GameFlow.CheatList(cheats);
+                // TRANSLATORS: A tooltip in the hud. {0} is the cheat list
+                m_CheatsBadge.tooltip = !tools ? Translations.T("This game's cheats: {0}", list)
+                    : cheats == Cheats.None ? Translations.T("A console tool changed this game: achievements do not count.")
+                    // TRANSLATORS: A tooltip in the hud. {0} is the cheat list
+                    : Translations.T("This game's cheats: {0}, and a console tool changed it: achievements do not count.", list);
             }
 
-            m_CheatsBadge.SetShown(cheats != Cheats.None);
+            m_CheatsBadge.SetShown(cheats != Cheats.None || tools);
         }
     }
 }

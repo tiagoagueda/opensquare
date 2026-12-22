@@ -229,6 +229,7 @@ namespace OpenSquare.Core.Assets
             string path = Path.Combine(folder, ModPaths.Normalise(thumbnail).Replace('/', Path.DirectorySeparatorChar));
             if (!File.Exists(path))
             {
+                // TRANSLATORS: A text in the asset package folder. {0} is the thumbnail
                 results.Add(new CheckResult(CheckSeverity.Error, "thumbnail", Translations.T("The thumbnail {0} is missing.", thumbnail)));
                 return results;
             }

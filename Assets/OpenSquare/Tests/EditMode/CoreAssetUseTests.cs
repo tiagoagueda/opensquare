@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
+using OpenSquare.Core.Rail;
 
 namespace OpenSquare.Tests
 {
@@ -14,7 +15,8 @@ namespace OpenSquare.Tests
     /// as used when it grows in zones, is a seasonal look of another, is a
     /// vehicle (fleets choose them by their [vehicle] tables), is a landmark (the
     /// landmarks menu), is a port facility (the props menu, AssetCatalog.Props), is a utility model found by its utility's id
-    /// (core.europe-utilities, <c>UtilityView.ModelOf</c>), or when the game's
+    /// (core.europe-utilities, <c>UtilityView.ModelOf</c>), is a catenary family's mast that the overhead
+    /// wire presenter composes from the family and the part (<c>CatenaryFamilies.ModelId</c>, #967), or when the game's
     /// code (tests left out), a package's content (.toml, .lua, .json) or
     /// another asset names it by its full or short id in quotes. What is left
     /// must be on <see cref="MenuOnly"/> (props meant for the props menu);
@@ -44,7 +46,10 @@ namespace OpenSquare.Tests
                 "speed-limit-mph-65", "speed-limit-mph-70", "speed-limit-mph-75", "speed-limit-mph-80", "zone-20", "zone-30", "zone-40", "zone-50",
                 "turn-left-ahead", "turn-right-ahead", "warning-bend-right", "warning-danger",
                 "warning-pedestrian-crossing", "warning-roundabout", "warning-roundabout-lh", "warning-traffic-signals",
-            },
+            }
+            // Rail speed boards (#1002): found by their style's prefix and the speed, as the road limit signs are.
+            .Concat(Enumerable.Range(1, 20).Select(i => "rail-speed-" + i * 10))
+            .Concat(Enumerable.Range(1, 25).Select(i => "rail-speed-mph-" + i * 5)).ToArray(),
             ["core.europe-starter"] = new[]
             {
                 "advertising-column", "bollard", "cycle-stands", "pillar-box", "recycling-bins", "tree-cypress", "tree-spruce", "tree-stone-pine",
@@ -67,10 +72,25 @@ namespace OpenSquare.Tests
         /// utility facilities, port facilities, a landmark, footbridges and
         /// signal boxes. Keep it empty.
         /// </summary>
-        static readonly Dictionary<string, string[]> NotPlacedYet = new Dictionary<string, string[]>();
+        static readonly Dictionary<string, string[]> NotPlacedYet = new Dictionary<string, string[]>
+        {
+            // The airport parts of #1425, until the airport code that draws them names them (#1415 parts, #1416 piers and cargo,
+            // #1418 navigation aids and tower tiers, #1420 fuel, #1421 cargo, #1417 stand props): take each off as it is placed
+            // (PlacedAssetsLeaveTheNotPlacedList says which).
+            ["core.europe-airports"] = new[]
+            {
+                "cargo-shed",
+            },
+        };
 
         /// <summary>Packages whose models the code finds by their utility's id rather than by naming them.</summary>
         static readonly string[] FoundById = { "core.europe-utilities" };
+
+        /// <summary>The catenary families' masts (#967), whose ids the overhead wire presenter composes (<see cref="CatenaryFamilies.ModelId"/>).</summary>
+        static readonly HashSet<string> CatenaryFamilyParts = new HashSet<string>(
+            from CatenaryFamily f in Enum.GetValues(typeof(CatenaryFamily))
+            from CatenaryPart p in Enum.GetValues(typeof(CatenaryPart))
+            select CatenaryFamilies.ModelId(f, p));
 
         static string s_Root;
 
@@ -155,7 +175,8 @@ namespace OpenSquare.Tests
             || Regex.IsMatch(a.Toml, "^\\[port\\]", RegexOptions.Multiline)
             // So is a building that says so (#618).
             || Regex.IsMatch(a.Toml, "^props_menu\\s*=\\s*true", RegexOptions.Multiline)
-            || FoundById.Contains(a.Package);
+            || FoundById.Contains(a.Package)
+            || CatenaryFamilyParts.Contains(a.FullId);
 
         static bool Named(Shipped a, string text) => text.Contains("\"" + a.FullId + "\"") || text.Contains("\"" + a.Id + "\"");
 
@@ -163,6 +184,7 @@ namespace OpenSquare.Tests
 
         [Test]
         [Timeout(TestTimeouts.Slow)]
+        [Category(TestCategories.Slow)]
         public void EveryCoreAssetIsUsedOrListed()
         {
             string root = Root();

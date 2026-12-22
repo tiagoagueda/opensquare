@@ -68,6 +68,7 @@ namespace OpenSquare.UI
             // The plugins' tools (and panels, PluginPanelsHud) fold into one "Plugins" button with a submenu.
             if (inDefaultGroup > 0 && HudRegistry.MenuOf(PluginToolRules.DefaultGroup) == null)
             {
+                // TRANSLATORS: A text in the plugin tools hud, beside the package icon. Short text: keep the translation short too
                 HudRegistry.Register(new HudMenu { Group = PluginToolRules.DefaultGroup, Name = "Plugins", Icon = IconKind.Package });
             }
         }
@@ -128,6 +129,7 @@ namespace OpenSquare.UI
 
         static string Hint(PluginTool t)
         {
+            // TRANSLATORS: A text in the plugin tools hud. {0} is the tp; {1} is the error
             if (s_Errors.TryGetValue(t.HudId, out string error)) return Translations.T("{0} failed: {1}", Translations.TP(t.Plugin.PackageId, t.Name), error);
             string hover = s_Tool?.HoverText;
             if (!string.IsNullOrEmpty(hover)) return hover;
@@ -178,6 +180,7 @@ namespace OpenSquare.UI
             UnityEngine.Debug.LogError(e.Message);
             ModRuntimeErrors.Record(t.Plugin.PackageId, "plugins", e.Message); // shown next to its package on the Content page (#406)
             NotificationFeed.Post(clock.CalendarMs, NotificationArea.General, Importance.Warning,
+                // TRANSLATORS: A text in the plugin tools hud. {0} is the tp
                 Translations.T("Plugin tool {0} failed", Translations.TP(t.Plugin.PackageId, t.Name)), e.Message, source: "plugins");
         }
 

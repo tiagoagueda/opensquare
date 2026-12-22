@@ -40,6 +40,7 @@ namespace OpenSquare.UI
             var bar = Ui.Box("os-lane-day");
             Spans(bar, drawnWay, "os-lane-day-drawn");
             Spans(bar, otherWay, "os-lane-day-other");
+            // TRANSLATORS: A tooltip in the lane hours control. {0} is the text; {1} is the text
             bar.tooltip = Translations.T("The day, midnight to midnight: the way it is drawn {0}, the other way {1}", Text(drawnWay), Text(otherWay));
             return bar;
         }
@@ -91,6 +92,7 @@ namespace OpenSquare.UI
             row.Add(lead);
             row.Add(new Icon("timer").Classes("os-lead"));
             int down = seconds - LaneControlRules.GreenStep, up = seconds + LaneControlRules.GreenStep;
+            // TRANSLATORS: A text in the lane hours control. {0} is the to string
             row.Add(Stepper(Translations.T("{0} s", seconds.ToString("0")),
                 down >= LaneControlRules.MinGreenSeconds ? () => changed(down) : (Action)null,
                 up <= LaneControlRules.MaxGreenSeconds ? () => changed(up) : (Action)null));

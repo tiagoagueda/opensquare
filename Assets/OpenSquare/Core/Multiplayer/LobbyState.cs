@@ -472,6 +472,7 @@ namespace OpenSquare.Core.Multiplayer
                 if (numbered != null && !NameTaken(numbered, player)) return numbered;
             }
 
+            // TRANSLATORS: A text in the lobby state. {0} is the player
             string plain = CleanName(ChatText.Clean(Translations.T("Player {0}", player + 1), MaxNameChars)) ?? "P" + number;
             string fallback = plain;
             for (int k = 2; NameTaken(fallback, player) && k < 100; k++)

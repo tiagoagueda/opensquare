@@ -71,6 +71,19 @@ namespace OpenSquare.Core.Assets
         Steel,
         /// <summary>Rubber tyres on rolling tracks, with steel safety wheels for the rails at points and if a tyre fails.</summary>
         RubberTyred,
+        /// <summary>
+        /// Rubber tyres on the road, steered by a single central guide rail that pairs of steel guide
+        /// wheels clamp (#1261, Translohr type): a guided tram that runs only on tram track with a
+        /// central rail (Rail.CentralRail), which nothing on steel wheels uses. Key "central_rail".
+        /// </summary>
+        CentralRail,
+        /// <summary>
+        /// A maglev that floats in a U-shaped trough guideway (#1178), its levitation and guidance
+        /// coils in the trough's side walls, as Japan's superconducting maglev: it runs only on
+        /// maglev track laid as a trough, and a maglev that wraps round a T-shaped beam (the
+        /// Transrapid type, the default) never in one. Key "trough".
+        /// </summary>
+        Trough,
     }
 
     /// <summary>How a vehicle loses value with age.</summary>
@@ -120,8 +133,8 @@ namespace OpenSquare.Core.Assets
         public double LoadingMinutes;
         /// <summary>Most vehicles of this kind run together as one (rail cars in a train, 1 elsewhere).</summary>
         public int MaxUnits = 1;
-        /// <summary>Rail only: the track gauge it runs on, millimetres (1435 standard, 1668 Iberian, 1000 metre gauge). 0 for road, water and air.</summary>
-        public int GaugeMm;
+        /// <summary>Rail only: the track gauge it runs on, millimetres (1435 standard, 1668 Iberian, 1000 metre gauge), 0 for a guided tram's central rail (<see cref="RunningGear.CentralRail"/>). <see cref="Rail.TrackGauges.Unset"/> for road, water and air.</summary>
+        public int GaugeMm = Rail.TrackGauges.Unset;
         /// <summary>Rail only: driving cabs, 1 (single-ended: turns on a loop) or 2 (double-ended: changes ends at a crossover); 0 when the file does not say, taken as 2.</summary>
         public int Cabs;
         /// <summary>Rail only: the other gauge of a variable-gauge train (it changes at a gauge changer), millimetres; 0 for one gauge.</summary>
@@ -184,6 +197,12 @@ namespace OpenSquare.Core.Assets
         /// </summary>
         public bool Articulated;
         /// <summary>
+        /// The body's sections, table <c>[vehicle_sections]</c> (#1330): a multi-section
+        /// tram, a bendy bus or a lorry and its trailer that is one model, bent at its
+        /// joints when drawn. Null for a vehicle in one piece.
+        /// </summary>
+        public VehicleSections Sections;
+        /// <summary>
         /// Rail only: a rack-only locomotive (issue #427), driven by its cogwheels
         /// alone with no adhesion drive, so its train keeps to rack track (the
         /// Brienz Rothorn's, the Schafberg's).
@@ -206,8 +225,21 @@ namespace OpenSquare.Core.Assets
         /// Rail only: what it runs on, key <c>running_gear</c> (issue #1189):
         /// "steel" (the default) or "rubber_tyred". A rubber-tyred train runs
         /// only on track equipped for rubber tyres (TrainRoutes.CanRun).
+        /// "central_rail" (#1261): a guided tram on rubber tyres that runs only on
+        /// tram track with a central guide rail (Traction.TramTrackFits).
+        /// "trough" (#1178): a maglev for a trough guideway, which keeps to maglev track laid so.
         /// </summary>
         public RunningGear RunningGear;
+
+        /// <summary>
+        /// Rail only: a tram-train, key <c>tram_train</c> (#1263): a tram that also runs
+        /// on main-line railway, from the street track onto commuter and main-line track
+        /// of its gauge and back (Karlsruhe, Kassel, Mulhouse, the Cádiz Bay). Under a
+        /// main line's wire it needs that line's power system among its
+        /// <see cref="PowerSystems"/> (or a source of its own); plain trams keep to
+        /// street and light-rail track (Transit.TramTrains).
+        /// </summary>
+        public bool TramTrain;
 
         /// <summary>
         /// Rail only: the road vehicles a car-shuttle wagon carries (#1197), key
@@ -261,6 +293,11 @@ namespace OpenSquare.Core.Assets
         public double TurningRadiusMetres;
         /// <summary>Steepest gradient it can start on at full load, percent. 0 if not applicable (hauled, ships, aircraft).</summary>
         public double MaxGradientPercent;
+        /// <summary>
+        /// Rail vehicles: the tightest curve it takes, metres, track centre (#1258, <c>min_curve_radius_m</c>):
+        /// a tram line through a corner tighter than this is refused. 0 when the file does not say (no check).
+        /// </summary>
+        public double MinCurveRadiusMetres;
 
         // ---- [vehicle_energy] ----
 
@@ -469,7 +506,7 @@ namespace OpenSquare.Core.Assets
             s.Doors = passengers == 0 ? 0 : standees ? 3 : 1;
             s.BoardingSeconds = passengers == 0 ? 0 : standees ? 2.0 : 5.0;
             s.StepFree = standees;
-            s.GaugeMm = mode == VehicleMode.Rail ? StandardGaugeMm : 0;
+            s.GaugeMm = mode == VehicleMode.Rail ? StandardGaugeMm : Rail.TrackGauges.Unset;
             s.CargoKind = cargoTonnes > 0 ? "general" : string.Empty;
             s.LoadingMinutes = cargoTonnes > 0 ? 30 : 0;
             s.PowerKw = s.Primary == EnergySource.None ? 0 : 100;
@@ -575,10 +612,16 @@ namespace OpenSquare.Core.Assets
                 s.PushPull = pushPull as bool? ?? throw new ModException($"{id}: \"push_pull\" must be true or false");
             }
 
+            if (vehicle.TryGetValue("tram_train", out object tramTrain))
+            {
+                s.TramTrain = tramTrain as bool? ?? throw new ModException($"{id}: \"tram_train\" must be true or false");
+            }
+
             string runningGear = str(vehicle, "running_gear");
             if (runningGear != null)
             {
                 s.RunningGear = ParseEnum<RunningGear>(id, "running_gear", runningGear);
+                if (s.RunningGear == RunningGear.CentralRail) s.GaugeMm = Rail.CentralRail.GaugeMm;   // whatever its file says: it has none (#1307)
             }
 
             string lineKind = str(vehicle, "line_kind");
@@ -633,6 +676,7 @@ namespace OpenSquare.Core.Assets
             s.Axles = (int)num(id, performance, "axles", s.Axles);
             s.TurningRadiusMetres = num(id, performance, "turning_radius_m", s.TurningRadiusMetres);
             s.MaxGradientPercent = num(id, performance, "max_gradient_pct", s.MaxGradientPercent);
+            s.MinCurveRadiusMetres = num(id, performance, "min_curve_radius_m", s.MinCurveRadiusMetres); // #1258
 
             string primary = str(energy, "primary");
             if (primary != null)
@@ -695,7 +739,8 @@ namespace OpenSquare.Core.Assets
             w.Set("step_free", StepFree);
             w.Set("loading_min", LoadingMinutes);
             w.Set("max_units", MaxUnits);
-            if (GaugeMm > 0) w.Set("gauge_mm", GaugeMm);
+            if (RunningGear == RunningGear.CentralRail) w.Set("gauge_mm", Rail.CentralRail.GaugeMm);   // no gauge: 0 (#1307)
+            else if (GaugeMm > 0) w.Set("gauge_mm", GaugeMm);
             if (Cabs > 0) w.Set("cabs", Cabs);
             if (SecondGaugeMm > 0) w.Set("second_gauge_mm", SecondGaugeMm);
             if (PowerSystems.Length > 0) w.Set("power_systems", PowerSystems.Select(p => p.ToString()).ToArray());
@@ -712,6 +757,7 @@ namespace OpenSquare.Core.Assets
             if (PushPull) w.Set("push_pull", true);
             if (Articulated) w.Set("articulated", true);
             if (RunningGear != RunningGear.Steel) w.Set("running_gear", RunningGearName(RunningGear));
+            if (TramTrain) w.Set("tram_train", true);
             if (CarriesVehicles.Length > 0) w.Set("carries_vehicles", CarriesVehicles);
 
             w.Table("vehicle_performance");
@@ -724,6 +770,7 @@ namespace OpenSquare.Core.Assets
             w.Set("axles", Axles);
             w.Set("turning_radius_m", TurningRadiusMetres);
             w.Set("max_gradient_pct", MaxGradientPercent);
+            if (MinCurveRadiusMetres > 0) w.Set("min_curve_radius_m", MinCurveRadiusMetres); // #1258
 
             w.Table("vehicle_energy");
             w.Set("primary", SourceName(Primary));
@@ -757,6 +804,7 @@ namespace OpenSquare.Core.Assets
             w.Set("mdbf_km", MdbfKm);
             w.Set("wear_pct_per_year", WearPercentPerYear);
             w.Set("wear_pct_per_100k_km", WearPercentPer100kKm);
+            Sections?.Write(w);
         }
     }
 }

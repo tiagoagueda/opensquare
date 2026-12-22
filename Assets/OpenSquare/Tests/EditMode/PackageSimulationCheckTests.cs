@@ -92,6 +92,7 @@ namespace OpenSquare.Tests
                 new Dictionary<string, string> { ["plugins/p.lua"] = lua });
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void ASoundPackageRunsCleanAndNothingIsLeftLoaded()
         {
             ModPackage p = Plugin("a.sound", "return { on_new_day = function(date) game.log('day ' .. date.day) end }");
@@ -106,6 +107,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void AHookThatFailsAtMidnightFailsTheCheck()
         {
             // Declared fine, loads fine (ModVerification passes it): it only breaks when a day starts.
@@ -118,6 +120,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void HooksThatFailAtANewMonthOrYearFailTheCheck()
         {
             // The run crosses a new year (#592), so the month and year hooks are reached too.
@@ -130,6 +133,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void APluginThatFailsToLoadFailsTheCheck()
         {
             ModPackage p = Plugin("a.loadfail", "return { on_load = function() error('cannot start') end }");
@@ -145,6 +149,7 @@ namespace OpenSquare.Tests
         static Assembly LoadThisAssembly(byte[] bytes) => typeof(CheckedTrustedPlugin).Assembly;
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void ACSharpPluginRunsWhenAskedAndItsFailuresCount()
         {
             Assume.That(TrustedPlugins.Supported, "this build (IL2CPP) cannot load C# plugins");
@@ -163,6 +168,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void ACSharpPluginThatFailsToStartFailsTheCheck()
         {
             Assume.That(TrustedPlugins.Supported, "this build (IL2CPP) cannot load C# plugins");
@@ -176,6 +182,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        [Category(TestCategories.Slow)]
         public void UnsignedCSharpIsNotRunUnasked()
         {
             CheckedTrustedPlugin.Armed = true;

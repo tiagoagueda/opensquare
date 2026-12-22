@@ -88,7 +88,9 @@ namespace OpenSquare.Presentation.Tools
             if (SpeedZoneTrack) return TrackRestrictionHint(); // RoadTool.TrackRestriction.cs
             string what = SpeedZoneUsual
                 ? Translations.T("Hold the left button to put streets back at their usual speed limit. [ and ] change the brush.")
+                // TRANSLATORS: A text in the road tool. {0} is a speed
                 : Translations.T("Hold the left button to sign streets at {0}. [ and ] change the brush.", DisplayUnits.Speed(SpeedZoneLimit * 3.6f));
+            // TRANSLATORS: A text in the road tool. {0} is the count
             what += "\n" + Translations.T("{0} streets under the brush change.", m_SpeedZoneRoads.Count);
             if (m_SpeedZoneKept > 0) what += " " + Translations.T("The state's roads, motorways, footways and tracks keep their own speed limits.");
             return what;

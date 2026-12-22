@@ -1,0 +1,222 @@
+using System;
+using System.Collections.Generic;
+
+namespace OpenSquare.Core.Terrain
+{
+    /// <summary>One wild plant drawn on the land (issue #956): where it stands, how it is turned and sized, and what it is.</summary>
+    public struct WildPlant
+    {
+        public float X, Z;
+
+        /// <summary>Degrees clockwise from north.</summary>
+        public float Yaw;
+
+        /// <summary>Its size against the model's, about 0.3 (a young tree) to 1.2.</summary>
+        public float Scale;
+
+        public WildRole Role;
+
+        /// <summary>A number to pick the model from its role's list with, the same every time.</summary>
+        public byte Pick;
+
+        /// <summary>Drawn far off too (one tree in three and every lone tree), not only near.</summary>
+        public bool Far;
+    }
+
+    /// <summary>
+    /// Where the wild trees, shrubs, reeds and rocks of the land cover stand (issue #956): a few for each
+    /// <see cref="Cell"/>-metre square of cover, placed from the seed so the same square always gets the same plants.
+    /// Woods are thick (four to six trees a square, sized by how grown their stand is; none where it was felled),
+    /// heath has shrubs and a lone tree here and there, a marsh reeds, bare rock boulders, open land now and then a
+    /// lone tree. Deterministic integer hashes; Unity-free, tested in .NET (<c>WoodsLayoutTests</c>).
+    /// </summary>
+    public static class WoodsLayout
+    {
+        /// <summary>The side of the squares plants are laid out in, metres.</summary>
+        public const float Cell = 16f;
+
+        /// <summary>Under this share of its full growth a stand draws no trees: felled or burnt, regrowing as scrub.</summary>
+        public const float BareGrowth = 0.04f;
+
+        /// <summary>How far the wild trees are drawn for each graphics detail step (near, medium, far, very far), metres: about 2 km, less at lower detail.</summary>
+        public static readonly float[] FarDistances = { 1000f, 2000f, 2500f, 3000f };
+
+        /// <summary>Of <see cref="FarDistance"/>, how far everything is drawn (shrubs, reeds, rocks and the trees not drawn far off).</summary>
+        public const float NearShare = 0.35f;
+
+        /// <summary>How far the trees are drawn for a graphics detail step (clamped to the steps).</summary>
+        public static float FarDistance(int detail) => FarDistances[Math.Max(0, Math.Min(FarDistances.Length - 1, detail))];
+
+        /// <summary>
+        /// Adds the plants of one square (its corner at <paramref name="x0"/>, <paramref name="z0"/>, on the
+        /// <see cref="Cell"/> grid) to <paramref name="into"/>. <paramref name="growth"/> is how grown its stand is, 0
+        /// to 1, or below 0 when it has none (taken as grown); <paramref name="broadleaf"/> whether the stand is
+        /// broadleaf. Returns how many were added.
+        /// </summary>
+        public static int Fill(float x0, float z0, LandCoverKind cover, uint seed, float growth, bool broadleaf, List<WildPlant> into)
+        {
+            int ci = (int)Math.Floor(x0 / Cell), cj = (int)Math.Floor(z0 / Cell);
+            uint h = Hash(ci, cj, seed, 0);
+            bool grown = growth < 0f;
+            float g = grown ? 1f : Math.Min(1f, growth);
+            int start = into.Count;
+            switch (cover)
+            {
+                case LandCoverKind.Woods:
+                    if (g < BareGrowth)
+                    {
+                        Add(into, ci, cj, seed, 1, WildRole.Shrub, 0.7f, false);
+                        break;
+                    }
+
+                    int trees = 4 + (int)(h % 3u);
+                    float size = 0.3f + 0.7f * (float)Math.Sqrt(g);
+                    for (int k = 0; k < trees; k++)
+                    {
+                        uint t = Hash(ci, cj, seed, 10 + k);
+                        // A few trees of the other kind in every stand.
+                        bool broad = (t % 100u < 14u) ? !broadleaf : broadleaf;
+                        Add(into, ci, cj, seed, 10 + k, broad ? WildRole.Broadleaf : WildRole.Conifer, size, t % 3u == 0u);
+                    }
+
+                    break;
+                case LandCoverKind.Heath:
+                    for (int k = 0; k < 3; k++) Add(into, ci, cj, seed, 20 + k, WildRole.Shrub, 1f, false);
+                    if (h % 100u < 10u) Add(into, ci, cj, seed, 29, WildRole.Lone, 0.8f, true);
+                    break;
+                case LandCoverKind.Wetland:
+                    for (int k = 0; k < 3; k++) Add(into, ci, cj, seed, 30 + k, WildRole.Reed, 1f, false);
+                    if (h % 100u < 6u) Add(into, ci, cj, seed, 39, WildRole.Lone, 0.8f, true);
+                    break;
+                case LandCoverKind.Rock:
+                    if (h % 100u < 35u) Add(into, ci, cj, seed, 40, WildRole.Rock, 1f, false);
+                    break;
+                case LandCoverKind.Open:
+                    if (h % 1000u < 15u) Add(into, ci, cj, seed, 50, WildRole.Lone, 1f, true);
+                    break;
+            }
+
+            return into.Count - start;
+        }
+
+        static void Add(List<WildPlant> into, int ci, int cj, uint seed, int k, WildRole role, float size, bool far)
+        {
+            uint a = Hash(ci, cj, seed, 100 + k), b = Hash(ci, cj, seed, 200 + k);
+            into.Add(new WildPlant
+            {
+                X = (ci + Unit(a)) * Cell,
+                Z = (cj + Unit(a >> 11 ^ b)) * Cell,
+                Yaw = Unit(b) * 360f,
+                Scale = size * (0.85f + 0.3f * Unit(b >> 9 ^ a << 3)),
+                Role = role,
+                Pick = (byte)(a >> 24),
+                Far = far,
+            });
+        }
+
+        static float Unit(uint h) => (h & 0xFFFFu) / 65536f;
+
+        static uint Hash(int i, int j, uint seed, int k)
+        {
+            unchecked
+            {
+                uint h = seed * 0x9E3779B1u ^ (uint)i * 0x85EBCA77u ^ (uint)j * 0xC2B2AE3Du ^ (uint)k * 0x27D4EB2Fu;
+                h ^= h >> 15;
+                h *= 0x2C1B3C6Du;
+                h ^= h >> 12;
+                h *= 0x297A2D39u;
+                h ^= h >> 15;
+                return h;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The ground that roads, buildings, fields and placed things stand on (issue #956), so no wild tree is drawn
+    /// there: oriented rectangles in a bucket grid. Building only hides the drawn trees; the stands are not felled.
+    /// Unity-free, tested in .NET (<c>WoodsLayoutTests</c>).
+    /// </summary>
+    public sealed class GroundClearing
+    {
+        /// <summary>The side of the buckets, metres.</summary>
+        public const float Bucket = 64f;
+
+        struct Rect
+        {
+            public float X, Z, HalfLength, HalfWidth, DirX, DirZ;
+        }
+
+        readonly List<Rect> m_Rects = new List<Rect>();
+        readonly Dictionary<long, List<int>> m_Buckets = new Dictionary<long, List<int>>();
+
+        public int Count => m_Rects.Count;
+
+        public void Clear()
+        {
+            m_Rects.Clear();
+            m_Buckets.Clear();
+        }
+
+        /// <summary>
+        /// Clears a rectangle centred at (<paramref name="x"/>, <paramref name="z"/>), <paramref name="halfLength"/>
+        /// along the direction (<paramref name="dirX"/>, <paramref name="dirZ"/>) and <paramref name="halfWidth"/> across.
+        /// </summary>
+        public void AddRect(float x, float z, float halfLength, float halfWidth, float dirX, float dirZ)
+        {
+            float n = (float)Math.Sqrt(dirX * dirX + dirZ * dirZ);
+            if (!(n > 1e-6f))
+            {
+                dirX = 1f;
+                dirZ = 0f;
+            }
+            else
+            {
+                dirX /= n;
+                dirZ /= n;
+            }
+
+            halfLength = Math.Max(0f, halfLength);
+            halfWidth = Math.Max(0f, halfWidth);
+            int index = m_Rects.Count;
+            m_Rects.Add(new Rect { X = x, Z = z, HalfLength = halfLength, HalfWidth = halfWidth, DirX = dirX, DirZ = dirZ });
+            float ex = Math.Abs(dirX) * halfLength + Math.Abs(dirZ) * halfWidth, ez = Math.Abs(dirZ) * halfLength + Math.Abs(dirX) * halfWidth;
+            int i0 = (int)Math.Floor((x - ex) / Bucket), i1 = (int)Math.Floor((x + ex) / Bucket);
+            int j0 = (int)Math.Floor((z - ez) / Bucket), j1 = (int)Math.Floor((z + ez) / Bucket);
+            for (int j = j0; j <= j1; j++)
+            for (int i = i0; i <= i1; i++)
+            {
+                long key = Key(i, j);
+                if (!m_Buckets.TryGetValue(key, out List<int> list)) m_Buckets[key] = list = new List<int>();
+                list.Add(index);
+            }
+        }
+
+        /// <summary>Clears a strip <paramref name="halfWidth"/> either side of the segment from a to b, its ends squared off.</summary>
+        public void AddSegment(float ax, float az, float bx, float bz, float halfWidth)
+        {
+            float dx = bx - ax, dz = bz - az;
+            float length = (float)Math.Sqrt(dx * dx + dz * dz);
+            AddRect((ax + bx) * 0.5f, (az + bz) * 0.5f, length * 0.5f + halfWidth, halfWidth, dx, dz);
+        }
+
+        /// <summary>Clears a disc, as a square around it.</summary>
+        public void AddDisc(float x, float z, float radius) => AddRect(x, z, radius, radius, 1f, 0f);
+
+        /// <summary>Whether a point is on cleared ground.</summary>
+        public bool Covers(float x, float z)
+        {
+            if (!m_Buckets.TryGetValue(Key((int)Math.Floor(x / Bucket), (int)Math.Floor(z / Bucket)), out List<int> list)) return false;
+            foreach (int index in list)
+            {
+                Rect r = m_Rects[index];
+                float px = x - r.X, pz = z - r.Z;
+                float along = px * r.DirX + pz * r.DirZ, across = -px * r.DirZ + pz * r.DirX;
+                if (Math.Abs(along) <= r.HalfLength && Math.Abs(across) <= r.HalfWidth) return true;
+            }
+
+            return false;
+        }
+
+        static long Key(int i, int j) => ((long)i << 32) ^ (uint)j;
+    }
+}

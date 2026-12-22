@@ -16,10 +16,31 @@ namespace OpenSquare.Core.Setup
         public const string FreshSettingsFlag = "-osfreshsettings";
 
         /// <summary>
+        /// <c>-osmachinepreset</c> (#1013): a fresh-settings launch gets the graphics a real first launch on this
+        /// machine would choose (the preset from its graphics memory and screen), still without reading or
+        /// writing a settings file. For measuring the preset on a machine from a script.
+        /// </summary>
+        public const string MachinePresetFlag = "-osmachinepreset";
+
+        /// <summary>Whether a launch with these arguments asks for <see cref="MachinePresetFlag"/>.</summary>
+        public static bool AsksMachinePreset(string[] args) => args != null && Array.IndexOf(args, MachinePresetFlag) >= 0;
+
+        /// <summary>
         /// Names the community packages a launch switches on (#983): <c>-osmods a,b,c</c>, or
         /// <c>-osmods last</c> for those the player's last setup had on. Core packages are always on.
         /// </summary>
         public const string PackagesFlag = "-osmods";
+
+        /// <summary>
+        /// <c>-osallregions</c> (#962): a new sandbox game shows every world region's buildings and
+        /// vehicles, whatever its place, as the new-game page's every-region switch does. For checking
+        /// every region's content on one map from a script. A scenario or a real map outside sandbox
+        /// mode keeps its place's regions.
+        /// </summary>
+        public const string AllRegionsFlag = "-osallregions";
+
+        /// <summary>Whether a launch with these arguments asks for <see cref="AllRegionsFlag"/>.</summary>
+        public static bool AsksAllRegions(string[] args) => args != null && Array.IndexOf(args, AllRegionsFlag) >= 0;
 
         /// <summary>The <see cref="PackagesFlag"/> value that takes the player's last setup's packages.</summary>
         public const string LastPackages = "last";

@@ -53,6 +53,7 @@ namespace OpenSquare.UI
                     {
                         if (!float.TryParse(args[i], NumberStyles.Float, CultureInfo.InvariantCulture, out n[i - 1]))
                         {
+                            // TRANSLATORS: Console output in the funicular console commands. {0} is the args
                             return Translations.T("'{0}' is not a number.", args[i]);
                         }
                     }
@@ -91,6 +92,7 @@ namespace OpenSquare.UI
             FunicularType type = Funiculars.Type(typeId);
             if (type == null)
             {
+                // TRANSLATORS: Console output in the funicular console commands. {0} is the type id
                 return Translations.T("There is no '{0}'.", typeId);
             }
 
@@ -101,6 +103,7 @@ namespace OpenSquare.UI
             }
 
             CommandQueue.Enqueue(new PlaceFunicularCommand(type.Id, from, to, bends));
+            // TRANSLATORS: Console output in the funicular console commands. {0} is the t; {1} is the length m; {2} is the rise m; {3} is the average gradient pct; {4} is the steepest gradient pct; {5} is the capacity per hour; {6} is an amount of money
             return Translations.T("Building a {0}: {1:0} m of track climbing {2:0} m ({3:0.#} %, steepest {4:0.#} %), {5} riders an hour, for {6}.",
                 Translations.T(type.Name), p.LengthM, p.RiseM, p.AverageGradientPct, p.SteepestGradientPct,
                 Funiculars.CapacityPerHour(type, p.LengthM), MunicipalBudget.Money(Funiculars.BuildCostCents(type, p)));
@@ -129,6 +132,7 @@ namespace OpenSquare.UI
                     continue;
                 }
 
+                // TRANSLATORS: Console output in the funicular console commands. {0} is the t; {1} is the number; {2} is the bottom; {3} is the bottom; {4} is the top; {5} is the top; {6} is the length m; {7} is the rise m; {8} is the riders yesterday; {9} is an amount of money; {10} is an amount of money; {11} is the riders today
                 sb.Append(Translations.T("{0} {1} from {2:0}, {3:0} up to {4:0}, {5:0}: {6:0} m climbing {7:0} m; yesterday {8} riders, fares {9}, costs {10}; today so far {11} riders.",
                     Translations.T(type.Name), f.Number, f.Bottom.x, f.Bottom.z, f.Top.x, f.Top.z, f.LengthM, f.RiseM,
                     f.RidersYesterday, MunicipalBudget.Money(f.FaresYesterday), MunicipalBudget.Money(f.CostYesterday), f.RidersToday));

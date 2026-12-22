@@ -533,6 +533,7 @@ namespace OpenSquare.Simulation.Disasters
             if (before == 0 && after > 0)
             {
                 NotificationFeed.Post(now, NotificationArea.Environment, Importance.Warning, Translations.T("Airports shut by ash"),
+                    // TRANSLATORS: A text in the volcano session. {0} is a number
                     Translations.T("Volcanic ash in the air and on the runways: {0} airports are shut until it clears. No planes land or take off.", DisplayUnits.Count(after)));
             }
             else if (before > 0 && after == 0)
@@ -568,25 +569,32 @@ namespace OpenSquare.Simulation.Disasters
                     break;
                 case VolcanoEventKind.AlertRaised when ev.Alert == VolcanoAlert.Watch:
                     NotificationFeed.Post(ev.AtMs, NotificationArea.Environment, Importance.Critical, Translations.T("Volcano alert orange"),
+                        // TRANSLATORS: A text in the volcano session. {0} is the zone
                         Translations.T("The unrest is growing: an eruption is likely within days. Get ready to evacuate everyone within {0} of the vent.", zone), where,
                         alert: AlertKind.DisasterWarning);
                     break;
                 case VolcanoEventKind.AlertRaised:
                     NotificationFeed.Post(ev.AtMs, NotificationArea.Environment, Importance.Critical, Translations.T("Volcano alert red"),
+                        // TRANSLATORS: A text in the volcano session. {0} is the zone
                         Translations.T("An eruption is about to begin. Evacuate everyone within {0} of the vent now.", zone), where,
                         alert: AlertKind.DisasterWarning);
                     break;
                 case VolcanoEventKind.EruptionBegan:
+                    // TRANSLATORS: A text in the volcano session. Short text: keep the translation short too
                     NotificationFeed.Post(ev.AtMs, NotificationArea.Environment, Importance.Critical, Translations.T("Volcanic eruption"),
+                        // TRANSLATORS: A text in the volcano session. {0} is the vei; {1} is a height; {2} is the zone
                         Translations.T("The volcano is erupting (VEI {0}): lava is pouring out and an ash column is rising {1} high. Keep everyone out of {2} round the vent; ash will fall downwind.",
                             e.Vei, DisplayUnits.Height(VolcanoScale.ColumnKm(e.Vei) * 1000), zone), where);
                     break;
                 case VolcanoEventKind.Waning:
+                    // TRANSLATORS: A text in the volcano session. Short text: keep the translation short too
                     NotificationFeed.Post(ev.AtMs, NotificationArea.Environment, Importance.Info, Translations.T("Eruption waning"),
                         Translations.T("The eruption is slowing down: less lava and less ash."), where);
                     break;
                 case VolcanoEventKind.EruptionEnded:
+                    // TRANSLATORS: A text in the volcano session. Short text: keep the translation short too
                     NotificationFeed.Post(ev.AtMs, NotificationArea.Environment, Importance.Info, Translations.T("Eruption over"),
+                        // TRANSLATORS: A text in the volcano session. {0} is an area
                         Translations.T("The volcano has stopped erupting. Its lava covers {0} and will take weeks to cool; the ash is being cleared.",
                             DisplayUnits.Area(e.Lava?.CoveredM2 ?? 0)), where);
                     break;
@@ -599,6 +607,7 @@ namespace OpenSquare.Simulation.Disasters
             if (e.UnreportedBuried == 0 && e.UnreportedRoofs == 0) return;
             if (e.LastDamageNoticeMs != long.MinValue && now - e.LastDamageNoticeMs < DisasterTime.Day) return;
             NotificationFeed.Post(now, NotificationArea.Environment, Importance.Critical, Translations.T("Lava and ash damage"),
+                // TRANSLATORS: A text in the volcano session. {0} is a number; {1} is a number
                 Translations.T("Since the last report lava has buried {0} buildings and ash has damaged or brought down {1} roofs.",
                     DisplayUnits.Count(e.UnreportedBuried), DisplayUnits.Count(e.UnreportedRoofs)), new float3(e.VentX, 0f, e.VentZ));
             e.UnreportedBuried = e.UnreportedRoofs = 0;

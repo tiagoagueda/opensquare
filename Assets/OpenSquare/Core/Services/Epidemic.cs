@@ -177,6 +177,7 @@ namespace OpenSquare.Core.Services
             {
                 p = new Pathogen
                 {
+                    // TRANSLATORS: A name or label in the epidemic rules. Short text: keep the translation short too
                     Name = Translations.Mark("Cholera"), Spread = DiseaseSpread.Water,
                     R0Percent = 100 + 10 * severity + jitter, InfectiousDays = 5, ImmunityDays = 1_095, SeasonPercent = 0, ImportPpb = 0,
                     SymptomaticPercent = 25, HospitalPpm = 30_000 * severity, CriticalPpm = 4_000 * severity, FatalityPpm = 2_000 * severity,
@@ -187,6 +188,7 @@ namespace OpenSquare.Core.Services
             {
                 p = new Pathogen
                 {
+                    // TRANSLATORS: A name or label in the epidemic rules. Short text: keep the translation short too
                     Name = Translations.Mark("Pandemic influenza"), Spread = DiseaseSpread.Contact,
                     R0Percent = 160 + 40 * severity + jitter, InfectiousDays = 5, ImmunityDays = 1_095, SeasonPercent = 20, ImportPpb = 0,
                     SymptomaticPercent = 65, HospitalPpm = 4_000 * severity, CriticalPpm = 800 * severity,

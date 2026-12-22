@@ -206,6 +206,7 @@ namespace OpenSquare.Core.Modding
         {
             if (!Start(out string problem))
             {
+                // TRANSLATORS: A text in the lib git2 runner. {0} is the problem
                 detail = Translations.T("the git client shipped with the game could not start: {0}", problem);
                 return false;
             }
@@ -331,6 +332,7 @@ namespace OpenSquare.Core.Modding
                 {
                     if (++entries > MaxFiles)
                     {
+                        // TRANSLATORS: A text in the lib git2 runner. {0} is the max files
                         throw new Stop(Translations.T("The repository has more than {0} files.", MaxFiles));
                     }
 
@@ -343,6 +345,7 @@ namespace OpenSquare.Core.Modding
                         bytes += repo.ObjectDatabase.RetrieveObjectMetadata(entry.Target.Id).Size;
                         if (bytes > MaxBytes)
                         {
+                            // TRANSLATORS: A text in the lib git2 runner. {0} is the max bytes
                             throw new Stop(Translations.T("The repository is larger than {0} MB.", MaxBytes / (1024 * 1024)));
                         }
                     }
@@ -433,6 +436,7 @@ namespace OpenSquare.Core.Modding
             auth ??= GitAuth.None;
             if (!Start(out string problem))
             {
+                // TRANSLATORS: A text in the lib git2 runner. {0} is the problem
                 return GitResult.Failure(Translations.T("the git client shipped with the game could not start: {0}", problem));
             }
 
@@ -467,6 +471,7 @@ namespace OpenSquare.Core.Modding
             }
             catch (Exception e) when (e is LibGit2SharpException || e is IOException || e is UnauthorizedAccessException || e is ArgumentException)
             {
+                // TRANSLATORS: A text in the lib git2 runner. {0} is the max bytes
                 if (op.TooLarge) return GitResult.Failure(Translations.T("The repository is larger than {0} MB.", MaxBytes / (1024 * 1024)));
                 if (op.TimedOut || op.StopRequested) return GitResult.Failure(Translations.T("git took too long and was stopped."));
 

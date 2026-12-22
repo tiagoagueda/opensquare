@@ -21,6 +21,7 @@ namespace OpenSquare.UI
     {
         public static VisualElement Build(LandUseTool tool)
         {
+            // TRANSLATORS: A map lens title in the land use legend, beside the land use icon. Short text: keep the translation short too
             var legend = new MapLegend(IconKind.LandUse, "Land-use plan", () => tool.Show(false), lens: "landuse");
             bool? editor = null;
 
@@ -33,9 +34,11 @@ namespace OpenSquare.UI
             }));
 
             var tools = Ui.Box("os-row", "os-mt-s");
+            // TRANSLATORS: A button label in the land use legend, beside the minus icon
             tools.Add(Ui.IconButton(IconKind.Minus, "Smaller brush ([)", () => tool.ResizeBrush(false), "os-quiet"));
             Label size = Ui.Raw(string.Empty, "os-legend-name", "os-grow");
             tools.Add(size);
+            // TRANSLATORS: A button label in the land use legend, beside the plus icon
             tools.Add(Ui.IconButton(IconKind.Plus, "Larger brush (])", () => tool.ResizeBrush(true), "os-quiet"));
             Button undo = Ui.IconButton(IconKind.Restore, "Undo the last change (Ctrl+Z)", () => tool.Undo(), "os-quiet");
             tools.Add(undo);
@@ -64,6 +67,7 @@ namespace OpenSquare.UI
                 int pending = tool.PendingCount;
                 if (pending > 0)
                 {
+                    // TRANSLATORS: A text in the land use legend. {0} is the count
                     // The changes waiting for politics are striped on the map in their new class's colour.
                     string waiting = Translations.N(pending, "{0} plan change waiting for a decision: striped on the map.",
                         "{0} plan changes waiting for a decision: striped on the map.");
@@ -83,15 +87,25 @@ namespace OpenSquare.UI
         /// <summary>The class's name in the player's language.</summary>
         public static string Name(LandUse use) => use switch
         {
+            // TRANSLATORS: A text in the land use legend. Short text: keep the translation short too
             LandUse.Residential => Translations.T("Residential"),
+            // TRANSLATORS: A text in the land use legend. Short text: keep the translation short too
             LandUse.Commercial => Translations.T("Commercial"),
+            // TRANSLATORS: A text in the land use legend. Short text: keep the translation short too
             LandUse.IndustrialLight => Translations.T("Light industry"),
+            // TRANSLATORS: A text in the land use legend. Short text: keep the translation short too
             LandUse.IndustrialHeavy => Translations.T("Heavy industry"),
+            // TRANSLATORS: A text in the land use legend. Short text: keep the translation short too
             LandUse.Agricultural => Translations.T("Agricultural"),
+            // TRANSLATORS: A text in the land use legend. Short text: keep the translation short too
             LandUse.Natural => Translations.T("Natural"),
+            // TRANSLATORS: A text in the land use legend. Short text: keep the translation short too
             LandUse.Protected => Translations.T("Protected reserve"),
+            // TRANSLATORS: A text in the land use legend. Short text: keep the translation short too
             LandUse.Park => Translations.T("Park"),
+            // TRANSLATORS: A text in the land use legend. Short text: keep the translation short too
             LandUse.Transport => Translations.T("Transport"),
+            // TRANSLATORS: A text in the land use legend. Short text: keep the translation short too
             _ => Translations.T("Unplanned"),
         };
     }

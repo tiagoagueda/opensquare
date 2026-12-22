@@ -248,14 +248,18 @@ namespace OpenSquare.Core.Utilities
         {
             RationingStage.Restrictions => Translations.Mark("restrictions (no garden watering)"),
             RationingStage.Severe => Translations.Mark("severe restrictions (lower pressure at night)"),
+            // TRANSLATORS: A name or label in the reservoir intakes. Short text: keep the translation short too
             _ => Translations.Mark("none"),
         };
 
         public static string PolicyName(RationingPolicy policy) => policy switch
         {
+            // TRANSLATORS: A name or label in the reservoir intakes. Short text: keep the translation short too
             RationingPolicy.Off => Translations.Mark("never"),
+            // TRANSLATORS: A name or label in the reservoir intakes. Short text: keep the translation short too
             RationingPolicy.Restrictions => Translations.Mark("restrictions always"),
             RationingPolicy.Severe => Translations.Mark("severe restrictions always"),
+            // TRANSLATORS: A name or label in the reservoir intakes. Short text: keep the translation short too
             _ => Translations.Mark("automatic"),
         };
     }

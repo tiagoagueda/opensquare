@@ -40,6 +40,7 @@ namespace OpenSquare.UI
                 int id = placed.Id;
                 DeckChoice now = PlacedDeckChoices.Of(em, id, deck);
                 StructureDeck chosen = DeckChoices.Applied(own, now);
+                // TRANSLATORS: A text in the deck upgrade card, beside the train icon. {0} is a name (of the own)
                 view.Section(own.Network == DeckNetwork.Rail ? IconKind.Train : IconKind.Road, Translations.T("Deck {0}", own.Name));
 
                 VisualElement row = null;
@@ -85,6 +86,7 @@ namespace OpenSquare.UI
         {
             string refusal = UpgradeAssetDeckCommand.Preview(em, id, deck, next, out long cents);
             if (refusal != null) return name + "\n" + Translations.T(refusal);
+            // TRANSLATORS: A text in the deck upgrade card. {0} is an amount of money
             return cents > 0 ? name + "\n" + Translations.T("Upgrade: {0}", DisplayUnits.Money(cents / 100.0)) : name;
         }
 

@@ -37,6 +37,7 @@ namespace OpenSquare.Core.Politics
             }
 
             name = Clean(name);
+            // TRANSLATORS: A text in the player names. {0} is the player
             return name ?? Translations.T("Player {0}", player + 1);
         }
 

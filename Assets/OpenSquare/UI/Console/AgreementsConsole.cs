@@ -50,6 +50,7 @@ namespace OpenSquare.UI
                 case "end":
                     if (args.Length < 2 || !int.TryParse(args[1], NumberStyles.Integer, Inv, out int id)) return UsageText;
                     CommandQueue.Enqueue(new EndAgreementCommand(id));
+                    // TRANSLATORS: Console output in the agreements console. {0} is a value
                     return Translations.T("Agreement {0} ends from the next tick.", id);
                 default:
                     return UsageText;
@@ -65,6 +66,7 @@ namespace OpenSquare.UI
             var sb = new StringBuilder();
             foreach (Agreement a in book.All)
             {
+                // TRANSLATORS: Console output in the agreements console. {0} is a value; {1} is the name; {2} is the t; {3} is the describe; {4} is the max; {5} is an amount of money
                 sb.Append(Translations.T("{0}: {1}, {2}: {3}; {4} months left, last month {5}",
                     a.Id, Name(neighbours, a.Terms.Partner), Translations.T(Agreements.KindName(a.Terms.Kind)), Agreements.Describe(a.Terms),
                     a.EndMonth - System.Math.Max(month, a.StartMonth), MunicipalBudget.Money(a.LastMonthCents))).Append('\n');
@@ -75,13 +77,16 @@ namespace OpenSquare.UI
                 AgreementTalks t = book.Talks[i];
                 if (month < t.CooldownUntil)
                 {
+                    // TRANSLATORS: Console output in the agreements console. {0} is a value; {1} is the name; {2} is the t; {3} is the month
                     sb.Append(Translations.T("Talks {0} with {1} on {2}: broken off, {3} months before they may resume",
                         i + 1, Name(neighbours, t.Partner), Translations.T(Agreements.KindName(t.Kind)), t.CooldownUntil - month)).Append('\n');
                 }
                 else if (t.HasOffer)
                 {
                     sb.Append(t.OfferUntil != 0
+                        // TRANSLATORS: Console output in the agreements console. {0} is a value; {1} is the name; {2} is the describe
                         ? Translations.T("Talks {0}: {1} offers {2}; 'agreements accept {0}' to take it", i + 1, Name(neighbours, t.Partner), Agreements.Describe(t.Offer))
+                        // TRANSLATORS: Console output in the agreements console. {0} is a value; {1} is the name; {2} is the describe; {3} is the round; {4} is the counter rounds
                         : Translations.T("Talks {0}: {1} counters with {2} (round {3} of {4}); 'agreements accept {0}' to take it",
                             i + 1, Name(neighbours, t.Partner), Agreements.Describe(t.Offer), t.Round, AgreementBook.CounterRounds)).Append('\n');
                 }
@@ -102,6 +107,7 @@ namespace OpenSquare.UI
                 var cover = new AgreementTerms { Kind = AgreementKind.EmergencyCover, Partner = p.Number, Side = AgreementSide.CityProvides, Months = 24 };
                 var transit = new AgreementTerms { Kind = AgreementKind.SharedTransit, Partner = p.Number, Side = AgreementSide.CityProvides, Months = 24 };
                 var waste = new AgreementTerms { Kind = AgreementKind.WasteDisposal, Partner = p.Number, Side = AgreementSide.CityProvides, Months = 24 };
+                // TRANSLATORS: Console output in the agreements console. {0} is the name; {1} is the number; {2} is the population; {3} is the relations; {4} is an amount of money; {5} is the max quantity; {6} is an amount of money; {7} is a value
                 sb.Append(Translations.T("{0} ({1}), {2} residents, relations {3}: opens at {4} a tonne for up to {5} t of its waste a month, {6} a month for emergency cover, {7} % of transit running costs",
                     Name(neighbours, p.Number), p.Number, p.Population, book.Relations(p.Number),
                     MunicipalBudget.Money(book.Opening(waste, p, people)), book.MaxQuantity(AgreementKind.WasteDisposal, AgreementSide.CityProvides, p, people, GameCalendar.MonthNumber(clock.CalendarMs)),
@@ -110,6 +116,7 @@ namespace OpenSquare.UI
 
             Agreements.Partner(neighbours, AgreementBook.Region, people, out AgreementPartner region);
             var funding = new AgreementTerms { Kind = AgreementKind.RegionalFunding, Partner = AgreementBook.Region, Side = AgreementSide.CityProvides, Months = 36 };
+            // TRANSLATORS: Console output in the agreements console. {0} is the relations; {1} is a value; {2} is an amount of money
             sb.Append(Translations.T("The region (0), relations {0}: co-funds from {1} % of a kind of construction, up to {2} in all",
                 book.Relations(AgreementBook.Region), (book.Opening(funding, region, people) / 10.0).ToString("0.#", CultureInfo.CurrentCulture),
                 MunicipalBudget.Money(book.MaxQuantity(AgreementKind.RegionalFunding, AgreementSide.CityProvides, region, people, GameCalendar.MonthNumber(clock.CalendarMs)))));
@@ -193,8 +200,10 @@ namespace OpenSquare.UI
 
         static string Name(NeighbourSet neighbours, byte number)
         {
+            // TRANSLATORS: Console output in the agreements console. Short text: keep the translation short too
             if (number == AgreementBook.Region) return Translations.T("the region");
             string name = neighbours?.Find(number)?.Name;
+            // TRANSLATORS: Console output in the agreements console. {0} is the number
             return string.IsNullOrEmpty(name) ? Translations.T("neighbouring municipality {0}", number) : name;
         }
 

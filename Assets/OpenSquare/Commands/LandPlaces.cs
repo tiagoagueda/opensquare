@@ -50,6 +50,8 @@ namespace OpenSquare.Commands
                     return new[] { demolish.Point };
                 case PaintDistrictCommand district:
                     return CommandPermissions.Circle(district.Centre, district.Radius);
+                case PasteBlueprintCommand paste:
+                    return paste.Places(); // every place its parts build on (#688)
                 default:
                     return null;
             }

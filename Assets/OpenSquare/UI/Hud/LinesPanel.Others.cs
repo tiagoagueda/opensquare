@@ -94,9 +94,13 @@ namespace OpenSquare.UI
 
         static string OtherTitle(NamedLineKind kind, string label) => kind switch
         {
+            // TRANSLATORS: A text in the lines panel. {0} is the label
             NamedLineKind.Ferry => Translations.T("Ferry line {0}", label),
+            // TRANSLATORS: A text in the lines panel. {0} is the label
             NamedLineKind.CableCar => Translations.T("Cable car {0}", label),
+            // TRANSLATORS: A text in the lines panel. {0} is the label
             NamedLineKind.Funicular => Translations.T("Funicular {0}", label),
+            // TRANSLATORS: A text in the lines panel. {0} is the label
             _ => Translations.T("Helicopter shuttle {0}", label),
         };
 
@@ -315,7 +319,9 @@ namespace OpenSquare.UI
                     FerryLine line = em.GetComponentData<FerryLine>(e);
                     FerryRoute route = FerryEditor.Route(em, e);
                     (int vessels, int headway) = FerrySystem.Of(em.World)?.Service(number) ?? (0, 0);
+                    // TRANSLATORS: A text in the lines panel. {0} is the piers; {1} is a length; {2} is the vessels
                     figures.Add(Translations.T("{0} piers, {1} over the water, {2} vessels.", route.Piers, DisplayUnits.Length(route.Metres), vessels));
+                    // TRANSLATORS: A text in the lines panel. {0} is a value
                     figures.Add(headway > 0 ? Translations.T("Sailing every {0} min now.", (headway + 59) / 60) : Translations.T("Not sailing now."));
                     // Its vessels give way to other boats and may run late (#955).
                     int late = OpenSquare.Simulation.Shipping.FleetBoats.Ferries.LateSeconds(number);
@@ -324,10 +330,12 @@ namespace OpenSquare.UI
                         // TRANSLATORS: a ferry line's delay in the lines panel; {0} is whole minutes.
                         figures.Add(Translations.T("Running {0} min late: its vessels gave way to other boats.", late / 60));
                     }
+                    // TRANSLATORS: A text in the lines panel. {0} is a number; {1} is a number; {2} is an amount of money
                     figures.Add(Translations.T("Riders: {0} this month, {1} last month. Fares {2} this month.",
                         DisplayUnits.Count(line.RidersThisMonth), DisplayUnits.Count(line.RidersLastMonth), MunicipalBudget.Money(line.FaresThisMonthCents)));
                     if (FerryCatalog.Type(line.TypeId)?.CarriesCars == true)
                     {
+                        // TRANSLATORS: A text in the lines panel. {0} is the cars this month; {1} is the cars last month; {2} is an amount of money
                         figures.Add(Translations.T("{0} cars this month ({1} last month), {2}.", line.CarsThisMonth, line.CarsLastMonth,
                             MunicipalBudget.Money(line.CarFaresThisMonthCents)));
                     }
@@ -342,12 +350,15 @@ namespace OpenSquare.UI
                     CableCarLine line = em.GetComponentData<CableCarLine>(e);
                     RopewayType type = RopewayCatalog.Type(line.TypeId);
                     RopewayLayout built = RopewayLayout.Of(RopewayEditor.Supports(em, e));
+                    // TRANSLATORS: A text in the lines panel. {0} is the stations; {1} is a length; {2} is the towers; {3} is the type
                     figures.Add(Translations.T("{0} stations, {1} of rope, {2} towers, {3} people an hour each way.",
                         built.Stations, DisplayUnits.Length(built.RopeMetres), built.Towers, type?.CapacityPerHour ?? 0));
+                    // TRANSLATORS: A text in the lines panel. {0} is a number; {1} is a number; {2} is an amount of money
                     figures.Add(Translations.T("Riders: {0} this month, {1} last month. Fares {2} this month.",
                         DisplayUnits.Count(line.RidersThisMonth), DisplayUnits.Count(line.RidersLastMonth), MunicipalBudget.Money(line.FaresThisMonthCents)));
                     if (type != null && type.IsSkiLift)
                     {
+                        // TRANSLATORS: A text in the lines panel. {0} is the t
                         // Whether the lift runs now: the wind, and the snow for one on it (#426).
                         figures.Add(Translations.T("The lift is {0}.", Translations.T(RopewayOperation.Describe(RopewaySystem.StatusNow(em, type, e)))));
                     }
@@ -360,8 +371,10 @@ namespace OpenSquare.UI
                     Entity e = FunicularLines.FindLine(em, number);
                     if (e == Entity.Null) break;
                     Funicular f = em.GetComponentData<Funicular>(e);
+                    // TRANSLATORS: A text in the lines panel. {0} is a length; {1} is a height; {2} is the null
                     figures.Add(Translations.T("{0} of track climbing {1}, {2} riders an hour.", DisplayUnits.Length(f.LengthM), DisplayUnits.Height(f.RiseM),
                         f.TypeInfo != null ? Funiculars.CapacityPerHour(f.TypeInfo, f.LengthM) : 0));
+                    // TRANSLATORS: A text in the lines panel. {0} is a number; {1} is an amount of money; {2} is an amount of money; {3} is a number
                     figures.Add(Translations.T("Yesterday: {0} riders, fares {1}, costs {2}. Today so far {3} riders.",
                         DisplayUnits.Count(f.RidersYesterday), MunicipalBudget.Money(f.FaresYesterday), MunicipalBudget.Money(f.CostYesterday),
                         DisplayUnits.Count(f.RidersToday)));
@@ -374,9 +387,11 @@ namespace OpenSquare.UI
                     if (line == null) break;
                     HeliShuttleDay day = line.Stats.LastDay;
                     if (!line.Flying) figures.Add(Translations.T("Not flying: a pad is gone, its craft is not yet on the market, or its way is refused."));
+                    // TRANSLATORS: A text in the lines panel. {0} is the departures; {1} is a number; {2} is a number; {3} is an amount of money; {4} is an amount of money
                     figures.Add(Translations.T("Last day: {0} flights, {1} passengers ({2} to or from planes), fares {3}, costs {4}.",
                         day.Departures, DisplayUnits.Count(day.Passengers), DisplayUnits.Count(day.AirportPassengers),
                         MunicipalBudget.Money(day.FareCents), MunicipalBudget.Money(day.CostCents)));
+                    // TRANSLATORS: A text in the lines panel. {0} is a number; {1} is a number
                     figures.Add(Translations.T("Since it opened: {0} flights, {1} passengers.", DisplayUnits.Count(line.Stats.Flights), DisplayUnits.Count(line.Stats.Passengers)));
                     break;
                 }

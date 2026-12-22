@@ -35,6 +35,9 @@ namespace OpenSquare.Core.Politics.Policies
         public const string AutonomousVehicles = "autonomous_vehicles";
         public const string CarShareLicence = "car_share_licence";
         public const string CarShareZone = "car_share_zone";
+        public const string AirportCurfew = "airport_curfew";
+        public const string AirportMovementCap = "airport_movement_cap";
+        public const string AirportInsulation = "airport_insulation";
 
         /// <summary>Where each mechanism works and the values it can carry out.</summary>
         public static MechanismLimits LimitsOf(PolicyMechanism m)
@@ -53,6 +56,9 @@ namespace OpenSquare.Core.Politics.Policies
                 case PolicyMechanism.AutonomousVehicles: return new MechanismLimits { Scopes = PolicyScopes.Both, NeedsValue = true, Min = 0, Max = 2 };
                 case PolicyMechanism.CarShareLicence: return new MechanismLimits { Scopes = PolicyScopes.City, NeedsValue = true, Min = 0, Max = 500_000 };
                 case PolicyMechanism.CarShareZone: return new MechanismLimits { Scopes = PolicyScopes.District, NeedsValue = false, Min = int.MinValue, Max = int.MaxValue };
+                case PolicyMechanism.AirportCurfew: return new MechanismLimits { Scopes = PolicyScopes.City, NeedsValue = true, Min = 1, Max = 3 };
+                case PolicyMechanism.AirportMovementCap: return new MechanismLimits { Scopes = PolicyScopes.City, NeedsValue = true, Min = 10, Max = 200 };
+                case PolicyMechanism.AirportInsulation: return new MechanismLimits { Scopes = PolicyScopes.City, NeedsValue = true, Min = 10, Max = 100 };
                 default: return new MechanismLimits { Scopes = PolicyScopes.Both, NeedsValue = false, Min = int.MinValue, Max = int.MaxValue };
             }
         }
@@ -70,6 +76,7 @@ namespace OpenSquare.Core.Politics.Policies
             Feel(speed.TownImpactBp, (Topic.Safety, 300), (Topic.Commute, -300));
             all.Add(speed);
 
+            // TRANSLATORS: A name or label in the policy defaults. Short text: keep the translation short too
             PolicyDefinition charges = Make(ParkingCharges, Translations.Mark("Parking charges"),
                 Translations.Mark("Drivers pay by the hour to park on the district's streets."),
                 "parking", PolicyScopes.District, PolicyMechanism.ParkingCharge, new Ideology(-10, 20, 0, 0));
@@ -90,6 +97,7 @@ namespace OpenSquare.Core.Politics.Policies
             PolicyDefinition permits = Make(ResidentsParking, Translations.Mark("Residents' parking permits"),
                 Translations.Mark("Residents with a permit park on their own streets; others pay and keep to the limit, or may not park at all."),
                 "parking", PolicyScopes.District, PolicyMechanism.ResidentsParking, new Ideology(0, 10, -10, -10));
+            // TRANSLATORS: A name or label in the policy defaults. Short text: keep the translation short too
             permits.Value = Choice(1, 1, Translations.Mark("Residents park free"), Translations.Mark("Residents only"));
             Feel(permits.ResidentImpactBp, (Topic.Commute, 500), (Topic.Noise, 200));
             Feel(permits.TownImpactBp, (Topic.Commute, -200));
@@ -104,22 +112,27 @@ namespace OpenSquare.Core.Politics.Policies
             Feel(tax.TownImpactBp, (Topic.Services, 200));
             all.Add(tax);
 
+            // TRANSLATORS: A name or label in the policy defaults. Short text: keep the translation short too
             PolicyDefinition lorries = Make(LorryBan, Translations.Mark("Heavy-traffic ban"),
                 Translations.Mark("Lorries keep off the district's roads: only to load and unload there, or not at all (vans serve it)."),
                 "traffic", PolicyScopes.District, PolicyMechanism.LorryBan, new Ideology(0, 30, -20, 0));
+            // TRANSLATORS: A name or label in the policy defaults. Short text: keep the translation short too
             lorries.Value = Choice(1, 1, Translations.Mark("No through lorries"), Translations.Mark("No lorries"));
             Feel(lorries.ResidentImpactBp, (Topic.Noise, 1_000), (Topic.Pollution, 500), (Topic.Safety, 500), (Topic.Jobs, -300));
             Feel(lorries.TownImpactBp, (Topic.Jobs, -300), (Topic.Commute, -100));
             all.Add(lorries);
 
+            // TRANSLATORS: A name or label in the policy defaults. Short text: keep the translation short too
             PolicyDefinition ltn = Make(LowTraffic, Translations.Mark("Low-traffic neighbourhood"),
                 Translations.Mark("Filters on the district's inner streets stop through traffic; every home is still reached by car from one side."),
                 "traffic", PolicyScopes.District, PolicyMechanism.LowTraffic, new Ideology(0, 40, -10, 20));
+            // TRANSLATORS: "Bollards": A name or label in the policy defaults. Short text: keep the translation short too | "Bus gates": A name or label in the policy defaults. Short text: keep the translation short too
             ltn.Value = Choice(1, 1, Translations.Mark("Bollards"), Translations.Mark("Bus gates"));
             Feel(ltn.ResidentImpactBp, (Topic.Noise, 1_200), (Topic.Safety, 1_200), (Topic.Pollution, 600), (Topic.Commute, -800));
             Feel(ltn.TownImpactBp, (Topic.Commute, -400));
             all.Add(ltn);
 
+            // TRANSLATORS: A name or label in the policy defaults. Short text: keep the translation short too
             // On-demand mobility (#422 to #424).
             PolicyDefinition cap = Make(RideHailCap, Translations.Mark("Ride-hailing cap"),
                 Translations.Mark("Ride-hailing apps may run only so many cars for the town's people; none bans them."),
@@ -129,6 +142,7 @@ namespace OpenSquare.Core.Politics.Policies
             Feel(cap.TownImpactBp, (Topic.Commute, -100));
             all.Add(cap);
 
+            // TRANSLATORS: A name or label in the policy defaults. Short text: keep the translation short too
             PolicyDefinition levy = Make(RideHailLevy, Translations.Mark("Ride-hailing levy"),
                 Translations.Mark("Each ride booked by app pays the municipality a levy, passed on in the fare."),
                 "transport", PolicyScopes.City, PolicyMechanism.RideHailLevy, new Ideology(-20, 10, 0, 0));
@@ -138,9 +152,11 @@ namespace OpenSquare.Core.Politics.Policies
             Feel(levy.TownImpactBp, (Topic.Taxes, 200));
             all.Add(levy);
 
+            // TRANSLATORS: A name or label in the policy defaults. Short text: keep the translation short too
             PolicyDefinition av = Make(AutonomousVehicles, Translations.Mark("Self-driving vehicles"),
                 Translations.Mark("Whether self-driving cars, robotaxis and shuttles may run on the streets, and with or without a safety operator aboard."),
                 "transport", PolicyScopes.Both, PolicyMechanism.AutonomousVehicles, new Ideology(10, -10, 20, 0));
+            // TRANSLATORS: "Banned": A name or label in the policy defaults. Short text: keep the translation short too | "Driverless": A name or label in the policy defaults. Short text: keep the translation short too
             av.Value = Choice(2, 0, Translations.Mark("Banned"), Translations.Mark("With a safety operator"), Translations.Mark("Driverless"));
             av.Value.Neutral = 1;
             Feel(av.ResidentImpactBp, (Topic.Commute, 400), (Topic.Safety, -300), (Topic.Jobs, -300));
@@ -162,6 +178,35 @@ namespace OpenSquare.Core.Politics.Policies
             Feel(zone.ResidentImpactBp, (Topic.Commute, 300), (Topic.Pollution, 100));
             Feel(zone.TownImpactBp, (Topic.Commute, 100));
             all.Add(zone);
+
+            // Airport noise (#1422): ordinances on the city's airports, with the insulation programme.
+            // TRANSLATORS: A name or label in the policy defaults. Short text: keep the translation short too
+            PolicyDefinition curfew = Make(AirportCurfew, Translations.Mark("Airport curfew"),
+                Translations.Mark("No flights at night at the city's airports, or only a few in the hours either side. Neighbours sleep and land is worth more; airlines and freight lose their night flights."),
+                "transport", PolicyScopes.City, PolicyMechanism.AirportCurfew, new Ideology(0, 30, -20, 0));
+            // TRANSLATORS: "Night ban": A name or label in the policy defaults. Short text: keep the translation short too | "Night ban, shoulder quota": A name or label in the policy defaults. Short text: keep the translation short too | "Long night ban": A name or label in the policy defaults. Short text: keep the translation short too
+            curfew.Value = Choice(1, 1, Translations.Mark("Night ban"), Translations.Mark("Night ban, shoulder quota"), Translations.Mark("Long night ban"));
+            Feel(curfew.ResidentImpactBp, (Topic.Noise, 1_500), (Topic.Jobs, -500), (Topic.Commute, -200));
+            Feel(curfew.TownImpactBp, (Topic.Jobs, -400), (Topic.Commute, -200));
+            all.Add(curfew);
+
+            // TRANSLATORS: A name or label in the policy defaults. Short text: keep the translation short too
+            PolicyDefinition movements = Make(AirportMovementCap, Translations.Mark("Airport movement cap"),
+                Translations.Mark("The city's airports fly no more than this many take-offs and landings an hour."),
+                "transport", PolicyScopes.City, PolicyMechanism.AirportMovementCap, new Ideology(0, 20, -10, 0));
+            movements.Value = Number(80, 10, 200, 10, 200, "/h");
+            Feel(movements.ResidentImpactBp, (Topic.Noise, 600), (Topic.Jobs, -200));
+            Feel(movements.TownImpactBp, (Topic.Jobs, -300), (Topic.Commute, -100));
+            all.Add(movements);
+
+            // TRANSLATORS: A name or label in the policy defaults. Short text: keep the translation short too
+            PolicyDefinition insulation = Make(AirportInsulation, Translations.Mark("Airport noise insulation"),
+                Translations.Mark("The city pays to insulate homes inside the airport's loudest contour: windows, roofs and ventilation, halving what the noise takes from them."),
+                "transport", PolicyScopes.City, PolicyMechanism.AirportInsulation, new Ideology(-10, 10, 0, 10));
+            insulation.Value = Number(50, 10, 100, 10, 0, "%");
+            Feel(insulation.ResidentImpactBp, (Topic.Noise, 1_200), (Topic.Taxes, -200));
+            Feel(insulation.TownImpactBp, (Topic.Taxes, -200));
+            all.Add(insulation);
 
             return all;
         }

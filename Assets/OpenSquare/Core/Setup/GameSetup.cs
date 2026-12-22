@@ -85,6 +85,44 @@ namespace OpenSquare.Core.Setup
         /// locked are open.
         /// </summary>
         UnlockEverything = 1 << 11,
+
+        /// <summary>
+        /// Always popular (issue #894): the mayor's approval stays high and the parties' trust does not fall.
+        /// </summary>
+        AlwaysPopular = 1 << 12,
+
+        /// <summary>No debt limit (issue #894): loans may go past the debt limit, and while the state oversees the budget.</summary>
+        NoDebtLimit = 1 << 13,
+
+        /// <summary>
+        /// Ignore the design rules (issue #894): roads and rails may go past the grade and curve limits.
+        /// </summary>
+        IgnoreDesignRules = 1 << 14,
+
+        /// <summary>
+        /// Ignore planning limits (issue #894): height limits (airport cones, protected views) and protected areas
+        /// refuse no building or zone.
+        /// </summary>
+        IgnorePlanningLimits = 1 << 15,
+
+        /// <summary>Free terraforming (issue #894): earthworks cost nothing and each stroke may move more ground.</summary>
+        FreeTerraform = 1 << 16,
+
+        /// <summary>No fires (issue #894): buildings never catch fire on their own.</summary>
+        NoFires = 1 << 17,
+
+        /// <summary>
+        /// Utilities everywhere (issue #894): every building has power, water, sewage and drainage, whatever the
+        /// networks reach. The networks are still solved and billed as they are.
+        /// </summary>
+        UtilitiesEverywhere = 1 << 18,
+
+        /// <summary>
+        /// No traffic (issue #894): no private car, motorcycle or taxi trips (and no ride-hailing), and no road freight
+        /// driven: people take transit, walk or cycle instead, and goods still arrive, by estimate on the road leg.
+        /// Buses, trams, trains, ships and the city's service vehicles still run.
+        /// </summary>
+        NoTraffic = 1 << 19,
     }
 
     /// <summary>Which side a mode drives or runs on.</summary>
@@ -385,6 +423,8 @@ namespace OpenSquare.Core.Setup
             setup.TrafficSides = last.TrafficSides;
             setup.EnabledMods = (string[])(last.EnabledMods ?? Array.Empty<string>()).Clone();
             setup.LoadLast = (string[])(last.LoadLast ?? Array.Empty<string>()).Clone();
+            setup.ChosenRegions = (string[])(last.ChosenRegions ?? Array.Empty<string>()).Clone();
+            setup.AllRegions = last.AllRegions;
             return setup;
         }
 
@@ -438,7 +478,7 @@ namespace OpenSquare.Core.Setup
         public uint Seed = DefaultSeed;
 
         /// <summary>Calendar date the game starts on, in calendar milliseconds.</summary>
-        public long StartCalendarMs = GameCalendar.DefaultStartMs;
+        public long StartCalendarMs = GameCalendar.NewGameStartMs;
 
         /// <summary>Money the municipality starts with, in cents, as a scenario sets it; -1 for the ruleset's default. Read by the budget once it exists.</summary>
         public long StartMoneyCents = -1;
@@ -482,6 +522,32 @@ namespace OpenSquare.Core.Setup
         /// </summary>
         public string RailCountry = string.Empty;
 
+        /// <summary>
+        /// A console tool that changes the game (skip time, settle people, stub homes, clear traffic, force weather,
+        /// a money grant...) was used in this game (issue #894). Latched: it stays on for the game and is saved
+        /// (version 9 of <c>core.game</c>), and it turns off every achievement, like a cheat.
+        /// </summary>
+        public bool UsedConsoleTools;
+
+        /// <summary>
+        /// The world regions whose content the game shows (#962, <c>Core.Regions.ActiveRegions</c>):
+        /// chosen when it starts (a real map's place, else the ruleset's, else every region; in
+        /// sandbox mode with the player's extra picks) and saved in <c>core.regions</c>.
+        /// </summary>
+        public string[] Regions = Array.Empty<string>();
+
+        /// <summary>The sandbox switch that shows every region's content (#962); off outside sandbox games. Saved in <c>core.regions</c>.</summary>
+        public bool AllRegions;
+
+        /// <summary>
+        /// The regions the player added on the new-game screen (#962): they join the place's in a
+        /// sandbox game only. Remembered with the last setup; the game saves what it chose (<see cref="Regions"/>).
+        /// </summary>
+        public string[] ChosenRegions = Array.Empty<string>();
+
+        /// <summary>A real map's country (ISO 3166, from its territory; #962), which narrows assets that name <c>countries</c>; empty elsewhere. Saved in <c>core.regions</c>.</summary>
+        public string MapCountry = string.Empty;
+
         /// <summary>What the city is called: its own name, else <paramref name="mapName"/>.</summary>
         public string CityNameOr(string mapName) => string.IsNullOrEmpty(CityName) ? mapName : CityName;
 
@@ -494,6 +560,8 @@ namespace OpenSquare.Core.Setup
             copy.LoadLast = (string[])(LoadLast ?? Array.Empty<string>()).Clone();
             copy.Achievements = (string[])(Achievements ?? Array.Empty<string>()).Clone();
             copy.DisasterKinds = (string[])(DisasterKinds ?? Array.Empty<string>()).Clone();
+            copy.Regions = (string[])(Regions ?? Array.Empty<string>()).Clone();
+            copy.ChosenRegions = (string[])(ChosenRegions ?? Array.Empty<string>()).Clone();
             return copy;
         }
 

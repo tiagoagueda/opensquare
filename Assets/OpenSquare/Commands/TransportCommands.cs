@@ -322,6 +322,30 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>
+    /// Turns headway holding on or off for a line, by its number (#718,
+    /// <see cref="TransportEditor.SetLineHeadwayHolding"/>): on, its vehicles are
+    /// held a little at stops to spread out; off, each runs on its own. On for
+    /// new lines and those of older saves. A line the state runs is the state's.
+    /// </summary>
+    public sealed class SetLineHeadwayHoldingCommand : ISimCommand
+    {
+        public readonly int Number;
+        public readonly bool On;
+
+        /// <summary>Why nothing changed (English, marked for translation), or null.</summary>
+        public string Reason { get; private set; }
+
+        public SetLineHeadwayHoldingCommand(int number, bool on)
+        {
+            Number = number;
+            On = on;
+        }
+
+        public void Apply(EntityManager entityManager, ulong tick) =>
+            Reason = TransportEditor.StateLineReason(entityManager, Number) ?? TransportEditor.SetLineHeadwayHolding(entityManager, Number, On);
+    }
+
+    /// <summary>
     /// Names a line (issue #721): a bus, tram, metro or train line, a
     /// monorail, or a ferry, cable car, funicular or helicopter shuttle line
     /// (#828), by its number; an empty name takes it off. The name is shown

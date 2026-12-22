@@ -5,8 +5,9 @@ namespace OpenSquare.Core.Rail
 {
     /// <summary>
     /// The railway preset a player is choosing, one axis at a time: kind,
-    /// tracks, electrification, power system, gauge and running gear (steel, or
-    /// rubber-tyred metro, #1189). Words can come in any
+    /// tracks, electrification, power system, gauge, running gear (steel, or
+    /// rubber-tyred metro, #1189) and, for a vacuum tube, a closed or glass-topped
+    /// tube (#1179). Words can come in any
     /// order ("heavy quad overhead 15kV iberian"), so a pictogram picker and
     /// the console share it. Choosing is local to this computer; laying track
     /// goes through the command queue.
@@ -20,8 +21,8 @@ namespace OpenSquare.Core.Rail
         /// <summary>The power system, or none for the kind's own.</summary>
         public PowerSystem Power;
 
-        /// <summary>The gauge, or 0 for the kind's own; a second gauge makes the track dual gauge.</summary>
-        public int GaugeMm;
+        /// <summary>The gauge, or <see cref="TrackGauges.Unset"/> for the kind's own; a second gauge makes the track dual gauge.</summary>
+        public int GaugeMm = TrackGauges.Unset;
         public int SecondGaugeMm;
 
         /// <summary>
@@ -30,6 +31,18 @@ namespace OpenSquare.Core.Rail
         /// elsewhere the track is plain.
         /// </summary>
         public bool RubberTyred;
+
+        /// <summary>
+        /// A glass-topped vacuum tube (#1179), its pods seen through it. Only where the rules
+        /// offer it (<see cref="RailPresets.OffersGlazed"/>); elsewhere the tube is closed.
+        /// </summary>
+        public bool Glazed;
+
+        /// <summary>
+        /// Maglev track laid as a trough (#1178) instead of the T-shaped beam. Only where the
+        /// rules offer it (<see cref="RailPresets.OffersTrough"/>); elsewhere the track is plain.
+        /// </summary>
+        public bool Trough;
 
         /// <summary>A preset picked by id (a package's, say); cleared when an axis changes.</summary>
         public string PresetId;
@@ -44,6 +57,8 @@ namespace OpenSquare.Core.Rail
             GaugeMm = section.GaugeMm;
             SecondGaugeMm = section.SecondGaugeMm;
             RubberTyred = section.RubberTyred;
+            Glazed = section.Glazed;
+            Trough = section.Trough;
             PresetId = RailPresets.IsPackaged(section.Id) ? section.Id : null;
         }
 
@@ -70,7 +85,7 @@ namespace OpenSquare.Core.Rail
                 }
             }
 
-            return RailPresets.Compose(Kind, Tracks, Electrification, rules, GaugeMm, SecondGaugeMm, power, rubberTyred: RubberTyred);
+            return RailPresets.Compose(Kind, Tracks, Electrification, rules, GaugeMm, SecondGaugeMm, power, rubberTyred: RubberTyred, glazed: Glazed, trough: Trough);
         }
 
         /// <summary>
@@ -78,8 +93,9 @@ namespace OpenSquare.Core.Rail
         /// tracks ("quad", "2"), an electrification ("none", "overhead",
         /// "third"), a power system ("15kV", "3kV DC", "25kV 50Hz"), a gauge
         /// ("iberian", "1000mm"), "dual" (dual gauge with the rules' first pair
-        /// for the gauge chosen), "single-gauge", "rubber" (track for rubber-tyred
-        /// trains, #1189) or "steel" (plain track), or a preset id. Returns the
+        /// for the gauge chosen), "single-gauge", "central" (light rail with a central guide
+        /// rail, #1283), "rubber" (track for rubber-tyred trains, #1189) or "steel" (plain track),
+        /// "glazed" (a glass-topped tube, #1179) or "closed" (a closed tube), or a preset id. Returns the
         /// first word not understood, or null.
         /// </summary>
         public string Apply(IReadOnlyList<string> words, RailRules rules)
@@ -102,9 +118,10 @@ namespace OpenSquare.Core.Rail
                 if (RailKindExtensions.TryParse(w, out RailKind kind))
                 {
                     // A gauge the new kind is not built to gives way to the kind's own.
-                    if (kind != Kind && GaugeMm > 0 && !RailPresets.GaugeOptions(kind, rules).Contains((GaugeMm, SecondGaugeMm)))
+                    if (kind != Kind && TrackGauges.IsSet(GaugeMm) && !RailPresets.GaugeOptions(kind, rules).Contains((GaugeMm, SecondGaugeMm)))
                     {
-                        GaugeMm = SecondGaugeMm = 0;
+                        GaugeMm = TrackGauges.Unset;
+                        SecondGaugeMm = 0;
                     }
 
                     Kind = kind;
@@ -117,6 +134,11 @@ namespace OpenSquare.Core.Rail
                 {
                     Electrification = e;
                 }
+                else if (IsCentralRailWord(w))
+                {
+                    GaugeMm = CentralRail.GaugeMm; // #1283: light rail for guided trams
+                    SecondGaugeMm = 0;
+                }
                 else if (rules.TryParseGauge(w, out int gauge))
                 {
                     GaugeMm = gauge;
@@ -124,7 +146,7 @@ namespace OpenSquare.Core.Rail
                 }
                 else if (w.ToLowerInvariant() == "dual")
                 {
-                    int own = GaugeMm > 0 ? GaugeMm : rules.Kind(Kind).GaugeMm;
+                    int own = TrackGauges.Or(GaugeMm, rules.Kind(Kind).GaugeMm);
                     SecondGaugeMm = 0;
                     foreach ((int first, int second) in rules.DualGauges)
                     {
@@ -153,6 +175,22 @@ namespace OpenSquare.Core.Rail
                 {
                     RubberTyred = false;
                 }
+                else if (IsGlazedWord(w))
+                {
+                    Glazed = true;
+                }
+                else if (w.ToLowerInvariant() == "closed")
+                {
+                    Glazed = false;
+                }
+                else if (w.ToLowerInvariant() == RailPresets.TroughWord || w.ToLowerInvariant() == "u-trough")
+                {
+                    Trough = true;   // #1178
+                }
+                else if (w.ToLowerInvariant() == "beam" || w.ToLowerInvariant() == "t-beam")
+                {
+                    Trough = false;
+                }
                 else if (TryPower(words, ref i, out PowerSystem power))
                 {
                     Power = power;
@@ -170,12 +208,32 @@ namespace OpenSquare.Core.Rail
             return null;
         }
 
+        /// <summary>The words that ask for light rail with a central guide rail (#1283), as <c>road gauge</c> takes them.</summary>
+        static bool IsCentralRailWord(string w)
+        {
+            switch (w.ToLowerInvariant())
+            {
+                case CentralRail.Word: case "central-rail": case "guided": return true;
+                default: return false;
+            }
+        }
+
         /// <summary>The words that ask for track equipped for rubber-tyred trains (#1189).</summary>
         static bool IsRubberWord(string w)
         {
             switch (w.ToLowerInvariant())
             {
                 case RailPresets.RubberWord: case "rubber-tyred": case "rubber-tired": case "tyres": case "tires": case "pneumatic": return true;
+                default: return false;
+            }
+        }
+
+        /// <summary>The words that ask for a glass-topped vacuum tube (#1179).</summary>
+        static bool IsGlazedWord(string w)
+        {
+            switch (w.ToLowerInvariant())
+            {
+                case RailPresets.GlazedWord: case "glass": case "glass-topped": case "glazing": return true;
                 default: return false;
             }
         }
@@ -218,10 +276,11 @@ namespace OpenSquare.Core.Rail
         /// axes given changed, or null when the rules do not offer the kind
         /// that. A change of electrification keeps the power system if the new
         /// one has it, else takes the kind's own. Track for rubber-tyred trains
-        /// (#1189) stays so while the rules offer it, and plain track otherwise.
+        /// (#1189) stays so while the rules offer it, and plain track otherwise; so does a
+        /// glass-topped vacuum tube (#1179).
         /// </summary>
         public static string With(RailCrossSection current, RailRules rules, int? tracks = null, Electrification? electrification = null,
-            PowerSystem? power = null, (int gauge, int second)? gauge = null, bool? rubberTyred = null)
+            PowerSystem? power = null, (int gauge, int second)? gauge = null, bool? rubberTyred = null, bool? glazed = null, bool? trough = null)
         {
             if (current == null || rules == null)
             {
@@ -261,6 +320,13 @@ namespace OpenSquare.Core.Rail
                 (main, second) = (k.GaugeMm, 0);
             }
 
+            if (CentralRail.Is(main) && !RailPresets.CentralRailForm(kind, e, second))
+            {
+                // No central guide rail with a conductor rail (#1283).
+                if (gauge.HasValue) return null;
+                (main, second) = (k.GaugeMm, 0);
+            }
+
             string rack = kind == RailKind.Rack && rules.RackSystems.Count > 0 ? current.RackSystem ?? rules.RackSystems[0].Key : null;
             bool rubber = rubberTyred ?? current.RubberTyred;
             if (rubber && !RailPresets.OffersRubberTyred(kind, e, rules, second))
@@ -269,7 +335,21 @@ namespace OpenSquare.Core.Rail
                 rubber = false;
             }
 
-            string id = RailPresets.IdOf(kind, n, e, p, RailPresets.GaugeWord(main, second, rules), rack, rubber);
+            bool glass = glazed ?? current.Glazed;
+            if (glass && !(e == Electrification.None && RailPresets.OffersGlazed(kind, rules)))
+            {
+                if (glazed == true) return null;
+                glass = false;
+            }
+
+            bool laidAsTrough = trough ?? current.Trough;   // #1178: a maglev's trough, while the rules offer it
+            if (laidAsTrough && !RailPresets.OffersTrough(kind, rules, second))
+            {
+                if (trough == true) return null;
+                laidAsTrough = false;
+            }
+
+            string id = RailPresets.IdOf(kind, n, e, p, RailPresets.GaugeWord(main, second, rules), rack, rubber, glass, laidAsTrough);
             return RailPresets.Get(id) == null ? null : id;
         }
 

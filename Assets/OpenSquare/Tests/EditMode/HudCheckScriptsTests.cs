@@ -17,7 +17,7 @@ namespace OpenSquare.Tests
             "wait", "waitcity", "wait-days", "wait-roads", "wait-people", "press", "tool", "option", "camera", "click", "rclick", "drag",
             "key", "key-until", "set", "expect-works", "expect-count", "expect-tool", "expect-permits", "expect-firms", "expect-evacuations",
             "expect-served", "expect-shown", "expect-hidden", "expect-modal", "expect-stop", "expect-bus-calls", "expect-bus-riders", "expect-bus-journey", "expect-deck-walk", "expect-deck-walk",
-            "expect-evacuate", "expect-notices-placed", "disaster", "heights", "dump", "expect-zone", "economy", "plots", "asks", "dump-vehicles", "fill",
+            "expect-evacuate", "expect-notices-placed", "disaster", "heights", "dump", "expect-zone", "economy", "plots", "lines", "asks", "dump-vehicles", "fill",
             "dump-lanes", "notify", "shot", "quit", "note", "expect-state-line",
         };
 
@@ -142,7 +142,7 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void TheAlphaBarScriptUsesTheHudOnlyAndWaitsTenMinutesAtNormalSpeed()
+        public void TheAlphaBarScriptUsesTheHudOnlyAndWaitsFifteenMinutesAtNormalSpeed()
         {
             List<string[]> steps = AlphaBar();
             // No cheat or shortcut a new player has not: not the fill cheats, not a notice or a disaster made to order.
@@ -152,7 +152,7 @@ namespace OpenSquare.Tests
             Assert.That(steps.Select(w => string.Join(" ", w)), Has.No.Member("press status.speed.2"));
             Assert.That(steps.Select(w => string.Join(" ", w)), Has.No.Member("press status.speed.3"));
             float seconds = steps.Where(w => w[0] == "wait").Sum(w => float.Parse(w[1], System.Globalization.CultureInfo.InvariantCulture));
-            Assert.That(seconds, Is.GreaterThanOrEqualTo(600f), "ten minutes of play");
+            Assert.That(seconds, Is.GreaterThanOrEqualTo(900f), "fifteen minutes of play");
         }
 
         [Test]

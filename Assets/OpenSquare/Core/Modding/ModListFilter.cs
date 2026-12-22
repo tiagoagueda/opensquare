@@ -94,8 +94,11 @@ namespace OpenSquare.Core.Modding
         {
             switch (filter)
             {
+                // TRANSLATORS: A name or label in the mod list filter. Short text: keep the translation short too
                 case ModOriginFilter.Core: return Translations.Mark("Core");
+                // TRANSLATORS: A name or label in the mod list filter. Short text: keep the translation short too
                 case ModOriginFilter.Custom: return Translations.Mark("Custom");
+                // TRANSLATORS: A name or label in the mod list filter. Short text: keep the translation short too
                 default: return Translations.Mark("All origins");
             }
         }

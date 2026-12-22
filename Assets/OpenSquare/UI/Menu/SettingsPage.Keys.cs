@@ -43,6 +43,7 @@ namespace OpenSquare.UI
                 Fill(scroll);
             }
 
+            // TRANSLATORS: A label in the settings page (element os-h3). Short text: keep the translation short too
             scroll.Add(Ui.Text("KEYS", "os-h3"));
             scroll.Add(Ui.Text("Click a key, then press the one you want; Esc leaves it as it was. Plain digits belong to the tool in hand; Shift and a digit open a dock category.", "os-note"));
 
@@ -58,12 +59,16 @@ namespace OpenSquare.UI
             scroll.Add(top);
             if (clashes > 0)
             {
+                // TRANSLATORS: A text in the settings page (element os-note). {0} is the clashes
                 scroll.Add(Ui.Raw(Translations.T("Some actions share a key: {0}.", clashes), "os-note", "os-keys-clash"));
             }
 
+            // TRANSLATORS: A label in the settings page (element os-h3). Short text: keep the translation short too
             scroll.Add(Ui.Text("DRAWING", "os-h3"));
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(Ui.Field("Angle step", Ui.Segmented(new List<(int, string)> { (5, "5°"), (15, "15°"), (45, "45°") },
                 () => settings.DrawSnapStep, v => { settings.DrawSnapStep = v; Changed(); })));
+            // TRANSLATORS: A text in the settings page. Short text: keep the translation short too
             scroll.Add(Ui.Field("Length step", Ui.Segmented(new List<(int, string)> { (0, "Off"), (1, DisplayUnits.Length(1)), (5, DisplayUnits.Length(5)), (10, DisplayUnits.Length(10)) },
                 () => settings.DrawLengthStep, v => { settings.DrawLengthStep = v; Changed(); })));
             scroll.Add(Ui.Field("Length and angle by the cursor", Check(() => settings.DrawReadout, v => settings.DrawReadout = v)));
@@ -81,6 +86,7 @@ namespace OpenSquare.UI
                     if (others.Count > 0)
                     {
                         string names = string.Join(", ", others.Select(o => Translations.T(o.Name)));
+                        // TRANSLATORS: A text in the settings page (element os-note). {0} is the names
                         scroll.Add(Ui.Raw(Translations.T("Also used by: {0}", names), "os-note", "os-keys-clash"));
                     }
                 }
@@ -120,6 +126,7 @@ namespace OpenSquare.UI
             row.Add(field);
             if (action.Wired && bindings.IsChanged(action.Id))
             {
+                // TRANSLATORS: A button label in the settings page. Short text: keep the translation short too
                 var reset = Ui.Button("Reset", () =>
                 {
                     KeyBindings fresh = KeyBindings.FromSettings(settings.KeyOverrides);
@@ -128,6 +135,7 @@ namespace OpenSquare.UI
                     Changed();
                     rebuild();
                 });
+                // TRANSLATORS: A tooltip in the settings page. {0} is the display
                 reset.tooltip = Translations.T("Back to the usual key: {0}", action.Default.Display());
                 row.Add(reset);
             }

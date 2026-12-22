@@ -245,13 +245,18 @@ namespace OpenSquare.Core.Transit
         {
             switch (v)
             {
+                // TRANSLATORS: A name or label in the air tour weather. Short text: keep the translation short too
                 case FlightVerdict.Fly: return Translations.Mark("flying");
                 case FlightVerdict.TooWindy: return Translations.Mark("grounded: too windy");
+                // TRANSLATORS: A name or label in the air tour weather. Short text: keep the translation short too
                 case FlightVerdict.TooGusty: return Translations.Mark("grounded: gusts");
+                // TRANSLATORS: A name or label in the air tour weather. Short text: keep the translation short too
                 case FlightVerdict.Wet: return Translations.Mark("grounded: rain");
                 case FlightVerdict.PoorVisibility: return Translations.Mark("grounded: poor visibility");
+                // TRANSLATORS: A name or label in the air tour weather. Short text: keep the translation short too
                 case FlightVerdict.Thunder: return Translations.Mark("grounded: thunderstorm");
                 case FlightVerdict.Airspace: return Translations.Mark("waiting: an airport's flight path");
+                // TRANSLATORS: A name or label in the air tour weather. Short text: keep the translation short too
                 default: return Translations.Mark("no passengers");
             }
         }

@@ -93,8 +93,11 @@ namespace OpenSquare.Presentation.Roads
             m_Models.Clear();
             SignCount = FilterCount = 0;
             bool leftHand = Core.Setup.GameSetup.Current?.TrafficSides.Road == Core.Setup.TrafficSide.Left;
-            uint allowed = Key(leftHand ? TurnOnRedLeftModel : TurnOnRedModel), forbidden = Key(NoTurnOnRedModel);
-            uint busGate = Key(BusGateModel), closed = Key(RoadClosedModel), bollard = Key(BollardModel);
+            // The region kit's models where it names them (#962, [models]); a left-hand turn-on-red sign stays the game's own.
+            uint allowed = Key(leftHand ? TurnOnRedLeftModel : Core.Regions.RegionKitCatalog.Model("turn_on_red", TurnOnRedModel));
+            uint forbidden = Key(Core.Regions.RegionKitCatalog.Model("no_turn_on_red", NoTurnOnRedModel));
+            uint busGate = Key(Core.Regions.RegionKitCatalog.Model("bus_gate", BusGateModel)), closed = Key(Core.Regions.RegionKitCatalog.Model("road_closed", RoadClosedModel));
+            uint bollard = Key(Core.Regions.RegionKitCatalog.Model("bollard", BollardModel));
 
             // Turning on red: per approach, from the junctions' arm settings.
             using (EntityQuery nodes = em.CreateEntityQuery(ComponentType.ReadOnly<RoadNode>(), ComponentType.ReadOnly<JunctionArmSetting>()))
@@ -210,13 +213,15 @@ namespace OpenSquare.Presentation.Roads
         /// entered at another speed than the railways it comes from, a board of
         /// its speed stands beside it a little in, on the side trains run on,
         /// facing them; so one where a restriction starts and the line speed's
-        /// where it ends. The road signs' look (the player's units) stands in for
-        /// rail boards; nothing is drawn for a speed it has no model of.
+        /// where it ends. The board is the rail board style's for the player's
+        /// units (<see cref="Core.Rail.RailBoardStyles"/>: the plain board, or a
+        /// region kit's), of that speed or the highest below it; nothing is drawn
+        /// for a speed below its lowest.
         /// </summary>
         void PlaceTrackRestrictionBoards(EntityManager em)
         {
             var keys = new Dictionary<string, uint>();
-            SpeedSignStyle style = SpeedSignStyles.For(Core.Setup.DisplayUnits.System);
+            Core.Rail.RailBoardStyle boards = Core.Rail.RailBoardStyles.For(Core.Setup.DisplayUnits.System);
             bool leftRunning = Core.Setup.GameSetup.Current?.TrafficSides.HeavyRail != Core.Setup.TrafficSide.Right;
             var arms = new List<(Entity segment, float kmh)>();
             var others = new List<float>();
@@ -248,7 +253,7 @@ namespace OpenSquare.Presentation.Roads
                     }
 
                     if (!TrackRestrictions.NeedsBoard(arms[i].kmh, true, others)) continue;
-                    string model = style.ModelFor(arms[i].kmh / 3.6f);
+                    string model = boards.ModelFor(arms[i].kmh);
                     if (model == null) continue;
                     if (!keys.TryGetValue(model, out uint key)) keys[model] = key = Key(model);
                     if (key == 0 || !TrackMouth(em, node, arms[i].segment, out float3 end, out float3 away, out float halfWidth, out float lift)) continue;

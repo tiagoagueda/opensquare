@@ -38,7 +38,7 @@ PACK = dict(
     description="Vertical traffic signs after the Vienna Convention: warnings, priority, prohibitions, mandatory directions and information, each on its own post, at true size.",
     comment="Vertical traffic signs after the Vienna Convention, each on its own post.",
     assets=[])
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 SCRIPT = "Tools/assets/europe_signs.py"
 
 # Dimensions, metres.
@@ -696,6 +696,44 @@ def no_turn_on_red(m):
     f.plate("sign_red", shift(circle(0.055), 0.0, 0.13), 3)
     bent_arrow(f, "sign_black", 3, right=True)
     f.plate("sign_red", bar(-0.17, -0.17, 0.17, 0.17, 0.05), 4)
+
+
+# ---------------------------------------------------------------- rail speed boards (#1002)
+# A plain lineside board for a speed restriction on railway track: black
+# figures on a white board with a black border, on its own post beside the
+# track, facing the trains it speaks to. One look for every region, in km/h
+# or in mph (as Britain and North America sign their railways); a region kit
+# may name boards of its own ([rail_boards], docs/RULESETS.md). km/h boards
+# from 10 to 200 (a restriction is at most 200, and faster lines are signalled
+# in the cab), mph boards from 5 to 125.
+RAIL_KMH = tuple(range(10, 210, 10))
+RAIL_MPH = tuple(range(5, 130, 5))
+RAIL_CLEARANCE = 1.6  # ground to the board's lower edge: about a driver's eye height above the rail
+
+
+def rail_board(limit, mph):
+    unit = "mph" if mph else "km/h"
+    prefix = "rail-speed-mph-" if mph else "rail-speed-"
+    @sign(f"{prefix}{limit}", f"Rail speed board {limit} {unit}",
+          f"A white lineside board with a black {limit}: trains no faster than {limit} {'miles an hour' if mph else 'km/h'} from here.")
+    def build(m):
+        digits = str(limit)
+        w, h = (0.62 if len(digits) > 2 else 0.46), 0.42
+        cy = RAIL_CLEARANCE + h / 2
+        mount(m, RAIL_CLEARANCE + h)
+        clamps(m, cy - h * 0.3, cy + h * 0.3)
+        f = Face(m, cy)
+        f.back(rect(-w / 2, -h / 2, w / 2, h / 2))
+        f.plate("sign_black", rect(-w / 2, -h / 2, w / 2, h / 2), 1)
+        f.plate("sign_white", rect(-w / 2 + 0.025, -h / 2 + 0.025, w / 2 - 0.025, h / 2 - 0.025), 2)
+        f.text("sign_black", digits, 0.28, 3, stroke=0.05, gap=0.28 if len(digits) > 2 else 0.32)
+    return build
+
+
+for _limit in RAIL_KMH:
+    rail_board(_limit, False)
+for _limit in RAIL_MPH:
+    rail_board(_limit, True)
 
 
 # ---------------------------------------------------------------- modal filters (#168, #564)

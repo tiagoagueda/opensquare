@@ -95,5 +95,28 @@ namespace OpenSquare.Tests
             Assert.That(framed[0].X - rigid[0].X, Is.EqualTo(0.4f).Within(1e-3f), "400 m along the front, a thousandth to the right");
             Assert.That(framed[0].Z, Is.EqualTo(rigid[0].Z).Within(1e-3f));
         }
+
+        // The footprint through the frame (issue #951): the identity is the rigid rectangle, a frame turns and scales it a little.
+        [Test]
+        public void TheFootprintThroughTheIdentityIsTheRigidRectangle()
+        {
+            var (fx, fz, hw, hd) = PlacementFrame.Identity.Footprint(30.0, 40.0, 200.0);
+            Assert.That(fx, Is.EqualTo(Math.Sin(30.0 * Math.PI / 180.0)).Within(1e-9));
+            Assert.That(fz, Is.EqualTo(Math.Cos(30.0 * Math.PI / 180.0)).Within(1e-9));
+            Assert.That(hw, Is.EqualTo(20.0).Within(1e-9));
+            Assert.That(hd, Is.EqualTo(100.0).Within(1e-9));
+        }
+
+        [Test]
+        public void TheFootprintThroughAFrameFollowsTheStretchAndTheLean()
+        {
+            // A stretch of 0.03 % along the model's front and a lean of 0.001 of the front to the right.
+            var f = new PlacementFrame(0f, 0.001f, 0f, 0.0003f);
+            var (fx, fz, hw, hd) = f.Footprint(0.0, 40.0, 2000.0);
+            Assert.That(hd, Is.EqualTo(1000.0 * 1.0003).Within(1e-3));
+            Assert.That(hw, Is.EqualTo(20.0).Within(1e-3));
+            Assert.That(fx, Is.EqualTo(0.001).Within(1e-5), "the front leans to the right of north");
+            Assert.That(Math.Sqrt(fx * fx + fz * fz), Is.EqualTo(1.0).Within(1e-9));
+        }
     }
 }

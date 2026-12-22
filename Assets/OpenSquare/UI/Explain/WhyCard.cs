@@ -59,6 +59,7 @@ namespace OpenSquare.UI
 
         static Card Make(string id, HudSlot slot)
         {
+            // TRANSLATORS: A text in the why card, beside the info icon. Short text: keep the translation short too
             var card = new Card { Frame = new PanelFrame(id, slot, IconKind.Info, "Why?") };
             card.Frame.Root.AddToClassList("os-why-card");
             card.Frame.Root.schedule.Execute(() => Refresh(card)).Every(2000);
@@ -129,6 +130,7 @@ namespace OpenSquare.UI
             VisualElement body = frame.Body;
             if (why == null)
             {
+                // TRANSLATORS: A heading in the why card, beside the info icon. Short text: keep the translation short too
                 frame.SetTitle(IconKind.Info, Translations.T("Why?"));
                 body.Add(Ui.Text("Nothing to explain yet.", "os-dim", "os-wrap"));
                 return;
@@ -163,6 +165,7 @@ namespace OpenSquare.UI
             row.Add(track);
 
             string name = part.Plain ? part.English : Translations.T(part.English);
+            // TRANSLATORS: A text in the why card. {0} is a name; {1} is the amount
             string tooltip = Translations.T("{0}: {1}", name, Amount(part.Value, unit, true));
             string door = part.Door;
             if (!string.IsNullOrEmpty(door) && DoorExists(door))

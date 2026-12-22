@@ -66,10 +66,7 @@ namespace OpenSquare.Simulation.Utilities
                     foreach ((Entity e, BusLine line) in TransportEditor.Lines(em))
                     {
                         if (line.Depot == entity) return true;
-                        foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true))
-                        {
-                            if (s.Stop == entity) return true;
-                        }
+                        if (TransportEditor.CallsAt(em, e, line, entity)) return true;
                     }
 
                     return false;

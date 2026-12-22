@@ -36,6 +36,7 @@ namespace OpenSquare.UI
         {
             HudRegistry.Register(new HudOverlay
             {
+                // TRANSLATORS: A text in the flood depth overlay, beside the rain icon. Short text: keep the translation short too
                 Id = "flood-depth", Name = "Flood depth", Icon = IconKind.Rain,
                 IsShown = () => Shown,
                 Show = Show,
@@ -43,6 +44,7 @@ namespace OpenSquare.UI
 
             if (s_Legend == null)
             {
+                // TRANSLATORS: A map lens title in the flood depth overlay, beside the rain icon. Short text: keep the translation short too
                 s_Legend = new MapLegend(IconKind.Rain, "Flood depth", () => Show(false), lens: "flood-depth");
                 s_Legend.SetEntries(Entries());
                 s_Legend.Root.schedule.Execute(Refresh).Every(500);
@@ -88,6 +90,7 @@ namespace OpenSquare.UI
             string note;
             if (floods != null && floods.Flooding > 0)
             {
+                // TRANSLATORS: A text in the flood depth overlay. {0} is a number; {1} is a height
                 note = Translations.T("{0} stretches of river over their banks, the water up to {1} above them.",
                     Core.Setup.DisplayUnits.Count(floods.Flooding), Core.Setup.DisplayUnits.Height(floods.PeakRiseM));
             }
@@ -108,10 +111,14 @@ namespace OpenSquare.UI
 
         static IEnumerable<MapLegend.Entry> Entries()
         {
+            // TRANSLATORS: A map lens title in the flood depth overlay. {0} is a height
             yield return new MapLegend.Entry { Colour = Swatch(4f), Name = Translations.T("Over {0}: deadly, up to the first floor", Core.Setup.DisplayUnits.Height(2)) };
+            // TRANSLATORS: A map lens title in the flood depth overlay. {0} is a height
             yield return new MapLegend.Entry { Colour = Swatch(1f), Name = Translations.T("About {0}: ground floors ruined", Core.Setup.DisplayUnits.Height(1)) };
+            // TRANSLATORS: A map lens title in the flood depth overlay. {0} is a depth
             yield return new MapLegend.Entry { Colour = Swatch(0.3f), Name = Translations.T("{0}: closed to cars", Core.Setup.DisplayUnits.Depth(300)) };
             yield return new MapLegend.Entry { Colour = Swatch(0.05f), Name = Translations.T("A few centimetres") };
+            // TRANSLATORS: A map lens title in the flood depth overlay. Short text: keep the translation short too
             yield return new MapLegend.Entry { Colour = UiColours.Clear, Name = Translations.T("Dry") };
         }
 

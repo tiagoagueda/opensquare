@@ -72,7 +72,8 @@ namespace OpenSquare.Presentation.Roads
             m_Models.Clear();
             SignCount = 0;
             if (net?.Junctions == null || net.Arms == null || net.SegmentLaneStart == null) return;
-            uint giveWay = Key(GiveWayModel), stop = Key(StopModel);
+            // The region kit's signs where it names them (#962, [models] give_way, stop).
+            uint giveWay = Key(Core.Regions.RegionKitCatalog.Model("give_way", GiveWayModel)), stop = Key(Core.Regions.RegionKitCatalog.Model("stop", StopModel));
             if (giveWay == 0 && stop == 0) return;
             bool leftHand = Core.Setup.GameSetup.Current?.TrafficSides.Road == Core.Setup.TrafficSide.Left;
             for (int j = 0; j < net.Junctions.Length; j++)

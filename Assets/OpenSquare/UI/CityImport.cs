@@ -149,6 +149,9 @@ namespace OpenSquare.UI
         // Totals for the closing notification.
         int m_StreetsBuilt, m_StreetsRefused, m_Segments, m_BuildingsPlaced, m_Households, m_People, m_LinesOpened, m_LinesRefused, m_SystemLinks;
 
+        // The real lines that could not run, and why (#1327).
+        readonly List<LeftOutLine> m_LinesLeftOut = new List<LeftOutLine>();
+
         // The ways changed for the landmarks' decks (#925): left out, cut at a deck, joined to a deck's end; each counted once.
         readonly Core.Assets.DeckImportTally m_Decks = new Core.Assets.DeckImportTally();
 
@@ -238,7 +241,7 @@ namespace OpenSquare.UI
                     if (Applied()) Settle();
                     break;
                 case Phase.Lines:
-                    if (Applied()) NextLines();
+                    if (Applied() && StreetsCarryTraffic()) NextLines();
                     break;
                 case Phase.Done:
                     if (Time.unscaledTime - m_DoneAt > DoneShownFor) Destroy(gameObject);
@@ -253,6 +256,7 @@ namespace OpenSquare.UI
             OsmStreetNetwork streets = Read(m_ReadStreets, out string streetsError);
             m_Buildings = Read(m_ReadBuildings, out string buildingsError) ?? new List<OsmBuilding>();
             m_Pieces = streets?.Pieces ?? (IReadOnlyList<OsmStreetPiece>)Array.Empty<OsmStreetPiece>();
+            // TRANSLATORS: A text in the city import. {0} is the streets error
             if (streetsError != null) m_Problems.Add(Translations.T("Could not read the map's streets: {0}", streetsError));
             else if (streets == null && m_ResumeStage <= 1) m_Problems.Add(Translations.T("This map has no streets: it was made before they were downloaded. Build the place again to import them."));
             if (Last != null && streets != null)
@@ -265,6 +269,7 @@ namespace OpenSquare.UI
                 if (KeepForAudit) Last.OsmTolls = streets.Tolls;   // OSM's toll booths and gantries in the map, for the audit (#1369)
             }
 
+            // TRANSLATORS: A text in the city import. {0} is the buildings error
             if (buildingsError != null) m_Problems.Add(Translations.T("Could not read the map's buildings: {0}", buildingsError));
             else if (m_Buildings.Count == 0 && m_ResumeStage <= 2) m_Problems.Add(Translations.T("This map has no buildings: it was made before they were downloaded. Build the place again to import them."));
 
@@ -274,6 +279,7 @@ namespace OpenSquare.UI
             Progress.Plan(CityImportProgress.Stage.Buildings, m_Buildings.Count, CityImportProgress.BuildingWeight);
             Progress.Plan(CityImportProgress.Stage.Population, 1, CityImportProgress.PopulationWeight(m_Buildings.Count));
             m_Lines = Read(m_ReadLines, out string linesError) ?? new List<RealLine>();
+            // TRANSLATORS: A text in the city import. {0} is the lines error
             if (linesError != null) m_Problems.Add(Translations.T("Could not read the map's public transport lines: {0}", linesError));
             m_ReadStreets = null;
             m_ReadBuildings = null;
@@ -333,6 +339,7 @@ namespace OpenSquare.UI
                 case ImportTransitLinesCommand lines:
                     m_LinesOpened += lines.Opened;
                     m_LinesRefused += lines.Refused;
+                    m_LinesLeftOut.AddRange(lines.LeftOut);   // named in the closing notice (#1327)
                     break;
                 case SettleCensusCommand census:
                     m_Households += census.HouseholdsSettled;
@@ -432,6 +439,26 @@ namespace OpenSquare.UI
             Send(new SettleCensusCommand(census), 1);
         }
 
+        /// <summary>Longest the lines wait for the traffic to take up the streets just built, seconds.</summary>
+        const float MostTrafficWait = 120f;
+
+        float m_TrafficWait;
+
+        /// <summary>
+        /// Whether the traffic runs on the streets as they now are, so a line's way can be checked (#1272): the first lines,
+        /// sent before it did, opened unchecked from whatever depot was nearest and were suspended later. Given up on
+        /// after <see cref="MostTrafficWait"/> of running time.
+        /// </summary>
+        bool StreetsCarryTraffic()
+        {
+            if (m_TrafficWait >= MostTrafficWait) return true;
+            Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+            Simulation.Traffic.TrafficSystem traffic = world != null && world.IsCreated ? world.GetExistingSystemManaged<Simulation.Traffic.TrafficSystem>() : null;
+            if (traffic == null || traffic.FollowsRoads) return true;
+            if (!GameSpeed.Paused) m_TrafficWait += Time.unscaledDeltaTime;
+            return false;
+        }
+
         void NextLines()
         {
             int count = Math.Min(LineBatch, m_Lines.Count - m_Next);
@@ -454,17 +481,18 @@ namespace OpenSquare.UI
                 // The population is in; the real lines go last, on the streets and tracks now built.
                 m_Phase = Phase.Lines;
                 m_Next = 0;
-                NextLines();
                 return;
             }
 
             m_Phase = Phase.Done;
             m_DoneAt = Time.unscaledTime;
             long now = AssetCalendar.Now() ?? GameSetup.Current.StartCalendarMs;
+            // TRANSLATORS: A text in the city import. {0} is the streets built; {1} is the segments; {2} is the streets refused; {3} is the buildings placed; {4} is the households; {5} is the people
             string body = Translations.T("{0} streets built ({1} road segments), {2} refused; {3} buildings; {4} households, {5} people.",
                 m_StreetsBuilt, m_Segments, m_StreetsRefused, m_BuildingsPlaced, m_Households, m_People);
             if (m_SystemLinks > 0)
             {
+                // TRANSLATORS: A text in the city import. {0} is the system links
                 // Links between rail systems the track tool would refuse (#433), kept as the map has them.
                 body += " " + Translations.T("{0} links between rail systems kept as mapped.", m_SystemLinks);
             }
@@ -477,7 +505,9 @@ namespace OpenSquare.UI
 
             if (m_LinesOpened + m_LinesRefused > 0)
             {
+                // TRANSLATORS: A text in the city import. {0} is the lines opened; {1} is the lines refused
                 body += " " + Translations.T("{0} public transport lines opened, {1} could not run.", m_LinesOpened, m_LinesRefused);
+                if (m_LinesLeftOut.Count > 0) body += " " + RealLines.Describe(m_LinesLeftOut);
             }
 
             if (m_Problems.Count > 0) body += " " + string.Join(" ", m_Problems);
@@ -492,6 +522,7 @@ namespace OpenSquare.UI
                 Last.Buildings = m_BuildingsPlaced;
                 Last.LinesOpened = m_LinesOpened;
                 Last.LinesRefused = m_LinesRefused;
+                Last.LinesLeftOut.AddRange(m_LinesLeftOut);
                 Last.DecksDropped = m_Decks.Dropped;
                 Last.DecksCut = m_Decks.Cut;
                 Last.DecksJoined = m_Decks.Joined;
@@ -506,6 +537,7 @@ namespace OpenSquare.UI
 
         /// <summary>The ways the landmarks' decks took the place of, so far (#925).</summary>
         string DecksLine() =>
+            // TRANSLATORS: A text in the city import. {0} is the dropped; {1} is the cut; {2} is the joined
             Translations.T("Landmarks' decks: {0} ways left out (the deck is the street), {1} cut where a deck takes over, {2} joined to a deck's end.",
                 m_Decks.Dropped, m_Decks.Cut, m_Decks.Joined);
 
@@ -531,12 +563,16 @@ namespace OpenSquare.UI
             string line = m_Phase switch
             {
                 Phase.Reading => Translations.T("Reading the streets and buildings…"),
+                // TRANSLATORS: A text in the city import. {0} is the done; {1} is the total
                 Phase.Streets => Translations.T("Building the streets: {0} of {1}",
                     Progress.Done(CityImportProgress.Stage.Streets), Progress.Total(CityImportProgress.Stage.Streets)),
+                // TRANSLATORS: A text in the city import. {0} is the done; {1} is the total
                 Phase.Buildings => Translations.T("Standing the buildings: {0} of {1}",
                     Progress.Done(CityImportProgress.Stage.Buildings), Progress.Total(CityImportProgress.Stage.Buildings)),
                 Phase.Population => Translations.T("Moving the census population into their homes…"),
+                // TRANSLATORS: A text in the city import. {0} is the next; {1} is the count
                 Phase.Lines => Translations.T("Opening the public transport lines: {0} of {1}", m_Next, m_Lines.Count),
+                // TRANSLATORS: A text in the city import. {0} is the streets built; {1} is the buildings placed; {2} is the people
                 _ => Translations.T("Done: {0} streets, {1} buildings, {2} people.", m_StreetsBuilt, m_BuildingsPlaced, m_People),
             };
             if (m_Phase == Phase.Streets && m_Decks.Any) line += "\n" + DecksLine();
@@ -557,6 +593,9 @@ namespace OpenSquare.UI
         public int Pieces, Ways, SkippedWays, MergedJunctions;
 
         public int StreetsBuilt, StreetsRefused, Segments, SystemLinks, Buildings, LinesOpened, LinesRefused;
+
+        /// <summary>The real lines that run on the map and could not be opened, and why (#1327).</summary>
+        public readonly List<LeftOutLine> LinesLeftOut = new List<LeftOutLine>();
 
         /// <summary>Seconds the street batches took to apply on this machine (issue #1100).</summary>
         public double StreetSeconds;

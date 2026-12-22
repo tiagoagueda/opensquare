@@ -180,6 +180,7 @@ namespace OpenSquare.Core.Utilities
                     return type.Kind switch
                     {
                         UtilityKind.Power when type.Rating == WindFarms.ArrayRating => Translations.T("An array cable joined to it"),
+                        // TRANSLATORS: A text in the utility needs. {0} is the voltage
                         UtilityKind.Power => Translations.T("A {0} power line joined to it", UtilityCatalog.Voltage(type.Rating)),
                         UtilityKind.Water => Translations.T("A water main joined to it"),
                         UtilityKind.Sewage => Translations.T("A sewer joined to it"),
@@ -196,6 +197,7 @@ namespace OpenSquare.Core.Utilities
                     return type.Kind switch
                     {
                         UtilityKind.Power when type.LowRating == WindFarms.ArrayRating => Translations.T("Array cables from its turbines"),
+                        // TRANSLATORS: A text in the utility needs. {0} is the voltage
                         UtilityKind.Power => Translations.T("A {0} power line on its low-voltage side", UtilityCatalog.Voltage(type.LowRating)),
                         UtilityKind.Sewage => Translations.T("A rising main on from it"),
                         UtilityKind.Storm => Translations.T("A storm drain on from its outlet"),

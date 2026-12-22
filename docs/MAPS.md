@@ -164,7 +164,11 @@ the rest:
   A change (`Changed`, raised by `CommitDeltas` for detail as for layer 1)
   throws away only the chunks it overlaps, at every level; they are rebuilt
   within the same per-frame build budget (`m_BuildBudgetMs`, 6 ms), coarse
-  ones first, the nearest built ancestor standing in meanwhile. A detail
+  ones first, the nearest built ancestor standing in meanwhile. When no
+  ancestor is built either, as after a quick zoom out from a close view,
+  the chunk's built descendants stand in, so the ground of the old view
+  stays drawn instead of leaving a black hole for a few seconds
+  (`TerrainStandIns`, tested in `TerrainStandInsTests`). A detail
   chunk costs about what a level-0 chunk does to build and draw.
 - **Writing.** Only through `Terraformer`, so it is priced and comes only from
   player actions (but for a new map's shores, below): `Terraformer.GradeDetail(map, area, spacing, shape, context,
@@ -341,6 +345,9 @@ rain. The ponds are at sea level; the lake's outlet is a river of its own, whose
 
 The shape decides where the shore is; the noise only adds plains, hills and
 ridges on the land, so land and water are exactly where the sides put them.
+Since #958 (`Shape` 3) the land rises to the base elevation over its first
+1.5 km from the sea, and a map laid out by side is worn by water as one laid
+out by the seed is ("Worn by water" below).
 Land rises from 0.4 m at the shore over 150 m, and the sea floor falls from
 0.6 m under it (the coast choice below changes this). **Hills** and **Mountains** are the settings' `HillHeight`
 and `MountainHeight`.
@@ -352,10 +359,11 @@ Under the sliders for water, hills and mountains, the New game page offers:
 | Choice | What it does | Setting |
 | --- | --- | --- |
 | Terrain scale | How broad hills and valleys are: 1.5 km for tight, broken hills to 10 km for broad rolling land (6 km before) | `FeatureSize` |
-| Base elevation | How high the land stands away from the shore, 0 to 1 500 m: it rises to it over the first 1.5 km inland; a map with no sea is a plateau. The climate follows, as it does any height (colder by 6.5 °C a km). For maps laid out by the seed only: with a layout by side the slider is greyed and its tooltip says why | `BaseElevation` |
+| Base elevation | How high the land stands away from the shore, 0 to 1 500 m: it rises to it over the first 1.5 km inland; a map with no sea is a plateau. The climate follows, as it does any height (colder by 6.5 °C a km). On maps laid out by side too since #960 (`Shape` 3): the land rises from the sea sides, and the geology reckons its uplands from the base ([GEOLOGY.md](GEOLOGY.md)) | `BaseElevation` |
 | Coast | **Beach**, low and gentle, as before; **Cliffs**, a rise of 20 to 80 m (the noise picks) between 12 and 40 m from the water over a narrow shore at 1.5 m, the sea deep close in; **Rocky**, a rise of 3 to 10 m over the first 20 m, broken by boulders; **Inlets**, long winding bays cut into the land, deep at sea | `Coast` |
 | River width | **With the water** (from the water level, as before), or narrow, medium or wide whatever the water level: 30, 80 or 160 m for a layout's rivers, 8, 15 or 30 m at the source for the rivers where the water drains (they widen downstream) | `Rivers` |
 | Woods | **Bare** (no natural land, as every map made before), **Some** (the default) or **Much**: the woods, heath, wetland and rock the map starts with ("Woods, heath and rock on invented maps" below, issue #956) | `Woods` |
+| Nature reserves | **None**, **A few** (the default) or **Many**: how much of the natural land is a nature reserve, protected as a real map's ("Nature reserves" below, issue #956) | `Reserves` |
 
 On a map laid out by the seed, a coast other than a beach (or a base
 elevation) shapes the ground by its distance from the shore, worked out from
@@ -364,7 +372,8 @@ how fast the noise changes there, as maps laid out by side do with theirs
 the noise puts it, but for inlets, which move it inland along their bays. The
 choices are remembered with the layout (`UserSettings.LastGround`) and can be
 given to `-osnewmap` ([COMMANDS.md](COMMANDS.md)). The preview shows them;
-the small pictures of the sides do not.
+since #960 the small pictures of the sea sides show the coast chosen too
+(cliffs and rocky shores as a dark band, inlets cut into the land).
 
 ### Worn by water: rivers and lakes where the water drains (issues #958, #959)
 
@@ -419,14 +428,32 @@ may be slower), once, the first time anything asks for the ground: the
 preview's worker on the New game page, or the loading of a new game. A frame
 of play costs nothing more: the correction is part of each tile as it is made. A map made before keeps `Shape` 0 and its
 ground; such a map, or one with the new choices, is `map.json` version 3,
-which older games refuse. Maps laid out by side are not worn yet: their
-rivers are still placed by the layout and carved in.
+which older games refuse.
+
+**Maps laid out by side (issue #958, `Shape` 3).** A map laid out by side
+made from now on is worn the same way, with its sides as the drainage's
+edges: the sea sides take the water; a mountain or land side is closed (no
+water leaves there), and so is a river side, where instead the river comes
+in, a large flow (16 times what makes a river) at the middle of that side
+(`ProceduralHeightSource.SideInputs`, `DrainageInputs`). The chosen rivers
+then find their own way down the ground to the sea, the lake's outlet or
+another open side, and more streams and lakes form, their number following
+the water slider as on maps laid out by the seed (with a sea side the slider
+also widens the sea, which takes land the streams would run on). Where a
+hollow against a river side fills as a lake up to the edge, the river still
+rises where it comes in and runs into that lake, however short it is
+(`TerrainDrainage.ComesIn`, #958). With no sea, the lake's
+outlet side (or, with no lake, the side the layout opens) is the way out;
+were every side closed, all are opened again. The layout's own carved river
+courses and fixed lake level are kept only for maps of `Shape` 2 and before.
+The whole map is `map.json` version 4 (`MapStorage.WornMapVersion`), which a
+game from before #958 refuses; tested by `SideDrainageTests` and in .NET by
+`TerrainDrainageTests`.
 
 The lakes' water joins the river flow ([River flow](#river-flow)): a river
 that runs into a lake carries on down the river that leaves it.
 
-Not yet: maps laid out by side worn by water with the drainage choosing
-their rivers' courses.
+Not yet: rivers coming in from a side at any point but its middle.
 
 ### Woods, heath and rock on invented maps (issue #956)
 
@@ -460,17 +487,76 @@ land-use plan (`Core/Terrain/LandCover.cs`, tested in .NET by
   tree come from the climate, as on real maps ([design/FORESTRY.md](design/FORESTRY.md)).
 - **Saved as changes only**: the plan from the seed is worked out again when
   the map opens (`GeneratedLandUseSource`), as the geology is; a map made
-  with woods is `map.json` version 3. `-osnewmap` maps stay bare unless its
+  with woods is `map.json` version 3 (4 with reserves). `-osnewmap` maps stay bare unless its
   `woods` part asks.
+
+#### Nature reserves (issue #956)
+
+A map made with **Nature reserves** a few (the default) or many has nature
+reserves on its natural land, as real maps have national and natural parks
+(`LandCover.ReserveAt`): broad patches of the seed's noise about 2 km
+across, the strongest few, or with many a larger share of them; never
+within a third of the map's shorter side and 600 m of its
+middle, where the town grows. Where natural land lies in one, the plan says
+**Protected** and the protected-areas layer **Nature**, both worked out
+from the seed when the map opens (`GeneratedLandUseSource.Reserves`) and
+saved as changes only. So, as on a real map: no zoning and no service or
+utility buildings there (stops and roads may cross), its stands are
+reserves forestry never fells ([design/FORESTRY.md](design/FORESTRY.md)),
+and the land-use and protected-areas views show it. Maps made before have
+no `Reserves` setting and keep none; a map with reserves is `map.json`
+version 4. `-osnewmap` maps have none unless its `reserves` part asks
+(`none`, `few`, `many`). Tested by `LandCoverTests` in .NET and on real
+ground by `InventedLandCoverTests`.
+
+#### Woods drawn (issue #956)
+
+Every map draws its land cover (`Presentation/Terrain/WoodsPresenter.cs`):
+
+- **What grows** comes from data: each `vegetation/*.toml` of a package is
+  a biome (`Core/Terrain/Vegetation.cs`, tested by `VegetationTests` in
+  .NET), the annual mean temperature and yearly rain it grows in, and the
+  models of its conifers, broadleaves, lone trees, shrubs, reeds and rocks.
+  The map's climate picks the biome it lies in, or the nearest (ties go to
+  the higher `priority`). core.nature (`Tools/assets/nature.py`) ships
+  seven: boreal, temperate, Mediterranean, subtropical, tropical, savanna
+  and desert, with low-poly wild spruce, Scots pine, juniper, oak, beech and
+  birch (each in summer, autumn and winter), holm oak, eucalyptus, laurel,
+  a rainforest tree, a wild palm, an acacia, heather and gorse, scrub, a
+  desert saltbush, reeds, boulders, slabs and outcrops. A region kit may
+  replace a biome by its id (#962). The rules of what covers the land stay
+  the same everywhere.
+- **Where** (`WoodsLayout`, tested by `WoodsLayoutTests`): each 16 m square
+  of woods gets four to six trees, heath three shrubs and now and then a
+  lone tree, a marsh three clumps of reeds, bare rock a boulder one time in
+  three, open land not yet planned a lone tree one time in seventy; placed
+  from the seed, the same every time. Woods follow their stands: a conifer
+  or broadleaf stand draws its kind with a few of the other, young stands
+  small trees, felled or burnt ones none (scrub regrowing). Only Natural and
+  Protected land in the plan is drawn, so zoning or planning the land takes
+  its trees away from the view.
+- **What hides them**: roads (with 2.5 m either side), building plots,
+  service buildings and placed things larger than 25 m² hide the trees
+  where they stand (`GroundClearing`); the stands are not felled by it.
+- **How far**: one tree in three and every lone tree are drawn out to 2 km
+  (1 km at the lowest graphics detail, 2.5 and 3 km at the highest), the
+  rest, the shrubs, reeds and rocks to 35 % of that, as still batches in
+  blocks of 512 m filled nearest first within 3 ms a frame. Beyond, and
+  lightly under them, the ground takes the canopy's colour
+  (`Terrain.shader`'s `_OsCoverTex`, a texel every 32 m or more), fading in
+  between the two distances. Broadleaf models take their season's look.
+- **Real maps**: the import writes a `cover` layer from OSM
+  (`LandUseFeatures.ClassifyCover`: forest and wood, heath and scrub,
+  wetland, bare rock and scree, grassland); a real map imported before has
+  none and draws its Natural and Protected land as woods.
 
 Cost: one grid of 66 000 ground samples the first time the plan is read
 (about as much as the drainage), then a few dozen operations a plan cell
 as tiles load; nothing a frame.
 
-Not yet: woods, scattered trees and rocks drawn on the ground (the stands
-are still not drawn, on any map); a reserve setting for `Protected` land;
-the road to the outside kept clear of natural land; seasonal looks for
-broadleaf woods.
+Not yet: a tint of autumn and winter for broadleaf woods seen from afar
+(their models change with the season, the tint does not); sand and dunes as
+a cover (#961); region kits' own biomes (#962).
 
 The road to the outside finds dry land on every combination of sides (all
 512 with or without the lake are tested in .NET, at two map shapes): with no
@@ -483,7 +569,7 @@ the seed puts it, is within a bridge's reach. No combination is refused.
 `"BaseElevation"`, `"Coast"`, `"Rivers"`, as numbers). A map laid out by
 side is version 2, so a game from before layouts refuses it rather than
 making other ground from it; a map worn by water or with the new choices is
-version 3; every other map stays version 1, and a map with
+version 3; one of `Shape` 3 or with nature reserves version 4 (#956, #958); every other map stays version 1, and a map with
 no layout is made as before. These layouts were never released, so a
 version 2 map may change shape between builds. The rivers are rebuilt
 from the settings, as the ground is (an edited map writes its water with its tiles),
@@ -1071,7 +1157,8 @@ thread and feeds the simulation, in order: the streets
 standing on a landmark is left out), then the census population
 (`SettleCensusCommand`, see [PEOPLE.md](PEOPLE.md#starting-population)),
 which needs the buildings' homes, and last the real public transport lines
-(`ImportTransitLinesCommand`, ten a batch: the GTFS feeds in the map's
+(`ImportTransitLinesCommand`, ten a batch, once the traffic follows the
+imported streets, #1272: the GTFS feeds in the map's
 `gtfs` folder and the OpenStreetMap routes in `transit.osm`, see
 [TRANSIT.md](TRANSIT.md#real-lines-from-gtfs-and-openstreetmap)). Without
 the option, none of them runs. A big city is tens of thousands of street pieces and hundreds of

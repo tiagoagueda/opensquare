@@ -66,8 +66,11 @@ namespace OpenSquare.UI
             MovableBridge b = MovableBridgeSession.Bridges.Find((int)target.Id);
             if (b == null) return;
             view.Title(IconKind.Road, KindName(b.Site.Kind), PhaseText(b));
+            // TRANSLATORS: A row in a panel in the movable bridge inspector, beside the water icon. {0} is a height; {1} is a height
             view.Row(IconKind.Water, Translations.T("Clearance {0} shut, {1} open", DisplayUnits.Height(b.Site.ClosedClearance), DisplayUnits.Height(b.Site.OpenClearance)));
+            // TRANSLATORS: A row in a panel in the movable bridge inspector, beside the clock icon. {0} is the openings; {1} is the stopped seconds
             view.Row(IconKind.Clock, Translations.T("{0} openings; traffic stopped {1} minutes in all", b.Openings, b.StoppedSeconds / 60),
+                // TRANSLATORS: A row in a panel in the movable bridge inspector, beside the clock icon. {0} is the boats passed; {1} is the peak held
                 Translations.T("Boats through: {0}. Most vehicles held at once: {1}.", b.BoatsPassed, b.PeakHeld));
             float3 at = new float3(b.Site.X, b.Site.Y, b.Site.Z);
             if (b.ManualRequest)
@@ -76,6 +79,7 @@ namespace OpenSquare.UI
             }
             else
             {
+                // TRANSLATORS: A button label in the movable bridge inspector. Short text: keep the translation short too
                 // One opening now, as the bridge-keeper would for a boat (#617).
                 Button open = Ui.Button("Open now", () => CommandQueue.Enqueue(new OpenMovableBridgeCommand(at)));
                 open.tooltip = Translations.T("Open once: the barriers come down, it opens when its span is clear and its rules allow, and shuts again");
@@ -84,20 +88,25 @@ namespace OpenSquare.UI
 
             view.Section(IconKind.Clock, Translations.T("When it opens"));
             OpeningRules rules = b.Rules;
+            // TRANSLATORS: A row in a panel in the movable bridge inspector, beside the water icon. Short text: keep the translation short too
             view.Row(IconKind.Water, Translations.T("For boats")).Add(Ui.ToggleGroup(
                 new List<(bool, string)> { (true, "When a boat asks"), (false, "Only at its timetable") },
                 () => rules.OnRequest, on => Send(at, rules, r => r.OnRequest = on)));
             view.Row(IconKind.Train, Translations.T("A waiting train holds an opening back")).Add(Ui.ToggleGroup(
+                // TRANSLATORS: "Yes": A row in a panel in the movable bridge inspector, beside the train icon. Short text: keep the translation short too | "No": A row in a panel in the movable bridge inspector, beside the train icon. Short text: keep the translation short too
                 new List<(bool, string)> { (true, "Yes"), (false, "No") },
                 () => rules.TrainPriority, on => Send(at, rules, r => r.TrainPriority = on)));
             view.Row(IconKind.Hospital, Translations.T("An emergency vehicle holds an opening back")).Add(Ui.ToggleGroup(
+                // TRANSLATORS: "Yes": A row in a panel in the movable bridge inspector, beside the hospital icon. Short text: keep the translation short too | "No": A row in a panel in the movable bridge inspector, beside the hospital icon. Short text: keep the translation short too
                 new List<(bool, string)> { (true, "Yes"), (false, "No") },
                 () => rules.EmergencyPriority, on => Send(at, rules, r => r.EmergencyPriority = on)));
             view.Row(IconKind.Clock, Translations.T("Held back at most")).Add(Ui.ToggleGroup(
+                // TRANSLATORS: "1 min": A row in a panel in the movable bridge inspector, beside the clock icon. Short text: keep the translation short too | "2 min": A row in a panel in the movable bridge inspector, beside the clock icon. Short text: keep the translation short too | "5 min": A row in a panel in the movable bridge inspector, beside the clock icon. Short text: keep the translation short too | "10 min": A row in a panel in the movable bridge inspector, beside the clock icon. Short text: keep the translation short too
                 new List<(int, string)> { (Holds[0], "1 min"), (Holds[1], "2 min"), (Holds[2], "5 min"), (Holds[3], "10 min") },
                 () => NearestHold(rules.MaxPriorityHoldSeconds), s => Send(at, rules, r => r.MaxPriorityHoldSeconds = s)));
             if (rules.Bans.Count > 0 || rules.Timetable.Count > 0)
             {
+                // TRANSLATORS: A text in the movable bridge inspector. {0} is the count; {1} is the count
                 view.Note(Translations.T("It has {0} bans and {1} timetabled openings a day; the console's bridge commands change them.", rules.Bans.Count, rules.Timetable.Count));
             }
         }
@@ -123,9 +132,12 @@ namespace OpenSquare.UI
 
         static string KindName(MovableKind kind) => kind switch
         {
+            // TRANSLATORS: A text in the movable bridge inspector. Short text: keep the translation short too
             MovableKind.Bascule => Translations.T("Bascule bridge"),
+            // TRANSLATORS: A text in the movable bridge inspector. Short text: keep the translation short too
             MovableKind.Swing => Translations.T("Swing bridge"),
             MovableKind.VerticalLift => Translations.T("Vertical lift bridge"),
+            // TRANSLATORS: A text in the movable bridge inspector. Short text: keep the translation short too
             _ => Translations.T("Movable bridge"),
         };
 
@@ -133,8 +145,10 @@ namespace OpenSquare.UI
         {
             MovablePhase.Closed => Translations.T("Shut, carrying traffic"),
             MovablePhase.Warning => Translations.T("Barriers down: the span is clearing"),
+            // TRANSLATORS: A text in the movable bridge inspector. Short text: keep the translation short too
             MovablePhase.Opening => Translations.T("Opening"),
             MovablePhase.Open => Translations.T("Open for boats"),
+            // TRANSLATORS: A text in the movable bridge inspector. Short text: keep the translation short too
             _ => Translations.T("Closing"),
         };
     }

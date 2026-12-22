@@ -21,7 +21,7 @@ Code: `Core/Transit` (plain .NET, tested by `dotnet test DotNet/OpenSquare.Pure.
 | Mode | `TransitMode`, `Guideway` | Bus, trolleybus, coach, tram, light rail, metro, commuter, heavy and high-speed rail, ferry, cable car, funicular, freight, monorail, rack railway, maglev, vacuum tube. Each has a guideway (road, rail, water, cable, beam), a walking reach to its stops (500 m to a bus stop, 900 m to a metro station, 1.2 km to a railway station) and a minimum layover |
 | Stop or station | a stop key | Anything vehicles call at: a bus stop pole or shelter today, platforms and piers later. Stops are keyed by their persistent id |
 | Line | `TransitLine` | A label, a mode, a shape, stops, a vehicle type, an operator, a depot and a timetable |
-| Shape | `LineShape` | `Loop`: round and round, resting at the first stop. `TwoWay`: out through the stops to the far terminus, rest, back through the return stops (the outbound ones reversed unless the line names its own, for the stop across the street), rest. A terminus stop is called at once |
+| Shape | `LineShape` | `Loop`: round and round, resting at the first stop. `TwoWay`: out through the stops to the far terminus, rest, back through the return stops (the outbound ones reversed unless the line names its own, for the stop across the street), rest. A terminus stop is called at once. The line tool opens a tram line as a loop, and there and back when there is no way round, as where it ends on single track |
 | Round | `TransitLine.RoundStops` | Every call a vehicle makes over one round, in order. Riders' legs are places in the round, so a stop served both ways has a queue for each direction |
 | Timetable | `Timetable`, `ServicePeriod`, `ServiceDay` | Periods of the day with a headway, for weekdays, Saturdays and Sundays/holidays. The standard urban one: 6 to midnight, every 8 min in the weekday peaks (7-10, 16-20), 12 between, 20 in the evening; 12-20 on Saturdays, 20-30 on Sundays |
 | Service plan | `ServicePlan` | The round's running time, the layover at each terminus (at least 3 min for buses, or 12 % of the running time), the cycle, and the vehicles a headway needs (`ceil(cycle / headway)`); with fewer vehicles the headway stretches to `cycle / vehicles` |
@@ -218,10 +218,30 @@ train of another gauge that cannot even leave the depot says nothing of where
 the track is cut. Trains with no gauge of their own are tried in every gauge
 the kind's track is laid to (#619); a standard-gauge train is also tried on new
 bogies in a broad gauge whose loading gauge its body fits (#1151: the Russian
-and Indian ones), as its id with `@1520` or `@1676`. A surface station is also refused, at the cursor, when a
+and Indian ones, and the Irish and Iberian, #966), as its id with `@1520`, `@1676`, `@1600` or `@1668`. A surface station is also refused, at the cursor, when a
 street crosses its platform on the level: no track lies in a level crossing,
 so no train could stand there (`StationRules.StreetCrossesPlatform`; not in the
 editor, and not for a street on a bridge or in a tunnel above or below it).
+
+**Loading gauge** (#966, #1151). Track has a loading gauge, the widest and tallest
+body a train may have (`rail.loading_gauges`, metres; `RailRules.LoadingGaugeOf`):
+Russian 3.75 by 5.3, Indian 3.66 by 4.27, Irish 3.2 by 4.3 and Iberian 3.2 by 5.2
+(Spanish and Portuguese bodies are 3.0 to 3.1 m wide), whatever the map, and on
+standard gauge by region, where the game's country has one (`core.rules`: Britain
+2.9 by 4.7, North America 3.4 by 6.1, Japan 3.4 by 4.5, and 3.0 by 4.9 on cape
+gauge). The heights count a raised pantograph, as the models'. A train whose model
+is wider or taller than the loading gauge of its own gauge is **refused** on that
+track (`TransitVehicleCatalog.LoadingGaugeRefusal`, checked where a line's train
+is checked, so a new line passes over it to the next vehicle and the automatic
+choice, the vehicle cards, mixed fleets, renewals and the state's lines agree):
+the line panel greys its card and the reason is on mouse-over ("Too big for this
+track's loading gauge: the body is 3.2 m wide and 4.2 m tall, the track takes
+2.9 m by 4.7 m"). Nothing is refused where the rules give the gauge no loading
+gauge (a map with no such region), for a body of unknown size, a guided tram, or
+a tram on street track. A region that only has a loading gauge (`british`,
+`north_american`, `japanese`) keeps the rules' gauges. The same check is what
+allows standard-gauge stock on new bogies in a broad gauge (above); a loading gauge
+of standard gauge only limits, it never rebuilds stock to standard gauge.
 
 ### Transit systems (issue #434)
 
@@ -866,7 +886,11 @@ place and height (`TransportEditor.FindStopRoad`): where roads cross or stack,
 the one at the cursor's level. Pointing at a bridge, viaduct or landmark deck
 picks the deck under the pointer. A command that gives a height below the
 ground (0) means the ground. On a deck or in a tunnel the stop stands at the
-road's height; else on the ground. Buses and trams pull in on the lane at
+road's height; else on the ground. A road that follows the terrain is always
+on the ground there, however far its curve runs from it over a hill (#1328); a
+tram platform, island or cape leans with the street's slope. Its traffic is drawn on
+the ground too (`Lane.OnSurface`, #1329), and a road that joins it in mid-block
+meets it on the ground. Buses and trams pull in on the lane at
 the stop's level, not on a road below or above it, and riders reach a stop on
 a deck or in a tunnel through the walking network at its level, never straight
 through the air. A lay-by or interchange needs ground beside the road, so it
@@ -875,7 +899,8 @@ is refused on a deck or in a tunnel.
 **Older games.** Loading a game saved before this (`transport.facilities`
 below version 11) moves each kerb stop left below a deck or above a tunnel to
 it when both rules pass there; a notification counts those moved, and those
-left where they were, with why.
+left where they were, with why. On every load, a stop that stands off the
+ground beside a road that follows the terrain goes back onto it (#1328).
 
 A landmark's `[deck-*]` table in its `asset.toml` may set `stopping = true` or
 `false` to override the stopping rule of its road preset; the saves keep it
@@ -952,6 +977,21 @@ tram cannot run on standard track, nor a standard tram on metre track. Trains
 match gauges the same way, and track of one gauge runs on into its family's. A line whose stops have no track of the
 right gauge beside them does not run.
 
+**Gauge numbers** (#1307). A gauge is kept in real millimetres everywhere: in
+memory, saves, road preset and vehicle files, rules, the console and
+multiplayer. Standard gauge is 1435. 0 is the single central guide rail, which
+has no gauge (`CentralRail.GaugeMm`). Where none is given (a road with no track,
+a file without the key, a railway kind's or a deck's own gauge, a road vehicle)
+code has `TrackGauges.Unset`, never 0: ask `TrackGauges.IsSet`, and
+`TrackGauges.OrStandard` (or `Traction.TrackGauge`, `RoadSupplements.TramGaugeMm`)
+for the track's width. `CrossSection.TrackGaugeMm` gives 1435 for track not yet
+given a gauge, and unset for a road with no track. Structs (`NetLane`,
+`RoadCrossSectionInfo`, `DeckChoice`) keep it packed, so one that starts as
+zeros is unset and not a guide rail. A second gauge (dual-gauge track,
+variable-gauge trains) stays 0 for none. Before #1307, 0 was standard gauge and
+1 the guide rail: older saves are converted when they load (SAVES.md,
+`core.junctions` version 14).
+
 **Slopes.** Each lane knows its steepest slope over 20 m; a tram only uses
 track it can climb (or brake down). The hill tram is the one for old-town
 streets steeper than 8 %.
@@ -996,6 +1036,178 @@ street's width; nothing else marks it, so saves are unchanged. Only trams
 call there: a new bus line through an island stop is refused (as a new
 tram line through a stop away from track is).
 
+**Forms of tram stop (#1262).** On a street with tram track the stop tool
+picks the stop's form from where the cursor is across the street, and a
+placed stop's form is read back the same way from where it stands
+(`TramStops.Layout`, `TransportEditor.StopLayout`): every form's own place
+reads back as that form, so nothing more is saved and stops placed before
+keep working.
+
+| Cursor | Form | Who calls | Traffic |
+|---|---|---|---|
+| On the pavement, traffic lanes between it and the track | **Kerbside stop**: the tram stops at its track, people cross the lanes between | trams and buses | the lanes between wait behind the tram while its doors are open |
+| On the pavement, nothing that drives between (track on its own right of way, a buffer) | plain stop at the kerb | trams and buses | - |
+| Over the traffic lanes beyond an island's width of the track, or anywhere beside the track where an island would leave less than a 2.75 m lane | **Boarding cape**: the pavement raised and brought out to the track, taking the lanes between | trams only | the lanes it takes run over the track past it, and wait behind the tram until it sets off (#1286) |
+| Within 2.5 m of the outer track | **Side island**, part of the street's layout: it takes the buffer beside the track, then narrows the next lane (none below 2.75 m), or takes it whole and the lane beyond carries on | trams only | - |
+| Between two tracks with nothing that drives between them | **Central platform**: on the median when it is at least 2 m wide; else 3 m wide with the tracks spread 1.5 m round it, taking the buffers and narrowing the lanes beside them (each no narrower than 2.75 m) | trams only | - |
+
+On the tram avenue (`core.tram-avenue`) every form fits: the central
+platform spreads the two tracks, taking the 0.6 m buffers and 0.9 m from
+the two lanes each side (3.25 m to 2.75 and 2.85 m); a side island takes the
+buffer and the inner lane; a cape both lanes. On the street with tram
+(`core.tram-street`, one lane each side) there is no room for an island or
+a central platform: pointing there makes a cape.
+
+Who calls: a bus line through a cape (*"Only trams call at a boarding cape:
+it stands where buses would drive."*), an island or a central platform is
+refused; trams call at every form.
+
+Traffic at kerbside stops and capes: while a tram stands at one with its
+doors open (from when it pulls in for its dwell; at a cape until it sets off, #1286), each lane that waits is
+held in the traffic 2 m behind the tram's tail (`TrafficSim.SetStopHold`,
+set every tick by `BusService.Kerbside.cs` from the trams standing; saved
+as `traffic.holds` and kept over road edits, so the first step after a load
+or a join runs as in the game that kept running, #1289). A held place counts as a stopped vehicle in car
+following, as a stop line does: road vehicles on the lane, or coming to it
+within two steps, stop short of it and go on when the doors shut. Those
+vehicles are left to the managed step (the Burst car table knows nothing of
+holds), on every machine alike. Vehicles moved by events, on lanes away
+from every player's view, wait too (#1287): on a held lane their free run
+ends at the held place, and starts again from there when the lane is let
+go, so they lose the same wait as in view; those past the place already run
+on.
+
+Drawn: the kerbside stop as its own model on the pavement (shelter, totem,
+a sign for the traffic and the yellow kerb line,
+`core.europe-transit/tram-stop-kerbside`); the cape as its raised slab
+(`tram-stop-cape`, made 1 m deep and stretched across to the track) with the
+kerbside stop's furniture on it; the central platform as
+`tram-stop-central`; side islands and stops at the kerb of track on its own
+as the tram stop platform (`tram-stop`). A form whose model has not loaded
+is drawn as `tram-stop`.
+
+**The street round its stops (#1286).** The street's lanes are built round the
+stops standing in it (`Core/Transit/TramStopShape.cs`, worked out from the
+street and where the stops stand; nothing is saved):
+
+- *Cape*: before it the car and bus lanes it takes merge onto the tram track
+  beside it, and after it they go back to their own places. Bicycles keep to
+  their lane, over the cape. No car drives through it.
+- *Side island*: the lanes narrow as the table says; where the nearest is
+  taken whole, its cars merge onto the next lane going their way.
+- *Central platform*: the tracks, and the trams, spread round it and the lanes
+  beside them narrow.
+
+The lanes move over tapers as long as the bend needs (40 m radius for cars,
+60 m for trams) and are back in place before the junctions and turn pockets,
+so turns, lane numbers and saves are those of the street without the stop. On a
+street too short for that they move past less of the platform, and not at all
+where no room is left (then the cars still go through the cape while no tram
+is there). Where two stops would move the same lanes, the one made first does;
+two capes alike one after the other make one long one.
+
+*Where the track does not carry cars* there is no cape: grass, ballast, gravel
+or earth under the rails, single track used both ways, or trams keeping to the
+other side than the traffic. Cars cannot drive on the first, and would meet the
+tram head on in the others. The stop tool makes an island there where one fits,
+else a kerbside stop, for which nobody leaves the lanes
+(`TramStops.CarriesTraffic`); a cape on track repaved with grass becomes one too.
+
+Lanes on one path share the road (`SharedStretch`,
+`TrafficSim.SharedStretches.cs`): their vehicles go one behind the other, and
+at its start a tram about to arrive goes first, else the nearer, so two streams
+zip together. Nobody changes lanes there. Vehicles in shared stretches, and
+coming to them, are left to the managed step as held ones are; those moved by
+events, out of every view, keep to their own lane's queue and only wait behind
+the standing tram. At a cape the lanes are held until the tram sets off, for at
+most two minutes after its doors shut, so one laying over there does not close
+the street.
+
+The lanes are built again when such a stop is placed, moved, removed, loaded or
+undone (`TransportEditor.StreetStopStamp`), not for stops on the pavement, and
+the street is drawn from the same shape (`RoadMeshBuilder.Stops.cs`).
+
+**A stop for each way (#1321).** The player names one stop of a pair. On a bus
+or tram line there and back, the vehicles call each way at the stop on their
+own side of the street where there are two, and at the one stop where there is
+one. Nothing is built by itself.
+
+- *Which stop is across the street* (`Core/Transit/OppositeStops.cs`): one that
+  faces back across the same street (or the other roadway of a divided one, up
+  to a 15 m strip between), at its level (within 4 m), at most
+  `way_back_stop_m` (100 m) further along either way. Stop pairs are staggered
+  some 30 m each side of a junction or a crossing; 100 m takes in that and the
+  crossing, and stays under half the 250 to 400 m between stops, so it is never
+  the next stop's. The nearest wins, and one stop serves as the other side of
+  one stop only. A stop the line names itself is nobody's other side: the player
+  has said how both sides are served. Trams take one beside tram track, buses
+  one they call at (not a tram's island or cape).
+- *Which of the two is on the way out* (`Simulation/Transport/CallSides.cs`):
+  the one the line's vehicles come to first by the ways they take, whichever of
+  them was named.
+- *Which side*: a vehicle calls from the lanes or the track beside the platform.
+  From across the street only where its stop has no pair on the way that is not
+  its own, where no way leads to its side, or where going round to it costs more
+  than `own_side_detour_seconds` (120 s). Loops keep to the stop's side by the
+  same rule. A central platform has both tracks beside it and serves both ways
+  by itself; bays off the street are entered from either way.
+- *The ends*: at the far end the vehicle sets down at its stop, goes over to the
+  one for the way back (a double-ended tram changes ends where that is the way,
+  from any track beside the stop), rests there and takes people on. Where that is
+  more than `own_side_detour_seconds`, one stop serves both ways. Lines with
+  battery buses keep one stop at each end: their charger stands there.
+- When the vehicles cannot run it so, the line runs as before, at the stops
+  named, from whichever side they come to.
+
+The stops found are worked out whenever the lines are built and are not saved:
+a stop built across the street later is used at once, one pulled down is done
+without, and a line saved before this picks up its pairs when it loads (the
+player built them; two behaviours side by side, by a line's age, would be
+harder to read). Vehicles, riders, people waiting and learnt leg times move to
+the new places of the round (`CallSides.MapRound`), so nobody is set down.
+Passengers see the round as it is run: each stop boards only its way, and
+journeys walk between the two stops of a pair as between any two near stops.
+
+*Shown*: with the lines on the map, the other stop of a pair is a smaller ring
+with a two-way arrow; the line's panel has the same arrow beside a stop that has
+one, which shows it. The inspector of either stop lists the line, its
+departures and changes.
+
+*Imported lines*: `TransportEditor.SetLineReturnStops(em, number, points,
+radius)` gives a line its own stops for the way back, in calling order from the
+far end to the first stop (`BusLineReturnStop`, saved). Call it last: changing
+the line's stops (`SetLineStops`) drops them again. While its vehicles cannot
+run them the line finds its own.
+
+**Round a platform (#1322).**
+
+- *Length*: a platform in the street (island, cape, central) is as long as the
+  longest tram that calls there, of any line and of the types a line mixes, on
+  the way out or back, in steps of 5 m (`TramStops.PlatformLength`). Never under
+  30 m, the length of the models and of a stop no line has yet, nor over 80 m
+  (two 40 m trams coupled), nor longer than its street has room for: 15 m stay
+  clear before the junction at either side of it. The last doors of a longer tram
+  then stop short of it. Changing a line's trams builds the street and the
+  platform again. A cape's slab is drawn at its length; an island and a central
+  platform keep their model in the middle of the same raised paving
+  (`TransportView.DrawLonger`). A platform leans with the street over its length.
+- *Where trams stand*: centred on the stop, as trains on a station, at stops on
+  the pavement as well (`BusService.CentreOnPlatforms`).
+- *Speed*: the bends off a lane's line and back onto it have the speed of their
+  radius (`TramStopShape.Tapers`, put in `Lane.Curves`). Trams go by the rule for
+  curves (#1308), some 23 km/h round a full taper; cars and buses by a push of
+  2 m/s², some 32 km/h, and never under 15 km/h where a short street leaves a short
+  taper. They brake before it and are up to speed again beside the platform
+  (`TrafficSim.Tapers.cs`). Bicycles and route choice do not count it.
+- *Parking*: no bays along a cape, nor beside its tapers once the traffic is 1 m
+  away from its lane; nor where an island or a platform leaves the parking strip
+  narrower than 1.8 m (`TramStopShape.NoParking`).
+- *Wires*: the contact wires, a trolleybus's too, run over the lanes as they
+  bend, with supports where the tracks start to spread and where they are clear
+  of the platform, the arms reaching them there. None stands on a platform up to
+  40 m long; on a longer one two do, away from the shelter
+  (`ContactWireLine.AroundStops`).
+
 **Termini.** Tram track that ends at a junction where the street goes on
 without it ends in a turning loop (a U-turn from the arriving track onto
 the leaving one, `LaneNetworkBuilder`); at a dead end the tram turns there
@@ -1005,6 +1217,508 @@ crossover and leaves on the other track when only that way goes on, or when
 it is quicker by more than the minute the driver takes to change cabs
 (`TramStops.ChangesEnds`); otherwise, and always for a single-ended tram,
 it drives on round the loop. Elsewhere on the line a tram never reverses.
+
+## Tram figures and the Lisbon corner fixture (#1257)
+
+Plan #1256 brings trams nearer to real networks: tight street corners
+(#1258), tram signals (#1259), gauges (#1260), guided trams on a central
+rail (#1261), stops (#1262), network forms (#1263) and assets (#1264).
+These are the figures and the fixed case that work is measured against.
+
+**The Lisbon corner.** At R. Vítor Cordon and R. dos Duques de Bragança,
+900 mm track under 600 V wire runs down a steep street on setts and turns
+90° into a narrow one. The curve begins back up the street and sweeps across
+the carriageway. `Assets/OpenSquare/Tests/EditMode/Fixtures/lisbon-vitor-cordon.osm`
+is OpenStreetMap there (streets and working tram track with a node within
+150 m of the corner; (c) OpenStreetMap contributors, ODbL 1.0), cut from the
+Geofabrik Portugal extract of 13 Dec 2026 by `Tools/fixtures/osm_corner.py`.
+`TramCornerFixtureTests` (Unity-free) and `TramCornerSectionTests` (edit
+mode) say what is there and what the city import makes of it today:
+
+- OSM draws the turn as a quarter circle whose tightest stretch is about
+  10.5 m: below the 25 m light rail may curve on the open line and the 18 m
+  of depot track (`RailRules`), so none that tight
+  could be built then. It is now the figure for tram track under 1000 mm (#1276).
+- The two tram ways (one a direction) do not keep within 4 m of one street,
+  so they are not folded into the streets: they are laid as 900 mm, 600 V
+  tram track of their own (#1120, #1327), over the streets, and the streets get no
+  tram option.
+- The corner is a crossroads. Both tram ways pass through the streets' node,
+  so one node joins four street arms and four track arms.
+- The import keeps only the ends of each track piece there, so OSM's curve
+  is lost: the track reaches the node heading one way and leaves heading
+  another, a kink of about 70°, and the turn is left to the junction
+  (`LaneNetworkBuilder`, at most `RailBends.TramMaxTurnDegrees`).
+- Where a tram way does run along a street it is folded into it. Until #1260
+  the street got standard-gauge track whatever the way's gauge; now it takes
+  the way's gauge (see "Tram gauges and what they allow" below).
+
+In a game, `-osrealmap 38.70796,-9.14205,800,800,vitor-cordon
+-osrealmaplayers streets -osimportcity` imports the place. The junction test
+grid's `tramcorners` kinds (ROADS.md, "The junction test grid") build tram
+corners of every angle, on tilted ground too, and report each tram turn's
+radius (`tram_r`).
+
+**Tightest curves.** A tram's tightest curve depends on the vehicle: its
+overhangs and the distance between its bogies (UK and Irish tram guidance
+give no figure for that reason). Published figures:
+
+| Vehicle or network | Tightest curve | Source |
+|---|---|---|
+| Translohr, every length (central guide rail) | 10.5 m | NTL 2013 comparison; Alstom Translohr brochure |
+| Zürich network, 1000 mm | 14.5 m | VBZ network access conditions (2024) |
+| Bombardier Flexity 2, De Lijn, 1000 mm | 16 m / 18 m | Bombardier data sheet (2014) |
+| Siemens Avenio (The Hague); Alstom Citadis X05 | 25 m (Citadis 18 m in depots) | Siemens and Alstom data sheets |
+| Stadler Variobahn (Croydon) | 25 m | Stadler spec sheet (TfL FOI) |
+| Melbourne new track (Yarra Trams standard) | 25 m | Yarra Trams CE-019-ST-0006 (2023) |
+| Lisbon Metro's Linha Violeta light rail (tender) | 50 m; 15 to 25 m by exception | Metropolitano de Lisboa, tender annex X |
+| Lisbon's trams (two-axle, articulated) | not published | 900 mm was chosen for tighter curves than standard gauge allowed |
+
+The two-axle Lisbon tram is 8.385 m long and 2.378 m wide on a 1.981 m
+wheelbase. On a curve its outer corners swing out about 0.61 m beyond its
+side at 12 m radius, 0.50 m at 15 m, 0.39 m at 20 m and 0.31 m at 25 m,
+reckoned as a rigid body on a circle (not a published figure).
+
+**Steepest grades.** Calçada de São Francisco, Lisbon (28E): 13.8 %, the
+steepest adhesion railway (Guinness World Records). Others: Linz
+Pöstlingbergbahn 11.6 %, Sheffield 10 %, Stuttgart's U15 8.5 %, Portland
+8.75 %. Île-de-France Mobilités' rule of thumb: up to 6 % is easy, 6 to 8 %
+needs care, 8 to 10 % allows no stops or switches, above 10 % is not
+acceptable for a new line. Vehicle ratings: Avenio 8 %, Flexity 2 6.2 %,
+Translohr 13 %. The game's hill tram climbs 13.5 % and a low-floor tram 8 %.
+
+**Translohr** (#1261): 2.20 m wide; STE3 25 m (Paris T5, Padua), STE4 32 m
+(Clermont-Ferrand, Venice-Mestre), STE5 39 m (Medellín), STE6 46 m (Paris
+T6). Rubber tyres on the road, and a single central rail 8 cm high set in a
+concrete slab, clamped by pairs of steel guide wheels at 45° on every axle,
+so the vehicle never leaves it. A double track takes 5.41 m against 6.50 m
+for a tram on rails. 750 V DC overhead.
+
+**Tram gauges in use besides 1435 mm** (#1260): 900 mm (Lisbon, Linz);
+914 mm (Sóller); 950 mm (Cagliari, Sassari); 1000 mm (Basel, Zürich, Bern,
+Geneva, Antwerp, Ghent, Helsinki, Bilbao, Lille and many more); 1009 mm
+(Sofia); 1067 mm (Hong Kong, Tallinn, Sapporo, Okayama and other Japanese
+cities); 1100 mm (Braunschweig); 1372 mm (Hakodate, Tokyo's Arakawa and
+Setagaya lines); 1445 mm (Milan, Turin, Rome); 1450 mm (Dresden); 1458 mm
+(Leipzig); 1495 mm (Toronto); 1520/1524 mm (Russia, Ukraine, Belarus, the
+Baltic states, Central Asia); 1581 mm (Philadelphia); 1588 mm (Pittsburgh,
+New Orleans); 1668 mm (the Cádiz Bay tram-train). Helsinki's trams are
+1000 mm (its metro is 1524 mm).
+
+Sources, besides those in the table: Guinness World Records, "Steepest
+railway gradient (adhesion)"; Île-de-France Mobilités, "Un tramway peut
+ponctuellement franchir des pentes"; Wikipedia, "List of steepest gradients
+on adhesion railways" and "List of tram systems by gauge and
+electrification" (with the sources they cite); trampicturebook.de, Lisbon
+Remodelados.
+
+## Tram gauges and what they allow (#1260)
+
+**Gauges.** Tram (light-rail) track is offered in 900, 950, 1000, 1067, 1435,
+1445 (Milan, Turin, Rome), 1450 (Dresden), 1458 (Leipzig), 1495 (Toronto), 1520 and 1524 (Russia, Ukraine,
+Belarus, the Baltic states, Central Asia), 1581 (Philadelphia), 1588 (Pittsburgh, New Orleans) and
+1668 mm: `RailRules.Default`'s light-rail `OtherGauges`, so the gauge menu of
+a street with tram track (`RailPicker.TramGauges`) lists them, narrowest first.
+Helsinki's trams are 1000 mm, not 1524. Rulesets
+set a kind's gauges with `other_gauges` (RULESETS.md); left out, the default
+applies. A `railway=tram` way's `gauge=*` (600 to 1700 mm) is read on import
+and laid as track of that gauge (`OsmRail`): an offered gauge as it is, one the
+rules do not offer as the offered gauge of its family if it has one (a 1445 mm
+metro still as standard gauge), else as it is.
+Every gauge has presets, with its name or width in the preset id
+(`core.rail.light-rail-double-overhead-750v-dc-1445mm`, `...-russian`).
+
+**Trams that share track** (#1151 applied to trams). A tram runs on track of its
+own gauge or of a gauge in its family (`gauge_families`): 1520 and 1524 mm,
+and standard gauge with 1432 and 1445 mm. 1581 mm (Philadelphia) and 1588 mm
+(Pittsburgh, New Orleans) share the name Pennsylvania trolley gauge, but no
+source was found for trams running on both, so since #1276 they are no family.
+They, 1495 mm (Toronto), 900 and 1000 mm are their own: a standard-gauge tram does not run
+on them.
+
+**Trams built to another gauge** (#1277). 950, 1450 and 1458 mm are gauges of
+their own: they are in no family, since no source was found for trams running
+through between those networks and others. What runs there is another build of a
+tram in the catalogue, as makers build their standard trams to the gauge of the
+network that orders them (Bombardier's Flexity Outlook at 1495 mm for Toronto,
+Stadler's Tramlink at 1445 mm for Milan). `TramGaugeRules.BuiltTo` gives the
+pairs, which are the game's judgement: a tram of standard gauge or its family is
+also offered at 1450, 1458, 1495, 1581 and 1588 mm, and a metre-gauge tram at
+950 mm, where the rules lay tram track of that gauge. Its id is the tram's with
+the gauge (`tram.lowfloor@1450`), it costs the same, and it runs on no track of
+the gauge it was first made for. 950 mm is also a railway gauge (Sardinia, the
+Circumetnea round Etna): it is named in the rules, so an imported line keeps its
+preset on any map, and core.rules offers it to main and commuter lines in Italy.
+Until #1277 only trains were built to other gauges: trams on street track now
+are too, also at 1520 and 1524 mm (new bogies, #1151).
+
+**Other vehicles for a line on its own gauge** (#1315). The vehicle cards, the
+mixed fleet, the renewal rules and `bus vehicles <line>` offer each model as
+built to the line's gauge (`TransitVehicleCatalog.ChoicesForLine`): itself where
+its gauge works on the line's track, else its build to that gauge
+(`tram.heritage@1450`). A tram never built to the gauge is left out, and so are
+trains on a tram line and trams on a train line, which were always refused. A
+model asked for by its plain id (`SetLineService`, the console) is built to the
+line's gauge, or to the first other gauge it can run the line at, as a new
+line's vehicles are; an id with a gauge in it is taken as it is.
+
+**Track given another gauge** (#1314). Dragging the same street or track type
+over existing track with another gauge chosen rebuilds it, also when only a
+railway's second gauge differs. The price is that of track laid anew: a street
+pays its tram track in full and its paving opened up (15 % of it, as for
+changed lanes), a railway the whole track with its wiring
+(`RoadCosts.Upgrade`). It takes roadworks over the width of the tracks. Track of
+another gauge is a run of its own, and a lane draft open in the road's card
+takes the new gauge instead of putting the old one back.
+
+**Folded streets.** A tram way that runs along a street is folded into it
+(`FoldStreetTrams`, `MarkTrams`), and the street's tram track takes the way's
+gauge: `OsmStreetProfile.TramGaugeMm`, then `CrossSection.TrackGaugeMm` through
+`WithTrackGauge`. Where tram ways of
+several gauges run along one street, its gauge is the commonest by length of
+tram way, the lower gauge on a tie. A way with no `gauge` tag is standard gauge.
+
+**Streets with tram track of their own** (#1275). A street tagged as having
+tram track itself (`railway=tram` or `embedded_rails=tram` on the street's own
+way) takes the `gauge` tag on that way, as `OsmRail.TaggedTramGauge` reads it:
+the first value where there are two, standard gauge where there is none. Where
+a tram way folded into such a street has a `gauge` tag too, the tram way's own
+tag wins: it describes the track, the street's way the whole street. A folded
+tram way with no `gauge` tag says nothing here, and the street's stands.
+
+**What a gauge allows.** Tram track of a gauge may turn as tight and climb as
+steep as its networks do, from the figures below and those in "Tram figures
+and the Lisbon corner fixture"
+(`TramGaugeRules`, Unity-free; `RailRules.MinCurveRadius`, `ServiceMinRadius` and
+`MaxGradeOf` use it for light rail):
+
+| Tram gauge | Tightest curve on the open line | Steepest grade |
+|---|---|---|
+| 1435 mm (and 1432, 1458, 1668) | the rules' (light rail: 25 m) | the rules' (6 %) |
+| 1445 mm | 17 m (Milan's Tramlink) | not found: the rules' |
+| 1450 mm | not found: the rules' | 8 % (Dresden's NGT DX DD) |
+| 1495 mm | 11 m (Toronto) | 8 % (Toronto) |
+| 1520 and 1524 mm | 20 m (Russia's SP 98, cramped conditions) | 9 % (SP 98) |
+| 1581 mm | 10.8 m (Philadelphia) | not found: the rules' |
+| 1588 mm | 12.2 m (New Orleans, 40 ft) | 10 % (Pittsburgh) |
+| 1000 mm up to 1431 mm | 14.5 m (Zürich, 1000 mm) | 10 % (Île-de-France Mobilités' limit for a new line) |
+| under 1000 mm (900 Lisbon and Linz, 914 Sóller) | 10.5 m (Lisbon's corner of R. Vítor Cordon, measured on OpenStreetMap) | up to 914 mm: 13.8 % (Lisbon, 28E) |
+
+Where a ruleset sets a tighter curve or a steeper grade than the figure, its
+own stays. Gauges of other trams (1009, 1100, 1372 mm and so on) are read from
+OSM and laid as they are; they have no figures of their own and take the rules'
+or the narrow-gauge row by their width.
+
+**Sources of these figures** (#1276, read 19 Dec 2026):
+
+- **1445 mm:** Stadler, "Tramlink, ATM Milano" data sheet (2025): gauge
+  1445 mm, smallest curve 17 m. That is what the vehicle takes, not a limit of
+  the network. No steepest grade was found for Milan, Turin or Rome.
+- **1450 mm:** Dresdner Verkehrsbetriebe, brochure on the NGT DX DD: steepest
+  grade the tram climbs, 80 ‰. No smallest curve was found, and neither
+  figure for Leipzig (1458 mm).
+- **1495 mm and 1581 mm:** Graebner, Jackson and Lovejoy, "Trackway
+  Infrastructure Guidelines for Light Rail Circulator Systems" (2007, on
+  nacto.org), smallest track curves of existing networks: Toronto 11 m,
+  Philadelphia 10.8 m. Railway Age, "TTC Flexity Order Completed–Finally":
+  Toronto's cars are built for grades up to 8 %.
+- **1520 and 1524 mm:** Russia's code SP 98.13330.2018, "Tram and trolleybus
+  lines" (meganorm.ru): trams are 1524 mm, 1520 mm allowed; curves on the line
+  50 m, 20 m in cramped conditions (table 2); grades up to 90 ‰ (5.12), less on
+  curves by 500/R ‰ (5.13), which the game does not apply.
+- **1588 mm:** New Orleans RTA, "Streetcar Modernization Study, Existing
+  Conditions" (2026): smallest curve its three fleets run on, 40 ft (12.2 m).
+  Pittsburgh's closed Brown Line through Allentown had the steepest grade of
+  its light rail, about 10 % (pittsburghtransit.org; Wikipedia).
+- **Under 1000 mm:** no published limit was found for Lisbon, Linz or Sóller.
+  The 10.5 m is the tightest stretch of the corner in "Tram figures and the
+  Lisbon corner fixture", as OpenStreetMap draws it: a measurement of a map,
+  not a survey. It replaces an estimate of 12 m. Sassari's 950 mm line is
+  listed with 40 m (Wikipedia), which says nothing of what the gauge allows.
+
+These are the tightest and steepest found on a network or in a vehicle's data,
+so a tram with a wider `min_curve_radius_m` does not fit every curve its track
+may have.
+
+`TramGaugeRules` (`Assets/OpenSquare/Core/Rail/TramGaugeRules.cs`) is the
+lookup other tram code calls: `MinRadius(rules, gaugeMm)`, `MaxGrade(rules,
+gaugeMm)`, `IsNarrow(gaugeMm)`, `Interworks(rules, tramMm, trackMm)`,
+`Offered(rules)`, `OfferedGauges` and `KnownGauges`.
+
+## Tram corners (#1258)
+
+Trams turn street corners as real track does in narrow streets:
+
+- **The curve by radius.** A tram corner's curve is sized by radius, not by
+  the junction's room: as large as the kerb corner inside the turn allows,
+  never tighter than the gauge's street track (the rules' tightest
+  light-rail curve off the open line, #1260) and never wider than 25 m. The
+  arms are cut back to where it begins, so it may sweep across the opposite
+  lanes, and cars on those arms stop behind it (ROADS.md, "Junction
+  shapes"). The #1257 grid measured 7.6 m on the tram street and 1 to 2.4 m
+  on tram track of its own: those corners now get at least the gauge's
+  street curve. Trams take a corner at its curve's speed (10 km/h or more).
+  A tram corner may cut an arm back by up to 60 % of its length
+  (`IntersectionGeometry.MaxTramTrimShare`), more than other junctions' 45 %:
+  track at a corner is often a short piece of its way. At the Lisbon corner
+  the track into R. dos Duques de Bragança is 15.5 m long; its 12 m curve at
+  the corner's 70° needs 8 to 9 m of it, so with 45 % (7 m) the curve came
+  out at 10.4 m and was not laid. Where an arm is still too short, the
+  curve shrinks to what it has (never below the gauge's street curve) and
+  the other arm is cut back only as far as that curve needs, so the turn is
+  one arc and not a straight run into a tighter bend.
+- **Each tram's tightest curve.** A rail vehicle's `min_curve_radius_m`
+  (ASSETS.md). A tram line's vehicles keep off track corners tighter than
+  the strictest of them (`AgentProfile.BannedTurns`); where only such a
+  corner leads on, the line is suspended and its card says which corner and
+  what its trams need. The junction card gives each tram turn's curve, the
+  trams that take it and those it is too tight for (names on mouse-over),
+  at a plain street corner of two roads too (#1292), from 30° of turn.
+- **Swept path.** A tram's outer front corner swings out on a curve and
+  its middle swings in (`TramCurves.OuterSwing`, `InnerSwing`: the Lisbon
+  two-axle car 0.61 m out at 12 m). The corner's curve keeps 1.6 m from
+  the kerb corners inside it; where the track's tightest curve still comes
+  nearer, the junction card warns that the body sweeps over the kerb.
+  On narrow streets even the tightest curve would cross the pavement's corner
+  (18 m of standard gauge at a right angle, 10.5 m of narrow gauge at about 60°
+  or less), so there the corner is rounded off (#1325, "The kerb inside a tram
+  corner" below).
+  `TramSweep` runs a car's body (8.4 m long, 2.65 m wide, its axles 2 m
+  apart) along the track through the curve, its ends swinging out before and
+  after it (#1291). No car parks where it passes over a parking lane, at a
+  corner or in a bend of the street (`Lane.NoParking`): the bays go round
+  the stretch (`KerbBays.Plan`), reserved ones first as ever. The junction
+  card warns where a building stands in its way (`BuildingFronts.Meets`).
+- **Switches, crossings, wyes.** Where a tram lane turns as well as running
+  on, it passes a switch on its arm, where the curve begins; tracks
+  crossing at a junction cross on the flat; three tram streets meeting are
+  joined every way, a wye.
+- **The kerb inside a tram corner** (#1325, `TramKerbs`). Where the track's
+  curve would come within 1.6 m of the pavement, the kerb is rounded off: an
+  arc touching both kerbs, the smallest that keeps the trams clear, and never
+  longer than the arms are cut back. Where the kerb runs beside the track it is
+  the track's own curve, 16.4 m inside an 18 m one; with a traffic lane
+  between (the tram street) it is about 7 m at a right angle. The back of the pavement is rounded about the
+  same centre, so the pavement keeps its width. The drawing
+  (`RoadMeshBuilder.TramCorners.cs`, `JunctionPlate`) and the junction's
+  outline in the lane network (`IntersectionGeometry.TramKerbs.cs`) use the
+  same rule. The carriageway only grows, so cars lose no room; where the
+  track lies in grass or ballast, the lanes beside it keep their width round
+  the bend. A street that bends with its tracks is drawn with its strips on
+  arcs, and a bed of setts, grass or ballast follows the rails instead of
+  running out to the corner (on a deck, ballast still fills the whole slab).
+- **Is 25 m right for standard gauge?** (#1325, read 20 Dec 2026.) As the
+  open line's least and as the widest a street corner is made, yes; as the
+  least in a street, no, and the game does not use it there: a street corner
+  goes down to 18 m (`RailRules`' service figure, `TramCurves.MinRadius`).
+  Graebner, Jackson and Lovejoy, "Trackway Infrastructure Guidelines for Light
+  Rail Circulator Systems" (2007, on nacto.org), call 25 m an informal
+  standard of new lines, and list tighter: Sydney 20 m, Newark 19 m,
+  Portland and Tacoma 18 m (what the cars take), Melbourne 16.8 m, Boston and
+  San Francisco 12.8 m; Alstom's Citadis takes 18 m. A. Theiler (PROSE),
+  "Grundlagen der Spurführung", seminar on tram track under Germany's BOStrab
+  (Leipzig, 30 June 2026): curves down to 20 to 30 m are the rule, the extreme
+  just under 12 m. So 18 m stays: no figure was changed.
+- **Grades** are the rules', by gauge (#1260): 900 mm hill lines climb
+  Lisbon's 13.8 %; each vehicle still climbs only its `max_gradient_pct`.
+
+Not yet: transport buildings and utility works are not looked at for the
+swept path or as walls for the wires. The power grid counts the charging bays
+a kerb really has, without those a tram's swept path closes (#1324,
+`KerbBays.CountOf`).
+
+## Tram speed in curves (#1308)
+
+A tram in a street slows for every curve by its radius, the tighter the
+slower, in a bend of the street and in a junction turn by one rule
+(`TramCurves.CurveSpeed`):
+
+- **The speed** is the one at which a level curve pushes passengers sideways
+  at 0.65 m/s² (the light-rail rules' 100 mm of cant deficiency, so a ruleset
+  can change it), never under 10 km/h and never over the street's limit:
+
+  | Radius | 12 m | 18 m | 25 m | 50 m | 100 m | 200 m | 295 m and wider |
+  |---|---|---|---|---|---|---|---|
+  | km/h | 10 | 12 | 15 | 21 | 29 | 41 | 50 |
+
+- **Every gauge the same.** The push is v²/R whatever the gauge; narrow track
+  and the central guide rail change how tight a curve may be, not how fast a
+  curve of one radius is run. `TramGaugeRules.LevelCurveSpeed` takes the
+  gauge, for one that is ever given a figure of its own.
+- **The radius** (`TramTrackCurves`) is measured from how far the track turns
+  in 6 m, about the bogie spacing of a short tram. A round curve gives its
+  own radius; the kink where two pieces of street meet at a few degrees
+  counts as the wider curve a tram makes of it.
+- **Only the curve is slow.** Each tram lane carries its slow stretches
+  (`Lane.Curves`); the lane's own limit stays the street's. A tram brakes
+  (1.2 m/s²) so it is down to the speed where the curve starts, keeps to it
+  while any of its length is on it, and speeds up once its tail is off
+  (`SpeedStretches`, `TrafficSim.TramCurves.cs`). It brakes ahead of a switch
+  or a slower street in the same way. A tram moved by events, away from every
+  view, takes as long over the lane. Nothing is saved: it is worked out from
+  the road.
+- **The route counts it** (#1316). The route search adds the seconds each
+  curve costs (`SpeedStretches.Seconds`, `Pathfinder.LaneSeconds`; braking
+  and the tram's length left out), so of two ways a tram takes the one that is
+  quicker with its curves, and the time it is expected to take is right. The
+  traffic colours compare a tram with what it could go in the curve
+  (`TrafficSim.FreeInCurves`): one at the curve's speed is not slow traffic.
+
+Railways, light rail on its own formation included, keep the railway rule
+(canted curves, the whole lane at its tightest curve's speed); where
+light-rail track turns a street corner, the corner takes the street rule.
+
+## Single track, gauntlet track and tram-trains (#1263)
+
+Tram networks are not all double track. Three forms the game builds:
+
+- **Single track with passing loops.** A tram strip that runs both ways
+  (`light-rail both` in a preset, or "both ways" for a tram track in the
+  lane editor) is one track trams run either way: in the lane network one
+  lane (`LaneNetworkBuilder.IsTwoWayTrack`), in the traffic a lane each way
+  on the same rails, both under the tram wire. The track menu has **Single
+  tram track on grass** (`core.tram-single-track`). A passing loop is a short
+  stretch of double track between two stretches of single track: at each end
+  the single track runs into the loop's track its own way and out of the
+  other, so trams going opposite ways pass there. Each end is a switch
+  (#1279), drawn with its blades, frog, check rails and point machine where
+  its two roads part, both in a curve of 26 m, so the joint is about 16 m long
+  on track 3.2 m apart. Trams go through at the curve's speed. A points
+  indicator stands before it on the single track and always shows the side
+  trams leave by, since those points lie one way only
+  (`TrackSwitches.FacingLoopEnds`). A loop built of two single
+  tracks side by side works too, one tram on each. Railways have the same
+  switches where single track opens into double (#1324), on the line's own
+  switch for its speed (`RailSwitches.ForLine`) or the
+  largest the pieces have room for; the arms are cut back as far as it needs,
+  at most 45 % of each. Street track that branches onto railway track has a
+  points indicator as any facing points do (#1324).
+- **Gauntlet (interlaced) track.** In a street too narrow for double track,
+  both tracks lie in the room of one, their four rails overlapping, with no
+  switches at the ends (Lisbon, Budapest and Gothenburg have them). The road
+  menu has **Narrow street with gauntlet tram track**
+  (`core.tram-gauntlet-street`: a 3.2 m tram strip on setts beside a one-way
+  lane, 9.2 m wall to wall). It is single track to the lane network; the
+  difference is the four rails drawn (`TramForms.RailOffsets`, the two
+  tracks' centre lines 0.3 m apart, a game choice) and that nothing is a
+  switch. A preset is a gauntlet when the part of its id after the package's
+  dot starts with `tram-gauntlet` (`TramForms.IsGauntlet`), so a package can
+  add its own (`mymod.tram-gauntlet-bridge`); the id is saved with every road
+  already. The lane editor makes any tram strip that runs both ways a gauntlet
+  (#1280, docs/ROADS.md).
+- **Tram-trains.** A tram-train runs from the street onto the main line and
+  back, as in Karlsruhe, Kassel, Mulhouse and the Cádiz Bay. Its asset says
+  `tram_train = true` (docs/ASSETS.md) and lists both power systems
+  (`power_systems = ["750V DC", "15kV 16.7Hz AC"]`). Every tram already runs
+  on from street track onto light-rail track of its gauge (#1111). Tram track
+  now also runs on into commuter and main-line track of its gauge, but only
+  where the tram track ends at the railway's node (one arm of the node has
+  tram track): a tram line that crosses a railway on the level stays apart
+  from it (`TramTrains.TramTrackJoins`). The join is open to trams only, and
+  a tram line's lane filter lets only a tram-train onto commuter and
+  main-line track, and there only under a wire of a power system it takes
+  (`TramTrains.MayRun`; a file that names no system takes any). Never
+  high-speed, metro or rack track. This is separate from a ruleset's
+  `light_rail = { also_runs_on = { "commuter" } }` above, which lets light-rail
+  trains (lines of the light-rail system) onto commuter track.
+
+**One tram at a time.** Trams never pass each other on single or gauntlet
+track. The stretches where that holds are found by `TramSingleTrack.Find`
+(Unity-free) and, for a lane network, `TramSections.Of`: a section is a run
+of two-way tram track joined end to end at nodes where nothing else of the
+tram network meets, and it ends where one-way track meets it (a loop, double
+track) or where three or more tracks meet. Each section lists its tracks in
+order and the nodes at its ends; `SectionOfTrafficLane` finds the section of
+a traffic lane (both ways of a single track give the same). The traffic
+network carries them by traffic lane (`TrafficNetwork.TramBlocks`, a
+`TramBlockMap` the lane network's adapter builds), and tram signals (#1259)
+hold trams apart on them: see "Tram signals (#1259)" below. A gauntlet lets
+trams going the same way follow each other in (it is short and in sight end
+to end); single track lets one tram in at a time.
+
+### Tram-trains and railway blocks (#1278)
+
+On commuter and main-line track a tram-train goes by the railway's signals
+like a train, so trains and tram-trains share a line and never meet on it
+(`BusService.TramTrains.cs`; the rules of its way are `TramTrainWay`,
+Unity-free):
+
+- **Setting off from a stop on the railway** it claims what a train claims:
+  every block of its way, and single track up to the next passing place. Its
+  claim ends where the way leaves the railway for the street.
+- **Coming from the street** it waits at the tram signal before the railway
+  until every block up to its stop (or up to the street again) is its own. It
+  asks within 120 m of that signal. Where a single-track tram section
+  leads to the railway it waits before that section, so a tram coming off the
+  railway is not met there with nowhere to pass.
+- **Going back to the street** it gives up each block as its tail leaves it,
+  the last one once the whole tram is in the street.
+- Trains and tram-trains that want the same track go in the order they asked.
+  The tram-train also sets and locks its route at railway junctions, the one
+  from the street onto the railway included, and closes the level crossings
+  of the railway track it runs on. It does not stop at their barriers itself.
+
+- **A stop in single tram track before the railway** (#1310). A tram-train
+  stops there only with the railway beyond claimed too, as a train that stops
+  in single track is let in. Until then it waits before the single track, so
+  the one coming off the railway can pass.
+
+On light-rail track every tram still runs on sight: it takes no railway blocks
+there. **Single light-rail track** is a single-track section like any in the
+street (#1313), and light-rail trains hold it as trams do, so a tram and a
+train never meet on it ("Single-track signals" below). The train also keeps
+its railway blocks, and asks for no route past a section it has still to be
+let into.
+
+The blocks held and the wait are saved with the line's vehicles, in the same
+fields as a train's. In a save from before this, a tram-train found on the
+railway takes the track it is on.
+
+### The track under the tail (#1311)
+
+A train longer than the track it stops on, or a tram-train that stops in the
+street just past the railway, still stands with its tail on the track behind.
+It keeps those blocks while it stands and on its next leg until its tail has
+left them (`BusService.Tails.cs`, `Run.Tail`). They are saved with the runs
+and kept over a road edit. A train does not wait at a passing place too short
+for it: its tail would stand on the single track behind. Where two trains
+longer than their loop meet all the same, the one waiting for track that only
+a standing train's tail is on goes after five minutes (`TailWaitTicks`), so
+neither stands there for good.
+
+A road edit while a vehicle is between stops leaves it its platform (#1309):
+where its leg ends is read again from its trip.
+
+## Tram signals (#1259)
+
+Trams have signal heads of their own, in the style of the game's region
+(white bars in most of Europe, North America's bars, Japan's yellow arrows,
+the four lights as a T from Russia to Central Asia), a stage that runs only
+when a tram is detected up the track, signals where tram track leaves the
+street, and points indicators before facing points. See design/TRAFFIC.md,
+"Tram signals", and the ruleset's `tram_signals` (docs/RULESETS.md).
+
+**Single-track signals** (with #1263). Every single-track or gauntlet
+section is a block (`SingleTrackBlocks`), and a signal head stands at each of
+its ends beside every tram track into it, in the region's tram signal style
+(white bars where trams follow car heads or Japan's arrows). A tram whose
+next lane is in a section it is not in asks the block at the junction before
+it every tick it waits there, and waits at its stop line until it is let in;
+first come, first served across the ends. Its signal shows proceed until it
+is on the section's track, then stop again, with the call lamp lit while a
+tram waits. The tram leaves the block once its tail is off the section. A
+tram that stops at a stop inside a section keeps it while it stands there,
+and its next trip from that stop takes the hold over, also when it changes ends
+and leaves on the other track, so a tram coming the
+other way cannot run in on it (a hold left by a tram that does not set off
+again goes after 30 minutes). A tram found on a section it does not hold
+(it set off there, the track was rebuilt round it, or a save from before
+the blocks) takes a hold too, so every tram on single track holds it. The
+blocks are saved (`traffic.tram-blocks`, docs/SAVES.md). Where single track
+meets single track at a junction, two trams wanting each other's section
+both wait; the traffic takes one off after ten minutes, as any stuck
+vehicle, so lay a passing loop between them. Details: design/TRAFFIC.md,
+"Tram signals".
 
 ## Coaches and the coach terminal
 
@@ -1269,8 +1983,13 @@ and eight hex digits, a hash of its units' ids; `Type` finds it again by
 trying the formations the catalog's units can make (`Core/Transit/CoupledFormations.cs`,
 tested by `CoupledUnitsTests` in .NET). Each unit is drawn as its own model,
 its end cars at its ends (`AgentProfile.FormationId`). The platform check
-and the step fewer work on formations as on units of one model. A tilting
-unit behind a front unit that does not tilt is drawn upright.
+and the step fewer work on formations as on units of one model.
+
+**Tilt in mixed trains** (#933). A train leans into curves only where every
+one of its units tilts: a tilting unit coupled to one that does not has its
+tilt locked out for the whole train, as railways do, whichever unit leads
+(`BodyTilt.TrainLeans`, tested by `TrainTiltLockoutTests` in .NET). Each
+unit's pantographs are found whichever unit leads, not only the front one's.
 
 **Later.** Coupled versions of the country packs'
 high-speed trains with names of their own; a station model as long as
@@ -1302,6 +2021,15 @@ at its end in its running time, so timetables and running times follow
 either way (`TrainBrakingRunTests`). A few dozen route steps a train a
 tick; nothing for other vehicles.
 
+**Until the last car is clear** (#1002). A train keeps to a lower speed
+until its last car has left it, not only until its front has: a
+restriction, a switch or slower track that any of its length is still on
+holds it down, and it speeds up once its tail is off
+(`TrafficSim.FindTrainTail`, the trams' `SpeedStretches` of #1308). A
+coupled train is held for its whole length. A train moved by events runs
+the lane after it at the one speed that takes as long, its first train
+length at the restriction's speed counted in (`TrainBrakingRunTests`).
+
 **On a stretch of track.** The track inspector shows the line speed and
 any restriction, with a step slower and a step faster
 (`SetTrackRestrictionCommand`, addressed by position; the roads office
@@ -1322,8 +2050,13 @@ drawn under the ring (`SetTrackRestrictionCommand` with a radius).
 stretch is entered at another speed than the railways it comes from, a
 board of its speed beside the track a little in, on the side trains run on,
 facing them (`TrackRestrictions.NeedsBoard`, drawn by the junction
-furniture). The road speed signs' look stands in for rail boards until a
-region's pack has some; a speed it has no sign for is not drawn.
+furniture). The board is a rail speed board of its own (#1002): a plain white
+board with black figures, in km/h or, where the player reads miles, in mph
+(`Core/Rail/RailBoardStyles.cs`, tested by `RailBoardStylesTests` in .NET;
+the models in `core.europe-signs`, docs/ASSETS.md). A region kit may name
+boards of its own (`[rail_boards]`; the United States kit's are the plain
+board in mph). A speed with no board of its own, such as a 120 km/h line read
+in mph, shows the highest board below it; nothing is drawn below the lowest.
 
 **On a line.** The lines panel shows a train line's top speed beside its
 units, a step lower and a step higher (`SetLineTopSpeedCommand`), below
@@ -1331,8 +2064,8 @@ the fastest of its trains; its trains' profiles keep to it, so running
 times and the timetable's vehicles follow. Saved with the line
 (`transport.facilities` version 16).
 
-**Later.** Rail speed boards of their own in the region packs; trains
-keeping to a restriction until their last car has left it.
+**Later.** Warning boards ahead of a restriction; boards of other
+national looks (Germany's Lf 7, for one) in region kits.
 
 **Platforms beside the track** (#1121). A surface station's platforms are
 laid in 20 m sections along its front, each beside the railway that runs
@@ -1910,6 +2643,22 @@ scaled units; nothing while fares are free.
 
 Not yet: the figure in the planner before a line is built.
 
+### Departures from a terminus (#1332)
+
+A vehicle leaves its terminus a headway after the one before it, once its
+layover is over. The vehicles standing there leave in the order they came
+(`Core/Transit/TerminusQueue.cs`). The headway is the one of the hour it is
+now: when the hour changes, those waiting ask again, so a night's or a
+Sunday's long headway does not hold them into the morning peak. Headways are
+seconds of movement, while the hours pass at the calendar's pace: in a new
+game a day is two minutes of movement, so one headway spans several days.
+
+A departure counts, and those who came while it stood get on, only when the
+vehicle has really left (#1312). One held at its terminus by a signal asks
+again after 5 s, leaves as soon as the track is free, and counts once.
+
+When a rest is over is saved with the runs (`transport.runs` version 6).
+
 ### Headway balancing (issue #718)
 
 Vehicles of a bus, trolleybus, tram, light rail, metro, commuter or heavy rail line spread out rather than
@@ -1920,14 +2669,25 @@ the two are alike (`Core/Transit/HeadwayBalancing.cs`,
 seconds along the round its line's legs give; the hold is half the
 difference between the gap behind and the gap ahead, never more than 60 s
 nor a quarter of the even headway, and nothing under 5 s. At a terminus the hold
-comes after the layover, on top of the timetable's headway. It applies only to
+comes after the layover, on top of the timetable's headway. On the way to a
+terminus nobody is held for a vehicle that stands there until its departure
+(#1332). It applies only to
 vehicles in service, and not to high-speed, rack, maglev or tube trains,
 ferries or freight. The hold is not
 counted in the leg times the line learns. It reads only the vehicles' saved
 state, so every machine holds the same and no saved format changed. Cost: one
 pass over the line's vehicles at each stop call.
 
-Not yet: the player turning it off.
+**Turning it off** (#718). The line's timetable section has one toggle, a
+picture of three of its vehicles evenly spaced: lit while its vehicles are
+held to spread out, dark when each runs on its own and may bunch
+(`SetLineHeadwayHoldingCommand`, `TransportEditor.SetLineHeadwayHolding`,
+`BusLine.HoldingOff`). It is on for new lines and for every line of an older
+save, so a loaded city runs as it did; it is offered only for the modes
+holding applies to. A line turned off is saved (`transport.facilities`
+version 18); `SaveLoadTests.HeadwayHoldingTurnedOffComesBackOff` checks it.
+Turning it off does not change the terminus queue (#1332): vehicles still
+leave their terminus in the order they came, a headway apart.
 
 ### Ridership (issue #674)
 
@@ -2148,7 +2908,8 @@ does not run on into it (`GaugeChangers`, preset id
 a railway in hand, rows of named buttons change one thing and keep the
 rest: tracks (single to quadruple), electrification (none, overhead wire,
 third rail), power system, steel or rubber-tyred (third-rail metro only,
-#1189, below), and gauge (the dual pairs among them). The
+#1189, below), a closed or glass-topped tube (the vacuum tube only, #1179,
+in "Maglev and vacuum tubes"), and gauge (the dual pairs among them). The
 gauges are the kind's own and those of the game's region (#1151: a game in
 Russia builds to 1520 mm and offers standard gauge and 1524 mm too; see
 RULESETS.md, "Railways"). A row
@@ -2201,6 +2962,95 @@ steel-wheeled trains run on such track too.
   apart, 0.25 m above the rails), broken at junctions as a conductor rail
   is (`ThirdRailLayout.PisteOffset`, `GuideBarOffset`).
 
+## Guided trams on a central rail (#1261)
+
+Paris T5 and T6, Clermont-Ferrand, Padua, Venice-Mestre and Medellín run
+guided trams of the Translohr type: rubber tyres on the road, steered by a
+single rail 8 cm high bonded into a concrete slab between the tyre paths,
+which pairs of steel guide wheels at 45° clamp on every axle, so the tram
+never leaves it. Built on the rubber-tyred rule of #1189; the figures are
+#1257's (above, "Tram figures and the Lisbon corner fixture"). The game has
+the Translohr type only: no tram that leaves its rail and runs as a bus
+(decided 19 Dec 2026).
+
+- **Track.** Tram track with a central rail has no gauge, so it keeps 0
+  (`CentralRail.GaugeMm`; "Gauge numbers" above, #1307) as the
+  street's or the tram track's gauge (`CrossSection.TrackGaugeMm`): saves,
+  undo, multiplayer, presets and junction stamps carry it as any gauge, and
+  it joins only track like it. The tram gauge rows of the Tracks and Roads
+  menus end in **Central rail** (named on mouse-over); the console's
+  `road gauge central` (or `central-rail`, `guided`, `0`) sets it, a gauge
+  number sets rails again.
+- **Rule.** A vehicle whose asset says `running_gear = "central_rail"`
+  (ASSETS.md) is a guided tram: its gauge is the central rail's, it runs only
+  on central-rail tram track, and no tram on steel wheels runs there
+  (`Traction.TramTrackFits`, the tram lane filter in `BusService`). Of the
+  railways it runs only on light rail with a central guide rail (#1283,
+  `TrainRoutes.CanRun`), where no other train runs, and it is never regauged.
+  Its wire is the street's, as for any tram.
+- **Its limits.** 2.20 m wide; curves down to 10.5 m and grades up to 13 %
+  (`CentralRail.TightestCurveMetres`, `SteepestGradePercent`; the vehicles
+  carry them as `min_curve_radius_m` and `max_gradient_pct`, so the tram
+  checks of #1258 apply them). A double track takes 5.41 m against 6.50 m on
+  rails (`DoubleTrackMetres`).
+- **Widths** (#1284). Giving a street's or tram track's preset a central rail
+  makes each track strip of the usual width 2.705 m wide
+  (`CentralRail.LaneMetres`), so two take 5.41 m, and giving it rails again
+  makes them as wide as they were (`CrossSectionEdits.WithTrackGauge`). A
+  strip the player made another width keeps it.
+- **Track of its own** (#1283). Light rail has a central-rail form, one to
+  four tracks, with overhead wires or none: the gauge row of the Tracks menu's
+  railways ends in **Central rail** for light rail, and the console takes
+  `rail light double central`. Its preset ids end in `-central`
+  (`RailPresets.CentralRailForm`). Two tracks take 5.41 m, on a concrete slab
+  with no sleepers or ballast under the rails. Any other railway kind, a
+  third rail and dual gauge refuse it, and a gauge of 0 anywhere else in a
+  railway preset is still a mistake (`RailCrossSection.Validate`). A guided
+  tram runs from it into a street's central-rail track as a tram on rails
+  runs from light rail into a street's rails.
+- **Drawing.** One rail on the track's middle line, no sleepers, and a
+  concrete tyre path 0.4 m wide each side, 0.85 m out (an estimate from the
+  body's width), where the corridor is not asphalt or concrete; on asphalt
+  or concrete the tyres run on the roadway, as OSM's `rollway=roadway` says
+  (`CentralRail.TyrePathSurface`, `RoadMeshBuilder.AddCentralRail`).
+- **Switches.** A switch moves the rail: one flexible blade from the toe,
+  as long as it takes the two roads to be 0.3 m apart
+  (`CentralRail.BladeLength`: √(2 R × 0.3), 3.9 m on a 25 m tram switch,
+  2 to 8 m), lies along the road it is set for; beyond it each road has a
+  fixed rail of its own, so the other road's rail starts where the blade
+  ends (`CentralRail.FixedRail`). A point machine stands beside the toe. No
+  frog and no check rails: nothing crosses (`SwitchParts.CentralRailParts`).
+  Until a tram comes a blade lies for the straight road, or at the end of a
+  passing loop (#1279) for the tram coming up the single track. Whether real switches are
+  flexible single rails or rigid two-rail pieces is not confirmed (photos
+  show both); the flexible kind is drawn.
+- **The blade follows the route** (#1284). `SwitchBlades.Find` gives every
+  blade with the roads it can lie along, `RailSwitchPresenter` draws it where
+  it lies and rebuilds its mesh only while one moves, in the traffic's time
+  (two seconds, as tram points take). At facing points it lies as the
+  traffic's points do (`IBladeSource.PointsAt`); elsewhere, and at a switch
+  met from behind, the tram let onto a road or on it sets the blade over
+  (`TrafficSim.TrackTurnTaken`), and it stays so after. Display only, so
+  nothing is saved. Steel switches are drawn set for the straight road.
+- **Import.** A tram way tagged `guide_rail=centre` (as Padua and
+  Venice-Mestre are, with `rollway=roadway`; `center`, `central` and
+  `rubber_tires=yes` are read too, `CentralRail.IsGuidedWay`) gives the
+  street it runs in, or the street it is, central-rail track, and a way laid
+  as track of its own (#1120) tram track with a central rail (#1283, #1327). A
+  street drawn as two carriageways has it when either is tagged.
+- **Lines OSM does not tag** (#1282). Paris T5 and T6, Clermont-Ferrand and
+  Medellín carry no such tag (checked on 19 Dec 2026: their ways have
+  `railway=tram`, `electrified`, `voltage=750` and surfaces only). The
+  ruleset lists them by place and line (`rail.guided_lines`, RULESETS.md;
+  `GuidedLines`), and the import gives a tram way the tag when it lies in the
+  line's place and its `ref`, a word of its name or its operator is the
+  line's. Nothing is asked of the network. A way with a `gauge`, a
+  `guide_rail` or a `rubber_tires` tag of its own is never matched, so T1 and
+  T8 beside T5 (tagged 1435) keep their rails; a way with none of these tags
+  (some yard tracks of T5 and T6) stays on rails too.
+- **Vehicles.** `core.vehicles-guided-trams`: the STE3 (25 m), STE4 (32 m),
+  STE5 (39 m, #1285) and STE6 (46 m), ASSETS.md.
+
 ## Switches, bends and joins (#1147, #1154, #1142)
 
 Where railway track meets at a node, the lane network
@@ -2221,7 +3071,7 @@ Where railway track meets at a node, the lane network
   curve fits. The straight road runs at line speed; the diverging road at the
   switch's speed, and no faster than its curve allows with no cant
   (`RailRules.LevelCurveSpeed`). `RailSwitches.Layout` gives where the blades,
-  frog and check rails lie along it, for drawing (not drawn yet).
+  frog and check rails lie along it, for drawing (`SwitchParts`).
 - **Bends are eased, not cut** (`Core/Rail/RailBends.cs`,
   `Core/Roads/Lanes/TrackJunctionRoom.cs`). A railway node gives each of its
   curves room: its arms are cut back R tan(θ / 2) for a curve of the line's
@@ -2449,8 +3299,17 @@ reads. The map mode "Goods on their way" (`cargo-flows`, `CargoLensMap` in
 colours the ground within 150 m of where a load starts or ends a trip by the
 tonnes touching it; its legend gives the tonnes leaving and arriving where the
 camera looks, the tonnes by carrier and the heaviest flow. It is built at most
-every five seconds of real time. Not yet: the flows drawn as lines between
-places, and a choice of one kind of goods or carrier.
+every five seconds of real time. While the map mode is up the 30 heaviest flows
+are also drawn as straight lines between the centres of their two squares
+(`CargoLensMap.Lines`, `UI/Hud/FlowLinesOverlay.cs`; wave 12): coloured by
+carrier (orange lorries, blue freight trains, teal ships, purple planes, grey
+pipelines), as wide as their tonnes (by square root), with a head at the end the
+goods go to. Lines between a square and itself are left out. The legend has a
+row for each carrier on its way, in the carrier's colour with its tonnes: click
+it to hide or show that carrier's lines and colours; and a row that goes through
+the goods on their way, one at a time, then all again. The choice
+(`CargoFilter`) lasts the session and is never saved. Not yet: lines that follow
+the roads, rails and sea lanes instead of running straight.
 
 The economy's rail shipments (imports and exports by a railway leaving the
 map, #211) go by train on the track (issue #207; `Core/Transit/RailFreight.cs`,
@@ -2558,7 +3417,9 @@ load (`load-*` parts, docs/ASSETS.md "Moving parts", #939) are drawn as full
 as the goods aboard make them, filled one after another from the wagon behind
 the locomotive as it leaves the yard; at a call they are drawn emptied and
 filled wagon by wagon over the handling time (`WagonLoads`; the call is kept
-by the run, `Run.FreightCall`, and not saved).
+by the run, `Run.FreightCall`, and not saved). A wagon whose load changes at a call also opens its doors or
+hatches (sliding doors, tank lids, roof hatches) a few seconds before the yard works it and shuts them after
+(#944, `WagonLoads.Working`).
 
 **Later**: goods by commodity in the right wagons (tank and
 hopper wagons are in the pack); trains run to demand rather than to a fixed
@@ -3133,8 +3994,8 @@ vehicle the calendar offers, so vacuum tubes come only in games from 2045
 2034.
 
 **Drawn** by the kind's look (`RailKindRules.Look`, `TrackLook`;
-`RoadMeshBuilder.Guideways.cs`): a vacuum tube as a closed steel tube on
-saddles every 25 m, instead of rails on sleepers. A maglev's guideway
+`RoadMeshBuilder.Guideways.cs`): a vacuum tube as a round tube
+(#1179), instead of rails on sleepers. A maglev's guideway
 (#1178, `MaglevGuideway`, `RoadMeshBuilder.Maglev.cs`) is a concrete beam
 for each track with a T-shaped top 2.8 m wide that the vehicle wraps round,
 the long-stator packs under the top's edges and the guidance rails on them;
@@ -3156,8 +4017,66 @@ it on the ground, steel heads on their own columns in the air); a crossover
 is a switch beam on each track. A dead end is closed by a concrete end
 block on the last 3 m of each beam, standing 0.9 m over the running
 surface, and gets no buffer stop (`TrackEnds.EndPieceFor`; a package can
-still set one). Not yet: the Japanese trough guideway, and lower levels of
-detail (the road meshes have none yet). **Airlocks:** a
+still set one).
+
+**Trough guideway** (#1178, `MaglevGuideway.TroughOutline`,
+`RoadMeshBuilder.AddMaglevTrough`): maglev track also comes laid as a
+U-shaped trough, after Japan's superconducting maglev (Yamanashi, the Chūō
+Shinkansen): a channel 4.2 m across whose walls rise 1.1 m over its floor,
+the levitation, guidance and propulsion coils as dark panels on their inner
+faces. Its floor is at the beam's running surface, so piers, decks and
+trains stand as they do for the beam; in the air it is a U-shaped box beam
+on the same piers, with wider crossheads. The track menu's guideway row
+(beam or trough) picks it; its presets are the maglev ones with `-trough`
+on the end, and a package's rail preset can say `trough = true`. Each
+maglev names its guideway in its file (`running_gear = "trough"` for one
+that floats in a trough; the default wraps round a T-beam): the Japanese
+maglev runs only in a trough, the Chinese one and the others only on a
+T-beam (`TrainRoutes.CanRun`), as with rubber-tyred metros. **Far off**
+(#1178) each maglev beam or trough is drawn as one plain box swept in 12 m
+steps, without stators, rails, coils, joints or drives: the road meshes'
+chunks that hold maglev track get a second, coarse mesh and a LOD group
+that swaps it in below 12 % of the screen's height (`RoadMeshPiece.LodRuns`,
+`RoadMeshPresenter`). **Platforms** (#1178) beside maglev track stand at
+the cars' floor, 1.7 m over the track's line (`MaglevGuideway.CarFloorHeight`,
+the height the generated maglev cars are built to), clear of the beam's
+train or the trough's walls (`MaglevGuideway.PlatformEdgeOffset`), on
+columns where they stand a metre or more over the ground. Not yet: levels
+of detail for other track and roads; platforms the player draws (#1346).
+**The glass-topped tube (#1179).** Every vacuum-tube preset has a twin
+whose tube's upper half is glass, its id ending `-glazed`
+(`core.rail.vacuum-tube-double-none-standard-glazed`, named "Vacuum tube,
+glass-topped"; `RailPresets.OffersGlazed`: a kind drawn as a tube). It
+costs half as much again a metre to build and to keep
+(`RailKindRules.GlazedPremiumBp`, 5 000 basis points; the ruleset's
+`glazed_premium`). The Tracks menu's tube row (two pictograms, a closed
+tube and an eye) and the `rail` console command (`glazed`, `closed`) switch
+between them. The flag lives on the preset (`RailCrossSection.Glazed`), so
+a segment keeps it through its preset id: saves, undo and multiplayer
+carry it with no new field, and older saves load with closed tubes. A
+package's rail preset sets it with `glazed = true` (vacuum tube only).
+**Pods seen (#1179).** The pods are seen running through a glass-topped
+tube and docked at a station; in a closed tube they are not drawn, though
+they run all the same. Glass is for the open air: the track tool refuses a
+glass-topped tube in a tunnel, bored or dug, and where the slope mode would
+take it under the ground (`TubeView.GlazedUnderground`), and rebuilding a
+tunnelled tube as glass-topped is refused the same way; underground the
+line is a closed tube. Each lane is marked when the lanes are built
+(`TubeView.HidesPods`, `Lane.InTube`, `Lane.ClosedTube`), so the drawing
+reads one flag a vehicle a frame; the stock is modelled standing on the
+tube's floor at the running level, so it rides in the tube as drawn. A pod standing at a station is always drawn; one
+waiting short of it in a closed tube is not.
+**Station airlocks (#1179).** Where the tube meets a vacuum tube station,
+an airlock stands just beyond each end of the platform: a chamber wider
+than the tube, round the tube the platform serves and round its twin across
+the line, with a door at each end (`TubeView.AirlockCentres`,
+`TransportView.Airlocks.cs`, drawn instanced with the platforms). Between
+them the pod docks: a train stands centred on its station, so a pod
+lies wholly beside the 60 m platform (`TubeView.Docked`). There, between the
+airlocks, the tube is drawn with its upper half glass even on a closed line,
+so the docked pod is seen (`TubeView.DockOnCurve`, `RoadMeshBuilder.TubeDocks`;
+`RoadMeshPresenter.TubeDocks.cs` finds each station's stretch on the segments
+beside its platform, again when the stations or the railways change). **Airlocks:** a
 vacuum tube's pods dock only at stations with airlocks
 (`RailKindRules.Airlocks`, the station's `airlocks`; `RailStations.CallsAt`):
 the vacuum tube station (`tube.station`, 60 m platform, four airlocks,
@@ -3174,6 +4093,49 @@ vacuum tubes from 2045. The track menu greys a preset before its year
 ("Not built anywhere yet in this year"; the scenario editor offers all);
 the road editor itself does not refuse one laid by the console or a
 script. The vehicles' dates gate the lines as before.
+
+**The vacuum tube's look (#1179).** Each track is a round steel tube
+(`TubeProfile`, `RoadMeshBuilder.Tubes.cs`): 4.4 m across (`Radius` 2.2 m),
+2.05 m clear inside (`InnerRadius`, what vehicles are checked against: a
+container on a flat wagon fits), its centre 1.9 m over the running level
+where the vehicles stand (`CentreHeight`), the twin tubes the rules' track
+spacing apart (`Spacing`, 6 m, leaving 1.6 m between them). Smooth, 16
+sides; a ring stiffener about every 6 m, a seam along the top, and an
+expansion joint, a wider collar, about every 300 m. The glass tube
+(`RailCrossSection.Glazed`) is glass over its upper half, with the
+stiffeners carried over it as frames, so the pods are seen running on its
+floor; an ordinary tube hides them. A dead end is closed by a domed cap,
+not a buffer stop (`TrackEnds.EndPieceFor` gives none for a tube). Where
+one tube branches into two, a widened tube holds both from the switch's
+toe until the tubes part, its length set by the switch's curve
+(`TubeSwitch`, drawn by `RailSwitchPresenter`; about 300 m on a 10 km
+curve). The road meshes have no levels of detail, so the tube has one, kept
+cheap: its rings share their vertices and stand only at the stiffeners,
+about 16 vertices a metre of twin tube.
+
+**Pylons and parts along the tube** (#1179). The track tool starts a
+vacuum tube elevated, 7 m above the ground (`TubeLineParts.ToolElevation`;
+the slope mode becomes "Constant slope, elevated where high" unless it
+already elevates or tunnels), so the line is a viaduct: roads pass under it
+(the 4.5 m clearance plus the 1.5 m deck fit under 7 m) and the ground
+beneath stays free. The player can still lower it to the ground or into a
+tunnel with [ and ]; taking up other track gives back the height and mode
+from before. The tube has no deck and no track bed: on a viaduct twin tubes
+rest in saddles on shared pylons (a cross-head on one column, or a portal
+under a pair wider than 14 m), standing where the bridge designer leaves
+room for piers, about every 25 to 30 m, each reaching its own ground, so on
+tilted ground they grow and shrink while the tube keeps its grade. A span
+of another type (a girder over a wide road, an arch, cables) keeps its own
+structure with a slab under the tubes. Near the ground the tubes lie on a
+low concrete plinth; in a round bored tunnel the lining's ring stands out of
+the portal round each bore. Along the line, a vacuum pump station (a small
+house beside the line, joined to the tube by a pipe) about every 4 km and
+an emergency exit (an airlock door with a stair down from the pylons, or a
+ladder down from the plinth) about every km, never within 40 m of a
+junction or station. Nothing is placed by the player: the parts are in the
+price a metre. Where they go is `TubeLineParts` (Unity-free, tested in
+`TubeLinePartsTests`); `RoadMeshBuilder.TubeSupports.cs` draws them in the
+segment's mesh, batched with the road chunks as piers are.
 
 
 ## Funiculars
@@ -3713,6 +4675,14 @@ timetable and are not drawn.
   pays the flight hours and lease (`transport:helicopters`). A line whose
   pad went stays but does not fly. Saved in `transport.helicopters`.
 
+- **Pad rules** (#1423, [AVIATION.md](AVIATION.md) "Heliports and vertiports"): a line
+  is refused where a pad's rules say so: a craft longer than the pad (`diameter_m` of
+  the type against the pad's D, 13 m for the old pads), a craft that cannot fly
+  performance class 1 (`class1 = false`) at a rooftop or congested pad where the
+  region's rule refuses it, and a pad's busy hour past 12 movements (6 warns). A type
+  that gives no `diameter_m` fits any pad; the old pads and the base game's types
+  are unchanged. Heliports and vertiports can also be built from parts.
+
 - **The map tool**: "Helicopter shuttle / charter / electric air taxi
   between two pads" in the buses menu (`PathToolsHud`): click the pad it
   leaves from, then the one it flies to; the preview says the distance,
@@ -3741,7 +4711,8 @@ timetable and are not drawn.
   cells that are not dense or are a corridor (an A* with the corners cut),
   within `max_detour` of the straight line; the cells next to each pad are
   free (the approach surface). Where no corridor does, the ruleset's
-  `no_corridor` says: `refuse` (the line does not open, or stops flying when
+  `no_corridor` says: `refuse` (the default since issue #1418, decision AX4:
+  the line does not open, or stops flying when
   the town grows over its way) or `fly_high` (straight over at the tallest
   dense building plus the clearance, the extra climb and descent at
   `climb_rate` added to every flight's minutes, so its flight hours cost
@@ -4003,6 +4974,43 @@ EUR 3 M (1.5 M) built and 60 000 (40 000) a year to keep, 25 m (15 m) long,
   lines panel counts a line's switches and loops and names the lines it
   shares beams with.
 
+**Depots** (issue #1145, `Core/Transit/MonorailDepots.cs`,
+`MonorailDepotEditor`). Real monorails keep and service their trains in a
+depot reached through a switch: an access beam ramps down from the line to
+a yard on the ground (Tokyo Monorail's at Shōwajima, Chongqing's, Las
+Vegas's maintenance facility, Wuppertal's at Vohwinkel). The "Monorail
+depot" tool (and `monorail depot <x> <z> <yard x> <yard z>`): click the
+line's beam where the switch goes, then where the yard goes. The switch is
+checked as a branch's (straight beam, clear of platforms and other
+switches; at an end station the beam may instead carry straight on past the
+platforms, a straddle line's only); the access beam bends off on the type's
+least radius, level, then ramps down at its steepest grade (6 %, 4 %
+suspended: about 150 m from a beam 10 m up, `MonorailDepots.RampMetres`) to
+the yard, which must lie past the ramp's foot on ground within 2.5 m of
+level, on the map, out of the water and protected land, and clear of
+buildings, roads, other monorails and other depots (the ramp may cross
+roads in the air, not land on one). A straddle line's yard (`depot_form =
+"traverser"`) has a traverser, a table carrying a train-long section of
+beam sideways across a pit to each stabling beam; a suspended line's
+(`"fan"`) a fan of switches in the hanging rail, as at Vohwinkel. Each
+type sets the yard's bays (8 or 10 trains), its price (EUR 18 or 12
+million) and upkeep (EUR 500 000 or 400 000 a year) and the stabling
+beams' height (`depot_*` in `monorails.toml`); the switch, the access beam
+and its piers are paid as on a line. **Required:** a line runs only the
+trains its depots have room for, the depots on its beams or on the beams
+of the lines it shares them with, the lines taking their bays in order of
+number (`MonorailDepots.InService`); a line with no room runs no trains and
+carries nobody. A line from a save made before depots (`MonorailLine.NoDepot`)
+keeps running all its trains with none. A line cannot be taken down while a
+depot leaves its beams; "Take down a monorail" takes down a depot clicked
+on its yard or ramp. Drawn: the switch, the access beam on its piers, the
+yard's slab, stabling beams under an open shed with a back wall, and the
+traverser's pit and table or the fan; while a line is closed its trains
+stand on the depots' stabling beams. The lines panel shows a line's depot
+bays, or how many trains wait for room, or "No depot" for an old line; the
+click tools mark depots' switches and access beams. Saved in
+`transport.monorails` v4 (`MonorailDepot`, `MonorailDepotPoint`).
+
 **Trains.** A new line gets enough trains for one every 5 (4) minutes or
 better; `SetMonorailTrainsCommand` (permission `transport.lines`) sets how
 many it runs, from one to a train every 2 minutes (90 s) round its cycle,
@@ -4060,8 +5068,10 @@ or more (`SetMonorailTrainsCommand`) and taking it down.
 
 **Not yet.** No crowding
 (the trains' places do not limit the riders), curves do not slow the trains,
-no depots (trains are kept nowhere; a depot reached through a switch, with
-a pivot or traverser, is still to do, #1145), no
+trains do not run in and out of the depots each morning and evening (they
+appear on the line and in the depot), depots have no workers or power of
+their own and do not limit repairs, a depot's pivot switch is not offered
+(traverser or fan only), no
 operators or
 concessions, no ruleset part of its own (types and prices are package data,
 `core.transport/transport/monorails.toml`;
@@ -4217,8 +5227,9 @@ Alpine car trains, the Sylt shuttle and the old motorail trains work the
 same way. Code: `Core/Transit/CarShuttles.cs` (the carriers, terminals,
 queues, loading and unloading, quotes and the save; tested by
 `CarShuttleTests`), `Simulation/Transport/CarShuttleSystem.cs`,
-`CarShuttleSaveSection.cs`, `TransitDemandSystem.Shuttles.cs`, console
-`shuttle`.
+`CarShuttleSaveSection.cs`, `TransitDemandSystem.Shuttles.cs`,
+`CarShuttleJourneys.cs`, `BusService.Shuttles.cs`,
+`UI/Inspect/ShuttleTerminalCard.cs`, console `shuttle`.
 
 **The line.** Any two-way rail line whose trains have vehicle carriers is a
 car shuttle: wagons whose asset lists `carries_vehicles`
@@ -4257,8 +5268,8 @@ running or a train that does not take cars gives no quote, with its reason.
 A trip that takes the shuttle books its cars (the sampled trip's weight) at
 the terminal, arriving after the drive there, and pays the fare (EUR 30 a
 car, 150 a coach, 120 a lorry, people included) to the line
-(`BusService.ChargeFare`, the line's operator's terms). Its trip reports back
-at once with the quoted time, as a car ferry's does.
+(`BusService.ChargeFare`, the line's operator's terms). Since #1197's
+terminals its trip reports back when it arrives (below), not at once.
 
 **Saves and multiplayer.** The queues, the vehicles on each train's carriers
 and the totals are saved (`transport.car_shuttles`, [SAVES.md](SAVES.md));
@@ -4268,15 +5279,74 @@ shuttle trains (removed, given other trains) is closed after 30 seconds and
 its vehicles left behind (counted). Undoing the line's removal opens a new
 shuttle with empty queues.
 
-**Not yet.** No terminal building or tool of its own (the terminal is the
-line's end station; its check-in, lanes and ramps are figures, not drawn);
-the drives to and from the terminals are not driven through traffic (the
-vehicles appear in the lanes and leave the train without road vehicles on
-the streets); coaches and lorries do not book shuttles yet (only people's
-car trips do; the queues and trains take them); no panel or map layer shows
-the queues (console `shuttle` lists them); a train's dwell does not wait for
-its loading; fares and terminal figures are the same everywhere, not set by
-the ruleset.
+**Terminals (#1197).** Vehicles board only at a car-shuttle terminal: the
+facility `rail.shuttle.terminal` (Rail, "Car shuttles" in the HUD; model
+`core.europe-railways/shuttle-terminal`, from 1930), a rail station with
+an 800 m platform whose `shuttle_booths`, `shuttle_lane_metres` and
+`shuttle_loading_lanes` (6, 2 500 m, 2) set its check-in, its queueing
+lanes and how many vehicles drive on or off at once
+(`TransportFacilityType.IsShuttleTerminal`; a type that sets some of them
+but not all, or is not a rail station, is refused with its reason). Its
+road gate, on the side away from the railway, must face a road. Both ends
+of a line must be terminals: a shuttle train between a terminal and an
+ordinary station runs empty, and vehicles waiting at an end rebuilt as an
+ordinary station are left behind. Terminals are not ordinary stations for
+the people on foot (`RailStations.Surface` leaves them out). Clicking
+anywhere on a terminal opens its card (`ShuttleTerminalCard`): pictures of
+the cars, coaches and lorries queueing, the booths and lanes, and each
+train standing or under way with how full it is and which way it goes,
+the numbers on mouse-over.
+
+**Driven through traffic (#1197).** Every vehicle that takes a shuttle
+drives there and on: a journey (`CarShuttleJourneys`, one ticket each) is
+a traffic agent from where it starts to the terminal's road gate, is
+booked there with its ticket (check-in, lanes), rides, and when the last
+of its vehicles drives off at the other end (`ShuttleRelease`) drives on
+from that terminal's gate to where it was going. The ticket follows the
+vehicles onto their carrier (`ShuttleRun.Tickets`), so a booking is
+released only when its own vehicles are off. A car trip then reports back
+with the whole time it took (the people model's car time and charge), not
+the quote. Vehicles left behind (a train taken off, the line closed, an
+end no longer a terminal) end their journey there: the trip reports as
+failed; a lorry's load is still delivered then (it goes the long way, as
+an estimate would).
+
+**Lorries and coaches (#1197).** A freight shipment's road load
+(`TrafficFreightCarrier`) takes a lorry shuttle when its quote, the fare at
+the value of time, beats the road; vans never do. It drives to the
+terminal as a lorry, rides, and is unloaded where it was going after the
+drive on; the shipment counts it delivered then. A coach line whose way
+crosses a shuttle (its stops on either side of a line that takes coaches)
+drives its coaches on: the coach leaves its stop for the terminal's gate,
+waits there until it is through check-in and carried, and goes on from the
+far terminal to its next stop (`BusService.Shuttles.cs`). The coach line's
+routing counts the crossing as a leg (`BusService.CoachBridge`). The coach
+pays the coach fare to the shuttle's line.
+
+**Beyond the map edge (#1197).** A shuttle line whose far end is beyond the
+map (a line out of the map, `OutsideIndex`) needs a terminal only on the
+map; the far one is the rules'. While a train is away beyond, what it
+carried there has left the map and what waited there comes in on it
+(`CarShuttles.CarryBeyond`). Its terminal's road gate is a road gateway for
+the outside world: visitors from beyond whose car trip starts or ends at it
+come and go by the shuttle
+(`OutsideVisitorSystem`, `CarShuttleSystem.TakeBeyond`). Trips across the
+map do not take such a line.
+
+**Boarding closes (#1197).** At a terminus the train leaves at its
+timetable's time; boarding closes `boarding_closes_seconds` (120) before,
+and vehicles through check-in after that wait for the next train.
+
+**Ruleset (#1197).** The `[car_shuttles]` table of a ruleset
+([RULESETS.md](RULESETS.md)) sets `check_in_seconds`, `drive_on_seconds`,
+`drive_off_seconds`, `boarding_closes_seconds` and the fares `car_fare`,
+`coach_fare`, `lorry_fare` (euros a vehicle). The terminal's booths, lanes and loading
+lanes are its facility type's.
+
+**Not yet.** A train's dwell does not wait for its loading (it leaves on
+time, boarding closing before); the terminal's ramps and lanes are drawn
+on its model but the vehicles queueing are not shown in them (the card
+counts them); vehicles from beyond the map are not drawn on the train.
 
 ## Real lines from GTFS and OpenStreetMap
 
@@ -4286,7 +5356,7 @@ On a map of a real place the city's real lines and stops can be opened
 relations that `RealMapBuilder` downloads with the streets (one Overpass
 query for the map's rectangle: the `type=route` relations of bus,
 trolleybus, coach, tram, light rail, subway, train and ferry, their
-`route_master`s and their member nodes; cached in `Cache/osm/transit_*.osm`
+`route_master`s, their member nodes and, since #1320, the platforms drawn as lines and areas; cached in `Cache/osm/transit2_*.osm`
 and stored as `transit.osm` in the map's folder). A line in both keeps the
 feed's (same mode and number); the rest come from OSM.
 
@@ -4308,7 +5378,7 @@ Reading is pure (`Core/Transit/GtfsFeed.cs`, `OsmTransitRoutes.cs`,
   minutes). The shape's length is kept (`PathMetres`).
 - **OpenStreetMap.** Each route relation of a known `route` (the systems'
   `osm_routes`, with `service` and `highspeed` telling trains apart) gives a line: the member
-  nodes with a stop role in order, else its platforms, else (old-style
+  nodes with a stop role in order, else its platforms (the middle of one drawn as a line or an area), else (old-style
   routes) member nodes tagged as stops; `ref`, `name`, `colour` and
   `interval` from the route or its master; a loop when it is a
   `roundtrip` or ends where it began. OSM draws one relation per
@@ -4319,7 +5389,8 @@ streets are, each line keeping its longest run of stops on the map; each
 stop snapped to the nearest road (tram stops to tram track, stations to
 railway track) or left out when there is none within 60 m (150 m for
 track); stops of one line closer than 40 m are one; stops of different
-lines within 30 m (stations 250 m) are one; lines of modes with no depot
+lines within 30 m (stations 250 m) are one, except that a bus line never
+takes a tram's stop (#1271, below); lines of modes with no depot
 (ferries, cable cars), lines with fewer than two stops left and repeats
 are left out. Each starts with the vehicles its peak headway needs (the
 mode's usual headway when unknown) over the round at the mode's average
@@ -4328,17 +5399,109 @@ speed, at most 20.
 `ImportTransitLinesCommand` then places them as the scenario editor does
 (no cost, no vote): a stop reuses the stop or station already there, else a
 bus stop (tram stop) or rail station is placed beside the road or track; the
-line runs from the nearest depot of its kind with room, else from a new
-one placed near its first or last stop; it opens as its own kind
+line runs from the nearest depot of its kind with room that reaches it, else from a new
+one placed near its first or last stop (#1272, below); it opens as its own kind
 (`AddLine`'s `kind`, else whatever its depot runs), then takes its shape,
 colour and headways. A new game that imports the existing city runs it last,
 ten lines a batch (see [MAPS.md](MAPS.md)); `transit import` in the console
 runs it on any real-place map and posts what it did. Nothing new is saved:
 the stops, depots and lines are ordinary ones.
 
+**Bus stops on streets with tram track (#1271).** A tram's stop is snapped
+beside its track, where the stop tool may make it an island, a cape or a
+central platform, at which buses do not call: importing central Lisbon
+refused 13 Carris bus lines for that. So a bus's stop on a street with tram
+track is snapped to the pavement on the side the real stop is (straight out
+from the street's centre line to 1 m beyond its kerb), never shares a
+tram's own stop in planning, and when the nearest stop already placed is
+one buses do not call at, the nearest they do (else a new one on the
+pavement) is used. A stop the source gives to both a bus line and a tram
+line (the same stop id: an OSM node with `bus=yes` and `tram=yes` in both
+routes, a GTFS `stop_id` on both) is snapped as the bus's, to the pavement:
+a kerbside stop where both call (`RealLines.Plan`, tested in
+`RealLinesTests`).
+
+**The side a stop is on (#1288).** An OSM `stop_position` is a point of the
+street's centre line and has no side. `RealStopSides.Side` takes it from the
+route's nearest platform member (within 40 m; one drawn as a line or an area counts where it is nearest the stop, #1320),
+else from the stop itself when it is over 1 m off the centre line, else from the
+way the line runs past it (`TravelAt`: between the stops before and after) and
+the map's traffic side: the right-hand kerb in right-hand traffic, the left-hand
+one in left-hand traffic. On a one-way street the street's own way counts, not the
+line's. A tram's stop on the centre line goes to the pavement too, unless its
+tracks have a platform's width between them.
+
+**Lines that could not run (#1272).** In the 800 m round Rua Vítor Cordon, Lisbon,
+three tram lines and five bus lines were refused. What holds now, on any map:
+
+- A real stop is placed whether or not the map draws a pavement to it (a bus
+  station's service road, a country road): rule 2 of the stop rules is waived for
+  the import, never the ban on stopping.
+- A depot must reach the line. Depots are tried the nearest with room first; one
+  on track that does not join the line's is passed over (`RealLineFit.DepotOrder`),
+  and a new one is tried every 16 m along the streets or track nearest the line's
+  ends, both sides, then in the catalogue's smaller sizes.
+- A line something cuts (the map's edge, a street not joined) runs on its longest
+  part (`RealLineFit.Open`), and the log says which stops.
+- The lines wait until the traffic follows the imported streets: the first ten
+  were opened before, unchecked, and could be lines no vehicle could run.
+- A tram corner is measured as the track is laid there (`TramCurves.LaidRadius`,
+  the widest arc the mapped streets leave room for), not by the tight curve a
+  short piece of street is drawn with: 10 m trams were banned from corners they
+  turn every day.
+- Track that came with a city import is climbed whatever its slope
+  (`Traction.ClimbsTrack`): trams do run there, and surface heights are coarse.
+  Only that track (#1319): each strip knows whether the import laid it
+  (`LaneSpec.Mapped`, saved by core.roads since version 11), and track the player
+  adds to an imported street, or copies from one, keeps the limit like any other.
+  In older saves all track of imported streets counts as imported.
+- A street shorter than its two junctions keeps its lanes joined, and one whose
+  tram way cuts the corner at its end keeps its track.
+
+**Lines on track of their own, and lines left out (#1327).** Paris T5 and T6 were
+left out without a word: their track is off the street, was laid as a light railway,
+and a tram stop stands only beside tram track. Tram ways off the street are now
+tram track (ROADS.md, "Tram tracks"), so such lines, guided or not, open as those in streets do. Also:
+
+- A tram's stop goes to the nearest tram track within 60 m, also where a street without
+  any runs nearer to it.
+- A stop belongs to the road or track it was put beside, also where another road, drawn over the track's edge, has its
+  middle nearer to the stop (Paris T6). An imported tram's stop is put beside tram track even there.
+- Trams may run against a one-way street, as 15E and 25E do at Praça do Comércio, Lisbon. The street then gets a track
+  against the traffic, with or without one along with it, as the one-way tram ways along it say.
+- A map may call a line a tram and its track light rail, or the other way round. Such a line
+  opens as whichever of the two has track at more of its stops (`RealLines.FitMode`).
+- Every line with two stops or more on the map that does not open is named with its
+  reason in the notice (the city import's and `transit import`'s, at most twelve names a reason), in the log and in the
+  network audit's summary: no tram track, railway or street near its stops, a kind of line the game does not run, or
+  what the line tool says. Lines really outside the map are not named, nor repeats of one.
+
+**Stops no line uses (#1318).** When its lines are in, an import takes away the stops and stations it placed that no
+line calls at: a refused line's, and those outside the part a shortened line runs. Stops that were there before stay.
+
+**Tram track that leaves the map (#1323).** A real line's two tracks are often two one-way tracks, and where the map
+cuts them nothing could come back: such a line was shortened. Where a one-way tram track leads out within 40 m of the
+map's edge and another of the same gauge leads in within 60 m of it, the two are joined by a turning loop beyond the
+edge (`TramEdgeLinks`, the lane `Lane.EdgeLoop`), as if the line had its loop out there. It is there for imported track
+and a player's alike, only in the traffic: nothing is built, drawn or paid for, and no stop or depot is found on it. Double track
+and tracks joined on the map have a way back of their own; trams on single track worked both ways change ends at a
+stop. A line with no room for a depot near its first or last stop now gets one beside any other of its stops. Not yet:
+a depot beyond the map, for a line with no room for one anywhere.
+
+**A real line's own stops each way (#1321).** OpenStreetMap has a route relation for each direction. The second one of a
+line is no longer dropped as a repeat: where it starts nearer the first's end than its start, and the other way round, its
+stops are the line's way back (`RealLine.Back`). They are snapped and placed like the others, but neither way takes a stop that is
+nearer one of the other way's, so two stops facing each other 12 m apart stay two; a platform between the
+tracks serves both. The line is given them last (`TransportEditor.SetLineReturnStops`); a shortened line gets those beside the part
+that runs. Where a source gives one direction (GTFS, for now), or the stops cannot be placed, the line finds the stops across the
+street as a player's does.
+
+A tram does not yet call at a station on light-rail (railway) track: a tram line partly on such track
+runs over it and calls only at its stops beside tram track.
+
 **Not yet.** A line keeps the game's number, not its real `ref` (lines have
-no label of their own yet); the return direction is the outbound one
-reversed, not the real one across the street; GTFS calendars are not read
+no label of their own yet); a GTFS line's way back is the stops found across the
+street, not the feed's own; GTFS calendars are not read
 (the busiest service stands for a weekday), nor frequencies.txt, nor
 weekend timetables; one representative pattern per route (branches and
 short workings are dropped); stops keep no names; GTFS shapes and OSM ways

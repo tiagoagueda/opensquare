@@ -206,6 +206,7 @@ namespace OpenSquare.Core.Advisors
             Where = where;
         }
 
+        // TRANSLATORS: A text in the advice. {0} is the body; {1} is the fix
         /// <summary>Body and fix in one text, as the timeline shows it.</summary>
         public string FullBody => Fix.Length == 0 ? Body : Translations.T("{0} What to do: {1}", Body, Fix);
     }

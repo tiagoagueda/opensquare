@@ -18,6 +18,9 @@ namespace OpenSquare.Core.Achievements
 
         /// <summary>Community packages (assets, Lua or C#) are loaded.</summary>
         Mods = 2,
+
+        /// <summary>A console tool that changes the game was used (issue #894); no achievement allows it.</summary>
+        Console = 4,
     }
 
     /// <summary>
@@ -163,12 +166,16 @@ namespace OpenSquare.Core.Achievements
         public Cheats Cheats { get; }
         public ModKind ModdedKinds { get; }
 
-        public AchievementTracker(AchievementCatalog catalog, AchievementProfile profile, Cheats cheats, ModKind moddedKinds)
+        /// <summary>A console tool that changes the game was used in this game (issue #894).</summary>
+        public bool UsedConsoleTools { get; }
+
+        public AchievementTracker(AchievementCatalog catalog, AchievementProfile profile, Cheats cheats, ModKind moddedKinds, bool usedConsoleTools = false)
         {
             Catalog = catalog ?? AchievementCatalog.Empty;
             Profile = profile ?? new AchievementProfile();
             Cheats = cheats;
             ModdedKinds = moddedKinds;
+            UsedConsoleTools = usedConsoleTools;
         }
 
         /// <summary>
@@ -177,15 +184,16 @@ namespace OpenSquare.Core.Achievements
         /// turns off depends on what each allows (<see cref="Achievement.BlockedBy"/>).
         /// None when every achievement counts.
         /// </summary>
-        public static AchievementBlock BlockedBy(Cheats cheats, ModKind moddedKinds) =>
+        public static AchievementBlock BlockedBy(Cheats cheats, ModKind moddedKinds, bool usedConsoleTools = false) =>
             (cheats != Cheats.None ? AchievementBlock.Cheats : AchievementBlock.None)
+            | (usedConsoleTools ? AchievementBlock.Console : AchievementBlock.None)
             | (moddedKinds != ModKind.None ? AchievementBlock.Mods : AchievementBlock.None);
 
         /// <summary>What may keep this game's achievements from counting; None when every one counts.</summary>
-        public AchievementBlock Blocked => BlockedBy(Cheats, ModdedKinds);
+        public AchievementBlock Blocked => BlockedBy(Cheats, ModdedKinds, UsedConsoleTools);
 
         /// <summary>The achievements of the catalog this game turns off, by what each does not allow.</summary>
-        public int CountTurnedOff => Catalog.All.Count(a => !a.CountsWith(Cheats, ModdedKinds));
+        public int CountTurnedOff => Catalog.All.Count(a => !a.CountsWith(Cheats, ModdedKinds, UsedConsoleTools));
 
         /// <summary>True when at least one achievement of the catalog can be earned in this game.</summary>
         public bool AnyCounts
@@ -194,7 +202,7 @@ namespace OpenSquare.Core.Achievements
             {
                 foreach (Achievement a in Catalog.All)
                 {
-                    if (a.CountsWith(Cheats, ModdedKinds))
+                    if (a.CountsWith(Cheats, ModdedKinds, UsedConsoleTools))
                     {
                         return true;
                     }
@@ -217,7 +225,7 @@ namespace OpenSquare.Core.Achievements
             var unlocked = new List<Achievement>();
             foreach (Achievement a in Catalog.All)
             {
-                if (Profile.IsUnlocked(a.FullId) || !a.CountsWith(Cheats, ModdedKinds) || consider != null && !consider(a))
+                if (Profile.IsUnlocked(a.FullId) || !a.CountsWith(Cheats, ModdedKinds, UsedConsoleTools) || consider != null && !consider(a))
                 {
                     continue;
                 }
@@ -244,7 +252,7 @@ namespace OpenSquare.Core.Achievements
             var earned = new List<Achievement>();
             foreach (Achievement a in Catalog.All)
             {
-                if (!had.Contains(a.FullId) && a.CountsWith(Cheats, ModdedKinds) && (consider == null || consider(a)) && a.Condition.Holds(read))
+                if (!had.Contains(a.FullId) && a.CountsWith(Cheats, ModdedKinds, UsedConsoleTools) && (consider == null || consider(a)) && a.Condition.Holds(read))
                 {
                     earned.Add(a);
                 }

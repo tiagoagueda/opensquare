@@ -4,10 +4,12 @@
     python3 Tools/assets/europe_railways.py [--root FOLDER] [--list]
 
 core.europe-railways: what a railway needs between its stations: a train
-depot, a goods shed with its loading platform, freight sidings, a level
+depot, a goods shed with its loading platform, freight sidings, a
+car-shuttle terminal (#1197), a level
 crossing with half barriers, colour-light signals (a post signal, a dwarf
 shunting signal and a two-track signal gantry), a buffer stop, a footbridge
-over two tracks and a signal box. Stations and platforms are in
+over two tracks and a signal box; and tram signal heads in each region's
+style with a tram points indicator (#1259, from tram_signals.py). Stations and platforms are in
 core.europe-transit, catenary masts in core.europe-catenary. Original,
 generic designs at true size, on standard gauge (1435 mm), for the rail
 vehicles of core.europe-vehicles (wagons 14 to 20 m, cars up to 26 m).
@@ -49,6 +51,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lowpoly  # noqa: E402
 from infra import Pack, main, track, truss, windows_band  # noqa: E402
+import tram_signals  # noqa: E402
 
 lowpoly.MATERIALS.update({
     "lens_red": (0.95, 0.10, 0.08, 0.2, 0.2),
@@ -64,8 +67,8 @@ lowpoly.MATERIALS.update({
 RAILWAYS = Pack(
     "core.europe-railways",
     "European railway infrastructure",
-    "A train depot, a goods shed, freight sidings, a level crossing with half barriers, colour-light signals and a signal gantry, a buffer stop, a footbridge and a signal box, at true size.",
-    "Railways: depot, goods shed, sidings, level crossing, signals, buffer stop, footbridge, signal box.",
+    "A train depot, a goods shed, freight sidings, a car-shuttle terminal, a level crossing with half barriers, colour-light signals and a signal gantry, a buffer stop, a footbridge and a signal box, at true size.",
+    "Railways: depot, goods shed, sidings, car-shuttle terminal, level crossing, signals, buffer stop, footbridge, signal box.",
     "1.0.0", "Tools/assets/europe_railways.py")
 asset = RAILWAYS.asset
 
@@ -210,6 +213,61 @@ def freight_sidings(m):
         m.box("lens_white", x + dx - 0.25, x + dx + 0.25, 24.35, 24.75, z + 0.1, z + 0.12)
 
 
+@asset("shuttle-terminal", "Car-shuttle terminal", "A road-rail terminal for car shuttles: six check-in booths under a canopy at the road gate, ten marshalling lanes 250 m long, and a service road to the ramps at both ends of the 800 m platform, where cars, coaches and lorries drive onto the trains.",
+       "transport", jobs=60, depth_m=1.5, icon="car")
+def shuttle_terminal(m):
+    # The facility rail.shuttle.terminal (#1197): 810 m along the track (+Z faces it), 70 m deep.
+    # Symmetric about X = 0, so the game's mirrored X changes nothing.
+    W, D = 810.0, 70.0
+    y = 0.05
+    m.box("asphalt", -W / 2, W / 2, 0.0, y, -D / 2, D / 2)
+    # Check-in at the road gate (the back, -Z): six booths under a canopy, a lane through each.
+    zb = -D / 2 + 6.0
+    for i in range(6):
+        x = (i - 2.5) * 6.0
+        m.cbox("render_cream", x, zb, 2.0, 3.0, y, 2.8)
+        m.box("glass", x - 1.01, x + 1.01, 1.2, 2.3, zb - 1.0, zb + 1.0)
+        m.box("marking_yellow", x - 1.2, x + 1.2, y, y + 0.6, zb - 2.5, zb - 2.3)        # kerb nose ahead of the booth
+    m.box("paint_grey", -20.0, 20.0, 5.2, 5.6, zb - 5.0, zb + 5.0)                       # canopy
+    for x in (-19.0, 19.0):
+        for z in (zb - 4.5, zb + 4.5):
+            m.cbox("steel", x, z, 0.3, 0.3, y, 5.2)
+    # Terminal offices either side of the check-in.
+    for sx in (-1, 1):
+        x0, x1 = sorted((sx * 30.0, sx * 60.0))
+        m.box("render_cream", x0, x1, 0.0, 7.0, -D / 2 + 1.0, -D / 2 + 11.0)
+        m.box("paint_grey", x0 - 0.3, x1 + 0.3, 7.0, 7.4, -D / 2 + 0.7, -D / 2 + 11.3)
+        m.box("glass", x0 + 1.0, x1 - 1.0, 2.5, 5.5, -D / 2 + 0.95, -D / 2 + 1.0)
+    # Ten marshalling lanes, 250 m long, 4 m wide, along the track, between check-in and the service road.
+    z0 = -D / 2 + 14.0
+    for k in range(11):
+        z = z0 + k * 4.0
+        for x in range(-125, 125, 12):
+            m.box("sign_white", x, x + 6.0, y, y + 0.01, z - 0.08, z + 0.08)
+    for sx in (-1, 1):
+        x = sx * 125.0
+        m.box("concrete", min(x, x + sx * 0.5), max(x, x + sx * 0.5), y, y + 0.15, z0, z0 + 40.0)   # lane ends
+    # The service road along the front to the loading ramps at both ends of the platform.
+    zr0, zr1 = D / 2 - 12.0, D / 2 - 2.0
+    for x in range(-400, 400, 12):
+        m.box("sign_white", x, x + 6.0, y, y + 0.01, (zr0 + zr1) / 2 - 0.08, (zr0 + zr1) / 2 + 0.08)
+    h = RAIL + 0.6                                                                     # carrier deck, about a platform's height
+    for sx in (-1, 1):
+        xa, xb = sx * 380.0, sx * W / 2
+        # A ramp up to the platform's end, then its deck; kerbs either side.
+        p = [(xa, y, zr0), (xb, y, zr0), (xb, y, zr1), (xa, y, zr1),
+             (xb, h, zr0), (xb, h, zr1)]
+        m.solid("concrete", p, [(0, 1, 2, 3), (1, 4, 5, 2), (0, 4, 1), (3, 2, 5), (0, 3, 5, 4)])
+        for z in (zr0 - 0.3, zr1):
+            m.box("marking_yellow", min(xa, xb), max(xa, xb), y, h + 0.2, z, z + 0.3)
+    # Floodlight masts along the service road, every 100 m.
+    for x in range(-350, 351, 100):
+        z = zr0 - 1.5
+        m.frustum("paint_grey", float(x), z, 0.25, 0.15, y, 18.0, seg=8)
+        m.box("paint_black", x - 1.0, x + 1.0, 18.0, 18.5, z - 0.4, z + 0.4)
+        m.box("lens_white", x - 0.9, x + 0.9, 17.95, 18.0, z - 0.3, z + 0.3)
+
+
 @asset("buffer-stop", "Buffer stop", "The end of a track: a friction buffer stop with its red-and-white beam, two buffers and a red lamp, its frame standing on the last metres of rails.",
        "prop", depth_m=0.8, icon="octagon")
 def buffer_stop_asset(m):
@@ -345,6 +403,9 @@ def footbridge(m):
         m.box("paint_grey", -W / 2 - 8.0, -W / 2 - 6.5, mid - 0.3, mid, zl - 1.1, zl + 1.1)   # half landing
         for x in (-W / 2 - 7.25,):
             m.box("blue_paint", x - 0.1, x + 0.1, 0.0, mid - 0.3, zl - 0.1, zl + 0.1)
+
+
+tram_signals.register(asset)  # tram signal heads by region and the points indicator (#1259)
 
 
 if __name__ == "__main__":

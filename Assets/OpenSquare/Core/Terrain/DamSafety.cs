@@ -93,10 +93,12 @@ namespace OpenSquare.Core.Terrain
             if (plan == null || plan.Reason != null || plan.SpillwayYears <= 0) return string.Empty;
             string flow = Setup.DisplayUnits.Flow(plan.DesignPeakM3s);
             int rarest = ReturnPeriods[ReturnPeriods.Length - 1];
+            // TRANSLATORS: A text in the dam flood design. {0} is a number; {1} is the flow
             string text = Translations.T("Spillway for the 1 in {0} year flood: it passes {1}.", Setup.DisplayUnits.Count(plan.SpillwayYears), flow);
             if (plan.SpillwayYears < rarest)
             {
                 double rare = plan.DesignPeakM3s * GrowthFactor(rarest) / GrowthFactor(plan.SpillwayYears);
+                // TRANSLATORS: A text in the dam flood design. {0} is a number; {1} is a flow
                 text += " " + Translations.T("The 1 in {0} year flood would bring {1} and go over the crest.", Setup.DisplayUnits.Count(rarest),
                     Setup.DisplayUnits.Flow(rare));
             }
@@ -112,6 +114,7 @@ namespace OpenSquare.Core.Terrain
 
             if (plan.SpillwayExtraCents > 0)
             {
+                // TRANSLATORS: A text in the dam flood design. {0} is an amount of money
                 text += " " + Translations.T("It adds {0} to the cost.", Setup.DisplayUnits.Money(plan.SpillwayExtraCents / 100.0));
             }
 
@@ -1603,6 +1606,7 @@ namespace OpenSquare.Core.Terrain
         {
             if (path == null || path.Stations.Count == 0) return null;
             float radius = (float)Math.Max(MinReleaseRadiusM, Math.Min(MaxReleaseRadiusM, 60 + 40 * OverBankDepthM(releaseM3s, meanM3s)));
+            // TRANSLATORS: A name or label in the dam alerts. Short text: keep the translation short too
             var zone = new EvacuationZoneSpec { Reason = Translations.Mark("Dam release"), BroadcastOnly = true };
             foreach (DamBreakStation st in path.Stations)
             {
@@ -1618,6 +1622,7 @@ namespace OpenSquare.Core.Terrain
         public static EvacuationZoneSpec FailingZone(DamBreakWave path, float cellSize, bool warningPlan)
         {
             if (path == null || path.Stations.Count == 0) return null;
+            // TRANSLATORS: A name or label in the dam alerts. Short text: keep the translation short too
             var zone = new EvacuationZoneSpec { Reason = Translations.Mark("Dam failing"), BroadcastOnly = !warningPlan };
             foreach (DamBreakStation st in path.Stations)
             {
@@ -1894,8 +1899,10 @@ namespace OpenSquare.Core.Terrain
         {
             DamFailureCause.Overtopping => Translations.Mark("a flood went over the crest"),
             DamFailureCause.Condition => Translations.Mark("old age and poor upkeep"),
+            // TRANSLATORS: A name or label in the dam safety readout. Short text: keep the translation short too
             DamFailureCause.Earthquake => Translations.Mark("an earthquake"),
             DamFailureCause.Landslide => Translations.Mark("a landslide into the reservoir"),
+            // TRANSLATORS: A name or label in the dam safety readout. Short text: keep the translation short too
             _ => Translations.Mark("unknown causes"),
         };
 
@@ -1906,7 +1913,9 @@ namespace OpenSquare.Core.Terrain
         {
             if (d == null || s == null || !d.Built) return string.Empty;
             string text = s.Unlimited
+                // TRANSLATORS: A text in the dam safety readout. {0} is a flow
                 ? Translations.T("Water goes over the whole crest; the bottom outlet passes {0}.", Flow(s.OutletM3s))
+                // TRANSLATORS: A text in the dam safety readout. {0} is a number; {1} is a flow; {2} is a flow
                 : Translations.T("Spillway sized for the 1 in {0} year flood: {1}; the bottom outlet passes {2}.",
                     Setup.DisplayUnits.Count(s.ReturnYears), Flow(s.SpillwayM3s), Flow(s.OutletM3s));
             if (s.Gated)
@@ -1916,18 +1925,25 @@ namespace OpenSquare.Core.Terrain
                     : Translations.T("Its gates hold the full level and open as a flood comes."));
             }
 
+            // TRANSLATORS: A text in the dam safety readout. {0} is a flow
             if (s.AheadM3s > 0) text += "\n" + Translations.T("The gates are letting {0} down the river ahead of a flood.", Flow(s.AheadM3s));
             string inspected = s.InspectedDay == long.MinValue ? Translations.T("not yet inspected")
+                // TRANSLATORS: A text in the dam safety readout. {0} is the to date
                 : Translations.T("last inspected in {0}", Calendar.GameCalendar.ToDate(s.InspectedDay * Calendar.GameCalendar.MsPerDay).Year.ToString(Translations.Culture));
+            // TRANSLATORS: A text in the dam safety readout. {0} is a percentage; {1} is the inspected; {2} is a number
             text += "\n" + Translations.T("Condition {0}; {1}, every {2} years.", Setup.DisplayUnits.Permille(s.ConditionPermille), inspected,
                 Setup.DisplayUnits.Count(s.InspectionYears));
             if (!s.Inspections) text += " " + Translations.T("Inspections are stopped: the wall ages faster.");
             if (!s.WarningPlan) text += " " + Translations.T("No warning sirens or evacuation plan for the valley below.");
+            // TRANSLATORS: A text in the dam safety readout. {0} is a height
             if (s.HeadM > 0.005) text += "\n" + Translations.T("Flood: the water stands {0} above the full level.", Setup.DisplayUnits.Height(s.HeadM));
+            // TRANSLATORS: A text in the dam safety readout. {0} is a height
             if (s.OvertopM > 0) text += "\n" + Translations.T("Overtopping: water {0} deep goes over the crest.", Setup.DisplayUnits.Height(s.OvertopM));
+            // TRANSLATORS: A text in the dam safety readout. {0} is a percentage
             if (s.ErosionPermille > 0) text += "\n" + Translations.T("The embankment is wearing away: {0}.", Setup.DisplayUnits.Permille((int)Math.Round(s.ErosionPermille)));
             if (s.SlideDay != long.MinValue)
             {
+                // TRANSLATORS: A text in the dam safety readout. {0} is a height; {1} is the to date
                 text += "\n" + Translations.T("A landslide into the reservoir sent a wave {0} over the crest in {1}.", Setup.DisplayUnits.Height(s.SlideWaveM),
                     Calendar.GameCalendar.ToDate(s.SlideDay * Calendar.GameCalendar.MsPerDay).Year.ToString(Translations.Culture));
             }
@@ -1935,11 +1951,13 @@ namespace OpenSquare.Core.Terrain
             if (s.InspectionWaiting) text += "\n" + Translations.T("An inspection is due: the wall is looked over at the next step.");
             if (s.PeakInM3s > 0 && s.PeakOutM3s > 0)
             {
+                // TRANSLATORS: A text in the dam safety readout. {0} is a flow; {1} is a flow
                 text += "\n" + Translations.T("The highest flood came in at {0} and went on at {1}.", Flow(s.PeakInM3s), Flow(s.PeakOutM3s));
             }
 
             if (preview != null && preview.Stations.Count > 0)
             {
+                // TRANSLATORS: A text in the dam safety readout. {0} is a height; {1} is a length
                 text += "\n" + Translations.T("A break would send a wave {0} deep down {1} of the valley.",
                     Setup.DisplayUnits.Height(preview.Stations[0].DepthM), Setup.DisplayUnits.Length(preview.LengthM));
             }

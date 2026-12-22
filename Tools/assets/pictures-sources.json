@@ -165,7 +165,7 @@
   "dock/transport": {
    "models": {
     "core.europe-vehicles/city-bus": "6b83feb527d7bcb1931bf459001361170b57d3844bf4395f9287fef42b5e7ebc",
-    "core.europe-vehicles/tram": "04abe8fc6cc10176465745486c29042eea2024c55a80ea163c89f19ee65337f9"
+    "core.europe-vehicles/tram": "9e39bbf2a82ff7915d84a5eb8185cb7fcb078eaa633ecbb04362938c9e6d7d7b"
    }
   },
   "dock/transport/air": {
@@ -198,7 +198,7 @@
   "dock/transport/buses/brt": {
    "models": {
     "core.europe-transit/bus-brt-station": "a40896696ba5b217d81f4de51d04e71dce5b00e3c54790deef637f584430f13e",
-    "core.europe-vehicles/articulated-bus": "6c6eab3f4b0d76703c9cbf3d65bbb89964c40d843296d0db18c4d1fc22795442"
+    "core.europe-vehicles/articulated-bus": "e49a4274d0b541b84461ab398a9f5d663892ab8bcd1d5fe3d0fb8fd1273193ba"
    }
   },
   "dock/transport/buses/buses": {
@@ -277,19 +277,19 @@
   "dock/transport/metro-and-light-rail": {
    "models": {
     "core.europe-transit/metro-entrance": "e25c5422bce4968d3839fffb288fe48990ee94c007f4e68a48d39389065c7be5",
-    "core.europe-vehicles/metro-car": "fa04f5604294b41f95411a0b0fb018e7fe59d46056f6726ad8e8b7935503d04c"
+    "core.europe-vehicles/metro-car": "9f167a050f9d6229df1be355082ddfbf0cd18cfd15ee0a7a2caec276986aa217"
    }
   },
   "dock/transport/metro-and-light-rail/light-rail": {
    "models": {
     "core.europe-transit/tram-stop": "d1ef6f029e631de8a4dd20f58dddbd21ab91bfac38601cd9b33922ecb3597c42",
-    "core.europe-vehicles/tram": "04abe8fc6cc10176465745486c29042eea2024c55a80ea163c89f19ee65337f9"
+    "core.europe-vehicles/tram": "9e39bbf2a82ff7915d84a5eb8185cb7fcb078eaa633ecbb04362938c9e6d7d7b"
    }
   },
   "dock/transport/metro-and-light-rail/metro": {
    "models": {
     "core.europe-transit/metro-entrance": "e25c5422bce4968d3839fffb288fe48990ee94c007f4e68a48d39389065c7be5",
-    "core.europe-vehicles/metro-car": "fa04f5604294b41f95411a0b0fb018e7fe59d46056f6726ad8e8b7935503d04c"
+    "core.europe-vehicles/metro-car": "9f167a050f9d6229df1be355082ddfbf0cd18cfd15ee0a7a2caec276986aa217"
    }
   },
   "dock/transport/metro-and-light-rail/monorail": {
@@ -304,8 +304,8 @@
   },
   "dock/transport/rail/freight": {
    "models": {
-    "core.europe-vehicles/container-wagon": "6976f8e29c7daf26f3a9b2e7711919f775c679cda039af0804288b0937d96125",
-    "core.europe-vehicles/tank-wagon": "0064454d9b639812dac5ff6b147a4224e690dca5e6d2023aa6fe36f3659d4e0e"
+    "core.europe-vehicles/container-wagon": "60628398c4f3907c037b2bdfd01e85a7c5432b30cec23444eda23a93d249bb82",
+    "core.europe-vehicles/tank-wagon": "f91c6b7d9e40a8ebb14bef2182a4f354bca7aafe3dbcd915731a44e7e903c3e0"
    }
   },
   "dock/transport/rail/future": {
@@ -321,14 +321,20 @@
     "core.europe-vehicles/high-speed-power-car": "484a2653ab14f31d84805808335432ca76cfa6fb225393e3fe3a512e6d44dfc5"
    }
   },
+  "dock/transport/rail/shuttles": {
+   "models": {
+    "core.europe-vehicles/hatchback": "4c7edaec9e1f12501bb2cc0d7c6268d0987d70579b9f8e8211b10505aa8b9789",
+    "core.vehicles-channel-tunnel/ct-pax-sd-carrier": "f0e296cb48acaf940e015921907a37cadc54e771c03046497f2cb1412c02cf15"
+   }
+  },
   "dock/transport/trams": {
    "models": {
-    "core.europe-vehicles/tram": "04abe8fc6cc10176465745486c29042eea2024c55a80ea163c89f19ee65337f9"
+    "core.europe-vehicles/tram": "9e39bbf2a82ff7915d84a5eb8185cb7fcb078eaa633ecbb04362938c9e6d7d7b"
    }
   },
   "dock/transport/trams/trams": {
    "models": {
-    "core.europe-vehicles/tram": "04abe8fc6cc10176465745486c29042eea2024c55a80ea163c89f19ee65337f9"
+    "core.europe-vehicles/tram": "9e39bbf2a82ff7915d84a5eb8185cb7fcb078eaa633ecbb04362938c9e6d7d7b"
    }
   },
   "dock/transport/trams/trolleybuses": {
@@ -947,6 +953,9 @@
    "models": {}
   },
   "glyph/os-road-height": {
+   "models": {}
+  },
+  "glyph/os-track-gauntlet": {
    "models": {}
   },
   "glyph/os-turn-left": {

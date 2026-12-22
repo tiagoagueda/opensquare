@@ -33,6 +33,7 @@ namespace OpenSquare.Commands
             if (Error != null)
             {
                 NotificationFeed.Post(world?.NowMs ?? 0, NotificationArea.Finance, Importance.Warning,
+                    // TRANSLATORS: A text in the economy command. Short text: keep the translation short too
                     Translations.T("Not done"), Error, null, "finance");
             }
         }
@@ -116,6 +117,31 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>
+    /// The money grant (issue #894): credits a one-off sum to the budget. A cheat's action like the console's
+    /// tools, the host's or the scenario editor's to give, and it marks the game as cheated
+    /// (<see cref="OpenSquare.Core.Setup.GameSetup.UsedConsoleTools"/>).
+    /// </summary>
+    public sealed class AddMoneyCommand : EconomyCommand
+    {
+        /// <summary>Most one grant may be: ten million units.</summary>
+        public const long MaxCents = 1_000_000_000L;
+
+        public readonly long AmountCents;
+
+        public AddMoneyCommand(long amountCents)
+        {
+            AmountCents = amountCents;
+        }
+
+        protected override string Run(EconomyWorld world)
+        {
+            if (AmountCents <= 0 || AmountCents > MaxCents) return Translations.T("The amount must be above zero.");
+            world.Budget.Grant(AmountCents);
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Borrows from a bank. While politics runs, a player's loan goes through
     /// it first (decision kind <c>loan</c>, the tier for the amount): where the
     /// ruleset wants a vote, the command becomes a proposal and its approved
@@ -145,8 +171,8 @@ namespace OpenSquare.Commands
         protected override string Run(EconomyWorld world)
         {
             MunicipalBudget budget = world.Budget;
-            bool allowed = AmountCents > 0 && Years >= 1 && Years <= budget.Rules.Debt.MaxYears && budget.DebtCents + AmountCents <= budget.DebtLimitCents
-                && !budget.UnderOversight;
+            bool allowed = AmountCents > 0 && Years >= 1 && Years <= budget.Rules.Debt.MaxYears && (budget.DebtCents + AmountCents <= budget.DebtLimitCents || MunicipalBudget.NoDebtLimit)
+                && (!budget.UnderOversight || MunicipalBudget.NoDebtLimit);
             if (!Approved && allowed && PoliticsSession.Current != null && !PoliticalGate.Loan(this, budget))
             {
                 Proposed = true;
@@ -219,6 +245,7 @@ namespace OpenSquare.Commands
 
         protected override string Run(EconomyWorld world)
         {
+            // TRANSLATORS: A text in the set incentive command. {0} is the industry id
             if (IndustryId != "*" && world.Catalog.Industry(IndustryId) == null) return Translations.T("There is no industry '{0}'.", IndustryId);
             if (TaxReliefBp < 0 || TaxReliefBp > 10_000 || RentSubsidyBp < 0 || RentSubsidyBp > 10_000) return Translations.T("Relief and subsidy run from 0 to 100 %.");
             if (Years < 0 || Years > 20) return Translations.T("Incentives last up to 20 years.");
@@ -251,6 +278,7 @@ namespace OpenSquare.Commands
         {
             bool known = false;
             foreach (IndustryDef i in world.Catalog.Industries) known |= i.LandUse == LandUse;
+            // TRANSLATORS: A text in the set land incentive command. {0} is the land use
             if (!known) return Translations.T("No industry uses '{0}' land.", LandUse ?? string.Empty);
             if (DiscountBp < 0 || DiscountBp > 10_000) return Translations.T("The discount runs from 0 to 100 %.");
             if (Years < 0 || Years > IncentiveProgrammes.MaxYears || DiscountBp > 0 && Years == 0) return Translations.T("Land offers last 1 to 20 years.");
@@ -277,8 +305,10 @@ namespace OpenSquare.Commands
 
         protected override string Run(EconomyWorld world)
         {
+            // TRANSLATORS: A text in the set training programme command. {0} is the max training seats
             if (Seats < 0 || Seats > IncentiveProgrammes.MaxTrainingSeats) return Translations.T("Train 0 to {0} people a month.", IncentiveProgrammes.MaxTrainingSeats);
             if (CostCents < 0 || CostCents > IncentiveProgrammes.MaxTrainingCostCents)
+                // TRANSLATORS: A text in the set training programme command. {0} is an amount of money
                 return Translations.T("A course may cost up to {0}.", MunicipalBudget.Money(IncentiveProgrammes.MaxTrainingCostCents));
             world.Budget.Programmes.SetTraining(Seats, CostCents);
             return null;

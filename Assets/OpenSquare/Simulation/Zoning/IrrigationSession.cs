@@ -278,6 +278,7 @@ namespace OpenSquare.Simulation.Zoning
             if (upkeep == s_Upkeep && ReferenceEquals(budget, s_Budget)) return;
             s_Upkeep = upkeep;
             s_Budget = budget;
+            // TRANSLATORS: A name or label in the irrigation session. Short text: keep the translation short too
             budget.SetRecurring(UpkeepId, Translations.Mark("Irrigation: upkeep"), upkeep);
         }
 
@@ -286,8 +287,10 @@ namespace OpenSquare.Simulation.Zoning
         {
             if (s == null) return string.Empty;
             string source = s.Source == IrrigationSource.Reservoir
+                // TRANSLATORS: A text in the irrigation session. {0} is the to string
                 ? Translations.T("from dam {0}", s.DamId.ToString(System.Globalization.CultureInfo.InvariantCulture))
                 : Translations.T("from a river intake");
+            // TRANSLATORS: A text in the irrigation session. {0} is the to string; {1} is the source; {2} is a length; {3} is the to string; {4} is an area; {5} is a volume; {6} is a percentage; {7} is a volume
             return Translations.T("Irrigation {0} {1}: canal {2}, {3} fields on {4}; asks {5} a day, got {6}; {7} delivered in all.",
                 s.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), source, Core.Setup.DisplayUnits.Length(s.LengthM),
                 s.Fields.ToString(System.Globalization.CultureInfo.InvariantCulture), Core.Setup.DisplayUnits.Area(s.AreaM2),

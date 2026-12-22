@@ -135,7 +135,9 @@ namespace OpenSquare.UI
                 button.Add(Ui.Raw(number.ToString()));
                 button.EnableInClassList("os-on", on);
                 button.tooltip = on
+                    // TRANSLATORS: A tooltip in the lane control page. {0} is the number
                     ? Translations.T("Lane {0} is reversible. Click to make it run one way all day", number)
+                    // TRANSLATORS: A tooltip in the lane control page. {0} is the number
                     : Translations.T("Lane {0}: click to make it reversible, then set its hours each way", number);
                 row.Add(button);
             }
@@ -182,6 +184,7 @@ namespace OpenSquare.UI
                 if (!reversible.TryGetValue(strip, out LaneControlEntry e)) continue;
                 int s = strip;
                 var lane = Ui.Box("os-col");
+                // TRANSLATORS: A text in the lane control page (element os-dim). {0} is the number
                 lane.Add(Ui.Raw(Translations.T("Lane {0}", number), "os-dim"));
                 lane.Add(LaneHoursControl.Hours(e.DrawnWindow, e.Window,
                     (drawnWay, otherWay) => Send(LaneControlKind.Reversible, s, gear, otherWay, drawnWay, 0, 0)));

@@ -56,8 +56,40 @@ fireworks go off. What still moves while paused (the clouds easing to the
 weather, rain and snow particles, the stars twinkling, lightning in a storm) is
 drawn at the idle rate.
 
-Not yet measured on a machine near the minimum (frigg): the figures for the
-Medium preset there are to be added here.
+Measured on frigg (i5-4200U, Intel HD Graphics with 2 GB, 8 GB of RAM; 21 December 2026, issues #1013, #1031, #816)
+with `Tools/hudrun/tick-figures.ps1 -Offscreen -MachinePreset -Save <congested-town.ossave>` and `-osticklog` (docs/COMMANDS.md):
+the shipped Congested town (`core.scenarios`) opened from its file, a release player drawing into a texture with no window, 40 s
+at each speed. `-MachinePreset` gives the scripted launch what a first launch here chooses: **Medium, MSAA off,
+shadows to 500 m in two cascades, render scale 1.0** (the machine reports 2048 MB; the same run at the scripted defaults, Ultra,
+gave the same figures within noise, because the town is limited by the processor, not the graphics).
+
+| Speed asked | Ticks median / 95th | Ticks over 33 ms, per 10 s | Worst tick | Speed reached | Frames (median, rate) |
+| --- | --- | --- | --- | --- | --- |
+| 1x | 1.5 ms / 19 to 25 ms | 5 to 7 | 0.57 to 3.3 s | 0.88 to 0.96x | 36 to 54 ms, 8 to 21 a second |
+| 2x | 1.5 to 1.7 ms / 20 to 24 ms | 7 to 10 | 0.53 to 2.7 s | 1.66 to 1.71x | 36 to 50 ms, 13 to 22 a second |
+| 4x | 1.4 to 1.6 ms / 19 to 25 ms | 9 to 14 | 0.57 to 3.2 s | 1.93 to 2.42x | 54 to 68 ms, 7 to 12 a second |
+
+What this says. **#1013:** the Medium preset is what frigg gets, and it is the processor, not the picture, that holds it back:
+the town draws 8 to 22 frames a second at 1x. **#1031:** ticks over 33 ms happen in a real town every few seconds, so the
+guaranteed-one-tick rule matters: the budget keeps the picture going, game time falls behind (the speed button shows 1.9 to
+2.4x at 4x) and nothing stalls for good. Most ticks cost 1.5 ms; once or twice in every 10 s one takes 0.5 to 3 s, far above
+the 16 ms worst tick of the budget table below. The cause is not known: issue #1361. The first tick after loading took 3 s
+and the first frames 18 s (a load).
+
+**Simulation detail (#816), same town, same machine, 1x.** The menu button of the top bar opens the pause menu in a loaded
+city (Esc did not open it there, so the old script never found the detail buttons); the buttons are then found. The menu
+leaves the game paused, so the script presses 1x again. Each stretch lasts 40 s:
+
+| Detail | Ticks median / 95th | Ticks over 33 ms, per 10 s | Worst tick | Speed reached | Frames (median, rate) |
+| --- | --- | --- | --- | --- | --- |
+| Full | 1.5 to 2.5 ms / 21 to 31 ms | 5 to 10 | 0.57 to 2.7 s | 0.85 to 0.99x | 36 to 60 ms, 10 to 23 a second |
+| Reduced and Light | 1.7 ms / 26 to 31 ms | 6 to 16 | 0.69 to 1.6 s | 0.93 to 0.99x | 36 to 40 ms, 19 to 22 a second |
+
+On this town the lighter settings are not told apart from Full by the tick: the median is the same 1.5 to 2 ms and the slow
+ticks keep coming (#1361). The frame rate is a little steadier, within the spread of the Full stretches. Reduced and Light
+were not separated in the reading, as they gave the same figures. So the size table under "Simulation detail" stays a design
+figure: a city limited by its vehicles and people (tens of thousands of residents, not the shipped scenario) has not been
+measured yet.
 
 ### Texture, filtering and shadow quality (issue #1268)
 
@@ -147,8 +179,7 @@ From that:
   rather than stalling, and the speed button shows the speed reached. Before
   #1031 a frame always ran four, so ticks over about 33 ms took the picture
   down to 6 to 8 frames a second; now such a city keeps about one frame per
-  tick and its game time falls behind. Not yet measured: the tick time of a
-  mid-size city on the minimum machine (frigg).
+  tick and its game time falls behind. Measured on frigg, with a shipped town, in "Measured on frigg" above (issue #1361 for the tick spikes).
 - **Average tick**: the simulation's share of the main thread, every system
   in `SimulationTickGroup` together. At most 4 ms from M2 on (2 ms in M1), so
   two ticks at 4x take at most half a frame.
@@ -197,7 +228,8 @@ as a command, so every machine of a shared game runs the same agents.
 | Reduced | One in 2 | Up to about 250,000 |
 | Light | One in 4 | Up to about 500,000 |
 
-The sizes are design figures, not yet measured: each step halves the
+The sizes are design figures; the shipped Congested town was measured at all three settings (see "Measured on
+frigg") and showed no difference, being too small. Each step halves the
 vehicles and people on the streets, so a city twice the size keeps them
 within the 20,000 agents of the targets above. The rest of the simulation
 (households, firms, the economy) does not shrink with it.

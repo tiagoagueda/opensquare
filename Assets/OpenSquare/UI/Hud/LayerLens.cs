@@ -50,6 +50,9 @@ namespace OpenSquare.UI
         bool Shown => m_On && TerrainRenderer.Overlay == null &&
                       (TerrainRenderer.NumberOverlay == null || TerrainRenderer.NumberOverlay.Name == LayerName);
 
+        /// <summary>Whether the map mode is up now (for drawings that go with it, such as the goods lens's flow lines).</summary>
+        public bool IsOn => Shown;
+
         /// <summary>Lists the map mode with the overlays and hosts its legend over the city.</summary>
         public void ListAs([Localised] string name)
         {
