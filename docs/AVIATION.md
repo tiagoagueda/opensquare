@@ -1027,8 +1027,9 @@ layer is empty, not with every road edit.
 
 **Zoning (AX6).** `AirportNoiseZoning.Verdict`: new homes are refused from `zone_refuse_db` (65 dB) and
 warned from `zone_warn_db` (55 dB; 0 for none: the US refuses and does not warn). `ZoningSystems.Place`
-grows nothing on a plot of a zone whose main use is housing where the raw contour reaches the refusal
-level; what stands stays. A mixed zone whose first use is housing is refused with them. The verdict's
+refuses only homes where the raw contour reaches the refusal level: a zone with housing grows as
+`ZoneRules.WithoutHousing` (its other uses, shops, offices, industry, as usual), and a zone of homes alone
+grows nothing; what stands stays. The verdict's
 message is `AirportNoiseZoning.Message`; showing the warning while zones are painted is a follow-up.
 
 **Insulation (AX6).** The city policy `airport_insulation` (10 to 100 %, 50 by default) pays to
