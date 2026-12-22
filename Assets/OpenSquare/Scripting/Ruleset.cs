@@ -788,6 +788,13 @@ namespace OpenSquare.Scripting
             {
                 if (key != "regions")
                 {
+                    // A sub-table (aerodrome_rules.terminals, issue #1416): its fields as "<table>.<field>".
+                    if (value.Type == LuaValueType.Table)
+                    {
+                        AerodromeSubTable(t.Child(value, key), key, (k, v) => fields.Add(new KeyValuePair<string, string>(k, v)));
+                        continue;
+                    }
+
                     fields.Add(new KeyValuePair<string, string>(key, AerodromeText(t, key, value)));
                     continue;
                 }
@@ -804,10 +811,18 @@ namespace OpenSquare.Scripting
                     var r = new Core.Air.AerodromeRegion(name, region.Strings("countries"));
                     foreach ((string field, LuaValue v) in region.Entries())
                     {
-                        if (field != "countries")
+                        if (field == "countries")
                         {
-                            r.Set(field, AerodromeText(region, field, v));
+                            continue;
                         }
+
+                        if (v.Type == LuaValueType.Table)
+                        {
+                            AerodromeSubTable(region.Child(v, field), field, (k, text) => r.Set(k, text));
+                            continue;
+                        }
+
+                        r.Set(field, AerodromeText(region, field, v));
                     }
 
                     regions.Add(r);
@@ -821,6 +836,15 @@ namespace OpenSquare.Scripting
             catch (FormatException e)
             {
                 throw t.Error(e.Message);
+            }
+        }
+
+        /// <summary>Each field of an <c>aerodrome_rules</c> sub-table as "<paramref name="name"/>.field" (issue #1416).</summary>
+        static void AerodromeSubTable(LuaTableReader sub, string name, Action<string, string> add)
+        {
+            foreach ((string field, LuaValue v) in sub.Entries())
+            {
+                add(name + "." + field, AerodromeText(sub, field, v));
             }
         }
 
