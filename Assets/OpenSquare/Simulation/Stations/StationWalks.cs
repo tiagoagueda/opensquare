@@ -90,15 +90,28 @@ namespace OpenSquare.Simulation.Stations
 
         /// <summary>
         /// The walk graphs of drawn stations, by stop key (the station's persistent id), for <c>TransitGraph.SetStationWalk</c>.
-        /// An old station's (legacy, a facility of its own) is left out: it keeps today's way in (X18).
+        /// An old station not converted (legacy platforms, a facility of its own) is left out: it keeps today's way in
+        /// (X18: the facility's stair heads, <c>BusService.StopAccess</c>), so trips there do not move. A converted one
+        /// (#1396) walks through its preset's parts, under its facility's key, which its lines stop at.
         /// </summary>
         public static void AddTo(EntityManager em, IDictionary<long, StationWalk> into, PlatformRules rules = null)
         {
             foreach (Entity station in StationQueries.Stations(em))
             {
-                if (em.GetComponentData<Station>(station).Facility != Entity.Null) continue;
-                into[(long)PersistentIds.Of(em, station)] = Build(em, station, null, rules);
+                if (StopKeyOf(em, station) is long key) into[key] = Build(em, station, null, rules);
             }
+        }
+
+        /// <summary>
+        /// The stop key lines know a station by when it is walked through its parts: a drawn station's own persistent id,
+        /// a converted old station's facility's (#1396); null for an old station still on its legacy platforms.
+        /// </summary>
+        public static long? StopKeyOf(EntityManager em, Entity station)
+        {
+            Entity facility = em.GetComponentData<Station>(station).Facility;
+            if (facility == Entity.Null) return (long)PersistentIds.Of(em, station);
+            if (!em.Exists(facility) || !LegacyStations.IsConverted(em, station)) return null;
+            return (long)PersistentIds.Of(em, facility);
         }
 
         /// <summary>

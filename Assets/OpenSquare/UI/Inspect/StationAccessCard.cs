@@ -1,8 +1,11 @@
+using OpenSquare.Commands;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Transit;
+using OpenSquare.Core.Transport;
 using OpenSquare.Simulation.Stations;
 using Unity.Collections;
 using Unity.Entities;
+using UnityEngine.UIElements;
 
 namespace OpenSquare.UI
 {
@@ -41,6 +44,25 @@ namespace OpenSquare.UI
                         Translations.T("No platform has a step-free way from the street: people who need one go elsewhere. Add lifts or ramps"), FactTone.Bad);
                     break;
             }
+        }
+
+        /// <summary>
+        /// "Convert to preset" on an old station's card (#1396, A4, X3): one picture button, its name on mouse-over, shown
+        /// while a preset rebuilds the station's type and it is not converted yet (<see cref="LegacyStations.CanConvert"/>).
+        /// Free and not undone; sends a <see cref="ConvertStationCommand"/>.
+        /// </summary>
+        public static void FillConvert(EntityManager em, Entity facility, InspectView view)
+        {
+            if (!LegacyStations.CanConvert(em, facility)) return;
+            Unity.Mathematics.float3 at = em.GetComponentData<TransportFacility>(facility).Position;
+            var button = new Button(() => CommandQueue.Enqueue(new ConvertStationCommand(at, 2f)));
+            button.AddToClassList("os-icon-button");
+            button.Add(new Icon(IconKind.Building));
+            // TRANSLATORS: A button's tooltip on an old station's card: rebuilds it from platforms and station parts (free). Short text: keep the translation short too
+            button.tooltip = Translations.T("Rebuild from station parts (free)");
+            var row = Ui.Box("os-row", "os-inspect-row");
+            row.Add(button);
+            view.Add(row);
         }
 
         /// <summary>The station an old facility stands for (its legacy platforms' station), or null.</summary>

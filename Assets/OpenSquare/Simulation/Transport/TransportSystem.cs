@@ -425,13 +425,13 @@ namespace OpenSquare.Simulation.Transport
             {
                 if (!StationStaffing.IsClosed(staff.State) || !em.Exists(staff.Entity)) continue;
                 if (staff.Legacy) { if (keys.TryGetValue(staff.Entity, out long closedKey)) Buses.ClosedStops.Add(closedKey); }
-                else Buses.ClosedStops.Add((long)PersistentIds.Of(em, staff.Entity));
+                else if (global::OpenSquare.Simulation.Stations.StationWalks.StopKeyOf(em, staff.Entity) is long closedStation) Buses.ClosedStops.Add(closedStation);
             }
 
             // A drawn station not open yet (#1362, B3: an underground platform without its ways out) takes nobody either.
             foreach (Entity drawnStation in global::OpenSquare.Simulation.Stations.StationQueries.Stations(em))
             {
-                long drawnKey = (long)PersistentIds.Of(em, drawnStation);
+                if (!(global::OpenSquare.Simulation.Stations.StationWalks.StopKeyOf(em, drawnStation) is long drawnKey)) continue;
                 if (Buses.DrawnStations.ContainsKey(drawnKey) && !global::OpenSquare.Simulation.Stations.StationPartPlacer.IsOpen(em, drawnStation)) Buses.ClosedStops.Add(drawnKey);
             }
 

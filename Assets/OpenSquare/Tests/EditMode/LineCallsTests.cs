@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using OpenSquare.Core.Assets;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Transit;
@@ -136,6 +137,29 @@ namespace OpenSquare.Tests
             Assert.AreEqual(LineCallCheck.ScreenDoors, LineCalls.Refusal(p, needs, Rules).Value.Check, "25 m cars against 20 m");
             needs.Doors = new[] { first };
             Assert.IsNull(LineCalls.Refusal(p, needs, Rules));
+        }
+
+        [Test]
+        public void TheLinesAndThePartsJudgeScreenDoorsByOneRule()
+        {
+            // One DoorLayout for both lanes (#1390, #1392): the parts' check and the line's give the same answer.
+            var wide = new TransitVehicleType { LengthMetres = 80f, Cars = 4, Doors = 16, Spec = new VehicleSpec { DoorWidthMm = 1300 } };
+            var wider = new TransitVehicleType { LengthMetres = 80f, Cars = 4, Doors = 16, Spec = new VehicleSpec { DoorWidthMm = 1300 + StationPartChecks.ScreenDoorOpeningMarginMm + 200 } };
+            DoorLayout first = DoorLayout.Of(wide);
+            Assert.AreEqual(1300, first.DoorWidthMm);
+            Assert.That(first.IsSet, Is.True);
+            Assert.That(DoorLayout.None.IsNone, Is.True);
+
+            CallPlatform p = P(1, 120f);
+            p.ScreenDoors = true;
+            p.Doors = first;
+            CallNeeds needs = Needs(80f);
+            needs.Doors = new[] { DoorLayout.Of(wider) };
+            Assert.AreEqual(LineCallCheck.ScreenDoors, LineCalls.Refusal(p, needs, Rules).Value.Check, "doors wider than the openings");
+            Assert.That(StationPartChecks.JudgeScreenDoors(first, DoorLayout.Of(wider)).IsRefused, Is.True);
+            needs.Doors = new[] { DoorLayout.Of(wide) };
+            Assert.IsNull(LineCalls.Refusal(p, needs, Rules));
+            Assert.That(StationPartChecks.JudgeScreenDoors(first, DoorLayout.Of(wide)).IsOk, Is.True);
         }
 
         [Test]

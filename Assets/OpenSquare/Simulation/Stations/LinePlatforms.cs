@@ -361,12 +361,13 @@ namespace OpenSquare.Simulation.Stations
 
         /// <summary>
         /// Why the drawn station at <paramref name="stop"/> is not open to lines (<see cref="StationPartPlacer.Opening"/>,
-        /// English, marked), or null: open, not a drawn station, or an old station's legacy platforms (they keep today's way in, X18).
+        /// English, marked), or null: open, not a drawn station, or an old station still on its legacy platforms (they keep
+        /// today's way in, X18; a converted one, #1396, is judged by its parts).
         /// </summary>
         public static string NotOpen(EntityManager em, Entity stop)
         {
             Entity station = StationOfStop(em, stop);
-            if (station == Entity.Null || em.GetComponentData<Station>(station).Facility != Entity.Null) return null;
+            if (station == Entity.Null || StationWalks.StopKeyOf(em, station) == null) return null;
             Judgement opening = StationPartPlacer.Opening(em, station);
             return opening.IsRefused ? opening.Reason : null;
         }

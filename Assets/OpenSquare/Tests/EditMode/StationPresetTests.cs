@@ -312,6 +312,39 @@ namespace OpenSquare.Tests
             Assert.That(underground.Parts.FindAll(p => p.Kind == StationPartKind.StreetEntranceStairs).Count, Is.GreaterThanOrEqualTo(2), "two ways out (B3)");
         }
 
+        /// <summary>A preset's routes to the street as <c>StationPartPlacer.Routes</c> builds them once placed: a part standing on a platform opens onto it only when it is a way off it; links join the rest.</summary>
+        static StationRoutes RoutesOf(Blueprint b, StationLevel level)
+        {
+            var routes = new StationRoutes();
+            var platforms = new List<int>();
+            foreach (Blueprint.Platform _ in b.Platforms) platforms.Add(routes.AddPlatform(level));
+            var parts = new List<int>();
+            foreach (Blueprint.Part part in b.Parts) parts.Add(routes.AddPart(part.Kind));
+            for (int i = 0; i < b.Parts.Count; i++)
+            {
+                Blueprint.Part part = b.Parts[i];
+                bool walksFrom = StationPartChecks.IsVertical(part.Kind) || StationPartChecks.IsCrossing(part.Kind) || part.Kind == StationPartKind.EndRamp;
+                if (part.Platform >= 0 && walksFrom) routes.Link(parts[i], platforms[part.Platform]);
+                foreach (int p in part.LinkPlatforms) routes.Link(parts[i], platforms[p]);
+                foreach (int q in part.LinkParts) routes.Link(parts[i], parts[q]);
+            }
+
+            return routes;
+        }
+
+        [Test]
+        public void ConvertedStationsOpen()
+        {
+            // #1396 after #1390: a converted old station must open (B3: a way to the street and two separate ways out underground).
+            string folder = Presets();
+            Blueprint underground = Blueprint.Parse(File.ReadAllText(Path.Combine(folder, "underground.json")), new List<string>());
+            StationRoutes routes = RoutesOf(underground, StationLevel.Underground);
+            Assert.That(routes.Opening().IsOk, Is.True, routes.Opening().Reason);
+            foreach (int p in routes.Platforms()) Assert.That(routes.WaysOut(p, escape: true), Is.EqualTo(2), "two ways out, lifts not counted");
+            Blueprint tube = Blueprint.Parse(File.ReadAllText(Path.Combine(folder, "tube.json")), new List<string>());
+            Assert.That(RoutesOf(tube, StationLevel.Surface).Opening().IsOk, Is.True, "the tube station stands on the surface, as the old one");
+        }
+
         [Test]
         public void AnythingButTheFiveConvertsToNoPreset()
         {

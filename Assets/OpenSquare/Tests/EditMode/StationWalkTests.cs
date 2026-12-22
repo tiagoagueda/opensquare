@@ -166,6 +166,23 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ADriverlessTrainHasNoCrewToPutOutTheRamp()
+        {
+            // X9 as the staff lane reads it (StationStaffing.AssistAvailable): the crew help only where there is a crew.
+            var driverless = new BoardingVehicle(1150, true, BoardingAids.None, crewed: false);
+            Assert.That(driverless.Crewed, Is.False);
+            Assert.That(Train(1150).Crewed, Is.True, "a vehicle is crewed unless it says otherwise");
+            Assert.That(default(BoardingVehicle).Crewed, Is.True);
+            Assert.That(StepFreeBoarding.At(Platform(0, 0, PlatformKind.Heavy, 760), driverless, false, Rules), Is.EqualTo(BoardingAccess.Steps));
+            Assert.That(StepFreeBoarding.At(Platform(0, 0, PlatformKind.Heavy, 760), driverless, true, Rules), Is.EqualTo(BoardingAccess.Assisted), "station staff");
+            Assert.That(driverless.Equals(Train(1150)), Is.False);
+
+            var spec = new VehicleSpec { Crew = 0, FloorMm = 1150 };
+            Assert.That(BoardingVehicle.Of(new TransitVehicleType { Spec = spec }).Crewed, Is.False);
+            Assert.That(BoardingVehicle.Of(new TransitVehicleType { Spec = new VehicleSpec { FloorMm = 1150 } }).Crewed, Is.True);
+        }
+
+        [Test]
         public void ATightCurveLeavesAGapUnlessTheVehicleClosesIt()
         {
             WalkPlatform curved = Platform(0, 0, PlatformKind.Metro, 1100, 400f);

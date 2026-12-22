@@ -2430,9 +2430,21 @@ longer drawn (`TransportView`), staffed or counted (`StationStaffSystem`: the
 parts are), an underground station's box and stair heads are dropped, its price
 is zeroed, and lines pick their platforms again. A station is *converted* when
 it stands for a facility and none of its platforms is legacy. The card action is
-offered where `LegacyStations.CanConvert` (a preset rebuilds the type); a type
-no preset rebuilds is refused. `platform list` lists every station with its
-platforms, the legacy ones marked.
+offered where `LegacyStations.CanConvert` (a preset rebuilds the type): one
+picture button on the old station's stop card, beside its step-free mark, its
+name on mouse-over (`StationAccessCard.FillConvert`); a type no preset rebuilds
+is refused. `platform list` lists every station with its platforms, the legacy
+ones marked.
+
+**Walking at old stations** (#1391, X18): an old station not converted keeps
+today's way in, its facility's stair heads (`BusService.StopAccess`), and its
+riders board at any of its platforms, so trips there do not move; its
+`StreetEntranceStairs` parts are kept for the walk graph after conversion. A
+converted station walks through its preset's parts like a drawn one, under its
+facility's stop key (`StationWalks.StopKeyOf`), its calls board at their
+platforms, and it opens only as a drawn one does (the shipped underground
+preset has two stair heads, each linked to both platforms, so two separate ways
+out; `StationPresetTests.ConvertedStationsOpen`).
 
 ## Lines at drawn platforms (#1392)
 
