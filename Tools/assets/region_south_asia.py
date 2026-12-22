@@ -22,19 +22,16 @@ Besides the assets the pack holds its service types (services/south-asia.lua), t
 """
 
 import argparse
-import math
 import os
 import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import lowpoly  # noqa: E402
 from lowpoly import MATERIALS, Mesh, write_glb  # noqa: E402
-from europe_starter import REPO, num, quote, region_lines as region_lines_shared, write_metas, sills  # noqa: E402
+from europe_starter import REPO, quote, region_lines as region_lines_shared, write_metas  # noqa: E402
 from europe_vehicles import (  # noqa: E402
-    bellows, car, cab, check_doors, door, fnum, moving_parts, sections_toml, spin_wheel, split, wheels)
+    car, cab, check_doors, door, moving_parts, sections_toml, spin_wheel, split, wheels)
 import country_vehicles as cv  # noqa: E402
-import europe_city  # noqa: E402
 import europe_city as ec  # noqa: E402
 
 REGION = "south-asia"
@@ -1346,7 +1343,7 @@ def tower_24(m):
           "A 40-floor round-cornered apartment tower of a luxury compound, with sky gardens every eighth floor and a lit crown, over a stilted entrance floor.",
           "residential", storeys=40, households=160, zones=["residential"], available="2010", icon="building-2", tower=True)
 def tower_40(m):
-    top = tower_shaft(m, 30.0, 30.0, 40, st=3.2, stilt=5.0, wall="wash_sky", band="wash_cream", crown="wash_cream")
+    tower_shaft(m, 30.0, 30.0, 40, st=3.2, stilt=5.0, wall="wash_sky", band="wash_cream", crown="wash_cream")
     for k in range(8, 40, 8):                                                              # the sky gardens: recessed floors with a green band
         y = 5.0 + k * 3.2
         m.box("grass", -15.1, 15.1, y - 3.1, y - 2.9, -15.1, 15.1)
@@ -1393,7 +1390,7 @@ def stepped_tower(m):
 def glass_tower(m):
     m.box("stained_concrete", -22.0, 22.0, 0.0, 8.0, -18.0, 18.0)
     m.windows("glass", "front", 22.0, 18.0, [1.0, 4.4], 3.0, 2.4, 3.6, margin=1.5, proud=0.05)
-    top = tower_shaft(m, 32.0, 28.0, 30, st=3.9, stilt=8.0, glass=True, crown="stained_concrete")
+    tower_shaft(m, 32.0, 28.0, 30, st=3.9, stilt=8.0, glass=True, crown="stained_concrete")
     m.box("stained_concrete", -6.0, 6.0, 4.4, 4.8, 18.0, 22.0)
 
 
@@ -2506,9 +2503,9 @@ def write_pack(out, listing):
         f = cv.figures(v)
         if f["middle"] and f["middle"] not in wanted:
             sys.exit(f"{v['id']}: middle car {f['middle']} is not in the pack")
-        for car in f["formation"]:
-            if car not in wanted:
-                sys.exit(f"{v['id']}: formation car {car} is not in the pack")
+        for formation_car in f["formation"]:
+            if formation_car not in wanted:
+                sys.exit(f"{v['id']}: formation car {formation_car} is not in the pack")
         if f["mode"] == "rail" and {f["primary"], f["secondary"]} & {"overhead_wire", "third_rail"} and not f["power"]:
             sys.exit(f"{v['id']}: an electric rail vehicle needs its power systems")
     never_grows()
