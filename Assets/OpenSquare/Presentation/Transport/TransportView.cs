@@ -73,6 +73,7 @@ namespace OpenSquare.Presentation.Transport
         /// <summary>Rail stations' platform sections and the canopies over them, laid along their track (#1121), and the road network and map they were laid on.</summary>
         readonly List<Matrix4x4> m_Platforms = new(), m_Canopies = new();
         uint m_PlatformRoads = uint.MaxValue;
+        int m_DrawnPlatforms = -1;
         TerrainMap m_PlatformMap;
 
         static readonly List<(float x, float z)> s_PlatformMiddles = new();
@@ -104,7 +105,8 @@ namespace OpenSquare.Presentation.Transport
             EntityManager em = world.EntityManager;
             uint version = TransportEditor.Version(em);
             uint roads = Simulation.Roads.RoadNetworkEditor.GetVersion(em);
-            bool platforms = version != m_Version || roads != m_PlatformRoads || MapSession.Current != m_PlatformMap;
+            bool platforms = version != m_Version || roads != m_PlatformRoads || MapSession.Current != m_PlatformMap
+                || PlatformView.Version != m_DrawnPlatforms; // the station tool's platforms (#1389)
             if (version != m_Version || roads != m_FormRoads)
             {
                 m_Version = version;
@@ -152,6 +154,7 @@ namespace OpenSquare.Presentation.Transport
                 // The platforms follow the track: laid again when the railways change, or the map (#1121).
                 m_PlatformRoads = roads;
                 m_PlatformMap = MapSession.Current;
+                m_DrawnPlatforms = PlatformView.Version;
                 LayPlatforms(em);
             }
 
@@ -278,6 +281,8 @@ namespace OpenSquare.Presentation.Transport
             var underground = new List<Core.Underground.UndergroundVolume>();
             Simulation.Underground.UndergroundStationEditor.AddPlatformVolumes(em, underground);
             s_PlatformMiddles.AddRange(Core.Underground.UndergroundStations.PlatformSectionMiddles(underground));
+            // And the platforms drawn with the station tool (#1389): every 20 m of them, as a section.
+            s_PlatformMiddles.AddRange(PlatformView.Middles);
 
             PlatformVersion++;
         }

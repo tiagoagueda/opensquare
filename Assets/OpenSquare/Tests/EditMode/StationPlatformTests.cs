@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using OpenSquare.Commands;
+using OpenSquare.Core.Notifications;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
@@ -258,6 +259,88 @@ namespace OpenSquare.Tests
             Assert.That(P(platform).Exempt);
             Assert.That(PlatformGuard.SectionRefusal(Em, segment, MainLine(60f)), Is.EqualTo(PlatformGuard.ExemptTrack), "even slower");
             Assert.That(RoadNetworkEditor.SetCrossSection(Em, segment, MainLine(60f), TerraformContext.ScenarioEditor, out _), Is.False);
+        }
+
+        // ---- crossings and forced removals (#1388 follow-up) -------------------------------------------------
+
+        /// <summary>A street that swings in from the north across the platform's middle and out again, never reaching the track.</summary>
+        Bezier3 ThroughThePlatform(Entity platform)
+        {
+            List<float2> outline = StationQueries.Outline(Em, platform);
+            float z = 0f;
+            foreach (float2 p in outline) z += p.y;
+            z /= outline.Count;   // about the middle of its width
+            Assert.That(z, Is.GreaterThan(2f), "the platform stands on the +z side");
+            float control = (z * 8f - 120f) / 6f;   // the curve's nearest point to the track is at z
+            return new Bezier3(new float3(330f, 0f, 60f), new float3(360f, 0f, control), new float3(390f, 0f, control), new float3(420f, 0f, 60f));
+        }
+
+        [Test]
+        public void AStreetLaidAcrossThePlatformOnTheLevelIsRefused()
+        {
+            Entity segment = Track();
+            Entity platform = Draw(segment);
+            Bezier3 street = ThroughThePlatform(platform);
+            Assert.That(PlatformGeometry.FirstCrossing(street, StationQueries.Outline(Em, platform)), Is.GreaterThan(0f));
+            CrossSection local = RoadPresets.Get(RoadPresets.LocalStreet);
+            RoadPlan plan = RoadNetworkEditor.Plan(Em, street, local, RoadVerticalMode.FollowTerrain, TerraformContext.ScenarioEditor);
+            Assert.That(plan.Issue, Is.EqualTo(RoadPlan.Problem.Platform));
+            Assert.That(plan.PlatformReason, Is.EqualTo(PlatformGuard.CrossesPlatform));
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, street, local, TerraformContext.ScenarioEditor, out _), Is.EqualTo(0));
+            Assert.That(Em.Exists(platform));
+        }
+
+        [Test]
+        public void ABridgeOrTunnelClearingThePlatformPasses()
+        {
+            Entity platform = Draw(Track());
+            Bezier3 street = ThroughThePlatform(platform);
+            Assert.That(PlatformGuard.CrossingRefusal(Em, street, 0f, 0f, false), Is.EqualTo(PlatformGuard.CrossesPlatform), "on the level");
+            Assert.That(PlatformGuard.CrossingRefusal(Em, street, 1f, 1f, true), Is.EqualTo(PlatformGuard.CrossesPlatform), "a deck too low is a crossing");
+            Assert.That(PlatformGuard.CrossingRefusal(Em, street, 8f, 8f, true), Is.Null, "over it");
+            Assert.That(PlatformGuard.CrossingRefusal(Em, street, -12f, -12f, true), Is.Null, "under it");
+            var away = new Bezier3(new float3(330f, 0f, 60f), new float3(360f, 0f, 60f), new float3(390f, 0f, 60f), new float3(420f, 0f, 60f));
+            Assert.That(PlatformGuard.CrossingRefusal(Em, away, 0f, 0f, false), Is.Null, "a street that keeps away");
+        }
+
+        [Test]
+        public void ARoundaboutTakingTheTrackOfAPlatformIsNotBuilt()
+        {
+            Entity segment = Track();
+            Entity platform = Draw(segment);
+            RoundaboutPlan plan = RoadNetworkEditor.PlanRoundabout(Em, new float3(TrackLength, 0f, 0f), RoundaboutSize.Compact);
+            Assert.That(plan.Valid, Is.False);
+            Assert.That(RoadNetworkEditor.BuildRoundabout(Em, new float3(TrackLength, 0f, 0f), RoundaboutSize.Compact, TerraformContext.ScenarioEditor, out _, out _), Is.False);
+            Assert.That(Em.Exists(segment));
+            Assert.That(P(platform).Segment, Is.EqualTo(segment));
+        }
+
+        [Test]
+        public void UndoingTheTrackUnderAPlatformIsRefused()
+        {
+            Entity segment = Track();
+            Draw(segment);
+            Assert.That(PlatformGuard.RemovalRefusal(Em, segment), Is.EqualTo(PlatformGuard.PlatformOnTrack), "what undo and the import's stub clean-up ask first");
+        }
+
+        [Test]
+        public void WaterTakingTheTrackPostsANoticeNamingTheStation()
+        {
+            Entity segment = Track();
+            Entity platform = Draw(segment);
+            StationEditor.Rename(Em, P(platform).Station, "Barreiro");
+            NotificationFeed.Clear();
+            Assert.That(RoadNetworkEditor.Bulldoze(Em, segment), Is.True);
+            Assert.That(Em.Exists(platform), Is.False);
+            var titles = new List<string>();
+            foreach (Notification n in NotificationFeed.Items)
+            {
+                if (n.Source == "platforms") titles.Add(n.Title);
+            }
+
+            Assert.That(titles.Count, Is.EqualTo(1));
+            Assert.That(titles[0], Does.Contain("Barreiro"));
+            NotificationFeed.Clear();
         }
 
         // ---- saves ------------------------------------------------------------------------------------------------

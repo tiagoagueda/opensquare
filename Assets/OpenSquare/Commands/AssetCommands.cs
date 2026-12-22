@@ -365,6 +365,12 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            // A platform drawn beside a structure's track goes only once the platform has (#1388).
+            if ((Reason = Simulation.Stations.PlatformGuard.DeckRemovalRefusal(entityManager, IdsNear(entityManager, Centre, Radius))) != null)
+            {
+                return;
+            }
+
             Removed = PlacedAssets.RemoveNear(entityManager, Centre, Radius);
         }
     }
@@ -473,6 +479,13 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            // Its decks are taken out and put in again: not with a platform drawn beside their track (#1388).
+            if (asset != null && asset.Definition.Decks.Count > 0 && Simulation.Stations.PlatformGuard.DeckRemovalRefusal(entityManager, new[] { Id }) is string platform)
+            {
+                Reason = platform;
+                return;
+            }
+
             Moved = PlacedAssets.Move(entityManager, Id, Position, Yaw, out PlacedAsset moved);
             if (!Moved || asset == null || asset.Definition.Decks.Count == 0) return;
 
@@ -506,11 +519,13 @@ namespace OpenSquare.Commands
         /// <summary>Why nothing was removed (translatable), or null.</summary>
         public string Reason { get; private set; }
 
-        static string DeckRefusal(EntityManager em)
+        static string DeckRefusal(EntityManager em) => Simulation.Utilities.UtilityEditor.DeckRemovalRefusal(em, AllIds(em));
+
+        static System.Collections.Generic.HashSet<int> AllIds(EntityManager em)
         {
             var ids = new System.Collections.Generic.HashSet<int>();
             foreach (PlacedAsset a in PlacedAssets.All(em)) ids.Add(a.Id);
-            return Simulation.Utilities.UtilityEditor.DeckRemovalRefusal(em, ids);
+            return ids;
         }
 
         public System.Collections.Generic.IEnumerable<string> PermissionsIn(EntityManager em)
@@ -524,6 +539,11 @@ namespace OpenSquare.Commands
             if (!Editor && !AsState && (Reason = DeckRefusal(entityManager)) != null)
             {
                 return;
+            }
+
+            if ((Reason = Simulation.Stations.PlatformGuard.DeckRemovalRefusal(entityManager, AllIds(entityManager))) != null)
+            {
+                return;   // #1388
             }
 
             Removed = PlacedAssets.RemoveAll(entityManager);

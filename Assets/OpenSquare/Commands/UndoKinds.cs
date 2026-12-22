@@ -65,6 +65,7 @@ namespace OpenSquare.Commands
             new UtilityLineUndo(),
             new UtilityFacilityUndo(),
             new TransportFacilityUndo(),
+            new PlatformUndo(), // the station tool's platforms (#1389)
             new StationPartUndo(),
         };
 

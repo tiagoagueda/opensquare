@@ -1,7 +1,12 @@
+using System.Collections.Generic;
+using OpenSquare.Core;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Notifications;
+using OpenSquare.Core.Politics;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Transit;
+using OpenSquare.Simulation.Roads;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -133,7 +138,104 @@ namespace OpenSquare.Simulation.Stations
             return true;
         }
 
-        public static readonly string PlatformOnTrack = Translations.Mark("A platform stands beside this track: remove the platform first.");
+        /// <summary>Height a road or track passing over or under a platform keeps from its track, m: closer, it crosses on the level.</summary>
+        public const float PassClearance = 4.5f;
+
+        /// <summary>
+        /// Why a new road or track (<paramref name="curve"/>, from <paramref name="startY"/> to <paramref name="endY"/> high)
+        /// is refused for crossing a platform's outline on the level (a level or grade crossing over the platform, road or
+        /// rail). One on a bridge or in a tunnel (<paramref name="mayPassOverOrUnder"/>) that clears the platform's track by
+        /// <see cref="PassClearance"/> passes. A crossing of the platform's track itself is <see cref="SplitRefusal"/>'s.
+        /// </summary>
+        public static string CrossingRefusal(EntityManager em, in Bezier3 curve, float startY, float endY, bool mayPassOverOrUnder)
+        {
+            if (!StationQueries.Any(em)) return null;
+            float4 reach = curve.BoundsXZ();
+            foreach (Entity e in StationQueries.Platforms(em))
+            {
+                Platform p = em.GetComponentData<Platform>(e);
+                if (p.Segment == Entity.Null || !em.Exists(p.Segment) || !em.HasComponent<RoadSegment>(p.Segment)) continue;
+                // Far from its track: no outline worked out (the road tool's preview asks every frame).
+                if (PlatformGeometry.Gap(reach, em.GetComponentData<RoadSegment>(p.Segment).Curve.BoundsXZ()) > p.Width + 30f) continue;
+                float t = PlatformGeometry.FirstCrossing(curve, StationQueries.Outline(em, e));
+                if (t < 0f) continue;
+                if (mayPassOverOrUnder)
+                {
+                    float height = math.lerp(startY, endY, t);
+                    float track = StationQueries.Extent(em, e).Middle.y;
+                    if (math.abs(height - track) >= PassClearance) continue;
+                }
+
+                return CrossesPlatform;
+            }
+
+            return null;
+        }
+
+        /// <summary>As <see cref="SectionRefusal(EntityManager, Entity, CrossSection)"/> over several segments (a placed asset's deck, #823): the first refusal.</summary>
+        public static string SectionRefusal(EntityManager em, IReadOnlyList<Entity> segments, CrossSection section)
+        {
+            if (segments == null || !StationQueries.Any(em)) return null;
+            foreach (Entity s in segments)
+            {
+                if (SectionRefusal(em, s, section) is string reason) return reason;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Why removing or moving placed assets is refused: a platform the player drew stands beside one of their decks'
+        /// track. A landmark preset's own (exempt) platforms go with it.
+        /// </summary>
+        public static string DeckRemovalRefusal(EntityManager em, ICollection<int> assetIds)
+        {
+            if (assetIds == null || assetIds.Count == 0 || !StationQueries.Any(em)) return null;
+            foreach (Entity e in StationQueries.Platforms(em))
+            {
+                Platform p = em.GetComponentData<Platform>(e);
+                if (p.Exempt || p.Segment == Entity.Null || !em.Exists(p.Segment) || !em.HasComponent<LandmarkDeck>(p.Segment)) continue;
+                if (assetIds.Contains(em.GetComponentData<LandmarkDeck>(p.Segment).AssetId)) return PlatformOnDeck;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Before a segment is taken by force (water rising over it, the ground giving way): a notice naming the stations
+        /// whose platforms beside it go with it. Nothing when none stands there.
+        /// </summary>
+        public static void NoticeForcedRemoval(EntityManager em, Entity segment)
+        {
+            if (!StationQueries.Any(em)) return;
+            List<Entity> platforms = StationQueries.PlatformsOn(em, segment);
+            if (platforms.Count == 0) return;
+            var names = new List<string>();
+            foreach (Entity e in platforms)
+            {
+                Entity station = em.GetComponentData<Platform>(e).Station;
+                if (station == Entity.Null || !em.Exists(station) || !em.HasComponent<Station>(station)) continue;
+                string name = NameOf(em.GetComponentData<Station>(station));
+                if (!names.Contains(name)) names.Add(name);
+            }
+
+            if (names.Count == 0) return;
+            using EntityQuery clock = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
+            long nowMs = clock.TryGetSingleton(out SimClock c) ? c.CalendarMs : 0;
+            float3 at = em.HasComponent<RoadSegment>(segment) ? em.GetComponentData<RoadSegment>(segment).Curve.Position(0.5f) : new float3(float.NaN);
+            NotificationFeed.Post(nowMs, NotificationArea.Transport, Importance.Warning,
+                new LocalText("Platforms lost at {0}", string.Join(", ", names)),
+                Translations.T("The track beside them was destroyed, and their platforms went with it."), at, "platforms");
+        }
+
+        /// <summary>A station's name as shown, or "Station {number}" when it has none.</summary>
+        public static string NameOf(in Station s) =>
+            s.Name.Length > 0 ? s.Name.ToString() : Translations.T("Station {0}", s.Number);
+
+        public static readonly string CrossesPlatform = Translations.Mark("This would cross a platform on the level: bridge over it or tunnel under it, or remove the platform first.");
+        public static readonly string PlatformOnDeck = Translations.Mark("A platform stands beside this structure's track: remove the platform first.");
+
+        public static readonly string PlatformOnTrack =Translations.Mark("A platform stands beside this track: remove the platform first.");
         public static readonly string JunctionAtPlatform = Translations.Mark("This would put a switch or a crossing at a platform: remove the platform first, or join further along.");
         public static readonly string ExemptTrack = Translations.Mark("The track under this station's platforms cannot be changed.");
         public static readonly string KindUnderPlatform = Translations.Mark("A platform stands beside this track: it cannot become another kind of track until the platform is removed.");

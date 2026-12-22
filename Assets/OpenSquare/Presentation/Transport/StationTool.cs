@@ -1,0 +1,573 @@
+using System.Collections.Generic;
+using OpenSquare.Commands;
+using OpenSquare.Core.Draw;
+using OpenSquare.Core.Localization;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Transit;
+using OpenSquare.Presentation.Rendering;
+using OpenSquare.Presentation.Tools;
+using OpenSquare.Simulation.Stations;
+using Unity.Entities;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace OpenSquare.Presentation.Transport
+{
+    /// <summary>
+    /// The one station tool (#1362, #1389, plan P3): for metro, main-line, commuter, high-speed, maglev, vacuum tube and
+    /// trams or light rail on their own track, at any level (track in a street's cross-section takes the street stop
+    /// tool instead, C5). In <see cref="Mode.Platform"/> a press on the ground beside a track picks its segment and the
+    /// side (<see cref="PlatformGeometry.SideOf"/>), and a drag from there to the end draws a platform at the kind's
+    /// preferred width (<see cref="PlatformDrawing.StartWidth"/>) and the height chosen, released as one
+    /// <see cref="DrawPlatformCommand"/> (one undo). A built platform's outer edge is its width handle and its ends move
+    /// it along the track (<see cref="ResizePlatformCommand"/>). While drawing, each stretch of the preview is green,
+    /// amber where it warns and red where it is refused (E3), and the card by the cursor gives the price, the upkeep and
+    /// the reason (<see cref="CostPreview"/>). The preview runs the same check the command does
+    /// (<see cref="StationQueries.Check"/>, <see cref="PlatformPlan.Check(PlatformTrack, float, float, int, float, in PlatformOptions, PlatformRules)"/>)
+    /// and prices it as the command charges (<see cref="PlatformBuilds.PriceCents"/>). <see cref="Mode.Remove"/> takes a
+    /// platform away; <see cref="Mode.Parts"/> is the station parts' placement mode (#1390), which that lane fills in.
+    /// Right click or Esc stops; acts only through commands.
+    /// </summary>
+    public sealed class StationTool : MonoBehaviour
+    {
+        /// <summary>What the tool does. Append only.</summary>
+        public enum Mode : byte
+        {
+            None,
+            /// <summary>Draw platforms, drag their outer edge and ends.</summary>
+            Platform,
+            /// <summary>Take a platform away.</summary>
+            Remove,
+            /// <summary>Place station parts (stairs, footbridges, canopies…): the parts lane's (#1390), not here yet.</summary>
+            Parts,
+        }
+
+        /// <summary>How far beside a track the pointer may be to draw a platform there, m.</summary>
+        public const float TrackReach = 30f;
+
+        /// <summary>Length of the ghost shown under the pointer before a press, m.</summary>
+        const float GhostLength = 20f;
+
+        const int Ok = 0, Warned = 1, Refused = 2, Held = 3, Buckets = 4;
+
+        enum Phase : byte { Idle, Drawing, Resizing }
+
+        public Mode CurrentMode { get; private set; }
+
+        public bool Is(Mode mode) => CurrentMode == mode;
+
+        /// <summary>The width a new platform is drawn at, m, when the player set one (null: the kind's preferred width).</summary>
+        public float? DraftWidth { get; private set; }
+
+        /// <summary>The kind of the track the tool last pointed at (its heights are on offer).</summary>
+        public PlatformKind Kind { get; private set; } = PlatformKind.Heavy;
+
+        /// <summary>The platform's plan under the pointer or being drawn, or null.</summary>
+        public PlatformPlan Plan => m_Plan;
+
+        /// <summary>What it would cost, cents (0 in the scenario editor).</summary>
+        public long PriceCents { get; private set; }
+
+        readonly Dictionary<PlatformKind, int> m_Heights = new Dictionary<PlatformKind, int>();
+
+        Phase m_Phase;
+        Entity m_Segment;
+        PlatformTrack m_Track;
+        int m_Side = 1;
+        float m_Anchor, m_Along, m_Width, m_EndWidth;
+        PlatformPlan m_Plan;
+        string m_Asked;
+
+        // Resizing: the platform held, its handle and its shape when pressed.
+        Entity m_Platform;
+        PlatformHandle m_Handle;
+        Platform m_Before;
+        float3 m_HeldAt;
+        PlatformHandle m_HoverHandle;
+        Entity m_HoverPlatform;
+
+        Mesh m_Mesh;
+        Material[] m_Materials;
+        readonly PlatformSweep m_Sweep = new PlatformSweep(Buckets);
+        readonly List<Vector3> m_Vertices = new(), m_Normals = new();
+        readonly List<float3> m_EdgeLine = new(), m_BackLine = new();
+
+        void Awake()
+        {
+            m_Mesh = new Mesh { name = "Platform preview", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            m_Materials = new[]
+            {
+                ViewColours.Unlit(Core.Setup.ViewTone.Valid),
+                ViewColours.Unlit(Core.Setup.ViewTone.Warn),
+                ViewColours.Unlit(Core.Setup.ViewTone.Invalid),
+                ViewColours.Unlit(Core.Setup.ViewTone.Mark),
+            };
+        }
+
+        void OnEnable()
+        {
+            ToolCoordinator.Activated += OnToolActivated;
+            EscLadder.Join(this, EscRung.Tool, StepBack); // Esc (#465)
+        }
+
+        void OnDisable()
+        {
+            EscLadder.Leave(this);
+            ToolCoordinator.Activated -= OnToolActivated;
+            CurrentMode = Mode.None;
+            Cancel();
+        }
+
+        void OnDestroy()
+        {
+            if (m_Mesh != null) Destroy(m_Mesh);
+        }
+
+        void OnToolActivated(object tool)
+        {
+            if (tool != (object)this) SetMode(Mode.None, announce: false);
+        }
+
+        /// <summary>Picks what the tool does (None puts it down).</summary>
+        public void SetMode(Mode mode) => SetMode(mode, announce: true);
+
+        void SetMode(Mode mode, bool announce)
+        {
+            CurrentMode = mode;
+            Cancel();
+            if (announce && mode != Mode.None) ToolCoordinator.Activate(this);
+        }
+
+        /// <summary>Esc (the ladder, #465): a drag is dropped first, then the tool is put down.</summary>
+        bool StepBack()
+        {
+            if (m_Phase != Phase.Idle)
+            {
+                Cancel();
+                return true;
+            }
+
+            if (CurrentMode == Mode.None) return false;
+            SetMode(Mode.None, announce: false);
+            return true;
+        }
+
+        void Cancel()
+        {
+            m_Phase = Phase.Idle;
+            m_Plan = null;
+            m_Asked = null;
+            m_Platform = Entity.Null;
+            m_HoverPlatform = Entity.Null;
+            m_HoverHandle = PlatformHandle.None;
+            PriceCents = 0;
+        }
+
+        // ---- heights and width the player picks -----------------------------------------------------------------
+
+        /// <summary>The heights on offer for the kind last pointed at (A5); empty where it is the vehicle's floor.</summary>
+        public int[] Heights => PlatformDrawing.Heights(Kind);
+
+        /// <summary>The height a platform of the kind is drawn at, mm (0: the vehicle's floor).</summary>
+        public int HeightFor(PlatformKind kind) => m_Heights.TryGetValue(kind, out int mm) ? mm : PlatformDrawing.StartHeight(kind);
+
+        public void SetHeight(int mm)
+        {
+            m_Heights[Kind] = mm;
+            m_Asked = null;
+        }
+
+        /// <summary>Makes new platforms narrower or wider by <paramref name="metres"/> (from the kind's preferred width the first time).</summary>
+        public void NudgeWidth(float metres)
+        {
+            float from = DraftWidth ?? PlatformDrawing.StartWidth(Kind, m_Track?.SpeedKmh ?? 0f);
+            DraftWidth = PlatformDrawing.SnapWidth(from + metres);
+            if (m_Phase == Phase.Drawing) m_Width = DraftWidth.Value;
+            m_Asked = null;
+        }
+
+        /// <summary>New platforms take the kind's preferred width again.</summary>
+        public void ResetWidth()
+        {
+            DraftWidth = null;
+            m_Asked = null;
+        }
+
+        static EntityManager? Em
+        {
+            get
+            {
+                World world = World.DefaultGameObjectInjectionWorld;
+                return world != null && world.IsCreated ? world.EntityManager : (EntityManager?)null;
+            }
+        }
+
+        // ---- input --------------------------------------------------------------------------------------------
+
+        void Update()
+        {
+            if (CurrentMode == Mode.None || CurrentMode == Mode.Parts || !MapSession.HasMap) return;
+            Mouse mouse = Mouse.current;
+            if (mouse == null) return;
+            if (mouse.rightButton.wasPressedThisFrame)
+            {
+                if (m_Phase != Phase.Idle) Cancel();
+                else SetMode(Mode.None, announce: false);
+                return;
+            }
+
+            Keyboard keyboard = ToolCoordinator.TextInputActive ? null : Keyboard.current;
+            float scroll = mouse.scroll.ReadValue().y;
+            if (scroll != 0f && keyboard != null && keyboard.ctrlKey.isPressed && CurrentMode == Mode.Platform) NudgeWidth(scroll > 0f ? 0.5f : -0.5f);
+
+            UnityEngine.Vector2 pointer = mouse.position.ReadValue();
+            Camera camera = Camera.main;
+            EntityManager? maybe = Em;
+            if (camera == null || maybe == null) return;
+            EntityManager em = maybe.Value;
+            bool overPanel = ToolCoordinator.IsOverPanel(pointer);
+            Ray ray = camera.ScreenPointToRay(pointer);
+            if (overPanel || !MapSession.Current.Raycast(ray.origin, ray.direction, camera.farClipPlane, out float3 hit))
+            {
+                if (m_Phase == Phase.Idle) m_Plan = null;
+                return;
+            }
+
+            if (CurrentMode == Mode.Remove)
+            {
+                m_HoverPlatform = StationQueries.PlatformAt(em, hit, PlatformDrawing.EndReach);
+                if (m_HoverPlatform != Entity.Null && em.GetComponentData<Platform>(m_HoverPlatform).Legacy) m_HoverPlatform = Entity.Null;
+                if (mouse.leftButton.wasPressedThisFrame && m_HoverPlatform != Entity.Null) SentCommands.Send(new RemovePlatformCommand(hit, PlatformDrawing.EndReach));
+                return;
+            }
+
+            switch (m_Phase)
+            {
+                case Phase.Idle:
+                    Hover(em, hit, mouse.leftButton.wasPressedThisFrame);
+                    break;
+                case Phase.Drawing:
+                    Drawing(em, hit, mouse.leftButton.wasReleasedThisFrame);
+                    break;
+                case Phase.Resizing:
+                    Resizing(em, hit, mouse.leftButton.wasReleasedThisFrame);
+                    break;
+            }
+
+            ShowQuote();
+        }
+
+        /// <summary>No drag yet: a handle of a platform under the pointer, else a ghost beside the nearest track; a press starts.</summary>
+        void Hover(EntityManager em, float3 hit, bool pressed)
+        {
+            m_HoverHandle = HandleUnder(em, hit, out m_HoverPlatform);
+            if (m_HoverHandle != PlatformHandle.None)
+            {
+                m_Plan = null;
+                if (pressed) StartResize(em, hit);
+                return;
+            }
+
+            if (!PickTrack(em, hit))
+            {
+                m_Plan = null;
+                return;
+            }
+
+            m_Along = PlatformDrawing.Along(m_Track, hit);
+            m_Width = DraftWidth ?? PlatformDrawing.StartWidth(Kind, m_Track.SpeedKmh);
+            m_EndWidth = 0f;
+            float half = GhostLength * 0.5f;
+            float from = math.clamp(m_Along - half, 0f, math.max(0f, m_Track.Length - GhostLength)), to = math.min(m_Track.Length, from + GhostLength);
+            Check(em, from, to);
+            if (pressed)
+            {
+                m_Phase = Phase.Drawing;
+                m_Anchor = m_Along;
+                m_Asked = null;
+            }
+        }
+
+        /// <summary>The segment and side under the pointer: true when there is track (or a street's, which the check sends to the street tool).</summary>
+        bool PickTrack(EntityManager em, float3 hit)
+        {
+            Entity segment = PlatformBuilds.FindTrack(em, hit, TrackReach);
+            if (segment == Entity.Null) return false;
+            if (segment != m_Segment || m_Track == null)
+            {
+                m_Segment = segment;
+                m_Track = StationQueries.Track(em, segment);
+                m_Asked = null;
+            }
+
+            if (m_Track == null) return false;
+            int side = PlatformGeometry.SideOf(m_Track.Curve, hit);
+            if (side != m_Side) m_Asked = null;
+            m_Side = side;
+            Kind = m_Track.Kind;
+            return true;
+        }
+
+        void Drawing(EntityManager em, float3 hit, bool released)
+        {
+            if (m_Track == null || !em.Exists(m_Segment))
+            {
+                Cancel();
+                return;
+            }
+
+            m_Along = PlatformDrawing.Along(m_Track, hit);
+            float2 span = PlatformDrawing.Span(m_Anchor, m_Along, m_Track.Length);
+            Check(em, span.x, span.y);
+            if (!released) return;
+
+            if (span.y - span.x >= PlatformDrawing.ClickLength)
+            {
+                if (m_Plan != null && m_Plan.Allowed && !m_Overlaps)
+                {
+                    float3 at = m_Track.Curve.Position(m_Track.Arc.TAt((span.x + span.y) * 0.5f));
+                    SentCommands.Send(new DrawPlatformCommand(at, span.x, span.y, (sbyte)m_Side, m_Width, m_EndWidth, (ushort)math.clamp(HeightFor(Kind), 0, ushort.MaxValue)));
+                }
+                else if (m_Plan != null)
+                {
+                    SentCommands.Tell(m_Overlaps ? PlatformBuilds.Overlaps : PlatformDrawing.ReasonAt(m_Plan, m_Along));
+                }
+            }
+
+            m_Phase = Phase.Idle;
+            m_Asked = null;
+        }
+
+        /// <summary>Which handle of which built platform the pointer is on (the tool's own platforms only: not an old station's, not a landmark's).</summary>
+        PlatformHandle HandleUnder(EntityManager em, float3 hit, out Entity platform)
+        {
+            platform = StationQueries.PlatformAt(em, hit, PlatformDrawing.HandleReach + 0.5f);
+            if (platform == Entity.Null) return PlatformHandle.None;
+            Platform p = em.GetComponentData<Platform>(platform);
+            PlatformTrack track = StationQueries.Track(em, p.Segment);
+            if (p.Legacy || p.Exempt || track == null)
+            {
+                platform = Entity.Null;
+                return PlatformHandle.None;
+            }
+
+            float edge = PlatformGeometry.EdgeOffset(track.Section, p.Side);
+            if (float.IsNaN(edge)) return PlatformHandle.None;
+            return PlatformDrawing.HandleAt(PlatformDrawing.Along(track, hit), PlatformDrawing.Across(track.Curve, hit, p.Side), p.From, p.To, edge, p.Width);
+        }
+
+        void StartResize(EntityManager em, float3 hit)
+        {
+            m_Platform = m_HoverPlatform;
+            m_Handle = m_HoverHandle;
+            m_Before = em.GetComponentData<Platform>(m_Platform);
+            m_Segment = m_Before.Segment;
+            m_Track = StationQueries.Track(em, m_Segment);
+            m_Side = m_Before.Side;
+            Kind = m_Before.Kind;
+            m_HeldAt = PlatformBuilds.DeckMiddle(em, m_Platform);
+            m_Width = m_Before.Width;
+            m_EndWidth = m_Before.EndWidth;
+            m_Phase = Phase.Resizing;
+            m_Asked = null;
+        }
+
+        void Resizing(EntityManager em, float3 hit, bool released)
+        {
+            if (m_Track == null || !em.Exists(m_Platform) || !em.Exists(m_Segment))
+            {
+                Cancel();
+                return;
+            }
+
+            float from = m_Before.From, to = m_Before.To;
+            m_Width = m_Before.Width;
+            m_Along = PlatformDrawing.Along(m_Track, hit);
+            switch (m_Handle)
+            {
+                case PlatformHandle.Back:
+                    float edge = PlatformGeometry.EdgeOffset(m_Track.Section, m_Side);
+                    m_Width = PlatformDrawing.WidthTo(m_Track.Curve, hit, m_Side, float.IsNaN(edge) ? PlatformGeometry.TrackToEdge : edge);
+                    break;
+                case PlatformHandle.Start:
+                    from = math.clamp(m_Along, 0f, to - PlatformPlan.MinLength);
+                    break;
+                case PlatformHandle.End:
+                    to = math.clamp(m_Along, from + PlatformPlan.MinLength, m_Track.Length);
+                    break;
+            }
+
+            Check(em, from, to);
+            if (!released) return;
+
+            bool changed = math.abs(from - m_Before.From) > 0.05f || math.abs(to - m_Before.To) > 0.05f || math.abs(m_Width - m_Before.Width) > 0.05f;
+            if (changed && m_Plan != null && m_Plan.Allowed && !m_Overlaps)
+            {
+                SentCommands.Send(new ResizePlatformCommand(m_HeldAt, from, to, m_Width, m_EndWidth));
+            }
+            else if (changed && m_Plan != null)
+            {
+                SentCommands.Tell(m_Overlaps ? PlatformBuilds.Overlaps : PlatformDrawing.ReasonAt(m_Plan, m_Along));
+            }
+
+            Cancel();
+        }
+
+        /// <summary>The check the command runs, again only when the stretch, width, side or height changed; and its price.</summary>
+        void Check(EntityManager em, float from, float to)
+        {
+            int height = m_Phase == Phase.Resizing ? m_Before.HeightMm : HeightFor(Kind);
+            string asked = m_Segment.Index + ":" + m_Segment.Version + "|" + m_Side + "|" + math.round(from * 4f) + "|" + math.round(to * 4f) + "|" + m_Width + "|" + height + "|" + m_Phase;
+            if (asked == m_Asked && m_Plan != null) return;
+            m_Asked = asked;
+            var options = new PlatformOptions { EndWidth = m_EndWidth, HeightMm = height };
+            if (m_Phase == Phase.Resizing)
+            {
+                options = StationQueries.OptionsOf(m_Before);
+                options.EndWidth = m_EndWidth;
+                m_Plan = StationQueries.Check(em, m_Segment, from, to, m_Side, m_Width, m_Before.Kind, m_Track.SpeedKmh, options);
+            }
+            else
+            {
+                m_Plan = StationQueries.Check(em, m_Segment, from, to, m_Side, m_Width, options);
+            }
+
+            // As the commands refuse it: never over another platform on that side.
+            Entity other = PlatformBuilds.Overlapping(em, m_Segment, m_Side, m_Plan.From, m_Plan.To, m_Phase == Phase.Resizing ? m_Platform : Entity.Null);
+            m_Overlaps = other != Entity.Null;
+
+            bool editor = Core.GameSession.IsScenarioEditor;
+            long price = PlatformBuilds.PriceCents(em, m_Segment, m_Plan);
+            PriceCents = editor ? 0 : m_Phase == Phase.Resizing ? PlatformDrawing.ResizeCents(m_Before.CostCents, price) : price;
+            m_UpkeepCents = editor ? 0 : StationPricing.PartUpkeepCentsPerYear(StationPartKeys.Platform, price);
+        }
+
+        bool m_Overlaps;
+        long m_UpkeepCents;
+
+        /// <summary>The card by the cursor (E3): the refusal, else the price, the upkeep and a warning under the pointer.</summary>
+        void ShowQuote()
+        {
+            if (m_Plan == null) return;
+            var quote = new CostQuote();
+            string refusal = m_Overlaps ? PlatformBuilds.Overlaps : m_Plan.Refusal?.Judgement.Reason;
+            if (!string.IsNullOrEmpty(refusal))
+            {
+                quote.Refusal = Translations.T(refusal);
+            }
+            else
+            {
+                quote.CostCents = PriceCents;
+                quote.UpkeepPerYearCents = m_Phase == Phase.Resizing ? 0 : m_UpkeepCents;
+                Judgement here = PlatformDrawing.AtCursor(m_Plan, m_Along);
+                string warning = here.IsOk ? m_Plan.Worst.Reason : here.Reason;
+                // TRANSLATORS: The length and width of a platform being drawn, by the cursor (#1389). {0} is a length; {1} is a width
+                string size = Translations.T("{0} long, {1} wide", Core.Setup.DisplayUnits.Length(m_Plan.Length), Core.Setup.DisplayUnits.StripWidth(m_Plan.Width));
+                quote.Note = string.IsNullOrEmpty(warning) ? size : size + "\n" + Translations.T(warning);
+            }
+
+            if (CostPreview.HasSomethingToShow(quote)) CostPreview.Show(quote, Time.frameCount);
+        }
+
+        /// <summary>One line for the HUD while the tool is in hand, translated.</summary>
+        public string Hint()
+        {
+            switch (CurrentMode)
+            {
+                case Mode.Platform:
+                    return m_Phase == Phase.Idle
+                        ? Translations.T("Press beside a track and drag along it to draw a platform. Drag a platform's outer edge to widen it, or an end to lengthen it. Ctrl and the wheel change the width.")
+                        : Translations.T("Release to build it. Amber warns, red cannot be built. Right click to drop it.");
+                case Mode.Remove:
+                    return Translations.T("Click a platform to remove it.");
+                case Mode.Parts:
+                    return Translations.T("Station parts arrive with the parts tools.");
+                default:
+                    return null;
+            }
+        }
+
+        // ---- the preview -----------------------------------------------------------------------------------------
+
+        void LateUpdate()
+        {
+            if (CurrentMode == Mode.None) return;
+            EntityManager? maybe = Em;
+            if (maybe == null) return;
+            EntityManager em = maybe.Value;
+            m_Sweep.Clear();
+            if (CurrentMode == Mode.Remove)
+            {
+                if (m_HoverPlatform != Entity.Null && em.Exists(m_HoverPlatform)) AddBuilt(em, m_HoverPlatform, Refused);
+            }
+            else if (m_HoverHandle != PlatformHandle.None && m_Phase == Phase.Idle && m_HoverPlatform != Entity.Null && em.Exists(m_HoverPlatform))
+            {
+                AddBuilt(em, m_HoverPlatform, Held);
+            }
+            else if (m_Plan != null && m_Plan.EdgePoints.Count >= 2)
+            {
+                AddPlan(m_Plan);
+            }
+
+            if (m_Sweep.Vertices.Count == 0) return;
+            m_Vertices.Clear();
+            m_Normals.Clear();
+            foreach (float3 v in m_Sweep.Vertices) m_Vertices.Add(v);
+            foreach (float3 n in m_Sweep.Normals) m_Normals.Add(n);
+            m_Mesh.Clear();
+            m_Mesh.SetVertices(m_Vertices);
+            m_Mesh.SetNormals(m_Normals);
+            m_Mesh.subMeshCount = Buckets;
+            for (int i = 0; i < Buckets; i++) m_Mesh.SetTriangles(m_Sweep.Triangles[i], i, false);
+            m_Mesh.RecalculateBounds();
+            for (int i = 0; i < Buckets; i++)
+            {
+                if (m_Sweep.Triangles[i].Count > 0) Graphics.RenderMesh(new RenderParams(m_Materials[i]), m_Mesh, i, Matrix4x4.identity);
+            }
+        }
+
+        /// <summary>The plan drawn a little above its deck, each stretch in its verdict's colour (E3).</summary>
+        void AddPlan(PlatformPlan plan)
+        {
+            int n = plan.EdgePoints.Count;
+            bool overlap = m_Overlaps;
+            m_EdgeLine.Clear();
+            m_BackLine.Clear();
+            // The points stand at the platform's height; drawn as the built deck will be (PlatformView.Top), a little above.
+            float lift = PlatformView.Top(math.max(0, plan.HeightMm), plan.Kind, m_Track?.Section) - math.max(0, plan.HeightMm) / 1000f + 0.05f;
+            for (int i = 0; i < n; i++)
+            {
+                m_EdgeLine.Add(plan.EdgePoints[i] + new float3(0f, lift, 0f));
+                m_BackLine.Add(plan.BackPoints[i] + new float3(0f, lift, 0f));
+            }
+
+            m_Sweep.Add(m_EdgeLine, m_BackLine, 0.1f, i =>
+            {
+                if (overlap) return Refused;
+                float along = math.lerp(plan.From, plan.To, (i + 0.5f) / (n - 1));
+                Judgement j = PlatformDrawing.AtCursor(plan, along);
+                return j.IsRefused ? Refused : j.IsWarning ? Warned : Ok;
+            });
+        }
+
+        /// <summary>A built platform outlined in one colour: the one a click removes, or the one whose handle is held.</summary>
+        void AddBuilt(EntityManager em, Entity platform, int bucket)
+        {
+            PlatformPlan plan = StationQueries.Plan(em, platform);
+            if (plan.EdgePoints.Count < 2) return;
+            m_EdgeLine.Clear();
+            m_BackLine.Clear();
+            Platform p = em.GetComponentData<Platform>(platform);
+            float top = PlatformView.Top(p, StationQueries.Track(em, p.Segment)?.Section) - p.HeightMm / 1000f + 0.06f;
+            for (int i = 0; i < plan.EdgePoints.Count; i++)
+            {
+                m_EdgeLine.Add(plan.EdgePoints[i] + new float3(0f, top, 0f));
+                m_BackLine.Add(plan.BackPoints[i] + new float3(0f, top, 0f));
+            }
+
+            m_Sweep.Add(m_EdgeLine, m_BackLine, 0.1f, _ => bucket);
+        }
+    }
+}

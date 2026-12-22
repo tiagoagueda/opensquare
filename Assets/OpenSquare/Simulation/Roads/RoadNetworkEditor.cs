@@ -685,6 +685,14 @@ namespace OpenSquare.Simulation.Roads
                 }
             }
 
+            // Over a drawn platform on the level (#1388): a level or grade crossing laid across it. A bridge or tunnel clearing it passes.
+            if (plan.Valid && Stations.PlatformGuard.CrossingRefusal(em, curve, start.y, end.y, mode.Elevates() || mode.Tunnels()) is string across)
+            {
+                plan.Issue = RoadPlan.Problem.Platform;
+                plan.PlatformReason = across;
+                return plan;
+            }
+
             stops.Sort((x, y) => x.t.CompareTo(y.t));
             ImportPhases.Stop("plan: crossings", phase);
             phase = ImportPhases.Start();
@@ -1897,10 +1905,15 @@ namespace OpenSquare.Simulation.Roads
             return true;
         }
 
-        /// <summary>Removes one segment (a reservoir's water reaching it, issue #399). Nodes left with no road are removed too. False when it is gone already.</summary>
+        /// <summary>
+        /// Removes one segment by force (a reservoir's water reaching it, issue #399; the ground giving way). Nodes left with
+        /// no road are removed too. False when it is gone already. Drawn platforms beside it go with it, with a notice naming
+        /// their stations (#1388); an edit the player makes asks <see cref="Stations.PlatformGuard.RemovalRefusal"/> first.
+        /// </summary>
         public static bool Bulldoze(EntityManager em, Entity segment)
         {
             if (segment == Entity.Null || !em.Exists(segment) || !em.HasComponent<RoadSegment>(segment)) return false;
+            Stations.PlatformGuard.NoticeForcedRemoval(em, segment);
             var touched = new HashSet<Entity>();
             RemoveSegment(em, segment, touched, removeOrphanNodes: true);
             Commit(em, touched);

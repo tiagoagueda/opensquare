@@ -40,6 +40,9 @@ namespace OpenSquare.Simulation.Roads
 
             /// <summary>A road with tram track reaches the ring, which has none to carry it on.</summary>
             TramTrack,
+
+            /// <summary>Track the ring would cut or take in has a drawn platform beside it (#1388): <see cref="PlatformRefusal"/> says why.</summary>
+            Platform,
         }
 
         public Problem Issue;
@@ -88,6 +91,9 @@ namespace OpenSquare.Simulation.Roads
         /// carry on (issue #818). Null when none would go.
         /// </summary>
         public string StateLineRefusal;
+
+        /// <summary>For <see cref="Problem.Platform"/>: why, an English text marked for translation (<c>Stations.PlatformGuard</c>, #1388).</summary>
+        public string PlatformRefusal;
 
         /// <summary>The ring's segments once built (<see cref="RoadNetworkEditor.BuildRoundabout"/>), so the build can note what was paid for each (issue #543).</summary>
         public readonly List<Entity> RingSegments = new List<Entity>();

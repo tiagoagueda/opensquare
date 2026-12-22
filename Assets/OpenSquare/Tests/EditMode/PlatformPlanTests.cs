@@ -378,5 +378,26 @@ namespace OpenSquare.Tests
             Assert.That(PlatformTrack.KindOf(Railway(RailKind.HighSpeed)), Is.EqualTo(PlatformKind.HighSpeed));
             Assert.That(PlatformTrack.Of(Straight(), Railway(RailKind.Heavy, speedKmh: 90f)).SpeedKmh, Is.EqualTo(90f).Within(1e-3f));
         }
+
+        /// <summary>A road or track laid across a platform's outline (#1388): where it first enters, or −1.</summary>
+        [Test]
+        public void ACurveCrossingAnOutlineIsFoundWhereItEnters()
+        {
+            var outline = new List<float2> { new float2(100f, 4f), new float2(250f, 4f), new float2(250f, 9f), new float2(100f, 9f) };
+            var across = Bezier3.Line(new float3(150f, 0f, 30f), new float3(150f, 0f, -30f));
+            float t = PlatformGeometry.FirstCrossing(across, outline);
+            Assert.That(t, Is.GreaterThan(0f).And.LessThan(1f));
+            Assert.That(across.Position(t).z, Is.EqualTo(9f).Within(1.1f), "where it enters, within a step");
+
+            var away = Bezier3.Line(new float3(0f, 0f, 30f), new float3(300f, 0f, 30f));
+            Assert.That(PlatformGeometry.FirstCrossing(away, outline), Is.EqualTo(-1f));
+
+            // A corner clipped between two steps of a coarse walk is still found.
+            var corner = Bezier3.Line(new float3(245f, 0f, 12f), new float3(254f, 0f, 3f));
+            Assert.That(PlatformGeometry.FirstCrossing(corner, outline, 50f), Is.GreaterThanOrEqualTo(0f));
+
+            var starts = Bezier3.Line(new float3(150f, 0f, 6f), new float3(150f, 0f, 60f));
+            Assert.That(PlatformGeometry.FirstCrossing(starts, outline), Is.EqualTo(0f), "starting on it");
+        }
     }
 }
