@@ -591,8 +591,8 @@ namespace OpenSquare.Commands
     /// </summary>
     public sealed class SetFleetRenewalCommand : ISimCommand, IValidatedCommand, IOwnedCommand
     {
-        /// <summary>The operators whose vehicles of <see cref="From"/> it renews (issue #1410).</summary>
-        public IReadOnlyList<string> OwnersIn(EntityManager em) => CommandOwners.VehiclesOfType(em, From);
+        /// <summary>The municipal company's (issue #1410): the rules renew its fleet; concessionaires replace their own vehicles.</summary>
+        public IReadOnlyList<string> OwnersIn(EntityManager em) => CommandOwners.Operator(TransitOperator.MunicipalId);
 
         /// <summary>The longest vehicle type id a command may carry.</summary>
         public const int MaxIdChars = 128;

@@ -86,6 +86,8 @@ namespace OpenSquare.Tests
             Assert.That(new BuyTransitVehiclesCommand("bus", 2).OwnersIn(Em), Is.EqualTo(new[] { Owners.TransitOperator(TransitOperator.MunicipalId) }));
             Assert.That(new BuyTransitVehiclesCommand("bus", 2, "concession").OwnersIn(Em), Is.EqualTo(new[] { Owners.TransitOperator("concession") }));
             Assert.That(new SellTransitVehiclesCommand(new[] { 1, 2 }).OwnersIn(Em), Is.Empty, "no transport system, no fleet: nothing owned");
+            Assert.That(new SetFleetRenewalCommand("bus", "bus").OwnersIn(Em), Is.EqualTo(new[] { Owners.TransitOperator(TransitOperator.MunicipalId) }),
+                "the rules renew the municipal company's fleet");
         }
 
         [Test]

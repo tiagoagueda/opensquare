@@ -388,7 +388,7 @@ organisations = {
   `RemoveBusLineCommand`: the line's operator), the fleet
   (`BuyTransitVehiclesCommand`: the operator it stocks;
   `SellTransitVehiclesCommand`: the vehicles' operators;
-  `SetFleetRenewalCommand`: the operators of vehicles of that model) and
+  `SetFleetRenewalCommand`: the municipal company's, whose fleet the rules renew) and
   utility works (`PlaceUtilityFacilityCommand`, `BuildUtilityLineCommand`,
   `RemoveUtilityCommand`: the layer's concessionaire while one runs it).
   Handing a line to another operator (`SetBusLineServiceCommand.Operator`) is

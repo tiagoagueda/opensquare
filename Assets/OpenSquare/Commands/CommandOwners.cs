@@ -49,24 +49,6 @@ namespace OpenSquare.Commands
             return new List<string>(owners);
         }
 
-        /// <summary>The operators owning fleet vehicles of type <paramref name="typeId"/>, distinct and sorted.</summary>
-        public static IReadOnlyList<string> VehiclesOfType(EntityManager em, string typeId)
-        {
-            TransitFleet fleet = TransportSystem.Of(em.World)?.Fleet;
-            if (fleet == null || typeId == null)
-            {
-                return s_None;
-            }
-
-            var owners = new SortedSet<string>(StringComparer.Ordinal);
-            foreach (FleetVehicle v in fleet.Vehicles)
-            {
-                if (v.TypeId == typeId) owners.Add(Owners.TransitOperator(v.OperatorId ?? TransitOperator.MunicipalId));
-            }
-
-            return new List<string>(owners);
-        }
-
         /// <summary>The concessionaire of utility layer <paramref name="layer"/> while one runs it, else none (the town's).</summary>
         public static IReadOnlyList<string> UtilityLayer(EntityManager em, Core.Utilities.UtilityLayer layer) =>
             UtilityEditor.OperatorOf(em, layer) == UtilityOperator.Concession ? new[] { Owners.UtilityConcession(LayerKey(layer)) } : s_None;
