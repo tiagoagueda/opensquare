@@ -3540,25 +3540,6 @@ msgstr ""
 msgid "An airport needs a runway."
 msgstr ""
 
-#: Assets/OpenSquare/Core/Air/AirportReview.cs
-msgid "An airport may have only one runway for now."
-msgstr ""
-
-#. A check of the airport tool: something solid stands on the runway's strip, the cleared ground either side of it.
-#: Assets/OpenSquare/Core/Air/AirportReview.cs
-msgid "It stands on the runway strip: only frangible things may."
-msgstr ""
-
-#. A check of the airport tool: the runway end safety area, the clear ground beyond the runway's end.
-#: Assets/OpenSquare/Core/Air/AirportReview.cs
-msgid "It stands in the runway end safety area."
-msgstr ""
-
-#. A check of the airport tool: the runway end safety area is shorter than recommended.
-#: Assets/OpenSquare/Core/Air/AirportReview.cs
-msgid "The runway end safety area is shorter than recommended."
-msgstr ""
-
 #. A check of the airport tool: crosswinds close the runway too often; {0} is a percentage.
 #: Assets/OpenSquare/Core/Air/AirportReview.cs
 #, csharp-format
@@ -3620,6 +3601,41 @@ msgstr ""
 #. A check of the airport tool: the control tower is too low to see the far end of the runway well.
 #: Assets/OpenSquare/Core/Air/AirportReview.cs
 msgid "The tower is too low to see the far end of the runway."
+msgstr ""
+
+#. A check of the airport tool: something solid stands on the runway's strip, the cleared ground either side of it.
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "It stands on the runway strip: only frangible things may."
+msgstr ""
+
+#. A check of the airport tool: the runway end safety area, the clear ground beyond the runway's end.
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "It stands in the runway end safety area."
+msgstr ""
+
+#. A check of the airport tool: the runway end safety area is shorter than recommended.
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "The runway end safety area is shorter than recommended."
+msgstr ""
+
+#. A check of the airport tool: every runway is set for take-offs only.
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "No runway takes arrivals."
+msgstr ""
+
+#. A check of the airport tool: every runway is set for landings only.
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "No runway takes departures."
+msgstr ""
+
+#. A check of the airport tool: two parallel runways are too close together to be used at once.
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "These runways are too close side by side."
+msgstr ""
+
+#. A check of the airport tool: one parallel runway is for landings and the other for take-offs, but they are too close for both at once.
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "Too close for landings on one and take-offs on the other at once."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Air/Airports.cs
@@ -20995,6 +21011,10 @@ msgid "An airport needs a runway: close the airport instead."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
+msgid "This is the airport's first runway: remove the others first."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 msgid "Airports: upkeep and staff"
 msgstr ""
 
@@ -23438,7 +23458,7 @@ msgid "Closing the airport where the camera looks."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
-msgid "Use: airport, airport regional|international [heading] [length] [left|right], airport preset <id> [heading] [length] [left|right], airport presets|parts|check|convert, airport owner city|concession, airport removepart <id>, or airport remove."
+msgid "Use: airport, airport regional|international [heading] [length] [left|right], airport preset <id> [heading] [length] [left|right], airport presets|parts|check|convert, airport owner city|concession, airport removepart <id>, airport runways, airport runway <id> mixed|arrivals|departures, airport addrunway <offset> [stagger], or airport remove."
 msgstr ""
 
 #. Console output in the airport console commands. {0} is a preset's id; {1} its name; {2} to {4} runway lengths in metres; {3} the default; {5} the number of parts; {6} an amount of money
@@ -23452,6 +23472,24 @@ msgstr ""
 #: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
 #, csharp-format
 msgid "Building a {0}: runway {1}, {2:0} m, {3} stands, about {4} passengers a year, for {5}."
+msgstr ""
+
+#. Console output of airport runways. {0} is a part's number; {1} the runway's designators (as 09L/27R); {2} its length, m; {3} mixed, arrivals or departures (not translated)
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+#, csharp-format
+msgid "{0}: {1}, {2:0} m, {3}"
+msgstr ""
+
+#. Console output of airport runways. {0} and {1} are runway part numbers; {2} how they work together (not translated: Independent, Segregated, Dependent, Departures, Close, TooClose, Crossing, Converging); {3} metres apart
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+#, csharp-format
+msgid "{0} and {1}: {2}, {3:0} m apart"
+msgstr ""
+
+#. Console output of airport runways. {0} is take-offs and landings an hour of all the runways together
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+#, csharp-format
+msgid "Runway movements: {0} an hour."
 msgstr ""
 
 #. Console output in the airport console commands. {0} is the airport's number
@@ -23488,6 +23526,26 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
 msgid "This airport has the old fixed layout: airport convert turns it into parts."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+msgid "Use: airport runway <id> mixed|arrivals|departures."
+msgstr ""
+
+#. Console output in the airport console commands. {0} is a runway part's number; {1} the airport's; {2} mixed, arrivals or departures (not translated: the command's word)
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+#, csharp-format
+msgid "Runway {0} of airport {1} now takes {2}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+msgid "Use: airport addrunway <offset> [stagger]."
+msgstr ""
+
+#. Console output in the airport console commands. {0} is the airport's number; {1} is a price
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+#, csharp-format
+msgid "Adding a runway to airport {0}, for {1}."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
@@ -35890,6 +35948,11 @@ msgstr ""
 msgid "Where the camera looks: a driver arriving now walks {0} to the door."
 msgstr ""
 
+#. The name of an airport tool, shown on mouse-over: draws another runway on an airport of parts (issue #1419). Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Airport: draw a runway"
+msgstr ""
+
 #. The name of an airport tool, shown on mouse-over: draws a taxiway on an airport of parts. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
 msgid "Airport: draw a taxiway"
@@ -35931,6 +35994,25 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
 msgid "The code letter of the stands and taxiways drawn (the widest aircraft they take): click for the next"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "What a runway drawn is used for: landings and take-offs, landings only or take-offs only: click for the next"
+msgstr ""
+
+#. What a runway is used for, in the airport tool's submenu: landings only. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "arrivals"
+msgstr ""
+
+#. What a runway is used for, in the airport tool's submenu: take-offs only. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "departures"
+msgstr ""
+
+#. What a runway is used for, in the airport tool's submenu: landings and take-offs. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "mixed"
 msgstr ""
 
 #. A kind of aircraft stand in the airport tool's submenu: at the terminal, with a passenger bridge. Short text: keep the translation short too
@@ -35978,6 +36060,10 @@ msgstr ""
 #. "Built." is shown after an airport part (taxiway, apron, stand) is placed, followed by its price.
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
 msgid "Built."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Click the runway's two ends. The submenu sets its code letter and what it is used for."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
