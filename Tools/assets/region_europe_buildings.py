@@ -10,7 +10,6 @@ lettering. Every growable fits some plot of every zone group it lists under the 
 checked with the game's fit test as europe_city.py does; towers wait for the high-rise zones.
 """
 
-from lowpoly import Mesh
 from europe_starter import door, sills
 
 ASSETS = []
@@ -427,7 +426,6 @@ def gallery_tower(m):
 def tower_floors(m, w, d, n, st, wall, window="glass", band="concrete_light", first=1):
     hw, hd = w / 2, d / 2
     for side in ("front", "back", "left", "right"):
-        half = hw if side in ("front", "back") else hd
         m.windows(window, side, hw, hd, sills(0, st, n)[first:], 2.0, 1.4, 3.0, margin=1.2, frame=None)
     for i in range(1, n):
         m.cbox(band, 0, 0, w + 0.1, d + 0.1, i * st - 0.06, i * st + 0.06)
@@ -543,7 +541,7 @@ def univermag(m):
        "commercial", storeys=1, jobs=150, visitors=1000, zones=["commercial"], available="1800", countries=CENTRAL_ASIA + CAUCASUS + BALKANS + ("TR", "CY"))
 def bazaar(m):
     w, d = 34.0, 38.0
-    hw, hd = w / 2, d / 2
+    hd = d / 2
     m.cbox("concrete_light", 0, 0, 14.0, d - 4.0, 0.0, 6.0)                                         # the hall
     m.gable_roof("zinc", -7.4, 7.4, -hd + 1.8, hd - 1.8, 6.0, 3.0, along="z")
     for z in (-6.0, 6.0):

@@ -7,9 +7,9 @@ real firm. Figures are estimates for the kind of vehicle; dates are those of the
 """
 
 import country_vehicles as cv
-from country_vehicles import DC600, DC750, add, both_sides, city_bus, tram, tram_car
-from europe_vehicles import bus_body, car, cab, door, spin_wheel, split, wheels, bellows, semi_trailer, TRACTOR_AXLES, TRAILER_AXLES
-from region_europe_rail import EU, RUSSIAN, FINNISH, STANDARD, METRE
+from country_vehicles import add, both_sides, city_bus, tram, tram_car
+from europe_vehicles import bus_body, car, cab, door, spin_wheel, wheels, semi_trailer, TRACTOR_AXLES, TRAILER_AXLES
+from region_europe_rail import EU, STANDARD, METRE
 
 cv.MATERIALS.update({"livery_sand": (0.76, 0.66, 0.46, 0.2, 0.5), "livery_olive": (0.40, 0.45, 0.22, 0.2, 0.5)})
 

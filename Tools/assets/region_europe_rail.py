@@ -16,8 +16,8 @@ guess the line says so.
 
 import country_vehicles as cv
 from country_vehicles import (
-    AC15, AC25, BOXES, BUFFERS, COUPLER, DC15, DC3, DC750, DC600, add, box_loco, covered_wagon, emu, flat_wagon, freight_loco,
-    hauled, high_speed, metro, open_wagon, hopper_wagon, shunter, stanchion_wagon, tank_wagon, tram, truck, underframe, wagon)
+    AC15, AC25, BOXES, BUFFERS, COUPLER, DC15, DC3, DC750, box_loco, covered_wagon, emu, flat_wagon, freight_loco,
+    hauled, high_speed, metro, open_wagon, hopper_wagon, shunter, stanchion_wagon, tank_wagon, underframe, wagon)
 
 EU = "europe-extra"
 cv.COUNTRIES[EU] = ("Europe, further stock", "Rolling stock Europe's country packs lack: 1520 mm and 1524 mm stock for the east and Finland, 3 kV DC units for Poland and Czechia, 1.5 kV DC units for the Netherlands and Ireland, Nordic units, and trams for the east and north.")
