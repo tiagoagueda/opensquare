@@ -57,6 +57,10 @@ namespace OpenSquare.Core.Air
 
         public bool DeIcingPad, Hangar;
 
+        /// <summary>Air traffic control and navigation aids (issue #1418): the approach kit (<see cref="AtcParts.AddKit"/>), a surveillance radar with ADS-B/MLAT, an AFIS unit where it has no tower.</summary>
+        public AtcKitLevel Navaids;
+        public bool Radar, Afis;
+
         /// <summary>Every stand it lays out.</summary>
         public int Stands => ContactStands + MarsStands + WalkOutStands + RemoteStands;
     }
@@ -116,6 +120,10 @@ namespace OpenSquare.Core.Air
             if (p.TowerM > 150) problems.Add("'tower_m' is 0 to 150");
             if (p.Hydrant && (p.FuelFarmM3 <= 0 || p.ContactStands + p.MarsStands == 0)) problems.Add("a hydrant needs a fuel farm and contact or MARS stands");
             if (p.Refuellers > 50) problems.Add("'refuellers' is 0 to 50");
+            // Issue #1418: an instrument kit needs an instrument runway, CAT II and III a precision one.
+            if (p.Navaids != AtcKitLevel.None && p.Approach == ApproachKind.Visual) problems.Add("'navaids' needs an instrument runway ('approach' non-precision or precision)");
+            if (p.Navaids >= AtcKitLevel.Cat1 && p.Approach != ApproachKind.Precision) problems.Add("'navaids' cat1 and up needs 'approach' precision");
+            if (p.Afis && p.TowerM > 0) problems.Add("'afis' is for an airport without a tower ('tower_m' 0)");
         }
 
         /// <summary>A runway length for a preset: whole 60 m pieces within its range.</summary>
@@ -316,9 +324,14 @@ namespace OpenSquare.Core.Air
             if (preset.DeIcingPad) Building(AirportPartKind.DeIcingPad, -half + 260f, sep + paved + 10f, b => b.Letter = preset.Letter >= CodeLetter.E ? CodeLetter.E : preset.Letter);
             if (preset.Hangar) Building(AirportPartKind.Hangar, apronHalf + 200f, clear + 10f);
             float strip = AerodromeCode.StripHalfWidth(code, preset.Approach);
-            var sock = new AirportPart { Kind = AirportPartKind.Windsock };
+            // A lit windsock on a mast where the airport works at night (issue #1418).
+            var sock = new AirportPart { Kind = AirportPartKind.Windsock, Value = preset.TowerM > 0 || preset.Afis ? 1 : 0 };
             sock.Points.Add(P(-half + 300f, -(strip - 15f)));
             Add(sock);
+
+            // Air traffic control and navigation aids (issue #1418).
+            if (preset.Afis && preset.TowerM <= 0) Building(AirportPartKind.AfisUnit, apronHalf + 60f, clear + 10f);
+            AtcParts.AddKit(preset.Navaids, preset.Radar, rw, r, s, P(apronHalf + 100f, clear + 10f), Add);
             return plan;
         }
 
@@ -420,6 +433,20 @@ namespace OpenSquare.Core.Air
             var bay = new AirportPart { Kind = AirportPartKind.BowserBay, Count = 2, HeadingDeg = facing };
             bay.Points.Add(layout.Point(apronHalf + 60f, layout.StandsAcross + 50f));
             plan.Add(bay);
+
+            // The kit the old type took for granted (issue #1418): its windsock lit, a precision type an ILS and CAT I
+            // lights at end A, radar and ADS-B/MLAT; a non-precision one RNAV procedures and ADS-B/MLAT. Open and free.
+            foreach (AirportPart sock in plan.Of(AirportPartKind.Windsock)) sock.Value = 1;
+            int legacySide = layout.Side;
+            AtcParts.AddKit(type.PrecisionApproach ? AtcKitLevel.Cat1 : AtcKitLevel.Rnav, type.PrecisionApproach, rw, r, legacySide,
+                layout.Point(apronHalf + 100f, layout.StandsAcross), p => plan.Add(p));
+            if (!type.PrecisionApproach)
+            {
+                var mlat = new AirportPart { Kind = AirportPartKind.AdsbMlat };
+                mlat.Points.Add(layout.Point(-rw.LengthM * 0.25f, -(AerodromeCode.StripHalfWidth(AerodromeCode.NumberOfLength(rw.LengthM), approach) + 200f)));
+                plan.Add(mlat);
+            }
+
             return plan;
         }
     }

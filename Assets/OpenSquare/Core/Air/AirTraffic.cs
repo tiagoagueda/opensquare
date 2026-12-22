@@ -1003,6 +1003,35 @@ namespace OpenSquare.Core.Air
 
         bool IsShut(long airfieldId) => Shut != null && Shut(airfieldId);
 
+        /// <summary>
+        /// Air traffic control (issue #1418), or null: whether each runway end is
+        /// open in the weather and the light now, and the gap between arrivals
+        /// there. Below the landing minima arrivals hold in their stacks (none
+        /// leaves for the approach) and divert after <see cref="DivertAfterS"/>;
+        /// below the take-off minima, or at night where the airport does not work
+        /// at night, departures wait at their stands; at night no arrivals come.
+        /// Not saved: whoever sets it works it out from saved state.
+        /// </summary>
+        public IRunwayGate Gate;
+
+        /// <summary>Seconds a plane holds in its stack below the minima before it diverts (issue #1418).</summary>
+        public double DivertAfterS = 1800;
+
+        /// <summary>Planes that diverted to another airport since the game started (issue #1418; not saved).</summary>
+        public long Diversions;
+
+        RunwayWeather WeatherAt(long airfieldId, int runway, bool fromA) => Gate?.Weather(airfieldId, runway, fromA) ?? RunwayWeather.Open;
+
+        double ArrivalGap(long airfieldId, int runway, bool fromA) => Gate?.ArrivalGapS(airfieldId, runway, fromA) ?? FlightPlans.ArrivalSpacingS;
+
+        /// <summary>Whether departures from a runway wait now (issue #1418): below its take-off minima, or night where the airport does not work at night.</summary>
+        bool DeparturesHeld(long airfieldId, int runway)
+        {
+            if (Gate == null || !m_States.TryGetValue(airfieldId, out AirfieldState s) || runway < 0 || runway >= s.Runways.Count) return false;
+            RunwayWeather w = Gate.Weather(airfieldId, runway, s.Runways[runway].FromA);
+            return w == RunwayWeather.BelowTakeOff || w == RunwayWeather.Night;
+        }
+
         /// <summary>Take-offs and landings so far.</summary>
         public long TakeOffs, Landings;
 
@@ -1056,7 +1085,7 @@ namespace OpenSquare.Core.Air
             m_Taxi.Clear();
             Clock = 0;
             NextId = 1;
-            TakeOffs = Landings = GoArounds = 0;
+            TakeOffs = Landings = GoArounds = Diversions = 0;
         }
 
         /// <summary>
@@ -1313,6 +1342,15 @@ namespace OpenSquare.Core.Air
 
             int runway = f.LongestRunway;
             RunwayState rs = s.Runways[runway];
+            // Air traffic control (issue #1418): none come at night where the airport does not work then; below the minima they hold.
+            RunwayWeather weather = WeatherAt(f.Id, runway, rs.FromA);
+            if (weather == RunwayWeather.Night)
+            {
+                s.NextArrival = Clock + 60;
+                return;
+            }
+
+            double gap = ArrivalGap(f.Id, runway, rs.FromA);
             for (int stand = 0; stand < f.Stands.Count; stand++)
             {
                 // Stands are tried from a different one each time, so all get used.
@@ -1331,14 +1369,14 @@ namespace OpenSquare.Core.Air
                 if (a.Path == null) continue;
                 // Sequenced by touchdown: routes differ in length, so planes are spaced where they land, not where they appear.
                 double touchdown = Clock + ApproachSeconds(a.Path.Length, type);
-                if (touchdown < rs.LastArrival + FlightPlans.ArrivalSpacingS || Holding.AnyWaiting(m_Aircraft, f.Id, runway) || !ArrivalAirspaceClear(a))
+                if (touchdown < rs.LastArrival + gap || Holding.AnyWaiting(m_Aircraft, f.Id, runway) || weather != RunwayWeather.Open || !ArrivalAirspaceClear(a))
                 {
                     // No slot on the runway, others already wait, or another airport's plane holds a slot where its
                     // approach crosses theirs: it holds off the edge along its route (issue #955), if its stack has room.
                     int level = Holding.NextLevel(m_Aircraft, a);
                     if (level >= Holding.MaxLevels)
                     {
-                        s.NextArrival = Clock + Math.Max(60, rs.LastArrival + FlightPlans.ArrivalSpacingS - touchdown + 1);
+                        s.NextArrival = Clock + Math.Max(60, rs.LastArrival + gap - touchdown + 1);
                         return;
                     }
 
@@ -1398,7 +1436,7 @@ namespace OpenSquare.Core.Air
                     if (a.AirfieldId == s.Id && a.Path == null && a.Phase != FlightPhase.AtStand && a.Phase != FlightPhase.Stack) a.Path = PathOf(a, f);
                 }
 
-                blocks.Begin(m_Aircraft, IsShut(s.Id));
+                blocks.Begin(m_Aircraft, IsShut(s.Id) || DeparturesHeld(s.Id, f.LongestRunway));
             }
         }
 
@@ -1434,7 +1472,7 @@ namespace OpenSquare.Core.Air
             {
                 case FlightPhase.AtStand:
                     a.Wait -= seconds;
-                    if (a.Wait <= 0 && !IsShut(a.AirfieldId))
+                    if (a.Wait <= 0 && !IsShut(a.AirfieldId) && !DeparturesHeld(a.AirfieldId, a.Runway))
                     {
                         // The runway's direction now decides which end it taxis to.
                         a.FromA = m_States[a.AirfieldId].Runways[a.Runway].FromA;
@@ -1444,10 +1482,21 @@ namespace OpenSquare.Core.Air
 
                     return true;
                 case FlightPhase.Holding:
-                    if (!IsShut(a.AirfieldId) && MayLineUp(a)) Enter(a, FlightPhase.LineUp, false);
+                    if (!IsShut(a.AirfieldId) && !DeparturesHeld(a.AirfieldId, a.Runway) && MayLineUp(a)) Enter(a, FlightPhase.LineUp, false);
                     else if (a.Path == null) a.Path = PathOf(a, f); // after a load: back at the end of its taxi path
                     return true;
                 case FlightPhase.Stack:
+                    // Held below the minima (issue #1418): after a while it diverts to another airport and is gone.
+                    if (Gate != null && WeatherAt(a.AirfieldId, a.Runway, m_States[a.AirfieldId].Runways[a.Runway].FromA) != RunwayWeather.Open)
+                    {
+                        a.Wait += seconds;
+                        if (a.Wait >= DivertAfterS)
+                        {
+                            Diversions++;
+                            return false;
+                        }
+                    }
+
                     if (a.Path == null) a.Path = FlightPlans.PathFor(a, f, m_Bounds);
                     if (a.Path != null && Holding.Fly(a, f.Runways[a.Runway], seconds)) TryLeaveStack(a, f);
                     return true;
@@ -1534,13 +1583,15 @@ namespace OpenSquare.Core.Air
         /// <summary>
         /// A plane in a stack at its fix: it leaves for the approach when it is
         /// the lowest waiting (<see cref="Holding.MayLeave"/>), down at the
-        /// bottom level, and its touchdown keeps <see cref="FlightPlans.ArrivalSpacingS"/>
+        /// bottom level, and its touchdown keeps the arrival gap (<see cref="Gate"/>, else <see cref="FlightPlans.ArrivalSpacingS"/>)
         /// after the last; the planes above it then step down a level.
         /// </summary>
         void TryLeaveStack(Aircraft a, Airfield f)
         {
             if (!Holding.MayLeave(m_Aircraft, a, f.Runways[a.Runway])) return;
             RunwayState rs = m_States[a.AirfieldId].Runways[a.Runway];
+            // Below the minima (issue #1418) it stays in the stack.
+            if (WeatherAt(a.AirfieldId, a.Runway, rs.FromA) != RunwayWeather.Open) return;
             // The approach as the airspace book has it (its height levels, #955), for the runway's direction now.
             bool wasFromA = a.FromA;
             FlightPath racetrack = a.Path;
@@ -1549,7 +1600,7 @@ namespace OpenSquare.Core.Air
             FlightPath approach = PathOf(a, f);
             a.Path = approach;
             bool go = approach != null
-                && Clock + ApproachSeconds(approach.Length, a.Type) >= rs.LastArrival + FlightPlans.ArrivalSpacingS
+                && Clock + ApproachSeconds(approach.Length, a.Type) >= rs.LastArrival + ArrivalGap(a.AirfieldId, a.Runway, rs.FromA)
                 && ArrivalAirspaceClear(a); // and no other airport's plane holds a slot at a crossing ahead
             a.Phase = FlightPhase.Stack;
             if (!go)
@@ -1560,6 +1611,7 @@ namespace OpenSquare.Core.Air
             }
 
             rs.LastArrival = Clock + ApproachSeconds(approach.Length, a.Type);
+            a.Wait = 0;   // its time held below the minima (issue #1418)
             Holding.StepDown(m_Aircraft, a);
             // The approach starts at the fix the racetrack starts at: it flies on from where it is.
             a.Phase = FlightPhase.Approach;

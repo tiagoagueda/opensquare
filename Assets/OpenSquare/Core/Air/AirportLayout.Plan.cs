@@ -245,7 +245,9 @@ namespace OpenSquare.Core.Air
                     case AirportPartKind.DeIcingPad: kind = AirportPieceKind.DeIcingPad; break;
                     case AirportPartKind.FuelFarm: kind = AirportPieceKind.FuelFarm; break;
                     case AirportPartKind.BowserBay: kind = AirportPieceKind.BowserBay; break;
-                    default: continue;
+                    default:
+                        if (AtcParts.Is(p.Kind)) BuildAtcPieces(p);   // issue #1418
+                        continue;
                 }
 
                 string asset = p.AssetId.Length > 0 ? p.AssetId : AirportPartCatalog.DefaultAsset(p.Kind, p);
@@ -356,6 +358,10 @@ namespace OpenSquare.Core.Air
                         break;
                     default:
                     {
+                        // Radars, VORs and GBAS stand out on their own plots; approach lights take their ground out from the threshold (issue #1418).
+                        if (AtcParts.Remote(p)) continue;
+                        (float x, float z)? far = AtcFarPoint(p);
+                        if (far.HasValue) Take(far.Value.x, far.Value.z, 10f);
                         (float sx, float sz) = AirportPartCatalog.Size(p);
                         margin = Math.Max(sx, sz) * 0.5f;
                         break;

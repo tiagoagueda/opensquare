@@ -104,6 +104,11 @@ namespace OpenSquare.Core.Air
         /// <summary>Yearly upkeep, basis points of a part's price: buildings and pavement, and mechanical parts (bridges, hydrants) [E: 2–3 % and 4–6 %].</summary>
         public int UpkeepBuildingBp = 250, UpkeepMechanicalBp = 500;
 
+        // ---------------------------------------------------------------- sub-tables
+
+        /// <summary>Air traffic control and navigation aids (issue #1418): the <c>atc</c> sub-table, its fields given as <c>atc.&lt;name&gt;</c>.</summary>
+        public AtcRules Atc = new AtcRules();
+
         // ---------------------------------------------------------------- the table
 
         /// <summary>The defaults (ICAO, with EASA's visual code 3 values).</summary>
@@ -146,6 +151,7 @@ namespace OpenSquare.Core.Air
         public AerodromeRules Clone()
         {
             var copy = (AerodromeRules)MemberwiseClone();
+            copy.Atc = Atc.Clone();   // issue #1418
             // The regions list is read-only once loaded; the copy shares it.
             return copy;
         }
@@ -211,9 +217,20 @@ namespace OpenSquare.Core.Air
                 case "concession_fee_bp": ConcessionFeeBp = (int)Num(key, value, 0, 10_000); break;
                 case "upkeep_building_bp": UpkeepBuildingBp = (int)Num(key, value, 0, 10_000); break;
                 case "upkeep_mechanical_bp": UpkeepMechanicalBp = (int)Num(key, value, 0, 10_000); break;
-                default: throw new FormatException($"aerodrome_rules has no field '{key}' (one of: {string.Join(", ", Keys)})");
+                default:
+                    // The atc sub-table (issue #1418): its fields come as "atc.<name>".
+                    if (key != null && key.StartsWith(AtcPrefix, StringComparison.Ordinal))
+                    {
+                        Atc.Apply(key.Substring(AtcPrefix.Length), value);
+                        break;
+                    }
+
+                    throw new FormatException($"aerodrome_rules has no field '{key}' (one of: {string.Join(", ", Keys)})");
             }
         }
+
+        /// <summary>The prefix of the atc sub-table's fields (issue #1418).</summary>
+        public const string AtcPrefix = "atc.";
 
         static double Num(string key, string value, double min, double max)
         {

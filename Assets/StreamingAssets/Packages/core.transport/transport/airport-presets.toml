@@ -21,6 +21,12 @@
 #                   line to the contact and MARS stands, refuellers at a
 #                   bowser bay
 #   de_icing_pad, hangar   true or false
+#   navaids         the approach kit (issue #1418): none, rnav (a weather
+#                   station, RNAV procedures, PAPI), cat1 (an ILS and CAT I
+#                   lights at end A), cat2 (ILSs, CAT II lights and RVR at both
+#                   ends), cat3 (and a ground radar)
+#   radar           a surveillance radar and ADS-B/MLAT (true or false)
+#   afis            an AFIS unit where there is no tower (true or false)
 # Names are English, translated when shown.
 
 catalog = "airport-presets"
@@ -57,6 +63,7 @@ tower_m = 25
 fire_category = 6
 fuel_farm_m3 = 500
 refuellers = 2
+navaids = "rnav"
 
 # For budget airlines: eight walk-out stands, a plain terminal, a precision approach and a rapid exit.
 ["low-cost"]
@@ -74,6 +81,8 @@ tower_m = 30
 fire_category = 7
 fuel_farm_m3 = 2_000
 refuellers = 4
+navaids = "cat1"
+radar = true
 
 # An international airport: contact and MARS stands, remote stands, a hydrant, a de-icing pad and a hangar.
 ["international"]
@@ -96,6 +105,8 @@ hydrant = true
 refuellers = 3
 de_icing_pad = true
 hangar = true
+navaids = "cat2"
+radar = true
 
 # The start of a big airline's hub, to grow: code F runway, code E remote stands.
 ["hub-starter"]
@@ -119,3 +130,5 @@ hydrant = true
 refuellers = 4
 de_icing_pad = true
 hangar = true
+navaids = "cat3"
+radar = true

@@ -70,6 +70,20 @@ namespace OpenSquare.Core.Air
 
         public AirportType Type => Airports.Type(TypeId);
 
+        /// <summary>
+        /// What the city round it does to its air traffic control (issue #1418:
+        /// stands the tower cannot see, minima raised by buildings, radar clutter),
+        /// surveyed by the simulation (<see cref="AtcSiting.Survey"/>); null: none
+        /// known. Not saved: surveyed again after a load.
+        /// </summary>
+        public AtcSurvey AtcSurvey;
+
+        /// <summary>The share of its air traffic control posts filled (issue #1418, AC8: fewer lower the rate); 1 when not known. Not saved: from the labour market.</summary>
+        public double AtcStaffing = 1;
+
+        /// <summary>Its air traffic control today (issue #1418): tier, approach categories, minima, gaps; null for an old airport.</summary>
+        public AtcStatus Atc => Plan == null ? null : AtcStatus.Of(Plan, Today, AtcSurvey);
+
         /// <summary>Where everything stands (worked out once, again when a part opens or the plan changes; null for an unknown type).</summary>
         public AirportLayout Layout
         {
@@ -128,7 +142,7 @@ namespace OpenSquare.Core.Air
 
         /// <summary>What it handles: an old airport's from its type, runway and the aerodrome's elevation; one of parts from its parts (<see cref="AirportReview.Capacity"/>).</summary>
         public AirportCapacity Capacity => Plan != null
-            ? AirportReview.Capacity(Layout, Today)
+            ? AirportReview.Capacity(Layout, Today, null, null, AtcStaffing)
             : Airports.Capacity(Type, (int)Math.Round(Runway.LengthM), Runway.Elevation);
 
         /// <summary>
@@ -201,6 +215,9 @@ namespace OpenSquare.Core.Air
             Turnaround.Setting setting = AirportReview.SettingOf(plan, day);
             var supply = new Dictionary<int, FuelSupply>();
             foreach (AirportPart s in parts) supply[s.Id] = AirportReview.FuelOf(plan, s, day);
+            // A stand the tower cannot see turns its planes round more slowly (issue #1418, AX8: a follow-me leads them).
+            double hiddenS = AerodromeRules.Current.Atc.HiddenStandDelayMin * 60;
+            AtcSurvey survey = AtcSurvey;
             f.TurnaroundSeconds = (t, standId, busy) =>
             {
                 Turnaround.Setting here = setting;
@@ -214,7 +231,8 @@ namespace OpenSquare.Core.Air
 
                 here.Busy = busy;
                 double minutes = Turnaround.Work(t.Design, here).Minutes;
-                return minutes > 0 ? minutes * 60 : t.TurnaroundSeconds;
+                double seconds = minutes > 0 ? minutes * 60 : t.TurnaroundSeconds;
+                return survey != null && survey.HiddenStands.Contains(standId) ? seconds + hiddenS : seconds;
             };
             f.CrosswindLimitKt = t => t.Design.CrosswindLimitKt();
         }
@@ -501,9 +519,30 @@ namespace OpenSquare.Core.Air
             {
                 budget.Receive(LandingLine, landing);
                 budget.Receive(PassengerLine, passengers);
+                BookAtc(airport, budget);
             }
 
             BookFuel(airport, budget, plane.Type);
+        }
+
+        /// <summary>The state air navigation service's fee for each landing (issue #1418, AC6), paid by the operator.</summary>
+        public const string AtcLine = "airport_atc";
+
+        /// <summary>
+        /// The air navigation service's fee for a landing at an airport of parts
+        /// the city runs (decision AC6): the state's service charges
+        /// <see cref="AtcRules.AnspFeeCentsPerLanding"/> unless the city pays a
+        /// contract tower's posts instead (<see cref="AirportPlan.ContractTower"/>).
+        /// Only where something controls the traffic: an AFIS unit, a tower or a
+        /// remote tower. An old airport pays none (its staff are its type's). Cents paid.
+        /// </summary>
+        public static long BookAtc(Airport airport, MunicipalBudget budget)
+        {
+            if (airport?.Plan == null || airport.Plan.ContractTower || airport.Plan.Ownership != AirportOwnership.City) return 0;
+            if (AtcSiting.ViewPoint(airport.Plan, airport.Today) == null) return 0;
+            long fee = AerodromeRules.Current.Atc.AnspFeeCentsPerLanding;
+            if (fee > 0) budget?.Pay(AtcLine, fee);
+            return fee;
         }
 
         /// <summary>

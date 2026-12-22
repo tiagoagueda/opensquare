@@ -34,8 +34,8 @@ namespace OpenSquare.Core.Air
             AirportPartKind.HydrantLine => Pack + "hydrant-pit",
             AirportPartKind.BowserBay => Pack + "bowser-bay",
             AirportPartKind.Hangar => Pack + "hangar",
-            AirportPartKind.Windsock => Pack + "windsock",
-            _ => string.Empty,
+            AirportPartKind.Windsock => part != null && part.Value > 0 ? AtcParts.LitWindsockAsset : Pack + "windsock",
+            _ => part != null ? AtcParts.DefaultAsset(part) : string.Empty,   // issue #1418
         };
 
         /// <summary>A tower up to this tall, metres, is drawn as the small tower (27 m), a fire station up to this category as the two-bay one (#1425's models).</summary>
@@ -58,11 +58,11 @@ namespace OpenSquare.Core.Air
             AirportPartKind.Tower => p.Value > 0 && p.Value <= SmallTowerM ? (15.16f, 10.08f) : (21.91f, 14.08f),
             AirportPartKind.FireStation => p.Value > 0 && p.Value <= SmallFireCategory ? (26f, 28f) : (48f, 34f),
             AirportPartKind.Hangar => (153f, 61.6f),
-            AirportPartKind.Windsock => (1.2f, 4.56f),
+            AirportPartKind.Windsock => p.Value > 0 ? (4.8f, 6.07f) : (1.2f, 4.56f),
             AirportPartKind.DeIcingPad => (AerodromeCode.StandWidth(p.Letter) + 20f, AerodromeCode.StandDepth(p.Letter) + 20f),
             AirportPartKind.FuelFarm => FuelFarmSize(p.Value),
             AirportPartKind.BowserBay => (26f, 12f),
-            _ => (0f, 0f),
+            _ => AtcParts.Size(p),   // issue #1418
         };
 
         /// <summary>
@@ -79,6 +79,7 @@ namespace OpenSquare.Core.Air
                 case AirportPieceKind.Apron: return (50f * piece.ScaleX, 50f * piece.ScaleZ, 0.08f);
                 case AirportPieceKind.HoldingPosition: return (1.2f, 23f, 0.03f);
                 case AirportPieceKind.HydrantPit: return (1.5f, 1.5f, 0.1f);
+                case AirportPieceKind.Navaid: return part != null && part.Kind == AirportPartKind.Gbas ? (6f, 6f, 3f) : (0f, 0f, 0f);   // a GBAS station's cabinets (#1418)
                 case AirportPieceKind.DeIcingPad:
                 case AirportPieceKind.BowserBay:
                 case AirportPieceKind.FuelFarm:
@@ -193,9 +194,9 @@ namespace OpenSquare.Core.Air
                     return (long)Math.Round(x * z * 1_500.0) * euro;
                 }
                 case AirportPartKind.Windsock:
-                    return 20_000 * euro;
+                    return (p.Value > 0 ? 40_000 : 20_000) * euro;
                 default:
-                    return 0;
+                    return AtcParts.PriceCents(p);   // issue #1418
             }
         }
 
@@ -230,14 +231,15 @@ namespace OpenSquare.Core.Air
                 case AirportPartKind.BowserBay: return 30;
                 case AirportPartKind.Hangar: return 300;
                 case AirportPartKind.Windsock: return 3;
-                default: return 30;
+                default: return AtcParts.BuildDays(p);   // issue #1418 (30 for any other)
             }
         }
 
         /// <summary>Whether a part's upkeep is a mechanical system's (bridges, hydrants, fuel plant) rather than a building's or pavement's.</summary>
         public static bool Mechanical(AirportPart p) =>
             p.Kind == AirportPartKind.FuelFarm || p.Kind == AirportPartKind.HydrantLine || p.Kind == AirportPartKind.BowserBay ||
-            (p.Kind == AirportPartKind.Stand && (p.Stand == StandKind.Contact || p.Stand == StandKind.Mars || p.Has(AirportPart.Hydrant)));
+            (p.Kind == AirportPartKind.Stand && (p.Stand == StandKind.Contact || p.Stand == StandKind.Mars || p.Has(AirportPart.Hydrant))) ||
+            AtcParts.Mechanical(p);
 
         /// <summary>A part's yearly upkeep, cents: its price (or what it would cost, for a converted one) by the rules' rate.</summary>
         public static long UpkeepCentsPerYear(AirportPart p, AerodromeRules rules = null)
@@ -280,10 +282,11 @@ namespace OpenSquare.Core.Air
                 case AirportPartKind.HydrantLine: Add(AirportEmployer.Fuel, 2); break;
                 case AirportPartKind.BowserBay: Add(AirportEmployer.Fuel, 3 * Math.Max(1, p.Count)); break;
                 case AirportPartKind.Hangar: Add(AirportEmployer.Operator, 80); break;
+                default: AtcParts.AddPosts(p, into); break;   // issue #1418
             }
         }
 
-        /// <summary>Whether the city pays an employer's wages (decision AC4): the operator, the handler and the fuel supplier when the city runs the airport; ATC only with a contract tower (#1418); never the shops or cargo firms.</summary>
+        /// <summary>Whether the city pays an employer's wages (decision AC4): the operator, the handler and the fuel supplier when the city runs the airport; ATC only with a contract tower (decision AC6, #1418: the state's service is paid by the landing instead); never the shops or cargo firms.</summary>
         public static bool CityPays(AirportEmployer e, AirportPlan plan)
         {
             bool city = plan == null || plan.Ownership == AirportOwnership.City;

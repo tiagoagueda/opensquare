@@ -27,6 +27,9 @@ namespace OpenSquare.Core.Air
         FuelFarm,
         HydrantPit,
         BowserBay,
+
+        /// <summary>Air traffic control and navigation kit (issue #1418): an AFIS unit, a remote tower mast, an ILS, lights, sensors, radars.</summary>
+        Navaid,
     }
 
     /// <summary>
