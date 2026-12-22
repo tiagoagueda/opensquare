@@ -64,8 +64,10 @@ MATERIALS.update({
 # =============================================================================
 
 ASSETS = []
-# Models that grow in the high-rise zones (#1348 decisions, item 5): the default zones' height limits
-# stop them until the gating lane's residential_tower and business_district zones exist.
+# Models for the high-rise zones (#1348 decisions, item 5): the default ruleset's residential_tower (200 m, plots 40-80 m,
+# coverage 0.5) and business_district (350 m, plots 40-90 m, coverage 0.7). europe_city's table stops at the old zones,
+# so towers are checked against these limits here.
+HIGH_RISE = {"residential": (200.0, 80.0, 0.5), "commercial": (350.0, 90.0, 0.7)}
 TOWERS = set()
 
 
@@ -735,7 +737,7 @@ def science_park(m):
 
 @asset("sea-office-tower", "Office tower",
        "A forty-five-storey glass office tower with a setback crown and a mast, in the manner of the business districts of Jakarta, Bangkok and Singapore.",
-       "office", storeys=45, jobs=3000, zones=["commercial", "mixed"], available="1990", icon="building-2", tower=True)
+       "office", storeys=45, jobs=3000, zones=["commercial"], available="1990", icon="building-2", tower=True)
 def office_tower(m):
     w, d, st, n = 40.0, 40.0, 4.0, 45
     m.cbox("concrete_light", 0, 0, w + 12.0, d + 12.0, 0.0, 10.0)  # podium
@@ -750,7 +752,7 @@ def office_tower(m):
 
 @asset("sea-crown-tower", "Crown tower",
        "A fifty-five-storey tower whose upper floors step in tier after tier to a crown with a golden lantern, a skyline landmark of the region's capitals.",
-       "office", storeys=55, jobs=4200, zones=["commercial", "mixed"], available="1998", icon="building-2", tower=True)
+       "office", storeys=55, jobs=4200, zones=["commercial"], available="1998", icon="building-2", tower=True)
 def crown_tower(m):
     w, d, st = 38.0, 38.0, 3.9
     m.cbox("concrete_light", 0, 0, w + 10.0, d + 10.0, 0.0, 12.0)
@@ -1917,11 +1919,16 @@ def check_growth():
     import europe_city
     refused = []
     for a in ASSETS:
-        if a["type"] not in ("residential", "commercial", "office", "industrial", "agricultural") or a["id"] in TOWERS:
+        if a["type"] not in ("residential", "commercial", "office", "industrial", "agricultural"):
             continue
         m = build_asset(a)
         lo, hi = m.bounds()
         w, d, h = hi[0] - lo[0], hi[2] - lo[2], hi[1] - max(0.0, lo[1])
+        if a["id"] in TOWERS:
+            cap, plot, cover = HIGH_RISE[a["zones"][0]]
+            if h > cap or max(w, d) > plot or w * d > cover * plot * plot or h < 95.0:
+                refused.append(f"{a['id']}: {w:.1f} x {d:.1f} x {h:.1f} m does not fit the high-rise zone (cap {cap} m, plots to {plot} m)")
+            continue
         share = europe_city.growth(a, w, d, h)
         for group in a["zones"]:
             from europe_workplaces import ZONES

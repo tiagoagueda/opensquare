@@ -1725,9 +1725,8 @@ songthaew, the jeepney, the Vietnamese tube house, the Filipino bahay na bato, t
   cyclo, motorbike, scooter, vans, lorries, container lorry, tanker, refuse lorry, tow truck, fire engine,
   police car, ambulance and hand tractor.
 
-The towers are exempt from the zone-fit check of the generator, because the default zones stop at 60 m
-(residential) and 25 m (commercial); they list the zone groups `residential` and `commercial`/`mixed` until
-the high-rise zones (`residential_tower`, `business_district`) are in the default ruleset.
+The towers grow in the default ruleset's high-rise zones: the residential ones in `residential_tower` (200 m) and the
+office ones in `business_district` (350 m), which the generator checks against those zones' limits.
 
 `core.kit-south-east-asia` holds one region kit for each of the eleven countries
 (`regions/th.toml`, `my`, `sg`, `id`, `vn`, `ph`, `kh`, `la`, `mm`, `bn`, `tl`): metric units, round
