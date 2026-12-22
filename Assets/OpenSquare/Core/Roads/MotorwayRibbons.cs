@@ -408,6 +408,7 @@ namespace OpenSquare.Core.Roads
             var state = new byte[nodes];
             for (int n = 0; n < nodes; n++) Part(n, state);
             KeepClear();
+            CutTouching();
             for (int i = 0; i < pieces; i++) Finish(i);
             for (int n = 0; n < nodes; n++) Measure(n);
             Gather();
@@ -424,7 +425,16 @@ namespace OpenSquare.Core.Roads
         /// <summary>The layout it belongs to (<see cref="MotorwayRibbonLayout.Version"/>), 0 for one of its own.</summary>
         public int Generation;
 
-        static bool Links(Piece p) => p.Length <= CrossroadsPiece && p.Start != p.End && !p.OffGround;
+        /// <summary>
+        /// Whether a piece joins the plates at its two ends into one crossroads: one of <see cref="CrossroadsPiece"/> or less, or one the
+        /// plates leave no more than <see cref="CrossroadsGap"/> of between them (#1238, Ashford: a 20.1 m stub of the bridge road between
+        /// two junctions at the lights, 9 m of it left between their plates as a loose slab).
+        /// </summary>
+        static bool Links(Piece p) =>
+            (p.Length <= CrossroadsPiece || p.Length - p.StartTrim - p.EndTrim <= CrossroadsGap) && p.Start != p.End && !p.OffGround;
+
+        /// <summary>A piece the plates at its ends leave no more of than this between them, metres, joins them into one crossroads.</summary>
+        public const float CrossroadsGap = 10f;
 
         /// <summary>
         /// Finds the crossroads: where roads cross on the level the map has a node for each pair of carriageways, metres apart.
@@ -459,6 +469,18 @@ namespace OpenSquare.Core.Roads
                 if (group.Count < 2 && !Touching(n) || group.Count > CrossroadsNodes || most < 3) continue;
                 foreach (int g in group) Crossroads[g] = n;
             }
+
+            // Two short pieces in line between two nodes of one crossroads lie within it too (#1238, Ashford: where the A28 opens
+            // into two carriageways just before the lights, one of them runs 16 m and 11 m through a node to the bridge road).
+            for (int m = 0; m < nodes; m++)
+            {
+                if (!Open[m] || Forks[m] != null || Crossroads[m] >= 0 || m_Arms[m].Count != 2) continue;
+                (int piece, bool atStart) a = m_Arms[m][0], b = m_Arms[m][1];
+                Piece pa = Pieces[a.piece], pb = Pieces[b.piece];
+                if (a.piece == b.piece || pa.OffGround || pb.OffGround || pa.Length > CrossroadsPiece || pb.Length > CrossroadsPiece) continue;
+                int c = Crossroads[a.atStart ? pa.End : pa.Start];
+                if (c >= 0 && c == Crossroads[b.atStart ? pb.End : pb.Start]) Crossroads[m] = c;
+            }
         }
 
         /// <summary>Two arms of one node closer than this, degrees, overlap a long way: the plate's fan between them is no shape for it.</summary>
@@ -473,6 +495,7 @@ namespace OpenSquare.Core.Roads
         {
             List<(int piece, bool atStart)> arms = m_Arms[n];
             if (arms.Count < 4) return false;
+            if (IsKnot(n)) return true;
             float close = Cos(TouchDegrees);
             for (int a = 0; a < arms.Count; a++)
             {
@@ -483,6 +506,112 @@ namespace OpenSquare.Core.Roads
             }
 
             return false;
+        }
+
+        /// <summary>How far apart, at most, the two roads into a knot are, and the two out of it (<see cref="IsKnot"/>), degrees.</summary>
+        public const float KnotDegrees = 60f;
+
+        /// <summary>
+        /// Whether a node is a knot: two one-way carriageways come into it and two leave it, the two in close together and the two
+        /// out too, so it merges and parts again at one point (#1238, Ashford: a loop of the M20's junction 9 where the map joins two
+        /// trunk carriageways over a 2 m piece, three and two lanes in, four and two out, about 50 degrees apart). It is a crossroads.
+        /// </summary>
+        bool IsKnot(int n)
+        {
+            List<(int piece, bool atStart)> arms = m_Arms[n];
+            if (arms.Count != 4) return false;
+            var ins = new List<float2>(2);
+            var outs = new List<float2>(2);
+            foreach ((int piece, bool atStart) in arms)
+            {
+                if (!OneWay(Seen(piece, atStart), out bool leaving)) return false;
+                (leaving ? outs : ins).Add(Away(piece, atStart));
+            }
+
+            float close = Cos(KnotDegrees);
+            return ins.Count == 2 && outs.Count == 2 && math.dot(ins[0], ins[1]) > close && math.dot(outs[0], outs[1]) > close;
+        }
+
+        /// <summary>How far along two touching carriageways the lesser is looked at for where it lies over the greater, metres.</summary>
+        const float TouchReach = 80f;
+
+        /// <summary>
+        /// Where carriageways touch and part again at one node (<see cref="Touching"/>), two that leave it, or come into it, side by side
+        /// lie over each other well past the junction's surface: the map has them cross at a point (#1238, Ashford: the M20's slip road
+        /// and the A20 at the lights, 15 to 32 degrees apart, overlapping 18 to 30 m along). Their lane lines crossed over the asphalt
+        /// beside the surface. The one with fewer lanes is cut at the other's edge, as a slip road is at its carriageway's, over as far as
+        /// it lies over it, so it grows out of that edge.
+        /// </summary>
+        void CutTouching()
+        {
+            float close = Cos(TouchDegrees);
+            for (int n = 0; n < Nodes.Count; n++)
+            {
+                if (!Plated(n) || !Touching(n)) continue;
+                float near = IsKnot(n) ? Cos(KnotDegrees) : close;
+                List<(int piece, bool atStart)> arms = m_Arms[n];
+                for (int a = 0; a < arms.Count; a++)
+                {
+                    for (int b = a + 1; b < arms.Count; b++)
+                    {
+                        (int piece, bool atStart) x = arms[a], y = arms[b];
+                        if (math.dot(Away(x.piece, x.atStart), Away(y.piece, y.atStart)) <= near) continue;
+                        int lx = MovingLanes(Pieces[x.piece].Section).Count, ly = MovingLanes(Pieces[y.piece].Section).Count;
+                        bool xGreater = lx != ly ? lx > ly : Pieces[x.piece].Section.HalfWidth != Pieces[y.piece].Section.HalfWidth
+                            ? Pieces[x.piece].Section.HalfWidth > Pieces[y.piece].Section.HalfWidth : x.piece < y.piece;
+                        if (xGreater) CutAt(x, y);
+                        else CutAt(y, x);
+                    }
+                }
+            }
+        }
+
+        /// <summary>Cuts <paramref name="lesser"/> at the edge of <paramref name="greater"/> facing it, both arms of one node, as far as it lies over it.</summary>
+        void CutAt((int piece, bool atStart) greater, (int piece, bool atStart) lesser)
+        {
+            List<Point> main = Walk(new Way(greater.piece, greater.atStart), TouchReach, false, out _);
+            List<Point> points = Walk(new Way(lesser.piece, lesser.atStart), TouchReach, false, out _);
+            if (main.Count < 2 || points.Count < 2) return;
+            int side = math.dot(main[0].Right, Away(lesser.piece, lesser.atStart)) > 0f ? 1 : -1;
+            var edge = new List<float2>();
+            var outer = new List<float2>();
+            float top = 0f;
+            foreach (Point m in main)
+            {
+                edge.Add(m.At + m.Right * (side > 0 ? m.DrivingRight : m.DrivingLeft));
+                outer.Add(m.At + m.Right * (side > 0 ? m.OuterRight : m.OuterLeft));
+                top = math.max(top, m_Lift[m.Piece]);
+            }
+
+            // From a little before the node: the lesser road's end there is square to its own line, and a corner of it would be left on the lanes.
+            edge.Insert(0, edge[0] - math.normalizesafe(edge[1] - edge[0]) * 3f);
+            outer.Insert(0, outer[0] - math.normalizesafe(outer[1] - outer[0]) * 3f);
+            var cut = new Cut { Points = edge.ToArray(), Sign = side, Before = true };
+
+            // As far as the lesser road's edge facing the greater lies over it, and a little more; nothing where it does not.
+            int over = -1;
+            for (int j = 0; j < points.Count; j++)
+            {
+                Point p = points[j];
+                if (cut.Beyond(p.At + p.Right * (side > 0 ? p.DrivingLeft : p.DrivingRight)) < 0f) over = j;
+            }
+
+            if (over < 0) return;
+            float until = points[over].S + 10f;
+            int keep = 1;
+            while (keep < edge.Count - 1 && math.distance(edge[keep], points[0].At) < until + 10f) keep++;
+            cut.Points = edge.GetRange(0, keep + 1).ToArray();
+            var raised = new Cut { Points = outer.GetRange(0, math.min(outer.Count, keep + 1)).ToArray(), Sign = side, Before = true };
+            int last = -1;
+            for (int j = 0; j < points.Count && points[j].S <= until; j++)
+            {
+                if (points[j].Piece == last) continue;
+                last = points[j].Piece;
+                m_Work[last].Cuts.Add(cut);
+                m_Work[last].RaisedCuts.Add(raised);
+                m_Lift[last] = math.max(m_Lift[last], top + RoadSurfaceOrder.Step * 2f);
+                m_Work[last].Lift = m_Lift[last];
+            }
         }
 
         /// <summary>One line of a carriageway's paint across a crossroads' surface, from the road's end to where it goes on.</summary>
@@ -886,7 +1015,9 @@ namespace OpenSquare.Core.Roads
         /// <summary>Whether a node keeps a plate of its own where only these roads meet, all on the ground.</summary>
         bool Plated(int n)
         {
-            if (Open[n] || Nodes[n].Others > 0 || m_Arms[n].Count < 2 || AnyTwoWay(n)) return false;
+            // A two-way road may be among them (#1238, Ashford: the bridge road where the A28's dual carriageway ends on it at the
+            // lights): its plate is then part of a crossroads, not two slabs.
+            if (Open[n] || Nodes[n].Others > 0 || m_Arms[n].Count < 2) return false;
             foreach ((int piece, bool _) in m_Arms[n])
             {
                 if (Pieces[piece].OffGround) return false;
@@ -982,6 +1113,7 @@ namespace OpenSquare.Core.Roads
             (int mp, bool ms) = arms[fork.Main];
             (int sp, bool ss) = arms[fork.Stem];
             (int lp, bool ls) = arms[fork.Link];
+            if (OpensIntoJunction(lp, ls)) return;
             var plan = new ForkPlan
             {
                 Node = n, Stem = fork.Stem, Main = fork.Main, Link = fork.Link, StemPiece = sp, MainPiece = mp, LinkPiece = lp, Diverge = diverge,
@@ -999,6 +1131,21 @@ namespace OpenSquare.Core.Roads
             OpenEnd(mp, ms);
             OpenEnd(sp, ss);
             OpenEnd(lp, ls);
+        }
+
+        /// <summary>
+        /// Whether a fork's other carriageway is no slip road but a carriageway of its own that runs a few metres into a junction
+        /// of a two-way road, or of four roads or more: the carriageway opens into two just before that junction, and the fork is
+        /// part of its surface (<see cref="Crossroads"/>). Laid as a slip road, it was pushed out beside the other and back in
+        /// over 20 m, and its lanes came out of the cut as a square block (#1238, Ashford: the A28's two lanes open into two and
+        /// two 21 m before the lights where it ends on the bridge road).
+        /// </summary>
+        bool OpensIntoJunction(int piece, bool atStart)
+        {
+            Piece p = Pieces[piece];
+            if (p.Section.Link || p.OffGround || p.Length > CrossroadsPiece + CrossroadsGap) return false;
+            int far = atStart ? p.End : p.Start;
+            return far != (atStart ? p.Start : p.End) && Nodes[far].Others == 0 && (AnyTwoWay(far) || m_Arms[far].Count >= 4);
         }
 
         void JoinInLine(int n, (int piece, bool atStart) a, (int piece, bool atStart) b)
@@ -1672,6 +1819,9 @@ namespace OpenSquare.Core.Roads
             }
 
             StretchShoulder(fork, link, points[0], stem);
+            // The carriageway's own on that side likewise: a single carriageway with none had its square end standing out
+            // beside it (#1238, Chevening: the M25's two lanes with no hard shoulder where the slip road to the M26 leaves).
+            StretchShoulder(fork, mainWay, main[0], stem);
             state[n] = 2;
         }
 
@@ -1866,13 +2016,16 @@ namespace OpenSquare.Core.Roads
             return math.max(left, right);
         }
 
-        /// <summary>The slip road's hard shoulder starts as wide as the single carriageway's and narrows (or widens) to its own.</summary>
+        /// <summary>
+        /// The hard shoulder at the slip road's side of a piece out of the fork (the slip road, or the carriageway that goes on)
+        /// starts as wide as the single carriageway's, none at all where it has none, and narrows (or widens) to its own.
+        /// </summary>
         void StretchShoulder(ForkPlan fork, Way link, in Point first, in Point stem)
         {
             float own = fork.Side > 0 ? first.OuterRight - first.DrivingRight : first.DrivingLeft - first.OuterLeft;
-            float theirs = fork.Side > 0 ? stem.DrivingLeft - stem.OuterLeft : stem.OuterRight - stem.DrivingRight;
+            float theirs = math.max(0f, fork.Side > 0 ? stem.DrivingLeft - stem.OuterLeft : stem.OuterRight - stem.DrivingRight);
             Ribbon r = m_Work[link.Piece];
-            if (own < 0.2f || theirs < 0.2f || math.abs(own - theirs) < 0.05f || r.Band != null || HasRaised(Pieces[link.Piece].Section)) return;
+            if (own < 0.2f || math.abs(own - theirs) < 0.05f || r.Band != null || HasRaised(Pieces[link.Piece].Section)) return;
             int count = m_From[link.Piece].Length;
             float length = Pieces[link.Piece].Length, over = math.min(length, math.max(FadeLeast, math.abs(theirs - own) * FadeRatio));
             r.Band = new float[count];

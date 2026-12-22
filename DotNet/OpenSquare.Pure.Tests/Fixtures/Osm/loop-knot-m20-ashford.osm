@@ -1,0 +1,168 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Map data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). -->
+<!-- loop-knot-m20-ashford: a loop, a link road and an exit at M20 junction 9, Ashford, Kent, left-hand traffic (#1238 round 13: they overlapped in a grey unmarked triangle). Cut by Tools/osm/cut_clips.py from kent-2026-12-17.osm.pbf: motorway, trunk and link ways with a node within 25 m of 51.15727, 0.86128 (issue #1242). -->
+<osm version="0.6" generator="OpenSquare cut_clips.py">
+  <bounds minlat="51.1570414" minlon="0.8609219" maxlat="51.1574906" maxlon="0.8616381"/>
+  <node id="26726793" lat="51.1571849" lon="0.8636983"/>
+  <node id="26726795" lat="51.1574087" lon="0.8670098"/>
+  <node id="26761083" lat="51.1574727" lon="0.8606609"/>
+  <node id="26761086" lat="51.1571069" lon="0.8613025"/>
+  <node id="26761087" lat="51.1572660" lon="0.8612800"/>
+  <node id="26761088" lat="51.1567922" lon="0.8610069"/>
+  <node id="31014886" lat="51.1573688" lon="0.8613054"/>
+  <node id="31014887" lat="51.1571382" lon="0.8619193">
+    <tag k="button_operated" v="yes"/>
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="crossing_ref" v="toucan"/>
+    <tag k="highway" v="crossing"/>
+  </node>
+  <node id="361125336" lat="51.1575785" lon="0.8698308">
+    <tag k="crossing" v="marked"/>
+    <tag k="crossing_ref" v="toucan"/>
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="traffic_signals" v="signal"/>
+  </node>
+  <node id="1488479801" lat="51.1575224" lon="0.8689296"/>
+  <node id="1570003147" lat="51.1573797" lon="0.8611313">
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="traffic_signals" v="junction"/>
+    <tag k="traffic_signals:direction" v="forward"/>
+  </node>
+  <node id="1618420402" lat="51.1569830" lon="0.8612321">
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="traffic_signals" v="junction"/>
+    <tag k="traffic_signals:direction" v="forward"/>
+  </node>
+  <node id="1954633394" lat="51.1574420" lon="0.8609657"/>
+  <node id="1954633397" lat="51.1574690" lon="0.8608471"/>
+  <node id="1954633418" lat="51.1575848" lon="0.8614669"/>
+  <node id="1964946965" lat="51.1571811" lon="0.8616085"/>
+  <node id="3187657968" lat="51.1571194" lon="0.8623988"/>
+  <node id="3810873747" lat="51.1572824" lon="0.8651208"/>
+  <node id="4454751300" lat="51.1568373" lon="0.8610676"/>
+  <node id="6489809913" lat="51.1571205" lon="0.8626402"/>
+  <node id="7751921400" lat="51.1574406" lon="0.8613293">
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="traffic_signals" v="junction"/>
+    <tag k="traffic_signals:direction" v="forward"/>
+  </node>
+  <node id="7917357820" lat="51.1575123" lon="0.8613760"/>
+  <node id="8662468116" lat="51.1575958" lon="0.8700947"/>
+  <node id="9975898981" lat="51.1571952" lon="0.8613082"/>
+  <node id="9975898982" lat="51.1570308" lon="0.8612692"/>
+  <node id="9975898983" lat="51.1570528" lon="0.8612828"/>
+  <node id="9975898984" lat="51.1570733" lon="0.8612927"/>
+  <node id="9977149533" lat="51.1573287" lon="0.8612175"/>
+  <node id="9977149534" lat="51.1571498" lon="0.8618098">
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="traffic_signals" v="pedestrian_crossing"/>
+    <tag k="traffic_signals:direction" v="forward"/>
+  </node>
+  <node id="9977149535" lat="51.1571275" lon="0.8621509"/>
+  <node id="9977149536" lat="51.1575467" lon="0.8614130"/>
+  <node id="9977149537" lat="51.1574712" lon="0.8613447"/>
+  <node id="9977149539" lat="51.1572310" lon="0.8612998"/>
+  <node id="10222325221" lat="51.1571470" lon="0.8613106"/>
+  <node id="10303405999" lat="51.1572833" lon="0.8612674"/>
+  <node id="10303406000" lat="51.1574771" lon="0.8607009"/>
+  <way id="4384973">
+    <nd ref="26761087"/>
+    <nd ref="1964946965"/>
+    <nd ref="9977149534"/>
+    <nd ref="31014887"/>
+    <nd ref="9977149535"/>
+    <nd ref="3187657968"/>
+    <nd ref="6489809913"/>
+    <nd ref="26726793"/>
+    <nd ref="3810873747"/>
+    <nd ref="26726795"/>
+    <nd ref="1488479801"/>
+    <nd ref="361125336"/>
+    <nd ref="8662468116"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="name" v="Simone Weil Avenue"/>
+    <tag k="old_name" v="Ashford Bypass"/>
+    <tag k="old_ref" v="A20"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A28"/>
+    <tag k="source:maxspeed" v="survey"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="184885283">
+    <nd ref="1954633418"/>
+    <nd ref="9977149536"/>
+    <nd ref="7917357820"/>
+    <nd ref="9977149537"/>
+    <nd ref="7751921400"/>
+    <nd ref="31014886"/>
+    <nd ref="10303405999"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="maxspeed:type" v="sign"/>
+    <tag k="name" v="Fougeres Way"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A20"/>
+    <tag k="source:name" v="OS_OpenData_Locator"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="351136242">
+    <nd ref="26761087"/>
+    <nd ref="9977149539"/>
+    <nd ref="9975898981"/>
+    <nd ref="10222325221"/>
+    <nd ref="26761086"/>
+    <nd ref="9975898984"/>
+    <nd ref="9975898983"/>
+    <nd ref="9975898982"/>
+    <nd ref="1618420402"/>
+    <nd ref="4454751300"/>
+    <nd ref="26761088"/>
+    <tag k="access" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="junction" v="circular"/>
+    <tag k="lanes" v="4"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="name" v="Drovers Roundabout"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:maxspeed" v="survey"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="448816972">
+    <nd ref="26761083"/>
+    <nd ref="10303406000"/>
+    <nd ref="1954633397"/>
+    <nd ref="1954633394"/>
+    <nd ref="1570003147"/>
+    <nd ref="9977149533"/>
+    <nd ref="10303405999"/>
+    <tag k="access" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="junction" v="circular"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="name" v="Drovers Roundabout"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:maxspeed" v="survey"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="1561411061">
+    <nd ref="10303405999"/>
+    <nd ref="26761087"/>
+    <tag k="access" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="junction" v="circular"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="name" v="Drovers Roundabout"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:maxspeed" v="survey"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+</osm>

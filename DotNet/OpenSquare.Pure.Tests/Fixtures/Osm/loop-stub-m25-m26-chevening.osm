@@ -1,0 +1,661 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Map data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). -->
+<!-- loop-stub-m25-m26-chevening: the M25/M26 at Chevening, Kent: a one-lane trunk loop and a two-lane trunk road join a two-lane motorway 65 m inside the south edge of the 3 km acceptance box, left-hand traffic (#1238 round 14: the loop ended in a square stub past the carriageway's left edge). Cut by Tools/osm/cut_clips.py from kent-2026-12-17.osm.pbf: motorway, trunk and link ways with a node within 200 m of 51.28332, 0.14786 (issue #1242). -->
+<osm version="0.6" generator="OpenSquare cut_clips.py">
+  <bounds minlat="51.2815254" minlon="0.1449856" maxlat="51.2851186" maxlon="0.1507304"/>
+  <node id="273688" lat="51.2796705" lon="0.1507248">
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="name" v="Chipstead"/>
+    <tag k="noref" v="yes"/>
+  </node>
+  <node id="273690" lat="51.2821095" lon="0.1478500">
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="name" v="Chipstead"/>
+    <tag k="noref" v="yes"/>
+  </node>
+  <node id="273692" lat="51.2823782" lon="0.1475745"/>
+  <node id="273699" lat="51.2831832" lon="0.1467904"/>
+  <node id="273700" lat="51.2837506" lon="0.1462696"/>
+  <node id="306502" lat="51.2862891" lon="0.1444760"/>
+  <node id="542261" lat="51.2843964" lon="0.1459047"/>
+  <node id="542262" lat="51.2831800" lon="0.1469880">
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="name" v="Chipstead"/>
+    <tag k="noref" v="yes"/>
+  </node>
+  <node id="542263" lat="51.2823554" lon="0.1477987"/>
+  <node id="542264" lat="51.2816854" lon="0.1485094"/>
+  <node id="975126" lat="51.2819772" lon="0.1458860"/>
+  <node id="975128" lat="51.2822491" lon="0.1459718"/>
+  <node id="24493680" lat="51.2815752" lon="0.1494359"/>
+  <node id="24493793" lat="51.2816014" lon="0.1482504"/>
+  <node id="24495254" lat="51.2805023" lon="0.1494161"/>
+  <node id="24495339" lat="51.2816037" lon="0.1453899"/>
+  <node id="24495436" lat="51.2815024" lon="0.1481177"/>
+  <node id="206148998" lat="51.2820445" lon="0.1485676"/>
+  <node id="206149064" lat="51.2827482" lon="0.1465603"/>
+  <node id="206149065" lat="51.2829718" lon="0.1466662"/>
+  <node id="206149066" lat="51.2831271" lon="0.1466451"/>
+  <node id="206149067" lat="51.2834973" lon="0.1463990"/>
+  <node id="206149100" lat="51.2821925" lon="0.1459456"/>
+  <node id="206149101" lat="51.2826160" lon="0.1464167"/>
+  <node id="383534846" lat="51.2817678" lon="0.1468283"/>
+  <node id="383544205" lat="51.2815843" lon="0.1476354"/>
+  <node id="383545737" lat="51.2807794" lon="0.1489361"/>
+  <node id="383545738" lat="51.2809942" lon="0.1484812"/>
+  <node id="383545739" lat="51.2811673" lon="0.1480555"/>
+  <node id="383545740" lat="51.2813248" lon="0.1475293"/>
+  <node id="383545741" lat="51.2814292" lon="0.1470926"/>
+  <node id="383545742" lat="51.2815161" lon="0.1465323"/>
+  <node id="383545743" lat="51.2815717" lon="0.1459340">
+    <tag k="direction" v="forward"/>
+    <tag k="highway" v="give_way"/>
+  </node>
+  <node id="383547292" lat="51.2807943" lon="0.1511290"/>
+  <node id="383547656" lat="51.2809716" lon="0.1508037"/>
+  <node id="383816931" lat="51.2817029" lon="0.1461661">
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="traffic_signals" v="junction"/>
+    <tag k="traffic_signals:direction" v="forward"/>
+  </node>
+  <node id="1458405186" lat="51.2814271" lon="0.1490908"/>
+  <node id="1501172596" lat="51.2819712" lon="0.1460619"/>
+  <node id="1501172597" lat="51.2819012" lon="0.1461141"/>
+  <node id="1501172598" lat="51.2824912" lon="0.1471118"/>
+  <node id="1501172599" lat="51.2821919" lon="0.1461122"/>
+  <node id="1501172600" lat="51.2823884" lon="0.1474123"/>
+  <node id="1501172602" lat="51.2822559" lon="0.1461621"/>
+  <node id="1501172611" lat="51.2825054" lon="0.1467016"/>
+  <node id="1501172612" lat="51.2835350" lon="0.1466631"/>
+  <node id="1501172613" lat="51.2825062" lon="0.1470119"/>
+  <node id="1501172617" lat="51.2832650" lon="0.1465718"/>
+  <node id="1501172619" lat="51.2820578" lon="0.1460560"/>
+  <node id="1501172622" lat="51.2823570" lon="0.1460643"/>
+  <node id="1501172627" lat="51.2823259" lon="0.1462376"/>
+  <node id="1501172629" lat="51.2824291" lon="0.1473250"/>
+  <node id="1501172633" lat="51.2823778" lon="0.1463163"/>
+  <node id="1501172635" lat="51.2824892" lon="0.1466082"/>
+  <node id="1501172636" lat="51.2828901" lon="0.1466462"/>
+  <node id="1501172643" lat="51.2825168" lon="0.1468068"/>
+  <node id="1501172644" lat="51.2825164" lon="0.1469075"/>
+  <node id="1501172646" lat="51.2823281" lon="0.1475100"/>
+  <node id="1501172650" lat="51.2821177" lon="0.1460738"/>
+  <node id="1501172651" lat="51.2831953" lon="0.1466151"/>
+  <node id="1501172653" lat="51.2824670" lon="0.1472155"/>
+  <node id="1501172660" lat="51.2819309" lon="0.1460831"/>
+  <node id="1501172661" lat="51.2824640" lon="0.1465118"/>
+  <node id="1501172665" lat="51.2826801" lon="0.1464951"/>
+  <node id="1501173796" lat="51.2817330" lon="0.1459747"/>
+  <node id="1501173797" lat="51.2817860" lon="0.1459324"/>
+  <node id="1501173801" lat="51.2815753" lon="0.1476909"/>
+  <node id="1501173802" lat="51.2819003" lon="0.1458187"/>
+  <node id="1501173804" lat="51.2817047" lon="0.1460613"/>
+  <node id="1501173808" lat="51.2817199" lon="0.1447447"/>
+  <node id="1501173811" lat="51.2818564" lon="0.1457423"/>
+  <node id="1501173814" lat="51.2815510" lon="0.1462372"/>
+  <node id="1501174827" lat="51.2814809" lon="0.1468187"/>
+  <node id="1501174831" lat="51.2815365" lon="0.1486011"/>
+  <node id="1501174833" lat="51.2816489" lon="0.1479739"/>
+  <node id="1501761168" lat="51.2830486" lon="0.1466643"/>
+  <node id="1501761169" lat="51.2818279" lon="0.1456190">
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="traffic_signals" v="junction"/>
+    <tag k="traffic_signals:direction" v="forward"/>
+  </node>
+  <node id="1501761170" lat="51.2821314" lon="0.1459264"/>
+  <node id="1501761172" lat="51.2820593" lon="0.1459072"/>
+  <node id="1926825569" lat="51.2864855" lon="0.1443370"/>
+  <node id="3338463518" lat="51.2853927" lon="0.1451154"/>
+  <node id="3663766537" lat="51.2814461" lon="0.1470148"/>
+  <node id="6395817339" lat="51.2851632" lon="0.1452900"/>
+  <node id="6395817340" lat="51.2851303" lon="0.1451222"/>
+  <node id="6516579245" lat="51.2817464" lon="0.1471081"/>
+  <node id="6516579249" lat="51.2823052" lon="0.1460127"/>
+  <node id="9621617405" lat="51.2816488" lon="0.1492885"/>
+  <node id="9890766764" lat="51.2826458" lon="0.1473092"/>
+  <node id="10177252167" lat="51.2817055" lon="0.1475248"/>
+  <node id="10177252168" lat="51.2817856" lon="0.1450378"/>
+  <node id="10177252169" lat="51.2818066" lon="0.1452383"/>
+  <node id="10177252170" lat="51.2816933" lon="0.1465593"/>
+  <node id="10177252171" lat="51.2816812" lon="0.1468577"/>
+  <node id="10300797629" lat="51.2811714" lon="0.1488778"/>
+  <node id="10300797630" lat="51.2812201" lon="0.1490306"/>
+  <node id="10301094479" lat="51.2818460" lon="0.1462313"/>
+  <node id="11499955901" lat="51.2860658" lon="0.1446232"/>
+  <node id="11499955902" lat="51.2858413" lon="0.1447854"/>
+  <node id="11499955903" lat="51.2856132" lon="0.1449528"/>
+  <node id="11500122191" lat="51.2846924" lon="0.1456616"/>
+  <node id="11500122192" lat="51.2841074" lon="0.1461527"/>
+  <node id="11500122193" lat="51.2838156" lon="0.1464096"/>
+  <node id="11500122194" lat="51.2827683" lon="0.1473843"/>
+  <node id="11500122195" lat="51.2829420" lon="0.1473237"/>
+  <node id="11500122196" lat="51.2827012" lon="0.1476118"/>
+  <node id="11500122197" lat="51.2830386" lon="0.1471994"/>
+  <node id="11500122198" lat="51.2825565" lon="0.1477989"/>
+  <node id="11500122199" lat="51.2823110" lon="0.1481514"/>
+  <node id="11500122200" lat="51.2821680" lon="0.1483651"/>
+  <node id="11500122201" lat="51.2819133" lon="0.1487924"/>
+  <node id="11500122202" lat="51.2817856" lon="0.1490254"/>
+  <node id="11500122203" lat="51.2814872" lon="0.1496122"/>
+  <node id="11500122204" lat="51.2814155" lon="0.1497661"/>
+  <node id="11500122205" lat="51.2813107" lon="0.1500053"/>
+  <node id="11500122206" lat="51.2811869" lon="0.1502956"/>
+  <node id="11500122207" lat="51.2810733" lon="0.1505681"/>
+  <node id="11500122208" lat="51.2808990" lon="0.1509496"/>
+  <node id="11500122209" lat="51.2820861" lon="0.1480768"/>
+  <node id="11500122210" lat="51.2818904" lon="0.1482878"/>
+  <node id="11500122250" lat="51.2818343" lon="0.1481408"/>
+  <node id="11500122251" lat="51.2815019" lon="0.1485107"/>
+  <node id="11500122252" lat="51.2829100" lon="0.1470498"/>
+  <node id="11500122253" lat="51.2824289" lon="0.1464148"/>
+  <node id="11500122254" lat="51.2820109" lon="0.1460526"/>
+  <node id="11500122255" lat="51.2818683" lon="0.1461720"/>
+  <node id="11500122256" lat="51.2818299" lon="0.1463064"/>
+  <node id="11500122257" lat="51.2818237" lon="0.1463857"/>
+  <node id="11500122258" lat="51.2818179" lon="0.1465602"/>
+  <node id="11500122259" lat="51.2818044" lon="0.1466573"/>
+  <node id="11500132498" lat="51.2834005" lon="0.1465865"/>
+  <node id="11500132499" lat="51.2840238" lon="0.1460309"/>
+  <node id="11500132500" lat="51.2843163" lon="0.1457812"/>
+  <node id="11500132501" lat="51.2845985" lon="0.1455467"/>
+  <node id="11500132502" lat="51.2848788" lon="0.1453216"/>
+  <node id="11584112400" lat="51.2816812" lon="0.1477173"/>
+  <node id="11591366499" lat="51.2824218" lon="0.1461439"/>
+  <node id="11591366500" lat="51.2825243" lon="0.1462866"/>
+  <node id="11591366501" lat="51.2828220" lon="0.1466124"/>
+  <node id="11591366502" lat="51.2816670" lon="0.1470340"/>
+  <node id="11591366503" lat="51.2816435" lon="0.1472447"/>
+  <node id="13826222289" lat="51.2817695" lon="0.1449643"/>
+  <way id="4187032">
+    <nd ref="273690"/>
+    <nd ref="273692"/>
+    <nd ref="9890766764"/>
+    <nd ref="11500122252"/>
+    <nd ref="273699"/>
+    <nd ref="11500132498"/>
+    <nd ref="273700"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="carriageway_ref" v="L"/>
+    <tag k="destination" v="Gatwick;Heathrow;Dartford Crossing;(M20);Bromley (A21)"/>
+    <tag k="destination:ref" v="M25;(A21)"/>
+    <tag k="destination:symbol" v="airport"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="no"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="DBFO5"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M25"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="4187451">
+    <nd ref="542262"/>
+    <nd ref="11500122197"/>
+    <nd ref="11500122195"/>
+    <nd ref="11500122196"/>
+    <nd ref="11500122198"/>
+    <nd ref="11500122199"/>
+    <nd ref="11500122200"/>
+    <nd ref="206148998"/>
+    <nd ref="11500122201"/>
+    <nd ref="11500122202"/>
+    <nd ref="9621617405"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="destination" v="Sevenoaks;Riverhead"/>
+    <tag k="destination:ref" v="A25"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lane_markings" v="yes"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="no"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="4187454">
+    <nd ref="273690"/>
+    <nd ref="1501172646"/>
+    <nd ref="1501172600"/>
+    <nd ref="1501172629"/>
+    <nd ref="1501172653"/>
+    <nd ref="1501172598"/>
+    <nd ref="1501172613"/>
+    <nd ref="1501172644"/>
+    <nd ref="1501172643"/>
+    <nd ref="1501172611"/>
+    <nd ref="1501172635"/>
+    <nd ref="1501172661"/>
+    <nd ref="11500122253"/>
+    <nd ref="1501172633"/>
+    <nd ref="1501172627"/>
+    <nd ref="1501172602"/>
+    <nd ref="1501172599"/>
+    <nd ref="1501172650"/>
+    <nd ref="1501172619"/>
+    <nd ref="11500122254"/>
+    <nd ref="1501172596"/>
+    <nd ref="1501172660"/>
+    <nd ref="1501172597"/>
+    <nd ref="11500122255"/>
+    <nd ref="10301094479"/>
+    <nd ref="11500122256"/>
+    <nd ref="11500122257"/>
+    <nd ref="11500122258"/>
+    <nd ref="11500122259"/>
+    <nd ref="383534846"/>
+    <tag k="access" v="yes"/>
+    <tag k="destination" v="Sevenoaks;Riverhead;Non-motorway traffic"/>
+    <tag k="destination:ref" v="A25"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lane_markings" v="yes"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="no"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:nsl_dual"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="source:name" v="OS_OpenData_Locator"/>
+  </way>
+  <way id="4187457">
+    <nd ref="273688"/>
+    <nd ref="24495254"/>
+    <nd ref="383545737"/>
+    <nd ref="383545738"/>
+    <nd ref="383545739"/>
+    <nd ref="383545740"/>
+    <nd ref="383545741"/>
+    <nd ref="3663766537"/>
+    <nd ref="1501174827"/>
+    <nd ref="383545742"/>
+    <nd ref="1501173814"/>
+    <tag k="access" v="yes"/>
+    <tag k="destination" v="Westerham"/>
+    <tag k="destination:ref" v="A25"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lane_markings" v="yes"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="no"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:nsl_dual"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+  </way>
+  <way id="4187486">
+    <nd ref="24495436"/>
+    <nd ref="1501173801"/>
+    <nd ref="383544205"/>
+    <tag k="access" v="yes"/>
+    <tag k="dual_carriageway" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="no"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="name" v="Westerham Road"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A25"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through|right"/>
+  </way>
+  <way id="33572273">
+    <nd ref="1501174833"/>
+    <nd ref="24493793"/>
+    <nd ref="1501174831"/>
+    <nd ref="1458405186"/>
+    <tag k="access" v="yes"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="dual_carriageway" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="no"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="name" v="Westerham Road"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A25"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="66789096">
+    <nd ref="383534846"/>
+    <nd ref="6516579245"/>
+    <nd ref="10177252167"/>
+    <nd ref="11584112400"/>
+    <nd ref="1501174833"/>
+    <tag k="access" v="yes"/>
+    <tag k="dual_carriageway" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="no"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="name" v="Westerham Road"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A25"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="182328946">
+    <nd ref="1926825569"/>
+    <nd ref="306502"/>
+    <nd ref="11499955901"/>
+    <nd ref="11499955902"/>
+    <nd ref="11499955903"/>
+    <nd ref="3338463518"/>
+    <nd ref="6395817339"/>
+    <nd ref="11500122191"/>
+    <nd ref="542261"/>
+    <nd ref="11500122192"/>
+    <nd ref="11500122193"/>
+    <nd ref="1501172612"/>
+    <nd ref="542262"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="destination" v="Westerham;Hastings|Hastings"/>
+    <tag k="destination:ref:lanes" v="A25;A21|A21"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="no"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="DBFO5"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M25"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="275492514">
+    <nd ref="9621617405"/>
+    <nd ref="24493680"/>
+    <nd ref="11500122203"/>
+    <nd ref="11500122204"/>
+    <nd ref="11500122205"/>
+    <nd ref="11500122206"/>
+    <nd ref="11500122207"/>
+    <nd ref="383547656"/>
+    <nd ref="11500122208"/>
+    <nd ref="383547292"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="destination" v="Sevenoaks;Riverhead"/>
+    <tag k="destination:ref" v="A25"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lane_markings" v="yes"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="no"/>
+    <tag k="maxspeed" v="30 mph"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="source:maxspeed" v="survey"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="311268484">
+    <nd ref="206149100"/>
+    <nd ref="975128"/>
+    <nd ref="6516579249"/>
+    <nd ref="1501172622"/>
+    <nd ref="11591366499"/>
+    <nd ref="11591366500"/>
+    <nd ref="206149101"/>
+    <nd ref="1501172665"/>
+    <nd ref="206149064"/>
+    <nd ref="11591366501"/>
+    <nd ref="1501172636"/>
+    <nd ref="206149065"/>
+    <nd ref="1501761168"/>
+    <nd ref="206149066"/>
+    <nd ref="1501172651"/>
+    <nd ref="1501172617"/>
+    <nd ref="206149067"/>
+    <nd ref="273700"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="destination" v="Maidstone;Bromley"/>
+    <tag k="destination:ref" v="M25"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lane_markings" v="yes"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="no"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="DBFO5"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M25"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="311268485">
+    <nd ref="1501173797"/>
+    <nd ref="975126"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="destination" v="Bromley"/>
+    <tag k="destination:ref" v="M25;(A21)"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lane_markings" v="yes"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="maxspeed:type" v="sign"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="DBFO5"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M25"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="311268486">
+    <nd ref="1501173808"/>
+    <nd ref="13826222289"/>
+    <nd ref="10177252168"/>
+    <nd ref="10177252169"/>
+    <nd ref="1501761169"/>
+    <nd ref="1501173811"/>
+    <nd ref="1501173802"/>
+    <nd ref="975126"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="destination" v="Maidstone;Bromley"/>
+    <tag k="destination:ref" v="M25;(M20);(A21)"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lane_markings" v="yes"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="maxspeed:type" v="sign"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="DBFO5"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M25"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="left"/>
+  </way>
+  <way id="311268487">
+    <nd ref="1501173814"/>
+    <nd ref="383545743"/>
+    <nd ref="24495339"/>
+    <tag k="access" v="yes"/>
+    <tag k="destination" v="Westerham"/>
+    <tag k="destination:ref" v="A25"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lane_markings" v="yes"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+  </way>
+  <way id="311268488">
+    <nd ref="383816931"/>
+    <nd ref="1501173804"/>
+    <nd ref="1501173796"/>
+    <nd ref="1501173797"/>
+    <tag k="access" v="yes"/>
+    <tag k="destination" v="Bromley"/>
+    <tag k="destination:ref" v="M25;(A21)"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="maxspeed:type" v="sign"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="682861121">
+    <nd ref="542262"/>
+    <nd ref="11500122194"/>
+    <nd ref="542263"/>
+    <nd ref="11500122209"/>
+    <nd ref="11500122210"/>
+    <nd ref="542264"/>
+    <tag k="access" v="yes"/>
+    <tag k="cycleway" v="no"/>
+    <tag k="dual_carriageway" v="yes"/>
+    <tag k="expressway" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="no"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:nsl_dual"/>
+    <tag k="name" v="Sevenoaks Bypass"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="A21"/>
+    <tag k="shoulder" v="no"/>
+    <tag k="sidewalk" v="no"/>
+    <tag k="source:name" v="OS_OpenData_Locator"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="682861124">
+    <nd ref="273700"/>
+    <nd ref="11500132499"/>
+    <nd ref="11500132500"/>
+    <nd ref="11500132501"/>
+    <nd ref="11500132502"/>
+    <nd ref="6395817340"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="carriageway_ref" v="L"/>
+    <tag k="destination:lanes" v="Gatwick;Heathrow;Dartford Crossing;(M20);Bromley (A21)|Dartford Crossing;(M20);Bromley (A21)"/>
+    <tag k="destination:ref:lanes" v="M25 (W);M25 (N)|M25 (N)"/>
+    <tag k="destination:symbol:lanes" v="airport|"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="no"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="DBFO5"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M25"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="694095902">
+    <nd ref="975126"/>
+    <nd ref="1501761172"/>
+    <nd ref="1501761170"/>
+    <nd ref="206149100"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="destination" v="Maidstone;Bromley"/>
+    <tag k="destination:ref" v="M25"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="lane_markings" v="yes"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="DBFO5"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M25"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="694095905">
+    <nd ref="383544205"/>
+    <nd ref="11591366503"/>
+    <nd ref="11591366502"/>
+    <nd ref="10177252171"/>
+    <nd ref="10177252170"/>
+    <nd ref="383816931"/>
+    <tag k="access" v="yes"/>
+    <tag k="destination" v="Bromley"/>
+    <tag k="destination:ref" v="M25;(A21)"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="no"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="maxspeed:type" v="sign"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="1126506802">
+    <nd ref="10300797629"/>
+    <nd ref="11500122251"/>
+    <nd ref="11500122250"/>
+    <nd ref="273690"/>
+    <tag k="access" v="yes"/>
+    <tag k="cycleway" v="no"/>
+    <tag k="destination" v="Sevenoaks;Riverhead"/>
+    <tag k="destination:ref" v="A25;M25;(A21)"/>
+    <tag k="dual_carriageway" v="yes"/>
+    <tag k="expressway" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="no"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:nsl_dual"/>
+    <tag k="name" v="Sevenoaks Bypass"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="A21"/>
+    <tag k="shoulder" v="no"/>
+    <tag k="sidewalk" v="no"/>
+    <tag k="source:name" v="OS_OpenData_Locator"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="1126506804">
+    <nd ref="542264"/>
+    <nd ref="10300797630"/>
+    <tag k="access" v="yes"/>
+    <tag k="cycleway" v="no"/>
+    <tag k="dual_carriageway" v="yes"/>
+    <tag k="expressway" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="no"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:nsl_dual"/>
+    <tag k="name" v="Sevenoaks Bypass"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="A21"/>
+    <tag k="shoulder" v="no"/>
+    <tag k="sidewalk" v="no"/>
+    <tag k="source:name" v="OS_OpenData_Locator"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+</osm>

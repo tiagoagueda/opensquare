@@ -1335,7 +1335,11 @@ Players' roads are never among them.
   away from the node too. What
   would lie over the carriageway is cut away at the carriageway's edge, over
   as many pieces as it takes. Its hard shoulder starts as wide as the
-  carriageway's. Until it has parted it is laid in the carriageway's surface, so an
+  carriageway's, and so does the hard shoulder of the carriageway that goes on, on
+  the slip road's side: where the single carriageway has none, both start at none
+  and widen to their own (#1238, Chevening: the M25's two lanes, with no hard
+  shoulder, where the slip road to the M26 leaves; the square end of each stood
+  out beside the carriageway). Until it has parted it is laid in the carriageway's surface, so an
   asphalt slip road changes from concrete on one line across it. One that
   turns off sharply swings out in a curve, with no notch at the node.
 - **The paint between them**: a dashed lane line while they run side by side,
@@ -1393,13 +1397,33 @@ Players' roads are never among them.
   road is laid as the others are: a lane that turns into a cycle lane tapers,
   and a one-way road with one runs into its half of a two-way road with no
   plate (#1238, Kent). How the lanes join is the lane network's, unchanged.
-- **Crossroads**: junctions with a plate joined by pieces of 20 m or less, all
-  on the ground, are one plain surface, with no islands or scraps of road.
-  So is a single node of four or more one-way roads where two of them leave
+- **Crossroads**: junctions with a plate joined by pieces of 20 m or less, or
+  of 10 m or less between the two junctions' trimmed ends, all on the ground,
+  are one plain surface, with no islands or scraps of road. A two-way road may
+  be among a plate's roads (#1238, Ashford: the A28's dual carriageway ends on
+  the two-way bridge road at the lights, its two ends 20 m and 9 m from the
+  bridge road's node; each node had a plate and the pieces between them stood
+  as loose slabs). A carriageway that opens into two just before such a
+  junction is no fork there when one of the two is no slip road and runs at most
+  30 m into a junction of a two-way road, or of four roads or more: that node
+  keeps a plate and is part of the crossroads, and two pieces of 20 m or less
+  in line through a node between two of its nodes lie within it too (#1238,
+  Ashford: the A28's two lanes open into two and two 21 m before the lights;
+  laid as a slip road, one was pushed out and back in over 20 m and its lanes
+  came out of the cut as a square block).
+  So is a single node of four or more roads where two of them leave
   it within 40 degrees of each other: carriageways that touch at one point and
   part again (#1238, Kent: the M20's slip road and the A20 at Ashford, two
-  roads in and two out at the lights). A plate's fan cut each such pair back
-  far and left each road's end as a slab of its own. Its outline covers the short pieces within it and is rounded on the
+  roads in and two out at the lights); and a knot, two one-way roads in and
+  two out, the two in within 60 degrees of each other and the two out too
+  (#1238, Ashford: two trunk carriageways of a loop of the M20's junction 9
+  meet over a 2 m piece, about 50 degrees apart). A plate's fan cut each such pair back
+  far and left each road's end as a slab of its own. The two that leave (or come
+  in) side by side lie over each other well past the surface, as the map has
+  them cross at a point (15 to 32 degrees apart, overlapping 18 to 30 m along at
+  Ashford): the one with fewer lanes is cut at the other's edge as far as it
+  lies over it, as a slip road is at its carriageway's, and lies on top, so it
+  grows out of that edge and their lane lines do not cross. Its outline covers the short pieces within it and is rounded on the
   outside of a bend. It reaches the roads' paved edges, not over a verge or
   footway beside them, and each carriageway that runs straight on through it
   keeps its edge and lane lines across it (dashed between lanes, solid beside

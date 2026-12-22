@@ -75,7 +75,8 @@ namespace OpenSquare.Tests.JunctionFixtures
         /// <summary>The clips cut where traffic keeps left (#1238: Kent); the others keep right.</summary>
         static readonly HashSet<string> s_LeftHand = new HashSet<string>(StringComparer.Ordinal)
         {
-            "split-a2-roundabout-strood", "teardrop-m2-strood", "gyratory-m20-j9-ashford", "widening-a2070-ashford",
+            "split-a2-roundabout-strood", "teardrop-m2-strood", "gyratory-m20-j9-ashford", "widening-a2070-ashford", "dual-end-m20-ashford", "loop-knot-m20-ashford",
+            "loop-stub-m25-m26-chevening",
         };
 
         /// <summary>The side traffic keeps to where a clip was cut.</summary>
