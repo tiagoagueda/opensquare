@@ -20,7 +20,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from europe_starter import sills  # noqa: E402
-from europe_workplaces import parked_cars, parking_lines, tree  # noqa: E402
+from europe_workplaces import parked_cars  # noqa: E402
 
 ASSETS = []
 DATES = {}
@@ -299,8 +299,8 @@ def cape_cod(m):
     "A Victorian Queen Anne house: a round corner turret, a wraparound porch, bay windows and painted trim in three colours.",
     "residential", years=("1880", "1910"), storeys=2, households=1, zones=["residential"])
 def queen_anne(m):
-    w, d, st = 12.0, 14.0, 3.0
-    hw, hd = w / 2, d / 2
+    d, st = 14.0, 3.0
+    hd = d / 2
     block(m, "na_siding_rose", 10.0, 11.0, 0.0, 2 * st, cx=-1.0, cz=-1.5)
     siding_lines(m, 10.0, 11.0, 0.4, 2 * st, "paint_white", every=0.55, cx=-1.0, cz=-1.5)
     m.gable_roof("slate", -6.4, 4.4, -7.4, 4.4, 2 * st, 4.0, along="z")
@@ -416,7 +416,7 @@ def triple_decker(m):
     "Three-storey brick walk-up apartments of the post-war years in two wings round a lawn, with flat roofs and plain entrances.",
     "residential", years=("1945", "1975"), storeys=3, households=24, zones=["residential"])
 def garden_apartments(m):
-    w, d, st = 30.0, 18.0, 3.0
+    d, st = 18.0, 3.0
     h = 3 * st
     for cx in (-11.0, 11.0):
         block(m, "brick_red", 8.0, d, 0.0, h, cx=cx)
@@ -469,7 +469,7 @@ def townhouse_row(m):
     "A six-storey pre-war brick apartment building in a U round an entrance court, with stone trim, a cornice and a water tank on the roof.",
     "residential", years=("1905", "1940"), storeys=6, households=70, zones=["residential"])
 def courtyard_apartments(m):
-    w, d, st = 45.0, 30.0, 3.2
+    d, st = 30.0, 3.2
     h = 6 * st + 0.8
     for cx in (-16.0, 16.0):
         block(m, "brick_brown", 13.0, d, 0.0, h, cx=cx)

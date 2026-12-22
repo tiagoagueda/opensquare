@@ -35,7 +35,6 @@ Deterministic, original work, MIT.
 """
 
 import argparse
-import math
 import os
 import shutil
 import sys
@@ -966,7 +965,6 @@ def school_bus(m, flat=False):
     the emergency door at the back, a row of small windows."""
     L, W, H = 12.2, 2.44, 3.1 if not flat else 3.2
     hl = L / 2
-    floor = 0.95
     yellow = "na_school_yellow"
     if flat:
         zb = hl
