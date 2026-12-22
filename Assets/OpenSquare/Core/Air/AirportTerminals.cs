@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Setup;
 
 namespace OpenSquare.Core.Air
 {
@@ -1076,13 +1077,13 @@ namespace OpenSquare.Core.Air
 
             if (far.GateId != 0 && far.WalkM > r.WalkLimitM && !far.PeopleMover)
             {
-                // TRANSLATORS: A check of the airport tool: the walk from the terminal hall to its farthest gate is too long; {0} is metres.
-                Warn(Translations.Mark("The farthest gate is {0} m from the hall: it needs a people mover."), far.GateId, Math.Round(far.WalkM));
+                // TRANSLATORS: A check of the airport tool: the walk from the terminal hall to its farthest gate is too long; {0} is a distance.
+                Warn(Translations.Mark("The farthest gate is {0} from the hall: it needs a people mover."), far.GateId, DisplayUnits.Length(Math.Round(far.WalkM)));
             }
             else if (far.GateId != 0 && far.WalkM > r.WalkPreferredM)
             {
-                // TRANSLATORS: A check of the airport tool: the walk from the terminal hall to its farthest gate is longer than recommended; {0} is metres.
-                Warn(Translations.Mark("The farthest gate is {0} m from the hall."), far.GateId, Math.Round(far.WalkM));
+                // TRANSLATORS: A check of the airport tool: the walk from the terminal hall to its farthest gate is longer than recommended; {0} is a distance.
+                Warn(Translations.Mark("The farthest gate is {0} from the hall."), far.GateId, DisplayUnits.Length(Math.Round(far.WalkM)));
             }
         }
 

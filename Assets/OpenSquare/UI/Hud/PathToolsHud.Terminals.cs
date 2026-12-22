@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using OpenSquare.Commands;
 using OpenSquare.Core.Air;
 using OpenSquare.Core.Localization;
+using OpenSquare.Core.Setup;
 using OpenSquare.Presentation.Tools;
 using OpenSquare.Simulation.Transport;
 using Unity.Entities;
@@ -68,7 +69,11 @@ namespace OpenSquare.UI
             WorksOption(group, "airport", 410, "transport.airport.option.levels", "The levels of the hall, satellite or car park drawn: click for the next",
                 IconKind.Building, () => (s_Levels + 1) + " / " + s_CarParkLevelChoices[s_Levels], () => s_Levels = (s_Levels + 1) % s_CarParkLevelChoices.Length);
             WorksOption(group, "airport", 411, "transport.airport.option.international", "Whether the hall drawn takes international flights (passport control): click to change",
-                IconKind.Globe, () => s_International ? Translations.T("international") : Translations.T("domestic"), () => s_International = !s_International);
+                IconKind.Globe, () => s_International
+                    // TRANSLATORS: In the airport tool's submenu: the terminal hall drawn takes international flights (with passport control). Short text: keep the translation short too
+                    ? Translations.T("international")
+                    // TRANSLATORS: In the airport tool's submenu: the terminal hall drawn takes domestic flights only (no passport control). Short text: keep the translation short too
+                    : Translations.T("domestic"), () => s_International = !s_International);
             WorksOption(group, "airport", 412, "transport.airport.option.processor", "The processor a click in the hall adds: click for the next",
                 IconKind.Ticket, () => ProcessorName(s_Processor), () => s_Processor = (s_Processor + 1) % s_Processors.Length);
             WorksOption(group, "airport", 413, "transport.airport.option.step", "How many a click in the hall adds, or takes away: click for the next",
@@ -93,8 +98,8 @@ namespace OpenSquare.UI
             4 => Translations.T("reclaim belt"),
             // TRANSLATORS: A processor of an airport terminal in the airport tool's submenu: a long baggage reclaim belt for wide-body planes. Short text: keep the translation short too
             5 => Translations.T("wide reclaim belt"),
-            // TRANSLATORS: Shops and food in an airport terminal, in the airport tool's submenu (added in steps of 100 m²). Short text: keep the translation short too
-            _ => Translations.T("shops, 100 m²"),
+            // TRANSLATORS: Shops and food in an airport terminal, in the airport tool's submenu; {0} is the floor area a click adds. Short text: keep the translation short too
+            _ => Translations.T("shops, {0}", DisplayUnits.Area(100)),
         };
 
         static string ConnectorName(int index) => index switch
