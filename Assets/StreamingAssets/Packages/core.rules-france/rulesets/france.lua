@@ -327,7 +327,7 @@ return {
     commuter = { min_radius = 300, clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 920, 550 } },
     heavy = { min_radius = 300, clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 550 } },
     high_speed = { clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 550 } },
-    metro = { heights = { 1100 } },
+    metro = { heights = { 1100 }, box_depth = 10 },   -- Paris metro stations lie just under the street, ticket halls often beside (estimate)
     step_free = { onboard_assist = true },   -- the train's crew put out a ramp at stations without staff (X9)
   },
 
