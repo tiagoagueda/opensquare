@@ -1651,7 +1651,8 @@ Nordic and so on) remain looks within it.
 
 **What each region pack holds:**
 
-- **`core.region-europe`** holds today's European look, with no new models:
+- **`core.region-europe`** holds today's European look, with no new models (the gap-filling models of
+  the east and north are in `core.region-europe-extra`, below):
   - housing: canal houses, terraces, Haussmann blocks, Georgian townhouses, polykatoikia,
     chalets, Nordic houses, perimeter and courtyard blocks, Lisbon terraces, corner pubs;
   - street furniture: the heritage lamp, the advertising column, the pillar box, EU waste
@@ -2549,6 +2550,47 @@ python3 Tools/assets/europe_city.py [--list]
 `EuropeCityPackTests` checks them like the starter assets: every asset
 passes every check with no warning, buildings from 20 m² have a basement,
 real sizes are spot-checked, and each package packs and reads back.
+
+## Europe, further assets (`core.region-europe-extra`)
+
+Wave 15 (#1348, issue #1453) filled the gaps the audit found in Europe's own packs, in one pack, 117
+assets, written by `Tools/assets/region_europe.py` from `region_europe_rail.py`,
+`region_europe_road.py` and `region_europe_buildings.py`. Every asset carries
+`regions = ["europe"]`; the models of a nation or a few also carry `countries = [...]`, so a Lisbon map
+does not grow Soviet panel blocks (the tags are written into each `asset.toml` by the script until the
+shared writers take the arguments). Generic designs in the manner of the region: no operator's name,
+livery or mark, no star, hammer and sickle, flag or lettering.
+
+- **Rolling stock, 36 rail vehicles:** 1520 mm stock for the post-Soviet states (3 kV DC, 25 kV and
+  dual-voltage freight electrics, a diesel, a shunter, intercity locomotives and coaches, suburban
+  and regional units, a high-speed set, a metro car, and eight wagons), Finland's 1524 mm unit and
+  locomotive, Nordic 15 kV units and intercity set, Dutch double-deck and intercity units, 3 kV units
+  and a locomotive for Poland and Czechia, and Irish 1600 mm units, locomotive and flat wagon under
+  the small Irish loading gauge. Freight locomotives name wagons of their own gauge only.
+- **Road, bus and tram, 35 vehicles:** articulated, city and trolleybuses of the east, a shared taxi
+  minibus, sightseeing buses (with `-lh` twins), an SUV, a people carrier, a city car, a saloon, a
+  4x4 and a two-stroke estate, a scooter, a cargo bike, a touring motorcycle, box, camper and loaf
+  vans, a tipper, a curtainsider, a container lorry, a car transporter, a dump truck, a ladder fire
+  engine, a tow truck, a gritter, a road sweeper, a tractor and trailer, a combine harvester, a
+  London-style cab, and five trams (high-floor and low-floor standard gauge, an articulated one,
+  one of 1524 mm, one of 1000 mm).
+- **Homes, 22:** a log house, a dacha, cube and Balkan family houses, a courtyard house, a family
+  house, a sandstone tenement, a rented town block, brick and gallery-access flats, a house with
+  wooden balconies, five, eleven, twelve and sixteen-storey panel blocks, a stepped masonry block, a
+  ten-storey gallery block, a market-square townhouse, a stepped-gable house, an arcaded block, and
+  two towers of 19 and 25 storeys.
+- **Work and farms, 12:** a shopping centre, a department store, a covered bazaar, a hotel slab, a
+  six-storey and a 30-storey office tower, a heat and power plant, machine works, lock-up garages, a
+  collective farm, a cross-roof farm and a yurt camp.
+- **Services, 6** (`services/europe-extra.lua`): a church with onion domes, a timber church, a panel
+  school, a polyclinic, an ice rink and a house of culture.
+- **Street furniture, 6:** a concrete bus shelter, a glazed wind shelter, a concrete lamp post, a
+  play frame, a wayside cross and a bicycle shelter.
+
+The two towers and the 30-storey glass tower are drawn at their real height (59, 78 and 137 m), over
+the 60 m and 25 m limits of today's zones: they grow in the high-rise zones, and the generator
+exempts them from the fit check (`GROWS_NOWHERE`) until those zones exist. Every other growable
+fits some plot of every zone group it lists; the panel blocks fit only the largest plots.
 
 ## The base game's road signs
 
