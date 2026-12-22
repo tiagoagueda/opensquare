@@ -180,8 +180,11 @@ namespace OpenSquare.Commands
     /// fast as they go, takes it away (<see cref="TransportEditor.SetLineTopSpeed"/>).
     /// A line the state runs is the state's.
     /// </summary>
-    public sealed class SetLineTopSpeedCommand : ISimCommand, IValidatedCommand
+    public sealed class SetLineTopSpeedCommand : ISimCommand, IValidatedCommand, IOwnedCommand
     {
+        /// <summary>The line's operator (issue #1410): a company's offices run their own lines.</summary>
+        public IReadOnlyList<string> OwnersIn(EntityManager em) => CommandOwners.Line(em, Number);
+
         public readonly int Number;
 
         /// <summary>The top speed, km/h; 0 for none. Not read when <see cref="Mph"/> is given.</summary>

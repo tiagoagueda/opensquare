@@ -25,8 +25,12 @@ namespace OpenSquare.Commands
     /// goes to politics first and is built from its approved copy once
     /// enacted; the scenario editor, the state's work and god mode skip it.
     /// </summary>
-    public sealed class PlaceUtilityFacilityCommand : ISimCommand, IWorldGovernedCommand, IProposalPayload, IIssuedCommand
+    public sealed class PlaceUtilityFacilityCommand : ISimCommand, IWorldGovernedCommand, IProposalPayload, IIssuedCommand, IOwnedCommand
     {
+        /// <summary>Its layer's concessionaire while one runs it (issue #1410): a company builds on its own network.</summary>
+        public System.Collections.Generic.IReadOnlyList<string> OwnersIn(EntityManager em) =>
+            UtilityCatalog.Facility(Type) is FacilityType t ? CommandOwners.UtilityLayer(em, t.Layer) : System.Array.Empty<string>();
+
         /// <summary>Who issued it (set by ApplyCommandsSystem): its proposal, when it goes to politics, is their party's (issue #546).</summary>
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
 
@@ -227,8 +231,12 @@ namespace OpenSquare.Commands
     /// 400 kV, issue #249) is the state's to build when <see cref="AsState"/>,
     /// with <c>state.grid</c>, at no cost to the city.
     /// </summary>
-    public sealed class BuildUtilityLineCommand : ISimCommand, IWorldGovernedCommand
+    public sealed class BuildUtilityLineCommand : ISimCommand, IWorldGovernedCommand, IOwnedCommand
     {
+        /// <summary>Its layer's concessionaire while one runs it (issue #1410).</summary>
+        public System.Collections.Generic.IReadOnlyList<string> OwnersIn(EntityManager em) =>
+            UtilityCatalog.Line(Type) is LineType t ? CommandOwners.UtilityLayer(em, t.Layer) : System.Array.Empty<string>();
+
         public readonly string Type;
         public readonly float3 From;
         public readonly float3 To;
@@ -292,8 +300,11 @@ namespace OpenSquare.Commands
     /// (<see cref="AsState"/>, with <c>state.grid</c>). Taking out the town's
     /// own facility leaves the state's lines joined to it in place.
     /// </summary>
-    public sealed class RemoveUtilityCommand : ISimCommand, IWorldGovernedCommand
+    public sealed class RemoveUtilityCommand : ISimCommand, IWorldGovernedCommand, IOwnedCommand
     {
+        /// <summary>The concessionaire of what it takes, while one runs its layer (issue #1410).</summary>
+        public System.Collections.Generic.IReadOnlyList<string> OwnersIn(EntityManager em) => CommandOwners.UtilityAt(em, Point, Radius);
+
         public readonly float3 Point;
         public readonly float Radius;
         [Net.RulesOnly] public readonly bool Editor = GameSession.IsScenarioEditor;

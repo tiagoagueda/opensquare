@@ -43,6 +43,19 @@ namespace OpenSquare.Commands
         IEnumerable<Unity.Mathematics.float2> PlacesIn(Unity.Entities.EntityManager em);
     }
 
+    /// <summary>
+    /// A command that touches a line, vehicle or facility someone owns (issue
+    /// #1410): it names the owners (owner keys, <see cref="Owners"/>:
+    /// <c>transit_operator:concession</c>), so a company's offices may do it
+    /// on what the company owns and nowhere else, as a district manager may
+    /// only in their district (<see cref="GovernanceState.AllowsOn(int, string, int, IReadOnlyList{string}, out OrganisationDefinition)"/>).
+    /// </summary>
+    public interface IOwnedCommand
+    {
+        /// <summary>Owner keys of what it touches in the world as it is now; empty when nothing owned.</summary>
+        IReadOnlyList<string> OwnersIn(Unity.Entities.EntityManager em);
+    }
+
     /// <summary>A command that needs to know who issued it (appointments, dismissals).</summary>
     public interface IIssuedCommand
     {
@@ -350,6 +363,10 @@ namespace OpenSquare.Commands
         }
 
         static readonly int[] s_CityWide = { GovernedPlace.CityWide };
+
+        /// <summary>The owners of what <paramref name="command"/> touches (<see cref="IOwnedCommand"/>), or null for a command that touches nothing owned.</summary>
+        public static IReadOnlyList<string> OwnersOf(ISimCommand command, Unity.Entities.EntityManager em) =>
+            command is IOwnedCommand owned ? owned.OwnersIn(em) : null;
 
         /// <summary>The places a brush of <paramref name="radius"/> at <paramref name="centre"/> acts at, for <see cref="IPlacedCommand"/>: its centre and eight points on its rim.</summary>
         public static IEnumerable<Unity.Mathematics.float2> Circle(Unity.Mathematics.float2 centre, float radius)
