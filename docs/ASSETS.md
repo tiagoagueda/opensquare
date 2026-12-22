@@ -2785,10 +2785,11 @@ sizes, the `.osmod` reads back).
   ramp, mini-high, airlock, half- and full-height screen doors, ticket gate,
   validator, ticket machine, staff point, control room, vacuum plant) and two
   pieces the view adds (`station-part-support`, a trestle under a deck's end;
-  `station-part-crossing-light`), all type `transport`. They are drawn in
+  `station-part-crossing-light`); type `transport` (dated) but for the
+  furniture and the low parts, which are props (`PROPS`). They are drawn in
   the game's axes and mirrored for the glTF X the game negates (on a
   platform the edge is the game's +X); origin on the part's floor in the
-  middle of its footprint, length along +Z. Each is built for one size, the
+  middle of its footprint, length along +Z (an end ramp's top at -Z). Each is built for one size, the
   module's `DESIGN` table, which `StationPartModels` repeats and
   `StationPartModelsTests` checks against the asset.toml: the view stretches
   them to the placed part (stairs, escalators and ramps by their rise too)

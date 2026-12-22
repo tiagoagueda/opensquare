@@ -3,7 +3,7 @@
 id = "station-part-ticket-gate"
 name = "Ticket gate"
 description = "One ticket gate: a steel cabinet with a reader and a screen at each end and glass paddles across the 0.6 m passage beside it; gates stand in a row across a hall."
-type = "transport"
+type = "prop"
 zones = []
 model = "model.glb"
 model_units = "m"
@@ -20,5 +20,5 @@ visitors = 0
 
 [underground]
 basement_levels = 0
-depth_m = 0.5
+depth_m = 0.6
 footprint = [[-0.4, -0.9], [0.45, -0.9], [0.45, 0.9], [-0.4, 0.9]]

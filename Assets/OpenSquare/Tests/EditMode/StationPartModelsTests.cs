@@ -172,9 +172,14 @@ namespace OpenSquare.Tests
             StationPartModels.Pieces(new PartPose { Kind = StationPartKind.EndRamp, Length = 6.08f, Width = 7f, PlatformHeight = 0.76f, AtStart = true, EdgeTurn = true }, pieces);
             Assert.That(pieces.Count, Is.EqualTo(1));
             Assert.IsTrue(pieces[0].Turn, "at the platform's start it runs towards -Z");
+            Assert.That(pieces[0].Along, Is.EqualTo(-3.04f).Within(1e-4), "out from the end");
             Assert.That(pieces[0].ScaleY, Is.EqualTo(0.76f / 0.55f).Within(1e-4), "down the platform's height");
             Assert.That(pieces[0].ScaleZ, Is.EqualTo(6.08f / 4.4f).Within(1e-4));
             Assert.That(pieces[0].ScaleX, Is.EqualTo(7f / 6f).Within(1e-4));
+            pieces.Clear();
+            StationPartModels.Pieces(new PartPose { Kind = StationPartKind.EndRamp, Length = 6.08f, Width = 7f, PlatformHeight = 0.76f }, pieces);
+            Assert.IsFalse(pieces[0].Turn, "at its far end it runs on towards +Z");
+            Assert.That(pieces[0].Along, Is.EqualTo(3.04f).Within(1e-4));
             pieces.Clear();
             StationPartModels.Pieces(new PartPose { Kind = StationPartKind.Bench, Length = 2f, Width = 0.6f, EdgeTurn = true }, pieces);
             Assert.IsTrue(pieces[0].Turn, "a bench faces the track");

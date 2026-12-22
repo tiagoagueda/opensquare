@@ -12,6 +12,7 @@ depth_m = 4.01
 height_m = 2.8
 storeys = 1
 icon = "os-bridge-girder"
+available = "1850"
 
 [capacity]
 households = 0
@@ -20,5 +21,5 @@ visitors = 0
 
 [underground]
 basement_levels = 0
-depth_m = 0.5
+depth_m = 1.0
 footprint = [[-1.85, -2.0], [1.85, -2.0], [1.85, 2.01], [-1.85, 2.01]]

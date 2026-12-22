@@ -2694,8 +2694,10 @@ and its key with dashes (`StationPartCatalog.ModelId`: `station-part-stairs`,
 `Tools/assets/transit_station_parts.py` ([ASSETS.md](ASSETS.md)) in plain
 steel, glass, concrete and paving with pictograms and no lettering, so they
 suit any region. A model's origin is the part's floor in the middle of its
-footprint (an end ramp's is the platform's end, the ramp running out along
-+Z), its length along +Z, and on a platform the edge on its +X.
+footprint, its length along +Z, and on a platform the edge on its +X (an end
+ramp's top is its -Z end, put at the platform's end). Furniture and the low
+parts (ramps, the crossing, benches, barriers, mini-highs, half-height screen
+doors, gates and machines) are props; the rest are transport models, dated.
 `StationPartModels` (Unity-free) keeps the size each is built for and fits
 it to the placed part (`Pieces`):
 

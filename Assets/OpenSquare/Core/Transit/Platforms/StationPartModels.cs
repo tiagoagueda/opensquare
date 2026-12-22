@@ -68,8 +68,9 @@ namespace OpenSquare.Core.Transit
     /// <summary>
     /// The models of the station parts (#1390), from the generator <c>Tools/assets/transit_station_parts.py</c> in
     /// <c>core.europe-transit</c>: the size each is built for and how the view fits it to a placed part
-    /// (<see cref="Pieces"/>). A model's origin is the part's floor in the middle of its footprint (an end ramp's is the
-    /// platform's end), its length along +Z, on a platform its edge at +X. Unity-free; drawn by <c>StationPartsView</c>,
+    /// (<see cref="Pieces"/>). A model's origin is the part's floor in the middle of its footprint, its length along +Z,
+    /// on a platform its edge at +X; an end ramp's top is its -Z end, which the view puts at the platform's end (the
+    /// part's position). Unity-free; drawn by <c>StationPartsView</c>,
     /// which falls back to a plain box while a model is missing.
     /// </summary>
     public static class StationPartModels
@@ -168,7 +169,9 @@ namespace OpenSquare.Core.Transit
                 case PartModelFit.Rise:
                     if (pose.Kind == StationPartKind.EndRamp)
                     {
-                        into.Add(Piece(model.Id, 0f, 0f, 0f, pose.AtStart, sx, Ratio(pose.PlatformHeight, model.Rise), sz));
+                        // The part stands at the platform's end; its ramp runs out from there, its top (the model's -Z) at the end.
+                        float half = (pose.Length > 0f ? pose.Length : model.Length) * 0.5f;
+                        into.Add(Piece(model.Id, 0f, 0f, pose.AtStart ? -half : half, pose.AtStart, sx, Ratio(pose.PlatformHeight, model.Rise), sz));
                     }
                     else
                     {

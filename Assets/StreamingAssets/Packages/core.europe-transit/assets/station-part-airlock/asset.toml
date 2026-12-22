@@ -12,6 +12,7 @@ depth_m = 6.0
 height_m = 3.3
 storeys = 1
 icon = "circle-dot"
+available = "2020"
 
 [capacity]
 households = 0
@@ -20,5 +21,5 @@ visitors = 0
 
 [underground]
 basement_levels = 0
-depth_m = 0.5
+depth_m = 1.0
 footprint = [[-1.5, -3.0], [1.56, -3.0], [1.56, 3.0], [-1.5, 3.0]]

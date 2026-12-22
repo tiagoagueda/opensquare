@@ -3,7 +3,7 @@
 id = "station-part-mini-high"
 name = "Mini-high platform"
 description = "A short raised section at the platform's edge (+X) at a train's floor for step-free boarding at one door: a level deck with tactile and white edges, a ramp at 1 in 12 along the back up to it, and railings."
-type = "transport"
+type = "prop"
 zones = []
 model = "model.glb"
 model_units = "m"
@@ -20,5 +20,5 @@ visitors = 0
 
 [underground]
 basement_levels = 0
-depth_m = 0.5
+depth_m = 0.6
 footprint = [[-1.0, -5.0], [1.0, -5.0], [1.0, 5.0], [-1.0, 5.0]]

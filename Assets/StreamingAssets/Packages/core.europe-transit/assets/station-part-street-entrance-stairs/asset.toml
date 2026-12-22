@@ -12,6 +12,7 @@ depth_m = 9.0
 height_m = 2.9
 storeys = 1
 icon = "footprints"
+available = "1900"
 
 [capacity]
 households = 0
@@ -20,5 +21,5 @@ visitors = 0
 
 [underground]
 basement_levels = 0
-depth_m = 0.5
+depth_m = 6.5
 footprint = [[-2.23, -4.5], [1.78, -4.5], [1.78, 4.5], [-2.23, 4.5]]

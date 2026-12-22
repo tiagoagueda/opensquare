@@ -35,8 +35,11 @@ The game mirrors glTF X, so every model here is drawn in the game's axes and
 mirrored (landmark_kit.mirror_x) before it is written. Stairs, escalators and
 ramps rise towards +Z; the view turns one that goes down (to an underpass, or
 from a raised platform to the street) half round and lowers it by its rise. An
-end ramp starts at its origin, the platform's end, at the platform's top and
-runs down to the ground towards +Z.
+end ramp's top, at its origin's height, is its -Z end; the view puts that end
+at the platform's end with the ramp running out from it.
+
+Furniture and the low parts (PROPS) are type prop, on a footing; the rest are
+transport, like the pack's stations, and carry their dates (asset_dates.py).
 
 Plain and neutral, for any region: steel, glass, concrete and paving, the
 platform pack's tactile yellow, pictograms without letters.
@@ -62,6 +65,11 @@ SECTION = {"footbridge": 4.0, "underpass": 5.0, "canopy": 10.0, "screen-doors-ha
 CANOPY_HEIGHT = 3.5                                # the roof's underside over the platform
 CANOPY_COLUMNS = 1.0                               # StationPartChecks.CanopyColumnsFromBack
 SUPPORT_HEIGHT = 6.0
+
+# Furniture and the low parts no one stands inside: props (the asset checks' sizes and storeys are a building's).
+PROPS = {"ramp", "foot-crossing", "crossing-light", "bench", "end-barrier", "end-ramp", "mini-high", "screen-doors-half",
+         "ticket-gate", "validator", "ticket-machine"}
+PROP_FOOTING = 0.6                                 # under the end ramp's foot
 
 DESIGN = {
     "stairs": (STAIR_LENGTH, 1.9, STAIR_RISE),
@@ -107,14 +115,18 @@ def register(g):
     lowpoly.MATERIALS.setdefault("tile_white", (0.88, 0.88, 0.85, 0.1, 0.4))
     lowpoly.MATERIALS.setdefault("pressure_white", (0.86, 0.87, 0.88, 0.5, 0.35))
 
-    def part(key, name, description, icon):
-        """The asset decorator for a station part: type transport, nothing underground but its own depth, and the
-        model mirrored for the game (it is drawn in the game's axes)."""
+    def part(key, name, description, icon, depth=1.0):
+        """The asset decorator for a station part, the model mirrored for the game (it is drawn in the game's axes).
+        Type transport on foundations `depth` m deep, as the stations; the furniture and the low parts that are no
+        building (PROPS) are props on a footing, like the pack's platforms and canopies."""
+        prop = key in PROPS
+
         def wrap(fn):
             def build(m):
                 fn(m)
                 mirror_x(m)
-            asset("station-part-" + key, name, description, "transport", depth_m=0.5, icon=icon)(build)
+            asset("station-part-" + key, name, description, "prop" if prop else "transport",
+                  depth_m=PROP_FOOTING if prop else depth, icon=icon)(build)
             return fn
         return wrap
 
@@ -394,7 +406,7 @@ def register(g):
             panel(m, (sx * (W / 2 + 0.02), 0.0, -5.2), yaw, 4.25, clock)
             panel(m, (sx * (W / 2 + 0.02), 0.0, 5.2), yaw, 4.4, board)
 
-    @part("street-entrance", "Street entrance", "A glazed pavilion over the way down to the station, 9 x 4.2 m: glass walls on a steel frame, doors at the street end, a flat roof with its fascia, stairs and an escalator going down inside, and a totem with a train on blue.", "door-open")
+    @part("street-entrance", "Street entrance", "A glazed pavilion over the way down to the station, 9 x 4.2 m: glass walls on a steel frame, doors at the street end, a flat roof with its fascia, stairs and an escalator going down inside, and a sign with a train on blue over the doors.", "door-open", depth=2.0)
     def street_entrance(m):
         L, W, H = DESIGN["street-entrance"]
         x0, x1, z0, z1 = -W / 2 + 0.3, W / 2 - 0.3, -L / 2 + 0.3, L / 2 - 0.3
@@ -425,7 +437,7 @@ def register(g):
             train_pictogram(f, "sign_white", 3, 0.0, 0.0, 1.0)
         panel(m, (0.0, 0.0, z1 + 0.06), 0.0, 2.75, sign)                                     # over the doors
 
-    @part("street-entrance-stairs", "Stairs from the street", "An open stair head down from the street, 9 x 4.2 m: stone steps between walls with glass balustrades and steel handrails, a tactile strip at the top, a totem with a train on blue at the street corner. The steps go 6 m down; the way on to the hall is drawn by its parts.", "footprints")
+    @part("street-entrance-stairs", "Stairs from the street", "An open stair head down from the street, 9 x 4.2 m: stone steps between walls with glass balustrades and steel handrails, a tactile strip at the top, a totem with a train on blue at the street corner. The steps go 6 m down; the way on to the hall is drawn by its parts.", "footprints", depth=6.5)
     def street_entrance_stairs(m):
         L, W, H = DESIGN["street-entrance-stairs"]
         depth = 6.0
@@ -502,16 +514,16 @@ def register(g):
         m.box("sign_red", -0.25, 0.25, 0.85, 1.05, -L / 2, -0.02)                          # its no-entry plate, both faces
         m.box("sign_red", -0.25, 0.25, 0.85, 1.05, 0.02, L / 2)
 
-    @part("end-ramp", "Platform end ramp", "A ramp down from a platform's end to the ground at 1 in 8 for staff and for a crossing at track level, with handrails at both sides. It starts at its origin, the platform's end, and falls towards +Z; the game stretches it to the platform's width and height.", "accessibility")
+    @part("end-ramp", "Platform end ramp", "A ramp down from a platform's end to the ground at 1 in 8 for staff and for a crossing at track level, with handrails at both sides. Its top, at the origin's height, is at -Z, where the platform ends; it falls towards +Z. The game stretches it to the platform's width and height.", "accessibility")
     def end_ramp(m):
         L, W, H = DESIGN["end-ramp"]
-        x0, x1 = -W / 2, W / 2
-        prism_x(m, "concrete", [(0.0, 0.0), (L, -H), (0.0, -H)], x0, x1)
-        prism_x(m, "paving", [(0.0, 0.0), (L, -H), (L, -H + 0.02), (0.0, 0.02)], x0 + 0.1, x1 - 0.1)
-        m.box("tactile_yellow", x0 + 0.1, x1 - 0.1, 0.0, 0.025, 0.05, 0.45)
+        x0, x1, z0, z1 = -W / 2, W / 2, -L / 2, L / 2
+        prism_x(m, "concrete", [(z0, 0.0), (z1, -H), (z0, -H)], x0, x1)
+        prism_x(m, "paving", [(z0, 0.0), (z1, -H), (z1, -H + 0.02), (z0, 0.02)], x0 + 0.1, x1 - 0.1)
+        m.box("tactile_yellow", x0 + 0.1, x1 - 0.1, 0.0, 0.025, z0 + 0.05, z0 + 0.45)
         for x in (x0 + 0.05, x1 - 0.05):
-            m.beam("steel", (x, 0.9, 0.0), (x, -H + 0.9, L), 0.05)
-            for z, y in ((0.05, 0.0), (L - 0.05, -H)):
+            m.beam("steel", (x, 0.9, z0), (x, -H + 0.9, z1), 0.05)
+            for z, y in ((z0 + 0.05, 0.0), (z1 - 0.05, -H)):
                 m.box("steel", x - 0.025, x + 0.025, y, y + 0.9, z - 0.025, z + 0.025)
 
     @part("mini-high", "Mini-high platform", "A short raised section at the platform's edge (+X) at a train's floor for step-free boarding at one door: a level deck with tactile and white edges, a ramp at 1 in 12 along the back up to it, and railings.", "arrow-big-up")

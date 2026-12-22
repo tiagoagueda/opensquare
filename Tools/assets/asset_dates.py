@@ -335,6 +335,24 @@ DATES = {
     "tram-stop-kerbside": ("1990", None),       # kerbside stop furniture, tactile edge (#1262)
     "tram-stop-cape": ("1990", None),           # boarding capes, Vienna from the 1990s (#1262)
     "tram-stop-central": ("1990", None),        # central platform for low-floor trams (#1262)
+    # The parts of drawn stations (#1390): their kind's first years. The props among them (furniture, ramps) are undated.
+    "station-part-stairs": ("1830", None),
+    "station-part-escalator": ("1911", None),    # the first on a metro, London 1911
+    "station-part-lift": ("1890", None),
+    "station-part-footbridge": ("1850", None),
+    "station-part-underpass": ("1860", None),
+    "station-part-support": ("1850", None),
+    "station-part-concourse": ("1900", None),
+    "station-part-concourse-over-tracks": ("1960", None),
+    "station-part-building": ("1830", None),
+    "station-part-street-entrance": ("1960", None),
+    "station-part-street-entrance-stairs": ("1900", None),
+    "station-part-canopy": ("1850", None),
+    "station-part-airlock": ("2020", None),      # with the vacuum tube's station
+    "station-part-screen-doors-full": ("1987", None),   # Singapore's first metro line
+    "station-part-staff-point": ("1900", None),
+    "station-part-control-room": ("1960", None),
+    "station-part-vacuum-plant": ("2020", None),
 
     # --- core.europe-railways ---------------------------------------------------
     "buffer-stop": ("1870", None),

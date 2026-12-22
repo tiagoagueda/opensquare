@@ -3,7 +3,7 @@
 id = "station-part-ramp"
 name = "Station ramp"
 description = "A step-free ramp at 1 in 12 with a level landing part way and at each end, 2 m wide between kerbs, handrails at two heights on both sides. Built for a 1 m rise; the game stretches it to the rise."
-type = "transport"
+type = "prop"
 zones = []
 model = "model.glb"
 model_units = "m"
@@ -20,5 +20,5 @@ visitors = 0
 
 [underground]
 basement_levels = 0
-depth_m = 0.5
+depth_m = 0.6
 footprint = [[-1.0, -8.25], [1.0, -8.25], [1.0, 8.25], [-1.0, 8.25]]

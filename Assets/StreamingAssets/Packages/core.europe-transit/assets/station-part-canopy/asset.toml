@@ -12,6 +12,7 @@ depth_m = 10.0
 height_m = 3.95
 storeys = 1
 icon = "cloud-rain"
+available = "1850"
 
 [capacity]
 households = 0
@@ -20,5 +21,5 @@ visitors = 0
 
 [underground]
 basement_levels = 0
-depth_m = 0.5
+depth_m = 1.0
 footprint = [[-3.0, -5.0], [3.0, -5.0], [3.0, 5.0], [-3.0, 5.0]]

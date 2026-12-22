@@ -3,7 +3,7 @@
 id = "station-part-bench"
 name = "Platform bench"
 description = "A slatted timber bench on steel legs, 2 m long, facing the track (+X)."
-type = "transport"
+type = "prop"
 zones = []
 model = "model.glb"
 model_units = "m"
@@ -20,5 +20,5 @@ visitors = 0
 
 [underground]
 basement_levels = 0
-depth_m = 0.5
+depth_m = 0.6
 footprint = [[-0.25, -0.95], [0.3, -0.95], [0.3, 0.95], [-0.25, 0.95]]
