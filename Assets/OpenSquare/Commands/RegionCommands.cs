@@ -34,11 +34,13 @@ namespace OpenSquare.Commands
 
         public string Validate()
         {
+            // A decoded command has no constructor run, so Extra may be null (none) or hold anything.
+            if (Extra == null) return null;
             string count = CommandLimits.Count("regions", Extra, WorldRegions.Count);
             if (count != null) return count;
             foreach (string r in Extra)
             {
-                if (!WorldRegions.IsId(r)) return $"{r} is not a world region";
+                if (!WorldRegions.IsId(r)) return "a region is not a world region id";
             }
 
             return null;
