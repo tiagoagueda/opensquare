@@ -523,7 +523,7 @@ return {
     -- Level boarding: the step up or down and the gap across that still count (EU values for every region
     -- that sets none); the train's crew put out a ramp at stations without staff, in every region (X9),
     -- and each assisted boarding adds a minute at its door (X14).
-    step_free = { vertical = 50, horizontal = 75, level_min_radius = 1000, onboard_assist = true, assist_seconds = 60 },
+    step_free = { vertical = 50, horizontal = 75, level_min_radius = 1000, onboard_assist = true, assist_seconds = 60, share = 0.05 },
     -- People's level crossings: refused above 160 km/h; at least 20 s of warning (25 s with gates), never
     -- less than the walk across at 1.0 m/s (0.8 m/s at a step-free station) plus 2 s.
     foot_crossing = { max_speed = 160, warning_min = 20, preferred_warning = 20, warning_min_gates = 25, walk_speed = 1.0, walk_speed_step_free = 0.8, margin = 2 },

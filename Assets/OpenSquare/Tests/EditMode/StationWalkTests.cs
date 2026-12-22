@@ -1,0 +1,385 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using OpenSquare.Core.Accessibility;
+using OpenSquare.Core.Assets;
+using OpenSquare.Core.Routing;
+using OpenSquare.Core.Transit;
+
+namespace OpenSquare.Tests
+{
+    /// <summary>
+    /// Walking inside stations and step-free routes (#1391, plan P5): the walk graph from platforms and parts, which ways
+    /// are step-free, the level / assisted / steps rule at a platform (A5, X9, X18), the card's mark, the share of
+    /// travellers who need step-free access (B2), the journey planner through entrances and the platforms of the
+    /// calls, and the dwell assisted boarding adds (X14). Plain .NET.
+    /// </summary>
+    public class StationWalkTests
+    {
+        static readonly PlatformRules Rules = PlatformRules.Default();
+
+        static WalkPlatform Platform(float x, float z, PlatformKind kind = PlatformKind.Metro, int heightMm = 1100, float radius = float.PositiveInfinity) =>
+            new WalkPlatform { X = x, Z = z, Kind = kind, HeightMm = heightMm, MinRadius = radius };
+
+        static WalkPart Part(StationPartKind kind, float x, float z, int[] platforms = null, int[] parts = null, float rise = 0f, float length = 0f, int level = 0) =>
+            new WalkPart { Kind = kind, X = x, Z = z, Platforms = platforms, Parts = parts, Rise = rise, Length = length, Level = level };
+
+        [Test]
+        public void StairsReachAPlatformButNotStepFree()
+        {
+            StationWalk w = StationWalk.Build(new[] { Platform(0, 30) }, new[] { Part(StationPartKind.Stairs, 0, 10, new[] { 0 }, rise: 6f) }, Rules);
+            Assert.That(w.Entrances.Count, Is.EqualTo(1), "a stair linking one platform leads to the street at its own place");
+            Assert.That(w.Reachable(0), Is.True);
+            Assert.That(w.StepFreeRoute(0), Is.False);
+            Assert.That(w.FromStreet(0, false), Is.EqualTo(6f / WalkTimes.ClimbSpeed + 2f * Rules.Stairs.EndClear / WalkTimes.WalkSpeed + 20f / WalkTimes.WalkSpeed).Within(1e-3f));
+            Assert.That(StepFreeBoarding.Mark(w), Is.EqualTo(StationAccess.Steps));
+        }
+
+        [Test]
+        public void ALiftIsStepFreeAndSlowerThanTheStairs()
+        {
+            var parts = new[]
+            {
+                Part(StationPartKind.Stairs, 0, 10, new[] { 0 }, rise: 6f),
+                Part(StationPartKind.Lift, 5, 10, new[] { 0 }, rise: 6f),
+            };
+            StationWalk w = StationWalk.Build(new[] { Platform(0, 30) }, parts, Rules);
+            Assert.That(w.StepFreeRoute(0), Is.True);
+            Assert.That(w.FromStreet(0, true), Is.GreaterThan(w.FromStreet(0, false)), "the lift waits; the stairs are quicker for those who can take them");
+            Assert.That(StepFreeBoarding.Mark(w), Is.EqualTo(StationAccess.StepFree));
+        }
+
+        [Test]
+        public void EscalatorsAreNotStepFree()
+        {
+            StationWalk w = StationWalk.Build(new[] { Platform(0, 30) }, new[] { Part(StationPartKind.Escalator, 0, 10, new[] { 0 }, rise: 8f) }, Rules);
+            Assert.That(w.Reachable(0), Is.True);
+            Assert.That(w.StepFreeRoute(0), Is.False);
+        }
+
+        [Test]
+        public void ARampIsStepFreeOnlyWhenGentleEnough()
+        {
+            StationWalk steep = StationWalk.Build(new[] { Platform(0, 30) }, new[] { Part(StationPartKind.Ramp, 0, 10, new[] { 0 }, rise: 1f, length: 8f) }, Rules);
+            StationWalk gentle = StationWalk.Build(new[] { Platform(0, 30) }, new[] { Part(StationPartKind.Ramp, 0, 10, new[] { 0 }, rise: 1f, length: 15f) }, Rules);
+            Assert.That(steep.StepFreeRoute(0), Is.False, "1:8 is steeper than the 1:12 access ramp");
+            Assert.That(gentle.StepFreeRoute(0), Is.True);
+        }
+
+        [Test]
+        public void AnEndRampTakesThePlatformsHeightAndTheEndGrade()
+        {
+            // A 550 mm platform's end ramp at the 1:8 end grade is not step-free; one drawn 1:12 or gentler is.
+            StationWalk drawnSteep = StationWalk.Build(new[] { Platform(0, 30, PlatformKind.Commuter, 550) }, new[] { Part(StationPartKind.EndRamp, 60, 30, new[] { 0 }) }, Rules);
+            StationWalk drawnGentle = StationWalk.Build(new[] { Platform(0, 30, PlatformKind.Commuter, 550) }, new[] { Part(StationPartKind.EndRamp, 60, 30, new[] { 0 }, length: 8f) }, Rules);
+            Assert.That(drawnSteep.Reachable(0), Is.True);
+            Assert.That(drawnSteep.StepFreeRoute(0), Is.False);
+            Assert.That(drawnGentle.StepFreeRoute(0), Is.True);
+        }
+
+        [Test]
+        public void APlatformWithoutAccessIsNotReached()
+        {
+            StationWalk w = StationWalk.Build(new[] { Platform(0, 30) }, new WalkPart[0], Rules);
+            Assert.That(w.Reachable(0), Is.False, "A3: every platform needs drawn access");
+            Assert.That(w.StreetEntrances(), Is.Empty);
+            Assert.That(StepFreeBoarding.Mark(w), Is.EqualTo(StationAccess.Steps));
+        }
+
+        [Test]
+        public void AnOldPlatformIsReachedAsToday()
+        {
+            WalkPlatform old = Platform(0, 30, PlatformKind.Heavy, 1000);
+            old.Legacy = true;
+            StationWalk w = StationWalk.Build(new[] { old }, new WalkPart[0], Rules);
+            Assert.That(w.StepFreeRoute(0), Is.True, "X18: an old station keeps today's step-free answer");
+            Assert.That(w.FromStreet(0, false), Is.EqualTo(0f));
+        }
+
+        /// <summary>Two platforms either side of the tracks, a footbridge between: stairs on both sides, a lift only on the first.</summary>
+        static StationWalk Footbridge(bool secondLift)
+        {
+            var platforms = new[] { Platform(0, -10, PlatformKind.Commuter, 760), Platform(0, 10, PlatformKind.Commuter, 760) };
+            var parts = new List<WalkPart>
+            {
+                Part(StationPartKind.Footbridge, 0, 0, level: 1),
+                Part(StationPartKind.Building, -40, -20),
+                Part(StationPartKind.Stairs, 5, -10, new[] { 0 }, new[] { 0 }, rise: 6f),
+                Part(StationPartKind.Stairs, 5, 10, new[] { 1 }, new[] { 0 }, rise: 6f),
+                Part(StationPartKind.Lift, -5, -10, new[] { 0 }, new[] { 0 }, rise: 6f),
+                Part(StationPartKind.Concourse, -30, -15, new[] { 0 }, new[] { 1 }),
+            };
+            if (secondLift) parts.Add(Part(StationPartKind.Lift, -5, 10, new[] { 1 }, new[] { 0 }, rise: 6f));
+            return StationWalk.Build(platforms, parts, Rules);
+        }
+
+        [Test]
+        public void AFootbridgeJoinsThePlatformsAndTheMarkFollowsTheLifts()
+        {
+            StationWalk partly = Footbridge(false);
+            Assert.That(partly.Reachable(1), Is.True, "over the footbridge from the building");
+            Assert.That(partly.StepFreeRoute(0), Is.True);
+            Assert.That(partly.StepFreeRoute(1), Is.False);
+            Assert.That(float.IsPositiveInfinity(partly.Between(0, 1, true)), Is.True);
+            Assert.That(partly.Between(0, 1, false), Is.LessThan(120f));
+            Assert.That(StepFreeBoarding.Mark(partly), Is.EqualTo(StationAccess.Partial));
+
+            StationWalk full = Footbridge(true);
+            Assert.That(full.StepFreeRoute(1), Is.True);
+            Assert.That(full.Between(0, 1, true), Is.GreaterThan(full.Between(0, 1, false)), "two lifts take longer than two stairs");
+            Assert.That(StepFreeBoarding.Mark(full), Is.EqualTo(StationAccess.StepFree));
+            Assert.That(StepFreeBoarding.Mark(full, new BoardingAccess?[] { BoardingAccess.Level, BoardingAccess.Assisted }), Is.EqualTo(StationAccess.Assisted));
+            Assert.That(StepFreeBoarding.Mark(full, new BoardingAccess?[] { BoardingAccess.Level, BoardingAccess.Steps }), Is.EqualTo(StationAccess.Partial));
+        }
+
+        [Test]
+        public void AFootCrossingIsStepFreeAndWaitsForItsLights()
+        {
+            var platforms = new[] { Platform(0, -10, PlatformKind.Commuter, 550), Platform(0, 10, PlatformKind.Commuter, 550) };
+            var parts = new[]
+            {
+                Part(StationPartKind.StreetEntrance, -20, -12, new[] { 0 }),
+                Part(StationPartKind.FootCrossing, 50, 0, new[] { 0, 1 }, length: 12f),
+            };
+            StationWalk w = StationWalk.Build(platforms, parts, Rules);
+            Assert.That(w.StepFreeRoute(1), Is.True);
+            Assert.That(w.Between(0, 1, true), Is.EqualTo(20f / WalkTimes.WalkSpeed + WalkTimes.CrossingWaitSeconds).Within(1e-3f));
+        }
+
+        static BoardingVehicle Train(int floorMm, bool stepFree = true, BoardingAids aids = BoardingAids.None) => new BoardingVehicle(floorMm, stepFree, aids);
+
+        [Test]
+        public void LevelWhereTheHeightMatchesTheFloor()
+        {
+            Assert.That(StepFreeBoarding.At(Platform(0, 0, PlatformKind.Metro, 1100), Train(1100), false, Rules), Is.EqualTo(BoardingAccess.Level));
+            Assert.That(StepFreeBoarding.At(Platform(0, 0, PlatformKind.Metro, 1100), Train(1140), false, Rules), Is.EqualTo(BoardingAccess.Level), "within the 50 mm step");
+            Assert.That(StepFreeBoarding.At(Platform(0, 0, PlatformKind.Heavy, 760), Train(1150), false, Rules), Is.EqualTo(BoardingAccess.Assisted), "the crew's ramp (onboard_assist, X9)");
+        }
+
+        [Test]
+        public void AssistedOnlyWithStaffOrCrew()
+        {
+            PlatformRules noCrew = PlatformRules.Default();
+            noCrew.StepFree.OnboardAssist = false;
+            Assert.That(StepFreeBoarding.At(Platform(0, 0, PlatformKind.Heavy, 760), Train(1150), false, noCrew), Is.EqualTo(BoardingAccess.Steps));
+            Assert.That(StepFreeBoarding.At(Platform(0, 0, PlatformKind.Heavy, 760), Train(1150), true, noCrew), Is.EqualTo(BoardingAccess.Assisted), "staff put out the ramp");
+        }
+
+        [Test]
+        public void ATightCurveLeavesAGapUnlessTheVehicleClosesIt()
+        {
+            WalkPlatform curved = Platform(0, 0, PlatformKind.Metro, 1100, 400f);
+            PlatformRules noCrew = PlatformRules.Default();
+            noCrew.StepFree.OnboardAssist = false;
+            Assert.That(StepFreeBoarding.At(curved, Train(1100), false, noCrew), Is.EqualTo(BoardingAccess.Steps));
+            Assert.That(StepFreeBoarding.At(curved, Train(1100, true, BoardingAids.GapFiller), false, noCrew), Is.EqualTo(BoardingAccess.Level));
+            WalkPlatform miniHigh = Platform(0, 0, PlatformKind.Heavy, 380);
+            miniHigh.MiniHigh = true;
+            Assert.That(StepFreeBoarding.At(miniHigh, Train(1150), false, noCrew), Is.EqualTo(BoardingAccess.Level), "a mini-high section boards one door level");
+        }
+
+        [Test]
+        public void LegacyPlatformsKeepTodaysAnswer()
+        {
+            WalkPlatform old = Platform(0, 0, PlatformKind.Heavy, 1000);
+            old.Legacy = true;
+            Assert.That(StepFreeBoarding.At(old, Train(1150, true), false, Rules), Is.EqualTo(BoardingAccess.Level), "X18: the vehicle's step-free flag");
+            Assert.That(StepFreeBoarding.At(old, Train(1150, false), true, Rules), Is.EqualTo(BoardingAccess.Steps));
+        }
+
+        [Test]
+        public void TheShareOfTravellersWhoNeedStepFreeAccess()
+        {
+            Assert.That(Rules.StepFree.Share, Is.EqualTo(0.05f));
+            int needs = 0;
+            for (uint h = 0; h < 2000; h++)
+            {
+                for (ulong p = 0; p < 50; p++)
+                {
+                    if (StepFreeBoarding.Needs(h, p, 0.05f)) needs++;
+                }
+            }
+
+            Assert.That(needs / 100_000f, Is.EqualTo(0.05f).Within(0.004f));
+            Assert.That(StepFreeBoarding.Needs(7, 3, 0.05f), Is.EqualTo(StepFreeBoarding.Needs(7, 3, 0.05f)), "the same person every time");
+            Assert.That(StepFreeBoarding.Needs(7, 3, 0f), Is.False);
+            Assert.That(StepFreeBoarding.Needs(7, 3, 1f), Is.True);
+        }
+
+        [Test]
+        public void AssistedBoardingLengthensTheDwell()
+        {
+            var spec = new VehicleSpec { Seats = 60, Standing = 120, Doors = 3, DoorWidthMm = 1300, FloorMm = 1150, BoardingSeconds = 2.0, StepFree = true };
+            TransitVehicleType train = TransitVehicleCatalog.FromSpec("t", "t", TransitMode.HeavyRail, "city-bus", spec);
+            float plain = DwellModel.Seconds(train, 10, 20, 0, new StopBoarding(false, false, 760));
+            float perBoarding = StepFreeBoarding.AssistDwellPerBoarding(BoardingAccess.Assisted, Rules);
+            Assert.That(perBoarding, Is.EqualTo(0.05f * 60f).Within(1e-4f));
+            Assert.That(StepFreeBoarding.AssistDwellPerBoarding(BoardingAccess.Level, Rules), Is.EqualTo(0f));
+            float assisted = DwellModel.Seconds(train, 10, 20, 0, new StopBoarding(false, false, 760, 0f, perBoarding));
+            Assert.That(assisted - plain, Is.EqualTo(20 * perBoarding).Within(1e-3f), "a step-free share of the 20 boarding, a minute each (X14)");
+        }
+
+        // ---- the journey planner through stations ----------------------------------------------------------------
+
+        const float StationGap = 3000f;
+
+        /// <summary>A street along z = 0 from −200 m to past the second station, a node every 100 m.</summary>
+        static TravelGraph Street()
+        {
+            var g = new TravelGraph();
+            int previous = -1;
+            for (float x = -200f; x <= StationGap + 200.5f; x += 100f)
+            {
+                int n = g.AddNode(x, 0f);
+                if (previous >= 0) g.AddBothWays(previous, n, 100f / TravelSearch.WalkSpeed);
+                previous = n;
+            }
+
+            return g;
+        }
+
+        /// <summary>A station with one platform 30 m off the street, reached by stairs and (when <paramref name="lift"/>) a lift.</summary>
+        static StationWalk OnePlatform(float x, bool stairs, bool lift, int heightMm = 1100, PlatformKind kind = PlatformKind.Metro)
+        {
+            var parts = new List<WalkPart>();
+            if (stairs) parts.Add(Part(StationPartKind.Stairs, x, 10, new[] { 0 }, rise: 6f));
+            if (lift) parts.Add(Part(StationPartKind.Lift, x + 3f, 10, new[] { 0 }, rise: 6f));
+            return StationWalk.Build(new[] { Platform(x, 30, kind, heightMm) }, parts, Rules);
+        }
+
+        static TransitGraph.Line Line(int id, BoardingVehicle? boarding, params long[] stops)
+        {
+            var def = new TransitLine { Id = id, Mode = TransitMode.Metro, Shape = LineShape.TwoWay };
+            def.Outbound.AddRange(stops);
+            int n = def.RoundStops().Count;
+            TransitGraph.Line line = TransitGraph.Line.Of(def, Enumerable.Repeat(240f, n).ToList(), Enumerable.Repeat(StationGap, n).ToList(), 300);
+            line.Boarding = boarding;
+            return line;
+        }
+
+        static TransitGraph Lines(StationWalk a, StationWalk b, BoardingVehicle? boarding)
+        {
+            var g = new TransitGraph();
+            g.AddStop(1, 0f, 30f);
+            g.AddStop(2, StationGap, 30f);
+            g.AddLine(Line(1, boarding, 1, 2));
+            g.SetStationWalk(1, a);
+            g.SetStationWalk(2, b);
+            return g;
+        }
+
+        static RouteResult Trip(TransitGraph lines, bool stepFree)
+        {
+            RouteGraph g = RouteGraphBuilder.Build(Street(), null, null, lines, new RouteGraphOptions { Platforms = Rules });
+            var q = new RouteQuery(-100f, 0f, StationGap + 100f, 0f, RouteModes.Walk | RouteModes.Transit) { StepFree = stepFree };
+            return new RouteSearch(g).Find(q, new RouteCosts());
+        }
+
+        [Test]
+        public void RidersReachThePlatformThroughTheEntrances()
+        {
+            RouteResult r = Trip(Lines(OnePlatform(0f, true, false), OnePlatform(StationGap, true, false), Train(1100)), false);
+            Assert.That(r, Is.Not.Null);
+            Assert.That(r.UsesTransit, Is.True);
+            float inside = 6f / WalkTimes.ClimbSpeed + 2f * Rules.Stairs.EndClear / WalkTimes.WalkSpeed + 20f / WalkTimes.WalkSpeed;
+            Assert.That(r.SecondsOf(RouteEdgeKind.Walk), Is.GreaterThan(2f * inside), "the way down to the platform at both ends");
+            Journey j = r.ToJourney();
+            Assert.That(j.BoardStops, Is.EqualTo(new long[] { 1 }));
+            Assert.That(j.AlightStops, Is.EqualTo(new long[] { 2 }));
+        }
+
+        [Test]
+        public void StepFreeRidersAvoidAStationWithStairsOnly()
+        {
+            TransitGraph stairsOnly = Lines(OnePlatform(0f, true, false), OnePlatform(StationGap, true, true), Train(1100));
+            Assert.That(Trip(stairsOnly, false).UsesTransit, Is.True);
+            RouteResult stepFree = Trip(stairsOnly, true);
+            Assert.That(stepFree == null || !stepFree.UsesTransit, Is.True, "no step-free way onto the first platform: they walk or go another way");
+
+            TransitGraph lifts = Lines(OnePlatform(0f, true, true), OnePlatform(StationGap, true, true), Train(1100));
+            RouteResult byLift = Trip(lifts, true);
+            Assert.That(byLift.UsesTransit, Is.True);
+            Assert.That(byLift.Seconds, Is.GreaterThan(Trip(lifts, false).Seconds), "the lifts wait");
+        }
+
+        [Test]
+        public void AssistedBoardingWaitsForTheRamp()
+        {
+            // 760 mm platforms, 1,150 mm floors: not level, the crew's ramp (X9); lifts only, so both riders take the same way.
+            TransitGraph lines = Lines(OnePlatform(0f, false, true, 760, PlatformKind.Heavy), OnePlatform(StationGap, false, true, 760, PlatformKind.Heavy), Train(1150));
+            RouteResult plain = Trip(lines, false);
+            RouteResult assisted = Trip(lines, true);
+            Assert.That(assisted.UsesTransit, Is.True);
+            Assert.That(assisted.Seconds - plain.Seconds, Is.EqualTo(Rules.StepFree.AssistSeconds).Within(0.5f));
+        }
+
+        [Test]
+        public void StepsAtTheDoorTurnStepFreeRidersAway()
+        {
+            PlatformRules noCrew = PlatformRules.Default();
+            noCrew.StepFree.OnboardAssist = false;
+            TransitGraph lines = Lines(OnePlatform(0f, false, true, 760, PlatformKind.Heavy), OnePlatform(StationGap, false, true, 760, PlatformKind.Heavy), Train(1150));
+            RouteGraph g = RouteGraphBuilder.Build(Street(), null, null, lines, new RouteGraphOptions { Platforms = noCrew });
+            var q = new RouteQuery(-100f, 0f, StationGap + 100f, 0f, RouteModes.Walk | RouteModes.Transit) { StepFree = true };
+            RouteResult r = new RouteSearch(g).Find(q, new RouteCosts());
+            Assert.That(r == null || !r.UsesTransit, Is.True);
+        }
+
+        [Test]
+        public void OldStopsKeepTheVehiclesStepFreeFlag()
+        {
+            var g = new TransitGraph();
+            g.AddStop(1, 0f, 0f);
+            g.AddStop(2, StationGap, 0f);
+            g.AddLine(Line(1, Train(0, false), 1, 2));
+            RouteGraph routes = RouteGraphBuilder.Build(Street(), null, null, g);
+            var q = new RouteQuery(-100f, 0f, StationGap + 100f, 0f, RouteModes.Walk | RouteModes.Transit);
+            Assert.That(new RouteSearch(routes).Find(q, new RouteCosts()).UsesTransit, Is.True);
+            q.StepFree = true;
+            RouteResult r = new RouteSearch(routes).Find(q, new RouteCosts());
+            Assert.That(r == null || !r.UsesTransit, Is.True, "a vehicle that is not step-free, at an old stop (X18)");
+
+            var unknown = new TransitGraph();
+            unknown.AddStop(1, 0f, 0f);
+            unknown.AddStop(2, StationGap, 0f);
+            unknown.AddLine(Line(1, null, 1, 2));
+            Assert.That(new RouteSearch(RouteGraphBuilder.Build(Street(), null, null, unknown)).Find(q, new RouteCosts()).UsesTransit, Is.True, "lines whose vehicles are not known turn nobody away");
+        }
+
+        [Test]
+        public void ChangesBetweenPlatformsRunThroughTheStation()
+        {
+            // Station 1 has two platforms joined by a footbridge with stairs; line 1 calls at platform 0, line 2 at platform 1.
+            var platforms = new[] { Platform(0, 30), Platform(0, 50) };
+            var parts = new[]
+            {
+                Part(StationPartKind.Stairs, 0, 10, new[] { 0 }, rise: 6f),
+                Part(StationPartKind.Footbridge, 0, 40, level: 1),
+                Part(StationPartKind.Stairs, 5, 30, new[] { 0 }, new[] { 1 }, rise: 6f),
+                Part(StationPartKind.Stairs, 5, 50, new[] { 1 }, new[] { 1 }, rise: 6f),
+            };
+            StationWalk hub = StationWalk.Build(platforms, parts, Rules);
+            var g = new TransitGraph();
+            g.AddStop(1, 0f, 40f);
+            g.AddStop(2, StationGap, 30f);
+            g.AddStop(3, -StationGap, 50f);
+            g.AddLine(Line(1, Train(1100), 2, 1));
+            g.AddLine(Line(2, Train(1100), 1, 3));
+            g.SetStationWalk(1, hub);
+            g.SetStationWalk(2, OnePlatform(StationGap, true, true));
+            g.SetCallPlatform(1, 1, 1, 0);
+            g.SetCallPlatform(1, 1, 2, 0);
+            g.SetCallPlatform(1, 2, 0, 1);
+            g.SetCallPlatform(1, 2, 3, 1);
+            RouteGraph routes = RouteGraphBuilder.Build(Street(), null, null, g, new RouteGraphOptions { Platforms = Rules });
+            var q = new RouteQuery(StationGap + 100f, 0f, -StationGap, 60f, RouteModes.Walk | RouteModes.Transit) { AccessMetres = 400f };
+            RouteResult r = new RouteSearch(routes).Find(q, new RouteCosts());
+            Assert.That(r, Is.Not.Null);
+            Assert.That(r.Rides, Is.EqualTo(2));
+            Assert.That(r.ToJourney().TransferWalkSeconds + r.SecondsOf(RouteEdgeKind.Walk), Is.GreaterThanOrEqualTo(hub.Between(0, 1, false) - 0.5f), "over the footbridge, two flights of stairs");
+            q.StepFree = true;
+            RouteResult stepFree = new RouteSearch(routes).Find(q, new RouteCosts());
+            Assert.That(stepFree == null || stepFree.Rides < 2, Is.True, "no step-free way between the two platforms");
+        }
+    }
+}

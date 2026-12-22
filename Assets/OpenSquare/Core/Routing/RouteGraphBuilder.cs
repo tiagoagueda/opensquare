@@ -20,6 +20,9 @@ namespace OpenSquare.Core.Routing
         /// <summary>A car or bike node is joined to the nearest walking node within this many metres (where the car is parked or the bike locked).</summary>
         public float DismountMetres = 150f;
 
+        /// <summary>The platform rules step-free boarding is judged by (#1391); null: <see cref="PlatformRules.Current"/>.</summary>
+        public PlatformRules Platforms;
+
         public static readonly RouteGraphOptions Default = new RouteGraphOptions();
     }
 
@@ -73,8 +76,9 @@ namespace OpenSquare.Core.Routing
             {
                 int s = g.AddNode(stop.X, stop.Z, RouteLayer.Stop, stop.Key);
                 stopNode[stop.Key] = s;
-                if (walk == null)
+                if (walk == null || stop.Walk != null)
                 {
+                    // A drawn station (#1391) is reached through its own walk graph (below), not at its middle.
                     continue;
                 }
 
@@ -114,18 +118,43 @@ namespace OpenSquare.Core.Routing
             foreach (TransitGraph.Stop stop in lines.Stops)
             {
                 int s = stopNode[stop.Key];
+                if (walk != null && stop.Walk != null) continue;
                 g.Nearest(RouteLayer.Stop, stop.X, stop.Z, o.TransferWalkMetres, int.MaxValue, near);
                 foreach (NodeDistance n in near)
                 {
-                    // Not in a line from a deck to the street under it: those are walked between by the walkways (#824).
-                    if (n.Node != s && (walk == null || Transport.StationRules.StepsBetween(stop.Height, lines.StopOf(g.StopKey(n.Node))?.Height ?? float.NaN, n.Metres)))
+                    // Not in a line from a deck to the street under it: those are walked between by the walkways (#824). Nor straight onto a drawn station's middle (#1391).
+                    TransitGraph.Stop other = lines.StopOf(g.StopKey(n.Node));
+                    if (n.Node != s && (walk == null || (other?.Walk == null && Transport.StationRules.StepsBetween(stop.Height, other?.Height ?? float.NaN, n.Metres))))
                     {
                         g.AddEdge(new RouteEdge(s, n.Node, RouteEdgeKind.Walk, n.Metres * walkPerMetre, n.Metres));
                     }
                 }
             }
 
+            // Drawn stations (#1391): their ways in, parts and platforms, after the stops' own links so nothing above joins a platform straight.
+            PlatformRules platformRules = o.Platforms ?? PlatformRules.Current;
+            var platformNodes = new Dictionary<long, int[]>();
+            if (walk != null)
+            {
+                foreach (TransitGraph.Stop stop in lines.Stops)
+                {
+                    if (stop.Walk != null) platformNodes[stop.Key] = AddStationWalk(g, stop, o, near, walkPerMetre);
+                }
+            }
+
             Dictionary<long, int> hubNode = HubTransfers(g, lines, stopNode);
+            foreach (KeyValuePair<long, int[]> station in platformNodes)
+            {
+                if (!hubNode.TryGetValue(station.Key, out int t)) continue;
+                StationWalk w = lines.StopOf(station.Key).Walk;
+                for (int p = 0; p < station.Value.Length; p++)
+                {
+                    // Changing in a hub from a drawn station's platform: the hub walk counts the way up (Stop.InsideSeconds); not step-free without a step-free way out.
+                    float extra = w.StepFreeRoute(p) ? 0f : float.PositiveInfinity;
+                    g.AddEdge(new RouteEdge(station.Value[p], t, RouteEdgeKind.Walk, 0f, 0f, stepFreeSeconds: extra));
+                    g.AddEdge(new RouteEdge(t, station.Value[p], RouteEdgeKind.Walk, 0f, 0f, stepFreeSeconds: extra));
+                }
+            }
 
             // Lines: a place node per stop of the round; wait, ride, get off.
             foreach (TransitGraph.Line line in lines.Lines)
@@ -150,21 +179,45 @@ namespace OpenSquare.Core.Routing
                         continue;
                     }
 
-                    // No walking straight from a door to a stop on a deck or in a tunnel: by the streets (#824).
-                    if (walk == null || float.IsNaN(lines.StopOf(line.Round[i])?.Height ?? float.NaN)) g.RaiseReach(s, reach);
+                    TransitGraph.Stop stopHere = lines.StopOf(line.Round[i]);
+                    bool drawn = platformNodes.TryGetValue(line.Round[i], out int[] platforms);
+                    // No walking straight from a door to a stop on a deck or in a tunnel, or to a drawn station's middle: by the streets (#824, #1391).
+                    if (walk == null || (!drawn && float.IsNaN(stopHere?.Height ?? float.NaN))) g.RaiseReach(s, reach);
                     int previous = (i - 1 + count) % count;
                     bool through = line.SegmentEnd(previous) - previous >= 2;
                     arrive[i] = g.AddNode(g.X(s), g.Z(s), RouteLayer.Line);
                     depart[i] = through ? arrive[i] : g.AddNode(g.X(s), g.Z(s), RouteLayer.Line);
                     bool hub = hubNode.TryGetValue(line.Round[i], out int transfer);
-                    if (line.SegmentEnd(i) - i >= 1)
+                    bool boards = line.SegmentEnd(i) - i >= 1;
+                    if (drawn)
                     {
-                        g.AddEdge(new RouteEdge(s, depart[i], RouteEdgeKind.Board, 0f, 0f, 0f, l, i));
-                        if (hub) g.AddEdge(new RouteEdge(transfer, depart[i], RouteEdgeKind.Board, 0f, 0f, 0f, l, i));
+                        // At a drawn station riders board and get off at the call's platform, or at any when the call has none yet (#1391).
+                        StationWalk w = stopHere.Walk;
+                        bool pinned = stopHere.CallPlatforms.TryGetValue((line.Id, i), out int only) && only >= 0 && only < platforms.Length;
+                        for (int p = 0; p < platforms.Length; p++)
+                        {
+                            if (pinned && p != only) continue;
+                            float extra = line.Boarding.HasValue
+                                ? StepFreeBoarding.ExtraSeconds(StepFreeBoarding.At(w.Platforms[p], line.Boarding.Value, w.Staffed, platformRules), platformRules)
+                                : 0f;
+                            if (boards) g.AddEdge(new RouteEdge(platforms[p], depart[i], RouteEdgeKind.Board, 0f, 0f, 0f, l, i, extra));
+                            // Getting off with assistance waits on board, counted on boarding; only steps turn the rider away.
+                            g.AddEdge(new RouteEdge(arrive[i], platforms[p], RouteEdgeKind.Alight, 0f, 0f, 0f, l, i, float.IsPositiveInfinity(extra) ? extra : 0f));
+                        }
+
+                        continue;
+                    }
+
+                    // An old stop keeps today's step-free answer (X18): the vehicle's own flag.
+                    float oldStop = line.Boarding.HasValue && !line.Boarding.Value.StepFree ? float.PositiveInfinity : 0f;
+                    if (boards)
+                    {
+                        g.AddEdge(new RouteEdge(s, depart[i], RouteEdgeKind.Board, 0f, 0f, 0f, l, i, oldStop));
+                        if (hub) g.AddEdge(new RouteEdge(transfer, depart[i], RouteEdgeKind.Board, 0f, 0f, 0f, l, i, oldStop));
                     }
 
                     // In a hub, riders get off onto its transfer node (issue #195).
-                    g.AddEdge(new RouteEdge(arrive[i], hub ? transfer : s, RouteEdgeKind.Alight, 0f, 0f, 0f, l, i));
+                    g.AddEdge(new RouteEdge(arrive[i], hub ? transfer : s, RouteEdgeKind.Alight, 0f, 0f, 0f, l, i, oldStop));
                 }
 
                 for (int i = 0; i < count; i++)
@@ -179,6 +232,44 @@ namespace OpenSquare.Core.Routing
             }
 
             return g;
+        }
+
+        /// <summary>
+        /// A drawn station's walk graph in the route graph (#1391): a node per node of <see cref="TransitGraph.Stop.Walk"/>
+        /// (platforms in the stop layer with no reach of their own, so trips reach them only through the station; the
+        /// rest in the line layer, where no trip starts), its ways as walking edges (+∞ step-free seconds for stairs and
+        /// escalators), and each way in joined both ways to the nearest street corners. Returns the platforms' nodes.
+        /// </summary>
+        static int[] AddStationWalk(RouteGraph g, TransitGraph.Stop stop, RouteGraphOptions o, List<NodeDistance> near, float walkPerMetre)
+        {
+            StationWalk w = stop.Walk;
+            var node = new int[w.Nodes.Count];
+            for (int i = 0; i < node.Length; i++)
+            {
+                WalkNode n = w.Nodes[i];
+                node[i] = g.AddNode(n.X, n.Z, n.Kind == WalkNodeKind.Platform ? RouteLayer.Stop : RouteLayer.Line, stop.Key);
+            }
+
+            foreach (WalkEdge e in w.Edges)
+            {
+                g.AddEdge(new RouteEdge(node[e.From], node[e.To], RouteEdgeKind.Walk, e.Seconds, e.Metres, stepFreeSeconds: e.StepFree ? 0f : float.PositiveInfinity));
+            }
+
+            foreach (int e in w.Entrances)
+            {
+                WalkNode n = w.Nodes[e];
+                g.Nearest(RouteLayer.Walk, n.X, n.Z, o.StopLinkMetres, o.StopLinks, near);
+                foreach (NodeDistance street in near)
+                {
+                    float seconds = street.Metres * walkPerMetre;
+                    g.AddEdge(new RouteEdge(street.Node, node[e], RouteEdgeKind.Walk, seconds, street.Metres));
+                    g.AddEdge(new RouteEdge(node[e], street.Node, RouteEdgeKind.Walk, seconds, street.Metres));
+                }
+            }
+
+            var platforms = new int[w.PlatformCount];
+            for (int p = 0; p < platforms.Length; p++) platforms[p] = node[w.PlatformNode(p)];
+            return platforms;
         }
 
         /// <summary>Copies a travel graph's nodes and edges into a layer; returns the index of its first node (-1 when null). <paramref name="arriveCents"/>: charged on each edge into a node (tolls).</summary>
@@ -306,12 +397,22 @@ namespace OpenSquare.Core.Routing
                     mix((ulong)(uint)BitConverter.SingleToInt32Bits(e.Z));
                     mix((ulong)(uint)BitConverter.SingleToInt32Bits(e.InsideSeconds));
                 }
+
+                // Drawn stations (#1391): their walk graph and the platform of each call.
+                mix(s.Walk?.Fingerprint() ?? 0UL);
+                foreach (KeyValuePair<(int line, int place), int> call in s.CallPlatforms)
+                {
+                    mix((ulong)(uint)call.Key.line);
+                    mix((ulong)(uint)call.Key.place);
+                    mix((ulong)(uint)call.Value);
+                }
             }
 
             foreach (TransitGraph.Line l in lines.Lines)
             {
                 mix((ulong)l.Id);
                 mix((ulong)l.Mode);
+                mix(l.Boarding.HasValue ? (ulong)(uint)l.Boarding.Value.GetHashCode() | 1UL << 40 : 0UL);
                 foreach (long k in l.Round) mix((ulong)k);
                 foreach (float s in l.LegSeconds) mix((ulong)(uint)BitConverter.SingleToInt32Bits(s));
                 foreach (float m in l.LegMetres) mix((ulong)(uint)BitConverter.SingleToInt32Bits(m));

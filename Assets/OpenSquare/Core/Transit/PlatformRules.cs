@@ -261,6 +261,12 @@ namespace OpenSquare.Core.Transit
         public bool OnboardAssist = true;
         /// <summary>Seconds each assisted boarding adds at its door (X14).</summary>
         public float AssistSeconds = 60f;
+        /// <summary>
+        /// Share of travellers who need step-free access and use only step-free routes (#1391, B2: a fixed share by
+        /// region; numbers research §3: about 5 % of trips are by disabled people in London, about 1 % of people use a
+        /// wheelchair).
+        /// </summary>
+        public float Share = 0.05f;
 
         public StepFreeRules Clone() => (StepFreeRules)MemberwiseClone();
 
@@ -841,6 +847,7 @@ namespace OpenSquare.Core.Transit
                 RuleField.Setting("level_min_radius", 0, 100_000, (r, v) => r.StepFree.LevelMinRadius = (float)v.Number),
                 RuleField.SettingFlag("onboard_assist", (r, v) => r.StepFree.OnboardAssist = v.Flag),
                 RuleField.Setting("assist_seconds", 0, 3600, (r, v) => r.StepFree.AssistSeconds = (float)v.Number),
+                RuleField.Setting("share", 0, 1, (r, v) => r.StepFree.Share = (float)v.Number),
             },
             ["foot_crossing"] = new[]
             {
