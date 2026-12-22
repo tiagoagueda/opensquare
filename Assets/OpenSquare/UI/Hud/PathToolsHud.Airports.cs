@@ -44,6 +44,7 @@ namespace OpenSquare.UI
                 IconKind.Arrivals, () => StandName((StandKind)s_StandKind), () => s_StandKind = (s_StandKind + 1) % 4);
             WorksOption(group, "airport", 402, "transport.airport.option.letter", "The code letter of the stands and taxiways drawn (the widest aircraft they take): click for the next",
                 IconKind.Ruler, () => s_StandLetter.ToString(), () => s_StandLetter = s_Letters[(Array.IndexOf(s_Letters, s_StandLetter) + 1) % s_Letters.Length]);
+            TerminalTools(group, add);
         }
 
         static string StandName(StandKind kind) => kind switch
