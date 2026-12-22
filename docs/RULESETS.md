@@ -882,12 +882,13 @@ The kinds are `bus`, `articulated_bus`, `coach`, `brt`, `tram`,
 | `boarding` | `level`, `ramp` (the vehicle's ramp from a kerb) or `lift` |
 | `ramp_min_kerb` | the lowest kerb a ramp boards from, mm |
 | `foot_crossings` | people may cross this kind's tracks on the level |
+| `box_depth`, `box_extra_width` | the cut-and-cover box a platform drawn on tunnel track brings (#1390): its height from the base slab under the rails to the roof's top, and what it adds across beside the platform's width (the track, the gap, the walls), m; it runs 15 m past each platform end, and is priced per m³ (`station_part_costs.station_box`) with the station's systems per metre. Kinds that set none take 12 m and 7 m; core.rules sets metro 12 / 6, commuter and main line 14 / 7.5, high speed 15 / 8, trams and light rail 11 / 6, maglev and vacuum tube 14 / 8; Portugal's metro 14 m (a concourse over the platforms), France's 10 m (estimates) |
 
 The other sections:
 
 | Section | Fields |
 |---|---|
-| `step_free` | `vertical`, `horizontal` (mm: the step and gap that still count as level boarding), `legacy_extra` (mm more at old platforms, the US's 38 mm), `level_min_radius` (no level boarding on a tighter curve), `onboard_assist` (the train's crew put out a ramp where the station has no staff, X9; true in every region of core.rules), `assist_seconds` (a dwell's extra time for each assisted boarding, X14) |
+| `step_free` | `vertical`, `horizontal` (mm: the step and gap that still count as level boarding), `legacy_extra` (mm more at old platforms, the US's 38 mm), `level_min_radius` (no level boarding on a tighter curve), `onboard_assist` (the train's crew put out a ramp where the station has no staff, X9; true in every region of core.rules), `assist_seconds` (a dwell's extra time for each assisted boarding, X14), `share` (the share of travellers who need step-free access and take only step-free routes, B2, #1391; 0.05) |
 | `foot_crossing` | `max_speed` (no crossings on the level above this), `warning_min`, `preferred_warning`, `warning_min_gates` (seconds of warning before a train, with gates the last), `walk_speed`, `walk_speed_step_free` (m/s across the tracks), `margin` (seconds added to the walk) |
 | `ramp` | `preferred_max_grade`, `max_grade`, `end_max_grade` (the ramp at a platform's end), `landing_every`, `landing_length` |
 | `stairs` | `step_rise`, `step_going`, `steps_per_flight`, `landing_length`, `end_clear` (clear space at each end), `deck_depth` (a footbridge's deck), `underpass_headroom`, `underpass_slab`, `escalator_fixed`, `escalator_per_rise` (an escalator's length: fixed + per metre of rise) |

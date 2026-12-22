@@ -489,6 +489,10 @@ return {
     danger_zone_mixed = 0.6,
     walkway = 1.6, end_walkway = 0.9,
     merge_distance = 50,                 -- a platform drawn this close to another joins its station (A2)
+    -- A platform drawn on tunnel track brings a cut-and-cover box (#1390): box_depth is its height from the
+    -- base slab to the roof (platform level, a concourse, the slabs), box_extra_width what it adds across
+    -- beside the platform (the track, the gap, the walls); the box runs 15 m past each platform end.
+    -- Estimates; kinds that set none take 12 m and 7 m.
     bus = { straight = "preferred", min_radius = 60, preferred_max_grade = 0.03, max_grade = 0.08,
             min_width_side = 2.0, preferred_width_side = 3.0, min_width_island = 2.0, preferred_width_island = 3.0,
             heights = { 180, 160, 220, 125 }, boarding = "ramp", ramp_min_kerb = 100 },
@@ -498,32 +502,37 @@ return {
             min_width_island = 3.0, preferred_width_island = 5.0, heights = { 350, 900 } },
     tram = { straight = "preferred", min_radius = 80, preferred_max_grade = 0.03, max_grade = 0.08, parking_max_grade = 0.003, max_cant = 50,
              min_width_side = 2.0, preferred_width_side = 3.0, min_width_island = 3.0, preferred_width_island = 4.8,
-             heights = { 300, 250, 350, 200 } },
+             heights = { 300, 250, 350, 200 }, box_depth = 11, box_extra_width = 6 },
     guided_tram = { straight = "preferred", min_radius = 80, preferred_max_grade = 0.03, max_grade = 0.08, heights = { 300, 250, 350, 200 } },
     light_rail = { preferred_min_radius = 600, min_radius = 100, preferred_max_grade = 0.02, max_grade = 0.06, parking_max_grade = 0.003, max_cant = 50,
                    min_width_side = 3.0, preferred_width_side = 4.3, min_width_island = 5.0, preferred_width_island = 5.5,
-                   heights = { 300, 350, 900 } },
+                   heights = { 300, 350, 900 }, box_depth = 11, box_extra_width = 6 },
     metro = { preferred_min_radius = 600, min_radius = 130, preferred_max_grade = 0.002, max_grade = 0.04, parking_max_grade = 0.003, max_cant = 110,
               min_width_side = 2.0, preferred_width_side = 3.0, min_width_island = 3.0, preferred_width_island = 6.0,
-              psd_radius = 1000, heights = { 1100, 1050, 1080, 960, 1135 }, foot_crossings = false },
+              psd_radius = 1000, heights = { 1100, 1050, 1080, 960, 1135 }, foot_crossings = false, box_depth = 12, box_extra_width = 6 },
     commuter = { preferred_min_radius = 500, min_radius = 160, preferred_max_grade = 0.01, max_grade = 0.04, parking_max_grade = 0.0025, max_cant = 110,
-                 eu_formula = true, preferred_width_side = 3.0, preferred_width_island = 6.0, heights = { 760, 550, 1100, 920, 960 } },
+                 eu_formula = true, preferred_width_side = 3.0, preferred_width_island = 6.0, heights = { 760, 550, 1100, 920, 960 },
+                 box_depth = 14, box_extra_width = 7.5 },
     heavy = { preferred_min_radius = 500, min_radius = 160, preferred_max_grade = 0.01, max_grade = 0.04, parking_max_grade = 0.0025, max_cant = 110,
-              eu_formula = true, preferred_width_side = 3.0, preferred_width_island = 6.0, heights = { 760, 550, 915, 1100, 1250 } },
+              eu_formula = true, preferred_width_side = 3.0, preferred_width_island = 6.0, heights = { 760, 550, 915, 1100, 1250 },
+              box_depth = 14, box_extra_width = 7.5 },
     high_speed = { preferred_min_radius = 1000, min_radius = 300, preferred_max_grade = 0.003, max_grade = 0.01, parking_max_grade = 0.0025, max_cant = 110,
-                   eu_formula = true, preferred_width_side = 5.0, preferred_width_island = 9.0, heights = { 760, 550, 1250 }, foot_crossings = false },
+                   eu_formula = true, preferred_width_side = 5.0, preferred_width_island = 9.0, heights = { 760, 550, 1250 }, foot_crossings = false,
+                   box_depth = 15, box_extra_width = 8 },
     narrow_gauge = { preferred_min_radius = 300, min_radius = 100, max_cant = 100, heights = { 350, 550, 200 } },
     rack = { preferred_min_radius = 300, min_radius = 80, follow_line_grade = true, heights = { 350, 550 } },
     funicular = { follow_line_radius = true, follow_line_grade = true, heights = "vehicle" },
     monorail = { preferred_min_radius = 400, min_radius = 300, preferred_max_grade = 0.005, max_grade = 0.01, heights = "vehicle", foot_crossings = false },
     -- One set for every maglev, the stricter values: level, and 3.4 degrees of cant (about 89 mm).
-    maglev = { preferred_min_radius = 1000, min_radius = 400, preferred_max_grade = 0, max_grade = 0, max_cant = 89, heights = "vehicle", foot_crossings = false },
+    maglev = { preferred_min_radius = 1000, min_radius = 400, preferred_max_grade = 0, max_grade = 0, max_cant = 89, heights = "vehicle", foot_crossings = false,
+               box_depth = 14, box_extra_width = 8 },
     -- No rule anywhere: estimates copied from high-speed maglev.
-    vacuum_tube = { preferred_min_radius = 1000, min_radius = 400, preferred_max_grade = 0.003, max_grade = 0.005, max_cant = 89, heights = "vehicle", foot_crossings = false },
+    vacuum_tube = { preferred_min_radius = 1000, min_radius = 400, preferred_max_grade = 0.003, max_grade = 0.005, max_cant = 89, heights = "vehicle", foot_crossings = false,
+                    box_depth = 14, box_extra_width = 8 },
     -- Level boarding: the step up or down and the gap across that still count (EU values for every region
     -- that sets none); the train's crew put out a ramp at stations without staff, in every region (X9),
     -- and each assisted boarding adds a minute at its door (X14).
-    step_free = { vertical = 50, horizontal = 75, level_min_radius = 1000, onboard_assist = true, assist_seconds = 60 },
+    step_free = { vertical = 50, horizontal = 75, level_min_radius = 1000, onboard_assist = true, assist_seconds = 60, share = 0.05 },
     -- People's level crossings: refused above 160 km/h; at least 20 s of warning (25 s with gates), never
     -- less than the walk across at 1.0 m/s (0.8 m/s at a step-free station) plus 2 s.
     foot_crossing = { max_speed = 160, warning_min = 20, preferred_warning = 20, warning_min_gates = 25, walk_speed = 1.0, walk_speed_step_free = 0.8, margin = 2 },

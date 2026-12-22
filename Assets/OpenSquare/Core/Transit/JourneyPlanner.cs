@@ -31,6 +31,17 @@ namespace OpenSquare.Core.Transit
             public readonly List<StopEntrance> Entrances = new List<StopEntrance>();
 
             /// <summary>
+            /// A drawn station's walk graph (#1391): its ways in, the parts inside and its platforms. With one, the route
+            /// graph reaches the platforms through the entrances and changes between them through the graph;
+            /// <see cref="Entrances"/> then holds its ways in with the time to the nearest platform, for the older
+            /// consumers. Null for a stop on the street, an old station or an underground station of today.
+            /// </summary>
+            public StationWalk Walk;
+
+            /// <summary>The platform of the walk graph each call boards at, by (line id, place in its round) (#1391; the lines lane's <c>LineCall</c>). A call not here may board at any of its platforms.</summary>
+            public readonly Dictionary<(int line, int place), int> CallPlatforms = new Dictionary<(int line, int place), int>();
+
+            /// <summary>
             /// Seconds on foot from (x, z) to the platform: the streets to the
             /// stop, or to the way in that is quickest overall and then inside to
             /// the platform. <paramref name="metres"/> is the walk on the streets
@@ -113,6 +124,9 @@ namespace OpenSquare.Core.Transit
             /// <summary>Current seconds between vehicles; 0 when it is not running now.</summary>
             public int HeadwaySeconds;
 
+            /// <summary>Its vehicles as the step-free boarding rule sees them (#1391); null when unknown (no rider is turned away for it).</summary>
+            public BoardingVehicle? Boarding;
+
             public int SegmentEnd(int board) => board < SegmentEnds.Count ? SegmentEnds[board] : board + Round.Count - 1;
 
             /// <summary>The graph's line for a line definition: its round, ends and legs.</summary>
@@ -166,6 +180,25 @@ namespace OpenSquare.Core.Transit
             {
                 s.Entrances.AddRange(entrances);
             }
+        }
+
+        /// <summary>Gives a stop a drawn station's walk graph (#1391; see <see cref="Stop.Walk"/>), and its ways in as <see cref="Stop.Entrances"/>; nothing when the graph has no such stop.</summary>
+        public void SetStationWalk(long key, StationWalk walk)
+        {
+            if (!m_Stops.TryGetValue(key, out Stop s))
+            {
+                return;
+            }
+
+            s.Walk = walk;
+            s.Entrances.Clear();
+            if (walk != null) s.Entrances.AddRange(walk.StreetEntrances());
+        }
+
+        /// <summary>Sets the platform of <paramref name="key"/>'s walk graph a call boards at (#1391; the lines lane's platform choice); nothing for a stop not in the graph.</summary>
+        public void SetCallPlatform(long key, int lineId, int place, int platform)
+        {
+            if (m_Stops.TryGetValue(key, out Stop s)) s.CallPlatforms[(lineId, place)] = platform;
         }
 
         public void AddLine(Line line)

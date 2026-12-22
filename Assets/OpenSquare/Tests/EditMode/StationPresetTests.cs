@@ -241,7 +241,7 @@ namespace OpenSquare.Tests
             var costs = StationPartCosts.Default();
             var factors = new PriceFactors();
             long both = PresetPricing.StructureCents(new[] { (1L, StationLevel.Underground, 120f, 4f), (1L, StationLevel.Underground, 120f, 4f) }, factors, costs);
-            Assert.That(both, Is.EqualTo(StationPricing.StructureCents(StationLevel.Underground, 120f, 8f, StationPricing.DefaultBoxDepth, factors, costs)));
+            Assert.That(both, Is.EqualTo(StationPricing.StructureCents(StationLevel.Underground, 120f, 8f, 0f, factors, costs)));
             long apart = PresetPricing.StructureCents(new[] { (1L, StationLevel.Underground, 120f, 4f), (2L, StationLevel.Underground, 120f, 4f) }, factors, costs);
             Assert.That(apart, Is.GreaterThan(both), "beside two stretches of track: two boxes");
             Assert.That(PresetPricing.StructureCents(new[] { (1L, StationLevel.Surface, 120f, 4f) }, factors, costs), Is.EqualTo(0));

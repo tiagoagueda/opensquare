@@ -120,19 +120,20 @@ namespace OpenSquare.Core.Transit
             inTunnel ? StationLevel.Underground : onStructure ? StationLevel.Elevated : StationLevel.Surface;
 
         /// <summary>
-        /// A platform's price, cents (E3): <see cref="StationPricing.PlatformCents"/> for its length and width (the taper's
-        /// strip taken off), its height and level. 0 for a plan with no length.
+        /// A platform's price, cents (E3): <see cref="StationPricing.PlatformCents(PlatformKind, float, float, int, StationLevel, PriceFactors, StationPartCosts, PlatformRules)"/>
+        /// for its length and width (the taper's strip taken off), its height and level; underground, the box its kind's
+        /// <c>box_depth</c> and <c>box_extra_width</c> size (#1390). 0 for a plan with no length.
         /// </summary>
         public static long PriceCents(float length, float width, float endWidth, int heightMm, StationLevel level,
-            float boxDepth = StationPricing.DefaultBoxDepth, PriceFactors factors = null, StationPartCosts costs = null)
+            PlatformKind kind = PlatformKind.Heavy, PriceFactors factors = null, StationPartCosts costs = null, PlatformRules rules = null)
         {
             if (!(length > 0f) || !(width > 0f)) return 0;
-            return StationPricing.PlatformCents(length, MeanWidth(length, width, endWidth), heightMm, level, boxDepth, factors, costs);
+            return StationPricing.PlatformCents(kind, length, MeanWidth(length, width, endWidth), heightMm, level, factors, costs, rules);
         }
 
-        /// <summary>The plan's price: <see cref="PriceCents(float, float, float, int, StationLevel, float, PriceFactors, StationPartCosts)"/> for its stretch.</summary>
-        public static long PriceCents(PlatformPlan plan, StationLevel level, float boxDepth = StationPricing.DefaultBoxDepth, PriceFactors factors = null, StationPartCosts costs = null) =>
-            plan == null ? 0 : PriceCents(plan.Length, plan.Width, plan.EndWidth, math.max(0, plan.HeightMm), level, boxDepth, factors, costs);
+        /// <summary>The plan's price: <see cref="PriceCents(float, float, float, int, StationLevel, PlatformKind, PriceFactors, StationPartCosts, PlatformRules)"/> for its stretch and kind.</summary>
+        public static long PriceCents(PlatformPlan plan, StationLevel level, PriceFactors factors = null, StationPartCosts costs = null, PlatformRules rules = null) =>
+            plan == null ? 0 : PriceCents(plan.Length, plan.Width, plan.EndWidth, math.max(0, plan.HeightMm), level, plan.Kind, factors, costs, rules);
 
         /// <summary>The mean width of a platform with tapered ends (<see cref="PlatformGeometry.WidthAt"/>): its area over its length.</summary>
         public static float MeanWidth(float length, float width, float endWidth)

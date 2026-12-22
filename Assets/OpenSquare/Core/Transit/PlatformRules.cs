@@ -175,6 +175,16 @@ namespace OpenSquare.Core.Transit
         /// <summary>Whether people may cross this kind's track on the level at a station (never on metro, high speed, monorail, maglev or tube).</summary>
         public bool FootCrossings = true;
 
+        // ---- underground (#1390, Tiago 22 Dec 2026: box size from the ruleset) ----
+
+        /// <summary>
+        /// A platform drawn on tunnel track brings a cut-and-cover box (#1390): this tall from the base slab's underside
+        /// to the roof's top, m (the platform level, a concourse over it and the slabs; the cover over the roof is not dug).
+        /// </summary>
+        public float BoxDepth = 12f;
+        /// <summary>What the box adds across beside the platform's own width, m: the track it stands beside, the gap and the two walls.</summary>
+        public float BoxExtraWidth = 7f;
+
         public PlatformKindRules Clone()
         {
             var c = (PlatformKindRules)MemberwiseClone();
@@ -261,6 +271,12 @@ namespace OpenSquare.Core.Transit
         public bool OnboardAssist = true;
         /// <summary>Seconds each assisted boarding adds at its door (X14).</summary>
         public float AssistSeconds = 60f;
+        /// <summary>
+        /// Share of travellers who need step-free access and use only step-free routes (#1391, B2: a fixed share by
+        /// region; numbers research §3: about 5 % of trips are by disabled people in London, about 1 % of people use a
+        /// wheelchair).
+        /// </summary>
+        public float Share = 0.05f;
 
         public StepFreeRules Clone() => (StepFreeRules)MemberwiseClone();
 
@@ -595,26 +611,27 @@ namespace OpenSquare.Core.Transit
             {
                 Straight = StraightRule.Preferred, MinRadius = 80f, PreferredMaxGrade = 0.03f, MaxGrade = 0.08f, ParkingMaxGrade = 0.003f, MaxCantMm = 50,
                 SideMinWidth = 2f, SidePreferredWidth = 3f, IslandMinWidth = 3f, IslandPreferredWidth = 4.8f, SideEndWidth = 1.5f, IslandEndWidth = 2f,
-                PsdMinRadius = 300f, PsdClearWidth = 1.2f, HeightsMm = new[] { 300, 250, 350, 200 },
+                PsdMinRadius = 300f, PsdClearWidth = 1.2f, HeightsMm = new[] { 300, 250, 350, 200 }, BoxDepth = 11f, BoxExtraWidth = 6f,
             });
             r.Set(PlatformKind.GuidedTram, r.Kind(PlatformKind.Tram).Clone());
             r.Set(PlatformKind.LightRail, new PlatformKindRules
             {
                 PreferredMinRadius = 600f, MinRadius = 100f, PreferredMaxGrade = 0.02f, MaxGrade = 0.06f, ParkingMaxGrade = 0.003f, MaxCantMm = 50,
                 SideMinWidth = 3f, SidePreferredWidth = 4.3f, IslandMinWidth = 5f, IslandPreferredWidth = 5.5f, SideEndWidth = 1.5f, IslandEndWidth = 2f,
-                PsdMinRadius = 600f, PsdClearWidth = 1.2f, HeightsMm = new[] { 300, 350, 900 },
+                PsdMinRadius = 600f, PsdClearWidth = 1.2f, HeightsMm = new[] { 300, 350, 900 }, BoxDepth = 11f, BoxExtraWidth = 6f,
             });
             r.Set(PlatformKind.Metro, new PlatformKindRules
             {
                 PreferredMinRadius = 600f, MinRadius = 130f, PreferredMaxGrade = 0.002f, MaxGrade = 0.04f, ParkingMaxGrade = 0.003f, MaxCantMm = 110,
                 SideMinWidth = 2f, SidePreferredWidth = 3f, IslandMinWidth = 3f, IslandPreferredWidth = 6f, SideEndWidth = 1.5f, IslandEndWidth = 2f,
                 PsdMinRadius = 1000f, PsdClearWidth = 1.2f, HeightsMm = new[] { 1100, 1050, 1080, 960, 1135 }, FootCrossings = false,
+                BoxDepth = 12f, BoxExtraWidth = 6f,
             });
             r.Set(PlatformKind.Commuter, new PlatformKindRules
             {
                 PreferredMinRadius = 500f, MinRadius = 160f, PreferredMaxGrade = 0.01f, MaxGrade = 0.04f, ParkingMaxGrade = 0.0025f, MaxCantMm = 110,
                 SideMinWidth = 2f, SidePreferredWidth = 3f, IslandMinWidth = 3f, IslandPreferredWidth = 6f, SideEndWidth = 1.5f, IslandEndWidth = 2f, EuFormula = true,
-                PsdMinRadius = 1000f, PsdClearWidth = 1.2f, HeightsMm = new[] { 760, 550, 1100, 920, 960 },
+                PsdMinRadius = 1000f, PsdClearWidth = 1.2f, HeightsMm = new[] { 760, 550, 1100, 920, 960 }, BoxDepth = 14f, BoxExtraWidth = 7.5f,
             });
             r.Set(PlatformKind.Heavy, With(r.Kind(PlatformKind.Commuter), k => k.HeightsMm = new[] { 760, 550, 915, 1100, 1250 }));
             r.Set(PlatformKind.HighSpeed, new PlatformKindRules
@@ -622,6 +639,7 @@ namespace OpenSquare.Core.Transit
                 PreferredMinRadius = 1000f, MinRadius = 300f, PreferredMaxGrade = 0.003f, MaxGrade = 0.01f, ParkingMaxGrade = 0.0025f, MaxCantMm = 110,
                 SideMinWidth = 3f, SidePreferredWidth = 5f, IslandMinWidth = 6f, IslandPreferredWidth = 9f, SideEndWidth = 2f, IslandEndWidth = 3f, EuFormula = true,
                 PsdMinRadius = 1000f, PsdClearWidth = 1.5f, HeightsMm = new[] { 760, 550, 1250 }, FootCrossings = false,
+                BoxDepth = 15f, BoxExtraWidth = 8f,
             });
             r.Set(PlatformKind.NarrowGauge, new PlatformKindRules
             {
@@ -653,6 +671,7 @@ namespace OpenSquare.Core.Transit
                 PreferredMinRadius = 1000f, MinRadius = 400f, MaxCantMm = 89,
                 SideMinWidth = 3f, SidePreferredWidth = 5f, IslandMinWidth = 6f, IslandPreferredWidth = 9f, SideEndWidth = 2f, IslandEndWidth = 3f,
                 PsdMinRadius = 1000f, PsdClearWidth = 1.5f, HeightsFromVehicle = true, FootCrossings = false,
+                BoxDepth = 14f, BoxExtraWidth = 8f,
             });
             // No rule anywhere: copied from high-speed maglev (estimates).
             r.Set(PlatformKind.VacuumTube, new PlatformKindRules
@@ -660,6 +679,7 @@ namespace OpenSquare.Core.Transit
                 PreferredMinRadius = 1000f, MinRadius = 400f, PreferredMaxGrade = 0.003f, MaxGrade = 0.005f, ParkingMaxGrade = 0.003f, MaxCantMm = 89,
                 SideMinWidth = 3f, SidePreferredWidth = 5f, IslandMinWidth = 6f, IslandPreferredWidth = 9f, SideEndWidth = 2f, IslandEndWidth = 3f, ClearSmall = 1.5f,
                 PsdMinRadius = 1000f, PsdClearWidth = 1.5f, HeightsFromVehicle = true, FootCrossings = false,
+                BoxDepth = 14f, BoxExtraWidth = 8f,
             });
             return r;
         }
@@ -821,6 +841,8 @@ namespace OpenSquare.Core.Transit
             RuleField.Word("boarding", s_BoardingWords, (k, v) => k.Boarding = (BoardingKind)Array.IndexOf(s_BoardingWords, v.Word)),
             RuleField.Number("ramp_min_kerb", 0, 2000, (k, v) => k.RampMinKerbMm = (int)Math.Round(v.Number), whole: true),
             RuleField.Flag("foot_crossings", (k, v) => k.FootCrossings = v.Flag),
+            RuleField.Number("box_depth", 3, 60, (k, v) => k.BoxDepth = (float)v.Number),
+            RuleField.Number("box_extra_width", 0, 60, (k, v) => k.BoxExtraWidth = (float)v.Number),
         };
 
         static readonly IReadOnlyDictionary<string, IReadOnlyList<RuleField>> s_SectionFields = new Dictionary<string, IReadOnlyList<RuleField>>(StringComparer.Ordinal)
@@ -841,6 +863,7 @@ namespace OpenSquare.Core.Transit
                 RuleField.Setting("level_min_radius", 0, 100_000, (r, v) => r.StepFree.LevelMinRadius = (float)v.Number),
                 RuleField.SettingFlag("onboard_assist", (r, v) => r.StepFree.OnboardAssist = v.Flag),
                 RuleField.Setting("assist_seconds", 0, 3600, (r, v) => r.StepFree.AssistSeconds = (float)v.Number),
+                RuleField.Setting("share", 0, 1, (r, v) => r.StepFree.Share = (float)v.Number),
             },
             ["foot_crossing"] = new[]
             {

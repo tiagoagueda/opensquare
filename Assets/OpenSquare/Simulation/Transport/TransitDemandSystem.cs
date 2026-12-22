@@ -150,6 +150,7 @@ namespace OpenSquare.Simulation.Transport
             // Park-and-ride and bike-and-ride sites and the vehicles left at them (issue #180).
             BeginParkAndRide(graph, day);
             m_Keep.Clear();
+            float stepFreeShare = PlatformRules.Current.StepFree.Share;
             for (int i = 0; i < outbox.Length; i++)
             {
                 TripRequest t = outbox[i];
@@ -179,7 +180,9 @@ namespace OpenSquare.Simulation.Transport
 
                 float3 from = t.From.Position, to = t.To.Position;
                 float metres = math.distance(from.xz, to.xz);
-                Journey journey = routes?.Find(new RouteQuery(from.x, from.z, to.x, to.z, RouteModes.Walk | RouteModes.Transit) { FromHeight = DeckHeight(from), ToHeight = DeckHeight(to) }, routeCosts)?.ToJourney();
+                // A share of travellers need step-free access and take only step-free ways (#1391, B2).
+                bool stepFree = StepFreeBoarding.Needs(t.HouseholdId, t.PersonId, stepFreeShare);
+                Journey journey = routes?.Find(new RouteQuery(from.x, from.z, to.x, to.z, RouteModes.Walk | RouteModes.Transit) { FromHeight = DeckHeight(from), ToHeight = DeckHeight(to), StepFree = stepFree }, routeCosts)?.ToJourney();
                 (int age, bool student) = AgeOf(members, t.Household, t.PersonId, (int)day);
                 bool commute = t.Purpose == TripPurpose.Work || t.Purpose == TripPurpose.School
                     || (t.Purpose == TripPurpose.Home && (t.From.Kind == PlaceKind.Work || t.From.Kind == PlaceKind.School));
