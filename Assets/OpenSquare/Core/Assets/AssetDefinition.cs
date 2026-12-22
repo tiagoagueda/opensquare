@@ -284,6 +284,19 @@ namespace OpenSquare.Core.Assets
         /// <summary>When the real thing stopped being made or built: <c>discontinued</c>; null when it still is or not given.</summary>
         public AssetDate? Discontinued;
 
+        /// <summary>
+        /// The world regions it belongs to (<c>regions = ["east-asia"]</c>, #962; ids from
+        /// <see cref="OpenSquare.Core.Regions.WorldRegions"/>): it grows and is offered only
+        /// where one of them is active. Empty: every region.
+        /// </summary>
+        public string[] Regions = Array.Empty<string>();
+
+        /// <summary>
+        /// The countries it is narrowed to (<c>countries = ["KR"]</c>, ISO 3166, #962): on a real
+        /// map it is offered only in those; elsewhere <see cref="Regions"/> alone counts. Empty: none named.
+        /// </summary>
+        public string[] Countries = Array.Empty<string>();
+
         /// <summary>What a vehicle can be for. Traffic uses car, van, lorry, bus and bicycle so far.</summary>
         public static readonly string[] VehicleRoles =
         {
@@ -419,6 +432,8 @@ namespace OpenSquare.Core.Assets
             if (!string.IsNullOrEmpty(Placement)) w.Set("placement", Placement);
             if (Available.HasValue) w.Set("available", Available.Value.ToString());
             if (Discontinued.HasValue) w.Set("discontinued", Discontinued.Value.ToString());
+            if (Regions.Length > 0) w.Set("regions", new List<string>(Regions));
+            if (Countries.Length > 0) w.Set("countries", new List<string>(Countries));
 
             if (Type == BuildingType.Vehicle)
             {
@@ -604,6 +619,17 @@ namespace OpenSquare.Core.Assets
             a.VariantOf = Str(t, "variant_of") ?? string.Empty;
             a.Available = Date(a.Id, t, "available");
             a.Discontinued = Date(a.Id, t, "discontinued");
+            if (t.ContainsKey("regions"))
+            {
+                a.Regions = OpenSquare.Core.Regions.WorldRegions.Parse(Strings(a.Id, t, "regions", distinct: false), out string bad)
+                    ?? throw new ModException($"{a.Id}: regions: {bad}");
+            }
+
+            if (t.ContainsKey("countries"))
+            {
+                a.Countries = OpenSquare.Core.Regions.WorldRegions.ParseCountries(Strings(a.Id, t, "countries", distinct: false), out string bad)
+                    ?? throw new ModException($"{a.Id}: countries: {bad}");
+            }
 
             a.TrafficSide = Str(t, "traffic_side") ?? string.Empty;
             if (a.TrafficSide.Length > 0 && a.TrafficSide != "left" && a.TrafficSide != "right")
@@ -892,7 +918,7 @@ namespace OpenSquare.Core.Assets
             throw new ModException($"{id}: \"{key}\" must be a year, a year and month or a date, such as \"1966\", \"1966-08\" or \"1966-08-06\"");
         }
 
-        static List<string> Strings(string id, Dictionary<string, object> t, string key)
+        static List<string> Strings(string id, Dictionary<string, object> t, string key, bool distinct = true)
         {
             if (!t.TryGetValue(key, out object v))
             {
@@ -906,7 +932,7 @@ namespace OpenSquare.Core.Assets
 
             if (v is List<object> list && list.All(o => o is string))
             {
-                return list.Cast<string>().Distinct().ToList();
+                return distinct ? list.Cast<string>().Distinct().ToList() : list.Cast<string>().ToList();
             }
 
             throw new ModException($"{id}: \"{key}\" must be a list of strings");

@@ -68,15 +68,18 @@ FLAT = 85.0          # gross floor area of a flat, as the game counts homes (Bui
 SHOP_PER_JOB = 30.0  # floor area per shop job (BuildingGenerator.ShopAreaPerJob)
 
 
-def block(id, name, description, type, storeys, households, jobs=0, visitors=0, zones=None, basement_levels=1, placement=None):
+def block(id, name, description, type, storeys, households, jobs=0, visitors=0, zones=None, basement_levels=1, placement=None,
+          regions=None, countries=None):
     """placement: where in a row it goes, left and right as seen from the street (middle,
-    end-left, end-right, corner-left, corner-right; docs/ASSETS.md), or None for anywhere."""
+    end-left, end-right, corner-left, corner-right; docs/ASSETS.md), or None for anywhere.
+    regions and countries tag it with its world regions and ISO countries (#962)."""
     def wrap(fn):
         PACK["assets"].append(dict(
             placement=placement,
             id=id, name=name, description=description, type=type, zones=zones or [], storeys=storeys,
             households=households, jobs=jobs, visitors=visitors, basement_levels=basement_levels,
-            depth_m=basement_levels * 3.5 + 1.5, footing=None, centred=False, icon=None, build=fn))
+            depth_m=basement_levels * 3.5 + 1.5, footing=None, centred=False, icon=None,
+            regions=regions, countries=countries, build=fn))
         return fn
     return wrap
 
