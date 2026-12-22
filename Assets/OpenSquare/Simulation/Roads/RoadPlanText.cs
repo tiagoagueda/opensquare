@@ -38,6 +38,7 @@ namespace OpenSquare.Simulation.Roads
             BendHave = plan.BendHave,
             SwitchNeed = plan.SwitchNeed,
             SwitchHave = plan.SwitchHave,
+            PlatformReason = plan.PlatformReason,
             Bridge = plan.BridgeIssue,
             TunnelProblem = plan.Tunnel.Problem,
             TunnelDeeper = plan.Tunnel.Deeper,
