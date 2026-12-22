@@ -71,7 +71,9 @@ namespace OpenSquare.UI
             // TRANSLATORS: Tooltip of a button of the station tool: new platforms half a metre narrower (#1389).
             HudRegistry.Register(new HudMenuOption
             {
-                Id = ToolId + ".narrower", Group = Group, Row = Row, Order = order++, Name = "Narrower platforms",
+                Id = ToolId + ".narrower", Group = Group, Row = Row, Order = order++,
+                // TRANSLATORS: Tooltip of a button of the station tool: new platforms half a metre narrower (#1389).
+                Name = "Narrower platforms",
                 LucideIcon = "minus", Shown = On, Select = () => tool.NudgeWidth(-0.5f),
             });
             // TRANSLATORS: Tooltip of the width shown in the station tool's row (#1389).
@@ -79,6 +81,7 @@ namespace OpenSquare.UI
             {
                 Id = ToolId + ".width", Group = Group, Row = Row, Order = order++, Name = "The width new platforms are drawn at; the kind's preferred width when not set",
                 LucideIcon = "ruler", Shown = On,
+                // TRANSLATORS: The width shown in the station tool's row when none is set: each kind of platform's usual width (#1389).
                 Value = () => tool.DraftWidth is float w ? DisplayUnits.StripWidth(w) : Translations.T("Usual"),
                 IsSelected = () => tool.DraftWidth == null,
                 Select = tool.ResetWidth,
@@ -86,7 +89,9 @@ namespace OpenSquare.UI
             // TRANSLATORS: Tooltip of a button of the station tool: new platforms half a metre wider (#1389).
             HudRegistry.Register(new HudMenuOption
             {
-                Id = ToolId + ".wider", Group = Group, Row = Row, Order = order++, Name = "Wider platforms",
+                Id = ToolId + ".wider", Group = Group, Row = Row, Order = order++,
+                // TRANSLATORS: Tooltip of a button of the station tool: new platforms half a metre wider (#1389).
+                Name = "Wider platforms",
                 LucideIcon = "plus", Shown = On, Select = () => tool.NudgeWidth(0.5f),
             });
             // TRANSLATORS: Tooltip of a button of the station tool: remove a platform (#1389).
