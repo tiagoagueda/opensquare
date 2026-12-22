@@ -1,0 +1,250 @@
+using System;
+using System.Collections.Generic;
+using OpenSquare.Core.Roads;
+using Unity.Mathematics;
+
+namespace OpenSquare.Core.Transit
+{
+    /// <summary>
+    /// Where a station preset is put down (#1381): its middle on the map, its heading (degrees clockwise from north: the
+    /// file's north turned this far) and whether it is mirrored across its north–south line first, as a copy is. A
+    /// preset that fits onto track (<see cref="OnTrack"/>) takes the track's heading under the cursor, so the file's
+    /// north–south line, where its platforms' track runs, lies along the track. Unity-free.
+    /// </summary>
+    public readonly struct PresetPose
+    {
+        public readonly float X, Z;
+        public readonly float Heading;
+        public readonly bool Mirrored;
+
+        public PresetPose(float x, float z, float heading, bool mirrored)
+        {
+            X = x;
+            Z = z;
+            Heading = Wrap(heading);
+            Mirrored = mirrored;
+        }
+
+        /// <summary>A point of the file (metres east and north of its middle) on the map.</summary>
+        public float2 Apply(float lx, float lz)
+        {
+            if (Mirrored) lx = -lx;
+            double t = Heading * Math.PI / 180.0;
+            float cos = (float)Math.Cos(t), sin = (float)Math.Sin(t);
+            return new float2(X + lx * cos + lz * sin, Z - lx * sin + lz * cos);
+        }
+
+        /// <summary>A heading of the file, degrees clockwise from north, on the map.</summary>
+        public float Yaw(float localDegrees) => Wrap((Mirrored ? -localDegrees : localDegrees) + Heading);
+
+        /// <summary>A side of the file's (+1 right, −1 left of a line's direction) on the map: mirroring swaps them.</summary>
+        public int Side(int side) => (Mirrored ? -1 : 1) * (side < 0 ? -1 : 1);
+
+        /// <summary>
+        /// The pose of a preset fitted onto <paramref name="curve"/> near <paramref name="cursor"/>: on the curve's nearest
+        /// point, along its direction, the way nearer <paramref name="wantedHeading"/> (the player's turn: a half turn
+        /// puts the preset the other way along the track).
+        /// </summary>
+        public static PresetPose OnTrack(in Bezier3 curve, float3 cursor, float wantedHeading, bool mirrored)
+        {
+            float t = curve.ClosestT(cursor);
+            float3 p = curve.Position(t);
+            float3 d = curve.Direction(t);
+            float heading = math.lengthsq(d.xz) > 1e-8f ? math.degrees(math.atan2(d.x, d.z)) : wantedHeading;
+            if (math.abs(Difference(heading, wantedHeading)) > 90f) heading += 180f;
+            return new PresetPose(p.x, p.z, heading, mirrored);
+        }
+
+        /// <summary>Signed difference b − a of two headings, degrees, in (−180, 180].</summary>
+        public static float Difference(float a, float b)
+        {
+            float d = Wrap(b - a);
+            return d > 180f ? d - 360f : d;
+        }
+
+        public static float Wrap(float degrees)
+        {
+            float d = degrees % 360f;
+            if (d < 0f) d += 360f;
+            return d >= 360f ? 0f : d;
+        }
+    }
+
+    /// <summary>
+    /// How a preset's platforms and parts meet the track they are fitted to (#1381): the stretch along the segment and
+    /// the side, and where a part placed relative to a platform stands. Unity-free, tested in .NET (<c>StationPresetTests</c>).
+    /// </summary>
+    public static class PresetFit
+    {
+        /// <summary>How far from a platform's track line a segment may lie and still take it, metres.</summary>
+        public const float SnapRadius = 8f;
+
+        /// <summary>
+        /// A platform whose ends lie <paramref name="metresA"/> and <paramref name="metresB"/> along its segment, on
+        /// <paramref name="side"/> of the line from A to B: its stretch (from &lt; to) and its side of the segment's own
+        /// direction; <paramref name="reversed"/> when A to B runs against the segment.
+        /// </summary>
+        public static void Span(float metresA, float metresB, int side, out float from, out float to, out int segmentSide, out bool reversed)
+        {
+            reversed = metresB < metresA;
+            from = math.min(metresA, metresB);
+            to = math.max(metresA, metresB);
+            segmentSide = (reversed ? -1 : 1) * (side < 0 ? -1 : 1);
+        }
+
+        /// <summary>Metres along a platform from its A end (<paramref name="fromA"/>) as metres along its segment.</summary>
+        public static float OnSegment(float fromA, float from, float to, bool reversed) =>
+            math.clamp(reversed ? to - fromA : from + fromA, from, to);
+
+        /// <summary>The point <paramref name="distance"/> metres along a polyline (clamped to its ends) and its direction across the ground.</summary>
+        public static bool OnLine(IReadOnlyList<float3> line, float distance, out float3 point, out float2 direction)
+        {
+            point = float3.zero;
+            direction = new float2(0f, 1f);
+            if (line == null || line.Count == 0) return false;
+            if (line.Count == 1)
+            {
+                point = line[0];
+                return true;
+            }
+
+            float left = math.max(0f, distance);
+            for (int i = 0; i + 1 < line.Count; i++)
+            {
+                float3 a = line[i], b = line[i + 1];
+                float step = math.distance(a.xz, b.xz);
+                if (step < 1e-5f) continue;
+                direction = (b.xz - a.xz) / step;
+                if (left <= step || i + 2 == line.Count)
+                {
+                    point = math.lerp(a, b, math.saturate(left / step));
+                    return true;
+                }
+
+                left -= step;
+            }
+
+            point = line[line.Count - 1];
+            return true;
+        }
+
+        /// <summary>Right of a direction across the ground (x east, z north).</summary>
+        public static float2 Right(float2 direction) => new float2(direction.y, -direction.x);
+
+        /// <summary>Heading of a direction across the ground, radians clockwise from north (as a facility's or a part's yaw).</summary>
+        public static float Yaw(float2 direction) => math.atan2(direction.x, direction.y);
+
+        /// <summary>
+        /// Where a part placed relative to a platform stands: <paramref name="outward"/> metres beyond the point
+        /// <paramref name="back"/> on the platform's back edge (the edge away from the track), across the ground away from
+        /// the track (<paramref name="away"/>, a unit vector); its yaw, radians, is the outward direction turned
+        /// <paramref name="yawDegrees"/> clockwise.
+        /// </summary>
+        public static (float3 position, float yaw) Beside(float3 back, float2 away, float outward, float yawDegrees) =>
+            (new float3(back.x + away.x * outward, back.y, back.z + away.y * outward), Yaw(away) + math.radians(yawDegrees));
+
+        /// <summary>Whether a part of this kind stands on the ground, not at the platform's level: buildings, street entrances, units.</summary>
+        public static bool StandsOnGround(StationPartKind kind) =>
+            StationPartKinds.IsUnit(kind) || kind == StationPartKind.Building || kind == StationPartKind.StreetEntrance || kind == StationPartKind.StreetEntranceStairs;
+
+        /// <summary>The width a platform of a preset is built at: its own, or for 0 the region's preferred width for the track's kind and speed (X1).</summary>
+        public static float Width(float requested, PlatformKind kind, float speedKmh, PlatformRules rules = null)
+        {
+            if (requested > 0f) return requested;
+            Limit limit = (rules ?? PlatformRules.Current).WidthLimit(kind, island: false, speedKmh);
+            float w = math.max(limit.Preferred, limit.Hard);
+            return float.IsInfinity(w) || float.IsNaN(w) || w <= 0f ? 3.5f : (float)Math.Ceiling(w * 4f) / 4f;
+        }
+    }
+
+    /// <summary>
+    /// What a preset costs (#1381, X3): the sum of its parts, priced as the station tool prices each, so putting one down
+    /// and drawing the same platforms and parts cost the same, and an old station converted to one takes this value.
+    /// Never a throat (X4). Unity-free.
+    /// </summary>
+    public static class PresetPricing
+    {
+        /// <summary>The cost key a pre-modelled unit is priced under per m² of its footprint: a hall as a concourse, a shed or canopy as a canopy, the rest as a building.</summary>
+        public static string UnitCostKey(StationPartKind kind) => kind switch
+        {
+            StationPartKind.UnitConcourseHall => StationPartKeys.Concourse,
+            StationPartKind.UnitTrainShed => StationPartKeys.Canopy,
+            StationPartKind.UnitCanopy => StationPartKeys.Canopy,
+            _ => StationPartKeys.Building,
+        };
+
+        /// <summary>
+        /// A part's price, cents: its cost key with its length, footprint area and rise (each table row uses the measures it
+        /// has: stairs their rise, a canopy its area, an underpass its length). A size of 0 takes the table's footprint.
+        /// A unit is priced by its footprint (<see cref="UnitCostKey"/>).
+        /// </summary>
+        public static long PartCents(StationPartKind kind, float length, float width, float rise, PriceFactors factors = null, StationPartCosts costs = null)
+        {
+            costs ??= StationPartCosts.Current;
+            string key = StationPartKinds.CostKey(kind) ?? (StationPartKinds.IsUnit(kind) ? UnitCostKey(kind) : null);
+            if (key == null || !costs.Has(key)) return 0;
+            PartCost c = costs.Part(key);
+            float l = length > 0f ? length : c.Length, w = width > 0f ? width : c.Width;
+            return StationPricing.PartCents(key, new PartMeasure(length: l, area: l * w, rise: rise), 0, factors, costs);
+        }
+
+        /// <summary>A platform's edge and deck, cents, by its height (<see cref="StationPricing.PlatformCents"/> on the ground); what carries it is <see cref="StructureCents"/>.</summary>
+        public static long PlatformCents(float length, float width, int heightMm, PriceFactors factors = null, StationPartCosts costs = null) =>
+            StationPricing.PlatformCents(length, width, heightMm, StationLevel.Surface, StationPricing.DefaultBoxDepth, factors, costs);
+
+        /// <summary>
+        /// What carries a preset's platforms, cents: for the platforms beside one stretch of track (<c>group</c>: their
+        /// segment) at one level, one viaduct widening or one station box with its systems, as long as the longest and as
+        /// wide as their widths together, so two side platforms of an underground station share one box and one set of
+        /// systems (X6) instead of paying twice. Nothing on the ground.
+        /// </summary>
+        public static long StructureCents(IEnumerable<(long group, StationLevel level, float length, float width)> platforms,
+            PriceFactors factors = null, StationPartCosts costs = null)
+        {
+            var sizes = new SortedDictionary<(long, StationLevel), (float length, float width)>();
+            foreach ((long group, StationLevel level, float length, float width) in platforms)
+            {
+                if (level == StationLevel.Surface) continue;
+                sizes.TryGetValue((group, level), out (float length, float width) s);
+                sizes[(group, level)] = (math.max(s.length, length), s.width + width);
+            }
+
+            long cents = 0;
+            foreach (KeyValuePair<(long group, StationLevel level), (float length, float width)> s in sizes)
+            {
+                cents += StationPricing.StructureCents(s.Key.level, s.Value.length, s.Value.width, StationPricing.DefaultBoxDepth, factors, costs);
+            }
+
+            return cents;
+        }
+    }
+
+    /// <summary>
+    /// The shipped presets of today's prebuilt stations (#1381, L5, L6): the five rebuilt types in <c>core.stations</c>
+    /// and the old facility type each rebuilds, for "convert to preset" (A4, X3).
+    /// </summary>
+    public static class StationPresetIds
+    {
+        public const string Package = "core.stations";
+
+        public const string Ordinary = Package + "/presets/ordinary";
+        public const string Main = Package + "/presets/main";
+        public const string HighSpeed = Package + "/presets/high-speed";
+        public const string Underground = Package + "/presets/underground";
+        public const string Tube = Package + "/presets/tube";
+
+        /// <summary>The five, in the order the menu shows them.</summary>
+        public static readonly string[] Rebuilt = { Ordinary, Main, HighSpeed, Underground, Tube };
+
+        /// <summary>The preset an old station of facility type <paramref name="typeId"/> converts to, or null when none does.</summary>
+        public static string ForFacilityType(string typeId) => typeId switch
+        {
+            "rail.station" => Ordinary,
+            "rail.station.main" => Main,
+            "rail.station.highspeed" => HighSpeed,
+            "rail.station.underground" => Underground,
+            "tube.station" => Tube,
+            _ => null,
+        };
+    }
+}
