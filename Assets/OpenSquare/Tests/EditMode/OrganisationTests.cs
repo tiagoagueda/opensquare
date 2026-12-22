@@ -207,6 +207,38 @@ namespace OpenSquare.Tests
             Assert.That(team.FindIndex(t => t.Office.Id == "ceo"), Is.GreaterThan(team.FindIndex(t => t.Office.Id == "manager")));
         }
 
+        [Test]
+        public void ACompanysHeadStaysWhenTheTownsHeadChanges()
+        {
+            GovernanceDefinition d = GovernanceReader.Read(new DataTable(Root(BusCompany(), WaterCompany(), MunicipalCompany()), "test"), "test");
+            var s = new GovernanceState(d, VacancyPolicy.AppointerActs);
+            s.SyncElection(Me, true);
+            Assert.That(s.Appoint(Me, "transport", Rival).IsDone, Is.True);
+            Assert.That(s.Appoint(Me, "city_ceo", Friend).IsDone, Is.True);
+            Assert.That(s.Appoint(Friend, "city_operations", Rival).IsDone, Is.True);
+
+            // A new mayor: the town's appointees go, the company's head and their team stay.
+            s.SyncElection(Rival, true);
+            Assert.That(s.Holds(Rival, "mayor"), Is.True);
+            Assert.That(s.IsVacant("transport"), Is.True, "the town's own appointees end their term");
+            Assert.That(s.Holds(Friend, "city_ceo"), Is.True);
+            Assert.That(s.Holds(Rival, "city_operations"), Is.True);
+            Assert.That(s.IsPlayed("city_buses"), Is.True);
+
+            // The new mayor is the appointer and may still dismiss them.
+            Assert.That(s.CanDismiss(Rival, "city_ceo"), Is.True);
+            Assert.That(s.Dismiss(Rival, "city_ceo", Friend).IsDone, Is.True);
+
+            // Within a company the chain still holds: a new chief executive ends their head of operations' term.
+            GovernanceState c = Started();
+            c.SetElected("ceo", Friend);
+            Assert.That(c.Appoint(Friend, "operations", Rival).IsDone, Is.True);
+            c.SyncElection(Rival, true);
+            Assert.That(c.Holds(Friend, "ceo") && c.Holds(Rival, "operations"), Is.True, "a new mayor leaves a concessionaire alone");
+            c.SetElected("ceo", Me);
+            Assert.That(c.IsVacant("operations"), Is.True, "the company's own head changed");
+        }
+
         // ---- owner scope -------------------------------------------------------
 
         [Test]

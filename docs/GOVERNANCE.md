@@ -414,7 +414,9 @@ organisations = {
   `reports_to` alone does not). While the head's seat is played,
   the company's lines and fleet are its own; the town keeps fares, new
   lines and handing lines to another operator. A new head of the town ends
-  the term of everyone appointed under them, the company's head included.
+  the term of the town's appointees but not of any company's offices: the
+  company's head and team stay, and the new head may dismiss them as
+  appointer. Within a company a new head still ends their own team's term.
 - **Seats.** The lobby lists the companies' playable offices in a section
   of their own, after the town's offices and districts
   (`LobbyRoles.Companies`; "Chief executive, Transit concessionaire"); the

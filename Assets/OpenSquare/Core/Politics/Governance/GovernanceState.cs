@@ -871,11 +871,15 @@ namespace OpenSquare.Core.Politics
         bool CoversGrant(string d, string g) =>
             Permissions.Expand(new[] { g }, Definition.KnownPermissions).All(p => Permissions.Covers(d, p));
 
+        // A company's offices outlive a change at the office above them in another organisation (or the government):
+        // a new mayor does not end the term of the municipal company's head; they may dismiss them as appointer.
         void EndTermOfAppointees(string officeId)
         {
+            string organisation = Definition.Office(officeId)?.Organisation;
             foreach (OfficeDefinition o in Definition.Offices)
             {
-                if (o.Filling != OfficeFilling.Appointment || !AppointedUnder(o, officeId) || !m_Holders.TryGetValue(o.Id, out List<OfficeHolder> list))
+                if (o.Filling != OfficeFilling.Appointment || (o.Organisation != null && o.Organisation != organisation)
+                    || !AppointedUnder(o, officeId) || !m_Holders.TryGetValue(o.Id, out List<OfficeHolder> list))
                 {
                     continue;
                 }
