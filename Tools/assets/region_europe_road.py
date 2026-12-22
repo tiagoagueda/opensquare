@@ -441,4 +441,4 @@ tram(EU, "eu-tram-low-floor-1435", "Low-floor tram, 30 m, 1435 mm", "A 30 m five
      seats=70, standing=130, available="2000")
 tram(EU, "fi-tram-1000", "Low-floor tram, metre gauge, 27 m", "A three-section low-floor tram for metre-gauge street track, with a bright interior for the dark winter, 750 V.",
      sections=[8.5, 10.0, 8.5], speed=60, gauge=METRE, W=2.4, liv=dict(body="livery_dark_green", lower="paint_white", front="livery_dark_green"),
-     seats=70, standing=95, available="1999")
+     seats=70, standing=95, available="1999", cut=0.75)
