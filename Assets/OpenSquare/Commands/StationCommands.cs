@@ -188,6 +188,13 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            if (p.IsIsland)
+            {
+                // #1397: its two faces and the tracks beside them go together (ResizeIslandCommand).
+                Reason = Translations.Mark("An island platform is resized with the island tool.");
+                return;
+            }
+
             PlatformOptions options = StationQueries.OptionsOf(p);
             options.EndWidth = EndWidth;
             PlatformTrack track = StationQueries.Track(entityManager, p.Segment);

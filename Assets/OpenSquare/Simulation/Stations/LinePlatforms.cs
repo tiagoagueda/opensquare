@@ -208,6 +208,7 @@ namespace OpenSquare.Simulation.Stations
             PlatformTrack track = StationQueries.Track(em, p.Segment);
             data.OnRoute = track != null && LineCalls.TrackBeside(track.Section, p.Side, out _, out LaneDirection direction) &&
                            (!(travel is float2 way) || Serves(track, p, direction, way));
+            data.RunningSide = data.OnRoute && OnRunningSide(em, p, track, travel);   // #1397
             if (needs.Kind != p.Kind && track != null)
             {
                 // A6: judged again as the line's kind, at the track's speed.
@@ -749,7 +750,34 @@ namespace OpenSquare.Simulation.Stations
         /// none do. The remove command, the station tool's remove preview and the undo of a draw ask this; a platform
         /// taken by force (<see cref="PlatformGuard.NoticeForcedRemoval"/>) goes anyway, and its lines pick again.
         /// </summary>
-        public static string RemovalRefusal(EntityManager em, Entity platform) =>
-            LineCalls.RemovalRefusal(LinesAt(em, platform)) ?? MonorailStations.RemovalRefusal(em, platform);   // #1400: monorail lines too
+        public static string RemovalRefusal(EntityManager em, Entity platform)
+        {
+            List<int> lines = LinesAt(em, platform);
+            // #1397: an island goes whole, so the lines at its other face count too.
+            foreach (int n in LinesAt(em, IslandFaces.Other(em, platform)))
+            {
+                if (!lines.Contains(n)) lines.Add(n);
+            }
+
+            lines.Sort();
+            return LineCalls.RemovalRefusal(lines) ?? MonorailStations.RemovalRefusal(em, platform);   // #1400: monorail lines too
+        }
+
+        /// <summary>
+        /// Whether trains coming through an island's face going <paramref name="travel"/> run on the track their kind keeps
+        /// to in this game (#1397), so a line on a two-way pair picks the face beside the track it keeps to. False for a
+        /// side platform and for a call whose way is not known.
+        /// </summary>
+        static bool OnRunningSide(EntityManager em, in Platform p, PlatformTrack track, float2? travel)
+        {
+            if (!p.IsIsland || track == null || !(travel is float2 way)) return false;
+            float t = track.Arc.TAt((p.From + p.To) * 0.5f);
+            float2 along = math.normalizesafe(track.Curve.Direction(t).xz);
+            float d = math.dot(along, math.normalizesafe(way));
+            if (math.abs(d) < 0.2f) return false;
+            OpenSquare.Core.Setup.TrafficSides sides = OpenSquare.Core.Setup.GameSetup.Current?.TrafficSides ?? OpenSquare.Core.Setup.TrafficSides.Default;
+            OpenSquare.Core.Setup.TrafficSide keeps = p.Kind == PlatformKind.Tram ? sides.Tram : RailRules.SideOf(RailSections.RailOf(track.Section)?.Kind ?? RailKind.Heavy, sides);
+            return LineCalls.OnRunningSide(p.Side, d > 0f, keeps == OpenSquare.Core.Setup.TrafficSide.Right);
+        }
     }
 }

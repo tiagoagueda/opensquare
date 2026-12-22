@@ -68,6 +68,13 @@ namespace OpenSquare.Simulation.Stations
                     else if (partIndex.TryGetValue(target, out int q) && !linkedParts.Contains(q)) linkedParts.Add(q);
                 }
 
+                // #1397: an island's two faces are one floor, so a part that reaches one face reaches the other.
+                for (int i = linkedPlatforms.Count - 1; i >= 0; i--)
+                {
+                    Entity otherFace = IslandFaces.Other(em, own[linkedPlatforms[i]]);
+                    if (otherFace != Entity.Null && platformIndex.TryGetValue(otherFace, out int f) && !linkedPlatforms.Contains(f)) linkedPlatforms.Add(f);
+                }
+
                 int raised = standing ? on : linkedPlatforms.Count > 0 ? linkedPlatforms[0] : -1;
                 if (part.Kind == StationPartKind.MiniHigh && raised >= 0)
                 {

@@ -368,6 +368,8 @@ namespace OpenSquare.Simulation.Stations
 
                 StationSaveBlocks.Read(r, StationRecord.Platform, keep ? e : Entity.Null);
             }
+
+            IslandFaces.Settle(em);   // #1397: a face whose other face did not load is a side platform
         }
     }
 

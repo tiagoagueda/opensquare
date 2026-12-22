@@ -197,6 +197,45 @@ namespace OpenSquare.Simulation.Stations
             return e;
         }
 
+        /// <summary>
+        /// A new island platform (#1397; checked and priced by the caller): two faces, one beside each track, each half the
+        /// island wide, in one station (the near face's, merged as any platform is, A2), naming each other
+        /// (<see cref="Platform.Island"/>). The near face carries the cost. Returns the near face.
+        /// </summary>
+        public static Entity CreateIsland(EntityManager em, Entity nearSegment, float nearFrom, float nearTo, int nearSide,
+            Entity farSegment, float farFrom, float farTo, int farSide, float faceWidth, PlatformKind kind, in PlatformOptions options = default, long costCents = 0)
+        {
+            PlatformOptions face = options;
+            face.Island = true;
+            Entity near = CreatePlatform(em, nearSegment, nearFrom, nearTo, nearSide, faceWidth, kind, face, costCents);
+            Entity station = em.GetComponentData<Platform>(near).Station;
+            Entity far = CreatePlatform(em, farSegment, farFrom, farTo, farSide, faceWidth, kind, face, 0, station);
+            IslandFaces.Link(em, near, far);
+            Changed(em);
+            return near;
+        }
+
+        /// <summary>
+        /// Puts an island's face (#1397, resizing; checked by the caller) beside <paramref name="segment"/> from
+        /// <paramref name="from"/> to <paramref name="to"/> on <paramref name="side"/>, <paramref name="width"/> wide (half
+        /// the island), <paramref name="made"/> saying how its track came to be there. A null segment takes it off its track
+        /// while the track under it is laid again, so the track's removal leaves it (<see cref="SegmentGone"/>).
+        /// </summary>
+        public static void PlaceFace(EntityManager em, Entity platform, Entity segment, float from, float to, int side, float width, byte made)
+        {
+            Platform p = em.GetComponentData<Platform>(platform);
+            p.Segment = segment;
+            p.From = math.min(from, to);
+            p.To = math.max(from, to);
+            p.Side = (sbyte)(side < 0 ? -1 : 1);
+            p.Width = width;
+            p.EndWidth = 0f;
+            p.IslandMade = made;
+            em.SetComponentData(platform, p);
+            if (segment != Entity.Null) StationBoxes.Fit(em, platform);
+            Changed(em);
+        }
+
         /// <summary>Moves or reshapes a platform (the tool's resize; checked by the caller).</summary>
         public static void Reshape(EntityManager em, Entity platform, float from, float to, float width, float endWidth)
         {
@@ -218,6 +257,16 @@ namespace OpenSquare.Simulation.Stations
         {
             if (platform == Entity.Null || !em.Exists(platform) || !em.HasComponent<Platform>(platform)) return;
             Entity station = em.GetComponentData<Platform>(platform).Station;
+            // An island goes whole (#1397): its other face too.
+            Entity otherFace = IslandFaces.Other(em, platform);
+            if (otherFace != Entity.Null)
+            {
+                Platform o = em.GetComponentData<Platform>(otherFace);
+                o.Island = Entity.Null;
+                em.SetComponentData(otherFace, o);
+                RemovePlatform(em, otherFace);
+            }
+
             foreach (Entity part in AllParts(em))
             {
                 if (em.GetComponentData<StationPart>(part).Platform == platform)
