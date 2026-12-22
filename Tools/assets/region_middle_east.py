@@ -202,7 +202,7 @@ cv.tram(CTY, "me-tram-lowfloor", "Low-floor tram, Middle East",
 cv.tram(CTY, "me-tram-lightrail", "Light rail vehicle, Middle East",
         "A 32 m three-section light rail vehicle under 750 V wires, white with a blue band, for the city lines of Jerusalem and Tehran, 80 km/h.",
         sections=[14.0, 4.0, 14.0], speed=80, gauge=STANDARD, liv=dict(body="paint_white", lower="me_cairo_blue", front="me_cairo_blue"),
-        seats=84, standing=190, available="2011")
+        seats=84, standing=190, available="2011", cut=0.9)
 
 _CLASSIC = dict(seats=28, standing=44, wheelchair=0, doors=2, boarding=2.5, step_free=False, gauge=STANDARD, power=(DC600,), kind="tram",
                 acc=0.9, brake=1.0, emergency=2.5, power_kw=130, empty=15.0, gross=20.0, axles=2, turn=12.0, grade=6.0,
