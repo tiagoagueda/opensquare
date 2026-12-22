@@ -123,6 +123,7 @@ namespace OpenSquare.Simulation.Services
             // The open airports' and the ports' staff (#570): public employers too, their wages on the transport budget.
             Core.Air.AirportCharges.AddPosts(Transport.AirportSystem.Of(em.World)?.Book, posts);
             Core.Transport.PortBudget.AddPosts(Transport.PortSession.Current, posts);
+            Stations.StationStaffBook.AddPosts(posts); // and the stations' (#1377)
             economy.SetPublicPosts(posts);
         }
 
@@ -131,7 +132,7 @@ namespace OpenSquare.Simulation.Services
         {
             uint airports = Transport.AirportSystem.Of(em.World)?.Book.Revision ?? 0;
             uint ports = Transport.PortSession.Current?.FacilitiesRevision ?? 0;
-            return ((long)airports << 32) | ports;
+            return ((long)airports << 32) | (ports ^ ((long)Stations.StationStaffBook.Revision << 16));
         }
 
         /// <summary>
