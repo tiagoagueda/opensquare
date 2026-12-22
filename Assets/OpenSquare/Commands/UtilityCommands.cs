@@ -25,8 +25,11 @@ namespace OpenSquare.Commands
     /// goes to politics first and is built from its approved copy once
     /// enacted; the scenario editor, the state's work and god mode skip it.
     /// </summary>
-    public sealed class PlaceUtilityFacilityCommand : ISimCommand, IWorldGovernedCommand, IProposalPayload, IIssuedCommand
+    public sealed class PlaceUtilityFacilityCommand : ISimCommand, IWorldGovernedCommand, IProposalPayload, IIssuedCommand, IRegionalNetworkCommand
     {
+        /// <summary>A facility of a layer the rules give the region (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => UtilityCatalog.Facility(Type) is FacilityType f && RegionalNetworks.IsRegional(f.Layer);
+
         /// <summary>Who issued it (set by ApplyCommandsSystem): its proposal, when it goes to politics, is their party's (issue #546).</summary>
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
 
@@ -227,8 +230,11 @@ namespace OpenSquare.Commands
     /// 400 kV, issue #249) is the state's to build when <see cref="AsState"/>,
     /// with <c>state.grid</c>, at no cost to the city.
     /// </summary>
-    public sealed class BuildUtilityLineCommand : ISimCommand, IWorldGovernedCommand
+    public sealed class BuildUtilityLineCommand : ISimCommand, IWorldGovernedCommand, IRegionalNetworkCommand
     {
+        /// <summary>A line of a layer the rules give the region (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => UtilityCatalog.Line(Type) is LineType l && RegionalNetworks.IsRegional(l.Layer);
+
         public readonly string Type;
         public readonly float3 From;
         public readonly float3 To;
@@ -414,8 +420,11 @@ namespace OpenSquare.Commands
     /// ruleset's terms; taking it back before the term ends pays the
     /// concessionaire compensation, unless it is in default (issue #243).
     /// </summary>
-    public sealed class SetUtilityOperatorCommand : ISimCommand
+    public sealed class SetUtilityOperatorCommand : ISimCommand, IRegionalNetworkCommand
     {
+        /// <summary>Who runs a layer the rules give the region (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.IsRegional(Layer);
+
         public readonly UtilityLayer Layer;
         public readonly UtilityOperator Operator;
         [Net.RulesOnly] public readonly bool Editor;

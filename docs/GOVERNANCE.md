@@ -11,9 +11,9 @@ The game ships three hierarchies:
 
 | Id | What it is |
 | --- | --- |
-| `core.rules/generic` | The default: a mayor elected through the municipal assembly, who appoints a deputy, a treasurer and heads of planning, public works, transport, utilities and services (the co-op roles); councillors; a region and a state run by the game |
-| `core.rules-portugal/portugal` | Presidente da Câmara, vice-presidente and vereadores with pelouros, vereadores and deputados municipais, presidentes de junta (who sit ex officio in the assembleia), CIM or área metropolitana, CCDR, Governo |
-| `core.rules-france/france` | Maire elected by the conseil municipal, adjoints (elected by the council, removed by its vote) and conseillers délégués with délégations, conseillers municipaux, intercommunalité, département with its préfet, région, État |
+| `core.rules/generic` | The default: a mayor elected through the municipal assembly, who appoints a deputy, a treasurer and heads of planning, public works, transport, utilities and services (the co-op roles); councillors; a regional president a player may hold ([Above the town](#above-the-town)); a state run by the game |
+| `core.rules-portugal/portugal` | Presidente da Câmara, vice-presidente and vereadores with pelouros, vereadores and deputados municipais, presidentes de junta (who sit ex officio in the assembleia), CIM or área metropolitana, CCDR (its presidente playable), Governo |
+| `core.rules-france/france` | Maire elected by the conseil municipal, adjoints (elected by the council, removed by its vote) and conseillers délégués with délégations, conseillers municipaux, intercommunalité, département with its préfet, région (its président playable), État |
 
 ## How it plays
 
@@ -157,6 +157,7 @@ A grant is a permission id, an area (`finance.*`) or everything (`*`).
 | `politics.territory` | Propose growing the municipality: annexing a neighbour's land, merging with a neighbour (issue #337; decided by the ruleset's `annexation` and `merger` approvals). Covered by the mayors' `politics.*` | `AnnexTerritoryCommand`, `MergeNeighbourCommand`; the Planning group's "Annex land" tool (issue #576); `territory annex` and `territory merge` console commands |
 | `politics.agreements` | Negotiate, sign and end agreements with neighbouring municipalities and the region (issue #336; signing is decided by the ruleset's `agreement` approvals). Covered by the mayors' `politics.*` | `NegotiateAgreementCommand`, `SignAgreementCommand`, `EndAgreementCommand`; the `agreements` console command |
 | `team.appoint`, `team.dismiss`, `team.delegate` | The team | `AppointCommand`, `DismissCommand`, `DelegateCommand` (also checked against the hierarchy) |
+| `region.funding`, `region.networks`, `region.opinion` | The region's (issue #1408; held by the regional president, [Above the town](#above-the-town)). `region.funding`: answer the town's requests for regional co-funding and offer co-funding of the region's own accord. `region.networks`: build and run what the ruleset gives the intermunicipal level (`TransportOwner.Regional`, `UtilityOwner.Regional`), instead of `transport.*` or `utilities.*`, while a player holds it. `region.opinion`: decide proposals the ruleset leaves to the region (`by = "region"`) and give the region's opinion where an approval asks for it (`region_opinion`) | `AnswerRegionalFundingCommand`, `OfferRegionalFundingCommand`, the politics panel's region cards, the `agreements answer` and `agreements offer` console commands (`region.funding`); `PlaceTransportFacilityCommand`, `RemoveTransportFacilityCommand`, the bus line commands and `SetTransitFaresCommand` on the region's depots, lines and buses, `PlaceUtilityFacilityCommand`, `BuildUtilityLineCommand` and `SetUtilityOperatorCommand` on a regional layer (`region.networks`, `IRegionalNetworkCommand`); `DecideAsRegionCommand`, `GiveRegionOpinionCommand`, the politics panel's region buttons (`region.opinion`) |
 | `state.roads`, `state.rail`, `state.grid`, `state.services`, `state.taxes`, `state.oversight` | The central government's (issue #329: each is checked on the commands it covers). `state.roads`: build, rebuild and remove state roads (trunk roads, motorways by default; the ruleset's road class owners), instead of `roads.build` and `roads.demolish`. `state.rail`: the same for the state's railways (main, commuter and high-speed lines by default; the ruleset's `networks.rail` owners), and for the junction commands at a level crossing of one. `state.grid`: the dams, power lines and substations the ruleset gives the state. `state.services`: build and run the services the ruleset gives the state or a private concession (below), instead of `services.build` and `services.level`. `state.taxes`: set a tax the state sets (`set_by = "state"`: VAT, IMT, the state's income tax), instead of `finance.taxes`; no municipal vote. `state.oversight`: the state's say on local decisions, deciding proposals the ruleset leaves to the state (`by = "state"`) and giving the state's opinion where an approval asks for it (`state_opinion`) | God mode; `BuildRoadCommand`, `SetCrossSectionCommand`, `BulldozeRoadCommand`, `BuildRoundaboutCommand`, `BuildRoadGridCommand` (either of its two roads), `AddStructureDeckCommand` and the junction and lane commands on state roads and railways, their presets (`state.roads`, `state.rail`); `BuildDamCommand`, `RemoveDamCommand`, `SetDamRulesCommand`, `ChooseDamVillageCommand`, `BreakDamCommand`, `PlaceUtilityFacilityCommand`, `BuildUtilityLineCommand` asked of the state, and the removals and road works that would take out the state's lines, with `AsState` (issue #818; see the `utilities.build` row) (`state.grid`); the service commands (`state.services`); `SetTaxRateCommand` on a state tax (`state.taxes`); `DecideAsStateCommand`, `GiveStateOpinionCommand`, the politics panel's state buttons (`state.oversight`); `TransferNationalAssetCommand` (buying and selling national assets, issue #330: the asset's own, `state.roads`, `state.rail`, `state.grid` or `state.services`; see "National assets" in [POLITICS.md](POLITICS.md)) |
 | `game.pace`, `game.weather`, `game.roles` | The game itself: always the host's | `SetCalendarPaceCommand`, `SetConstructionSpeedCommand` (construction speed), `SetGameSpeedCommand` (multiplayer pace), `SetWeatherCommand`, `TakeOfficeCommand`, `SetDisastersCommand`, `SetDisasterKindCommand` (`game.pace`: which disasters happen and how often, issue #765) |
 
@@ -322,6 +323,55 @@ Shipped: the generic `district_manager` (appointed by the mayor, playable,
 one per district: `services.level`, `props.place`), Portugal's
 `presidente_junta` and France's `maire_delegue` (elected; the game does not
 hold parish elections yet, so only the rules or the console seat them).
+
+## Above the town
+
+The region above the town can be played (issue #1408): its head, the
+generic `regional_president`, Portugal's `presidente_ccdr`, France's
+`president_region`. One game holds one town, so the region is the one
+over the main municipality; its office is a copy in that municipality's
+government, like the others.
+
+- **Seating.** The lobby lists it under "Above the town"
+  ([MULTIPLAYER.md](MULTIPLAYER.md#lobby)), in the main municipality only.
+  Above the town only the head of a level is played (`LobbyRoles.AboveTown`;
+  `LobbyState.SeatProblem` refuses another office there: "Above the town,
+  only the head of a level can be played."), and an office on another
+  branch of the hierarchy (a county the town is not under) never is. The
+  seat is given with `TakeOffice` and lasts the game; there is no regional
+  election yet, so nobody else wins it (step R2).
+- **Nobody holds it.** The game runs it, as before: co-funding is answered
+  at once by the region's formula, the intermunicipal networks are not the
+  town's to build, and the region's opinions and decisions come at their
+  deadline. The same while its holder has dropped out
+  (`RegionalOffice.Played` is false).
+- **Co-funding** (`region.funding`). The town asks the region (partner 0)
+  as before; while a player holds the office the request waits for them
+  (`NegotiationOutcome.Asked`, `AgreementBook.RegionAsks`). They grant it,
+  refuse it or offer other terms (at most 60 % of a kind of construction,
+  no more than the region's funds left for the town); an offer stands six
+  months, and the town signs it by proposing the same terms, through its
+  own `agreement` approval. A request not answered in two months is
+  answered by the formula. The holder's advisor says when requests wait
+  (`politics.region_funding` check).
+- **Regional networks** (`region.networks`). What the ruleset gives the
+  intermunicipal level (a metropolitan transport authority's facilities and
+  lines, a bulk-water or power layer whose owner is `regional`) is the
+  holder's: the commands on it need `region.networks` instead of the
+  town's `transport.*` or `utilities.*` (`RegionalNetworks.Route`), and the
+  town's own transport and utility offices may no longer act on it. The
+  holder picks up the transport and utility tools for it; every command is
+  still checked. The town's budget pays, as for everything built in one game.
+- **The region's say** (`region.opinion`). An approval may ask the
+  region's opinion (`region_opinion = true`), given before the state's when
+  both are asked, or leave the decision to the region (`by = "region"`;
+  [RULESETS.md](RULESETS.md)). The holder gives or decides it in the
+  politics panel; otherwise the game does at the deadline (30 days for an
+  opinion, 60 for a decision), going with the town's voters. Portugal asks
+  the CCDR's opinion on a land-use plan change.
+- **Saves.** The region's requests and offers are saved with the
+  agreements (layout 2), its say on proposals with politics (version 14);
+  older saves have none.
 
 ## The team panel
 

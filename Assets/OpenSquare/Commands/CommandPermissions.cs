@@ -367,9 +367,15 @@ namespace OpenSquare.Commands
             }
         }
 
-        /// <summary>The permission <paramref name="command"/> needs in the world as it is now, or null for none.</summary>
-        public static string For(ISimCommand command, Unity.Entities.EntityManager em) =>
-            command is IWorldGovernedCommand world ? world.PermissionIn(em) : For(command);
+        /// <summary>
+        /// The permission <paramref name="command"/> needs in the world as it is now, or null for none.
+        /// On a regional network while a player plays the region (issue #1408, <see cref="RegionalNetworks"/>): <c>region.networks</c>.
+        /// </summary>
+        public static string For(ISimCommand command, Unity.Entities.EntityManager em)
+        {
+            string permission = command is IWorldGovernedCommand world ? world.PermissionIn(em) : For(command);
+            return command is IRegionalNetworkCommand regional ? RegionalNetworks.Route(permission, () => regional.OnRegionalNetwork(em)) : permission;
+        }
 
         /// <summary>The permission <paramref name="command"/> needs, or null for none.</summary>
         public static string For(ISimCommand command)

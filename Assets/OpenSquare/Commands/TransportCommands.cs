@@ -23,8 +23,11 @@ namespace OpenSquare.Commands
     /// dry below the water table, the player's choice (issue #572), with its
     /// premium on the price.
     /// </summary>
-    public sealed class PlaceTransportFacilityCommand : ISimCommand, IValidatedCommand
+    public sealed class PlaceTransportFacilityCommand : ISimCommand, IValidatedCommand, IRegionalNetworkCommand
     {
+        /// <summary>A facility type the rules give the region (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.IsRegional(TransportCatalog.Type(Type));
+
         /// <summary>The limits its constructor keeps to, checked again for a peer's copy (issue #500).</summary>
         public string Validate() => CommandLimits.First(CommandLimits.Range("Levels", Levels, 0, TransportCatalog.MaxUndergroundLevels),
             Core.Underground.GroundMitigations.IsKnown(Mitigation) ? null : "Mitigation is not one the game knows");
@@ -107,8 +110,11 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>Removes the car park, depot or stop at a point, with the lines that can no longer run. Addressed by position so replays do not depend on entity ids.</summary>
-    public sealed class RemoveTransportFacilityCommand : ISimCommand
+    public sealed class RemoveTransportFacilityCommand : ISimCommand, IRegionalNetworkCommand
     {
+        /// <summary>A facility of the region's (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.FacilityIsRegional(em, Point, Radius);
+
         public readonly float3 Point;
         public readonly float Radius;
 
@@ -149,8 +155,11 @@ namespace OpenSquare.Commands
     /// copy opens the line once enacted. The scenario editor and approved
     /// copies open it at once.
     /// </summary>
-    public sealed class AddBusLineCommand : ISimCommand, IProposalPayload, IIssuedCommand
+    public sealed class AddBusLineCommand : ISimCommand, IProposalPayload, IIssuedCommand, IRegionalNetworkCommand
     {
+        /// <summary>A line from a depot of the region's (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.FacilityIsRegional(em, Depot, Radius, t => t.IsDepot);
+
         /// <summary>Who issued it (set by ApplyCommandsSystem): its proposal, when it goes to politics, is their party's (issue #546).</summary>
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
 
@@ -268,8 +277,11 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>Sets how many buses a line runs.</summary>
-    public sealed class SetBusLineBusesCommand : ISimCommand
+    public sealed class SetBusLineBusesCommand : ISimCommand, IRegionalNetworkCommand
     {
+        /// <summary>A line of the region's (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.LineIsRegional(em, Number);
+
         public readonly int Number;
         public readonly int Buses;
 
@@ -291,8 +303,11 @@ namespace OpenSquare.Commands
     /// off-peak; both 0 for the standard one) and its colour on the map
     /// (0xRRGGBB; 0 for its number's). Null leaves a setting alone.
     /// </summary>
-    public sealed class SetBusLineServiceCommand : ISimCommand
+    public sealed class SetBusLineServiceCommand : ISimCommand, IRegionalNetworkCommand
     {
+        /// <summary>A line of the region's (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.LineIsRegional(em, Number);
+
         public readonly int Number;
         public readonly LineShape? Shape;
         public readonly string VehicleType;
@@ -327,8 +342,11 @@ namespace OpenSquare.Commands
     /// held a little at stops to spread out; off, each runs on its own. On for
     /// new lines and those of older saves. A line the state runs is the state's.
     /// </summary>
-    public sealed class SetLineHeadwayHoldingCommand : ISimCommand
+    public sealed class SetLineHeadwayHoldingCommand : ISimCommand, IRegionalNetworkCommand
     {
+        /// <summary>A line of the region's (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.LineIsRegional(em, Number);
+
         public readonly int Number;
         public readonly bool On;
 
@@ -388,8 +406,11 @@ namespace OpenSquare.Commands
     /// keeps its own copy, so later edits to the caller's timetable do not
     /// change what it does.
     /// </summary>
-    public sealed class SetBusLineTimetableCommand : ISimCommand
+    public sealed class SetBusLineTimetableCommand : ISimCommand, IRegionalNetworkCommand
     {
+        /// <summary>A line of the region's (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.LineIsRegional(em, Number);
+
         public readonly int Number;
         public readonly Timetable Timetable;
 
@@ -410,8 +431,11 @@ namespace OpenSquare.Commands
     /// these types and how many of each (empty: all of its own). Its own type
     /// runs the rest of its vehicles. See <see cref="TransportEditor.SetLineMix"/>.
     /// </summary>
-    public sealed class SetBusLineMixCommand : ISimCommand
+    public sealed class SetBusLineMixCommand : ISimCommand, IRegionalNetworkCommand
     {
+        /// <summary>A line of the region's (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.LineIsRegional(em, Number);
+
         public readonly int Number;
         public readonly (string type, int count)[] Mix;
 
@@ -428,8 +452,11 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>Gives a line a new list of stops, in order, by position: to add, drop or reorder stops.</summary>
-    public sealed class SetBusLineStopsCommand : ISimCommand
+    public sealed class SetBusLineStopsCommand : ISimCommand, IRegionalNetworkCommand
     {
+        /// <summary>A line of the region's (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.LineIsRegional(em, Number);
+
         public readonly int Number;
         public readonly float3[] Stops;
         public readonly float Radius;
@@ -452,8 +479,11 @@ namespace OpenSquare.Commands
     /// nearest <see cref="At"/>, to a town <see cref="DistanceKm"/> beyond (0:
     /// the line's, or the default); null <see cref="At"/> keeps it in town (#185).
     /// </summary>
-    public sealed class SetBusLineOutsideCommand : ISimCommand
+    public sealed class SetBusLineOutsideCommand : ISimCommand, IRegionalNetworkCommand
     {
+        /// <summary>A line of the region's (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.LineIsRegional(em, Number);
+
         public readonly int Number;
         public readonly float3? At;
         public readonly int DistanceKm;
@@ -472,8 +502,11 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>Closes a bus line; its buses finish the leg they are on and go no further.</summary>
-    public sealed class RemoveBusLineCommand : ISimCommand
+    public sealed class RemoveBusLineCommand : ISimCommand, IRegionalNetworkCommand
     {
+        /// <summary>A line of the region's (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.LineIsRegional(em, Number);
+
         public readonly int Number;
 
         public bool Removed { get; private set; }
