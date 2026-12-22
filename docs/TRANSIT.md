@@ -2225,9 +2225,20 @@ platforms it links; its jobs, upkeep and noise come from its kind
 - A new cross-section that takes the track away, turns it into another kind
   of track, or raises the speed past what the platform's width allows is
   refused; one that changes only buried lines or modules goes ahead.
+- A road or track laid across a platform on the level (a level or grade
+  crossing over the platform itself, road or rail) is refused: "This would
+  cross a platform on the level". A bridge or tunnel passes when it clears
+  the platform's track by 4.5 m (`PlatformGuard.CrossingRefusal`).
 - Bulldozing track beside a platform is refused until the platform is
-  removed. Track removed another way (a reservoir's water) takes its
-  platforms with it.
+  removed, and so is every other edit that would take the track away: a
+  roundabout laid over it, undoing the build of track a platform was drawn
+  beside since, upgrading a structure's deck under a platform, removing or
+  moving a structure whose deck a platform was drawn beside (a landmark
+  preset's own platforms go with it), and the street import's clean-up of
+  stubs, which keeps a stub with a platform. Each says why.
+- Track taken by force (a reservoir's water, the ground giving way) takes
+  its platforms with it, and a notice, "Platforms lost at …", names their
+  stations.
 - The track under an exempt platform cannot change at all along its length.
 - A line whose top speed would make a platform too narrow is refused
   (`PlatformGuard.SpeedRefusal`, for the lines).

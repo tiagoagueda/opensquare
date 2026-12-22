@@ -350,6 +350,7 @@ namespace OpenSquare.Commands
             RoundaboutPlan.Problem.ArmsTooClose => Translations.Mark("Two roads would join the ring too close together. Try a bigger size."),
             RoundaboutPlan.Problem.TramTrack => Translations.Mark("Tram track cannot run through a roundabout yet."),
             RoundaboutPlan.Problem.JunctionTooClose => Translations.Mark("A junction is too close to the ring."),
+            RoundaboutPlan.Problem.Platform => Simulation.Stations.PlatformGuard.PlatformOnTrack,   // #1388
             _ => null,
         };
 

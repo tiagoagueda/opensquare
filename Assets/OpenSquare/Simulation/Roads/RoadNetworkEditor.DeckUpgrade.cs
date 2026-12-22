@@ -196,6 +196,7 @@ namespace OpenSquare.Simulation.Roads
         public static bool SetLandmarkDeckSection(EntityManager em, List<Entity> segments, CrossSection section, TerraformContext context)
         {
             if (section == null || section.Validate().Count > 0) return false;
+            if (Stations.PlatformGuard.SectionRefusal(em, segments, section) != null) return false;   // #1388: as SetCrossSection
             var touched = new HashSet<Entity>();
             foreach (Entity segment in segments)
             {

@@ -313,6 +313,13 @@ namespace OpenSquare.Commands
                         break;
                     }
 
+                    // A platform drawn beside it since (#1388): remove the platform first.
+                    if (Simulation.Stations.PlatformGuard.RemovalRefusal(em, segment) is string platform)
+                    {
+                        Reason ??= platform;
+                        break;
+                    }
+
                     // What its owner paid comes back in full (issue #543: nothing for a road built free), not the demolition rules;
                     // nothing when it is not known (issue #1070: never the list price of a road nobody paid for).
                     long paid = BuildRecords.Refund(RoadCharges.PaidCents(em, segment), Editor);
@@ -401,6 +408,12 @@ namespace OpenSquare.Commands
             if (!Editor && Simulation.Utilities.UtilityEditor.DeckRemovalRefusal(em, ids) is string refusal)
             {
                 Reason = refusal;
+                return;
+            }
+
+            if (Simulation.Stations.PlatformGuard.DeckRemovalRefusal(em, ids) is string platform)
+            {
+                Reason = platform;   // #1388: a platform drawn beside a structure's track
                 return;
             }
 
