@@ -112,9 +112,20 @@ namespace OpenSquare.Core.Calendar
 
         /// <summary>
         /// Where a new game's calendar starts until the new-game screen lets the
-        /// player choose: 1 January 2026, 06:00. A constant so Burst code can use it.
+        /// player choose: 1 January 2026, 06:00, the simulation's own default (a new game starts at <see cref="NewGameStartMs"/>). A constant so Burst code can use it.
         /// </summary>
         public const long DefaultStartMs = 1_767_247_200_000L;
+
+        /// <summary>
+        /// The hour a new game's calendar starts at, sandbox or scenario (#711):
+        /// eight in the morning, so the first view is in daylight and the street
+        /// clock, which starts at the calendar's hour, agrees with it. A loaded
+        /// save keeps its own hour.
+        /// </summary>
+        public const int NewGameStartHour = 8;
+
+        /// <summary>Where a new game's calendar starts: 1 January 2026, 08:00 (<see cref="NewGameStartHour"/>).</summary>
+        public const long NewGameStartMs = DefaultStartMs + (NewGameStartHour - 6) * MsPerHour;
 
         /// <summary>Calendar milliseconds added per tick at the given pace.</summary>
         public static int MsPerTick(CalendarPace pace) => MsPerTickPerDayOfPace * (int)pace;
