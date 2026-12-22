@@ -15655,7 +15655,8 @@ msgid "A vacuum tube line runs from a vacuum tube depot."
 msgstr ""
 
 #. name of the asset core.europe-vehicles/city-bus.
-#: Assets/OpenSquare/Core/Transit/TransitVehicleType.cs Assets/StreamingAssets/Packages/core.europe-vehicles/assets/city-bus/asset.toml
+#. name of the asset core.region-south-asia/in-city-bus.
+#: Assets/OpenSquare/Core/Transit/TransitVehicleType.cs Assets/StreamingAssets/Packages/core.europe-vehicles/assets/city-bus/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-city-bus/asset.toml
 msgid "City bus"
 msgstr ""
 
@@ -36245,7 +36246,8 @@ msgstr ""
 
 #. "No schooling": A name or label in the people panel. Short text: keep the translation short too | "Basic school": A name or label in the people panel. Short text: keep the translation short too | "University": A name or label in the people panel. Short text: keep the translation short too
 #. name of the asset core.europe-services/secondary-school.
-#: Assets/OpenSquare/UI/Hud/PeoplePanel.cs Assets/OpenSquare/UI/Inspect/HouseholdFacts.cs Assets/StreamingAssets/Packages/core.europe-services/assets/secondary-school/asset.toml
+#. name of the asset core.region-south-asia/in-secondary-school.
+#: Assets/OpenSquare/UI/Hud/PeoplePanel.cs Assets/OpenSquare/UI/Inspect/HouseholdFacts.cs Assets/StreamingAssets/Packages/core.europe-services/assets/secondary-school/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-secondary-school/asset.toml
 msgid "Secondary school"
 msgstr ""
 
@@ -50277,7 +50279,8 @@ msgid "A whitewashed farmhouse with a tiled roof, a yard wall and a barn wing, a
 msgstr ""
 
 #. name of the asset core.europe-city/fire-station.
-#: Assets/StreamingAssets/Packages/core.europe-city/assets/fire-station/asset.toml
+#. name of the asset core.region-south-asia/in-fire-station.
+#: Assets/StreamingAssets/Packages/core.europe-city/assets/fire-station/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-fire-station/asset.toml
 msgid "Fire station"
 msgstr ""
 
@@ -50358,7 +50361,8 @@ msgid "A clipped hedge, 4 m long, to line a garden or a car park."
 msgstr ""
 
 #. name of the asset core.europe-city/hospital.
-#: Assets/StreamingAssets/Packages/core.europe-city/assets/hospital/asset.toml
+#. name of the asset core.region-south-asia/in-district-hospital.
+#: Assets/StreamingAssets/Packages/core.europe-city/assets/hospital/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-district-hospital/asset.toml
 msgid "District hospital"
 msgstr ""
 
@@ -50368,7 +50372,8 @@ msgid "A seven-storey hospital of about 350 beds with a lower clinic wing, a hel
 msgstr ""
 
 #. name of the asset core.europe-city/hotel.
-#: Assets/StreamingAssets/Packages/core.europe-city/assets/hotel/asset.toml
+#. name of the asset core.region-south-asia/in-hotel.
+#: Assets/StreamingAssets/Packages/core.europe-city/assets/hotel/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-hotel/asset.toml
 msgid "City hotel"
 msgstr ""
 
@@ -50418,7 +50423,8 @@ msgid "A covered market of iron and glass over brick walls, with stalls inside, 
 msgstr ""
 
 #. name of the asset core.europe-city/office-tower.
-#: Assets/StreamingAssets/Packages/core.europe-city/assets/office-tower/asset.toml
+#. name of the asset core.region-south-asia/in-glass-tower.
+#: Assets/StreamingAssets/Packages/core.europe-city/assets/office-tower/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-glass-tower/asset.toml
 msgid "Office tower"
 msgstr ""
 
@@ -50491,7 +50497,8 @@ msgid "A small playground with a swing, a slide and a climbing frame on safety s
 msgstr ""
 
 #. name of the asset core.europe-city/point-tower.
-#: Assets/StreamingAssets/Packages/core.europe-city/assets/point-tower/asset.toml
+#. name of the asset core.region-south-asia/in-tower-24.
+#: Assets/StreamingAssets/Packages/core.europe-city/assets/point-tower/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-tower-24/asset.toml
 msgid "Residential tower"
 msgstr ""
 
@@ -50501,7 +50508,8 @@ msgid "A ten-storey point block of flats around a lift core, a skyline marker of
 msgstr ""
 
 #. name of the asset core.europe-city/police-station.
-#: Assets/StreamingAssets/Packages/core.europe-city/assets/police-station/asset.toml
+#. name of the asset core.region-south-asia/in-police-station.
+#: Assets/StreamingAssets/Packages/core.europe-city/assets/police-station/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-police-station/asset.toml
 msgid "Police station"
 msgstr ""
 
@@ -50521,7 +50529,8 @@ msgid "Six storeys of flats with deep balconies and awnings over a shop, the pos
 msgstr ""
 
 #. name of the asset core.europe-city/primary-school.
-#: Assets/StreamingAssets/Packages/core.europe-city/assets/primary-school/asset.toml
+#. name of the asset core.region-south-asia/in-primary-school.
+#: Assets/StreamingAssets/Packages/core.europe-city/assets/primary-school/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-primary-school/asset.toml
 msgid "Primary school"
 msgstr ""
 
@@ -53238,7 +53247,8 @@ msgid "A garage for ten buses: a shed for eight, two bays in the yard, a worksho
 msgstr ""
 
 #. name of the asset core.europe-starter/bus-shelter.
-#: Assets/StreamingAssets/Packages/core.europe-starter/assets/bus-shelter/asset.toml
+#. name of the asset core.region-south-asia/in-bus-shelter.
+#: Assets/StreamingAssets/Packages/core.europe-starter/assets/bus-shelter/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-bus-shelter/asset.toml
 msgid "Bus shelter"
 msgstr ""
 
@@ -55401,7 +55411,8 @@ msgid "A 75 m semi-rigid helium airship with a glazed gondola for twelve sightse
 msgstr ""
 
 #. name of the asset core.europe-vehicles/ambulance.
-#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/ambulance/asset.toml
+#. name of the asset core.region-south-asia/in-ambulance.
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/ambulance/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-ambulance/asset.toml
 msgid "Ambulance"
 msgstr ""
 
@@ -55592,7 +55603,8 @@ msgid "A battery-electric vertical take-off air taxi with a pilot and four passe
 msgstr ""
 
 #. name of the asset core.europe-vehicles/fire-engine.
-#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/fire-engine/asset.toml
+#. name of the asset core.region-south-asia/in-fire-engine.
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/fire-engine/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-fire-engine/asset.toml
 msgid "Fire engine"
 msgstr ""
 
@@ -55799,7 +55811,8 @@ msgid "A light twin-engine helicopter in police livery, with a searchlight and a
 msgstr ""
 
 #. name of the asset core.europe-vehicles/refuse-truck.
-#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/refuse-truck/asset.toml
+#. name of the asset core.region-south-asia/in-refuse-lorry.
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/refuse-truck/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-refuse-lorry/asset.toml
 msgid "Refuse lorry"
 msgstr ""
 
@@ -56396,7 +56409,8 @@ msgid "A single-storey neighbourhood supermarket of about 700 m² of shop floor,
 msgstr ""
 
 #. name of the asset core.europe-workplaces/textile-mill.
-#: Assets/StreamingAssets/Packages/core.europe-workplaces/assets/textile-mill/asset.toml
+#. name of the asset core.region-south-asia/in-textile-mill.
+#: Assets/StreamingAssets/Packages/core.europe-workplaces/assets/textile-mill/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-textile-mill/asset.toml
 msgid "Textile mill"
 msgstr ""
 
@@ -58783,6 +58797,1126 @@ msgstr ""
 #. description of the asset core.nature/wild-tropical-tree.
 #: Assets/StreamingAssets/Packages/core.nature/assets/wild-tropical-tree/asset.toml
 msgid "A tall tree of the rainforest on buttress roots, its broad crown above the canopy. About 32 m."
+msgstr ""
+
+#. name of the asset core.region-south-asia/bd-metro-car.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/bd-metro-car/asset.toml
+msgid "Metro car, third rail"
+msgstr ""
+
+#. description of the asset core.region-south-asia/bd-metro-car.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/bd-metro-car/asset.toml
+msgid "One 20.5 m car of a six-car standard-gauge metro train on a 750 V third rail, slim and automated, in the manner of Dhaka's elevated line."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-ac-low-floor-bus.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-ac-low-floor-bus/asset.toml
+msgid "Electric low-floor bus"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-ac-low-floor-bus.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-ac-low-floor-bus/asset.toml
+msgid "A 12 m air-conditioned electric bus with a low floor, wide doors and a ramp, doors on the left."
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-ambulance.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-ambulance/asset.toml
+msgid "A white panel-van ambulance with a green stripe and a roof light, of the kind that serves a district."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-arcade-block.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-arcade-block/asset.toml
+msgid "Arcade block"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-arcade-block.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-arcade-block/asset.toml
+msgid "A three-floor block whose front is an arcade of round arches over a covered pavement, shops below and offices or flats above, the colonial high street."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-artic-container.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-artic-container/asset.toml
+msgid "Container lorry"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-artic-container.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-artic-container/asset.toml
+msgid "A tractor unit with a 40 ft container on a skeletal semi-trailer, hauling the broad gauge's containers from port to dry port."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-artic-tanker.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-artic-tanker/asset.toml
+msgid "Tanker semi-trailer lorry"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-artic-tanker.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-artic-tanker/asset.toml
+msgid "A tractor unit with a round-barrelled tanker semi-trailer for fuel and liquids."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-auto-rickshaw.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-auto-rickshaw/asset.toml
+msgid "Auto-rickshaw"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-auto-rickshaw.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-auto-rickshaw/asset.toml
+msgid "A three-wheeler with a canvas hood, handlebar steering and a bench for three, the cheap hired ride of the region."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-bazaar-shops.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-bazaar-shops/asset.toml
+msgid "Bazaar shops"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-bazaar-shops.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-bazaar-shops/asset.toml
+msgid "A row of one-room shops with roll-up shutters and painted sign boards, a floor of flats above on a shared balcony, the street of a thousand small traders."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-box-lorry.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-box-lorry/asset.toml
+msgid "Box lorry"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-box-lorry.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-box-lorry/asset.toml
+msgid "A medium two-axle lorry with a closed box body of four tonnes for city and town deliveries."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-brick-kiln.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-brick-kiln/asset.toml
+msgid "Brick kiln"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-brick-kiln.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-brick-kiln/asset.toml
+msgid "A ring of fire-bricks stacks round a tall tapering chimney, with drying fields of green bricks beside it, the kilns of the river plains."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-brt-bus.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-brt-bus/asset.toml
+msgid "Bus rapid transit bus"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-brt-bus.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-brt-bus/asset.toml
+msgid "An 18 m articulated bus for dedicated bus lanes, doors on the left."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-bullet-car.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-bullet-car/asset.toml
+msgid "Bullet train, middle car"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-bullet-car.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-bullet-car/asset.toml
+msgid "A middle car of the bullet train, for the cars between its ends."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-bullet-end.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-bullet-end/asset.toml
+msgid "Bullet train"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-bullet-end.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-bullet-end/asset.toml
+msgid "A ten-car standard-gauge high-speed trainset with a long beaked nose, 320 km/h at 25 kV, for a dedicated line."
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-bus-shelter.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-bus-shelter/asset.toml
+msgid "A tin-roofed bus stop with a steel bench and a painted route board, a stop for the city buses."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-cab-saloon.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-cab-saloon/asset.toml
+msgid "Cab saloon"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-cab-saloon.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-cab-saloon/asset.toml
+msgid "A white four-door saloon with a roof light, booked by app or hailed on the street."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-cargo-auto.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-cargo-auto/asset.toml
+msgid "Cargo three-wheeler"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-cargo-auto.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-cargo-auto/asset.toml
+msgid "A three-wheeled goods carrier with a driver's cab and an open bed, for markets and short hauls."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-chai-stall.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-chai-stall/asset.toml
+msgid "Tea stall"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-chai-stall.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-chai-stall/asset.toml
+msgid "A tiny roadside tea stall: a counter with a kettle on a brazier, glass jars of biscuits and a tarpaulin roof."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-chawl.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-chawl/asset.toml
+msgid "Chawl"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-chawl.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-chawl/asset.toml
+msgid "A four-floor tenement of one-room homes along open galleries, the shared stair at one end and tanks on the roof, built for the mill workers of the port cities."
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-city-bus.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-city-bus/asset.toml
+msgid "A 12 m CNG city bus with a boxy nose, sliding windows and a destination board, doors on the left."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-classic-taxi.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-classic-taxi/asset.toml
+msgid "Classic taxi"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-classic-taxi.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-classic-taxi/asset.toml
+msgid "A rounded 1950s-style four-door saloon in black and yellow with a roof sign, the taxi of the old cities."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-classic-tram.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-classic-tram/asset.toml
+msgid "Classic tram, South Asia"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-classic-tram.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-classic-tram/asset.toml
+msgid "A 12.5 m double-ended two-bogie tram with a clerestory roof, wide window bays and open doorways, cream with a blue band, as on the oldest city tramway of the region: standard gauge, 550 V and a trolley pole."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-colonial-bungalow.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-colonial-bungalow/asset.toml
+msgid "Colonial bungalow"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-colonial-bungalow.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-colonial-bungalow/asset.toml
+msgid "A detached bungalow in a walled compound: high rooms under a wide hipped tile roof, a pillared front veranda and a garden gate, the house of the civil lines."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-colony-flats.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-colony-flats/asset.toml
+msgid "Colony flats"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-colony-flats.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-colony-flats/asset.toml
+msgid "A plain four-floor block of government flats with open stair cores, long front balconies, clothes lines and tanks on the roof, repeated in rows across the colonies."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-compact-saloon.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-compact-saloon/asset.toml
+msgid "Compact saloon"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-compact-saloon.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-compact-saloon/asset.toml
+msgid "A sub-4 m notchback saloon with a short boot, built small to stay in a tax class."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-compact-suv.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-compact-suv/asset.toml
+msgid "Compact SUV"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-compact-suv.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-compact-suv/asset.toml
+msgid "A 4.3 m sport utility vehicle with a high stance and roof rails."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-container-flat.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-container-flat/asset.toml
+msgid "Container flat wagon, broad gauge"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-container-flat.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-container-flat/asset.toml
+msgid "A four-axle flat wagon of 20.4 m for a 40 ft and a 20 ft container, on the broad gauge."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-courtyard-house.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-courtyard-house/asset.toml
+msgid "Courtyard house"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-courtyard-house.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-courtyard-house/asset.toml
+msgid "A tall house of three floors round a small inner court, carved timber balconies on its street front and a pavilion on the roof, as in the old towns of Rajasthan and Gujarat."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-covered-hopper.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-covered-hopper/asset.toml
+msgid "Covered hopper wagon, broad gauge"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-covered-hopper.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-covered-hopper/asset.toml
+msgid "A four-axle covered hopper for cement, fertiliser and food grain, filled through roof hatches."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-covered-wagon/asset.toml
+msgid "Covered wagon, broad gauge"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-covered-wagon/asset.toml
+msgid "A four-axle covered wagon with a sliding door on each side, for sacks, cement and food grain on the broad gauge."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-cycle-rickshaw.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-cycle-rickshaw/asset.toml
+msgid "Cycle rickshaw"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-cycle-rickshaw.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-cycle-rickshaw/asset.toml
+msgid "A pedal tricycle with a hooded bench behind the rider, still the slow short ride of old town lanes."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-demu.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-demu/asset.toml
+msgid "Diesel unit, broad gauge"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-demu.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-demu/asset.toml
+msgid "A three-car diesel multiple unit for the branch and regional lines of the broad gauge that have no wire, 105 km/h."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-dhaba.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-dhaba/asset.toml
+msgid "Roadside dhaba"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-dhaba.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-dhaba/asset.toml
+msgid "A roadside eating house: a tin-roofed hall open to the road, charpoy beds out front, a kitchen at the back and a hand-painted sign, where the trucks stop."
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-district-hospital.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-district-hospital/asset.toml
+msgid "A five-floor hospital of two wings with open corridors, an out-patient hall crowded at the front and a tank tower, where the whole district comes."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-double-decker.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-double-decker/asset.toml
+msgid "Double-decker bus"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-double-decker.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-double-decker/asset.toml
+msgid "A 10.5 m double-decker with open platforms to a staircase, red with a cream band, doors on the left."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-dustbin.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-dustbin/asset.toml
+msgid "Roadside bin"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-dustbin.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-dustbin/asset.toml
+msgid "A round steel drum on a post by the road."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-e-rickshaw.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-e-rickshaw/asset.toml
+msgid "Battery rickshaw"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-e-rickshaw.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-e-rickshaw/asset.toml
+msgid "A light battery three-wheeler for four with a flat roof and an open back, the feeder ride of narrow streets."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-express-coach.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-express-coach/asset.toml
+msgid "Express coach, broad gauge"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-express-coach.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-express-coach/asset.toml
+msgid "A steel passenger coach of 23.5 m with a vestibule at each end, barred windows and roof ventilators, for the long-distance trains of the broad gauge."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-express-loco-diesel.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-express-loco-diesel/asset.toml
+msgid "Express diesel locomotive, broad gauge"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-express-loco-diesel.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-express-loco-diesel/asset.toml
+msgid "A six-axle Co-Co diesel-electric locomotive of 3 100 kW for the unwired lines of the broad gauge, 130 km/h with its coaches."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-express-loco-electric.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-express-loco-electric/asset.toml
+msgid "Express electric locomotive, broad gauge"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-express-loco-electric.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-express-loco-electric/asset.toml
+msgid "A six-axle Co-Co electric locomotive of 6 350 kW for 25 kV lines on the Indian broad gauge, 160 km/h with its coaches."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-farmstead.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-farmstead/asset.toml
+msgid "Farmstead"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-farmstead.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-farmstead/asset.toml
+msgid "A walled farm: a mud-plastered house round a yard, a cattle shed with a thatched roof, a grain store of woven reeds and a haystack."
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-fire-engine.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-fire-engine/asset.toml
+msgid "A red water tender with a crew cab, a roof ladder and 4 000 litres of water."
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-fire-station.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-fire-station/asset.toml
+msgid "A two-bay fire station with a hose-drying tower, a muster yard and a sloping ramp, the red doors folded open."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-freight-diesel/asset.toml
+msgid "Freight diesel locomotive, broad gauge"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-freight-diesel/asset.toml
+msgid "A six-axle Co-Co diesel-electric hood locomotive of 2 980 kW for goods trains on the unwired lines of the broad gauge, 105 km/h."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-freight-electric.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-freight-electric/asset.toml
+msgid "Freight electric locomotive, broad gauge"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-freight-electric.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-freight-electric/asset.toml
+msgid "A six-axle Co-Co electric locomotive of 6 120 kW for the heavy goods trains of the broad gauge under 25 kV, 100 km/h."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-fuel-station.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-fuel-station/asset.toml
+msgid "Fuel station"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-fuel-station.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-fuel-station/asset.toml
+msgid "Two islands of pumps under a canopy, an attendant's kiosk and a tyre-and-puncture shop beside it, with buried tanks."
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-glass-tower.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-glass-tower/asset.toml
+msgid "A 30-floor glass office tower with a podium lobby and a plant crown, in the business districts of every metropolis."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-godown.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-godown/asset.toml
+msgid "Godown"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-godown.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-godown/asset.toml
+msgid "A long brick storehouse with a sloped tin roof, loading platform and big sliding doors, where grain and goods wait for the trucks."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-govt-office.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-govt-office/asset.toml
+msgid "Government office"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-govt-office.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-govt-office/asset.toml
+msgid "A four-floor secretariat building of sandstone-faced concrete with a columned portico and a dome-capped pavilion, the face of the district administration."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-guard-van.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-guard-van/asset.toml
+msgid "Guard's van, broad gauge"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-guard-van.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-guard-van/asset.toml
+msgid "A four-axle brake van with a glazed cupola that rides at the end of every goods train on the broad gauge, with no payload."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-gurdwara.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-gurdwara/asset.toml
+msgid "Gurdwara"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-gurdwara.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-gurdwara/asset.toml
+msgid "A white-domed Sikh temple on a terrace with a gilded fluted dome and corner pavilions, a pool-front, a flag of saffron, and a langar hall beside it for the shared meal."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-hand-pump.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-hand-pump/asset.toml
+msgid "Hand pump"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-hand-pump.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-hand-pump/asset.toml
+msgid "A cast-iron hand pump on a small concrete plinth with a basin, the village's water point."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-hatchback.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-hatchback/asset.toml
+msgid "Small hatchback"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-hatchback.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-hatchback/asset.toml
+msgid "A five-door hatchback of 3.85 m, the commonest new car of its cities."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-haveli-bazaar.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-haveli-bazaar/asset.toml
+msgid "Haveli and bazaar"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-haveli-bazaar.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-haveli-bazaar/asset.toml
+msgid "A merchant's mansion of carved sandstone with a double-height arched gate and oriel windows, shops in its ground-floor arcade and a roof of domed pavilions."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-health-centre.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-health-centre/asset.toml
+msgid "Primary health centre"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-health-centre.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-health-centre/asset.toml
+msgid "A single-storey clinic with a verandah full of waiting patients, a pharmacy window and a rooftop tank, the first stop of every village and ward."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-hill-coach.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-hill-coach/asset.toml
+msgid "Hill railway coach, 762 mm"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-hill-coach.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-hill-coach/asset.toml
+msgid "A small four-wheel-bogie passenger coach of the 762 mm mountain railways, cream and green with big windows and a verandah at each end."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-hill-loco.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-hill-loco/asset.toml
+msgid "Hill railway locomotive, 762 mm"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-hill-loco.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-hill-loco/asset.toml
+msgid "A small four-axle diesel locomotive in hill green for the 762 mm mountain railways, 30 km/h, hauling its coaches up gradients of 4 %."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-hindu-temple.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-hindu-temple/asset.toml
+msgid "Hindu temple"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-hindu-temple.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-hindu-temple/asset.toml
+msgid "A temple of carved stone with a tapering curved tower over its sanctum, a pillared hall before it, a flag at the peak and a courtyard of devotees."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-hopper-wagon.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-hopper-wagon/asset.toml
+msgid "Hopper wagon, broad gauge"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-hopper-wagon.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-hopper-wagon/asset.toml
+msgid "A four-axle open bottom-discharge hopper for coal, ore and stone on the broad gauge."
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-hotel.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-hotel/asset.toml
+msgid "A six-floor business hotel with a porte-cochère, a restaurant floor and a pool on the roof."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-it-campus.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-it-campus/asset.toml
+msgid "Technology campus block"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-it-campus.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-it-campus/asset.toml
+msgid "A glass-and-louvre office block of six floors with a landscaped forecourt, one of the campuses of the software parks."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-kerala-tile-house.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-kerala-tile-house/asset.toml
+msgid "Tile-roofed house"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-kerala-tile-house.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-kerala-tile-house/asset.toml
+msgid "A one-storey house of laterite walls under a steep, wide-eaved clay-tile roof with a deep front veranda, as in Kerala, Sri Lanka and the wet south."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-light-rail.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-light-rail/asset.toml
+msgid "Light rail vehicle, South Asia"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-light-rail.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-light-rail/asset.toml
+msgid "A 26 m high-floor articulated light rail vehicle of two bodies under 750 V wires, standard gauge, coupled in trains of up to five."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-low-floor-tram.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-low-floor-tram/asset.toml
+msgid "Low-floor tram, South Asia"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-low-floor-tram.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-low-floor-tram/asset.toml
+msgid "A 27 m five-section low-floor tram on standard gauge under 750 V wire, for the cities that are building new tramways."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-mall.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-mall/asset.toml
+msgid "Shopping mall"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-mall.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-mall/asset.toml
+msgid "A shopping mall of three floors with a glazed entrance atrium, a food court on the top and rooftop plant, the new city-centre shops."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-mandi.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-mandi/asset.toml
+msgid "Mandi grain market"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-mandi.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-mandi/asset.toml
+msgid "A walled market yard with long covered auction sheds, weighbridges and heaps of grain, where the farmers of the district sell their harvest."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-market-complex.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-market-complex/asset.toml
+msgid "Market complex"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-market-complex.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-market-complex/asset.toml
+msgid "Three floors of small shops round a covered atrium on a concrete frame, an escalator-less shopping block with a rooftop of signs, where whole districts buy electronics, cloth and spices."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-memu.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-memu/asset.toml
+msgid "Medium-distance unit, broad gauge"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-memu.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-memu/asset.toml
+msgid "A three-car 25 kV unit for suburban and short intercity runs on the broad gauge, 110 km/h."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-metro-car.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-metro-car/asset.toml
+msgid "Metro car, 25 kV overhead"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-metro-car.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-metro-car/asset.toml
+msgid "One 21.8 m car of a six-car standard-gauge metro train from 25 kV overhead wire, 3.2 m wide with wide doors, in the manner of South Asia's newest metros."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-midibus.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-midibus/asset.toml
+msgid "Midibus"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-midibus.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-midibus/asset.toml
+msgid "A 9 m bus for the narrow lanes of old towns and the feeder routes of new colonies, doors on the left."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-mini-hatch.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-mini-hatch/asset.toml
+msgid "Mini hatchback"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-mini-hatch.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-mini-hatch/asset.toml
+msgid "A tiny three-door hatchback of 3.4 m, the car that put a family on the road."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-mini-truck.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-mini-truck/asset.toml
+msgid "Mini truck"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-mini-truck.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-mini-truck/asset.toml
+msgid "A 0.75-tonne pickup mini truck with a drop-side bed, the small trader's lorry."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-minivan.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-minivan/asset.toml
+msgid "Small van"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-minivan.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-minivan/asset.toml
+msgid "A boxy 3.4 m van that is a family carrier in the morning and a delivery van by noon."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-motorbike.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-motorbike/asset.toml
+msgid "Commuter motorbike"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-motorbike.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-motorbike/asset.toml
+msgid "A 125 cc commuter motorcycle with a step-over frame, ridden by one to three."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-municipal-office.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-municipal-office/asset.toml
+msgid "Municipal office"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-municipal-office.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-municipal-office/asset.toml
+msgid "A two-floor town hall of plaster and stone with a clock tower, an arched verandah and a flag, the seat of the ward and the municipality."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-office-8.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-office-8/asset.toml
+msgid "Mid-rise offices"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-office-8.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-office-8/asset.toml
+msgid "A six-floor concrete-framed office block with ribbon windows, an open ground floor and rooftop plant, common beside every ring road."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-old-city-house.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-old-city-house/asset.toml
+msgid "Old-city house"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-old-city-house.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-old-city-house/asset.toml
+msgid "A narrow attached house of four floors with carved timber balconies stacked on its front, a shop door below and a pavilion on the roof, as in the lanes of old Delhi, Lucknow and Ahmedabad."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-open-wagon.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-open-wagon/asset.toml
+msgid "Open wagon, broad gauge"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-open-wagon.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-open-wagon/asset.toml
+msgid "A four-axle high-sided open wagon for coal, ore, stone and steel, the commonest goods wagon of the broad gauge."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-people-carrier.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-people-carrier/asset.toml
+msgid "People carrier"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-people-carrier.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-people-carrier/asset.toml
+msgid "A seven-seat multi-utility vehicle of 4.5 m, the family and the small-taxi workhorse."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-pickup.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-pickup/asset.toml
+msgid "Double-cab pickup"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-pickup.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-pickup/asset.toml
+msgid "A 5.3 m double-cab pickup with an open load bed, the farmer's, the trader's and the police station's vehicle alike."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-podium-flats.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-podium-flats/asset.toml
+msgid "Podium flats"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-podium-flats.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-podium-flats/asset.toml
+msgid "Two floors of parking and amenities as a podium under a cross-shaped tower of ten floors of flats, with a roof garden on the podium and tanks above."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-podium-mixed.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-podium-mixed/asset.toml
+msgid "Podium shops and flats"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-podium-mixed.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-podium-mixed/asset.toml
+msgid "Two floors of shops as a podium, with two floors of flats set back above and a roof garden, the new mixed block of the city centre."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-police-jeep.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-police-jeep/asset.toml
+msgid "Police jeep"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-police-jeep.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-police-jeep/asset.toml
+msgid "A white utility vehicle with a blue stripe and a roof light bar, the patrol car of town and village alike."
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-police-station.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-police-station/asset.toml
+msgid "A one-floor thana of stone and plaster behind a gate with a flagpole, a lock-up at one end and a row of seized motorbikes in the yard."
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-primary-school.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-primary-school/asset.toml
+msgid "A two-floor school of about 400 pupils round a dusty playground, classrooms along a corridor gallery, a flagpole and an assembly yard, painted in the school's colours."
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-refuse-lorry.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-refuse-lorry/asset.toml
+msgid "A compactor lorry of 6 tonnes in blue that runs the alleys of the old towns."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-rehab-slab.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-rehab-slab/asset.toml
+msgid "Resettlement slab"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-rehab-slab.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-rehab-slab/asset.toml
+msgid "A long fourteen-floor slab of small flats along open corridors with a lift and stair tower, the tower block of the city's rehousing schemes."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-rice-mill.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-rice-mill/asset.toml
+msgid "Rice mill"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-rice-mill.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-rice-mill/asset.toml
+msgid "A tin-clad mill with a bucket elevator, a paddy dryer and drying yards of rough rice spread in the sun, with sacks stacked at the loading dock."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-roadside-shrine.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-roadside-shrine/asset.toml
+msgid "Roadside shrine"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-roadside-shrine.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-roadside-shrine/asset.toml
+msgid "A little plastered shrine under a tree with a saffron flag, marigold garlands and an oil lamp, found at every junction."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-school-bus.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-school-bus/asset.toml
+msgid "School bus"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-school-bus.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-school-bus/asset.toml
+msgid "A 10 m yellow bus with a black stripe and a stop board for children, doors on the left."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-scooter.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-scooter/asset.toml
+msgid "Scooter"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-scooter.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-scooter/asset.toml
+msgid "A step-through scooter with a leg shield and a flat seat, for the family and the commute."
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-secondary-school.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-secondary-school/asset.toml
+msgid "A three-floor school and college of about 1200 students round a courtyard, with a science block, a playing field, and a pillared entrance with a clock."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-self-built-house.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-self-built-house/asset.toml
+msgid "Self-built house"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-self-built-house.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-self-built-house/asset.toml
+msgid "A two-floor house on a reinforced-concrete frame with brick infill, painted below and still raw above, a roof tank, and rebar stubs waiting for the next floor."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-semi-hs-car.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-semi-hs-car/asset.toml
+msgid "Semi-high-speed trainset, middle car"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-semi-hs-car.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-semi-hs-car/asset.toml
+msgid "A middle car of the semi-high-speed trainset, for the cars between its ends."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-semi-hs-end.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-semi-hs-end/asset.toml
+msgid "Semi-high-speed trainset"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-semi-hs-end.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-semi-hs-end/asset.toml
+msgid "A self-propelled eight-car chair-car trainset with a sloped nose and no locomotive, 160 km/h on the broad gauge under 25 kV."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-shared-minibus.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-shared-minibus/asset.toml
+msgid "Shared minibus"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-shared-minibus.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-shared-minibus/asset.toml
+msgid "A 12-seat high-roofed van that runs a fixed route and fills before it leaves, door on the left."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-shophouse.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-shophouse/asset.toml
+msgid "Shophouse"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-shophouse.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-shophouse/asset.toml
+msgid "A narrow three-floor house with a shop on the ground floor and the family above, shutters and a deep canopy over the pavement, the town house of the bazaar streets."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-shunter.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-shunter/asset.toml
+msgid "Shunting locomotive, broad gauge"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-shunter.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-shunter/asset.toml
+msgid "A four-axle diesel yard switcher for the broad gauge's yards and terminals, 75 km/h."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-sleeper-coach.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-sleeper-coach/asset.toml
+msgid "Sleeper coach"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-sleeper-coach.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-sleeper-coach/asset.toml
+msgid "A 13.5 m air-conditioned overnight coach with berths, a luggage hold and a saffron stripe, door on the left."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-society-block.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-society-block/asset.toml
+msgid "Gated-society tower"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-society-block.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-society-block/asset.toml
+msgid "An eleven-floor apartment tower on stilts with a coloured crown, balconies and air-conditioners on every floor, one of a gated compound of towers."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-stepped-tower.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-stepped-tower/asset.toml
+msgid "Stepped residential tower"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-stepped-tower.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-stepped-tower/asset.toml
+msgid "A 32-floor tower whose upper floors step back in terraces, each terrace planted with a garden, over a stilted base."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-stilt-flats.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-stilt-flats/asset.toml
+msgid "Stilt-and-four flats"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-stilt-flats.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-stilt-flats/asset.toml
+msgid "Four floors of flats over open parking on columns, in a washed concrete frame with balconies, window grilles, air-conditioner boxes and tanks on the roof, the commonest new housing of the region's cities."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-stone-bench.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-stone-bench/asset.toml
+msgid "Stone bench"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-stone-bench.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-stone-bench/asset.toml
+msgid "A bench of cut stone slabs on two plinths, as along a ghat or a village square."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-street-lamp.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-street-lamp/asset.toml
+msgid "Street lamp"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-street-lamp.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-street-lamp/asset.toml
+msgid "A steel pole of the region's roads with one curved arm reaching over the carriageway and a sodium-warm lamp head. It stands in the frame of the game's own street light column (arm toward +Z), so a region kit can set it in place of that."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-street-market-stalls.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-street-market-stalls/asset.toml
+msgid "Street market stalls"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-street-market-stalls.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-street-market-stalls/asset.toml
+msgid "A row of cloth-roofed stalls and handcarts crowded under tarpaulins, piled with vegetables, cloth and tin ware, the weekly market."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-stupa-vihara.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-stupa-vihara/asset.toml
+msgid "Stupa and vihara"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-stupa-vihara.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-stupa-vihara/asset.toml
+msgid "A white domed stupa with a square railing and a gilded spire, on a terrace beside a tiled monastery hall, the Buddhist shrine of the island and the hills."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-suburban-emu.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-suburban-emu/asset.toml
+msgid "Suburban unit, broad gauge"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-suburban-emu.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-suburban-emu/asset.toml
+msgid "A twelve-car crowded suburban unit at the widest the Indian loading gauge allows, four wide doorways a side that stay open in service, 25 kV, for the busiest commuter lines."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-tank-wagon/asset.toml
+msgid "Tank wagon, broad gauge"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-tank-wagon/asset.toml
+msgid "A four-axle tank wagon of 60 tonnes for fuel oil and petrol on the broad gauge."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-tanker-lorry.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-tanker-lorry/asset.toml
+msgid "Tanker lorry"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-tanker-lorry.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-tanker-lorry/asset.toml
+msgid "A three-axle rigid tanker of 16 tonnes for fuel, water and liquids."
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-textile-mill.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-textile-mill/asset.toml
+msgid "A saw-tooth weaving shed with a tall brick chimney and a gatehouse, a mill of the cotton and jute cities."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-tow-truck.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-tow-truck/asset.toml
+msgid "Recovery truck"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-tow-truck.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-tow-truck/asset.toml
+msgid "A yellow two-axle recovery lorry with a boom and a winch for breakdowns and wrecks."
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-tower-24.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-tower-24/asset.toml
+msgid "A 24-floor apartment tower on a stilted podium, balconies and air-conditioners in every bay and a crown in the accent colour, one of the clustered towers of the big cities."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-tower-40.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-tower-40/asset.toml
+msgid "Supertall residential tower"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-tower-40.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-tower-40/asset.toml
+msgid "A 40-floor round-cornered apartment tower of a luxury compound, with sky gardens every eighth floor and a lit crown, over a stilted entrance floor."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-tractor-trolley.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-tractor-trolley/asset.toml
+msgid "Tractor and trolley"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-tractor-trolley.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-tractor-trolley/asset.toml
+msgid "A farm tractor with a high-sided two-wheel trolley behind it, the farm's lorry and the village's bus on festival days."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-transformer-pole.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-transformer-pole/asset.toml
+msgid "Transformer pole"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-transformer-pole.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-transformer-pole/asset.toml
+msgid "A 10 m concrete pole carrying wires along a street with a pole-mounted transformer at its side, in the frame of the game's own distribution pole (wires along X)."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-truck-art-lorry.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-truck-art-lorry/asset.toml
+msgid "Painted heavy lorry"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-truck-art-lorry.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-truck-art-lorry/asset.toml
+msgid "A three-axle rigid lorry of 25 tonnes with a high wooden body painted in bright panels and a crested cab, as on the highways of the region."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-twin-office-tower.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-twin-office-tower/asset.toml
+msgid "Twin-crown office tower"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-twin-office-tower.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-twin-office-tower/asset.toml
+msgid "A 45-floor office tower with a stepped glass crown and a sky lobby, the landmark of a business district."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-twin-towers.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-twin-towers/asset.toml
+msgid "Twin residential towers"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-twin-towers.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-twin-towers/asset.toml
+msgid "Two 30-floor apartment towers on one shared podium with a pool deck between them, a cluster seen in every metropolitan skyline."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-village-house.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-village-house/asset.toml
+msgid "Village house"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-village-house.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-village-house/asset.toml
+msgid "A one-room-deep house of mud and brick with a thatch and tin pitched roof, a low veranda on bamboo posts and a swept yard, the house of the villages."
+msgstr ""
+
+#. name of the asset core.region-south-asia/in-workshop-lanes.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-workshop-lanes/asset.toml
+msgid "Workshop lanes"
+msgstr ""
+
+#. description of the asset core.region-south-asia/in-workshop-lanes.
+#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-workshop-lanes/asset.toml
+msgid "Rows of small tin-roofed workshops open to the lane, welders, carpenters and tyre menders, with a stair to a floor above."
 msgstr ""
 
 #. name of a public holiday.
