@@ -276,6 +276,9 @@ DATES = {
     "fishing-trawler": ("1960", None),          # stern trawlers
     "narrow-body-airliner": ("1988", None),
     "regional-turboprop": ("1989", None),
+    "wide-body-airliner": ("1995", None),       # the first twin-jet 777 (#1425)
+    "air-freighter": ("2009", None),            # the first twin-jet freighters (#1425)
+    "floatplane": ("1947", None),               # float-equipped bush planes (#1425)
     "helicopter": ("1970", None),
     "hot-air-balloon": ("1960", None),
     "biarticulated-bus": ("1990", None),        # double-articulated buses on busways (#421)
@@ -392,6 +395,30 @@ DATES = {
     # --- core.europe-airports ---------------------------------------------------
     "airship-mast": ("1997", None),
     "airship-hangar": ("1997", None),
+    "ils-localiser": ("1946", None),            # navigation aids, surveillance, tower tiers, fuel, cargo and piers (#1425)
+    "ils-glide-path": ("1946", None),
+    "papi": ("1974", None),
+    "approach-lights": ("1950", None),
+    "vor-beacon": ("1946", None),
+    "surveillance-radar": ("1950", None),
+    "ground-radar": ("1960", None),
+    "met-station": ("1950", None),
+    "rvr-sensor": ("1960", None),
+    "adsb-mlat-mast": ("2005", None),
+    "windsock-mast": ("1930", None),
+    "afis-hut": ("1950", None),
+    "control-tower-small": ("1950", None),
+    "remote-tower-mast": ("2015", None),        # the first remote towers in service (Sweden, 2015)
+    "airport-fire-station-small": ("1950", None),
+    "fuel-tank": ("1930", None),
+    "fuel-farm": ("1930", None),
+    "hydrant-pit": ("1960", None),
+    "bowser-bay": ("1930", None),
+    "cargo-shed": ("1950", None),
+    "terminal-pier": ("1960", None),
+    "terminal-pier-wide": ("1970", None),       # wide-body piers, from the first jumbo jets
+    "gse-chocks-cones": ("1930", None),
+    "gse-tail-stand": ("1990", None),
     "aircraft-stand": ("1960", None),
     "airport-fire-station": ("1960", None),
     "control-tower": ("1960", None),

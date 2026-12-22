@@ -272,6 +272,9 @@ namespace OpenSquare.Core.Assets
         /// <summary>A helipad on it ([helipad], issue #425: an office tower's roof); null when it has none.</summary>
         public HelipadSpec Helipad;
 
+        /// <summary>An aircraft's airport data ([aircraft], issue #1415, decision AN1); null: the airports derive it from its size and other keys.</summary>
+        public AircraftSpec Aircraft;
+
         /// <summary>A structure's solid parts and deck, what may stand under it and what passes over it ([clearance], issue #571); null: its whole footprint is solid.</summary>
         public ClearanceSpec Clearance;
 
@@ -444,6 +447,7 @@ namespace OpenSquare.Core.Assets
                 w.Set("cargo_t", Round(CargoTonnes));
                 if (!string.IsNullOrEmpty(Role)) w.Set("role", Role);
                 Spec.Write(w);
+                Aircraft?.Write(w);
                 Animation?.Write(w);
                 return w.ToString();
             }
@@ -788,6 +792,7 @@ namespace OpenSquare.Core.Assets
             a.Movable = !vehicle && t.ContainsKey(MovableSpec.Table) ? MovableSpec.Read(a.Id, Table(a.Id, t, MovableSpec.Table)) : null;
             a.Port = vehicle ? null : OpenSquare.Core.Transport.PortSpec.Read(a.Id, t, a.WidthMetres);
             a.Helipad = vehicle ? null : HelipadSpec.Read(a.Id, t);
+            a.Aircraft = vehicle && a.Mode == VehicleMode.Air ? AircraftSpec.Read(a.Id, t) : null;
             a.Clearance = vehicle ? null : ClearanceSpec.Read(a.Id, t);
             a.Decks = vehicle ? new List<StructureDeck>() : StructureDeck.ReadAll(a.Id, t);
 
