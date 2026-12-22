@@ -336,10 +336,11 @@ for rail vehicles and above the road for road vehicles, empty, at the doors.
   has. How many people pass it side by side comes from its width: boarding
   channels = max(1, floor(`door_width_mm` ÷ 650)), so 800 mm gives 1,
   1,300–1,900 mm 2 and 1,950 mm 3 (X15; `VehicleSpec.BoardingChannels`).
-  Today's dwell still counts `doors`; the boarding model of #1368 and #1393
-  will use the channels, and the door counts the research found wrong
-  (`Tools/assets/vehicle_boarding.py`, `DOORS_WITH_1368`) change with it,
-  so dwell times shift once (X16).
+  The dwell model uses the channels (#1368, #1393; docs/TRANSIT.md), and
+  the door counts the research found wrong
+  (`Tools/assets/vehicle_boarding.py`, `DOORS_WITH_1368`) landed with it, so
+  dwell times shifted once (X16): a train or coupled set adds its cars'
+  channels (`VehicleSpec.ChannelsOfTrain`).
 - `floor_mm` is the floor at the doors. A file without it gets its role's
   default (V4): bus and trolleybus 330, coach 370 (its first step), tram 350,
   metro 1,100, train 1,150, a double-deck train (4.25 m or taller) 600, a
