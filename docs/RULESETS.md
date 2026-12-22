@@ -348,8 +348,8 @@ saves keep their zone numbers:
 A tower grows only where a model's height and floor area fit the zone, so the
 other zones' caps (60 m for high-density housing, 25 m for commercial) stay. A tower names the existing
 zone groups in its `zones`: `residential` for towers of homes (residential towers), `commercial` for office and
-mixed towers (the business district; `mixed` as well only if it should also grow in mixed zones)
-and mixed towers): the zone itself is the ruleset's, and an asset never names it.
+mixed towers (the business district; `mixed` as well only if it should also grow in mixed zones).
+The zone itself is the ruleset's, and an asset never names it.
 
 ### Services and networks
 
