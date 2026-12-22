@@ -75,7 +75,12 @@ namespace OpenSquare.Tests
             Entity line = Em.CreateEntity(typeof(BusLine));
             PersistentIds.Assign(Em, line);
             TransitVehicleType train = TransitVehicleCatalog.DefaultFor(TransitMode.HeavyRail);
-            Em.SetComponentData(line, new BusLine { Number = number, Buses = 1, Shape = (byte)shape, VehicleType = new FixedString32Bytes(train.Id) });
+            // The city's own operator: a line the national operator runs is changed only through the state.
+            Em.SetComponentData(line, new BusLine
+            {
+                Number = number, Buses = 1, Shape = (byte)shape, VehicleType = new FixedString32Bytes(train.Id),
+                Operator = new FixedString32Bytes(TransitOperator.MunicipalId),
+            });
             DynamicBuffer<BusLineStop> buffer = Em.AddBuffer<BusLineStop>(line);
             foreach (Entity s in stops) buffer.Add(new BusLineStop { Stop = s });
             return line;
