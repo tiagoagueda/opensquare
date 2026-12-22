@@ -44,6 +44,7 @@ namespace OpenSquare.Presentation.Traffic
         Mesh m_Cube;
         readonly Dictionary<AgentProfile, CatalogAsset[]> m_Models = new();
         int m_ModelsFor = -1;
+        int m_ModelsRegions = -1; // ActiveRegions.Version the models were picked for (#962)
         CatalogAsset[] m_Electric;
 
         /// <summary>People models for pedestrians and cyclists, by id prefix, built for <see cref="m_ModelsFor"/>.</summary>
@@ -378,8 +379,9 @@ namespace OpenSquare.Presentation.Traffic
 
         void RefreshModels()
         {
-            if (m_ModelsFor == AssetCatalog.Generation && m_ModelsSide == RoadSide) return;
+            if (m_ModelsFor == AssetCatalog.Generation && m_ModelsSide == RoadSide && m_ModelsRegions == Core.Regions.ActiveRegions.Version) return;
             m_ModelsSide = RoadSide;
+            m_ModelsRegions = Core.Regions.ActiveRegions.Version;
             m_Models.Clear();
             m_Electric = null;
             m_Walkers = PeopleFor(WalkerPrefix);
@@ -1046,7 +1048,11 @@ namespace OpenSquare.Presentation.Traffic
         public static VehicleMode ModeOf(string role) =>
             role == "tram" || role == "train" || role == "metro" || role == "locomotive" || role == "wagon" ? VehicleMode.Rail : VehicleMode.Road;
 
-        /// <summary>Vehicles of the agent's roles (on road, or rail for railway roles: <see cref="ModeOf"/>) that fit the lane space it takes (its length, with a little slack), in catalog order.</summary>
+        /// <summary>
+        /// Vehicles of the agent's roles (on road, or rail for railway roles: <see cref="ModeOf"/>) that fit the lane space it
+        /// takes (its length, with a little slack), in catalog order: only the game's world regions', and their own first
+        /// where they have any (#962, <see cref="Core.Regions.ActiveRegions"/>).
+        /// </summary>
         public static CatalogAsset[] ModelsFor(AgentProfile profile)
         {
             float longest = profile.Length * 1.1f + 0.5f;
@@ -1055,10 +1061,11 @@ namespace OpenSquare.Presentation.Traffic
             {
                 foreach (CatalogAsset v in AssetCatalog.Current.VehiclesFor(role, ModeOf(role)))
                 {
-                    if (v.Definition.DepthMetres <= longest && AssetCatalog.FitsSide(v, RoadSide)) result.Add(v);
+                    if (v.Definition.DepthMetres <= longest && AssetCatalog.FitsSide(v, RoadSide) && Core.Regions.ActiveRegions.Shows(v.Definition)) result.Add(v);
                 }
             }
 
+            Core.Regions.ActiveRegions.KeepOwnFirst(result, v => v.Definition);
             return result.ToArray();
         }
 
