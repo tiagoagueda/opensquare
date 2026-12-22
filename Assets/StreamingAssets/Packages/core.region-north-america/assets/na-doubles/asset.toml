@@ -69,5 +69,5 @@ wear_pct_per_year = 2.4
 wear_pct_per_100k_km = 3.6
 
 [vehicle_sections]
-joints_m = [6.0, -3.5]
+joints_m = [6.0, -1.8]
 carried_m = [[9.8, 5.8], [-0.6], [-3.5, -10.1]]

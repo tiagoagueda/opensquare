@@ -392,7 +392,7 @@ cv.add(NA, "na-interurban-car", "Interurban car",
 tram(NA, "na-low-floor-lrv", "Low-floor light rail vehicle",
      "A 30 m three-section light rail car with a low floor throughout, for the new light rail lines on reserved track and downtown streets, 750 V.",
      sections=[10.5, 9.0, 10.5], hung=(), speed=90, gauge=STD, kind="light_rail",
-     liv=dict(body="paint_white", lower="paint_navy", front="paint_navy", roof="paint_grey"), seats=70, standing=150, available="2010")
+     liv=dict(body="paint_white", lower="paint_navy", front="paint_navy", roof="paint_grey"), seats=70, standing=150, available="2010", cut=0.75)
 
 
 # --- Road vehicles --------------------------------------------------------------------
@@ -792,11 +792,15 @@ def doubles(m):
     pup = 8.5
     rear1 = king1 + 0.9 - pup
     king2 = rear1 - 1.0 - 0.9  # the second trailer's kingpin, over the dolly's axle
-    tr, t1, t2 = split(m, [king1, king2], [list(t_axles), [rear1 + 1.0], [king2, -hl + 1.0]])
+    # The dolly hangs from a hook at the first trailer's tail and trails on its drawbar (#1531): the hinge is at
+    # the hook, so the dolly's axle follows the first trailer round a corner rather than swinging out with its tail.
+    hook = rear1 - 0.2
+    tr, t1, t2 = split(m, [king1, hook], [list(t_axles), [rear1 + 1.0], [king2, -hl + 1.0]])
     tractor(tr, W, hl, "red_paint", day=True)
     dry_van(t1, king1 + 0.9, rear1)
     wheels(t1, W, (rear1 + 1.0,), 0.5, 0.3)
-    t1.box("paint_black", -0.1, 0.1, 0.5, 0.9, king2, rear1)  # the dolly's drawbar
+    t1.box("paint_black", -0.15, 0.15, 0.5, 0.8, hook, rear1)  # the hook
+    t2.box("paint_black", -0.1, 0.1, 0.5, 0.9, king2, hook)  # the dolly's drawbar
     t2.box("paint_black", -0.8, 0.8, 0.9, 1.05, king2 - 0.6, king2 + 0.6)  # the dolly's fifth wheel
     dry_van(t2, king2 + 0.9, -hl)
     wheels(t2, W, (king2, -hl + 1.0), 0.5, 0.3)
