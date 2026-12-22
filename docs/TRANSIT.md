@@ -2279,6 +2279,67 @@ tool, the station base and the presets all call it:
 
 `StationPricingTests` tests it in .NET.
 
+## Station presets (#1381)
+
+A station preset is a blueprint of format 2 ([MODDING.md](MODDING.md),
+"Station presets"): platforms, stations, parts and pre-modelled units, and
+any transport facilities, laid out about a middle. The props menu's
+blueprints row lists them; one held shows rings along where its platforms
+would stand and is put down with a click on a railway (R turns it, M
+mirrors it, right-click lets it go).
+
+- **Fitting** (`StationPresets.PoseAt`, `PresetPose`): a preset that fits
+  its track snaps to the railway segment within 30 m of the cursor. Its
+  platforms run along the track in the direction it is turned, flipped
+  when turned more than a quarter from the track; mirrored, they swap
+  sides. Each platform takes the segment within 8 m of its middle and its
+  span along it (`PresetFit.Span`); a platform with no track there, or
+  whose ends leave the segment, refuses the whole preset.
+- **Checks and price** (`StationPresets.Plan`): each platform is judged by
+  `StationQueries.Check` like a drawn one, at its own width or, left at 0,
+  the width the track's speed needs. Only a landmark preset from a package
+  is exempt (X1); a player's own file asking for it is not. The price is
+  the parts sum (X3): platforms by `StationPricing.PlatformCents`, the box
+  and station systems of underground platforms once per track and level
+  (`PresetPricing.StructureCents`: the longest platform, the platforms'
+  widths summed), each part by its kind's measure and a pre-modelled unit
+  by its footprint at the building, concourse or canopy rate. Pieces of
+  the blueprint that are not station (props, roads, facilities) are priced
+  as pasting them is.
+- **Building** (`PlacePresetCommand`): one command puts down the pieces,
+  the facilities and then the platforms and parts through `StationEditor`
+  (so a platform within 50 m of a station joins it, and joining parts
+  merge stations), pays for the lot under transport construction, and is
+  undone in one step (`UndoPresetCommand`, undo kind 12) within the usual
+  window, refunding what it cost. A preset never has a throat (X4).
+- **Converting an old station** (`StationPresets.Convert`): finds the
+  preset that `replaces` the station facility's type, fits it to the
+  railway within 60 m of the facility (the building on the same side as
+  the old one), and builds it free, its value the parts sum (X3), marking
+  its station as standing for the old facility. A preset that does not fit
+  leaves everything as it was. The facility itself, and the lines calling
+  at it, are the caller's to change.
+
+**The five rebuilt types** (`core.stations`, X1–X4): the ordinary station
+(one 160 m platform, the station building as a facade unit, a canopy,
+benches, ticket machine and validators), the main station (two 240 m side
+platforms, the building, an underpass with stairs and lifts, canopies),
+the high-speed station (two 400 m platforms, the building, a concourse
+over the tracks with escalators and lifts), the underground station (two
+120 m platforms in their box, escalators and lifts to two street
+entrances, ticket gates; no building) and the vacuum-tube station (one
+60 m platform, the concourse hall as a unit, four airlocks). Platforms
+are side platforms, as islands come with #1346's phase 3; a preset's
+pre-modelled units show once the parts are drawn.
+
+Tested by `StationPresetTests` (.NET: the format, fitting, pricing and the
+shipped files) and `StationPresetPlacingTests` (Unity: placing, undo,
+exemption and converting).
+
+Not yet: the generic presets (G1–G12), real landmark presets, depot
+presets, presets that bring their own track, and copying drawn stations
+into a blueprint.
+
 ## Underground stations
 
 An underground station (issue #203; `rail.station.underground`, "Underground

@@ -1104,6 +1104,63 @@ said; a file of a newer format, or one that is not a blueprint, is refused
 with the reason. Zoned land, the buildings that grew on it, real
 landmarks and transit lines are not in blueprints.
 
+**Station presets: blueprint format 2** (issue #1381). A blueprint may
+also hold a station: its transport facilities, platforms, stations and
+station parts, pre-modelled units among them. Such a file is written as
+`"format": 2`; one without them is still written as format 1, and format 1
+files load as before (any station keys in them are ignored). The props
+menu's blueprints row shows them beside the others; one held is put down
+on a railway, its platforms snapping to the track under the cursor.
+
+```json
+{
+  "format": 2,
+  "name": "Ordinary station",
+  "preset": {"tracks": "fit", "landmark": false, "replaces": ["rail.station"]},
+  "stations": [{"name": ""}],
+  "platforms": [{"a": [-80, 0], "b": [80, 0], "side": 1, "width": 0, "end_width": 0,
+                 "height_mm": 0, "station": 0}],
+  "parts": [{"kind": "canopy", "platform": 0, "from": 60, "to": 100, "width": 3},
+            {"kind": "bench", "platform": 0, "along": 30, "out": 1.5, "yaw": 0},
+            {"kind": "underpass", "platform": 0, "on_track": true, "along": 80,
+             "level": -1, "length": 25, "width": 3, "links": [{"platform": 1}]},
+            {"kind": "unit_facade", "asset": "rail-station", "platform": 0,
+             "along": 80, "out": 7, "yaw": 180, "length": 13, "width": 18.8}]
+}
+```
+
+- `preset.tracks`: `fit` (the platforms snap to the railway it is put on:
+  a platform's `a` to `b` runs along the track, `side` +1 on the right of
+  that direction, −1 on the left; turned more than a quarter it runs the
+  other way, mirrored it swaps sides) or `own` (the file's `roads` bring
+  the track; not yet used by a shipped preset). `landmark` marks a real
+  landmark kept as built, the only presets whose platforms are exempt
+  from the platform rules (X1), and only from a package, never from the
+  player's own `blueprints/`. `replaces` names the old station facility
+  types it stands for, so "convert to preset" finds it.
+- `transport`: transport facilities put down with it (`type`, `x`, `y`,
+  `z`, `yaw`, and `levels` for a car park), as the transport tool would.
+- `platforms`: ends in metres from the middle (along the track when
+  fitted), width and end width in metres and height in mm, 0 for the
+  rules' own (the width the track's speed needs), and the index of its
+  station in `stations`.
+- `parts`: `kind` is a `StationPartKind` key (`stairs`, `lift`,
+  `canopy`, `unit_facade`, …, as in the model); a unit (`unit_*`) needs an
+  `asset`. A part is placed on its `platform` by `from`/`to` (along it),
+  by `along` and `out` (metres out from the platform's back), by
+  `on_track` (over or under the track at `along`), or by `x`, `y`, `z`;
+  `level` is −1 below, 0 on and 1 above the platform, `rise` the height a
+  stair, escalator, lift or ramp climbs. `links` join it to other
+  platforms or parts by index.
+- No turnout, crossover or signal is ever in a preset (X4): the throat is
+  drawn and paid for separately, and a file with one is refused.
+
+At most 64 platforms, 512 parts, 16 stations and 16 links a part. A
+preset put down costs the sum of its parts (platforms, structure, parts
+and facilities at the ruleset's prices) and is undone in one step. The
+shipped presets are in `core.stations`: the ordinary, main, high-speed,
+underground and vacuum-tube stations rebuilt from platforms and parts.
+
 **Transport types.** Car parks, bus, tram and train depots, stops and
 stations, coach terminals and freight yards, ferries, monorails, cable cars,
 balloon fields and airship masts, street lifts, funiculars, airports and
