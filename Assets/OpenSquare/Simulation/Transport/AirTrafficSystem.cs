@@ -228,6 +228,7 @@ namespace OpenSquare.Simulation.Transport
             {
                 // The flight paths are heard where the runways are now.
                 NoiseSession.Stale = true;
+                AirportNoiseSession.MarkDirty();
             }
 
             AirTraffic traffic = AirTrafficSession.Traffic;
@@ -238,6 +239,10 @@ namespace OpenSquare.Simulation.Transport
             }
 
             traffic.Seed = clock.WorldSeed;
+
+            // The city's curfew and movement cap (#1422): the planes keep to them, and the contours follow them.
+            if (AirportNoiseSession.Refresh(clock.CalendarMs)) NoiseSession.Stale = true;
+            traffic.Gate = AirportNoiseSession.Gate;
 
             // Landing fees and passenger charges, booked as each plane lands at one of the city's airports (#570).
             if (!ReferenceEquals(book, m_ChargedBook))
@@ -256,7 +261,7 @@ namespace OpenSquare.Simulation.Transport
                 traffic.DivertAfterS = AerodromeRules.Current.Atc.DivertAfterMin * 60.0;
             }
 
-            traffic.Gate = gate;
+            traffic.RunwayGate = gate;
             MapDefinition map = MapSession.Current.Definition;
             float2 min = map.Min, max = map.Max;
             var bounds = new FlightBounds(min.x, min.y, max.x, max.y);

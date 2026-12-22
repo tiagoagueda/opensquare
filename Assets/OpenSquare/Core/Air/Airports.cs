@@ -173,6 +173,9 @@ namespace OpenSquare.Core.Air
         public int RunwayMovementsPerHour;
         public int StandMovementsPerHour;
 
+        /// <summary>Several runways (issue #1419): the open runways counted, and how many of them add to the movements (a share above 0).</summary>
+        public int Runways, RunwaysAdding;
+
         /// <summary>Passengers an hour each part allows, both ways together.</summary>
         public int RunwayPassengersPerHour;
         public int StandPassengersPerHour;

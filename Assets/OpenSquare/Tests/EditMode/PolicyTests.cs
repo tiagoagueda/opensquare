@@ -26,6 +26,7 @@ namespace OpenSquare.Tests
                 PolicyMechanism.SpeedLimit, PolicyMechanism.ParkingCharge, PolicyMechanism.ParkingTimeLimit, PolicyMechanism.ResidentsParking,
                 PolicyMechanism.PropertyTax, PolicyMechanism.LorryBan, PolicyMechanism.LowTraffic,
                 PolicyMechanism.RideHailCap, PolicyMechanism.RideHailLevy, PolicyMechanism.AutonomousVehicles, PolicyMechanism.CarShareLicence, PolicyMechanism.CarShareZone,
+                PolicyMechanism.AirportCurfew, PolicyMechanism.AirportMovementCap, PolicyMechanism.AirportInsulation,
             }));
             foreach (PolicyDefinition d in all)
             {

@@ -92,6 +92,9 @@ namespace OpenSquare.Presentation.Sky
         float m_Lift;
         float m_SkyLightScale = 1f;
 
+        // The street clock's hour at tick 0 (#711); -ostime moves it so the asked time shows at the fast paces.
+        long m_StreetStartMs = StreetClock.FirstHourMs;
+
         bool m_Preview;
         long m_PreviewMs;
         int m_PreviewWeather;
@@ -177,7 +180,7 @@ namespace OpenSquare.Presentation.Sky
             }
 
             // Photo mode may show another moment and weather; the simulation keeps its own.
-            long calendarMs = m_Preview ? m_PreviewMs : StreetClock.ShownMs(clock.CalendarMs, clock.Pace, clock.Tick, StreetClock.FirstHourMs);
+            long calendarMs = m_Preview ? m_PreviewMs : StreetClock.ShownMs(clock.CalendarMs, clock.Pace, clock.Tick, m_StreetStartMs);
             SkyNow sky = SkySession.SkyAt(calendarMs);
             Sky = sky;
             WeatherState weather = WeatherReport.HasWeather ? WeatherReport.Current : new WeatherState { Visibility = 30000f, Temperature = 15f };
@@ -562,6 +565,12 @@ namespace OpenSquare.Presentation.Sky
                 {
                     yield return null;
                 }
+            }
+
+            if (time != null && TryGetClock(out clock))
+            {
+                // At the fast paces the sky keeps the street clock's hour, not the calendar's: turn it to the time asked for.
+                m_StreetStartMs = StreetClock.StartFor(clock.Tick, target % GameCalendar.MsPerDay);
             }
 
             if (weather != null && TryParseWeather(weather, out WeatherOverride kind))

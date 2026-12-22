@@ -90,12 +90,12 @@ namespace OpenSquare.Core.Air
         /// <summary>Whether a part may stand on the runway strip (frangible, or ground level: decision AR2).</summary>
         public static bool Frangible(AirportPart p) =>
             p.Kind == AirportPartKind.Runway || p.Kind == AirportPartKind.Taxiway || p.Kind == AirportPartKind.Windsock ||
-            p.Kind == AirportPartKind.HydrantLine || AtcParts.Frangible(p);
+            p.Kind == AirportPartKind.HydrantLine || p.Kind == AirportPartKind.FuelPipeline || AtcParts.Frangible(p);
 
         static bool IsBuilding(AirportPart p) =>
             p.Kind == AirportPartKind.Terminal || p.Kind == AirportPartKind.Tower || p.Kind == AirportPartKind.FireStation ||
             p.Kind == AirportPartKind.Hangar || p.Kind == AirportPartKind.FuelFarm || p.Kind == AirportPartKind.BowserBay ||
-            p.Kind == AirportPartKind.DeIcingPad || AtcParts.IsBuilding(p);
+            p.Kind == AirportPartKind.DeIcingPad || p.Kind == AirportPartKind.FuelRack || AtcParts.IsBuilding(p);
 
         /// <summary>The corners of a part's footprint in the runway frame (along, right): a building's or stand's rectangle, a line's points, an apron's polygon.</summary>
         public static List<(float along, float right)> Outline(in AirportRunway runway, AirportPart p)
@@ -151,55 +151,24 @@ namespace OpenSquare.Core.Air
                 return found;
             }
 
-            if (runways > 1) Refuse(Translations.Mark("An airport may have only one runway for now."), 0);
             int code = AerodromeCode.NumberOfLength(rw.LengthM);
             ApproachKind approach = runway.BestApproach;
             float strip = AerodromeCode.StripHalfWidth(code, approach, r);
-            float stripEnd = AerodromeCode.StripEnd(code, approach);
             float half = rw.LengthM * 0.5f;
-            float resaHalf = AirportPartCatalog.WidthOf(runway, code);   // a RESA twice the runway's width (Annex 14 §3.5.4)
 
-            foreach (AirportPart p in plan.Parts)
+            // Each runway's strip and end safety areas (issue #1419: every runway, each in its own frame).
+            foreach (LaidRunway lr in layout.Runways)
             {
-                if (Frangible(p) || p.Kind == AirportPartKind.Apron) continue;
-                List<(float along, float right)> outline = Outline(rw, p);
-                if (outline.Count == 0) continue;
-                float minA = float.MaxValue, maxA = float.MinValue, minR = float.MaxValue, maxR = float.MinValue;
-                foreach ((float a, float rr) in outline)
-                {
-                    minA = Math.Min(minA, a);
-                    maxA = Math.Max(maxA, a);
-                    minR = Math.Min(minR, rr);
-                    maxR = Math.Max(maxR, rr);
-                }
-
-                bool acrossStrip = minR < strip && maxR > -strip;
-                bool alongStrip = minA < half + stripEnd && maxA > -half - stripEnd;
-                if (acrossStrip && alongStrip)
-                {
-                    // TRANSLATORS: A check of the airport tool: something solid stands on the runway's strip, the cleared ground either side of it.
-                    Refuse(Translations.Mark("It stands on the runway strip: only frangible things may."), p.Id);
-                    continue;
-                }
-
-                // The runway end safety areas beyond the strip's ends.
-                bool acrossResa = minR < resaHalf && maxR > -resaHalf;
-                foreach (float sign in new[] { -1f, 1f })
-                {
-                    float from = half + stripEnd, limit = from + (float)r.ResaLimitM, preferred = from + (float)r.ResaPreferredM;
-                    float near = sign > 0 ? minA : -maxA, far = sign > 0 ? maxA : -minA;
-                    if (!acrossResa || far < from) continue;
-                    // TRANSLATORS: A check of the airport tool: the runway end safety area, the clear ground beyond the runway's end.
-                    if (near < limit) Refuse(Translations.Mark("It stands in the runway end safety area."), p.Id);
-                    // TRANSLATORS: A check of the airport tool: the runway end safety area is shorter than recommended.
-                    else if (near < preferred) Warn(Translations.Mark("The runway end safety area is shorter than recommended."), p.Id);
-                }
+                AirportPart own = lr.Part ?? runway;
+                CheckStrip(found, plan, lr.Geometry, own, r);
             }
 
             if (climate != null)
             {
-                double limitKt = AerodromeCode.CrosswindLimitKt(rw.LengthM, r);
-                double usable = RunwayPerformance.Usability(climate, rw.HeadingDeg, limitKt);
+                // The system's usability (Annex 14: 95 % for the runways together, issue #1419).
+                var headings = new List<(double, double)>();
+                foreach (LaidRunway lr in layout.Runways) headings.Add((lr.Geometry.HeadingDeg, AerodromeCode.CrosswindLimitKt(lr.Geometry.LengthM, r)));
+                double usable = RunwayPerformance.Usability(climate, headings);
                 if (usable * 100 < r.UsabilityPreferredPct)
                 {
                     // TRANSLATORS: A check of the airport tool: crosswinds close the runway too often; {0} is a percentage.
@@ -207,13 +176,16 @@ namespace OpenSquare.Core.Air
                 }
             }
 
+            CheckRunwayPairs(found, layout, r);
+
             // ---- the taxiways
             foreach (AirportPart p in plan.Of(AirportPartKind.Taxiway))
             {
                 if (p.Points.Count < 2) continue;
                 if (p.Has(AirportPart.RapidExit))
                 {
-                    float angle = TaxiNetwork.ExitAngle(rw, p.Points);
+                    // Against the runway it leaves (the nearest, issue #1419).
+                    float angle = TaxiNetwork.ExitAngle(layout.NearestRunway(p.Points[0].x, p.Points[0].z).Geometry, p.Points);
                     if (angle < AerodromeCode.RapidExitMinDeg - 0.5f || angle > AerodromeCode.RapidExitMaxDeg + 0.5f)
                     {
                         // TRANSLATORS: A check of the airport tool: a rapid exit taxiway leaves the runway at the wrong angle.
@@ -223,28 +195,39 @@ namespace OpenSquare.Core.Air
                     continue;
                 }
 
-                float need = AerodromeCode.TaxiwayToRunway(p.Letter, code, approach != ApproachKind.Visual, r);
-                if (need <= 0f) continue;
-                for (int i = 0; i + 1 < p.Points.Count; i++)
+                // Against every runway it runs beside (issue #1419).
+                bool told = false;
+                foreach (LaidRunway lr in layout.Runways)
                 {
-                    rw.ToLocal(p.Points[i].x, p.Points[i].z, out float a0, out float r0);
-                    rw.ToLocal(p.Points[i + 1].x, p.Points[i + 1].z, out float a1, out float r1);
-                    float da = Math.Abs(a1 - a0), dr = Math.Abs(r1 - r0);
-                    // Only a stretch running with the runway (within 15°) and beside it.
-                    if (da < 1f || dr / da > 0.27f || Math.Max(a0, a1) < -half || Math.Min(a0, a1) > half) continue;
-                    float off = Math.Min(Math.Abs(r0), Math.Abs(r1));
-                    if (off < need * r.TaxiwaySeparationLimitShare)
+                    if (told) break;
+                    AirportRunway g = lr.Geometry;
+                    ApproachKind ga = (lr.Part ?? runway).BestApproach;
+                    float need = AerodromeCode.TaxiwayToRunway(p.Letter, AerodromeCode.NumberOfLength(g.LengthM), ga != ApproachKind.Visual, r);
+                    if (need <= 0f) continue;
+                    float gHalf = g.LengthM * 0.5f;
+                    for (int i = 0; i + 1 < p.Points.Count; i++)
                     {
-                        // TRANSLATORS: A check of the airport tool: a taxiway is too close to the runway.
-                        Refuse(Translations.Mark("This taxiway is too close to the runway."), p.Id);
-                        break;
-                    }
+                        g.ToLocal(p.Points[i].x, p.Points[i].z, out float a0, out float r0);
+                        g.ToLocal(p.Points[i + 1].x, p.Points[i + 1].z, out float a1, out float r1);
+                        float da = Math.Abs(a1 - a0), dr = Math.Abs(r1 - r0);
+                        // Only a stretch running with the runway (within 15°) and beside it.
+                        if (da < 1f || dr / da > 0.27f || Math.Max(a0, a1) < -gHalf || Math.Min(a0, a1) > gHalf) continue;
+                        float off = Math.Min(Math.Abs(r0), Math.Abs(r1));
+                        if (off < need * r.TaxiwaySeparationLimitShare)
+                        {
+                            // TRANSLATORS: A check of the airport tool: a taxiway is too close to the runway.
+                            Refuse(Translations.Mark("This taxiway is too close to the runway."), p.Id);
+                            told = true;
+                            break;
+                        }
 
-                    if (off < need)
-                    {
-                        // TRANSLATORS: A check of the airport tool: a taxiway is closer to the runway than recommended.
-                        Warn(Translations.Mark("This taxiway is closer to the runway than recommended."), p.Id);
-                        break;
+                        if (off < need)
+                        {
+                            // TRANSLATORS: A check of the airport tool: a taxiway is closer to the runway than recommended.
+                            Warn(Translations.Mark("This taxiway is closer to the runway than recommended."), p.Id);
+                            told = true;
+                            break;
+                        }
                     }
                 }
             }
@@ -315,30 +298,139 @@ namespace OpenSquare.Core.Air
                 Warn(Translations.Mark("The fire station is more than {0} minutes from the runway."), plan.First(AirportPartKind.FireStation)?.Id ?? 0, Math.Round(r.FirePreferredS / 60.0, 1));
             }
 
-            // ---- air traffic control and the navigation aids (issue #1418: the tower's view, the tiers, each runway end's kit, the zones)
+            // ---- air traffic control and the navigation aids (issue #1418: the tower's view over every runway, the tiers, each runway end's kit, the zones)
             AtcSiting.Check(layout, r, found);
 
             // ---- the soft height layer (it also raises the minima: AtcSiting.Survey)
             foreach (AirportPart b in plan.Parts)
             {
                 float height = HeightOf(b);
-                if (height <= 0f || b.Kind == AirportPartKind.Windsock) continue;
-                float nearest = float.MaxValue;
-                foreach ((float a, float rr) in Outline(rw, b))
+                if (height <= 0f || b.Kind == AirportPartKind.Windsock || b.Kind == AirportPartKind.FuelFarm) continue;   // a farm's is AirportFuel.Check's (a limit)
+                // Under each runway's transitional surface (issue #1419).
+                foreach (LaidRunway lr in layout.Runways)
                 {
-                    if (a >= -half && a <= half) nearest = Math.Min(nearest, Math.Abs(rr));
-                }
+                    AirportRunway g = lr.Geometry;
+                    float gHalf = g.LengthM * 0.5f;
+                    float gStrip = AerodromeCode.StripHalfWidth(AerodromeCode.NumberOfLength(g.LengthM), (lr.Part ?? runway).BestApproach, r);
+                    float nearest = float.MaxValue;
+                    foreach ((float a, float rr) in Outline(g, b))
+                    {
+                        if (a >= -gHalf && a <= gHalf) nearest = Math.Min(nearest, Math.Abs(rr));
+                    }
 
-                if (nearest == float.MaxValue || nearest < strip) continue;
-                if (height > (nearest - strip) * TransitionalSlope)
-                {
-                    // TRANSLATORS: A check of the airport tool: a building rises through the sloping surface that keeps the sides of the runway clear.
-                    Warn(Translations.Mark("It rises through the runway's transitional surface."), b.Id);
+                    if (nearest == float.MaxValue || nearest < gStrip) continue;
+                    if (height > (nearest - gStrip) * TransitionalSlope)
+                    {
+                        // TRANSLATORS: A check of the airport tool: a building rises through the sloping surface that keeps the sides of the runway clear.
+                        Warn(Translations.Mark("It rises through the runway's transitional surface."), b.Id);
+                        break;
+                    }
                 }
             }
 
+            found.AddRange(AirportFuel.Check(layout, r));   // issue #1420
+
+            // The heliport pads of the plan (#1423), if it has any.
+            if (plan.Count(AirportPartKind.HeliPad) > 0) HeliportReview.Check(plan, found, r);
+
+            // One finding of a kind for a part, however many runways see it.
+            var seen = new HashSet<(FindingLevel, string, int)>();
+            found.RemoveAll(f => !seen.Add((f.Level, f.English, f.PartId)));
             found.Sort((x, y) => x.Level != y.Level ? y.Level.CompareTo(x.Level) : x.PartId.CompareTo(y.PartId));
             return found;
+        }
+
+        /// <summary>One runway's strip and runway end safety areas: only frangible things on the strip, nothing in the safety areas (each runway in its own frame, issue #1419).</summary>
+        static void CheckStrip(List<AirportFinding> found, AirportPlan plan, in AirportRunway rw, AirportPart runway, AerodromeRules r)
+        {
+            int code = AerodromeCode.NumberOfLength(rw.LengthM);
+            ApproachKind approach = runway.BestApproach;
+            float strip = AerodromeCode.StripHalfWidth(code, approach, r);
+            float stripEnd = AerodromeCode.StripEnd(code, approach);
+            float half = rw.LengthM * 0.5f;
+            float resaHalf = AirportPartCatalog.WidthOf(runway, code);   // a RESA twice the runway's width (Annex 14 §3.5.4)
+            foreach (AirportPart p in plan.Parts)
+            {
+                if (Frangible(p) || p.Kind == AirportPartKind.Apron) continue;
+                List<(float along, float right)> outline = Outline(rw, p);
+                if (outline.Count == 0) continue;
+                float minA = float.MaxValue, maxA = float.MinValue, minR = float.MaxValue, maxR = float.MinValue;
+                foreach ((float a, float rr) in outline)
+                {
+                    minA = Math.Min(minA, a);
+                    maxA = Math.Max(maxA, a);
+                    minR = Math.Min(minR, rr);
+                    maxR = Math.Max(maxR, rr);
+                }
+
+                bool acrossStrip = minR < strip && maxR > -strip;
+                bool alongStrip = minA < half + stripEnd && maxA > -half - stripEnd;
+                if (acrossStrip && alongStrip)
+                {
+                    // TRANSLATORS: A check of the airport tool: something solid stands on the runway's strip, the cleared ground either side of it.
+                    found.Add(new AirportFinding(FindingLevel.Refuse, Translations.Mark("It stands on the runway strip: only frangible things may."), p.Id));
+                    continue;
+                }
+
+                // The runway end safety areas beyond the strip's ends.
+                bool acrossResa = minR < resaHalf && maxR > -resaHalf;
+                foreach (float sign in new[] { -1f, 1f })
+                {
+                    float from = half + stripEnd, limit = from + (float)r.ResaLimitM, preferred = from + (float)r.ResaPreferredM;
+                    float near = sign > 0 ? minA : -maxA, far = sign > 0 ? maxA : -minA;
+                    if (!acrossResa || far < from) continue;
+                    // TRANSLATORS: A check of the airport tool: the runway end safety area, the clear ground beyond the runway's end.
+                    if (near < limit) found.Add(new AirportFinding(FindingLevel.Refuse, Translations.Mark("It stands in the runway end safety area."), p.Id));
+                    // TRANSLATORS: A check of the airport tool: the runway end safety area is shorter than recommended.
+                    else if (near < preferred) found.Add(new AirportFinding(FindingLevel.Warn, Translations.Mark("The runway end safety area is shorter than recommended."), p.Id));
+                }
+            }
+        }
+
+        /// <summary>
+        /// The runways together (issue #1419, decision AC11): parallels nearer
+        /// than the visual spacing are refused; a pair meant for segregated use
+        /// that is too close for it is told; and so is an airport whose runways
+        /// take no arrivals, or no departures.
+        /// </summary>
+        static void CheckRunwayPairs(List<AirportFinding> found, AirportLayout layout, AerodromeRules r)
+        {
+            IReadOnlyList<LaidRunway> all = layout.Runways;
+            if (all.Count < 2) return;
+            bool arrivals = false, departures = false;
+            foreach (LaidRunway lr in all)
+            {
+                arrivals |= lr.Use != RunwayUse.Departures;
+                departures |= lr.Use != RunwayUse.Arrivals;
+            }
+
+            // TRANSLATORS: A check of the airport tool: every runway is set for take-offs only.
+            if (!arrivals) found.Add(new AirportFinding(FindingLevel.Warn, Translations.Mark("No runway takes arrivals."), 0));
+            // TRANSLATORS: A check of the airport tool: every runway is set for landings only.
+            if (!departures) found.Add(new AirportFinding(FindingLevel.Warn, Translations.Mark("No runway takes departures."), 0));
+            for (int i = 0; i < all.Count; i++)
+            {
+                Runway a = all[i].ToFlightRunway();
+                for (int j = i + 1; j < all.Count; j++)
+                {
+                    Runway b = all[j].ToFlightRunway();
+                    RunwayPair pair = RunwayLayout.Pair(a, b, true, r.Runways);
+                    int id = all[j].PartId;
+                    if (pair.Link == RunwayLink.TooClose)
+                    {
+                        // TRANSLATORS: A check of the airport tool: two parallel runways are too close together to be used at once.
+                        found.Add(new AirportFinding(FindingLevel.Refuse, Translations.Mark("These runways are too close side by side."), id));
+                        continue;
+                    }
+
+                    bool segregated = (a.Use == RunwayUse.Arrivals && b.Use == RunwayUse.Departures) || (a.Use == RunwayUse.Departures && b.Use == RunwayUse.Arrivals);
+                    if (segregated && pair.Parallel && pair.Link != RunwayLink.Segregated && pair.Link != RunwayLink.Independent)
+                    {
+                        // TRANSLATORS: A check of the airport tool: one parallel runway is for landings and the other for take-offs, but they are too close for both at once.
+                        found.Add(new AirportFinding(FindingLevel.Warn, Translations.Mark("Too close for landings on one and take-offs on the other at once."), id));
+                    }
+                }
+            }
         }
 
         /// <summary>Whether any finding refuses.</summary>
@@ -369,20 +461,24 @@ namespace OpenSquare.Core.Air
             AerodromeRules r = rules ?? AerodromeRules.Current;
             var best = new FireCover();
             if (layout?.Plan == null) return best;
-            AirportRunway rw = layout.Runway;
             foreach (AirportPart p in layout.Plan.Of(AirportPartKind.FireStation))
             {
                 if (day != long.MinValue && !p.IsOpenOn(day)) continue;
                 double drive = 0;
-                if (r.FireToMidpoint)
+                // To the farthest of every open runway (issue #1419).
+                foreach (LaidRunway lr in layout.Runways)
                 {
-                    drive = layout.Network.DriveLength(p.At, (rw.CentreX, rw.CentreZ));
-                }
-                else
-                {
+                    if (!lr.Primary && lr.Part != null && day != long.MinValue && !lr.Part.IsOpenOn(day)) continue;
+                    AirportRunway g = lr.Geometry;
+                    if (r.FireToMidpoint)
+                    {
+                        drive = Math.Max(drive, layout.Network.DriveLength(p.At, (g.CentreX, g.CentreZ)));
+                        continue;
+                    }
+
                     for (int end = 0; end < 2; end++)
                     {
-                        rw.End(end, out float ex, out float ez, out float _);
+                        g.End(end, out float ex, out float ez, out float _);
                         drive = Math.Max(drive, layout.Network.DriveLength(p.At, (ex, ez)));
                     }
                 }
@@ -465,26 +561,49 @@ namespace OpenSquare.Core.Air
 
             c.PassengersPerMovement = Math.Max(1, design.Seats * Airports.LoadFactorPct / 100);
 
-            // The runway.
-            bool parallel = layout.Spine.Count >= 2;
-            int rets = 0;
-            foreach (AirportPart t in plan.Of(AirportPartKind.Taxiway))
+            // The runways: each its own figure (decision AC7), together by how they work with each other (issue #1419, decision AC1).
+            var flight = new List<Runway>();
+            var own = new List<double>();
+            var laid = new List<LaidRunway>();
+            foreach (LaidRunway lr in layout.Runways)
             {
-                if (Open(t) && t.Has(AirportPart.RapidExit)) rets++;
+                if (!lr.Primary && lr.Part != null && !Open(lr.Part)) continue;
+                laid.Add(lr);
+                flight.Add(lr.ToFlightRunway());
             }
 
-            // The approach the kit gives (issue #1418, AC10), not only the one declared.
+            // The approach each runway's kit gives (issue #1418, AC10), not only the one declared.
             AtcStatus atc = AtcStatus.Of(plan, day, null, r.Atc);
-            ApproachCategory best = ApproachCategory.Visual;
-            foreach (RunwayEndAtc e in atc.Ends)
+            bool anyParallel = false;
+            for (int i = 0; i < laid.Count; i++)
             {
-                if (e.PartId == runway.Id && e.Category > best) best = e.Category;
+                LaidRunway lr = laid[i];
+                bool parallel = lr.Primary ? layout.Spine.Count >= 2 : HasParallelTaxiway(plan, lr.Geometry, Open);
+                anyParallel |= parallel;
+                int rets = 0;
+                foreach (AirportPart t in plan.Of(AirportPartKind.Taxiway))
+                {
+                    if (!Open(t) || !t.Has(AirportPart.RapidExit) || t.Points.Count < 1) continue;
+                    if (laid.Count == 1 || NearestOf(laid, t.Points[0]) == i) rets++;
+                }
+
+                int partId = (lr.Part ?? runway).Id;
+                ApproachCategory best = ApproachCategory.Visual;
+                foreach (RunwayEndAtc e in atc.Ends)
+                {
+                    if (e.PartId == partId && e.Category > best) best = e.Category;
+                }
+
+                own.Add(parallel
+                    ? RunwayBaseMovements + 3 * Math.Min(2, rets) + (best >= ApproachCategory.CatI ? 4 : best == ApproachCategory.NonPrecision ? 2 : 0)
+                    : RunwayBacktrackMovements);
             }
 
-            int runwayMovements = parallel
-                ? RunwayBaseMovements + 3 * Math.Min(2, rets) + (best >= ApproachCategory.CatI ? 4 : best == ApproachCategory.NonPrecision ? 2 : 0)
-                : RunwayBacktrackMovements;
-            AirportLimit runwayLimit = parallel ? AirportLimit.Runway : AirportLimit.Taxiways;
+            int[] gains = new int[laid.Count];
+            int runwayMovements = (int)Math.Floor(RunwayLayout.Movements(flight, own, gains, r.Runways) + 1e-6);
+            c.Runways = laid.Count;
+            foreach (int g in gains) c.RunwaysAdding += g > 0 ? 1 : 0;
+            AirportLimit runwayLimit = anyParallel ? AirportLimit.Runway : AirportLimit.Taxiways;
             // The control's tier and its staff (issue #1418, AC8): a windsock or AFIS caps the rate; understaffed posts lower it.
             int controlled = atc.RateOf(runwayMovements, atcStaffing);
             if (controlled < runwayMovements)
@@ -542,6 +661,44 @@ namespace OpenSquare.Core.Air
             return c;
         }
 
+        /// <summary>The runway (by its place in <paramref name="laid"/>) whose centre line is nearest a point.</summary>
+        static int NearestOf(List<LaidRunway> laid, (float x, float z) q)
+        {
+            int best = 0;
+            float bestD = float.MaxValue;
+            for (int i = 0; i < laid.Count; i++)
+            {
+                float d = laid[i].Geometry.DistanceToCentreLine(q.x, q.z);
+                if (d < bestD - 1e-3f)
+                {
+                    bestD = d;
+                    best = i;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>Beyond the first runway (issue #1419): whether taxiways run beside a runway (within 15° and 400 m) along at least 60 % of it.</summary>
+        static bool HasParallelTaxiway(AirportPlan plan, in AirportRunway rw, Func<AirportPart, bool> open)
+        {
+            float half = rw.LengthM * 0.5f, covered = 0f;
+            foreach (AirportPart t in plan.Of(AirportPartKind.Taxiway))
+            {
+                if (!open(t) || t.Has(AirportPart.RapidExit)) continue;
+                for (int i = 0; i + 1 < t.Points.Count; i++)
+                {
+                    rw.ToLocal(t.Points[i].x, t.Points[i].z, out float a0, out float r0);
+                    rw.ToLocal(t.Points[i + 1].x, t.Points[i + 1].z, out float a1, out float r1);
+                    float da = Math.Abs(a1 - a0), dr = Math.Abs(r1 - r0);
+                    if (da < 1f || dr / da > 0.27f || Math.Min(Math.Abs(r0), Math.Abs(r1)) > 400f) continue;
+                    covered += Math.Max(0f, Math.Min(half, Math.Max(a0, a1)) - Math.Max(-half, Math.Min(a0, a1)));
+                }
+            }
+
+            return covered >= rw.LengthM * 0.6f;
+        }
+
         /// <summary>The busy hours a year of an airport of <paramref name="passengersPerHour"/>: the band its year falls in, from the smallest up (decision AC7).</summary>
         public static int BusyHours(int passengersPerHour, AerodromeRules rules = null)
         {
@@ -592,12 +749,26 @@ namespace OpenSquare.Core.Air
         }
 
         /// <summary>Whether an airport of parts takes an aircraft of <paramref name="d"/>: its runway's letter, the stands' letter, the runway's length (no worse than a payload cut) and the fire category.</summary>
+        /// <remarks>With several runways (issue #1419) it takes what any open runway takes (<see cref="AdmitsOn"/>).</remarks>
         public static bool Admits(AirportLayout layout, AirportPart runway, CodeLetter standLetter, int fireCategory, AircraftDesign d, Climate climate = null, AerodromeRules rules = null)
+        {
+            if (d == null || runway == null) return false;
+            if (layout.Runways.Count <= 1) return AdmitsOn(runway, layout.Runway, standLetter, fireCategory, d, climate, rules);
+            foreach (LaidRunway r in layout.Runways)
+            {
+                if (r.Part != null && (r.Open || r.Primary) && AdmitsOn(r.Part, r.Geometry, standLetter, fireCategory, d, climate, rules)) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Whether one runway of an airport of parts takes an aircraft of <paramref name="d"/> (issue #1419): its letter, the stands' letter, its corrected length and the fire category.</summary>
+        public static bool AdmitsOn(AirportPart runway, in AirportRunway geometry, CodeLetter standLetter, int fireCategory, AircraftDesign d, Climate climate = null, AerodromeRules rules = null)
         {
             if (d == null || runway == null) return false;
             if (d.Letter > runway.Letter || d.Letter > standLetter) return false;
             if (d.FireCategory > Math.Max(fireCategory, 2)) return false;   // no station at all still takes category 1 and 2 (light aircraft)
-            return Fit(layout.Runway, d, climate, rules) != RunwayFit.TooShort;
+            return Fit(geometry, d, climate, rules) != RunwayFit.TooShort;
         }
 
         /// <summary>How the runway fits a design: its field length corrected for the aerodrome's elevation, reference temperature (the climate's hottest month; ISA without one) and slope.</summary>

@@ -761,6 +761,23 @@ namespace OpenSquare.Tests
         Entity Depot(float x = 0f) => Place("bus.depot", new float3(x, 0, 60), math.PI).Placed;
 
         [Test]
+        public void ARailFacilityTurnsToTheRailwayNotTheNearerStreet()
+        {
+            // A street along z = 0 and a railway along z = 100; a point at z = 40 is nearer the street.
+            Street();
+            string commuter = Core.Rail.RailPresets.DefaultId(Core.Rail.RailKind.Commuter, 2, Core.Rail.Electrification.Overhead, Core.Rail.RailRules.Current);
+            Apply(new BuildRoadCommand(Bezier3.Line(new float3(-300, 0, 100), new float3(300, 0, 100)), Lanes.RoadPresets.Get(commuter)));
+            var p = new float3(0, 0, 40);
+
+            // A bus depot faces the street (south, yaw pi); a station and a car-shuttle terminal face the railway (north, yaw 0).
+            Assert.That(math.abs(TransportEditor.FaceNearestGate(Em, TransportCatalog.Type("bus.depot"), p, 200f, 1f)), Is.EqualTo(math.PI).Within(1e-3f));
+            Assert.That(TransportEditor.FaceNearestGate(Em, TransportCatalog.Type("rail.station"), p, 200f, 1f), Is.EqualTo(0f).Within(1e-3f));
+            Assert.That(TransportEditor.FaceNearestGate(Em, TransportCatalog.Type("rail.shuttle.terminal"), p, 200f, 1f), Is.EqualTo(0f).Within(1e-3f));
+            // With no railway in reach, a station keeps the yaw it had.
+            Assert.That(TransportEditor.FaceNearestGate(Em, TransportCatalog.Type("rail.station"), new float3(0, 0, -40), 50f, 1f), Is.EqualTo(1f));
+        }
+
+        [Test]
         public void TrainLinesNeedPlatformsAsLongAsTheTrainsAndADepotThatReachesEveryStation()
         {
             var lanes = m_World.CreateSystemManaged<LaneNetworkSystem>();

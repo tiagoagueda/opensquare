@@ -79,10 +79,24 @@ namespace OpenSquare.Simulation.Transport
             foreach (Airport a in touch) Book.Touch(a);
             foreach (Airport a in Book.All)
             {
-                if (a.Plan != null) Gate.Set(a.Number, a.Atc);
+                if (a.Plan != null) Gate.Set(a.Number, a.Atc, FlightRunwayIds(a));
             }
 
             m_AtcRevision = Book.Revision;
+        }
+
+        /// <summary>The part ids of an airport's runways in the order the flights have them (<see cref="Airport.ToAirfield"/>: the first, then the others once open).</summary>
+        static int[] FlightRunwayIds(Airport a)
+        {
+            var ids = new List<int>();
+            AirportLayout layout = a.Layout;
+            if (layout == null) return null;
+            foreach (LaidRunway r in layout.Runways)
+            {
+                if (r.Primary || r.Open) ids.Add(r.PartId);
+            }
+
+            return ids.ToArray();
         }
 
         static bool HasEffect(AtcSurvey s) => !s.SameEffect(new AtcSurvey());

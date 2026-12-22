@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using OpenSquare.Core.Sky;
 
 namespace OpenSquare.Core.Air
@@ -105,6 +106,48 @@ namespace OpenSquare.Core.Air
                         double w = Climate.DaysInMonth[m] * weight * p;
                         total += w;
                         if ((v0 + v1) * 0.5 * across <= limit) used += w;
+                    }
+                }
+            }
+
+            return total > 0 ? Math.Min(1, used / total) : 1;
+        }
+
+        /// <summary>
+        /// The share of the time a system of runways is usable (issue #1419;
+        /// Annex 14's 95 % is for the system, not each runway): the wind any of
+        /// them takes within its own crosswind limit, knots, by heading.
+        /// </summary>
+        public static double Usability(Climate climate, IReadOnlyList<(double headingDeg, double crosswindKt)> runways)
+        {
+            if (climate == null || runways == null || runways.Count == 0) return 1;
+            if (runways.Count == 1) return Usability(climate, runways[0].headingDeg, runways[0].crosswindKt);
+            double used = 0, total = 0;
+            for (int m = 0; m < 12; m++)
+            {
+                double mean = Math.Max(0.1, climate.WindSpeed[m]);
+                double sigma = mean / Math.Sqrt(Math.PI / 2);
+                double top = mean * 4;
+                for (int k = 0; k < Sectors; k++)
+                {
+                    double from = (k + 0.5) * 360.0 / Sectors;
+                    double off = Math.Abs(Wrap(from - climate.WindFrom[m]));
+                    double weight = 0.4 / Sectors + (off <= 45 ? 0.6 / (Sectors * 90.0 / 360.0) : 0);
+                    for (int j = 0; j < SpeedSteps; j++)
+                    {
+                        double v0 = top * j / SpeedSteps, v1 = top * (j + 1) / SpeedSteps;
+                        double p = Math.Exp(-v0 * v0 / (2 * sigma * sigma)) - Math.Exp(-v1 * v1 / (2 * sigma * sigma));
+                        double w = Climate.DaysInMonth[m] * weight * p;
+                        total += w;
+                        foreach ((double heading, double kt) in runways)
+                        {
+                            double across = Math.Abs(Math.Sin((from - heading) * Math.PI / 180));
+                            if ((v0 + v1) * 0.5 * across <= kt * 1852 / 3600)
+                            {
+                                used += w;
+                                break;
+                            }
+                        }
                     }
                 }
             }

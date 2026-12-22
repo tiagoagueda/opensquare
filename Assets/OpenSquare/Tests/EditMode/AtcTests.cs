@@ -453,7 +453,7 @@ namespace OpenSquare.Tests
             var fields = new[] { Field() };
             var types = new[] { new AircraftType { Key = 1, FullId = "test/jet" } };
             var gate = new FixedGate { Now = RunwayWeather.BelowLanding };
-            var traffic = new AirTraffic { Seed = 3, Gate = gate, DivertAfterS = 900 };
+            var traffic = new AirTraffic { Seed = 3, RunwayGate = gate, DivertAfterS = 900 };
             Run(traffic, fields, types, 2 * 3600);
             Assert.AreEqual(0, traffic.Landings, "nobody lands below the minima");
             Assert.Greater(traffic.Diversions, 0, "the stacked planes went elsewhere");
@@ -470,7 +470,7 @@ namespace OpenSquare.Tests
             var fields = new[] { Field() };
             var types = new[] { new AircraftType { Key = 1, FullId = "test/jet" } };
             var gate = new FixedGate();
-            var traffic = new AirTraffic { Seed = 3, Gate = gate };
+            var traffic = new AirTraffic { Seed = 3, RunwayGate = gate };
             Run(traffic, fields, types, 3 * 3600);
             Assert.Greater(traffic.Landings, 0);
             long takeOffs = traffic.TakeOffs;
@@ -492,7 +492,7 @@ namespace OpenSquare.Tests
         {
             var fields = new[] { Field() };
             var types = new[] { new AircraftType { Key = 1, FullId = "test/jet" } };
-            var traffic = new AirTraffic { Seed = 5, Gate = new FixedGate { Gap = 400 } };
+            var traffic = new AirTraffic { Seed = 5, RunwayGate = new FixedGate { Gap = 400 } };
             long landings = 0;
             double last = double.NegativeInfinity, closest = double.PositiveInfinity;
             for (double s = 0; s < 4 * 3600; s += 1)
