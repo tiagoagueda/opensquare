@@ -64,7 +64,8 @@ TYRE_R = 0.34          # twin tyres under the floor's wheel housings
 TYRE_X = 0.85          # tyre paths 1.7 m apart (CentralRail.TyrePathOffset)
 CAB = 4.4              # a cab module, nose included
 AXLE_MODULE = 1.6      # a short module over an axle, between passenger modules
-JOINT_GAP = 0.4        # between two modules' bodies at a joint, bridged by the bellows (#1330)
+JOINT_GAP = 0.5        # between two modules' bodies at a joint, bridged by the bellows (#1330); wide enough that
+                      # the short modules clear each other on the tightest curve (#1531)
 
 LIVERY = dict(body="paint_white", band="glass", lower="paint_grey", roof="paint_grey", front="paint_white", mask="paint_black")
 
