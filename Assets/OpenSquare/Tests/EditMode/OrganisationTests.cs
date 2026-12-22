@@ -135,8 +135,10 @@ namespace OpenSquare.Tests
                 ReadError(Root(BusCompany(), Map(("id", "rival"), ("owns", List("transit_operator:*")), ("offices", List(Office("boss")))))));
             StringAssert.Contains("needs at least one office",
                 ReadError(Root(Map(("id", "x"), ("owns", List(Concession))))));
-            StringAssert.Contains("organisations[1] ('buses'): offices[2] ('operations'): 'appointed_by' names an office outside the organisation: 'mayor'",
-                ReadError(Root(BusCompany(Office("ceo"), Office("operations", ("appointed_by", "mayor"))))));
+            StringAssert.Contains("organisations[2] ('rival'): offices[1] ('boss'): 'appointed_by' names another organisation's office: 'ceo'",
+                ReadError(Root(BusCompany(), Map(("id", "rival"), ("owns", List("transit_operator:other")), ("offices", List(Office("boss", ("appointed_by", "ceo"))))))));
+            StringAssert.Contains("'reports_to' names no office: 'nobody'",
+                ReadError(Root(BusCompany(Office("ceo", ("reports_to", "nobody"))))));
             StringAssert.Contains("unknown key 'level'",
                 ReadError(Root(BusCompany(Office("ceo", ("level", "town"))))));
             StringAssert.Contains("not ex officio",
@@ -147,6 +149,62 @@ namespace OpenSquare.Tests
                 ReadError(Root(BusCompany(), Map(("id", "buses"), ("offices", List(Office("boss")))))));
             StringAssert.Contains("matches nothing",
                 ReadError(Root(BusCompany(Office("ceo", ("permissions", List("harbour.build")))))));
+        }
+
+        /// <summary>The town's own transport company: the mayor appoints its chief executive, who answers to the transport office.</summary>
+        static IReadOnlyDictionary<string, object> MunicipalCompany() =>
+            Map(("id", "city_buses"), ("name", "City Buses"), ("kind", "public_company"), ("owns", List(Municipal)),
+                ("offices", List(
+                    Office("city_ceo", ("appointed_by", "mayor"), ("reports_to", "transport"), ("playable", true),
+                        ("permissions", List("transport.lines", "team.appoint", "team.dismiss"))),
+                    Office("city_operations", ("appointed_by", "city_ceo"), ("playable", true), ("permissions", List("transport.lines"))))));
+
+        [Test]
+        public void ACompanysHeadMayBeAppointedByTheTown()
+        {
+            GovernanceDefinition d = GovernanceReader.Read(new DataTable(Root(BusCompany(), WaterCompany(), MunicipalCompany()), "test"), "test");
+            Assert.That(d.Organisation("city_buses").Kind, Is.EqualTo(OrganisationKind.PublicCompany));
+            Assert.That(d.Office("city_ceo").Filling, Is.EqualTo(OfficeFilling.Appointment));
+            Assert.That(d.Office("city_ceo").DismissedBy, Is.EqualTo(new[] { "mayor" }));
+
+            var s = new GovernanceState(d, VacancyPolicy.AppointerActs);
+            s.SyncElection(Me, true);
+
+            // Vacant, the mayor runs it as appointer, but that is the town running it: as before roles.
+            Assert.That(s.ActingPlayers("city_ceo"), Is.EqualTo(new[] { Me }));
+            Assert.That(s.IsPlayed("city_buses"), Is.False);
+            Assert.That(s.PermissionsOn(Me, "city_buses"), Is.Empty, "the mayor gains nothing through the company");
+            Assert.That(s.HasThroughOrganisation(Me, Permissions.TransportLines), Is.False);
+            Assert.That(s.AllowsOn(Me, Permissions.TransportLines, GovernedPlace.CityWide, Municipal), Is.True);
+
+            // The mayor appoints a player: the company's lines and fleet are theirs while they play it.
+            Assert.That(s.Appoint(Me, "city_ceo", Friend).IsDone, Is.True);
+            Assert.That(s.IsPlayed("city_buses"), Is.True);
+            Assert.That(s.AllowsOn(Friend, Permissions.TransportLines, GovernedPlace.CityWide, Municipal), Is.True);
+            Assert.That(s.AllowsOn(Friend, Permissions.TransportLines, GovernedPlace.CityWide, Concession), Is.False, "another company's");
+            Assert.That(s.AllowsOn(Me, Permissions.TransportLines, GovernedPlace.CityWide, new[] { Municipal }, out OrganisationDefinition theirs), Is.False);
+            Assert.That(theirs?.Id, Is.EqualTo("city_buses"));
+            Assert.That(s.AllowsOn(Me, Permissions.TransportFacilities, GovernedPlace.CityWide, Municipal), Is.True, "what it does not do stays the town's");
+
+            // Their own team: the CEO appoints the head of operations, as the company's.
+            Assert.That(s.ActingPlayers("city_operations"), Is.EqualTo(new[] { Friend }));
+            Assert.That(s.Appoint(Friend, "city_operations", Rival).IsDone, Is.True);
+            Assert.That(s.AllowsOn(Rival, Permissions.TransportLines, GovernedPlace.CityWide, Municipal), Is.True);
+
+            // The appointer dismisses the CEO as usual; the transport manager they report to does not.
+            s.TakeOffice(Rival, "transport");
+            Assert.That(s.CanDismiss(Rival, "city_ceo"), Is.False, "reporting to an office is not being appointed by it");
+            Assert.That(s.CanDismiss(Me, "city_ceo"), Is.True);
+            Assert.That(s.Dismiss(Me, "city_ceo", Friend).IsDone, Is.True);
+            Assert.That(s.IsPlayed("city_buses"), Is.False, "back to the town");
+            Assert.That(s.AllowsOn(Rival, Permissions.TransportLines, GovernedPlace.CityWide, Municipal), Is.True, "the transport manager runs its lines again");
+
+            // The team panel shows the companies after the levels, each named after it.
+            List<TeamOffice> team = GovernanceTeam.Offices(s, Me);
+            TeamOffice ceo = team.Single(t => t.Office.Id == "city_ceo");
+            Assert.That(ceo.Level.Name, Is.EqualTo("City Buses"));
+            Assert.That(ceo.CanAppoint, Is.True, "the mayor appoints from the panel");
+            Assert.That(team.FindIndex(t => t.Office.Id == "ceo"), Is.GreaterThan(team.FindIndex(t => t.Office.Id == "manager")));
         }
 
         // ---- owner scope -------------------------------------------------------

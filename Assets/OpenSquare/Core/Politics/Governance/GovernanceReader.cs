@@ -449,7 +449,7 @@ namespace OpenSquare.Core.Politics
             return o;
         }
 
-        // The references of one office; `offices` are those it may name (an organisation's: its own).
+        // The references of one office; `offices` are those it may name (an organisation's: its own and the government's).
         static void CheckOffice(OfficeDefinition o, string where, GovernanceDefinition d, IReadOnlyList<OfficeDefinition> offices)
         {
             void Office(string what, string id)
@@ -458,7 +458,7 @@ namespace OpenSquare.Core.Politics
                 {
                     throw new GovernanceException(o.Organisation == null || d.Offices.All(x => x.Id != id)
                         ? $"{where}: '{what}' names no office: '{id}'"
-                        : $"{where}: '{what}' names an office outside the organisation: '{id}'");
+                        : $"{where}: '{what}' names another organisation's office: '{id}'");
                 }
             }
 
@@ -506,8 +506,10 @@ namespace OpenSquare.Core.Politics
         /// The <c>organisations</c> (issue #1410): companies beside the
         /// government, each with what it owns (owner patterns, <see cref="Owners"/>;
         /// no key may be two organisations') and its offices, whose ids are
-        /// unique across the whole file and which name only offices of their
-        /// own organisation. Their offices are added after the government's.
+        /// unique across the whole file and which name offices of their own
+        /// organisation or of the government (a municipal company's head,
+        /// appointed by the mayor), never another organisation's. Their offices
+        /// are added after the government's.
         /// </summary>
         static void ReadOrganisations(DataTable root, GovernanceDefinition d)
         {
@@ -567,9 +569,10 @@ namespace OpenSquare.Core.Politics
             RejectDuplicates(offices.Select(o => o.Id), "office", root);
             d.Organisations = organisations;
             d.Offices = offices;
+            List<OfficeDefinition> government = offices.Where(o => o.Organisation == null).ToList();
             foreach ((OfficeDefinition office, string at, List<OfficeDefinition> own) in where)
             {
-                CheckOffice(office, at, d, own);
+                CheckOffice(office, at, d, own.Concat(government).ToList());
             }
         }
 

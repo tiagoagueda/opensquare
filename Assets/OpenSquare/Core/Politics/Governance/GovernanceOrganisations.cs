@@ -14,7 +14,10 @@ namespace OpenSquare.Core.Politics
     /// owns is its own: the town's offices no longer act on it with the
     /// permissions the company's offices have. While nobody does (a vacancy,
     /// or a player who dropped out), the company runs as before roles: the
-    /// town's offices act on its lines and facilities as on their own.
+    /// town's offices act on its lines and facilities as on their own. A
+    /// company's head may be appointed by a town office (a municipal
+    /// company's, by the mayor): a vacant one the town runs is the town's, so
+    /// the mayor running it gains nothing on the company's things.
     /// </summary>
     public sealed partial class GovernanceState
     {
@@ -124,7 +127,7 @@ namespace OpenSquare.Core.Politics
                             }
                         }
 
-                        if (ActingPlayers(o.Id).Count > 0)
+                        if (ActingPlayers(o.Id).Count > 0 && RunWithinOrganisation(o))
                         {
                             set.UnionWith(Permissions.Expand(o.Grants, Definition.KnownPermissions));
                         }
@@ -153,12 +156,35 @@ namespace OpenSquare.Core.Politics
                 }
             }
 
-            if (result.Count == 0 && ActingPlayers(o.Id).Contains(player))
+            if (result.Count == 0 && ActingPlayers(o.Id).Contains(player) && RunWithinOrganisation(o))
             {
                 result.AddRange(Permissions.Expand(o.Grants, Definition.KnownPermissions));
             }
 
             return result;
+        }
+
+        // Whoever runs vacant office `o` as appointer is of its organisation (a CEO running their vacant head of operations),
+        // not of the town (a mayor whose municipal company has no CEO yet: the town runs the company as before).
+        bool RunWithinOrganisation(OfficeDefinition o)
+        {
+            OfficeDefinition at = o;
+            for (int guard = 0; at != null && guard <= Definition.Offices.Count; guard++)
+            {
+                if (!IsVacant(at.Id))
+                {
+                    return at.Organisation == o.Organisation;
+                }
+
+                if (at.Filling != OfficeFilling.Appointment)
+                {
+                    return false;
+                }
+
+                at = Definition.Office(at.AppointedBy);
+            }
+
+            return false;
         }
     }
 }
