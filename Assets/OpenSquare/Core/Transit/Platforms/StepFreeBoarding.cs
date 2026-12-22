@@ -26,11 +26,20 @@ namespace OpenSquare.Core.Transit
 
         public readonly BoardingAids Aids;
 
-        public BoardingVehicle(int floorMm, bool stepFree, BoardingAids aids = BoardingAids.None)
+        /// <summary>
+        /// Somebody aboard can put out the ramp (X9): false for a driverless vehicle (no crew, as
+        /// <see cref="StationStaffing.AssistAvailable"/> and the staff lane read <see cref="VehicleSpec.Crew"/> 0).
+        /// </summary>
+        public bool Crewed => !m_Crewless;
+
+        readonly bool m_Crewless;
+
+        public BoardingVehicle(int floorMm, bool stepFree, BoardingAids aids = BoardingAids.None, bool crewed = true)
         {
             FloorMm = Math.Max(0, floorMm);
             StepFree = stepFree;
             Aids = aids;
+            m_Crewless = !crewed;
         }
 
         /// <summary>A vehicle type's: its spec's step-free floor less its kneel, its flag, its aids.</summary>
@@ -39,12 +48,12 @@ namespace OpenSquare.Core.Transit
             if (type == null) return new BoardingVehicle(0, true);
             VehicleSpec s = type.Spec;
             int floor = s != null && s.BoardsAtPlatforms ? Math.Max(0, s.StepFreeFloorMm - s.KneelMm) : 0;
-            return new BoardingVehicle(floor, type.StepFree, s?.Aids ?? BoardingAids.None);
+            return new BoardingVehicle(floor, type.StepFree, s?.Aids ?? BoardingAids.None, s == null || s.Crew > 0);
         }
 
-        public bool Equals(BoardingVehicle other) => FloorMm == other.FloorMm && StepFree == other.StepFree && Aids == other.Aids;
+        public bool Equals(BoardingVehicle other) => FloorMm == other.FloorMm && StepFree == other.StepFree && Aids == other.Aids && m_Crewless == other.m_Crewless;
         public override bool Equals(object obj) => obj is BoardingVehicle o && Equals(o);
-        public override int GetHashCode() => (FloorMm * 397) ^ (StepFree ? 1 : 0) ^ ((int)Aids << 20);
+        public override int GetHashCode() => (FloorMm * 397) ^ (StepFree ? 1 : 0) ^ ((int)Aids << 20) ^ (m_Crewless ? 1 << 30 : 0);
     }
 
     /// <summary>
@@ -56,7 +65,8 @@ namespace OpenSquare.Core.Transit
     /// step-free and the kerb is at least <see cref="PlatformKindRules.RampMinKerbMm"/>; kinds that board by lift
     /// (coaches) only with a lift, assisted. Kinds whose heights come from the vehicle take its step-free flag.
     /// Otherwise boarding is assisted while the station is staffed or where the train's crew help
-    /// (<see cref="StepFreeRules.OnboardAssist"/>, X9), else not step-free. An old platform (legacy, X18) keeps
+    /// (<see cref="StepFreeRules.OnboardAssist"/> on a vehicle with crew, X9: <see cref="StationStaffing.AssistAvailable"/>),
+    /// else not step-free. An old platform (legacy, X18) keeps
     /// today's answer: the vehicle's step-free flag.
     /// </summary>
     public static class StepFreeBoarding
@@ -93,7 +103,9 @@ namespace OpenSquare.Core.Transit
             }
 
             if (level) return BoardingAccess.Level;
-            return staffed || rules.StepFree.OnboardAssist ? BoardingAccess.Assisted : BoardingAccess.Steps;
+            // Staff at the station, or the train's crew where the region lets them (X9; a driverless train has none).
+            StationStaffState state = staffed ? StationStaffState.Staffed : StationStaffState.Unstaffed;
+            return StationStaffing.AssistAvailable(state, vehicle.Crewed, rules.StepFree.OnboardAssist) ? BoardingAccess.Assisted : BoardingAccess.Steps;
         }
 
         /// <summary>The worse of two answers (a line of several vehicle types is as step-free as its worst, heights decision §4.3).</summary>

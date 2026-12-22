@@ -16,8 +16,9 @@ namespace OpenSquare.Simulation.Stations
     {
         /// <summary>
         /// A station's walk graph; <paramref name="platforms"/> gets its platforms in the graph's order (the order of
-        /// <see cref="StationQueries.PlatformsOf"/>). A station is staffed while its staffing state is set (the staff lane,
-        /// #1377; 0 until then).
+        /// <see cref="StationQueries.PlatformsOf"/>). A station is staffed while its staffing state is
+        /// <see cref="StationStaffState.Staffed"/> (#1377: <see cref="StationStaffSystem"/> writes it; unstaffed, closed and
+        /// not yet worked out are not); the train's crew may still assist (<see cref="StationStaffing.AssistAvailable"/>).
         /// </summary>
         public static StationWalk Build(EntityManager em, Entity station, List<Entity> platforms = null, PlatformRules rules = null)
         {
@@ -56,18 +57,23 @@ namespace OpenSquare.Simulation.Stations
                 StationPart part = em.GetComponentData<StationPart>(e);
                 var linkedPlatforms = new List<int>();
                 var linkedParts = new List<int>();
-                if (part.Platform != Entity.Null && platformIndex.TryGetValue(part.Platform, out int on)) linkedPlatforms.Add(on);
+                // Standing on a platform opens onto it only for a way off it, as the station's routes to the street (#1390,
+                // StationPartPlacer.WalksFrom); anything else reaches a platform by its links.
+                int on = -1;
+                bool standing = part.Platform != Entity.Null && platformIndex.TryGetValue(part.Platform, out on);
+                if (standing && StationPartPlacer.WalksFrom(part.Kind)) linkedPlatforms.Add(on);
                 foreach (Entity target in StationEditor.LinksOf(em, e))
                 {
                     if (platformIndex.TryGetValue(target, out int p) && !linkedPlatforms.Contains(p)) linkedPlatforms.Add(p);
                     else if (partIndex.TryGetValue(target, out int q) && !linkedParts.Contains(q)) linkedParts.Add(q);
                 }
 
-                if (part.Kind == StationPartKind.MiniHigh && linkedPlatforms.Count > 0)
+                int raised = standing ? on : linkedPlatforms.Count > 0 ? linkedPlatforms[0] : -1;
+                if (part.Kind == StationPartKind.MiniHigh && raised >= 0)
                 {
-                    WalkPlatform marked = walkPlatforms[linkedPlatforms[0]];
+                    WalkPlatform marked = walkPlatforms[raised];
                     marked.MiniHigh = true;
-                    walkPlatforms[linkedPlatforms[0]] = marked;
+                    walkPlatforms[raised] = marked;
                 }
 
                 walkParts.Add(new WalkPart
@@ -77,7 +83,8 @@ namespace OpenSquare.Simulation.Stations
                 });
             }
 
-            bool staffed = em.GetComponentData<Station>(station).Staffing != 0;
+            // Staff on duty put out the ramp (X9): staffed only, not unstaffed or closed (#1377, StationStaffState).
+            bool staffed = (StationStaffState)em.GetComponentData<Station>(station).Staffing == StationStaffState.Staffed;
             return StationWalk.Build(walkPlatforms, walkParts, rules, staffed);
         }
 

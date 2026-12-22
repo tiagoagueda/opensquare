@@ -141,7 +141,13 @@ namespace OpenSquare.Simulation.Stations
         public static void Refresh(EntityManager em, EconomyWorld economy)
         {
             List<StationStaffEntry> entries = Collect(em, economy);
+            // A station opening, closing or gaining or losing its staff changes who boards where and how (D3, X9):
+            // the lines and the journey planner are built again (TransportSystem reads the book).
+            bool changed = false;
+            foreach (StationStaffEntry e in entries) changed |= StationStaffBook.StateOf(e.Entity) != e.State;
+            foreach (StationStaffEntry e in StationStaffBook.Entries) changed |= e.State != StationStaffState.None && !Contains(entries, e.Entity);
             StationStaffBook.Set(entries);
+            if (changed) TransportEditor.Touch(em);
             using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadWrite<Station>());
             using NativeArray<Entity> all = q.ToEntityArray(Allocator.Temp);
             foreach (Entity e in all)
@@ -155,6 +161,16 @@ namespace OpenSquare.Simulation.Stations
             }
         }
 
+        static bool Contains(List<StationStaffEntry> entries, Entity entity)
+        {
+            foreach (StationStaffEntry e in entries)
+            {
+                if (e.Entity == entity) return true;
+            }
+
+            return false;
+        }
+
         /// <summary>Every drawn station's and every old station's staffing, in persistent-id order.</summary>
         public static List<StationStaffEntry> Collect(EntityManager em, EconomyWorld economy)
         {
@@ -163,7 +179,7 @@ namespace OpenSquare.Simulation.Stations
             var result = new List<StationStaffEntry>();
 
             // The lines, each with the stops it calls at and its crew.
-            var lines = new List<(Entity entity, Timetable timetable, bool driverless, bool crewed, List<Entity> stops)>();
+            var lines = new List<(Entity entity, Timetable timetable, bool driverless, bool crewed, List<Entity> stops, HashSet<Entity> stations)>();
             foreach ((Entity e, BusLine line) in TransportEditor.Lines(em))
             {
                 var stops = new List<Entity>();
@@ -172,9 +188,25 @@ namespace OpenSquare.Simulation.Stations
                     foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true)) stops.Add(s.Stop);
                 }
 
+                // The drawn stations it calls at: its stops that are stations, and the stations of the platforms its calls stand at (#1392).
+                var stations = new HashSet<Entity>();
+                foreach (Entity stop in stops)
+                {
+                    if (em.Exists(stop) && em.HasComponent<Station>(stop)) stations.Add(stop);
+                }
+
+                if (em.HasBuffer<LineCall>(e))
+                {
+                    foreach (LineCall c in em.GetBuffer<LineCall>(e, true))
+                    {
+                        AddStationOf(em, c.Platform, stations);
+                        AddStationOf(em, c.PlatformBack, stations);
+                    }
+                }
+
                 TransitVehicleType type = line.VehicleType.Length == 0 ? null : TransitVehicleCatalog.Type(line.VehicleType.ToString());
                 bool driverless = type?.Spec != null && type.Spec.Crew == 0;
-                lines.Add((e, TransportEditor.TimetableOf(em, e, line), driverless, !driverless, stops));
+                lines.Add((e, TransportEditor.TimetableOf(em, e, line), driverless, !driverless, stops, stations));
             }
 
             // Old stations: the placed rail-station facilities (X10).
@@ -271,20 +303,21 @@ namespace OpenSquare.Simulation.Stations
                     }
                 }
 
+                // The lines calling: those whose stops or platforms are the station's (#1392), and those given a fare mode here.
                 var timetables = new List<Timetable>();
                 bool driverless = false, crewed = false;
+                var fared = new HashSet<Entity>();
                 if (em.HasBuffer<StationLineFare>(station))
                 {
-                    foreach (StationLineFare fare in em.GetBuffer<StationLineFare>(station, true))
-                    {
-                        foreach (var l in lines)
-                        {
-                            if (l.entity != fare.Line) continue;
-                            timetables.Add(l.timetable);
-                            driverless |= l.driverless;
-                            crewed |= l.crewed;
-                        }
-                    }
+                    foreach (StationLineFare fare in em.GetBuffer<StationLineFare>(station, true)) fared.Add(fare.Line);
+                }
+
+                foreach (var l in lines)
+                {
+                    if (!l.stations.Contains(station) && !fared.Contains(l.entity)) continue;
+                    timetables.Add(l.timetable);
+                    driverless |= l.driverless;
+                    crewed |= l.crewed;
                 }
 
                 StationOpening opening = StationStaffing.Opening(timetables, rules);
@@ -309,6 +342,13 @@ namespace OpenSquare.Simulation.Stations
             }
 
             return result;
+        }
+
+        static void AddStationOf(EntityManager em, Entity platform, HashSet<Entity> into)
+        {
+            if (platform == Entity.Null || !em.Exists(platform) || !em.HasComponent<Platform>(platform)) return;
+            Entity station = em.GetComponentData<Platform>(platform).Station;
+            if (station != Entity.Null) into.Add(station);
         }
 
         /// <summary>Where a drawn station's staff are posted: the middle of its first platform (0, 0 when it has none).</summary>
