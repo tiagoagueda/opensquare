@@ -1711,9 +1711,9 @@ operator or brand.
   a three-section LRT and a battery tram; six buses, each with a `-lh` twin for left-hand
   traffic; kei cars and trucks, saloons, taxis, scooters, a cargo tricycle, vans, lorries and
   the emergency and refuse vehicles.
-- **Region kits:** `regions/jp.toml`, `cn.toml`, `kr.toml`, `tw.toml`, `mn.toml` and
-  `hk.toml` (Hong Kong and Macau): currency, centre-line colour, culture and Japan's speed
-  signs. The name cultures `zh`, `ko`, `zh-tw`, `mn` and `zh-hk` are in the pack's `names/`.
+- **Region kits:** `regions/east-asia.toml` (the region's own, no countries), `jp.toml`,
+  `cn.toml`, `kr.toml`, `tw.toml`, `mn.toml` and `hk.toml` (Hong Kong and Macau): traffic side,
+  `[models]`, currency, centre-line colour, culture and Japan's speed signs. The name cultures `zh`, `ko`, `zh-tw`, `mn` and `zh-hk` are in the pack's `names/`.
 
 ### Nature
 
