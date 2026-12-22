@@ -29,7 +29,6 @@ import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import lowpoly  # noqa: E402
 from lowpoly import MATERIALS, Mesh, write_glb  # noqa: E402
 from europe_starter import REPO, num, quote, write_metas  # noqa: E402
 import asset_dates  # noqa: E402
@@ -613,7 +612,6 @@ def tow_truck(m):
 def farm_tractor(m):
     """A farm tractor: big rear wheels, small front ones, a bonnet, an open cab with a canopy and an exhaust pipe."""
     L, W = 4.2, 2.1
-    hl = L / 2
     for sx in (-1, 1):
         ev.spin_wheel(m, "tyre", sx * (W / 2 - 0.2), 0.8, -0.9, 0.8, 0.4, seg=12)
         ev.spin_wheel(m, "tyre", sx * (W / 2 - 0.45), 0.45, 1.2, 0.45, 0.25, seg=10)
@@ -1343,7 +1341,6 @@ def jua_kali_workshops(m):
 @work("af-agro-processing", "Agro-processing plant", "A hall for cleaning, ginning and bagging cocoa, cashew, cotton or grain, with a row of silos, a drying yard and a chimney, set where the farms meet the road.",
       "industrial", 1, jobs=120, zones=["industrial"], available="1965")
 def agro_processing(m):
-    w, d = 45.0, 30.0
     block(m, "concrete_light", 30.0, 22.0, 0, 9.0, cx=-7.5, cz=-4.0)
     m.gable_roof("sheet_green", -22.8, 7.8, -15.3, 7.3, 9.0, 2.2, "x")
     for i in range(4):
