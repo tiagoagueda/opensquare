@@ -761,7 +761,7 @@ namespace OpenSquare.Tests
                 ("rapid_exits = 1\nmin_runway_m = 900\ndefault_runway_m = 900\n", "rapid exits are for code 3 and 4 runways"),
                 ("hydrant = true\n", "a hydrant needs a fuel farm"),
                 ("fire_category = 11\n", "'fire_category' is 0 to 10"),
-                ("kind = \"seaplane-base\"\n", "presets are built yet"),
+                ("kind = \"seaplane-base\"\n", "a base needs berths or a ramp"),
                 ("default_runway_m = 3000\n", "runway lengths must be"),
                 ("letter = \"x\"\n", "'letter' must be one of a, b, c, d, e, f"),
             };
