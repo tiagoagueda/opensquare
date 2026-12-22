@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import MATERIALS  # noqa: E402
 import country_vehicles as cv  # noqa: E402
 from country_vehicles import (  # noqa: E402
-    AC25, CAPE, COUPLER, DC15, DC750, DC600, STANDARD, add, box_loco, emu, freight_loco, high_speed, hood_loco,
+    CAPE, COUPLER, DC15, DC750, DC600, STANDARD, add, box_loco, emu, freight_loco, high_speed, hood_loco,
     hopper_wagon, loft, metro, open_wagon, shunter, side_boxes, tram, wagon, well_wagon, window_row)
 from europe_vehicles import door, spin_wheel, wheels  # noqa: E402
 

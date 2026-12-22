@@ -13,7 +13,6 @@ Towers are drawn at their real height for the high-rise zones
 (residential_tower, business_district, decisions.md item 5).
 """
 
-import math
 
 from lowpoly import MATERIALS
 
