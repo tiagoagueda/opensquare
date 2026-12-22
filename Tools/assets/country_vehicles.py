@@ -5030,7 +5030,7 @@ def per_car_energy(vehicles):
         # Cars all of one file (a multiple unit) carry an equal share each.
         alike = f["cars"] if not between else end_cars
         for k in SHARED_KEYS:
-            rest = f[k] - sum(figures(by_id[c])[k] for c in between)
+            rest = f[k] - math.fsum(figures(by_id[c])[k] for c in between)
             v[k] = round(rest / alike, digits[k])
 
 
