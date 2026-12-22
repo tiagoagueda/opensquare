@@ -273,8 +273,10 @@ namespace OpenSquare.Core.Air
         {
             if (!UsesYards) return null;
             StandGround s = Of(standId);
-            if (s?.Yard != null) return s.Yard.Available;
-            return s != null && !s.Needs ? null : new int[GroundVehicles.PoolCount];
+            // Not one of its stands (a flight's first guess, an old stand): no pools to wait on.
+            if (s == null) return null;
+            if (s.Yard != null) return s.Yard.Available;
+            return s.Needs ? new int[GroundVehicles.PoolCount] : null;
         }
 
         /// <summary>The share of the airport's open stands the stand's yard serves (its turns share the yard's vehicles): 1 on counted vehicles or without a yard.</summary>
