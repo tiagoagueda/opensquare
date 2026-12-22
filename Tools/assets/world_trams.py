@@ -394,9 +394,14 @@ add("ca-toronto-streetcar", "Low-floor streetcar, Toronto",
 # Writing
 # =============================================================================
 
+# The world region each tram is tagged with (#962): offered only where it is active.
+REGION = {"tram-train": "europe", "hk-double-deck-tram": "east-asia", "au-w-class-tram": "oceania",
+          "ca-toronto-streetcar": "north-america"}
+
+
 def asset_toml(v, lo, hi, parts, sections):
     """country_vehicles' asset.toml, named for this script, with the cabs, the tram-train key and the sourced tightest curve."""
-    text = cv.vehicle_toml(v, lo, hi, parts, sections).replace("Tools/assets/country_vehicles.py", SCRIPT)
+    text = cv.vehicle_toml(v, lo, hi, parts, sections, regions=REGION[v["id"]]).replace("Tools/assets/country_vehicles.py", SCRIPT)
     lines = text.split("\n")
     at = next(i for i, line in enumerate(lines) if line.startswith("gauge_mm = "))
     extra = []
