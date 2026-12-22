@@ -1672,6 +1672,49 @@ Nordic and so on) remain looks within it.
     North America.
   - Several regions need new rail gauges in `RailRules`: 1520, 1600 and 1676 mm.
 
+#### `core.region-east-asia` (#969)
+
+East Asia: China, Japan, Korea north and south, Taiwan, Mongolia, Hong Kong and Macau.
+`Tools/assets/region_east_asia.py` writes the pack, with its helper modules
+`region_east_asia_buildings.py`, `region_east_asia_signs.py`, `region_east_asia_vehicles.py`
+and `region_east_asia_data.py`. Every asset carries `regions = ["east-asia"]`; a model of one
+country or a few also carries `countries`. Every model is generic: no real building, firm,
+operator or brand.
+
+- **Homes, low density:** a Japanese suburban house, a narrow three-storey house, a hanok, a
+  Chinese village house and a two-storey timber block of flats (apāto).
+- **Homes, medium and high density:** a Chinese walk-up, danchi flats of four and eleven
+  storeys, a small mansion block, a Korean villa block, a Korean apartment slab of 15 storeys
+  and a twin-wing block of 16.
+- **Towers, at real height:** a podium tower of 40 storeys (123 m), a Korean tower (107 m) and
+  a Chinese estate tower (106 m) for `residential_tower`; an office tower (214 m) and a mall
+  with a tower (142 m) for `business_district`. Each lists its zone group (residential or
+  commercial), since an asset's zones are groups.
+- **Shops and offices:** a convenience store, a roadside restaurant, an amusement hall, a
+  petrol station, a multi-tenant shop building (zakkyo), a department store, a covered market,
+  small and mid-size offices and a business hotel.
+- **Mixed use:** an arcade shophouse (qilou), a shop with a home above, a Korean sangga and a
+  Chinese street block of shops under flats.
+- **Works and farms:** a neighbourhood workshop, an electronics plant, a ramped logistics
+  centre, a steel and chemicals works, a farmhouse and plastic greenhouses.
+- **Public services** (`services/east-asia.lua`, the region's own types): primary and
+  secondary schools, a doctors' clinic, a general hospital, a police box, a fire station, a
+  ward office, a shrine and a Buddhist temple.
+- **Street furniture:** a street light, a concrete utility pole, a bus shelter, vending
+  machines, recycling bins, a bench, a food stall and a hydrant.
+- **Road signs:** Japan's speed limits (blue figures, 20 to 120 km/h), 止まれ, 徐行, the
+  pedestrian crossing and three diamond warnings; China's 停 octagon, 让, four warning
+  triangles, no horn and the crossing. The characters are drawn from strokes.
+- **Vehicles (55):** a 25 kV 60 Hz high-speed train, intercity, tilting, commuter and private
+  railway EMUs, a DMU, a third-rail metro, a light metro, electric and diesel freight
+  locomotives, a 1520 mm diesel for Mongolia, a shunter and three wagon types; a classic tram,
+  a three-section LRT and a battery tram; six buses, each with a `-lh` twin for left-hand
+  traffic; kei cars and trucks, saloons, taxis, scooters, a cargo tricycle, vans, lorries and
+  the emergency and refuse vehicles.
+- **Region kits:** `regions/jp.toml`, `cn.toml`, `kr.toml`, `tw.toml`, `mn.toml` and
+  `hk.toml` (Hong Kong and Macau): currency, centre-line colour, culture and Japan's speed
+  signs. The name cultures `zh`, `ko`, `zh-tw`, `mn` and `zh-hk` are in the pack's `names/`.
+
 ### Nature
 
 `core.nature` is one base pack:
