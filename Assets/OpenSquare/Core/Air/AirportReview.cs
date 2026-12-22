@@ -83,6 +83,7 @@ namespace OpenSquare.Core.Air
             AirportPartKind.FuelFarm => 15f,
             AirportPartKind.BowserBay => 6f,
             AirportPartKind.Windsock => 4.6f,
+            AirportPartKind.GseYard => 6f,
             AirportPartKind.Stand => p.Stand == StandKind.Contact || p.Stand == StandKind.Mars ? 6f : 0f,
             _ => 0f,
         };
@@ -90,12 +91,12 @@ namespace OpenSquare.Core.Air
         /// <summary>Whether a part may stand on the runway strip (frangible, or ground level: decision AR2).</summary>
         public static bool Frangible(AirportPart p) =>
             p.Kind == AirportPartKind.Runway || p.Kind == AirportPartKind.Taxiway || p.Kind == AirportPartKind.Windsock ||
-            p.Kind == AirportPartKind.HydrantLine;
+            p.Kind == AirportPartKind.HydrantLine || p.Kind == AirportPartKind.ServiceRoad;
 
         static bool IsBuilding(AirportPart p) =>
             p.Kind == AirportPartKind.Terminal || p.Kind == AirportPartKind.Tower || p.Kind == AirportPartKind.FireStation ||
             p.Kind == AirportPartKind.Hangar || p.Kind == AirportPartKind.FuelFarm || p.Kind == AirportPartKind.BowserBay ||
-            p.Kind == AirportPartKind.DeIcingPad;
+            p.Kind == AirportPartKind.DeIcingPad || p.Kind == AirportPartKind.GseYard;
 
         /// <summary>The corners of a part's footprint in the runway frame (along, right): a building's or stand's rectangle, a line's points, an apron's polygon.</summary>
         public static List<(float along, float right)> Outline(in AirportRunway runway, AirportPart p)
@@ -357,6 +358,9 @@ namespace OpenSquare.Core.Air
                 }
             }
 
+            // ---- ground handling (#1417 follow-up): apron roads, yards, handlers
+            AirportHandling.Check(layout, found, r);
+
             found.Sort((x, y) => x.Level != y.Level ? y.Level.CompareTo(x.Level) : x.PartId.CompareTo(y.PartId));
             return found;
         }
@@ -513,13 +517,16 @@ namespace OpenSquare.Core.Air
             double standMovements = 0;
             foreach (AirportPart s in plan.Stands())
             {
-                if (!Open(s)) continue;
+                if (!Open(s) || !(layout.Ground?.Opens(s, r) ?? true)) continue;
                 CodeLetter letter = s.Stand == StandKind.Mars ? (CodeLetter)Math.Max((int)CodeLetter.E, (int)s.Letter) : s.Letter;
                 if (!s.Has(AirportPart.LegacySize) && letter < design.Letter) continue;
                 Turnaround.Setting here = setting;
                 here.Stand = s.Stand;
                 here.Bridges = s.Bridges;
                 here.Fuel = FuelOf(plan, s, day);
+                // Its yard's vehicles, shared at the busiest with every other stand the yard serves (#1417 follow-up).
+                here.Pools = layout.Ground?.PoolsFor(s.Id);
+                here.Busy = layout.Ground?.PeersOf(s.Id) ?? 0;
                 double minutes = Turnaround.Work(design, here, r).Minutes;
                 if (minutes > 0) standMovements += 2 * 60 / minutes;
             }

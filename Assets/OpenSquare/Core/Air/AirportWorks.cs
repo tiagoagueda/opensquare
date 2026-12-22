@@ -51,7 +51,8 @@ namespace OpenSquare.Core.Air
                 case AirportSiteStage.Open: return true;
                 case AirportSiteStage.Building:
                     return kind == AirportPieceKind.RunwaySection || kind == AirportPieceKind.RunwayThreshold || kind == AirportPieceKind.Taxiway || kind == AirportPieceKind.Stand ||
-                           kind == AirportPieceKind.Apron || kind == AirportPieceKind.HoldingPosition || kind == AirportPieceKind.DeIcingPad || kind == AirportPieceKind.HydrantPit;
+                           kind == AirportPieceKind.Apron || kind == AirportPieceKind.HoldingPosition || kind == AirportPieceKind.DeIcingPad || kind == AirportPieceKind.HydrantPit ||
+                           kind == AirportPieceKind.ServiceRoad;
                 default: return false;
             }
         }

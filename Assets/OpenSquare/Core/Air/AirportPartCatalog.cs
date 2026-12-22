@@ -35,6 +35,7 @@ namespace OpenSquare.Core.Air
             AirportPartKind.BowserBay => Pack + "bowser-bay",
             AirportPartKind.Hangar => Pack + "hangar",
             AirportPartKind.Windsock => Pack + "windsock",
+            // The apron roads and yards are drawn as slabs (SlabOf) until they have models (#1417 follow-up).
             _ => string.Empty,
         };
 
@@ -62,8 +63,15 @@ namespace OpenSquare.Core.Air
             AirportPartKind.DeIcingPad => (AerodromeCode.StandWidth(p.Letter) + 20f, AerodromeCode.StandDepth(p.Letter) + 20f),
             AirportPartKind.FuelFarm => FuelFarmSize(p.Value),
             AirportPartKind.BowserBay => (26f, 12f),
+            AirportPartKind.GseYard => AirportHandling.YardSize(p.Value > 0 ? p.Value : AerodromeRules.Current.HandlingYardStands),
             _ => (0f, 0f),
         };
+
+        /// <summary>The road kind (road preset) apron service roads are (decision AG3; core.roads' presets.toml).</summary>
+        public const string ServiceRoadPreset = "core.apron-service-road";
+
+        /// <summary>An apron road's width, metres: its own, else 7 for two lanes or 3.5 for one (<see cref="AirportPart.Count"/> 1).</summary>
+        public static float ServiceRoadWidth(AirportPart p) => p.WidthM > 0f ? p.WidthM : p.Count == 1 ? 3.5f : 7f;
 
         /// <summary>
         /// The plain block the view draws for a piece whose model is not there yet
@@ -82,11 +90,14 @@ namespace OpenSquare.Core.Air
                 case AirportPieceKind.DeIcingPad:
                 case AirportPieceKind.BowserBay:
                 case AirportPieceKind.FuelFarm:
+                case AirportPieceKind.GseYard:
                 {
                     if (part == null) return (0f, 0f, 0f);
                     (float x, float z) = Size(part);
                     return (x, z, piece.Kind == AirportPieceKind.FuelFarm ? 12f : piece.Kind == AirportPieceKind.BowserBay ? 3f : 0.1f);
                 }
+                // An apron road's stretch: its length along, its width across (the piece's scale, metres).
+                case AirportPieceKind.ServiceRoad: return (AirportLayout.ServiceRoadPieceM * piece.ScaleX, piece.ScaleZ, 0.12f);
                 default: return (0f, 0f, 0f);
             }
         }
@@ -194,6 +205,14 @@ namespace OpenSquare.Core.Air
                 }
                 case AirportPartKind.Windsock:
                     return 20_000 * euro;
+                case AirportPartKind.ServiceRoad:
+                    // Apron pavement for vehicles, €120 a m² [E].
+                    return (long)Math.Round(p.Length * ServiceRoadWidth(p) * 120.0) * euro;
+                case AirportPartKind.GseYard:
+                {
+                    (float x, float z) = Size(p);
+                    return ((long)Math.Round(x * z * 200.0) + AirportHandling.YardBaseEuros + AirportHandling.ChargerEuros * Math.Max(0, p.Count)) * euro;
+                }
                 default:
                     return 0;
             }
@@ -230,6 +249,8 @@ namespace OpenSquare.Core.Air
                 case AirportPartKind.BowserBay: return 30;
                 case AirportPartKind.Hangar: return 300;
                 case AirportPartKind.Windsock: return 3;
+                case AirportPartKind.ServiceRoad: return 30 + (int)(p.Length / 100f);
+                case AirportPartKind.GseYard: return 120;
                 default: return 30;
             }
         }
@@ -280,6 +301,7 @@ namespace OpenSquare.Core.Air
                 case AirportPartKind.HydrantLine: Add(AirportEmployer.Fuel, 2); break;
                 case AirportPartKind.BowserBay: Add(AirportEmployer.Fuel, 3 * Math.Max(1, p.Count)); break;
                 case AirportPartKind.Hangar: Add(AirportEmployer.Operator, 80); break;
+                case AirportPartKind.GseYard: Add(AirportEmployer.Handler, AirportHandling.YardPosts(p)); break;
             }
         }
 

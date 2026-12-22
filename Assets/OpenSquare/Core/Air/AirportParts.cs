@@ -56,6 +56,24 @@ namespace OpenSquare.Core.Air
 
         /// <summary>A windsock: one point.</summary>
         Windsock = 12,
+
+        // ---- ground handling (#1417 follow-up; AirportPlan.Handling.cs). Its own block of values, apart from the other lanes'.
+
+        /// <summary>
+        /// An apron service road (decision AG3): a polyline of its centre line, of
+        /// the road kind <c>core.apron-service-road</c> (<see cref="AirportPartCatalog.ServiceRoadPreset"/>);
+        /// two-way unless <see cref="AirportPart.Count"/> is 1 (one lane). The ground
+        /// vehicles drive on these alone; a stand none reaches does not open.
+        /// </summary>
+        ServiceRoad = 30,
+
+        /// <summary>
+        /// A ground vehicle yard, a depot (decision AG4): one point, its gate's
+        /// heading and a footprint; the stands it serves (<see cref="AirportPart.Value"/>,
+        /// "road serves N", 0: the rules' 10) and its charging bays (<see cref="AirportPart.Count"/>).
+        /// Its handler, electric share and fleet size are the plan's <see cref="AirportPlan.YardOf"/>.
+        /// </summary>
+        GseYard = 31,
     }
 
     /// <summary>The kinds of stand (decision AR6). Part of the save format (by value).</summary>
@@ -221,10 +239,13 @@ namespace OpenSquare.Core.Air
     /// until it is converted (<see cref="FromLegacy"/>). Saved by
     /// <see cref="Write"/> and <see cref="Read"/> inside the airport book.
     /// </summary>
-    public sealed class AirportPlan
+    public sealed partial class AirportPlan
     {
-        /// <summary>Layout written by <see cref="Write"/>; <see cref="Read"/> reads it and every older one.</summary>
-        public const int FormatVersion = 1;
+        /// <summary>
+        /// Layout written by <see cref="Write"/>; <see cref="Read"/> reads it and every older one.
+        /// 2: the ground handling block after the parts (#1417 follow-up, <see cref="WriteHandling"/>).
+        /// </summary>
+        public const int FormatVersion = 2;
 
         public readonly List<AirportPart> Parts = new List<AirportPart>();
 
@@ -235,17 +256,22 @@ namespace OpenSquare.Core.Air
         /// <summary>Whether the city pays a contract tower's staff instead of the state's ATC (a hook for #1418; off in version 1).</summary>
         public bool ContractTower;
 
-        /// <summary>Adds a part, giving it the next id. Returns it.</summary>
+        /// <summary>Adds a part, giving it the next id. Returns it. A ground vehicle yard moves a plan on counted vehicles to yards (#1417 follow-up).</summary>
         public AirportPart Add(AirportPart part)
         {
             if (part == null) throw new ArgumentNullException(nameof(part));
             part.Id = NextPartId++;
             Parts.Add(part);
+            if (part.Kind == AirportPartKind.GseYard) Ground = AirportGround.Yards;
             return part;
         }
 
-        /// <summary>Removes a part by id; whether it was there.</summary>
-        public bool Remove(int id) => Parts.RemoveAll(p => p.Id == id) > 0;
+        /// <summary>Removes a part by id (and a yard's handling record); whether it was there.</summary>
+        public bool Remove(int id)
+        {
+            m_Yards.Remove(id);
+            return Parts.RemoveAll(p => p.Id == id) > 0;
+        }
 
         public AirportPart Find(int id)
         {
@@ -326,6 +352,7 @@ namespace OpenSquare.Core.Air
         {
             var copy = new AirportPlan { NextPartId = NextPartId, Ownership = Ownership, ContractTower = ContractTower };
             foreach (AirportPart p in Parts) copy.Parts.Add(p.Clone());
+            CopyHandlingTo(copy);
             return copy;
         }
 
@@ -368,6 +395,8 @@ namespace OpenSquare.Core.Air
                     w.Write(z);
                 }
             }
+
+            WriteHandling(w);
         }
 
         /// <summary>Reads what <see cref="Write"/> wrote.</summary>
@@ -405,6 +434,9 @@ namespace OpenSquare.Core.Air
                 plan.NextPartId = Math.Max(plan.NextPartId, p.Id + 1);
             }
 
+            // Format 1 had no ground handling: such a plan keeps version 1's counted vehicles (AirportGround.Counted).
+            if (format >= 2) plan.ReadHandling(r);
+            else plan.Ground = AirportGround.Counted;
             return plan;
         }
     }

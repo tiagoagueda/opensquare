@@ -27,6 +27,12 @@ namespace OpenSquare.Core.Air
         FuelFarm,
         HydrantPit,
         BowserBay,
+
+        /// <summary>An apron service road's stretch (#1417 follow-up), drawn as a slab of its width until the road kind has a model.</summary>
+        ServiceRoad,
+
+        /// <summary>A ground vehicle yard (#1417 follow-up), drawn as its paved footprint.</summary>
+        GseYard,
     }
 
     /// <summary>

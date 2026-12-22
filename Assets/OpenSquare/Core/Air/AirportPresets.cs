@@ -57,6 +57,15 @@ namespace OpenSquare.Core.Air
 
         public bool DeIcingPad, Hangar;
 
+        /// <summary>
+        /// Ground vehicle yards (issue #1417 follow-up): -1, the default, one for each
+        /// of the rules' yard stands (10) of the stands that need apron roads; 0 none.
+        /// Their fleets' electric share, percent (decision AG4).
+        /// </summary>
+        public int GseYards = -1;
+
+        public int GseElectricPct;
+
         /// <summary>Every stand it lays out.</summary>
         public int Stands => ContactStands + MarsStands + WalkOutStands + RemoteStands;
     }
@@ -116,6 +125,8 @@ namespace OpenSquare.Core.Air
             if (p.TowerM > 150) problems.Add("'tower_m' is 0 to 150");
             if (p.Hydrant && (p.FuelFarmM3 <= 0 || p.ContactStands + p.MarsStands == 0)) problems.Add("a hydrant needs a fuel farm and contact or MARS stands");
             if (p.Refuellers > 50) problems.Add("'refuellers' is 0 to 50");
+            if (p.GseYards < -1 || p.GseYards > 20) problems.Add("'gse_yards' is -1 (by the stands), or 0 to 20");
+            if (p.GseElectricPct < 0 || p.GseElectricPct > 100) problems.Add("'gse_electric_pct' is 0 to 100");
         }
 
         /// <summary>A runway length for a preset: whole 60 m pieces within its range.</summary>
@@ -278,10 +289,12 @@ namespace OpenSquare.Core.Air
 
             float behind = rowTail + rowDepth;
             float apronHalf = Math.Max(Math.Abs(left), Math.Abs(right));
+            // The head-of-stand apron road and the yards behind it (#1417 follow-up) push the terminal back.
+            float roadBand = HeadRoad(preset, plan, standParts, standAt, rowTail, Width, Depth, terminal.w, P, Add, facing);
             if (preset.TerminalPassengersPerHour > 0)
             {
                 var t = new AirportPart { Kind = AirportPartKind.Terminal, Value = preset.TerminalPassengersPerHour, HeadingDeg = facing, SizeX = terminal.w, SizeZ = terminal.d };
-                t.Points.Add(P(0f, behind + 5f + terminal.d * 0.5f));
+                t.Points.Add(P(0f, behind + 5f + roadBand + terminal.d * 0.5f));
                 Add(t);
             }
 
@@ -321,6 +334,103 @@ namespace OpenSquare.Core.Air
             Add(sock);
             return plan;
         }
+
+        /// <summary>Where a preset's apron road runs beyond the head of the stands, metres, and how much room it and the yards' gates take before the terminal.</summary>
+        public const float HeadRoadM = 4f, HeadRoadBandM = 10f;
+
+        /// <summary>
+        /// A preset's ground handling (issue #1417 follow-up, decisions AG3, AG4): an
+        /// apron road along the heads of the stands that need one, stepping with their
+        /// depths, and yards (one for each of the rules' yard stands, unless the preset
+        /// says) just behind it beyond the terminal's ends, right then left, their
+        /// gates on the road. The room it takes before the terminal, metres (0 without a road).
+        /// </summary>
+        static float HeadRoad(AirportPreset preset, AirportPlan plan, List<AirportPart> standParts, List<(float along, (StandKind kind, CodeLetter letter) k)> standAt,
+            float rowTail, Func<(StandKind kind, CodeLetter letter), float> width, Func<(StandKind kind, CodeLetter letter), float> depth, float terminalWidth,
+            Func<float, float, (float x, float z)> at, Func<AirportPart, AirportPart> add, float facing)
+        {
+            AerodromeRules rules = AerodromeRules.Current;
+            int needing = 0;
+            foreach (AirportPart s in standParts)
+            {
+                if (GroundService.NeedsRoad(s, rules)) needing++;
+            }
+
+            if (needing == 0 || standAt.Count == 0) return 0f;
+            int yards = preset.GseYards >= 0 ? preset.GseYards : (needing + Math.Max(1, rules.HandlingYardStands) - 1) / Math.Max(1, rules.HandlingYardStands);
+            (float w, float d) yardSize = AirportHandling.YardSize(rules.HandlingYardStands);
+            var yardAlong = new List<float>();
+            float termHalf = terminalWidth * 0.5f;
+            for (int i = 0; i < yards; i++)
+            {
+                float off = termHalf + yardSize.w * 0.5f + 10f + (i / 2) * (yardSize.w + 10f);
+                yardAlong.Add(i % 2 == 0 ? off : -off);
+            }
+
+            // The road: across each stand at its head, stepping where the depth changes, on to the outermost yard.
+            var road = new AirportPart { Kind = AirportPartKind.ServiceRoad };
+            float lo = standAt[0].along - width(standAt[0].k) * 0.5f, hi = standAt[standAt.Count - 1].along + width(standAt[standAt.Count - 1].k) * 0.5f;
+            foreach (float y in yardAlong)
+            {
+                lo = Math.Min(lo, y - yardSize.w * 0.5f);
+                hi = Math.Max(hi, y + yardSize.w * 0.5f);
+            }
+
+            float firstHead = rowTail + depth(standAt[0].k) + HeadRoadM, lastHead = rowTail + depth(standAt[standAt.Count - 1].k) + HeadRoadM;
+            road.Points.Add(at(lo, firstHead));
+            float prev = firstHead;
+            foreach ((float along, var k) in standAt)
+            {
+                float head = rowTail + depth(k) + HeadRoadM;
+                float a0 = along - width(k) * 0.5f, a1 = along + width(k) * 0.5f;
+                if (Math.Abs(head - prev) > 0.01f)
+                {
+                    road.Points.Add(at(a0, prev));
+                    road.Points.Add(at(a0, head));
+                }
+
+                prev = head;
+            }
+
+            road.Points.Add(at(hi, lastHead));
+            // Drop points on the straight between their neighbours.
+            for (int i = road.Points.Count - 2; i > 0; i--)
+            {
+                (float x0, float z0) = road.Points[i - 1];
+                (float x1, float z1) = road.Points[i];
+                (float x2, float z2) = road.Points[i + 1];
+                if (Math.Abs((x1 - x0) * (z2 - z0) - (z1 - z0) * (x2 - x0)) < 0.5f) road.Points.RemoveAt(i);
+            }
+
+            add(road);
+            // Charging bays for the electric share of a yard's fleet: about 8 vehicles a stand [E].
+            int chargers = (int)Math.Ceiling(ElectricShare(preset) * 8 * rules.HandlingYardStands / rules.HandlingVehiclesPerCharger - 1e-9);
+            foreach (float y in yardAlong)
+            {
+                // Its gate on the road's far side, facing the stands.
+                float head = HeadOf(y);
+                var yard = new AirportPart { Kind = AirportPartKind.GseYard, HeadingDeg = facing, Count = chargers };
+                yard.Points.Add(at(y, head + 3.5f + 2f + yardSize.d * 0.5f));
+                AirportPart placed = add(yard);
+                plan.SetYard(placed.Id, new YardSetting { HandlerId = 0, ElectricPct = preset.GseElectricPct, FleetPct = 100 });
+            }
+
+            return HeadRoadBandM;
+
+            float HeadOf(float along)
+            {
+                // The road's line across at that place: the stand there, else the nearer end's.
+                foreach ((float a, var k) in standAt)
+                {
+                    if (along >= a - width(k) * 0.5f && along <= a + width(k) * 0.5f) return rowTail + depth(k) + HeadRoadM;
+                }
+
+                return along < standAt[0].along ? firstHead : lastHead;
+            }
+        }
+
+        /// <summary>A preset's yards' electric share, 0 to 1.</summary>
+        static double ElectricShare(AirportPreset p) => Math.Max(0, Math.Min(100, p.GseElectricPct)) / 100.0;
 
         static AirportPart Line(AirportPartKind kind, CodeLetter letter, (float x, float z) a, (float x, float z) b)
         {
@@ -420,6 +530,8 @@ namespace OpenSquare.Core.Air
             var bay = new AirportPart { Kind = AirportPartKind.BowserBay, Count = 2, HeadingDeg = facing };
             bay.Points.Add(layout.Point(apronHalf + 60f, layout.StandsAcross + 50f));
             plan.Add(bay);
+            // It keeps version 1's counted vehicles (no apron roads needed) until the player adds a yard (#1417 follow-up).
+            plan.Ground = AirportGround.Counted;
             return plan;
         }
     }

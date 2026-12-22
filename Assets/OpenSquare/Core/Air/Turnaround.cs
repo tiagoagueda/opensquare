@@ -16,7 +16,14 @@ namespace OpenSquare.Core.Air
 
         /// <summary>Hydrant dispensers (the refuellers are the bowser bays' own).</summary>
         FuelDispenser = 7,
+
+        /// <summary>Cabin service: a cleaning van with the toilet and water trucks (drawn only, decision AG1).</summary>
         Cleaning = 8,
+
+        // The follow-up's agents that hold up no task of the graph (issue #1417): counted, priced and drawn.
+        Ambulift = 9,
+        DeIcer = 10,
+        FollowMe = 11,
     }
 
     /// <summary>The steps of a turnaround (decision AC12), in the order they are listed.</summary>
@@ -80,6 +87,9 @@ namespace OpenSquare.Core.Air
     {
         /// <summary>Seats filled (as the capacity reckons), percent.</summary>
         public const int LoadFactorPct = Airports.LoadFactorPct;
+
+        /// <summary>Seats up to which a plane's holds take loose bags by belt loader rather than containers by hold loader (a regional turboprop's).</summary>
+        public const int SmallSeats = 100;
 
         /// <summary>A task whose pool has no vehicle at all waits this long for one from elsewhere, minutes [E].</summary>
         public const double NoVehicleWaitMin = 15;
@@ -195,7 +205,9 @@ namespace OpenSquare.Core.Air
             double each = d.Freighter ? 2.6 : 1.5;
             int holds = Math.Max(1, d.Holds);
             double holdMin = 2 + units * each / holds;
-            double unloadWait = Wait(GroundPool.HoldLoader, holdMin, holds) + Wait(GroundPool.BaggageTrain, holdMin);
+            // Containers need a hold loader at each hold; a small plane's loose bags go up a belt loader.
+            bool containers = d.Freighter || d.Seats > SmallSeats;
+            double unloadWait = (containers ? Wait(GroundPool.HoldLoader, holdMin, holds) : Wait(GroundPool.BeltLoader, holdMin)) + Wait(GroundPool.BaggageTrain, holdMin);
             double unloadStart = equipIn + unloadWait, unloadEnd = unloadStart + holdMin;
             plan.Steps.Add(new TurnStep(TurnTask.Unload, unloadStart, unloadEnd, unloadWait));
             double loadStart = unloadEnd, loadEnd = loadStart + holdMin;
@@ -222,7 +234,8 @@ namespace OpenSquare.Core.Air
 
             double closeReady = Math.Max(Math.Max(boardEnd, loadEnd), fuelEnd);
             double closeMin = equipOut;
-            double tugWait = Wait(GroundPool.Tug, 5);
+            // A tug pushes back from a nose-in stand (contact, MARS); walk-out and remote stands are power-in, power-out.
+            double tugWait = contact ? Wait(GroundPool.Tug, 5) : 0;
             double closeEnd = closeReady + closeMin + tugWait;
             plan.Steps.Add(new TurnStep(TurnTask.Close, closeReady, closeEnd, tugWait));
 

@@ -16,6 +16,9 @@ namespace OpenSquare.Core.Air
     /// </summary>
     public sealed partial class AirportLayout
     {
+        /// <summary>The length of an apron road's drawn stretch, metres.</summary>
+        public const float ServiceRoadPieceM = 20f;
+
         float m_LinkA, m_LinkB;
         (float x, float z) m_Terminal, m_Forecourt;
         readonly List<(float x, float z)> m_Spine = new List<(float x, float z)>();
@@ -25,6 +28,9 @@ namespace OpenSquare.Core.Air
 
         /// <summary>The flights' taxiway (issue #220's single line): the network's way from the holding position near end A to the one near end B; empty without one. An old airport's: its parallel taxiway between the links.</summary>
         public IReadOnlyList<(float x, float z)> Spine => m_Spine;
+
+        /// <summary>The ground service of the open parts (issue #1417 follow-up): the apron roads, which stands they reach and open, the yards and their fleets (null for an old airport's layout).</summary>
+        public GroundService Ground { get; }
 
         /// <summary>The runway-holding distance from the centre line the network was built with, metres.</summary>
         public float HoldingM { get; }
@@ -70,6 +76,7 @@ namespace OpenSquare.Core.Air
 
             Network = new TaxiNetwork(runway, lines, HoldingM);
             MakeSpine(runway);
+            Ground = GroundService.For(plan, Open);
 
             BuildPlanPieces(runwayPart, code, Open);
             BuildPlanStands(Open);
@@ -200,6 +207,13 @@ namespace OpenSquare.Core.Air
             }
 
             foreach (List<(float x, float z)> fillet in Network.Fillets) AddAlong(AirportPieceKind.Taxiway, pack + "taxiway-section", fillet, 12f, 0.7f, 0);
+
+            // The apron roads (#1417 follow-up): stretches of their width, the scale across them in metres (AirportPartCatalog.SlabOf).
+            foreach (AirportPart p in Plan.Of(AirportPartKind.ServiceRoad))
+            {
+                if (open(p) && p.Points.Count >= 2) AddAlong(AirportPieceKind.ServiceRoad, string.Empty, p.Points, ServiceRoadPieceM, AirportPartCatalog.ServiceRoadWidth(p), p.Id);
+            }
+
             foreach (HoldingPosition hp in Network.HoldingPositions) AddPiece(AirportPieceKind.HoldingPosition, pack + "holding-position", hp.X, hp.Z, hp.HeadingDeg, 1f, 1f, 0);
 
             // The aprons in 50 m tiles square to the runway, those whose middle is inside.
@@ -245,6 +259,7 @@ namespace OpenSquare.Core.Air
                     case AirportPartKind.DeIcingPad: kind = AirportPieceKind.DeIcingPad; break;
                     case AirportPartKind.FuelFarm: kind = AirportPieceKind.FuelFarm; break;
                     case AirportPartKind.BowserBay: kind = AirportPieceKind.BowserBay; break;
+                    case AirportPartKind.GseYard: kind = AirportPieceKind.GseYard; break;
                     default: continue;
                 }
 
@@ -289,7 +304,8 @@ namespace OpenSquare.Core.Air
 
                 CodeLetter letter = p.Stand == StandKind.Mars ? (CodeLetter)Math.Max((int)CodeLetter.E, (int)p.Letter) : p.Letter;
                 // A stand still being built takes no plane (AO1); the flights leave it out and know the others by their part ids.
-                float maxSpan = !open(p) ? 0.01f : legacy ? 0f : AerodromeCode.MaxSpan(letter);
+                // So is one no apron road reaches (decision AG3, #1417 follow-up).
+                float maxSpan = !open(p) || !Ground.Opens(p) ? 0.01f : legacy ? 0f : AerodromeCode.MaxSpan(letter);
                 bool contact = p.Stand == StandKind.Contact || p.Stand == StandKind.Mars;
                 m_Stands.Add(new AirportStand(index++, x, z, AirportRunway.NormaliseDegrees(p.HeadingDeg), sx, sz, ex, ez, contact, maxSpan, p.Id));
                 if (!open(p)) continue;
@@ -354,6 +370,7 @@ namespace OpenSquare.Core.Air
                     case AirportPartKind.HydrantLine:
                         margin = 0f;
                         break;
+                    case AirportPartKind.ServiceRoad: margin = AirportPartCatalog.ServiceRoadWidth(p) * 0.5f; break;
                     default:
                     {
                         (float sx, float sz) = AirportPartCatalog.Size(p);

@@ -201,6 +201,7 @@ namespace OpenSquare.Core.Air
             Turnaround.Setting setting = AirportReview.SettingOf(plan, day);
             var supply = new Dictionary<int, FuelSupply>();
             foreach (AirportPart s in parts) supply[s.Id] = AirportReview.FuelOf(plan, s, day);
+            GroundService ground = layout.Ground;
             f.TurnaroundSeconds = (t, standId, busy) =>
             {
                 Turnaround.Setting here = setting;
@@ -212,7 +213,9 @@ namespace OpenSquare.Core.Air
                     here.Fuel = supply[stand.Id];
                 }
 
-                here.Busy = busy;
+                // The vehicles of the stand's yard (#1417 follow-up), shared with the turns at its other stands: the airport's turns by its share.
+                here.Pools = ground?.PoolsFor(standId);
+                here.Busy = ground != null && ground.UsesYards ? (int)Math.Round(busy * ground.ShareOf(standId)) : busy;
                 double minutes = Turnaround.Work(t.Design, here).Minutes;
                 return minutes > 0 ? minutes * 60 : t.TurnaroundSeconds;
             };
@@ -504,6 +507,7 @@ namespace OpenSquare.Core.Air
             }
 
             BookFuel(airport, budget, plane.Type);
+            AirportHandling.Book(airport, budget, plane);
         }
 
         /// <summary>
@@ -575,6 +579,14 @@ namespace OpenSquare.Core.Air
                 else other += n;
             }
 
+            // Licensed handlers employ their own (decision AC7, #1417 follow-up).
+            if (AirportPartCatalog.CityPays(AirportEmployer.Handler, a.Plan))
+            {
+                int licensed = Math.Min(city, AirportHandling.LicensedPosts(a));
+                city -= licensed;
+                other += licensed;
+            }
+
             return (city, other);
         }
 
@@ -590,7 +602,8 @@ namespace OpenSquare.Core.Air
                 if (p.IsOpenOn(a.Today)) yearly += AirportPartCatalog.UpkeepCentsPerYear(p);
             }
 
-            return yearly;
+            // The airport company's ground vehicles (#1417 follow-up): leased, kept up and fuelled.
+            return yearly + AirportHandling.FleetCentsPerYear(a);
         }
 
         /// <summary>Splits <paramref name="jobs"/> by a skill mix in milli: the whole parts, then the largest remainders (the lower skill on a tie).</summary>
