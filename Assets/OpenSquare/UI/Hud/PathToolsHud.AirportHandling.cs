@@ -34,10 +34,10 @@ namespace OpenSquare.UI
             // TRANSLATORS: The name of an airport tool, shown on mouse-over: places the depot of the ground vehicles that serve the stands. Short text: keep the translation short too
             add(GseYardTool(), group, 44, Translations.Mark("Airport: place a vehicle yard"), IconKind.Freight, feature);
 
-            WorksOption(group, "airport", 403, "transport.airport.option.yard-electric", "The share of a new vehicle yard's fleet that is electric, with charging bays for it: click for the next",
+            WorksOption(group, "airport", 440, "transport.airport.option.yard-electric", "The share of a new vehicle yard's fleet that is electric, with charging bays for it: click for the next",
                 IconKind.Transformer, () => s_YardElectricPct + " %",
                 () => s_YardElectricPct = s_YardElectric[(Array.IndexOf(s_YardElectric, s_YardElectricPct) + 1) % s_YardElectric.Length]);
-            WorksOption(group, "airport", 404, "transport.airport.option.road-lanes", "The apron roads drawn: two lanes, or one for a narrow way behind the stands: click for the other",
+            WorksOption(group, "airport", 441, "transport.airport.option.road-lanes", "The apron roads drawn: two lanes, or one for a narrow way behind the stands: click for the other",
                 IconKind.CurvedRoad, () => s_ServiceRoadOneLane ? "1" : "2", () => s_ServiceRoadOneLane = !s_ServiceRoadOneLane);
         }
 

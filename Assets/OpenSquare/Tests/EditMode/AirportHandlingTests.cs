@@ -42,7 +42,7 @@ namespace OpenSquare.Tests
         // ---------------------------------------------------------------- saving
 
         [Test]
-        public void TheHandlingBlockSurvivesASaveAndAFormatOnePlanKeepsCountedVehicles()
+        public void TheHandlingBlockSurvivesASaveAndAnOlderPlanKeepsCountedVehicles()
         {
             Airport a = Preset("international");
             AirportPlan plan = a.Plan;
@@ -65,14 +65,15 @@ namespace OpenSquare.Tests
             back.Write(new BinaryWriter(again));
             CollectionAssert.AreEqual(stream.ToArray(), again.ToArray(), "the same bytes again");
 
-            // Format 1 (phase 1, before the handling block): a plan with no yards, its block cut off and its format set back.
+            // Format 2 (before the handling block; the fuel's): a plan with no yards, its block cut off and its format set back.
             var bare = new AirportPlan();
             foreach (AirportPart p in Preset("regional").Plan.Parts.Where(p => p.Kind != AirportPartKind.GseYard && p.Kind != AirportPartKind.ServiceRoad)) bare.Add(p.Clone());
             var v2 = new MemoryStream();
             bare.Write(new BinaryWriter(v2));
             // The block of a plan without yards: ground (1), next handler id (4), handler count (4), the company (4 + 1 + 1 + 4), yard count (4).
-            byte[] bytes = v2.ToArray().Take((int)v2.Length - 23).ToArray();
-            BitConverter.GetBytes(1).CopyTo(bytes, 0);
+            Assert.AreEqual(23, bare.HandlingBlockBytes());
+            byte[] bytes = v2.ToArray().Take((int)v2.Length - bare.HandlingBlockBytes()).ToArray();
+            BitConverter.GetBytes(2).CopyTo(bytes, 0);
             AirportPlan v1 = AirportPlan.Read(new BinaryReader(new MemoryStream(bytes)));
             Assert.AreEqual(AirportGround.Counted, v1.Ground);
             Assert.AreEqual(bare.Parts.Count, v1.Parts.Count);

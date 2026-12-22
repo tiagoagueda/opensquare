@@ -104,6 +104,11 @@ namespace OpenSquare.Core.Air
         /// <summary>Yearly upkeep, basis points of a part's price: buildings and pavement, and mechanical parts (bridges, hydrants) [E: 2–3 % and 4–6 %].</summary>
         public int UpkeepBuildingBp = 250, UpkeepMechanicalBp = 500;
 
+        // ---------------------------------------------------------------- heliports and vertiports
+
+        /// <summary>The heliport and vertiport rules (issue #1423): the sub-table <c>aerodrome_rules.heliport</c>, its names given here as <c>heliport.&lt;name&gt;</c>.</summary>
+        public HeliportRules Heliport = new HeliportRules();
+
         // ---------------------------------------------------------------- the table
 
         /// <summary>The defaults (ICAO, with EASA's visual code 3 values).</summary>
@@ -111,6 +116,13 @@ namespace OpenSquare.Core.Air
 
         static AerodromeRules s_Current;
         static string s_Country = string.Empty;
+        static NoiseRules s_Noise;
+
+        /// <summary>The noise sub-table (<c>aerodrome_rules.noise</c>, issue #1422); null for the defaults. Read apart from the fields above: <see cref="NoiseNow"/> is the one in force.</summary>
+        public NoiseRules Noise;
+
+        /// <summary>The noise rules in force for the city: the ruleset's <c>noise</c> table (or the defaults) with its region's fields applied for the country, so the US gets DNL.</summary>
+        public static NoiseRules NoiseNow => s_Noise ?? NoiseRules.Default;
 
         /// <summary>The rules in force for the city: the ruleset's, its region's fields applied for the ruleset's (or the map's) country; the defaults when none.</summary>
         public static AerodromeRules Current => s_Current ?? Default;
@@ -120,6 +132,7 @@ namespace OpenSquare.Core.Air
         {
             s_Country = (country ?? string.Empty).Trim().ToUpperInvariant();
             s_Current = rules?.ForCountry(s_Country);
+            s_Noise = (rules?.Noise ?? NoiseRules.Default).ForCountry(s_Country);
         }
 
         /// <summary>The regions' overrides: each its countries and its fields (as <see cref="Apply"/> takes them).</summary>
@@ -146,7 +159,9 @@ namespace OpenSquare.Core.Air
         public AerodromeRules Clone()
         {
             var copy = (AerodromeRules)MemberwiseClone();
-            // The regions list is read-only once loaded; the copy shares it.
+            // The regions list is read-only once loaded; the copy shares it. The sub-tables are copied (a region changes them).
+            copy.Heliport = Heliport.Clone();
+            copy.Runways = Runways.Clone();
             return copy;
         }
 
@@ -169,6 +184,13 @@ namespace OpenSquare.Core.Air
         /// </summary>
         public void Apply(string key, string value)
         {
+            if (key != null && key.StartsWith(HeliportRules.Prefix, StringComparison.Ordinal))
+            {
+                Heliport.Apply(key.Substring(HeliportRules.Prefix.Length), value);
+                return;
+            }
+
+            if (ApplyRunways(key, value)) return;
             switch (key)
             {
                 case "resa_preferred_m": ResaPreferredM = Num(key, value, 0, 2_000); break;
@@ -212,9 +234,16 @@ namespace OpenSquare.Core.Air
                 case "upkeep_building_bp": UpkeepBuildingBp = (int)Num(key, value, 0, 10_000); break;
                 case "upkeep_mechanical_bp": UpkeepMechanicalBp = (int)Num(key, value, 0, 10_000); break;
                 default:
-                    // The follow-up issues' sub-tables (aerodrome_rules.handling, ...) come flattened as "table.field".
+                    // A lane's own sub-table (aerodrome_rules.fuel, issue #1420) arrives as "fuel.<field>".
+                    if (key.StartsWith("fuel.", StringComparison.Ordinal))
+                    {
+                        ApplyFuel(key.Substring(5), value);
+                        break;
+                    }
+
+                    // Ground handling's (aerodrome_rules.handling, #1417 follow-up) as "handling.<field>".
                     if (ApplyHandling(key, value)) break;
-                    throw new FormatException($"aerodrome_rules has no field '{key}' (one of: {string.Join(", ", Keys)}, {string.Join(", ", HandlingKeys)})");
+                    throw new FormatException($"aerodrome_rules has no field '{key}' (one of: {string.Join(", ", Keys)}, or fuel.<field>: {string.Join(", ", FuelKeys)}, or {string.Join(", ", HandlingKeys)})");
             }
         }
 

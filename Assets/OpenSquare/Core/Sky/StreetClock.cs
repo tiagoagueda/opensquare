@@ -52,5 +52,17 @@ namespace OpenSquare.Core.Sky
             long ms = startMsOfDay + (long)(fraction * GameCalendar.MsPerDay);
             return ms % GameCalendar.MsPerDay;
         }
+
+        /// <summary>
+        /// The start hour that puts the street clock at <paramref name="msOfDay"/> after
+        /// <paramref name="tick"/> ticks, so a time asked for (-ostime) shows at the fast
+        /// paces too, where moving the calendar alone leaves the sky at the street clock's hour.
+        /// </summary>
+        public static long StartFor(ulong tick, long msOfDay)
+        {
+            long turned = StreetMsOfDay(tick, 0);
+            long start = (msOfDay - turned) % GameCalendar.MsPerDay;
+            return start < 0 ? start + GameCalendar.MsPerDay : start;
+        }
     }
 }

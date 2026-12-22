@@ -28,7 +28,7 @@ namespace OpenSquare.Core.Air
         /// <summary>English, translated when shown.</summary>
         public string Name;
 
-        /// <summary>What it lays out; only airports for now.</summary>
+        /// <summary>What it lays out: an airport, or a heliport or vertiport (#1423; <see cref="HeliportPresets.Build"/>).</summary>
         public AirportPresetKind Kind;
 
         /// <summary>The <see cref="AirportType"/> it is (its landing fees, group and menu place).</summary>
@@ -55,6 +55,10 @@ namespace OpenSquare.Core.Air
         public bool Hydrant;
         public int Refuellers;
 
+        /// <summary>How fuel reaches the farm (issue #1420): road tankers at a rack (0: no rack) and a pipeline of 2 km to the supplier.</summary>
+        public int FuelTankers;
+        public bool FuelPipeline;
+
         public bool DeIcingPad, Hangar;
 
         /// <summary>
@@ -65,6 +69,33 @@ namespace OpenSquare.Core.Air
         public int GseYards = -1;
 
         public int GseElectricPct;
+        // ---- Seaplane bases (kind = "seaplane-base", #1424): see SeaplanePresets. The lane's range is min_runway_m, max_runway_m and default_runway_m.
+
+        /// <summary>The aircraft it is designed for, as &lt;package id&gt;/&lt;asset id&gt;.</summary>
+        public string DesignAircraft;
+
+        /// <summary>The waterlane's width, metres (0: the rules' preferred); how many parallel lanes and the distance between them.</summary>
+        public int LaneWidthM, Lanes = 1, LaneSpacingM = 400;
+
+        /// <summary>Floating berths and the widest wingspan each takes; a ramp; the fuel dock's places (0: none); turning basins (0 to 2); a windsock; night flights.</summary>
+        public int Berths, BerthSpanM = SeaplanePartCatalog.DefaultBerthSpanM, FuelDockPlaces, TurningBasins = 2;
+        public bool Ramp, Windsock = true, NightOps;
+
+        // ---- heliports and vertiports (#1423, kind heliport): what <see cref="HeliportPresets.Build"/> lays out.
+
+        /// <summary>The design helicopter's length D, metres, and how many pads (in a row across the first path), each with this many approach paths (spread over 180°).</summary>
+        public float PadDM = 13f;
+        public int Pads = 1, Paths = 2;
+
+        /// <summary>The pads' height above the ground, metres (0: on the ground), the facility whose roof they are (<see cref="HeliHost"/>) and its lift and stair core.</summary>
+        public float PadHeightM;
+        public HeliHost Host;
+        public bool Lift, Stair;
+
+        /// <summary>A vertiport (the vertical box, chargers), its stands (all pads together), the power of the charger at each (kW; 0: none) and fire cover of the category the pad's D needs.</summary>
+        public bool Vertiport;
+        public int HeliStands, ChargerKw;
+        public bool FireCover;
 
         /// <summary>Every stand it lays out.</summary>
         public int Stands => ContactStands + MarsStands + WalkOutStands + RemoteStands;
@@ -83,12 +114,27 @@ namespace OpenSquare.Core.Air
     /// </summary>
     public static class AirportPresets
     {
-        /// <summary>The presets in play, in catalogue order (what the airport tool offers).</summary>
-        public static IReadOnlyList<AirportPreset> All => OpenSquare.Core.Transport.TransportContent.Current.AirportPresets.All;
+        /// <summary>The airport presets in play, in catalogue order (what the airport tool offers).</summary>
+        public static IReadOnlyList<AirportPreset> All => OfKind(AirportPresetKind.Airport);
+
+        /// <summary>The heliport and vertiport presets in play, in catalogue order (#1423).</summary>
+        public static IReadOnlyList<AirportPreset> Heliports => OfKind(AirportPresetKind.Heliport);
+
+        /// <summary>The presets of one kind, in catalogue order (airports, heliports: #1423, seaplane bases: #1424).</summary>
+        public static IReadOnlyList<AirportPreset> OfKind(AirportPresetKind kind)
+        {
+            var list = new List<AirportPreset>();
+            foreach (AirportPreset p in OpenSquare.Core.Transport.TransportContent.Current.AirportPresets.All)
+            {
+                if (p.Kind == kind) list.Add(p);
+            }
+
+            return list;
+        }
 
         public static AirportPreset Find(string id)
         {
-            foreach (AirportPreset p in All)
+            foreach (AirportPreset p in OpenSquare.Core.Transport.TransportContent.Current.AirportPresets.All)
             {
                 if (string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase)) return p;
             }
@@ -109,7 +155,20 @@ namespace OpenSquare.Core.Air
         /// </summary>
         public static void Check(AirportPreset p, List<string> problems)
         {
-            if (p.Kind != AirportPresetKind.Airport) problems.Add("only 'airport' presets are built yet (heliports are #1423, seaplane bases #1424)");
+            if (p.Kind == AirportPresetKind.SeaplaneBase)
+            {
+                SeaplanePresets.Check(p, problems);
+                return;
+            }
+
+            if (p.Kind == AirportPresetKind.Heliport)
+            {
+                HeliportPresets.Check(p, problems);
+                return;
+            }
+
+            if (p.Kind != AirportPresetKind.Airport) problems.Add("unknown preset kind");
+            if (string.IsNullOrEmpty(p.TypeId)) problems.Add("an airport preset needs 'type_id'");
             if (!(p.MinRunwayM >= Airports.RunwayStepM * 2 && p.MinRunwayM <= p.DefaultRunwayM && p.DefaultRunwayM <= p.MaxRunwayM && p.MaxRunwayM <= 6_000))
                 problems.Add($"runway lengths must be {Airports.RunwayStepM * 2} <= min_runway_m <= default_runway_m <= max_runway_m <= 6000");
             int code = AerodromeCode.NumberOfLength(Math.Max(1, p.MinRunwayM));
@@ -127,6 +186,8 @@ namespace OpenSquare.Core.Air
             if (p.Refuellers > 50) problems.Add("'refuellers' is 0 to 50");
             if (p.GseYards < -1 || p.GseYards > 20) problems.Add("'gse_yards' is -1 (by the stands), or 0 to 20");
             if (p.GseElectricPct < 0 || p.GseElectricPct > 100) problems.Add("'gse_electric_pct' is 0 to 100");
+            if (p.FuelTankers < 0 || p.FuelTankers > 100) problems.Add("'fuel_tankers' is 0 to 100");
+            if ((p.FuelTankers > 0 || p.FuelPipeline) && p.FuelFarmM3 <= 0) problems.Add("'fuel_tankers' and 'fuel_pipeline' bring fuel to a farm: set 'fuel_farm_m3'");
         }
 
         /// <summary>A runway length for a preset: whole 60 m pieces within its range.</summary>
@@ -313,7 +374,23 @@ namespace OpenSquare.Core.Air
             float fuelAlong = -(apronHalf + 140f);
             if (preset.FuelFarmM3 > 0)
             {
-                AirportPart farm = Building(AirportPartKind.FuelFarm, fuelAlong - 60f, behind, b => b.Value = preset.FuelFarmM3);
+                // Its tanks (15 m) stay under the transitional surface, which rises 1 in 7 from the strip's edge: it is set back far enough (a limit, #1420).
+                float farmAcross = Math.Max(behind, AerodromeCode.StripHalfWidth(code, preset.Approach) + 15f * 7f + 10f);
+                AirportPart farm = Building(AirportPartKind.FuelFarm, fuelAlong - 60f, farmAcross, b =>
+                {
+                    b.Value = preset.FuelFarmM3;
+                    b.Set(AirportPart.Bunded, true);
+                });
+                if (preset.FuelTankers > 0) Building(AirportPartKind.FuelRack, fuelAlong - 125f, farmAcross, b => { b.Count = Math.Max(1, (preset.FuelTankers + 3) / 4); b.Value = preset.FuelTankers; });
+                if (preset.FuelPipeline)
+                {
+                    // The pipeline runs out behind the farm, away from the runway, to the supplier.
+                    var pipe = new AirportPart { Kind = AirportPartKind.FuelPipeline };
+                    pipe.Points.Add(farm.At);
+                    pipe.Points.Add(P(fuelAlong - 60f, farmAcross + 2_000f));
+                    Add(pipe);
+                }
+
                 if (preset.Hydrant)
                 {
                     // The hydrant line from the farm along the back of the stands to the far one.

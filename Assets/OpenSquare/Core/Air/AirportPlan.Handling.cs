@@ -137,6 +137,14 @@ namespace OpenSquare.Core.Air
             m_Yards[partId] = setting;
         }
 
+        /// <summary>How many bytes the handling block (<see cref="Write"/>'s last, format 3) takes for this plan: what a test cuts off to make an older plan.</summary>
+        public int HandlingBlockBytes()
+        {
+            using var ms = new MemoryStream();
+            using (var w = new BinaryWriter(ms, System.Text.Encoding.UTF8, true)) WriteHandling(w);
+            return (int)ms.Length;
+        }
+
         void CopyHandlingTo(AirportPlan copy)
         {
             copy.Ground = Ground;

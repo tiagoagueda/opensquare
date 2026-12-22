@@ -1,0 +1,52 @@
+# Seaplane services (issue #1424, decision AW2; docs/AVIATION.md "Seaplane
+# bases"): the twin of the helicopter shuttles (helicopters.toml): scheduled
+# or chartered flights between two seaplane bases, run by the city. Keys are
+# the same, in snake_case (docs/MODDING.md "Transport types"); money in cents,
+# times of day in minutes after midnight. They fly by day only (the ruleset's
+# aerodrome_rules.seaplane day hours) unless both bases take night operations.
+# What the craft asks of the water (take-off run, least depth) is in its
+# asset's [vehicle_aircraft] table, not here.
+
+catalog = "seaplane-services"
+
+# A six-seat floatplane on a scheduled hop between lakes, harbours and lagoons;
+# about EUR 900 a flight hour, EUR 250 000 a year leased.
+["sea.shuttle"]
+name = "Seaplane shuttle"
+first_year = 1947
+group = "air"
+vehicle_asset = "core.europe-vehicles/floatplane"
+seats = 6
+cruise_speed_ms = 65.0
+range_km = 700.0
+available_year = 1950
+flag_fall_cents = 5000
+per_km_cents = 220
+headway_minutes = 60
+open_minute = 420
+close_minute = 1140
+cost_per_flight_hour_cents = 90000
+cost_per_year_cents = 25000000
+turnaround_minutes = 20
+noise_db = 92.0
+
+# A charter: booked by the flight, a craftload at a time, flown only when someone books.
+["sea.charter"]
+name = "Seaplane charter"
+first_year = 1947
+group = "air"
+vehicle_asset = "core.europe-vehicles/floatplane"
+seats = 6
+cruise_speed_ms = 65.0
+range_km = 700.0
+available_year = 1950
+flag_fall_cents = 9000
+per_km_cents = 320
+headway_minutes = 30
+open_minute = 420
+close_minute = 1140
+cost_per_flight_hour_cents = 90000
+cost_per_year_cents = 25000000
+turnaround_minutes = 20
+noise_db = 92.0
+charter = true

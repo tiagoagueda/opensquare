@@ -324,4 +324,30 @@ namespace OpenSquare.Commands
             Reason = reason;
         }
     }
+
+    /// <summary>Sets what a runway of an airport of parts is used for (issue #1419): mixed, arrivals or departures.</summary>
+    public sealed class SetRunwayUseCommand : ISimCommand, IGovernedCommand
+    {
+        public readonly int Number;
+        public readonly int PartId;
+        public readonly int Use;
+
+        public string Reason { get; private set; }
+
+        public string Permission => Permissions.TransportFacilities;
+
+        public SetRunwayUseCommand(int number, int partId, RunwayUse use)
+        {
+            Number = number;
+            PartId = partId;
+            Use = (int)use;
+        }
+
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            Reason = Use < 0 || Use > (int)RunwayUse.Departures
+                ? Translations.Mark("There is no such part.")
+                : AirportEditor.SetRunwayUse(entityManager, Number, PartId, (RunwayUse)Use);
+        }
+    }
 }

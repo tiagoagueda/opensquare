@@ -57,7 +57,57 @@ namespace OpenSquare.Core.Air
         /// <summary>A windsock: one point.</summary>
         Windsock = 12,
 
-        // ---- ground handling (#1417 follow-up; AirportPlan.Handling.cs). Its own block of values, apart from the other lanes'.
+        // Each lane takes its own block of values (the numbers are saved): fuel (issue #1420) from 60.
+
+        /// <summary>
+        /// A fuel pipeline (issue #1420): a polyline drawn like a pipe from a fuel farm out of the airport to the
+        /// supplier; its flow (<see cref="AirportPart.Value"/>, m³ an hour; 0: the rules'). Priced by its length.
+        /// </summary>
+        FuelPipeline = 60,
+
+        /// <summary>
+        /// An unloading rack for road tankers (issue #1420) at a fuel farm's edge: one point; its racks
+        /// (<see cref="AirportPart.Count"/>) and the tankers of its fleet (<see cref="AirportPart.Value"/>).
+        /// </summary>
+        FuelRack = 61,
+
+        // ---- Seaplane bases (#1424): 100 to 109, kept apart from the other lanes' kinds. See SeaplaneBase.
+
+        /// <summary>A waterlane (water runway): two points, its ends; width (<see cref="AirportPart.WidthM"/>, 0: the rules' preferred).</summary>
+        Waterlane = 100,
+
+        /// <summary>A taxi channel: a polyline of its centre line; width.</summary>
+        TaxiChannel = 101,
+
+        /// <summary>A turning basin: one point, its middle; its diameter in <see cref="AirportPart.Value"/>, metres.</summary>
+        TurningBasin = 102,
+
+        /// <summary>A floating berth: one point and the heading of the aircraft's nose; the longest aircraft it takes, its wingspan in <see cref="AirportPart.Value"/> (m).</summary>
+        FloatingBerth = 103,
+
+        /// <summary>A ramp for amphibians: two points, the shore end then the toe in the water; width.</summary>
+        Ramp = 104,
+
+        /// <summary>A fuel dock: one point and a heading; takes <see cref="AirportPart.Count"/> aircraft at once.</summary>
+        FuelDock = 105,
+
+        // ---- Heliports and vertiports (#1423): the kinds are numbered from 200 so lanes adding kinds beside them keep their own numbers (see HeliportDesign for what each holds).
+
+        /// <summary>A heliport or vertiport pad: its take-off area, touchdown area and safety area round one point; the design helicopter's D in <see cref="AirportPart.SizeX"/>, its height above the ground in <see cref="AirportPart.SizeZ"/>, <see cref="HeliportDesign"/>'s flags in <see cref="AirportPart.Value"/>, the player's cap on movements an hour in <see cref="AirportPart.Count"/>.</summary>
+        HeliPad = 200,
+
+        /// <summary>An approach and take-off path of a pad: the pad's part id in <see cref="AirportPart.Value"/>, the heading the helicopters fly in on (<see cref="AirportPart.HeadingDeg"/>).</summary>
+        HeliApproach = 201,
+
+        /// <summary>A helicopter stand: one point (a 1.2 D circle), the pad it serves in <see cref="AirportPart.Value"/> (0: any).</summary>
+        HeliStand = 202,
+
+        /// <summary>The fire cover of a pad: one point; its category H0 to H3 in <see cref="AirportPart.Value"/>.</summary>
+        HeliFireCover = 203,
+
+        /// <summary>A vertiport charger: one point; its power in kW in <see cref="AirportPart.Value"/>, the stand it serves in <see cref="AirportPart.Count"/> (0: any).</summary>
+        HeliCharger = 204,
+        // ---- Ground handling (#1417 follow-up; AirportPlan.Handling.cs): 140 to 159, apart from the other lanes' kinds.
 
         /// <summary>
         /// An apron service road (decision AG3): a polyline of its centre line, of
@@ -65,7 +115,7 @@ namespace OpenSquare.Core.Air
         /// two-way unless <see cref="AirportPart.Count"/> is 1 (one lane). The ground
         /// vehicles drive on these alone; a stand none reaches does not open.
         /// </summary>
-        ServiceRoad = 30,
+        ServiceRoad = 140,
 
         /// <summary>
         /// A ground vehicle yard, a depot (decision AG4): one point, its gate's
@@ -73,7 +123,7 @@ namespace OpenSquare.Core.Air
         /// "road serves N", 0: the rules' 10) and its charging bays (<see cref="AirportPart.Count"/>).
         /// Its handler, electric share and fleet size are the plan's <see cref="AirportPlan.YardOf"/>.
         /// </summary>
-        GseYard = 31,
+        GseYard = 141,
     }
 
     /// <summary>The kinds of stand (decision AR6). Part of the save format (by value).</summary>
@@ -131,10 +181,13 @@ namespace OpenSquare.Core.Air
     /// never close a part in use). Part of the save format through
     /// <see cref="AirportPlan"/>.
     /// </summary>
-    public sealed class AirportPart
+    public sealed partial class AirportPart
     {
         /// <summary>Flags (<see cref="Flags"/>).</summary>
         public const byte RapidExit = 1, Hydrant = 2, LegacySize = 4, PrecisionA = 8, PrecisionB = 16, InstrumentA = 32, InstrumentB = 64;
+
+        /// <summary>A fuel farm's bund, sized at the rules' share of its largest tank (issue #1420): a farm without it is refused.</summary>
+        public const byte Bunded = 128;
 
         /// <summary>From 1, unique in its airport, never reused there.</summary>
         public int Id;
@@ -167,7 +220,7 @@ namespace OpenSquare.Core.Air
         /// <summary>Kind's own number: a tower's eye height (m), a fire station's category, a fuel farm's storage (m³), a terminal's busy-hour passengers.</summary>
         public int Value;
 
-        /// <summary>Kind's own count: a fuel farm's tanks, a bowser bay's refuellers, a fire station's tenders.</summary>
+        /// <summary>Kind's own count: a fuel farm's tanks (0: by its storage), a bowser bay's refuellers, a fire station's tenders, a fuel rack's racks.</summary>
         public int Count;
 
         /// <summary>What it cost, cents (0: the scenario editor's, or converted from an old airport).</summary>
@@ -243,9 +296,11 @@ namespace OpenSquare.Core.Air
     {
         /// <summary>
         /// Layout written by <see cref="Write"/>; <see cref="Read"/> reads it and every older one.
-        /// 2: the ground handling block after the parts (#1417 follow-up, <see cref="WriteHandling"/>).
+        /// 2: the fuel stock and its supply (<see cref="Fuel"/>, issue #1420). An older plan's fuel farms count as
+        /// bunded (their bund was never asked for) and its stock starts when it is next stepped.
+        /// 3: the ground handling block after the fuel (#1417 follow-up, <see cref="WriteHandling"/>).
         /// </summary>
-        public const int FormatVersion = 2;
+        public const int FormatVersion = 3;
 
         public readonly List<AirportPart> Parts = new List<AirportPart>();
 
@@ -255,6 +310,9 @@ namespace OpenSquare.Core.Air
 
         /// <summary>Whether the city pays a contract tower's staff instead of the state's ATC (a hook for #1418; off in version 1).</summary>
         public bool ContractTower;
+
+        /// <summary>The fuel stock, the demand it has met and the supply that is down (issue #1420; <see cref="AirportFuel"/>).</summary>
+        public AirportFuelState Fuel = new AirportFuelState();
 
         /// <summary>Adds a part, giving it the next id. Returns it. A ground vehicle yard moves a plan on counted vehicles to yards (#1417 follow-up).</summary>
         public AirportPart Add(AirportPart part)
@@ -350,7 +408,7 @@ namespace OpenSquare.Core.Air
 
         public AirportPlan Clone()
         {
-            var copy = new AirportPlan { NextPartId = NextPartId, Ownership = Ownership, ContractTower = ContractTower };
+            var copy = new AirportPlan { NextPartId = NextPartId, Ownership = Ownership, ContractTower = ContractTower, Fuel = Fuel.Clone() };
             foreach (AirportPart p in Parts) copy.Parts.Add(p.Clone());
             CopyHandlingTo(copy);
             return copy;
@@ -362,7 +420,7 @@ namespace OpenSquare.Core.Air
         /// Writes the plan: its format, the next part id, the ownership and the
         /// contract-tower flag, then each part in order: id, kind, flags, letter,
         /// stand kind, bridges, width, heading, footprint, value, count, price,
-        /// opening day, model, then its points.
+        /// opening day, model, then its points; (format 2) the fuel state at the end.
         /// </summary>
         public void Write(BinaryWriter w)
         {
@@ -396,6 +454,7 @@ namespace OpenSquare.Core.Air
                 }
             }
 
+            Fuel.Write(w);
             WriteHandling(w);
         }
 
@@ -432,10 +491,12 @@ namespace OpenSquare.Core.Air
                 for (int k = 0; k < points; k++) p.Points.Add((r.ReadSingle(), r.ReadSingle()));
                 plan.Parts.Add(p);
                 plan.NextPartId = Math.Max(plan.NextPartId, p.Id + 1);
+                if (format < 2 && p.Kind == AirportPartKind.FuelFarm) p.Set(AirportPart.Bunded, true);   // before #1420 no farm was asked for a bund
             }
 
-            // Format 1 had no ground handling: such a plan keeps version 1's counted vehicles (AirportGround.Counted).
-            if (format >= 2) plan.ReadHandling(r);
+            if (format >= 2) plan.Fuel = AirportFuelState.Read(r);
+            // Before format 3 there was no ground handling: such a plan keeps version 1's counted vehicles (AirportGround.Counted).
+            if (format >= 3) plan.ReadHandling(r);
             else plan.Ground = AirportGround.Counted;
             return plan;
         }
