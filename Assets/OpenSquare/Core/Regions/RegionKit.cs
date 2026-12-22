@@ -765,10 +765,21 @@ namespace OpenSquare.Core.Regions
         public static RegionKit InForce { get; private set; }
 
         /// <summary>Picks the kit in force for a game's country and active regions (<see cref="ForPlace"/>), from the running game's kits.</summary>
-        public static void Choose(string country, IReadOnlyList<string> regions) => InForce = Current.ForPlace(country, regions);
+        public static void Choose(string country, IReadOnlyList<string> regions)
+        {
+            InForce = Current.ForPlace(country, regions);
+            InForceVersion++;
+        }
 
         /// <summary>No kit in force (a game ends, a test starts).</summary>
-        public static void ChooseNone() => InForce = null;
+        public static void ChooseNone()
+        {
+            InForce = null;
+            InForceVersion++;
+        }
+
+        /// <summary>Changes whenever the kit in force may have changed, so a presenter that keeps a model knows to look again.</summary>
+        public static int InForceVersion { get; private set; }
 
         /// <summary>
         /// The model the game places by itself in a slot of <c>[models]</c> (<see cref="RegionKit.ModelSlots"/>):

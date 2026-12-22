@@ -197,6 +197,27 @@ return {
 
     { id = "natural",   name = "Natural area",   group = "natural",   icon = "trees" },
     { id = "protected", name = "Nature reserve", group = "protected", icon = "leaf" },
+
+    -- High-rise zones (#962, wave 15), after the others so saved zoning keeps its numbers:
+    -- residential towers up to 200 m (about 60 storeys) and a business district of office,
+    -- hotel and mixed towers up to 350 m, on big plots, with little parking per floor.
+    { id = "residential_tower", name = "Residential towers", group = "residential", icon = "building-2", colour = "#1d6b1a",
+      other_use_share = 0.2, front_setback_m = 6, parking_per_100m2 = 0.5,  -- short summary for systems that read only these
+      max_height_m = 200, max_floor_area_ratio = 10.0, max_site_coverage = 0.5,
+      setbacks_m = { front = 6, side = 8, rear = 10 },
+      plot_m = { min_frontage = 40, max_frontage = 80, min_depth = 40, max_depth = 80 },
+      main_use = "housing",
+      uses = { housing = { min = 0.7, max = 1 }, shops = 0.3, offices = 0.2 },
+      parking = { per_home = 0.8, per_100m2_shops = 1.5, per_100m2_offices = 1 } },
+
+    { id = "business_district", name = "Business district", group = "commercial", icon = "briefcase", colour = "#2c4fb0",
+      other_use_share = 0.5, front_setback_m = 5, parking_per_100m2 = 0.5,  -- short summary for systems that read only these
+      max_height_m = 350, max_floor_area_ratio = 15.0, max_site_coverage = 0.7,
+      setbacks_m = { front = 5, side = 5, rear = 8 },
+      plot_m = { min_frontage = 40, max_frontage = 90, min_depth = 40, max_depth = 90 },
+      main_use = "offices",
+      uses = { offices = 1, shops = 1, housing = 0.5 },
+      parking = { per_home = 0.5, per_100m2_shops = 1, per_100m2_offices = 0.5 } },
   },
 
   -- How long building takes: the building permit first (building_permits

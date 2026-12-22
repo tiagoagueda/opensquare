@@ -1573,6 +1573,32 @@ works, ports, airports, construction, underground, depots, cable cars and most v
 a sixth were European in style: housing, street-furniture details, trees, signs, the signal box
 and the station buildings. The rest were tied to one country.
 
+### What is built (#962)
+
+Points 2 (adding), 3 and 4 below are built. Swapping looks (`look_of`) and sign conventions as
+data are not built yet.
+
+- **Tags.** An `asset.toml` may say `regions = ["north-america"]` and, to narrow further,
+  `countries = ["US", "CA"]` (ISO 3166 codes). The region ids are `europe`, `north-america`,
+  `latin-america`, `east-asia`, `south-east-asia`, `south-asia`, `middle-east`, `africa` and
+  `oceania`. An unknown or repeated id is an error. An asset with no `regions` shows everywhere.
+  `countries` narrows only on a real map, whose country is known.
+- **Where each place is.** `core.regions` holds `world-regions/places.toml`: the countries of each
+  region, then boxes of latitude and longitude for places with no country (the first box that
+  holds the point wins). Turkey and Cyprus are in both `europe` and `middle-east`.
+- **The active regions.** A real map takes its place's regions. Failing that, the ruleset's
+  `region` is used, then the regions of the ruleset's `country`. An invented map with none of
+  these gets every region. Only a sandbox game may add regions (the new-game page, the `regions`
+  console command, `-osallregions`). The game saves its regions in the `core.regions` section.
+- **Region first.** Where some regions are active, growth, traffic and the AI's services pick the
+  active regions' own models before untagged ones. Models of other regions never show: not in
+  menus, growth, traffic or the bought rolling stock. A service type or a transport tool whose
+  buildings are all of other regions is hidden or greyed out.
+- **The shared writers** (`europe_starter.asset_toml`, `europe_city.asset`, `europe_blocks.block`,
+  `europe_vehicles.vehicle`, `country_vehicles.vehicle_toml`) take optional `regions=` and
+  `countries=` arguments. Country rolling stock is tagged by region. The UK and French buses are
+  narrowed to `GB` and `FR`.
+
 ### Principles
 
 1. **The base is neutral and complete.** Every model that code names points at a base pack.
@@ -1688,7 +1714,7 @@ writes the pack, and `Tools/assets/check_generated.py` checks it. It reuses the 
 | Trams and buses | A low-floor tram, a light-rail vehicle, and left-hand city, articulated and double-deck buses |
 | Road vehicles | Cars, utes, dual cabs, taxis, motorbikes, vans, lorries, a B-double and a road train, and the fire, police, ambulance, tow, refuse, school and touring-coach vehicles |
 | Homes | Queenslander, weatherboard bungalow, brick-veneer home, split-level, Pacific fale compound, terraces, flats, slab block, podium apartments |
-| High-rise | Four residential towers and two office towers at their real heights (up to 176 m), with `grows = false` until the high-rise zones are in the ruleset |
+| High-rise | Three residential towers (the `residential_tower` zone) and two office towers (the `business_district` zone) at their real heights, up to 176 m; they grow on plots of 40 to 90 m |
 | Commercial, mixed and industrial | Milk bar, awning shops, corner pub, roadhouse, shopping centre, big-shed store, offices, shop-top terraces, tilt-slab units, distribution centre, sugar mill, sawmill |
 | Services | Primary and secondary schools, clinic, base hospital, police, fire, two churches, produce market, town hall |
 | Farm and street | Woolshed, homestead, lamp, utility pole, bus shelter, bins, stall, hydrant marker, rainwater tank, windmill, wildlife sign, jacaranda and pohutukawa |

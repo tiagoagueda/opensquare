@@ -1147,6 +1147,8 @@ namespace OpenSquare.UI
             // TRANSLATORS: A text in the new game page. Short text: keep the translation short too
             AddSide(side, "Metro", () => m_Setup.TrafficSides.Metro, v => m_Setup.TrafficSides.Metro = v);
 
+            BuildRegions(side);
+
             // TRANSLATORS: A label in the new game page (element os-h3). Short text: keep the translation short too
             side.Add(Ui.Text("DISASTERS", "os-h3"));
             var frequency = new Slider(0.1f, 5f) { value = m_Setup.DisasterFrequency };
@@ -1280,6 +1282,149 @@ namespace OpenSquare.UI
                 ShowNameCheck(); // a scenario with its own map does not use the name's map (issue #1222)
             };
             m_ModeChanged();
+        }
+
+        // ---------- World regions (#962) ----------
+
+        // Which world region each country and place is in, read once from the core packages for the menu.
+        static Core.Regions.RegionPlaces s_MenuPlaces;
+
+        static Core.Regions.RegionPlaces MenuPlaces()
+        {
+            if (Core.Regions.RegionPlaces.Current.BoxCount > 0) return Core.Regions.RegionPlaces.Current;
+            if (s_MenuPlaces != null) return s_MenuPlaces;
+            var errors = new List<string>();
+            try
+            {
+                List<ModPackage> installed = GameContent.FindInstalled(errors);
+                s_MenuPlaces = Core.Regions.RegionPlaces.Load(installed.Where(p => p.Manifest.IsCore), errors);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("World regions for the new-game page: " + e.Message);
+                s_MenuPlaces = new Core.Regions.RegionPlaces();
+            }
+
+            return s_MenuPlaces;
+        }
+
+        /// <summary>
+        /// The world regions whose buildings and vehicles the game uses (#962): a tile each, picture first,
+        /// the name on mouse-over. A real place's own regions are marked and always on; a sandbox game
+        /// may add others, or every region; outside sandbox mode the place decides.
+        /// </summary>
+        void BuildRegions(VisualElement side)
+        {
+            // TRANSLATORS: A label in the new game page (element os-h3). Short text: keep the translation short too
+            side.Add(Ui.Text("WORLD REGIONS", "os-h3"));
+            var tiles = Ui.Box("os-row");
+            tiles.name = "newgame.regions"; tiles.style.flexWrap = Wrap.Wrap;
+            side.Add(tiles);
+            // TRANSLATORS: A checkbox in the new game page. Short text: keep the translation short too
+            Toggle every = Ui.Checkbox("Every region", m_Setup.AllRegions);
+            every.name = "newgame.regions.all";
+            side.Add(every);
+            Label note = Ui.Raw(string.Empty, "os-note");
+            side.Add(note);
+
+            var buttons = new List<(string id, Button button)>();
+            foreach (string id in Core.Regions.WorldRegions.Ids)
+            {
+                string region = id;
+                var button = new Button(() => ToggleRegion(region)) { name = "newgame.region." + region, tooltip = RegionConsole.Name(region) };
+                button.AddToClassList("os-region-choice");
+                var picture = new Image { scaleMode = ScaleMode.ScaleAndCrop, pickingMode = PickingMode.Ignore };
+                button.Add(picture);
+                var label = Ui.Raw(RegionConsole.Name(region), "os-dim");
+                label.pickingMode = PickingMode.Ignore;
+                button.Add(label);
+                ShowRegionPicture(region, picture, label);
+                buttons.Add((region, button));
+                tiles.Add(button);
+            }
+
+            every.RegisterValueChangedCallback(e => { m_Setup.AllRegions = e.newValue; Refresh(); });
+
+            void Refresh()
+            {
+                bool sandbox = m_Setup.Mode == GameMode.Sandbox;
+                IReadOnlyList<string> place = PlaceRegions();
+                foreach ((string id, Button button) in buttons)
+                {
+                    bool own = place.Contains(id);
+                    bool picked = sandbox && (m_Setup.AllRegions || (m_Setup.ChosenRegions ?? Array.Empty<string>()).Contains(id));
+                    button.EnableInClassList("os-selected", own || picked || (place.Count == 0 && !sandbox));
+                    button.EnableInClassList("os-region-own", own);
+                    button.SetEnabled(sandbox && !own && !m_Setup.AllRegions);
+                }
+
+                every.SetEnabled(sandbox);
+                every.SetValueWithoutNotify(sandbox && m_Setup.AllRegions);
+                note.text = !sandbox
+                    ? Translations.T("The map's place decides which regions' buildings and vehicles grow; a sandbox game may add others.")
+                    : place.Count > 0
+                        // TRANSLATORS: A note in the new game page. {0} is a list of world regions
+                        ? Translations.T("This place is in {0}. Pick other regions to add theirs.", string.Join(", ", place.Select(RegionConsole.Name)))
+                        : Translations.T("A map with no country uses every region, unless its ruleset names some. Pick regions to add them on a real place.");
+            }
+
+            m_RefreshRegions = Refresh;
+            Refresh();
+            // The place moves with the picker and the tab; the mark follows.
+            tiles.schedule.Execute(Refresh).Every(750);
+        }
+
+        Action m_RefreshRegions;
+
+        void ToggleRegion(string region)
+        {
+            if (m_Setup.Mode != GameMode.Sandbox || m_Setup.AllRegions) return;
+            var picks = new List<string>(m_Setup.ChosenRegions ?? Array.Empty<string>());
+            if (!picks.Remove(region)) picks.Add(region);
+            m_Setup.ChosenRegions = Core.Regions.WorldRegions.Ids.Where(picks.Contains).ToArray();
+            m_RefreshRegions?.Invoke();
+        }
+
+        /// <summary>The regions of the real place the picker shows (none for a generated or an existing map).</summary>
+        IReadOnlyList<string> PlaceRegions()
+        {
+            if (m_Source == Source.RealPlace && m_Picker != null)
+            {
+                return MenuPlaces().RegionsAt(m_Picker.AreaLatitude, m_Picker.AreaLongitude);
+            }
+
+            if (m_Source == Source.Existing && m_SelectedMap != null && m_SelectedMap.Definition.IsGeographic)
+            {
+                return MenuPlaces().RegionsAt(m_SelectedMap.Definition.CentreLatitude, m_SelectedMap.Definition.CentreLongitude);
+            }
+
+            return Array.Empty<string>();
+        }
+
+        /// <summary>The region kit's picture when its asset is loaded (after a game), else the name stays in sight.</summary>
+        static void ShowRegionPicture(string region, Image picture, Label label)
+        {
+            string asset = Core.Regions.RegionKitCatalog.Current.PictureFor(region);
+            picture.SetShown(false);
+            if (string.IsNullOrEmpty(asset) || Core.Assets.AssetCatalog.Current.Find(asset) == null) return;
+            void Put(Texture2D texture)
+            {
+                if (texture == null || texture == Presentation.Thumbnails.ThumbnailService.Placeholder) return;
+                picture.image = texture;
+                picture.SetShown(true);
+                label.SetShown(false);
+            }
+
+            Action<Texture2D> ready = Put;
+            Texture2D now = Presentation.Thumbnails.ThumbnailService.Request(asset, ready);
+            if (now != null && now != Presentation.Thumbnails.ThumbnailService.Placeholder)
+            {
+                Presentation.Thumbnails.ThumbnailService.Cancel(asset, ready);
+                Put(now);
+                return;
+            }
+
+            picture.RegisterCallback<DetachFromPanelEvent>(_ => Presentation.Thumbnails.ThumbnailService.Cancel(asset, ready));
         }
 
         // ---------- State challenges (issue #651) ----------

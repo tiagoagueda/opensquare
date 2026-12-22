@@ -508,7 +508,7 @@ namespace OpenSquare.Presentation.Utilities
         static uint LoadedSupport(ushort rating, out bool loading)
         {
             loading = false;
-            if (!(AssetCatalog.Current?.Find(SupportOf(rating).Model) is CatalogAsset asset)) return 0;
+            if (!(AssetCatalog.Current?.Find(ModelOf(SupportOf(rating))) is CatalogAsset asset)) return 0;
             loading = !AssetModels.TryGet(asset.Key, out _);
             return loading ? 0 : asset.Key;
         }
@@ -795,6 +795,16 @@ namespace OpenSquare.Presentation.Utilities
             DoubleCircuit(new float2(10.7f, 27f), new float2(12.7f, 34f), new float2(9.7f, 41f)));
 
         /// <summary>
+        /// The model a support is drawn as: the region kit's in force (#962, <c>[models]</c>
+        /// distribution_pole, pylon_132kv, pylon_400kv; drawn with the same conductor points), else its own.
+        /// </summary>
+        static string ModelOf(LineSupport support) =>
+            ReferenceEquals(support, s_Pole) ? Core.Regions.RegionKitCatalog.Model("distribution_pole", support.Model)
+            : ReferenceEquals(support, s_Pylon132) ? Core.Regions.RegionKitCatalog.Model("pylon_132kv", support.Model)
+            : ReferenceEquals(support, s_Pylon400) ? Core.Regions.RegionKitCatalog.Model("pylon_400kv", support.Model)
+            : support.Model;
+
+        /// <summary>
         /// What an overhead line of this rating stands on: timber distribution
         /// poles below 60 kV (low and medium voltage, overhead telephone
         /// lines), the 60 kV pylon below 132 kV (a rating of 1320; the starter pack's 132 kV
@@ -845,7 +855,7 @@ namespace OpenSquare.Presentation.Utilities
 
             uint key = 0;
             bool loading = false;
-            if (models != null && AssetCatalog.Current?.Find(support.Model) is CatalogAsset asset)
+            if (models != null && AssetCatalog.Current?.Find(ModelOf(support)) is CatalogAsset asset)
             {
                 key = asset.Key;
                 loading = !AssetModels.TryGet(key, out _);

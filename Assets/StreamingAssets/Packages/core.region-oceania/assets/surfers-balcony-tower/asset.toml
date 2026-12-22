@@ -7,19 +7,19 @@ type = "residential"
 zones = ["residential"]
 model = "model.glb"
 model_units = "m"
-width_m = 36.4
-depth_m = 32.4
+width_m = 32.4
+depth_m = 28.4
 height_m = 155.8
 storeys = 40
 available = "1985"
 regions = ["oceania"]
 
 [capacity]
-households = 305
+households = 216
 jobs = 0
 visitors = 0
 
 [underground]
 basement_levels = 1
 depth_m = 5.0
-footprint = [[-18.2, -16.2], [18.2, -16.2], [18.2, 16.2], [-18.2, 16.2]]
+footprint = [[-16.2, -14.2], [16.2, -14.2], [16.2, 14.2], [-16.2, 14.2]]

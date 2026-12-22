@@ -4,11 +4,11 @@ id = "glass-office-tower"
 name = "Glass office tower"
 description = "A 36-storey glass office tower with a chamfered crown and a plaza, for the business district's skyline."
 type = "office"
-zones = ["commercial", "mixed"]
+zones = ["commercial"]
 model = "model.glb"
 model_units = "m"
-width_m = 44.4
-depth_m = 44.4
+width_m = 40.4
+depth_m = 40.4
 height_m = 174.3
 storeys = 36
 available = "2008"
@@ -16,10 +16,10 @@ regions = ["oceania"]
 
 [capacity]
 households = 0
-jobs = 3154
+jobs = 2611
 visitors = 400
 
 [underground]
 basement_levels = 4
 depth_m = 15.5
-footprint = [[-22.2, -22.2], [22.2, -22.2], [22.2, 22.2], [-22.2, 22.2]]
+footprint = [[-20.2, -20.2], [20.2, -20.2], [20.2, 20.2], [-20.2, 20.2]]

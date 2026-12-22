@@ -15,7 +15,7 @@ available = "2005"
 regions = ["oceania"]
 
 [capacity]
-households = 13
+households = 10
 jobs = 14
 visitors = 100
 

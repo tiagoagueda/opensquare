@@ -27,6 +27,7 @@ import country_vehicles as cv  # noqa: E402  (its parts and writers)
 import europe_city as ec  # noqa: E402  (its fit test and building writer)
 from europe_starter import REPO, num, quote, write_metas  # noqa: E402
 from europe_vehicles import check_doors, moving_parts, sections_toml, wheels, car, cab, spin_wheel, split  # noqa: E402
+import europe_workplaces as ewk  # noqa: E402  (the zones the fit test reads)
 
 PACK_ID = "core.region-oceania"
 VERSION = "1.0.0"
@@ -783,13 +784,15 @@ def cross_plan(m):
 # ---- High-rise (real height, for the residential_tower zone) ----
 
 def tower_podium(m, w, d, h=7.0):
-    m.cbox("concrete_light", 0, 0, w + 6.0, d + 6.0, 0.0, h)
-    m.box("glass", -(w + 6.0) / 2 + 0.5, (w + 6.0) / 2 - 0.5, 0.5, h - 1.5, (d + 6.0) / 2 - 0.02, (d + 6.0) / 2 + 0.03)
-    m.box("concrete_dark", -(w + 6.0) / 2 - 0.2, (w + 6.0) / 2 + 0.2, h, h + 0.4, -(d + 6.0) / 2 - 0.2, (d + 6.0) / 2 + 0.2)
+    # A podium 1 m wider than the tower on each side, so a slender tower fits the floor-area ratio of the high-rise zones.
+    pw, pd = w + 2.0, d + 2.0
+    m.cbox("concrete_light", 0, 0, pw, pd, 0.0, h)
+    m.box("glass", -pw / 2 + 0.5, pw / 2 - 0.5, 0.5, h - 1.5, pd / 2 - 0.02, pd / 2 + 0.03)
+    m.box("concrete_dark", -pw / 2 - 0.2, pw / 2 + 0.2, h, h + 0.4, -pd / 2 - 0.2, pd / 2 + 0.2)
 
 
 @res("glass-apartment-tower", "Glass apartment tower", "A 45-storey glass tower of flats with a balcony on every floor and a lit crown, over a three-level podium, as on the Gold Coast and in Melbourne's Docklands.",
-     45, households="auto", available="2005", eff=0.62, grows=False)
+     45, households="auto", available="2005", eff=0.5)
 def glass_tower(m):
     w, d, floors, st = 32.0, 32.0, 45, 3.3
     tower_podium(m, w, d)
@@ -804,7 +807,7 @@ def glass_tower(m):
 
 
 @res("surfers-balcony-tower", "Wrap-balcony resort tower", "A 40-storey beach tower whose slabs project into wrap-round balconies, with sun-hoods and a pool deck on a low podium, as along the Gold Coast.",
-     40, households="auto", available="1985", eff=0.55, grows=False)
+     40, households="auto", available="1985", eff=0.5)
 def balcony_tower(m):
     w, d, floors, st = 30.0, 26.0, 40, 3.2
     tower_podium(m, w, d, 9.0)
@@ -828,7 +831,7 @@ def balcony_tower(m):
 
 
 @res("stepped-tower", "Stepped tower", "A 36-storey tower that steps back in three stages, with a roof garden on each setback and a slim crown, the shape of recent towers in Sydney and Auckland.",
-     36, households="auto", available="2012", eff=0.55, grows=False)
+     36, households="auto", available="2012", eff=0.5)
 def stepped_tower(m):
     st = 3.3
     tower_podium(m, 34.0, 28.0, 8.0)
@@ -973,19 +976,19 @@ def business_park(m):
     m.box("concrete_dark", -hw - 0.2, hw + 0.2, 10.8, 11.2, -hd - 0.2, hd + 0.2)
 
 
-@reg("waterfront-office-tower", "Waterfront office tower", "A nine-storey glass office tower with a podium café and a canopy over its entrance, built where the old wharves stood.",
-     "office", storeys=9, jobs="auto", visitors=120, zones=["commercial", "mixed"], available="2005", eff=0.8, grows=False)
+@reg("waterfront-office-tower", "Waterfront office tower", "A ten-storey glass office tower with a podium café and a canopy over its entrance, built where the old wharves stood.",
+     "office", storeys=10, jobs="auto", visitors=120, zones=["commercial"], available="2005", eff=0.8)
 def waterfront_office(m):
-    w, d, st = 24.0, 22.0, 3.8
-    m.cbox("concrete_light", 0, 0, w, d, 0.0, 9 * st)
-    floors_block(m, w, d, 9, st, 0.0, "oc_blue_glass", glass="oc_teal_glass", slab="concrete_light", band=2.4)
+    w, d, st = 28.0, 26.0, 3.8
+    m.cbox("concrete_light", 0, 0, w, d, 0.0, 10 * st)
+    floors_block(m, w, d, 10, st, 0.0, "oc_blue_glass", glass="oc_teal_glass", slab="concrete_light", band=2.4)
     m.box("concrete_dark", -5, 5, 0.0, 4.0, d / 2, d / 2 + 4.0)  # entrance canopy
-    m.box("concrete_dark", -w / 2 - 0.1, w / 2 + 0.1, 9 * st, 9 * st + 0.5, -d / 2 - 0.1, d / 2 + 0.1)
-    roof_plant(m, w, d, 9 * st + 0.5)
+    m.box("concrete_dark", -w / 2 - 0.1, w / 2 + 0.1, 10 * st, 10 * st + 0.5, -d / 2 - 0.1, d / 2 + 0.1)
+    roof_plant(m, w, d, 10 * st + 0.5)
 
 
 @reg("glass-office-tower", "Glass office tower", "A 36-storey glass office tower with a chamfered crown and a plaza, for the business district's skyline.",
-     "office", storeys=36, jobs="auto", visitors=400, zones=["commercial", "mixed"], available="2008", eff=0.8, grows=False, basement_levels=4)
+     "office", storeys=36, jobs="auto", visitors=400, zones=["commercial"], available="2008", eff=0.8, basement_levels=4)
 def glass_office(m):
     w, d, floors, st = 38.0, 38.0, 36, 3.9
     tower_podium(m, w, d, 8.0)
@@ -1040,7 +1043,7 @@ def deco_main_street(m):
 
 
 @reg("podium-mixed-block", "Podium mixed block", "Eight storeys of flats over a row of shops and cafés with an upper terrace, the infill blocks of inner-city main streets.",
-     "residential", storeys=8, households="auto", jobs=14, visitors=100, zones=["mixed"], available="2005", eff=0.62)
+     "residential", storeys=8, households="auto", jobs=14, visitors=100, zones=["mixed"], available="2005", eff=0.5)
 def podium_mixed(m):
     w, d = 14.0, 14.0
     hw, hd = w / 2, d / 2
@@ -1527,6 +1530,14 @@ def asset_text(r, lo, hi):
 
 def vehicle_text(v, lo, hi, m):
     return cv.vehicle_toml(v, lo, hi, moving_parts(m), sections_toml(m), regions=[OC]).replace("Tools/assets/country_vehicles.py", SCRIPT)
+
+
+# The high-rise zones of the default ruleset (default.lua, #962), which europe_workplaces does not hold: the same figures,
+# so the fit test runs on towers too.
+ewk.ZONES.setdefault("residential_tower", dict(group="residential", h=200, far=10.0, cov=0.5, set=(6, 8, 10), plot=(40, 80, 40, 80),
+                                               uses=dict(housing=(0.7, 1), shops=(0, 0.3), offices=(0, 0.2)), park=(0.8, 0, 1.5, 1, 0)))
+ewk.ZONES.setdefault("business_district", dict(group="commercial", h=350, far=15.0, cov=0.7, set=(5, 5, 8), plot=(40, 90, 40, 90),
+                                               uses=dict(offices=(0, 1), shops=(0, 1), housing=(0, 0.5)), park=(0.5, 0, 1, 0.5, 0)))
 
 
 def refuse_what_never_grows(prepared):

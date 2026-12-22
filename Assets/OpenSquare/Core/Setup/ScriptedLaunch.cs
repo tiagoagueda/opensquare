@@ -31,6 +31,17 @@ namespace OpenSquare.Core.Setup
         /// </summary>
         public const string PackagesFlag = "-osmods";
 
+        /// <summary>
+        /// <c>-osallregions</c> (#962): a new sandbox game shows every world region's buildings and
+        /// vehicles, whatever its place, as the new-game page's every-region switch does. For checking
+        /// every region's content on one map from a script. A scenario or a real map outside sandbox
+        /// mode keeps its place's regions.
+        /// </summary>
+        public const string AllRegionsFlag = "-osallregions";
+
+        /// <summary>Whether a launch with these arguments asks for <see cref="AllRegionsFlag"/>.</summary>
+        public static bool AsksAllRegions(string[] args) => args != null && Array.IndexOf(args, AllRegionsFlag) >= 0;
+
         /// <summary>The <see cref="PackagesFlag"/> value that takes the player's last setup's packages.</summary>
         public const string LastPackages = "last";
 
