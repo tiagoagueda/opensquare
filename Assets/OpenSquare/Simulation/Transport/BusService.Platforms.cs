@@ -37,6 +37,13 @@ namespace OpenSquare.Simulation.Transport
         /// station's walk graph and the line's vehicles; 0 where boarding is level or has steps.
         /// </summary>
         public float AssistSecondsPerBoarding;
+
+        /// <summary>
+        /// Crowding (#1399, A14): the platform's persistent id, the m² people wait on (0: no limit, an old station's legacy
+        /// platform) and the station's concourse m² where those who do not fit wait. <c>StopQueues.SetPlatform</c> takes them.
+        /// </summary>
+        public long Key;
+        public float WaitingM2, ConcourseM2;
     }
 
     public sealed partial class BusService
@@ -92,13 +99,33 @@ namespace OpenSquare.Simulation.Transport
             }
         }
 
+        /// <summary>
+        /// Gives each place of a line's round that calls at a drawn platform its waiting room (#1399, A14): the platform's
+        /// area and its station's concourse, in <see cref="Queues"/>. Places without a platform, or at an old station's
+        /// legacy platform (no area), have no limit and board as before.
+        /// </summary>
+        void SetWaitingRooms(Line line)
+        {
+            for (int i = 0; i < line.Round.Count; i++)
+            {
+                if (line.PlatformAt(i) is PlatformStop p && p.WaitingM2 > 0f)
+                {
+                    Queues.SetPlatform(line.Number, i, p.Key, p.WaitingM2, p.ConcourseM2, PlatformRules.Current.Crowding);
+                }
+                else
+                {
+                    Queues.ClearPlatform(line.Number, i);
+                }
+            }
+        }
+
         /// <summary>How people board at place <paramref name="index"/> of a line's round: the stop's own way (#421), with its drawn platform's height and screen doors (#1393) where it has one.</summary>
         StopBoarding BoardingAt(Line line, int index)
         {
             if (index < 0 || index >= line.Round.Count) return default;
             StopBoarding own = BerthsOf(line.Round[index].Key).Boarding;
             return line.PlatformAt(index) is PlatformStop p
-                ? new StopBoarding(own.LevelBoarding, own.OffBoardFares, p.HeightMm, p.ScreenDoorSeconds, p.AssistSecondsPerBoarding)
+                ? new StopBoarding(own.LevelBoarding, own.OffBoardFares, p.HeightMm, p.ScreenDoorSeconds, p.AssistSecondsPerBoarding, Queues.CrowdingSecondsAt(line.Number, index))
                 : own;
         }
 

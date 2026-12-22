@@ -77,6 +77,7 @@ namespace OpenSquare.UI
             NeedsChecklist.Transport(em, stop, facility, type, view);   // issue #609
             ShuttleTerminalCard.Fill(em, stop, type, view);              // a car-shuttle terminal's queue (#1197)
             StationAccessCard.Fill(em, StationAccessCard.StationOfFacility(em, stop), view); // step-free or not (#1391)
+            StationCrowdingCard.Fill(em, StationAccessCard.StationOfFacility(em, stop), view); // crowded platforms (#1399)
             StationAccessCard.FillConvert(em, stop, view); // convert to preset (#1396)
 
             view.Section(IconKind.BusLine, Translations.T("Lines calling here"));

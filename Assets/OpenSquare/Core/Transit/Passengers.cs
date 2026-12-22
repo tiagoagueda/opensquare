@@ -297,6 +297,9 @@ namespace OpenSquare.Core.Transit
 
         internal List<Rider> QueueForBoarding(int line, int index) => m_Queues.TryGetValue((line, index), out List<Rider> q) ? q : null;
 
+        /// <summary>Everyone waiting leaves; the platforms' waiting rooms stay (a load forgets the riders, not the lines).</summary>
+        public void ClearWaiting() => m_Queues.Clear();
+
         public void Clear()
         {
             m_Queues.Clear();

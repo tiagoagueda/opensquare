@@ -2619,7 +2619,7 @@ ramp, a crossing, an end ramp), as the station's routes to the street count it
 `StationWalkTests` (.NET) and `StationWalksTests` (Unity).
 
 Not yet: capacities on stairs, escalators and lifts and crowding in the walk
-graph (phase 3, A14); luggage and pram travellers taking stairs slower rather
+graph (A14, the stairs' part: platform crowding itself is in "Platform crowding" below); luggage and pram travellers taking stairs slower rather
 than refusing them; ticket gates' time on the way in; the wait for the ramp
 counted per door rather than added up; a card for a drawn station (clicking
 one shows nothing yet, so its mark is only on an old station's stop card:
@@ -2659,6 +2659,39 @@ tool, the station base and the presets all call it:
   items a preset must leave to be drawn and paid separately.
 
 `StationPricingTests` tests it in .NET.
+
+## Platform crowding (#1399, A14)
+
+A drawn platform holds only so many people (`Core/Transit/Platforms/PlatformCrowding.cs`,
+Unity-free; tested by `PlatformCrowdingTests`). The waiting area is its length times its
+mean width less the danger zone at its track's speed (`WaitingArea`); 35 % of the
+people waiting stand on the busiest 25 % of it, near the stairs
+(`platforms.crowding.busy_share`, `busy_length`), so that stretch sets the space a person has
+(`CrowdingRules.BusiestSpace`) and with it the band:
+
+| m² a person on the busiest stretch | Band | What happens |
+| --- | --- | --- |
+| 0.93 or more | Comfortable | nothing |
+| 0.93 to 0.45 | Slower | each boarding takes `slower_extra_seconds` longer (0.25 s) |
+| 0.45 to 0.28 | Crowded | `crowded_extra_seconds` longer (0.5 s), and the warning on the station's card |
+| under 0.28 | Full | nobody more goes onto the platform |
+
+`Capacity` is the most people before the platform is full (about 2.5 a m² of waiting area).
+`StopQueues.SetPlatform` gives the places of a line's round that call at a platform its area and its
+station's concourse area (set by `BusService.SetWaitingRooms` whenever a line is built; not saved:
+the queues' contents are saved as before and the capacity is worked out again). Lines calling
+at one platform share it. `StopQueues.TryEnqueue` decides where a rider waits: on the platform
+while it has room; then in the station's concourse (its concourse parts' area at 0.93 m²
+a person; they still board when their train comes); with none, or when that is full too,
+they are not queued and go as people who gave up (`BusService.Strand`). The dwell of a
+stop grows by the band's seconds for each boarding (`StopBoarding.CrowdingSecondsPerBoarding`,
+`BusService.BoardingAt`). An old station's legacy platform has no area and no limit, and stops
+that are not platforms are not touched: they behave as before. The station's stop card shows
+"Crowded platform" or "Platform full" (`StationCrowdingCard`).
+
+Not yet: crowding on the stairs and in the concourse itself (the concourse is a waiting room
+with a size, not a walk graph with flows); the busy stretch's place from the real stairs
+(it is a share of the length); an island platform's two sides counted apart.
 
 ## Station presets (#1381)
 

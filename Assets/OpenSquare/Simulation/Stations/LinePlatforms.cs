@@ -617,6 +617,26 @@ namespace OpenSquare.Simulation.Stations
             }
 
             stop.ScreenDoorSeconds = screenDoors ? k.PsdDwellSeconds : 0f;
+            // Waiting room (#1399, A14): a drawn platform's area less its danger zone, and its station's concourses. An old
+            // station's legacy platform has no limit (0).
+            stop.Key = (long)PersistentIds.Of(em, platform);
+            if (!p.Legacy)
+            {
+                float speed = track?.SpeedKmh ?? 0f;
+                stop.WaitingM2 = PlatformCrowding.WaitingArea(p.Length, p.Width, p.EndWidth, rules.DangerZoneAt(speed));
+                if (p.Station != Entity.Null && em.Exists(p.Station))
+                {
+                    foreach (Entity part in StationQueries.PartsOf(em, p.Station))
+                    {
+                        StationPart s = em.GetComponentData<StationPart>(part);
+                        if (s.Kind == StationPartKind.Concourse || s.Kind == StationPartKind.ConcourseOverTracks || s.Kind == StationPartKind.UnitConcourseHall)
+                        {
+                            stop.ConcourseM2 += math.max(0f, s.Length) * math.max(0f, s.Width);
+                        }
+                    }
+                }
+            }
+
             // Its number in the station's walk graph (#1391: StationWalks.Build numbers them in PlatformsOf's order).
             if (p.Station != Entity.Null && em.Exists(p.Station))
             {
