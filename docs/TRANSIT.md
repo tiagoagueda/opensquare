@@ -1038,11 +1038,12 @@ on their batteries.
 **Third rail on the grid** (#1373). A metro or train on a third rail loads the
 city's grid like a wire: its depot draws its energy per km times 18 km/h for
 each vehicle out (`TransitVehicleType.DrawsFromGrid`, `Traction.LineWatts`), so a
-line of 4-car metro trains out is about 200 kW more. Unlike a tram, a
-third-rail line keeps running when its depot has no feed (a game saved before
-this had metros no substation to lose): a depot still not connected after a
-few checks gets one warning, "Line N has no power feed", until a power line
-reaches it. Railways of the state or region draw on the national grid, as
+line of 4-car metro trains out is about 200 kW more. In a new game a
+third-rail line stands without a feed, as a tram does (`Traction.StandsWithoutFeed`);
+in a game saved before this (`transport.runs` older than version 7: its metros
+had no substation to lose) it keeps running. Either way a depot still not
+connected after a few checks gets one warning, "Line N has no power feed", until
+a power line reaches it; the marker is saved in `transport.runs` version 7. Railways of the state or region draw on the national grid, as
 before, not the city's. Not yet (#1379): the load follows each line's real
 average speed instead of 18 km/h; shunters are charged by the hour as well as
 the kilometre; hotel load, climate and regeneration.

@@ -791,7 +791,9 @@ namespace OpenSquare.Simulation.Transport
             {
                 // TRANSLATORS: A text in the transport system. {0} is the line
                 NotificationFeed.Post(now, NotificationArea.Transport, Importance.Warning, Translations.T("Line {0} has no power feed", line),
-                    Translations.T("Its depot is not connected to the electricity network. The line still runs; connect the depot with a power line."));
+                    ThirdRailStops
+                        ? Translations.T("Its depot is not connected to the electricity network, so its trains stand. Connect the depot with a power line.")
+                        : Translations.T("Its depot is not connected to the electricity network. The line still runs; connect the depot with a power line."));
             }
 
             m_NewlyUnfed.Clear();
@@ -804,6 +806,16 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>Checks of a third-rail line's depot (every few seconds) without a feed before the line is told so.</summary>
         const int ThirdRailChecksBeforeWarning = 3;
+
+        /// <summary>
+        /// Whether third-rail lines stop without a feed (#1373, X19): true in a new game; false after loading a game whose
+        /// <c>transport.runs</c> section is older than version 7 (it warns instead), and kept in version 7 saves.
+        /// </summary>
+        internal bool ThirdRailStops
+        {
+            get => Buses.ThirdRailStops;
+            set => Buses.ThirdRailStops = value;
+        }
 
         /// <summary>
         /// Third-rail lines run whether or not their depot is connected to the city's grid (#1373, X19: old games' metros had no
@@ -869,10 +881,10 @@ namespace OpenSquare.Simulation.Transport
                         continue;
                     }
 
-                    // A third-rail line loads the grid like a wire, but is not stopped by it (#1373): a loaded game's
-                    // metros have no feed to lose, so an unconnected depot gets a warning instead (CheckThirdRailFeeds).
-                    if (type.UsesWire) m_LineDepot[line.Number] = line.Depot;
-                    else if (!OnNationalGrid(em, line.Depot)) m_ThirdRailLines[line.Number] = line.Depot;
+                    // A third-rail line loads the grid like a wire (#1373). In a new game it stands without a feed like a tram; in a game
+                    // saved before that its metros had none to lose (ThirdRailStops), so its unconnected depot gets only the warning.
+                    if (Traction.StandsWithoutFeed(type, ThirdRailStops)) m_LineDepot[line.Number] = line.Depot;
+                    if (type.UsesThirdRail && !OnNationalGrid(em, line.Depot)) m_ThirdRailLines[line.Number] = line.Depot;
                     // A maglev's or vacuum tube's guideway (#420) is fed from the city's grid along it, whoever owns the line.
                     bool guideway = Traction.GuidewayWatts(type, 1) > 0;
                     if (!guideway && OnNationalGrid(em, line.Depot))

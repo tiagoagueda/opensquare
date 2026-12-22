@@ -86,6 +86,13 @@ namespace OpenSquare.Core.Transit
             return type.WireWhPerKm * ServiceSpeedKmh * vehiclesOut;
         }
 
+        /// <summary>
+        /// Whether a vehicle stands while its depot has no power feed (#1373): wire vehicles always (a trolleybus with a battery runs
+        /// on it), third-rail ones where <paramref name="thirdRailStops"/> (a new game; a game saved before it keeps them running).
+        /// </summary>
+        public static bool StandsWithoutFeed(TransitVehicleType type, bool thirdRailStops) =>
+            type != null && (type.UsesWire || (type.UsesThirdRail && thirdRailStops));
+
         /// <summary>Share of its top speed a guideway train averages between stations, percent.</summary>
         public const int GuidewayCruisePercent = 60;
 
