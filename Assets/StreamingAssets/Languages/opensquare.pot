@@ -44706,6 +44706,34 @@ msgstr ""
 msgid "Rebuild from station parts (free)"
 msgstr ""
 
+#. A warning on a station's card: a platform has too many people waiting. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/StationCrowdingCard.cs
+msgid "Crowded platform"
+msgstr ""
+
+#. The reason under "Crowded platform". {0} is an area, such as "0.45 m²"
+#: Assets/OpenSquare/UI/Inspect/StationCrowdingCard.cs
+#, csharp-format
+msgid "Less than {0} a person on the busiest part of a platform: boarding is slower. Widen it, add stairs or run more trains"
+msgstr ""
+
+#. A warning on a station's card: a platform is full. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/StationCrowdingCard.cs
+msgid "Platform full"
+msgstr ""
+
+#. The reason under "Platform full". {0} is an area, such as "0.28 m²"
+#: Assets/OpenSquare/UI/Inspect/StationCrowdingCard.cs
+#, csharp-format
+msgid "Less than {0} a person on a platform: nobody more goes onto it, they wait in the concourse. Widen it, add stairs or run more trains"
+msgstr ""
+
+#. The reason under "Platform full". {0} is an area, such as "0.28 m²"
+#: Assets/OpenSquare/UI/Inspect/StationCrowdingCard.cs
+#, csharp-format
+msgid "Less than {0} a person on a platform: nobody more goes onto it, they leave. Widen it, add a concourse or run more trains"
+msgstr ""
+
 #. A tooltip in the track power page. {0} is the what of; {1} is an amount of money
 #. A tooltip in the utility line inspector. {0} is the carries; {1} is an amount of money
 #: Assets/OpenSquare/UI/Inspect/TrackPowerPage.cs Assets/OpenSquare/UI/Inspect/UtilityLineInspector.cs
