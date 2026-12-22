@@ -342,11 +342,14 @@ saves keep their zone numbers:
 
 | Zone | Group | Height | Floor area ratio | Coverage | Plot (m) | Uses |
 |---|---|---|---|---|---|---|
-| `residential_tower` (Residential towers) | residential | 200 m | 10 | 0.4 | 40–80 × 40–80 | housing 70–100 %, shops 30 %, offices 20 % |
-| `business_district` (Business district) | commercial | 350 m | 15 | 0.6 | 40–90 × 40–90 | offices first; shops up to 100 %, housing 50 % |
+| `residential_tower` (Residential towers) | residential | 200 m | 10 | 0.5 | 40–80 × 40–80 | housing 70–100 %, shops 30 %, offices 20 % |
+| `business_district` (Business district) | commercial | 350 m | 15 | 0.7 | 40–90 × 40–90 | offices first; shops up to 100 %, housing 50 % |
 
 A tower grows only where a model's height and floor area fit the zone, so the
-other zones' caps (60 m for high-density housing, 25 m for commercial) stay.
+other zones' caps (60 m for high-density housing, 25 m for commercial) stay. A tower names the existing
+zone groups in its `zones`: `residential` for towers of homes (residential towers), `commercial` for office and
+mixed towers (the business district; `mixed` as well only if it should also grow in mixed zones)
+and mixed towers): the zone itself is the ruleset's, and an asset never names it.
 
 ### Services and networks
 

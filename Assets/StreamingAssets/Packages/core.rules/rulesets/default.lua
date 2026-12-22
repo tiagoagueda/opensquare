@@ -203,7 +203,7 @@ return {
     -- hotel and mixed towers up to 350 m, on big plots, with little parking per floor.
     { id = "residential_tower", name = "Residential towers", group = "residential", icon = "building-2", colour = "#1d6b1a",
       other_use_share = 0.2, front_setback_m = 6, parking_per_100m2 = 0.5,  -- short summary for systems that read only these
-      max_height_m = 200, max_floor_area_ratio = 10.0, max_site_coverage = 0.4,
+      max_height_m = 200, max_floor_area_ratio = 10.0, max_site_coverage = 0.5,
       setbacks_m = { front = 6, side = 8, rear = 10 },
       plot_m = { min_frontage = 40, max_frontage = 80, min_depth = 40, max_depth = 80 },
       main_use = "housing",
@@ -212,7 +212,7 @@ return {
 
     { id = "business_district", name = "Business district", group = "commercial", icon = "briefcase", colour = "#2c4fb0",
       other_use_share = 0.5, front_setback_m = 5, parking_per_100m2 = 0.5,  -- short summary for systems that read only these
-      max_height_m = 350, max_floor_area_ratio = 15.0, max_site_coverage = 0.6,
+      max_height_m = 350, max_floor_area_ratio = 15.0, max_site_coverage = 0.7,
       setbacks_m = { front = 5, side = 5, rear = 8 },
       plot_m = { min_frontage = 40, max_frontage = 90, min_depth = 40, max_depth = 90 },
       main_use = "offices",
