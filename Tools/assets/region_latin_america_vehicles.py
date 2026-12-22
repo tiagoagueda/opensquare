@@ -262,7 +262,7 @@ def skirt(m, W, paint, y0=0.28, y1=0.45, z0=-1.2, z1=1.2):
 
 def beetle(m):
     """A small rear-engine car with a rounded body, fenders over each wheel and round headlamps."""
-    L, W, H = 4.05, 1.55, 1.5
+    L, W = 4.05, 1.55
     hl = L / 2
     m.taper("la_turquoise", W - 0.05, W - 0.15, 0.28, 0.82, -hl, hl, -hl + 0.15, hl - 0.2)
     m.ellipsoid("glass", 0, 1.0, -0.15, 0.68, 0.38, 1.0, seg=10, rings=4)

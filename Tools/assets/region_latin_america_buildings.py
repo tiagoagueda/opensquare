@@ -876,8 +876,6 @@ def fabrica_maquila(m):
           "A sugar mill with a long cane yard, a mill hall of brick and iron, a boiler house with a tall chimney, and a storage shed for the sacks, the ingenio that works the harvest in Brazil, Cuba, Colombia and Central America.",
           "industrial", storeys=2, jobs=300, visitors=0, zones=["industrial"], available="1860", basement_levels=0)
 def ingenio_azucarero(m):
-    w, d = 56.0, 44.0
-    hw, hd = w / 2, d / 2
     m.cbox("brick_red", -8.0, -4.0, 30.0, 22.0, 0.0, 16.0)             # mill hall
     m.gable_roof("corrugated", -23.5, 7.5, -15.5, 7.5, 16.0, 3.5, along="x")
     m.cbox("concrete_light", 14.0, -6.0, 16.0, 16.0, 0.0, 12.0)          # boiler house
@@ -1134,8 +1132,8 @@ def hacienda_casa_grande(m):
           "A low ranch house with a veranda, a wooden corral and a loading chute, a steel windmill pumping water into a trough and a hay shed, the estancia of the pampas and the llanos.",
           "agricultural", storeys=1, households=1, jobs=6, zones=["agricultural"], available="1850", basement_levels=0)
 def estancia_corral(m):
-    w, d = 24.0, 20.0
-    hw, hd = w / 2, d / 2
+    d = 20.0
+    hd = d / 2
     m.cbox("whitewash", -6.0, hd - 5.0, 12.0, 8.0, 0.0, 3.6)
     m.gable_roof("corrugated_red", -12.5, 0.5, hd - 9.5, hd - 0.5, 3.6, 2.0, along="x", hip=1.5)
     m.box("timber", -12.0, 0.0, 0.0, 0.2, hd - 0.5, hd + 2.0)
