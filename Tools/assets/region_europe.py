@@ -59,18 +59,8 @@ TOWERS = {a["id"] for a in rb.ASSETS if a.get("tower")}
 europe_city.GROWS_NOWHERE.update({i: "real height, grows in the high-rise zones" for i in TOWERS})
 
 
-def tags(regions, countries, placement=""):
-    """The lines that say where an asset belongs (regions, countries, placement)."""
-    lines = ["regions = [" + ", ".join(quote(r) for r in regions) + "]"]
-    if countries:
-        lines.append("countries = [" + ", ".join(quote(c) for c in sorted(set(countries))) + "]")
-    if placement:
-        lines.append(f"placement = {quote(placement)}")
-    return lines
-
-
 def inject(text, lines):
-    """Puts lines after the description of an asset.toml (stopgap until the shared writers take regions)."""
+    """Puts lines after the description of an asset.toml (placement, which the shared writer has no argument for)."""
     out = []
     done = False
     for line in text.split("\n"):
@@ -129,8 +119,8 @@ def write_vehicles(out, listing):
         folder = os.path.join(out, "assets", v["id"])
         os.makedirs(folder, exist_ok=True)
         write_glb(m, os.path.join(folder, "model.glb"), v["id"])
-        text = cv.vehicle_toml(v, lo, hi, cv.moving_parts(m), cv.sections_toml(m))
-        text = inject(text, tags([REGION], vehicle_countries(v["id"])))
+        text = cv.vehicle_toml(v, lo, hi, cv.moving_parts(m), cv.sections_toml(m), regions=[REGION],
+                               countries=sorted(set(vehicle_countries(v["id"]))))
         with open(os.path.join(folder, "asset.toml"), "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
         if listing:
@@ -155,8 +145,9 @@ def write_buildings(out, listing):
         folder = os.path.join(out, "assets", a["id"])
         os.makedirs(folder, exist_ok=True)
         write_glb(m, os.path.join(folder, "model.glb"), a["id"])
-        text = europe_city.asset_toml(a, lo, hi, "Tools/assets/region_europe.py")
-        text = inject(text, tags([REGION], a["countries"], a["placement"]))
+        text = europe_city.asset_toml(a, lo, hi, "Tools/assets/region_europe.py", regions=[REGION], countries=sorted(set(a["countries"])))
+        if a["placement"]:
+            text = inject(text, [f"placement = {quote(a['placement'])}"])
         with open(os.path.join(folder, "asset.toml"), "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
         if listing:
