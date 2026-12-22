@@ -104,6 +104,11 @@ namespace OpenSquare.Core.Air
         /// <summary>Yearly upkeep, basis points of a part's price: buildings and pavement, and mechanical parts (bridges, hydrants) [E: 2–3 % and 4–6 %].</summary>
         public int UpkeepBuildingBp = 250, UpkeepMechanicalBp = 500;
 
+        // ---------------------------------------------------------------- heliports and vertiports
+
+        /// <summary>The heliport and vertiport rules (issue #1423): the sub-table <c>aerodrome_rules.heliport</c>, its names given here as <c>heliport.&lt;name&gt;</c>.</summary>
+        public HeliportRules Heliport = new HeliportRules();
+
         // ---------------------------------------------------------------- the table
 
         /// <summary>The defaults (ICAO, with EASA's visual code 3 values).</summary>
@@ -154,6 +159,7 @@ namespace OpenSquare.Core.Air
         public AerodromeRules Clone()
         {
             var copy = (AerodromeRules)MemberwiseClone();
+            copy.Heliport = Heliport.Clone();
             // The regions list is read-only once loaded; the copy shares it.
             return copy;
         }
@@ -177,6 +183,12 @@ namespace OpenSquare.Core.Air
         /// </summary>
         public void Apply(string key, string value)
         {
+            if (key != null && key.StartsWith(HeliportRules.Prefix, StringComparison.Ordinal))
+            {
+                Heliport.Apply(key.Substring(HeliportRules.Prefix.Length), value);
+                return;
+            }
+
             switch (key)
             {
                 case "resa_preferred_m": ResaPreferredM = Num(key, value, 0, 2_000); break;

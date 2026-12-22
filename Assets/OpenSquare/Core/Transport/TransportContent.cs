@@ -603,7 +603,7 @@ namespace OpenSquare.Core.Transport
                         p.Add("runway lengths must be 0 < min_runway_m <= default_runway_m <= max_runway_m");
                     if (t.CodeNumber < 1 || t.CodeNumber > 4) p.Add("'code_number' must be 1 to 4");
                 }),
-            [AirportPresetsCatalog] = Of<AirportPreset>(new[] { "name", "min_runway_m", "max_runway_m", "default_runway_m" },
+            [AirportPresetsCatalog] = Of<AirportPreset>(new[] { "name" },
                 (c, t) => c.AirportPresets.Add(t), OpenSquare.Core.Air.AirportPresets.Check),
             [MobilityCatalog] = Of<MobilityServiceType>(new[] { "name", "kind" }, (c, t) => c.Mobility.Add(t), (t, p) =>
             {

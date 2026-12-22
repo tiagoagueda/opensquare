@@ -804,6 +804,13 @@ namespace OpenSquare.Scripting
                     continue;
                 }
 
+                if (key == "heliport")
+                {
+                    // The heliport sub-table (issue #1423): its fields go in as heliport.<name>.
+                    AerodromeSubTable(t, key, value, fields);
+                    continue;
+                }
+
                 if (key != "regions")
                 {
                     AddAerodromeField(t, key, value, fields);
@@ -822,7 +829,16 @@ namespace OpenSquare.Scripting
                     var r = new Core.Air.AerodromeRegion(name, region.Strings("countries"));
                     foreach ((string field, LuaValue v) in region.Entries())
                     {
-                        if (field != "countries")
+                        if (field == "heliport")
+                        {
+                            var sub = new List<KeyValuePair<string, string>>();
+                            AerodromeSubTable(region, field, v, sub);
+                            foreach (KeyValuePair<string, string> kv in sub)
+                            {
+                                r.Set(kv.Key, kv.Value);
+                            }
+                        }
+                        else if (field != "countries")
                         {
                             var group = new List<KeyValuePair<string, string>>();
                             AddAerodromeField(region, field, v, group);
@@ -958,6 +974,16 @@ namespace OpenSquare.Scripting
             catch (FormatException e)
             {
                 throw t.Error(e.Message);
+            }
+        }
+
+        /// <summary>A sub-table of <c>aerodrome_rules</c> (<c>heliport</c>, issue #1423): each field as <c>name.field</c>.</summary>
+        static void AerodromeSubTable(LuaTableReader parent, string name, LuaValue value, List<KeyValuePair<string, string>> into)
+        {
+            LuaTableReader sub = parent.Child(value, name);
+            foreach ((string field, LuaValue v) in sub.Entries())
+            {
+                into.Add(new KeyValuePair<string, string>(name + "." + field, AerodromeText(sub, field, v)));
             }
         }
 

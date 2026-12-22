@@ -7,7 +7,7 @@
 #
 # Keys are the preset's fields in snake_case (docs/MODDING.md "Transport
 # types"); keys left out keep the field's default (none of that part).
-#   kind            airport (heliport and seaplane-base are for #1423, #1424)
+#   kind            airport, or heliport (a heliport or vertiport, #1423; seaplane-base is for #1424)
 #   type_id         the airports type it is shown and charged as
 #   min_runway_m, max_runway_m, default_runway_m   the runway's range, metres
 #   letter          the runway's and main taxiways' code letter (a to f)
@@ -24,6 +24,16 @@
 #                   road tankers (a rack for every four) and a pipeline of
 #                   2 km to the supplier; neither: the farm runs dry
 #   de_icing_pad, hangar   true or false
+#   Heliports and vertiports (kind = "heliport"; docs/AVIATION.md "Heliports and
+#   vertiports"): type_id and the runway keys are not used, and these are:
+#   pad_d_m         the design helicopter's length D with its rotors turning, metres
+#                   (the take-off area is 1.5 D, the touchdown area 0.83 D)
+#   pads, paths     how many pads, each with this many approach paths (at least 2)
+#   pad_height_m, host, lift, stair   a pad on a roof: its height, the facility it is a
+#                   face of (station, car-park, building or terminal) and its lift or stair core
+#   vertiport, heli_stands, charger_kw   a vertiport (the vertical box); its stands and
+#                   the charger at each (kW)
+#   fire_cover      a fire station of the category the pad's D needs
 # Names are English, translated when shown.
 
 catalog = "airport-presets"
@@ -197,3 +207,68 @@ berths = 20
 fuel_dock_places = 3
 terminal_passengers_per_hour = 600
 hangar = true
+
+# ---- Heliports and vertiports (issue #1423, decision AP1) --------------------
+# D values: a light twin 13 m, the H145 and AW169 about 14 and 16 m, an eVTOL air
+# taxi about 12 m (Joby S4, Archer Midnight, VoloCity [S]).
+
+# A pad on the ground and a stand: the passenger heliport of a small town.
+["heliport-ground"]
+name = "Ground heliport"
+kind = "heliport"
+pad_d_m = 13.0
+pads = 1
+paths = 2
+heli_stands = 2
+fire_cover = true
+
+# A pad on the roof of a building, reached by a lift and a stair; it needs its fire cover.
+["heliport-roof"]
+name = "Rooftop heliport"
+kind = "heliport"
+pad_d_m = 13.0
+pads = 1
+paths = 2
+pad_height_m = 40.0
+host = "building"
+lift = true
+stair = true
+fire_cover = true
+
+# Two pads for a busy shuttle service, four stands and a fire station.
+["heliport-twin"]
+name = "Two-pad heliport"
+kind = "heliport"
+pad_d_m = 16.0
+pads = 2
+paths = 3
+heli_stands = 4
+fire_cover = true
+
+# One pad, three stands each with a charger: an eVTOL air taxi vertiport.
+["vertiport"]
+name = "Vertiport"
+kind = "heliport"
+pad_d_m = 12.0
+pads = 1
+paths = 2
+vertiport = true
+heli_stands = 3
+charger_kw = 350
+fire_cover = true
+
+# A vertiport on a car park's roof: one face of a hub, reached by a lift.
+["vertiport-roof"]
+name = "Rooftop vertiport"
+kind = "heliport"
+pad_d_m = 12.0
+pads = 1
+paths = 2
+pad_height_m = 18.0
+host = "car-park"
+lift = true
+stair = true
+vertiport = true
+heli_stands = 2
+charger_kw = 350
+fire_cover = true

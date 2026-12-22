@@ -359,6 +359,9 @@ namespace OpenSquare.Core.Air
 
             found.AddRange(AirportFuel.Check(layout, r));   // issue #1420
 
+            // The heliport pads of the plan (#1423), if it has any.
+            if (plan.Count(AirportPartKind.HeliPad) > 0) HeliportReview.Check(plan, found, r);
+
             found.Sort((x, y) => x.Level != y.Level ? y.Level.CompareTo(x.Level) : x.PartId.CompareTo(y.PartId));
             return found;
         }
