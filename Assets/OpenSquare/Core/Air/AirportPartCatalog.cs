@@ -35,7 +35,7 @@ namespace OpenSquare.Core.Air
             AirportPartKind.BowserBay => Pack + "bowser-bay",
             AirportPartKind.Hangar => Pack + "hangar",
             AirportPartKind.Windsock => Pack + "windsock",
-            _ => string.Empty,
+            _ => part != null && AirportTerminals.IsTerminalKind(kind) ? AirportTerminals.DefaultAsset(part) : string.Empty,
         };
 
         /// <summary>A tower up to this tall, metres, is drawn as the small tower (27 m), a fire station up to this category as the two-bay one (#1425's models).</summary>
@@ -48,7 +48,7 @@ namespace OpenSquare.Core.Air
             AirportPartKind.FireStation => p.Value > 0 && p.Value <= SmallFireCategory ? (26f, 28f) : (48f, 34f),
             AirportPartKind.FuelFarm => (95f, 40f),
             AirportPartKind.BowserBay => (26f, 12f),
-            _ => DefaultSize(p),
+            _ => AirportTerminals.IsTerminalKind(p.Kind) ? AirportTerminals.ModelSize(p) : DefaultSize(p),
         };
 
         /// <summary>A building part's footprint when it gives none, metres (across its front, deep): the models' sizes.</summary>
@@ -62,7 +62,7 @@ namespace OpenSquare.Core.Air
             AirportPartKind.DeIcingPad => (AerodromeCode.StandWidth(p.Letter) + 20f, AerodromeCode.StandDepth(p.Letter) + 20f),
             AirportPartKind.FuelFarm => FuelFarmSize(p.Value),
             AirportPartKind.BowserBay => (26f, 12f),
-            _ => (0f, 0f),
+            _ => AirportTerminals.DefaultSize(p),
         };
 
         /// <summary>
@@ -87,7 +87,7 @@ namespace OpenSquare.Core.Air
                     (float x, float z) = Size(part);
                     return (x, z, piece.Kind == AirportPieceKind.FuelFarm ? 12f : piece.Kind == AirportPieceKind.BowserBay ? 3f : 0.1f);
                 }
-                default: return (0f, 0f, 0f);
+                default: return AirportTerminals.SlabOf(piece, part);
             }
         }
 
@@ -195,7 +195,7 @@ namespace OpenSquare.Core.Air
                 case AirportPartKind.Windsock:
                     return 20_000 * euro;
                 default:
-                    return 0;
+                    return AirportTerminals.PriceCents(p);
             }
         }
 
@@ -230,14 +230,15 @@ namespace OpenSquare.Core.Air
                 case AirportPartKind.BowserBay: return 30;
                 case AirportPartKind.Hangar: return 300;
                 case AirportPartKind.Windsock: return 3;
-                default: return 30;
+                default: return AirportTerminals.BuildDays(p);
             }
         }
 
         /// <summary>Whether a part's upkeep is a mechanical system's (bridges, hydrants, fuel plant) rather than a building's or pavement's.</summary>
         public static bool Mechanical(AirportPart p) =>
             p.Kind == AirportPartKind.FuelFarm || p.Kind == AirportPartKind.HydrantLine || p.Kind == AirportPartKind.BowserBay ||
-            (p.Kind == AirportPartKind.Stand && (p.Stand == StandKind.Contact || p.Stand == StandKind.Mars || p.Has(AirportPart.Hydrant)));
+            (p.Kind == AirportPartKind.Stand && (p.Stand == StandKind.Contact || p.Stand == StandKind.Mars || p.Has(AirportPart.Hydrant))) ||
+            AirportTerminals.Mechanical(p);
 
         /// <summary>A part's yearly upkeep, cents: its price (or what it would cost, for a converted one) by the rules' rate.</summary>
         public static long UpkeepCentsPerYear(AirportPart p, AerodromeRules rules = null)
@@ -280,6 +281,7 @@ namespace OpenSquare.Core.Air
                 case AirportPartKind.HydrantLine: Add(AirportEmployer.Fuel, 2); break;
                 case AirportPartKind.BowserBay: Add(AirportEmployer.Fuel, 3 * Math.Max(1, p.Count)); break;
                 case AirportPartKind.Hangar: Add(AirportEmployer.Operator, 80); break;
+                default: AirportTerminals.AddPosts(p, into); break;
             }
         }
 

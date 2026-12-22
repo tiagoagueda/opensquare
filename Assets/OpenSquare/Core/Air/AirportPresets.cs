@@ -57,6 +57,16 @@ namespace OpenSquare.Core.Air
 
         public bool DeIcingPad, Hangar;
 
+        /// <summary>
+        /// The terminal of parts (issue #1416): whether its hall takes international
+        /// flights (passport control, decision AT2); a rail hub under the hall; the car
+        /// park's spaces (0: sized to the terminal's passengers). The hall, its
+        /// processors, the gates, the kerb and the car park are sized from
+        /// <see cref="TerminalPassengersPerHour"/>.
+        /// </summary>
+        public bool International, RailHub;
+        public int CarParkSpaces;
+
         /// <summary>Every stand it lays out.</summary>
         public int Stands => ContactStands + MarsStands + WalkOutStands + RemoteStands;
     }
@@ -72,7 +82,7 @@ namespace OpenSquare.Core.Air
     /// terminal behind them; the tower and the fire station at the apron's
     /// ends; the fuel, de-icing pad and hangar beyond.
     /// </summary>
-    public static class AirportPresets
+    public static partial class AirportPresets
     {
         /// <summary>The presets in play, in catalogue order (what the airport tool offers).</summary>
         public static IReadOnlyList<AirportPreset> All => OpenSquare.Core.Transport.TransportContent.Current.AirportPresets.All;
@@ -116,6 +126,8 @@ namespace OpenSquare.Core.Air
             if (p.TowerM > 150) problems.Add("'tower_m' is 0 to 150");
             if (p.Hydrant && (p.FuelFarmM3 <= 0 || p.ContactStands + p.MarsStands == 0)) problems.Add("a hydrant needs a fuel farm and contact or MARS stands");
             if (p.Refuellers > 50) problems.Add("'refuellers' is 0 to 50");
+            if (p.CarParkSpaces < 0 || p.CarParkSpaces > 100_000) problems.Add("'car_park_spaces' is 0 to 100000");
+            if ((p.International || p.RailHub || p.CarParkSpaces > 0) && p.TerminalPassengersPerHour <= 0) problems.Add("'international', 'rail_hub' and 'car_park_spaces' need a terminal (terminal_passengers_per_hour)");
         }
 
         /// <summary>A runway length for a preset: whole 60 m pieces within its range.</summary>
@@ -217,13 +229,12 @@ namespace OpenSquare.Core.Air
             if (rowDepth <= 0f) rowDepth = AerodromeCode.StandDepth(preset.ContactLetter);
 
             (float w, float d) terminal = (0f, 0f);
+            TerminalPlan hall = default;
             if (preset.TerminalPassengersPerHour > 0)
             {
-                // A terminal of about 25 m² a busy-hour passenger [E], as wide as the contact stands' row where it has one.
-                double area = Math.Max(800, preset.TerminalPassengersPerHour * 25.0);
-                float depth = preset.TerminalPassengersPerHour > 800 ? 75f : (float)Math.Max(20, Math.Min(42, Math.Sqrt(area / 2)));
-                float width = Math.Max(rowWidth, (float)(area / depth / (preset.TerminalPassengersPerHour > 800 ? 2 : 1)));
-                terminal = (width, depth);
+                // The processor hall (issue #1416), sized for the terminal's passengers and as wide as the contact stands' row.
+                hall = PlanHall(preset, rowWidth);
+                terminal = (hall.Width, hall.Depth);
             }
 
             var standAt = new List<(float along, (StandKind kind, CodeLetter letter) k)>();
@@ -280,9 +291,9 @@ namespace OpenSquare.Core.Air
             float apronHalf = Math.Max(Math.Abs(left), Math.Abs(right));
             if (preset.TerminalPassengersPerHour > 0)
             {
-                var t = new AirportPart { Kind = AirportPartKind.Terminal, Value = preset.TerminalPassengersPerHour, HeadingDeg = facing, SizeX = terminal.w, SizeZ = terminal.d };
-                t.Points.Add(P(0f, behind + 5f + terminal.d * 0.5f));
-                Add(t);
+                var stands = new List<(float along, AirportPart stand)>();
+                for (int i = 0; i < standParts.Count; i++) stands.Add((standAt[i].along, standParts[i]));
+                LayOutTerminal(preset, hall, stands, behind + 5f, facing, P, Add);
             }
 
             AirportPart Building(AirportPartKind kind, float along, float acrossM, Action<AirportPart> fill = null)

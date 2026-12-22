@@ -318,11 +318,16 @@ namespace OpenSquare.Tests
             (Airport a, AirportLayout _) = Preset("international");
             AirportCapacity full = a.Capacity;
             Assert.AreEqual(AircraftClass.NarrowBody, full.Aircraft);
-            foreach (AirportPart t in a.Plan.Of(AirportPartKind.Terminal)) t.Value = 100;
+            // The terminal of parts (#1416): one security lane makes it the bottleneck.
+            foreach (AirportPart t in a.Plan.Of(AirportPartKind.Security)) t.Count = 1;
             a.Invalidate();
             Assert.AreEqual(AirportLimit.Terminal, a.Capacity.Limit);
+            Assert.AreEqual(TerminalLink.Security, a.Capacity.Chain.Bottleneck);
             a.Plan.Remove(a.Plan.First(AirportPartKind.Tower).Id);
-            foreach (AirportPart t in a.Plan.Of(AirportPartKind.Terminal)) t.Value = 100_000;
+            // An old single terminal's figure adds to the chain's.
+            var old = new AirportPart { Kind = AirportPartKind.Terminal, Value = 100_000 };
+            old.Points.Add(a.Plan.First(AirportPartKind.ProcessorHall).At);
+            a.Plan.Add(old);
             a.Invalidate();
             AirportCapacity noTower = a.Capacity;
             Assert.AreEqual(AirportReview.UncontrolledMovements, noTower.RunwayMovementsPerHour);

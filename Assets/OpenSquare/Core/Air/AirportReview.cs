@@ -84,7 +84,7 @@ namespace OpenSquare.Core.Air
             AirportPartKind.BowserBay => 6f,
             AirportPartKind.Windsock => 4.6f,
             AirportPartKind.Stand => p.Stand == StandKind.Contact || p.Stand == StandKind.Mars ? 6f : 0f,
-            _ => 0f,
+            _ => AirportTerminals.HeightOf(p),
         };
 
         /// <summary>Whether a part may stand on the runway strip (frangible, or ground level: decision AR2).</summary>
@@ -95,7 +95,7 @@ namespace OpenSquare.Core.Air
         static bool IsBuilding(AirportPart p) =>
             p.Kind == AirportPartKind.Terminal || p.Kind == AirportPartKind.Tower || p.Kind == AirportPartKind.FireStation ||
             p.Kind == AirportPartKind.Hangar || p.Kind == AirportPartKind.FuelFarm || p.Kind == AirportPartKind.BowserBay ||
-            p.Kind == AirportPartKind.DeIcingPad;
+            p.Kind == AirportPartKind.DeIcingPad || AirportTerminals.IsBuilding(p.Kind);
 
         /// <summary>The corners of a part's footprint in the runway frame (along, right): a building's or stand's rectangle, a line's points, an apron's polygon.</summary>
         public static List<(float along, float right)> Outline(in AirportRunway runway, AirportPart p)
@@ -357,6 +357,9 @@ namespace OpenSquare.Core.Air
                 }
             }
 
+            // The terminal's own checks (issue #1416).
+            AirportTerminals.Check(layout, found, r);
+
             found.Sort((x, y) => x.Level != y.Level ? y.Level.CompareTo(x.Level) : x.PartId.CompareTo(y.PartId));
             return found;
         }
@@ -445,7 +448,7 @@ namespace OpenSquare.Core.Air
         /// passengers; the least of them and what limits it; a year at the busy
         /// hours of its size (decision AC7: 2 000 to 3 300).
         /// </summary>
-        public static AirportCapacity Capacity(AirportLayout layout, long day = long.MinValue, Climate climate = null, AerodromeRules rules = null)
+        public static AirportCapacity Capacity(AirportLayout layout, long day = long.MinValue, Climate climate = null, AerodromeRules rules = null, TerminalAccess access = default)
         {
             var c = new AirportCapacity();
             if (layout?.Plan == null) return c;
@@ -517,7 +520,7 @@ namespace OpenSquare.Core.Air
                 CodeLetter letter = s.Stand == StandKind.Mars ? (CodeLetter)Math.Max((int)CodeLetter.E, (int)s.Letter) : s.Letter;
                 if (!s.Has(AirportPart.LegacySize) && letter < design.Letter) continue;
                 Turnaround.Setting here = setting;
-                here.Stand = s.Stand;
+                here.Stand = AirportTerminals.BoardsAs(plan, s, day, r);   // a contact stand whose bridges reach no gate boards by bus (#1416)
                 here.Bridges = s.Bridges;
                 here.Fuel = FuelOf(plan, s, day);
                 double minutes = Turnaround.Work(design, here, r).Minutes;
@@ -533,6 +536,10 @@ namespace OpenSquare.Core.Air
 
             c.RunwayPassengersPerHour = c.RunwayMovementsPerHour * c.PassengersPerMovement;
             c.StandPassengersPerHour = c.StandMovementsPerHour * c.PassengersPerMovement;
+
+            // A terminal built from parts (issue #1416): its chain of processors, the slowest naming the bottleneck.
+            c.Chain = AirportTerminals.Chain(plan, day, c.PassengersPerMovement, Math.Min(c.RunwayPassengersPerHour, c.StandPassengersPerHour), access, r);
+            if (c.Chain != null) terminal = (int)Math.Min(int.MaxValue, (long)terminal + c.Chain.PassengersPerHour);
             c.TerminalPassengersPerHour = terminal;
             c.PassengersPerHour = c.RunwayPassengersPerHour;
             c.Limit = runwayLimit;

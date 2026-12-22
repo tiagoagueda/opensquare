@@ -27,6 +27,13 @@ namespace OpenSquare.Core.Air
         FuelFarm,
         HydrantPit,
         BowserBay,
+
+        /// <summary>Terminals from parts (issue #1416): a pier in pieces along its line, a connector, the kerb, a car park, a support building (the halls and satellites are <see cref="Terminal"/> pieces).</summary>
+        Pier,
+        Connector,
+        Kerb,
+        CarPark,
+        SupportBuilding,
     }
 
     /// <summary>
