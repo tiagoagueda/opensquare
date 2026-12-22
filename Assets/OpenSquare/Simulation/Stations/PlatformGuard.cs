@@ -224,12 +224,15 @@ namespace OpenSquare.Simulation.Stations
             long nowMs = clock.TryGetSingleton(out SimClock c) ? c.CalendarMs : 0;
             float3 at = em.HasComponent<RoadSegment>(segment) ? em.GetComponentData<RoadSegment>(segment).Curve.Position(0.5f) : new float3(float.NaN);
             NotificationFeed.Post(nowMs, NotificationArea.Transport, Importance.Warning,
+                // TRANSLATORS: A notification's heading when water or subsidence takes drawn platforms. {0} is a list of station names, comma-separated
                 new LocalText("Platforms lost at {0}", string.Join(", ", names)),
+                // TRANSLATORS: The text of the notification "Platforms lost at …"
                 Translations.T("The track beside them was destroyed, and their platforms went with it."), at, "platforms");
         }
 
         /// <summary>A station's name as shown, or "Station {number}" when it has none.</summary>
         public static string NameOf(in Station s) =>
+            // TRANSLATORS: The name of a drawn station the player has not named. {0} is its number
             s.Name.Length > 0 ? s.Name.ToString() : Translations.T("Station {0}", s.Number);
 
         public static readonly string CrossesPlatform = Translations.Mark("This would cross a platform on the level: bridge over it or tunnel under it, or remove the platform first.");
