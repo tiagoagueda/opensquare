@@ -20,6 +20,7 @@ Code, all plain C# tested in .NET (`AirportTests`, `AirportPartsTests`):
 | --- | --- |
 | `Core/Air/AerodromeCode.cs` | The ICAO Annex 14 code scale: letters A–F by span (FAA ADG I–VI accepted), numbers 1–4 by field length, runway and taxiway widths, separations (Table 3-1), holding positions (Table 3-2), stand sizes and clearances, the fire category (Table 9-1) |
 | `Core/Air/AerodromeRules.cs` | The `aerodrome_rules` table of the ruleset, with regional overrides |
+| `Core/Air/NoiseRules.cs`, `AirportNoise.cs`, `AirportNoiseZoning.cs`, `AirportCurfew.cs` | The noise sub-table, the Lden/DNL contours, zoning and insulation, the curfew and its gate (#1422) |
 | `Core/Air/AircraftDesign.cs`, `Core/Assets/AircraftSpec.cs` | What the airport needs to know of an aircraft: from its asset's `[vehicle_aircraft]` table, else derived |
 | `Core/Air/RunwayPerformance.cs` | Field length corrected for elevation, heat and slope; crosswind usability from the climate's winds; frost days |
 | `Core/Air/AirportParts.cs`, `Core/Air/AirportPartCatalog.cs` | The parts, the plan that holds them and its save; prices, build days, upkeep and posts |
@@ -440,6 +441,90 @@ within its own runway range.
   concession's fee), and the fuel above. A plane's seats are those of the
   planning class nearest its length (`Airports.AircraftOfLength`).
 
+### Noise, curfews and zoning (issue #1422)
+
+The airports' noise is a map of contours, not the road-style layer's 500 m. `Core/Air/AirportNoise.cs`
+works the layer `airport-noise` (dB, 50 m cells) from each airport's traffic: the movements an hour of
+the day, the planes it takes (those its longest runway suits, each as often as another, as the flights
+pick them) and the way the runway is used. Along each way of the runway it cuts four tracks into pieces
+of 100 m near the runway end and up to 8 % of the distance farther off: the take-off run, a straight
+climb out to 20 km at the climb gradient (8 %) up to the route height, a straight final approach from
+15 km down the 3° slope, and the landing run. Each piece is a line of sound at its height, with the
+energy of the movements it carries over the speed there (take-offs at the type's sound power, landings
+8 dB less); a cell hears it over the angle it spans at its slant distance, less 0.002 dB a metre of air.
+The route a plane flies after the climb-out is not drawn: the contour runs straight out along the
+runway, as noise maps' contours do. A piece too faint to matter is left out of a cell by a loose reach
+bound, so the cost is the cells near the tracks.
+
+**Lden or DNL.** Each hour's movements weigh by their time of day: Lden counts the evening (19:00 to
+23:00) 5 dB and the night (23:00 to 07:00) 10 dB over the day; DNL (the US, 14 CFR 150) counts 22:00 to
+07:00 10 dB and has no evening. The layer holds the metric the ruleset says (`metric_dnl`, true in the
+built-in US region; any other country is Lden). The contours drawn are 55, 60, 65 and 70 dB
+(`AirportNoise.ContourLevels`). `TrafficNoise.LevelAt` adds the airports' level to the streets' as
+energies, so quality of life, land value and politics read it with no change; the flight paths no longer
+feed the 500 m layer (helicopter shuttles still do).
+
+**Rebuilding.** `AirportNoiseSession.BuildContours` runs when the noise layers are built (`NoiseSystem`),
+but works the contours only when the airports, the planes on offer, a policy or the rules changed, or the
+layer is empty, not with every road edit.
+
+**Zoning (AX6).** `AirportNoiseZoning.Verdict`: new homes are refused from `zone_refuse_db` (65 dB) and
+warned from `zone_warn_db` (55 dB; 0 for none: the US refuses and does not warn). `ZoningSystems.Place`
+grows nothing on a plot of a zone whose main use is housing where the raw contour reaches the refusal
+level; what stands stays. A mixed zone whose first use is housing is refused with them. The verdict's
+message is `AirportNoiseZoning.Message`; showing the warning while zones are painted is a follow-up.
+
+**Insulation (AX6).** The city policy `airport_insulation` (10 to 100 %, 50 by default) pays to
+insulate that share of the homes inside the refusal level. The cost is `insulation_cents_per_home`
+(€15 000 [E]) a home spread over `insulation_years` (10), a monthly recurring cost
+`transport.airports.insulation` (`AirportNoiseZoning.MonthlyCents`; the homes are counted once a day,
+`AirportNoiseSession.CountHomes`). The effect is stateless, so it is saved with the policy and nothing
+else: inside the refusal level the loss over 50 dB (`TrafficNoise.QuietDb`) shrinks by the share times
+`insulation_relief_bp` (half), `AirportNoise.Relieved`, which is what `LevelAt` reads. A programme that
+is repealed stops costing and stops helping at once.
+
+**Curfews (AX7).** Three city policies, all city-wide, decided as policies are (`PolicyEffects.AirportCurfewOf`):
+
+| Id | Value | What |
+| --- | --- | --- |
+| `airport_curfew` | 1 night ban, 2 night ban with a shoulder quota, 3 long night ban | the hours are the rules' `ban_from_h`/`ban_to_h` (23 to 06, Sydney's), `shoulder_ban_from_h`/`_to_h` (23 to 05) with `shoulder_hours` (1) either side kept to `shoulder_share_bp` (half) of the usual movements (Frankfurt's), `long_ban_from_h`/`_to_h` (22 to 07) |
+| `airport_movement_cap` | 10 to 200 movements an hour (80) | no more than this many take-offs and landings an hour (Sydney's 80) |
+| `airport_insulation` | 10 to 100 % (50) | the programme above |
+
+Their effects on the land are the contours': the curfew takes the movements out of the weighted hours,
+so a night ban of 23:00 to 06:00 takes about 5 dB off an airport that flies round the clock, and homes
+under the climb-out gain land value (`TrafficNoise.LandValuePermille`). The residents feel it too
+(noise up, jobs and the commute down). **The flights keep to it**: `AirTraffic.Gate`
+(`IMovementGate`, held by `AirportNoiseSession.Gate`) closes an airport like a volcanic ash closing
+does while its hour is banned or the hour's allowance (the usual movements times the quota's share,
+at most the cap) is used up: no new arrivals, departures held, planes on the approach still land.
+The gate counts the movements of the hour from the calendar's hour and does not save them, so a game
+loaded part way through an hour starts that hour's count afresh.
+
+**Hook for integrator night waves (#1421).** `AirportCurfew.Allows(hour, MovementClass.NightWave)`
+is what the cargo lane asks: a curfew stops the wave unless the ruleset sets `night_waves_exempt`
+(an airport built for them). Nothing flies a wave yet.
+
+**Rules.** The sub-table `aerodrome_rules.noise` (read by `NoiseRules`, with its own `regions`; the
+region of the country applies, `AerodromeRules.NoiseNow`):
+
+| Key | Default | What |
+| --- | --- | --- |
+| `metric_dnl` | false (true in the US) | DNL instead of Lden |
+| `evening_penalty_db`, `night_penalty_db` | 5 (0 in the US), 10 | what an evening and a night movement count for |
+| `day_from_h`, `evening_from_h`, `night_from_h` | 7, 19, 23 (US: 7, 22, 22) | the hours the periods start |
+| `map_from_db`, `map_to_db`, `map_step_db` | 55, 70, 5 | the contours |
+| `zone_refuse_db`, `zone_warn_db` | 65, 55 (US warn: 0) | zoning |
+| `insulation_cents_per_home`, `insulation_years`, `insulation_relief_bp` | 1 500 000, 10, 5 000 | the programme |
+| `ban_from_h`, `ban_to_h` | 23, 6 | curfew 1 |
+| `shoulder_ban_from_h`, `shoulder_ban_to_h`, `shoulder_hours`, `shoulder_share_bp` | 23, 5, 1, 5 000 | curfew 2 |
+| `long_ban_from_h`, `long_ban_to_h` | 22, 7 | curfew 3 |
+| `cap_min_per_hour`, `cap_max_per_hour`, `cap_default_per_hour` | 10, 200, 0 | the cap's bounds, and a cap before the city sets one (read; no region sets one yet) |
+| `night_waves_exempt` | false | integrators' night waves pass a curfew |
+
+The numbers marked [E] in the research (the €15 000 a home, the half of a busy hour as the shoulder
+quota) are estimates.
+
 ### Saved
 
 `transport.airports` (`AirportSaveSection`, version 3, Order 164): the next
@@ -667,18 +752,13 @@ cruising speed and slows in time to reach the end of its path at the speed
 asked for. Helicopters and balloons (#221, #222) can use it with their own
 `FlightPath`s.
 
-**Noise.** Every take-off and landing is heard on the noise layer (issue
-\#110, "Traffic noise" in [design/LAYERS.md](design/LAYERS.md)): each runway
-keeps, for each way it is used, the sound energy a second of its
-take-offs and of its landings (the type's sound power, its `noise_db` at
-7.5 m plus 25.5 dB, landings 8 dB quieter), an exponential mean over an
-hour of the movement clock. When the noise layers are rebuilt
-(`NoiseSystem`, every 6 calendar hours) that becomes what is heard
-(`AirTraffic.FoldNoise`): noise lines along a typical airliner's take-off
-run and climb and along the final approach and landing run, up to 600 m
-above the runway, in 100 m pieces, each with the energy over the speed
-there, less 10 log10(1 + height / 50 m) for its height. So homes under the
-flight paths lose quality of life and land value like those by a busy road.
+**Noise.** Every take-off and landing is heard (issue #110, "Traffic noise" in
+[design/LAYERS.md](design/LAYERS.md)) as the airports' Lden contours (issue #1422, "Noise, curfews and
+zoning" above), worked from the airports' movements by hour of the day. Each runway still keeps, for
+each way it is used, the sound energy a second of its take-offs and of its landings (an exponential mean
+over an hour of the movement clock) and `AirTraffic.NoiseLines` still gives noise lines along a typical
+airliner's paths, but the noise layers no longer take them: their reach is 500 m. The contours do not
+follow the flown routes after the climb-out.
 
 **Saving.** Section `air.flights` (version 3): the clock, the next id, the
 seed, take-offs and landings so far; each airport's runways (direction,
@@ -704,7 +784,7 @@ approach does not avoid terrain; paths of two airports that run side by
 side without crossing are not kept apart, and the levels are worked out
 for a typical airliner (a slower climb is a little lower); emergency
 helicopters (police, air ambulance) do not ask the airspace; air routes are bearings, not the
-neighbours' airports (#223); no night curfew and no passengers boarding
+neighbours' airports (#223); a curfew is a city policy (#1422) and there are no passengers boarding
 (the airport's capacity, #219, carries the economy); no air pollution from
-the engines; the noise uses a typical airliner's path for every type and
-the road noise's 500 m reach.
+the engines; the movements are even round the clock (a curfew cuts them, but no hour is busier than
+another); the contours follow the runway's axis, not the routes flown.

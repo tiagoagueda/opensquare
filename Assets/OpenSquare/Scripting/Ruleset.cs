@@ -784,8 +784,15 @@ namespace OpenSquare.Scripting
 
             var fields = new List<KeyValuePair<string, string>>();
             var regions = new List<Core.Air.AerodromeRegion>();
+            Core.Air.NoiseRules noise = null;
             foreach ((string key, LuaValue value) in t.Entries())
             {
+                if (key == "noise")
+                {
+                    noise = ReadNoiseRules(t.Child(value, key)); // issue #1422
+                    continue;
+                }
+
                 if (key != "regions")
                 {
                     fields.Add(new KeyValuePair<string, string>(key, AerodromeText(t, key, value)));
@@ -816,7 +823,57 @@ namespace OpenSquare.Scripting
 
             try
             {
-                return Core.Air.AerodromeRules.Read(fields, regions);
+                Core.Air.AerodromeRules rules = Core.Air.AerodromeRules.Read(fields, regions);
+                rules.Noise = noise;
+                return rules;
+            }
+            catch (FormatException e)
+            {
+                throw t.Error(e.Message);
+            }
+        }
+
+        /// <summary>
+        /// <c>aerodrome_rules.noise</c> (issue #1422): the noise metric, contours, zoning levels,
+        /// insulation and curfew hours by their names, and <c>regions</c> as the table above has them.
+        /// </summary>
+        static Core.Air.NoiseRules ReadNoiseRules(LuaTableReader t)
+        {
+            var fields = new List<KeyValuePair<string, string>>();
+            var regions = new List<Core.Air.AerodromeRegion>();
+            foreach ((string key, LuaValue value) in t.Entries())
+            {
+                if (key != "regions")
+                {
+                    fields.Add(new KeyValuePair<string, string>(key, AerodromeText(t, key, value)));
+                    continue;
+                }
+
+                LuaTableReader all = t.Child(value, key);
+                foreach ((string name, LuaValue body) in all.Entries())
+                {
+                    LuaTableReader region = all.Child(body, name);
+                    if (!region.Has("countries"))
+                    {
+                        throw region.Error("a noise-rules region needs 'countries'");
+                    }
+
+                    var r = new Core.Air.AerodromeRegion(name, region.Strings("countries"));
+                    foreach ((string field, LuaValue v) in region.Entries())
+                    {
+                        if (field != "countries")
+                        {
+                            r.Set(field, AerodromeText(region, field, v));
+                        }
+                    }
+
+                    regions.Add(r);
+                }
+            }
+
+            try
+            {
+                return Core.Air.NoiseRules.Read(fields, regions);
             }
             catch (FormatException e)
             {

@@ -3463,6 +3463,14 @@ msgstr ""
 msgid "windsock"
 msgstr ""
 
+#: Assets/OpenSquare/Core/Air/AirportNoiseZoning.cs
+msgid "Aircraft noise here is too loud for new homes."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/AirportNoiseZoning.cs
+msgid "Aircraft noise here will annoy people who live in new homes."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Air/AirportReview.cs
 msgid "An airport needs a runway."
 msgstr ""
@@ -11470,6 +11478,48 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Politics/Policies/PolicyDefaults.cs
 msgid "Shared cars may be picked up and left anywhere on the district's streets."
+msgstr ""
+
+#. A name or label in the policy defaults. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Politics/Policies/PolicyDefaults.cs
+msgid "Airport curfew"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Politics/Policies/PolicyDefaults.cs
+msgid "No flights at night at the city's airports, or only a few in the hours either side. Neighbours sleep and land is worth more; airlines and freight lose their night flights."
+msgstr ""
+
+#. "Night ban": A name or label in the policy defaults. Short text: keep the translation short too | "Night ban, shoulder quota": A name or label in the policy defaults. Short text: keep the translation short too | "Long night ban": A name or label in the policy defaults. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Politics/Policies/PolicyDefaults.cs
+msgid "Night ban"
+msgstr ""
+
+#. "Night ban": A name or label in the policy defaults. Short text: keep the translation short too | "Night ban, shoulder quota": A name or label in the policy defaults. Short text: keep the translation short too | "Long night ban": A name or label in the policy defaults. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Politics/Policies/PolicyDefaults.cs
+msgid "Night ban, shoulder quota"
+msgstr ""
+
+#. "Night ban": A name or label in the policy defaults. Short text: keep the translation short too | "Night ban, shoulder quota": A name or label in the policy defaults. Short text: keep the translation short too | "Long night ban": A name or label in the policy defaults. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Politics/Policies/PolicyDefaults.cs
+msgid "Long night ban"
+msgstr ""
+
+#. A name or label in the policy defaults. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Politics/Policies/PolicyDefaults.cs
+msgid "Airport movement cap"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Politics/Policies/PolicyDefaults.cs
+msgid "The city's airports fly no more than this many take-offs and landings an hour."
+msgstr ""
+
+#. A name or label in the policy defaults. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Politics/Policies/PolicyDefaults.cs
+msgid "Airport noise insulation"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Politics/Policies/PolicyDefaults.cs
+msgid "The city pays to insulate homes inside the airport's loudest contour: windows, roofs and ventilation, halving what the noise takes from them."
 msgstr ""
 
 #. "Change {0} to {1} across the t": A name or label in the policy requests. {0} is a value; {1} is a value | "Bring in {0} ({1}) across the ": A name or label in the policy requests. {0} is a value; {1} is a value | "Bring in {0} across the town": A name or label in the policy requests. {0} is a value
@@ -20683,6 +20733,10 @@ msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 msgid "Airports: upkeep and staff"
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
+msgid "Airports: noise insulation"
 msgstr ""
 
 #. A text in the line. {0} is a value

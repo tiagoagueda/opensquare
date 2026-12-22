@@ -111,6 +111,13 @@ namespace OpenSquare.Core.Air
 
         static AerodromeRules s_Current;
         static string s_Country = string.Empty;
+        static NoiseRules s_Noise;
+
+        /// <summary>The noise sub-table (<c>aerodrome_rules.noise</c>, issue #1422); null for the defaults. Read apart from the fields above: <see cref="NoiseNow"/> is the one in force.</summary>
+        public NoiseRules Noise;
+
+        /// <summary>The noise rules in force for the city: the ruleset's <c>noise</c> table (or the defaults) with its region's fields applied for the country, so the US gets DNL.</summary>
+        public static NoiseRules NoiseNow => s_Noise ?? NoiseRules.Default;
 
         /// <summary>The rules in force for the city: the ruleset's, its region's fields applied for the ruleset's (or the map's) country; the defaults when none.</summary>
         public static AerodromeRules Current => s_Current ?? Default;
@@ -120,6 +127,7 @@ namespace OpenSquare.Core.Air
         {
             s_Country = (country ?? string.Empty).Trim().ToUpperInvariant();
             s_Current = rules?.ForCountry(s_Country);
+            s_Noise = (rules?.Noise ?? NoiseRules.Default).ForCountry(s_Country);
         }
 
         /// <summary>The regions' overrides: each its countries and its fields (as <see cref="Apply"/> takes them).</summary>

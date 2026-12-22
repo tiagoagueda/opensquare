@@ -1001,7 +1001,15 @@ namespace OpenSquare.Core.Air
         /// </summary>
         public Func<long, bool> Shut;
 
-        bool IsShut(long airfieldId) => Shut != null && Shut(airfieldId);
+        /// <summary>
+        /// The city's curfew and movement cap (issue #1422), or null for none: an airport is closed to new
+        /// arrivals and holds its departures while the gate says so, as when it is <see cref="Shut"/>; planes
+        /// already on the approach still land. Told of each take-off and landing. Not saved: whoever sets it
+        /// works it out from the calendar and the policies in force.
+        /// </summary>
+        public IMovementGate Gate;
+
+        bool IsShut(long airfieldId) => (Shut != null && Shut(airfieldId)) || (Gate != null && Gate.Closed(airfieldId));
 
         /// <summary>Take-offs and landings so far.</summary>
         public long TakeOffs, Landings;
@@ -1596,6 +1604,7 @@ namespace OpenSquare.Core.Air
         /// <summary>Counts a take-off or landing into its runway's noise.</summary>
         void Heard(Aircraft a, bool takeOff)
         {
+            Gate?.Moved(a.AirfieldId);
             RunwayState rs = m_States[a.AirfieldId].Runways[a.Runway];
             double db = a.Type.SoundPowerDb - (takeOff ? 0 : ApproachQuieterDb);
             rs.Energy[(a.FromA ? 0 : 2) + (takeOff ? 0 : 1)] += Math.Pow(10, db / 10) / NoiseMemoryS;
