@@ -285,6 +285,7 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(sum, Is.EqualTo(value), "its value is the parts sum (X3)");
+            Assert.That(StationPartPlacer.IsOpen(Em, station), Is.True, "lines may call at the converted station (#1362, B3)");
             Assert.That(Em.Exists(facility), Is.True, "the old facility is the caller's to take away");
 
             Entity depot = Em.CreateEntity();
