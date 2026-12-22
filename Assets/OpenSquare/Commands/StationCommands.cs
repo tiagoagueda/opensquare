@@ -225,7 +225,7 @@ namespace OpenSquare.Commands
         }
     }
 
-    /// <summary>Removes the platform nearest <see cref="Point"/> within <see cref="Radius"/> metres, with the parts on it (#1388); a station left with none goes too.</summary>
+    /// <summary>Removes the platform nearest <see cref="Point"/> within <see cref="Radius"/> metres, with the parts on it (#1388); a station left with none goes too. Refused while lines stop at it (#1392).</summary>
     public sealed class RemovePlatformCommand : ISimCommand, IValidatedCommand
     {
         public readonly float3 Point;
@@ -253,6 +253,9 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            // Lines stop at it (#1392, Tiago 22 Dec 2026): re-route or pin them first.
+            Reason = LinePlatforms.RemovalRefusal(entityManager, platform);
+            if (Reason != null) return;
             StationEditor.RemovePlatform(entityManager, platform);
             Removed = true;
         }

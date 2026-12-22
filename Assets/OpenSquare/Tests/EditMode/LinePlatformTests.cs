@@ -146,9 +146,37 @@ namespace OpenSquare.Tests
             Entity line = Line(1, LineShape.Loop, StationOf(a));
             LinePlatforms.Refresh(Em, line);
             Assert.That(CallOf(line, 0).Platform, Is.EqualTo(a));
+            // Taken by force (the track gone under water): no refusal, the line picks again.
             StationEditor.RemovePlatform(Em, a);
             LinePlatforms.Refresh(Em, line);
             Assert.That(CallOf(line, 0).Platform, Is.EqualTo(b));
+        }
+
+        [Test]
+        public void ThePlayerCannotRemoveAPlatformLinesStopAt()
+        {
+            Track();
+            Entity a = Draw(0f, Left);
+            Entity b = Draw(0f, Right);
+            Entity three = Line(3, LineShape.Loop, StationOf(a));
+            LinePlatforms.Refresh(Em, three);
+            Entity seven = Line(7, LineShape.Loop, StationOf(a));
+            Assert.That(LinePlatforms.Pin(Em, seven, 0, a), Is.Null);
+            Assert.That(CallOf(three, 0).Platform, Is.EqualTo(a));
+            Assert.That(CallOf(seven, 0).Platform, Is.EqualTo(a), "pinned to the same platform");
+            Assert.That(LinePlatforms.LinesAt(Em, a), Is.EqualTo(new List<int> { 3, 7 }));
+            Assert.That(LinePlatforms.LinesAt(Em, b), Is.Empty);
+
+            var refused = new RemovePlatformCommand(PlatformBuilds.DeckMiddle(Em, a), 1f);
+            Assert.That(refused.Validate(), Is.Null);
+            refused.Apply(Em, 0);
+            Assert.That(refused.Removed, Is.False);
+            Assert.That(refused.Reason, Is.EqualTo("Lines 3 and 7 stop here: re-route or pin them elsewhere first."));
+            Assert.That(Em.Exists(a) && Em.HasComponent<Platform>(a), Is.True, "still there");
+
+            var free = new RemovePlatformCommand(PlatformBuilds.DeckMiddle(Em, b), 1f);
+            free.Apply(Em, 0);
+            Assert.That(free.Removed, Is.True, "no line stops at the other platform");
         }
 
         [Test]

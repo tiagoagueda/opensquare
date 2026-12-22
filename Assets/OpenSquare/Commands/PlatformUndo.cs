@@ -57,6 +57,7 @@ namespace OpenSquare.Commands
             Entity platform = Find(em, undo.Points[0], e => NetworkUndo.BuiltThen(em, e, undo, out _));
             if (platform == Entity.Null) return default;
             if (PartsUse(em, platform)) return UndoOutcome.Refused(Translations.Mark("Parts stand on it now: remove them first."));
+            if (LinePlatforms.RemovalRefusal(em, platform) is string lines) return UndoOutcome.Refused(lines);
             NetworkUndo.BuiltThen(em, platform, undo, out NetworkBuilt built);
             StationEditor.RemovePlatform(em, platform);
             return new UndoOutcome(1, NetworkUndo.Refund(built, undo.Editor, "refund:transport"));

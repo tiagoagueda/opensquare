@@ -2365,6 +2365,14 @@ station. For each call the line keeps the platform its trains stand at
   old station's platform keeps today's answer, X18) and its screen doors'
   time (`psd_dwell`) go into each stop's `StopBoarding`, for the steps and the
   dwell, and into the timetable's planned stop.
+- **A platform lines stop at is not removed** (#1392, Tiago 22 Dec 2026): the
+  remove command, the station tool's remove mode (the platform is marked, not
+  red, and the card names the lines) and the undo of its drawing refuse it
+  while any line's call names it, chosen or pinned, either way ("Lines 3 and
+  7 stop here: re-route or pin them elsewhere first.",
+  `LinePlatforms.RemovalRefusal`). A platform taken by force (water over its
+  track, the ground giving way, `PlatformGuard.NoticeForcedRemoval`) still
+  goes, and its lines pick another when they are next built.
 - `bus platforms <line>` lists the platform of each call and the longest
   train; `bus pin` pins one ([COMMANDS.md](COMMANDS.md)). Saved with the
   lines (`transport.facilities` version 19, [SAVES.md](SAVES.md)); older

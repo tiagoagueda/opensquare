@@ -383,6 +383,33 @@ namespace OpenSquare.Core.Transit
         public static float FrontAt(float middle, float trainMetres, float laneLength) =>
             math.max(0f, math.min(middle + trainMetres * 0.5f, laneLength));
 
+        /// <summary>
+        /// Why the player cannot remove a platform that lines stop at (#1392, Tiago 22 Dec 2026), translated, or null
+        /// when <paramref name="lineNumbers"/> is empty. The numbers are sorted and each named once.
+        /// </summary>
+        public static string RemovalRefusal(IEnumerable<int> lineNumbers)
+        {
+            var numbers = new SortedSet<int>(lineNumbers ?? Array.Empty<int>());
+            if (numbers.Count == 0) return null;
+            // TRANSLATORS: Refusing to remove a drawn platform that lines stop at (#1392). {1} is the line numbers, e.g. "3" or "3 and 7"
+            return Translations.N(numbers.Count, "Line {1} stops here: re-route or pin it elsewhere first.",
+                "Lines {1} stop here: re-route or pin them elsewhere first.", NumberList(new List<int>(numbers)));
+        }
+
+        /// <summary>"3", "3 and 7", "3, 5 and 7": numbers joined as a sentence, translated.</summary>
+        public static string NumberList(IReadOnlyList<int> numbers)
+        {
+            if (numbers == null || numbers.Count == 0) return "";
+            string text = Translations.Format("{0}", numbers[0]);
+            for (int i = 1; i < numbers.Count; i++)
+            {
+                // TRANSLATORS: Joining a list of numbers (#1392): {0} the list so far, {1} the next one; ", " between all but the last two
+                text = i == numbers.Count - 1 ? Translations.T("{0} and {1}", text, numbers[i]) : Translations.T("{0}, {1}", text, numbers[i]);
+            }
+
+            return text;
+        }
+
         // ---- reasons (English, marked for translation) ----------------------------------------------------
 
         public static readonly string TrainTooLong = Translations.Mark("The trains are longer than the platform.");
