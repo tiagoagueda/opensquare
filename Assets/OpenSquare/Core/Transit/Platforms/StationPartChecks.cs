@@ -458,9 +458,11 @@ namespace OpenSquare.Core.Transit
     }
 
     /// <summary>
-    /// How a station's screen doors are laid out (P1, P2): the first line calling sets it, from its trains' cars and
-    /// doors; a later line whose trains' doors do not line up is refused. Doors line up when the cars are as long
-    /// (within <see cref="CarTolerance"/>), have as many doors a side, and the doors are no wider than the openings.
+    /// Where a train's doors are along it, and how a station's screen doors are laid out (P1, P2; #1390 and #1392 share
+    /// it): the platform's first line (the lowest-numbered calling there, Tiago 22 Dec 2026) sets the layout from its
+    /// trains' cars and doors; a later line whose trains' doors do not line up is refused. Doors line up when the cars
+    /// are as long (within <see cref="CarTolerance"/>), have as many doors a side, and the doors are no wider than the
+    /// openings. <see cref="None"/> for a vehicle without cars of its own (road vehicles) or a layout not set yet.
     /// </summary>
     public readonly struct DoorLayout : IEquatable<DoorLayout>
     {
@@ -482,6 +484,23 @@ namespace OpenSquare.Core.Transit
         public static readonly DoorLayout None = default;
 
         public bool IsSet => CarMetres > 0f && DoorsPerCar > 0;
+
+        /// <summary>Not set: no cars of its own, or no line yet.</summary>
+        public bool IsNone => !IsSet;
+
+        /// <summary>One car's length in tenths of a metre, rounded.</summary>
+        public int CarDecimetres => (int)Math.Round(CarMetres * 10f);
+
+        /// <summary>
+        /// The layout of a train type (#1392): its car length (to the tenth of a metre, so two cars of one model are the
+        /// same), its doorways a car a side (its doors over its cars) and its door width.
+        /// </summary>
+        public static DoorLayout Of(TransitVehicleType type)
+        {
+            if (type == null || type.Cars < 1 || type.LengthMetres <= 0f) return None;
+            int doors = (int)Math.Round(Math.Max(1, type.Doors) / (float)type.Cars);
+            return new DoorLayout((float)Math.Round(type.CarMetres * 10f) / 10f, Math.Max(1, doors), type.Spec?.DoorWidthMm ?? 0);
+        }
 
         /// <summary>The openings' width, mm: the first line's doors and a margin.</summary>
         public int OpeningMm => DoorWidthMm + StationPartChecks.ScreenDoorOpeningMarginMm;

@@ -7,47 +7,6 @@ using Unity.Mathematics;
 
 namespace OpenSquare.Core.Transit
 {
-    /// <summary>
-    /// Where a train's doors are along it (#1392, P2 of the second audit): its cars' length and the doorways each car has
-    /// a side. A platform with screen doors takes the layout of its first line; a line whose trains' doors would not line
-    /// up with them is refused there. <see cref="None"/> for a vehicle without cars of its own (road vehicles).
-    /// </summary>
-    public readonly struct DoorLayout : IEquatable<DoorLayout>
-    {
-        /// <summary>One car's length, in tenths of a metre (rounded: two cars of one model are the same).</summary>
-        public readonly int CarDecimetres;
-
-        /// <summary>Doorways of one car, one side.</summary>
-        public readonly int DoorsPerCar;
-
-        public DoorLayout(int carDecimetres, int doorsPerCar)
-        {
-            CarDecimetres = carDecimetres;
-            DoorsPerCar = doorsPerCar;
-        }
-
-        public static readonly DoorLayout None = default;
-
-        public bool IsNone => CarDecimetres <= 0 || DoorsPerCar <= 0;
-
-        /// <summary>The layout of a train type: its car length and doorways a car (its doors a side over its cars).</summary>
-        public static DoorLayout Of(TransitVehicleType type)
-        {
-            if (type == null || type.Cars < 1 || type.LengthMetres <= 0f) return None;
-            int doors = (int)math.round(math.max(1, type.Doors) / (float)type.Cars);
-            return new DoorLayout((int)math.round(type.CarMetres * 10f), math.max(1, doors));
-        }
-
-        /// <summary>Two layouts line up: the same doorways a car, cars within half a metre of each other's length.</summary>
-        public bool LinesUpWith(DoorLayout other) =>
-            IsNone || other.IsNone || (DoorsPerCar == other.DoorsPerCar && math.abs(CarDecimetres - other.CarDecimetres) <= 5);
-
-        public bool Equals(DoorLayout other) => CarDecimetres == other.CarDecimetres && DoorsPerCar == other.DoorsPerCar;
-        public override bool Equals(object obj) => obj is DoorLayout o && Equals(o);
-        public override int GetHashCode() => CarDecimetres * 31 + DoorsPerCar;
-        public override string ToString() => IsNone ? "none" : $"{CarDecimetres / 10f:0.#} m cars, {DoorsPerCar} doors";
-    }
-
     /// <summary>What a line's check knows of one platform at one of its calls (#1392); the Unity side fills it in.</summary>
     public struct CallPlatform
     {
@@ -207,7 +166,8 @@ namespace OpenSquare.Core.Transit
             {
                 foreach (DoorLayout d in needs.Doors)
                 {
-                    if (d.LinesUpWith(p.Doors)) continue;
+                    // One rule with the parts' check (StationPartChecks.JudgeScreenDoors): cars within half a metre, as many doors, no wider than the openings.
+                    if (d.IsNone || p.Doors.Matches(d)) continue;
                     Add(LineCallCheck.ScreenDoors, new Judgement(LimitVerdict.Refuse, DoorsDoNotLineUp, d.CarDecimetres / 10f, p.Doors.CarDecimetres / 10f));
                     break;
                 }
