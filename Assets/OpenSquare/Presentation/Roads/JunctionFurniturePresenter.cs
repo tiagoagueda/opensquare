@@ -92,8 +92,11 @@ namespace OpenSquare.Presentation.Roads
             m_Models.Clear();
             SignCount = FilterCount = 0;
             bool leftHand = Core.Setup.GameSetup.Current?.TrafficSides.Road == Core.Setup.TrafficSide.Left;
-            uint allowed = Key(leftHand ? TurnOnRedLeftModel : TurnOnRedModel), forbidden = Key(NoTurnOnRedModel);
-            uint busGate = Key(BusGateModel), closed = Key(RoadClosedModel), bollard = Key(BollardModel);
+            // The region kit's models where it names them (#962, [models]); a left-hand turn-on-red sign stays the game's own.
+            uint allowed = Key(leftHand ? TurnOnRedLeftModel : Core.Regions.RegionKitCatalog.Model("turn_on_red", TurnOnRedModel));
+            uint forbidden = Key(Core.Regions.RegionKitCatalog.Model("no_turn_on_red", NoTurnOnRedModel));
+            uint busGate = Key(Core.Regions.RegionKitCatalog.Model("bus_gate", BusGateModel)), closed = Key(Core.Regions.RegionKitCatalog.Model("road_closed", RoadClosedModel));
+            uint bollard = Key(Core.Regions.RegionKitCatalog.Model("bollard", BollardModel));
 
             // Turning on red: per approach, from the junctions' arm settings.
             using (EntityQuery nodes = em.CreateEntityQuery(ComponentType.ReadOnly<RoadNode>(), ComponentType.ReadOnly<JunctionArmSetting>()))

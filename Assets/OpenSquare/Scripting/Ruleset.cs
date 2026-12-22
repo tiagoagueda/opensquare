@@ -37,6 +37,13 @@ namespace OpenSquare.Scripting
         /// <summary>The country these rules model, as an ISO 3166 code ("PT"), or empty for a generic ruleset.</summary>
         public string Country { get; private set; }
 
+        /// <summary>
+        /// The world regions these rules are for (<c>region = "europe"</c> or a list, #962; ids of
+        /// <see cref="Core.Regions.WorldRegions"/>): an invented map shows their assets. Empty: the
+        /// country's regions, or every region for a ruleset with no country.
+        /// </summary>
+        public string[] Regions { get; private set; } = System.Array.Empty<string>();
+
         /// <summary>The money shown, from the <c>currency</c> table (issue #772, docs/RULESETS.md "Currency"); <c>Currency.None</c> when left out. Display only.</summary>
         public Core.Setup.Currency Currency { get; private set; } = Core.Setup.Currency.None;
 
@@ -251,6 +258,12 @@ namespace OpenSquare.Scripting
                 r.Name = reader.String("name", r.Id);
                 r.Description = reader.String("description", string.Empty);
                 r.Country = reader.String("country", string.Empty);
+                if (reader.Has("region"))
+                {
+                    // One region id, or a list of them (#962).
+                    List<string> named = reader.Raw("region").TryRead(out string one) ? new List<string> { one } : reader.Strings("region");
+                    r.Regions = Core.Regions.WorldRegions.Parse(named, out string badRegion) ?? throw reader.Error("region: " + badRegion);
+                }
                 r.Currency = ReadCurrency(reader);
                 r.Elections = ReadElections(reader);
                 r.Governance = ReadGovernance(reader, packageId);

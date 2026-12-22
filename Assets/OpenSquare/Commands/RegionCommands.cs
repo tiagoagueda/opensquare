@@ -1,140 +1,73 @@
-using OpenSquare.Core.Calendar;
-using OpenSquare.Core.Localization;
-using OpenSquare.Core.Notifications;
-using OpenSquare.Core.Politics;
+using System;
+using System.Collections.Generic;
+using OpenSquare.Core.Regions;
+using OpenSquare.Core.Saving;
+using OpenSquare.Core.Setup;
+using OpenSquare.Core.Terrain;
 using Unity.Entities;
 
 namespace OpenSquare.Commands
 {
     /// <summary>
-    /// The regional president (issue #1408) decides a proposal the ruleset leaves to the
-    /// region (an approval <c>by = "region"</c>). Needs <c>region.opinion</c>; the game
-    /// decides for the region at the deadline otherwise.
+    /// Changes which world regions the running game shows (#962): back to the
+    /// place's (<see cref="Place"/>), every region (<see cref="All"/>) or the
+    /// place's plus the regions named in <see cref="Extra"/>. Only a sandbox
+    /// game adds regions; elsewhere the place decides and only
+    /// <see cref="Place"/> applies. A command because what shows changes what
+    /// grows and drives, and every machine must change it at the same tick.
     /// </summary>
-    public sealed class DecideAsRegionCommand : PoliticsCommand
+    public sealed class SetWorldRegionsCommand : ISimCommand, IValidatedCommand
     {
-        public readonly int ProposalId;
-        public readonly bool Approve;
+        public readonly string[] Extra;
+        public readonly bool All;
+        public readonly bool Place;
 
-        public DecideAsRegionCommand(int proposalId, bool approve)
+        public SetWorldRegionsCommand(string[] extra, bool all, bool place)
         {
-            ProposalId = proposalId;
-            Approve = approve;
+            Extra = extra ?? Array.Empty<string>();
+            All = all;
+            Place = place;
         }
 
-        protected override string Act(PoliticsWorld w) => w.DecideAsRegion(ProposalId, Approve) ? null : Translations.Mark("Only the region decides this");
-    }
+        /// <summary>Whether it was applied (false outside sandbox mode when it adds regions).</summary>
+        public bool Applied { get; private set; }
 
-    /// <summary>
-    /// The regional president (issue #1408) gives the region's opinion on a proposal waiting
-    /// for it (an approval with <c>region_opinion</c>). Needs <c>region.opinion</c>.
-    /// </summary>
-    public sealed class GiveRegionOpinionCommand : PoliticsCommand
-    {
-        public readonly int ProposalId;
-        public readonly bool Support;
-
-        public GiveRegionOpinionCommand(int proposalId, bool support)
+        public string Validate()
         {
-            ProposalId = proposalId;
-            Support = support;
-        }
+            // A decoded command has no constructor run, so Extra may be null (none) or hold anything.
+            if (Extra == null) return null;
+            string count = CommandLimits.Count("regions", Extra, WorldRegions.Count);
+            if (count != null) return count;
+            foreach (string r in Extra)
+            {
+                if (!WorldRegions.IsId(r)) return "a region is not a world region id";
+            }
 
-        protected override string Act(PoliticsWorld w) => w.GiveRegionOpinion(ProposalId, Support) ? null : Translations.Mark("The region's opinion is not asked on this now");
-    }
-
-    /// <summary>
-    /// The regional president (issue #1408) answers the town's request for regional
-    /// co-funding (<see cref="AgreementBook.RegionAsks"/>): granted, the terms become the
-    /// region's offer, which the town signs by proposing them again (through its own
-    /// approval); refused, the request is gone. Needs <c>region.funding</c>. Posted to the
-    /// timeline.
-    /// </summary>
-    public sealed class AnswerRegionalFundingCommand : ISimCommand
-    {
-        public readonly int AskId;
-        public readonly bool Grant;
-
-        /// <summary>Why nothing changed, English (to translate), or null.</summary>
-        public string Reason { get; private set; }
-
-        public AnswerRegionalFundingCommand(int askId, bool grant)
-        {
-            AskId = askId;
-            Grant = grant;
+            return null;
         }
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
-            if (!AgreementContext.Find(entityManager, AgreementBook.Region, out AgreementBook book, out long nowMs, out int people, out AgreementPartner region, out string reason))
+            GameSetup setup = GameSetup.Current;
+            bool adds = !Place && (All || (Extra != null && Extra.Length > 0));
+            if (setup == null || (adds && setup.Mode != GameMode.Sandbox)) return;
+
+            var extra = new List<string>();
+            if (!Place && Extra != null)
             {
-                Reason = reason;
-                return;
+                foreach (string r in Extra)
+                {
+                    if (WorldRegions.IsId(r) && !extra.Contains(r)) extra.Add(r);
+                }
             }
 
-            RegionAsk ask = book.FindRegionAsk(AskId);
-            AgreementTerms asked = ask?.Terms ?? default;
-            if (!book.AnswerRegionAsk(AskId, Grant, region, people, GameCalendar.MonthNumber(nowMs), out RegionOffer offer, out reason))
-            {
-                Reason = reason;
-                // TRANSLATORS: A notification title: the regional president's answer to a request could not be given (issue #1408)
-                AgreementContext.Post(nowMs, Importance.Info, Translations.T("No answer from the region"), Translations.T(reason));
-                return;
-            }
-
-            AgreementContext.Post(nowMs, Importance.Notable, offer != null
-                    // TRANSLATORS: A notification title: the regional president granted the town's request for co-funding (issue #1408)
-                    ? Translations.T("The region grants co-funding")
-                    // TRANSLATORS: A notification title: the regional president refused the town's request for co-funding (issue #1408)
-                    : Translations.T("The region refuses co-funding"),
-                offer != null
-                    // TRANSLATORS: A notification: the town signs the region's grant by proposing its terms. {0} is the terms; {1} is the months the offer stands
-                    ? Translations.T("It offers {0}. Propose the same terms within {1} months to sign them; see 'agreements'.", Agreements.Describe(offer.Terms), AgreementBook.RegionOfferMonths)
-                    : Agreements.Describe(asked) + ".");
-        }
-    }
-
-    /// <summary>
-    /// The regional president (issue #1408) offers the town co-funding of a kind of
-    /// construction, of their own accord or as a counter to request <see cref="Answering"/>
-    /// (0: none). It stands for <see cref="AgreementBook.RegionOfferMonths"/>; the town signs
-    /// by proposing the same terms. Needs <c>region.funding</c>.
-    /// </summary>
-    public sealed class OfferRegionalFundingCommand : ISimCommand
-    {
-        public readonly AgreementTerms Terms;
-        public readonly int Answering;
-
-        public RegionOffer Offered { get; private set; }
-        public string Reason { get; private set; }
-
-        public OfferRegionalFundingCommand(AgreementTerms terms, int answering = 0)
-        {
-            Terms = terms;
-            Answering = answering;
-        }
-
-        public void Apply(EntityManager entityManager, ulong tick)
-        {
-            if (!AgreementContext.Find(entityManager, AgreementBook.Region, out AgreementBook book, out long nowMs, out int people, out AgreementPartner region, out string reason))
-            {
-                Reason = reason;
-                return;
-            }
-
-            Offered = book.OfferFromRegion(Terms, region, people, GameCalendar.MonthNumber(nowMs), out reason, Answering);
-            Reason = reason;
-            if (Offered == null)
-            {
-                // TRANSLATORS: A notification title: the regional president's offer of co-funding could not be made (issue #1408)
-                AgreementContext.Post(nowMs, Importance.Info, Translations.T("No offer from the region"), Translations.T(reason));
-                return;
-            }
-
-            // TRANSLATORS: A notification title: the regional president offers the town co-funding (issue #1408)
-            AgreementContext.Post(nowMs, Importance.Notable, Translations.T("The region offers co-funding"),
-                // TRANSLATORS: A notification: the town signs the region's offer by proposing its terms. {0} is the terms; {1} is the months the offer stands
-                Translations.T("It offers {0}. Propose the same terms within {1} months to sign them; see 'agreements'.", Agreements.Describe(Offered.Terms), AgreementBook.RegionOfferMonths));
+            setup.ChosenRegions = extra.ToArray();
+            setup.AllRegions = !Place && All;
+            TrafficSides sides = setup.TrafficSides; // a running game keeps its sides of the road
+            GameRegions.Choose(setup, MapSession.Current);
+            setup.TrafficSides = sides;
+            GameRegions.Apply(setup);
+            Applied = true;
         }
     }
 }

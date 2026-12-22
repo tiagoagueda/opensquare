@@ -85,6 +85,8 @@ namespace OpenSquare.Scripting
             Core.Utilities.RooftopSolarRules.Current = ruleset?.RooftopSolar?.Clone();
             // Invented maps build in the style of the ruleset's country (real maps in their place's).
             Core.Zoning.BuildingStyles.RulesetCountry = ruleset?.Country ?? string.Empty;
+            // And an invented map shows the content of the ruleset's world regions (#962).
+            Core.Regions.ActiveRegions.RulesetRegions = ruleset?.Regions ?? System.Array.Empty<string>();
             // Money is shown in its currency (issue #772); amounts do not change.
             Core.Setup.Currency.Current = ruleset?.Currency ?? Core.Setup.Currency.None;
             // And their neighbours are named in it (issue #626).

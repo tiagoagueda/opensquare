@@ -40,7 +40,7 @@ namespace OpenSquare.Tests.EditMode
         [Test]
         public void EveryRegionHasAWellFormedStyle()
         {
-            for (int i = 0; i <= (int)BuildingRegion.NorthAmerica; i++)
+            for (int i = 0; i <= (int)BuildingRegion.Oceania; i++)
             {
                 var region = (BuildingRegion)i;
                 BuildingStyle s = BuildingStyles.For(region);
@@ -62,7 +62,7 @@ namespace OpenSquare.Tests.EditMode
                 }
             }
 
-            Assert.That(BuildingStyles.Count, Is.EqualTo((int)BuildingRegion.NorthAmerica + 1));
+            Assert.That(BuildingStyles.Count, Is.EqualTo((int)BuildingRegion.Oceania + 1));
         }
 
         [Test]
