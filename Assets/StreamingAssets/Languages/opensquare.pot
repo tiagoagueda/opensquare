@@ -27013,11 +27013,13 @@ msgstr ""
 msgid " · night flights"
 msgstr ""
 
+#. Console output in the sea console commands. {0} is the base's number; {1} is its name; {2} is x; {3} is z; {4} is the waterlane m; {5} is the berths; {6} is the night flag
 #: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
 #, csharp-format
 msgid "Base {0}: {1} at {2}, {3} · waterlane {4:0} m, {5} berths{6}"
 msgstr ""
 
+#. Console output in the sea console commands. {0} is the base's number; {1} is its name; {2} is x; {3} is z; {4} is the waterlane m; {5} is the berths; {6} is the night flag
 #: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
 msgid "seaplane base"
 msgstr ""
