@@ -1115,6 +1115,21 @@ msgid "No agreement"
 msgstr ""
 
 #: Assets/OpenSquare/Commands/AgreementCommands.cs
+msgid "The regional president will answer the request."
+msgstr ""
+
+#. A notification title: the town asked the region (a player holds its office) for co-funding (issue #1408)
+#: Assets/OpenSquare/Commands/AgreementCommands.cs
+msgid "Request sent to the region"
+msgstr ""
+
+#. A notification: the town's request for regional co-funding waits for the regional president. {0} is the terms; {1} is the months
+#: Assets/OpenSquare/Commands/AgreementCommands.cs
+#, csharp-format
+msgid "The regional president answers within {1} months: {0}."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/AgreementCommands.cs
 msgid "The partner made a counter-proposal."
 msgstr ""
 
@@ -1818,6 +1833,7 @@ msgstr ""
 #. A heading in the road inspector. {0} is the t; {1} is a speed
 #. A text in the hover card (element os-dim). {0} is the t; {1} is a speed
 #. "{0}, {1}": A text in the lobby screen. {0} is the office; {1} is the is null or empty | "district {0}": A text in the lobby screen. {0} is the territory
+#. A text in the lobby screen. {0} is the office; {1} is the company's name
 #. A text in the lobby screen. {0} is the office; {1} is the neighbour name
 #. A text in the multiplayer players hud. {0} is the text; {1} is the district name
 #. A text in the multiplayer players hud. {0} is the text; {1} is the municipality name
@@ -2290,6 +2306,47 @@ msgstr ""
 
 #: Assets/OpenSquare/Commands/RailSpeedCommands.cs
 msgid "There is no railway there."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/RegionCommands.cs
+msgid "Only the region decides this"
+msgstr ""
+
+#: Assets/OpenSquare/Commands/RegionCommands.cs
+msgid "The region's opinion is not asked on this now"
+msgstr ""
+
+#. A notification title: the regional president's answer to a request could not be given (issue #1408)
+#: Assets/OpenSquare/Commands/RegionCommands.cs
+msgid "No answer from the region"
+msgstr ""
+
+#. A notification title: the regional president granted the town's request for co-funding (issue #1408)
+#: Assets/OpenSquare/Commands/RegionCommands.cs
+msgid "The region grants co-funding"
+msgstr ""
+
+#. A notification title: the regional president refused the town's request for co-funding (issue #1408)
+#: Assets/OpenSquare/Commands/RegionCommands.cs
+msgid "The region refuses co-funding"
+msgstr ""
+
+#. A notification: the town signs the region's grant by proposing its terms. {0} is the terms; {1} is the months the offer stands
+#. A notification: the town signs the region's offer by proposing its terms. {0} is the terms; {1} is the months the offer stands
+#. A notification: the region's answer to the town's request. {0} is the terms; {1} is the months the offer stands
+#: Assets/OpenSquare/Commands/RegionCommands.cs Assets/OpenSquare/Simulation/Economy/AgreementSystem.cs
+#, csharp-format
+msgid "It offers {0}. Propose the same terms within {1} months to sign them; see 'agreements'."
+msgstr ""
+
+#. A notification title: the regional president's offer of co-funding could not be made (issue #1408)
+#: Assets/OpenSquare/Commands/RegionCommands.cs
+msgid "No offer from the region"
+msgstr ""
+
+#. A notification title: the regional president offers the town co-funding (issue #1408)
+#: Assets/OpenSquare/Commands/RegionCommands.cs
+msgid "The region offers co-funding"
 msgstr ""
 
 #: Assets/OpenSquare/Commands/ReservoirWaterCommands.cs
@@ -3403,6 +3460,27 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Advisors/FirstChecks.cs
 msgid "There is water enough but the mains cannot carry it: lay larger pipes or another main."
+msgstr ""
+
+#. An advisor's title for the regional president: the town's requests for co-funding wait (issue #1408). {0} is the count
+#: Assets/OpenSquare/Core/Advisors/RegionChecks.cs
+#, csharp-format
+msgid "{0} request for co-funding"
+msgid_plural "{0} requests for co-funding"
+msgstr[0] ""
+msgstr[1] ""
+
+#. An advisor's text for the regional president (issue #1408). {0} is the count of months
+#: Assets/OpenSquare/Core/Advisors/RegionChecks.cs
+#, csharp-format
+msgid "The town waits for the region's answer; in {0} month the game answers for you."
+msgid_plural "The town waits for the region's answer; in {0} months the game answers for you."
+msgstr[0] ""
+msgstr[1] ""
+
+#. An advisor's fix for the regional president (issue #1408)
+#: Assets/OpenSquare/Core/Advisors/RegionChecks.cs
+msgid "Open the agreements in the politics panel and grant or refuse each request."
 msgstr ""
 
 #. A text in the airport layout. Short text: keep the translation short too
@@ -8525,6 +8603,18 @@ msgstr ""
 msgid "That office serves a district; choose one."
 msgstr ""
 
+#: Assets/OpenSquare/Core/Multiplayer/LobbyState.cs
+msgid "Above the town, only the head of a level can be played."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Multiplayer/LobbyState.cs
+msgid "The levels above the town are played from the main municipality."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Multiplayer/LobbyState.cs
+msgid "That office is not played from this town."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Net/SessionCode.cs
 msgctxt "session code picture"
 msgid "dog"
@@ -10518,6 +10608,22 @@ msgstr ""
 msgid "The partner no longer agrees to these terms."
 msgstr ""
 
+#: Assets/OpenSquare/Core/Politics/Agreements.cs
+msgid "The region offers co-funding of what the town builds."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Politics/Agreements.cs
+msgid "The region co-funds at most 60 % of a kind of construction."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Politics/Agreements.cs
+msgid "The region has not that much left for the town."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Politics/Agreements.cs
+msgid "There is no such request to the region."
+msgstr ""
+
 #. A heading in the boundary votes. {0} is a value; {1} is a value; {2} is a value
 #: Assets/OpenSquare/Core/Politics/BoundaryVotes.cs
 #, csharp-format
@@ -10865,6 +10971,18 @@ msgid "Oversee local decisions"
 msgstr ""
 
 #: Assets/OpenSquare/Core/Politics/Governance/GovernanceText.cs
+msgid "Answer requests for regional funding"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Politics/Governance/GovernanceText.cs
+msgid "Build and run regional networks"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Politics/Governance/GovernanceText.cs
+msgid "Give the region's opinion"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Politics/Governance/GovernanceText.cs
 msgid "Change the calendar pace"
 msgstr ""
 
@@ -10886,6 +11004,18 @@ msgstr ""
 #: Assets/OpenSquare/Core/Politics/Governance/GovernanceText.cs
 #, csharp-format
 msgid "Only in the district your office serves: {0}"
+msgstr ""
+
+#. A text in the governance text. {0} is a company's name; {1} is what was refused
+#: Assets/OpenSquare/Core/Politics/Governance/GovernanceText.cs
+#, csharp-format
+msgid "This is {0}'s own, and its team runs it: {1}"
+msgstr ""
+
+#. A text in the governance text. {0} is what was refused
+#: Assets/OpenSquare/Core/Politics/Governance/GovernanceText.cs
+#, csharp-format
+msgid "Only on what your company owns: {0}"
 msgstr ""
 
 #. A text in the governance text. Short text: keep the translation short too
@@ -11100,6 +11230,27 @@ msgstr ""
 msgid "The party cannot pay for the trip."
 msgstr ""
 
+#. A text in the politics world. {0} is the player who answers the request for the state (a minister or the head of government)
+#: Assets/OpenSquare/Core/Politics/Lobbying.cs
+#, csharp-format
+msgid "Asked: waiting for {0} to answer for the state."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Politics/Lobbying.cs
+msgid "Another minister answers this request."
+msgstr ""
+
+#. A text in the politics world. {0} is a value
+#: Assets/OpenSquare/Core/Politics/Lobbying.cs
+#, csharp-format
+msgid "The state turns down {0}"
+msgstr ""
+
+#. A text in the politics world: a request waits for a player who answers for the state (god mode). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Politics/Lobbying.cs
+msgid "Asked: a minister answers for the state."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
 msgid "Asked: the state decides at a quarterly review."
 msgstr ""
@@ -11170,12 +11321,6 @@ msgstr ""
 #: Assets/OpenSquare/Core/Politics/Lobbying.cs
 #, csharp-format
 msgid "The state drops {0} after the city's objection"
-msgstr ""
-
-#. A text in the politics world. {0} is a value
-#: Assets/OpenSquare/Core/Politics/Lobbying.cs
-#, csharp-format
-msgid "The state turns down {0}"
 msgstr ""
 
 #. A text in the politics world. {0} is a value
@@ -11461,6 +11606,18 @@ msgstr ""
 #: Assets/OpenSquare/Core/Politics/PoliticsWorld.cs
 #, csharp-format
 msgid "Public consultation opens: {0}"
+msgstr ""
+
+#. "The region supports {0}": A heading in the politics world. {0} is a proposal's title | "The region objects to {0}": A heading in the politics world. {0} is a proposal's title
+#: Assets/OpenSquare/Core/Politics/PoliticsWorld.cs
+#, csharp-format
+msgid "The region supports {0}"
+msgstr ""
+
+#. "The region supports {0}": A heading in the politics world. {0} is a proposal's title | "The region objects to {0}": A heading in the politics world. {0} is a proposal's title
+#: Assets/OpenSquare/Core/Politics/PoliticsWorld.cs
+#, csharp-format
+msgid "The region objects to {0}"
 msgstr ""
 
 #. "The state supports {0}": A heading in the politics world. {0} is a value | "The state objects to {0}": A heading in the politics world. {0} is a value
@@ -20151,6 +20308,22 @@ msgstr ""
 msgid "It ended as agreed: {0}. Relations with the partner are better for it."
 msgstr ""
 
+#. A notification title: the game answered the town's request for regional co-funding for the region (issue #1408)
+#: Assets/OpenSquare/Simulation/Economy/AgreementSystem.cs
+msgid "The region answers: an offer"
+msgstr ""
+
+#. A notification title: the game refused the town's request for regional co-funding for the region (issue #1408)
+#: Assets/OpenSquare/Simulation/Economy/AgreementSystem.cs
+msgid "The region answers: no"
+msgstr ""
+
+#. A notification: the region has nothing to offer for the town's request. {0} is the terms asked
+#: Assets/OpenSquare/Simulation/Economy/AgreementSystem.cs
+#, csharp-format
+msgid "It has nothing left to give for {0}."
+msgstr ""
+
 #. A text in the agreement system. {0} is the partner name
 #: Assets/OpenSquare/Simulation/Economy/AgreementSystem.cs
 #, csharp-format
@@ -22850,7 +23023,12 @@ msgid "Monitor {0}"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/AgreementsConsole.cs
-msgid "Lists the agreements with neighbouring municipalities and the region, and the talks under way; lists the partners with their relations and what each would open with; proposes an agreement (waste disposal, shared public transport, emergency cover, cost sharing with a neighbour, co-funding from the region), which the partner accepts, counters or refuses; accepts a counter-proposal or an offer; or ends an agreement early."
+msgid "Lists the agreements with neighbouring municipalities and the region, and the talks under way; lists the partners with their relations and what each would open with; proposes an agreement (waste disposal, shared public transport, emergency cover, cost sharing with a neighbour, co-funding from the region), which the partner accepts, counters or refuses; accepts a counter-proposal or an offer; or ends an agreement early. Takes up an offer of the region's. As the regional president: answers the town's requests for co-funding, or offers co-funding (as a counter to a request, with its number)."
+msgstr ""
+
+#. Console output: the regional president's answer to a request is sent (issue #1408)
+#: Assets/OpenSquare/UI/Console/AgreementsConsole.cs
+msgid "Answered from the next tick; the answer goes to the timeline."
 msgstr ""
 
 #. Console output in the agreements console. {0} is a value
@@ -22887,6 +23065,32 @@ msgstr ""
 msgid "Talks {0}: {1} counters with {2} (round {3} of {4}); 'agreements accept {0}' to take it"
 msgstr ""
 
+#. Console output: a request for regional co-funding waiting for the regional president (issue #1408). {0} is its number; {1} is the terms; {2} is the months left to answer
+#: Assets/OpenSquare/UI/Console/AgreementsConsole.cs
+#, csharp-format
+msgid "Request {0} to the region: {1}; the regional president answers within {2} months ('agreements answer {0} yes|no')"
+msgstr ""
+
+#. Console output: an offer of regional co-funding the town has not taken up (issue #1408). {0} is its number; {1} is the terms; {2} is the months it still stands
+#: Assets/OpenSquare/UI/Console/AgreementsConsole.cs
+#, csharp-format
+msgid "Offer {0} from the region: {1}; stands {2} more months ('agreements take {0}')"
+msgstr ""
+
+#. Console output: there is no standing offer of the region's with that number (issue #1408)
+#: Assets/OpenSquare/UI/Console/AgreementsConsole.cs
+msgid "The region has no such offer standing."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/AgreementsConsole.cs
+msgid "Accepted from the next tick; the agreement may still need the city's vote."
+msgstr ""
+
+#. Console output: the regional president's offer of co-funding is sent (issue #1408)
+#: Assets/OpenSquare/UI/Console/AgreementsConsole.cs
+msgid "Offered from the next tick; the offer goes to the timeline."
+msgstr ""
+
 #. Console output in the agreements console. {0} is the name; {1} is the number; {2} is the population; {3} is the relations; {4} is an amount of money; {5} is the max quantity; {6} is an amount of money; {7} is a value
 #: Assets/OpenSquare/UI/Console/AgreementsConsole.cs
 #, csharp-format
@@ -22905,10 +23109,6 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Console/AgreementsConsole.cs
 msgid "There are no such talks with an offer on the table."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Console/AgreementsConsole.cs
-msgid "Accepted from the next tick; the agreement may still need the city's vote."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/AirTourConsoleCommands.cs
@@ -45394,6 +45594,12 @@ msgstr ""
 msgid "elsewhere"
 msgstr ""
 
+#. A role in the lobby's list above the town's own (issue #1408): the regional president. {0} is the office
+#: Assets/OpenSquare/UI/Menu/LobbyScreen.cs
+#, csharp-format
+msgid "Above the town: {0}"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Menu/LobbyScreen.cs
 msgid "AI mayors govern the neighbours: simulated in full."
 msgstr ""
@@ -48106,6 +48312,42 @@ msgstr ""
 msgid "They counter (round {0} of {1}): {2}"
 msgstr ""
 
+#. A heading in the politics panel's agreements: the regional president's offers and the requests waiting for them (issue #1408). Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
+msgid "The region"
+msgstr ""
+
+#. A text in the politics panel: an offer of the region's stands this many more months (issue #1408). {0} is the count
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
+#, csharp-format
+msgid "Offer: {0} month left"
+msgid_plural "Offer: {0} months left"
+msgstr[0] ""
+msgstr[1] ""
+
+#. A button tooltip in the politics panel: the town takes up the region's offer of co-funding (issue #1408)
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
+msgid "Accept the region's offer"
+msgstr ""
+
+#. A text in the politics panel: a request for regional co-funding waits this many more months for the regional president (issue #1408). {0} is the count
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
+#, csharp-format
+msgid "Asked: {0} month to answer"
+msgid_plural "Asked: {0} months to answer"
+msgstr[0] ""
+msgstr[1] ""
+
+#. A button tooltip in the politics panel: the regional president grants the town's request (issue #1408)
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
+msgid "Grant the request"
+msgstr ""
+
+#. A button tooltip in the politics panel: the regional president refuses the town's request (issue #1408)
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
+msgid "Refuse the request"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
 msgid "Propose an agreement"
 msgstr ""
@@ -48289,6 +48531,27 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs
 msgid "We have asked the state for nothing yet."
+msgstr ""
+
+#. A label in the politics hud (element os-h3): the town's requests a minister answers for the state. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs
+msgid "For the state to answer"
+msgstr ""
+
+#. A tooltip in the politics hud, on a request the state answers. {0} is the euros; {1} is the euros; {2} is the euros; {3} is a date
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs
+#, csharp-format
+msgid "About {0}: the state {1}, the town {2}; asked on {3}"
+msgstr ""
+
+#. A button label in the politics hud, beside the check icon. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs
+msgid "Grant it for the state"
+msgstr ""
+
+#. A button label in the politics hud, beside the close icon. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.State.cs
+msgid "Turn it down"
 msgstr ""
 
 #. A text in the politics hud. {0} is the euros; {1} is the city share bp
@@ -48524,6 +48787,11 @@ msgstr ""
 msgid "Residents satisfied, polled on the first of each month. Environment is the air and the noise."
 msgstr ""
 
+#. A proposal's stage in the politics panel: the region's opinion is asked before the decision (issue #1408)
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.cs
+msgid "Waiting for the region's opinion"
+msgstr ""
+
 #. A text in the politics hud. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.cs
 msgid "Public consultation"
@@ -48670,6 +48938,26 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.cs
 msgid "Reject as the state"
+msgstr ""
+
+#. A button tooltip in the politics panel: the regional president gives the region's opinion (issue #1408)
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.cs
+msgid "The region supports it"
+msgstr ""
+
+#. A button tooltip in the politics panel: the regional president gives the region's opinion (issue #1408)
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.cs
+msgid "The region objects to it"
+msgstr ""
+
+#. A button tooltip in the politics panel: the regional president decides a proposal left to the region (issue #1408)
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.cs
+msgid "Approve as the region"
+msgstr ""
+
+#. A button tooltip in the politics panel: the regional president decides a proposal left to the region (issue #1408)
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.cs
+msgid "Reject as the region"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.cs
