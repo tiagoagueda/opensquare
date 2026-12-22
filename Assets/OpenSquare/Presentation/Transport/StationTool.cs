@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OpenSquare.Commands;
 using OpenSquare.Core.Draw;
+using OpenSquare.Core.Keys;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Terrain;
@@ -27,7 +28,9 @@ namespace OpenSquare.Presentation.Transport
     /// the reason (<see cref="CostPreview"/>). The preview runs the same check the command does
     /// (<see cref="StationQueries.Check"/>, <see cref="PlatformPlan.Check(PlatformTrack, float, float, int, float, in PlatformOptions, PlatformRules)"/>)
     /// and prices it as the command charges (<see cref="PlatformBuilds.PriceCents"/>). <see cref="Mode.Remove"/> takes a
-    /// platform away; <see cref="Mode.Parts"/> is the station parts' placement mode (#1390), which that lane fills in.
+    /// platform (or the part under the pointer, #1390) away; <see cref="Mode.Parts"/> places station parts with the
+    /// <see cref="StationPartsMode"/> (#1390): a kind picked on the HUD row, the part laid out and judged under the pointer,
+    /// a click sending <see cref="PlacePartCommand"/>.
     /// Right click or Esc stops; acts only through commands.
     /// </summary>
     public sealed class StationTool : MonoBehaviour
@@ -40,7 +43,7 @@ namespace OpenSquare.Presentation.Transport
             Platform,
             /// <summary>Take a platform away.</summary>
             Remove,
-            /// <summary>Place station parts (stairs, footbridges, canopies…): the parts lane's (#1390), not here yet.</summary>
+            /// <summary>Place station parts (stairs, footbridges, canopies…, #1390): <see cref="StationPartsMode"/>.</summary>
             Parts,
         }
 
@@ -71,6 +74,24 @@ namespace OpenSquare.Presentation.Transport
         public long PriceCents { get; private set; }
 
         readonly Dictionary<PlatformKind, int> m_Heights = new Dictionary<PlatformKind, int>();
+
+        // The parts mode (#1390) and when its plan was last asked for.
+        readonly StationPartsMode m_Parts = new StationPartsMode();
+        float3 m_PartsAskedAt;
+        StationPartKind m_PartsAskedKind;
+        uint m_PartsAskedVersion;
+        int m_PartsAskedTurn;
+
+        /// <summary>The parts mode (#1390): the kind picked, the plan under the pointer.</summary>
+        public StationPartsMode Parts => m_Parts;
+
+        /// <summary>Picks a part to place (the HUD's parts row), putting the tool in <see cref="Mode.Parts"/>.</summary>
+        public void ArmPart(StationPartKind kind)
+        {
+            if (!Is(Mode.Parts)) SetMode(Mode.Parts);
+            m_Parts.Arm(kind);
+            m_PartsAskedKind = 0;
+        }
 
         Phase m_Phase;
         Entity m_Segment;
@@ -137,6 +158,7 @@ namespace OpenSquare.Presentation.Transport
         {
             CurrentMode = mode;
             Cancel();
+            if (mode != Mode.Parts) m_Parts.Arm(0);
             if (announce && mode != Mode.None) ToolCoordinator.Activate(this);
         }
 
@@ -149,6 +171,7 @@ namespace OpenSquare.Presentation.Transport
                 return true;
             }
 
+            if (CurrentMode == Mode.Parts && m_Parts.From != null) return m_Parts.StepBack();
             if (CurrentMode == Mode.None) return false;
             SetMode(Mode.None, announce: false);
             return true;
@@ -161,6 +184,7 @@ namespace OpenSquare.Presentation.Transport
             m_Asked = null;
             m_Platform = Entity.Null;
             m_HoverPlatform = Entity.Null;
+            m_HoverPart = Entity.Null;
             m_HoverHandle = PlatformHandle.None;
             PriceCents = 0;
         }
@@ -208,12 +232,13 @@ namespace OpenSquare.Presentation.Transport
 
         void Update()
         {
-            if (CurrentMode == Mode.None || CurrentMode == Mode.Parts || !MapSession.HasMap) return;
+            if (CurrentMode == Mode.None || !MapSession.HasMap) return;
             Mouse mouse = Mouse.current;
             if (mouse == null) return;
             if (mouse.rightButton.wasPressedThisFrame)
             {
                 if (m_Phase != Phase.Idle) Cancel();
+                else if (CurrentMode == Mode.Parts && m_Parts.From != null) m_Parts.StepBack();
                 else SetMode(Mode.None, announce: false);
                 return;
             }
@@ -235,8 +260,23 @@ namespace OpenSquare.Presentation.Transport
                 return;
             }
 
+            if (CurrentMode == Mode.Parts)
+            {
+                PartsUpdate(em, hit, mouse, keyboard);
+                return;
+            }
+
             if (CurrentMode == Mode.Remove)
             {
+                // A part under the pointer goes before the platform it stands on (#1390).
+                m_HoverPart = StationPartPlacer.PartAt(em, hit, PartUnderPointer);
+                if (m_HoverPart != Entity.Null)
+                {
+                    m_HoverPlatform = Entity.Null;
+                    if (mouse.leftButton.wasPressedThisFrame) SentCommands.Send(new RemovePartCommand(hit, PartUnderPointer));
+                    return;
+                }
+
                 m_HoverPlatform = StationQueries.PlatformAt(em, hit, PlatformDrawing.EndReach);
                 if (m_HoverPlatform != Entity.Null && em.GetComponentData<Platform>(m_HoverPlatform).Legacy) m_HoverPlatform = Entity.Null;
                 if (mouse.leftButton.wasPressedThisFrame && m_HoverPlatform != Entity.Null) SentCommands.Send(new RemovePlatformCommand(hit, PlatformDrawing.EndReach));
@@ -257,6 +297,74 @@ namespace OpenSquare.Presentation.Transport
             }
 
             ShowQuote();
+        }
+
+        /// <summary>How near a part's footprint the pointer must be for the bulldozer to take the part, m.</summary>
+        const float PartUnderPointer = 0.5f;
+
+        Entity m_HoverPart;
+
+        /// <summary>
+        /// The parts mode (#1390): R turns a part standing on its own, the plan is asked for again when the pointer moved
+        /// a quarter metre, the kind or the turn changed or a part was placed or removed; a click sends the command, or
+        /// says why it cannot go there (the first click of a way across only marks where it starts).
+        /// </summary>
+        void PartsUpdate(EntityManager em, float3 hit, Mouse mouse, Keyboard keyboard)
+        {
+            if (!m_Parts.Armed) return;
+            if (keyboard != null && KeyInput.Pressed(KeyIds.Rotate, keyboard))
+            {
+                m_Parts.Turn(keyboard.shiftKey.isPressed ? -1 : 1);
+                m_PartsAskedTurn++;
+            }
+
+            bool clicked = mouse.leftButton.wasPressedThisFrame;
+            int turn = m_PartsAskedTurn;
+            if (clicked || m_Parts.Preview == null || m_PartsAskedKind != m_Parts.Kind || m_PartsAskedVersion != StationPartPlacer.Version ||
+                math.distancesq(hit, m_PartsAskedAt) > 0.0625f || m_LastTurn != turn)
+            {
+                m_PartsAskedAt = hit;
+                m_PartsAskedKind = m_Parts.Kind;
+                m_PartsAskedVersion = StationPartPlacer.Version;
+                m_LastTurn = turn;
+                m_Parts.Hover(em, hit);
+            }
+
+            if (clicked)
+            {
+                bool first = StationPartCatalog.TwoClicks(m_Parts.Kind) && m_Parts.From == null;
+                PlacePartCommand place = m_Parts.Click(em, hit);
+                if (place != null) SentCommands.Send(place);
+                else if (!first && m_Parts.Preview != null && !m_Parts.Preview.Allowed) SentCommands.Tell(m_Parts.Preview.Reason);
+                m_PartsAskedKind = 0;
+            }
+
+            ShowPartQuote(m_Parts.Preview);
+        }
+
+        int m_LastTurn;
+
+        /// <summary>The card by the cursor for a part: its name and price and upkeep, or why it cannot go there.</summary>
+        void ShowPartQuote(StationPartPlan plan)
+        {
+            if (plan == null) return;
+            var quote = new CostQuote();
+            StationPartKind kind = plan.Request.Kind;
+            if (!plan.Allowed)
+            {
+                quote.Refusal = Translations.T(plan.Reason);
+            }
+            else
+            {
+                bool editor = Core.GameSession.IsScenarioEditor;
+                string key = StationPartKinds.CostKey(kind);
+                quote.CostCents = editor ? 0 : plan.Cents;
+                quote.UpkeepPerYearCents = editor || key == null ? 0 : StationPricing.PartUpkeepCentsPerYear(key, plan.Cents);
+                string warning = string.IsNullOrEmpty(plan.Reason) ? null : Translations.T(plan.Reason);
+                quote.Note = warning == null ? StationPartCatalog.Name(kind) : StationPartCatalog.Name(kind) + "\n" + warning;
+            }
+
+            if (CostPreview.HasSomethingToShow(quote)) CostPreview.Show(quote, Time.frameCount);
         }
 
         /// <summary>No drag yet: a handle of a platform under the pointer, else a ghost beside the nearest track; a press starts.</summary>
@@ -483,7 +591,12 @@ namespace OpenSquare.Presentation.Transport
                 case Mode.Remove:
                     return Translations.T("Click a platform to remove it.");
                 case Mode.Parts:
-                    return Translations.T("Station parts arrive with the parts tools.");
+                    if (!m_Parts.Armed) return Translations.T("Pick a part to place: stairs, a lift, a footbridge, a canopy.");
+                    return StationPartCatalog.TwoClicks(m_Parts.Kind)
+                        ? m_Parts.From == null
+                            ? Translations.T("Click the platform it starts from.")
+                            : Translations.T("Click the platform it goes to. Right click to start again.")
+                        : Translations.T("Click a platform to place it. R turns a part standing on its own.");
                 default:
                     return null;
             }
@@ -497,6 +610,12 @@ namespace OpenSquare.Presentation.Transport
             EntityManager? maybe = Em;
             if (maybe == null) return;
             EntityManager em = maybe.Value;
+            if (CurrentMode == Mode.Parts)
+            {
+                m_Parts.Draw();
+                return;
+            }
+
             m_Sweep.Clear();
             if (CurrentMode == Mode.Remove)
             {

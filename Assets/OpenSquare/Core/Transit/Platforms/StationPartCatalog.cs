@@ -50,40 +50,43 @@ namespace OpenSquare.Core.Transit
         };
 
         /// <summary>The part's name, translated (the mouse-over).</summary>
-        public static string Name(StationPartKind kind)
+        public static string Name(StationPartKind kind) => Translations.T(EnglishName(kind));
+
+        /// <summary>The part's name in English (marked for translation): the HUD's buttons take it and translate it.</summary>
+        public static string EnglishName(StationPartKind kind)
         {
             switch (kind)
             {
                 // TRANSLATORS: Station parts the player places (#1390): names in the parts catalog's mouse-over.
-                case StationPartKind.Stairs: return Translations.T("Stairs");
-                case StationPartKind.Escalator: return Translations.T("Escalator");
-                case StationPartKind.Lift: return Translations.T("Lift");
-                case StationPartKind.Ramp: return Translations.T("Ramp");
-                case StationPartKind.Footbridge: return Translations.T("Footbridge");
-                case StationPartKind.Underpass: return Translations.T("Underpass");
-                case StationPartKind.FootCrossing: return Translations.T("Foot crossing");
-                case StationPartKind.Concourse: return Translations.T("Concourse");
-                case StationPartKind.ConcourseOverTracks: return Translations.T("Concourse over the tracks");
-                case StationPartKind.Building: return Translations.T("Station building");
-                case StationPartKind.StreetEntrance: return Translations.T("Street entrance");
-                case StationPartKind.StreetEntranceStairs: return Translations.T("Stairs from the street");
-                case StationPartKind.Canopy: return Translations.T("Canopy");
-                case StationPartKind.Bench: return Translations.T("Bench");
-                case StationPartKind.EndBarrier: return Translations.T("End barrier");
-                case StationPartKind.EndRamp: return Translations.T("End ramp");
-                case StationPartKind.MiniHigh: return Translations.T("Mini-high platform");
-                case StationPartKind.Airlock: return Translations.T("Airlock");
-                case StationPartKind.ScreenDoorsHalf: return Translations.T("Half-height screen doors");
-                case StationPartKind.ScreenDoorsFull: return Translations.T("Full-height screen doors");
-                case StationPartKind.TicketGate: return Translations.T("Ticket gates");
-                case StationPartKind.Validator: return Translations.T("Validator");
-                case StationPartKind.TicketMachine: return Translations.T("Ticket machine");
-                case StationPartKind.StaffPoint: return Translations.T("Staff point");
-                case StationPartKind.ControlRoom: return Translations.T("Control room");
-                case StationPartKind.VacuumPlant: return Translations.T("Vacuum plant");
-                case StationPartKind.StationBox: return Translations.T("Station box");
-                case StationPartKind.Cavern: return Translations.T("Station cavern");
-                default: return Translations.T("Station part");
+                case StationPartKind.Stairs: return Translations.Mark("Stairs");
+                case StationPartKind.Escalator: return Translations.Mark("Escalator");
+                case StationPartKind.Lift: return Translations.Mark("Lift");
+                case StationPartKind.Ramp: return Translations.Mark("Ramp");
+                case StationPartKind.Footbridge: return Translations.Mark("Footbridge");
+                case StationPartKind.Underpass: return Translations.Mark("Underpass");
+                case StationPartKind.FootCrossing: return Translations.Mark("Foot crossing");
+                case StationPartKind.Concourse: return Translations.Mark("Concourse");
+                case StationPartKind.ConcourseOverTracks: return Translations.Mark("Concourse over the tracks");
+                case StationPartKind.Building: return Translations.Mark("Station building");
+                case StationPartKind.StreetEntrance: return Translations.Mark("Street entrance");
+                case StationPartKind.StreetEntranceStairs: return Translations.Mark("Stairs from the street");
+                case StationPartKind.Canopy: return Translations.Mark("Canopy");
+                case StationPartKind.Bench: return Translations.Mark("Bench");
+                case StationPartKind.EndBarrier: return Translations.Mark("End barrier");
+                case StationPartKind.EndRamp: return Translations.Mark("End ramp");
+                case StationPartKind.MiniHigh: return Translations.Mark("Mini-high platform");
+                case StationPartKind.Airlock: return Translations.Mark("Airlock");
+                case StationPartKind.ScreenDoorsHalf: return Translations.Mark("Half-height screen doors");
+                case StationPartKind.ScreenDoorsFull: return Translations.Mark("Full-height screen doors");
+                case StationPartKind.TicketGate: return Translations.Mark("Ticket gates");
+                case StationPartKind.Validator: return Translations.Mark("Validator");
+                case StationPartKind.TicketMachine: return Translations.Mark("Ticket machine");
+                case StationPartKind.StaffPoint: return Translations.Mark("Staff point");
+                case StationPartKind.ControlRoom: return Translations.Mark("Control room");
+                case StationPartKind.VacuumPlant: return Translations.Mark("Vacuum plant");
+                case StationPartKind.StationBox: return Translations.Mark("Station box");
+                case StationPartKind.Cavern: return Translations.Mark("Station cavern");
+                default: return Translations.Mark("Station part");
             }
         }
 

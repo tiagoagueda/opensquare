@@ -2346,6 +2346,88 @@ tool, the station base and the presets all call it:
 
 `StationPricingTests` tests it in .NET.
 
+## Station parts (#1390, #1362)
+
+The station tool's **Parts** mode places the parts of a drawn station: stairs,
+escalators, lifts, ramps, footbridges, underpasses, foot crossings,
+concourses (also over the tracks), the station building, street entrances
+and stairs from the street, canopies, benches, end barriers and end ramps,
+mini-high sections, airlocks, half- and full-height screen doors, ticket
+gates, validators, ticket machines, staff points, the control room and the
+vacuum plant (`StationPartChecks.Placeable`). The HUD row shows them as
+pictures, with the name on mouse-over; the card by the cursor gives the
+price and upkeep, or why the part cannot go there. Every rule is a check
+returning R1 judgements (`Core/Transit/Platforms/StationPartChecks.cs`,
+Unity-free), and the preview and the command both ask
+`StationPartPlacer.Plan`, so the preview never promises what the build
+refuses:
+
+- **On a platform** a part stands in its walkway: stairs and escalators as
+  long as their rise needs with 2.5 m free at each end, the rise to the
+  footbridge, underpass or hall they link, else to the street (a raised or
+  sunk platform) or over the tallest clearance of the track (catenary
+  included, B7); against the back unless the player gives the distance from
+  the edge.
+- **The clear width** beside it to the edge (A10: 1.2 m beside a large
+  obstacle and 0.8 m beside a small one, from the danger zone in the EU;
+  2 m and 2 m in the UK): a part that leaves less is **refused, not
+  widened**. A landmark's platform only warns.
+- Parts do not stand on each other (a canopy stands over them; its columns
+  are small obstacles on a line 1 m in from the back).
+- **A platform's end** takes a ramp only where it is reached at track level
+  (on the ground, with a foot crossing or a building or entrance at ground
+  level linked to it); elsewhere a barrier closes it.
+- **Foot crossings** (B8) have lights and an audible warning; they are
+  refused on kinds that forbid them, over third-rail track and above
+  160 km/h, and warn at least 20 s, never less than the walk across + 2 s.
+  Footbridges, underpasses and crossings join platforms on the ground (two
+  ends, at least one a platform); a concourse over the tracks needs two.
+- **Airlocks** stand only on vacuum tube platforms, and a tube line calls
+  only where there is one (A17, `StationPartPlacer.JudgeLineAt`).
+- **Screen doors** take the stricter radius over the whole platform; their
+  door layout is set by the first line calling
+  (`StationPartPlacer.SetScreenDoorLayout`), and a line whose trains' doors
+  do not line up (cars within 0.5 m, as many doors a car, doors no wider
+  than the openings, 300 mm wider than the first line's) is refused (P1,
+  P2). A line's fares need gates or validators (B4, `JudgeFares`).
+- **Underground** (P4): a platform drawn on tunnel track brings a
+  cut-and-cover box (`StationBoxes`, a `StationBox` part on the platform),
+  as long as the platform with 15 m end rooms, as wide as the platform with
+  the kind's `box_extra_width`, as deep as its `box_depth` (ruleset keys,
+  [RULESETS.md](RULESETS.md)); it is fitted again when the platform is
+  reshaped or carried over a track edit, goes with it, is an underground
+  volume ("76 drawn station boxes") and is in the platform's price
+  (`StationPricing.PlatformCents` with the kind). The player builds the way
+  to the street: a station opens (`StationPartPlacer.Opening`, `IsOpen`)
+  only when every underground platform has a way to the street and two
+  separate ways out (B3: lifts are not escape ways; ways may share a hall).
+  A part that is the last way out of a raised or sunk platform cannot be
+  removed (B11).
+
+The mode finds what a part links: a way up or down links the nearest
+footbridge, underpass, hall or entrance; a hall or entrance the nearest
+platform and hall; gates and machines the hall they stand in; a footbridge,
+underpass, crossing or concourse over the tracks goes from the first click
+to the second. `PlacePartCommand` prices a part with
+`StationPricing.PartCents` (by rise, area or length), pays it from the
+budget (the scenario editor builds for nothing) and is one undo
+(`UndoKind.StationPart`, 9); `RemovePartCommand` removes one (the tool's
+remove mode takes the part under the pointer before its platform). A part's
+distance from the edge, a crossing's warning, the screen doors' layout and
+its build record are saved in the `parts.detail` block of `transport.parts`
+([SAVES.md](SAVES.md)).
+
+**Models.** Each part's model is `core.europe-transit/station-part-` and
+its key with dashes (`StationPartCatalog.ModelId`: `station-part-stairs`,
+`station-part-street-entrance-stairs`…); until one is in the catalog,
+`StationPartsView` draws a plain box the part's size. Tested by
+`StationPartChecksTests` (.NET) and `StationPartTests` (Unity).
+
+Not yet: the parts' models, walking through the parts (the walk graph is
+`StationRoutes`), lines calling only at open stations and checking screen
+doors, airlocks and fares (the lines lane calls the functions above), mined
+caverns for deep stations (phase 3).
+
 ## Underground stations
 
 An underground station (issue #203; `rail.station.underground`, "Underground

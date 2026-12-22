@@ -227,8 +227,8 @@ namespace OpenSquare.Presentation.Transport
         static void EnsureAssets()
         {
             if (s_Cube == null) s_Cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
-            if (s_Good == null) s_Good = ViewColours.Unlit(ViewTone.Good);
-            if (s_Bad == null) s_Bad = ViewColours.Unlit(ViewTone.Invalid);
+            if (s_Good == null) s_Good = ViewColours.Unlit(Core.Setup.ViewTone.Valid);
+            if (s_Bad == null) s_Bad = ViewColours.Unlit(Core.Setup.ViewTone.Invalid);
         }
     }
 }
