@@ -15655,7 +15655,8 @@ msgid "A vacuum tube line runs from a vacuum tube depot."
 msgstr ""
 
 #. name of the asset core.europe-vehicles/city-bus.
-#: Assets/OpenSquare/Core/Transit/TransitVehicleType.cs Assets/StreamingAssets/Packages/core.europe-vehicles/assets/city-bus/asset.toml
+#. name of the asset core.region-africa/af-city-bus.
+#: Assets/OpenSquare/Core/Transit/TransitVehicleType.cs Assets/StreamingAssets/Packages/core.europe-vehicles/assets/city-bus/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-city-bus/asset.toml
 msgid "City bus"
 msgstr ""
 
@@ -36245,7 +36246,8 @@ msgstr ""
 
 #. "No schooling": A name or label in the people panel. Short text: keep the translation short too | "Basic school": A name or label in the people panel. Short text: keep the translation short too | "University": A name or label in the people panel. Short text: keep the translation short too
 #. name of the asset core.europe-services/secondary-school.
-#: Assets/OpenSquare/UI/Hud/PeoplePanel.cs Assets/OpenSquare/UI/Inspect/HouseholdFacts.cs Assets/StreamingAssets/Packages/core.europe-services/assets/secondary-school/asset.toml
+#. name of the asset core.region-africa/af-secondary-school.
+#: Assets/OpenSquare/UI/Hud/PeoplePanel.cs Assets/OpenSquare/UI/Inspect/HouseholdFacts.cs Assets/StreamingAssets/Packages/core.europe-services/assets/secondary-school/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-secondary-school/asset.toml
 msgid "Secondary school"
 msgstr ""
 
@@ -44192,7 +44194,8 @@ msgid "Lorry"
 msgstr ""
 
 #. name of the asset core.europe-vehicles/articulated-lorry.
-#: Assets/OpenSquare/UI/Inspect/VehicleFacts.cs Assets/StreamingAssets/Packages/core.europe-vehicles/assets/articulated-lorry/asset.toml
+#. name of the asset core.region-africa/af-artic-lorry.
+#: Assets/OpenSquare/UI/Inspect/VehicleFacts.cs Assets/StreamingAssets/Packages/core.europe-vehicles/assets/articulated-lorry/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-artic-lorry/asset.toml
 msgid "Articulated lorry"
 msgstr ""
 
@@ -50257,7 +50260,8 @@ msgid "A six-storey block of flats around a green courtyard, with shops on the c
 msgstr ""
 
 #. name of the asset core.europe-city/department-store.
-#: Assets/StreamingAssets/Packages/core.europe-city/assets/department-store/asset.toml
+#. name of the asset core.region-africa/af-department-store.
+#: Assets/StreamingAssets/Packages/core.europe-city/assets/department-store/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-department-store/asset.toml
 msgid "Department store"
 msgstr ""
 
@@ -50277,7 +50281,8 @@ msgid "A whitewashed farmhouse with a tiled roof, a yard wall and a barn wing, a
 msgstr ""
 
 #. name of the asset core.europe-city/fire-station.
-#: Assets/StreamingAssets/Packages/core.europe-city/assets/fire-station/asset.toml
+#. name of the asset core.region-africa/af-fire-station.
+#: Assets/StreamingAssets/Packages/core.europe-city/assets/fire-station/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-fire-station/asset.toml
 msgid "Fire station"
 msgstr ""
 
@@ -50358,7 +50363,8 @@ msgid "A clipped hedge, 4 m long, to line a garden or a car park."
 msgstr ""
 
 #. name of the asset core.europe-city/hospital.
-#: Assets/StreamingAssets/Packages/core.europe-city/assets/hospital/asset.toml
+#. name of the asset core.region-africa/af-district-hospital.
+#: Assets/StreamingAssets/Packages/core.europe-city/assets/hospital/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-district-hospital/asset.toml
 msgid "District hospital"
 msgstr ""
 
@@ -50501,7 +50507,8 @@ msgid "A ten-storey point block of flats around a lift core, a skyline marker of
 msgstr ""
 
 #. name of the asset core.europe-city/police-station.
-#: Assets/StreamingAssets/Packages/core.europe-city/assets/police-station/asset.toml
+#. name of the asset core.region-africa/af-police-station.
+#: Assets/StreamingAssets/Packages/core.europe-city/assets/police-station/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-police-station/asset.toml
 msgid "Police station"
 msgstr ""
 
@@ -50521,7 +50528,8 @@ msgid "Six storeys of flats with deep balconies and awnings over a shop, the pos
 msgstr ""
 
 #. name of the asset core.europe-city/primary-school.
-#: Assets/StreamingAssets/Packages/core.europe-city/assets/primary-school/asset.toml
+#. name of the asset core.region-africa/af-primary-school.
+#: Assets/StreamingAssets/Packages/core.europe-city/assets/primary-school/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-primary-school/asset.toml
 msgid "Primary school"
 msgstr ""
 
@@ -50611,7 +50619,8 @@ msgid "A large timber-clad barn for hay and machinery."
 msgstr ""
 
 #. name of the asset core.europe-city/town-hall.
-#: Assets/StreamingAssets/Packages/core.europe-city/assets/town-hall/asset.toml
+#. name of the asset core.region-africa/af-town-hall.
+#: Assets/StreamingAssets/Packages/core.europe-city/assets/town-hall/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-town-hall/asset.toml
 msgid "Town hall"
 msgstr ""
 
@@ -55401,7 +55410,8 @@ msgid "A 75 m semi-rigid helium airship with a glazed gondola for twelve sightse
 msgstr ""
 
 #. name of the asset core.europe-vehicles/ambulance.
-#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/ambulance/asset.toml
+#. name of the asset core.region-africa/af-ambulance.
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/ambulance/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-ambulance/asset.toml
 msgid "Ambulance"
 msgstr ""
 
@@ -55466,7 +55476,8 @@ msgid "A 12 m low-floor city bus."
 msgstr ""
 
 #. name of the asset core.europe-vehicles/city-bus-lh.
-#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/city-bus-lh/asset.toml
+#. name of the asset core.region-africa/af-city-bus-lh.
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/city-bus-lh/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-city-bus-lh/asset.toml
 msgid "City bus (left-hand traffic)"
 msgstr ""
 
@@ -55592,7 +55603,8 @@ msgid "A battery-electric vertical take-off air taxi with a pilot and four passe
 msgstr ""
 
 #. name of the asset core.europe-vehicles/fire-engine.
-#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/fire-engine/asset.toml
+#. name of the asset core.region-africa/af-fire-engine.
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/fire-engine/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-fire-engine/asset.toml
 msgid "Fire engine"
 msgstr ""
 
@@ -55612,7 +55624,8 @@ msgid "A 30 m tractor tug that pushes and tows big ships through the harbour, 70
 msgstr ""
 
 #. name of the asset core.europe-vehicles/hatchback.
-#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/hatchback/asset.toml
+#. name of the asset core.region-africa/af-hatchback.
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/hatchback/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-hatchback/asset.toml
 msgid "Hatchback"
 msgstr ""
 
@@ -55759,7 +55772,8 @@ msgid "A 183 m product tanker carrying 45 000 tonnes of oil products or chemical
 msgstr ""
 
 #. name of the asset core.europe-vehicles/panel-van.
-#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/panel-van/asset.toml
+#. name of the asset core.region-africa/af-panel-van.
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/panel-van/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-panel-van/asset.toml
 msgid "Panel van"
 msgstr ""
 
@@ -55799,7 +55813,8 @@ msgid "A light twin-engine helicopter in police livery, with a searchlight and a
 msgstr ""
 
 #. name of the asset core.europe-vehicles/refuse-truck.
-#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/refuse-truck/asset.toml
+#. name of the asset core.region-africa/af-refuse-truck.
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/refuse-truck/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-refuse-truck/asset.toml
 msgid "Refuse lorry"
 msgstr ""
 
@@ -55876,7 +55891,8 @@ msgid "A mid-size four-door saloon with a separate boot."
 msgstr ""
 
 #. name of the asset core.europe-vehicles/tank-lorry.
-#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/tank-lorry/asset.toml
+#. name of the asset core.region-africa/af-tanker.
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/tank-lorry/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-tanker/asset.toml
 msgid "Tank lorry"
 msgstr ""
 
@@ -55896,7 +55912,8 @@ msgid "A bogie tank wagon for fuels or chemicals."
 msgstr ""
 
 #. name of the asset core.europe-vehicles/taxi.
-#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/taxi/asset.toml
+#. name of the asset core.region-africa/af-taxi.
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/taxi/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-taxi/asset.toml
 msgid "Taxi"
 msgstr ""
 
@@ -56131,7 +56148,8 @@ msgid "A ready-mixed concrete plant: a batching tower, cement silos, aggregate b
 msgstr ""
 
 #. name of the asset core.europe-workplaces/covered-market.
-#: Assets/StreamingAssets/Packages/core.europe-workplaces/assets/covered-market/asset.toml
+#. name of the asset core.region-africa/af-market.
+#: Assets/StreamingAssets/Packages/core.europe-workplaces/assets/covered-market/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-market/asset.toml
 msgid "Covered market"
 msgstr ""
 
@@ -58783,6 +58801,1016 @@ msgstr ""
 #. description of the asset core.nature/wild-tropical-tree.
 #: Assets/StreamingAssets/Packages/core.nature/assets/wild-tropical-tree/asset.toml
 msgid "A tall tree of the rainforest on buttress roots, its broad crown above the canopy. About 32 m."
+msgstr ""
+
+#. name of the asset core.region-africa/af-acacia-tree.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-acacia-tree/asset.toml
+msgid "Umbrella thorn"
+msgstr ""
+
+#. description of the asset core.region-africa/af-acacia-tree.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-acacia-tree/asset.toml
+msgid "A flat-topped acacia with a slender curved trunk and a wide umbrella crown, about 8 m tall, the shade tree of the savanna and the town square."
+msgstr ""
+
+#. name of the asset core.region-africa/af-agro-processing.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-agro-processing/asset.toml
+msgid "Agro-processing plant"
+msgstr ""
+
+#. description of the asset core.region-africa/af-agro-processing.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-agro-processing/asset.toml
+msgid "A hall for cleaning, ginning and bagging cocoa, cashew, cotton or grain, with a row of silos, a drying yard and a chimney, set where the farms meet the road."
+msgstr ""
+
+#. name of the asset core.region-africa/af-airport-express-emu.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-airport-express-emu/asset.toml
+msgid "Airport express unit, standard gauge"
+msgstr ""
+
+#. description of the asset core.region-africa/af-airport-express-emu.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-airport-express-emu/asset.toml
+msgid "A four-car 25 kV unit for the fast standard-gauge line between a city centre and its airport, with luggage racks and a stainless body, 160 km/h."
+msgstr ""
+
+#. description of the asset core.region-africa/af-ambulance.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-ambulance/asset.toml
+msgid "A van-based ambulance with a white body and green stripe, for the clinics and hospitals of the district."
+msgstr ""
+
+#. name of the asset core.region-africa/af-apartment-block-14.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-apartment-block-14/asset.toml
+msgid "Fourteen-storey apartment block"
+msgstr ""
+
+#. description of the asset core.region-africa/af-apartment-block-14.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-apartment-block-14/asset.toml
+msgid "A 14-storey apartment block with balcony bays, a podium of shops and a plant room on the roof, after the blocks of the big coastal cities."
+msgstr ""
+
+#. description of the asset core.region-africa/af-artic-lorry.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-artic-lorry/asset.toml
+msgid "A tractor unit with a 13.6 m box semi-trailer, 40 tonnes, on the corridors between the ports and the inland cities."
+msgstr ""
+
+#. name of the asset core.region-africa/af-baobab.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-baobab/asset.toml
+msgid "Baobab"
+msgstr ""
+
+#. description of the asset core.region-africa/af-baobab.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-baobab/asset.toml
+msgid "A baobab with a huge swollen trunk and a few thick bare branches, up to 14 m tall, the savanna's great tree."
+msgstr ""
+
+#. name of the asset core.region-africa/af-bench.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-bench/asset.toml
+msgid "Concrete and timber bench"
+msgstr ""
+
+#. description of the asset core.region-africa/af-bench.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-bench/asset.toml
+msgid "A bench with a concrete frame and timber slats, in the shade of a tree or a shelter."
+msgstr ""
+
+#. name of the asset core.region-africa/af-boda-boda.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-boda-boda/asset.toml
+msgid "Motorbike taxi"
+msgstr ""
+
+#. description of the asset core.region-africa/af-boda-boda.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-boda-boda/asset.toml
+msgid "A 125 cc motorbike taxi with a rider and a passenger on the pillion, the quickest way through a jam."
+msgstr ""
+
+#. name of the asset core.region-africa/af-box-lorry.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-box-lorry/asset.toml
+msgid "Box lorry"
+msgstr ""
+
+#. description of the asset core.region-africa/af-box-lorry.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-box-lorry/asset.toml
+msgid "A two-axle box lorry of 12 tonnes for deliveries to shops and markets."
+msgstr ""
+
+#. name of the asset core.region-africa/af-brick-bungalow.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-brick-bungalow/asset.toml
+msgid "Face-brick bungalow"
+msgstr ""
+
+#. description of the asset core.region-africa/af-brick-bungalow.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-brick-bungalow/asset.toml
+msgid "A single-storey face-brick house with a hipped corrugated roof, a porch, burglar bars and a garage door: the suburban house of southern Africa."
+msgstr ""
+
+#. name of the asset core.region-africa/af-brt-articulated.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-brt-articulated/asset.toml
+msgid "Articulated BRT bus"
+msgstr ""
+
+#. description of the asset core.region-africa/af-brt-articulated.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-brt-articulated/asset.toml
+msgid "An 18 m articulated bus for the bus lanes of Lagos and Dar es Salaam, with four wide doors for the raised stations."
+msgstr ""
+
+#. name of the asset core.region-africa/af-brt-articulated-lh.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-brt-articulated-lh/asset.toml
+msgid "Articulated BRT bus (left-hand traffic)"
+msgstr ""
+
+#. description of the asset core.region-africa/af-brt-articulated-lh.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-brt-articulated-lh/asset.toml
+msgid "An 18 m articulated bus for the bus lanes of Lagos and Dar es Salaam, with four wide doors for the raised stations. Doors on the left, for driving on the left."
+msgstr ""
+
+#. name of the asset core.region-africa/af-cape-coach.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-cape-coach/asset.toml
+msgid "Long-distance coach, Cape gauge"
+msgstr ""
+
+#. description of the asset core.region-africa/af-cape-coach.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-cape-coach/asset.toml
+msgid "A 22 m long-distance coach on 1067 mm gauge with compartments and a dining area, for the trains between the coast and the inland cities."
+msgstr ""
+
+#. name of the asset core.region-africa/af-cape-electric-loco.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-cape-electric-loco/asset.toml
+msgid "Cape-gauge electric locomotive, 3 kV DC"
+msgstr ""
+
+#. description of the asset core.region-africa/af-cape-electric-loco.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-cape-electric-loco/asset.toml
+msgid "A six-axle 3 kV DC electric locomotive for long-distance trains and freight on 1067 mm main lines, after the electrics of southern Africa."
+msgstr ""
+
+#. name of the asset core.region-africa/af-church.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-church/asset.toml
+msgid "Hall church"
+msgstr ""
+
+#. description of the asset core.region-africa/af-church.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-church/asset.toml
+msgid "A tall hall church with a corrugated gable roof, a square bell tower with a cross, a porch and a parish hall at its side, after the churches of the villages and the townships."
+msgstr ""
+
+#. description of the asset core.region-africa/af-city-bus.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-city-bus/asset.toml
+msgid "A 12 m diesel city bus with three doors and a high floor over the rear axle, after the buses of the big cities."
+msgstr ""
+
+#. description of the asset core.region-africa/af-city-bus-lh.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-city-bus-lh/asset.toml
+msgid "A 12 m diesel city bus with three doors and a high floor over the rear axle, after the buses of the big cities. Doors on the left, for driving on the left."
+msgstr ""
+
+#. name of the asset core.region-africa/af-classic-tram.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-classic-tram/asset.toml
+msgid "Classic tram, Cape gauge"
+msgstr ""
+
+#. description of the asset core.region-africa/af-classic-tram.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-classic-tram/asset.toml
+msgid "A 9.5 m two-axle wooden-bodied tramcar of the 1930s on 1067 mm track, with a trolley pole and open end platforms, as ran in the old mining cities until the 1960s."
+msgstr ""
+
+#. name of the asset core.region-africa/af-clinic.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-clinic/asset.toml
+msgid "Health clinic"
+msgstr ""
+
+#. description of the asset core.region-africa/af-clinic.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-clinic/asset.toml
+msgid "A single-storey whitewashed clinic with a shaded waiting veranda, a corrugated roof and a painted cross on the gable, with a generator shed and a water tank beside it."
+msgstr ""
+
+#. name of the asset core.region-africa/af-coach.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-coach/asset.toml
+msgid "Intercity coach"
+msgstr ""
+
+#. description of the asset core.region-africa/af-coach.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-coach/asset.toml
+msgid "A 13 m three-axle coach with luggage holds under the floor, for the long-distance bus routes between the cities."
+msgstr ""
+
+#. name of the asset core.region-africa/af-coach-lh.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-coach-lh/asset.toml
+msgid "Intercity coach (left-hand traffic)"
+msgstr ""
+
+#. description of the asset core.region-africa/af-coach-lh.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-coach-lh/asset.toml
+msgid "A 13 m three-axle coach with luggage holds under the floor. Doors on the left, for driving on the left."
+msgstr ""
+
+#. name of the asset core.region-africa/af-colonial-arcade.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-colonial-arcade/asset.toml
+msgid "Colonial arcade block"
+msgstr ""
+
+#. description of the asset core.region-africa/af-colonial-arcade.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-colonial-arcade/asset.toml
+msgid "A three-storey block with a street arcade of arches on the ground floor, shuttered upper windows, wrought balconies and a hipped tile roof, as in the old centres of Maputo, Luanda and Dakar."
+msgstr ""
+
+#. name of the asset core.region-africa/af-compound-rooms.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-compound-rooms/asset.toml
+msgid "Compound rooms"
+msgstr ""
+
+#. description of the asset core.region-africa/af-compound-rooms.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-compound-rooms/asset.toml
+msgid "A two-storey row of rented rooms along an open corridor, one household to a room, under one long corrugated roof: the \"face-me-I-face-you\" houses of West African cities."
+msgstr ""
+
+#. name of the asset core.region-africa/af-container-flat.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-container-flat/asset.toml
+msgid "Container flat wagon, Cape gauge"
+msgstr ""
+
+#. description of the asset core.region-africa/af-container-flat.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-container-flat/asset.toml
+msgid "A four-axle flat wagon for one 40 ft container on 1067 mm gauge."
+msgstr ""
+
+#. name of the asset core.region-africa/af-container-flat-metre.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-container-flat-metre/asset.toml
+msgid "Container flat wagon, metre gauge"
+msgstr ""
+
+#. description of the asset core.region-africa/af-container-flat-metre.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-container-flat-metre/asset.toml
+msgid "A four-axle flat wagon for two 20 ft containers on metre gauge, the box of the Kenyan and Tanzanian lines."
+msgstr ""
+
+#. name of the asset core.region-africa/af-container-flat-sgr.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-container-flat-sgr/asset.toml
+msgid "Container flat wagon, standard gauge"
+msgstr ""
+
+#. description of the asset core.region-africa/af-container-flat-sgr.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-container-flat-sgr/asset.toml
+msgid "A four-axle 60 ft flat wagon for a 40 ft and a 20 ft container on the new standard-gauge freight lines, 100 km/h."
+msgstr ""
+
+#. name of the asset core.region-africa/af-container-lorry.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-container-lorry/asset.toml
+msgid "Container lorry"
+msgstr ""
+
+#. description of the asset core.region-africa/af-container-lorry.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-container-lorry/asset.toml
+msgid "A tractor unit with a skeletal trailer carrying a 40 ft container, for the corridors from the ports."
+msgstr ""
+
+#. name of the asset core.region-africa/af-courtyard-mixed.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-courtyard-mixed/asset.toml
+msgid "Courtyard shophouses"
+msgstr ""
+
+#. description of the asset core.region-africa/af-courtyard-mixed.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-courtyard-mixed/asset.toml
+msgid "A two-storey courtyard block of shops and rooms round a central yard, with mud-render walls, timber balconies and flat roofs with parapets, after the market towns of the Sahel and the Horn."
+msgstr ""
+
+#. name of the asset core.region-africa/af-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-covered-wagon/asset.toml
+msgid "Covered goods wagon, Cape gauge"
+msgstr ""
+
+#. description of the asset core.region-africa/af-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-covered-wagon/asset.toml
+msgid "A four-axle covered wagon with a sliding door each side, for sacks, pallets and general goods on 1067 mm gauge."
+msgstr ""
+
+#. name of the asset core.region-africa/af-delivery-van.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-delivery-van/asset.toml
+msgid "Light box truck"
+msgstr ""
+
+#. description of the asset core.region-africa/af-delivery-van.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-delivery-van/asset.toml
+msgid "A 3.5 t truck with a tall box body and a roller shutter at the back, for deliveries from the markets and the wholesalers."
+msgstr ""
+
+#. description of the asset core.region-africa/af-department-store.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-department-store/asset.toml
+msgid "A four-storey department store with a long glazed ground floor, painted bands and a roof-top sign frame, the shop of a city centre."
+msgstr ""
+
+#. description of the asset core.region-africa/af-district-hospital.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-district-hospital/asset.toml
+msgid "A hospital of pavilions: a three-storey ward block and an outpatients wing joined by covered walkways to single-storey wards, with an ambulance bay and a generator house."
+msgstr ""
+
+#. name of the asset core.region-africa/af-estate-slab.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-estate-slab/asset.toml
+msgid "Estate slab block"
+msgstr ""
+
+#. description of the asset core.region-africa/af-estate-slab.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-estate-slab/asset.toml
+msgid "A ten-storey concrete slab block with a lift and stair tower, deep balconies and a banded facade, as built for the new housing estates of the cities after independence."
+msgstr ""
+
+#. name of the asset core.region-africa/af-farm-tractor.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-farm-tractor/asset.toml
+msgid "Farm tractor"
+msgstr ""
+
+#. description of the asset core.region-africa/af-farm-tractor.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-farm-tractor/asset.toml
+msgid "A two-wheel-drive farm tractor with big rear wheels and a canopy, for ploughing, trailers and the road to market."
+msgstr ""
+
+#. name of the asset core.region-africa/af-farmstead.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-farmstead/asset.toml
+msgid "Farmstead"
+msgstr ""
+
+#. description of the asset core.region-africa/af-farmstead.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-farmstead/asset.toml
+msgid "A maize and cattle farmstead: a farmhouse with a tin roof, sheds, a windpump over a reservoir, a water tank, and a drying crib of maize cobs."
+msgstr ""
+
+#. description of the asset core.region-africa/af-fire-engine.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-fire-engine/asset.toml
+msgid "A four-wheel-drive fire engine with a 6 000 litre tank, for town fires and bush fires on rough roads."
+msgstr ""
+
+#. description of the asset core.region-africa/af-fire-station.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-fire-station/asset.toml
+msgid "A two-bay fire station with roller doors, a hose-drying tower, a muster yard and the crew's quarters above the bays."
+msgstr ""
+
+#. name of the asset core.region-africa/af-flatbed-lorry.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-flatbed-lorry/asset.toml
+msgid "Flatbed lorry"
+msgstr ""
+
+#. description of the asset core.region-africa/af-flatbed-lorry.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-flatbed-lorry/asset.toml
+msgid "A two-axle lorry with a flat deck and drop sides, loaded with sacks, timber and building materials."
+msgstr ""
+
+#. name of the asset core.region-africa/af-flats-over-lockups.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-flats-over-lockups/asset.toml
+msgid "Flats over lock-up shops"
+msgstr ""
+
+#. description of the asset core.region-africa/af-flats-over-lockups.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-flats-over-lockups/asset.toml
+msgid "A four-storey block of flats over a row of lock-up shops with roller shutters, an open stair to the back and satellite dishes on the balconies."
+msgstr ""
+
+#. name of the asset core.region-africa/af-freight-diesel-cape.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-freight-diesel-cape/asset.toml
+msgid "Freight diesel locomotive, Cape gauge"
+msgstr ""
+
+#. description of the asset core.region-africa/af-freight-diesel-cape.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-freight-diesel-cape/asset.toml
+msgid "A six-axle diesel-electric locomotive of 2 700 kW for the unelectrified 1067 mm lines."
+msgstr ""
+
+#. name of the asset core.region-africa/af-freight-diesel-metre.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-freight-diesel-metre/asset.toml
+msgid "Freight diesel locomotive, metre gauge"
+msgstr ""
+
+#. description of the asset core.region-africa/af-freight-diesel-metre.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-freight-diesel-metre/asset.toml
+msgid "A six-axle diesel-electric locomotive of 1 700 kW for the metre-gauge lines of East Africa."
+msgstr ""
+
+#. name of the asset core.region-africa/af-freight-electric-3kv.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-freight-electric-3kv/asset.toml
+msgid "Freight electric locomotive, 3 kV DC"
+msgstr ""
+
+#. description of the asset core.region-africa/af-freight-electric-3kv.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-freight-electric-3kv/asset.toml
+msgid "A six-axle 3 kV DC locomotive for mixed freight on the electrified 1067 mm lines, run in twos and threes on the steep sections."
+msgstr ""
+
+#. name of the asset core.region-africa/af-general-store.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-general-store/asset.toml
+msgid "General store"
+msgstr ""
+
+#. description of the asset core.region-africa/af-general-store.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-general-store/asset.toml
+msgid "A trading store with a wide veranda, a pitched tin roof, painted advertisement boards on its walls and a storeroom behind, with the owner's rooms above."
+msgstr ""
+
+#. name of the asset core.region-africa/af-glass-tower-45.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-glass-tower-45/asset.toml
+msgid "Glass tower, 45 storeys"
+msgstr ""
+
+#. description of the asset core.region-africa/af-glass-tower-45.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-glass-tower-45/asset.toml
+msgid "A 45-storey glass tower of about 180 m, tapering in three setbacks to a crown with a lit spire, the landmark of the business district's skyline."
+msgstr ""
+
+#. name of the asset core.region-africa/af-granary-kraal.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-granary-kraal/asset.toml
+msgid "Granaries and cattle kraal"
+msgstr ""
+
+#. description of the asset core.region-africa/af-granary-kraal.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-granary-kraal/asset.toml
+msgid "A cluster of raised thatched granaries on stone stilts beside a thorn-branch cattle kraal, a smallholder's store of the crop and the herd."
+msgstr ""
+
+#. description of the asset core.region-africa/af-hatchback.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-hatchback/asset.toml
+msgid "A 4 m five-door family hatchback, the workhorse of the used-car market."
+msgstr ""
+
+#. name of the asset core.region-africa/af-heavy-haul-electric.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-heavy-haul-electric/asset.toml
+msgid "Heavy-haul electric locomotive, 25 kV"
+msgstr ""
+
+#. description of the asset core.region-africa/af-heavy-haul-electric.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-heavy-haul-electric/asset.toml
+msgid "A six-axle 25 kV locomotive of 5 000 kW for the ore and coal lines that run trains of a hundred wagons to the coast on 1067 mm gauge."
+msgstr ""
+
+#. name of the asset core.region-africa/af-hopper-wagon.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-hopper-wagon/asset.toml
+msgid "Open hopper wagon, Cape gauge"
+msgstr ""
+
+#. description of the asset core.region-africa/af-hopper-wagon.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-hopper-wagon/asset.toml
+msgid "A four-axle open hopper wagon for coal, grain and chemicals on 1067 mm gauge, emptied through doors underneath."
+msgstr ""
+
+#. name of the asset core.region-africa/af-hotel.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-hotel/asset.toml
+msgid "Business hotel"
+msgstr ""
+
+#. description of the asset core.region-africa/af-hotel.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-hotel/asset.toml
+msgid "A six-storey hotel with balconies on the front, a porte-cochère and a pool terrace on the podium roof, in the city centres."
+msgstr ""
+
+#. name of the asset core.region-africa/af-jua-kali-workshops.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-jua-kali-workshops/asset.toml
+msgid "Informal workshops"
+msgstr ""
+
+#. description of the asset core.region-africa/af-jua-kali-workshops.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-jua-kali-workshops/asset.toml
+msgid "A yard of metalworkers', mechanics' and carpenters' workshops under lean-to sheet roofs, with stacks of tyres, drums and half-finished work in front."
+msgstr ""
+
+#. name of the asset core.region-africa/af-keke.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-keke/asset.toml
+msgid "Three-wheeled taxi"
+msgstr ""
+
+#. description of the asset core.region-africa/af-keke.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-keke/asset.toml
+msgid "A three-wheeled passenger taxi with a roof and open sides, after the keke and the tuk-tuk of West and East African towns."
+msgstr ""
+
+#. name of the asset core.region-africa/af-light-factory.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-light-factory/asset.toml
+msgid "Sawtooth factory"
+msgstr ""
+
+#. description of the asset core.region-africa/af-light-factory.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-light-factory/asset.toml
+msgid "A single-storey garment and light-goods factory with a sawtooth roof of corrugated sheet, a loading dock and a small office wing at the front."
+msgstr ""
+
+#. name of the asset core.region-africa/af-light-rail.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-light-rail/asset.toml
+msgid "Light rail vehicle, standard gauge"
+msgstr ""
+
+#. description of the asset core.region-africa/af-light-rail.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-light-rail/asset.toml
+msgid "A 22 m three-door light rail vehicle running in sets of two or three under 750 V wire, after the elevated and street lines of the West and East African capitals."
+msgstr ""
+
+#. name of the asset core.region-africa/af-lockup-shops.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-lockup-shops/asset.toml
+msgid "Lock-up shops"
+msgstr ""
+
+#. description of the asset core.region-africa/af-lockup-shops.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-lockup-shops/asset.toml
+msgid "A two-storey row of lock-up shops under a corrugated roof, each with a roller shutter and a hand-painted signboard, and rooms for the traders above."
+msgstr ""
+
+#. name of the asset core.region-africa/af-low-floor-tram.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-low-floor-tram/asset.toml
+msgid "Low-floor tram, standard gauge"
+msgstr ""
+
+#. description of the asset core.region-africa/af-low-floor-tram.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-low-floor-tram/asset.toml
+msgid "A 31 m five-section low-floor tram for the new street lines of the big East African cities, 750 V DC, standard gauge."
+msgstr ""
+
+#. name of the asset core.region-africa/af-maisonettes.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-maisonettes/asset.toml
+msgid "Maisonette estate block"
+msgstr ""
+
+#. description of the asset core.region-africa/af-maisonettes.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-maisonettes/asset.toml
+msgid "A four-storey walk-up of maisonettes with deep balconies, a stair core in the middle and tanks on the flat roof: the housing estates of the East African capitals."
+msgstr ""
+
+#. description of the asset core.region-africa/af-market.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-market/asset.toml
+msgid "A large covered market: a high corrugated roof on steel poles over rows of stalls with coloured awnings, with a loading yard, a water point and a gatehouse."
+msgstr ""
+
+#. name of the asset core.region-africa/af-market-stall.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-market-stall/asset.toml
+msgid "Market stall"
+msgstr ""
+
+#. description of the asset core.region-africa/af-market-stall.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-market-stall/asset.toml
+msgid "A trader's stall: a timber counter under a coloured awning on poles, with crates of produce and a scale."
+msgstr ""
+
+#. name of the asset core.region-africa/af-matatu.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-matatu/asset.toml
+msgid "Midibus, painted"
+msgstr ""
+
+#. description of the asset core.region-africa/af-matatu.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-matatu/asset.toml
+msgid "A 33-seat midibus with an all-over paint job and a sign board, after the matatus and danfos; no seat is ever empty."
+msgstr ""
+
+#. name of the asset core.region-africa/af-matatu-lh.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-matatu-lh/asset.toml
+msgid "Midibus, painted (left-hand traffic)"
+msgstr ""
+
+#. description of the asset core.region-africa/af-matatu-lh.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-matatu-lh/asset.toml
+msgid "A 33-seat midibus with an all-over paint job and a sign board. Doors on the left, for driving on the left."
+msgstr ""
+
+#. name of the asset core.region-africa/af-metrorail-emu.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-metrorail-emu/asset.toml
+msgid "Suburban electric unit, Cape gauge"
+msgstr ""
+
+#. description of the asset core.region-africa/af-metrorail-emu.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-metrorail-emu/asset.toml
+msgid "A three-car 3 kV DC suburban unit with wide doors and a stainless body for the commuter lines of the big southern cities, on 1067 mm gauge."
+msgstr ""
+
+#. name of the asset core.region-africa/af-minibus-taxi.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-minibus-taxi/asset.toml
+msgid "Minibus taxi"
+msgstr ""
+
+#. description of the asset core.region-africa/af-minibus-taxi.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-minibus-taxi/asset.toml
+msgid "A 15-seat minibus taxi with a sliding door, running shared routes between ranks; the backbone of passenger transport in the southern cities."
+msgstr ""
+
+#. name of the asset core.region-africa/af-minibus-taxi-lh.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-minibus-taxi-lh/asset.toml
+msgid "Minibus taxi (left-hand traffic)"
+msgstr ""
+
+#. description of the asset core.region-africa/af-minibus-taxi-lh.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-minibus-taxi-lh/asset.toml
+msgid "A 15-seat minibus taxi with a sliding door, running shared routes between ranks. Doors on the left, for driving on the left."
+msgstr ""
+
+#. name of the asset core.region-africa/af-mosque.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-mosque/asset.toml
+msgid "Mud-brick mosque"
+msgstr ""
+
+#. description of the asset core.region-africa/af-mosque.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-mosque/asset.toml
+msgid "A mosque after the Sudano-Sahelian tradition: a flat-roofed prayer hall of plastered mud brick with stepped buttresses ending in pinnacles, a tapering minaret with projecting timber beams and an ostrich-egg finial."
+msgstr ""
+
+#. name of the asset core.region-africa/af-neighbourhood-mall.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-neighbourhood-mall/asset.toml
+msgid "Neighbourhood shopping centre"
+msgstr ""
+
+#. description of the asset core.region-africa/af-neighbourhood-mall.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-neighbourhood-mall/asset.toml
+msgid "A single-level strip mall with a supermarket anchor, a row of shops under a canopy and its parking on the roof deck, the weekend centre of a suburb."
+msgstr ""
+
+#. name of the asset core.region-africa/af-office-block-6.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-office-block-6/asset.toml
+msgid "Office block, six storeys"
+msgstr ""
+
+#. description of the asset core.region-africa/af-office-block-6.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-office-block-6/asset.toml
+msgid "A six-storey office block with a banded facade and a recessed entrance, the standard small office building of the commercial districts."
+msgstr ""
+
+#. name of the asset core.region-africa/af-office-block-8.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-office-block-8/asset.toml
+msgid "Office block, seven storeys"
+msgstr ""
+
+#. description of the asset core.region-africa/af-office-block-8.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-office-block-8/asset.toml
+msgid "A seven-storey office block with a glazed ribbon facade and a podium of shops, with a lift core projecting from the back."
+msgstr ""
+
+#. name of the asset core.region-africa/af-office-midrise-8.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-office-midrise-8/asset.toml
+msgid "Mid-rise office, eight storeys"
+msgstr ""
+
+#. description of the asset core.region-africa/af-office-midrise-8.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-office-midrise-8/asset.toml
+msgid "An eight-storey office building for a town-centre plot, with a ribbon of windows, a coloured corner stair and an entrance canopy."
+msgstr ""
+
+#. name of the asset core.region-africa/af-office-tower-30.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-office-tower-30/asset.toml
+msgid "Office tower, 30 storeys"
+msgstr ""
+
+#. description of the asset core.region-africa/af-office-tower-30.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-office-tower-30/asset.toml
+msgid "A 30-storey office tower of about 118 m with a stepped crown and an aerial: the high-rise of a business district."
+msgstr ""
+
+#. name of the asset core.region-africa/af-open-wagon.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-open-wagon/asset.toml
+msgid "High-sided open wagon, Cape gauge"
+msgstr ""
+
+#. description of the asset core.region-africa/af-open-wagon.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-open-wagon/asset.toml
+msgid "A four-axle open wagon with high sides and drop doors, for coal, scrap and aggregates on 1067 mm gauge."
+msgstr ""
+
+#. name of the asset core.region-africa/af-ore-wagon.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-ore-wagon/asset.toml
+msgid "Heavy-haul ore wagon"
+msgstr ""
+
+#. description of the asset core.region-africa/af-ore-wagon.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-ore-wagon/asset.toml
+msgid "A four-axle iron-ore and manganese wagon for the heavy-haul lines to the coast, 24 t an axle, on 1067 mm gauge."
+msgstr ""
+
+#. description of the asset core.region-africa/af-panel-van.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-panel-van/asset.toml
+msgid "A tall panel van with a sliding door, the commonest light van in town."
+msgstr ""
+
+#. name of the asset core.region-africa/af-people-carrier.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-people-carrier/asset.toml
+msgid "People carrier"
+msgstr ""
+
+#. description of the asset core.region-africa/af-people-carrier.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-people-carrier/asset.toml
+msgid "A compact seven-seat people carrier with sliding doors, the family car of the middle class."
+msgstr ""
+
+#. name of the asset core.region-africa/af-pickup.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-pickup/asset.toml
+msgid "Pick-up truck"
+msgstr ""
+
+#. description of the asset core.region-africa/af-pickup.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-pickup/asset.toml
+msgid "A double-cab pick-up with an open load bed, the bakkie that carries a family on weekdays and a tonne of goods on Saturdays."
+msgstr ""
+
+#. name of the asset core.region-africa/af-point-tower-24.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-point-tower-24/asset.toml
+msgid "Residential tower, 24 storeys"
+msgstr ""
+
+#. description of the asset core.region-africa/af-point-tower-24.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-point-tower-24/asset.toml
+msgid "A 24-storey point block of about 78 m with a stepped crown and a ribbon of balconies and glazing."
+msgstr ""
+
+#. name of the asset core.region-africa/af-police-car.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-police-car/asset.toml
+msgid "Police pick-up"
+msgstr ""
+
+#. description of the asset core.region-africa/af-police-car.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-police-car/asset.toml
+msgid "A white double-cab pick-up with a canopy over the bed, a bull bar and a blue band, for patrols on any road."
+msgstr ""
+
+#. description of the asset core.region-africa/af-police-station.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-police-station/asset.toml
+msgid "A single-storey station of face brick with a blue band, a covered front desk, a cell wing at the back and a mast, in a walled compound."
+msgstr ""
+
+#. description of the asset core.region-africa/af-primary-school.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-primary-school/asset.toml
+msgid "Three single-storey classroom blocks round a swept yard under corrugated roofs, with a covered walkway, a flagpole and a water tank."
+msgstr ""
+
+#. description of the asset core.region-africa/af-refuse-truck.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-refuse-truck/asset.toml
+msgid "A three-axle refuse collection lorry with a rear loader, in the green of the city cleaning department."
+msgstr ""
+
+#. name of the asset core.region-africa/af-regional-dmu-cape.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-regional-dmu-cape/asset.toml
+msgid "Regional diesel railcar, Cape gauge"
+msgstr ""
+
+#. description of the asset core.region-africa/af-regional-dmu-cape.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-regional-dmu-cape/asset.toml
+msgid "A two-car diesel railcar for the branch lines of the 1067 mm network, 110 km/h."
+msgstr ""
+
+#. name of the asset core.region-africa/af-residential-tower-32.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-residential-tower-32/asset.toml
+msgid "Residential tower, 32 storeys"
+msgstr ""
+
+#. description of the asset core.region-africa/af-residential-tower-32.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-residential-tower-32/asset.toml
+msgid "A 32-storey residential tower of about 105 m on a podium, with a ribbon of balconies and glazing, after the towers of the harbour districts of the big cities."
+msgstr ""
+
+#. name of the asset core.region-africa/af-rondavel-homestead.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-rondavel-homestead/asset.toml
+msgid "Rondavel homestead"
+msgstr ""
+
+#. description of the asset core.region-africa/af-rondavel-homestead.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-rondavel-homestead/asset.toml
+msgid "A family homestead: three round mud-brick huts under conical thatch, a small square house and a low yard wall, as in villages from the Sahel to the Cape."
+msgstr ""
+
+#. name of the asset core.region-africa/af-saloon.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-saloon/asset.toml
+msgid "Saloon"
+msgstr ""
+
+#. description of the asset core.region-africa/af-saloon.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-saloon/asset.toml
+msgid "A 4.5 m four-door saloon with a boot, popular with families and taxi firms."
+msgstr ""
+
+#. description of the asset core.region-africa/af-secondary-school.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-secondary-school/asset.toml
+msgid "A two-storey school of face-brick blocks round a courtyard, with a covered stair, tiled hipped roofs and a sports field wall."
+msgstr ""
+
+#. name of the asset core.region-africa/af-self-built-house.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-self-built-house/asset.toml
+msgid "Self-built block house"
+msgstr ""
+
+#. description of the asset core.region-africa/af-self-built-house.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-self-built-house/asset.toml
+msgid "A two-storey house of plastered concrete blocks that grows as its owner saves: rebar stubs on the flat roof for the next floor, a low corrugated roof over part of it and an outside stair."
+msgstr ""
+
+#. name of the asset core.region-africa/af-sgr-coach.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-sgr-coach/asset.toml
+msgid "Standard-gauge intercity coach"
+msgstr ""
+
+#. description of the asset core.region-africa/af-sgr-coach.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-sgr-coach/asset.toml
+msgid "A 24 m air-conditioned coach for the standard-gauge intercity trains between the coast and the capital, seats in rows, 120 km/h."
+msgstr ""
+
+#. name of the asset core.region-africa/af-sgr-diesel-loco.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-sgr-diesel-loco/asset.toml
+msgid "Standard-gauge diesel locomotive"
+msgstr ""
+
+#. description of the asset core.region-africa/af-sgr-diesel-loco.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-sgr-diesel-loco/asset.toml
+msgid "A four-axle 2 800 kW diesel-electric locomotive for passenger and freight trains on the new standard-gauge main lines of East Africa, 120 km/h."
+msgstr ""
+
+#. name of the asset core.region-africa/af-sgr-intercity-emu.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-sgr-intercity-emu/asset.toml
+msgid "Intercity electric unit, standard gauge"
+msgstr ""
+
+#. description of the asset core.region-africa/af-sgr-intercity-emu.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-sgr-intercity-emu/asset.toml
+msgid "A four-car 25 kV electric unit for the standard-gauge intercity lines of East Africa, with a raked nose and seats in rows, 160 km/h."
+msgstr ""
+
+#. name of the asset core.region-africa/af-shophouse-row.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-shophouse-row/asset.toml
+msgid "Shophouse row"
+msgstr ""
+
+#. description of the asset core.region-africa/af-shophouse-row.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-shophouse-row/asset.toml
+msgid "A row of three-storey shophouses: shops under a shared arcade of columns, flats above with balconies, and painted party walls in different colours."
+msgstr ""
+
+#. name of the asset core.region-africa/af-shopping-centre.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-shopping-centre/asset.toml
+msgid "Shopping centre"
+msgstr ""
+
+#. description of the asset core.region-africa/af-shopping-centre.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-shopping-centre/asset.toml
+msgid "A two-level enclosed mall of about 40 shops with a glazed entrance atrium, a tall anchor store at one end and a cinema box on the roof."
+msgstr ""
+
+#. name of the asset core.region-africa/af-shunter.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-shunter/asset.toml
+msgid "Diesel shunter, Cape gauge"
+msgstr ""
+
+#. description of the asset core.region-africa/af-shunter.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-shunter/asset.toml
+msgid "A four-axle diesel-electric shunter of 700 kW for yards, ports and mine sidings on 1067 mm gauge."
+msgstr ""
+
+#. name of the asset core.region-africa/af-small-car.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-small-car/asset.toml
+msgid "Small car"
+msgstr ""
+
+#. description of the asset core.region-africa/af-small-car.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-small-car/asset.toml
+msgid "A 3.6 m five-door city car with a small engine, the cheapest new car and the commonest second-hand one."
+msgstr ""
+
+#. name of the asset core.region-africa/af-spaza-kiosk.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-spaza-kiosk/asset.toml
+msgid "Container kiosk"
+msgstr ""
+
+#. description of the asset core.region-africa/af-spaza-kiosk.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-spaza-kiosk/asset.toml
+msgid "A shipping container turned into a shop: a serving hatch with a painted advertisement board, a roller shutter, a corrugated lean-to and a handwritten price panel, the spaza of the township street."
+msgstr ""
+
+#. name of the asset core.region-africa/af-standpipe.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-standpipe/asset.toml
+msgid "Public standpipe"
+msgstr ""
+
+#. description of the asset core.region-africa/af-standpipe.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-standpipe/asset.toml
+msgid "A public water point: a concrete apron with a stand-pipe and four taps, a drain and a rack of yellow containers waiting in line."
+msgstr ""
+
+#. name of the asset core.region-africa/af-steel-bin.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-steel-bin/asset.toml
+msgid "Steel litter bin"
+msgstr ""
+
+#. description of the asset core.region-africa/af-steel-bin.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-steel-bin/asset.toml
+msgid "A bin made of half an oil drum on a stand, painted in bands and perforated for drainage, as emptied by hand in markets and bus stations."
+msgstr ""
+
+#. name of the asset core.region-africa/af-street-lamp.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-street-lamp/asset.toml
+msgid "Solar street light"
+msgstr ""
+
+#. description of the asset core.region-africa/af-street-lamp.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-street-lamp/asset.toml
+msgid "A galvanised pole with a LED head and a small solar panel facing the sun, as lit roads and markets without a mains supply."
+msgstr ""
+
+#. name of the asset core.region-africa/af-suburban-dmu-metre.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-suburban-dmu-metre/asset.toml
+msgid "Suburban diesel railcar, metre gauge"
+msgstr ""
+
+#. description of the asset core.region-africa/af-suburban-dmu-metre.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-suburban-dmu-metre/asset.toml
+msgid "A two-car diesel railcar for the commuter lines round Nairobi and Dar es Salaam, on metre gauge, with hinged-leaf doors and bench seats."
+msgstr ""
+
+#. name of the asset core.region-africa/af-suv.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-suv/asset.toml
+msgid "Four-wheel-drive estate"
+msgstr ""
+
+#. description of the asset core.region-africa/af-suv.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-suv/asset.toml
+msgid "A 4.8 m high-sided diesel four-wheel drive with a spare wheel on the tailgate, for dirt roads and the school run alike."
+msgstr ""
+
+#. name of the asset core.region-africa/af-swahili-house.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-swahili-house/asset.toml
+msgid "Swahili coast house"
+msgstr ""
+
+#. description of the asset core.region-africa/af-swahili-house.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-swahili-house/asset.toml
+msgid "A two-storey whitewashed coral-stone house with a flat parapet roof, a carved timber door, a wooden upstairs veranda and small shuttered windows, after the stone towns of the Swahili coast."
+msgstr ""
+
+#. name of the asset core.region-africa/af-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-tank-wagon/asset.toml
+msgid "Tank wagon, Cape gauge"
+msgstr ""
+
+#. description of the asset core.region-africa/af-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-tank-wagon/asset.toml
+msgid "A four-axle 60 cubic metre tank wagon for fuels and chemicals on 1067 mm gauge."
+msgstr ""
+
+#. description of the asset core.region-africa/af-tanker.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-tanker/asset.toml
+msgid "A three-axle tanker for fuel and water, in plain silver with orange hazard plates."
+msgstr ""
+
+#. description of the asset core.region-africa/af-taxi.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-taxi/asset.toml
+msgid "A saloon in a yellow-and-black taxi scheme with a roof sign, metered or by agreement."
+msgstr ""
+
+#. name of the asset core.region-africa/af-taxi-rank-shelter.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-taxi-rank-shelter/asset.toml
+msgid "Taxi rank shelter"
+msgstr ""
+
+#. description of the asset core.region-africa/af-taxi-rank-shelter.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-taxi-rank-shelter/asset.toml
+msgid "A steel-framed shelter with a corrugated roof and a bench for the queue at a minibus taxi rank, with a painted route board and a chained loading bay."
+msgstr ""
+
+#. name of the asset core.region-africa/af-tow-truck.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-tow-truck/asset.toml
+msgid "Recovery truck"
+msgstr ""
+
+#. description of the asset core.region-africa/af-tow-truck.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-tow-truck/asset.toml
+msgid "A two-axle recovery truck with a flat bed and a boom, for breakdowns on the highways."
+msgstr ""
+
+#. description of the asset core.region-africa/af-town-hall.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-town-hall/asset.toml
+msgid "A two-storey town hall in the colonial manner: a pedimented portico on columns, a clock tower over the entrance, tall shuttered windows and a hipped tile roof, with a flagpole in front."
+msgstr ""
+
+#. name of the asset core.region-africa/af-townhouse-cluster.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-townhouse-cluster/asset.toml
+msgid "Townhouse cluster"
+msgstr ""
+
+#. description of the asset core.region-africa/af-townhouse-cluster.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-townhouse-cluster/asset.toml
+msgid "Four two-storey townhouses sharing party walls in a gated complex: face brick, tiled hipped roofs, a carport each and a boom gate at the entrance."
+msgstr ""
+
+#. name of the asset core.region-africa/af-transformer-pole.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-transformer-pole/asset.toml
+msgid "Pole with transformer"
+msgstr ""
+
+#. description of the asset core.region-africa/af-transformer-pole.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-transformer-pole/asset.toml
+msgid "A creosoted timber pole carrying three wires, a crossarm with insulators and a pole-top transformer, and a tangle of service drops to the houses."
+msgstr ""
+
+#. name of the asset core.region-africa/af-walkup-block.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-walkup-block/asset.toml
+msgid "Walk-up flats"
+msgstr ""
+
+#. description of the asset core.region-africa/af-walkup-block.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-walkup-block/asset.toml
+msgid "A five-storey walk-up block of flats with a gallery on the back, washing lines on the balconies and tanks on the flat roof."
+msgstr ""
+
+#. name of the asset core.region-africa/af-warehouse.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-warehouse/asset.toml
+msgid "Warehouse"
+msgstr ""
+
+#. description of the asset core.region-africa/af-warehouse.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-warehouse/asset.toml
+msgid "A steel portal-frame warehouse with a low-pitched corrugated roof, loading docks with roller doors and a yard for lorries."
 msgstr ""
 
 #. name of a public holiday.
