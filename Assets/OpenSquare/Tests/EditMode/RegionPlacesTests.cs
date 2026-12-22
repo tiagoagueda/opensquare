@@ -221,5 +221,40 @@ namespace OpenSquare.Tests
             ActiveRegions.KeepOwnFirst(list, d => d);
             Assert.That(list, Has.Count.EqualTo(2), "every region by name: no preference either");
         }
+
+        [Test]
+        public void NoTwoShippedKitsListTheSameCountry()
+        {
+            var owner = new Dictionary<string, string>();
+            var clashes = new List<string>();
+            foreach (string file in Directory.GetFiles(Packages(), "*.toml", SearchOption.AllDirectories)
+                         .Where(f => Path.GetFileName(Path.GetDirectoryName(f)) == "regions").OrderBy(f => f, System.StringComparer.Ordinal))
+            {
+                var errors = new List<string>();
+                RegionKit kit = RegionKit.Parse(file, File.ReadAllText(file), errors);
+                Assert.That(kit, Is.Not.Null, file + ": " + string.Join("; ", errors));
+                foreach (string c in kit.Countries)
+                {
+                    if (owner.TryGetValue(c, out string other)) clashes.Add($"{c}: {other} and {kit.Id}");
+                    else owner[c] = kit.Id;
+                }
+            }
+
+            Assert.That(clashes, Is.Empty, "a country picks one kit (ForCountry takes the last loaded)");
+        }
+
+        [Test]
+        public void AServiceTypeWithNoLoadedModelStaysOffered()
+        {
+            var type = new OpenSquare.Core.Services.ServiceType { Id = "worship.gurdwara" };
+            type.AssetIds.Add("core.region-south-asia/gurdwara");
+            var empty = new AssetCatalog();
+            ActiveRegions.Set(new[] { "europe" }, false, "PT");
+            Assert.That(ServiceRegions.Shows(type, empty), Is.True, "nothing loaded: as before #962");
+            Assert.That(ServiceRegions.IsOwn(type, empty), Is.False);
+            var types = new List<OpenSquare.Core.Services.ServiceType> { type };
+            ServiceRegions.Filter(types, true, empty);
+            Assert.That(types, Has.Count.EqualTo(1));
+        }
     }
 }
