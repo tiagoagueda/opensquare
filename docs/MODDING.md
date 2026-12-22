@@ -1340,8 +1340,9 @@ start a new game.
 
 A region kit bundles what makes a place feel like itself (issue #771). A package adds one with a
 `regions/<id>.toml`; a later package's kit with the same id replaces an earlier one. A kit is data
-only: no country is named in the code. The game ships one starter kit outside Europe,
-`core.kit-us` (the United States), and the culture names in `core.names`.
+only: no country is named in the code. The game ships two kits outside Europe,
+`core.kit-us` (the United States) and the Canada kit in `core.region-north-america` (#779), and the
+culture names in `core.names`.
 
 ```toml
 id = "us"                        # lower case letters, digits and '-'
@@ -1379,6 +1380,15 @@ symbol = "$"
 format = "{symbol}{amount}"
 price_scale = 1.1                # how many of it one unit of the simulation's money is shown as
 ```
+
+The Canada kit, `core.region-north-america/regions/ca.toml`, sits beside the US kit. Both build
+North American buildings and play by `core.rules-north-america/north-america` (see "The North
+American ruleset" in [RULESETS.md](RULESETS.md)). Canada differs where the country does: it reads
+km/h (`units = "metric"`), its speed signs are the white MUTCD Canada Rb-1 plates in km/h
+(`core.region-north-america/na-ca-speed-limit-<n>`), it shows Canadian dollars, and it names people,
+firms and districts in English and French (the culture `canada`, in
+`core.region-north-america/names/canada.toml`). One kit covers the whole country; Quebec's ARRÊT
+stop signs are not drawn yet. Its road markings are the US kit's: yellow centre lines.
 
 - **Checked when loaded.** An unknown key, a number out of its range, a list over 200 entries, a
   control character or a bad id leaves the kit out, and the reason is logged with the file and key.
