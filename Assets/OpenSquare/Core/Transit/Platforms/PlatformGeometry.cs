@@ -192,6 +192,35 @@ namespace OpenSquare.Core.Transit
             return inside;
         }
 
+        /// <summary>
+        /// Where a curve first enters a closed outline on the plane (#1388: a road or track laid across a platform), as the
+        /// curve's parameter; −1 when it never does. The curve is followed in steps of <paramref name="spacing"/> metres
+        /// and each step is tested against the outline's sides, so a corner clipped between two steps is found too.
+        /// </summary>
+        public static float FirstCrossing(in Bezier3 curve, IReadOnlyList<float2> outline, float spacing = 1f)
+        {
+            if (outline == null || outline.Count < 3) return -1f;
+            float4 box = Bounds(outline), reach = curve.BoundsXZ();
+            if (Gap(box, reach) > 0f) return -1f;
+            int steps = math.clamp((int)math.ceil(curve.Length() / math.max(0.1f, spacing)), 8, 4096);
+            float2 previous = curve.Position(0f).xz;
+            if (Inside(outline, previous)) return 0f;
+            for (int i = 1; i <= steps; i++)
+            {
+                float t = i / (float)steps;
+                float2 p = curve.Position(t).xz;
+                if (Inside(outline, p)) return t;
+                for (int k = 0, j = outline.Count - 1; k < outline.Count; j = k++)
+                {
+                    if (Cross(previous, p, outline[j], outline[k])) return t;
+                }
+
+                previous = p;
+            }
+
+            return -1f;
+        }
+
         /// <summary>Distance from a point to a line segment on the plane.</summary>
         public static float PointSegment(float2 p, float2 a, float2 b)
         {
