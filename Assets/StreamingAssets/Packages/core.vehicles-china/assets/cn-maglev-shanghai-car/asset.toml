@@ -12,6 +12,7 @@ depth_m = 24.77
 height_m = 4.14
 storeys = 1
 available = "2004"
+regions = ["east-asia"]
 
 [vehicle]
 mode = "rail"
