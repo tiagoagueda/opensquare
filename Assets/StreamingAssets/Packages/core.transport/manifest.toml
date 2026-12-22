@@ -1,7 +1,7 @@
 # The game's transport types, shipped as a package like any mod: transit
 # systems (bus, tram, metro...), car parks,
 # depots, stops and stations, ferries, monorails, cable cars, balloon fields
-# and airship masts, street lifts, funiculars, airports and their airliners, and the
+# and airship masts, street lifts, funiculars, airports, their ready-made layouts and their airliners, and the
 # figures tunnel bores are sized with. Mods add and retune types with their own
 # "transport" files (docs/MODDING.md, "Transport types"). The models are in
 # the asset packages (core.europe-starter, -transit, -railways, -vehicles,
@@ -24,6 +24,7 @@ transport = [
   "transport/street-lifts.toml",
   "transport/funiculars.toml",
   "transport/airports.toml",
+  "transport/airport-presets.toml",
   "transport/aircraft.toml",
   "transport/tunnel-profiles.toml",
   "transport/mobility.toml",

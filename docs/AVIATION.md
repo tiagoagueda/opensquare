@@ -25,7 +25,7 @@ Code, all plain C# tested in .NET (`AirportTests`, `AirportPartsTests`):
 | `Core/Air/AirportParts.cs`, `Core/Air/AirportPartCatalog.cs` | The parts, the plan that holds them and its save; prices, build days, upkeep and posts |
 | `Core/Air/TaxiNetwork.cs` | The taxiway network: lines split where they cross, fillets, holding positions, routing, rapid exits |
 | `Core/Air/AirportLayout.cs`, `AirportLayout.Plan.cs` | Where everything stands: the legacy layout, or one laid out from parts |
-| `Core/Air/AirportPresets.cs` | The presets, and converting an old airport to parts |
+| `Core/Air/AirportPresets.cs` | The presets' format, checks and layout, and converting an old airport to parts; the presets themselves are `core.transport/transport/airport-presets.toml` |
 | `Core/Air/AirportReview.cs` | The checks, the fire cover and the capacity of an airport of parts |
 | `Core/Air/Turnaround.cs` | The turnaround as a task graph (issue #1417) |
 | `Core/Air/AirportBook.cs` | The built airports, their save, and the money (`AirportCharges`) |
@@ -182,6 +182,37 @@ beyond; a windsock by end A. The price is the sum of its parts'.
 "Shown as" is the old type it charges landing fees by and is listed with.
 A general-aviation airfield plans for light aircraft (`AircraftClass.Light`,
 four seats), which do not fly yet.
+
+**Presets are package data.** They are the `airport-presets` catalogue of
+the transport files (docs/MODDING.md "Transport types"); the base game's are
+`core.transport/transport/airport-presets.toml`, and a mod adds a preset, or
+replaces one by its id, like any transport type. One table per preset, named
+by its id; the keys are `AirportPreset`'s fields in snake_case:
+
+| Key | What it is |
+| --- | --- |
+| `name` | English, translated when shown (needed) |
+| `kind` | `airport` (the default); `heliport` (#1423) and `seaplane-base` (#1424) will share the format and are refused until they are built |
+| `type_id` | the `airports` type it is shown and charged as (needed) |
+| `min_runway_m`, `max_runway_m`, `default_runway_m` | the runway's range, metres (needed) |
+| `letter`, `approach` | the runway's and main taxiways' code letter `a` to `f` (needed), and `visual`, `non-precision` or `precision` at both ends |
+| `rapid_exits` | 0, 1 or 2 |
+| `contact_stands`, `mars_stands`, `walk_out_stands`, `remote_stands` | how many of each |
+| `contact_letter`, `remote_letter` | the contact and walk-out stands' letter, and the remote stands' (default `c`; MARS stands are code E) |
+| `terminal_passengers_per_hour`, `tower_m`, `fire_category` | 0 or left out: none |
+| `fuel_farm_m3`, `hydrant`, `refuellers` | the fuel farm's storage, a hydrant line to the contact and MARS stands, refuellers at a bowser bay |
+| `de_icing_pad`, `hangar` | true or false |
+
+A preset is refused, and left out, when a key is not one of these (a part
+the format does not know) or it breaks the code's rules
+(`AirportPresets.Check`): a runway range out of order or past 6 000 m; a
+letter the shortest runway's code number has no Table 3-1 separation for
+(letter E on a code 2 runway); stands of a bigger letter than the runway;
+MARS stands below letter E; rapid exits off a code 3 or 4 runway; a hydrant
+without a fuel farm or the stands it reaches; no stands or more than 200;
+a fire category past 10. A `type_id` no airports type has is reported when
+the game's types are put together. The price is still the sum of the parts
+a preset lays out, worked out where it is placed.
 
 ### Checks (`AirportReview.Check`)
 

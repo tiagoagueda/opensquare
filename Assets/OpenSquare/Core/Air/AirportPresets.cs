@@ -1,14 +1,25 @@
 using System;
 using System.Collections.Generic;
-using OpenSquare.Core.Localization;
 
 namespace OpenSquare.Core.Air
 {
+    /// <summary>What a ready-made layout is of: an airport (heliports, #1423, and seaplane bases, #1424, will share the format).</summary>
+    public enum AirportPresetKind : byte
+    {
+        Airport = 0,
+        Heliport = 1,
+        SeaplaneBase = 2,
+    }
+
     /// <summary>
     /// A ready-made airport of parts (issue #1415, decision AC10): what it is
     /// called, which old type it charges and is shown as, its runway's range,
     /// and what it is made of. <see cref="AirportPresets.Build"/> lays it out
     /// as true parts the player can then change; its price is the sum of them.
+    /// Package data: the <c>airport-presets</c> catalogue of the transport
+    /// files (<see cref="OpenSquare.Core.Transport.TransportContent"/>), keys
+    /// the fields in snake_case; the base game's are
+    /// <c>core.transport/transport/airport-presets.toml</c>.
     /// </summary>
     public sealed class AirportPreset
     {
@@ -17,20 +28,23 @@ namespace OpenSquare.Core.Air
         /// <summary>English, translated when shown.</summary>
         public string Name;
 
+        /// <summary>What it lays out; only airports for now.</summary>
+        public AirportPresetKind Kind;
+
         /// <summary>The <see cref="AirportType"/> it is (its landing fees, group and menu place).</summary>
         public string TypeId;
 
         public int MinRunwayM, MaxRunwayM, DefaultRunwayM;
 
         /// <summary>The runway's and the main taxiways' letter, and the approach at both ends.</summary>
-        public CodeLetter Letter;
+        public CodeLetter Letter = CodeLetter.C;
         public ApproachKind Approach;
 
         /// <summary>Rapid exits: 0, 1 (for landings towards end B) or 2 (one each way).</summary>
         public int RapidExits;
 
-        /// <summary>Stands: contact (one bridge each, two for D and up), MARS, walk-out and remote, and the letter of each kind but MARS.</summary>
-        public int Contact, Mars, WalkOut, Remote;
+        /// <summary>Stands: contact (one bridge each, two for D and up), MARS (code E), walk-out and remote; the contact and walk-out stands' letter and the remote stands'.</summary>
+        public int ContactStands, MarsStands, WalkOutStands, RemoteStands;
         public CodeLetter ContactLetter = CodeLetter.C, RemoteLetter = CodeLetter.C;
 
         /// <summary>The terminal's busy-hour passengers (0: none), the tower's height in metres (0: none), the fire station's category (0: none).</summary>
@@ -42,75 +56,66 @@ namespace OpenSquare.Core.Air
         public int Refuellers;
 
         public bool DeIcingPad, Hangar;
+
+        /// <summary>Every stand it lays out.</summary>
+        public int Stands => ContactStands + MarsStands + WalkOutStands + RemoteStands;
     }
 
     /// <summary>
-    /// The ready-made airports (decision AC10): a general-aviation airfield, a
-    /// regional airport, a low-cost airport, an international airport and a hub
-    /// to start from. Each is laid out the same way, by the code tables
-    /// (<see cref="AerodromeCode"/>): the runway; a parallel taxiway at the
-    /// Annex 14 separation with a link at each end and its rapid exits; the
-    /// stands in a row beyond the taxiway's object clearance, contact stands in
-    /// the middle and the rest either side; the terminal behind them; the tower
-    /// and the fire station at the apron's ends; the fuel, de-icing pad and
-    /// hangar beyond. The values are [E] picks for a believable airport of each
-    /// kind; nothing in them is regional.
+    /// The ready-made airports (decision AC10), package data (the base game's:
+    /// a general-aviation airfield, a regional airport, a low-cost airport, an
+    /// international airport and a hub to start from). Each is laid out the
+    /// same way, by the code tables (<see cref="AerodromeCode"/>): the runway;
+    /// a parallel taxiway at the Annex 14 separation with a link at each end
+    /// and its rapid exits; the stands in a row beyond the taxiway's object
+    /// clearance, contact stands in the middle and the rest either side; the
+    /// terminal behind them; the tower and the fire station at the apron's
+    /// ends; the fuel, de-icing pad and hangar beyond.
     /// </summary>
     public static class AirportPresets
     {
-        static readonly AirportPreset[] s_All =
-        {
-            new AirportPreset
-            {
-                // TRANSLATORS: A ready-made airport in the airport tool: a small field for light aircraft. Short text: keep the translation short too
-                Id = "ga-airfield", Name = Translations.Mark("General aviation airfield"), TypeId = "airport.regional",
-                MinRunwayM = 600, MaxRunwayM = 1200, DefaultRunwayM = 900, Letter = CodeLetter.B, Approach = ApproachKind.Visual,
-                WalkOut = 6, ContactLetter = CodeLetter.B, RemoteLetter = CodeLetter.B,
-                TerminalPassengersPerHour = 60, FireCategory = 2, Refuellers = 1, Hangar = true,
-            },
-            new AirportPreset
-            {
-                // TRANSLATORS: A ready-made airport in the airport tool. Short text: keep the translation short too
-                Id = "regional", Name = Translations.Mark("Regional airport"), TypeId = "airport.regional",
-                MinRunwayM = 1320, MaxRunwayM = 2700, DefaultRunwayM = 1800, Letter = CodeLetter.C, Approach = ApproachKind.NonPrecision,
-                WalkOut = 4, TerminalPassengersPerHour = 400, TowerM = 25, FireCategory = 6, FuelFarmM3 = 500, Refuellers = 2,
-            },
-            new AirportPreset
-            {
-                // TRANSLATORS: A ready-made airport in the airport tool: for budget airlines, walk-out stands and a plain terminal. Short text: keep the translation short too
-                Id = "low-cost", Name = Translations.Mark("Low-cost airport"), TypeId = "airport.regional",
-                MinRunwayM = 1800, MaxRunwayM = 3000, DefaultRunwayM = 2400, Letter = CodeLetter.C, Approach = ApproachKind.Precision, RapidExits = 1,
-                WalkOut = 8, TerminalPassengersPerHour = 1000, TowerM = 30, FireCategory = 7, FuelFarmM3 = 2_000, Refuellers = 4,
-            },
-            new AirportPreset
-            {
-                // TRANSLATORS: A ready-made airport in the airport tool. Short text: keep the translation short too
-                Id = "international", Name = Translations.Mark("International airport"), TypeId = "airport.international",
-                MinRunwayM = 2400, MaxRunwayM = 4020, DefaultRunwayM = 3000, Letter = CodeLetter.E, Approach = ApproachKind.Precision, RapidExits = 2,
-                Contact = 6, Mars = 2, Remote = 4, TerminalPassengersPerHour = 1800, TowerM = 44, FireCategory = 9,
-                FuelFarmM3 = 8_000, Hydrant = true, Refuellers = 3, DeIcingPad = true, Hangar = true,
-            },
-            new AirportPreset
-            {
-                // TRANSLATORS: A ready-made airport in the airport tool: the start of a big airline's hub, to grow. Short text: keep the translation short too
-                Id = "hub-starter", Name = Translations.Mark("Hub airport (starter)"), TypeId = "airport.international",
-                MinRunwayM = 3000, MaxRunwayM = 4200, DefaultRunwayM = 3600, Letter = CodeLetter.F, Approach = ApproachKind.Precision, RapidExits = 2,
-                Contact = 8, Mars = 4, Remote = 8, ContactLetter = CodeLetter.C, RemoteLetter = CodeLetter.E,
-                TerminalPassengersPerHour = 3000, TowerM = 60, FireCategory = 10,
-                FuelFarmM3 = 20_000, Hydrant = true, Refuellers = 4, DeIcingPad = true, Hangar = true,
-            },
-        };
-
-        public static IReadOnlyList<AirportPreset> All => s_All;
+        /// <summary>The presets in play, in catalogue order (what the airport tool offers).</summary>
+        public static IReadOnlyList<AirportPreset> All => OpenSquare.Core.Transport.TransportContent.Current.AirportPresets.All;
 
         public static AirportPreset Find(string id)
         {
-            foreach (AirportPreset p in s_All)
+            foreach (AirportPreset p in All)
             {
                 if (string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase)) return p;
             }
 
             return null;
+        }
+
+        /// <summary>The most stands a preset lays out.</summary>
+        public const int MaxStands = 200;
+
+        /// <summary>
+        /// What is wrong with a preset read from a file, by the code's rules
+        /// (Annex 14, <see cref="AerodromeCode"/>): a kind not built yet, a
+        /// runway range out of order, a letter the runway's code number has no
+        /// separations for, stands of a bigger letter than the runway, MARS
+        /// stands below code E, rapid exits off a code 3 or 4 runway, a
+        /// hydrant without a fuel farm or stands it reaches, or counts out of range.
+        /// </summary>
+        public static void Check(AirportPreset p, List<string> problems)
+        {
+            if (p.Kind != AirportPresetKind.Airport) problems.Add("only 'airport' presets are built yet (heliports are #1423, seaplane bases #1424)");
+            if (!(p.MinRunwayM >= Airports.RunwayStepM * 2 && p.MinRunwayM <= p.DefaultRunwayM && p.DefaultRunwayM <= p.MaxRunwayM && p.MaxRunwayM <= 6_000))
+                problems.Add($"runway lengths must be {Airports.RunwayStepM * 2} <= min_runway_m <= default_runway_m <= max_runway_m <= 6000");
+            int code = AerodromeCode.NumberOfLength(Math.Max(1, p.MinRunwayM));
+            if (AerodromeCode.TaxiwayToRunway(p.Letter, code, p.Approach != ApproachKind.Visual) <= 0f)
+                problems.Add($"a code {code} runway does not take letter {p.Letter} (Annex 14 gives it no taxiway separation): raise min_runway_m or lower 'letter'");
+            if (p.ContactLetter > p.Letter) problems.Add($"'contact_letter' {p.ContactLetter} is bigger than the runway's letter {p.Letter}");
+            if (p.RemoteLetter > p.Letter) problems.Add($"'remote_letter' {p.RemoteLetter} is bigger than the runway's letter {p.Letter}");
+            if (p.MarsStands > 0 && p.Letter < CodeLetter.E) problems.Add("MARS stands are code E: they need a runway of letter e or f");
+            if (p.RapidExits > 2) problems.Add("'rapid_exits' is 0, 1 or 2");
+            if (p.RapidExits > 0 && code < 3) problems.Add($"rapid exits are for code 3 and 4 runways (min_runway_m {p.MinRunwayM} is code {code})");
+            if (p.Stands < 1 || p.Stands > MaxStands) problems.Add($"an airport has 1 to {MaxStands} stands");
+            if (p.FireCategory > 10) problems.Add("'fire_category' is 0 to 10");
+            if (p.TowerM > 150) problems.Add("'tower_m' is 0 to 150");
+            if (p.Hydrant && (p.FuelFarmM3 <= 0 || p.ContactStands + p.MarsStands == 0)) problems.Add("a hydrant needs a fuel farm and contact or MARS stands");
+            if (p.Refuellers > 50) problems.Add("'refuellers' is 0 to 50");
         }
 
         /// <summary>A runway length for a preset: whole 60 m pieces within its range.</summary>
@@ -191,11 +196,11 @@ namespace OpenSquare.Core.Air
             float paved = AerodromeCode.TaxiwayWithShoulders(preset.Letter) * 0.5f;
             float rowTail = sep + Math.Max(paved, AerodromeCode.TaxiwayToObject(preset.Letter));
             var row = new List<(StandKind kind, CodeLetter letter)>();
-            for (int i = 0; i < preset.Contact; i++) row.Add((StandKind.Contact, preset.ContactLetter));
-            for (int i = 0; i < preset.Mars; i++) row.Add((StandKind.Mars, CodeLetter.E));
+            for (int i = 0; i < preset.ContactStands; i++) row.Add((StandKind.Contact, preset.ContactLetter));
+            for (int i = 0; i < preset.MarsStands; i++) row.Add((StandKind.Mars, CodeLetter.E));
             var outer = new List<(StandKind kind, CodeLetter letter)>();
-            for (int i = 0; i < preset.WalkOut; i++) outer.Add((StandKind.WalkOut, preset.ContactLetter));
-            for (int i = 0; i < preset.Remote; i++) outer.Add((StandKind.Remote, preset.RemoteLetter));
+            for (int i = 0; i < preset.WalkOutStands; i++) outer.Add((StandKind.WalkOut, preset.ContactLetter));
+            for (int i = 0; i < preset.RemoteStands; i++) outer.Add((StandKind.Remote, preset.RemoteLetter));
 
             float Width((StandKind kind, CodeLetter letter) k) => AerodromeCode.StandWidth(k.kind == StandKind.Mars ? CodeLetter.E : k.letter);
             float Depth((StandKind kind, CodeLetter letter) k) =>

@@ -6,6 +6,7 @@ using NUnit.Framework;
 using OpenSquare.Core.Air;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Modding;
+using OpenSquare.Core.Transport;
 
 namespace OpenSquare.Tests
 {
@@ -205,7 +206,7 @@ namespace OpenSquare.Tests
                 List<AirportFinding> found = AirportReview.Check(layout);
                 Assert.IsFalse(AirportReview.Refuses(found, out string why), p.Id + ": " + why);
                 Assert.That(layout.Spine.Count, Is.GreaterThanOrEqualTo(2), p.Id + ": the flights' taxiway");
-                Assert.AreEqual(p.Contact + p.Mars + p.WalkOut + p.Remote, layout.Stands.Count, p.Id);
+                Assert.AreEqual(p.Stands, layout.Stands.Count, p.Id);
                 AirportCapacity c = a.Capacity;
                 Assert.That(c.MovementsPerHour, Is.GreaterThan(0), p.Id);
                 Assert.That(c.PassengersPerYear, Is.GreaterThan(0), p.Id);
@@ -347,7 +348,7 @@ namespace OpenSquare.Tests
             Airport a = book.Add(new Airport { TypeId = p.TypeId, Runway = rw, Plan = plan, OpensDay = plan.LastOpensDay });
             book.Advance(1_000);
             Assert.AreEqual(0, a.Capacity.MovementsPerHour, "nothing open yet");
-            Assert.AreEqual(p.WalkOut, a.Layout.Stands.Count, "the stands keep their numbers while being built");
+            Assert.AreEqual(p.WalkOutStands, a.Layout.Stands.Count, "the stands keep their numbers while being built");
             foreach (AirportStand s in a.Layout.Stands) Assert.That(s.MaxSpanM, Is.LessThan(1f), "and take no plane");
             uint revision = book.Revision;
             book.Advance(plan.LastOpensDay);
@@ -683,6 +684,109 @@ namespace OpenSquare.Tests
             var old = new AirTraffic();
             using (var r = new BinaryReader(new MemoryStream(TrafficBytes(traffic)))) old.Read(r, 2);
             CollectionAssert.AreEqual(places.ConvertAll(k => k + 1), old.Aircraft.Select(p => p.Stand).ToList());
+        }
+
+        // ---------------------------------------------------------------- the presets as data
+
+        const string GoodPreset = "catalog = \"airport-presets\"\n[\"someone.strip\"]\nname = \"Strip\"\ntype_id = \"airport.regional\"\n" +
+                                  "min_runway_m = 1800\nmax_runway_m = 2400\ndefault_runway_m = 1800\nletter = \"c\"\nwalk_out_stands = 2\nfire_category = 5\n";
+
+        static (TransportContent content, List<string> errors) ReadPresets(string text)
+        {
+            var errors = new List<string>();
+            TransportContent content = TransportContent.LoadBase(errors);
+            Assert.That(errors, Is.Empty, string.Join("\n", errors));
+            content.AddFile("test.toml", text, errors);
+            return (content, errors);
+        }
+
+        [Test]
+        public void TheShippedPresetsAreACatalogueOfCoreTransport()
+        {
+            var errors = new List<string>();
+            TransportContent content = TransportContent.LoadBase(errors);
+            Assert.That(errors, Is.Empty, string.Join("\n", errors));
+            Assert.That(TransportContent.BaseErrors, Is.Empty);
+            CollectionAssert.AreEqual(new[] { "ga-airfield", "regional", "low-cost", "international", "hub-starter" }, content.AirportPresets.All.Select(p => p.Id).ToArray(), "smallest first");
+            Assert.AreEqual("core.transport", content.PackageOf("international"));
+            AirportPreset hub = content.AirportPresets.Find("hub-starter");
+            Assert.AreEqual(AirportPresetKind.Airport, hub.Kind);
+            Assert.AreEqual(CodeLetter.F, hub.Letter);
+            Assert.AreEqual(ApproachKind.Precision, hub.Approach);
+            Assert.AreEqual((8, 4, 8), (hub.ContactStands, hub.MarsStands, hub.RemoteStands));
+            Assert.AreEqual(CodeLetter.E, hub.RemoteLetter);
+            Assert.AreEqual(20_000, hub.FuelFarmM3);
+            Assert.IsTrue(hub.Hydrant && hub.DeIcingPad && hub.Hangar);
+            Assert.AreEqual(CodeLetter.B, content.AirportPresets.Find("ga-airfield").ContactLetter);
+            foreach (AirportPreset p in content.AirportPresets.All)
+            {
+                Assert.NotNull(content.Airports.Find(p.TypeId), p.Id + " is shown as an airports type");
+                long sum = AirportPresets.PriceCents(p, Runway(AirportPresets.ClampRunway(p, 0)), 1);
+                Assert.That(sum, Is.GreaterThan(0), p.Id + " is priced as its parts");
+            }
+        }
+
+        [Test]
+        public void AModAddsAPresetAndItIsBuiltAndPricedAsItsParts()
+        {
+            (TransportContent content, List<string> errors) = ReadPresets(GoodPreset);
+            Assert.That(errors, Is.Empty, string.Join("\n", errors));
+            AirportPreset strip = content.AirportPresets.Find("someone.strip");
+            Assert.NotNull(strip);
+            Assert.AreEqual(6, content.AirportPresets.Count);
+            AirportPlan plan = AirportPresets.Build(strip, Runway(1_800), 1);
+            Assert.AreEqual(2, plan.Count(AirportPartKind.Stand));
+            Assert.AreEqual(0, plan.Count(AirportPartKind.Tower), "a part left out is not built");
+            long sum = 0;
+            foreach (AirportPart part in plan.Parts) sum += AirportPartCatalog.PriceCents(part);
+            Assert.AreEqual(sum, AirportPresets.PriceCents(strip, Runway(1_800), 1));
+        }
+
+        [Test]
+        public void APresetWithAnUnknownPartIsRefused()
+        {
+            (TransportContent content, List<string> errors) = ReadPresets(GoodPreset + "monorail_stations = 2\n");
+            Assert.That(errors, Has.Count.EqualTo(1));
+            Assert.That(errors[0], Does.Contain("someone.strip").And.Contain("'monorail_stations' is not a key of AirportPreset"));
+            Assert.IsNull(content.AirportPresets.Find("someone.strip"), "the broken preset is left out, not the file's others");
+        }
+
+        [Test]
+        public void APresetOutsideTheCodesRulesIsRefused()
+        {
+            var cases = new (string extra, string why)[]
+            {
+                ("remote_stands = 2\nremote_letter = \"e\"\n", "'remote_letter' E is bigger than the runway's letter C"),
+                ("mars_stands = 1\n", "MARS stands are code E"),
+                ("rapid_exits = 1\nmin_runway_m = 900\ndefault_runway_m = 900\n", "rapid exits are for code 3 and 4 runways"),
+                ("hydrant = true\n", "a hydrant needs a fuel farm"),
+                ("fire_category = 11\n", "'fire_category' is 0 to 10"),
+                ("kind = \"heliport\"\n", "only 'airport' presets are built yet"),
+                ("default_runway_m = 3000\n", "runway lengths must be"),
+                ("letter = \"x\"\n", "'letter' must be one of a, b, c, d, e, f"),
+            };
+            foreach ((string extra, string why) in cases)
+            {
+                // A later key of the same name replaces the earlier one only in a fresh table: write the case's keys into a copy without them.
+                string text = GoodPreset;
+                foreach (string line in extra.Split('\n'))
+                {
+                    int eq = line.IndexOf(" = ", StringComparison.Ordinal);
+                    if (eq > 0) text = System.Text.RegularExpressions.Regex.Replace(text, "(?m)^" + line.Substring(0, eq) + " = .*\\n", "");
+                }
+
+                (TransportContent content, List<string> errors) = ReadPresets(text + extra);
+                Assert.That(errors, Has.Count.EqualTo(1), extra);
+                Assert.That(errors[0], Does.Contain(why), extra);
+                Assert.IsNull(content.AirportPresets.Find("someone.strip"), extra);
+            }
+
+            // Letter E on a code 2 runway: Annex 14 gives it no taxiway separation.
+            string wide = System.Text.RegularExpressions.Regex.Replace(GoodPreset, "(?m)^(min_runway_m|default_runway_m|letter) = .*\\n", "") +
+                          "min_runway_m = 900\ndefault_runway_m = 1800\nletter = \"e\"\n";
+            (TransportContent _, List<string> wideErrors) = ReadPresets(wide);
+            Assert.That(wideErrors, Has.Count.EqualTo(1));
+            Assert.That(wideErrors[0], Does.Contain("a code 2 runway does not take letter E"));
         }
 
         /// <summary>The base game's wide-body and freighter (#1425, code E) as the flights see them: no code C airport takes them, a hub's code E stands do.</summary>
