@@ -478,7 +478,7 @@ namespace OpenSquare.Core.Setup
         public uint Seed = DefaultSeed;
 
         /// <summary>Calendar date the game starts on, in calendar milliseconds.</summary>
-        public long StartCalendarMs = GameCalendar.DefaultStartMs;
+        public long StartCalendarMs = GameCalendar.NewGameStartMs;
 
         /// <summary>Money the municipality starts with, in cents, as a scenario sets it; -1 for the ruleset's default. Read by the budget once it exists.</summary>
         public long StartMoneyCents = -1;

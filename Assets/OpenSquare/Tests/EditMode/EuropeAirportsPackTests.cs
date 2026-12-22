@@ -112,6 +112,52 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void NavigationAidsTowerTiersFuelCargoAndPiersAreThere()
+        {
+            Dictionary<string, AssetDefinition> a = Assets();
+            foreach (string id in new[]
+            {
+                "ils-localiser", "ils-glide-path", "papi", "approach-lights", "vor-beacon", "surveillance-radar", "ground-radar",
+                "met-station", "rvr-sensor", "adsb-mlat-mast", "windsock-mast", "afis-hut", "control-tower-small", "remote-tower-mast",
+                "airport-fire-station-small", "fuel-tank", "fuel-farm", "hydrant-pit", "bowser-bay", "cargo-shed", "terminal-pier",
+                "terminal-pier-wide", "gse-chocks-cones", "gse-tail-stand",
+            })
+            {
+                Assert.That(a.ContainsKey(id), Is.True, id);
+            }
+
+            // The tower tiers climb: a hut with a lookout, a regional tower, the large tower.
+            Assert.That(a["afis-hut"].HeightMetres, Is.LessThan(a["control-tower-small"].HeightMetres));
+            Assert.That(a["control-tower-small"].HeightMetres, Is.LessThan(a["control-tower"].HeightMetres));
+            Assert.That(a["remote-tower-mast"].HeightMetres, Is.InRange(15, 30));
+
+            // Piers: gates 40 m apart for code C (two on each side), 80 m for code E, which takes a 65 m span.
+            Assert.That(a["terminal-pier"].WidthMetres, Is.GreaterThanOrEqualTo(2 * 40.0));
+            Assert.That(a["terminal-pier-wide"].WidthMetres, Is.GreaterThanOrEqualTo(2 * 80.0));
+            Assert.That(a["terminal-pier-wide"].WidthMetres, Is.GreaterThan(a["terminal-pier"].WidthMetres));
+
+            // Fuel: a fuel farm is bigger than one bunded tank; a hydrant pit is flush with the apron.
+            Assert.That(a["fuel-farm"].WidthMetres, Is.GreaterThan(a["fuel-tank"].WidthMetres));
+            Assert.That(a["hydrant-pit"].HeightMetres, Is.LessThan(1.5));
+            Assert.That(a["cargo-shed"].WidthMetres, Is.GreaterThanOrEqualTo(80));
+
+            // The aids beside a runway are low (frangible) except the masts and radars that stand clear of it.
+            Assert.That(a["ils-localiser"].HeightMetres, Is.LessThan(3.0));
+            Assert.That(a["papi"].HeightMetres, Is.LessThan(3.0));
+            Assert.That(a["approach-lights"].HeightMetres, Is.LessThan(3.0));
+            Assert.That(a["approach-lights"].WidthMetres, Is.EqualTo(60.0).Within(0.1), "joins end to end like the runway pieces");
+            Assert.That(a["gse-tail-stand"].HeightMetres, Is.EqualTo(3.0).Within(0.1));
+        }
+
+        [Test]
+        public void RadarsAndTheWindsockMastMove()
+        {
+            Assert.That(Nodes("surveillance-radar"), Does.Contain("antenna"));
+            Assert.That(Nodes("ground-radar"), Does.Contain("antenna"));
+            Assert.That(Nodes("windsock-mast"), Does.Contain("vane"));
+        }
+
+        [Test]
         public void TheHangarJetBridgeAndWindsockMove()
         {
             Assert.That(Nodes("hangar").Count(n => n == "door-x"), Is.EqualTo(2), "two leaves slide left");
@@ -131,7 +177,7 @@ namespace OpenSquare.Tests
                 ModPackage.Pack(PackageFolder(), output);
                 using ModPackage packed = ModPackage.Open(output);
                 Assert.That(packed.Id, Is.EqualTo(Airports));
-                Assert.That(ReadAssets(packed).Count, Is.EqualTo(15), "the passenger heliport (#425) and the balloon crew hut (#890) among them");
+                Assert.That(ReadAssets(packed).Count, Is.EqualTo(39), "the passenger heliport (#425), the balloon crew hut (#890) and the navigation aids, tower tiers, fuel parts, cargo shed and piers of #1425 among them");
             }
             finally
             {
