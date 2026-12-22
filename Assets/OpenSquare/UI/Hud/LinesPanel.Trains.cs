@@ -12,7 +12,8 @@ namespace OpenSquare.UI
     /// <summary>
     /// A train line's own settings in the lines panel: how many units of its
     /// train run coupled as one (#933, <see cref="TransitVehicleCatalog.WithUnits"/>),
-    /// refused before the click where a station's platform is too short, and
+    /// refused before the click where a station's platform is too short, the
+    /// longest train its platforms take and the stop that sets it (#1392), and
     /// the top speed its trains keep to (#1002, <see cref="SetLineTopSpeedCommand"/>).
     /// </summary>
     public sealed partial class LinesPanel
@@ -66,6 +67,21 @@ namespace OpenSquare.UI
                 }
             }
 
+            // The longest train the line takes, and the stop whose platform sets it (#1346, #1392): a ruler, the length, the rest on mouse-over.
+            if (info.Limit.IsLimited)
+            {
+                var limit = Ui.Box("os-row", "os-lines-stat");
+                limit.Add(new Icon(IconKind.Ruler).Classes("os-lead-sm"));
+                limit.Add(Ui.Raw(DisplayUnits.Length(info.Limit.Metres), "os-stat-value"));
+                limit.EnableInClassList("os-lines-warn", !info.Limit.Takes(info.Type.LengthMetres));
+                limit.tooltip = info.Limit.Platform != 0
+                    // TRANSLATORS: Tooltip in the line panel. {0} is the length of the longest train the line can run, with its unit; {1} the number of the stop on the line whose drawn platform sets it.
+                    ? Translations.T("Trains up to {0} long: the platform at stop {1} sets it", DisplayUnits.Length(info.Limit.Metres), info.Limit.Call + 1)
+                    // TRANSLATORS: Tooltip in the line panel. {0} is the length of the longest train the line can run, with its unit; {1} the number of the stop on the line whose station's platform sets it.
+                    : Translations.T("Trains up to {0} long: the station at stop {1} sets it", DisplayUnits.Length(info.Limit.Metres), info.Limit.Call + 1);
+                row.Add(limit);
+            }
+
             // The line's top speed (#1002): below the trains' own.
             float ceiling = info.Type.MaxSpeedKmh;
             foreach ((string type, int _) in info.Mix)
@@ -114,6 +130,14 @@ namespace OpenSquare.UI
         /// <summary>Why the line cannot run <paramref name="coupled"/>, before the click: a station whose platform is too short, or not on sale; null when it can.</summary>
         static string UnitsRefused(TransitVehicleType coupled, LineInfo info, long? today)
         {
+            // Every platform of the line (#1392): the longest train it takes, and the stop that sets it.
+            if (info.Limit.IsLimited && !info.Limit.Takes(coupled.LengthMetres))
+            {
+                // TRANSLATORS: Line panel warning. {0} is the length of the coupled train, {1} the number of a stop on the line, {2} the length of the longest train its platforms take; both lengths with their unit.
+                return Translations.T("The trains would be {0} long; at stop {1} the platforms take {2}.",
+                    DisplayUnits.Length(coupled.LengthMetres), info.Limit.Call + 1, DisplayUnits.Length(info.Limit.Metres));
+            }
+
             int at = RailStations.FirstTooShort(info.Stations, coupled);
             if (at >= 0)
             {

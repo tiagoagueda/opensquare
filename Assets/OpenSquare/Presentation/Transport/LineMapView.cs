@@ -354,6 +354,10 @@ namespace OpenSquare.Presentation.Transport
                     {
                         drawn.Stops.Add(em.GetComponentData<TransportFacility>(s.Stop).Position);
                     }
+                    else if (OpenSquare.Simulation.Stations.LinePlatforms.PositionOf(em, s.Stop, out float3 station))
+                    {
+                        drawn.Stops.Add(station); // a drawn station (#1392)
+                    }
                 }
 
                 BusService.Line running = service?.LineByNumber(line.Number);

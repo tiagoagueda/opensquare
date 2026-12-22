@@ -190,6 +190,7 @@ namespace OpenSquare.Commands
             { typeof(RemoveBusLineCommand), Permissions.TransportLines },
             { typeof(SetBusLineServiceCommand), Permissions.TransportLines },
             { typeof(SetLineTopSpeedCommand), Permissions.TransportLines }, // issue #1002
+            { typeof(PinLinePlatformCommand), Permissions.TransportLines }, // drawn platforms (#1392)
             { typeof(SetLineHeadwayHoldingCommand), Permissions.TransportLines }, // issue #718
             { typeof(SetTransitLineNameCommand), Permissions.TransportLines }, // issue #721
             { typeof(SetBusLineTimetableCommand), Permissions.TransportLines },

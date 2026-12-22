@@ -283,10 +283,20 @@ namespace OpenSquare.Simulation.Transport
                     TopSpeedKmh = line.TopSpeedKmh, // #1002
                     HoldingOff = !line.HoldsHeadways, // #718
                 };
+                // The platform of each call at a drawn station (#1392): kept, or chosen again where it went or no longer takes the line.
+                Stations.LinePlatforms.Refresh(em, e);
                 var called = new List<Entity>();
                 foreach (BusLineStop s in em.GetBuffer<BusLineStop>(e, true))
                 {
-                    if (em.Exists(s.Stop) && em.HasComponent<TransportFacility>(s.Stop))
+                    if (em.Exists(s.Stop) && em.HasComponent<Stations.Station>(s.Stop) && Stations.LinePlatforms.PositionOf(em, s.Stop, out float3 stationAt))
+                    {
+                        // A drawn station (#1392): its trains stand at the platforms added below.
+                        called.Add(s.Stop);
+                        long stationKey = (long)PersistentIds.Of(em, s.Stop);
+                        keys[s.Stop] = stationKey;
+                        input.Stops.Add((stationKey, stationAt.xz));
+                    }
+                    else if (em.Exists(s.Stop) && em.HasComponent<TransportFacility>(s.Stop))
                     {
                         called.Add(s.Stop);
                         TransportFacility stop = em.GetComponentData<TransportFacility>(s.Stop);
@@ -313,7 +323,25 @@ namespace OpenSquare.Simulation.Transport
                 }
 
                 input.OneStopEnds = LineHasBatteries(line.Number, TransitVehicleCatalog.Type(line.VehicleTypeId)); // chargers stand at the stops named
-                TransportEditor.AddWayBack(em, e, line, input, called, keys, street ??= new TransportEditor.StreetStops(em, keys), TransitSystems.Of(line.Mode).StreetTrack ? tramStops : null);
+                // Stops across the street are a street stop's (#1321): a line calling at a drawn station keeps to its platforms.
+                if (called.TrueForAll(c => em.HasComponent<TransportFacility>(c)))
+                {
+                    TransportEditor.AddWayBack(em, e, line, input, called, keys, street ??= new TransportEditor.StreetStops(em, keys), TransitSystems.Of(line.Mode).StreetTrack ? tramStops : null);
+                }
+
+                if (em.HasBuffer<LineCall>(e))
+                {
+                    var calls = new List<LineCall>();
+                    var callStops = new List<Entity>();
+                    foreach (LineCall c in em.GetBuffer<LineCall>(e, true))
+                    {
+                        calls.Add(c);
+                        callStops.Add(c.Stop);
+                    }
+
+                    Stations.LinePlatforms.AddPlatformStops(em, input, callStops, calls, i => keys.TryGetValue(callStops[i], out long ck) ? ck : 0);
+                }
+
                 lines.Add(input);
             }
 
