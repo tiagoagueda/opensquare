@@ -359,7 +359,7 @@ namespace OpenSquare.Tests
                 double omgws = Number(t, id, "omgws_m");
                 double band = omgws < 4.5 ? 1 : omgws < 6 ? 2 : omgws < 9 ? 3 : 4;
                 Assert.That(Number(t, id, "omgws_band"), Is.EqualTo(band), $"{id}: band of {omgws} m");
-                Assert.That(t["wake_category"], Is.AnyOf("L", "M", "H", "J"), id);
+                Assert.That(new[] { "L", "M", "H", "J" }, Does.Contain(t["wake_category"]), id);
                 Assert.That(Number(t, id, "tail_height_m"), Is.InRange(2, 25), id);
                 Assert.That(Number(t, id, "approach_speed_kt"), Is.InRange(40, 170), id);
                 Assert.That(Number(t, id, "length_m"), Is.InRange(8, 80), id);
