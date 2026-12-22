@@ -15,8 +15,8 @@ and 900 mm sizes), unchanged, so its own pack's bytes do not move.
 
 import math
 
-from europe_signs import (CLEARANCE, DISC, TRIANGLE, R, Face, bar, circle, clamps, disc_sign, mount, octagon, rect,  # noqa: F401
-                          rotate, shift, triangle, triangle_sign, walker)
+from europe_signs import (CLEARANCE, DISC, TRIANGLE, R, Face, bar, circle, clamps, disc_sign, mirrored, mount, octagon,  # noqa: F401
+                          rect, rotate, shift, triangle, triangle_sign, walker)
 
 SIGNS = []
 
@@ -57,7 +57,10 @@ KANJI = {
 
 
 def kanji(f, mat, chars, size, layer, x=0.0, y=0.0, stroke=None, gap=0.12, vertical=False):
-    """Characters centred on (x, y), size high and wide, from their strokes."""
+    """Characters centred on (x, y), size high and wide, from their strokes. They are drawn
+    mirrored in glTF X, since the game mirrors it (AssetModels.cs), so they read the right
+    way round on the road: x here is to the reader's right."""
+    f = mirrored(f)
     t = stroke or size * 0.11
     step = size * (1 + gap)
     n = len(chars)

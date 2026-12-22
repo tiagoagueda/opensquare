@@ -1020,13 +1020,15 @@ def street_lamp(m):
 
 
 @bld("ea-utility-pole", "Concrete utility pole",
-     "A 12 m concrete pole carrying power on a crossarm and a tangle of telephone and fibre cables below, a step-on bolts and a transformer drum, as on every East Asian back street.",
+     "A 10 m concrete pole carrying power on a crossarm, telephone and fibre cables below, step bolts and a transformer drum, as on every East Asian back street.",
      "utility", 1, available="1950", footing=(0.6, 0.6), centred=True, depth_m=2.0)
 def utility_pole(m):
-    m.frustum("concrete_light", 0, 0, 0.17, 0.12, 0.0, 10.4, seg=8)
+    # Drawn in the distribution pole's frame (core.europe-starter), so the game's wires meet
+    # its insulators: the crossarm along X, the outer insulators at x = -0.95 and 0.95.
+    m.frustum("concrete_light", 0, 0, 0.17, 0.12, 0.0, 10.0, seg=8)
     m.box("paint_grey", -1.1, 1.1, 9.3, 9.45, -0.07, 0.07)                   # the crossarm, along X
     for x in (-0.95, 0.0, 0.95):
-        y0 = 10.4 if x == 0.0 else 9.45
+        y0 = 10.0 if x == 0.0 else 9.45
         m.frustum("insulator", x, 0, 0.06, 0.04, y0, y0 + 0.25, seg=6)
     m.frustum("paint_grey", 0.0, -0.45, 0.28, 0.28, 7.2, 8.3, seg=8)       # the transformer drum
     m.box("steel", -0.05, 0.05, 7.6, 7.7, -0.3, -0.1)
