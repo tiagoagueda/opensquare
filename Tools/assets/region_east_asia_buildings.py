@@ -437,19 +437,18 @@ def tower_cn(m):
 # =============================================================================
 
 @bld("ea-konbini", "Corner convenience store",
-     "A single-storey convenience store open day and night, glass all along the front under a coloured band, its forecourt for a few cars and bicycles.",
+     "A single-storey convenience store open day and night, glass all along the front under a plain coloured band, its forecourt for a few cars and bicycles.",
      "commercial", 1, ["commercial"], jobs=8, visitors=60, available="1975")
 def konbini(m):
     w, d, h = 20.0, 13.0, 4.5
     hw, hd = w / 2, d / 2
     m.cbox("ea_plaster", 0, 0, w, d, 0.0, h)
     shopfront(m, "front", hw, hd, -9.5, 9.5, 3.0)
-    for i, mat in enumerate(("ea_board_green", "ea_board_yellow", "ea_board_red")):
-        m.facade_box(mat, "front", hw, hd, -hw, hw, 3.2 + i * 0.3, 3.5 + i * 0.3, 0.1)
+    m.facade_box("paint_teal", "front", hw, hd, -hw, hw, 3.2, 4.1, 0.1)    # one plain band: no chain's stripes
     m.facade_box("glass", "left", hw, hd, 1.0, 6.0, 0.1, 2.8, 0.05)
     parapet(m, w, d, h, "ea_plaster", 0.3)
     m.box("steel", hw - 1.0, hw - 0.6, 0.0, 6.0, hd + 1.0, hd + 1.4)       # the pole sign, blank
-    m.box("ea_board_green", hw - 1.6, hw, 5.0, 7.0, hd + 0.9, hd + 1.5)
+    m.box("paint_teal", hw - 1.6, hw, 5.0, 7.0, hd + 0.9, hd + 1.5)
 
 
 @bld("ea-roadside-restaurant", "Roadside restaurant",
