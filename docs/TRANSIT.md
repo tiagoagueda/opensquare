@@ -846,9 +846,9 @@ Each bus leaves its depot for the first terminus and serves the round:
    the old figures at busy stops: check headways of busy lines. Not yet:
    fares by medium, luggage and prams, the crowding curve, regional pace and
    wheelchair times at the door (left out of the simplified model); the
-   +60 s of assisted boarding (X14) waits for the staff lane's wheelchair
-   riders. At a drawn platform the line passes its height and screen-door
-   time in `StopBoarding` (#1392, "Lines at drawn platforms").
+   +60 s of assisted boarding (X14) waits for the lines lane to read the
+   station's staff state (#1377). At a drawn platform the line passes its
+   height and screen-door time in `StopBoarding` (#1392, "Lines at drawn platforms").
 3. **At a terminus** a bus rests at least its layover, then leaves only at the
    headway the timetable gives for the current calendar hour. Extra buses
    wait there off-peak; nobody leaves while the line is not running (at
@@ -2250,9 +2250,74 @@ reshaping are priced and undone as the station tool's (below). Saved in
 ([SAVES.md](SAVES.md)). Tested by `PlatformPlanTests` (.NET) and
 `StationPlatformTests` (Unity).
 
-Not yet: placing parts, walking through stations, staff, converting old stations, presets (the rest of #1346's
+Not yet: placing parts, walking through stations, converting old stations,
+presets (the rest of #1346's
 phase 2); a platform along more than one segment; joining two segments into
 one (no editor does yet: `StationEditor.CarryOverJoin` is ready for it).
+
+## Station staff (#1377, #1394)
+
+Stations have staff and running costs as ports have (`PortBudget`). Before this
+the `jobs` of a station's type were never hired or paid.
+
+**Posts, not jobs.** A part says how many people are on duty at once while
+the station is open (`station_part_costs.<part>.posts`: a staff point 1, a
+control room 1, a gate 0.1, so one post for a line of ten gates). The
+station's jobs are its posts × the hours it is open in a year ÷ the region's
+full-time hours (`station_staff.fte_hours`, default 1650, D1), rounded, with
+one more job for a manager from four posts (`StationStaffing.Plan`). Cleaning
+posts come from the area (one post for 6 000 m² of open platform, 2 000 m² of
+hall); riders a day, where counted, add a counter post per 20 000 and a guard
+per 30 000. Cleaners and guards are city jobs; `cleaning = "contract"` makes
+them upkeep instead (D4). Signalling has no jobs (S8).
+
+**Hours** come from the lines calling at the station: from 30 minutes before
+the earliest first departure to the latest end of service, for weekdays,
+Saturdays and Sundays (`StationStaffing.Opening`, D2). The staff work those
+hours (`PublicPost.Hours`), so shifts spread over the day as a service's do.
+A station no line calls at has none open and no jobs.
+
+**Wages on top of upkeep** (X11, as ports). The recurring cost
+`transport.stations` ("Stations: upkeep, staff and energy") books the drawn
+stations' parts' upkeep (no staff share), their energy and the wages of the
+staff actually hired (`StationBudget`, worked out by `StationStaffSystem`
+about every two seconds and kept in `StationStaffBook`). Energy is the parts'
+power × duty × the hours open, plus the area's kWh a year (open 20, enclosed
+100, underground 200 × `cooling`) at the ruleset's one electricity price.
+The staff's skill mix is 450/400/120/30 (cleaners, security and platform
+staff; ticket and customer staff and technicians; supervisors and
+controllers; managers). An old station's own upkeep stays in the transport
+facilities' cost; the underground station's fell from €1.2 million to
+€0.45 million a year when its wages came on top.
+
+**Old stations hire their flat jobs** (X10): their type's `jobs`, 6 for a
+rail, main and high-speed station and 20 for the vacuum tube's, and
+`legacy_underground_jobs` (10) for an underground station, which sets none.
+They are hired for real and paid until the station is converted to parts.
+
+**Staffed, unstaffed, closed** (`StationStaffState`, saved in the station's
+`Staffing` byte, read with `StationStaffBook.StateOf`). A drawn station is
+staffed when it has a staff point or a control room and somebody is hired for
+it; the gate posts and the rest are hired only then, so a station with gates
+and no staff point has none to check them. An old station is staffed while its
+flat jobs are filled. A station no line calls at has no state (`None`). The
+state decides:
+
+- *assisted step-free* works while the station is staffed, or on a line with a
+  guard or conductor where the region lets the train's crew assist
+  (`PlatformRules.StepFree.OnboardAssist`, X9): `StationStaffing.AssistAvailable`;
+- *an unstaffed underground station is closed* (D3) unless a driverless line
+  with remote supervision calls there; surface stations stay open;
+- *gates stay open when nobody is there* (D5): `GatesChecked` is false, and
+  the fares code adds `EvasionBonusBp` (15 %) to the evasion of those lines;
+- *lifts and escalators work whatever the staffing* (D7,
+  `StationStaffing.LiftsNeedStaff`).
+
+Tested by `StationStaffingTests` (.NET) and `StationStaffTests` (Unity). Not
+yet: the lines, walk and fares lanes read the state (it is on the station and
+in `StationStaffBook`; nothing refuses a call at a closed station or opens a
+gate until they do); riders a day are not counted per station; freight yards'
+posts (D8, #1363); regional full-time hours beyond the ruleset's one figure.
 
 ## The station tool draws platforms (#1389)
 
@@ -2348,12 +2413,20 @@ shorter), beside the track as the old station lays them. The real outline of
 OpenStreetMap's platform (#1320) still only gives the stop its side; drawing the
 platform on it is later work.
 
-**Convert to preset** (A4, X3): the pre-modelled building stays until the player
-converts it, free, and its value becomes the sum of its parts. Which preset
-replaces which old type comes with the presets (#1381, `LegacyConversions`);
-until one is registered for a type the action is hidden, and `platform convert`
-says so. `platform list` lists every station with its platforms, the legacy
-ones marked.
+**Convert to preset** (A4, X3, `LegacyStations.Convert`, `ConvertStationCommand`,
+`platform convert`): the pre-modelled building stays until the player converts
+it, free. The preset whose `replaces` names the facility's type
+(`StationPresets.Convert`, #1381) is fitted to the track, the legacy platforms
+go and the preset's platforms and parts stand in their place, their value the
+sum of the parts (X3). The facility entity stays, because lines stop at it: the
+new station keeps standing for it (`Station.Facility`), the building is no
+longer drawn (`TransportView`), staffed or counted (`StationStaffSystem`: the
+parts are), an underground station's box and stair heads are dropped, its price
+is zeroed, and lines pick their platforms again. A station is *converted* when
+it stands for a facility and none of its platforms is legacy. The card action is
+offered where `LegacyStations.CanConvert` (a preset rebuilds the type); a type
+no preset rebuilds is refused. `platform list` lists every station with its
+platforms, the legacy ones marked.
 
 ## Lines at drawn platforms (#1392)
 
@@ -2410,6 +2483,14 @@ station. For each call the line keeps the platform its trains stand at
   old station's platform keeps today's answer, X18) and its screen doors'
   time (`psd_dwell`) go into each stop's `StopBoarding`, for the steps and the
   dwell, and into the timetable's planned stop.
+- **A platform lines stop at is not removed** (#1392, Tiago 22 Dec 2026): the
+  remove command, the station tool's remove mode (the platform is marked, not
+  red, and the card names the lines) and the undo of its drawing refuse it
+  while any line's call names it, chosen or pinned, either way ("Lines 3 and
+  7 stop here: re-route or pin them elsewhere first.",
+  `LinePlatforms.RemovalRefusal`). A platform taken by force (water over its
+  track, the ground giving way, `PlatformGuard.NoticeForcedRemoval`) still
+  goes, and its lines pick another when they are next built.
 - `bus platforms <line>` lists the platform of each call and the longest
   train; `bus pin` pins one ([COMMANDS.md](COMMANDS.md)). Saved with the
   lines (`transport.facilities` version 19, [SAVES.md](SAVES.md)); older
@@ -2456,6 +2537,67 @@ tool, the station base and the presets all call it:
   items a preset must leave to be drawn and paid separately.
 
 `StationPricingTests` tests it in .NET.
+
+## Station presets (#1381)
+
+A station preset is a blueprint of format 2 ([MODDING.md](MODDING.md),
+"Station presets"): platforms, stations, parts and pre-modelled units, and
+any transport facilities, laid out about a middle. The props menu's
+blueprints row lists them; one held shows rings along where its platforms
+would stand and is put down with a click on a railway (R turns it, M
+mirrors it, right-click lets it go).
+
+- **Fitting** (`StationPresets.PoseAt`, `PresetPose`): a preset that fits
+  its track snaps to the railway segment within 30 m of the cursor. Its
+  platforms run along the track in the direction it is turned, flipped
+  when turned more than a quarter from the track; mirrored, they swap
+  sides. Each platform takes the segment within 8 m of its middle and its
+  span along it (`PresetFit.Span`); a platform with no track there, or
+  whose ends leave the segment, refuses the whole preset.
+- **Checks and price** (`StationPresets.Plan`): each platform is judged by
+  `StationQueries.Check` like a drawn one, at its own width or, left at 0,
+  the width the track's speed needs. Only a landmark preset from a package
+  is exempt (X1); a player's own file asking for it is not. The price is
+  the parts sum (X3): platforms by `StationPricing.PlatformCents`, the box
+  and station systems of underground platforms once per track and level
+  (`PresetPricing.StructureCents`: the longest platform, the platforms'
+  widths summed), each part by its kind's measure and a pre-modelled unit
+  by its footprint at the building, concourse or canopy rate. Pieces of
+  the blueprint that are not station (props, roads, facilities) are priced
+  as pasting them is.
+- **Building** (`PlacePresetCommand`): one command puts down the pieces,
+  the facilities and then the platforms and parts through `StationEditor`
+  (so a platform within 50 m of a station joins it, and joining parts
+  merge stations), pays for the lot under transport construction, and is
+  undone in one step (`UndoPresetCommand`, undo kind 12) within the usual
+  window, refunding what it cost. A preset never has a throat (X4).
+- **Converting an old station** (`StationPresets.Convert`): finds the
+  preset that `replaces` the station facility's type, fits it to the
+  railway within 60 m of the facility (the building on the same side as
+  the old one), and builds it free, its value the parts sum (X3), marking
+  its station as standing for the old facility. A preset that does not fit
+  leaves everything as it was. The facility itself, and the lines calling
+  at it, are the caller's to change.
+
+**The five rebuilt types** (`core.stations`, X1–X4): the ordinary station
+(one 160 m platform, the station building as a facade unit, a canopy,
+benches, ticket machine and validators), the main station (two 240 m side
+platforms, the building, an underpass with stairs and lifts, canopies),
+the high-speed station (two 400 m platforms, the building, a concourse
+over the tracks with escalators and lifts), the underground station (two
+120 m platforms in their box, escalators and lifts to two street
+entrances, ticket gates; no building) and the vacuum-tube station (one
+60 m platform, the concourse hall as a unit, four airlocks). Platforms
+are side platforms, as islands come with #1346's phase 3; a preset's
+pre-modelled units show once the parts are drawn.
+
+Tested by `StationPresetTests` (.NET: the format, fitting, pricing and the
+shipped files) and `StationPresetPlacingTests` (Unity: placing, undo,
+exemption and converting).
+
+Not yet: the generic presets (G1–G12), real landmark presets, depot
+presets, presets that bring their own track, and copying drawn stations
+into a blueprint.
 
 ## Underground stations
 
@@ -2519,8 +2661,8 @@ time. A station whose stair heads are far from its middle so serves a wider
 catchment, and a deep one costs its riders minutes.
 
 **Price.** The ruleset's fit-out (`transport_facilities.rail_station_underground`;
-by default €25 million: platforms, systems, signalling; upkeep €1.2 million
-a year), plus the box at €600 a m³ scaled by the ground from its roof to its
+by default €25 million: platforms, systems, signalling; upkeep €0.45 million
+a year, the staff's wages on top: see "Station staff"), plus the box at €600 a m³ scaled by the ground from its roof to its
 base (`Excavation.GroundFactorBp`: rock and water dearer), plus €1.5 million
 a stair head (stairs, escalators, lift), plus moving the lines in its way.
 A shallow two-track station is some €60 million.
@@ -2584,7 +2726,7 @@ from them. Moving blocks for metros come with #205.
   tunnel" when hovered.
 - Stair heads are kept, not moved, when roads change later; a road drawn
   over one is not refused yet. No lifts or step-free routes are told apart.
-- No station staff (the stair head model has no jobs), no ticket halls
+- The station hires 10 staff (#1377, "Station staff"); no ticket halls
   shared between lines, no transfers between stations by passage beyond the
   transfer walk.
 

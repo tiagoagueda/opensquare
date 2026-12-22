@@ -990,6 +990,26 @@ rest of the game does not build signalling yet.)
 | `ground_frame_hold` | seconds a move through a ground-frame connection holds the main line (S2) |
 | `interlocking_reach` | the switches of a station or yard and this many metres beyond it form one interlocking |
 
+### Station staff
+
+(#1377, #1394.) `station_staff` sets how stations are staffed and run (the
+parts' `posts` are in `station_part_costs`):
+
+| Field | What it sets |
+|---|---|
+| `fte_hours` | one full-time job's hours a year in the region: a station's jobs are its posts × hours open ÷ this (default 1650; UK 1700, Germany 1600, France 1550, Japan 1900, China 2100, India 2300, US 1850) |
+| `skills` | the staff's skill mix in thousandths: `basic`, `skilled`, `professional`, `expert` (450/400/120/30; adds up to 1000) |
+| `open_before_first` | minutes a station opens before its first call (30) |
+| `cleaning` | `"city"` (cleaners and guards are city jobs) or `"contract"` (paid as upkeep, no jobs) |
+| `cleaning_m2_open`, `cleaning_m2_enclosed` | m² of open platform and of enclosed hall one cleaning post covers |
+| `manager_from_posts` | posts from which a station has a manager |
+| `passengers_per_counter`, `passengers_per_guard` | riders a day per extra counter post and per security post |
+| `legacy_underground_jobs` | jobs an old underground station hires (X10) |
+| `kwh_m2_open`, `kwh_m2_enclosed`, `kwh_m2_underground` | kWh a year per m²; `cooling` multiplies the underground one (1.0 temperate, 2 to 3 in hot climates) |
+
+Wages are the labour market's, so need no factor; energy is the ruleset's one
+electricity price. See "Station staff" in [TRANSIT.md](TRANSIT.md).
+
 ### Tunnels
 
 ```lua

@@ -1,0 +1,320 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using NUnit.Framework;
+using OpenSquare.Core.Assets;
+using OpenSquare.Core.Blueprints;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Transit;
+using Unity.Mathematics;
+
+namespace OpenSquare.Tests
+{
+    /// <summary>
+    /// Station presets (#1381): blueprint format 2 with transport facilities, stations, platforms, parts and units,
+    /// read strictly and written back; format 1 still loads; never a throat (X4); only landmarks exempt (X1); the pose
+    /// a preset is put down at and how its platforms meet the track; its price as the sum of its parts (X3); the five
+    /// rebuilt types shipped in core.stations. Pure: runs in .NET too.
+    /// </summary>
+    public class StationPresetTests
+    {
+        static Blueprint Read(string text, List<string> problems = null)
+        {
+            problems ??= new List<string>();
+            Blueprint b = Blueprint.Parse(text, problems);
+            Assert.That(b, Is.Not.Null, string.Join("; ", problems));
+            return b;
+        }
+
+        const string Small = @"{
+  ""format"": 2, ""name"": ""Halt"",
+  ""preset"": {""tracks"": ""fit"", ""replaces"": [""rail.station""]},
+  ""stations"": [{""name"": ""Halt""}],
+  ""transport"": [{""type"": ""bus.stop"", ""x"": 20, ""z"": 5, ""yaw"": 90}],
+  ""platforms"": [{""a"": [0, -50], ""b"": [0, 50], ""side"": 1, ""width"": 4, ""height_mm"": 550}, {""a"": [0, -50], ""b"": [0, 50], ""side"": -1}],
+  ""parts"": [
+    {""kind"": ""unit_facade"", ""asset"": ""core.europe-transit/rail-station"", ""platform"": 0, ""along"": 50, ""out"": 7, ""yaw"": 180, ""length"": 13, ""width"": 18.8, ""links"": [{""platform"": 0}]},
+    {""kind"": ""footbridge"", ""platform"": 0, ""along"": 30, ""on_track"": true, ""level"": 1, ""length"": 20, ""width"": 3, ""links"": [{""platform"": 0}, {""platform"": 1}]},
+    {""kind"": ""stairs"", ""platform"": 1, ""along"": 30, ""out"": -2, ""rise"": 7.5, ""links"": [{""platform"": 1}, {""part"": 1}]},
+    {""kind"": ""canopy"", ""platform"": 0, ""from"": 40, ""to"": 60, ""width"": 3},
+    {""kind"": ""bench"", ""x"": 3, ""z"": 10, ""yaw"": 45}
+  ]
+}";
+
+        // ---- the file ----
+
+        [Test]
+        public void AFormatTwoPresetComesBackFromItsFileWithEveryPiece()
+        {
+            Blueprint b = Read(Small);
+            Assert.That(b.Preset, Is.Not.Null);
+            Assert.That(b.Preset.Tracks, Is.EqualTo(PresetTracks.Fit));
+            Assert.That(b.Preset.Replaces, Is.EqualTo(new[] { "rail.station" }));
+            Assert.That(b.Exempt, Is.False);
+            Assert.That(b.StationNames, Is.EqualTo(new[] { "Halt" }));
+            Assert.That(b.Transport.Count, Is.EqualTo(1));
+            Assert.That(b.Platforms.Count, Is.EqualTo(2));
+            Assert.That(b.Platforms[0].Width, Is.EqualTo(4f));
+            Assert.That(b.Platforms[0].HeightMm, Is.EqualTo(550));
+            Assert.That(b.Platforms[1].Side, Is.EqualTo(-1));
+            Assert.That(b.Parts.Count, Is.EqualTo(5));
+            Assert.That(b.Parts[0].Kind, Is.EqualTo(StationPartKind.UnitFacade));
+            Assert.That(b.Parts[0].Asset, Is.EqualTo("core.europe-transit/rail-station"));
+            Assert.That(b.Parts[1].OnTrack, Is.True);
+            Assert.That(b.Parts[1].LinkPlatforms, Is.EqualTo(new[] { 0, 1 }));
+            Assert.That(b.Parts[2].LinkParts, Is.EqualTo(new[] { 1 }));
+            Assert.That(b.Parts[3].From, Is.EqualTo(40f));
+            Assert.That(b.Parts[4].Relative, Is.False);
+            Assert.That(b.Parts[4].Yaw, Is.EqualTo(45f));
+            Assert.That(b.PackagesUsed(), Has.Member("core.europe-transit"));
+            Assert.That(b.Format, Is.EqualTo(2));
+
+            string json = b.ToJson();
+            StringAssert.Contains("\"format\": 2", json);
+            Blueprint again = Read(json);
+            Assert.That(again.ToJson(), Is.EqualTo(json), "written, read and written again, the file is the same");
+            Assert.That(again.Parts[2].LinkParts, Is.EqualTo(new[] { 1 }));
+            Assert.That(again.Parts[1].Level, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void AFormatOneBlueprintStillLoadsAndIsWrittenAsFormatOne()
+        {
+            const string old = "{\"format\": 1, \"name\": \"Lamp\", \"props\": [{\"asset\": \"core.europe-city/lamp\", \"x\": 0, \"z\": 0, \"yaw\": 0}]}";
+            Blueprint b = Read(old);
+            Assert.That(b.HasStation, Is.False);
+            Assert.That(b.Format, Is.EqualTo(1));
+            StringAssert.Contains("\"format\": 1", b.ToJson());
+
+            // Format 1 never held station content: its keys are not read.
+            Blueprint ignored = Read("{\"format\": 1, \"name\": \"x\", \"props\": [{\"asset\": \"a/b\", \"x\": 0, \"z\": 0}], \"platforms\": [{\"a\": [0, 0], \"b\": [0, 50], \"side\": 1}]}");
+            Assert.That(ignored.Platforms, Is.Empty);
+        }
+
+        [Test]
+        public void AFileOfANewerFormatIsRefused()
+        {
+            var problems = new List<string>();
+            Assert.That(Blueprint.Parse("{\"format\": 3, \"name\": \"x\"}", problems), Is.Null);
+            Assert.That(problems[0], Does.Contain("format 3"));
+        }
+
+        [Test]
+        public void APresetWithOnlyPlatformsIsNotEmpty()
+        {
+            Blueprint b = Read("{\"format\": 2, \"name\": \"p\", \"platforms\": [{\"a\": [0, 0], \"b\": [0, 80], \"side\": -1}]}");
+            Assert.That(b.IsEmpty, Is.False);
+            Assert.That(b.HasStation, Is.True);
+        }
+
+        [Test]
+        public void APresetNeverHoldsAThroat()
+        {
+            var problems = new List<string>();
+            Blueprint b = Read("{\"format\": 2, \"name\": \"t\", \"platforms\": [{\"a\": [0, 0], \"b\": [0, 80], \"side\": 1}], \"parts\": [" +
+                               "{\"kind\": \"point_end\", \"x\": 0, \"z\": 0}, {\"kind\": \"main_signal\", \"x\": 0, \"z\": 0}, {\"kind\": \"interlocking\", \"x\": 0, \"z\": 0}, {\"kind\": \"bench\", \"x\": 0, \"z\": 0}]}", problems);
+            Assert.That(b.Parts.Count, Is.EqualTo(1), "only the bench is kept");
+            Assert.That(problems.Count, Is.EqualTo(3));
+            foreach (string p in problems) Assert.That(p, Does.Contain(Blueprint.NoThroat));
+            Assert.That(StationPricing.IsThroatItem(SignallingKeys.PointEnd), Is.True);
+        }
+
+        [Test]
+        public void PiecesThatCannotBeReadAreLeftOutAndTheirReferencesFollow()
+        {
+            var problems = new List<string>();
+            Blueprint b = Read("{\"format\": 2, \"name\": \"r\", \"platforms\": [" +
+                               "{\"a\": [0, 0], \"b\": [0, 0.2], \"side\": 1}, {\"a\": [0, 0], \"b\": [0, 80], \"side\": 2}, {\"a\": [0, 0], \"b\": [0, 80], \"side\": 1}]," +
+                               "\"parts\": [{\"kind\": \"bench\", \"platform\": 0, \"along\": 3, \"out\": -1}, {\"kind\": \"lift\", \"platform\": 2, \"along\": 10, \"out\": -1, \"rise\": 5, \"links\": [{\"platform\": 2}, {\"part\": 0}, {\"part\": 2}]}," +
+                               "{\"kind\": \"no_such_part\", \"x\": 0, \"z\": 0}, {\"kind\": \"canopy\", \"platform\": 2, \"from\": 5, \"to\": 5.1}, {\"kind\": \"unit_facade\", \"x\": 0, \"z\": 0}]}", problems);
+            Assert.That(b.Platforms.Count, Is.EqualTo(1), "too short and a side of 2 are left out");
+            Assert.That(b.Parts.Count, Is.EqualTo(1), "the bench's platform is gone; a stretch too short; a unit with no asset; an unknown kind");
+            Blueprint.Part lift = b.Parts[0];
+            Assert.That(lift.Kind, Is.EqualTo(StationPartKind.Lift));
+            Assert.That(lift.Platform, Is.EqualTo(0), "platform 3 of the file is the first kept");
+            Assert.That(lift.LinkPlatforms, Is.EqualTo(new[] { 0 }));
+            Assert.That(lift.LinkParts, Is.Empty, "both linked parts were left out");
+            Assert.That(problems.Count, Is.GreaterThanOrEqualTo(7));
+        }
+
+        [Test]
+        public void OnlyALandmarkPresetIsExempt()
+        {
+            Assert.That(Read(Small).Exempt, Is.False, "rebuilt and generic presets keep to the region's rules (X1)");
+            Blueprint landmark = Read(Small.Replace("\"tracks\": \"fit\"", "\"tracks\": \"own\", \"landmark\": true"));
+            Assert.That(landmark.Exempt, Is.True);
+            Assert.That(landmark.Preset.Tracks, Is.EqualTo(PresetTracks.Own));
+            StringAssert.Contains("\"landmark\": true", landmark.ToJson());
+        }
+
+        // ---- the pose and the track ----
+
+        [Test]
+        public void APoseTurnsAndMirrorsAsACopyDoes()
+        {
+            var pose = new PresetPose(100f, 50f, 90f, false);
+            float2 p = pose.Apply(0f, 10f); // ten metres north of the middle, turned a quarter clockwise: ten east
+            Assert.That(p.x, Is.EqualTo(110f).Within(1e-3f));
+            Assert.That(p.y, Is.EqualTo(50f).Within(1e-3f));
+            Assert.That(pose.Yaw(0f), Is.EqualTo(90f).Within(1e-3f));
+            Assert.That(pose.Side(1), Is.EqualTo(1));
+
+            var mirrored = new PresetPose(0f, 0f, 0f, true);
+            Assert.That(mirrored.Apply(5f, 2f).x, Is.EqualTo(-5f).Within(1e-4f));
+            Assert.That(mirrored.Side(1), Is.EqualTo(-1), "mirrored, the right of a line is its left");
+            Assert.That(mirrored.Yaw(30f), Is.EqualTo(330f).Within(1e-3f));
+        }
+
+        [Test]
+        public void APresetOnTrackLiesAlongItTheWayNearerThePlayersTurn()
+        {
+            Bezier3 east = Bezier3.Line(new float3(0f, 0f, 0f), new float3(300f, 0f, 0f));
+            PresetPose along = PresetPose.OnTrack(east, new float3(120f, 0f, 7f), 80f, false);
+            Assert.That(along.X, Is.EqualTo(120f).Within(0.5f));
+            Assert.That(along.Z, Is.EqualTo(0f).Within(0.01f));
+            Assert.That(along.Heading, Is.EqualTo(90f).Within(0.01f), "the file's north along the track");
+            PresetPose back = PresetPose.OnTrack(east, new float3(120f, 0f, 7f), 250f, false);
+            Assert.That(back.Heading, Is.EqualTo(270f).Within(0.01f), "a half turn puts it the other way along the track");
+        }
+
+        [Test]
+        public void APlatformRunningAgainstItsSegmentChangesSide()
+        {
+            PresetFit.Span(20f, 180f, 1, out float from, out float to, out int side, out bool reversed);
+            Assert.That((from, to, side, reversed), Is.EqualTo((20f, 180f, 1, false)));
+            PresetFit.Span(180f, 20f, 1, out from, out to, out side, out reversed);
+            Assert.That((from, to, side, reversed), Is.EqualTo((20f, 180f, -1, true)));
+            Assert.That(PresetFit.OnSegment(10f, 20f, 180f, false), Is.EqualTo(30f));
+            Assert.That(PresetFit.OnSegment(10f, 20f, 180f, true), Is.EqualTo(170f));
+            Assert.That(PresetFit.OnSegment(500f, 20f, 180f, false), Is.EqualTo(180f), "kept on the platform");
+        }
+
+        [Test]
+        public void APartBesideAPlatformStandsOutFromItsBackEdge()
+        {
+            var back = new List<float3> { new float3(0f, 1f, 0f), new float3(0f, 1f, 100f) };
+            Assert.That(PresetFit.OnLine(back, 40f, out float3 point, out float2 dir), Is.True);
+            Assert.That(point.z, Is.EqualTo(40f).Within(1e-4f));
+            Assert.That(dir.y, Is.EqualTo(1f).Within(1e-4f));
+            float2 away = PresetFit.Right(dir); // a platform on the right of a line running north: away is east
+            Assert.That(away.x, Is.EqualTo(1f).Within(1e-4f));
+            (float3 position, float yaw) = PresetFit.Beside(point, away, 7f, 180f);
+            Assert.That(position.x, Is.EqualTo(7f).Within(1e-4f));
+            Assert.That(position.y, Is.EqualTo(1f));
+            Assert.That(math.degrees(yaw), Is.EqualTo(270f).Within(1e-3f), "turned to face the track, west");
+            Assert.That(PresetFit.OnLine(back, 1000f, out point, out _), Is.True);
+            Assert.That(point.z, Is.EqualTo(100f).Within(1e-4f), "past the end: the end");
+        }
+
+        [Test]
+        public void APlatformOfWidthNoughtTakesTheRegionsPreferredWidth()
+        {
+            Limit limit = PlatformRules.Current.WidthLimit(PlatformKind.Heavy, island: false, 120f);
+            float w = PresetFit.Width(0f, PlatformKind.Heavy, 120f);
+            Assert.That(w, Is.GreaterThanOrEqualTo(limit.Preferred));
+            Assert.That(w, Is.GreaterThanOrEqualTo(limit.Hard));
+            Assert.That(PresetFit.Width(5.5f, PlatformKind.Heavy, 120f), Is.EqualTo(5.5f));
+            Assert.That(PresetFit.Width(0f, PlatformKind.HighSpeed, 300f), Is.GreaterThanOrEqualTo(PresetFit.Width(0f, PlatformKind.HighSpeed, 100f)), "wider beside faster track");
+        }
+
+        // ---- the price ----
+
+        [Test]
+        public void APartIsPricedAsTheStationToolPricesIt()
+        {
+            var costs = StationPartCosts.Default();
+            var factors = new PriceFactors();
+            long stairs = PresetPricing.PartCents(StationPartKind.Stairs, 0f, 0f, 4.5f, factors, costs);
+            Assert.That(stairs, Is.EqualTo(StationPricing.PartCents(StationPartKeys.Stairs, new PartMeasure(rise: 4.5f), 0, factors, costs)).Within(1));
+            long canopy = PresetPricing.PartCents(StationPartKind.Canopy, 40f, 3f, 0f, factors, costs);
+            Assert.That(canopy, Is.EqualTo(StationPricing.PartCents(StationPartKeys.Canopy, new PartMeasure(area: 120f), 0, factors, costs)));
+            long bench = PresetPricing.PartCents(StationPartKind.Bench, 0f, 0f, 0f, factors, costs);
+            Assert.That(bench, Is.EqualTo(costs.Part(StationPartKeys.Bench).PriceCents(PartMeasure.One, factors)), "a fixed price, whatever its size");
+            long hall = PresetPricing.PartCents(StationPartKind.UnitConcourseHall, 22f, 60f, 0f, factors, costs);
+            Assert.That(hall, Is.EqualTo(StationPricing.PartCents(StationPartKeys.Concourse, new PartMeasure(length: 22f, area: 1320f), 0, factors, costs)), "a unit by its footprint");
+            Assert.That(PresetPricing.PartCents(StationPartKind.UnitFacade, 13f, 18.8f, 0f, factors, costs), Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void TwoUndergroundPlatformsShareOneBoxAndOneSetOfSystems()
+        {
+            var costs = StationPartCosts.Default();
+            var factors = new PriceFactors();
+            long both = PresetPricing.StructureCents(new[] { (1L, StationLevel.Underground, 120f, 4f), (1L, StationLevel.Underground, 120f, 4f) }, factors, costs);
+            Assert.That(both, Is.EqualTo(StationPricing.StructureCents(StationLevel.Underground, 120f, 8f, StationPricing.DefaultBoxDepth, factors, costs)));
+            long apart = PresetPricing.StructureCents(new[] { (1L, StationLevel.Underground, 120f, 4f), (2L, StationLevel.Underground, 120f, 4f) }, factors, costs);
+            Assert.That(apart, Is.GreaterThan(both), "beside two stretches of track: two boxes");
+            Assert.That(PresetPricing.StructureCents(new[] { (1L, StationLevel.Surface, 120f, 4f) }, factors, costs), Is.EqualTo(0));
+        }
+
+        // ---- the shipped presets ----
+
+        static string Presets()
+        {
+            foreach (string start in new[] { TestContext.CurrentContext.TestDirectory, Directory.GetCurrentDirectory() })
+            {
+                for (string d = Path.GetFullPath(start); d != null; d = Path.GetDirectoryName(d))
+                {
+                    string candidate = Path.Combine(d, "Assets", "StreamingAssets", "Packages", StationPresetIds.Package, "presets");
+                    if (Directory.Exists(candidate)) return candidate;
+                }
+            }
+
+            Assert.Fail("core.stations was not found");
+            return null;
+        }
+
+        [Test]
+        public void TheFiveRebuiltTypesShipAsPresetsOfPartsWithNoThroat()
+        {
+            string folder = Presets();
+            var old = new[] { "rail.station", "rail.station.main", "rail.station.highspeed", "rail.station.underground", "tube.station" };
+            foreach (string type in old)
+            {
+                string key = StationPresetIds.ForFacilityType(type);
+                Assert.That(key, Is.Not.Null, type);
+                string file = Path.Combine(folder, key.Substring(key.LastIndexOf('/') + 1) + Blueprint.Extension);
+                var problems = new List<string>();
+                Blueprint b = Blueprint.Parse(File.ReadAllText(file), problems);
+                Assert.That(problems, Is.Empty, file);
+                Assert.That(b, Is.Not.Null, file);
+                Assert.That(b.Preset, Is.Not.Null, $"{type}: a preset");
+                Assert.That(b.Preset.Replaces, Has.Member(type));
+                Assert.That(b.Preset.Tracks, Is.EqualTo(PresetTracks.Fit), $"{type}: fitted onto track already laid");
+                Assert.That(b.Exempt, Is.False, $"{type}: takes the region's rules (X1)");
+                Assert.That(b.Roads, Is.Empty, $"{type}: brings no track");
+                Assert.That(b.Platforms, Is.Not.Empty, type);
+                foreach (Blueprint.Platform p in b.Platforms)
+                {
+                    Assert.That(p.Width, Is.EqualTo(0f), $"{type}: the region's width");
+                    Assert.That(p.HeightMm, Is.EqualTo(0), $"{type}: the kind's height");
+                }
+
+                bool building = type != "rail.station.underground";
+                int units = 0;
+                foreach (Blueprint.Part part in b.Parts)
+                {
+                    Assert.That(StationPricing.IsThroatItem(StationPartKinds.Key(part.Kind)), Is.False, $"{type}: no throat (X4)");
+                    if (!StationPartKinds.IsUnit(part.Kind)) continue;
+                    units++;
+                    Assert.That(part.Asset, Does.StartWith("core.europe-transit/"), type);
+                }
+
+                Assert.That(units, Is.EqualTo(building ? 1 : 0), $"{type}: a unit only where the old station had a building");
+            }
+
+            Blueprint tube = Blueprint.Parse(File.ReadAllText(Path.Combine(folder, "tube.json")), new List<string>());
+            Assert.That(tube.Parts.FindAll(p => p.Kind == StationPartKind.Airlock).Count, Is.EqualTo(4), "four airlocks, as today's");
+            Blueprint underground = Blueprint.Parse(File.ReadAllText(Path.Combine(folder, "underground.json")), new List<string>());
+            Assert.That(underground.Parts.FindAll(p => p.Kind == StationPartKind.StreetEntranceStairs).Count, Is.GreaterThanOrEqualTo(2), "two ways out (B3)");
+        }
+
+        [Test]
+        public void AnythingButTheFiveConvertsToNoPreset()
+        {
+            Assert.That(StationPresetIds.ForFacilityType("rail.depot"), Is.Null);
+            Assert.That(StationPresetIds.ForFacilityType("bus.stop"), Is.Null);
+            Assert.That(StationPresetIds.Rebuilt.Length, Is.EqualTo(5));
+        }
+    }
+}

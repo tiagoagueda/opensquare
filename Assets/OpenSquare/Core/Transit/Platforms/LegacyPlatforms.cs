@@ -142,29 +142,4 @@ namespace OpenSquare.Core.Transit
         public static (sbyte level, float length, float width) EntranceShape() =>
             (-1, Underground.UndergroundStations.EntranceLength, Underground.UndergroundStations.EntranceWidth);
     }
-
-    /// <summary>
-    /// "Convert to preset" for an old station (#1396; A4, X3): the pre-modelled building stays until the player converts it,
-    /// free, and its value becomes the sum of its parts. Which preset replaces which old type comes with the presets (#1381):
-    /// until a preset is registered for a type the action is hidden and refused.
-    /// </summary>
-    public static class LegacyConversions
-    {
-        static readonly Dictionary<string, string> s_Presets = new Dictionary<string, string>();
-
-        /// <summary>The preset that replaces an old station type, registered by the presets lane (#1381); null for none yet.</summary>
-        public static string PresetFor(string stationTypeId) =>
-            stationTypeId != null && s_Presets.TryGetValue(stationTypeId, out string preset) ? preset : null;
-
-        /// <summary>Whether the card shows "convert to preset" for this old type: a preset stands for it.</summary>
-        public static bool Available(string stationTypeId) => PresetFor(stationTypeId) != null;
-
-        /// <summary>Registers (or, with null, clears) the preset for an old station type.</summary>
-        public static void Register(string stationTypeId, string presetId)
-        {
-            if (string.IsNullOrEmpty(stationTypeId)) return;
-            if (string.IsNullOrEmpty(presetId)) s_Presets.Remove(stationTypeId);
-            else s_Presets[stationTypeId] = presetId;
-        }
-    }
 }

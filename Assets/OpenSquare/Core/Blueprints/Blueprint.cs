@@ -20,11 +20,18 @@ namespace OpenSquare.Core.Blueprints
     /// limits on its size and on every count, number and string, skips a piece it cannot
     /// read (saying why) and refuses a file of a newer format. Unknown keys are ignored,
     /// so later formats may add to it. Tested in .NET (<c>BlueprintFileTests</c>).
+    ///
+    /// Format 2 (#1381, <c>BlueprintStations.cs</c>) adds station presets: transport facilities, stations, platforms,
+    /// station parts and pre-modelled units, and how the preset meets track. A file of format 1 still loads; a
+    /// blueprint with none of them is still written as format 1, so older games read it.
     /// </summary>
-    public sealed class Blueprint
+    public sealed partial class Blueprint
     {
-        /// <summary>The format this game writes and the newest it reads.</summary>
-        public const int CurrentFormat = 1;
+        /// <summary>The newest format this game reads (and writes, for a blueprint that holds a station: <see cref="Format"/>).</summary>
+        public const int CurrentFormat = 2;
+
+        /// <summary>The format the file of this blueprint is written in: 2 when it holds station content (#1381), else 1.</summary>
+        public int Format => HasStation ? 2 : 1;
 
         /// <summary>The largest file read, characters.</summary>
         public const int MaxChars = 4 * 1024 * 1024;
@@ -129,8 +136,8 @@ namespace OpenSquare.Core.Blueprints
         /// <summary>Roads, lines, facilities and service buildings held.</summary>
         public int PieceCount => Roads.Count + Lines.Count + Facilities.Count + Services.Count;
 
-        /// <summary>Whether it holds nothing at all.</summary>
-        public bool IsEmpty => Props.Count == 0 && PieceCount == 0;
+        /// <summary>Whether it holds nothing at all (no station content either, #1381).</summary>
+        public bool IsEmpty => Props.Count == 0 && PieceCount == 0 && !HasStationPieces;
 
         // ---------- From and to a copy ----------
 
@@ -246,6 +253,7 @@ namespace OpenSquare.Core.Blueprints
             var used = new SortedSet<string>(StringComparer.Ordinal);
             foreach (Prop p in Props) AddPackage(used, p.AssetId);
             foreach (Service s in Services) AddPackage(used, s.Id);
+            foreach (Part p in Parts) AddPackage(used, p.Asset); // pre-modelled units (#1381)
             return used;
         }
 
@@ -281,7 +289,7 @@ namespace OpenSquare.Core.Blueprints
         {
             var o = new StringBuilder();
             o.Append("{\n");
-            Field(o, "format", CurrentFormat.ToString(CultureInfo.InvariantCulture));
+            Field(o, "format", Format.ToString(CultureInfo.InvariantCulture));
             Field(o, "name", Quote(Name));
             if (Author.Length > 0) Field(o, "author", Quote(Author));
             if (Description.Length > 0) Field(o, "description", Quote(Description));
@@ -311,7 +319,8 @@ namespace OpenSquare.Core.Blueprints
                                          Num(l.Bx) + ", " + Num(l.By) + ", " + Num(l.Bz) + "]}");
             List(o, "facilities", Facilities, f => "{\"type\": " + Quote(f.Type) + ", \"x\": " + Num(f.X) + ", \"y\": " + Num(f.Y) + ", \"z\": " + Num(f.Z) +
                                                    ", \"yaw\": " + Num(f.Yaw) + "}");
-            List(o, "services", Services, s => "{\"asset\": " + Quote(s.Id) + ", \"x\": " + Num(s.X) + ", \"z\": " + Num(s.Z) + ", \"yaw\": " + Num(s.Yaw) + "}", last: true);
+            List(o, "services", Services, s => "{\"asset\": " + Quote(s.Id) + ", \"x\": " + Num(s.X) + ", \"z\": " + Num(s.Z) + ", \"yaw\": " + Num(s.Yaw) + "}", last: !HasStation);
+            if (HasStation) WriteStation(o); // format 2 (#1381)
             o.Append("}\n");
             return o.ToString();
         }
@@ -509,6 +518,8 @@ namespace OpenSquare.Core.Blueprints
                 pieces++;
                 return null;
             });
+
+            if (format >= 2) b.ReadStation(top, problems); // format 2: station presets (#1381)
 
             if (b.IsEmpty)
             {

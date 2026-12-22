@@ -198,5 +198,16 @@ namespace OpenSquare.Tests
             Assert.AreEqual(150f, LineCalls.FrontAt(100f, 100f, 400f), 1e-3f);
             Assert.AreEqual(120f, LineCalls.FrontAt(100f, 100f, 120f), 1e-3f);
         }
+
+        [Test]
+        public void APlatformLinesStopAtIsNotRemovedAndTheReasonNamesThem()
+        {
+            Assert.IsNull(LineCalls.RemovalRefusal(new int[0]));
+            Assert.IsNull(LineCalls.RemovalRefusal(null));
+            Assert.AreEqual("Line 3 stops here: re-route or pin it elsewhere first.", LineCalls.RemovalRefusal(new[] { 3 }));
+            Assert.AreEqual("Lines 3 and 7 stop here: re-route or pin them elsewhere first.", LineCalls.RemovalRefusal(new[] { 7, 3, 7 }));
+            Assert.AreEqual("3, 5 and 7", LineCalls.NumberList(new[] { 3, 5, 7 }));
+            Assert.AreEqual("", LineCalls.NumberList(new int[0]));
+        }
     }
 }

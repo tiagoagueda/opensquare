@@ -139,5 +139,26 @@ namespace OpenSquare.Tests
             Assert.That(Em.GetComponentData<Platform>(StationQueries.Platforms(Em)[0]).Flags,
                 Is.EqualTo(PlatformFlags.Exempt | PlatformFlags.Legacy), "the flags the save section keeps (transport.platforms v1)");
         }
+
+        [Test]
+        public void AnOldStationIsNotConvertedAndItsBuildingIsCountedUntilAPresetRebuildsIt()
+        {
+            Track();
+            Entity facility = OldStation(out _);
+            Entity station = LegacyStations.Adopt(Em, facility);
+            Assert.That(LegacyStations.IsConverted(Em, station), Is.False, "its platforms are legacy ones");
+            Assert.That(LegacyStations.ConvertedFacilities(Em), Is.Empty);
+            // A station standing for the facility with a drawn (not legacy) platform is a converted one.
+            foreach (Entity p in StationQueries.PlatformsOf(Em, station))
+            {
+                Platform data = Em.GetComponentData<Platform>(p);
+                data.Flags = PlatformFlags.None;
+                Em.SetComponentData(p, data);
+            }
+
+            Assert.That(LegacyStations.IsConverted(Em, station), Is.True);
+            Assert.That(LegacyStations.ConvertedFacilities(Em), Has.Member(facility));
+            Assert.That(LegacyStations.AdoptAll(Em), Is.EqualTo(0), "a converted station is not given legacy platforms again");
+        }
     }
 }

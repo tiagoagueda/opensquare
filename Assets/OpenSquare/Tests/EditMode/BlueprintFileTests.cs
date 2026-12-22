@@ -129,7 +129,7 @@ namespace OpenSquare.Tests
             }
 
             var newer = new List<string>();
-            Blueprint.Parse("{\"format\": 2, \"props\": [{\"asset\": \"a/b\", \"x\": 0, \"z\": 0}]}", newer);
+            Blueprint.Parse("{\"format\": 3, \"props\": [{\"asset\": \"a/b\", \"x\": 0, \"z\": 0}]}", newer);
             Assert.That(newer[0], Does.Contain("newer"));
         }
 

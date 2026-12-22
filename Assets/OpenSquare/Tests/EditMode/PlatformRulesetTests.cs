@@ -125,8 +125,24 @@ namespace OpenSquare.Tests
             AssertSame(core.StationPartCosts, StationPartCosts.Default(), "station_part_costs");
             AssertSame(core.StreetStopCosts, StreetStopCosts.Default(), "street_stop_costs");
             AssertSame(core.SignallingCosts, SignallingCosts.Default(), "signalling_costs");
+            AssertSame(core.StationStaff, new StationStaffRules(), "station_staff"); // #1377
             Assert.That(core.PriceFactors.CivilBp, Is.EqualTo(10_000));
             Assert.That(core.PriceFactors.EquipmentBp, Is.EqualTo(10_000));
+        }
+
+        [Test]
+        public void AStationStaffTableSetsItsFieldsAndRefusesBadOnes()
+        {
+            using Ruleset r = Read("station_staff = { fte_hours = 1900, cleaning = 'contract', open_before_first = 15, skills = { basic = 500, skilled = 300, professional = 150, expert = 50 }, cooling = 2.5 }");
+            Assert.That(r.StationStaff.FteHours, Is.EqualTo(1900));
+            Assert.That(r.StationStaff.ContractCleaning, Is.True);
+            Assert.That(r.StationStaff.OpenBeforeFirstMinutes, Is.EqualTo(15));
+            Assert.That(r.StationStaff.SkillsMilli, Is.EqualTo(new[] { 500, 300, 150, 50 }));
+            Assert.That(r.StationStaff.CoolingFactorBp, Is.EqualTo(25_000));
+            Assert.That(r.StationStaff.CleaningM2PerPostOpen, Is.EqualTo(new StationStaffRules().CleaningM2PerPostOpen), "fields left out keep the code's");
+            Assert.That(() => Read("station_staff = { skills = { basic = 500 } }"), Throws.Exception, "a mix that does not add up to 1000");
+            Assert.That(() => Read("station_staff = { cleaning = 'maybe' }"), Throws.Exception);
+            Assert.That(() => Read("station_staff = { staff = 3 }"), Throws.Exception, "unknown entry");
         }
 
         [Test]

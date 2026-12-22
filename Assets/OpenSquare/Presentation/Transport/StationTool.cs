@@ -161,6 +161,7 @@ namespace OpenSquare.Presentation.Transport
             m_Asked = null;
             m_Platform = Entity.Null;
             m_HoverPlatform = Entity.Null;
+            m_RemoveRefusal = null;
             m_HoverHandle = PlatformHandle.None;
             PriceCents = 0;
         }
@@ -239,7 +240,15 @@ namespace OpenSquare.Presentation.Transport
             {
                 m_HoverPlatform = StationQueries.PlatformAt(em, hit, PlatformDrawing.EndReach);
                 if (m_HoverPlatform != Entity.Null && em.GetComponentData<Platform>(m_HoverPlatform).Legacy) m_HoverPlatform = Entity.Null;
-                if (mouse.leftButton.wasPressedThisFrame && m_HoverPlatform != Entity.Null) SentCommands.Send(new RemovePlatformCommand(hit, PlatformDrawing.EndReach));
+                // Lines stop at it (#1392): the card says which, and a click only says it again (the command refuses too).
+                m_RemoveRefusal = m_HoverPlatform != Entity.Null ? LinePlatforms.RemovalRefusal(em, m_HoverPlatform) : null;
+                if (m_RemoveRefusal != null) CostPreview.Show(new CostQuote { Refusal = Translations.T(m_RemoveRefusal) }, Time.frameCount);
+                if (mouse.leftButton.wasPressedThisFrame && m_HoverPlatform != Entity.Null)
+                {
+                    if (m_RemoveRefusal != null) SentCommands.Tell(m_RemoveRefusal);
+                    else SentCommands.Send(new RemovePlatformCommand(hit, PlatformDrawing.EndReach));
+                }
+
                 return;
             }
 
@@ -445,6 +454,7 @@ namespace OpenSquare.Presentation.Transport
         }
 
         bool m_Overlaps;
+        string m_RemoveRefusal;
         long m_UpkeepCents;
 
         /// <summary>The card by the cursor (E3): the refusal, else the price, the upkeep and a warning under the pointer.</summary>
@@ -500,7 +510,7 @@ namespace OpenSquare.Presentation.Transport
             m_Sweep.Clear();
             if (CurrentMode == Mode.Remove)
             {
-                if (m_HoverPlatform != Entity.Null && em.Exists(m_HoverPlatform)) AddBuilt(em, m_HoverPlatform, Refused);
+                if (m_HoverPlatform != Entity.Null && em.Exists(m_HoverPlatform)) AddBuilt(em, m_HoverPlatform, m_RemoveRefusal != null ? Held : Refused);
             }
             else if (m_HoverHandle != PlatformHandle.None && m_Phase == Phase.Idle && m_HoverPlatform != Entity.Null && em.Exists(m_HoverPlatform))
             {

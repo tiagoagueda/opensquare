@@ -130,6 +130,7 @@ StateGridCommand = "city.utility"
 # Transit.
 PlaceTransportFacilityCommand = "city.transit"
 PlaceHubCommand = "city.transit"
+PlacePresetCommand = "city.transit"
 GroupHubCommand = "city.transit"
 SetHubMemberCommand = "city.transit"
 PlaceAirportCommand = "city.transit"

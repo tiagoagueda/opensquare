@@ -102,6 +102,7 @@ namespace OpenSquare.Scripting
             Core.Transit.StationPartCosts.Current = ruleset?.StationPartCosts?.Clone();
             Core.Transit.StreetStopCosts.Current = ruleset?.StreetStopCosts?.Clone();
             Core.Transit.SignallingCosts.Current = ruleset?.SignallingCosts?.Clone();
+            Core.Transit.StationStaffRules.Current = ruleset?.StationStaff?.Clone(); // #1377
             Core.Zoning.ZoneCatalog.Set(ruleset?.Zones, ruleset?.Construction);
             Core.Roads.RoadEngineering.Set(ruleset == null ? null : RoadLimitsOf(ruleset));
             Core.Roads.RoadEngineering.SetLinkGrades(ruleset == null ? null : LinkGradesOf(ruleset)); // issue #1244
@@ -422,6 +423,7 @@ namespace OpenSquare.Scripting
             Core.Transit.StationPartCosts.Current = null;
             Core.Transit.StreetStopCosts.Current = null;
             Core.Transit.SignallingCosts.Current = null;
+            Core.Transit.StationStaffRules.Current = null;
             Core.Zoning.ZoneCatalog.Clear();
             Core.Roads.RoadEngineering.Reset();
             Core.Roads.RoadSpeedRules.Current = null;

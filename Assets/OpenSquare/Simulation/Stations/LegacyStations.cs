@@ -152,6 +152,69 @@ namespace OpenSquare.Simulation.Stations
             }
         }
 
+        // ---- converting to a preset ----------------------------------------------------------------------
+
+        /// <summary>Whether a station is an old one converted to a preset's parts: it still stands for its facility, and none of its platforms is a legacy one.</summary>
+        public static bool IsConverted(EntityManager em, Entity station)
+        {
+            if (station == Entity.Null || !em.Exists(station) || !em.HasComponent<Station>(station)) return false;
+            if (em.GetComponentData<Station>(station).Facility == Entity.Null) return false;
+            List<Entity> platforms = StationQueries.PlatformsOf(em, station);
+            if (platforms.Count == 0) return false;
+            foreach (Entity p in platforms)
+            {
+                if (em.GetComponentData<Platform>(p).Legacy) return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>The old facilities whose station was converted: their pre-modelled building is not drawn, staffed or priced any more (counted once, by the parts).</summary>
+        public static HashSet<Entity> ConvertedFacilities(EntityManager em)
+        {
+            var set = new HashSet<Entity>();
+            foreach (Entity s in StationQueries.Stations(em))
+            {
+                if (IsConverted(em, s)) set.Add(em.GetComponentData<Station>(s).Facility);
+            }
+
+            return set;
+        }
+
+        /// <summary>Whether the card offers "convert to preset" for this old station: a preset rebuilds its type (#1381) and it is not converted yet.</summary>
+        public static bool CanConvert(EntityManager em, Entity facility)
+        {
+            if (facility == Entity.Null || !em.Exists(facility) || !em.HasComponent<TransportFacility>(facility)) return false;
+            string type = em.GetComponentData<TransportFacility>(facility).Type.ToString();
+            return IsOldStation(TransportCatalog.Type(type)) && Core.Blueprints.BlueprintCatalog.Current != null && StationPresets.ForFacilityType(type) != null && !ConvertedFacilities(em).Contains(facility);
+        }
+
+        /// <summary>
+        /// "Convert to preset" (A4, X3): free; the old station's legacy platforms go and the preset the type is rebuilt as
+        /// (<see cref="StationPresets.Convert"/>) stands in their place, its value the sum of its parts. The facility stays as
+        /// what lines stop at (the new station stands for it) but its building is no longer drawn or staffed, nor its
+        /// underground box or stair heads kept; lines pick their platforms again. Returns the new station, or null with the reason.
+        /// </summary>
+        public static Entity Convert(EntityManager em, Entity facility, out string reason)
+        {
+            if (!CanConvert(em, facility))
+            {
+                reason = StationPresets.NoPresetFor;
+                return Entity.Null;
+            }
+
+            Entity station = StationPresets.Convert(em, facility, out reason, out _);
+            if (station == Entity.Null) return Entity.Null;
+            TransportFacility f = em.GetComponentData<TransportFacility>(facility);
+            f.CostCents = 0; // its value is the parts' now (X3)
+            em.SetComponentData(facility, f);
+            if (em.HasComponent<UndergroundStation>(facility)) em.RemoveComponent<UndergroundStation>(facility);
+            if (em.HasBuffer<StationEntrance>(facility)) em.RemoveComponent<StationEntrance>(facility);
+            foreach ((Entity line, BusLine _) in TransportEditor.Lines(em)) LinePlatforms.Refresh(em, line);
+            TransportEditor.Bump(em);
+            return station;
+        }
+
         // ---- surface stations ----------------------------------------------------------------------------
 
         static void SurfacePlatforms(EntityManager em, in TransportFacility f, TransportFacilityType type, List<(Entity segment, LegacyRun run)> into)

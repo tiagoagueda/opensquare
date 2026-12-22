@@ -117,25 +117,6 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void ConvertToPresetIsHiddenUntilAPresetStandsForTheType()
-        {
-            Assert.That(LegacyConversions.Available("rail.station"), Is.False);
-            Assert.That(LegacyConversions.PresetFor("rail.station"), Is.Null);
-            try
-            {
-                LegacyConversions.Register("rail.station", "preset.ordinary");
-                Assert.That(LegacyConversions.Available("rail.station"), Is.True);
-                Assert.That(LegacyConversions.PresetFor("rail.station"), Is.EqualTo("preset.ordinary"));
-            }
-            finally
-            {
-                LegacyConversions.Register("rail.station", null);
-            }
-
-            Assert.That(LegacyConversions.Available("rail.station"), Is.False);
-        }
-
-        [Test]
         public void AnOldStairHeadIsAStreetEntranceBelowTheStreet()
         {
             (sbyte level, float length, float width) = LegacyPlatforms.EntranceShape();

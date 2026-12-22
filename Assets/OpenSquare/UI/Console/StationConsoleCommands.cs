@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using OpenSquare.Commands;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Transit;
@@ -19,7 +20,7 @@ namespace OpenSquare.UI
             {
                 Name = "platform",
                 Usage = "list | convert <station #>",
-                Help = "Platforms: platform list shows every station with its platforms (length, side, kind, height, and whether it is an old station's legacy platform or exempt); platform convert <station #> turns an old station into a preset's parts, once a preset stands for its type.",
+                Help = "Platforms: platform list shows every station with its platforms (length, side, kind, height, and whether it is an old station's legacy platform or exempt); platform convert <station #> rebuilds an old station as its preset's parts (free), where a preset stands for its type.",
                 Run = Command,
             });
         }
@@ -92,10 +93,14 @@ namespace OpenSquare.UI
                     return Translations.T("This station is already drawn from parts.");
                 }
 
-                string type = Em.GetComponentData<TransportFacility>(s.Facility).Type.ToString();
-                return LegacyConversions.Available(type)
-                    ? Translations.T("This station can be converted to a preset; the station card does it.")
-                    : Translations.T("No preset stands for this old station yet.");
+                if (!LegacyStations.CanConvert(Em, s.Facility))
+                {
+                    return Translations.T("No preset rebuilds this old station, or it is converted already.");
+                }
+
+                var position = Em.GetComponentData<TransportFacility>(s.Facility).Position;
+                CommandQueue.Enqueue(new ConvertStationCommand(position, 1f));
+                return Translations.T("Converting station {0} to its preset.", number.ToString(CultureInfo.InvariantCulture));
             }
 
             return Translations.T("There is no such station.");

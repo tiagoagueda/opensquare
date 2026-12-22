@@ -654,5 +654,36 @@ namespace OpenSquare.Simulation.Stations
 
             return null;
         }
+
+        // ---- removing a platform lines use -------------------------------------------------------------------
+
+        /// <summary>The numbers of the lines one of whose calls names <paramref name="platform"/>, chosen or pinned, either way.</summary>
+        public static List<int> LinesAt(EntityManager em, Entity platform)
+        {
+            var numbers = new List<int>();
+            if (platform == Entity.Null) return numbers;
+            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<BusLine>(), ComponentType.ReadOnly<LineCall>());
+            using NativeArray<Entity> lines = q.ToEntityArray(Allocator.Temp);
+            foreach (Entity line in lines)
+            {
+                foreach (LineCall c in em.GetBuffer<LineCall>(line, true))
+                {
+                    if (c.Platform != platform && c.PlatformBack != platform) continue;
+                    int number = em.GetComponentData<BusLine>(line).Number;
+                    if (!numbers.Contains(number)) numbers.Add(number);
+                    break;
+                }
+            }
+
+            numbers.Sort();
+            return numbers;
+        }
+
+        /// <summary>
+        /// Why the player may not remove <paramref name="platform"/> (Tiago, 22 Dec 2026): lines stop there. Null when
+        /// none do. The remove command, the station tool's remove preview and the undo of a draw ask this; a platform
+        /// taken by force (<see cref="PlatformGuard.NoticeForcedRemoval"/>) goes anyway, and its lines pick again.
+        /// </summary>
+        public static string RemovalRefusal(EntityManager em, Entity platform) => LineCalls.RemovalRefusal(LinesAt(em, platform));
     }
 }
