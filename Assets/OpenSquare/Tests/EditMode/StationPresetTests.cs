@@ -305,6 +305,7 @@ namespace OpenSquare.Tests
 
             Blueprint tube = Blueprint.Parse(File.ReadAllText(Path.Combine(folder, "tube.json")), new List<string>());
             Assert.That(tube.Parts.FindAll(p => p.Kind == StationPartKind.Airlock).Count, Is.EqualTo(4), "four airlocks, as today's");
+            Assert.That(tube.Parts.FindAll(p => p.Kind == StationPartKind.VacuumPlant).Count, Is.EqualTo(1), "the vacuum plant, as today's (Tiago 22 Dec 2026)");
             Blueprint underground = Blueprint.Parse(File.ReadAllText(Path.Combine(folder, "underground.json")), new List<string>());
             Assert.That(underground.Parts.FindAll(p => p.Kind == StationPartKind.StreetEntranceStairs).Count, Is.GreaterThanOrEqualTo(2), "two ways out (B3)");
         }

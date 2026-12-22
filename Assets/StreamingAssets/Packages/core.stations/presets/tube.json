@@ -2,7 +2,7 @@
   "format": 2,
   "name": "Vacuum tube station",
   "author": "OpenSquare",
-  "description": "Today's vacuum-tube station rebuilt from parts (#1381): a 60 m platform on the tube with four airlocks, and the station hall beside it.",
+  "description": "Today's vacuum-tube station rebuilt from parts (#1381): a 60 m platform on the tube with four airlocks, the station hall beside it and the vacuum plant behind the hall.",
   "traffic": "right",
   "size": [40, 60],
   "packages": {"core.europe-transit": ""},
@@ -15,6 +15,7 @@
     {"kind": "airlock", "platform": 0, "along": 7.5, "out": -1, "links": [{"platform": 0}, {"part": 0}]},
     {"kind": "airlock", "platform": 0, "along": 22.5, "out": -1, "links": [{"platform": 0}, {"part": 0}]},
     {"kind": "airlock", "platform": 0, "along": 37.5, "out": -1, "links": [{"platform": 0}, {"part": 0}]},
-    {"kind": "airlock", "platform": 0, "along": 52.5, "out": -1, "links": [{"platform": 0}, {"part": 0}]}
+    {"kind": "airlock", "platform": 0, "along": 52.5, "out": -1, "links": [{"platform": 0}, {"part": 0}]},
+    {"kind": "vacuum_plant", "platform": 0, "along": 30, "out": 28, "links": [{"platform": 0}]}
   ]
 }

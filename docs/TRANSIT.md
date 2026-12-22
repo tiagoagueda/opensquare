@@ -2606,7 +2606,8 @@ the high-speed station (two 400 m platforms, the building, a concourse
 over the tracks with escalators and lifts), the underground station (two
 120 m platforms in their box, escalators and lifts to two street
 entrances, ticket gates; no building) and the vacuum-tube station (one
-60 m platform, the concourse hall as a unit, four airlocks). Platforms
+60 m platform, the concourse hall as a unit, four airlocks and the vacuum
+plant, so it costs about what the old one did). Platforms
 are side platforms, as islands come with #1346's phase 3; a preset's
 pre-modelled units show once the parts are drawn.
 
