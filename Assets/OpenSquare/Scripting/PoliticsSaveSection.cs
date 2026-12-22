@@ -95,6 +95,8 @@ namespace OpenSquare.Scripting
             // Version 13 (#893) adds the state's books for those lines: the month its trains' fixed costs were
             // booked to (none yet: 0) and its entries (none).
             SaveMigrations.RegisterSection("politics", 12, bytes => AppendEmptyCounts(bytes, 2));
+            // Version 14 (#1408) adds the region's say on proposals, one counted list.
+            SaveMigrations.RegisterSection("politics", 13, bytes => AppendEmptyCounts(bytes, 1));
         }
 
         static byte[] AppendEmptyCounts(byte[] bytes, int counts)

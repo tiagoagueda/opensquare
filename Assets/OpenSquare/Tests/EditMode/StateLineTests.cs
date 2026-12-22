@@ -266,7 +266,7 @@ namespace OpenSquare.Tests
 
             // A save from before (version 11) ends before the list; as the save section upgrades it, an empty one.
             Assert.That(Load(saved, 11).Lobby(r.Id).LineNumber, Is.Zero);
-            byte[] upgraded = saved.Take(saved.Length - 12 - 8).Concat(new byte[4 + 8]).ToArray();   // the list and the (empty) ledger after it
+            byte[] upgraded = saved.Take(saved.Length - 12 - 8 - 4).Concat(new byte[4 + 8 + 4]).ToArray();   // the list, the (empty) ledger and the region's say after it
             Assert.That(Load(upgraded, PoliticsWorld.SaveVersion).Lobby(r.Id).LineNumber, Is.Zero);
         }
 
@@ -340,14 +340,14 @@ namespace OpenSquare.Tests
             // Version 12 ends before the ledger; the save section gives it no month booked and no entries.
             int ledger = 8 + 2 * (4 + 4 + 3 * 8);
             Assert.That(Load(saved, 12).StateLedger.IsEmpty, Is.True);
-            byte[] upgraded = saved.Take(saved.Length - ledger).Concat(new byte[8]).ToArray();
+            byte[] upgraded = saved.Take(saved.Length - ledger - 4).Concat(new byte[8 + 4]).ToArray();   // and the region's say after it (#1408)
             PoliticsWorld migrated = Load(upgraded, PoliticsWorld.SaveVersion);
             Assert.That(migrated.StateLedger.IsEmpty, Is.True);
             Assert.That(migrated.StateLedger.FixedBookedMonth, Is.Zero);
 
             // A hostile count is refused.
             byte[] bad = (byte[])saved.Clone();
-            int count = bad.Length - ledger + 4;
+            int count = bad.Length - 4 - ledger + 4;
             bad[count] = 0xFF;
             bad[count + 1] = 0xFF;
             bad[count + 2] = 0xFF;

@@ -378,6 +378,7 @@ namespace OpenSquare.Tests
             ApprovalTier plan = pt.ApprovalFor(PoliticalActions.LandUsePlanChange);
             Assert.That(plan.ConsultationDays, Is.EqualTo(30));
             Assert.That(plan.StateOpinion, Is.True);
+            Assert.That(plan.RegionOpinion, Is.True, "the CCDR's opinion on a PDM (issue #1408)");
             Assert.That(pt.ApprovalFor(PoliticalActions.ContestedProject).ReferendumAllowed, Is.True);
             Assert.That(pt.ApprovalFor(PoliticalActions.Merger).By, Is.EqualTo(ApproverKind.State));
             Assert.That(pt.ApprovalFor(PoliticalActions.SellLand, 50_000_000).BodyId, Is.EqualTo("camara"));

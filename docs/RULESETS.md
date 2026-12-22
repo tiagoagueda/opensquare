@@ -146,18 +146,22 @@ applies; the last tier has no `up_to`.
 approvals = {
   budget = { by = "assembleia" },
   works  = { { up_to = 149639.37, by = "mayor" }, { by = "camara" } },
-  land_use_plan_change = { by = "assembleia", consultation_days = 30, state_opinion = true },
+  land_use_plan_change = { by = "assembleia", consultation_days = 30, region_opinion = true, state_opinion = true },
   contested_project = { by = "assembleia", majority = "absolute", referendum_allowed = true },
   merger = { by = "state" },
 }
 ```
 
-- `by`: `"mayor"`, `"referendum"`, `"state"` (the player can only ask), or
-  the id of an elected body.
+- `by`: `"mayor"`, `"referendum"`, `"state"` (the player can only ask),
+  `"region"` (the regional president decides, or the game for the region
+  while nobody holds the office; issue #1408), or the id of an elected body.
 - `majority`: `simple` (default), `absolute` (more than half of all seats),
   `two_thirds`.
 - `consultation_days`: public consultation before the decision.
 - `state_opinion`: a national body must give its opinion first.
+- `region_opinion`: the region must give its opinion first, before the
+  state's when both are asked (its president's, or the game's at the
+  deadline; issue #1408, GOVERNANCE.md "Above the town").
 - `referendum_allowed`: the player may call a local referendum instead.
 
 The kinds of decision the game asks about are `budget`, `tax_rate`,
