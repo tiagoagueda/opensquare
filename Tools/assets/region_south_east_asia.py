@@ -29,9 +29,8 @@ import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import lowpoly  # noqa: E402
 from lowpoly import MATERIALS, Mesh, write_glb  # noqa: E402
-from europe_starter import REPO, num, quote, region_lines as tag_lines, write_metas, sills, door  # noqa: E402
+from europe_starter import REPO, num, quote, region_lines as tag_lines, write_metas, door  # noqa: E402
 import europe_vehicles as ev  # noqa: E402
 import country_vehicles as cv  # noqa: E402
 from europe_city import recentre  # noqa: E402
@@ -723,7 +722,7 @@ def office_block(m):
        "office", storeys=4, jobs=300, zones=["commercial"], available="2000", icon="building")
 def science_park(m):
     w, d, st = 36.0, 18.0, 3.9
-    hw, hd = w / 2, d / 2
+    hd = d / 2
     for i in range(4):
         z0 = -hd + i * 1.6
         m.cbox("sea_glass_green", 0, (z0 + hd) / 2, w - i * 2.0, d - (z0 + hd), i * st, (i + 1) * st)
@@ -1134,7 +1133,7 @@ def church(m):
        "service", storeys=3, jobs=140, visitors=100, available="1930", icon="landmark")
 def town_hall(m):
     w, d, st = 40.0, 22.0, 4.2
-    hw, hd = w / 2, d / 2
+    hd = d / 2
     m.cbox("whitewash", 0, 0, w, d, 0.0, 3 * st)
     for x in range(-18, 19, 4):
         post(m, x, hd + 1.8, 0.0, st, 0.5, "trim_white")
@@ -1472,7 +1471,7 @@ def angkot(m):
 
 
 def songthaew(m):
-    L, W, H = 5.2, 1.8, 2.3
+    L, W = 5.2, 1.8
     hl = L / 2
     m.taper("sea_vehicle_orange", W, W, 0.45, 1.05, -hl, hl, -hl + 0.05, hl - 0.1)  # the pickup's body
     m.taper("sea_vehicle_orange", W - 0.04, W - 0.2, 1.05, 1.7, hl - 2.0, hl - 0.4, hl - 2.2, hl - 0.8)  # the cab
@@ -1820,7 +1819,6 @@ def ambulance(m):
 
 
 def hand_tractor(m):
-    L = 3.4
     for sx in (-1, 1):
         ev.spin_wheel(m, "tyre", sx * 0.5, 0.38, 0.4, 0.38, 0.14, seg=12)
     m.box("sea_vehicle_green", -0.3, 0.3, 0.35, 0.95, -0.1, 0.9)  # the engine
