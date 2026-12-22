@@ -62080,6 +62080,1716 @@ msgstr ""
 msgid "A 70 t four-axle covered wagon with a sliding door each side, for grain, packaged goods and machinery."
 msgstr ""
 
+#. name of the asset core.vehicles-china/cn-cr300af-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr300af-car/asset.toml
+msgid "High-speed unit 28, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr300af-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr300af-car/asset.toml
+msgid "High-speed unit 28, 8 cars, 250 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr300af-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr300af-end/asset.toml
+msgid "High-speed unit 28, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr300af-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr300af-end/asset.toml
+msgid "High-speed unit 28, 8 cars, 250 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr300af-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr300af-pan/asset.toml
+msgid "High-speed unit 28, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr300af-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr300af-pan/asset.toml
+msgid "High-speed unit 28, 8 cars, 250 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr300bf-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr300bf-car/asset.toml
+msgid "High-speed unit 29, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr300bf-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr300bf-car/asset.toml
+msgid "High-speed unit 29, 8 cars, 250 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr300bf-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr300bf-end/asset.toml
+msgid "High-speed unit 29, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr300bf-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr300bf-end/asset.toml
+msgid "High-speed unit 29, 8 cars, 250 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr300bf-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr300bf-pan/asset.toml
+msgid "High-speed unit 29, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr300bf-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr300bf-pan/asset.toml
+msgid "High-speed unit 29, 8 cars, 250 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-a-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-a-car/asset.toml
+msgid "High-speed unit 31, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-a-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-a-car/asset.toml
+msgid "High-speed unit 31, 16 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-a-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-a-end/asset.toml
+msgid "High-speed unit 31, 16 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-a-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-a-end/asset.toml
+msgid "High-speed unit 31, 16 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-a-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-a-pan/asset.toml
+msgid "High-speed unit 31, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-a-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-a-pan/asset.toml
+msgid "High-speed unit 31, 16 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-ae-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-ae-car/asset.toml
+msgid "High-speed unit 54, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-ae-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-ae-car/asset.toml
+msgid "High-speed unit 54, 16 cars, 350 km/h; sleeper configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-ae-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-ae-end/asset.toml
+msgid "High-speed unit 54, 16 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-ae-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-ae-end/asset.toml
+msgid "High-speed unit 54, 16 cars, 350 km/h; sleeper configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-ae-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-ae-pan/asset.toml
+msgid "High-speed unit 54, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-ae-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-ae-pan/asset.toml
+msgid "High-speed unit 54, 16 cars, 350 km/h; sleeper configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-as-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-as-car/asset.toml
+msgid "High-speed unit 39, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-as-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-as-car/asset.toml
+msgid "High-speed unit 39, 16 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-as-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-as-end/asset.toml
+msgid "High-speed unit 39, 16 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-as-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-as-end/asset.toml
+msgid "High-speed unit 39, 16 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-as-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-as-pan/asset.toml
+msgid "High-speed unit 39, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-as-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-as-pan/asset.toml
+msgid "High-speed unit 39, 16 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-az-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-az-car/asset.toml
+msgid "High-speed unit 36, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-az-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-az-car/asset.toml
+msgid "High-speed unit 36, 16 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-az-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-az-end/asset.toml
+msgid "High-speed unit 36, 16 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-az-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-az-end/asset.toml
+msgid "High-speed unit 36, 16 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-az-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-az-pan/asset.toml
+msgid "High-speed unit 36, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-az-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-az-pan/asset.toml
+msgid "High-speed unit 36, 16 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-b-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-b-car/asset.toml
+msgid "High-speed unit 32, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-b-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-b-car/asset.toml
+msgid "High-speed unit 32, 17 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-b-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-b-end/asset.toml
+msgid "High-speed unit 32, 17 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-b-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-b-end/asset.toml
+msgid "High-speed unit 32, 17 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-b-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-b-pan/asset.toml
+msgid "High-speed unit 32, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-b-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-b-pan/asset.toml
+msgid "High-speed unit 32, 17 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-bs-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-bs-car/asset.toml
+msgid "High-speed unit 40, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-bs-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-bs-car/asset.toml
+msgid "High-speed unit 40, 17 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-bs-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-bs-end/asset.toml
+msgid "High-speed unit 40, 17 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-bs-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-bs-end/asset.toml
+msgid "High-speed unit 40, 17 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-bs-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-bs-pan/asset.toml
+msgid "High-speed unit 40, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-bs-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-bs-pan/asset.toml
+msgid "High-speed unit 40, 17 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-bz-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-bz-car/asset.toml
+msgid "High-speed unit 37, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-bz-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-bz-car/asset.toml
+msgid "High-speed unit 37, 17 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-bz-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-bz-end/asset.toml
+msgid "High-speed unit 37, 17 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-bz-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-bz-end/asset.toml
+msgid "High-speed unit 37, 17 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-bz-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-bz-pan/asset.toml
+msgid "High-speed unit 37, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-bz-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-bz-pan/asset.toml
+msgid "High-speed unit 37, 17 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-c-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-c-car/asset.toml
+msgid "High-speed unit 33, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-c-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-c-car/asset.toml
+msgid "High-speed unit 33, 8 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-c-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-c-end/asset.toml
+msgid "High-speed unit 33, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-c-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-c-end/asset.toml
+msgid "High-speed unit 33, 8 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-c-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-c-pan/asset.toml
+msgid "High-speed unit 33, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-c-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-c-pan/asset.toml
+msgid "High-speed unit 33, 8 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-car/asset.toml
+msgid "High-speed unit 30, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-car/asset.toml
+msgid "High-speed unit 30, 8 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-end/asset.toml
+msgid "High-speed unit 30, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-end/asset.toml
+msgid "High-speed unit 30, 8 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-ex-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-ex-car/asset.toml
+msgid "High-speed unit 55, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-ex-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-ex-car/asset.toml
+msgid "High-speed unit 55, 16 cars, 350 km/h; sleeper configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-ex-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-ex-end/asset.toml
+msgid "High-speed unit 55, 16 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-ex-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-ex-end/asset.toml
+msgid "High-speed unit 55, 16 cars, 350 km/h; sleeper configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-ex-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-ex-pan/asset.toml
+msgid "High-speed unit 55, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-ex-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-ex-pan/asset.toml
+msgid "High-speed unit 55, 16 cars, 350 km/h; sleeper configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-g-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-g-car/asset.toml
+msgid "High-speed unit 34, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-g-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-g-car/asset.toml
+msgid "High-speed unit 34, 8 cars, 350 km/h; cold configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-g-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-g-end/asset.toml
+msgid "High-speed unit 34, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-g-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-g-end/asset.toml
+msgid "High-speed unit 34, 8 cars, 350 km/h; cold configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-g-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-g-pan/asset.toml
+msgid "High-speed unit 34, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-g-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-g-pan/asset.toml
+msgid "High-speed unit 34, 8 cars, 350 km/h; cold configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-pan/asset.toml
+msgid "High-speed unit 30, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-pan/asset.toml
+msgid "High-speed unit 30, 8 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-s-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-s-car/asset.toml
+msgid "High-speed unit 38, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-s-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-s-car/asset.toml
+msgid "High-speed unit 38, 8 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-s-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-s-end/asset.toml
+msgid "High-speed unit 38, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-s-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-s-end/asset.toml
+msgid "High-speed unit 38, 8 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-s-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-s-pan/asset.toml
+msgid "High-speed unit 38, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-s-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-s-pan/asset.toml
+msgid "High-speed unit 38, 8 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-x-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-x-car/asset.toml
+msgid "High-speed unit 41, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-x-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-x-car/asset.toml
+msgid "High-speed unit 41, 8 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-x-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-x-end/asset.toml
+msgid "High-speed unit 41, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-x-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-x-end/asset.toml
+msgid "High-speed unit 41, 8 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-x-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-x-pan/asset.toml
+msgid "High-speed unit 41, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-x-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-x-pan/asset.toml
+msgid "High-speed unit 41, 8 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-z-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-z-car/asset.toml
+msgid "High-speed unit 35, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-z-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-z-car/asset.toml
+msgid "High-speed unit 35, 8 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-z-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-z-end/asset.toml
+msgid "High-speed unit 35, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-z-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-z-end/asset.toml
+msgid "High-speed unit 35, 8 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400af-z-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-z-pan/asset.toml
+msgid "High-speed unit 35, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400af-z-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400af-z-pan/asset.toml
+msgid "High-speed unit 35, 8 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-a-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-a-car/asset.toml
+msgid "High-speed unit 43, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-a-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-a-car/asset.toml
+msgid "High-speed unit 43, 16 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-a-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-a-end/asset.toml
+msgid "High-speed unit 43, 16 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-a-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-a-end/asset.toml
+msgid "High-speed unit 43, 16 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-a-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-a-pan/asset.toml
+msgid "High-speed unit 43, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-a-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-a-pan/asset.toml
+msgid "High-speed unit 43, 16 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-as-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-as-car/asset.toml
+msgid "High-speed unit 51, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-as-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-as-car/asset.toml
+msgid "High-speed unit 51, 16 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-as-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-as-end/asset.toml
+msgid "High-speed unit 51, 16 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-as-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-as-end/asset.toml
+msgid "High-speed unit 51, 16 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-as-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-as-pan/asset.toml
+msgid "High-speed unit 51, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-as-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-as-pan/asset.toml
+msgid "High-speed unit 51, 16 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-az-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-az-car/asset.toml
+msgid "High-speed unit 48, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-az-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-az-car/asset.toml
+msgid "High-speed unit 48, 16 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-az-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-az-end/asset.toml
+msgid "High-speed unit 48, 16 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-az-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-az-end/asset.toml
+msgid "High-speed unit 48, 16 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-az-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-az-pan/asset.toml
+msgid "High-speed unit 48, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-az-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-az-pan/asset.toml
+msgid "High-speed unit 48, 16 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-b-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-b-car/asset.toml
+msgid "High-speed unit 44, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-b-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-b-car/asset.toml
+msgid "High-speed unit 44, 17 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-b-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-b-end/asset.toml
+msgid "High-speed unit 44, 17 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-b-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-b-end/asset.toml
+msgid "High-speed unit 44, 17 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-b-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-b-pan/asset.toml
+msgid "High-speed unit 44, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-b-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-b-pan/asset.toml
+msgid "High-speed unit 44, 17 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-bs-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-bs-car/asset.toml
+msgid "High-speed unit 52, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-bs-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-bs-car/asset.toml
+msgid "High-speed unit 52, 17 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-bs-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-bs-end/asset.toml
+msgid "High-speed unit 52, 17 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-bs-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-bs-end/asset.toml
+msgid "High-speed unit 52, 17 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-bs-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-bs-pan/asset.toml
+msgid "High-speed unit 52, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-bs-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-bs-pan/asset.toml
+msgid "High-speed unit 52, 17 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-bz-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-bz-car/asset.toml
+msgid "High-speed unit 49, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-bz-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-bz-car/asset.toml
+msgid "High-speed unit 49, 17 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-bz-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-bz-end/asset.toml
+msgid "High-speed unit 49, 17 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-bz-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-bz-end/asset.toml
+msgid "High-speed unit 49, 17 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-bz-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-bz-pan/asset.toml
+msgid "High-speed unit 49, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-bz-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-bz-pan/asset.toml
+msgid "High-speed unit 49, 17 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-c-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-c-car/asset.toml
+msgid "High-speed unit 45, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-c-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-c-car/asset.toml
+msgid "High-speed unit 45, 8 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-c-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-c-end/asset.toml
+msgid "High-speed unit 45, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-c-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-c-end/asset.toml
+msgid "High-speed unit 45, 8 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-c-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-c-pan/asset.toml
+msgid "High-speed unit 45, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-c-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-c-pan/asset.toml
+msgid "High-speed unit 45, 8 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-car/asset.toml
+msgid "High-speed unit 42, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-car/asset.toml
+msgid "High-speed unit 42, 8 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-end/asset.toml
+msgid "High-speed unit 42, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-end/asset.toml
+msgid "High-speed unit 42, 8 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-g-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-g-car/asset.toml
+msgid "High-speed unit 46, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-g-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-g-car/asset.toml
+msgid "High-speed unit 46, 8 cars, 350 km/h; cold configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-g-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-g-end/asset.toml
+msgid "High-speed unit 46, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-g-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-g-end/asset.toml
+msgid "High-speed unit 46, 8 cars, 350 km/h; cold configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-g-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-g-pan/asset.toml
+msgid "High-speed unit 46, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-g-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-g-pan/asset.toml
+msgid "High-speed unit 46, 8 cars, 350 km/h; cold configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-gs-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-gs-car/asset.toml
+msgid "High-speed unit 57, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-gs-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-gs-car/asset.toml
+msgid "High-speed unit 57, 8 cars, 350 km/h; cold-smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-gs-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-gs-end/asset.toml
+msgid "High-speed unit 57, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-gs-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-gs-end/asset.toml
+msgid "High-speed unit 57, 8 cars, 350 km/h; cold-smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-gs-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-gs-pan/asset.toml
+msgid "High-speed unit 57, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-gs-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-gs-pan/asset.toml
+msgid "High-speed unit 57, 8 cars, 350 km/h; cold-smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-gz-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-gz-car/asset.toml
+msgid "High-speed unit 56, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-gz-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-gz-car/asset.toml
+msgid "High-speed unit 56, 8 cars, 350 km/h; cold-smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-gz-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-gz-end/asset.toml
+msgid "High-speed unit 56, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-gz-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-gz-end/asset.toml
+msgid "High-speed unit 56, 8 cars, 350 km/h; cold-smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-gz-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-gz-pan/asset.toml
+msgid "High-speed unit 56, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-gz-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-gz-pan/asset.toml
+msgid "High-speed unit 56, 8 cars, 350 km/h; cold-smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-pan/asset.toml
+msgid "High-speed unit 42, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-pan/asset.toml
+msgid "High-speed unit 42, 8 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-s-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-s-car/asset.toml
+msgid "High-speed unit 50, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-s-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-s-car/asset.toml
+msgid "High-speed unit 50, 8 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-s-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-s-end/asset.toml
+msgid "High-speed unit 50, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-s-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-s-end/asset.toml
+msgid "High-speed unit 50, 8 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-s-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-s-pan/asset.toml
+msgid "High-speed unit 50, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-s-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-s-pan/asset.toml
+msgid "High-speed unit 50, 8 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-x-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-x-car/asset.toml
+msgid "High-speed unit 53, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-x-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-x-car/asset.toml
+msgid "High-speed unit 53, 8 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-x-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-x-end/asset.toml
+msgid "High-speed unit 53, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-x-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-x-end/asset.toml
+msgid "High-speed unit 53, 8 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-x-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-x-pan/asset.toml
+msgid "High-speed unit 53, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-x-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-x-pan/asset.toml
+msgid "High-speed unit 53, 8 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-z-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-z-car/asset.toml
+msgid "High-speed unit 47, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-z-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-z-car/asset.toml
+msgid "High-speed unit 47, 8 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-z-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-z-end/asset.toml
+msgid "High-speed unit 47, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-z-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-z-end/asset.toml
+msgid "High-speed unit 47, 8 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-cr400bf-z-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-z-pan/asset.toml
+msgid "High-speed unit 47, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-cr400bf-z-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-cr400bf-z-pan/asset.toml
+msgid "High-speed unit 47, 8 cars, 350 km/h; smart configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh1a-a-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1a-a-car/asset.toml
+msgid "High-speed unit 04, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh1a-a-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1a-a-car/asset.toml
+msgid "High-speed unit 04, 8 cars, 250 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh1a-a-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1a-a-end/asset.toml
+msgid "High-speed unit 04, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh1a-a-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1a-a-end/asset.toml
+msgid "High-speed unit 04, 8 cars, 250 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh1a-a-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1a-a-pan/asset.toml
+msgid "High-speed unit 04, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh1a-a-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1a-a-pan/asset.toml
+msgid "High-speed unit 04, 8 cars, 250 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh1a-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1a-car/asset.toml
+msgid "High-speed unit 01, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh1a-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1a-car/asset.toml
+msgid "High-speed unit 01, 8 cars, 200 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh1a-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1a-end/asset.toml
+msgid "High-speed unit 01, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh1a-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1a-end/asset.toml
+msgid "High-speed unit 01, 8 cars, 200 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh1a-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1a-pan/asset.toml
+msgid "High-speed unit 01, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh1a-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1a-pan/asset.toml
+msgid "High-speed unit 01, 8 cars, 200 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh1b-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1b-car/asset.toml
+msgid "High-speed unit 02, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh1b-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1b-car/asset.toml
+msgid "High-speed unit 02, 16 cars, 250 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh1b-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1b-end/asset.toml
+msgid "High-speed unit 02, 16 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh1b-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1b-end/asset.toml
+msgid "High-speed unit 02, 16 cars, 250 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh1b-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1b-pan/asset.toml
+msgid "High-speed unit 02, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh1b-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1b-pan/asset.toml
+msgid "High-speed unit 02, 16 cars, 250 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh1e-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1e-car/asset.toml
+msgid "High-speed unit 03, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh1e-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1e-car/asset.toml
+msgid "High-speed unit 03, 16 cars, 250 km/h; sleeper configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh1e-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1e-end/asset.toml
+msgid "High-speed unit 03, 16 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh1e-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1e-end/asset.toml
+msgid "High-speed unit 03, 16 cars, 250 km/h; sleeper configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh1e-ng-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1e-ng-car/asset.toml
+msgid "High-speed unit 05, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh1e-ng-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1e-ng-car/asset.toml
+msgid "High-speed unit 05, 16 cars, 250 km/h; sleeper configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh1e-ng-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1e-ng-end/asset.toml
+msgid "High-speed unit 05, 16 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh1e-ng-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1e-ng-end/asset.toml
+msgid "High-speed unit 05, 16 cars, 250 km/h; sleeper configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh1e-ng-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1e-ng-pan/asset.toml
+msgid "High-speed unit 05, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh1e-ng-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1e-ng-pan/asset.toml
+msgid "High-speed unit 05, 16 cars, 250 km/h; sleeper configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh1e-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1e-pan/asset.toml
+msgid "High-speed unit 03, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh1e-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh1e-pan/asset.toml
+msgid "High-speed unit 03, 16 cars, 250 km/h; sleeper configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh2a-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2a-car/asset.toml
+msgid "High-speed unit 06, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh2a-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2a-car/asset.toml
+msgid "High-speed unit 06, 8 cars, 250 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh2a-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2a-end/asset.toml
+msgid "High-speed unit 06, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh2a-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2a-end/asset.toml
+msgid "High-speed unit 06, 8 cars, 250 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh2a-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2a-pan/asset.toml
+msgid "High-speed unit 06, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh2a-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2a-pan/asset.toml
+msgid "High-speed unit 06, 8 cars, 250 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh2b-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2b-car/asset.toml
+msgid "High-speed unit 07, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh2b-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2b-car/asset.toml
+msgid "High-speed unit 07, 16 cars, 250 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh2b-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2b-end/asset.toml
+msgid "High-speed unit 07, 16 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh2b-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2b-end/asset.toml
+msgid "High-speed unit 07, 16 cars, 250 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh2b-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2b-pan/asset.toml
+msgid "High-speed unit 07, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh2b-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2b-pan/asset.toml
+msgid "High-speed unit 07, 16 cars, 250 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh2c-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2c-car/asset.toml
+msgid "High-speed unit 08, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh2c-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2c-car/asset.toml
+msgid "High-speed unit 08, 8 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh2c-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2c-end/asset.toml
+msgid "High-speed unit 08, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh2c-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2c-end/asset.toml
+msgid "High-speed unit 08, 8 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh2c-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2c-pan/asset.toml
+msgid "High-speed unit 08, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh2c-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2c-pan/asset.toml
+msgid "High-speed unit 08, 8 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh2e-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2e-car/asset.toml
+msgid "High-speed unit 09, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh2e-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2e-car/asset.toml
+msgid "High-speed unit 09, 16 cars, 250 km/h; sleeper configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh2e-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2e-end/asset.toml
+msgid "High-speed unit 09, 16 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh2e-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2e-end/asset.toml
+msgid "High-speed unit 09, 16 cars, 250 km/h; sleeper configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh2e-ng-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2e-ng-car/asset.toml
+msgid "High-speed unit 10, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh2e-ng-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2e-ng-car/asset.toml
+msgid "High-speed unit 10, 16 cars, 250 km/h; berth configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh2e-ng-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2e-ng-end/asset.toml
+msgid "High-speed unit 10, 16 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh2e-ng-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2e-ng-end/asset.toml
+msgid "High-speed unit 10, 16 cars, 250 km/h; berth configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh2e-ng-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2e-ng-pan/asset.toml
+msgid "High-speed unit 10, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh2e-ng-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2e-ng-pan/asset.toml
+msgid "High-speed unit 10, 16 cars, 250 km/h; berth configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh2e-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2e-pan/asset.toml
+msgid "High-speed unit 09, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh2e-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2e-pan/asset.toml
+msgid "High-speed unit 09, 16 cars, 250 km/h; sleeper configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh2g-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2g-car/asset.toml
+msgid "High-speed unit 11, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh2g-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2g-car/asset.toml
+msgid "High-speed unit 11, 8 cars, 250 km/h; cold configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh2g-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2g-end/asset.toml
+msgid "High-speed unit 11, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh2g-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2g-end/asset.toml
+msgid "High-speed unit 11, 8 cars, 250 km/h; cold configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh2g-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2g-pan/asset.toml
+msgid "High-speed unit 11, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh2g-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh2g-pan/asset.toml
+msgid "High-speed unit 11, 8 cars, 250 km/h; cold configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh380a-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380a-car/asset.toml
+msgid "High-speed unit 20, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh380a-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380a-car/asset.toml
+msgid "High-speed unit 20, 8 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh380a-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380a-end/asset.toml
+msgid "High-speed unit 20, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh380a-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380a-end/asset.toml
+msgid "High-speed unit 20, 8 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh380a-mtr-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380a-mtr-car/asset.toml
+msgid "High-speed unit 22, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh380a-mtr-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380a-mtr-car/asset.toml
+msgid "High-speed unit 22, 8 cars, 350 km/h; cross-border configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh380a-mtr-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380a-mtr-end/asset.toml
+msgid "High-speed unit 22, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh380a-mtr-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380a-mtr-end/asset.toml
+msgid "High-speed unit 22, 8 cars, 350 km/h; cross-border configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh380a-mtr-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380a-mtr-pan/asset.toml
+msgid "High-speed unit 22, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh380a-mtr-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380a-mtr-pan/asset.toml
+msgid "High-speed unit 22, 8 cars, 350 km/h; cross-border configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh380a-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380a-pan/asset.toml
+msgid "High-speed unit 20, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh380a-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380a-pan/asset.toml
+msgid "High-speed unit 20, 8 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh380al-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380al-car/asset.toml
+msgid "High-speed unit 21, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh380al-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380al-car/asset.toml
+msgid "High-speed unit 21, 16 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh380al-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380al-end/asset.toml
+msgid "High-speed unit 21, 16 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh380al-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380al-end/asset.toml
+msgid "High-speed unit 21, 16 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh380al-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380al-pan/asset.toml
+msgid "High-speed unit 21, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh380al-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380al-pan/asset.toml
+msgid "High-speed unit 21, 16 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh380b-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380b-car/asset.toml
+msgid "High-speed unit 23, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh380b-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380b-car/asset.toml
+msgid "High-speed unit 23, 8 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh380b-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380b-end/asset.toml
+msgid "High-speed unit 23, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh380b-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380b-end/asset.toml
+msgid "High-speed unit 23, 8 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh380b-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380b-pan/asset.toml
+msgid "High-speed unit 23, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh380b-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380b-pan/asset.toml
+msgid "High-speed unit 23, 8 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh380bg-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380bg-car/asset.toml
+msgid "High-speed unit 24, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh380bg-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380bg-car/asset.toml
+msgid "High-speed unit 24, 8 cars, 350 km/h; cold configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh380bg-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380bg-end/asset.toml
+msgid "High-speed unit 24, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh380bg-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380bg-end/asset.toml
+msgid "High-speed unit 24, 8 cars, 350 km/h; cold configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh380bg-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380bg-pan/asset.toml
+msgid "High-speed unit 24, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh380bg-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380bg-pan/asset.toml
+msgid "High-speed unit 24, 8 cars, 350 km/h; cold configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh380bl-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380bl-car/asset.toml
+msgid "High-speed unit 25, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh380bl-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380bl-car/asset.toml
+msgid "High-speed unit 25, 16 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh380bl-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380bl-end/asset.toml
+msgid "High-speed unit 25, 16 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh380bl-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380bl-end/asset.toml
+msgid "High-speed unit 25, 16 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh380bl-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380bl-pan/asset.toml
+msgid "High-speed unit 25, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh380bl-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380bl-pan/asset.toml
+msgid "High-speed unit 25, 16 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh380cl-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380cl-car/asset.toml
+msgid "High-speed unit 26, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh380cl-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380cl-car/asset.toml
+msgid "High-speed unit 26, 16 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh380cl-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380cl-end/asset.toml
+msgid "High-speed unit 26, 16 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh380cl-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380cl-end/asset.toml
+msgid "High-speed unit 26, 16 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh380cl-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380cl-pan/asset.toml
+msgid "High-speed unit 26, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh380cl-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380cl-pan/asset.toml
+msgid "High-speed unit 26, 16 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh380d-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380d-car/asset.toml
+msgid "High-speed unit 27, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh380d-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380d-car/asset.toml
+msgid "High-speed unit 27, 8 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh380d-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380d-end/asset.toml
+msgid "High-speed unit 27, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh380d-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380d-end/asset.toml
+msgid "High-speed unit 27, 8 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh380d-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380d-pan/asset.toml
+msgid "High-speed unit 27, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh380d-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh380d-pan/asset.toml
+msgid "High-speed unit 27, 8 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh3a-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh3a-car/asset.toml
+msgid "High-speed unit 13, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh3a-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh3a-car/asset.toml
+msgid "High-speed unit 13, 8 cars, 250 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh3a-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh3a-end/asset.toml
+msgid "High-speed unit 13, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh3a-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh3a-end/asset.toml
+msgid "High-speed unit 13, 8 cars, 250 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh3a-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh3a-pan/asset.toml
+msgid "High-speed unit 13, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh3a-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh3a-pan/asset.toml
+msgid "High-speed unit 13, 8 cars, 250 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh3c-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh3c-car/asset.toml
+msgid "High-speed unit 12, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh3c-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh3c-car/asset.toml
+msgid "High-speed unit 12, 8 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh3c-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh3c-end/asset.toml
+msgid "High-speed unit 12, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh3c-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh3c-end/asset.toml
+msgid "High-speed unit 12, 8 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh3c-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh3c-pan/asset.toml
+msgid "High-speed unit 12, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh3c-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh3c-pan/asset.toml
+msgid "High-speed unit 12, 8 cars, 350 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh5a-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh5a-car/asset.toml
+msgid "High-speed unit 14, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh5a-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh5a-car/asset.toml
+msgid "High-speed unit 14, 8 cars, 250 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh5a-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh5a-end/asset.toml
+msgid "High-speed unit 14, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh5a-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh5a-end/asset.toml
+msgid "High-speed unit 14, 8 cars, 250 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh5a-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh5a-pan/asset.toml
+msgid "High-speed unit 14, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh5a-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh5a-pan/asset.toml
+msgid "High-speed unit 14, 8 cars, 250 km/h; seated configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh5e-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh5e-car/asset.toml
+msgid "High-speed unit 17, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh5e-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh5e-car/asset.toml
+msgid "High-speed unit 17, 16 cars, 250 km/h; sleeper configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh5e-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh5e-end/asset.toml
+msgid "High-speed unit 17, 16 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh5e-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh5e-end/asset.toml
+msgid "High-speed unit 17, 16 cars, 250 km/h; sleeper configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh5e-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh5e-pan/asset.toml
+msgid "High-speed unit 17, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh5e-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh5e-pan/asset.toml
+msgid "High-speed unit 17, 16 cars, 250 km/h; sleeper configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh5g-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh5g-car/asset.toml
+msgid "High-speed unit 15, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh5g-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh5g-car/asset.toml
+msgid "High-speed unit 15, 8 cars, 250 km/h; cold configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh5g-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh5g-end/asset.toml
+msgid "High-speed unit 15, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh5g-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh5g-end/asset.toml
+msgid "High-speed unit 15, 8 cars, 250 km/h; cold configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh5g-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh5g-pan/asset.toml
+msgid "High-speed unit 15, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh5g-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh5g-pan/asset.toml
+msgid "High-speed unit 15, 8 cars, 250 km/h; cold configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh5h-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh5h-car/asset.toml
+msgid "High-speed unit 16, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh5h-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh5h-car/asset.toml
+msgid "High-speed unit 16, 8 cars, 250 km/h; cold configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh5h-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh5h-end/asset.toml
+msgid "High-speed unit 16, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh5h-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh5h-end/asset.toml
+msgid "High-speed unit 16, 8 cars, 250 km/h; cold configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh5h-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh5h-pan/asset.toml
+msgid "High-speed unit 16, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh5h-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh5h-pan/asset.toml
+msgid "High-speed unit 16, 8 cars, 250 km/h; cold configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh6a-a-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh6a-a-car/asset.toml
+msgid "High-speed unit 19, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh6a-a-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh6a-a-car/asset.toml
+msgid "High-speed unit 19, 4 cars, 200 km/h; intercity configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh6a-a-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh6a-a-end/asset.toml
+msgid "High-speed unit 19, 4 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh6a-a-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh6a-a-end/asset.toml
+msgid "High-speed unit 19, 4 cars, 200 km/h; intercity configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh6a-a-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh6a-a-pan/asset.toml
+msgid "High-speed unit 19, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh6a-a-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh6a-a-pan/asset.toml
+msgid "High-speed unit 19, 4 cars, 200 km/h; intercity configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh6a-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh6a-car/asset.toml
+msgid "High-speed unit 18, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh6a-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh6a-car/asset.toml
+msgid "High-speed unit 18, 8 cars, 200 km/h; intercity configuration. Original low-poly exterior with approximate interior capacity and operating costs. Intermediate passenger car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh6a-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh6a-end/asset.toml
+msgid "High-speed unit 18, 8 cars"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh6a-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh6a-end/asset.toml
+msgid "High-speed unit 18, 8 cars, 200 km/h; intercity configuration. Original low-poly exterior with approximate interior capacity and operating costs. Driving cab car."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-crh6a-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh6a-pan/asset.toml
+msgid "High-speed unit 18, pantograph car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-crh6a-pan.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-crh6a-pan/asset.toml
+msgid "High-speed unit 18, 8 cars, 200 km/h; intercity configuration. Original low-poly exterior with approximate interior capacity and operating costs. Pantograph car."
+msgstr ""
+
 #. name of the asset core.vehicles-china/cn-freight-diesel.
 #: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-freight-diesel/asset.toml
 msgid "Six-axle freight diesel, China"
@@ -62169,7 +63879,103 @@ msgstr ""
 
 #. description of the asset core.vehicles-china/cn-maglev.
 #: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-maglev/asset.toml
-msgid "A car of a five-car Transrapid-style maglev, 430 km/h on its own guideway, wrapped round it on its levitation frames."
+msgid "A car of a five-car high-speed maglev, 430 km/h on its own guideway, wrapped round it on its levitation frames."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-maglev-beijing-s1-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-maglev-beijing-s1-car/asset.toml
+msgid "Metro maglev, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-maglev-beijing-s1-car.
+#. description of the asset core.vehicles-china/cn-maglev-beijing-s1-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-maglev-beijing-s1-car/asset.toml Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-maglev-beijing-s1-end/asset.toml
+msgid "Metro maglev, 6 cars; production maglev with a 100 km/h class ceiling. Original low-poly exterior; representative dimensions and estimated game figures."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-maglev-beijing-s1-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-maglev-beijing-s1-end/asset.toml
+msgid "Metro maglev"
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-maglev-changsha-2-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-maglev-changsha-2-car/asset.toml
+msgid "Urban maglev 140, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-maglev-changsha-2-car.
+#. description of the asset core.vehicles-china/cn-maglev-changsha-2-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-maglev-changsha-2-car/asset.toml Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-maglev-changsha-2-end/asset.toml
+msgid "Urban maglev 140, 3 cars; production maglev with a 140 km/h class ceiling. Original low-poly exterior; representative dimensions and estimated game figures."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-maglev-changsha-2-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-maglev-changsha-2-end/asset.toml
+msgid "Urban maglev 140"
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-maglev-changsha-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-maglev-changsha-car/asset.toml
+msgid "Urban maglev 100, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-maglev-changsha-car.
+#. description of the asset core.vehicles-china/cn-maglev-changsha-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-maglev-changsha-car/asset.toml Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-maglev-changsha-end/asset.toml
+msgid "Urban maglev 100, 3 cars; production maglev with a 100 km/h class ceiling. Original low-poly exterior; representative dimensions and estimated game figures."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-maglev-changsha-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-maglev-changsha-end/asset.toml
+msgid "Urban maglev 100"
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-maglev-fenghuang-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-maglev-fenghuang-car/asset.toml
+msgid "Scenic maglev, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-maglev-fenghuang-car.
+#. description of the asset core.vehicles-china/cn-maglev-fenghuang-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-maglev-fenghuang-car/asset.toml Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-maglev-fenghuang-end/asset.toml
+msgid "Scenic maglev, 3 cars; production maglev with a 100 km/h class ceiling. Original low-poly exterior; representative dimensions and estimated game figures."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-maglev-fenghuang-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-maglev-fenghuang-end/asset.toml
+msgid "Scenic maglev"
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-maglev-qingyuan-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-maglev-qingyuan-car/asset.toml
+msgid "Regional maglev, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-maglev-qingyuan-car.
+#. description of the asset core.vehicles-china/cn-maglev-qingyuan-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-maglev-qingyuan-car/asset.toml Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-maglev-qingyuan-end/asset.toml
+msgid "Regional maglev, 3 cars; production maglev with a 120 km/h class ceiling. Original low-poly exterior; representative dimensions and estimated game figures."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-maglev-qingyuan-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-maglev-qingyuan-end/asset.toml
+msgid "Regional maglev"
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-maglev-shanghai-car.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-maglev-shanghai-car/asset.toml
+msgid "Airport maglev, middle car"
+msgstr ""
+
+#. description of the asset core.vehicles-china/cn-maglev-shanghai-car.
+#. description of the asset core.vehicles-china/cn-maglev-shanghai-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-maglev-shanghai-car/asset.toml Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-maglev-shanghai-end/asset.toml
+msgid "Airport maglev, 5 cars; production maglev with a 430 km/h class ceiling. Original low-poly exterior; representative dimensions and estimated game figures."
+msgstr ""
+
+#. name of the asset core.vehicles-china/cn-maglev-shanghai-end.
+#: Assets/StreamingAssets/Packages/core.vehicles-china/assets/cn-maglev-shanghai-end/asset.toml
+msgid "Airport maglev"
 msgstr ""
 
 #. name of the asset core.vehicles-china/cn-metro-car.
