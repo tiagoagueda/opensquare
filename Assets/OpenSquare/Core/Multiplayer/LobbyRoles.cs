@@ -38,8 +38,9 @@ namespace OpenSquare.Core.Multiplayer
     /// <summary>
     /// The roles the lobby offers (docs/MULTIPLAYER.md, "Lobby"): watching,
     /// the governed municipality's head, its playable co-op offices, each of
-    /// its territorial offices once per district (issue #451), then the head
-    /// and co-op offices of each listed neighbour. Pure, so the lobby screen
+    /// its territorial offices once per district (issue #451), the
+    /// companies' offices (issue #1410), then the head and co-op offices of
+    /// each listed neighbour. Pure, so the lobby screen
     /// only names them.
     /// </summary>
     public static class LobbyRoles
@@ -76,6 +77,12 @@ namespace OpenSquare.Core.Multiplayer
                 }
             }
 
+            // Companies (issue #1410): each organisation's playable offices, a section of their own after the town's.
+            foreach (OfficeDefinition o in Companies(definition))
+            {
+                list.Add(new LobbyRole(home, o.Id));
+            }
+
             if (lobby != null)
             {
                 foreach (LobbyMunicipality m in lobby.Municipalities)
@@ -99,6 +106,10 @@ namespace OpenSquare.Core.Multiplayer
         /// <summary>The territorial offices a player can be seated in: playable, not the head, not held ex officio.</summary>
         public static IEnumerable<OfficeDefinition> Territorial(GovernanceDefinition d) =>
             d.Offices.Where(o => o.Territorial && o.Id != d.HeadOffice && o.Playable == Playability.Yes && o.Filling != OfficeFilling.ExOfficio);
+
+        /// <summary>The organisations' offices a player can be seated in (issue #1410): playable, by organisation in script order.</summary>
+        public static IEnumerable<OfficeDefinition> Companies(GovernanceDefinition d) =>
+            d.Organisations.SelectMany(org => d.OfficesOf(org.Id)).Where(o => o.Playable == Playability.Yes && o.Filling != OfficeFilling.ExOfficio);
 
         static IEnumerable<byte> DistrictsFor(LobbyState lobby, string office, SortedDictionary<byte, string> known)
         {
