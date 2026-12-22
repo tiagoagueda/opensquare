@@ -193,7 +193,10 @@ namespace OpenSquare.Core.Air
         /// bridges; half a hydrant dispenser at a stand with a pit; half a cabin
         /// service set; a tenth of an ambulift.
         /// </summary>
-        public static void AddStandNeeds(AirportPart stand, double[] into)
+        public static void AddStandNeeds(AirportPart stand, double[] into) => AddStandNeeds(stand, stand?.Stand ?? StandKind.Remote, into);
+
+        /// <summary>The same, its passengers boarding as <paramref name="boards"/> (a contact stand whose bridges reach no gate boards by bus as a remote one, #1416's <see cref="AirportTerminals.BoardsAs"/>): buses and stairs for it, the tug still for its nose-in place.</summary>
+        public static void AddStandNeeds(AirportPart stand, StandKind boards, double[] into)
         {
             if (stand == null || into == null || into.Length < PoolCount) return;
             CodeLetter letter = stand.Stand == StandKind.Mars ? (CodeLetter)Math.Max((int)CodeLetter.E, (int)stand.Letter) : stand.Letter;
@@ -203,8 +206,8 @@ namespace OpenSquare.Core.Air
             if (letter >= CodeLetter.C) into[(int)GroundPool.HoldLoader] += 2;
             into[(int)GroundPool.BeltLoader] += 1;
             into[(int)GroundPool.Catering] += letter >= CodeLetter.D ? 3 : 1;
-            if (stand.Stand == StandKind.Remote) into[(int)GroundPool.Bus] += letter >= CodeLetter.F ? 5 : letter >= CodeLetter.D ? 3 : letter >= CodeLetter.C ? 2 : 1;
-            if (!noseIn) into[(int)GroundPool.Stairs] += 2;
+            if (boards == StandKind.Remote) into[(int)GroundPool.Bus] += letter >= CodeLetter.F ? 5 : letter >= CodeLetter.D ? 3 : letter >= CodeLetter.C ? 2 : 1;
+            if (!noseIn || boards == StandKind.Remote) into[(int)GroundPool.Stairs] += 2;
             if (stand.Has(AirportPart.Hydrant)) into[(int)GroundPool.FuelDispenser] += 0.5;
             into[(int)GroundPool.Cleaning] += 0.5;
             into[(int)GroundPool.Ambulift] += 0.1;
@@ -216,7 +219,7 @@ namespace OpenSquare.Core.Air
         /// follow-me car and, at an airport with a de-icing pad, a de-icer for each
         /// ten stands. By <see cref="GroundPool"/>.
         /// </summary>
-        public static int[] Fleet(IEnumerable<AirportPart> stands, int fleetPct, bool deIcing)
+        public static int[] Fleet(IEnumerable<AirportPart> stands, int fleetPct, bool deIcing, Func<AirportPart, StandKind> boardsAs = null)
         {
             var need = new double[PoolCount];
             int n = 0;
@@ -224,7 +227,7 @@ namespace OpenSquare.Core.Air
             {
                 foreach (AirportPart s in stands)
                 {
-                    AddStandNeeds(s, need);
+                    AddStandNeeds(s, boardsAs != null ? boardsAs(s) : s.Stand, need);
                     n++;
                 }
             }

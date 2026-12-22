@@ -57,6 +57,7 @@ namespace OpenSquare.UI
                 IconKind.Ruler, () => s_StandLetter.ToString(), () => s_StandLetter = s_Letters[(Array.IndexOf(s_Letters, s_StandLetter) + 1) % s_Letters.Length]);
             WorksOption(group, "airport", 403, "transport.airport.option.runway-use", "What a runway drawn is used for: landings and take-offs, landings only or take-offs only: click for the next",
                 IconKind.Arrivals, () => RunwayUseName((RunwayUse)s_RunwayUse), () => s_RunwayUse = (s_RunwayUse + 1) % 3);
+            TerminalTools(group, add);
 
             // Ground handling (issue #1417 follow-up): apron roads and vehicle yards.
             AirportHandlingTools(group, add);

@@ -88,7 +88,7 @@ namespace OpenSquare.Core.Air
             AirportLayout layout = airport?.Layout;
             if (layout?.Plan == null || stand == null || d == null) return new Turnaround.Plan();
             Turnaround.Setting s = AirportReview.SettingOf(layout.Plan, airport.Today);
-            s.Stand = stand.Stand;
+            s.Stand = AirportTerminals.BoardsAs(layout.Plan, stand, airport.Today);   // by bus when its bridges reach no gate (#1416)
             s.Bridges = stand.Bridges;
             s.Fuel = AirportReview.FuelOf(layout.Plan, stand, airport.Today);
             s.Pools = layout.Ground?.PoolsFor(stand.Id);
@@ -115,6 +115,9 @@ namespace OpenSquare.Core.Air
             float length = (float)Math.Max(8, d.LengthM), span = (float)Math.Max(8, d.SpanM);
             bool wide = d.Letter >= CodeLetter.D;
             bool contact = stand.Stand == StandKind.Contact || stand.Stand == StandKind.Mars;
+            // How its passengers go: a contact stand whose bridges reach no gate boards by bus (#1416), the apron buses from its yard (AT5).
+            StandKind boards = layout?.Plan != null ? AirportTerminals.BoardsAs(layout.Plan, stand, long.MinValue, r) : stand.Stand;
+            bool bridged = contact && boards != StandKind.Remote;
             GroundYard yard = ground?.YardOf(stand.Id);
             int electricPct = yard?.Setting.ElectricPct ?? 0;
             int slot = 0;
@@ -152,10 +155,10 @@ namespace OpenSquare.Core.Air
             double end = Math.Max(turn.Minutes - turn.DeIcingMinutes, close.End);
 
             // The passengers' side (left): stairs or buses at a stand without bridges.
-            if (!contact)
+            if (!bridged)
             {
                 int doors = Math.Min(2, Math.Max(1, d.Doors));
-                if (stand.Stand == StandKind.Remote)
+                if (boards == StandKind.Remote)
                 {
                     int buses = Math.Max(1, (int)Math.Ceiling(d.Seats * Turnaround.LoadFactorPct / 100.0 / 110));
                     for (int b = 0; b < Math.Min(buses, 3); b++)
@@ -200,7 +203,7 @@ namespace OpenSquare.Core.Air
             Add(GroundVehicles.WaterTruck, TurnTask.Clean, clean.Start, clean.End, -6f, length * 0.05f, -90f);
 
             // Power and air for the whole turn: a fixed unit under a bridge, a mobile one elsewhere (not for a turboprop on its hotel mode).
-            if (contact) Add(GroundVehicles.Pca, TurnTask.Deplane, 0, close.Start, -2f, length * 0.18f, 0f);
+            if (bridged) Add(GroundVehicles.Pca, TurnTask.Deplane, 0, close.Start, -2f, length * 0.18f, 0f);
             else if (containers) Add(GroundVehicles.Gpu, TurnTask.Deplane, 0, close.Start, -3f, -1f, -90f);
 
             // The tug for the pushback from a nose-in stand.

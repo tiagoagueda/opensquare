@@ -205,7 +205,8 @@ namespace OpenSquare.Core.Air
                     if (l > yard.Letter) yard.Letter = l;
                 }
 
-                yard.Fleet = GroundVehicles.Fleet(served, yard.Setting.FleetPct, deIcing);
+                // Apron buses for the remote stands and the contact stands that board by bus (no gate within reach, #1416; AT5).
+                yard.Fleet = GroundVehicles.Fleet(served, yard.Setting.FleetPct, deIcing, st => AirportTerminals.BoardsAs(plan, st, long.MinValue, r));
                 yard.Electric = GroundVehicles.ElectricOf(yard.Fleet, yard.Setting.ElectricPct);
                 foreach (int e in yard.Electric) yard.ElectricVehicles += e;
                 yard.Charged = Math.Min(yard.ElectricVehicles, (int)Math.Floor(Math.Max(0, yard.Part.Count) * r.HandlingVehiclesPerCharger + 1e-9));

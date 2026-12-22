@@ -481,8 +481,10 @@ namespace OpenSquare.Core.Air
                     Refuse(Translations.Mark("It rises through the runway's transitional surface."), farm.Id);
                 }
 
-                foreach (AirportPart terminal in plan.Of(AirportPartKind.Terminal))
+                foreach (AirportPart terminal in plan.Parts)
                 {
+                    // An old single terminal, or a hall or satellite of a terminal from parts (#1416).
+                    if (terminal.Kind != AirportPartKind.Terminal && !AirportTerminals.IsTerminalBuilding(terminal.Kind)) continue;
                     double gap = PolygonGap(outline, AirportReview.Outline(rw, terminal));
                     if (gap < r.FuelPublicDistanceM)
                     {

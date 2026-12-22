@@ -165,7 +165,7 @@ namespace OpenSquare.Tests
         /// <summary>The side away from the preset's buildings: the opposite of where its terminal stands.</summary>
         static float FarSide(Airport a)
         {
-            AirportPart terminal = a.Plan.First(AirportPartKind.Terminal);
+            AirportPart terminal = AirportTerminals.MainBuilding(a.Plan);
             return terminal != null && terminal.At.z > 0 ? -1f : 1f;
         }
 

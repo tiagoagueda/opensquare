@@ -81,7 +81,7 @@ namespace OpenSquare.Tests
             {
                 "adsb-mlat-mast", "afis-hut", "approach-lights", "cargo-shed", 
                 "ground-radar", "ils-glide-path", "ils-localiser",
-                "met-station", "papi", "remote-tower-mast", "rvr-sensor", "surveillance-radar", "terminal-pier", "terminal-pier-wide",
+                "met-station", "papi", "remote-tower-mast", "rvr-sensor", "surveillance-radar",
                 "vor-beacon", "windsock-mast",
             },
         };

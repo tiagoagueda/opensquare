@@ -32,7 +32,7 @@ namespace OpenSquare.Tests
         {
             Airport a = PresetAirport("regional");
             foreach (AirportPart p in a.Plan.Parts.Where(p => p.Kind == AirportPartKind.FuelFarm || p.Kind == AirportPartKind.FuelRack || p.Kind == AirportPartKind.FuelPipeline).ToList()) a.Plan.Remove(p.Id);
-            AirportPart old = a.Plan.First(AirportPartKind.Terminal);
+            AirportPart old = AirportTerminals.MainBuilding(a.Plan);
             var farm = new AirportPart { Kind = AirportPartKind.FuelFarm, Value = m3, Count = tanks, HeadingDeg = old.HeadingDeg };
             farm.Set(AirportPart.Bunded, bund);
             farm.Points.Add((old.At.x - 600f, old.At.z));
@@ -98,7 +98,7 @@ namespace OpenSquare.Tests
         {
             (Airport a, AirportPart farm) = Farm();
             Rack(a, farm, 4);
-            AirportPart t = a.Plan.First(AirportPartKind.Terminal);
+            AirportPart t = AirportTerminals.MainBuilding(a.Plan);
             (float tw, float _) = AirportPartCatalog.Size(t);
             farm.Points[0] = (t.At.x - (tw * 0.5f + 47.5f + 60f), t.At.z);   // 60 m between the farm's edge and the terminal's
             a.Invalidate();

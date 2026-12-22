@@ -33,6 +33,12 @@ namespace OpenSquare.Core.Air
 
         /// <summary>A ground vehicle yard (#1417 follow-up), drawn as its paved footprint.</summary>
         GseYard,
+        /// <summary>Terminals from parts (issue #1416): a pier in pieces along its line, a connector, the kerb, a car park, a support building (the halls and satellites are <see cref="Terminal"/> pieces).</summary>
+        Pier,
+        Connector,
+        Kerb,
+        CarPark,
+        SupportBuilding,
         /// <summary>A fuel tank in its bund beyond the three of a fuel farm's model (issue #1420).</summary>
         FuelTank,
     }
