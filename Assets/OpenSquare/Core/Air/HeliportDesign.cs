@@ -276,7 +276,7 @@ namespace OpenSquare.Core.Air
             foreach (AirportPart pad in pads)
             {
                 double d = HeliportDesign.DOf(pad, r);
-                if (d < 3 || d > 40) Refuse(Translations.Mark("A pad is designed for a helicopter 3 to 40 m long."), pad.Id);
+                if (d < 3 || d > 40) Refuse(Translations.Mark("A pad is designed for a helicopter between the smallest and the largest the rules allow."), pad.Id);
                 HeliPadSize size = HeliportDesign.Size(d, r);
 
                 // Approach paths (Annex 14 4.2.7): at least two, the widest pair 135 degrees apart.
@@ -284,9 +284,12 @@ namespace OpenSquare.Core.Air
                 var headings = new List<float>();
                 foreach (AirportPart p in paths) headings.Add(p.HeadingDeg);
                 if (paths.Count == 0) Refuse(Translations.Mark("A pad needs an approach path."), pad.Id);
+                // TRANSLATORS: Airport check shown to the player. {0} is the number of approach paths a pad should have
                 else if (paths.Count < r.MinPaths) Warn(Translations.Mark("A pad should have {0} approach paths."), pad.Id, r.MinPaths);
                 else if (HeliportDesign.WidestSeparation(headings) < r.PathSeparationDeg)
+                    // TRANSLATORS: Airport check shown to the player. {0} is an angle in degrees
                     Warn(Translations.Mark("A pad's approach paths should be at least {0}° apart."), pad.Id, (int)r.PathSeparationDeg);
+                // TRANSLATORS: Airport check shown to the player. {0} is the most approach paths a pad has
                 if (paths.Count > HeliportDesign.MaxPaths) Refuse(Translations.Mark("A pad has at most {0} approach paths."), pad.Id, HeliportDesign.MaxPaths);
 
                 // Obstacles on the surfaces.
@@ -305,6 +308,7 @@ namespace OpenSquare.Core.Air
                 if (have < need)
                 {
                     RuleLevel level = elevated ? r.FireElevated : r.FireGround;
+                    // TRANSLATORS: Airport check shown to the player. {0} is a helicopter fire category number, 0 to 3, written after the letter H
                     Level(level, have < 0 ? Translations.Mark("A pad needs fire cover of category H{0}.") : Translations.Mark("The pad's fire cover is below category H{0}."), pad.Id, need);
                 }
 
@@ -399,6 +403,7 @@ namespace OpenSquare.Core.Air
             if (perHour > limit)
                 found.Add(new AirportFinding(FindingLevel.Refuse, Translations.Mark("The pad cannot take any more take-offs and landings in its busy hour."), 0));
             else if (perHour > preferred)
+                // TRANSLATORS: Airport check shown to the player. {0} is the pad's take-offs and landings in its busiest hour; {1} is the preferred most
                 found.Add(new AirportFinding(FindingLevel.Warn, Translations.Mark("The pad takes {0} movements an hour; more than {1} crowds it."), 0, perHour, preferred));
             return found;
         }
