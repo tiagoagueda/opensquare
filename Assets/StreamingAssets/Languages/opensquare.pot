@@ -1173,7 +1173,7 @@ msgstr ""
 msgid "Unknown owner."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/AirportCommands.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
+#: Assets/OpenSquare/Commands/AirportCommands.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 msgid "There is no such part."
 msgstr ""
 
@@ -3562,7 +3562,7 @@ msgid "This taxiway is closer to the runway than recommended."
 msgstr ""
 
 #. A check of the airport tool: a building is too close to a taxiway's centre line.
-#: Assets/OpenSquare/Core/Air/AirportReview.cs
+#: Assets/OpenSquare/Core/Air/AirportReview.cs Assets/OpenSquare/Core/Air/AirportTerminals.cs
 msgid "It stands too close to a taxiway."
 msgstr ""
 
@@ -3636,6 +3636,78 @@ msgstr ""
 #. A check of the airport tool: one parallel runway is for landings and the other for take-offs, but they are too close for both at once.
 #: Assets/OpenSquare/Core/Air/AirportReview.cs
 msgid "Too close for landings on one and take-offs on the other at once."
+msgstr ""
+
+#. A check of the airport tool: check-in desks, security lanes and the other processors are placed inside a terminal hall.
+#: Assets/OpenSquare/Core/Air/AirportTerminals.cs
+msgid "Processors go inside a terminal hall."
+msgstr ""
+
+#. A check of the airport tool: the processors (desks, lanes, belts, shops) need more floor than the hall has.
+#: Assets/OpenSquare/Core/Air/AirportTerminals.cs
+msgid "The hall has no room for these: make it bigger or add a level."
+msgstr ""
+
+#. A check of the airport tool: the terminal hall has no check-in desks or bag drops.
+#: Assets/OpenSquare/Core/Air/AirportTerminals.cs
+msgid "No check-in desks or bag drops: no one can fly."
+msgstr ""
+
+#. A check of the airport tool: the terminal hall has no security lanes.
+#: Assets/OpenSquare/Core/Air/AirportTerminals.cs
+msgid "No security lanes: no one can fly."
+msgstr ""
+
+#. A check of the airport tool: the terminal has no baggage reclaim belts.
+#: Assets/OpenSquare/Core/Air/AirportTerminals.cs
+msgid "No baggage reclaim: no one can land."
+msgstr ""
+
+#. A check of the airport tool: the terminal has no gate lounges or bus gates.
+#: Assets/OpenSquare/Core/Air/AirportTerminals.cs
+msgid "No gates: no one can board."
+msgstr ""
+
+#. A check of the airport tool: an airport for international flights needs passport and customs desks.
+#: Assets/OpenSquare/Core/Air/AirportTerminals.cs
+msgid "International flights need passport control."
+msgstr ""
+
+#. A check of the airport tool: nothing brings passengers to the terminal (no kerb at its forecourt, no railway station).
+#: Assets/OpenSquare/Core/Air/AirportTerminals.cs
+msgid "The terminal has no kerb or station: passengers cannot reach it."
+msgstr ""
+
+#. A check of the airport tool: a contact stand's passenger bridges reach no gate lounge, so its passengers ride a bus.
+#: Assets/OpenSquare/Core/Air/AirportTerminals.cs
+msgid "No gate lounge within the bridges' reach: it boards by bus."
+msgstr ""
+
+#. A check of the airport tool: remote stands need a bus gate in the terminal.
+#: Assets/OpenSquare/Core/Air/AirportTerminals.cs
+msgid "Remote stands need a bus gate."
+msgstr ""
+
+#. A check of the airport tool: wide-body planes need a long baggage reclaim belt.
+#: Assets/OpenSquare/Core/Air/AirportTerminals.cs
+msgid "Wide-body flights need a wide reclaim belt."
+msgstr ""
+
+#. A check of the airport tool: a gate lounge stands on no pier or terminal building joined to the hall.
+#: Assets/OpenSquare/Core/Air/AirportTerminals.cs
+msgid "This gate is not joined to the terminal."
+msgstr ""
+
+#. A check of the airport tool: the walk from the terminal hall to its farthest gate is too long; {0} is a distance.
+#: Assets/OpenSquare/Core/Air/AirportTerminals.cs
+#, csharp-format
+msgid "The farthest gate is {0} from the hall: it needs a people mover."
+msgstr ""
+
+#. A check of the airport tool: the walk from the terminal hall to its farthest gate is longer than recommended; {0} is a distance.
+#: Assets/OpenSquare/Core/Air/AirportTerminals.cs
+#, csharp-format
+msgid "The farthest gate is {0} from the hall."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Air/Airports.cs
@@ -4882,7 +4954,8 @@ msgid "transport"
 msgstr ""
 
 #. A name or label in the chronicle event. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Chronicle/CityChronicle.cs
+#. An airport support building in the airport tool's submenu: the central heating, cooling and power plant. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Chronicle/CityChronicle.cs Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
 msgid "utilities"
 msgstr ""
 
@@ -8656,6 +8729,7 @@ msgstr ""
 #. A row in a panel in the emergency panel, beside the info icon. {0} is the kind name; {1} is the text
 #. A tooltip in the junction hud. {0} is the t; {1} is the t
 #. A text in the land value overlay. {0} is the factor name; {1} is a value
+#. A text in the path tools hud: a processor of a terminal hall and how many it will have; {0} is its name, {1} a number
 #. A text in the repairs hud (element os-problem-title). {0} is a name; {1} is a number
 #. A text in the scenario debrief page. {0} is the day; {1} is the text
 #. A text in the since last played panel. {0} is the day; {1} is the describe
@@ -8669,7 +8743,7 @@ msgstr ""
 #. A row in a panel in the placed asset inspector, beside the radio tower icon. {0} is the what; {1} is the kilometres
 #. A row in a panel in the vehicle inspector, beside the box icon. {0} is the goods; {1} is a mass
 #. A button label in the new game page (element os-side-choice). {0} is the t; {1} is the t
-#: Assets/OpenSquare/Core/Multiplayer/Chat.cs Assets/OpenSquare/Core/Setup/LoadingTips.cs Assets/OpenSquare/Core/Transit/RealLines.cs Assets/OpenSquare/UI/Common/Chart.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs Assets/OpenSquare/UI/Console/WarningConsole.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs Assets/OpenSquare/UI/Explain/WhyCard.cs Assets/OpenSquare/UI/Hud/DistrictCompareHud.cs Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs Assets/OpenSquare/UI/Hud/JunctionHud.cs Assets/OpenSquare/UI/Hud/LandValueOverlay.cs Assets/OpenSquare/UI/Hud/RepairsHud.cs Assets/OpenSquare/UI/Hud/ScenarioDebriefPage.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/WellbeingOverlay.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Inspect/DepositInspector.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs Assets/OpenSquare/UI/Inspect/VehicleInspector.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#: Assets/OpenSquare/Core/Multiplayer/Chat.cs Assets/OpenSquare/Core/Setup/LoadingTips.cs Assets/OpenSquare/Core/Transit/RealLines.cs Assets/OpenSquare/UI/Common/Chart.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs Assets/OpenSquare/UI/Console/WarningConsole.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs Assets/OpenSquare/UI/Explain/WhyCard.cs Assets/OpenSquare/UI/Hud/DistrictCompareHud.cs Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs Assets/OpenSquare/UI/Hud/JunctionHud.cs Assets/OpenSquare/UI/Hud/LandValueOverlay.cs Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs Assets/OpenSquare/UI/Hud/RepairsHud.cs Assets/OpenSquare/UI/Hud/ScenarioDebriefPage.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/WellbeingOverlay.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Inspect/DepositInspector.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs Assets/OpenSquare/UI/Inspect/VehicleInspector.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
 #, csharp-format
 msgid "{0}: {1}"
 msgstr ""
@@ -18919,7 +18993,7 @@ msgstr ""
 msgid "A road runs through it."
 msgstr ""
 
-#: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+#: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 msgid "Something else stands here."
 msgstr ""
 
@@ -20970,20 +21044,25 @@ msgstr ""
 msgid "Balloon and airship flights"
 msgstr ""
 
+#. A check of the airport tool: the kerb, where cars drop passengers at the terminal, must run beside a road.
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs
+msgid "The kerb needs a road beside it."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.cs Assets/OpenSquare/Simulation/Transport/MonorailDepotEditor.cs
+msgid "A road or railway runs through it."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/FunicularLines.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.cs Assets/OpenSquare/Simulation/Transport/MonorailDepotEditor.cs
+msgid "Buildings are in the way."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 msgid "An airport cannot stand in the water."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 msgid "Another airport is in the way."
-msgstr ""
-
-#: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.cs Assets/OpenSquare/Simulation/Transport/MonorailDepotEditor.cs
-msgid "A road or railway runs through it."
-msgstr ""
-
-#: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/FunicularLines.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.cs Assets/OpenSquare/Simulation/Transport/MonorailDepotEditor.cs
-msgid "Buildings are in the way."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
@@ -36058,7 +36137,7 @@ msgid "Start on an airport."
 msgstr ""
 
 #. "Built." is shown after an airport part (taxiway, apron, stand) is placed, followed by its price.
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
 msgid "Built."
 msgstr ""
 
@@ -36483,6 +36562,182 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Robotaxi.cs
 msgid "Click anywhere to let the robotaxis serve the whole municipality again."
+msgstr ""
+
+#. The name of an airport tool, shown on mouse-over: draws the terminal's processor hall. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "Airport: draw a terminal hall"
+msgstr ""
+
+#. The name of an airport tool, shown on mouse-over: adds check-in desks, security lanes and the other processors to a terminal hall. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "Airport: processors"
+msgstr ""
+
+#. The name of an airport tool, shown on mouse-over: draws a pier, a corridor of gates reaching out from the terminal. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "Airport: draw a pier"
+msgstr ""
+
+#. The name of an airport tool, shown on mouse-over: draws a satellite, a terminal building of gates on the apron. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "Airport: draw a satellite"
+msgstr ""
+
+#. The name of an airport tool, shown on mouse-over: draws a walkway, tunnel or people mover between terminal buildings. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "Airport: draw a connector"
+msgstr ""
+
+#. The name of an airport tool, shown on mouse-over: places a gate lounge where passengers wait to board. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "Airport: place a gate"
+msgstr ""
+
+#. The name of an airport tool, shown on mouse-over: places a bus gate, whose passengers ride a bus to remote stands. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "Airport: place a bus gate"
+msgstr ""
+
+#. The name of an airport tool, shown on mouse-over: draws the kerb where cars and taxis drop passengers at the terminal. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "Airport: draw the kerb"
+msgstr ""
+
+#. The name of an airport tool, shown on mouse-over: draws a car park for the airport's passengers, which earns parking fees. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "Airport: draw a car park"
+msgstr ""
+
+#. The name of an airport tool, shown on mouse-over: draws the box under the terminal for a railway or metro station. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "Airport: draw a rail hub"
+msgstr ""
+
+#. The name of an airport tool, shown on mouse-over: draws a support building (catering, maintenance, hotel, utilities, general aviation). Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "Airport: draw a support building"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "The levels of the hall, satellite or car park drawn: click for the next"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "Whether the hall drawn takes international flights (passport control): click to change"
+msgstr ""
+
+#. In the airport tool's submenu: the terminal hall drawn takes international flights (with passport control). Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "international"
+msgstr ""
+
+#. In the airport tool's submenu: the terminal hall drawn takes domestic flights only (no passport control). Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "domestic"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "The processor a click in the hall adds: click for the next"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "How many a click in the hall adds, or takes away: click for the next"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "The connector drawn: a walkway, a people mover or a tunnel: click for the next"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "The support building drawn: click for the next"
+msgstr ""
+
+#. A processor of an airport terminal in the airport tool's submenu. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "check-in desk"
+msgstr ""
+
+#. A processor of an airport terminal in the airport tool's submenu: where passengers drop their bags themselves. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "bag drop"
+msgstr ""
+
+#. A processor of an airport terminal in the airport tool's submenu: a security screening lane. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "security lane"
+msgstr ""
+
+#. A processor of an airport terminal in the airport tool's submenu: passport and customs control. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "passport desk"
+msgstr ""
+
+#. A processor of an airport terminal in the airport tool's submenu: a baggage reclaim belt for narrow-body planes. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "reclaim belt"
+msgstr ""
+
+#. A processor of an airport terminal in the airport tool's submenu: a long baggage reclaim belt for wide-body planes. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "wide reclaim belt"
+msgstr ""
+
+#. Shops and food in an airport terminal, in the airport tool's submenu; {0} is the floor area a click adds. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+#, csharp-format
+msgid "shops, {0}"
+msgstr ""
+
+#. A kind of connector between airport terminal buildings, in the airport tool's submenu. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "people mover"
+msgstr ""
+
+#. A kind of connector between airport terminal buildings, in the airport tool's submenu: a walkway under the apron. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "tunnel"
+msgstr ""
+
+#. A kind of connector between airport terminal buildings, in the airport tool's submenu: a covered walkway. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "walkway"
+msgstr ""
+
+#. An airport support building in the airport tool's submenu: the flight kitchen. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "catering"
+msgstr ""
+
+#. An airport support building in the airport tool's submenu: an aircraft maintenance base. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "maintenance base"
+msgstr ""
+
+#. An airport support building in the airport tool's submenu. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "hotel"
+msgstr ""
+
+#. An airport support building in the airport tool's submenu: a small terminal for business jets and light aircraft. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "general aviation"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "Click the two ends of its front, then how deep it is. The submenu sets its levels."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "Click along its centre line, starting at the terminal; Enter finishes it."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "Click where it stands on the terminal's face, then towards the apron. The submenu sets its code letter."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+msgid "Click in a terminal hall to add the processor the submenu shows; the submenu also sets how many."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
