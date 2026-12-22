@@ -296,11 +296,7 @@ namespace OpenSquare.Core.Politics
         /// <summary>The cached permissions of <paramref name="player"/> at <paramref name="place"/>: never to be changed.</summary>
         SortedSet<string> CachedPermissionsAt(int player, int place)
         {
-            if (!CacheStillValid())
-            {
-                m_PermissionCache.Clear();
-                FillCacheKey();
-            }
+            KeepCacheValid();
 
             long key = ((long)player << 32) | (uint)place;
             if (!m_PermissionCache.TryGetValue(key, out SortedSet<string> set))
@@ -310,6 +306,16 @@ namespace OpenSquare.Core.Politics
             }
 
             return set;
+        }
+
+        void KeepCacheValid()
+        {
+            if (!CacheStillValid())
+            {
+                m_PermissionCache.Clear();
+                m_OrganisationCache.Clear();   // GovernanceOrganisations.cs (issue #1410)
+                FillCacheKey();
+            }
         }
 
         bool CacheStillValid()
@@ -392,6 +398,17 @@ namespace OpenSquare.Core.Politics
 
             foreach (OfficeDefinition o in Definition.Offices)
             {
+                if (o.Organisation != null)
+                {
+                    // An organisation's office counts only on what it owns (issue #1410, AllowsOn); the toolbar's "somewhere" shows its tools.
+                    if (place == GovernedPlace.Anywhere)
+                    {
+                        result.UnionWith(OrganisationGrants(player, o));
+                    }
+
+                    continue;
+                }
+
                 // The AI also acts with the seats of players who dropped out, as they would.
                 List<OfficeHolder> seats = HoldersOf(o.Id).Where(h => h.Player == player || (player == GovernanceActors.Ai && m_Dropped.Contains(h.Player))).ToList();
                 if (seats.Count > 0)

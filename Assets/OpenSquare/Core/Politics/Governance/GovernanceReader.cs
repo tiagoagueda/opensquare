@@ -187,7 +187,7 @@ namespace OpenSquare.Core.Politics
         static readonly HashSet<string> s_TopKeys = new HashSet<string>(StringComparer.Ordinal)
         {
             "id", "name", "description", "country", "levels", "bodies", "offices", "permissions",
-            "player_level", "head_office", "opposition_office", "state_office",
+            "player_level", "head_office", "opposition_office", "state_office", "organisations",
         };
 
         static readonly HashSet<string> s_OfficeKeys = new HashSet<string>(StringComparer.Ordinal)
@@ -195,6 +195,18 @@ namespace OpenSquare.Core.Politics
             "id", "name", "icon", "level", "body", "filled_by", "elected_by", "appointed_by", "holder_of", "chosen_from",
             "reports_to", "dismissed_by", "appointment_vote", "dismissal_vote", "head", "playable", "max_holders",
             "permissions", "delegable", "territorial",
+        };
+
+        // An organisation's office (issue #1410) has no level, body or territory, and no politics' votes.
+        static readonly HashSet<string> s_OrganisationOfficeKeys = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "id", "name", "icon", "filled_by", "appointed_by", "reports_to", "dismissed_by", "playable", "max_holders",
+            "permissions", "delegable",
+        };
+
+        static readonly HashSet<string> s_OrganisationKeys = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "id", "name", "icon", "kind", "owns", "offices",
         };
 
         /// <summary>Reads a definition. <paramref name="packageId"/> prefixes the id (<c>core.rules/generic</c>).</summary>
@@ -214,6 +226,7 @@ namespace OpenSquare.Core.Politics
             d.Levels = ReadLevels(root);
             d.Bodies = ReadBodies(root, d);
             d.Offices = ReadOffices(root, d);
+            ReadOrganisations(root, d);
 
             d.PlayerLevel = root.String("player_level", d.Levels.FirstOrDefault(l => l.Kind == LevelKind.Municipality)?.Id);
             if (d.PlayerLevel == null || d.Level(d.PlayerLevel) == null)
@@ -347,65 +360,7 @@ namespace OpenSquare.Core.Politics
             var offices = new List<OfficeDefinition>();
             foreach (DataTable t in root.List("offices"))
             {
-                RejectUnknown(t, s_OfficeKeys);
-                var o = new OfficeDefinition
-                {
-                    Id = t.String("id"),
-                    Name = t.String("name", t.String("id")),
-                    Icon = t.String("icon", "user"),
-                    Level = t.String("level"),
-                    Body = t.String("body", null),
-                    ElectedBy = t.String("elected_by", null),
-                    AppointedBy = t.String("appointed_by", null),
-                    HolderOf = t.String("holder_of", null),
-                    ChosenFrom = t.String("chosen_from", null),
-                    AppointmentVote = t.Bool("appointment_vote", false),
-                    DismissalVote = t.Bool("dismissal_vote", false),
-                    Head = t.Bool("head", false),
-                    MaxHolders = t.Integer("max_holders", 1, 1, 1000),
-                    Grants = t.Strings("permissions"),
-                    Delegable = t.Strings("delegable"),
-                };
-
-                if (d.Level(o.Level) == null)
-                {
-                    throw t.Error($"'level' names no level: '{o.Level}'");
-                }
-
-                o.Territorial = t.Bool("territorial", d.Level(o.Level).Kind == LevelKind.SubMunicipal);
-
-                o.Filling = t.Has("filled_by") ? t.Enum("filled_by", OfficeFilling.Election)
-                    : o.AppointedBy != null ? OfficeFilling.Appointment
-                    : o.HolderOf != null ? OfficeFilling.ExOfficio
-                    : OfficeFilling.Election;
-
-                object playable = t.Raw("playable");
-                o.Playable = playable switch
-                {
-                    null => Playability.No,
-                    bool b => b ? Playability.Yes : Playability.No,
-                    "god_mode" => Playability.GodMode,
-                    _ => throw t.Error("'playable' must be true, false or \"god_mode\""),
-                };
-
-                o.ReportsTo = t.String("reports_to", o.AppointedBy);
-                o.DismissedBy = t.Has("dismissed_by") ? t.Strings("dismissed_by")
-                    : o.Filling == OfficeFilling.Appointment ? new List<string> { o.AppointedBy } : new List<string>();
-
-                foreach (string g in o.Grants.Concat(o.Delegable))
-                {
-                    if (!Permissions.IsWellFormed(g))
-                    {
-                        throw t.Error($"permission '{g}' is not well formed (\"roads.build\", \"finance.*\" or \"*\")");
-                    }
-
-                    if (!d.KnownPermissions.Any(p => Permissions.Covers(g, p)))
-                    {
-                        throw t.Error($"permission '{g}' matches nothing the game or this script knows");
-                    }
-                }
-
-                offices.Add(o);
+                offices.Add(ReadOffice(t, d, null));
             }
 
             if (offices.Count == 0)
@@ -416,57 +371,206 @@ namespace OpenSquare.Core.Politics
             RejectDuplicates(offices.Select(o => o.Id), "office", root);
             for (int i = 0; i < offices.Count; i++)
             {
-                OfficeDefinition o = offices[i];
-                string where = $"{root.Where}: offices[{i + 1}] ('{o.Id}')";
-                void Office(string what, string id)
-                {
-                    if (id != null && offices.All(x => x.Id != id))
-                    {
-                        throw new GovernanceException($"{where}: '{what}' names no office: '{id}'");
-                    }
-                }
-
-                void Body(string what, string id)
-                {
-                    if (id != null && d.Body(id) == null)
-                    {
-                        throw new GovernanceException($"{where}: '{what}' names no body: '{id}'");
-                    }
-                }
-
-                Body("body", o.Body);
-                Body("elected_by", o.ElectedBy);
-                Body("chosen_from", o.ChosenFrom);
-                Office("appointed_by", o.AppointedBy);
-                Office("holder_of", o.HolderOf);
-                Office("reports_to", o.ReportsTo);
-                foreach (string by in o.DismissedBy)
-                {
-                    Office("dismissed_by", by);
-                }
-
-                switch (o.Filling)
-                {
-                    case OfficeFilling.Appointment when o.AppointedBy == null:
-                        throw new GovernanceException($"{where}: an appointed office needs 'appointed_by'");
-                    case OfficeFilling.ExOfficio when o.HolderOf == null:
-                        throw new GovernanceException($"{where}: an ex officio office needs 'holder_of'");
-                    case OfficeFilling.ExOfficio when o.Delegated:
-                        throw new GovernanceException($"{where}: an ex officio office cannot take 'delegable' permissions");
-                }
-
-                if (o.Filling != OfficeFilling.Appointment && o.Delegated)
-                {
-                    throw new GovernanceException($"{where}: only an appointed office can take 'delegable' permissions");
-                }
-
-                if (o.Head && o.MaxHolders != 1)
-                {
-                    throw new GovernanceException($"{where}: a head office has one holder");
-                }
+                CheckOffice(offices[i], $"{root.Where}: offices[{i + 1}] ('{offices[i].Id}')", d, offices);
             }
 
             return offices;
+        }
+
+        // One office's table: of the government (organisation null) or of an organisation (issue #1410), which has no level.
+        static OfficeDefinition ReadOffice(DataTable t, GovernanceDefinition d, OrganisationDefinition organisation)
+        {
+            RejectUnknown(t, organisation == null ? s_OfficeKeys : s_OrganisationOfficeKeys);
+            var o = new OfficeDefinition
+            {
+                Id = t.String("id"),
+                Name = t.String("name", t.String("id")),
+                Icon = t.String("icon", organisation == null ? "user" : "briefcase"),
+                Level = organisation == null ? t.String("level") : null,
+                Body = t.String("body", null),
+                ElectedBy = t.String("elected_by", null),
+                AppointedBy = t.String("appointed_by", null),
+                HolderOf = t.String("holder_of", null),
+                ChosenFrom = t.String("chosen_from", null),
+                AppointmentVote = t.Bool("appointment_vote", false),
+                DismissalVote = t.Bool("dismissal_vote", false),
+                Head = t.Bool("head", false),
+                MaxHolders = t.Integer("max_holders", 1, 1, 1000),
+                Grants = t.Strings("permissions"),
+                Delegable = t.Strings("delegable"),
+                Organisation = organisation?.Id,
+            };
+
+            if (organisation == null)
+            {
+                if (d.Level(o.Level) == null)
+                {
+                    throw t.Error($"'level' names no level: '{o.Level}'");
+                }
+
+                o.Territorial = t.Bool("territorial", d.Level(o.Level).Kind == LevelKind.SubMunicipal);
+            }
+
+            o.Filling = t.Has("filled_by") ? t.Enum("filled_by", OfficeFilling.Election)
+                : o.AppointedBy != null ? OfficeFilling.Appointment
+                : o.HolderOf != null ? OfficeFilling.ExOfficio
+                : OfficeFilling.Election;
+            if (organisation != null && o.Filling == OfficeFilling.ExOfficio)
+            {
+                throw t.Error("an organisation's office is filled by election (its owners' choice) or appointment, not ex officio");
+            }
+
+            object playable = t.Raw("playable");
+            o.Playable = playable switch
+            {
+                null => Playability.No,
+                bool b => b ? Playability.Yes : Playability.No,
+                "god_mode" => Playability.GodMode,
+                _ => throw t.Error("'playable' must be true, false or \"god_mode\""),
+            };
+
+            o.ReportsTo = t.String("reports_to", o.AppointedBy);
+            o.DismissedBy = t.Has("dismissed_by") ? t.Strings("dismissed_by")
+                : o.Filling == OfficeFilling.Appointment ? new List<string> { o.AppointedBy } : new List<string>();
+
+            foreach (string g in o.Grants.Concat(o.Delegable))
+            {
+                if (!Permissions.IsWellFormed(g))
+                {
+                    throw t.Error($"permission '{g}' is not well formed (\"roads.build\", \"finance.*\" or \"*\")");
+                }
+
+                if (!d.KnownPermissions.Any(p => Permissions.Covers(g, p)))
+                {
+                    throw t.Error($"permission '{g}' matches nothing the game or this script knows");
+                }
+            }
+
+            return o;
+        }
+
+        // The references of one office; `offices` are those it may name (an organisation's: its own).
+        static void CheckOffice(OfficeDefinition o, string where, GovernanceDefinition d, IReadOnlyList<OfficeDefinition> offices)
+        {
+            void Office(string what, string id)
+            {
+                if (id != null && offices.All(x => x.Id != id))
+                {
+                    throw new GovernanceException(o.Organisation == null || d.Offices.All(x => x.Id != id)
+                        ? $"{where}: '{what}' names no office: '{id}'"
+                        : $"{where}: '{what}' names an office outside the organisation: '{id}'");
+                }
+            }
+
+            void Body(string what, string id)
+            {
+                if (id != null && d.Body(id) == null)
+                {
+                    throw new GovernanceException($"{where}: '{what}' names no body: '{id}'");
+                }
+            }
+
+            Body("body", o.Body);
+            Body("elected_by", o.ElectedBy);
+            Body("chosen_from", o.ChosenFrom);
+            Office("appointed_by", o.AppointedBy);
+            Office("holder_of", o.HolderOf);
+            Office("reports_to", o.ReportsTo);
+            foreach (string by in o.DismissedBy)
+            {
+                Office("dismissed_by", by);
+            }
+
+            switch (o.Filling)
+            {
+                case OfficeFilling.Appointment when o.AppointedBy == null:
+                    throw new GovernanceException($"{where}: an appointed office needs 'appointed_by'");
+                case OfficeFilling.ExOfficio when o.HolderOf == null:
+                    throw new GovernanceException($"{where}: an ex officio office needs 'holder_of'");
+                case OfficeFilling.ExOfficio when o.Delegated:
+                    throw new GovernanceException($"{where}: an ex officio office cannot take 'delegable' permissions");
+            }
+
+            if (o.Filling != OfficeFilling.Appointment && o.Delegated)
+            {
+                throw new GovernanceException($"{where}: only an appointed office can take 'delegable' permissions");
+            }
+
+            if (o.Head && o.MaxHolders != 1)
+            {
+                throw new GovernanceException($"{where}: a head office has one holder");
+            }
+        }
+
+        /// <summary>
+        /// The <c>organisations</c> (issue #1410): companies beside the
+        /// government, each with what it owns (owner patterns, <see cref="Owners"/>;
+        /// no key may be two organisations') and its offices, whose ids are
+        /// unique across the whole file and which name only offices of their
+        /// own organisation. Their offices are added after the government's.
+        /// </summary>
+        static void ReadOrganisations(DataTable root, GovernanceDefinition d)
+        {
+            var organisations = new List<OrganisationDefinition>();
+            var offices = new List<OfficeDefinition>(d.Offices);
+            var where = new List<(OfficeDefinition office, string where, List<OfficeDefinition> own)>();
+            List<DataTable> tables = root.List("organisations");
+            for (int i = 0; i < tables.Count; i++)
+            {
+                DataTable t = tables[i];
+                RejectUnknown(t, s_OrganisationKeys);
+                var org = new OrganisationDefinition
+                {
+                    Id = t.String("id"),
+                    Name = t.String("name", t.String("id")),
+                    Icon = t.String("icon", "building-2"),
+                    Kind = t.Enum("kind", OrganisationKind.Company),
+                    Owns = t.Strings("owns"),
+                };
+
+                foreach (string pattern in org.Owns)
+                {
+                    if (!Owners.IsWellFormed(pattern))
+                    {
+                        throw t.Error($"'owns': '{pattern}' must be a kind of owner ({string.Join(", ", Owners.Kinds)}), a colon and an id or *");
+                    }
+
+                    foreach (OrganisationDefinition other in organisations)
+                    {
+                        string clash = other.Owns.FirstOrDefault(p => Owners.Overlap(p, pattern));
+                        if (clash != null)
+                        {
+                            throw t.Error($"'owns': '{pattern}' is already organisation '{other.Id}''s ('{clash}')");
+                        }
+                    }
+                }
+
+                var own = new List<OfficeDefinition>();
+                List<DataTable> officeTables = t.List("offices");
+                if (officeTables.Count == 0)
+                {
+                    throw t.Error("an organisation needs at least one office in 'offices'");
+                }
+
+                for (int k = 0; k < officeTables.Count; k++)
+                {
+                    OfficeDefinition o = ReadOffice(officeTables[k], d, org);
+                    own.Add(o);
+                    offices.Add(o);
+                    where.Add((o, $"{root.Where}: organisations[{i + 1}] ('{org.Id}'): offices[{k + 1}] ('{o.Id}')", own));
+                }
+
+                organisations.Add(org);
+            }
+
+            RejectDuplicates(organisations.Select(o => o.Id), "organisation", root);
+            RejectDuplicates(offices.Select(o => o.Id), "office", root);
+            d.Organisations = organisations;
+            d.Offices = offices;
+            foreach ((OfficeDefinition office, string at, List<OfficeDefinition> own) in where)
+            {
+                CheckOffice(office, at, d, own);
+            }
         }
 
         static void CheckChains(GovernanceDefinition d, DataTable root)

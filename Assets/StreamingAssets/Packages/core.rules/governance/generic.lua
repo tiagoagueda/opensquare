@@ -85,4 +85,27 @@ return {
   },
 
   opposition_office = "councillor",
+
+  -- Companies beside the government (issue #1410, docs/GOVERNANCE.md
+  -- "Organisations"). Each owns what `owns` lists (transit_operator:<id>,
+  -- the lines and fleet of a transit operator; utility_concession:<layer>,
+  -- what is built on a utility layer while a concessionaire runs it), and
+  -- its offices act only on that. While nobody plays a company the town
+  -- runs what it owns, as before; while someone does, it is the company's.
+  organisations = {
+    { id = "transit_concessionaire", name = "Transit concessionaire", kind = "company", icon = "bus",
+      owns = { "transit_operator:concession" },
+      offices = {
+        { id = "transit_ceo", name = "Chief executive", icon = "briefcase", playable = true,
+          permissions = { "transport.lines", "team.appoint", "team.dismiss" } },
+        { id = "transit_operations", name = "Head of operations", icon = "route", appointed_by = "transit_ceo", playable = true,
+          permissions = { "transport.lines" } },
+      } },
+    { id = "utility_concessionaire", name = "Utility concessionaire", kind = "company", icon = "zap",
+      owns = { "utility_concession:*" },
+      offices = {
+        { id = "utility_ceo", name = "Chief executive", icon = "briefcase", playable = true,
+          permissions = { "utilities.build", "utilities.remove" } },
+      } },
+  },
 }

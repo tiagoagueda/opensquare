@@ -119,4 +119,26 @@ return {
   },
 
   opposition_office = "conseiller_municipal",
+
+  -- Companies beside the government (issue #1410, docs/GOVERNANCE.md
+  -- "Organisations"): the délégataire a commune hands its bus lines to
+  -- (délégation de service public), and the délégataire of a water or power
+  -- network. Their offices act only on what the company owns; while nobody
+  -- plays one, the commune runs it as before.
+  organisations = {
+    { id = "delegataire_transport", name = "Délégataire de transport", kind = "company", icon = "bus",
+      owns = { "transit_operator:concession" },
+      offices = {
+        { id = "directeur_general_transport", name = "Directeur général", icon = "briefcase", playable = true,
+          permissions = { "transport.lines", "team.appoint", "team.dismiss" } },
+        { id = "directeur_exploitation", name = "Directeur d'exploitation", icon = "route", appointed_by = "directeur_general_transport", playable = true,
+          permissions = { "transport.lines" } },
+      } },
+    { id = "delegataire_reseaux", name = "Délégataire des réseaux", kind = "company", icon = "zap",
+      owns = { "utility_concession:*" },
+      offices = {
+        { id = "directeur_general_reseaux", name = "Directeur général des réseaux", icon = "briefcase", playable = true,
+          permissions = { "utilities.build", "utilities.remove" } },
+      } },
+  },
 }

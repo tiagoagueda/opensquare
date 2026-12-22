@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 
 namespace OpenSquare.Core.Politics
@@ -90,6 +91,18 @@ namespace OpenSquare.Core.Politics
         {
             GovernanceState g = GovernmentOf(actor);
             return g == null || g.AllowsAt(actor, permission, place);
+        }
+
+        /// <summary>
+        /// As <see cref="AllowsAt"/>, on things of <paramref name="owners"/> (owner keys, issue #1410,
+        /// <see cref="GovernanceState.AllowsOn(int, string, int, IReadOnlyList{string}, out OrganisationDefinition)"/>):
+        /// a company's offices act on what it owns, and while a person plays them nobody else does.
+        /// </summary>
+        public static bool AllowsOn(int actor, string permission, int place, IReadOnlyList<string> owners, out OrganisationDefinition theirs)
+        {
+            theirs = null;
+            GovernanceState g = GovernmentOf(actor);
+            return g == null || g.AllowsOn(actor, permission, place, owners, out theirs);
         }
 
         /// <summary>True when the local player may act on <paramref name="permission"/> somewhere (a territorial office: in its territory).</summary>
