@@ -204,6 +204,22 @@ namespace OpenSquare.Tests
             Assert.AreEqual(charged.Fleet.Sum(), charged.Available.Sum());
         }
 
+        [Test]
+        public void ContactStandsThatBoardByBusGetApronBusesFromTheirYard()
+        {
+            Airport a = Preset("international");
+            AirportPart contact = a.Plan.Stands().First(s => s.Stand == StandKind.Contact && LayoutOf(a).Ground.NeedsRoad(s.Id));
+            int Buses() => LayoutOf(a).Ground.YardOf(contact.Id).Fleet[(int)GroundPool.Bus];
+            int before = Buses();
+            Assert.AreEqual(StandKind.Contact, AirportTerminals.BoardsAs(a.Plan, contact));
+            foreach (AirportPart g in a.Plan.Of(AirportPartKind.GateLounge).ToList()) a.Plan.Remove(g.Id);
+            Assert.AreEqual(StandKind.Remote, AirportTerminals.BoardsAs(a.Plan, contact), "no gate within the bridges' reach (#1416)");
+            Assert.That(Buses(), Is.GreaterThan(before), "the yard keeps apron buses for it (AT5)");
+            AirportLayout layout = LayoutOf(a);
+            List<GroundMovements.Visit> visits = GroundMovements.Visits(layout, contact, A320, GroundMovements.TurnOf(a, contact, A320));
+            Assert.That(visits.Any(v => v.Type == GroundVehicles.ApronBus), "and its turn is drawn with them");
+        }
+
         // ---------------------------------------------------------------- money and handlers
 
         [Test]
