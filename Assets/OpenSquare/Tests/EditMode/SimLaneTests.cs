@@ -85,6 +85,58 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ALoadedSaveWithALargeTickStartsAtItsCalendarHour()
+        {
+            // #711, anchored: a scenario town saved after a long build carries a tick that alone would put the street clock at night.
+            var anchor = new StreetClockAnchor();
+            ulong tick = 987_654_321UL;
+            long cal = Start + 40 * GameCalendar.MsPerDay + 16 * GameCalendar.MsPerHour + 10 * GameCalendar.MsPerMinute;
+            long shown = anchor.Shown(cal, CalendarPace.QuarterPerHour, tick);
+            Assert.That(shown, Is.EqualTo(cal), "it opens at the top bar's hour");
+            Assert.That(StreetClock.ShownMs(cal, CalendarPace.QuarterPerHour, tick, StreetClock.FirstHourMs), Is.Not.EqualTo(cal), "the tick alone would not");
+
+            // Then it runs its own day: half a street day later it is half a day on, whatever the calendar did.
+            ulong half = (ulong)(StreetClock.StreetDaySeconds * SimConstants.TicksPerSecond / 2);
+            long later = cal + 3 * GameCalendar.MsPerDay;
+            long hour = anchor.Shown(later, CalendarPace.QuarterPerHour, tick + half) % GameCalendar.MsPerDay;
+            Assert.That(hour, Is.EqualTo((cal % GameCalendar.MsPerDay + GameCalendar.MsPerDay / 2) % GameCalendar.MsPerDay));
+        }
+
+        [TestCase(CalendarPace.DayPerHour)]
+        [TestCase(CalendarPace.MonthPerHour)]
+        [TestCase(CalendarPace.QuarterPerHour)]
+        public void ANewGamesCalendarAndStreetClockBothReadEight(CalendarPace pace)
+        {
+            // #711: a new game's calendar starts at 08:00 on 1 January, so the first view is in daylight and the sky agrees with the top bar.
+            long start = new OpenSquare.Core.Setup.GameSetup().StartCalendarMs;
+            Assert.That(GameCalendar.ToDate(start), Is.EqualTo(new CalendarDate(2026, 1, 1, 8, 0)));
+            long shown = new StreetClockAnchor().Shown(start, pace, 0);
+            Assert.That(shown % GameCalendar.MsPerDay, Is.EqualTo(8 * GameCalendar.MsPerHour), "the street clock opens at the calendar's hour");
+        }
+
+        [Test]
+        public void TurningToAFastPaceStartsTheStreetClockAtTheCalendarsHour()
+        {
+            var anchor = new StreetClockAnchor();
+            long cal = Start + 9 * GameCalendar.MsPerHour;
+            Assert.That(anchor.Shown(cal, CalendarPace.DayPerHour, 1000), Is.EqualTo(cal), "a slow pace shows the calendar");
+            long cal2 = cal + 5 * GameCalendar.MsPerHour + 20 * GameCalendar.MsPerMinute;
+            Assert.That(anchor.Shown(cal2, CalendarPace.MonthPerHour, 2000), Is.EqualTo(cal2), "turned fast, it starts where the calendar is");
+            Assert.That(anchor.Shown(cal2 + GameCalendar.MsPerDay, CalendarPace.QuarterPerHour, 2001) % GameCalendar.MsPerDay,
+                Is.EqualTo(cal2 % GameCalendar.MsPerDay).Within(GameCalendar.MsPerMinute), "from one fast pace to another it carries on");
+
+            // Another game opened in the same world (its tick runs backwards, or leaps): anchored again.
+            long other = Start + 13 * GameCalendar.MsPerHour;
+            Assert.That(anchor.Shown(other, CalendarPace.MonthPerHour, 5), Is.EqualTo(other));
+            long leapt = other + 2 * GameCalendar.MsPerHour;
+            Assert.That(anchor.Shown(leapt, CalendarPace.MonthPerHour, 5 + StreetClockAnchor.LeapTicks + 1), Is.EqualTo(leapt));
+
+            // -ostime turns it to the hour asked for.
+            anchor.Anchor(77, 12 * GameCalendar.MsPerHour);
+            Assert.That(anchor.Shown(leapt, CalendarPace.MonthPerHour, 77) % GameCalendar.MsPerDay, Is.EqualTo(12 * GameCalendar.MsPerHour));
+        }
+
+        [Test]
         public void ADayAtMonthPaceIsLongerThanTheCalendarDay()
         {
             Assert.That(StreetClock.CalendarDaySeconds(CalendarPace.MonthPerHour), Is.EqualTo(120.0).Within(1e-9));
