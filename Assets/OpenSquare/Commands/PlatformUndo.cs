@@ -28,6 +28,10 @@ namespace OpenSquare.Commands
                 case DrawPlatformCommand draw when draw.Platform != Entity.Null && draw.UndoPoints.Length == 1:
                     return new UndoEntry<UndoBuildCommand>(UndoKind.Platform, 1, now, draw.CostCents,
                         UndoBuildCommand.ForPlaces(UndoKind.Platform, builtMs, builtTick, draw.UndoPoints));
+                case DrawIslandCommand island when island.Platform != Entity.Null && island.UndoPoints.Length == 1:
+                    // #1397: undone as a drawn platform (its near face); the island goes whole, the track stays moved.
+                    return new UndoEntry<UndoBuildCommand>(UndoKind.Platform, 1, now, island.CostCents,
+                        UndoBuildCommand.ForPlaces(UndoKind.Platform, builtMs, builtTick, island.UndoPoints));
                 case ResizePlatformCommand resize when resize.Platform != Entity.Null && resize.UndoPoints.Length == 2:
                     return new UndoEntry<UndoBuildCommand>(UndoKind.Platform, 1, now, resize.CostCents,
                         UndoBuildCommand.ForPlaces(UndoKind.Platform, builtMs, builtTick, resize.UndoPoints));
@@ -56,7 +60,7 @@ namespace OpenSquare.Commands
         {
             Entity platform = Find(em, undo.Points[0], e => NetworkUndo.BuiltThen(em, e, undo, out _));
             if (platform == Entity.Null) return default;
-            if (PartsUse(em, platform)) return UndoOutcome.Refused(Translations.Mark("Parts stand on it now: remove them first."));
+            if (PartsUse(em, platform) || PartsUse(em, IslandFaces.Other(em, platform))) return UndoOutcome.Refused(Translations.Mark("Parts stand on it now: remove them first."));
             if (LinePlatforms.RemovalRefusal(em, platform) is string lines) return UndoOutcome.Refused(lines);
             NetworkUndo.BuiltThen(em, platform, undo, out NetworkBuilt built);
             StationEditor.RemovePlatform(em, platform);
@@ -118,6 +122,7 @@ namespace OpenSquare.Commands
         /// <summary>Whether a part stands on the platform or links to it.</summary>
         static bool PartsUse(EntityManager em, Entity platform)
         {
+            if (platform == Entity.Null) return false;
             using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<StationPart>());
             using NativeArray<Entity> parts = q.ToEntityArray(Allocator.Temp);
             foreach (Entity part in parts)

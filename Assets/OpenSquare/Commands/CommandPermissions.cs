@@ -183,6 +183,7 @@ namespace OpenSquare.Commands
             { typeof(PlaceTransportFacilityCommand), Permissions.TransportFacilities },
             { typeof(RemoveTransportFacilityCommand), Permissions.TransportRemove },
             { typeof(DrawPlatformCommand), Permissions.TransportFacilities }, // drawn platforms (#1388)
+            { typeof(DrawIslandCommand), Permissions.TransportFacilities }, // island platforms, tracks moved apart (#1397)
             { typeof(RemovePlatformCommand), Permissions.TransportRemove },
             { typeof(ResizePlatformCommand), Permissions.TransportFacilities }, // the station tool's handles (#1389)
             { typeof(ConvertStationCommand), Permissions.TransportFacilities }, // an old station rebuilt as a preset (#1396)

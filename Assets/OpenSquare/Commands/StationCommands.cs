@@ -179,6 +179,13 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            if (p.IsIsland)
+            {
+                // #1397: its two faces and the tracks beside them go together; remove it and draw it again.
+                Reason = Translations.Mark("An island platform cannot be reshaped: remove it and draw it again.");
+                return;
+            }
+
             PlatformOptions options = StationQueries.OptionsOf(p);
             options.EndWidth = EndWidth;
             PlatformTrack track = StationQueries.Track(entityManager, p.Segment);
