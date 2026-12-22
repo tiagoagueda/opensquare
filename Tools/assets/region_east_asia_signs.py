@@ -26,7 +26,7 @@ def sign(id, name, description, countries):
         SIGNS.append(dict(
             id=id, name=name, description=description, type="prop", zones=[], storeys=1,
             households=0, jobs=0, visitors=0, basement_levels=0, depth_m=0.8, footing=(0.3, 0.3), centred=True,
-            icon="signpost", props_menu=False, countries=list(countries), available="1960", transport=None, build=fn))
+            icon="signpost", props_menu=True, countries=list(countries), available="1960", transport=None, build=fn))
         return fn
     return wrap
 
