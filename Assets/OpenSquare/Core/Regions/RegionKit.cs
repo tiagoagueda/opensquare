@@ -64,16 +64,49 @@ namespace OpenSquare.Core.Regions
         /// <summary>The packages whose vehicles, buildings and signs the kit uses; each must be loaded for the kit to be whole.</summary>
         public IReadOnlyList<string> Packages => m_Packages;
 
+        /// <summary>
+        /// The world region the kit is for (<c>region = "east-asia"</c>, #962; one of
+        /// <see cref="WorldRegions.Ids"/>); empty when the kit names none, and then
+        /// <see cref="RegionKitCatalog"/> takes it from its countries.
+        /// </summary>
+        public string Region { get; private set; } = string.Empty;
+
+        /// <summary>The asset (package/asset) whose picture stands for the region on the new-game page (<c>picture</c>, #962); empty for none.</summary>
+        public string Picture { get; private set; } = string.Empty;
+
+        /// <summary>The side the kit's countries drive on (<c>traffic = "left"</c>, #962): the new-game default for maps there; null when the kit says nothing.</summary>
+        public TrafficSide? Traffic { get; private set; }
+
+        /// <summary>
+        /// The models the game places by itself where the kit is in force (<c>[models]</c>, #962):
+        /// slot (<see cref="ModelSlots"/>) to full asset id. Missing slots keep the game's own.
+        /// </summary>
+        public IReadOnlyDictionary<string, string> Models => m_Models;
+
+        /// <summary>
+        /// The slots of <c>[models]</c>: the street lamp column, the stop and give-way signs,
+        /// the turn-on-red, no-turn-on-red, bus-gate and road-closed signs, the bollard, the
+        /// distribution pole, the 132 kV and 400 kV pylons, the buffer stop and the signal box.
+        /// Each replacement must be drawn in the frame of the model it replaces (docs/MODDING.md).
+        /// </summary>
+        public static readonly string[] ModelSlots =
+        {
+            "lamp", "stop", "give_way", "turn_on_red", "no_turn_on_red", "bus_gate", "road_closed", "bollard",
+            "distribution_pole", "pylon_132kv", "pylon_400kv", "buffer_stop", "signal_box",
+        };
+
         /// <summary>The package the kit came from, for messages.</summary>
         public string Source { get; private set; } = string.Empty;
 
         readonly List<string> m_Countries = new List<string>();
         readonly List<string> m_Packages = new List<string>();
+        readonly Dictionary<string, string> m_Models = new Dictionary<string, string>(StringComparer.Ordinal);
 
         static readonly HashSet<string> s_Keys = new HashSet<string>(StringComparer.Ordinal)
         {
             "id", "name", "countries", "units", "culture", "buildings", "ruleset", "packages", "signs", "markings", "currency",
             "rail_boards", // #1002
+            "region", "picture", "traffic", "models", // #962
         };
 
         static readonly HashSet<string> s_SignKeys = new HashSet<string>(StringComparer.Ordinal)
@@ -201,7 +234,53 @@ namespace OpenSquare.Core.Regions
                 if (kit.RailBoards == null) return Fail(bad);
             }
 
+            // The world region, its picture, the driving side and the models placed by the game (#962).
+            if (root.TryGetValue("region", out object regionValue))
+            {
+                if (!(regionValue is string regionText) || !WorldRegions.IsId(regionText))
+                {
+                    return Fail($"'region' must be one of {string.Join(", ", WorldRegions.Ids)}");
+                }
+
+                kit.Region = regionText;
+            }
+
+            if (root.TryGetValue("picture", out object pictureValue))
+            {
+                if (!(pictureValue is string pictureText) || !IsFullAssetId(pictureText))
+                {
+                    return Fail("'picture' must be an asset's full id, such as \"core.region-east-asia/machiya\"");
+                }
+
+                kit.Picture = pictureText;
+            }
+
+            if (root.TryGetValue("traffic", out object trafficValue))
+            {
+                if (trafficValue is string t && t == "left") kit.Traffic = TrafficSide.Left;
+                else if (trafficValue is string r && r == "right") kit.Traffic = TrafficSide.Right;
+                else return Fail("'traffic' must be \"left\" or \"right\"");
+            }
+
+            if (root.TryGetValue("models", out object modelsValue))
+            {
+                if (!(modelsValue is Dictionary<string, object> models)) return Fail("[models] must be a table");
+                foreach (KeyValuePair<string, object> m in models)
+                {
+                    if (Array.IndexOf(ModelSlots, m.Key) < 0) return Fail($"[models] has an unknown slot '{m.Key}' (expected {string.Join(", ", ModelSlots)})");
+                    if (!(m.Value is string model) || !IsFullAssetId(model)) return Fail($"[models] '{m.Key}' must be an asset's full id, such as \"core.region-north-america/cobra-head-lamp\"");
+                    kit.m_Models[m.Key] = model;
+                }
+            }
+
             return kit;
+        }
+
+        /// <summary>Whether a text looks like a full asset id: a package id, '/', an asset id.</summary>
+        static bool IsFullAssetId(string text)
+        {
+            int slash = text.IndexOf('/');
+            return slash > 0 && slash < text.Length - 1 && text.Length <= 200 && text.IndexOf('/', slash + 1) < 0 && text.IndexOf(' ') < 0;
         }
 
         /// <summary>A kit's rail speed boards (#1002): <c>model_prefix</c> and <c>limits</c>, in the kit's units, and an optional <c>id</c>.</summary>
@@ -608,6 +687,111 @@ namespace OpenSquare.Core.Regions
             RegionKit kit = ForCountry(country);
             if (kit != null && kit.Culture.Length > 0) return kit.Culture;
             return (country ?? string.Empty).Trim().ToLowerInvariant();
+        }
+
+        // ------------------------------------------------------------ world regions (#962)
+
+        /// <summary>
+        /// The world region of a kit: its own <c>region</c>, else the one region every country it
+        /// lists is in (<paramref name="places"/>, the running game's table when null); empty when
+        /// it names none and its countries do not agree.
+        /// </summary>
+        public static string RegionOf(RegionKit kit, RegionPlaces places = null)
+        {
+            if (kit == null) return string.Empty;
+            if (kit.Region.Length > 0) return kit.Region;
+            places = places ?? RegionPlaces.Current;
+            string found = null;
+            foreach (string country in kit.Countries)
+            {
+                IReadOnlyList<string> regions = places.RegionsOfCountry(country);
+                if (regions.Count == 0) return string.Empty;
+                string first = found != null && regions.Contains(found) ? found : regions[0];
+                if (found != null && first != found) return string.Empty;
+                found = first;
+            }
+
+            return found ?? string.Empty;
+        }
+
+        /// <summary>A region's own kit: the one whose id is the region's, else the last loaded that names it with no country of its own; null when none does.</summary>
+        public RegionKit ForRegion(string region)
+        {
+            if (!WorldRegions.IsId(region)) return null;
+            RegionKit own = Get(region);
+            if (own != null && RegionOf(own) == region) return own;
+            for (int i = m_Order.Count - 1; i >= 0; i--)
+            {
+                if (m_Order[i].Region == region && m_Order[i].Countries.Count == 0) return m_Order[i];
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// The kit in force for a game: its country's (<see cref="ForCountry"/>), else the
+        /// first active region's own (<see cref="ForRegion"/>), else null (the game's own).
+        /// </summary>
+        public RegionKit ForPlace(string country, IReadOnlyList<string> regions)
+        {
+            RegionKit kit = ForCountry(country);
+            if (kit != null || regions == null) return kit;
+            foreach (string region in regions)
+            {
+                kit = ForRegion(region);
+                if (kit != null) return kit;
+            }
+
+            return null;
+        }
+
+        /// <summary>The picture (an asset's full id) that stands for a region on the new-game page: its own kit's, else any kit of it with one; empty for none.</summary>
+        public string PictureFor(string region)
+        {
+            RegionKit own = ForRegion(region);
+            if (own != null && own.Picture.Length > 0) return own.Picture;
+            foreach (RegionKit kit in m_Order)
+            {
+                if (kit.Picture.Length > 0 && RegionOf(kit) == region) return kit.Picture;
+            }
+
+            return string.Empty;
+        }
+
+        /// <summary>The driving side of maps in a country: its kit's <c>traffic</c>; null when no kit says.</summary>
+        public Setup.TrafficSide? TrafficFor(string country) => ForCountry(country)?.Traffic;
+
+        /// <summary>The kit whose <c>[models]</c> the running game places (<see cref="Choose"/>); null: the game's own.</summary>
+        public static RegionKit InForce { get; private set; }
+
+        /// <summary>Picks the kit in force for a game's country and active regions (<see cref="ForPlace"/>), from the running game's kits.</summary>
+        public static void Choose(string country, IReadOnlyList<string> regions)
+        {
+            InForce = Current.ForPlace(country, regions);
+            InForceVersion++;
+        }
+
+        /// <summary>No kit in force (a game ends, a test starts).</summary>
+        public static void ChooseNone()
+        {
+            InForce = null;
+            InForceVersion++;
+        }
+
+        /// <summary>Changes whenever the kit in force may have changed, so a presenter that keeps a model knows to look again.</summary>
+        public static int InForceVersion { get; private set; }
+
+        /// <summary>
+        /// The model the game places by itself in a slot of <c>[models]</c> (<see cref="RegionKit.ModelSlots"/>):
+        /// the kit in force's, when it names one that is in <paramref name="catalog"/> (the running
+        /// game's when null), else <paramref name="fallback"/>, the game's own.
+        /// </summary>
+        public static string Model(string slot, string fallback, Assets.AssetCatalog catalog = null)
+        {
+            RegionKit kit = InForce;
+            if (kit == null || !kit.Models.TryGetValue(slot, out string model)) return fallback;
+            catalog = catalog ?? Assets.AssetCatalog.Current;
+            return catalog?.Find(model) != null ? model : fallback;
         }
 
         /// <summary>Every <c>regions/*.toml</c> of the packages in load order. A broken file is left out and reported; so is a kit that asks for a package that is not loaded (it is still kept, and its problems listed).</summary>

@@ -54,15 +54,24 @@ namespace OpenSquare.Core.Zoning
             float typicalDepth = (zone.MinDepth + zone.MaxDepth) * 0.5f;
             if (growables != null)
             {
+                // Only the game's world regions' models, and their own first where they have any (#962).
+                var models = new List<AssetDefinition>();
                 foreach (CatalogAsset a in growables)
                 {
                     AssetDefinition d = a.Definition;
                     if (!d.Zones.Contains(zone.Group) || d.HeightMetres > zone.MaxHeight + 0.01 ||
-                        d.DepthMetres > zone.MaxDepth - zone.FrontSetback - zone.RearSetback + 0.01 || d.WidthMetres <= 0)
+                        d.DepthMetres > zone.MaxDepth - zone.FrontSetback - zone.RearSetback + 0.01 || d.WidthMetres <= 0 ||
+                        !Regions.ActiveRegions.Shows(d))
                     {
                         continue;
                     }
 
+                    models.Add(d);
+                }
+
+                Regions.ActiveRegions.KeepOwnFirst(models, m => m);
+                foreach (AssetDefinition d in models)
+                {
                     float w = (float)System.Math.Round(d.WidthMetres, 2);
                     float floor = w * (float)d.DepthMetres * System.Math.Max(1, d.Storeys);
                     bool dense = IsDense(floor, zone.MaxFloorAreaRatio * (w + gaps) * typicalDepth);
@@ -111,6 +120,9 @@ namespace OpenSquare.Core.Zoning
                     result.Add((asset, b));
                 }
             }
+
+            // Region first (#962): where the game's regions have a model of their own that fits, the base's do not grow.
+            Regions.ActiveRegions.KeepOwnFirst(result, c => c.asset.Definition);
         }
 
         /// <summary>

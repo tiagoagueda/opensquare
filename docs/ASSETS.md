@@ -1620,6 +1620,32 @@ works, ports, airports, construction, underground, depots, cable cars and most v
 a sixth were European in style: housing, street-furniture details, trees, signs, the signal box
 and the station buildings. The rest were tied to one country.
 
+### What is built (#962)
+
+Points 2 (adding), 3 and 4 below are built. Swapping looks (`look_of`) and sign conventions as
+data are not built yet.
+
+- **Tags.** An `asset.toml` may say `regions = ["north-america"]` and, to narrow further,
+  `countries = ["US", "CA"]` (ISO 3166 codes). The region ids are `europe`, `north-america`,
+  `latin-america`, `east-asia`, `south-east-asia`, `south-asia`, `middle-east`, `africa` and
+  `oceania`. An unknown or repeated id is an error. An asset with no `regions` shows everywhere.
+  `countries` narrows only on a real map, whose country is known.
+- **Where each place is.** `core.regions` holds `world-regions/places.toml`: the countries of each
+  region, then boxes of latitude and longitude for places with no country (the first box that
+  holds the point wins). Turkey and Cyprus are in both `europe` and `middle-east`.
+- **The active regions.** A real map takes its place's regions. Failing that, the ruleset's
+  `region` is used, then the regions of the ruleset's `country`. An invented map with none of
+  these gets every region. Only a sandbox game may add regions (the new-game page, the `regions`
+  console command, `-osallregions`). The game saves its regions in the `core.regions` section.
+- **Region first.** Where some regions are active, growth, traffic and the AI's services pick the
+  active regions' own models before untagged ones. Models of other regions never show: not in
+  menus, growth, traffic or the bought rolling stock. A service type or a transport tool whose
+  buildings are all of other regions is hidden or greyed out.
+- **The shared writers** (`europe_starter.asset_toml`, `europe_city.asset`, `europe_blocks.block`,
+  `europe_vehicles.vehicle`, `country_vehicles.vehicle_toml`) take optional `regions=` and
+  `countries=` arguments. Country rolling stock is tagged by region. The UK and French buses are
+  narrowed to `GB` and `FR`.
+
 ### Principles
 
 1. **The base is neutral and complete.** Every model that code names points at a base pack.

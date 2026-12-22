@@ -23,6 +23,22 @@ namespace OpenSquare.Core.Zoning
         Mediterranean = 6,
         /// <summary>The United States and Canada: painted siding, front gables, asphalt shingles.</summary>
         NorthAmerica = 7,
+
+        // The other world regions (#962, wave 15). Appended: the numbers never change.
+        /// <summary>Mexico, Central and South America, the Caribbean: colourful render, flat roofs, clay tiles.</summary>
+        LatinAmerica = 8,
+        /// <summary>China, Japan, the Koreas, Taiwan, Mongolia: grey tile and render, dark tiled roofs, tiles and glass later.</summary>
+        EastAsia = 9,
+        /// <summary>The ASEAN countries and Timor-Leste: shophouse pastels, steep tiled and metal roofs.</summary>
+        SouthEastAsia = 10,
+        /// <summary>India, Pakistan, Bangladesh, Sri Lanka, Nepal, Bhutan, the Maldives: bright render, flat roofs.</summary>
+        SouthAsia = 11,
+        /// <summary>The Middle East with North Africa, Morocco to Iran: sand, stone and white, flat roofs.</summary>
+        MiddleEast = 12,
+        /// <summary>Sub-Saharan Africa: earth and bright render, metal roofs.</summary>
+        Africa = 13,
+        /// <summary>Australia, New Zealand and the Pacific islands: weatherboard and brick, corrugated iron roofs.</summary>
+        Oceania = 14,
     }
 
     /// <summary>How a style draws the pitched roof the generator gave a building (<see cref="RoofKind.Gable"/>).</summary>
@@ -237,6 +253,93 @@ namespace OpenSquare.Core.Zoning
                     Era("suburban", 1940, 0, new[] { 0, 4, 3, 1 }, StyleRoof.AlongStreet, 0.7f, 0.3f, 0.7f),
                 },
             },
+
+            // The other world regions (#962): a first entry each, tuned by its region's lane (wave 15).
+            // Each lane edits only the inside of its own entry.
+            new BuildingStyle
+            {
+                // latin-america: white, terracotta, ochre, turquoise, pink, sky blue render; clay tiles, grey flat roofs.
+                Region = BuildingRegion.LatinAmerica, Id = "latin-america",
+                Walls = new uint[] { 0xF2EFE8, 0xC8673F, 0xE2B04A, 0x58B6B0, 0xE59AA8, 0x8FB8DE },
+                TileRoof = 0xB0583A, FlatRoof = 0x9A9890,
+                Eras = new[]
+                {
+                    Era("colonial", 0, 1940, new[] { 0, 1, 2, 3, 4, 5 }, StyleRoof.Hipped, 0.5f, 0.15f, 0.85f),
+                    Era("modern", 1940, 0, new[] { 0, 2, 3, 4, 5 }, StyleRoof.Flat, 0f, 0.3f, 0.75f),
+                },
+            },
+            new BuildingStyle
+            {
+                // east-asia: white tile, pale grey, beige, grey brick, cream, pale blue-grey; dark grey tiles.
+                Region = BuildingRegion.EastAsia, Id = "east-asia",
+                Walls = new uint[] { 0xF0F0EC, 0xC9CACB, 0xD9CDB4, 0x8E8E8C, 0xEDE6D3, 0xB9C4CC },
+                TileRoof = 0x45484D, FlatRoof = 0x8A8C8E,
+                Eras = new[]
+                {
+                    Era("traditional", 0, 1950, new[] { 3, 2, 1, 4 }, StyleRoof.AlongStreet, 0.8f, 0.25f, 0.8f),
+                    Era("modern", 1950, 0, new[] { 0, 1, 2, 4, 5 }, StyleRoof.Flat, 0f, 0.3f, 0.78f),
+                },
+            },
+            new BuildingStyle
+            {
+                // south-east-asia: shophouse cream, mint, butter, salmon, white, sky blue; red-brown tiles and metal.
+                Region = BuildingRegion.SouthEastAsia, Id = "south-east-asia",
+                Walls = new uint[] { 0xEDE4C8, 0xA9D3B8, 0xEED98A, 0xE6A88E, 0xF3F2EE, 0x9CC6DE },
+                TileRoof = 0x9C4A32, FlatRoof = 0x9A9A96,
+                Eras = new[]
+                {
+                    Era("shophouse", 0, 1960, new[] { 0, 1, 2, 3, 5 }, StyleRoof.AlongStreet, 1f, 0.15f, 0.85f),
+                    Era("modern", 1960, 0, new[] { 4, 0, 1, 5 }, StyleRoof.Hipped, 0.6f, 0.3f, 0.75f),
+                },
+            },
+            new BuildingStyle
+            {
+                // south-asia: white, saffron, pink, pale green, sky blue, sandstone; terracotta, grey flat roofs.
+                Region = BuildingRegion.SouthAsia, Id = "south-asia",
+                Walls = new uint[] { 0xF2F0EA, 0xE8A440, 0xE39AB0, 0xB5D3A0, 0x9CC3E0, 0xC99566 },
+                TileRoof = 0xA85A3A, FlatRoof = 0xA09C92,
+                Eras = new[]
+                {
+                    Era("traditional", 0, 1947, new[] { 5, 1, 2, 0 }, StyleRoof.Flat, 0f, 0.2f, 0.8f),
+                    Era("modern", 1947, 0, new[] { 0, 1, 2, 3, 4 }, StyleRoof.Flat, 0f, 0.3f, 0.75f),
+                },
+            },
+            new BuildingStyle
+            {
+                // middle-east: sand, limestone, white, ochre, pale grey, rose stone; flat roofs.
+                Region = BuildingRegion.MiddleEast, Id = "middle-east",
+                Walls = new uint[] { 0xDCC49A, 0xE8DEC6, 0xF3F1EA, 0xCDA060, 0xC8C6BE, 0xD7A98E },
+                TileRoof = 0xA86A42, FlatRoof = 0xC9BFA8,
+                Eras = new[]
+                {
+                    Era("traditional", 0, 1950, new[] { 0, 1, 3, 5 }, StyleRoof.Flat, 0f, 0.3f, 0.7f),
+                    Era("modern", 1950, 0, new[] { 1, 2, 4, 0 }, StyleRoof.Flat, 0f, 0.3f, 0.75f),
+                },
+            },
+            new BuildingStyle
+            {
+                // africa: earth red, ochre, white, lime green, sky blue, pale pink render; rust and grey metal roofs.
+                Region = BuildingRegion.Africa, Id = "africa",
+                Walls = new uint[] { 0xB5654A, 0xD9A65A, 0xF0EEE6, 0xB9CF7A, 0x8EC0DA, 0xE6B8B0 },
+                TileRoof = 0x8A5A44, FlatRoof = 0x9A9C9E,
+                Eras = new[]
+                {
+                    Era("traditional", 0, 1960, new[] { 0, 1, 2 }, StyleRoof.Hipped, 0.5f, 0.3f, 0.7f),
+                    Era("modern", 1960, 0, new[] { 2, 1, 3, 4, 5 }, StyleRoof.AlongStreet, 0.5f, 0.3f, 0.75f),
+                },
+            },
+            new BuildingStyle
+            {
+                // oceania: white weatherboard, cream, pale green, red brick, sky blue, grey; corrugated iron roofs.
+                Region = BuildingRegion.Oceania, Id = "oceania",
+                Walls = new uint[] { 0xF1F0EB, 0xE9DEC0, 0xB7C9A8, 0xA2533E, 0xA9C4D6, 0xB2B3B0 },
+                TileRoof = 0x6E7276, FlatRoof = 0x7A7C7E,
+                Eras = new[]
+                {
+                    Era("federation", 0, 1945, new[] { 0, 1, 2, 3, 4 }, StyleRoof.Hipped, 0.9f, 0.25f, 0.78f),
+                    Era("suburban", 1945, 0, new[] { 3, 0, 5, 1 }, StyleRoof.Hipped, 0.6f, 0.3f, 0.72f),
+                },
+            },
         };
 
         public static int Count => s_Styles.Length;
@@ -284,8 +387,22 @@ namespace OpenSquare.Core.Zoning
                 case "EE": case "LV": case "LT": case "RO": case "BG": case "RS": case "BA": case "XK": case "UA": case "BY": case "MD":
                     return BuildingRegion.CentralEurope;
                 default:
-                    return BuildingRegion.Generic;
+                    // The other world regions (#962): the country's region in the place table, when one is loaded.
+                    return OtherRegion(Regions.RegionPlaces.Current.RegionsOfCountry(country));
             }
+        }
+
+        /// <summary>The tradition of the first region outside Europe in a list (#962); generic for none.</summary>
+        static BuildingRegion OtherRegion(System.Collections.Generic.IReadOnlyList<string> regions)
+        {
+            foreach (string region in regions)
+            {
+                if (region == Regions.WorldRegions.Europe) return BuildingRegion.Generic;
+                BuildingRegion style = Regions.WorldRegions.StyleOf(region);
+                if (style != BuildingRegion.Generic) return style;
+            }
+
+            return BuildingRegion.Generic;
         }
 
         /// <summary>
@@ -297,6 +414,9 @@ namespace OpenSquare.Core.Zoning
         public static BuildingRegion RegionAt(double latitude, double longitude)
         {
             if (double.IsNaN(latitude) || double.IsNaN(longitude)) return BuildingRegion.Generic;
+            // Outside Europe, the place table's region (#962), so Monterrey builds as Latin America, not the US.
+            BuildingRegion other = OtherRegion(Regions.RegionPlaces.Current.RegionsAt(latitude, longitude));
+            if (other != BuildingRegion.Generic) return other;
             if (latitude >= 50.7 && latitude <= 53.6 && longitude >= 2.55 && longitude <= 7.2) return BuildingRegion.LowCountries;
             return RegionOfZone(TimeZones.IdForPlace(latitude, longitude));
         }

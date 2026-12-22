@@ -33,7 +33,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import Mesh, write_glb  # noqa: E402
 from asset_dates import date_lines  # noqa: E402
-from europe_starter import REPO, num, quote, write_metas, sills, door  # noqa: E402
+from europe_starter import REPO, num, quote, region_lines, write_metas, sills, door  # noqa: E402
 
 PACKS = {
     "core.europe-city": dict(
@@ -55,17 +55,19 @@ CITY, SITE = "core.europe-city", "core.europe-construction"
 
 def asset(pack, id, name, description, type, storeys=1, households=0, jobs=0, visitors=0,
           zones=None, basement_levels=1, depth_m=None, footing=None, icon=None, centred_footing=False, recentre=False,
-          footing_at=None):
+          footing_at=None, regions=None, countries=None):
     """Registers a builder in a pack. footing = (width, depth) of what is
     underground; None means the model's own rectangle. centred_footing puts
     the footing on the origin (masts, trees) instead of the model's middle;
-    footing_at = (x, z) puts it there (the tower crane's mast)."""
+    footing_at = (x, z) puts it there (the tower crane's mast). regions and
+    countries tag it with its world regions and ISO countries (#962)."""
     def wrap(fn):
         PACKS[pack]["assets"].append(dict(
             id=id, name=name, description=description, type=type, zones=zones or [], storeys=storeys,
             households=households, jobs=jobs, visitors=visitors, basement_levels=basement_levels,
             depth_m=depth_m if depth_m is not None else basement_levels * 3.5 + 1.5,
-            footing=footing, icon=icon, centred=centred_footing, recentre=recentre, footing_at=footing_at, build=fn))
+            footing=footing, icon=icon, centred=centred_footing, recentre=recentre, footing_at=footing_at,
+            regions=regions, countries=countries, build=fn))
         return fn
     return wrap
 
@@ -1096,7 +1098,9 @@ ANIMATION = {
 ANIMATION["tower-crane"] = ANIMATION_CRANE
 
 
-def asset_toml(a, lo, hi, script):
+def asset_toml(a, lo, hi, script, regions=None, countries=None):
+    """The asset.toml of a building or prop. regions and countries (#962), or the asset's own
+    "regions" and "countries" entries, tag it with its world regions and ISO countries."""
     width, depth, height = hi[0] - lo[0], hi[2] - lo[2], hi[1] - max(0.0, lo[1])
     lines = [
         "# OpenSquare asset. Lengths in metres, model axes (+Y up, front faces +Z). See docs/ASSETS.md.",
@@ -1117,7 +1121,9 @@ def asset_toml(a, lo, hi, script):
         ["props_menu = true"] if a.get("props_menu") else []
     ) + (
         [f"season = {quote(a['season'])}", f"variant_of = {quote(a['variant_of'])}"] if a.get("variant_of") else []
-    ) + date_lines(a["id"], a.get("real_name") is not None) + [
+    ) + date_lines(a["id"], a.get("real_name") is not None) + region_lines(
+        regions if regions is not None else a.get("regions"), countries if countries is not None else a.get("countries")
+    ) + [
         "",
         "[capacity]",
         f"households = {a['households']}",

@@ -12,6 +12,7 @@ depth_m = 17.4
 height_m = 2.6
 storeys = 1
 available = "1960"
+regions = ["north-america"]
 
 [vehicle]
 mode = "rail"
