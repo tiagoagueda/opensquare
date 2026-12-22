@@ -543,6 +543,10 @@ return {
     -- Waiting space (Network Rail): 0.93 m2 a person no effect, 0.45 slower, 0.28 full; 35 % of the people
     -- on the busiest 25 % of the platform.
     crowding = { comfortable = 0.93, slow = 0.45, full = 0.28, busy_share = 0.35, busy_length = 0.25 },
+    -- What carries a platform (#1398, A12): on tunnel track a cut-and-cover box while the rails lie no deeper than
+    -- cavern_below metres, a mined cavern deeper; in a cutting the slope is cut back for it, refused past max_cut
+    -- metres of ground above the rails. Estimates.
+    structures = { cavern_below = 30, max_cut = 20 },
     street_stops = { junction_crossing_distance = 30, pedestrian_max_wait = 60, clearance_walk_speed = 1.2, zebras = false,
                      zebra_max_speed = 30, clear_footway = 1.5, median_min_width = 2.0, berth_gap = 3 },
 
@@ -724,6 +728,7 @@ return {
     station_box = { per_m3 = 600, upkeep = 0.008 }, cavern = { per_m3 = 900, upkeep = 0.008 },
     station_systems = { per_m = 45000, equipment = 0.7, upkeep = 0.015 },                       -- underground ventilation, fire, information: no signalling (X6)
     viaduct_widening = { per_m2 = 3750, upkeep = 0.008 },
+    cutting = { per_m3 = 400, upkeep = 0.002 },                                                 -- ground a platform cuts from a slope (#1398): the game's earthworks price
     spread_track_relay = 1.2,                                                                   -- track moved apart for an island, on the kind's track price
   },
 

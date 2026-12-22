@@ -141,7 +141,7 @@ namespace OpenSquare.Simulation.Stations
             var others = new List<PartSpot>();
             foreach (Entity part in StationPartPlacer.PartsOn(m_Em, platform))
             {
-                if (m_Em.GetComponentData<StationPart>(part).Kind != StationPartKind.StationBox) others.Add(StationPartPlacer.SpotOf(m_Em, part));
+                if (!StationPartKinds.IsEnvelope(m_Em.GetComponentData<StationPart>(part).Kind)) others.Add(StationPartPlacer.SpotOf(m_Em, part));
             }
             var spot = new PartSpot { Kind = kind, From = from, To = to, FromEdge = fromEdge, Width = kind == StationPartKind.Canopy ? 0.3f : width, Rise = rise };
             PartPlan checks = StationPartChecks.CheckOnPlatform(pp, spot, others, TrackLevelAccess(platform, level), m_Rules, m_Costs);

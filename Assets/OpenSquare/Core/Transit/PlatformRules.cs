@@ -391,6 +391,22 @@ namespace OpenSquare.Core.Transit
         public float UnderpassDrop(float platformHeight) => UnderpassHeadroom + UnderpassSlab + platformHeight;
     }
 
+    /// <summary>
+    /// What carries a platform drawn beside track on a structure or in the ground (#1398, A12): on tunnel track a
+    /// cut-and-cover box while the rails lie no deeper than <see cref="CavernBelow"/> below the ground, a mined cavern
+    /// deeper; beside track in a cutting the slope is cut back for it, up to <see cref="MaxCut"/> of ground above the
+    /// rails. The <c>platforms.structures</c> table; prices in <c>station_part_costs</c>.
+    /// </summary>
+    public sealed class StructureRules
+    {
+        /// <summary>Rails deeper than this below the ground, m, get a mined cavern instead of a cut-and-cover box (estimate: boxes are dug to about 30 m).</summary>
+        public float CavernBelow = 30f;
+        /// <summary>The most ground above the rails a platform's back may cut into, m; deeper is refused (estimate).</summary>
+        public float MaxCut = 20f;
+
+        public StructureRules Clone() => (StructureRules)MemberwiseClone();
+    }
+
     /// <summary>Waiting space on a platform (A14, Network Rail and London Underground bands).</summary>
     public sealed class CrowdingRules
     {
@@ -515,6 +531,8 @@ namespace OpenSquare.Core.Transit
         public StairRules Stairs = new StairRules();
         public CrowdingRules Crowding = new CrowdingRules();
         public StreetStopRules StreetStops = new StreetStopRules();
+        /// <summary>What carries a platform on a viaduct, in a tunnel or in a cutting (#1398).</summary>
+        public StructureRules Structures = new StructureRules();
 
         public IReadOnlyList<PlatformRegion> Regions => m_Regions;
 
@@ -709,6 +727,7 @@ namespace OpenSquare.Core.Transit
                 Stairs = Stairs.Clone(),
                 Crowding = Crowding.Clone(),
                 StreetStops = StreetStops.Clone(),
+                Structures = Structures.Clone(),
                 m_Regions = new List<PlatformRegion>(m_Regions),
             };
             for (int i = 0; i < m_Kinds.Length; i++) c.m_Kinds[i] = m_Kinds[i].Clone();
@@ -793,7 +812,7 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>
         /// Every field outside the kinds, by section: "" for the table's own (<c>platforms.merge_distance</c>), and
-        /// <c>step_free</c>, <c>foot_crossing</c>, <c>ramp</c>, <c>stairs</c>, <c>crowding</c>, <c>street_stops</c>.
+        /// <c>step_free</c>, <c>foot_crossing</c>, <c>ramp</c>, <c>stairs</c>, <c>crowding</c>, <c>street_stops</c>, <c>structures</c>.
         /// </summary>
         public static IReadOnlyDictionary<string, IReadOnlyList<RuleField>> SectionFields => s_SectionFields;
 
@@ -905,6 +924,11 @@ namespace OpenSquare.Core.Transit
                 RuleField.Setting("busy_length", 0.01, 1, (r, v) => r.Crowding.BusyLength = (float)v.Number),
                 RuleField.Setting("slower_extra_seconds", 0, 60, (r, v) => r.Crowding.SlowerExtraSeconds = (float)v.Number),
                 RuleField.Setting("crowded_extra_seconds", 0, 60, (r, v) => r.Crowding.CrowdedExtraSeconds = (float)v.Number),
+            },
+            ["structures"] = new[]
+            {
+                RuleField.Setting("cavern_below", 0, 500, (r, v) => r.Structures.CavernBelow = (float)v.Number),
+                RuleField.Setting("max_cut", 0, 200, (r, v) => r.Structures.MaxCut = (float)v.Number),
             },
             ["street_stops"] = new[]
             {

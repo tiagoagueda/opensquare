@@ -80,6 +80,8 @@ namespace OpenSquare.Commands
 
             var options = new PlatformOptions { EndWidth = EndWidth, HeightMm = HeightMm };
             PlatformPlan plan = StationQueries.Check(entityManager, segment, From, To, Side, Width, options);
+            PlatformOffer offer = PlatformSites.Offer(entityManager, segment, plan);   // #1398: what carries it, refused with the reason
+            PlatformOffers.Judge(plan, offer);
             if (!plan.Allowed)
             {
                 Reason = plan.Reason;
@@ -92,7 +94,7 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            long cost = Editor ? 0 : PlatformBuilds.PriceCents(entityManager, segment, plan);
+            long cost = Editor ? 0 : PlatformBuilds.PriceCents(plan, offer);
             MunicipalBudget budget = EconomySession.Current?.Budget;
             if (cost > 0 && budget != null && !budget.CanAfford(cost))
             {
@@ -101,6 +103,7 @@ namespace OpenSquare.Commands
             }
 
             Platform = StationEditor.CreatePlatform(entityManager, segment, plan.From, plan.To, plan.Side, plan.Width, plan.Kind, options, budget != null ? cost : 0);
+            PlatformSites.Build(entityManager, Platform, plan, offer);   // #1398: the deck, the box or cavern, the cutting
             float3 middle = PlatformBuilds.DeckMiddle(entityManager, Platform);
             if (cost > 0 && budget != null)
             {
@@ -183,6 +186,8 @@ namespace OpenSquare.Commands
             options.EndWidth = EndWidth;
             PlatformTrack track = StationQueries.Track(entityManager, p.Segment);
             PlatformPlan plan = StationQueries.Check(entityManager, p.Segment, From, To, p.Side, Width, p.Kind, track?.SpeedKmh ?? 0f, options);
+            PlatformOffer offer = PlatformSites.Offer(entityManager, p.Segment, plan, platform);   // #1398
+            PlatformOffers.Judge(plan, offer);
             if (!plan.Allowed)
             {
                 Reason = plan.Reason;
@@ -195,7 +200,7 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            long price = PlatformBuilds.PriceCents(entityManager, p.Segment, plan);
+            long price = PlatformBuilds.PriceCents(plan, offer);
             long charge = Editor ? 0 : PlatformDrawing.ResizeCents(p.CostCents, price);
             MunicipalBudget budget = EconomySession.Current?.Budget;
             if (charge > 0 && budget != null && !budget.CanAfford(charge))
@@ -206,6 +211,7 @@ namespace OpenSquare.Commands
 
             var before = new PlatformResize { From = p.From, To = p.To, Width = p.Width, EndWidth = p.EndWidth };
             StationEditor.Reshape(entityManager, platform, plan.From, plan.To, plan.Width, plan.EndWidth);
+            PlatformSites.Build(entityManager, platform, plan, offer);   // #1398
             Platform = platform;
             float3 middle = PlatformBuilds.DeckMiddle(entityManager, platform);
             if (charge > 0 && budget != null)

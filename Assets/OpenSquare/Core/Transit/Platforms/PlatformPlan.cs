@@ -111,6 +111,8 @@ namespace OpenSquare.Core.Transit
         Height,
         /// <summary>Too close to the edge for an obstacle of its class (A10).</summary>
         ClearWidth,
+        /// <summary>What carries it cannot be built there (#1398, A12): a bridge deck that does not widen, a tunnel too shallow, a cutting too deep.</summary>
+        Structure,
     }
 
     /// <summary>One check's judgement over a stretch of the platform, metres along its segment (the whole platform for most).</summary>

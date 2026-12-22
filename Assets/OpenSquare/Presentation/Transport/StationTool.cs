@@ -551,17 +551,23 @@ namespace OpenSquare.Presentation.Transport
                 m_Plan = StationQueries.Check(em, m_Segment, from, to, m_Side, m_Width, options);
             }
 
+            // #1398: what carries it (the viaduct's deck widened, a box or a mined cavern, a cutting cut back), judged and
+            // priced as the commands do; a refusal turns the whole preview red with its reason.
+            m_Offer = PlatformSites.Offer(em, m_Segment, m_Plan, m_Phase == Phase.Resizing ? m_Platform : Entity.Null);
+            PlatformOffers.Judge(m_Plan, m_Offer);
+
             // As the commands refuse it: never over another platform on that side.
             Entity other = PlatformBuilds.Overlapping(em, m_Segment, m_Side, m_Plan.From, m_Plan.To, m_Phase == Phase.Resizing ? m_Platform : Entity.Null);
             m_Overlaps = other != Entity.Null;
 
             bool editor = Core.GameSession.IsScenarioEditor;
-            long price = PlatformBuilds.PriceCents(em, m_Segment, m_Plan);
+            long price = PlatformBuilds.PriceCents(m_Plan, m_Offer);
             PriceCents = editor ? 0 : m_Phase == Phase.Resizing ? PlatformDrawing.ResizeCents(m_Before.CostCents, price) : price;
-            m_UpkeepCents = editor ? 0 : StationPricing.PartUpkeepCentsPerYear(StationPartKeys.Platform, price);
+            m_UpkeepCents = editor ? 0 : PlatformOffers.UpkeepCentsPerYear(m_Plan, m_Offer);
         }
 
         bool m_Overlaps;
+        PlatformOffer m_Offer;
         string m_RemoveRefusal;
         long m_UpkeepCents;
 
@@ -583,6 +589,7 @@ namespace OpenSquare.Presentation.Transport
                 string warning = here.IsOk ? m_Plan.Worst.Reason : here.Reason;
                 // TRANSLATORS: The length and width of a platform being drawn, by the cursor (#1389). {0} is a length; {1} is a width
                 string size = Translations.T("{0} long, {1} wide", Core.Setup.DisplayUnits.Length(m_Plan.Length), Core.Setup.DisplayUnits.StripWidth(m_Plan.Width));
+                if (!string.IsNullOrEmpty(m_Offer?.What)) size += "\n" + Translations.T(m_Offer.What);   // #1398: the deck, the box, the cavern, the cutting
                 quote.Note = string.IsNullOrEmpty(warning) ? size : size + "\n" + Translations.T(warning);
             }
 

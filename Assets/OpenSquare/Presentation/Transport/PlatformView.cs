@@ -18,7 +18,8 @@ namespace OpenSquare.Presentation.Transport
     /// height (<see cref="PlatformSweep"/>), concrete with a light coping strip, instead of the 20 m model sections the
     /// old stations keep (<see cref="TransportView"/>; their legacy platforms are not drawn here). Where the deck stands
     /// a metre or more above the ground (beside a viaduct or a maglev's guideway in the air) concrete columns carry it,
-    /// as the old stations' raised platforms have. Beside a maglev the platform stands at the cars' floor. It also gives
+    /// as the old stations' raised platforms have; a platform whose offer widened a viaduct's deck (#1398) stands on a
+    /// slab as deep as the viaduct's deck, so the deck reads as widened. Beside a maglev the platform stands at the cars' floor. It also gives
     /// <see cref="TransportView"/> the middle of every 20 m of drawn platform, where trains open their doors (#1192) and
     /// third rail keeps away (#1177). Built again only when a platform or the track changes.
     /// </summary>
@@ -100,6 +101,9 @@ namespace OpenSquare.Presentation.Transport
             using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<Platform>());
             using NativeArray<Platform> all = q.ToComponentDataArray<Platform>(Allocator.Temp);
             Mix((ulong)all.Length);
+            using EntityQuery carried = em.CreateEntityQuery(ComponentType.ReadOnly<PlatformStructure>());   // #1398
+            using NativeArray<PlatformStructure> carriers = carried.ToComponentDataArray<PlatformStructure>(Allocator.Temp);
+            foreach (PlatformStructure c in carriers) Mix((ulong)c.Carrier + 1);
             foreach (Platform p in all)
             {
                 Mix((ulong)p.Segment.Index << 32 | (uint)p.Segment.Version);
@@ -129,8 +133,10 @@ namespace OpenSquare.Presentation.Transport
                 float top = Top(p, section);
                 var arc = new ArcLength(curve);
                 PlatformGeometry.Lines(curve, arc, p.From, p.To, p.Side, edge, p.Width, p.EndWidth, top, m_Edge, m_Back, null);
-                m_Sweep.Add(m_Edge, m_Back, top + BelowRails);
-                AddColumns(curve, arc, p, edge, top);
+                // #1398: beside a viaduct the widened deck under it, as deep as the viaduct's.
+                float below = PlatformSites.CarrierOf(em, e) == PlatformCarrier.Viaduct ? math.max(BelowRails, RoadEngineering.DeckDepth) : BelowRails;
+                m_Sweep.Add(m_Edge, m_Back, top + below);
+                AddColumns(curve, arc, p, edge, top, below);
                 AddMiddles(curve, arc, p, edge);
             }
 
@@ -162,7 +168,7 @@ namespace OpenSquare.Presentation.Transport
         }
 
         /// <summary>Columns under the deck's middle line every <see cref="ColumnSpacing"/> m where its underside is <see cref="ColumnFrom"/> m or more above the ground.</summary>
-        void AddColumns(in Bezier3 curve, ArcLength arc, in Platform p, float edge, float top)
+        void AddColumns(in Bezier3 curve, ArcLength arc, in Platform p, float edge, float top, float below = BelowRails)
         {
             if (!MapSession.HasMap) return;
             int count = math.max(1, (int)math.floor(p.Length / ColumnSpacing));
@@ -173,7 +179,7 @@ namespace OpenSquare.Presentation.Transport
                 float t = arc.TAt(along);
                 float w = PlatformGeometry.WidthAt(along, p.From, p.To, p.Width, p.EndWidth);
                 float3 at = PlatformGeometry.Beside(curve, t, s * (edge + w * 0.5f));
-                float bottom = at.y - BelowRails; // the sides' lowest point: the track's line less the margin
+                float bottom = at.y - below; // the sides' lowest point: the track's line less the margin (the deck's depth beside a viaduct)
                 float ground = MapSession.GroundHeight(at.x, at.z);
                 if (bottom - ground < ColumnFrom) continue;
                 float3 dir = curve.Derivative(t);

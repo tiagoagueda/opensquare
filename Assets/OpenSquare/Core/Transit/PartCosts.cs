@@ -218,6 +218,9 @@ namespace OpenSquare.Core.Transit
             t.Add(StationPartKeys.Cavern, perM3: 900, upkeep: 0.008);
             t.Add(StationPartKeys.StationSystems, perM: 45_000, equipment: 0.7, upkeep: 0.015);
             t.Add(StationPartKeys.ViaductWidening, perM2: 3_750, upkeep: 0.008);
+            // The ground a platform beside track in a cutting takes from the slope (#1398), at the game's earthworks price
+            // (Terraformer.GameCostPerCubicMetre, what a road pays for its cuttings).
+            t.Add(StationPartKeys.Cutting, perM3: 400, upkeep: 0.002);
             return t;
         }
 
@@ -409,6 +412,8 @@ namespace OpenSquare.Core.Transit
         public const string Cavern = "cavern";
         public const string StationSystems = "station_systems";
         public const string ViaductWidening = "viaduct_widening";
+        /// <summary>Ground cut from a slope for a platform (#1398), per mÂ³.</summary>
+        public const string Cutting = "cutting";
     }
 
     /// <summary>The street stop parts' keys in <c>street_stop_costs</c>.</summary>

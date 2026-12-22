@@ -1,0 +1,158 @@
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Bridges;
+using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Transit;
+using Unity.Entities;
+using Unity.Mathematics;
+
+namespace OpenSquare.Simulation.Stations
+{
+    /// <summary>
+    /// What carries a drawn platform as it was built (#1398): the offer's carrier, what the carrier cost (it is in the
+    /// platform's <see cref="Platform.CostCents"/> too) and its size. Saved by block <c>platforms.structure</c>
+    /// (<see cref="PlatformStructureBlock"/>). Platforms drawn before #1398, old stations' and presets' have none: they are
+    /// carried as before (a box on tunnel track, nothing else).
+    /// </summary>
+    public struct PlatformStructure : IComponentData
+    {
+        public PlatformCarrier Carrier;
+        public long CostCents;
+        /// <summary>Deck added to a viaduct, m², and ground dug, m³ (a box's, a cavern's, a cutting's).</summary>
+        public float AreaM2, VolumeM3;
+    }
+
+    /// <summary>
+    /// The offers of #1398 on built track (plan I2): where a platform is drawn (<see cref="Site"/>: in a tunnel and how
+    /// deep, on which bridge, how much ground stands above the rails behind it and what cutting it back would dig), the
+    /// offer for it (<see cref="Offer"/>, judged and priced in Core by <see cref="PlatformOffers.For"/>), and building the
+    /// offer with the platform (<see cref="Build"/>: the slope cut back, the box or cavern fitted, the carrier kept). The
+    /// station tool's preview and the draw and resize commands call the same functions.
+    /// </summary>
+    public static class PlatformSites
+    {
+        /// <summary>Samples along a platform for its depth and its bridge: both ends and between.</summary>
+        const int Samples = 5;
+
+        /// <summary>The ground is cut back this far beyond the platform's back, m, so its back face stands clear of the slope.</summary>
+        public const float CutMargin = 0.5f;
+
+        /// <summary>The place <paramref name="plan"/> beside <paramref name="segment"/> stands at, sampled from the track and the ground.</summary>
+        public static PlatformSite Site(EntityManager em, Entity segment, PlatformPlan plan)
+        {
+            var site = new PlatformSite();
+            if (plan == null || !(plan.Length > 0f) || segment == Entity.Null || !em.Exists(segment) || !em.HasComponent<RoadSegment>(segment)) return site;
+            site.Level = PlatformBuilds.LevelOf(em, segment, plan.From, plan.To);
+            RoadSegment road = em.GetComponentData<RoadSegment>(segment);
+            var arc = new ArcLength(road.Curve);
+            switch (site.Level)
+            {
+                case StationLevel.Underground:
+                    site.ShallowestRailDepth = float.PositiveInfinity;
+                    for (int i = 0; i < Samples; i++)
+                    {
+                        float3 p = road.Curve.Position(arc.TAt(math.lerp(plan.From, plan.To, i / (float)(Samples - 1))));
+                        float depth = MapSession.GroundHeight(p.x, p.z) - p.y;
+                        site.ShallowestRailDepth = math.min(site.ShallowestRailDepth, depth);
+                        site.DeepestRailDepth = math.max(site.DeepestRailDepth, depth);
+                    }
+
+                    break;
+                case StationLevel.Elevated:
+                    site.SharedDeck = em.HasComponent<SharedStructure>(segment);
+                    site.FixedDeck = FixedDeckUnder(em, segment, arc.TAt(plan.From), arc.TAt(plan.To));
+                    break;
+                default:
+                    if (!MapSession.HasMap) break;
+                    float rise = math.max(0, plan.HeightMm) / 1000f;
+                    foreach (float3 back in plan.BackPoints)
+                    {
+                        site.CutDepth = math.max(site.CutDepth, MapSession.GroundHeight(back.x, back.z) - (back.y - rise));
+                    }
+
+                    if (site.CutDepth >= PlatformOffers.CuttingFrom) site.CutVolume = (float)Cut(plan, apply: false).Cut;
+                    break;
+            }
+
+            return site;
+        }
+
+        /// <summary>
+        /// The offer for <paramref name="plan"/> beside <paramref name="segment"/>: its carrier, price and refusal. For a
+        /// resize, <paramref name="platform"/> is the platform reshaped: a cutting already dug for it counts with what is
+        /// left to dig (<see cref="PlatformOffers.WithCutAlready"/>).
+        /// </summary>
+        public static PlatformOffer Offer(EntityManager em, Entity segment, PlatformPlan plan, Entity platform = default)
+        {
+            PlatformOffer offer = PlatformOffers.For(plan, Site(em, segment, plan));
+            if (CarrierOf(em, platform) == PlatformCarrier.Cutting)
+            {
+                PlatformStructure before = em.GetComponentData<PlatformStructure>(platform);
+                offer = PlatformOffers.WithCutAlready(offer, before.CostCents, before.VolumeM3);
+            }
+
+            return offer;
+        }
+
+        /// <summary>
+        /// Builds a platform's offer (#1398) once the platform stands: cuts the slope back beside it (the ground lowered to
+        /// the rails over the platform and <see cref="CutMargin"/> past its back, the 1:1.5 slope beyond; never raised),
+        /// keeps the carrier on the platform and fits its box or cavern (<see cref="StationBoxes.Fit"/>).
+        /// </summary>
+        public static void Build(EntityManager em, Entity platform, PlatformPlan plan, PlatformOffer offer)
+        {
+            if (platform == Entity.Null || !em.Exists(platform) || offer == null) return;
+            if (offer.Carrier == PlatformCarrier.Cutting && plan != null && MapSession.HasMap) Cut(plan, apply: true);
+            var structure = new PlatformStructure
+            {
+                Carrier = offer.Carrier,
+                CostCents = offer.StructureCents,
+                AreaM2 = offer.AreaM2,
+                VolumeM3 = offer.VolumeM3,
+            };
+            if (em.HasComponent<PlatformStructure>(platform)) em.SetComponentData(platform, structure);
+            else em.AddComponentData(platform, structure);
+            StationBoxes.Fit(em, platform);
+        }
+
+        /// <summary>The carrier a built platform was given, or null for one built before #1398 (carried as before).</summary>
+        public static PlatformCarrier? CarrierOf(EntityManager em, Entity platform) =>
+            platform != Entity.Null && em.Exists(platform) && em.HasComponent<PlatformStructure>(platform) ? em.GetComponentData<PlatformStructure>(platform).Carrier : (PlatformCarrier?)null;
+
+        /// <summary>
+        /// The grading that makes room for <paramref name="plan"/> in a cutting: along the deck's middle at the rails'
+        /// level, flat across the platform and <see cref="CutMargin"/> beyond, cut only (a path on a "structure" with no
+        /// depth, as a viaduct's corridor is). Priced in the platform's offer, so graded for nothing here.
+        /// </summary>
+        static TerraformResult Cut(PlatformPlan plan, bool apply)
+        {
+            int n = math.min(plan.EdgePoints.Count, plan.BackPoints.Count);
+            if (n < 2 || !MapSession.HasMap) return default;
+            float rise = math.max(0, plan.HeightMm) / 1000f;
+            var path = new float3[n];
+            var cutOnly = new bool[n];
+            for (int i = 0; i < n; i++)
+            {
+                float3 middle = (plan.EdgePoints[i] + plan.BackPoints[i]) * 0.5f;
+                middle.y -= rise;
+                path[i] = middle;
+                cutOnly[i] = true;
+            }
+
+            float half = plan.Width * 0.5f + CutMargin;
+            return Terraformer.GradeCorridor(MapSession.Current, path, cutOnly, 0f, half, TerraformContext.ScenarioEditor, double.PositiveInfinity, apply);
+        }
+
+        /// <summary>Whether a span of <paramref name="segment"/>'s bridge between t0 and t1 is of a type whose deck is not widened (only viaducts and girders are).</summary>
+        static bool FixedDeckUnder(EntityManager em, Entity segment, float t0, float t1)
+        {
+            if (!em.HasBuffer<RoadBridgeSpan>(segment)) return false;
+            foreach (RoadBridgeSpan span in em.GetBuffer<RoadBridgeSpan>(segment, true))
+            {
+                if (span.T1 <= t0 || span.T0 >= t1) continue;
+                if (span.Type != BridgeType.Viaduct && span.Type != BridgeType.Girder) return true;
+            }
+
+            return false;
+        }
+    }
+}

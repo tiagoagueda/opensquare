@@ -2363,6 +2363,33 @@ step, #1390, fills that mode: `StationTool.Mode.Parts`).
   `box_depth` and `box_extra_width`, #1390, `StationBox`). The
   city pays it; the scenario editor builds for nothing. A bigger platform pays
   the difference over what was paid; a smaller one gives nothing back.
+- **What carries it (#1398, A12).** The tool and the draw and resize commands
+  work out the platform's offer the same way (`PlatformSites.Offer`, judged
+  and priced in Core by `PlatformOffers.For`): beside track on a **viaduct**
+  the viaduct's deck is widened under it (`viaduct_widening` per mÂ² of the
+  platform; curves are allowed, the platform's own radius limit decides),
+  refused on an arch, cable-stayed, suspension or movable bridge (only
+  viaducts and girder bridges widen) and on a deck shared with another road
+  or railway; the built platform then stands on a slab as deep as the
+  viaduct's deck. On **tunnel track** it brings a cut-and-cover box while the
+  rails lie no deeper than `platforms.structures.cavern_below` (30 m) below
+  the ground anywhere along it, and a **mined cavern** deeper (a
+  `StationPartKind.Cavern` part of the same envelope, `cavern` per mÂ³ instead
+  of `station_box`, with the station's systems); either is refused where the
+  roof would not have 2 m of ground over it. Beside track in a **cutting**
+  (ground 0.5 m or more above the rails at the platform's back) the slope is
+  cut back: the ground is lowered to the rails over the platform and 0.5 m
+  past its back, with the 1:1.5 slope beyond and never raised (the road
+  grading's corridor, cut only), priced per mÂ³ dug (`station_part_costs.cutting`,
+  â‚¬400 a mÂ³, the game's earthworks price); refused past
+  `platforms.structures.max_cut` (20 m) of ground above the rails. The card
+  by the cursor names the offer under the size, its price is in the cost and a
+  refusal turns the preview red with its reason. The carrier is kept on the
+  platform (`PlatformStructure`, saved in block `platforms.structure`); a
+  resize beside a cutting counts the ground it dug before. Platforms drawn
+  before, old stations' and presets' have none and are carried as before (a
+  box on tunnel track, nothing else). Tested by `PlatformOfferTests` (.NET)
+  and `PlatformStructureTests` (Unity).
 - **Undo.** Each drag is one undo (`UndoKind.Platform`, 8): a drawn platform
   goes with its price back (refused while station parts stand on it or link
   to it); a reshape goes back to the shape before, with what it cost. The
@@ -2869,8 +2896,11 @@ the rules' stair, escalator, ramp and lift sizes, and the fitting) and
 
 Not yet: walking through the parts (the walk graph is
 `StationRoutes`), lines calling only at open stations and checking screen
-doors, airlocks and fares (the lines lane calls the functions above), mined
-caverns for deep stations (phase 3).
+doors, airlocks and fares (the lines lane calls the functions above). Mined
+caverns for deep stations came with #1398 (see "What carries it" above); not
+yet: a cavern drawn with an arched roof (it is drawn and checked as the box's
+envelope), undoing a platform puts back the ground its cutting dug, and the
+presets' platforms getting offers.
 
 ## Underground stations
 

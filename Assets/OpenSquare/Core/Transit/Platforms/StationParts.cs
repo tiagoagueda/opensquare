@@ -121,6 +121,9 @@ namespace OpenSquare.Core.Transit
         /// <summary>Whether a value read from a save (or a peer) is a kind this game knows.</summary>
         public static bool IsKnown(StationPartKind kind) => s_Keys.ContainsKey(kind);
 
+        /// <summary>The box or the cavern round an underground platform (#1390, #1398): it comes and goes with its platform, drawn as a volume.</summary>
+        public static bool IsEnvelope(StationPartKind kind) => kind == StationPartKind.StationBox || kind == StationPartKind.Cavern;
+
         /// <summary>A pre-modelled unit of a preset: moved or removed whole, never reshaped.</summary>
         public static bool IsUnit(StationPartKind kind) => kind >= StationPartKind.PremodelledUnit;
 
