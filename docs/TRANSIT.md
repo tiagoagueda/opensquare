@@ -2314,10 +2314,15 @@ state decides:
 - *lifts and escalators work whatever the staffing* (D7,
   `StationStaffing.LiftsNeedStaff`).
 
+A drawn station's lines are those whose stops are the station or whose calls
+stand at its platforms (`LineCall`), and those given a fare mode there. The
+walk reads the state (assisted boarding only while `Staffed`) and the lines do
+(a closed station takes nobody on or off, "Lines at drawn platforms").
+
 Tested by `StationStaffingTests` (.NET) and `StationStaffTests` (Unity). Not
-yet: the lines, walk and fares lanes read the state (it is on the station and
-in `StationStaffBook`; nothing refuses a call at a closed station or opens a
-gate until they do); riders a day are not counted per station; freight yards'
+yet: fare evasion: the game has no fares code that counts evasion, so
+`GatesChecked` and `EvasionBonusBp` (+15 %, Tiago 22 Dec 2026) wait for it;
+riders a day are not counted per station; freight yards'
 posts (D8, #1363); regional full-time hours beyond the ruleset's one figure.
 
 ## The station tool draws platforms (#1389)
@@ -2447,10 +2452,35 @@ station. For each call the line keeps the platform its trains stand at
 
 Not yet: a panel to pin a platform with the mouse (the console and the
 command do it); trains calling at a drawn station on the way back of a
-street line (the stops across the street are a street stop's, #1321);
-riders walking to the chosen platform: the walk graph takes it
-(`TransitGraph.SetCallPlatform`, #1391) but `BusService.BuildGraph` does not
-pass it yet, so they may board at any platform of the station.
+street line (the stops across the street are a street stop's, #1321).
+
+**Riders board at the call's platform** (#1391, #1392): `BusService.BuildGraph`
+gives the journey planner each call's platform (`TransitGraph.SetCallPlatform`,
+by the platform's place in `StationQueries.PlatformsOf`, `PlatformStop.Index`),
+so riders walk to it through the station and board and get off there only.
+Assisted boarding holds the trains there (`PlatformStop.AssistSecondsPerBoarding`,
+set from the walk graph and the worst of the line's vehicles by
+`BusService.SetAssist`, in the planned stop and the dwell), and the access mark
+counts the vehicles of every line calling at each platform.
+
+**Open and closed stations** (#1362, #1377): a line calls only at an open
+station. The line tool refuses a stop whose drawn station is not open (an
+underground platform without a way to the street or a second way out,
+`StationPartPlacer.Opening`: "Stop 2: …", `LinePlatforms.NotOpen`); an old
+station's legacy platforms are not judged (X18). A station that stops being open
+or is closed for want of staff (D3) while lines call there is not taken out of
+the lines: the trains still run through on their timetable, but the journey
+planner has no stop there (`BusService.ClosedStops`), so nobody boards or gets
+off until it opens again. The staff system builds the lines again when a
+station's state changes, and every platform or part drawn, moved, linked or
+removed does too (`StationEditor`), so walk graphs, marks and opening follow.
+
+**Screen doors** (P2): one door layout (`DoorLayout`, shared with the parts):
+each platform's screen doors are laid for its lowest-numbered line
+(`LinePlatforms.LayScreenDoors`, onto the parts with
+`StationPartPlacer.SetScreenDoorLayout`) whenever the lines are built; a line
+whose cars are more than half a metre longer or shorter, have another number of
+doors or wider doors than the openings is refused there.
 
 **Walking inside stations and step-free routes (#1391, plan P5).** Each
 station has a small walk graph (`Core/Transit/Platforms/StationWalk.cs`, built
@@ -2486,8 +2516,10 @@ that board by ramp (buses) are level when the vehicle is step-free and the
 kerb reaches `ramp_min_kerb`; kinds that board by lift (coaches) are assisted
 with a lift, else not step-free; kinds whose height is the vehicle's take its
 `step_free`. Otherwise boarding is *assisted* while the station is staffed
-(its staffing state, #1377) or where the crew help (`step_free.onboard_assist`,
-true in every region of core.rules), and *not step-free* without either. An
+(its staffing state is `Staffed`, #1377; not unstaffed or closed) or where the
+train's crew help (`step_free.onboard_assist`, true in every region of
+core.rules, on a vehicle with crew: a driverless train has nobody to put out the
+ramp, `StationStaffing.AssistAvailable`), and *not step-free* without either. An
 old platform, and every stop that is not a drawn station (street stops, old
 stations, today's underground stations), keeps today's answer: the vehicle's
 own `step_free`.
@@ -2513,14 +2545,18 @@ every platform has a step-free way from the street and level boarding for the
 vehicles calling there, *step-free, assisted* when some board assisted,
 *partly step-free* when some platforms do neither, *not step-free* when none
 does. A platform no line calls at yet counts its way only. The stop card shows
-the mark for an old station's facility (`StationAccessCard`); the station
-tool's card calls the same row for a drawn station. Tested by
+the mark for an old station's facility (`StationAccessCard`). A part standing on
+a platform reaches it only when it is a way off it (stairs, escalator, lift,
+ramp, a crossing, an end ramp), as the station's routes to the street count it
+(`StationPartPlacer.WalksFrom`); anything else reaches a platform by its links. Tested by
 `StationWalkTests` (.NET) and `StationWalksTests` (Unity).
 
 Not yet: capacities on stairs, escalators and lifts and crowding in the walk
 graph (phase 3, A14); luggage and pram travellers taking stairs slower rather
 than refusing them; ticket gates' time on the way in; the wait for the ramp
-counted per door rather than added up.
+counted per door rather than added up; a card for a drawn station (clicking
+one shows nothing yet, so its mark is only on an old station's stop card:
+`StationAccessCard.Fill` is ready for it).
 
 **Pricing functions (#1395, #1378 on station track).** `Core/Transit/StationPricing.cs`
 turns the tables into prices, in cents at the 2024 EU level made regional

@@ -1307,7 +1307,7 @@ namespace OpenSquare.Simulation.Transport
                 line.LegMetres.Add(metres);
                 // A drawn platform's height and screen doors change the planned stop (#1392, #1393).
                 float planned = line.PlatformAt(i) is PlatformStop platform
-                    ? DwellModel.PlannedSeconds(type, new StopBoarding(false, false, platform.HeightMm, platform.ScreenDoorSeconds)) : dwell;
+                    ? DwellModel.PlannedSeconds(type, new StopBoarding(false, false, platform.HeightMm, platform.ScreenDoorSeconds, platform.AssistSecondsPerBoarding)) : dwell;
                 line.LegSeconds.Add(metres / RunningSpeed + planned);
             }
 
@@ -1329,8 +1329,8 @@ namespace OpenSquare.Simulation.Transport
                 if (line.Freight || CarriesVehicles(line)) continue;
                 foreach (Point p in line.Round)
                 {
-                    // The map edge is no stop people in town walk to (riders from outside: #212).
-                    if (!CoachLinks.IsEdgeKey(p.Key)) g.AddStop(p.Key, p.Position.x, p.Position.y, p.DeckHeight ?? float.NaN);
+                    // The map edge is no stop people in town walk to (riders from outside: #212); a closed station (D3, #1377) takes nobody on or off.
+                    if (!CoachLinks.IsEdgeKey(p.Key) && !ClosedStops.Contains(p.Key)) g.AddStop(p.Key, p.Position.x, p.Position.y, p.DeckHeight ?? float.NaN);
                 }
 
                 TransitGraph.Line graphLine = TransitGraph.Line.Of(line.Def, line.LegSeconds, line.LegMetres, line.HeadwayNow);
@@ -1351,6 +1351,8 @@ namespace OpenSquare.Simulation.Transport
                 g.SetStationWalk(station.Key, station.Value);
             }
 
+            // The platform each call boards at (#1391, #1392: the line's LineCall).
+            SetCallPlatforms(g);
             Graph = g;
         }
 
@@ -1364,9 +1366,16 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>
         /// The walk graphs of drawn stations, by stop key (set by the transport system before each rebuild, from the
         /// stations' platforms and parts; #1391). The platform each call boards at is the lines lane's (LineCall), set
-        /// with <c>TransitGraph.SetCallPlatform</c>; until then a call boards at any of the station's platforms.
+        /// with <c>TransitGraph.SetCallPlatform</c> (<see cref="PlatformStop.Index"/>); a call without one boards at any of the station's platforms.
         /// </summary>
         public readonly SortedDictionary<long, StationWalk> DrawnStations = new SortedDictionary<long, StationWalk>();
+
+        /// <summary>
+        /// The stop keys of stations closed to the public (#1377, D3: underground, nobody on duty, no driverless line with
+        /// remote supervision), set by the transport system before each rebuild from the station staff book. Trains still
+        /// run through on their timetable, but the journey planner has no stop there: nobody boards or gets off.
+        /// </summary>
+        public readonly HashSet<long> ClosedStops = new HashSet<long>();
 
         /// <summary>
         /// The agent profiles of a line's vehicles: the model and its length,

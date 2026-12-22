@@ -335,6 +335,13 @@ namespace OpenSquare.Simulation.Stations
                     continue;
                 }
 
+                // Lines call only at an open station (#1362, B3): every underground platform with a way to the street and two ways out.
+                if (refused == null && NotOpen(em, stops[i]) is string shut)
+                {
+                    // TRANSLATORS: A text in the line tool. {0} is the number of a stop on the line (from 1); {1} why its station is not open.
+                    refused = Translations.T("Stop {0}: {1}", i + 1, Translations.T(shut));
+                }
+
                 bool terminus = LineCalls.IsTerminus(i, stops.Count, shape);
                 CallNeeds needs = NeedsOf(types, terminus);
                 LineCall call = calls[i];
@@ -350,6 +357,35 @@ namespace OpenSquare.Simulation.Stations
 
             limit = LineCalls.TrainLimit(longest);
             return refused;
+        }
+
+        /// <summary>
+        /// Why the drawn station at <paramref name="stop"/> is not open to lines (<see cref="StationPartPlacer.Opening"/>,
+        /// English, marked), or null: open, not a drawn station, or an old station's legacy platforms (they keep today's way in, X18).
+        /// </summary>
+        public static string NotOpen(EntityManager em, Entity stop)
+        {
+            Entity station = StationOfStop(em, stop);
+            if (station == Entity.Null || em.GetComponentData<Station>(station).Facility != Entity.Null) return null;
+            Judgement opening = StationPartPlacer.Opening(em, station);
+            return opening.IsRefused ? opening.Reason : null;
+        }
+
+        /// <summary>
+        /// Lays every platform's screen doors for its lowest-numbered line (P2, Tiago 22 Dec 2026), on the parts
+        /// (<see cref="StationPartPlacer.SetScreenDoorLayout"/>): the layout the lines' check judges the others by. A platform
+        /// no line calls at keeps what it had. Run when the lines are built again.
+        /// </summary>
+        public static void LayScreenDoors(EntityManager em)
+        {
+            if (!StationQueries.Any(em)) return;
+            var uses = new Uses(em, Entity.Null);
+            foreach (Entity platform in StationQueries.Platforms(em))
+            {
+                if (uses.Count(platform) == 0 || !StationPartPlacer.HasScreenDoors(em, platform)) continue;
+                DoorLayout first = uses.FirstDoors(platform, int.MaxValue);
+                if (first.IsSet) StationPartPlacer.SetScreenDoorLayout(em, platform, first, replace: true);
+            }
         }
 
         /// <summary>The reason a call's choice gives, naming the stop; null when it has a platform that takes it.</summary>
@@ -579,6 +615,13 @@ namespace OpenSquare.Simulation.Stations
             }
 
             stop.ScreenDoorSeconds = screenDoors ? k.PsdDwellSeconds : 0f;
+            // Its number in the station's walk graph (#1391: StationWalks.Build numbers them in PlatformsOf's order).
+            if (p.Station != Entity.Null && em.Exists(p.Station))
+            {
+                int index = StationQueries.PlatformsOf(em, p.Station).IndexOf(platform);
+                if (index >= 0) stop.Index = index;
+            }
+
             return stop;
         }
 

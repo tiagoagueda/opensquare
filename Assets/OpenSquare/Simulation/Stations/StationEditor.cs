@@ -193,6 +193,7 @@ namespace OpenSquare.Simulation.Stations
 
             RefreshKinds(em, station);
             StationBoxes.Fit(em, e);   // #1390: a platform on tunnel track brings its box
+            Changed(em);
             return e;
         }
 
@@ -206,6 +207,7 @@ namespace OpenSquare.Simulation.Stations
             p.EndWidth = endWidth > 0f ? math.min(endWidth, width) : 0f;
             em.SetComponentData(platform, p);
             StationBoxes.Fit(em, platform);   // #1390
+            Changed(em);
         }
 
         /// <summary>
@@ -230,6 +232,7 @@ namespace OpenSquare.Simulation.Stations
 
             em.DestroyEntity(platform);
             RemoveStationIfEmpty(em, station);
+            Changed(em);
         }
 
         // ---- parts ---------------------------------------------------------------------------------------------
@@ -268,6 +271,7 @@ namespace OpenSquare.Simulation.Stations
                 if (StationPartKinds.Joins(part.Kind)) JoinStationsOf(em, e);
             }
 
+            Changed(em);
             return e;
         }
 
@@ -283,6 +287,7 @@ namespace OpenSquare.Simulation.Stations
 
             buffer.Add(new StationPartLink { Target = target });
             if (StationPartKinds.Joins(em.GetComponentData<StationPart>(part).Kind)) JoinStationsOf(em, part);
+            Changed(em);
         }
 
         /// <summary>Removes a part and every link to it.</summary>
@@ -295,7 +300,14 @@ namespace OpenSquare.Simulation.Stations
             }
 
             em.DestroyEntity(part);
+            Changed(em);
         }
+
+        /// <summary>
+        /// A platform or part came, went, moved or was linked (#1391, #1390): the lines and the journey planner are built
+        /// again, so the stations' walk graphs, their access marks and whether they are open follow.
+        /// </summary>
+        static void Changed(EntityManager em) => OpenSquare.Simulation.Transport.TransportEditor.Bump(em);
 
         /// <summary>What a part links, in order.</summary>
         public static List<Entity> LinksOf(EntityManager em, Entity part)

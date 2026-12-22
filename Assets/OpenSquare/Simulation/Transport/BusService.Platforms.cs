@@ -23,6 +23,20 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>Seconds its screen doors add to each stop (<see cref="PlatformKindRules.PsdDwellSeconds"/>); 0 without.</summary>
         public float ScreenDoorSeconds;
+
+        /// <summary>
+        /// Its place among its station's platforms (<c>StationQueries.PlatformsOf</c>'s order, as the station's walk graph
+        /// numbers them, #1391): the platform riders board this call at (<see cref="TransitGraph.SetCallPlatform"/>). Null
+        /// when unknown.
+        /// </summary>
+        public int? Index;
+
+        /// <summary>
+        /// Extra dwell seconds per person boarding where step-free riders board assisted here (X14,
+        /// <see cref="StepFreeBoarding.AssistDwellPerBoarding"/>): set by <see cref="BusService.SetAssist"/> from the
+        /// station's walk graph and the line's vehicles; 0 where boarding is level or has steps.
+        /// </summary>
+        public float AssistSecondsPerBoarding;
     }
 
     public sealed partial class BusService
@@ -83,7 +97,60 @@ namespace OpenSquare.Simulation.Transport
         {
             if (index < 0 || index >= line.Round.Count) return default;
             StopBoarding own = BerthsOf(line.Round[index].Key).Boarding;
-            return line.PlatformAt(index) is PlatformStop p ? new StopBoarding(own.LevelBoarding, own.OffBoardFares, p.HeightMm, p.ScreenDoorSeconds) : own;
+            return line.PlatformAt(index) is PlatformStop p
+                ? new StopBoarding(own.LevelBoarding, own.OffBoardFares, p.HeightMm, p.ScreenDoorSeconds, p.AssistSecondsPerBoarding)
+                : own;
+        }
+
+        /// <summary>
+        /// How long assisted boarding holds a line's trains at each drawn platform it calls at (#1391, X14): the boarding of
+        /// the worst of <paramref name="vehicles"/> (the line's own type and its mix) at the call's platform in the station's
+        /// walk graph (<paramref name="walks"/>, by stop key), given as <see cref="PlatformStop.AssistSecondsPerBoarding"/>.
+        /// A call at a station without a walk graph (an old station's legacy platforms) is left at 0.
+        /// </summary>
+        public static void SetAssist(BusLineInput input, IReadOnlyDictionary<long, StationWalk> walks, IReadOnlyList<BoardingVehicle> vehicles, PlatformRules rules = null)
+        {
+            if (input == null || walks == null || vehicles == null || vehicles.Count == 0 || input.Platforms.Count == 0) return;
+            var keys = new List<long>(input.Platforms.Keys);
+            foreach (long key in keys)
+            {
+                if (!walks.TryGetValue(key, out StationWalk walk) || walk == null) continue;
+                (PlatformStop there, PlatformStop? back) pair = input.Platforms[key];
+                pair.there.AssistSecondsPerBoarding = AssistAt(pair.there, walk, vehicles, rules);
+                if (pair.back is PlatformStop b)
+                {
+                    b.AssistSecondsPerBoarding = AssistAt(b, walk, vehicles, rules);
+                    pair.back = b;
+                }
+
+                input.Platforms[key] = pair;
+            }
+        }
+
+        static float AssistAt(in PlatformStop stop, StationWalk walk, IReadOnlyList<BoardingVehicle> vehicles, PlatformRules rules)
+        {
+            if (!(stop.Index is int at) || at < 0 || at >= walk.PlatformCount) return 0f;
+            BoardingAccess worst = BoardingAccess.Level;
+            foreach (BoardingVehicle v in vehicles) worst = StepFreeBoarding.Worst(worst, StepFreeBoarding.At(walk.Platforms[at], v, walk.Staffed, rules));
+            return StepFreeBoarding.AssistDwellPerBoarding(worst, rules);
+        }
+
+        /// <summary>
+        /// Gives the journey planner each call's platform at a drawn station (#1391, #1392): riders board and get off there,
+        /// not at any platform of the station. Calls without a platform index, or at stops without a walk graph, are left
+        /// to board anywhere, as before.
+        /// </summary>
+        void SetCallPlatforms(TransitGraph g)
+        {
+            foreach (Line line in m_Lines)
+            {
+                if (line.Platforms == null || line.Def == null || line.Freight || CarriesVehicles(line)) continue;
+                for (int i = 0; i < line.Round.Count; i++)
+                {
+                    long key = line.Round[i].Key;
+                    if (line.PlatformAt(i) is PlatformStop p && p.Index is int at && DrawnStations.ContainsKey(key)) g.SetCallPlatform(key, line.Def.Id, i, at);
+                }
+            }
         }
     }
 }

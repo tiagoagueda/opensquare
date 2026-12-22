@@ -245,6 +245,8 @@ namespace OpenSquare.Simulation.Transport
             }
 
             var lines = new List<BusLineInput>();
+            var lineVehicles = new List<(BusLineInput input, List<BoardingVehicle> vehicles)>(); // for assisted boarding at drawn platforms (#1391)
+            var vehiclesAt = new Dictionary<Entity, List<BoardingVehicle>>(); // the vehicles calling at each drawn platform, for its access mark (#1391)
             var tramStops = new HashSet<Entity>(); // stops trams call at, where traffic may wait behind them (#1262)
             List<(long id, float x, float z)> edgeEnds = null, railEnds = null;
             TransportEditor.StreetStops street = null; // for the stops of each way (#1321)
@@ -340,11 +342,21 @@ namespace OpenSquare.Simulation.Transport
                     }
 
                     Stations.LinePlatforms.AddPlatformStops(em, input, callStops, calls, i => keys.TryGetValue(callStops[i], out long ck) ? ck : 0);
+                    var vehicles = new List<BoardingVehicle>();
+                    foreach (TransitVehicleType t in Stations.LinePlatforms.TypesOf(em, e)) vehicles.Add(BoardingVehicle.Of(t));
+                    lineVehicles.Add((input, vehicles));
+                    foreach (LineCall c in calls)
+                    {
+                        AddVehiclesAt(vehiclesAt, c.Platform, vehicles);
+                        AddVehiclesAt(vehiclesAt, c.PlatformBack, vehicles);
+                    }
                 }
 
                 lines.Add(input);
             }
 
+            // Screen doors laid for each platform's lowest-numbered line (P2, #1390, #1392).
+            Stations.LinePlatforms.LayScreenDoors(em);
             m_FleetDirty = false;
             m_Demands.Clear();
             foreach (BusLineInput input in lines) m_Demands.Add(new FleetDemand(input.Number, input.VehicleType, input.Operator, input.Buses, input.Mix));
@@ -404,11 +416,35 @@ namespace OpenSquare.Simulation.Transport
             // Drawn stations' walk graphs and the accessibility mark on every station's card (#1391).
             Buses.DrawnStations.Clear();
             global::OpenSquare.Simulation.Stations.StationWalks.AddTo(em, Buses.DrawnStations);
-            global::OpenSquare.Simulation.Stations.StationWalks.RefreshMarks(em);
+            global::OpenSquare.Simulation.Stations.StationWalks.RefreshMarks(em, vehiclesAt);
+            // Assisted boarding holds the trains at each drawn platform (X14), by the line's vehicles there.
+            foreach ((BusLineInput input, List<BoardingVehicle> vehicles) in lineVehicles) BusService.SetAssist(input, Buses.DrawnStations, vehicles);
+            // Stations closed for want of staff (#1377, D3) take nobody on or off.
+            Buses.ClosedStops.Clear();
+            foreach (global::OpenSquare.Simulation.Stations.StationStaffEntry staff in global::OpenSquare.Simulation.Stations.StationStaffBook.Entries)
+            {
+                if (!StationStaffing.IsClosed(staff.State) || !em.Exists(staff.Entity)) continue;
+                if (staff.Legacy) { if (keys.TryGetValue(staff.Entity, out long closedKey)) Buses.ClosedStops.Add(closedKey); }
+                else Buses.ClosedStops.Add((long)PersistentIds.Of(em, staff.Entity));
+            }
+
+            // A drawn station not open yet (#1362, B3: an underground platform without its ways out) takes nobody either.
+            foreach (Entity drawnStation in global::OpenSquare.Simulation.Stations.StationQueries.Stations(em))
+            {
+                long drawnKey = (long)PersistentIds.Of(em, drawnStation);
+                if (Buses.DrawnStations.ContainsKey(drawnKey) && !global::OpenSquare.Simulation.Stations.StationPartPlacer.IsOpen(em, drawnStation)) Buses.ClosedStops.Add(drawnKey);
+            }
 
             Buses.FreightBook = freight?.Rail;
             Buses.Rebuild(sim, lines, tick);
             DescribeCuts(keys, sim != null);
+        }
+
+        static void AddVehiclesAt(Dictionary<Entity, List<BoardingVehicle>> into, Entity platform, List<BoardingVehicle> vehicles)
+        {
+            if (platform == Entity.Null) return;
+            if (!into.TryGetValue(platform, out List<BoardingVehicle> list)) into[platform] = list = new List<BoardingVehicle>();
+            list.AddRange(vehicles);
         }
 
         /// <summary>Yards a freight service tries for each railway end: freight yards nearest the railway end first, then rail stations nearest the middle of the map.</summary>

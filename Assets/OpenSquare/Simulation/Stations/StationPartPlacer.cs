@@ -215,11 +215,15 @@ namespace OpenSquare.Simulation.Stations
             return DoorLayout.None;
         }
 
-        /// <summary>The first line calling sets the screen doors' layout (P2); a set layout is kept. Returns the layout now in force.</summary>
-        public static DoorLayout SetScreenDoorLayout(EntityManager em, Entity platform, in DoorLayout train)
+        /// <summary>
+        /// The first line calling sets the screen doors' layout (P2); a set layout is kept, unless <paramref name="replace"/>
+        /// (the lines lay it for the platform's lowest-numbered line, Tiago 22 Dec 2026: <see cref="LinePlatforms.LayScreenDoors"/>).
+        /// Returns the layout now in force.
+        /// </summary>
+        public static DoorLayout SetScreenDoorLayout(EntityManager em, Entity platform, in DoorLayout train, bool replace = false)
         {
             DoorLayout now = ScreenDoorLayout(em, platform);
-            if (now.IsSet || !train.IsSet) return now;
+            if (!train.IsSet || (now.IsSet && (!replace || now.Equals(train)))) return now;
             foreach (Entity part in PartsOn(em, platform))
             {
                 if (!StationPartChecks.IsScreenDoors(em.GetComponentData<StationPart>(part).Kind)) continue;
@@ -361,8 +365,11 @@ namespace OpenSquare.Simulation.Stations
             return routes;
         }
 
-        /// <summary>Whether people walk off a platform by a part standing on it (a way up or down, or a way across).</summary>
-        static bool WalksFrom(StationPartKind kind) => StationPartChecks.IsVertical(kind) || StationPartChecks.IsCrossing(kind) || kind == StationPartKind.EndRamp;
+        /// <summary>
+        /// Whether people walk off a platform by a part standing on it (a way up or down, or a way across); any other part
+        /// reaches a platform only by a link. The walk graph follows the same rule (#1391, <see cref="StationWalks.Build"/>).
+        /// </summary>
+        public static bool WalksFrom(StationPartKind kind) => StationPartChecks.IsVertical(kind) || StationPartChecks.IsCrossing(kind) || kind == StationPartKind.EndRamp;
 
         /// <summary>
         /// Whether a station may open (#1362, B3): every underground platform with a way to the street and two separate
