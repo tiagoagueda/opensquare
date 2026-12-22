@@ -159,8 +159,9 @@ namespace OpenSquare.Core.Air
         public AerodromeRules Clone()
         {
             var copy = (AerodromeRules)MemberwiseClone();
+            // The regions list is read-only once loaded; the copy shares it. The sub-tables are copied (a region changes them).
             copy.Heliport = Heliport.Clone();
-            // The regions list is read-only once loaded; the copy shares it.
+            copy.Runways = Runways.Clone();
             return copy;
         }
 
@@ -189,6 +190,7 @@ namespace OpenSquare.Core.Air
                 return;
             }
 
+            if (ApplyRunways(key, value)) return;
             switch (key)
             {
                 case "resa_preferred_m": ResaPreferredM = Num(key, value, 0, 2_000); break;

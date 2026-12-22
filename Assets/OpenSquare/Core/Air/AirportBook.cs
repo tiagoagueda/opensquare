@@ -144,8 +144,25 @@ namespace OpenSquare.Core.Air
             var f = new Airfield(Number);
             AirportLayout layout = Layout;
             if (layout == null) return f;
-            f.Runways.Add(Runway.ToFlightRunway());
             double y = Runway.Elevation;
+            if (Plan == null) f.Runways.Add(Runway.ToFlightRunway());
+            else
+            {
+                // Every runway (issue #1419): the first always, the others once built, each with its taxi line.
+                foreach (LaidRunway r in layout.Runways)
+                {
+                    if (!r.Primary && !r.Open) continue;
+                    f.Runways.Add(r.ToFlightRunway());
+                    var line = new List<FlightPoint>();
+                    if (!r.Primary)
+                    {
+                        foreach ((float x, float z) q in layout.RunwayTaxiLine(r.PartId)) line.Add(new FlightPoint(q.x, y, q.z));
+                    }
+
+                    f.RunwayTaxiways.Add(line);
+                }
+            }
+
             long day = Today;
             foreach (AirportStand s in layout.Stands)
             {
@@ -200,6 +217,18 @@ namespace OpenSquare.Core.Air
             f.Admits = t => AirportReview.Admits(layout, runway, standLetter, fireCategory, t.Design);
             Func<AircraftType, bool> byParts = f.Admits;
             f.Admits = t => byParts(t) && AirportFuel.Admits(plan, t.Design, day);   // with the tanks empty, the long-haul flights are cancelled first (#1420)
+            if (f.Runways.Count > 1)
+            {
+                // Each runway takes what its own letter and length take (issue #1419).
+                var laid = new List<LaidRunway>();
+                foreach (LaidRunway r in layout.Runways)
+                {
+                    if (r.Primary || r.Open) laid.Add(r);
+                }
+
+                f.AdmitsOn = (t, i) => i >= 0 && i < laid.Count && AirportReview.AdmitsOn(laid[i].Part ?? runway, laid[i].Geometry, standLetter, fireCategory, t.Design);
+            }
+
             Turnaround.Setting setting = AirportReview.SettingOf(plan, day);
             var supply = new Dictionary<int, FuelSupply>();
             foreach (AirportPart s in parts) supply[s.Id] = AirportReview.FuelOf(plan, s, day);
@@ -221,16 +250,29 @@ namespace OpenSquare.Core.Air
             f.CrosswindLimitKt = t => t.Design.CrosswindLimitKt();
         }
 
-        /// <summary>The airport as the external connections see it (issue #223): its terminal, one runway, a day's passengers.</summary>
+        /// <summary>The airport as the external connections see it (issue #223): its terminal, its runways (issue #1419), a day's passengers.</summary>
         public Economy.AirportSite ToSite()
         {
             AirportLayout layout = Layout;
             (float x, float z) = layout != null ? layout.Terminal : (Runway.CentreX, Runway.CentreZ);
+            // Its open runways and the longest of them (issue #1419).
+            int runways = 0;
+            float longest = Runway.LengthM;
+            if (layout != null)
+            {
+                foreach (LaidRunway r in layout.Runways)
+                {
+                    if (!r.Primary && !r.Open) continue;
+                    runways++;
+                    longest = Math.Max(longest, r.Geometry.LengthM);
+                }
+            }
+
             return new Economy.AirportSite
             {
                 Position = new MapPoint((int)Math.Round(x), (int)Math.Round(z)),
-                Runways = 1,
-                LongestRunwayM = (int)Math.Round(Runway.LengthM),
+                Runways = Math.Max(1, runways),
+                LongestRunwayM = (int)Math.Round(longest),
                 TerminalPassengersPerDay = Capacity.PassengersPerDay,
             };
         }

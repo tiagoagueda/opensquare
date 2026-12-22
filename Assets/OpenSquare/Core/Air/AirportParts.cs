@@ -164,7 +164,7 @@ namespace OpenSquare.Core.Air
     /// never close a part in use). Part of the save format through
     /// <see cref="AirportPlan"/>.
     /// </summary>
-    public sealed class AirportPart
+    public sealed partial class AirportPart
     {
         /// <summary>Flags (<see cref="Flags"/>).</summary>
         public const byte RapidExit = 1, Hydrant = 2, LegacySize = 4, PrecisionA = 8, PrecisionB = 16, InstrumentA = 32, InstrumentB = 64;

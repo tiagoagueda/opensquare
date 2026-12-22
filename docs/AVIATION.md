@@ -324,27 +324,32 @@ a preset lays out, worked out where it is placed.
 
 Refusals stop a part (or a preset) being built; warnings are shown:
 
-- **Runway**: one only for now; nothing but frangible parts (taxiways, the
-  windsock, hydrant lines) on its strip (`AerodromeCode.StripHalfWidth`,
+- **Runway** (each of them, in its own frame): nothing but frangible parts
+  (taxiways, the windsock, hydrant lines, other runways) on its strip (`AerodromeCode.StripHalfWidth`,
   with 60 m beyond each end) — refused; a part in the runway end safety area
   (twice the runway's width) within `resa_limit_m` refused, within
-  `resa_preferred_m` warned; usable less than `usability_preferred_pct` of
-  the time in the climate's winds at its code's crosswind limit — warned.
-- **Taxiways**: a stretch running with the runway (within 15°) nearer than
+  `resa_preferred_m` warned; the runways together usable less than
+  `usability_preferred_pct` of the time in the climate's winds, each at its
+  code's crosswind limit — warned (Annex 14's 95 % is for the system).
+- **Runways together** (issue #1419, "Several runways" below): parallels
+  nearer than the visual spacing refused; a landing runway beside a take-off
+  runway too close for segregated use warned; no runway taking arrivals, or
+  none taking departures, warned.
+- **Taxiways**: a stretch running with any runway (within 15°) nearer than
   `taxiway_separation_limit_share` of Table 3-1 refused, nearer than all of
   it warned; a building within the taxiway's object clearance refused; a
-  rapid exit outside 25°–45° warned.
+  rapid exit outside 25°–45° of the runway nearest its start warned.
 - **Stands**: two overlapping refused (an old airport's 45 m stands 40 m
   apart stay legal); a stand no taxiway or apron reaches warned.
 - **Fire**: no station warned (light aircraft only); the drive (turn-out
-  and the network's way at `fire_speed_kmh` to the runway's far end) over
+  and the network's way at `fire_speed_kmh` to the farthest open runway's far end) over
   `fire_preferred_s` warned, over `fire_limit_s` warned and the category
   capped to `fire_late_category` (`AirportReview.Fire`; a converted old
   airport's station keeps the cover it had).
 - **Tower**: none warned (an uncontrolled field); too low to see the far
-  runway end at 0.8° below the horizontal (the eye 3 m under its top) warned.
+  runway end (of any runway) at 0.8° below the horizontal (the eye 3 m under its top) warned.
 - **Height (soft layer)**: a building rising through the transitional surface
-  (1 in 7 from the strip's edge) warned. The map's own height limits still
+  (1 in 7 from each runway's strip edge) warned. The map's own height limits still
   refuse as before.
 
 The ground checks every airport takes (the map, water, protected land, what
@@ -360,7 +365,11 @@ Then, as before, the least of three passengers an hour, and `Limit` names it:
 - **runway**: 28 movements an hour with a parallel taxiway, 3 more a rapid
   exit (two at most), 2 more for a non-precision and 4 for a precision
   approach; 10 without a parallel taxiway (landings backtrack: `Taxiways`);
-  16 at most without a tower (`Tower`) [E, after FAA AC 150/5060-5];
+  16 at most without a tower (`Tower`) [E, after FAA AC 150/5060-5]; with
+  several runways each has its own figure (a runway other than the first
+  has a parallel taxiway when taxiways run beside it along 60 % of it; a
+  rapid exit counts for the runway nearest it) and they add up by how they
+  work together ("Several runways" below), the tower's 16 for the whole;
 - **stands**: each open stand that takes the aircraft turns it round in its
   own turnaround time (below), 120 / minutes movements an hour each;
 - **terminal**: the open terminals' busy-hour passengers.
@@ -370,6 +379,76 @@ year (decision AC7): 2 000 under a million, 2 500 under ten, 2 900 under
 twenty, 3 300 above. (This page said earlier that every airport has 3 300
 busy hours a year; that is a large airport's figure, and old airports still
 use it.) An airport no aircraft can use has `Limit` `Aircraft`.
+
+### Several runways (issue #1419)
+
+An airport of parts may have more than one runway part. The first one in
+the plan is the airport's runway (`Airport.Runway`): the frame the parts are
+laid out in, the one the old fixed airports have, and it cannot be taken away
+while others remain. The others are drawn with the runway tool (two ends; the
+submenu sets the code letter and the use) or `airport addrunway`; each keeps
+its own surveyed end heights (`AirportPart.SetRunwayHeights`) and its **use**
+(`AirportPart.Use`, `RunwayUse`): mixed (the default; every runway of an
+older save), arrivals or departures (`SetRunwayUseCommand`, `airport
+runway <id> …`). The plan's format does not change: the use is the part's
+`Value` and the heights its `SizeX`/`SizeZ`, marked by flag 128.
+
+`AirportLayout.Runways` (`LaidRunway`) has every runway, the first first,
+and `AirportLayout.RunwayEnds` (`RunwayEnd`) each runway's two ends: the
+threshold, the heading, the designator and the approach. `RunwayEnd` is the
+one place a runway end's data lives; what air traffic control (#1418) adds
+per end belongs there. **Designators** are the heading in tens of degrees,
+and two or three parallels of one number get L, C and R from left to right
+as the landing planes see them (`RunwayLayout.Designators`); four or more
+keep the bare number.
+
+**How two runways work together** (`RunwayLayout.Pair`, `RunwayLink`;
+decision AC11, ICAO Annex 14 §3.1.10 and Doc 9643 everywhere):
+
+| Link | When | Flights | Adds (of its own) |
+|---|---|---|---|
+| Independent | parallels ≥ 1 035 m apart; not parallel and never within 1 035 m | apart | 90 % |
+| Segregated | parallels, one for arrivals and one for departures, ≥ 760 m (staggered: 30 m less a 150 m the arrival threshold stands nearer the arriving planes, never under 300 m; 30 m more a 150 m the other way) | apart | 60 % |
+| Dependent | parallels 915 m to 1 035 m | arrivals across them 40 s apart | 50 % |
+| Departures | parallels 760 m to 915 m | arrivals as on one runway | 40 % |
+| Close | parallels from the visual spacing to 760 m | arrivals and departures as on one runway; a take-off waits for a landing | 10 % |
+| TooClose | parallels under the visual spacing (210 m code 3–4, 150 m code 2, 120 m code 1) | refused; flown as one runway | 0 |
+| Crossing | the centre lines meet | a plane on one keeps the other; arrivals across them 60 s apart; departures as on one runway | 30 % |
+| Converging | not parallel, within 1 035 m | arrivals across them 40 s apart | 40 % |
+
+Parallel is within 10°. The movements: the runway with the highest own
+figure counts whole, each other adds its own times its gain with the runway
+it works with worst among those already counted, the mean of the two ways
+the runways are used (`RunwayLayout.Movements`). Every figure is a rule:
+`aerodrome_rules.runways` (`RunwayRules`), a sub-table read as
+`runways.<field>` and set per region like the others:
+`independent_approaches_m` 1035, `dependent_approaches_m` 915,
+`independent_departures_m` 760, `segregated_min_m` 300, `stagger_step_m`
+150, `stagger_change_m` 30, `visual_code34_m` 210, `visual_code2_m` 150,
+`visual_code1_m` 120, `parallel_within_deg` 10, `gain_independent_pct` 90,
+`gain_segregated_pct` 60, `gain_dependent_pct` 50, `gain_departures_pct` 40,
+`gain_close_pct` 10, `gain_crossing_pct` 30, `gain_converging_pct` 40,
+`dependent_arrival_gap_s` 40, `crossing_arrival_gap_s` 60, `recat` true.
+
+**Wake** (`WakeSeparation`). A plane's RECAT-EU group comes from its ICAO
+wake category and span (A super; B heavy of 60 m or more, C other heavy;
+D medium of 32 m or more, E other medium; F light). The flights space a
+landing behind the last on its runway by the wake distance at its approach
+speed, and a take-off behind the last by the wake time, never less than the
+runway's own 120 s and 60 s; `recat = false` uses ICAO Doc 4444's four
+categories instead. The capacity keeps the FAA figures above (they already
+assume a mix of aircraft); the wake acts in the flights.
+
+**Flights.** Every open runway is flown (`Airport.ToAirfield`: each runway
+with its part id as `Runway.Id`, its use, its own taxi line, and what it
+takes, `Airfield.AdmitsOn`). An arrival goes to the runway that takes
+arrivals with the earliest slot (then the longest); a plane leaving its
+stand to the departure runway it may use with the fewest planes on their
+way to it. A new runway is used the way the longest is, and idle parallels
+turn with it, so parallels are never used head on. The holding stacks are
+the airport's, one a route, laid out on its longest runway; a plane picks
+its runway when it leaves the stack. The airspace book has the paths of
+every runway. A runway taken away moves its planes to the longest.
 
 ### Turnaround (issue #1417, version 1)
 
@@ -572,7 +651,7 @@ within its own runway range.
   Airfield ids are the airports' numbers, never reused.
 - **Air routes (#223)**: `AirportSystem` sets the traffic's
   `ExternalConnections.Sites` to a `CitySeaAirSites`, which reports the
-  airports (`Airport.ToSite()`: the terminal, one runway, its length, a day's
+  airports (`Airport.ToSite()`: the terminal, its open runways and the longest's length, a day's
   passengers) and passes the ports on from `CitySeaAirSites.Ports`.
 - **Height limits (#119)**: each airport's runway is set on the map's
   `HeightLimits` (`SetAirport(number, kind, elevation, ends)`; a code 4
@@ -711,8 +790,10 @@ unchanged (version 5): the pads' rules read the pads and the line types, not the
 
 ### Not yet
 
-- One runway an airport (parallel and crosswind runways, and the
-  capacity of more than one, are #1419).
+- Planes on a runway other than the first keep to a taxi line from the
+  apron to its two ends over the network; the taxi blocks do not yet guard
+  where that line crosses another runway (crossing runways are kept by the
+  flights' own rule: a plane on one keeps the other).
 - The flights keep to one taxiway line (`Spine`); routing each plane over
   the whole network, with its holding positions and rapid exits, is a
   follow-up, as is moving a stand's or taxiway's points once built.
@@ -945,7 +1026,7 @@ back to the fix, all beyond the edge. Its levels are 300 m apart from the
 route's 1 500 m above the runway upwards; a stack holds at most six. The
 lowest plane leaves first, when it passes the fix and its touchdown keeps
 the 120 s; the planes above then step down a level at 8 m/s. Across the
-stacks of one runway, the lowest waiting plane that came first leaves
+stacks of one airport (all its runways, issue #1419), the lowest waiting plane that came first leaves
 first. With its stack full, a new arrival comes a minute later instead.
 Waiting planes keep their stand, and they are drawn where they fly, so the
 camera sees them when it looks out past the edge.
@@ -1017,7 +1098,7 @@ over an hour of the movement clock) and `AirTraffic.NoiseLines` still gives nois
 airliner's paths, but the noise layers no longer take them: their reach is 500 m. The contours do not
 follow the flown routes after the climb-out.
 
-**Saving.** Section `air.flights` (version 3): the clock, the next id, the
+**Saving.** Section `air.flights` (version 4): the clock, the next id, the
 seed, take-offs and landings so far; each airport's runways (direction,
 last take-off and arrival, the noise and what was last heard); every plane;
 then the go-arounds so far and each plane's stack level and height and
@@ -1028,13 +1109,16 @@ for life, never reused, so taking a stand away moves no other plane; an
 old airport's stand is its place plus one, which is also the id its stand
 part gets when the airport is converted (the stands become its first
 parts), so its planes stay put. A version 1 or 2 save's places are read as
-those ids. A stand still being built is not offered to the flights.
+those ids. A stand still being built is not offered to the flights. Since version 4 (issue #1419) each runway's state also keeps its runway's id (its part id) and the types of its last take-off and arrival (for the wake gap), appended; a version 3 save's runways take their places' ids.
 A save without it opens with no planes. Deterministic: airports by id,
 planes by id, chance from a hash of the world seed, the airport and a
 counter.
 
-**Not yet.** One runway per airport is flown (the longest; the others are
-kept for later); no wake turbulence categories or crossing runways; the
+**Several runways** (issue #1419): every runway is flown, with wake gaps and
+the spacing across parallel and crossing runways; see "Several runways" under
+Airports.
+
+**Not yet.** The
 holding stacks of two airports on the same bearing are not kept apart;
 the holding bay is one line, so no departure overtakes another in it; the
 approach does not avoid terrain; paths of two airports that run side by

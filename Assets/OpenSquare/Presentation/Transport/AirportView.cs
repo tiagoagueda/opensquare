@@ -124,7 +124,7 @@ namespace OpenSquare.Presentation.Transport
                 {
                     AirportPart part = a.Plan != null && p.PartId != 0 ? a.Plan.Find(p.PartId) : null;
                     AirportSiteStage at = part != null ? AirportWorks.StageOf(part, book.Day, speed) : stage;
-                    float y = p.OnRunway ? a.Runway.HeightAt(p.Along) : MapSession.HasMap ? MapSession.GroundHeight(p.X, p.Z) : a.Runway.Elevation;
+                    float y = p.OnRunway ? layout.RunwayHeightAt(p) : MapSession.HasMap ? MapSession.GroundHeight(p.X, p.Z) : a.Runway.Elevation;
                     if (AirportWorks.IsSiteOf(at, p.Kind))
                     {
                         AddBuildingSite(new Vector3(p.X, y, p.Z), p.YawDeg, site++);

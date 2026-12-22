@@ -24,6 +24,9 @@ namespace OpenSquare.UI
         static int s_StandKind = (int)StandKind.Contact;
         static CodeLetter s_StandLetter = CodeLetter.C;
 
+        /// <summary>What a runway drawn is used for (issue #1419): mixed, arrivals or departures.</summary>
+        static int s_RunwayUse;
+
         static readonly CodeLetter[] s_Letters = { CodeLetter.B, CodeLetter.C, CodeLetter.D, CodeLetter.E, CodeLetter.F };
 
         /// <summary>Adds the preset and part tools to <paramref name="group"/> through <paramref name="add"/> (Register's own adder).</summary>
@@ -31,6 +34,8 @@ namespace OpenSquare.UI
         {
             string feature = OpenSquare.Core.Rules.Features.Airport;
             foreach (AirportPreset p in AirportPresets.All) add(PresetTool(p.Id), group, 44, p.Name, IconKind.Departures, feature);
+            // TRANSLATORS: The name of an airport tool, shown on mouse-over: draws another runway on an airport of parts (issue #1419). Short text: keep the translation short too
+            add(RunwayTool(), group, 44, Translations.Mark("Airport: draw a runway"), IconKind.Departures, feature);
             // TRANSLATORS: The name of an airport tool, shown on mouse-over: draws a taxiway on an airport of parts. Short text: keep the translation short too
             add(TaxiwayTool(), group, 44, Translations.Mark("Airport: draw a taxiway"), IconKind.CurvedRoad, feature);
             // TRANSLATORS: The name of an airport tool, shown on mouse-over: draws an apron (where planes park) on an airport of parts. Short text: keep the translation short too
@@ -50,7 +55,19 @@ namespace OpenSquare.UI
                 IconKind.Arrivals, () => StandName((StandKind)s_StandKind), () => s_StandKind = (s_StandKind + 1) % 4);
             WorksOption(group, "airport", 402, "transport.airport.option.letter", "The code letter of the stands and taxiways drawn (the widest aircraft they take): click for the next",
                 IconKind.Ruler, () => s_StandLetter.ToString(), () => s_StandLetter = s_Letters[(Array.IndexOf(s_Letters, s_StandLetter) + 1) % s_Letters.Length]);
+            WorksOption(group, "airport", 403, "transport.airport.option.runway-use", "What a runway drawn is used for: landings and take-offs, landings only or take-offs only: click for the next",
+                IconKind.Arrivals, () => RunwayUseName((RunwayUse)s_RunwayUse), () => s_RunwayUse = (s_RunwayUse + 1) % 3);
         }
+
+        static string RunwayUseName(RunwayUse use) => use switch
+        {
+            // TRANSLATORS: What a runway is used for, in the airport tool's submenu: landings only. Short text: keep the translation short too
+            RunwayUse.Arrivals => Translations.T("arrivals"),
+            // TRANSLATORS: What a runway is used for, in the airport tool's submenu: take-offs only. Short text: keep the translation short too
+            RunwayUse.Departures => Translations.T("departures"),
+            // TRANSLATORS: What a runway is used for, in the airport tool's submenu: landings and take-offs. Short text: keep the translation short too
+            _ => Translations.T("mixed"),
+        };
 
         static string StandName(StandKind kind) => kind switch
         {
@@ -145,6 +162,16 @@ namespace OpenSquare.UI
             foreach (float3 q in points) p.Points.Add((q.x, q.z));
             return p;
         }
+
+        /// <summary>Another runway (issue #1419): its two ends, the code letter and use of the submenu.</summary>
+        static PathToolSpec RunwayTool() => PartTool("transport.airport.runway",
+            Translations.Mark("Click the runway's two ends. The submenu sets its code letter and what it is used for."),
+            2, 2, 23f, points =>
+            {
+                AirportPart p = Shape(AirportPartKind.Runway, points);
+                p.Use = (RunwayUse)s_RunwayUse;
+                return p;
+            });
 
         static PathToolSpec TaxiwayTool() => PartTool("transport.airport.taxiway",
             Translations.Mark("Click along the taxiway's centre line, from the runway or another taxiway; Enter finishes it. The submenu sets its code letter."),
