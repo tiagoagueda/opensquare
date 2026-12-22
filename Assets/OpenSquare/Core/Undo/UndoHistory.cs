@@ -29,6 +29,10 @@ namespace OpenSquare.Core.Undo
 
         /// <summary>A stop, a depot or a car park (issue #902).</summary>
         TransportFacility = 7,
+
+        /// <summary>A platform drawn or reshaped with the station tool (#1389).</summary>
+        Platform = 8,
+
         /// <summary>Pipes, cables or wires changed to another type or voltage from a line's card (issue #435).</summary>
         LineChange = 10,
 
@@ -202,6 +206,8 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.UtilityLine: return Translations.T("the utility line");
                 case UndoKind.UtilityFacility: return Translations.T("the utility building");
                 case UndoKind.TransportFacility: return Translations.T("the stop, depot or car park");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, a platform drawn or reshaped (#1389)
+                case UndoKind.Platform: return Translations.T("the platform");
                 // TRANSLATORS: A text in the undo text. {0} is the count
                 case UndoKind.LineChange: return Translations.N(count, "the change to {0} line", "the change to {0} lines");
                 // TRANSLATORS: A text in the undo text. {0} is the count
@@ -234,6 +240,7 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.UtilityLine: return "utility-pole";
                 case UndoKind.UtilityFacility: return "factory";
                 case UndoKind.TransportFacility: return "bus";
+                case UndoKind.Platform: return "rows-3";
                 case UndoKind.LineChange: return "cable";
                 case UndoKind.SectionChange: return "construction";
                 case UndoKind.AreaClear: return "square-dashed";
