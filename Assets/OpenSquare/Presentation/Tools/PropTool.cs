@@ -270,7 +270,9 @@ namespace OpenSquare.Presentation.Tools
         bool Hold(PlacedGroup group, Core.Blueprints.BlueprintEntry entry, List<string> problems)
         {
             SetMode(Mode.Copy);
-            if (group == null || group.IsEmpty) return false;
+            // A station preset (#1381) may hold nothing but platforms and parts: it is held all the same.
+            bool preset = PresetPlacement.IsPreset(entry?.Blueprint);
+            if (group == null || group.IsEmpty && !preset) return false;
             Held = group;
             HeldBlueprint = entry;
             m_HeldProblems = problems.Count == 0 ? null
@@ -440,6 +442,13 @@ namespace OpenSquare.Presentation.Tools
                            // TRANSLATORS: Hint of the tree brush. {0} is the width of the brush as a length with its unit, {1} a number of trees per hectare, {2} a short list of the tree kinds in the mix.
                            "\n" + Translations.T("{0} across, {1} trees a hectare, {2}", DisplayUnits.Length(BrushRadius * 2f), Density.ToString("0", CultureInfo.InvariantCulture), MixText());
                 case Mode.Copy:
+                    if (Held != null && PresetPlacement.IsPreset(HeldBlueprint?.Blueprint))
+                    {
+                        // TRANSLATORS: Hint of the prop tool while a station preset is held (#1381). {0} is the preset's name.
+                        return Translations.T("Click a railway to put the station {0} beside it. Turned more than a quarter with R it runs the other way along the track; M puts it on the other side; right-click lets it go.", HeldBlueprint.Blueprint.Name) +
+                               (m_HeldProblems != null ? "\n" + m_HeldProblems : string.Empty);
+                    }
+
                     if (Held != null)
                     {
                         return Translations.T("Click to put the copy down, as often as you like. R turns it 15°, Shift+R 1°, M mirrors it; right-click lets it go.") +
@@ -564,7 +573,20 @@ namespace OpenSquare.Presentation.Tools
         }
 
         /// <summary>Puts the copy held down with its middle at a point, as one command and one undo (issue #688).</summary>
-        void PutCopyDown(float2 centre) => CommandQueue.Enqueue(CopyPieces.Paste(Held, centre));
+        void PutCopyDown(float2 centre)
+        {
+            // A station preset (#1381) goes down as one command of its own: fitted onto the track under the cursor.
+            if (PresetPlacement.IsPreset(HeldBlueprint?.Blueprint))
+            {
+                Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+                if (world == null || !world.IsCreated) return;
+                PlacePresetCommand preset = PresetPlacement.Command(world.EntityManager, HeldBlueprint, centre, Held.Turned, Held.Mirrored);
+                if (preset != null) CommandQueue.Enqueue(preset);
+                return;
+            }
+
+            CommandQueue.Enqueue(CopyPieces.Paste(Held, centre));
+        }
 
         // TRANSLATORS: A text in the prop tool. {0} is the count
         /// <summary>How many points of the row are skipped, as the player reads it (issue #841).</summary>
@@ -885,6 +907,30 @@ namespace OpenSquare.Presentation.Tools
             // The copy held: each model where it would stand (#706).
             if (CurrentMode == Mode.Copy)
             {
+                // A station preset (#1381): its platforms' track lines as marks, fitted onto the track under the cursor.
+                if (PresetPlacement.IsPreset(HeldBlueprint?.Blueprint))
+                {
+                    Unity.Entities.World world = Unity.Entities.World.DefaultGameObjectInjectionWorld;
+                    if (world == null || !world.IsCreated) return;
+                    OpenSquare.Core.Blueprints.Blueprint preset = HeldBlueprint.Blueprint;
+                    OpenSquare.Core.Transit.PresetPose pose = PresetPlacement.Pose(world.EntityManager, preset, Hover, Held.Turned, Held.Mirrored);
+                    m_Ring.Clear();
+                    foreach (OpenSquare.Simulation.Stations.PresetPlatformOrder p in OpenSquare.Simulation.Stations.StationPresets.Platforms(preset, pose))
+                    {
+                        int steps = math.clamp((int)(math.distance(p.A.xz, p.B.xz) / 10f), 1, 60);
+                        float2 outward = OpenSquare.Core.Transit.PresetFit.Right(math.normalizesafe(p.B.xz - p.A.xz)) * (p.Side * 4f);
+                        for (int k = 0; k <= steps; k++)
+                        {
+                            float2 at = math.lerp(p.A.xz, p.B.xz, k / (float)steps) + outward;
+                            m_Ring.AddRing(new float3(at.x, MapSession.GroundHeight(at.x, at.y), at.y), 1.2f, 0.35f, 0.3f);
+                        }
+                    }
+
+                    m_Ring.ToMesh(m_RingMesh);
+                    Graphics.RenderMesh(new RenderParams(ViewColours.Unlit(ViewTone.Mark)), m_RingMesh, RoadMeshBuilder.AsphaltSubMesh, Matrix4x4.identity);
+                    return;
+                }
+
                 foreach (PlacedGroup.Item it in Held.Items)
                 {
                     if (!m_HeldAssets.TryGetValue(it.AssetId, out CatalogAsset held)) continue;

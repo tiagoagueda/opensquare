@@ -70,6 +70,11 @@ namespace OpenSquare.Commands
                     // A paste's undo takes each part back as it would be alone: each part that needs a proof gets its own (#688).
                     foreach (ISimCommand part in paste.Done) Note(em, part, issuer);
                     return;
+                case PlacePresetCommand preset:
+                    // A preset's undo takes its pieces back each as alone (#1381): theirs first, then its own proof below.
+                    if (preset.Pieces != null) foreach (ISimCommand part in preset.Pieces.Done) Note(em, part, issuer);
+                    foreach (ISimCommand part in preset.TransportDone) Note(em, part, issuer);
+                    break;
             }
 
             Core.Undo.UndoEntry<ISimCommand> entry = BuildUndo.EntryOf(command, clock.CalendarMs, clock.Tick, 0.0);
@@ -79,6 +84,7 @@ namespace OpenSquare.Commands
         /// <summary>Whether an undo applies only with a proof: those with no stamp on what they take back to go by.</summary>
         public static bool NeedsProof(ISimCommand undo) =>
             undo is UndoNetworkEditCommand
+            || undo is UndoPresetCommand // a station preset (#1381): no stamp on its platforms and parts
             || undo is RemoveCanalLockCommand lockUndo && lockUndo.BuiltTick > 0
             || undo is UndoBuildCommand build && (build.Kind == Core.Undo.UndoKind.ServiceBuilding || build.Kind == Core.Undo.UndoKind.Zoning);
 

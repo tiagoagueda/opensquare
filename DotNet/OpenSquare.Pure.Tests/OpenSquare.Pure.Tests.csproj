@@ -791,6 +791,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\PluginApiLevel2PureTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\StationPlatformsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\StationPricingTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StationPresetTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MapEdgeClipTests.cs" />
     <Reference Include="Lua">
       <HintPath>$(AssetsDir)ThirdParty\LuaCSharp\Lua.dll</HintPath>

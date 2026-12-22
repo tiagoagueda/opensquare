@@ -1,0 +1,22 @@
+{
+  "format": 2,
+  "name": "Rail station",
+  "author": "OpenSquare",
+  "description": "Today's small rail station rebuilt from parts (#1381): a 160 m side platform at the region's width and height, a canopy over its middle, benches, a ticket machine and validators, and the station building beside it.",
+  "traffic": "right",
+  "size": [30, 160],
+  "packages": {"core.europe-transit": ""},
+  "preset": {"tracks": "fit", "replaces": ["rail.station"]},
+  "platforms": [
+    {"a": [0, -80], "b": [0, 80], "side": 1}
+  ],
+  "parts": [
+    {"kind": "unit_facade", "asset": "core.europe-transit/rail-station", "platform": 0, "along": 80, "out": 7, "yaw": 180, "length": 13, "width": 18.8, "links": [{"platform": 0}]},
+    {"kind": "canopy", "platform": 0, "from": 60, "to": 100, "width": 3},
+    {"kind": "bench", "platform": 0, "along": 55, "out": -1},
+    {"kind": "bench", "platform": 0, "along": 105, "out": -1},
+    {"kind": "ticket_machine", "platform": 0, "along": 84, "out": -0.8},
+    {"kind": "validator", "platform": 0, "along": 76, "out": -0.5},
+    {"kind": "validator", "platform": 0, "along": 92, "out": -0.5}
+  ]
+}

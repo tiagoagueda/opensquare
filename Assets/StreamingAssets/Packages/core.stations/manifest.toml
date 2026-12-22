@@ -1,0 +1,14 @@
+# Station presets (#1381, #1362): stations put down whole from platforms, station parts and
+# pre-modelled units, priced as the sum of their parts (X3) and never with a throat (X4).
+# Each is a saved blueprint of format 2 (docs/MODDING.md, "Blueprint files"); the station tool
+# and the blueprints row of the props menu offer them. This first set rebuilds today's five
+# prebuilt station types (L5); the generic presets G1-G12 and real landmarks come later.
+id = "core.stations"
+name = "Station presets"
+description = "Today's rail stations rebuilt from parts: the small station, the main station, the high-speed station, the underground station and the vacuum-tube station, each fitted onto the track it is put on."
+author = "OpenSquare"
+version = "1.0.0"
+game = ">=0.1"
+kind = ["assets"]
+category = "transport"
+blueprints = ["presets"]
