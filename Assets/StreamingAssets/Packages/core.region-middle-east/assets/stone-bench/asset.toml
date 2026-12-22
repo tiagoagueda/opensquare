@@ -13,6 +13,7 @@ height_m = 1.0
 storeys = 1
 available = "1000"
 icon = "armchair"
+props_menu = true
 regions = ["middle-east"]
 
 [capacity]

@@ -1135,7 +1135,7 @@ def town_hall(m):
 # Street furniture
 # =============================================================================
 
-def prop(id, name, description, icon, *, footing=(0.8, 0.8), available="1960", props_menu=False, **kw):
+def prop(id, name, description, icon, *, footing=(0.8, 0.8), available="1960", props_menu=True, **kw):
     return reg(id, name, description, "prop", icon=icon, footing=footing, centred=True, basement_levels=0, depth_m=0.8,
                available=available, props_menu=props_menu, **kw)
 
@@ -1340,7 +1340,7 @@ def _plate_sign(m, w, h, fill, border="sign_white", radius_cut=0.0):
 def sign(id, name, description, build):
     PACK.append(dict(id=id, name=name, description=description, type="prop", zones=[], storeys=1, households=0, jobs=0, visitors=0,
                      basement_levels=0, depth_m=0.8, footing=(0.3, 0.3), centred=True, recentre=False, footing_at=None, icon="signpost",
-                     available="1960", discontinued=None, countries=None, tall=False, props_menu=False, build=build))
+                     available="1960", discontinued=None, countries=None, tall=False, props_menu=True, build=build))
 
 
 def _stop(m):

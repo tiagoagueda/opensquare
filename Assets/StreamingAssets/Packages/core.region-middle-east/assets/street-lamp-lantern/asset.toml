@@ -13,6 +13,7 @@ height_m = 3.85
 storeys = 1
 available = "1800"
 icon = "lamp"
+props_menu = true
 regions = ["middle-east"]
 
 [capacity]

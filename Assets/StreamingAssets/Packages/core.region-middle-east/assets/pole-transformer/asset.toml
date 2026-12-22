@@ -13,6 +13,7 @@ height_m = 10.05
 storeys = 1
 available = "1950"
 icon = "zap"
+props_menu = true
 regions = ["middle-east"]
 
 [capacity]

@@ -13,6 +13,7 @@ height_m = 2.8
 storeys = 1
 available = "1960"
 icon = "signpost"
+props_menu = true
 regions = ["middle-east"]
 
 [capacity]

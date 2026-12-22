@@ -13,6 +13,7 @@ height_m = 0.95
 storeys = 1
 available = "1950"
 icon = "flame"
+props_menu = true
 regions = ["middle-east"]
 
 [capacity]
