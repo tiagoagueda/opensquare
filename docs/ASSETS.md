@@ -1,5 +1,8 @@
 # Asset editor and community assets
 
+For the Chinese production high-speed rolling-stock collection, its roster,
+sources and regeneration commands, see [Chinese high-speed trains](CHINA_HIGH_SPEED.md).
+
 The asset editor is the separate, lightweight tool for making community
 assets (roadmap decision: "The asset editor is a separate, lightweight tool,
 not part of the game"). It imports a glTF model, checks it is true to scale,

@@ -89,6 +89,69 @@ namespace OpenSquare.Tests
             country == "switzerland" && a.Id.StartsWith("ch-metre-", StringComparison.Ordinal) ? RailRules.MetreGaugeMm : FreightGauge(country);
 
         [Test]
+        public void ChineseProductionHighSpeedFamiliesHaveCompleteFormations()
+        {
+            Dictionary<string, AssetDefinition> stock = All()["china"];
+            string[] classes = ("crh1a crh1b crh1e crh1a-a crh1e-ng " +
+                "crh2a crh2b crh2c crh2e crh2e-ng crh2g crh3a crh3c crh5a crh5g crh5h crh5e crh6a crh6a-a " +
+                "crh380a crh380al crh380a-mtr crh380b crh380bg crh380bl crh380cl crh380d cr300af cr300bf " +
+                "cr400af cr400af-a cr400af-b cr400af-c cr400af-g cr400af-z cr400af-az cr400af-bz " +
+                "cr400af-s cr400af-as cr400af-bs cr400af-x cr400af-ae cr400af-ex " +
+                "cr400bf cr400bf-a cr400bf-b cr400bf-c cr400bf-g cr400bf-z cr400bf-az cr400bf-bz " +
+                "cr400bf-s cr400bf-as cr400bf-bs cr400bf-x cr400bf-gz cr400bf-gs").Split(' ');
+            foreach (string model in classes)
+            {
+                string prefix = "cn-" + model;
+                Assert.That(stock.ContainsKey(prefix + "-end"), Is.True, model);
+                VehicleSpec spec = stock[prefix + "-end"].Spec;
+                Assert.That(spec.Formation.Length, Is.EqualTo(spec.TrainCars - 2), model);
+                Assert.That(spec.GaugeMm, Is.EqualTo(1435), model);
+                Assert.That(spec.PowerSystems, Is.EqualTo(new[] { PowerSystem.Ac25kV50Hz }), model);
+                Assert.That(spec.LineKind, Is.EqualTo("high_speed"), model);
+                Assert.That(spec.Formation.Count(id => id == prefix + "-pan"),
+                    Is.EqualTo(spec.TrainCars <= 8 ? 2 : 4), model);
+                foreach (string id in spec.Formation)
+                {
+                    Assert.That(stock.ContainsKey(id), Is.True, id);
+                    Assert.That(stock[id].Spec.TrainCars, Is.Zero, id);
+                }
+            }
+
+            Assert.That(stock["cn-cr400af-b-end"].Spec.TrainCars, Is.EqualTo(17));
+            Assert.That(stock["cn-crh6a-a-end"].Spec.TrainCars, Is.EqualTo(4));
+            Assert.That(stock["cn-cr400af-ae-car"].Passengers, Is.LessThan(stock["cn-cr400af-car"].Passengers));
+            Assert.That(stock.ContainsKey("cn-high-speed-end"), Is.True, "existing saves retain the generic train");
+        }
+
+        [Test]
+        public void ChineseMaglevsHaveCabAndMiddleCarsWithoutRailwayRunningGear()
+        {
+            using ModPackage package = ModPackage.Open(Path.Combine(PackagesFolder(), PackId("china")));
+            var stock = ReadAssets(package).ToDictionary(a => a.Id);
+            foreach (string model in new[] { "shanghai", "changsha", "changsha-2", "beijing-s1", "fenghuang", "qingyuan" })
+            {
+                string prefix = "cn-maglev-" + model;
+                VehicleSpec spec = stock[prefix + "-end"].Spec;
+                Assert.That(spec.LineKind, Is.EqualTo("maglev"), model);
+                Assert.That(spec.Formation.Length, Is.EqualTo(spec.TrainCars - 2), model);
+                Assert.That(spec.Formation.All(id => id == prefix + "-car"), Is.True, model);
+                Assert.That(stock[prefix + "-car"].Spec.TrainCars, Is.Zero, model);
+                foreach (string role in new[] { "end", "car" })
+                {
+                    GltfInfo gltf = GltfInfo.Read(package.ReadBytes($"assets/{prefix}-{role}/model.glb"));
+                    Assert.That(gltf.NodeNames.Any(n => n.StartsWith("wheel", StringComparison.Ordinal) ||
+                        n.StartsWith("pantograph", StringComparison.Ordinal)), Is.False, prefix + "-" + role);
+                    Assert.That(gltf.NodeNames, Has.Member("door+z"), model);
+                    Assert.That(gltf.NodeNames, Has.Member("door-z"), model);
+                }
+            }
+
+            Assert.That(stock["cn-maglev-shanghai-end"].Spec.TrainCars, Is.EqualTo(5));
+            Assert.That(stock["cn-maglev-beijing-s1-end"].Spec.TrainCars, Is.EqualTo(6));
+            Assert.That(stock.ContainsKey("cn-maglev"), Is.True, "existing saves retain the generic maglev");
+        }
+
+        [Test]
         public void EveryVehiclePassesTheChecksWithoutWarnings()
         {
             var problems = new List<string>();
