@@ -180,6 +180,9 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
+            // Air traffic control (#1418): a new airport's final approach crossing another airport's too low (one already built keeps its runway).
+            if (self == null && AirportAirspace.Refusal(em, layout, null) is string airspace) return airspace;
+
             if (TransportEditor.OverlapsRoad(em, footprint))
             {
                 return Translations.Mark("A road or railway runs through it.");
@@ -533,6 +536,8 @@ namespace OpenSquare.Simulation.Transport
             if (SystemAPI.TryGetSingleton(out SimClock clock)) Book.Advance(clock.DayNumber);
             ReportSites();
             EconomyWorld economy = EconomySession.Current;
+            // Air traffic control (#1418): the survey, the staffing and the flights' gate.
+            UpdateAtc(economy, clock.DayNumber);
             MunicipalBudget budget = economy?.Budget;
             TerrainMap map = MapSession.HasMap ? MapSession.Current : null;
             bool changed = Book.Revision != m_Revision;
@@ -612,7 +617,11 @@ namespace OpenSquare.Simulation.Transport
         }
 
         /// <summary>Look again at everything next update (a loaded game).</summary>
-        public void Resync() => m_Revision = uint.MaxValue;
+        public void Resync()
+        {
+            m_Revision = uint.MaxValue;
+            ResetAtc();
+        }
     }
 
     /// <summary>

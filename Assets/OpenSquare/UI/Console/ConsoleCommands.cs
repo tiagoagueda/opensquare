@@ -348,6 +348,7 @@ namespace OpenSquare.UI
             MallConsoleCommands.Register();
             FunicularConsoleCommands.Register();
             AirportConsoleCommands.Register();
+            AtcConsoleCommands.Register();
             FlightConsoleCommands.Register(); // planes (#220)
             CableCarConsoleCommands.Register();
             FerryConsoleCommands.Register(); // ferry lines (#215)

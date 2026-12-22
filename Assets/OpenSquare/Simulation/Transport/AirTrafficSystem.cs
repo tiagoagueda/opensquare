@@ -247,6 +247,16 @@ namespace OpenSquare.Simulation.Transport
             }
 
             traffic.Landed = ReferenceEquals(source, book) ? m_Landed : null;
+            // Air traffic control (#1418): the city's airports hold, divert and keep planes on the ground in the map's weather and at night.
+            AtcGate gate = ReferenceEquals(source, book) ? AirportSystem.Of(World)?.Gate : null;
+            if (gate != null)
+            {
+                gate.Weather = WeatherReport.HasWeather ? AtcWeather.From(WeatherReport.Current) : AtcWeather.Fine;
+                gate.IsNight = SkySession.SkyAt(clock.CalendarMs).IsNight;
+                traffic.DivertAfterS = AerodromeRules.Current.Atc.DivertAfterMin * 60.0;
+            }
+
+            traffic.Gate = gate;
             MapDefinition map = MapSession.Current.Definition;
             float2 min = map.Min, max = map.Max;
             var bounds = new FlightBounds(min.x, min.y, max.x, max.y);
