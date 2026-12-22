@@ -130,7 +130,8 @@ namespace OpenSquare.Core.Transit
         /// <paramref name="shift"/> metres (+ right), its curves no tighter than <paramref name="radius"/> (0: the track's
         /// own, <see cref="RadiusFor"/>). Its pieces are laid even when it is refused, for the preview.
         /// </summary>
-        public static TrackSpread Plan(PlatformTrack track, float from, float to, float shift, float radius = 0f, RailRules rails = null, StationPartCosts costs = null)
+        public static TrackSpread Plan(PlatformTrack track, float from, float to, float shift, float radius = 0f, RailRules rails = null, StationPartCosts costs = null,
+            float curveLength = 0f)
         {
             var spread = new TrackSpread { From = math.min(from, to), To = math.max(from, to), Shift = shift };
             if (track?.Section == null)
@@ -143,7 +144,8 @@ namespace OpenSquare.Core.Transit
             float length = track.Length;
             float lo = (track.StartJunction ? track.StartClear : 0f) + EndRoom;
             float hi = length - (track.EndJunction ? track.EndClear : 0f) - EndRoom;
-            float curve = CurveLengthFor(shift, spread.Radius);
+            // At least curveLength: the two tracks of a split leave the double track at the same place (#1397).
+            float curve = math.max(CurveLengthFor(shift, spread.Radius), curveLength);
             bool room = true;
             for (int k = 0; ; k++)
             {
@@ -300,6 +302,9 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>Each face's width: half the island.</summary>
         public float FaceWidth => Width * 0.5f;
+
+        /// <summary>The island stands between the two tracks of one double-track segment, split for it (<see cref="CheckSplit"/>).</summary>
+        public bool Split;
 
         /// <summary>Whether a track is moved apart.</summary>
         public bool Spreads => NearSpread != null || FarSpread != null;
@@ -480,6 +485,127 @@ namespace OpenSquare.Core.Transit
         }
 
         /// <summary>The width an island of a kind starts at: the kind's preferred island width at the track's speed, else its limit.</summary>
+        /// <summary>
+        /// Judges an island <paramref name="wanted"/> metres wide between the two tracks of one double-track segment
+        /// <paramref name="track"/> (#1397), from <paramref name="from"/> to <paramref name="to"/> metres along it. The stretch
+        /// is split into two single-track segments of the same kind, gauge, power and speed (<see cref="TrackSplit"/>): each
+        /// leaves the double track's centre line with a reverse curve to its own place, moved out by half what the island
+        /// lacks (else one by all of it), runs along the island and comes back; both curves are as long as the longer, so
+        /// the tracks part and meet at the same two points, which become the ends of the double track left. The near face
+        /// (<see cref="Near"/>, <see cref="NearSpread"/>) is the right-hand track's, its island on its left (side −1); the far
+        /// face the left-hand track's (side +1), both along the segment's direction. Refused with the reason as a spread
+        /// is; <paramref name="site"/> as in <see cref="Check"/> (its second argument true for the right-hand track).
+        /// </summary>
+        public static IslandPlan CheckSplit(PlatformTrack track, float from, float to, float wanted, in PlatformOptions options = default,
+            PlatformRules rules = null, Action<TrackSpread, bool> site = null, RailRules rails = null, StationPartCosts costs = null)
+        {
+            rules ??= PlatformRules.Current;
+            rails ??= RailRules.Current;
+            var plan = new IslandPlan { Wanted = wanted, Split = true, FarSide = 1 };
+            from = math.max(0f, math.min(from, to));
+            to = math.max(from, to);
+            plan.FarFrom = from;
+            plan.FarTo = to;
+            if (track?.Section == null)
+            {
+                plan.Refuse(PlatformPlan.NoTrack);
+                return plan;
+            }
+
+            float2? offsets = TrackSplit.TrackOffsets(track.Section);
+            CrossSection single = offsets == null ? null : TrackSplit.SectionWith(track.Section, 1, rails);
+            if (offsets == null || single == null)
+            {
+                plan.Refuse(offsets == null ? TrackSplit.NotDouble : TrackSplit.CannotSplit);
+                return plan;
+            }
+
+            float own = TrackSplit.TrackOffset(single);
+            float left = offsets.Value.x - own, right = offsets.Value.y - own;   // the new segments' centre lines, + right
+            float rightEdge = PlatformGeometry.EdgeOffset(single, -1), leftEdge = PlatformGeometry.EdgeOffset(single, 1);
+            if (float.IsNaN(rightEdge) || float.IsNaN(leftEdge))
+            {
+                plan.Refuse(TrackSplit.CannotSplit);
+                return plan;
+            }
+
+            float gap = (right - left) - rightEdge - leftEdge;
+            plan.GapMin = plan.GapMax = gap;
+            float extra = math.max(0f, wanted - gap);
+            plan.Width = math.max(wanted, gap);
+
+            // The double track's line, with the single track's section: what each new track leaves and comes back to.
+            var baseTrack = new PlatformTrack
+            {
+                Curve = track.Curve, Section = single,
+                StartJunction = track.StartJunction, EndJunction = track.EndJunction, StartClear = track.StartClear, EndClear = track.EndClear,
+                StartDeadEnd = track.StartDeadEnd, EndDeadEnd = track.EndDeadEnd,
+            };
+
+            (TrackSpread r, TrackSpread l) Pair(float rightShift, float leftShift)
+            {
+                TrackSpread r0 = TrackSpread.Plan(baseTrack, from, to, rightShift, 0f, rails, costs);
+                TrackSpread l0 = TrackSpread.Plan(baseTrack, from, to, leftShift, 0f, rails, costs);
+                float curve = math.max(r0.CurveLength, l0.CurveLength);
+                TrackSpread r1 = TrackSpread.Plan(baseTrack, from, to, rightShift, 0f, rails, costs, curve);
+                TrackSpread l1 = TrackSpread.Plan(baseTrack, from, to, leftShift, 0f, rails, costs, curve);
+                if (math.abs(r1.CurveLength - l1.CurveLength) > 0.01f)
+                {
+                    // One was lengthened for its bends: both again at the longer.
+                    curve = math.max(r1.CurveLength, l1.CurveLength);
+                    r1 = TrackSpread.Plan(baseTrack, from, to, rightShift, 0f, rails, costs, curve);
+                    l1 = TrackSpread.Plan(baseTrack, from, to, leftShift, 0f, rails, costs, curve);
+                }
+
+                if (r1.Fits) site?.Invoke(r1, true);
+                if (l1.Fits) site?.Invoke(l1, false);
+                return (r1, l1);
+            }
+
+            (TrackSpread nearHalf, TrackSpread farHalf) = Pair(right + extra * 0.5f, left - extra * 0.5f);
+            if (nearHalf.Fits && farHalf.Fits)
+            {
+                plan.NearSpread = nearHalf;
+                plan.FarSpread = farHalf;
+            }
+            else
+            {
+                (TrackSpread rAll, TrackSpread lStay) = Pair(right + extra, left);
+                (TrackSpread rStay, TrackSpread lAll) = rAll.Fits && lStay.Fits ? ((TrackSpread)null, (TrackSpread)null) : Pair(right, left - extra);
+                if (rAll.Fits && lStay.Fits)
+                {
+                    plan.NearSpread = rAll;
+                    plan.FarSpread = lStay;
+                }
+                else if (rStay != null && rStay.Fits && lAll.Fits)
+                {
+                    plan.NearSpread = rStay;
+                    plan.FarSpread = lAll;
+                }
+                else
+                {
+                    plan.NearSpread = nearHalf;
+                    plan.FarSpread = farHalf;
+                    plan.Refuse(nearHalf.Refusal ?? farHalf.Refusal ?? TrackSplit.CannotSplit);
+                }
+            }
+
+            // Each face judged beside its new track, half the island wide, with the island's widths (A9).
+            PlatformOptions face = options;
+            face.Island = true;
+            float half = math.max(0.01f, plan.FaceWidth);
+            plan.Near = PlatformPlan.Check(Along(baseTrack, plan.NearSpread.Shift), from, to, -1, half, face, rules);
+            plan.Far = PlatformPlan.Check(Along(baseTrack, plan.FarSpread.Shift), from, to, 1, half, face, rules);
+            return plan;
+        }
+
+        /// <summary>A split's new track along the island: the double track's line moved <paramref name="shift"/> to the right.</summary>
+        static PlatformTrack Along(PlatformTrack baseTrack, float shift) => new PlatformTrack
+        {
+            Curve = baseTrack.Curve.Offset(shift), Section = baseTrack.Section,
+            StartClear = baseTrack.StartClear, EndClear = baseTrack.EndClear,
+        };
+
         public static float StartWidth(PlatformKind kind, float speedKmh, bool mixedTraffic = false, PlatformRules rules = null)
         {
             Limit limit = (rules ?? PlatformRules.Current).WidthLimit(kind, island: true, speedKmh, mixedTraffic);

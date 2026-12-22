@@ -269,6 +269,68 @@ namespace OpenSquare.Tests
             Assert.That(StationPartChecks.CheckOnPlatform(island, stairs, rules: Rules).Allowed, Is.True, "down the middle");
         }
 
+        static PlatformTrack Double(float speedKmh = 100f)
+        {
+            CrossSection section = RailSections.FromRail(RailPresets.Compose(RailKind.Heavy, 2, Electrification.None, RailRules.Current, 1435));
+            section.SpeedLimit = speedKmh / 3.6f;
+            return PlatformTrack.Of(Bezier3.Line(new float3(0f, 0f, 0f), new float3(600f, 0f, 0f)), section);
+        }
+
+        [Test]
+        public void ADoubleTrackIsSplitIntoTwoSingleTracksOfTheSameKind()
+        {
+            PlatformTrack track = Double();
+            float2? offsets = TrackSplit.TrackOffsets(track.Section);
+            Assert.That(offsets.HasValue, Is.True);
+            Assert.That(offsets.Value.x, Is.LessThan(0f));
+            Assert.That(offsets.Value.y, Is.GreaterThan(0f));
+            Assert.That(TrackSplit.TrackOffsets(Single()), Is.Null, "one track: nothing to split");
+
+            CrossSection single = TrackSplit.SectionWith(track.Section, 1);
+            Assert.That(TrackSpread.TracksOf(single), Is.EqualTo(1));
+            Assert.That(RailSections.RailOf(single).Kind, Is.EqualTo(RailKind.Heavy));
+            Assert.That(RailSections.RailOf(single).GaugeMm, Is.EqualTo(1435));
+            Assert.That(single.SpeedLimit, Is.EqualTo(track.Section.SpeedLimit).Within(1e-4f));
+            Assert.That(TrackSpread.TracksOf(TrackSplit.SectionWith(single, 2)), Is.EqualTo(2), "and back to double");
+        }
+
+        [Test]
+        public void AnIslandOnADoubleTrackPartsItsTracksAtTheSamePoints()
+        {
+            PlatformTrack track = Double();
+            IslandPlan plan = IslandPlan.CheckSplit(track, 250f, 370f, 8f, rules: Rules);
+            Assert.That(plan.Allowed, Is.True, plan.Reason);
+            Assert.That(plan.Split, Is.True);
+            Assert.That(plan.NearSpread.Shift, Is.GreaterThan(0f), "the near face's track is the right-hand one");
+            Assert.That(plan.FarSpread.Shift, Is.LessThan(0f));
+            Assert.That(plan.NearSpread.MoveFrom, Is.EqualTo(plan.FarSpread.MoveFrom).Within(1e-3f), "they part at one point");
+            Assert.That(plan.NearSpread.MoveTo, Is.EqualTo(plan.FarSpread.MoveTo).Within(1e-3f), "and meet at one");
+            Assert.That(plan.Near.Side, Is.EqualTo(-1));
+            Assert.That(plan.Far.Side, Is.EqualTo(1));
+            Assert.That(plan.Width, Is.EqualTo(8f).Within(1e-4f));
+
+            CrossSection single = plan.NearSpread.Pieces.Count > 0 ? TrackSplit.SectionWith(track.Section, 1) : null;
+            float edges = PlatformGeometry.EdgeOffset(single, -1) + PlatformGeometry.EdgeOffset(single, 1);
+            Assert.That(plan.NearSpread.Shift - plan.FarSpread.Shift - edges, Is.EqualTo(8f).Within(0.05f), "edge to edge as wide as asked");
+            Assert.That(plan.NearSpread.Pieces[0].A.z, Is.EqualTo(0f).Within(1e-3f), "each leaves the double track's centre line");
+            Assert.That(plan.SpreadCents, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void ASplitNeedsRoomAndTwoTracks()
+        {
+            Assert.That(IslandPlan.CheckSplit(Double(), 5f, 120f, 8f, rules: Rules).Refusal, Is.EqualTo(TrackSpread.NoRoom));
+            Assert.That(IslandPlan.CheckSplit(Track(0f), 250f, 370f, 8f, rules: Rules).Refusal, Is.EqualTo(TrackSplit.NotDouble));
+            bool blocked = false;
+            IslandPlan refused = IslandPlan.CheckSplit(Double(), 250f, 370f, 8f, rules: Rules, site: (sp, right) =>
+            {
+                blocked = true;
+                sp.Refuse(TrackSpread.OnStructure);
+            });
+            Assert.That(blocked, Is.True);
+            Assert.That(refused.Refusal, Is.EqualTo(TrackSpread.OnStructure));
+        }
+
         [Test]
         public void AnIslandStartsAtTheKindsPreferredIslandWidth()
         {
