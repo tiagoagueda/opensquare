@@ -1153,6 +1153,7 @@ namespace OpenSquare.Simulation.Transport
                 DropReturnStop(em, lineEntity, e); // #1321
             }
 
+            Stations.LegacyStations.FacilityRemoved(em, e); // an old station's legacy platforms and entrances go with it (#1396)
             em.DestroyEntity(e);
             Bump(em);
             return type;

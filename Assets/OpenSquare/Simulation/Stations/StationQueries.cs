@@ -243,6 +243,7 @@ namespace OpenSquare.Simulation.Stations
             var list = new List<Entity>();
             foreach (Entity p in PlatformsOn(em, segment))
             {
+                if (em.GetComponentData<Platform>(p).Legacy) continue; // an old station's platform never refused a faster train (#1396)
                 if (WidthAtSpeed(em, p, speedKmh, null, mixedTraffic).IsRefused) list.Add(p);
             }
 
