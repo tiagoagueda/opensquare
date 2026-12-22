@@ -17,7 +17,7 @@ regions = ["south-asia"]
 
 [capacity]
 households = 0
-jobs = 1100
+jobs = 600
 visitors = 100
 
 [underground]

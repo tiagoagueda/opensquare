@@ -480,7 +480,7 @@ def auto_rickshaw(m):
 
 
 road("in-auto-rickshaw", "Auto-rickshaw", "A three-wheeler with a canvas hood, handlebar steering and a bench for three, the cheap hired ride of the region.", "taxi", 55,
-     auto_rickshaw, seats=3, doors=0, boarding=3.0, performance=(1.5, 2.5, 7.0, 6, 0.4, 0.65, 3.0, 20), energy=("cng", 0.02, 150, 60, 0.02, 1, 72),
+     auto_rickshaw, seats=3, doors=1, boarding=3.0, performance=(1.5, 2.5, 7.0, 6, 0.4, 0.65, 3.0, 20), energy=("cng", 0.02, 150, 60, 0.02, 1, 72),
      costs=(2_800, 10, 300_000, 5, 0.03, 250, 30_000), available="1957", axles=3)
 
 
@@ -501,7 +501,7 @@ def e_rickshaw(m):
 
 
 road("in-e-rickshaw", "Battery rickshaw", "A light battery three-wheeler for four with a flat roof and an open back, the feeder ride of narrow streets.", "taxi", 25,
-     e_rickshaw, seats=4, doors=0, boarding=3.0, performance=(0.8, 2.0, 5.0, 1.5, 0.35, 0.65, 3.0, 12),
+     e_rickshaw, seats=4, doors=1, boarding=3.0, performance=(0.8, 2.0, 5.0, 1.5, 0.35, 0.65, 3.0, 12),
      energy=("battery", 0.06, 90, 0, 0, 0, 55), costs=(1_700, 6, 150_000, 5, 0.02, 150, 20_000), available="2010", axles=3)
 
 
@@ -520,7 +520,7 @@ def cycle_rickshaw(m):
 
 
 road("in-cycle-rickshaw", "Cycle rickshaw", "A pedal tricycle with a hooded bench behind the rider, still the slow short ride of old town lanes.", "bicycle", 15,
-     cycle_rickshaw, seats=2, crew=1, doors=0, boarding=3.0, step_free=True, performance=(0.5, 1.5, 4.0, 0.15, 0.06, 0.2, 3.0, 8),
+     cycle_rickshaw, seats=2, crew=1, doors=1, boarding=3.0, step_free=True, performance=(0.5, 1.5, 4.0, 0.15, 0.06, 0.2, 3.0, 8),
      energy=("muscle", 0.0, 0.0, 0, 0, 0, 0), costs=(250, 8, 80_000, 5, 0.01, 40, 5_000), available="1930", axles=3)
 
 
@@ -814,7 +814,7 @@ def tractor_trolley(m):
 
 
 road("in-tractor-trolley", "Tractor and trolley", "A farm tractor with a high-sided two-wheel trolley behind it, the farm's lorry and the village's bus on festival days.", "other", 30,
-     tractor_trolley, seats=1, doors=0, cargo_t=5.0, cargo_m3=7.0, cargo_kind="general", loading=15, axles=4,
+     tractor_trolley, seats=1, doors=1, boarding=3.0, cargo_t=5.0, cargo_m3=7.0, cargo_kind="general", loading=15, axles=4,
      performance=(0.6, 1.5, 4.0, 45, 5.0, 10.0, 7.0, 15), energy=("diesel", 0.12, 400, 260, 0.6, 12, 82),
      costs=(15_000, 20, 400_000, 5, 0.1, 800, 20_000), available="1950")
 
@@ -1594,7 +1594,7 @@ def govt_office(m):
 
 @building("in-it-campus", "Technology campus block",
           "A glass-and-louvre office block of six floors with a landscaped forecourt, one of the campuses of the software parks.",
-          "office", storeys=6, jobs=1100, visitors=100, zones=["commercial"], available="1998", icon="building")
+          "office", storeys=6, jobs=600, visitors=100, zones=["commercial"], available="1998", icon="building")
 def it_campus(m):
     w, d = 30.0, 21.0
     hw, hd = w / 2, d / 2
@@ -1915,7 +1915,7 @@ def police_station_sa(m):
 
 @building("in-fire-station", "Fire station",
           "A two-bay fire station with a hose-drying tower, a muster yard and a sloping ramp, the red doors folded open.",
-          "service", storeys=2, jobs=40, visitors=10, available="1930", icon="flame")
+          "service", storeys=3, jobs=40, visitors=10, available="1930", icon="flame")
 def fire_station_sa(m):
     w, d = 24.0, 18.0
     hw, hd = w / 2, d / 2
@@ -1923,8 +1923,8 @@ def fire_station_sa(m):
     for x in (-5.0, 5.0):
         m.box("red_paint", x - 3.0, x + 3.0, 0.0, 4.5, hd, hd + 0.12)
         m.box("paint_black", x - 2.7, x + 2.7, 0.1, 4.2, hd + 0.1, hd + 0.14)
-    m.box("wash_cream", hw - 3.0, hw + 1.0, 0.0, 19.0, -hd + 1.0, -hd + 5.0)                       # the drying tower
-    m.box("red_paint", hw - 3.1, hw + 1.1, 19.0, 19.6, -hd + 0.9, -hd + 5.1)
+    m.box("wash_cream", hw - 3.0, hw + 1.0, 0.0, 14.0, -hd + 1.0, -hd + 5.0)                       # the drying tower
+    m.box("red_paint", hw - 3.1, hw + 1.1, 14.0, 14.6, -hd + 0.9, -hd + 5.1)
     m.windows("window", "front", hw, hd, [5.0], 1.4, 1.5, 3.6, margin=1.5, proud=0.05)
     m.box("red_paint", -hw, hw, 8.0, 8.5, -hd - 0.05, hd + 0.05)
     m.box("dirt", -hw, hw, 0.0, 0.04, hd, hd + 8.0)
@@ -1932,7 +1932,7 @@ def fire_station_sa(m):
 
 @building("in-hindu-temple", "Hindu temple",
           "A temple of carved stone with a tapering curved tower over its sanctum, a pillared hall before it, a flag at the peak and a courtyard of devotees.",
-          "service", storeys=1, jobs=12, visitors=500, available="1000", icon="landmark")
+          "service", storeys=6, jobs=12, visitors=500, available="1000", icon="landmark")
 def hindu_temple(m):
     w, d = 30.0, 34.0
     hw, hd = w / 2, d / 2
@@ -1956,7 +1956,7 @@ def hindu_temple(m):
 
 @building("in-stupa-vihara", "Stupa and vihara",
           "A white domed stupa with a square railing and a gilded spire, on a terrace beside a tiled monastery hall, the Buddhist shrine of the island and the hills.",
-          "service", storeys=1, jobs=10, visitors=300, available="500", icon="landmark")
+          "service", storeys=4, jobs=10, visitors=300, available="1000", icon="landmark")
 def stupa_vihara(m):
     w, d = 30.0, 30.0
     hw, hd = w / 2, d / 2
@@ -1977,7 +1977,7 @@ def stupa_vihara(m):
 
 @building("in-gurdwara", "Gurdwara",
           "A white-domed Sikh temple on a terrace with a gilded fluted dome and corner pavilions, a pool-front, a flag of saffron, and a langar hall beside it for the shared meal.",
-          "service", storeys=2, jobs=20, visitors=800, available="1700", icon="landmark")
+          "service", storeys=4, jobs=20, visitors=800, available="1700", icon="landmark")
 def gurdwara(m):
     w, d = 36.0, 30.0
     hw, hd = w / 2, d / 2
@@ -2023,7 +2023,7 @@ def mandi(m):
 
 @building("in-municipal-office", "Municipal office",
           "A two-floor town hall of plaster and stone with a clock tower, an arched verandah and a flag, the seat of the ward and the municipality.",
-          "service", storeys=2, jobs=120, visitors=300, available="1900", icon="landmark")
+          "service", storeys=5, jobs=120, visitors=300, available="1900", icon="landmark")
 def municipal_office(m):
     w, d = 30.0, 18.0
     hw, hd = w / 2, d / 2

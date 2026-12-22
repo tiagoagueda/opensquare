@@ -10,8 +10,8 @@ model_units = "m"
 width_m = 30.0
 depth_m = 30.0
 height_m = 16.0
-storeys = 1
-available = "500"
+storeys = 4
+available = "1000"
 icon = "landmark"
 regions = ["south-asia"]
 

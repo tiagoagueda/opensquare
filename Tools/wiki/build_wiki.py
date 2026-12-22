@@ -55,6 +55,8 @@ GROUPS = [
      ["core.europe-vehicles", "core.vehicles-portugal", "core.vehicles-spain", "core.vehicles-france", "core.vehicles-germany",
       "core.vehicles-italy", "core.vehicles-switzerland", "core.vehicles-austria", "core.vehicles-united-kingdom", "core.vehicles-united-states",
       "core.vehicles-japan", "core.vehicles-china", "core.vehicles-trams"]),
+    ("Region packs", "Generic models inspired by one world region's own designs, offered where that region is active: homes, shops, services, street furniture and vehicles.",
+     ["core.region-south-asia"]),
     ("People, sites and creatures", "People on the streets, building and demolition sites, and god mode's creature.",
      ["core.europe-people", "core.europe-construction", "core.creatures"]),
 ]
