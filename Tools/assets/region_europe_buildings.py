@@ -586,7 +586,7 @@ def rynek(m):
     hw, hd = w / 2, d / 2
     top = 4 * st
     m.cbox("render_sage", 0, 0, w, d, 0.0, top)
-    m.cbox("render_pink", 0, hd - 0.2, w - 0.6, 0.4, st, top)
+    m.cbox("render_pink", 0, hd - 0.15, w - 0.6, 0.4, st, top)
     m.windows("window", "front", hw, hd, [st + 0.9, 2 * st + 0.9, 3 * st + 0.9], 1.2, 1.7, 3.2, margin=0.8, frame="trim_white")
     m.facade_box("door", "front", hw, hd, -hw + 0.6, -hw + 2.2, 0.0, 2.6, 0.06)
     m.facade_box("glass", "front", hw, hd, 0.2, hw - 0.5, 0.5, 2.4, 0.06)
@@ -594,9 +594,9 @@ def rynek(m):
         m.facade_box("trim_white", "front", hw, hd, -hw, hw, i * st - 0.08, i * st + 0.08, 0.12)
     # The baroque gable: stepped curves over the roof, with a ball on top, and a pitched roof behind it.
     m.gable_roof("terracotta", -hw, hw, -hd, hd, top, 3.0, along="z")
-    m.box("render_sage", -hw, hw, top, top + 1.0, hd - 0.4, hd)
-    m.box("render_sage", -hw + 0.7, hw - 0.7, top + 1.0, top + 1.9, hd - 0.4, hd)
-    m.box("render_sage", -hw + 1.4, hw - 1.4, top + 1.9, top + 2.7, hd - 0.4, hd)
+    m.box("render_sage", -hw, hw, top, top + 1.0, hd - 0.4, hd + 0.06)
+    m.box("render_sage", -hw + 0.7, hw - 0.7, top + 1.0, top + 1.9, hd - 0.4, hd + 0.06)
+    m.box("render_sage", -hw + 1.4, hw - 1.4, top + 1.9, top + 2.7, hd - 0.4, hd + 0.06)
     m.ellipsoid("trim_white", 0, top + 3.1, hd - 0.2, 0.3, 0.3, 0.3, seg=6, rings=3)
     for sx in (-1, 1):
         m.ellipsoid("render_sage", sx * (hw - 0.4), top + 1.0, hd - 0.2, 0.45, 0.45, 0.2, seg=6, rings=3)
@@ -611,7 +611,7 @@ def stepped_gable(m):
     m.cbox("brick_red", 0, 0, w, d, 0.0, top)
     m.windows("window", "front", hw, hd, [1.0, st + 0.9, 2 * st + 0.9, 3 * st + 0.9], 1.1, 1.8, 2.6, margin=1.0, frame="trim_white")
     for i, (lo, hi) in enumerate(((0.0, 1.0), (1.0, 2.0), (2.0, 3.0))):                              # the stepped gable
-        m.box("brick_red", -hw + 0.7 * (i + 1), hw - 0.7 * (i + 1), top + i * 1.1, top + (i + 1) * 1.1, hd - 0.4, hd)
+        m.box("brick_red", -hw + 0.7 * (i + 1), hw - 0.7 * (i + 1), top + i * 1.1, top + (i + 1) * 1.1, hd - 0.4, hd + 0.06)
     m.gable_roof("roof_red", -hw, hw, -hd, hd, top, 3.2, along="z")
     m.beam("timber_dark", (0, top + 1.5, hd), (0, top + 1.5, hd + 1.2), 0.1)                         # the hoist beam
     m.box("timber_dark", -0.12, 0.12, top + 1.2, top + 1.5, hd + 0.9, hd + 1.1)
@@ -831,19 +831,22 @@ def timber_church(m):
 def panel_school(m):
     st = 3.6
     top = 3 * st
-    m.box("concrete_light", -22.0, 22.0, 0.0, top, -6.0, 6.0)
-    for sx in (-1, 1):
+    m.box("concrete_light", -16.0, 16.0, 0.0, top, -6.0, 6.0)                                          # the main block
+    for sx in (-1, 1):                                                                              # two wings, an H in plan
         m.box("concrete_light", 16.0 if sx > 0 else -22.0, 22.0 if sx > 0 else -16.0, 0.0, top, -16.0, 16.0)
-    m.cbox("concrete_dark", 0, 0, 44.4, 12.4, top, top + 0.5)
-    for sx in (-1, 1):
         m.cbox("concrete_dark", sx * 19.0, 0, 6.4, 32.4, top, top + 0.5)
+    m.cbox("concrete_dark", 0, 0, 32.4, 12.4, top, top + 0.5)
     m.box("concrete", -10.0, 10.0, 0.0, 7.0, -24.0, -6.0)                                              # the gym
     m.gable_roof("zinc", -10.3, 10.3, -24.3, -5.7, 7.0, 1.2, along="x")
-    for z in (-6.0, 6.0):
-        side = "front" if z > 0 else "back"
-        m.windows("window", side, 22.0, 6.0, [0.9, st + 0.9, 2 * st + 0.9], 2.4, 1.8, 3.0, margin=1.5, frame="concrete")
-    m.windows("window", "front", 22.0, 16.0, [0.9, st + 0.9, 2 * st + 0.9], 2.4, 1.8, 3.0, margin=1.5)
-    door(m, "front", 22.0, 6.0, 0.0, 2.6, 2.6, "glass")
+    for side in ("front", "back"):
+        m.windows("window", side, 16.0, 6.0, [0.9, st + 0.9, 2 * st + 0.9], 2.4, 1.8, 3.0, margin=1.5, frame="concrete")
+    for sx in (-1, 1):
+        for y in (0.9, st + 0.9, 2 * st + 0.9):
+            for side, z in (("front", 16.0), ("back", -16.0)):
+                for x in (17.8, 20.2):
+                    c = sx * x
+                    m.facade_box("window", side, 22.0, 16.0, c - 0.8, c + 0.8, y, y + 1.8, 0.06)
+    door(m, "front", 16.0, 6.0, 0.0, 2.6, 2.6, "glass")
     m.box("fence", -22.0, 22.0, 0.0, 1.6, 17.0, 17.1)
 
 
@@ -952,7 +955,7 @@ def play_frame(m):
     m.beam("steel", (1.0, 2.2, -1.0), (1.0, 0.7, -1.0), 0.015)
     m.beam("steel", (1.4, 2.2, -1.0), (1.4, 0.7, -1.0), 0.015)
     m.box("rubber", 0.95, 1.45, 0.65, 0.72, -1.15, -0.85)
-    m.taper("blue_paint", 0.6, 0.6, 0.0, 2.2, 2.2, 2.9, 2.2, 2.4, cx=-2.0)
+    m.beam("blue_paint", (-2.0, 2.0, 1.0), (-2.0, 0.15, 2.3), 0.3)                                  # the slide
     m.box("yellow_paint", -2.3, -1.7, 2.0, 2.2, 1.2, 2.2)
 
 
