@@ -471,7 +471,7 @@ namespace OpenSquare.Presentation.Transport
                     {
                         if (!m_ManualYaw)
                         {
-                            m_Yaw = TransportEditor.FaceNearestRoad(em, ground, math.max(type.Width, type.Depth) * 0.5f + TransportEditor.EntranceReach, m_Yaw);
+                            m_Yaw = TransportEditor.FaceNearestGate(em, type, ground, math.max(type.Width, type.Depth) * 0.5f + TransportEditor.EntranceReach, m_Yaw);
                         }
 
                         m_Reason = TransportEditor.Check(em, type, ground, m_Yaw, editor, type.IsUnderground ? Levels : 0);

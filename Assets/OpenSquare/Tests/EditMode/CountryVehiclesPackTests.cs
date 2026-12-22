@@ -151,6 +151,44 @@ namespace OpenSquare.Tests
             Assert.That(RailRules.Default().GaugeName(762), Is.EqualTo("762mm"));
         }
 
+        /// <summary>
+        /// Every narrow-gauge unit of every core.vehicles pack has track to run on (#966): some kind of track is
+        /// offered in its gauge or one of its family, somewhere (a region's gauges, the tram gauges), so stock is
+        /// never shipped that no one can lay track for, as the 600 and 762 mm stock once was.
+        /// </summary>
+        [Test]
+        public void EveryNarrowGaugeUnitHasTrackOfferedInItsGauge()
+        {
+            RailRules rules = RailRules.Default();
+            Assert.That(NarrowGaugesWithoutTrack(rules), Is.Empty);
+            Assert.That(rules.GaugesOf(RailKind.Heavy), Has.Member(600).And.Member(762));
+            Assert.That(rules.GaugesOf(RailKind.Commuter), Has.Member(600).And.Member(762));
+            Assert.That(rules.GaugesOf(RailKind.HighSpeed), Has.No.Member(600).And.No.Member(762));
+        }
+
+        /// <summary>The narrow-gauge units of the core.vehicles packs whose gauge no track is offered in under <paramref name="rules"/>: "pack/asset (mm)".</summary>
+        internal static List<string> NarrowGaugesWithoutTrack(RailRules rules)
+        {
+            var offered = new HashSet<int>(RailPicker.GaugesAnywhere(rules).SelectMany(g => new[] { g.gauge, g.second }).Where(g => g > 0));
+            offered.UnionWith(RailPicker.TramGauges(rules));
+            var missing = new List<string>();
+            int narrow = 0;
+            foreach (string folder in Directory.GetDirectories(PackagesFolder(), "core.vehicles-*").OrderBy(f => f, StringComparer.Ordinal))
+            {
+                using ModPackage package = ModPackage.Open(folder);
+                foreach (AssetDefinition a in ReadAssets(package))
+                {
+                    int g = a.Spec.GaugeMm;
+                    if (!TrackGauges.IsSet(g) || CentralRail.Is(g) || g >= RailRules.MinStandardFamilyMm) continue;
+                    narrow++;
+                    if (!offered.Any(o => rules.GaugesWork(o, g))) missing.Add($"{package.Id}/{a.Id} ({g} mm)");
+                }
+            }
+
+            Assert.That(narrow, Is.GreaterThanOrEqualTo(8), "the narrow-gauge stock is read");
+            return missing;
+        }
+
         [Test]
         public void TrainsCarryWhatTheRouteRulesCheck()
         {

@@ -261,6 +261,7 @@
     <Compile Include="$(OsDir)Core\Terrain\TerrainDetail.cs" />
     <Compile Include="$(OsDir)Core\Terrain\ShoreDetail.cs" />
     <Compile Include="$(OsDir)Core\Terrain\TerrainDetailLevels.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\TerrainStandIns.cs" />
     <Compile Include="$(OsDir)Core\Terrain\TerrainLevelFloor.cs" />
     <Compile Include="$(OsDir)Core\Terrain\CorridorShape.cs" />
     <Compile Include="$(OsDir)Core\Terrain\PlayWater.cs" />

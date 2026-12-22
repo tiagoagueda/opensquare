@@ -120,12 +120,25 @@ namespace OpenSquare.Tests
             Assert.That(() => Read(rail), Throws.InstanceOf<System.Exception>(), why);
         }
 
+        /// <summary>Under every shipped ruleset, each narrow-gauge unit of the core.vehicles packs has track offered in its gauge (#966).</summary>
+        [TestCase("core.rules")]
+        [TestCase("core.rules-portugal")]
+        [TestCase("core.rules-france")]
+        public void EveryShippedRulesetOffersTrackForTheNarrowGaugeStock(string packageId)
+        {
+            using Ruleset ruleset = LoadShipped(packageId);
+            RailRules rules = Rules.RailRulesOf(ruleset);
+            Assert.That(CountryVehiclesPackTests.NarrowGaugesWithoutTrack(rules), Is.Empty, packageId);
+            Assert.That(rules.LoadingGaugeOf(600), Is.Not.Null, "600 mm has a loading gauge");
+            Assert.That(rules.LoadingGaugeOf(762), Is.Not.Null, "762 mm has a loading gauge");
+        }
+
         [Test]
         public void PortugalKeepsItsGaugesAndNamesTheOthers()
         {
             using Ruleset pt = LoadShipped("core.rules-portugal");
             RailRules rules = Rules.RailRulesOf(pt);
-            Assert.That(rules.GaugesOf(RailKind.Heavy), Is.EquivalentTo(new[] { 1668, 1000, 1067, 1435 }));
+            Assert.That(rules.GaugesOf(RailKind.Heavy), Is.EquivalentTo(new[] { 1668, 600, 762, 1000, 1067, 1435 }));
             Assert.That(rules.TryParseGauge("russian", out int mm) && mm == 1520, Is.True);
         }
 

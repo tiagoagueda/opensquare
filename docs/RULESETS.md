@@ -683,8 +683,8 @@ The Portuguese ruleset gives Programa de Apoio a Edifícios Mais Sustentáveis
 
 ```lua
 rail = {
-  gauges = { metre = 1000, cape = 1067, standard = 1435, russian = 1520, iberian = 1668, ["762mm"] = 762 },   -- every gauge by name (mm), for ids and the console
-  offered_gauges = { "metre", "cape", "standard", "iberian" },   -- what kinds with no other_gauges are offered; left out, every one in gauges
+  gauges = { metre = 1000, cape = 1067, standard = 1435, russian = 1520, iberian = 1668, ["600mm"] = 600, ["762mm"] = 762 },   -- every gauge by name (mm), for ids and the console
+  offered_gauges = { "600mm", "762mm", "metre", "cape", "standard", "iberian" },   -- what kinds with no other_gauges are offered; left out, every one in gauges
   dual_gauge = { "iberian+standard" },             -- gauges that can share a track (a third rail)
   gauge_families = { "russian+finnish", "standard+1432+1445" },   -- gauges whose trains run on each other's track (#1151)
   loading_gauges = { russian = { width = 3.75, height = 5.3 } },  -- metres: the widest and tallest body on a family's lines
@@ -772,7 +772,9 @@ gauges by their width: `600mm`, `610mm`, `750mm`, `760mm`, `762mm`, `891mm`,
 the track menu; a line the map import finds in another named gauge is still
 built to it. Trains run on track of their gauge or of its family in
 `gauge_families` (core.rules: 1520 and 1524 mm, 1668 and 1672 mm, 1432, 1435
-and 1445 mm); 1676 mm is its own. Light rail is
+and 1445 mm, 760 and 762 mm); 1676 mm is its own. `offered_gauges` in core.rules
+includes 600 and 762 mm (#966), with a loading gauge each, so the narrow-gauge
+stock has commuter and main-line track to run on. Light rail is
 offered the tram gauges by default (#1260, TRANSIT.md "Tram gauges and what they allow"):
 tram track of a gauge with figures of its own (narrow gauge, and 1445 to 1588 mm) may curve tighter and climb steeper than
 the kind's `min_radius` and `max_grade`, by gauge. `regions`: a game takes the region of its

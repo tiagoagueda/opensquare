@@ -380,6 +380,12 @@ namespace OpenSquare.Core.Rail
         /// <summary>Lisbon's tramways (#568): narrower than metre gauge, for steep and tight streets; light rail only.</summary>
         public const int LisbonGaugeMm = 900;
 
+        /// <summary>The narrowest gauge offered (#966): 600 mm, Decauville's field railways, estate and slate lines.</summary>
+        public const int NarrowestGaugeMm = 600;
+
+        /// <summary>762 mm (2 ft 6 in, #966): forest, estate and hill lines, India's narrow gauge and Bosnia's.</summary>
+        public const int NarrowGauge762Mm = 762;
+
         /// <summary>Broad gauges (#1151): Russian 1520 mm, Finnish 1524 mm (the two interwork), Irish 1600 mm, older Iberian 1672 mm (works with 1668 mm) and Indian 1676 mm.</summary>
         public const int RussianGaugeMm = 1520;
         public const int FinnishGaugeMm = 1524;
@@ -1139,8 +1145,9 @@ namespace OpenSquare.Core.Rail
                 ("metre", MetreGaugeMm), ("cape", CapeGaugeMm), ("standard", StandardGaugeMm), ("russian", RussianGaugeMm), ("finnish", FinnishGaugeMm),
                 ("irish", IrishGaugeMm), ("iberian", IberianGaugeMm), ("iberian-old", OldIberianGaugeMm), ("indian", IndianGaugeMm),
             });
-            // Offered everywhere to kinds with no gauges of their own; a region's rules add its own (#1151).
-            r.SetOfferedGauges(new[] { MetreGaugeMm, CapeGaugeMm, StandardGaugeMm, IberianGaugeMm });
+            // Offered everywhere to kinds with no gauges of their own; a region's rules add its own (#1151). The narrowest
+            // two of the generic narrow-gauge stock, 600 and 762 mm (#966: estate, forest and tourist lines), so it has track.
+            r.SetOfferedGauges(new[] { NarrowestGaugeMm, NarrowGauge762Mm, MetreGaugeMm, CapeGaugeMm, StandardGaugeMm, IberianGaugeMm });
             r.SetDualGauges(new[] { (IberianGaugeMm, StandardGaugeMm) });
             // Gauges whose trains run on each other's track (#1151). 1676 mm is its own: no train runs both on it and on 1668 mm.
             r.SetGaugeFamilies(new[]
@@ -1148,6 +1155,8 @@ namespace OpenSquare.Core.Rail
                 new[] { RussianGaugeMm, FinnishGaugeMm },
                 new[] { IberianGaugeMm, OldIberianGaugeMm },
                 new[] { 1432, StandardGaugeMm, 1445 },
+                // Bosnian 760 mm and 2 ft 6 in (762 mm), #966: Austria's 760 mm stock runs on Wales' Welshpool and Llanfair (762 mm).
+                new[] { 760, NarrowGauge762Mm },
             });
             // Loading gauges of the broad-gauge families (#1151): Russia's T profile (GOST 9238), 3.75 m wide and 5.3 m
             // tall; India's broad-gauge moving dimensions, 3.66 m (12 ft) wide and 4.27 m (14 ft) tall. Stock of
@@ -1165,6 +1174,10 @@ namespace OpenSquare.Core.Rail
                 new LoadingGauge { GaugeMm = StandardGaugeMm, Region = "british", Width = 2.9, Height = 4.7 },
                 new LoadingGauge { GaugeMm = StandardGaugeMm, Region = "north_american", Width = 3.4, Height = 6.1 },
                 new LoadingGauge { GaugeMm = CapeGaugeMm, Region = "japanese", Width = 3.0, Height = 4.9 },
+                // The narrow gauges offered everywhere (#966), estimates: 600 mm stock is about 2 m wide (the Ffestiniog's
+                // coaches, Decauville wagons), 762 mm stock up to 2.5 m (India's and Austria's 760 mm coaches, 2.3 to 2.5 m).
+                new LoadingGauge { GaugeMm = NarrowestGaugeMm, Width = 2.1, Height = 2.9 },
+                new LoadingGauge { GaugeMm = NarrowGauge762Mm, Width = 2.5, Height = 3.3 },
                 new LoadingGauge { GaugeMm = StandardGaugeMm, Region = "japanese", Width = 3.4, Height = 4.5 },
             });
             r.SetKind(RailKind.LightRail, new RailKindRules
