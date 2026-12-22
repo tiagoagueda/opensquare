@@ -5,8 +5,9 @@ namespace OpenSquare.Core.Transit
     /// <summary>
     /// What the parts mode shows of each part (#1390): its model's catalog id, its Lucide pictogram, and its name for the
     /// mouse-over. The model id is <c>core.europe-transit/station-part-</c> and the kind's key
-    /// (<see cref="StationPartKinds.Key"/>) with dashes, as <c>station-part-street-entrance-stairs</c>: the models lane
-    /// fills these ids; until a model is in the catalog the view draws a plain box of the part's size.
+    /// (<see cref="StationPartKinds.Key"/>) with dashes, as <c>station-part-street-entrance-stairs</c>; the models, their
+    /// sizes and how they are fitted to a part are <see cref="StationPartModels"/>'s (the view draws a plain box of the
+    /// part's size while one is missing).
     /// </summary>
     public static class StationPartCatalog
     {

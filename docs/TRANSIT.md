@@ -2688,13 +2688,46 @@ distance from the edge, a crossing's warning, the screen doors' layout and
 its build record are saved in the `parts.detail` block of `transport.parts`
 ([SAVES.md](SAVES.md)).
 
-**Models.** Each part's model is `core.europe-transit/station-part-` and
-its key with dashes (`StationPartCatalog.ModelId`: `station-part-stairs`,
-`station-part-street-entrance-stairs`…); until one is in the catalog,
-`StationPartsView` draws a plain box the part's size. Tested by
-`StationPartChecksTests` (.NET) and `StationPartTests` (Unity).
+**Models** (#1390). Each part's model is `core.europe-transit/station-part-`
+and its key with dashes (`StationPartCatalog.ModelId`: `station-part-stairs`,
+`station-part-street-entrance-stairs`…), made by
+`Tools/assets/transit_station_parts.py` ([ASSETS.md](ASSETS.md)) in plain
+steel, glass, concrete and paving with pictograms and no lettering, so they
+suit any region. A model's origin is the part's floor in the middle of its
+footprint (an end ramp's is the platform's end, the ramp running out along
++Z), its length along +Z, and on a platform the edge on its +X.
+`StationPartModels` (Unity-free) keeps the size each is built for and fits
+it to the placed part (`Pieces`):
 
-Not yet: the parts' models, walking through the parts (the walk graph is
+- **footprint**: halls, the building and entrances, gates, machines, the
+  staff point, control room and vacuum plant, benches, end barriers,
+  mini-highs, airlocks and the foot crossing are stretched to the part's
+  length and width, their height kept;
+- **rise**: stairs (built for 4.8 m), escalators (4.8 m) and ramps (1 m) are
+  stretched in height as well, so their slope stays the rules'; one going
+  down (to a linked floor below it, or from a raised platform with nothing
+  linked, `StationPartModels.Descends`) is turned half round and lowered by
+  its rise; an end ramp is stretched down the platform's height and turned
+  to run out from the platform's start;
+- **shaft**: a lift's shaft reaches its rise and 3 m over the top landing;
+- **sections**: footbridges (4 m sections), underpasses (5 m), canopies
+  (10 m, its column 1 m from the back) and screen doors (5 m, a 2 m opening
+  each) repeat one section along the part, each stretched a little so a
+  whole number fit (`SectionCount`).
+
+On a platform on the track's right (`Platform.Side` +1) a part turns half
+round so its edge faces the track. A footbridge and a concourse over the
+tracks stand on a steel trestle (`station-part-support`) at each end,
+stretched down to the ground; a foot crossing gets its warning lights and
+sounder (`station-part-crossing-light`) at each end, on the right of the
+people about to cross and facing them. `StationPartsView` draws them, and a
+plain box the part's size while a part's own model is missing or loading.
+Tested by `StationPartChecksTests`, `StationPartModelsTests` (.NET: every
+placed kind has the model the catalog names, shipped at its size, built for
+the rules' stair, escalator, ramp and lift sizes, and the fitting) and
+`StationPartTests` (Unity).
+
+Not yet: walking through the parts (the walk graph is
 `StationRoutes`), lines calling only at open stations and checking screen
 doors, airlocks and fares (the lines lane calls the functions above), mined
 caverns for deep stations (phase 3).

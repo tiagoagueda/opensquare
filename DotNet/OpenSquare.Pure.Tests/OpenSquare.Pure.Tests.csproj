@@ -795,6 +795,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\StationStaffingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\StationWalkTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\StationPartChecksTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StationPartModelsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MapEdgeClipTests.cs" />
     <Reference Include="Lua">
       <HintPath>$(AssetsDir)ThirdParty\LuaCSharp\Lua.dll</HintPath>

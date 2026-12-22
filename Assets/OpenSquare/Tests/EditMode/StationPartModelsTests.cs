@@ -1,0 +1,201 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Text.RegularExpressions;
+using NUnit.Framework;
+using OpenSquare.Core.Transit;
+
+namespace OpenSquare.Tests
+{
+    /// <summary>
+    /// The station parts' models (#1390): every placed kind has one, named as the catalog names it, shipped at the size
+    /// its table says, built for the rules' stairs, escalators, ramps and lifts; and how the view fits them to a part
+    /// (<see cref="StationPartModels.Pieces"/>): stretched, repeated in sections, turned to the edge, going down, on
+    /// trestles, with a crossing's lights. Plain .NET.
+    /// </summary>
+    public class StationPartModelsTests
+    {
+        static readonly PlatformRules Rules = PlatformRules.Default();
+
+        static IEnumerable<StationPartKind> Placed()
+        {
+            for (int k = 1; k <= 26; k++) yield return (StationPartKind)k;
+        }
+
+        [Test]
+        public void EveryPlacedKindHasTheModelTheCatalogNames()
+        {
+            foreach (StationPartKind kind in Placed())
+            {
+                PartModel model = StationPartModels.Of(kind);
+                Assert.IsTrue(model.IsSet, kind + " has a model");
+                Assert.That(model.Id, Is.EqualTo(StationPartCatalog.ModelId(kind)), kind + ": the catalog's id");
+                Assert.That(model.Length, Is.GreaterThan(0f), kind + ": built for a length");
+                Assert.That(model.Width, Is.GreaterThan(0f), kind + ": built for a width");
+            }
+
+            Assert.IsFalse(StationPartModels.Of(StationPartKind.StationBox).IsSet, "the box is a volume, not a model");
+            Assert.IsFalse(StationPartModels.Of(StationPartKind.Cavern).IsSet);
+            Assert.That(StationPartModels.Pieces(new PartPose { Kind = StationPartKind.StationBox }, new List<PartPiece>()), Is.EqualTo(0));
+        }
+
+        [Test]
+        public void TheModelsAreBuiltForTheRulesSizes()
+        {
+            Assert.That(StationPartModels.Of(StationPartKind.Stairs).Length, Is.EqualTo(Rules.Stairs.Length(4.8f)).Within(1e-3), "stairs for a 4.8 m rise");
+            Assert.That(StationPartModels.Of(StationPartKind.Escalator).Length, Is.EqualTo(Rules.Stairs.EscalatorLength(4.8f)).Within(1e-3));
+            Assert.That(StationPartModels.Of(StationPartKind.Ramp).Length, Is.EqualTo(Rules.Ramp.Length(1f) + 2f * Rules.Ramp.LandingLength).Within(1e-3), "a ramp for 1 m");
+            Assert.That(StationPartModels.Of(StationPartKind.EndRamp).Length, Is.EqualTo(StationPartChecks.EndRampLength(550, Rules)).Within(1e-3), "an end ramp for 550 mm");
+            (float liftLength, float liftWidth) = StationPartChecks.Footprint(StationPartKind.Lift, 4.8f, Rules, StationPartCosts.Default());
+            Assert.That(StationPartModels.Of(StationPartKind.Lift).Length, Is.EqualTo(liftLength).Within(1e-3));
+            Assert.That(StationPartModels.Of(StationPartKind.Lift).Width, Is.EqualTo(liftWidth).Within(1e-3));
+            Assert.That(StationPartModels.DeckDepth, Is.EqualTo(Rules.Stairs.DeckDepth).Within(1e-4), "the footbridge's deck as the rules'");
+        }
+
+        [Test]
+        public void EachModelIsShippedAtItsSize()
+        {
+            string assets = Assets();
+            Assert.IsNotNull(assets, "core.europe-transit's assets folder");
+            var models = new List<PartModel> { StationPartModels.Support, StationPartModels.CrossingLight };
+            foreach (StationPartKind kind in Placed()) models.Add(StationPartModels.Of(kind));
+            foreach (PartModel model in models)
+            {
+                string id = model.Id.Substring(model.Id.IndexOf('/') + 1);
+                string toml = Path.Combine(assets, id, "asset.toml");
+                Assert.IsTrue(File.Exists(toml), id + " is shipped");
+                Assert.IsTrue(File.Exists(Path.Combine(assets, id, "model.glb")), id + ": its model");
+                string text = File.ReadAllText(toml);
+                float width = Number(text, "width_m"), depth = Number(text, "depth_m"), height = Number(text, "height_m");
+                Assert.That(width, Is.InRange(model.Width - 0.2f, model.Width + 1.4f), id + ": as wide as built for, with its rails and eaves");
+                Assert.That(depth, Is.InRange(0.25f, model.Length + 0.3f), id + ": no longer than built for");
+                if (model.Fit == PartModelFit.Footprint || model.Fit == PartModelFit.Sections)
+                {
+                    Assert.That(height, Is.EqualTo(model.Rise).Within(0.05f), id + ": as tall as its table says");
+                }
+            }
+        }
+
+        [Test]
+        public void StairsAreStretchedToTheirRiseAndTurnedAndLoweredGoingDown()
+        {
+            var pieces = new List<PartPiece>();
+            float length = Rules.Stairs.Length(6f);
+            Assert.That(StationPartModels.Pieces(new PartPose { Kind = StationPartKind.Stairs, Length = length, Width = 1.9f, Rise = 6f }, pieces), Is.EqualTo(1));
+            PartPiece up = pieces[0];
+            Assert.That(up.ScaleY, Is.EqualTo(6f / 4.8f).Within(1e-4));
+            Assert.That(up.ScaleZ, Is.EqualTo(length / StationPartModels.Of(StationPartKind.Stairs).Length).Within(1e-4));
+            Assert.That(up.ScaleX, Is.EqualTo(1f).Within(1e-4));
+            Assert.IsFalse(up.Turn);
+            Assert.That(up.Up, Is.EqualTo(0f));
+
+            pieces.Clear();
+            StationPartModels.Pieces(new PartPose { Kind = StationPartKind.Escalator, Length = 20f, Width = 1.6f, Rise = 6f, Descends = true, EdgeTurn = true }, pieces);
+            Assert.IsTrue(pieces[0].Turn, "going down: turned half round (the edge does not turn a symmetric flight)");
+            Assert.That(pieces[0].Up, Is.EqualTo(-6f).Within(1e-4), "and lowered by its rise");
+
+            pieces.Clear();
+            StationPartModels.Pieces(new PartPose { Kind = StationPartKind.Lift, Length = 7.8f, Width = 1.8f, Rise = 9f, Descends = true }, pieces);
+            Assert.That(pieces[0].ScaleY, Is.EqualTo((9f + StationPartModels.LiftTop) / (4.8f + StationPartModels.LiftTop)).Within(1e-4), "the shaft to the rise and the room over the top");
+            Assert.That(pieces[0].Up, Is.EqualTo(-9f).Within(1e-4));
+            Assert.IsFalse(pieces[0].Turn);
+        }
+
+        [Test]
+        public void WaysGoDownToALowerFloorOrFromARaisedPlatform()
+        {
+            Assert.IsTrue(StationPartModels.Descends(0, -4f), "to an underpass");
+            Assert.IsFalse(StationPartModels.Descends(0, 6f), "to a footbridge");
+            Assert.IsFalse(StationPartModels.Descends(1, 3f), "up from a raised platform to a hall over it");
+            Assert.IsTrue(StationPartModels.Descends(1, float.NaN), "down from a raised platform to the street");
+            Assert.IsFalse(StationPartModels.Descends(-1, float.NaN), "up from under the street");
+            Assert.IsFalse(StationPartModels.Descends(0, float.NaN), "up to a footbridge over its own track");
+        }
+
+        [Test]
+        public void LongPartsAreRepeatedSectionsThatFillTheirLength()
+        {
+            var pieces = new List<PartPiece>();
+            int n = StationPartModels.Pieces(new PartPose { Kind = StationPartKind.Canopy, Length = 47f, Width = 8f, EdgeTurn = true }, pieces);
+            Assert.That(n, Is.EqualTo(5), "47 m of 10 m sections: five");
+            float total = 0f;
+            foreach (PartPiece p in pieces)
+            {
+                total += p.ScaleZ * 10f;
+                Assert.IsTrue(p.Turn, "the edge on the other side: every section turned");
+                Assert.That(p.ScaleX, Is.EqualTo(8f / 6f).Within(1e-4), "across the platform");
+                Assert.That(p.ScaleY, Is.EqualTo(1f));
+            }
+
+            Assert.That(total, Is.EqualTo(47f).Within(1e-3), "the sections fill the canopy");
+            Assert.That(pieces[0].Along - pieces[0].ScaleZ * 5f, Is.EqualTo(-23.5f).Within(1e-3), "from its start");
+            Assert.That(pieces[4].Along + pieces[4].ScaleZ * 5f, Is.EqualTo(23.5f).Within(1e-3), "to its end");
+
+            Assert.That(StationPartModels.SectionCount(2f, 5f), Is.EqualTo(1), "a short stretch is one section");
+            Assert.That(StationPartModels.SectionCount(162.5f, 5f), Is.EqualTo(33));
+            pieces.Clear();
+            StationPartModels.Pieces(new PartPose { Kind = StationPartKind.ScreenDoorsFull, Length = 120f, Width = 0.3f }, pieces);
+            Assert.That(pieces.Count, Is.EqualTo(24));
+            Assert.IsFalse(pieces[0].Turn, "the edge on its +X");
+        }
+
+        [Test]
+        public void DecksStandOnTrestlesAndCrossingsHaveTheirLights()
+        {
+            var pieces = new List<PartPiece>();
+            StationPartModels.Pieces(new PartPose { Kind = StationPartKind.Footbridge, Length = 20f, Width = 3f, DropAtStart = 6.2f, DropAtEnd = 0.2f }, pieces);
+            Assert.That(pieces.Count, Is.EqualTo(5 + 1), "five sections and one trestle: the far end is on the ground");
+            PartPiece trestle = pieces[5];
+            Assert.That(trestle.Id, Is.EqualTo(StationPartModels.SupportId));
+            Assert.That(trestle.Along, Is.EqualTo(-9.5f).Within(1e-4));
+            Assert.That(trestle.Up, Is.EqualTo(-StationPartModels.DeckDepth - 6.2f).Within(1e-4), "from the ground");
+            Assert.That(trestle.ScaleY, Is.EqualTo(6.2f / StationPartModels.SupportHeight).Within(1e-4), "up to the deck");
+
+            pieces.Clear();
+            StationPartModels.Pieces(new PartPose { Kind = StationPartKind.FootCrossing, Length = 12f, Width = 3f }, pieces);
+            Assert.That(pieces.Count, Is.EqualTo(3));
+            Assert.That(pieces[0].ScaleZ, Is.EqualTo(1.2f).Within(1e-4), "the crossing stretched across the tracks");
+            Assert.That(pieces[1].Id, Is.EqualTo(StationPartModels.CrossingLightId));
+            Assert.That(pieces[1].Along, Is.EqualTo(-6f).Within(1e-4));
+            Assert.IsTrue(pieces[1].Turn, "facing people at the start");
+            Assert.That(pieces[1].Across, Is.GreaterThan(1.5f), "on their right, beside the crossing");
+            Assert.That(pieces[2].Along, Is.EqualTo(6f).Within(1e-4));
+            Assert.IsFalse(pieces[2].Turn);
+            Assert.That(pieces[2].Across, Is.LessThan(-1.5f));
+            Assert.That(pieces[1].ScaleX * pieces[1].ScaleY * pieces[1].ScaleZ, Is.EqualTo(1f), "the lights are never stretched");
+        }
+
+        [Test]
+        public void AnEndRampRunsOutFromItsEndDownToTheGround()
+        {
+            var pieces = new List<PartPiece>();
+            StationPartModels.Pieces(new PartPose { Kind = StationPartKind.EndRamp, Length = 6.08f, Width = 7f, PlatformHeight = 0.76f, AtStart = true, EdgeTurn = true }, pieces);
+            Assert.That(pieces.Count, Is.EqualTo(1));
+            Assert.IsTrue(pieces[0].Turn, "at the platform's start it runs towards -Z");
+            Assert.That(pieces[0].ScaleY, Is.EqualTo(0.76f / 0.55f).Within(1e-4), "down the platform's height");
+            Assert.That(pieces[0].ScaleZ, Is.EqualTo(6.08f / 4.4f).Within(1e-4));
+            Assert.That(pieces[0].ScaleX, Is.EqualTo(7f / 6f).Within(1e-4));
+            pieces.Clear();
+            StationPartModels.Pieces(new PartPose { Kind = StationPartKind.Bench, Length = 2f, Width = 0.6f, EdgeTurn = true }, pieces);
+            Assert.IsTrue(pieces[0].Turn, "a bench faces the track");
+            Assert.That(pieces[0].ScaleX, Is.EqualTo(1f).Within(1e-4));
+        }
+
+        static float Number(string toml, string key) =>
+            float.Parse(Regex.Match(toml, "^" + key + "\\s*=\\s*([0-9.]+)", RegexOptions.Multiline).Groups[1].Value, CultureInfo.InvariantCulture);
+
+        static string Assets()
+        {
+            foreach (string start in new[] { TestContext.CurrentContext.TestDirectory, Directory.GetCurrentDirectory() })
+            {
+                for (string d = Path.GetFullPath(start); d != null; d = Path.GetDirectoryName(d))
+                {
+                    string candidate = Path.Combine(d, "Assets", "StreamingAssets", "Packages", StationPartCatalog.Package, "assets");
+                    if (Directory.Exists(candidate)) return candidate;
+                }
+            }
+
+            return null;
+        }
+    }
+}

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OpenSquare.Core.Assets;
+using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
 using OpenSquare.Presentation.Assets;
 using OpenSquare.Presentation.Rendering;
@@ -12,17 +13,29 @@ using UnityEngine;
 namespace OpenSquare.Presentation.Transport
 {
     /// <summary>
-    /// Draws the station parts placed (#1390): each part's model from the catalog
-    /// (<see cref="StationPartCatalog.ModelId"/>, the slot the models lane fills), or until one is there a plain box the
-    /// part's size, stood on its floor and turned its way. The boxes under the street are drawn by the underground view
-    /// (their volumes); the parts list is gathered again only when parts change.
+    /// Draws the station parts placed (#1390): each part's models from <c>core.europe-transit</c>
+    /// (<see cref="StationPartModels.Pieces"/>: stretched to the part, sections repeated along it, turned to its platform's
+    /// edge, stairs that go down turned and lowered, trestles under decks and warning lights at crossings), or while its
+    /// model is missing or loading a plain box the part's size, stood on its floor and turned its way. The boxes under the
+    /// street are drawn by the underground view (their volumes); the parts and their pieces are gathered again only when
+    /// parts change.
     /// </summary>
     public sealed class StationPartsView : MonoBehaviour
     {
         static Mesh s_Cube;
         static Material s_Placeholder, s_Glass;
 
-        readonly List<StationPart> m_Parts = new List<StationPart>();
+        /// <summary>A part to draw: its placeholder box and its pieces, <see cref="m_Pieces"/>[First..First+Count).</summary>
+        struct Drawn
+        {
+            public Matrix4x4 Box;
+            public bool Glass;
+            public int First, Count;
+        }
+
+        readonly List<Drawn> m_Parts = new List<Drawn>();
+        readonly List<(string id, Matrix4x4 world)> m_Pieces = new List<(string, Matrix4x4)>();
+        readonly List<PartPiece> m_Scratch = new List<PartPiece>();
         uint m_Version = uint.MaxValue;
         int m_Count = -1;
 
@@ -36,6 +49,7 @@ namespace OpenSquare.Presentation.Transport
             if (count == 0)
             {
                 m_Parts.Clear();
+                m_Pieces.Clear();
                 m_Count = 0;
                 return;
             }
@@ -45,26 +59,96 @@ namespace OpenSquare.Presentation.Transport
                 m_Count = count;
                 m_Version = StationPartPlacer.Version;
                 m_Parts.Clear();
-                using NativeArray<StationPart> all = q.ToComponentDataArray<StationPart>(Allocator.Temp);
-                foreach (StationPart p in all)
+                m_Pieces.Clear();
+                using NativeArray<Entity> entities = q.ToEntityArray(Allocator.Temp);
+                foreach (Entity e in entities)
                 {
-                    if (p.Kind != StationPartKind.StationBox && p.Kind != StationPartKind.Cavern && !StationPartKinds.IsUnit(p.Kind)) m_Parts.Add(p);
+                    StationPart p = em.GetComponentData<StationPart>(e);
+                    if (p.Kind == StationPartKind.StationBox || p.Kind == StationPartKind.Cavern || StationPartKinds.IsUnit(p.Kind)) continue;
+                    var drawn = new Drawn
+                    {
+                        Box = BoxMatrix(p),
+                        Glass = p.Kind == StationPartKind.ScreenDoorsFull || p.Kind == StationPartKind.ScreenDoorsHalf,
+                        First = m_Pieces.Count,
+                    };
+                    m_Scratch.Clear();
+                    StationPartModels.Pieces(PoseOf(em, e, p), m_Scratch);
+                    Matrix4x4 part = Matrix4x4.TRS((Vector3)p.Position, Quaternion.Euler(0f, math.degrees(p.Yaw), 0f), Vector3.one);
+                    foreach (PartPiece piece in m_Scratch) m_Pieces.Add((piece.Id, part * PieceMatrix(piece)));
+                    drawn.Count = m_Scratch.Count;
+                    m_Parts.Add(drawn);
                 }
             }
 
             EnsureAssets();
-            foreach (StationPart p in m_Parts)
+            AssetCatalog catalog = AssetCatalog.Current;
+            foreach (Drawn d in m_Parts)
             {
-                string id = StationPartCatalog.ModelId(p.Kind);
-                if (AssetCatalog.Current != null && id.Length > 0 && AssetCatalog.Current.Find(id) != null &&
-                    AssetModels.Draw(id, (Vector3)p.Position, math.degrees(p.Yaw)))
+                // The part's own model first: while it is missing or loading, the box stands for the whole part.
+                if (catalog != null && d.Count > 0 && Draw(catalog, m_Pieces[d.First]))
                 {
+                    for (int i = d.First + 1; i < d.First + d.Count; i++) Draw(catalog, m_Pieces[i]);
                     continue;
                 }
 
-                Material m = p.Kind == StationPartKind.ScreenDoorsFull || p.Kind == StationPartKind.ScreenDoorsHalf ? s_Glass : s_Placeholder;
-                Graphics.RenderMesh(new RenderParams(m), s_Cube, 0, BoxMatrix(p));
+                Graphics.RenderMesh(new RenderParams(d.Glass ? s_Glass : s_Placeholder), s_Cube, 0, d.Box);
             }
+        }
+
+        static bool Draw(AssetCatalog catalog, (string id, Matrix4x4 world) piece)
+        {
+            CatalogAsset asset = catalog.Find(piece.id);
+            return asset != null && AssetModels.Draw(asset.Key, piece.world);
+        }
+
+        /// <summary>A piece's matrix in its part's axes: moved, turned half round if it says so, stretched.</summary>
+        public static Matrix4x4 PieceMatrix(in PartPiece piece) =>
+            Matrix4x4.TRS(new Vector3(piece.Across, piece.Up, piece.Along), piece.Turn ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity,
+                new Vector3(piece.ScaleX, piece.ScaleY, piece.ScaleZ));
+
+        /// <summary>
+        /// What changes how a part's model is drawn: whether a way up or down goes down (to a linked floor below, or from a
+        /// raised platform), whether its platform's track is on its -X, an end ramp's end and drop, and how far a deck's
+        /// ends stand above the ground.
+        /// </summary>
+        static PartPose PoseOf(EntityManager em, Entity e, in StationPart p)
+        {
+            var pose = new PartPose { Kind = p.Kind, Length = p.Length, Width = p.Width, Rise = p.Rise };
+            if (p.Platform != Entity.Null && em.HasComponent<Platform>(p.Platform))
+            {
+                Platform platform = em.GetComponentData<Platform>(p.Platform);
+                pose.EdgeTurn = StationPartModels.EdgeTurn(platform.Side);
+                pose.AtStart = p.From <= platform.From + 0.01f;
+                pose.PlatformHeight = platform.HeightMm / 1000f;
+            }
+
+            if (StationPartChecks.IsVertical(p.Kind))
+            {
+                float above = float.NaN;
+                if (em.HasBuffer<StationPartLink>(e))
+                {
+                    foreach (StationPartLink link in em.GetBuffer<StationPartLink>(e, true))
+                    {
+                        if (link.Target == Entity.Null || !em.HasComponent<StationPart>(link.Target)) continue;
+                        above = em.GetComponentData<StationPart>(link.Target).Position.y - p.Position.y;
+                        break;
+                    }
+                }
+
+                pose.Descends = StationPartModels.Descends(p.Level, above);
+            }
+
+            if ((p.Kind == StationPartKind.Footbridge || p.Kind == StationPartKind.ConcourseOverTracks) && MapSession.HasMap)
+            {
+                float along = math.max(0f, p.Length * 0.5f - StationPartModels.SupportInset);
+                var forward = new float3(math.sin(p.Yaw), 0f, math.cos(p.Yaw));
+                float3 start = p.Position - forward * along, end = p.Position + forward * along;
+                float deck = p.Position.y - StationPartModels.DeckDepth;
+                pose.DropAtStart = math.max(0f, deck - MapSession.GroundHeight(start.x, start.z));
+                pose.DropAtEnd = math.max(0f, deck - MapSession.GroundHeight(end.x, end.z));
+            }
+
+            return pose;
         }
 
         /// <summary>The height of a part's placeholder box, m, and how far above its floor it starts.</summary>
