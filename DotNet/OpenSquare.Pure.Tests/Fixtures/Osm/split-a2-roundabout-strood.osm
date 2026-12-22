@@ -1,0 +1,497 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Map data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). -->
+<!-- split-a2-roundabout-strood: the A2 at Strood, Kent: a two-way trunk road splits into two one-way arms onto a roundabout, left-hand traffic (#1238 round 13: the left arm ended in a square stub with a grey slab in the gore). Cut by Tools/osm/cut_clips.py from kent-2026-12-17.osm.pbf: motorway, trunk and link ways with a node within 220 m of 51.38075, 0.46802 (issue #1242). -->
+<osm version="0.6" generator="OpenSquare cut_clips.py">
+  <bounds minlat="51.3787707" minlon="0.4648506" maxlat="51.3827233" maxlon="0.4711834"/>
+  <node id="276563" lat="51.3806928" lon="0.4713864"/>
+  <node id="308701" lat="51.3799693" lon="0.4713253">
+    <tag k="highway" v="motorway_junction"/>
+    <tag k="name" v="Merrals Shaw"/>
+    <tag k="ref" v="2"/>
+  </node>
+  <node id="309000" lat="51.3837297" lon="0.4683201"/>
+  <node id="27296889" lat="51.3814427" lon="0.4696896">
+    <tag k="created_by" v="JOSM"/>
+  </node>
+  <node id="27296896" lat="51.3832620" lon="0.4668264"/>
+  <node id="27296926" lat="51.3831135" lon="0.4671809"/>
+  <node id="27296928" lat="51.3827861" lon="0.4671115"/>
+  <node id="27296929" lat="51.3822635" lon="0.4671254"/>
+  <node id="27296931" lat="51.3818087" lon="0.4673096"/>
+  <node id="27296932" lat="51.3814051" lon="0.4676208"/>
+  <node id="27296933" lat="51.3813384" lon="0.4676989"/>
+  <node id="27296936" lat="51.3811953" lon="0.4683063"/>
+  <node id="27296939" lat="51.3808956" lon="0.4686893"/>
+  <node id="27296941" lat="51.3808144" lon="0.4686547"/>
+  <node id="27296942" lat="51.3806586" lon="0.4683538"/>
+  <node id="27296944" lat="51.3807694" lon="0.4678947"/>
+  <node id="27296945" lat="51.3808834" lon="0.4678223"/>
+  <node id="27296946" lat="51.3804123" lon="0.4676968"/>
+  <node id="27296947" lat="51.3800713" lon="0.4671762"/>
+  <node id="27296949" lat="51.3786159" lon="0.4651808"/>
+  <node id="27297331" lat="51.3836716" lon="0.4690367"/>
+  <node id="30810246" lat="51.3806698" lon="0.4680969"/>
+  <node id="30810247" lat="51.3810586" lon="0.4678739"/>
+  <node id="30810248" lat="51.3814597" lon="0.4673286"/>
+  <node id="30810250" lat="51.3816745" lon="0.4671679"/>
+  <node id="30810251" lat="51.3822031" lon="0.4669348"/>
+  <node id="30810252" lat="51.3828123" lon="0.4669067"/>
+  <node id="251639835" lat="51.3779739" lon="0.4637179"/>
+  <node id="253719376" lat="51.3796299" lon="0.4666175"/>
+  <node id="255885939" lat="51.3807827" lon="0.4703302"/>
+  <node id="321989088" lat="51.3811722" lon="0.4684376"/>
+  <node id="346298342" lat="51.3831451" lon="0.4693884"/>
+  <node id="666793537" lat="51.3826261" lon="0.4694842"/>
+  <node id="692137198" lat="51.3789437" lon="0.4658114"/>
+  <node id="692137263" lat="51.3795212" lon="0.4665006"/>
+  <node id="912395470" lat="51.3783357" lon="0.4645791"/>
+  <node id="945021865" lat="51.3809737" lon="0.4678245"/>
+  <node id="945021866" lat="51.3811766" lon="0.4680878"/>
+  <node id="945021867" lat="51.3811947" lon="0.4681951"/>
+  <node id="945021868" lat="51.3809795" lon="0.4686828"/>
+  <node id="945021869" lat="51.3807437" lon="0.4685822"/>
+  <node id="945021870" lat="51.3806522" lon="0.4682240"/>
+  <node id="945022070" lat="51.3832851" lon="0.4672771"/>
+  <node id="1059993724" lat="51.3798826" lon="0.4669611"/>
+  <node id="1059993750" lat="51.3788799" lon="0.4657096"/>
+  <node id="1083782090" lat="51.3825436" lon="0.4670992"/>
+  <node id="1083788950" lat="51.3805828" lon="0.4681536"/>
+  <node id="1083788954" lat="51.3806401" lon="0.4678690"/>
+  <node id="1240381984" lat="51.3804013" lon="0.4707575"/>
+  <node id="1418550868" lat="51.3815806" lon="0.4674620"/>
+  <node id="1418550873" lat="51.3824955" lon="0.4668889"/>
+  <node id="1418550874" lat="51.3830685" lon="0.4669325"/>
+  <node id="1728460231" lat="51.3809268" lon="0.4711149"/>
+  <node id="1728460264" lat="51.3808408" lon="0.4705227"/>
+  <node id="1728460271" lat="51.3809579" lon="0.4712110"/>
+  <node id="1728460294" lat="51.3804454" lon="0.4708975"/>
+  <node id="1827479313" lat="51.3814861" lon="0.4699623"/>
+  <node id="1827479314" lat="51.3821528" lon="0.4693765"/>
+  <node id="1827479315" lat="51.3829134" lon="0.4686975"/>
+  <node id="1827479316" lat="51.3836136" lon="0.4680379"/>
+  <node id="5747791413" lat="51.3806900" lon="0.4684786"/>
+  <node id="6005165055" lat="51.3793088" lon="0.4662634"/>
+  <node id="7151639055" lat="51.3811288" lon="0.4679650"/>
+  <node id="8258684051" lat="51.3810582" lon="0.4686356"/>
+  <node id="8258684052" lat="51.3812415" lon="0.4678715"/>
+  <node id="8258684053" lat="51.3811249" lon="0.4685510"/>
+  <node id="8258684054" lat="51.3807101" lon="0.4679838"/>
+  <node id="8258684055" lat="51.3808238" lon="0.4678481"/>
+  <node id="9253785527" lat="51.3785644" lon="0.4650701"/>
+  <node id="10128901368" lat="51.3832293" lon="0.4668732"/>
+  <node id="10128901369" lat="51.3831545" lon="0.4669157"/>
+  <node id="10128901370" lat="51.3831192" lon="0.4669272"/>
+  <node id="10128901371" lat="51.3831935" lon="0.4669002"/>
+  <node id="10128901372" lat="51.3832196" lon="0.4672271"/>
+  <node id="10128901373" lat="51.3831731" lon="0.4672034"/>
+  <node id="10128901374" lat="51.3830610" lon="0.4671655"/>
+  <node id="10128901392" lat="51.3838150" lon="0.4689640"/>
+  <node id="10128901394" lat="51.3833983" lon="0.4692018"/>
+  <node id="10128901395" lat="51.3835299" lon="0.4691139"/>
+  <node id="10128901396" lat="51.3826543" lon="0.4668908"/>
+  <node id="10128901397" lat="51.3823403" lon="0.4669051"/>
+  <node id="10128901398" lat="51.3820213" lon="0.4669829"/>
+  <node id="10128901399" lat="51.3818457" lon="0.4670648"/>
+  <node id="10128901400" lat="51.3812903" lon="0.4677659"/>
+  <node id="10128901401" lat="51.3816744" lon="0.4673919"/>
+  <node id="10128901402" lat="51.3820146" lon="0.4672073"/>
+  <node id="10128901403" lat="51.3821460" lon="0.4671574"/>
+  <node id="10128901404" lat="51.3824092" lon="0.4671035"/>
+  <node id="10128901405" lat="51.3819083" lon="0.4672584"/>
+  <node id="10128901406" lat="51.3826667" lon="0.4671014"/>
+  <node id="10128901407" lat="51.3829186" lon="0.4671377"/>
+  <node id="10128901412" lat="51.3831784" lon="0.4679479"/>
+  <node id="10128918621" lat="51.3815682" lon="0.4672447"/>
+  <node id="10128918622" lat="51.3812013" lon="0.4679938"/>
+  <node id="10128918637" lat="51.3805568" lon="0.4678223"/>
+  <node id="10128918641" lat="51.3805172" lon="0.4679990"/>
+  <node id="10128918642" lat="51.3799469" lon="0.4670206"/>
+  <node id="12670755214" lat="51.3798453" lon="0.4669104">
+    <tag k="traffic_calming" v="island"/>
+  </node>
+  <node id="12871310259" lat="51.3781365" lon="0.4641050"/>
+  <node id="13082206594" lat="51.3811093" lon="0.4710747"/>
+  <node id="13082206595" lat="51.3800348" lon="0.4711502"/>
+  <node id="13082206596" lat="51.3827052" lon="0.4684291"/>
+  <node id="13082206597" lat="51.3819835" lon="0.4691180"/>
+  <node id="13082206598" lat="51.3829547" lon="0.4682022"/>
+  <node id="13082215505" lat="51.3819195" lon="0.4701707"/>
+  <node id="13082215506" lat="51.3818917" lon="0.4696092"/>
+  <node id="13082215507" lat="51.3833653" lon="0.4687119"/>
+  <way id="4445103">
+    <nd ref="27296946"/>
+    <nd ref="27296947"/>
+    <nd ref="10128918642"/>
+    <nd ref="1059993724"/>
+    <nd ref="12670755214"/>
+    <nd ref="253719376"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="maxspeed:type" v="sign"/>
+    <tag k="name" v="Sundridge Hill"/>
+    <tag k="ref" v="A228"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="4445116">
+    <nd ref="945022070"/>
+    <nd ref="10128901372"/>
+    <nd ref="10128901373"/>
+    <nd ref="27296926"/>
+    <nd ref="10128901374"/>
+    <nd ref="10128901407"/>
+    <nd ref="27296928"/>
+    <nd ref="10128901406"/>
+    <nd ref="1083782090"/>
+    <nd ref="10128901404"/>
+    <nd ref="27296929"/>
+    <nd ref="10128901403"/>
+    <nd ref="10128901402"/>
+    <nd ref="10128901405"/>
+    <nd ref="27296931"/>
+    <nd ref="10128901401"/>
+    <nd ref="1418550868"/>
+    <nd ref="27296932"/>
+    <nd ref="27296933"/>
+    <nd ref="10128901400"/>
+    <nd ref="8258684052"/>
+    <nd ref="10128918622"/>
+    <nd ref="945021866"/>
+    <tag k="dual_carriageway" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A228"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="4445118">
+    <nd ref="30810246"/>
+    <nd ref="8258684054"/>
+    <nd ref="27296944"/>
+    <nd ref="8258684055"/>
+    <nd ref="27296945"/>
+    <nd ref="945021865"/>
+    <nd ref="30810247"/>
+    <nd ref="7151639055"/>
+    <nd ref="945021866"/>
+    <nd ref="945021867"/>
+    <nd ref="27296936"/>
+    <nd ref="321989088"/>
+    <nd ref="8258684053"/>
+    <nd ref="8258684051"/>
+    <nd ref="945021868"/>
+    <nd ref="27296939"/>
+    <nd ref="27296941"/>
+    <nd ref="945021869"/>
+    <nd ref="5747791413"/>
+    <nd ref="27296942"/>
+    <nd ref="945021870"/>
+    <nd ref="30810246"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="junction" v="roundabout"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="4445123">
+    <nd ref="308701"/>
+    <nd ref="13082206595"/>
+    <nd ref="1240381984"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="destination" v="Rochester;West Malling"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="junction:ref" v="2"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M2"/>
+    <tag k="source:destination" v="http://www.autobahn-bilder.de"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="4801218">
+    <nd ref="27296945"/>
+    <nd ref="30810248"/>
+    <nd ref="10128918621"/>
+    <nd ref="30810250"/>
+    <nd ref="10128901399"/>
+    <nd ref="10128901398"/>
+    <nd ref="30810251"/>
+    <nd ref="10128901397"/>
+    <nd ref="1418550873"/>
+    <nd ref="10128901396"/>
+    <nd ref="30810252"/>
+    <nd ref="1418550874"/>
+    <nd ref="10128901370"/>
+    <nd ref="10128901369"/>
+    <nd ref="10128901371"/>
+    <nd ref="10128901368"/>
+    <nd ref="27296896"/>
+    <tag k="dual_carriageway" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A228"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="4801219">
+    <nd ref="27296946"/>
+    <nd ref="10128918637"/>
+    <nd ref="1083788954"/>
+    <nd ref="27296944"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="maxspeed:type" v="sign"/>
+    <tag k="name" v="Sundridge Hill"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A228"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="4801220">
+    <nd ref="27296942"/>
+    <nd ref="1083788950"/>
+    <nd ref="10128918641"/>
+    <nd ref="27296946"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="maxspeed:type" v="sign"/>
+    <tag k="name" v="Sundridge Hill"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="ref" v="A228"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="4868829">
+    <nd ref="10128901392"/>
+    <nd ref="27297331"/>
+    <nd ref="10128901395"/>
+    <nd ref="10128901394"/>
+    <nd ref="346298342"/>
+    <nd ref="13082206594"/>
+    <nd ref="1728460271"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="destination" v="Rochester West Malling"/>
+    <tag k="destination:ref" v="A228"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="junction:ref" v="2"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M2"/>
+    <tag k="shoulder" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="5186215">
+    <nd ref="309000"/>
+    <nd ref="13082215507"/>
+    <nd ref="666793537"/>
+    <nd ref="13082215505"/>
+    <nd ref="1728460231"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="carriageway_ref" v="A"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M2"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="23622405">
+    <nd ref="255885939"/>
+    <nd ref="27296889"/>
+    <nd ref="13082206597"/>
+    <nd ref="13082206596"/>
+    <nd ref="13082206598"/>
+    <nd ref="10128901412"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="destination" v="Rochester;West Malling"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="junction:ref" v="2"/>
+    <tag k="lanes" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M2"/>
+    <tag k="shoulder" v="yes"/>
+    <tag k="source:destination" v="http://www.autobahn-bilder.de"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="55027121">
+    <nd ref="692137198"/>
+    <nd ref="1059993750"/>
+    <nd ref="27296949"/>
+    <nd ref="9253785527"/>
+    <nd ref="912395470"/>
+    <nd ref="12871310259"/>
+    <nd ref="251639835"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="maxspeed:type" v="sign"/>
+    <tag k="name" v="Sundridge Hill"/>
+    <tag k="ref" v="A228"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="55027684">
+    <nd ref="692137263"/>
+    <nd ref="6005165055"/>
+    <nd ref="692137198"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="maxspeed:type" v="sign"/>
+    <tag k="name" v="Sundridge Hill"/>
+    <tag k="ref" v="A228"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="108047466">
+    <nd ref="1240381984"/>
+    <nd ref="255885939"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="destination" v="Rochester;West Malling"/>
+    <tag k="highway" v="motorway_link"/>
+    <tag k="junction:ref" v="2"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M2"/>
+    <tag k="source:destination" v="http://www.autobahn-bilder.de"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="131644099">
+    <nd ref="308701"/>
+    <nd ref="1728460294"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="carriageway_ref" v="B"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M2"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="160828930">
+    <nd ref="1728460231"/>
+    <nd ref="276563"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="carriageway_ref" v="A"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M2"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="160828934">
+    <nd ref="1728460294"/>
+    <nd ref="1728460264"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="bridge" v="yes"/>
+    <tag k="carriageway_ref" v="B"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="3"/>
+    <tag k="layer" v="1"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M2"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="171768403">
+    <nd ref="1728460264"/>
+    <nd ref="1827479313"/>
+    <nd ref="13082215506"/>
+    <nd ref="1827479314"/>
+    <nd ref="1827479315"/>
+    <nd ref="1827479316"/>
+    <tag k="active_traffic_management" v="no"/>
+    <tag k="carriageway_ref" v="B"/>
+    <tag k="highway" v="motorway"/>
+    <tag k="lanes" v="3"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="70 mph"/>
+    <tag k="maxspeed:type" v="GB:motorway"/>
+    <tag k="maxspeed:variable" v="no"/>
+    <tag k="national_highways:area" v="4"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="operator" v="National Highways"/>
+    <tag k="operator:wikidata" v="Q5760006"/>
+    <tag k="ref" v="M2"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="693362333">
+    <nd ref="253719376"/>
+    <nd ref="692137263"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="lit" v="yes"/>
+    <tag k="maxspeed" v="40 mph"/>
+    <tag k="maxspeed:type" v="sign"/>
+    <tag k="name" v="Sundridge Hill"/>
+    <tag k="ref" v="A228"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+</osm>

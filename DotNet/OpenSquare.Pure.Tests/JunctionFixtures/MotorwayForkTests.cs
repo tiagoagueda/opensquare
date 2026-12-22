@@ -571,5 +571,99 @@ namespace OpenSquare.Tests.JunctionFixtures
             int k = same.IndexOf(l.Index);
             return l.Direction == LaneDirection.Forward ? k : same.Count - 1 - k;
         }
+
+        // ---------------------------------------------------------------- roads side by side, and a split into one-way roads
+
+        /// <summary>The car turns at a junction: from lane and to lane.</summary>
+        static List<(int from, int to)> CarTurns(LaneNetwork network, int junction)
+        {
+            NetJunction j = network.Junctions[junction];
+            var result = new List<(int, int)>();
+            for (int t = j.TurnStart; t < j.TurnStart + j.TurnCount; t++)
+            {
+                NetTurn turn = network.Turns[t];
+                if ((turn.Allowed & VehicleMask.Car) == 0) continue;
+                LaneType a = network.Lanes[turn.From].Type, b = network.Lanes[turn.To].Type;
+                if (a != LaneType.Driving && a != LaneType.Bus || b != LaneType.Driving && b != LaneType.Bus) continue;
+                result.Add((turn.From, turn.To));
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Lille, A1 and A25 (#1238): two, two and one lanes come up side by side into five at one node. Each lane runs on into
+        /// the lane beside it, one to one, and no two turns cross.
+        /// </summary>
+        [Test]
+        public void OneWayRoadsSideBySideRunOnLaneForLane()
+        {
+            ImportedJunction j = ImportedJunction.Of("slip-a1-a25-lille");
+            int found = 0;
+            for (int k = 0; k < j.Lanes.Junctions.Length; k++)
+            {
+                NetJunction junction = j.Lanes.Junctions[k];
+                if (junction.ArmCount < 4) continue;
+                // All arms one-way motorway or trunk, and all but one the same way, with as many lanes as that one.
+                bool oneWay = true;
+                int leavingCount = 0, leavingLanes = 0, comingLanes = 0;
+                for (int a = 0; a < junction.ArmCount; a++)
+                {
+                    NetArm arm = j.Lanes.Arms[junction.ArmStart + a];
+                    CrossSection section = j.Input.Segments[arm.Segment].Section;
+                    oneWay &= MotorwayForks.OneWayCarriageway(arm.AtStart ? section : section.Reversed(), out int lanes, out bool leaving)
+                        && (section.Class == RoadClass.Motorway || section.Class == RoadClass.Trunk);
+                    if (leaving) leavingCount++;
+                    if (leaving) leavingLanes += lanes;
+                    else comingLanes += lanes;
+                }
+
+                if (!oneWay || leavingCount != 1 && leavingCount != junction.ArmCount - 1 || leavingLanes != comingLanes) continue;
+                found++;
+                var turns = CarTurns(j.Lanes, k);
+                Assert.That(turns, Is.Not.Empty);
+                foreach (var group in turns.GroupBy(t => t.from)) Assert.That(group.Count(), Is.EqualTo(1), "one way on from each lane");
+                foreach (var group in turns.GroupBy(t => t.to)) Assert.That(group.Count(), Is.EqualTo(1), "one way in to each lane");
+                Assert.That(CrossingPairs(j.Lanes, k), Is.Zero, "no two turns cross");
+            }
+
+            Assert.That(found, Is.GreaterThan(0), "the node where the roads come up side by side");
+        }
+
+        /// <summary>
+        /// Strood, A2 (#1238, left-hand traffic): a two-way road splits into a road in and a road out onto a roundabout. A car
+        /// coming in does not turn round the gore into the road out: it would turn back on itself through the split.
+        /// </summary>
+        [TestCase(TrafficSide.Left)]
+        [TestCase(TrafficSide.Right)]
+        public void NoCarTurnsRoundTheGoreWhereATwoWayRoadSplits(TrafficSide side)
+        {
+            ImportedJunction j = ImportedJunction.Of("split-a2-roundabout-strood", side);
+            int splits = 0;
+            for (int k = 0; k < j.Lanes.Junctions.Length; k++)
+            {
+                NetJunction junction = j.Lanes.Junctions[k];
+                if (junction.ArmCount != 3) continue;
+                int twoWay = -1;
+                var oneWay = new List<int>();
+                for (int a = 0; a < 3; a++)
+                {
+                    int segment = j.Lanes.Arms[junction.ArmStart + a].Segment;
+                    CrossSection section = j.Input.Segments[segment].Section;
+                    if (MotorwayRibbons.IsTwoWay(section)) twoWay = segment;
+                    else if (MotorwayForks.OneWayCarriageway(section, out _, out _)) oneWay.Add(segment);
+                }
+
+                if (twoWay < 0 || oneWay.Count != 2) continue;
+                splits++;
+                foreach (var (from, to) in CarTurns(j.Lanes, k))
+                {
+                    Assert.That(j.Lanes.Lanes[from].Segment == j.Lanes.Lanes[to].Segment || oneWay.Contains(j.Lanes.Lanes[from].Segment) && oneWay.Contains(j.Lanes.Lanes[to].Segment), Is.False,
+                        "from one one-way road round the gore into the other");
+                }
+            }
+
+            Assert.That(splits, Is.GreaterThan(0), "the split");
+        }
     }
 }

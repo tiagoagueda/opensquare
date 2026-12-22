@@ -25,6 +25,11 @@ namespace OpenSquare.Core.Roads.Lanes
         static List<(NetTurn turn, int srcArm, int dstArm)> MapMotorwayFork(List<(NetTurn turn, int srcArm, int dstArm)> chosen,
             List<(NetTurn turn, int srcArm, int dstArm)> laid, List<NetLane> lanes, List<ArmInfo> armList, int node, TrafficSide side)
         {
+            if (armList.Count == 4 || armList.Count == 5)
+            {
+                return MapSideBySide(chosen, laid, lanes, armList, node);
+            }
+
             if (armList.Count != 3)
             {
                 return chosen;
@@ -67,7 +72,82 @@ namespace OpenSquare.Core.Roads.Lanes
             AddForkPairs(wanted, lanes, stemMain, main, diverge);
             AddForkPairs(wanted, lanes, stemLink, link, diverge);
             KeepWaysPastBans(wanted, lanes, stem, main, link, linkFrom, mainTo, diverge, fork.LinkOnRight);
+            return Replace(chosen, laid, lanes, wanted);
+        }
 
+        /// <summary>
+        /// Where three or four one-way motorway or trunk roads end at the end of one carriageway, all the same way, and their car
+        /// lanes add up to its, each runs one to one into its own lanes of it, side by side in the order they lie across, and no two
+        /// cross (#1238, Lille: two slip roads and a carriageway merge into the A1's five lanes at one node, as the drawing has them,
+        /// <see cref="MotorwayRibbons"/>). At a diverge the other way round. Otherwise, or where the checks of
+        /// <see cref="MapMotorwayFork"/> fail, <paramref name="chosen"/> is left as it was.
+        /// </summary>
+        static List<(NetTurn turn, int srcArm, int dstArm)> MapSideBySide(List<(NetTurn turn, int srcArm, int dstArm)> chosen,
+            List<(NetTurn turn, int srcArm, int dstArm)> laid, List<NetLane> lanes, List<ArmInfo> armList, int node)
+        {
+            var leaving = new bool[armList.Count];
+            for (int a = 0; a < armList.Count; a++)
+            {
+                // Each arm's section is seen out of the node.
+                if (!MotorwayForks.OneWayCarriageway(armList[a].Section, out _, out leaving[a])) return chosen;
+            }
+
+            int stemArm = -1;
+            for (int a = 0; a < armList.Count; a++)
+            {
+                int same = 0;
+                for (int b = 0; b < armList.Count; b++)
+                {
+                    if (leaving[b] == leaving[a]) same++;
+                }
+
+                if (same != 1) continue;
+                if (stemArm >= 0) return chosen;
+                stemArm = a;
+            }
+
+            if (stemArm < 0) return chosen;
+            bool diverge = !leaving[stemArm];
+            // Left to right the way traffic goes.
+            List<int> stem = ForkLanes(lanes, armList[stemArm], node, incoming: diverge, linkOnRight: true);
+            if (stem == null) return chosen;
+            Unity.Mathematics.float2 way = diverge ? -armList[stemArm].Direction : armList[stemArm].Direction, right = new Unity.Mathematics.float2(way.y, -way.x);
+            Unity.Mathematics.float2 at = armList[stemArm].Centre.xz;
+            var order = new List<(float across, List<int> lanes)>();
+            int total = 0;
+            for (int a = 0; a < armList.Count; a++)
+            {
+                if (a == stemArm) continue;
+                List<int> own = ForkLanes(lanes, armList[a], node, incoming: !diverge, linkOnRight: true);
+                if (own == null || own.Count == 0) return chosen;
+                Unity.Mathematics.float2 ahead = AheadOnLanes(lanes, armList[a].LanesAway, node);
+                order.Add((Unity.Mathematics.math.dot(ahead - at, right), own));
+                total += own.Count;
+            }
+
+            if (total != stem.Count) return chosen;
+            order.Sort((x, y) => x.across.CompareTo(y.across));
+            var wanted = new List<(int from, int to)>();
+            int next = 0;
+            foreach ((float _, List<int> own) in order)
+            {
+                foreach (int l in own)
+                {
+                    wanted.Add(diverge ? (stem[next], l) : (l, stem[next]));
+                    next++;
+                }
+            }
+
+            return Replace(chosen, laid, lanes, wanted);
+        }
+
+        /// <summary>
+        /// The turns <paramref name="wanted"/> in place of <paramref name="chosen"/>'s between car lanes of two arms, where each is one that
+        /// could be laid and every vehicle that could go from one arm to another, and every car into or out of each lane, still can.
+        /// </summary>
+        static List<(NetTurn turn, int srcArm, int dstArm)> Replace(List<(NetTurn turn, int srcArm, int dstArm)> chosen,
+            List<(NetTurn turn, int srcArm, int dstArm)> laid, List<NetLane> lanes, List<(int from, int to)> wanted)
+        {
             // Every wanted turn must be one that could be laid.
             var byPair = new Dictionary<(int, int), int>();
             for (int i = 0; i < laid.Count; i++)

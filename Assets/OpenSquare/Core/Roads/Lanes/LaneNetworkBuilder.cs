@@ -491,6 +491,39 @@ namespace OpenSquare.Core.Roads.Lanes
             return false;
         }
 
+        /// <summary>
+        /// Where a two-way motorway or trunk road splits into two one-way ones (#1238: a UK trunk road at almost every roundabout), the
+        /// arm in and the arm out of the two, both leaving on the far side from the two-way road: a turn from one into the other is
+        /// turning round. -1 for none.
+        /// </summary>
+        static int SplitHalves(List<ArmInfo> armList, out int halfOut)
+        {
+            halfOut = -1;
+            if (armList.Count != 3) return -1;
+            int twoWay = -1, halfIn = -1;
+            for (int a = 0; a < 3; a++)
+            {
+                CrossSection s = armList[a].Section;
+                if (s == null || !NoTurningRound(s.Class)) return -1;
+                if (MotorwayForks.OneWayCarriageway(s, out _, out bool leaving))
+                {
+                    if (leaving) halfOut = a;
+                    else halfIn = a;
+                }
+                else if (MotorwayRibbons.IsTwoWay(s)) twoWay = a;
+            }
+
+            float far = (float)Math.Cos(75.0 * Math.PI / 180.0);
+            if (twoWay < 0 || halfIn < 0 || halfOut < 0 ||
+                -math.dot(armList[halfIn].Direction, armList[twoWay].Direction) < far || -math.dot(armList[halfOut].Direction, armList[twoWay].Direction) < far)
+            {
+                halfOut = -1;
+                return -1;
+            }
+
+            return halfIn;
+        }
+
         static void MakeVehicleTurns(int node, List<ArmInfo> armList, List<NetLane> lanes, List<float2> outline, List<NetTurn> output,
             List<LaneRule> laneRules, out LaneConnectionProblem laneProblem, byte switchSize = 0, TrafficSide side = TrafficSide.Right)
         {
@@ -518,6 +551,7 @@ namespace OpenSquare.Core.Roads.Lanes
             // Nobody turns round at the end of a motorway or a trunk road, nor of their slip roads (#1238): at Sacavem the
             // map's edge cut a landmark's two-way motorway deck, and cars turned round there on 297 routes OSM does not have.
             bool turnRound = deadEnd && !NoTurningRound(armList);
+            int halfIn = SplitHalves(armList, out int halfOut);
             var all = new List<(NetTurn turn, int srcArm, int dstArm)>();
 
             for (int sa = 0; sa < armList.Count; sa++)
@@ -538,6 +572,11 @@ namespace OpenSquare.Core.Roads.Lanes
                         if (sa == da && !turnRound && !tramLoop)
                         {
                             continue; // U-turns only at dead ends, and not on motorways or trunk roads.
+                        }
+
+                        if (sa == halfIn && da == halfOut)
+                        {
+                            continue; // Nor from one half of a road that splits into the other, round the gore between them.
                         }
 
                         foreach (int dst in armList[da].LanesAway)

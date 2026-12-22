@@ -453,30 +453,53 @@ namespace OpenSquare.Core.Roads
         /// <summary>
         /// How a one-way road ends where it runs into one half of a two-way road (both seen along the two-way road, out of the
         /// node): its lanes as wide as that half's, its strips towards the other half gone, those on the outer side the mean of
-        /// the two. <paramref name="shift"/> is where its centre line then is, metres right of the two-way road's. Where the
-        /// one-way road has more lanes than the half, those beyond the half's at its outer side (away from the other way) run out
-        /// to nothing there, as a lane gained or dropped does (#1238, Kent: a two-lane road opening into a dual carriageway of two
-        /// lanes each way). False where it has fewer.
+        /// the two. A road with more lanes than the half keeps those next to the other half in line with the half's, and the rest run
+        /// out at the half's outer edge (#1238: a UK trunk road that splits into one-way arms at a roundabout, one of two lanes).
+        /// <paramref name="shift"/> is where its centre line then is, metres right of the two-way road's. False where the road has
+        /// fewer lanes than the half.
         /// </summary>
         public static bool IntoHalf(CrossSection road, CrossSection twoWay, LaneDirection way, out LaneTaper plan, out float shift)
         {
             plan = null;
             shift = 0f;
-            if (!DrivingRun(road, out int r0, out int r1) || !RunOf(twoWay, way, out int h0, out int h1)) return false;
-            int extra = (r1 - r0) - (h1 - h0);
-            if (extra < 0) return false;
+            return RunOf(twoWay, way, out int h0, out int h1) && IntoLanes(road, twoWay, h0, h1, out plan, out shift);
+        }
+
+        /// <summary>
+        /// How a one-way road ends where it runs into lanes <paramref name="h0"/> to <paramref name="h1"/> of a wider road (both seen
+        /// along the wider one, out of the node), as <see cref="IntoHalf"/> does into one half: its strips towards the wider road's other
+        /// driving lanes gone, those on an outer side the mean of the two (#1238: several roads that merge into one side by side).
+        /// </summary>
+        public static bool IntoLanes(CrossSection road, CrossSection twoWay, int h0, int h1, out LaneTaper plan, out float shift)
+        {
+            plan = null;
+            shift = 0f;
+            if (!DrivingRun(road, out int r0, out int r1)) return false;
             bool otherLeft = h0 > 0 && Moving(twoWay.Lanes[h0 - 1].Type), otherRight = h1 < twoWay.Lanes.Count - 1 && Moving(twoWay.Lanes[h1 + 1].Type);
-            // The lanes that go on: all but the extra ones at the outer side.
-            bool endRight = otherLeft || !otherRight;
-            int k0 = endRight ? r0 : r0 + extra, k1 = endRight ? r1 - extra : r1;
+            int more = (r1 - r0) - (h1 - h0);
+            if (more < 0) return false;
+            // The lanes that go on: next to the other half; those beyond run out at the half's outer edge (at its right where
+            // there is other traffic on neither side or both, as off a dual carriageway's end: #1238, Kent).
+            bool extraLeft = otherRight && !otherLeft;
+            int k0 = extraLeft ? r0 + more : r0, k1 = k0 + h1 - h0;
             shift = 0.5f * (twoWay.LaneEdges(h0).x + twoWay.LaneEdges(h1).y - road.LaneEdges(k0).x - road.LaneEdges(k1).y);
             var target = new float2[road.Lanes.Count];
             for (int i = k0; i <= k1; i++) target[i] = twoWay.LaneEdges(h0 + i - k0) - shift;
-            float outer = endRight ? target[k1].y : target[k0].x;
-            for (int i = endRight ? k1 + 1 : r0; i <= (endRight ? r1 : k0 - 1); i++) target[i] = new float2(outer, outer);
+            float outer = extraLeft ? target[k0].x : target[k1].y;
+            for (int i = r0; i <= r1; i++)
+            {
+                if (i < k0 || i > k1) target[i] = new float2(outer, outer);
+            }
+
             Beside(road, r0, -1, otherLeft ? null : twoWay, h0, target);
             Beside(road, r1, 1, otherRight ? null : twoWay, h1, target);
-            plan = Make(road, target, extra > 0 ? (endRight ? k1 + 1 : r0) : 0, extra);
+            float middle = extraLeft ? Middle(target[k0]) : Middle(target[k1]);
+            for (int i = r0; i <= r1; i++)
+            {
+                if (i < k0 || i > k1) target[i] = new float2(middle, middle);
+            }
+
+            plan = Make(road, target, more > 0 ? (extraLeft ? r0 : k1 + 1) : 0, more);
             return true;
         }
 

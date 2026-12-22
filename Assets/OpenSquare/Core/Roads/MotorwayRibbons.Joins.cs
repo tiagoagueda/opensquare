@@ -205,6 +205,93 @@ namespace OpenSquare.Core.Roads
             }
         }
 
+        // ---------------------------------------------------------------- one-way roads side by side into one
+
+        /// <summary>
+        /// Where three or four one-way roads end at the end of one carriageway, all the same way and in line with it, and their lanes
+        /// add up to its: each is led into its own lanes of it, side by side in the order they lie across (#1238, Lille: two slip roads
+        /// and a carriageway merge into the five lanes of the A1 at one node, drawn under a plate with jagged edges). Nothing otherwise.
+        /// </summary>
+        void JoinSideBySide(int n)
+        {
+            List<(int piece, bool atStart)> arms = m_Arms[n];
+            int stem = -1;
+            for (int i = 0; i < arms.Count; i++)
+            {
+                (int piece, bool atStart) = arms[i];
+                if (!MotorwayForks.OneWayCarriageway(Seen(piece, atStart), out _, out bool leaving)) return;
+                // The stem is the one road alone in its way.
+                int same = 0;
+                for (int j = 0; j < arms.Count; j++)
+                {
+                    MotorwayForks.OneWayCarriageway(Seen(arms[j].piece, arms[j].atStart), out _, out bool other);
+                    if (other == leaving) same++;
+                }
+
+                if (same != 1) continue;
+                if (stem >= 0) return;
+                stem = i;
+            }
+
+            if (stem < 0) return;
+            (int sp, bool ss) = arms[stem];
+            CrossSection wide = Seen(sp, ss);
+            if (!MotorwayForks.OneWayCarriageway(wide, out _, out bool stemLeaving) || !Driving(wide, out int w0, out int w1)) return;
+            float2 along = Away(sp, ss), right = RightOf(along), at = Nodes[n].Position.xz;
+            var order = new List<(float across, int arm, int lanes)>();
+            for (int i = 0; i < arms.Count; i++)
+            {
+                if (i == stem) continue;
+                (int piece, bool atStart) = arms[i];
+                CrossSection from = Seen(piece, atStart).Reversed();
+                if (!MotorwayForks.OneWayCarriageway(from, out _, out bool on) || on != stemLeaving || !Driving(from, out int r0, out int r1)) return;
+                if (-math.dot(Away(piece, atStart), along) < Cos(MaxLinkDegrees)) return;
+                float2 driving = LaneTaper.DrivingEdges(Seen(piece, atStart));
+                float2 ahead = MotorwayForks.AheadOnCurve(Pieces[piece].Curve, Pieces[piece].Length, atStart, (driving.x + driving.y) * 0.5f);
+                order.Add((math.dot(ahead - at, right), i, r1 - r0 + 1));
+            }
+
+            int total = 0;
+            foreach ((float _, int _, int lanes) in order) total += lanes;
+            if (total != w1 - w0 + 1) return;
+            order.Sort((a, b) => a.across.CompareTo(b.across));
+            var plans = new LaneTaper[arms.Count];
+            var shifts = new float[arms.Count];
+            int next = w0;
+            foreach ((float _, int i, int lanes) in order)
+            {
+                (int piece, bool atStart) = arms[i];
+                if (!LaneTaper.IntoLanes(Seen(piece, atStart).Reversed(), wide, next, next + lanes - 1, out plans[i], out shifts[i])) return;
+                next += lanes;
+            }
+
+            Open[n] = m_Squared[n] = true;
+            m_Across[n] = right;
+            OpenEnd(sp, ss);
+            foreach ((float _, int i, int _) in order)
+            {
+                (int piece, bool atStart) = arms[i];
+                // Seen along the stem out of the node, so turned round where the piece starts here.
+                SetTaper(piece, atStart, atStart ? plans[i]?.Reversed() : plans[i]);
+                OpenEnd(piece, atStart);
+                m_Merges.Add(new Merge { Out = new Way(piece, atStart), At = at + right * shifts[i], Along = along, Reach = MergeReach });
+            }
+
+            static bool Driving(CrossSection s, out int first, out int last)
+            {
+                first = last = -1;
+                for (int k = 0; k < s.Lanes.Count; k++)
+                {
+                    if (!LaneTaper.Moving(s.Lanes[k].Type)) continue;
+                    if (first < 0) first = k;
+                    else if (last != k - 1) return false;
+                    last = k;
+                }
+
+                return first >= 0;
+            }
+        }
+
         // ---------------------------------------------------------------- tapers over several pieces
 
         /// <summary>The piece after a node where the road goes on just as it is, its Start at this one's End; -1 for none.</summary>
@@ -407,7 +494,7 @@ namespace OpenSquare.Core.Roads
                 if (m_Arms[n].Count + Nodes[n].Others < 2) return s + length * 0.9f;
                 if (IsCorner(n)) return (s + length) * 0.49f;
                 if (!Open[n]) return math.max(0f, s + length - HeldAt(w));
-                if (Forks[n] != null || AnyTwoWay(n)) return (s + length) * 0.6f;
+                if (Forks[n] != null || AnyTwoWay(n) || m_Arms[n].Count > 2) return (s + length) * 0.6f;
                 s += length;
                 if (s >= BendReach || !Next(w, out w)) return s;
             }

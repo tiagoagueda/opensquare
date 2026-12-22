@@ -1263,6 +1263,11 @@ where the lanes lie a little way out, else the kerb side, so left-hand traffic i
   lane), it keeps a way to the other branch, so no route is lost; those turns may cross, as the lines on the road say.
 - Where a branch has no lane for cars (a bus-only slip road), or a vehicle could no longer reach a branch, the junction keeps
   every turn as before.
+- Where four or five one-way motorway or trunk roads meet, all but one the same way and as many lanes on that side as on the
+  other (#1238, Lille: two, two and one lanes come up side by side into five), each road's lanes run on into the block of lanes
+  beside it, in order across the way, one to one.
+- Where a two-way motorway or trunk road splits into a one-way road in and a one-way road out (#1238, Strood, onto a
+  roundabout), no car turns from the road in round the gore into the road out: it would turn back on itself through the split.
 
 The control stays as it was (#1243). `MotorwayForks.Events` says how a node of four or more such roads would split into forks a
 few metres apart (joins first, nearest first; then exits, furthest out first); those nodes keep every turn for now.
@@ -1321,7 +1326,10 @@ Players' roads are never among them.
   few metres, that is spread out too. Real bends stay (cut by 0.6 m at most or
   so), and a road stays in place where it reaches a junction with a plate.
 - **The slip road** follows its own line. It lies against the single
-  carriageway's edge at the node and only ever goes outwards from there. What
+  carriageway's edge at the node and only ever goes outwards from there. Its
+  place at the node is measured from the carriageway's first point, on the
+  node's line across, so it starts on the edge where the carriageway turns
+  away from the node too. What
   would lie over the carriageway is cut away at the carriageway's edge, over
   as many pieces as it takes. Its hard shoulder starts as wide as the
   carriageway's. Until it has parted it is laid in the carriageway's surface, so an
@@ -1341,6 +1349,16 @@ Players' roads are never among them.
 - **Bends**: two one-way pieces that meet at a corner (35 to 140 degrees) are
   laid round one curve, up to 45 m along each, with no plate. Two slip-road
   pieces get the curve at any sharper angle too.
+- **A ring that turns away from its exit**: a fork whose slip road goes
+  straight on (within 35 degrees) while the carriageway turns off by up to 60
+  degrees, as a teardrop roundabout's ring where its exit leaves (#1238,
+  Strood), is laid as a fork with no plate, the ring's outer edge running on
+  from the road in.
+- **One-way roads side by side into one**: where four or five one-way
+  motorway or trunk roads meet, all but one the same way and together as many
+  lanes as that one (#1238, Lille: two, two and one lanes into five), each
+  ends on its own block of that road's lanes, in order across the way, with no
+  plate; the outermost two end on its edges.
 - **One-way roads into a two-way one**: where one or two end at a two-way slip
   road, each is led into the half with its own way over 28 m. Where a map's
   two carriageways end at one node at the end of a landmark's two-way deck
@@ -1354,10 +1372,14 @@ Players' roads are never among them.
   Sacavém, 35 m before the deck): the fork does not shorten the lead-out, so
   the edge makes no V where the deck begins. A carriageway with more
   lanes or fewer than its half ends as wide as it is, in the half's middle.
-  Off a deck, a one-way road with more lanes than its half of the two-way
-  road (a two-lane road opening into a dual carriageway of two lanes each
-  way) runs the extra lanes out to nothing at the half's outer side, away
-  from the other way, as a lane gained or dropped does.
+  Where a two-way road splits into a one-way road in and one out (#1238,
+  Strood: one lane each way into a one-lane road in and a two-lane road out
+  onto a roundabout), a road with more lanes than its half keeps the lanes
+  next to the other half in line with the half's, and its others open out
+  of the outermost of those, so it starts no wider than the half.
+  A two-lane road opening into a dual carriageway of two lanes each way
+  (#1238, Ashford) runs its extra lane out the same way, at the half's outer
+  side, away from the other way.
   Where the bridge the deck stands for has a slip road join or leave on it,
   the import starts or ends that slip road at the deck's end beside its
   carriageway: it opens out of the carriageway's outer edge there (or runs
