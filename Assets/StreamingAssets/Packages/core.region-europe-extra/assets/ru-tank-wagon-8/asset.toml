@@ -3,8 +3,6 @@
 id = "ru-tank-wagon-8"
 name = "Eight-axle tank wagon, 1520 mm"
 description = "An eight-axle tank wagon of 140 cubic metres for oil and chemicals, 125 t of payload."
-regions = ["europe"]
-countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 21.0
 height_m = 4.52
 storeys = 1
 available = "1975"
+regions = ["europe"]
+countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 
 [vehicle]
 mode = "rail"

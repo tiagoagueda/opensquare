@@ -3,8 +3,6 @@
 id = "stepped-masonry-block"
 name = "Stepped masonry block"
 description = "An eight-storey masonry apartment block with a central tower, columns, cornices and shops in the ground floor, the grand block of 1950s city avenues."
-regions = ["europe"]
-countries = ["AM", "AZ", "BG", "BY", "DE", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "PL", "RO", "RU", "TJ", "TM", "UA", "UZ"]
 type = "residential"
 zones = ["residential"]
 model = "model.glb"
@@ -15,6 +13,8 @@ height_m = 45.0
 storeys = 8
 available = "1948"
 discontinued = "1960"
+regions = ["europe"]
+countries = ["AM", "AZ", "BG", "BY", "DE", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "PL", "RO", "RU", "TJ", "TM", "UA", "UZ"]
 
 [capacity]
 households = 68

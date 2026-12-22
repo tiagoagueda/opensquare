@@ -3,8 +3,6 @@
 id = "rynek-townhouse"
 name = "Market-square townhouse"
 description = "A narrow four-storey townhouse in a pastel colour with a curved baroque gable, an arched door and a shop below, one of the houses that line a market square."
-regions = ["europe"]
-countries = ["CZ", "DE", "HU", "LT", "PL", "SK", "UA"]
 placement = "middle"
 type = "residential"
 zones = ["residential", "mixed"]
@@ -15,6 +13,8 @@ depth_m = 14.12
 height_m = 17.8
 storeys = 4
 available = "1600"
+regions = ["europe"]
+countries = ["CZ", "DE", "HU", "LT", "PL", "SK", "UA"]
 
 [capacity]
 households = 3

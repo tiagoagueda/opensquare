@@ -3,7 +3,6 @@
 id = "dump-truck"
 name = "Cab-over dump truck"
 description = "A rugged cab-over three-axle dump truck for quarries, building sites and bad roads, 25 tonnes."
-regions = ["europe"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -13,6 +12,7 @@ depth_m = 9.26
 height_m = 3.6
 storeys = 1
 available = "1969"
+regions = ["europe"]
 
 [vehicle]
 mode = "road"

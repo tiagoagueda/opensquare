@@ -3,8 +3,6 @@
 id = "polish-cube-house"
 name = "Cube house"
 description = "A two-storey cube house under a hipped roof with a garage in its ground floor, the family home of the 1960s to the 1980s across Central and Eastern Europe."
-regions = ["europe"]
-countries = ["CZ", "HU", "LT", "PL", "RO", "SK", "UA"]
 type = "residential"
 zones = ["residential"]
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 11.7
 height_m = 8.8
 storeys = 2
 available = "1960"
+regions = ["europe"]
+countries = ["CZ", "HU", "LT", "PL", "RO", "SK", "UA"]
 
 [capacity]
 households = 1

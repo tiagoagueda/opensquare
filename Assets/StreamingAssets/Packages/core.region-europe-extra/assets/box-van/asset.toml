@@ -3,7 +3,6 @@
 id = "box-van"
 name = "Box van"
 description = "A 3.5 tonne van with a high box body for removals and parcels."
-regions = ["europe"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -13,6 +12,7 @@ depth_m = 6.34
 height_m = 3.0
 storeys = 1
 available = "1980"
+regions = ["europe"]
 
 [vehicle]
 mode = "road"

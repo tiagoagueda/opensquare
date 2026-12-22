@@ -3,8 +3,6 @@
 id = "ru-tram-high-floor-1524"
 name = "High-floor tram, 1524 mm"
 description = "A 15 m high-floor tram for the 1524 mm street track of the east, wider than the standard-gauge one, 600 V."
-regions = ["europe"]
-countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 15.1
 height_m = 4.0
 storeys = 1
 available = "1963"
+regions = ["europe"]
+countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 
 [vehicle]
 mode = "rail"

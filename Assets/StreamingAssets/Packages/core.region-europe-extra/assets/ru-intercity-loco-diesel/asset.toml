@@ -3,8 +3,6 @@
 id = "ru-intercity-loco-diesel"
 name = "Six-axle passenger diesel locomotive, 1520 mm"
 description = "A six-axle diesel-electric locomotive for long-distance trains on unelectrified 1520 mm lines, 140 km/h."
-regions = ["europe"]
-countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 21.1
 height_m = 4.8
 storeys = 1
 available = "1973"
+regions = ["europe"]
+countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 
 [vehicle]
 mode = "rail"

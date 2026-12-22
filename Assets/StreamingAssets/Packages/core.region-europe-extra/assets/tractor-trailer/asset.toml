@@ -3,7 +3,6 @@
 id = "tractor-trailer"
 name = "Tractor and trailer"
 description = "A farm tractor towing a two-wheel tipping trailer of grain, beet or hay."
-regions = ["europe"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -13,6 +12,7 @@ depth_m = 10.0
 height_m = 2.6
 storeys = 1
 available = "1940"
+regions = ["europe"]
 
 [vehicle]
 mode = "road"

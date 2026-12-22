@@ -3,8 +3,6 @@
 id = "pl-freight-electric-3kv"
 name = "Six-axle 3 kV DC locomotive"
 description = "A six-axle 3 kV DC locomotive for freight and passenger trains, 125 km/h."
-regions = ["europe"]
-countries = ["PL"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 19.2
 height_m = 4.9
 storeys = 1
 available = "1969"
+regions = ["europe"]
+countries = ["PL"]
 
 [vehicle]
 mode = "rail"

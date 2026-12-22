@@ -3,8 +3,6 @@
 id = "fi-emu"
 name = "Commuter unit, 25 kV, 1524 mm"
 description = "A four-car 25 kV unit for 1524 mm commuter lines, wide and tall for the Finnish loading gauge, with doors a side for winter coats, 160 km/h."
-regions = ["europe"]
-countries = ["FI"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 26.0
 height_m = 4.9
 storeys = 1
 available = "1995"
+regions = ["europe"]
+countries = ["FI"]
 
 [vehicle]
 mode = "rail"

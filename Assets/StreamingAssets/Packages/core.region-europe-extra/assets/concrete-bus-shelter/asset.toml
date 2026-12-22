@@ -3,8 +3,6 @@
 id = "concrete-bus-shelter"
 name = "Concrete bus shelter"
 description = "A bus shelter of two concrete slabs and a curved roof with a bench, painted in bright bands, the stop of every road in the east."
-regions = ["europe"]
-countries = ["AL", "AM", "AZ", "BA", "BG", "BY", "CZ", "EE", "GE", "HR", "HU", "KG", "KZ", "LT", "LV", "MD", "ME", "MK", "PL", "RO", "RS", "RU", "SI", "SK", "TJ", "TM", "UA", "UZ"]
 type = "prop"
 zones = []
 model = "model.glb"
@@ -15,6 +13,8 @@ height_m = 2.7
 storeys = 1
 icon = "bus"
 available = "1960"
+regions = ["europe"]
+countries = ["AL", "AM", "AZ", "BA", "BG", "BY", "CZ", "EE", "GE", "HR", "HU", "KG", "KZ", "LT", "LV", "MD", "ME", "MK", "PL", "RO", "RS", "RU", "SI", "SK", "TJ", "TM", "UA", "UZ"]
 
 [capacity]
 households = 0

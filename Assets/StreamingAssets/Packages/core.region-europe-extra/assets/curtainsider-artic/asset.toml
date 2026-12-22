@@ -3,7 +3,6 @@
 id = "curtainsider-artic"
 name = "Curtain-sided articulated lorry"
 description = "A tractor unit with a curtain-sided semi-trailer for pallets, loaded from the side, 40 tonnes."
-regions = ["europe"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -13,6 +12,7 @@ depth_m = 16.54
 height_m = 4.0
 storeys = 1
 available = "1970"
+regions = ["europe"]
 
 [vehicle]
 mode = "road"

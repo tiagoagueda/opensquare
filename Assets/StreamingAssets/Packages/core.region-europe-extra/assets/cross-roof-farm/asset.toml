@@ -3,8 +3,6 @@
 id = "cross-roof-farm"
 name = "Cross-roof farm"
 description = "A farmhouse and its barn under one tall pyramid roof with a low hip, the farm of the Dutch and North German polders, with a gabled entrance to the threshing floor."
-regions = ["europe"]
-countries = ["BE", "DE", "DK", "NL"]
 type = "agricultural"
 zones = ["agricultural"]
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 22.8
 height_m = 9.9
 storeys = 1
 available = "1600"
+regions = ["europe"]
+countries = ["BE", "DE", "DK", "NL"]
 
 [capacity]
 households = 1

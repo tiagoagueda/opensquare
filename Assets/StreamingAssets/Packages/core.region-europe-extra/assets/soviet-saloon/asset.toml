@@ -3,8 +3,6 @@
 id = "soviet-saloon"
 name = "Boxy saloon, 1970s"
 description = "A boxy four-door family saloon with chrome bumpers and a long production run, once the car of every yard in the east."
-regions = ["europe"]
-countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -15,6 +13,8 @@ height_m = 1.45
 storeys = 1
 available = "1970"
 discontinued = "2012"
+regions = ["europe"]
+countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 
 [vehicle]
 mode = "road"

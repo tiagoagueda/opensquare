@@ -3,7 +3,6 @@
 id = "city-car"
 name = "City car"
 description = "A 3.6 m four-seat city car, easy to park and thrifty."
-regions = ["europe"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -13,6 +12,7 @@ depth_m = 3.62
 height_m = 1.5
 storeys = 1
 available = "1980"
+regions = ["europe"]
 
 [vehicle]
 mode = "road"

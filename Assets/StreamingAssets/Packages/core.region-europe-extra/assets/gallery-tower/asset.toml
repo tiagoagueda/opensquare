@@ -3,8 +3,6 @@
 id = "gallery-tower"
 name = "Ten-storey gallery block"
 description = "A ten-storey block of flats reached by open galleries on its back, with end walls of brick and a shop floor at its foot, a mid-1960s favourite from Rotterdam to Copenhagen."
-regions = ["europe"]
-countries = ["BE", "DE", "DK", "NL", "SE"]
 type = "residential"
 zones = ["residential"]
 model = "model.glb"
@@ -15,6 +13,8 @@ height_m = 31.8
 storeys = 10
 available = "1962"
 discontinued = "1985"
+regions = ["europe"]
+countries = ["BE", "DE", "DK", "NL", "SE"]
 
 [capacity]
 households = 45

@@ -3,8 +3,6 @@
 id = "cz-double-deck-emu"
 name = "Double-deck unit, 3 kV DC and 25 kV"
 description = "A three-car double-deck unit for 3 kV DC and 25 kV 50 Hz, for the commuter lines of the Czech and Slovak cities, 140 km/h."
-regions = ["europe"]
-countries = ["CZ", "SK"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 26.0
 height_m = 5.3
 storeys = 1
 available = "1996"
+regions = ["europe"]
+countries = ["CZ", "SK"]
 
 [vehicle]
 mode = "rail"

@@ -3,8 +3,6 @@
 id = "residential-tower-25"
 name = "Twenty-five-storey residential tower"
 description = "A twenty-five-storey residential tower of two stepped sections with a crown of loggias, the tall housing of the capitals of the east."
-regions = ["europe"]
-countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "PL", "RU", "TJ", "TM", "UA", "UZ"]
 type = "residential"
 zones = ["residential"]
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 27.26
 height_m = 78.4
 storeys = 25
 available = "1975"
+regions = ["europe"]
+countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "PL", "RU", "TJ", "TM", "UA", "UZ"]
 
 [capacity]
 households = 188

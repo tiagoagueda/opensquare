@@ -3,8 +3,6 @@
 id = "nordic-regional-emu"
 name = "Regional unit, 15 kV 16.7 Hz"
 description = "A three-car regional unit for 15 kV 16.7 Hz, heated and insulated for the winter, 200 km/h."
-regions = ["europe"]
-countries = ["DK", "FI", "IS", "NO", "SE"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 24.0
 height_m = 4.9
 storeys = 1
 available = "2000"
+regions = ["europe"]
+countries = ["DK", "FI", "IS", "NO", "SE"]
 
 [vehicle]
 mode = "rail"

@@ -3,8 +3,6 @@
 id = "sandstone-tenement"
 name = "Sandstone tenement"
 description = "A four-storey tenement of red sandstone with bay windows, chimney stacks and a common stair, the flats of Scottish and northern English towns."
-regions = ["europe"]
-countries = ["GB", "IE"]
 placement = "middle"
 type = "residential"
 zones = ["residential", "mixed"]
@@ -16,6 +14,8 @@ height_m = 16.8
 storeys = 4
 available = "1860"
 discontinued = "1914"
+regions = ["europe"]
+countries = ["GB", "IE"]
 
 [capacity]
 households = 12

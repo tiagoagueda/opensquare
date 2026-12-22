@@ -3,8 +3,6 @@
 id = "ru-freight-electric-ac"
 name = "Eight-axle 25 kV freight locomotive, 1520 mm"
 description = "A twin-section eight-axle 25 kV 50 Hz locomotive for heavy freight on 1520 mm lines, 110 km/h."
-regions = ["europe"]
-countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 32.4
 height_m = 5.2
 storeys = 1
 available = "1963"
+regions = ["europe"]
+countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 
 [vehicle]
 mode = "rail"

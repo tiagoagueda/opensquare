@@ -3,8 +3,6 @@
 id = "ru-freight-electric-dual"
 name = "Dual-system freight locomotive, 1520 mm"
 description = "An eight-axle two-section locomotive for both 3 kV DC and 25 kV 50 Hz, so a train crosses the border between the systems, 120 km/h."
-regions = ["europe"]
-countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 34.0
 height_m = 5.2
 storeys = 1
 available = "2011"
+regions = ["europe"]
+countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 
 [vehicle]
 mode = "rail"

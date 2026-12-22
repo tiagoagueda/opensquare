@@ -3,8 +3,6 @@
 id = "sixteen-storey-panel-tower"
 name = "Sixteen-storey panel tower"
 description = "A sixteen-storey prefabricated tower of two sections with a stack of loggias at each end, the tall block of the 1980s districts."
-regions = ["europe"]
-countries = ["AL", "AM", "AZ", "BA", "BG", "BY", "CZ", "DE", "EE", "GE", "HR", "HU", "KG", "KZ", "LT", "LV", "MD", "ME", "MK", "PL", "RO", "RS", "RU", "SI", "SK", "TJ", "TM", "UA", "UZ"]
 type = "residential"
 zones = ["residential"]
 model = "model.glb"
@@ -15,6 +13,8 @@ height_m = 47.8
 storeys = 16
 available = "1975"
 discontinued = "1995"
+regions = ["europe"]
+countries = ["AL", "AM", "AZ", "BA", "BG", "BY", "CZ", "DE", "EE", "GE", "HR", "HU", "KG", "KZ", "LT", "LV", "MD", "ME", "MK", "PL", "RO", "RS", "RU", "SI", "SK", "TJ", "TM", "UA", "UZ"]
 
 [capacity]
 households = 67

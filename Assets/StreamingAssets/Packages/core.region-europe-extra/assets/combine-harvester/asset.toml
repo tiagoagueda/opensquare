@@ -3,7 +3,6 @@
 id = "combine-harvester"
 name = "Combine harvester"
 description = "A big combine that cuts, threshes and unloads grain in the field, 3.3 m wide, with its header at the front."
-regions = ["europe"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -13,6 +12,7 @@ depth_m = 10.22
 height_m = 4.0
 storeys = 1
 available = "1950"
+regions = ["europe"]
 
 [vehicle]
 mode = "road"

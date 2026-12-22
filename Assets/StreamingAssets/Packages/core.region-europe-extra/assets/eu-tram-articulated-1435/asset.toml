@@ -3,7 +3,6 @@
 id = "eu-tram-articulated-1435"
 name = "High-floor articulated tram, 1435 mm"
 description = "An 18 m high-floor tram of two sections with four doors a side, run alone or coupled in pairs, 600 V."
-regions = ["europe"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -13,6 +12,7 @@ depth_m = 18.0
 height_m = 4.0
 storeys = 1
 available = "1970"
+regions = ["europe"]
 
 [vehicle]
 mode = "rail"

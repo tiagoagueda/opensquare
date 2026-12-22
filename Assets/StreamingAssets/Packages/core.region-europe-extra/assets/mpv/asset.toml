@@ -3,7 +3,6 @@
 id = "mpv"
 name = "People carrier"
 description = "A tall seven-seat family car with sliding doors."
-regions = ["europe"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -13,6 +12,7 @@ depth_m = 4.52
 height_m = 1.72
 storeys = 1
 available = "1984"
+regions = ["europe"]
 
 [vehicle]
 mode = "road"

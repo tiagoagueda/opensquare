@@ -3,8 +3,6 @@
 id = "polyclinic"
 name = "Polyclinic"
 description = "A five-storey prefabricated polyclinic with a canopy over its entrance and a ground-floor pharmacy, where a district's family doctors and specialists see patients under one roof."
-regions = ["europe"]
-countries = ["AL", "AM", "AZ", "BA", "BG", "BY", "CZ", "EE", "GE", "HR", "HU", "KG", "KZ", "LT", "LV", "MD", "ME", "MK", "PL", "RO", "RS", "RU", "SI", "SK", "TJ", "TM", "UA", "UZ"]
 type = "service"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 18.1
 height_m = 21.6
 storeys = 5
 available = "1965"
+regions = ["europe"]
+countries = ["AL", "AM", "AZ", "BA", "BG", "BY", "CZ", "EE", "GE", "HR", "HU", "KG", "KZ", "LT", "LV", "MD", "ME", "MK", "PL", "RO", "RS", "RU", "SI", "SK", "TJ", "TM", "UA", "UZ"]
 
 [capacity]
 households = 0

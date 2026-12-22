@@ -3,8 +3,6 @@
 id = "nl-double-deck-emu"
 name = "Double-deck unit, 1.5 kV DC"
 description = "A four-car double-deck unit for the Dutch 1.5 kV DC lines, 160 km/h."
-regions = ["europe"]
-countries = ["BE", "NL"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 26.4
 height_m = 5.0
 storeys = 1
 available = "1994"
+regions = ["europe"]
+countries = ["BE", "NL"]
 
 [vehicle]
 mode = "rail"

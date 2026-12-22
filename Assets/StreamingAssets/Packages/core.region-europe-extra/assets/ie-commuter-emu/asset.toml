@@ -3,8 +3,6 @@
 id = "ie-commuter-emu"
 name = "Commuter unit, 1.5 kV DC, 1600 mm"
 description = "A four-car 1.5 kV DC unit for 1600 mm coastal commuter lines, 100 km/h."
-regions = ["europe"]
-countries = ["IE"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 20.4
 height_m = 4.25
 storeys = 1
 available = "1984"
+regions = ["europe"]
+countries = ["IE"]
 
 [vehicle]
 mode = "rail"

@@ -3,8 +3,6 @@
 id = "tourist-hotel-slab"
 name = "Six-storey hotel slab"
 description = "A six-storey slab hotel with a ground-floor lobby block, a balcony on every room and a flat roof, the big hotel of a resort or a capital's avenue."
-regions = ["europe"]
-countries = ["AL", "AM", "AZ", "BA", "BG", "BY", "CZ", "EE", "GE", "GR", "HR", "HU", "KG", "KZ", "LT", "LV", "MD", "ME", "MK", "PL", "RO", "RS", "RU", "SI", "SK", "TJ", "TM", "TR", "UA", "UZ"]
 type = "commercial"
 zones = ["commercial"]
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 15.8
 height_m = 23.0
 storeys = 6
 available = "1968"
+regions = ["europe"]
+countries = ["AL", "AM", "AZ", "BA", "BG", "BY", "CZ", "EE", "GE", "GR", "HR", "HU", "KG", "KZ", "LT", "LV", "MD", "ME", "MK", "PL", "RO", "RS", "RU", "SI", "SK", "TJ", "TM", "TR", "UA", "UZ"]
 
 [capacity]
 households = 0

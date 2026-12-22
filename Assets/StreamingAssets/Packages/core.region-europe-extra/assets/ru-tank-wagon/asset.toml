@@ -3,8 +3,6 @@
 id = "ru-tank-wagon"
 name = "Tank wagon, 1520 mm"
 description = "A four-axle tank wagon of 73 cubic metres for oil products, on 1520 mm track."
-regions = ["europe"]
-countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 12.0
 height_m = 4.33
 storeys = 1
 available = "1960"
+regions = ["europe"]
+countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 
 [vehicle]
 mode = "rail"

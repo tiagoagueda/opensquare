@@ -3,8 +3,6 @@
 id = "arcade-block"
 name = "Arcaded block"
 description = "A four-storey ochre block over an arcade of round arches with shuttered windows, the covered pavement of the towns of northern Italy."
-regions = ["europe"]
-countries = ["CH", "HR", "IT", "SI", "SM"]
 placement = "middle"
 type = "residential"
 zones = ["residential", "mixed"]
@@ -15,6 +13,8 @@ depth_m = 18.1
 height_m = 17.4
 storeys = 4
 available = "1700"
+regions = ["europe"]
+countries = ["CH", "HR", "IT", "SI", "SM"]
 
 [capacity]
 households = 8

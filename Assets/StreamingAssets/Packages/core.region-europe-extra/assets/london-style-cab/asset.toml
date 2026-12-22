@@ -3,7 +3,6 @@
 id = "london-style-cab"
 name = "Tall taxi cab"
 description = "A tall black taxi cab with a roof sign, room for luggage and wheelchairs, and a turning circle built for city streets."
-regions = ["europe"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -13,6 +12,7 @@ depth_m = 4.62
 height_m = 1.98
 storeys = 1
 available = "1958"
+regions = ["europe"]
 
 [vehicle]
 mode = "road"

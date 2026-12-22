@@ -3,8 +3,6 @@
 id = "glazed-wind-shelter"
 name = "Glazed wind shelter"
 description = "A glazed bus shelter with a heated bench, closed on three sides against the wind and snow."
-regions = ["europe"]
-countries = ["CA", "DK", "EE", "FI", "IS", "LT", "LV", "NO", "RU", "SE"]
 type = "prop"
 zones = []
 model = "model.glb"
@@ -15,6 +13,8 @@ height_m = 2.5
 storeys = 1
 icon = "bus"
 available = "1990"
+regions = ["europe"]
+countries = ["CA", "DK", "EE", "FI", "IS", "LT", "LV", "NO", "RU", "SE"]
 
 [capacity]
 households = 0

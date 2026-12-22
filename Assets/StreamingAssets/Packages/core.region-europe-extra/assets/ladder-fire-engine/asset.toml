@@ -3,7 +3,6 @@
 id = "ladder-fire-engine"
 name = "Turntable ladder fire engine"
 description = "A three-axle fire engine with a 30 m turntable ladder on its back, for tall buildings."
-regions = ["europe"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -13,6 +12,7 @@ depth_m = 11.04
 height_m = 3.22
 storeys = 1
 available = "1930"
+regions = ["europe"]
 
 [vehicle]
 mode = "road"

@@ -3,8 +3,6 @@
 id = "fi-freight-electric"
 name = "Four-axle 25 kV freight locomotive, 1524 mm"
 description = "A four-axle 25 kV 50 Hz locomotive for freight and passenger trains on 1524 mm lines, 140 km/h."
-regions = ["europe"]
-countries = ["FI"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 19.4
 height_m = 5.0
 storeys = 1
 available = "1995"
+regions = ["europe"]
+countries = ["FI"]
 
 [vehicle]
 mode = "rail"

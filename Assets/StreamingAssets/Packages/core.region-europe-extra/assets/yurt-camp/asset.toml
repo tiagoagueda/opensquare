@@ -3,8 +3,6 @@
 id = "yurt-camp"
 name = "Yurt camp"
 description = "Five round felt tents with wooden doors, a corral of rails and a timber hut, where herders and their families spend the summer on the grass."
-regions = ["europe"]
-countries = ["KG", "KZ", "TJ", "TM", "UZ"]
 type = "agricultural"
 zones = ["agricultural"]
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 18.84
 height_m = 3.6
 storeys = 1
 available = "1000"
+regions = ["europe"]
+countries = ["KG", "KZ", "TJ", "TM", "UZ"]
 
 [capacity]
 households = 1

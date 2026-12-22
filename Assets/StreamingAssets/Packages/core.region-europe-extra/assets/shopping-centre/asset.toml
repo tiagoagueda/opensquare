@@ -3,7 +3,6 @@
 id = "shopping-centre"
 name = "Shopping centre"
 description = "A two-level shopping centre of long blank walls and a glazed entrance atrium under a barrel vault, with colour panels for the shops' blank signs."
-regions = ["europe"]
 type = "commercial"
 zones = ["commercial"]
 model = "model.glb"
@@ -13,6 +12,7 @@ depth_m = 39.15
 height_m = 13.6
 storeys = 2
 available = "1975"
+regions = ["europe"]
 
 [capacity]
 households = 0

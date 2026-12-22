@@ -3,8 +3,6 @@
 id = "five-storey-panel-block"
 name = "Five-storey panel block"
 description = "A five-storey prefabricated panel block with four entrances and a low pitched roof, the flats built by the million from the late 1950s."
-regions = ["europe"]
-countries = ["AL", "AM", "AZ", "BA", "BG", "BY", "CZ", "DE", "EE", "GE", "HR", "HU", "KG", "KZ", "LT", "LV", "MD", "ME", "MK", "PL", "RO", "RS", "RU", "SI", "SK", "TJ", "TM", "UA", "UZ"]
 type = "residential"
 zones = ["residential"]
 model = "model.glb"
@@ -15,6 +13,8 @@ height_m = 15.4
 storeys = 5
 available = "1958"
 discontinued = "1985"
+regions = ["europe"]
+countries = ["AL", "AM", "AZ", "BA", "BG", "BY", "CZ", "DE", "EE", "GE", "HR", "HU", "KG", "KZ", "LT", "LV", "MD", "ME", "MK", "PL", "RO", "RS", "RU", "SI", "SK", "TJ", "TM", "UA", "UZ"]
 
 [capacity]
 households = 22

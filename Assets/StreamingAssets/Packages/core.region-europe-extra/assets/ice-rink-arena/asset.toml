@@ -3,8 +3,6 @@
 id = "ice-rink-arena"
 name = "Ice rink arena"
 description = "A covered ice rink with a long barrel roof, a glazed entrance hall, a floodlit car park and seats for three thousand, where the town plays ice hockey in the dark winter."
-regions = ["europe"]
-countries = ["BY", "CZ", "DE", "DK", "FI", "LV", "NO", "RU", "SE", "SK"]
 type = "service"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 47.5
 height_m = 15.0
 storeys = 2
 available = "1960"
+regions = ["europe"]
+countries = ["BY", "CZ", "DE", "DK", "FI", "LV", "NO", "RU", "SE", "SK"]
 
 [capacity]
 households = 0

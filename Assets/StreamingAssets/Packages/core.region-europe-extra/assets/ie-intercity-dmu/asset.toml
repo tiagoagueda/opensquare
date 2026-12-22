@@ -3,8 +3,6 @@
 id = "ie-intercity-dmu"
 name = "Intercity diesel railcar, 1600 mm"
 description = "A diesel railcar for 1600 mm intercity lines, run as three to six cars, 160 km/h."
-regions = ["europe"]
-countries = ["IE"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 23.0
 height_m = 4.2
 storeys = 1
 available = "2003"
+regions = ["europe"]
+countries = ["IE"]
 
 [vehicle]
 mode = "rail"

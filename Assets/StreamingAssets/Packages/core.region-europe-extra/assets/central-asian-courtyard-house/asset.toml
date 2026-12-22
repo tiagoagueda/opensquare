@@ -3,8 +3,6 @@
 id = "central-asian-courtyard-house"
 name = "Courtyard house"
 description = "A single-storey adobe house with a flat roof and a carved timber porch, built round a walled courtyard with a vine."
-regions = ["europe"]
-countries = ["AM", "AZ", "KG", "KZ", "TJ", "TM", "UZ"]
 type = "residential"
 zones = ["residential"]
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 11.51
 height_m = 4.0
 storeys = 1
 available = "1800"
+regions = ["europe"]
+countries = ["AM", "AZ", "KG", "KZ", "TJ", "TM", "UZ"]
 
 [capacity]
 households = 1

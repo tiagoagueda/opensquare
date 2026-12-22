@@ -3,8 +3,6 @@
 id = "nl-intercity-emu"
 name = "Intercity unit, 1.5 kV DC"
 description = "A single-deck intercity unit for 1.5 kV DC, 160 km/h."
-regions = ["europe"]
-countries = ["BE", "NL"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 26.0
 height_m = 4.7
 storeys = 1
 available = "2012"
+regions = ["europe"]
+countries = ["BE", "NL"]
 
 [vehicle]
 mode = "rail"

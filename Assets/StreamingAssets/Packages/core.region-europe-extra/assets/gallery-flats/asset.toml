@@ -3,8 +3,6 @@
 id = "gallery-flats"
 name = "Gallery-access flats"
 description = "A four-storey brick block of flats entered from open galleries along its back, with stair towers and a flat roof, as built for the post-war towns of the Low Countries."
-regions = ["europe"]
-countries = ["BE", "DE", "DK", "NL"]
 type = "residential"
 zones = ["residential"]
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 12.2
 height_m = 12.6
 storeys = 4
 available = "1950"
+regions = ["europe"]
+countries = ["BE", "DE", "DK", "NL"]
 
 [capacity]
 households = 16

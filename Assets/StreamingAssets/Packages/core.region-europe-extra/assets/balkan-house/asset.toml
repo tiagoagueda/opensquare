@@ -3,8 +3,6 @@
 id = "balkan-house"
 name = "Unfinished-look house"
 description = "A two-storey family house of brick and render on a ground floor of columns, its roof terrace waiting for a third storey with the reinforcing bars still standing."
-regions = ["europe"]
-countries = ["AL", "BA", "BG", "GR", "HR", "ME", "MK", "RO", "RS", "SI", "TR"]
 type = "residential"
 zones = ["residential"]
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 11.5
 height_m = 7.9
 storeys = 2
 available = "1965"
+regions = ["europe"]
+countries = ["AL", "BA", "BG", "GR", "HR", "ME", "MK", "RO", "RS", "SI", "TR"]
 
 [capacity]
 households = 2

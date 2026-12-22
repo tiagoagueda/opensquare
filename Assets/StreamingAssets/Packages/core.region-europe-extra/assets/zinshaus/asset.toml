@@ -3,8 +3,6 @@
 id = "zinshaus"
 name = "Rented town block"
 description = "A five-storey rendered apartment block with a rusticated ground floor, pilasters, a cornice and a hipped slate roof, the rented house of the towns of the old Habsburg lands."
-regions = ["europe"]
-countries = ["AT", "CZ", "DE", "HR", "HU", "PL", "RS", "SI", "SK", "UA"]
 placement = "middle"
 type = "residential"
 zones = ["residential", "mixed"]
@@ -16,6 +14,8 @@ height_m = 19.05
 storeys = 5
 available = "1860"
 discontinued = "1914"
+regions = ["europe"]
+countries = ["AT", "CZ", "DE", "HR", "HU", "PL", "RS", "SI", "SK", "UA"]
 
 [capacity]
 households = 12

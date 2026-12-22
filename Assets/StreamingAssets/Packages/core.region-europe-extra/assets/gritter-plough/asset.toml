@@ -3,7 +3,6 @@
 id = "gritter-plough"
 name = "Gritter and snow plough"
 description = "A salt-spreading lorry with a snow plough blade on its front, out on winter nights."
-regions = ["europe"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -13,6 +12,7 @@ depth_m = 10.25
 height_m = 3.0
 storeys = 1
 available = "1950"
+regions = ["europe"]
 
 [vehicle]
 mode = "road"

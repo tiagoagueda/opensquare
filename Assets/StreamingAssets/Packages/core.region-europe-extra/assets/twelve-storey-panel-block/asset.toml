@@ -3,8 +3,6 @@
 id = "twelve-storey-panel-block"
 name = "Twelve-storey panel block"
 description = "A twelve-storey prefabricated panel block of four sections, with a loggia stack at every entrance, built for the new districts of the 1970s and 1980s."
-regions = ["europe"]
-countries = ["AL", "AM", "AZ", "BA", "BG", "BY", "CZ", "DE", "EE", "GE", "HR", "HU", "KG", "KZ", "LT", "LV", "MD", "ME", "MK", "PL", "RO", "RS", "RU", "SI", "SK", "TJ", "TM", "UA", "UZ"]
 type = "residential"
 zones = ["residential"]
 model = "model.glb"
@@ -15,6 +13,8 @@ height_m = 36.6
 storeys = 12
 available = "1970"
 discontinued = "1995"
+regions = ["europe"]
+countries = ["AL", "AM", "AZ", "BA", "BG", "BY", "CZ", "DE", "EE", "GE", "HR", "HU", "KG", "KZ", "LT", "LV", "MD", "ME", "MK", "PL", "RO", "RS", "RU", "SI", "SK", "TJ", "TM", "UA", "UZ"]
 
 [capacity]
 households = 63

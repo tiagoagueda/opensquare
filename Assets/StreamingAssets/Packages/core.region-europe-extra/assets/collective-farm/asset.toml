@@ -3,8 +3,6 @@
 id = "collective-farm"
 name = "Collective farm"
 description = "A farm yard of long livestock sheds and a grain store in prefabricated concrete, with a silage trench, a water tower and the farm office, the big farm of the plains."
-regions = ["europe"]
-countries = ["AM", "AZ", "BG", "BY", "CZ", "EE", "GE", "HU", "KG", "KZ", "LT", "LV", "MD", "PL", "RO", "RU", "SK", "TJ", "TM", "UA", "UZ"]
 type = "agricultural"
 zones = ["agricultural"]
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 28.4
 height_m = 9.5
 storeys = 1
 available = "1950"
+regions = ["europe"]
+countries = ["AM", "AZ", "BG", "BY", "CZ", "EE", "GE", "HU", "KG", "KZ", "LT", "LV", "MD", "PL", "RO", "RU", "SK", "TJ", "TM", "UA", "UZ"]
 
 [capacity]
 households = 1

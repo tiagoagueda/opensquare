@@ -3,8 +3,6 @@
 id = "soviet-articulated-bus"
 name = "Articulated bus, boxy, 16.5 m"
 description = "A boxy 16.5 m articulated bus with three wide doors and a bellows, an older fleet bus of the cities of the east."
-regions = ["europe"]
-countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -16,6 +14,8 @@ storeys = 1
 traffic_side = "right"
 available = "1973"
 discontinued = "2008"
+regions = ["europe"]
+countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 
 [vehicle]
 mode = "road"

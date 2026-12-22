@@ -3,7 +3,6 @@
 id = "campervan"
 name = "Camper van"
 description = "A van fitted out as a holiday home with a pop-up roof and an awning, seen on every campsite road in summer."
-regions = ["europe"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -13,6 +12,7 @@ depth_m = 5.9
 height_m = 3.0
 storeys = 1
 available = "1965"
+regions = ["europe"]
 
 [vehicle]
 mode = "road"

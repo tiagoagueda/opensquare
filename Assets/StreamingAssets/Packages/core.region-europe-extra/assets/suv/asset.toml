@@ -3,7 +3,6 @@
 id = "suv"
 name = "Sport utility car"
 description = "A tall estate-bodied family car with roof rails and plastic sill cladding."
-regions = ["europe"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -13,6 +12,7 @@ depth_m = 4.67
 height_m = 1.78
 storeys = 1
 available = "1995"
+regions = ["europe"]
 
 [vehicle]
 mode = "road"

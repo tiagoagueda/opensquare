@@ -3,8 +3,6 @@
 id = "bike-shelter"
 name = "Bicycle shelter"
 description = "A covered rack for twenty bicycles with a curved roof, at a station or a school."
-regions = ["europe"]
-countries = ["AT", "BE", "CH", "CZ", "DE", "DK", "FI", "NL", "NO", "PL", "SE"]
 type = "prop"
 zones = []
 model = "model.glb"
@@ -15,6 +13,8 @@ height_m = 2.3
 storeys = 1
 icon = "bike"
 available = "1990"
+regions = ["europe"]
+countries = ["AT", "BE", "CH", "CZ", "DE", "DK", "FI", "NL", "NO", "PL", "SE"]
 
 [capacity]
 households = 0

@@ -3,8 +3,6 @@
 id = "ie-freight-diesel"
 name = "Six-axle diesel locomotive, 1600 mm"
 description = "A six-axle diesel-electric locomotive for freight and passenger trains on 1600 mm track, 120 km/h."
-regions = ["europe"]
-countries = ["IE"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 18.9
 height_m = 4.15
 storeys = 1
 available = "1994"
+regions = ["europe"]
+countries = ["IE"]
 
 [vehicle]
 mode = "rail"

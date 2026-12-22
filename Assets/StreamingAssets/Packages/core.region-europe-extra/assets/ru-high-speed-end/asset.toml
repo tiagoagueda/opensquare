@@ -3,8 +3,6 @@
 id = "ru-high-speed-end"
 name = "High-speed train, 1520 mm, 10 cars"
 description = "A ten-car 250 km/h high-speed multiple unit for the 1520 mm lines, taking both 3 kV DC and 25 kV 50 Hz, wider than the European standard."
-regions = ["europe"]
-countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 25.62
 height_m = 3.95
 storeys = 1
 available = "2009"
+regions = ["europe"]
+countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 
 [vehicle]
 mode = "rail"

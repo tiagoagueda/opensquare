@@ -3,7 +3,6 @@
 id = "road-sweeper"
 name = "Road sweeper"
 description = "A small lorry with side brushes and a hopper that sweeps streets and gutters."
-regions = ["europe"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -13,6 +12,7 @@ depth_m = 6.84
 height_m = 2.7
 storeys = 1
 available = "1950"
+regions = ["europe"]
 
 [vehicle]
 mode = "road"

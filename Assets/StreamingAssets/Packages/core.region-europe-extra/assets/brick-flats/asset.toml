@@ -3,8 +3,6 @@
 id = "brick-flats"
 name = "Brick flats"
 description = "A four-storey brick block of flats with a pitched roof, glazed balconies and two stair towers, the courtyard flats of Danish and Swedish towns."
-regions = ["europe"]
-countries = ["DE", "DK", "NL", "NO", "SE"]
 type = "residential"
 zones = ["residential", "mixed"]
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 14.3
 height_m = 17.0
 storeys = 4
 available = "1900"
+regions = ["europe"]
+countries = ["DE", "DK", "NL", "NO", "SE"]
 
 [capacity]
 households = 22

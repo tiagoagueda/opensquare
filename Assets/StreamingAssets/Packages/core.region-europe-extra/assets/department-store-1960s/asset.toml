@@ -3,8 +3,6 @@
 id = "department-store-1960s"
 name = "Concrete department store"
 description = "A three-storey department store of concrete with ribbon windows, two big blank sign boards on its roof and a columned entrance, the shop of every provincial centre in the 1960s."
-regions = ["europe"]
-countries = ["AL", "AM", "AZ", "BA", "BG", "BY", "CZ", "EE", "GE", "HR", "HU", "KG", "KZ", "LT", "LV", "MD", "ME", "MK", "PL", "RO", "RS", "RU", "SI", "SK", "TJ", "TM", "UA", "UZ"]
 type = "commercial"
 zones = ["commercial"]
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 25.6
 height_m = 15.0
 storeys = 3
 available = "1960"
+regions = ["europe"]
+countries = ["AL", "AM", "AZ", "BA", "BG", "BY", "CZ", "EE", "GE", "HR", "HU", "KG", "KZ", "LT", "LV", "MD", "ME", "MK", "PL", "RO", "RS", "RU", "SI", "SK", "TJ", "TM", "UA", "UZ"]
 
 [capacity]
 households = 0

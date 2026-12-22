@@ -3,17 +3,17 @@
 id = "courtyard-play-frame"
 name = "Courtyard play frame"
 description = "A steel frame of bars to climb on with a slide and a swing, painted in bright colours, in the courtyard of a block of flats."
-regions = ["europe"]
-countries = ["AL", "AM", "AZ", "BA", "BG", "BY", "CZ", "EE", "GE", "HR", "HU", "KG", "KZ", "LT", "LV", "MD", "ME", "MK", "PL", "RO", "RS", "RU", "SI", "SK", "TJ", "TM", "UA", "UZ"]
 type = "prop"
 zones = []
 model = "model.glb"
 model_units = "m"
 width_m = 4.33
-depth_m = 4.05
+depth_m = 3.57
 height_m = 2.23
 storeys = 1
 available = "1960"
+regions = ["europe"]
+countries = ["AL", "AM", "AZ", "BA", "BG", "BY", "CZ", "EE", "GE", "HR", "HU", "KG", "KZ", "LT", "LV", "MD", "ME", "MK", "PL", "RO", "RS", "RU", "SI", "SK", "TJ", "TM", "UA", "UZ"]
 
 [capacity]
 households = 0

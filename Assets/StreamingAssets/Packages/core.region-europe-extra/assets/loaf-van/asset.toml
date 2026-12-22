@@ -3,8 +3,6 @@
 id = "loaf-van"
 name = "Loaf-shaped utility van"
 description = "A boxy four-wheel-drive van with a rounded nose, nine seats and a high roof, for field work and for taking people to remote villages."
-regions = ["europe"]
-countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 4.4
 height_m = 2.1
 storeys = 1
 available = "1965"
+regions = ["europe"]
+countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 
 [vehicle]
 mode = "road"

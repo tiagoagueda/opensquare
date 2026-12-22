@@ -3,7 +3,6 @@
 id = "touring-motorcycle"
 name = "Touring motorcycle"
 description = "A large motorcycle with a fairing and panniers, made for long trips."
-regions = ["europe"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -13,6 +12,7 @@ depth_m = 2.14
 height_m = 1.39
 storeys = 1
 available = "1980"
+regions = ["europe"]
 
 [vehicle]
 mode = "road"

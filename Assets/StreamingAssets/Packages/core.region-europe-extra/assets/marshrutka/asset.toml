@@ -3,8 +3,6 @@
 id = "marshrutka"
 name = "Fixed-route minibus"
 description = "A 6 m van-based minibus with a sliding door and rows of windows, run on fixed routes at the passengers' stops."
-regions = ["europe"]
-countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 6.0
 height_m = 2.4
 storeys = 1
 available = "1994"
+regions = ["europe"]
+countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 
 [vehicle]
 mode = "road"

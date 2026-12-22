@@ -3,7 +3,6 @@
 id = "family-house"
 name = "Family house"
 description = "A two-storey family house with a gable roof and a garage wing, as built on the edge of towns from Prague to Stockholm."
-regions = ["europe"]
 type = "residential"
 zones = ["residential"]
 model = "model.glb"
@@ -13,6 +12,7 @@ depth_m = 10.5
 height_m = 8.4
 storeys = 2
 available = "1965"
+regions = ["europe"]
 
 [capacity]
 households = 1

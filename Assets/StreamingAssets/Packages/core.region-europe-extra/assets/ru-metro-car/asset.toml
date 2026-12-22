@@ -3,8 +3,6 @@
 id = "ru-metro-car"
 name = "Metro car, 1520 mm"
 description = "A 19 m car of an eight-car metro train on 1520 mm track, four doors a side, 750 V from a third rail."
-regions = ["europe"]
-countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 19.3
 height_m = 3.7
 storeys = 1
 available = "1969"
+regions = ["europe"]
+countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 
 [vehicle]
 mode = "rail"

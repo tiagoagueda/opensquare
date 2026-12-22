@@ -3,7 +3,6 @@
 id = "tipper"
 name = "Tipper lorry"
 description = "A three-axle tipping lorry for sand, gravel and spoil, 26 tonnes."
-regions = ["europe"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -13,6 +12,7 @@ depth_m = 8.44
 height_m = 3.0
 storeys = 1
 available = "1960"
+regions = ["europe"]
 
 [vehicle]
 mode = "road"

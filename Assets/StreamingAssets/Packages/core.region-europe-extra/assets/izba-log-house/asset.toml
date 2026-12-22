@@ -3,8 +3,6 @@
 id = "izba-log-house"
 name = "Log house"
 description = "A traditional log house with a gable to the street, carved and painted window frames, a small porch and a shingled roof, as in villages from Karelia to the Urals."
-regions = ["europe"]
-countries = ["AM", "AZ", "BY", "EE", "FI", "GE", "KG", "KZ", "LT", "LV", "MD", "PL", "RU", "TJ", "TM", "UA", "UZ"]
 type = "residential"
 zones = ["residential"]
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 13.4
 height_m = 7.4
 storeys = 2
 available = "1700"
+regions = ["europe"]
+countries = ["AM", "AZ", "BY", "EE", "FI", "GE", "KG", "KZ", "LT", "LV", "MD", "PL", "RU", "TJ", "TM", "UA", "UZ"]
 
 [capacity]
 households = 1

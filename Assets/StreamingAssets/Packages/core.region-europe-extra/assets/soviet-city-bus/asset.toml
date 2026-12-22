@@ -3,8 +3,6 @@
 id = "soviet-city-bus"
 name = "City bus, boxy, 11 m"
 description = "A boxy 11 m city bus with a high floor and three doors, the old fleet bus of the cities of the east."
-regions = ["europe"]
-countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -16,6 +14,8 @@ storeys = 1
 traffic_side = "right"
 available = "1967"
 discontinued = "2005"
+regions = ["europe"]
+countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 
 [vehicle]
 mode = "road"

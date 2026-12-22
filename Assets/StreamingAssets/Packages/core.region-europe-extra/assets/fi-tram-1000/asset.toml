@@ -3,8 +3,6 @@
 id = "fi-tram-1000"
 name = "Low-floor tram, metre gauge, 27 m"
 description = "A three-section low-floor tram for metre-gauge street track, with a bright interior for the dark winter, 750 V."
-regions = ["europe"]
-countries = ["FI"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 27.0
 height_m = 4.25
 storeys = 1
 available = "1999"
+regions = ["europe"]
+countries = ["FI"]
 
 [vehicle]
 mode = "rail"

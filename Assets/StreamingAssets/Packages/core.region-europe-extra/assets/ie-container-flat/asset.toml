@@ -3,8 +3,6 @@
 id = "ie-container-flat"
 name = "Container flat wagon, 1600 mm"
 description = "A four-axle flat wagon for a 40 ft and a 20 ft container, on 1600 mm track."
-regions = ["europe"]
-countries = ["IE"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 19.74
 height_m = 3.76
 storeys = 1
 available = "1990"
+regions = ["europe"]
+countries = ["IE"]
 
 [vehicle]
 mode = "rail"

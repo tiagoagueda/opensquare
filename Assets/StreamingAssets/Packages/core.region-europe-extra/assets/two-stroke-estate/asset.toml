@@ -3,8 +3,6 @@
 id = "two-stroke-estate"
 name = "Small two-stroke estate"
 description = "A tiny plastic-bodied estate car with a two-stroke engine that smokes, once everyone's first car in the east."
-regions = ["europe"]
-countries = ["AL", "AM", "AZ", "BA", "BG", "BY", "CZ", "DE", "EE", "GE", "HR", "HU", "KG", "KZ", "LT", "LV", "MD", "ME", "MK", "PL", "RO", "RS", "RU", "SI", "SK", "TJ", "TM", "UA", "UZ"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -15,6 +13,8 @@ height_m = 1.46
 storeys = 1
 available = "1957"
 discontinued = "1991"
+regions = ["europe"]
+countries = ["AL", "AM", "AZ", "BA", "BG", "BY", "CZ", "DE", "EE", "GE", "HR", "HU", "KG", "KZ", "LT", "LV", "MD", "ME", "MK", "PL", "RO", "RS", "RU", "SI", "SK", "TJ", "TM", "UA", "UZ"]
 
 [vehicle]
 mode = "road"

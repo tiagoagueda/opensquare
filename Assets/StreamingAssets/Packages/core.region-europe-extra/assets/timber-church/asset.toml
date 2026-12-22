@@ -3,8 +3,6 @@
 id = "timber-church"
 name = "Timber church"
 description = "A tiered timber church of logs and shingles, an octagonal drum under three stepped roofs and a small dome with a cross, as built in the forested hills."
-regions = ["europe"]
-countries = ["BY", "FI", "NO", "PL", "RO", "RU", "SK", "UA"]
 type = "service"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 14.1
 height_m = 25.5
 storeys = 3
 available = "1500"
+regions = ["europe"]
+countries = ["BY", "FI", "NO", "PL", "RO", "RU", "SK", "UA"]
 
 [capacity]
 households = 0

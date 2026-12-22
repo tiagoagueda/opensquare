@@ -3,7 +3,6 @@
 id = "office-glass-6"
 name = "Six-storey office block"
 description = "A six-storey office block in a glass and aluminium skin with a recessed top floor, built in the 1990s on the edge of old town centres."
-regions = ["europe"]
 type = "office"
 zones = ["commercial"]
 model = "model.glb"
@@ -13,6 +12,7 @@ depth_m = 22.14
 height_m = 23.3
 storeys = 6
 available = "1990"
+regions = ["europe"]
 
 [capacity]
 households = 0

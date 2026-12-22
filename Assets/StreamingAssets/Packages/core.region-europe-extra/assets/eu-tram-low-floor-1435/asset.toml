@@ -3,7 +3,6 @@
 id = "eu-tram-low-floor-1435"
 name = "Low-floor tram, 30 m, 1435 mm"
 description = "A 30 m five-section low-floor tram for the cities that renewed their street railways, 750 V."
-regions = ["europe"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -13,6 +12,7 @@ depth_m = 30.0
 height_m = 4.25
 storeys = 1
 available = "2000"
+regions = ["europe"]
 
 [vehicle]
 mode = "rail"

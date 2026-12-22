@@ -3,7 +3,6 @@
 id = "glass-office-tower-30"
 name = "Thirty-storey glass tower"
 description = "A thirty-storey office tower in a glass and steel skin with a lower podium and a plant crown, the business-district tower of the capitals."
-regions = ["europe"]
 type = "office"
 zones = ["commercial", "mixed"]
 model = "model.glb"
@@ -13,6 +12,7 @@ depth_m = 42.08
 height_m = 137.4
 storeys = 30
 available = "1995"
+regions = ["europe"]
 
 [capacity]
 households = 0

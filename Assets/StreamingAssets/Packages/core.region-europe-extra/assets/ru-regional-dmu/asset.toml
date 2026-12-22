@@ -3,8 +3,6 @@
 id = "ru-regional-dmu"
 name = "Regional diesel railcar, 1520 mm"
 description = "A two-car diesel railcar for unelectrified 1520 mm regional lines, 120 km/h."
-regions = ["europe"]
-countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 25.0
 height_m = 4.45
 storeys = 1
 available = "2004"
+regions = ["europe"]
+countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 
 [vehicle]
 mode = "rail"

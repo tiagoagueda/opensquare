@@ -3,8 +3,6 @@
 id = "nordic-intercity-loco"
 name = "Four-axle 15 kV locomotive, Nordic"
 description = "A four-axle 15 kV 16.7 Hz locomotive for intercity and freight trains, 160 km/h."
-regions = ["europe"]
-countries = ["DK", "FI", "IS", "NO", "SE"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 15.6
 height_m = 4.9
 storeys = 1
 available = "1975"
+regions = ["europe"]
+countries = ["DK", "FI", "IS", "NO", "SE"]
 
 [vehicle]
 mode = "rail"

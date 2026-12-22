@@ -3,8 +3,6 @@
 id = "ru-suburban-emu-dual"
 name = "Dual-system suburban unit, 1520 mm"
 description = "A five-car low-floor unit for both 3 kV DC and 25 kV 50 Hz, wide doors, 160 km/h."
-regions = ["europe"]
-countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 26.0
 height_m = 4.8
 storeys = 1
 available = "2011"
+regions = ["europe"]
+countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 
 [vehicle]
 mode = "rail"

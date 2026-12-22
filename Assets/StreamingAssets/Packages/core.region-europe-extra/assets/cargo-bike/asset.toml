@@ -3,7 +3,6 @@
 id = "cargo-bike"
 name = "Cargo bicycle"
 description = "A long bicycle with a box between the rider and the front wheel, for shopping and for children."
-regions = ["europe"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -13,6 +12,7 @@ depth_m = 2.84
 height_m = 1.03
 storeys = 1
 available = "1930"
+regions = ["europe"]
 
 [vehicle]
 mode = "road"

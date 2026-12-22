@@ -3,8 +3,6 @@
 id = "machine-works"
 name = "Machine works"
 description = "A long works of four parallel gabled bays with overhead cranes on rails, a boiler house with a tall chimney and a rail siding, where heavy machinery is built."
-regions = ["europe"]
-countries = ["AL", "AM", "AZ", "BA", "BG", "BY", "CZ", "EE", "GE", "HR", "HU", "KG", "KZ", "LT", "LV", "MD", "ME", "MK", "PL", "RO", "RS", "RU", "SI", "SK", "TJ", "TM", "UA", "UZ"]
 type = "industrial"
 zones = ["industrial"]
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 58.8
 height_m = 40.0
 storeys = 1
 available = "1880"
+regions = ["europe"]
+countries = ["AL", "AM", "AZ", "BA", "BG", "BY", "CZ", "EE", "GE", "HR", "HU", "KG", "KZ", "LT", "LV", "MD", "ME", "MK", "PL", "RO", "RS", "RU", "SI", "SK", "TJ", "TM", "UA", "UZ"]
 
 [capacity]
 households = 0

@@ -3,7 +3,6 @@
 id = "container-artic"
 name = "Container lorry, articulated"
 description = "A tractor unit with a skeletal semi-trailer carrying a 40 ft container, 40 tonnes."
-regions = ["europe"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -13,6 +12,7 @@ depth_m = 16.54
 height_m = 3.94
 storeys = 1
 available = "1968"
+regions = ["europe"]
 
 [vehicle]
 mode = "road"

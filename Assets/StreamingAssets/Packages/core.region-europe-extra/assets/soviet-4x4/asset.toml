@@ -3,8 +3,6 @@
 id = "soviet-4x4"
 name = "Short four-wheel-drive car"
 description = "A boxy short utility car with permanent four-wheel drive, a spare wheel on its tailgate and a roof rack, for farms, hunters and bad roads."
-regions = ["europe"]
-countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 3.88
 height_m = 1.76
 storeys = 1
 available = "1977"
+regions = ["europe"]
+countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 
 [vehicle]
 mode = "road"

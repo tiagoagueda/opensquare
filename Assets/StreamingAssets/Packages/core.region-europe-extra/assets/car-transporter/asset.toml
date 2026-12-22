@@ -3,7 +3,6 @@
 id = "car-transporter"
 name = "Car transporter lorry"
 description = "An articulated lorry with two open decks for six new cars."
-regions = ["europe"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -13,6 +12,7 @@ depth_m = 16.54
 height_m = 4.4
 storeys = 1
 available = "1965"
+regions = ["europe"]
 
 [vehicle]
 mode = "road"

@@ -3,7 +3,6 @@
 id = "scooter"
 name = "Scooter"
 description = "A step-through scooter with a leg shield, the town vehicle of the Mediterranean."
-regions = ["europe"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -13,6 +12,7 @@ depth_m = 1.49
 height_m = 1.13
 storeys = 1
 available = "1946"
+regions = ["europe"]
 
 [vehicle]
 mode = "road"

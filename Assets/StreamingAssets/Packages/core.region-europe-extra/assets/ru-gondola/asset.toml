@@ -3,8 +3,6 @@
 id = "ru-gondola"
 name = "Gondola wagon, 1520 mm"
 description = "A four-axle open wagon with high sides for coal, ore, stone and scrap, tipped over at the port or emptied through its doors."
-regions = ["europe"]
-countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 13.9
 height_m = 3.5
 storeys = 1
 available = "1970"
+regions = ["europe"]
+countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 
 [vehicle]
 mode = "rail"

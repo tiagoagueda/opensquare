@@ -3,8 +3,6 @@
 id = "onion-dome-church"
 name = "Church with onion domes"
 description = "A cross-in-square church of whitewashed walls under five gilded onion domes, with a belfry and a tent roof over its porch."
-regions = ["europe"]
-countries = ["AM", "AZ", "BA", "BG", "BY", "CY", "EE", "GE", "GR", "KG", "KZ", "LT", "LV", "MD", "ME", "MK", "RO", "RS", "RU", "TJ", "TM", "UA", "UZ"]
 type = "service"
 zones = []
 model = "model.glb"
@@ -14,6 +12,8 @@ depth_m = 25.91
 height_m = 28.8
 storeys = 4
 available = "1100"
+regions = ["europe"]
+countries = ["AM", "AZ", "BA", "BG", "BY", "CY", "EE", "GE", "GR", "KG", "KZ", "LT", "LV", "MD", "ME", "MK", "RO", "RS", "RU", "TJ", "TM", "UA", "UZ"]
 
 [capacity]
 households = 0

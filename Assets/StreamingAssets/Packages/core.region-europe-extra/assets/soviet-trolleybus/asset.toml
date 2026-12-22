@@ -3,8 +3,6 @@
 id = "soviet-trolleybus"
 name = "Trolleybus, boxy, 11 m"
 description = "A boxy 11 m trolleybus with two poles and a high floor, an older fleet trolleybus of the east."
-regions = ["europe"]
-countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -15,6 +13,8 @@ height_m = 4.03
 storeys = 1
 available = "1972"
 discontinued = "2008"
+regions = ["europe"]
+countries = ["AM", "AZ", "BY", "EE", "GE", "KG", "KZ", "LT", "LV", "MD", "RU", "TJ", "TM", "UA", "UZ"]
 
 [vehicle]
 mode = "road"

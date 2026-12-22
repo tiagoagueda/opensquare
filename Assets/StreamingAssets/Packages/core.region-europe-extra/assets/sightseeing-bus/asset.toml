@@ -3,7 +3,6 @@
 id = "sightseeing-bus"
 name = "Double-deck sightseeing bus"
 description = "A double-deck bus with a glazed upper deck, run on sightseeing circuits through old towns, in versions for either side of the road."
-regions = ["europe"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -14,6 +13,7 @@ height_m = 4.3
 storeys = 1
 traffic_side = "right"
 available = "1990"
+regions = ["europe"]
 
 [vehicle]
 mode = "road"

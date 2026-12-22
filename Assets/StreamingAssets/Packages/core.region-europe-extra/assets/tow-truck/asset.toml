@@ -3,7 +3,6 @@
 id = "tow-truck"
 name = "Recovery truck"
 description = "A yellow recovery truck with a tilting bed and a winch, for breakdowns and crashes."
-regions = ["europe"]
 type = "vehicle"
 zones = []
 model = "model.glb"
@@ -13,6 +12,7 @@ depth_m = 7.24
 height_m = 2.9
 storeys = 1
 available = "1960"
+regions = ["europe"]
 
 [vehicle]
 mode = "road"
