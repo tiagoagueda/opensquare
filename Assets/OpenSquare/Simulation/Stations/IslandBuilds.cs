@@ -93,7 +93,7 @@ namespace OpenSquare.Simulation.Stations
         public static IslandPlan Check(EntityManager em, Entity near, Entity far, float from, float to, int side, float width, in PlatformOptions options = default)
         {
             PlatformTrack nearTrack = StationQueries.Track(em, near), farTrack = StationQueries.Track(em, far);
-            if (nearTrack == null || farTrack == null) return IslandPlan.Check(null, from, to, side, null, width, options);
+            if (nearTrack == null || farTrack == null) return IslandPlan.Check(nearTrack, from, to, side, farTrack, width, options);
             return IslandPlan.Check(nearTrack, from, to, side, farTrack, width, options, null,
                 (spread, isNear) => CheckSite(em, isNear ? near : far, isNear ? far : near, spread));
         }

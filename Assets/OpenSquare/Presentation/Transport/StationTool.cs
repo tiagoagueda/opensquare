@@ -30,7 +30,10 @@ namespace OpenSquare.Presentation.Transport
     /// and prices it as the command charges (<see cref="PlatformBuilds.PriceCents"/>). <see cref="Mode.Remove"/> takes a
     /// platform (or the part under the pointer, #1390) away; <see cref="Mode.Parts"/> places station parts with the
     /// <see cref="StationPartsMode"/> (#1390): a kind picked on the HUD row, the part laid out and judged under the pointer,
-    /// a click sending <see cref="PlacePartCommand"/>.
+    /// a click sending <see cref="PlacePartCommand"/>. <see cref="Mode.Island"/> (#1397) draws an island between the track
+    /// pressed beside and the next track across (<see cref="IslandBuilds.FarTrack"/>): both faces and, where the tracks
+    /// are too close, the track moved apart are shown live with the price (<see cref="IslandBuilds.Check"/>, A11), released
+    /// as one <see cref="DrawIslandCommand"/>, refused with the reason when the curves do not fit.
     /// Right click or Esc stops; acts only through commands.
     /// </summary>
     public sealed class StationTool : MonoBehaviour
@@ -45,6 +48,8 @@ namespace OpenSquare.Presentation.Transport
             Remove,
             /// <summary>Place station parts (stairs, footbridges, canopies…, #1390): <see cref="StationPartsMode"/>.</summary>
             Parts,
+            /// <summary>Draw island platforms between two tracks, moving them apart where they are too close (#1397).</summary>
+            Island,
         }
 
         /// <summary>How far beside a track the pointer may be to draw a platform there, m.</summary>
@@ -61,8 +66,28 @@ namespace OpenSquare.Presentation.Transport
 
         public bool Is(Mode mode) => CurrentMode == mode;
 
-        /// <summary>The width a new platform is drawn at, m, when the player set one (null: the kind's preferred width).</summary>
-        public float? DraftWidth { get; private set; }
+        /// <summary>The width a new platform (an island in <see cref="Mode.Island"/>) is drawn at, m, when the player set one (null: the kind's preferred width).</summary>
+        public float? DraftWidth
+        {
+            get => Is(Mode.Island) ? m_DraftIsland : m_DraftPlatform;
+            private set
+            {
+                if (Is(Mode.Island)) m_DraftIsland = value;
+                else m_DraftPlatform = value;
+            }
+        }
+
+        float? m_DraftPlatform, m_DraftIsland;
+
+        /// <summary>The width the tool starts at for the kind: a side platform's, or an island's in <see cref="Mode.Island"/> (#1397).</summary>
+        float StartWidth(float speedKmh) => Is(Mode.Island) ? IslandPlan.StartWidth(Kind, speedKmh) : PlatformDrawing.StartWidth(Kind, speedKmh);
+
+        /// <summary>The island under the pointer or being drawn (<see cref="Mode.Island"/>), or null.</summary>
+        public IslandPlan Island => m_Island;
+
+        // The island (#1397): the track across and its plan.
+        Entity m_Far;
+        IslandPlan m_Island;
 
         /// <summary>The kind of the track the tool last pointed at (its heights are on offer).</summary>
         public PlatformKind Kind { get; private set; } = PlatformKind.Heavy;
@@ -181,6 +206,8 @@ namespace OpenSquare.Presentation.Transport
         {
             m_Phase = Phase.Idle;
             m_Plan = null;
+            m_Island = null;
+            m_Far = Entity.Null;
             m_Asked = null;
             m_Platform = Entity.Null;
             m_HoverPlatform = Entity.Null;
@@ -207,7 +234,7 @@ namespace OpenSquare.Presentation.Transport
         /// <summary>Makes new platforms narrower or wider by <paramref name="metres"/> (from the kind's preferred width the first time).</summary>
         public void NudgeWidth(float metres)
         {
-            float from = DraftWidth ?? PlatformDrawing.StartWidth(Kind, m_Track?.SpeedKmh ?? 0f);
+            float from = DraftWidth ?? StartWidth(m_Track?.SpeedKmh ?? 0f);
             DraftWidth = PlatformDrawing.SnapWidth(from + metres);
             if (m_Phase == Phase.Drawing) m_Width = DraftWidth.Value;
             m_Asked = null;
@@ -246,7 +273,7 @@ namespace OpenSquare.Presentation.Transport
 
             Keyboard keyboard = ToolCoordinator.TextInputActive ? null : Keyboard.current;
             float scroll = mouse.scroll.ReadValue().y;
-            if (scroll != 0f && keyboard != null && keyboard.ctrlKey.isPressed && CurrentMode == Mode.Platform) NudgeWidth(scroll > 0f ? 0.5f : -0.5f);
+            if (scroll != 0f && keyboard != null && keyboard.ctrlKey.isPressed && (CurrentMode == Mode.Platform || CurrentMode == Mode.Island)) NudgeWidth(scroll > 0f ? 0.5f : -0.5f);
 
             UnityEngine.Vector2 pointer = mouse.position.ReadValue();
             Camera camera = Camera.main;
@@ -379,7 +406,7 @@ namespace OpenSquare.Presentation.Transport
         /// <summary>No drag yet: a handle of a platform under the pointer, else a ghost beside the nearest track; a press starts.</summary>
         void Hover(EntityManager em, float3 hit, bool pressed)
         {
-            m_HoverHandle = HandleUnder(em, hit, out m_HoverPlatform);
+            m_HoverHandle = Is(Mode.Island) ? PlatformHandle.None : HandleUnder(em, hit, out m_HoverPlatform);
             if (m_HoverHandle != PlatformHandle.None)
             {
                 m_Plan = null;
@@ -394,8 +421,10 @@ namespace OpenSquare.Presentation.Transport
             }
 
             m_Along = PlatformDrawing.Along(m_Track, hit);
-            m_Width = DraftWidth ?? PlatformDrawing.StartWidth(Kind, m_Track.SpeedKmh);
+            m_Width = DraftWidth ?? StartWidth(m_Track.SpeedKmh);
             m_EndWidth = 0f;
+            // #1397: the track across, looked for again as the pointer moves until the press.
+            if (Is(Mode.Island)) m_Far = IslandBuilds.FarTrack(em, m_Segment, m_Track, m_Along, m_Side);
             float half = GhostLength * 0.5f;
             float from = math.clamp(m_Along - half, 0f, math.max(0f, m_Track.Length - GhostLength)), to = math.min(m_Track.Length, from + GhostLength);
             Check(em, from, to);
@@ -442,7 +471,22 @@ namespace OpenSquare.Presentation.Transport
 
             if (span.y - span.x >= PlatformDrawing.ClickLength)
             {
-                if (m_Plan != null && m_Plan.Allowed && !m_Overlaps)
+                if (m_Island != null)
+                {
+                    // #1397: one command for both faces and the track moved apart.
+                    if (m_Island.Allowed && !m_Overlaps)
+                    {
+                        float3 at = m_Track.Curve.Position(m_Track.Arc.TAt((span.x + span.y) * 0.5f));
+                        PlatformTrack far = StationQueries.Track(em, m_Far);
+                        float3 farAt = far.Curve.Position(far.Arc.TAt((m_Island.FarFrom + m_Island.FarTo) * 0.5f));
+                        SentCommands.Send(new DrawIslandCommand(at, farAt, span.x, span.y, (sbyte)m_Side, m_Width, (ushort)math.clamp(HeightFor(Kind), 0, ushort.MaxValue)));
+                    }
+                    else
+                    {
+                        SentCommands.Tell(m_Overlaps ? PlatformBuilds.Overlaps : m_Island.Refusal);
+                    }
+                }
+                else if (m_Plan != null && m_Plan.Allowed && !m_Overlaps)
                 {
                     float3 at = m_Track.Curve.Position(m_Track.Arc.TAt((span.x + span.y) * 0.5f));
                     SentCommands.Send(new DrawPlatformCommand(at, span.x, span.y, (sbyte)m_Side, m_Width, m_EndWidth, (ushort)math.clamp(HeightFor(Kind), 0, ushort.MaxValue)));
@@ -535,6 +579,13 @@ namespace OpenSquare.Presentation.Transport
         /// <summary>The check the command runs, again only when the stretch, width, side or height changed; and its price.</summary>
         void Check(EntityManager em, float from, float to)
         {
+            if (Is(Mode.Island))
+            {
+                CheckIsland(em, from, to);
+                return;
+            }
+
+            m_Island = null;
             int height = m_Phase == Phase.Resizing ? m_Before.HeightMm : HeightFor(Kind);
             string asked = m_Segment.Index + ":" + m_Segment.Version + "|" + m_Side + "|" + math.round(from * 4f) + "|" + math.round(to * 4f) + "|" + m_Width + "|" + height + "|" + m_Phase;
             if (asked == m_Asked && m_Plan != null) return;
@@ -561,6 +612,31 @@ namespace OpenSquare.Presentation.Transport
             m_UpkeepCents = editor ? 0 : StationPricing.PartUpkeepCentsPerYear(StationPartKeys.Platform, price);
         }
 
+        /// <summary>
+        /// The island's check (#1397), as the command runs it: both faces, the gap, the track moved apart and its site;
+        /// priced as the command charges (both faces and the track relaid).
+        /// </summary>
+        void CheckIsland(EntityManager em, float from, float to)
+        {
+            int height = HeightFor(Kind);
+            string asked = m_Segment.Index + ":" + m_Segment.Version + "|" + m_Far.Index + ":" + m_Far.Version + "|" + m_Side + "|" +
+                           math.round(from * 4f) + "|" + math.round(to * 4f) + "|" + m_Width + "|" + height + "|island";
+            if (asked == m_Asked && m_Island != null && m_Plan != null) return;
+            m_Asked = asked;
+            var options = new PlatformOptions { HeightMm = height, Island = true };
+            m_Island = IslandBuilds.Check(em, m_Segment, m_Far, from, to, m_Side, m_Width, options);
+            // With no track across, the near face is still shown where it would stand (red, with the reason).
+            m_Plan = m_Island.Near ?? StationQueries.Check(em, m_Segment, from, to, m_Side, math.max(0.5f, m_Width * 0.5f), options);
+            m_Overlaps = PlatformBuilds.Overlapping(em, m_Segment, m_Plan.Side, m_Plan.From, m_Plan.To) != Entity.Null ||
+                         m_Island.Far != null && PlatformBuilds.Overlapping(em, m_Far, m_Island.Far.Side, m_Island.Far.From, m_Island.Far.To) != Entity.Null;
+
+            bool editor = Core.GameSession.IsScenarioEditor;
+            long faces = (m_Island.Near != null ? PlatformBuilds.PriceCents(em, m_Segment, m_Island.Near) : 0) +
+                         (m_Island.Far != null ? PlatformBuilds.PriceCents(em, m_Far, m_Island.Far) : 0);
+            PriceCents = editor ? 0 : faces + m_Island.SpreadCents;
+            m_UpkeepCents = editor ? 0 : StationPricing.PartUpkeepCentsPerYear(StationPartKeys.Platform, faces);
+        }
+
         bool m_Overlaps;
         string m_RemoveRefusal;
         long m_UpkeepCents;
@@ -570,7 +646,7 @@ namespace OpenSquare.Presentation.Transport
         {
             if (m_Plan == null) return;
             var quote = new CostQuote();
-            string refusal = m_Overlaps ? PlatformBuilds.Overlaps : m_Plan.Refusal?.Judgement.Reason;
+            string refusal = m_Overlaps ? PlatformBuilds.Overlaps : m_Island != null ? m_Island.Refusal : m_Plan.Refusal?.Judgement.Reason;
             if (!string.IsNullOrEmpty(refusal))
             {
                 quote.Refusal = Translations.T(refusal);
@@ -582,7 +658,10 @@ namespace OpenSquare.Presentation.Transport
                 Judgement here = PlatformDrawing.AtCursor(m_Plan, m_Along);
                 string warning = here.IsOk ? m_Plan.Worst.Reason : here.Reason;
                 // TRANSLATORS: The length and width of a platform being drawn, by the cursor (#1389). {0} is a length; {1} is a width
-                string size = Translations.T("{0} long, {1} wide", Core.Setup.DisplayUnits.Length(m_Plan.Length), Core.Setup.DisplayUnits.StripWidth(m_Plan.Width));
+                string size = Translations.T("{0} long, {1} wide", Core.Setup.DisplayUnits.Length(m_Plan.Length), Core.Setup.DisplayUnits.StripWidth(m_Island?.Width ?? m_Plan.Width));
+                if (m_Island != null && string.IsNullOrEmpty(warning)) warning = m_Island.Reason;
+                // TRANSLATORS: Under the size of an island platform being drawn, when the tracks beside it must be moved apart for it (#1397).
+                if (m_Island != null && m_Island.Spreads) size += "\n" + Translations.T("The tracks are moved apart for it.");
                 quote.Note = string.IsNullOrEmpty(warning) ? size : size + "\n" + Translations.T(warning);
             }
 
@@ -597,6 +676,10 @@ namespace OpenSquare.Presentation.Transport
                 case Mode.Platform:
                     return m_Phase == Phase.Idle
                         ? Translations.T("Press beside a track and drag along it to draw a platform. Drag a platform's outer edge to widen it, or an end to lengthen it. Ctrl and the wheel change the width.")
+                        : Translations.T("Release to build it. Amber warns, red cannot be built. Right click to drop it.");
+                case Mode.Island:
+                    return m_Phase == Phase.Idle
+                        ? Translations.T("Press between two tracks and drag along them to draw an island platform. Where they are too close they are moved apart. Ctrl and the wheel change the width.")
                         : Translations.T("Release to build it. Amber warns, red cannot be built. Right click to drop it.");
                 case Mode.Remove:
                     return Translations.T("Click a platform to remove it.");
@@ -629,11 +712,26 @@ namespace OpenSquare.Presentation.Transport
             m_Sweep.Clear();
             if (CurrentMode == Mode.Remove)
             {
-                if (m_HoverPlatform != Entity.Null && em.Exists(m_HoverPlatform)) AddBuilt(em, m_HoverPlatform, m_RemoveRefusal != null ? Held : Refused);
+                if (m_HoverPlatform != Entity.Null && em.Exists(m_HoverPlatform))
+                {
+                    int bucket = m_RemoveRefusal != null ? Held : Refused;
+                    AddBuilt(em, m_HoverPlatform, bucket);
+                    Entity otherFace = IslandFaces.Other(em, m_HoverPlatform);   // #1397: an island goes whole
+                    if (otherFace != Entity.Null) AddBuilt(em, otherFace, bucket);
+                }
             }
             else if (m_HoverHandle != PlatformHandle.None && m_Phase == Phase.Idle && m_HoverPlatform != Entity.Null && em.Exists(m_HoverPlatform))
             {
                 AddBuilt(em, m_HoverPlatform, Held);
+            }
+            else if (m_Island != null)
+            {
+                // #1397: both faces, and the track moved apart (marked where it fits, red where it does not).
+                bool refused = m_Island.IslandRefusal != null;
+                if (m_Plan != null && m_Plan.EdgePoints.Count >= 2) AddPlan(m_Plan, refused);
+                if (m_Island.Far != null && m_Island.Far.EdgePoints.Count >= 2) AddPlan(m_Island.Far, refused);
+                if (m_Island.NearSpread != null) AddLine(m_Island.NearSpread.Line, m_Island.NearSpread.Fits ? Held : Refused);
+                if (m_Island.FarSpread != null) AddLine(m_Island.FarSpread.Line, m_Island.FarSpread.Fits ? Held : Refused);
             }
             else if (m_Plan != null && m_Plan.EdgePoints.Count >= 2)
             {
@@ -658,10 +756,10 @@ namespace OpenSquare.Presentation.Transport
         }
 
         /// <summary>The plan drawn a little above its deck, each stretch in its verdict's colour (E3).</summary>
-        void AddPlan(PlatformPlan plan)
+        void AddPlan(PlatformPlan plan, bool refused = false)
         {
             int n = plan.EdgePoints.Count;
-            bool overlap = m_Overlaps;
+            bool overlap = m_Overlaps || refused;
             m_EdgeLine.Clear();
             m_BackLine.Clear();
             // The points stand at the platform's height; drawn as the built deck will be (PlatformView.Top), a little above.
@@ -679,6 +777,25 @@ namespace OpenSquare.Presentation.Transport
                 Judgement j = PlatformDrawing.AtCursor(plan, along);
                 return j.IsRefused ? Refused : j.IsWarning ? Warned : Ok;
             });
+        }
+
+        /// <summary>A track's new line (#1397) as a strip a little above it, about a track wide.</summary>
+        void AddLine(IReadOnlyList<float3> line, int bucket)
+        {
+            int n = line?.Count ?? 0;
+            if (n < 2) return;
+            m_EdgeLine.Clear();
+            m_BackLine.Clear();
+            for (int i = 0; i < n; i++)
+            {
+                float3 d = line[math.min(i + 1, n - 1)] - line[math.max(i - 1, 0)];
+                float3 right = math.normalizesafe(new float3(d.z, 0f, -d.x)) * 0.8f;
+                float3 p = line[i] + new float3(0f, 0.3f, 0f);
+                m_EdgeLine.Add(p - right);
+                m_BackLine.Add(p + right);
+            }
+
+            m_Sweep.Add(m_EdgeLine, m_BackLine, 0.05f, _ => bucket);
         }
 
         /// <summary>A built platform outlined in one colour: the one a click removes, or the one whose handle is held.</summary>

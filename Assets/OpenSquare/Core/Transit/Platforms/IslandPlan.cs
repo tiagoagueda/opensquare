@@ -398,13 +398,13 @@ namespace OpenSquare.Core.Transit
             var plan = new IslandPlan { Wanted = wanted };
             from = math.max(0f, math.min(from, to));
             to = math.max(from, to);
-            if (near?.Section == null || far?.Section == null)
+            if (near?.Section == null)
             {
                 plan.Refuse(PlatformPlan.NoTrack);
                 return plan;
             }
 
-            if (ReferenceEquals(near, far) || near.Curve.Equals(far.Curve))
+            if (far?.Section == null || ReferenceEquals(near, far) || near.Curve.Equals(far.Curve))
             {
                 plan.Refuse(NoSecondTrack);
                 return plan;

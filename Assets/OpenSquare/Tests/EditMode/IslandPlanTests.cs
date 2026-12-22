@@ -222,6 +222,7 @@ namespace OpenSquare.Tests
 
             PlatformTrack same = Track(0f);
             Assert.That(IslandPlan.Check(same, 200f, 300f, 1, same, 6.5f, default, Rules).Refusal, Is.EqualTo(IslandPlan.NoSecondTrack));
+            Assert.That(IslandPlan.Check(same, 200f, 300f, 1, null, 6.5f, default, Rules).Refusal, Is.EqualTo(IslandPlan.NoSecondTrack), "no track across");
         }
 
         [Test]

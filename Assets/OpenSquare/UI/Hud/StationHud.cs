@@ -49,6 +49,15 @@ namespace OpenSquare.UI
                 Select = () => tool.SetMode(StationTool.Mode.Platform),
             });
 
+            // TRANSLATORS: Tooltip of a button of the station tool: draw an island platform between two tracks, moving them apart where they are too close (#1397).
+            HudRegistry.Register(new HudMenuOption
+            {
+                Id = ToolId + ".island", Group = Group, Row = Row, Order = order++, Name = "Draw an island platform between two tracks",
+                LucideIcon = "unfold-horizontal", Shown = On,
+                IsSelected = () => tool.Is(StationTool.Mode.Island),
+                Select = () => tool.SetMode(StationTool.Mode.Island),
+            });
+
             for (int slot = 0; slot < HeightSlots; slot++)
             {
                 int i = slot;
@@ -63,7 +72,7 @@ namespace OpenSquare.UI
                     Select = () =>
                     {
                         if (Has()) tool.SetHeight(tool.Heights[i]);
-                        if (!tool.Is(StationTool.Mode.Platform)) tool.SetMode(StationTool.Mode.Platform);
+                        if (!tool.Is(StationTool.Mode.Platform) && !tool.Is(StationTool.Mode.Island)) tool.SetMode(StationTool.Mode.Platform);
                     },
                 });
             }
