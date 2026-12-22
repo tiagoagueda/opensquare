@@ -2287,8 +2287,9 @@ power × duty × the hours open, plus the area's kWh a year (open 20, enclosed
 The staff's skill mix is 450/400/120/30 (cleaners, security and platform
 staff; ticket and customer staff and technicians; supervisors and
 controllers; managers). An old station's own upkeep stays in the transport
-facilities' cost; the underground station's fell from €1.2 million to
-€0.45 million a year when its wages came on top.
+facilities' cost; the underground station's and the vacuum-tube station's
+each fell from €1.2 million to €0.45 million a year when their wages came on
+top.
 
 **Old stations hire their flat jobs** (X10): their type's `jobs`, 6 for a
 rail, main and high-speed station and 20 for the vacuum tube's, and
