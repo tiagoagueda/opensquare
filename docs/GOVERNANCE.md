@@ -102,6 +102,14 @@ return {
   head_office = "presidente_camara",           -- optional; default: the head office of player_level
 
   permissions = { { id = "harbour.build_quay" } },   -- a mod's own permissions, optional
+
+  organisations = {                            -- companies beside the government, optional
+    { id = "operador", name = "Operador concessionado", kind = "company", owns = { "transit_operator:concession" },
+      offices = {
+        { id = "ceo", name = "Presidente executivo", playable = true, permissions = { "transport.lines", "team.*" } },
+        { id = "operacoes", name = "Diretor de operações", appointed_by = "ceo", playable = true, permissions = { "transport.lines" } },
+      } },
+  },
 }
 ```
 
@@ -450,6 +458,123 @@ government, like the others.
   agreements (layout 2), its say on proposals with politics (version 14);
   older saves have none.
 
+## Organisations
+
+Companies are organisations beside the government's levels (issue #1410):
+the town's own transport company, a transit operator, a water or power
+concessionaire. Each has offices of
+its own (a CEO, a head of operations) whose permissions count only on what
+the company owns, as a district manager's count only in their district.
+A company's CEO runs its lines, its fleet and the networks it holds in
+concession; they cannot zone, build streets or set taxes, and deal with the
+town and the state through what already exists (concessions, track access,
+asking the state).
+
+```lua
+organisations = {
+  { id = "transit_concessionaire", name = "Transit concessionaire", kind = "company", icon = "bus",
+    owns = { "transit_operator:concession" },
+    offices = {
+      { id = "transit_ceo", name = "Chief executive", playable = true,
+        permissions = { "transport.lines", "team.appoint", "team.dismiss" } },
+      { id = "transit_operations", name = "Head of operations", appointed_by = "transit_ceo", playable = true,
+        permissions = { "transport.lines" } },
+    } },
+  { id = "utility_concessionaire", name = "Utility concessionaire", kind = "company",
+    owns = { "utility_concession:*" },
+    offices = { { id = "utility_ceo", name = "Chief executive", playable = true, permissions = { "utilities.build", "utilities.remove" } } } },
+},
+```
+
+| Key | Meaning |
+| --- | --- |
+| `id`, `name`, `icon` | Names (not translated: a company's name is a proper name). `name` defaults to the id |
+| `kind` | `company` (default), `public_company` or `cooperative` |
+| `owns` | Owner keys (below); `kind:*` for every id of a kind. No key may belong to two organisations |
+| `offices` | At least one. The office keys above, without `level`, `body`, `elected_by`, `holder_of`, `chosen_from`, `head`, `territorial` and the votes. An office without `appointed_by` is chosen by the company's owners (`election`); `appointed_by`, `reports_to` and `dismissed_by` name offices of the same organisation or of the government (a municipal company's head appointed by the mayor), never another organisation's. Office ids are unique across the whole file |
+
+**Owner keys** (`Owners`) say who a thing belongs to:
+
+| Key | What it covers |
+| --- | --- |
+| `transit_operator:<id>` | The lines and fleet of a transit operator (`TransitOperator.Id`: `municipal`, `concession`, `national`, or a ruleset's own) |
+| `utility_concession:<layer>` | What is built on a utility layer (`water_distribution`, `power_low_voltage`: the layer's name in snake_case) while a concessionaire runs it (`UtilityOperator.Concession`) |
+
+- **Where it acts.** A command that touches something owned implements
+  `IOwnedCommand` (`OwnersIn`: owner keys). `ApplyCommandsSystem` checks each
+  permission it needs with `GovernanceState.AllowsOn` (and, with neighbours'
+  governments, `MunicipalChecks.Check` with the owners): an organisation's
+  office allows it only when the organisation owns every owner named. Its
+  grants do not count city-wide or in a district, only at
+  `GovernedPlace.Anywhere`, so the toolbar keeps the company's tools.
+  Refused on anything else: "Only on what your company owns"
+  (`MunicipalRefusal.OutsideOrganisation`).
+  Owned so far: the line commands (`SetBusLineBusesCommand`,
+  `SetBusLineServiceCommand`, `SetBusLineTimetableCommand`,
+  `SetBusLineMixCommand`, `SetBusLineStopsCommand`, `SetBusLineOutsideCommand`,
+  `SetLineHeadwayHoldingCommand`, `SetLineTopSpeedCommand`,
+  `RemoveBusLineCommand`: the line's operator), the fleet
+  (`BuyTransitVehiclesCommand`: the operator it stocks;
+  `SellTransitVehiclesCommand`: the vehicles' operators;
+  `SetFleetRenewalCommand`: the municipal company's, whose fleet the rules renew, so its CEO sets renewal while played) and
+  utility works (`PlaceUtilityFacilityCommand`, `BuildUtilityLineCommand`,
+  `RemoveUtilityCommand`: the layer's concessionaire while one runs it).
+  Handing a line to another operator (`SetBusLineServiceCommand.Operator`) is
+  the town's tender and names no owner. Fares are the town's.
+- **While someone plays it.** While a person holds (or runs as appointer) a
+  company's office, what the company owns is its own: the town's offices
+  are refused there with the permissions the company's played offices give
+  (`MunicipalRefusal.OwnedByOrganisation`: "This is Transit concessionaire's
+  own, and its team runs it"). What those offices do not give stays the
+  town's.
+- **On the region's networks.** The region's switch picks the permission
+  first ("Regional networks" in [Above the town](#above-the-town)); company
+  scope applies on top of it. While a player holds the region, a line or
+  layer the rules give the region needs `region.networks`, which no
+  company's office gives: the region's holder runs it, even when a company
+  operates the line. While nobody plays the region, the permission stays the
+  town's and the company's offices run what the company owns as above.
+- **AI cover.** While nobody plays a company (a vacancy, or a player who
+  dropped out), it runs as before roles: the town's offices act on its lines
+  and facilities as on their own. A vacant company office counts as played
+  only when the one running it as appointer is of the company (the CEO
+  running a vacant head of operations); a mayor running the vacant head of
+  the municipal company is the town running it, and gains nothing through
+  the company.
+- **A company the town owns.** Its head may be appointed by a town office
+  (`appointed_by = "mayor"`): the appointer appoints from the team panel
+  (which lists each organisation's offices after the levels, under the
+  company's name) and dismisses as usual (`dismissed_by` adds others;
+  `reports_to` alone does not). While the head's seat is played,
+  the company's lines and fleet are its own; the town keeps fares, new
+  lines and handing lines to another operator. A new head of the town ends
+  the term of the town's appointees but not of any company's offices: the
+  company's head and team stay, and the new head may dismiss them as
+  appointer. Within a company a new head still ends their own team's term.
+- **Seats.** The lobby lists the companies' playable offices in a section
+  of their own, after the town's offices and districts
+  (`LobbyRoles.Companies`; "Chief executive, Transit concessionaire"); the
+  console's `gov role <office>` seats one too. Holders are saved and sent as
+  any office's (`OfficeDefinition.Organisation` names the company); nothing
+  else is new state.
+- **Reading.** `GovernanceDefinition.Organisations`, `Organisation(id)`,
+  `OwnerOf(ownerKey)`, `OfficesOf(organisationId)`; `GovernanceState.PermissionsOn`,
+  `PlayedPermissionsOf`, `IsPlayed`, `OrganisationsOf`.
+
+Shipped: each of the three hierarchies has the town's transport company
+(`public_company`, owns `transit_operator:municipal`; a head appointed by the
+mayor, answering in the generic file to the public transport manager: the
+generic "Municipal transport company", Portugal's empresa municipal with its
+presidente do conselho de administração, France's régie with its directeur;
+and a head of operations they appoint), a transit concessionaire (owns
+`transit_operator:concession`; a CEO and a head of operations) and a
+utility concessionaire (owns `utility_concession:*`; a CEO). The national
+operator is not an organisation: the state runs it.
+
+Not built yet: company accounts, goals, insolvency and advisors (#1411);
+project concessions of one facility (`ConcedeFacilityCommand`) as owners;
+transport facilities (depots, stations) as an operator's.
+
 ## The team panel
 
 Players see and change the team in the **team panel**: the Team button
@@ -739,6 +864,7 @@ across two municipalities' land is checked where each stroke falls.
 | `Scripting/GovernanceSaveSection.cs` | Saved games (section `governance`) |
 | `Commands/CommandQueue.cs`, `ApplyCommandsSystem.cs` | Every command carries its issuer; a command the issuer may not do is refused and posted to the timeline |
 | `Core/Politics/Governance/GovernanceSession.Municipalities.cs`, `GovernanceSession.Worlds.cs`, `NeighbourWorlds.cs`, `MunicipalChecks.cs`, `LocalMunicipality.cs`; `Core/Economy/BudgetScope.cs`; `Commands/MunicipalCommands.cs`, `LandPlaces.cs`; `Simulation/People/MunicipalCensusCount.cs` | One government per governed municipality (issue #442): the neighbours' own governments, budgets, politics and census, who belongs where, the check against the government of the municipality acted on, commands done for a neighbour, the top bar's figures |
+| `Core/Politics/Governance/Organisations.cs`, `GovernanceOrganisations.cs`; `Commands/CommandOwners.cs` | Organisations and owner keys, the owner check (`AllowsOn`), and what owned commands name ("Organisations") |
 | `Core/Politics/Governance/GovernanceCover.cs`, `Commands/MultiplayerCommands.cs` | AI cover for players who drop out of a live game ("AI cover"): `PlayerDroppedCommand`, `PlayerReturnedCommand` |
 | `Commands/GovernanceCommands.cs` | `AppointCommand`, `DismissCommand`, `ResignCommand`, `DelegateCommand`, `TakeOfficeCommand`; a member's own politics: `SpeakOutCommand`, `ChangePartyCommand`, `RunAgainstMayorCommand` |
 | `Core/Politics/Governance/GovernanceTeamPolitics.cs`, `OfficeAi.cs` | The team's politics (loyalty, speaking out, former members) and the game's duties in the offices it runs (below) |

@@ -300,7 +300,7 @@ namespace OpenSquare.UI
             return set == null ? Enumerable.Empty<(byte, string)>() : set.All.Select(d => (d.Id, d.Name)).ToList();
         }
 
-        /// <summary>A role as the lobby's list names it: "Mayor", "Treasurer, Riverside", "District manager, Old Town" or "District manager, district 2".</summary>
+        /// <summary>A role as the lobby's list names it: "Mayor", "Treasurer, Riverside", "District manager, Old Town", "District manager, district 2" or "CEO, Concessionaire".</summary>
         string RoleLabel(LobbyState s, LobbyRole r)
         {
             GovernanceDefinition d = Definition;
@@ -314,6 +314,14 @@ namespace OpenSquare.UI
             {
                 // TRANSLATORS: "{0}, {1}": A text in the lobby screen. {0} is the office; {1} is the is null or empty | "district {0}": A text in the lobby screen. {0} is the territory
                 office = Translations.T("{0}, {1}", office, string.IsNullOrEmpty(r.DistrictName) ? Translations.T("district {0}", r.Territory) : r.DistrictName);
+            }
+
+            string company = r.IsHead ? null : d.Office(r.Office)?.Organisation;
+            if (company != null)
+            {
+                // A company's office (issue #1410), named with its company: "CEO, Concessionaire".
+                // TRANSLATORS: A text in the lobby screen. {0} is the office; {1} is the company's name
+                office = Translations.T("{0}, {1}", office, d.Organisation(company)?.Name ?? company);
             }
 
             // TRANSLATORS: A role in the lobby's list above the town's own (issue #1408): the regional president. {0} is the office

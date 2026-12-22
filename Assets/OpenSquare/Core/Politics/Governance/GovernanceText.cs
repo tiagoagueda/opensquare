@@ -82,6 +82,16 @@ namespace OpenSquare.Core.Politics
         /// <summary>Why something was refused: a territorial office acting outside the district it serves (issue #327).</summary>
         public static string OutsideTerritory(string permission) => Translations.T("Only in the district your office serves: {0}", Name(permission));
 
+        /// <summary>Why something was refused: it is a company's own, and a person plays the company's offices that do it (issue #1410).</summary>
+        public static string OwnedBy(OrganisationDefinition owner, string permission) =>
+            // TRANSLATORS: A text in the governance text. {0} is a company's name; {1} is what was refused
+            Translations.T("This is {0}'s own, and its team runs it: {1}", owner?.Name ?? string.Empty, Name(permission));
+
+        /// <summary>Why something was refused: a company's office acting on what the company does not own (issue #1410).</summary>
+        public static string OutsideOrganisation(string permission) =>
+            // TRANSLATORS: A text in the governance text. {0} is what was refused
+            Translations.T("Only on what your company owns: {0}", Name(permission));
+
         /// <summary>A player as the interface names them: "You", their lobby name (<see cref="PlayerNames"/>) or "Player N".</summary>
         public static string Who(int player, int localPlayer) =>
             // TRANSLATORS: A text in the governance text. Short text: keep the translation short too

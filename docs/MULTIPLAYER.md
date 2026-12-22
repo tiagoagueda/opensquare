@@ -1614,6 +1614,17 @@ there (`LobbyStart.ApplyToGovernance`). The office's free places count per
 district, as in the game. Neighbours list no territorial offices: their
 districts are not known to the lobby.
 
+**Company roles** (#1410). The hierarchy's organisations (the town's
+transport company, a transit concessionaire, a utility concessionaire: [GOVERNANCE.md](GOVERNANCE.md#organisations))
+list their playable offices in a section of their own, after the town's
+offices and districts and the roles above the town, before the neighbours, named with the company: "Chief executive, Transit
+concessionaire" (`LobbyRoles.Companies`). Seated, the player runs what
+the company owns (its lines, its fleet, the networks it holds) and nothing
+else; the town's offices no longer act on it meanwhile. A company nobody
+takes is run by the town as before. The town's own company's head is
+appointed by the mayor, so in the game the mayor may also appoint or
+dismiss them from the team panel.
+
 **Starting the game** (decision: starting a game is joining from a
 snapshot):
 

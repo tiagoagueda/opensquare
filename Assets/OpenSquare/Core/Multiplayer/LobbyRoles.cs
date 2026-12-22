@@ -70,8 +70,9 @@ namespace OpenSquare.Core.Multiplayer
     /// the governed municipality's head, its playable co-op offices, each of
     /// its territorial offices once per district (issue #451), the playable
     /// heads of the levels above the town (issue #1408, "Above the town"),
-    /// then the head and co-op offices of each listed neighbour. Pure, so
-    /// the lobby screen only names them.
+    /// god mode's ministers (issue #1413), the companies' offices (issue
+    /// #1410), then the head and co-op offices of each listed neighbour.
+    /// Pure, so the lobby screen only names them.
     /// </summary>
     public static class LobbyRoles
     {
@@ -120,6 +121,12 @@ namespace OpenSquare.Core.Multiplayer
                 {
                     list.Add(new LobbyRole(home, o.Id, section: LobbyRoleSection.AboveTown));
                 }
+            }
+
+            // Companies (issue #1410): each organisation's playable offices, a section of their own after the levels above the town.
+            foreach (OfficeDefinition o in Companies(definition))
+            {
+                list.Add(new LobbyRole(home, o.Id));
             }
 
             if (lobby != null)
@@ -187,6 +194,10 @@ namespace OpenSquare.Core.Multiplayer
 
             return d.PathTo(o.Level).Any(l => l.Id == d.PlayerLevel) ? OfficeLevelPlace.BelowTown : OfficeLevelPlace.Elsewhere;
         }
+
+        /// <summary>The organisations' offices a player can be seated in (issue #1410): playable, by organisation in script order.</summary>
+        public static IEnumerable<OfficeDefinition> Companies(GovernanceDefinition d) =>
+            d.Organisations.SelectMany(org => d.OfficesOf(org.Id)).Where(o => o.Playable == Playability.Yes && o.Filling != OfficeFilling.ExOfficio);
 
         static IEnumerable<byte> DistrictsFor(LobbyState lobby, string office, SortedDictionary<byte, string> known)
         {

@@ -62,7 +62,7 @@ namespace OpenSquare.Tests
             Assert.That(d.HeadOffice, Is.EqualTo("mayor"));
             Assert.That(d.StateOffice, Is.EqualTo("head_of_government"));
             Assert.That(d.OppositionOffice, Is.EqualTo("councillor"));
-            Assert.That(d.Offices.Where(o => o.Playable == Playability.Yes && o.Filling == OfficeFilling.Appointment).Select(o => o.Id),
+            Assert.That(d.Offices.Where(o => o.Organisation == null && o.Playable == Playability.Yes && o.Filling == OfficeFilling.Appointment).Select(o => o.Id),
                 Is.EquivalentTo(new[] { "deputy_mayor", "treasurer", "planning", "public_works", "transport", "utilities", "services", "district_manager" }));
             Assert.That(d.Office("district_manager").Territorial, Is.True, "a sub_municipal office serves one district");
             Assert.That(d.Office("mayor").Territorial, Is.False);
@@ -160,6 +160,51 @@ namespace OpenSquare.Tests
             LuaTable approvals = fr["approvals"].Read<LuaTable>();
             Assert.That(approvals[GovernanceDecisions.Appointment].Read<LuaTable>()["by"].Read<string>(), Is.EqualTo("conseil_municipal"));
             Assert.That(approvals[GovernanceDecisions.Dismissal].Read<LuaTable>()["by"].Read<string>(), Is.EqualTo("conseil_municipal"));
+        }
+
+        [Test]
+        public void ShippedHierarchiesHaveTheirCompanies()
+        {
+            // Issue #1410: the municipal transport company, a transit concessionaire and a utility concessionaire in each, their offices playable.
+            foreach ((string package, string file) in new[]
+                     {
+                         ("core.rules", "governance/generic.lua"), ("core.rules-portugal", "governance/portugal.lua"), ("core.rules-france", "governance/france.lua"),
+                     })
+            {
+                GovernanceDefinition d = Load(package, file);
+                Assert.That(d.Organisations.Count, Is.EqualTo(3), file);
+                OrganisationDefinition transit = d.OwnerOf(Owners.TransitOperator("concession"));
+                OrganisationDefinition utility = d.OwnerOf(Owners.UtilityConcession("water_distribution"));
+                Assert.That(transit, Is.Not.Null, file);
+                Assert.That(utility, Is.Not.Null, file);
+                OrganisationDefinition municipal = d.OwnerOf(Owners.TransitOperator("municipal"));
+                Assert.That(municipal?.Kind, Is.EqualTo(OrganisationKind.PublicCompany), file);
+                Assert.That(d.OwnerOf(Owners.TransitOperator("national")), Is.Null, file + ": the national operator is the state's");
+                Assert.That(d.OfficesOf(municipal.Id).Count(o => o.Playable == Playability.Yes), Is.EqualTo(2), file);
+                Assert.That(d.OfficesOf(transit.Id).Count(o => o.Playable == Playability.Yes), Is.EqualTo(2), file);
+                Assert.That(d.OfficesOf(utility.Id).All(o => o.Playable == Playability.Yes), Is.True, file);
+
+                var s = new GovernanceState(d);
+                s.SyncElection(Me, true);
+                string ceo = d.OfficesOf(transit.Id).First().Id;
+                s.TakeOffice(Friend, ceo);
+                Assert.That(s.AllowsOn(Friend, Permissions.TransportLines, GovernedPlace.CityWide, Owners.TransitOperator("concession")), Is.True, file);
+                Assert.That(s.AllowsOn(Friend, Permissions.TransportLines, GovernedPlace.CityWide, Owners.TransitOperator("municipal")), Is.False, file);
+                Assert.That(s.AllowsOn(Friend, Permissions.PlanningZone, GovernedPlace.CityWide, Owners.TransitOperator("concession")), Is.False, file);
+                Assert.That(s.AllowsOn(Me, Permissions.TransportLines, GovernedPlace.CityWide, Owners.TransitOperator("concession")), Is.False,
+                    file + ": the company's lines are its own while someone plays it");
+
+                // The town's own company: its head is appointed by the town, and while played its lines are its own.
+                var town = new GovernanceState(d);
+                town.SyncElection(Me, true);
+                OfficeDefinition head = d.OfficesOf(municipal.Id).First();
+                Assert.That(head.Filling, Is.EqualTo(OfficeFilling.Appointment), file);
+                Assert.That(d.Office(head.AppointedBy).Organisation, Is.Null, file + ": appointed by a town office");
+                Assert.That(town.AllowsOn(Me, Permissions.TransportLines, GovernedPlace.CityWide, Owners.TransitOperator("municipal")), Is.True, file);
+                Assert.That(town.Appoint(Me, head.Id, Friend).IsDone, Is.True, file);
+                Assert.That(town.AllowsOn(Friend, Permissions.TransportLines, GovernedPlace.CityWide, Owners.TransitOperator("municipal")), Is.True, file);
+                Assert.That(town.AllowsOn(Me, Permissions.TransportLines, GovernedPlace.CityWide, Owners.TransitOperator("municipal")), Is.False, file);
+            }
         }
 
         [Test]
