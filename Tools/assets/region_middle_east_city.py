@@ -8,8 +8,6 @@ Front faces +Z, as everywhere; models are symmetric where they can be, since the
 
 import math
 
-from lowpoly import MATERIALS, Mesh
-from europe_starter import door as door_box, sills
 
 PACK = []   # every building, prop and sign: dicts for europe_city.asset_toml, plus `available`, `countries`, `build`
 
@@ -307,7 +305,6 @@ def tower_house(m):
     for s in ("front", "back", "left", "right"):
         for k in range(5):
             y = k * st + 1.2
-            n = 2 if s in ("front", "back") else 2
             m.windows("window", s, hw, hd, [y], 0.8, 1.3, 3.2, margin=1.2, frame="whitewash")
     m.cbox("whitewash", 0, 0, w + 0.2, d + 0.2, h, h + 0.5)
     for c in (-3.0, -1.0, 1.0, 3.0):
