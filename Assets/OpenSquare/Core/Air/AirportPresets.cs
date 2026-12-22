@@ -28,7 +28,7 @@ namespace OpenSquare.Core.Air
         /// <summary>English, translated when shown.</summary>
         public string Name;
 
-        /// <summary>What it lays out; only airports for now.</summary>
+        /// <summary>What it lays out: an airport, or a heliport or vertiport (#1423; <see cref="HeliportPresets.Build"/>).</summary>
         public AirportPresetKind Kind;
 
         /// <summary>The <see cref="AirportType"/> it is (its landing fees, group and menu place).</summary>
@@ -57,6 +57,22 @@ namespace OpenSquare.Core.Air
 
         public bool DeIcingPad, Hangar;
 
+        // ---- heliports and vertiports (#1423, kind heliport): what <see cref="HeliportPresets.Build"/> lays out.
+
+        /// <summary>The design helicopter's length D, metres, and how many pads (in a row across the first path), each with this many approach paths (spread over 180°).</summary>
+        public float PadDM = 13f;
+        public int Pads = 1, Paths = 2;
+
+        /// <summary>The pads' height above the ground, metres (0: on the ground), the facility whose roof they are (<see cref="HeliHost"/>) and its lift and stair core.</summary>
+        public float PadHeightM;
+        public HeliHost Host;
+        public bool Lift, Stair;
+
+        /// <summary>A vertiport (the vertical box, chargers), its stands (all pads together), the power of the charger at each (kW; 0: none) and fire cover of the category the pad's D needs.</summary>
+        public bool Vertiport;
+        public int HeliStands, ChargerKw;
+        public bool FireCover;
+
         /// <summary>Every stand it lays out.</summary>
         public int Stands => ContactStands + MarsStands + WalkOutStands + RemoteStands;
     }
@@ -74,12 +90,27 @@ namespace OpenSquare.Core.Air
     /// </summary>
     public static class AirportPresets
     {
-        /// <summary>The presets in play, in catalogue order (what the airport tool offers).</summary>
-        public static IReadOnlyList<AirportPreset> All => OpenSquare.Core.Transport.TransportContent.Current.AirportPresets.All;
+        /// <summary>The airport presets in play, in catalogue order (what the airport tool offers).</summary>
+        public static IReadOnlyList<AirportPreset> All => OfKind(AirportPresetKind.Airport);
+
+        /// <summary>The heliport and vertiport presets in play, in catalogue order (#1423).</summary>
+        public static IReadOnlyList<AirportPreset> Heliports => OfKind(AirportPresetKind.Heliport);
+
+        /// <summary>The presets of one kind, in catalogue order.</summary>
+        public static IReadOnlyList<AirportPreset> OfKind(AirportPresetKind kind)
+        {
+            var list = new List<AirportPreset>();
+            foreach (AirportPreset p in OpenSquare.Core.Transport.TransportContent.Current.AirportPresets.All)
+            {
+                if (p.Kind == kind) list.Add(p);
+            }
+
+            return list;
+        }
 
         public static AirportPreset Find(string id)
         {
-            foreach (AirportPreset p in All)
+            foreach (AirportPreset p in OpenSquare.Core.Transport.TransportContent.Current.AirportPresets.All)
             {
                 if (string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase)) return p;
             }
@@ -100,7 +131,14 @@ namespace OpenSquare.Core.Air
         /// </summary>
         public static void Check(AirportPreset p, List<string> problems)
         {
-            if (p.Kind != AirportPresetKind.Airport) problems.Add("only 'airport' presets are built yet (heliports are #1423, seaplane bases #1424)");
+            if (p.Kind == AirportPresetKind.Heliport)
+            {
+                HeliportPresets.Check(p, problems);
+                return;
+            }
+
+            if (p.Kind != AirportPresetKind.Airport) problems.Add("only 'airport' and 'heliport' presets are built yet (seaplane bases are #1424)");
+            if (string.IsNullOrEmpty(p.TypeId)) problems.Add("an airport preset needs 'type_id'");
             if (!(p.MinRunwayM >= Airports.RunwayStepM * 2 && p.MinRunwayM <= p.DefaultRunwayM && p.DefaultRunwayM <= p.MaxRunwayM && p.MaxRunwayM <= 6_000))
                 problems.Add($"runway lengths must be {Airports.RunwayStepM * 2} <= min_runway_m <= default_runway_m <= max_runway_m <= 6000");
             int code = AerodromeCode.NumberOfLength(Math.Max(1, p.MinRunwayM));

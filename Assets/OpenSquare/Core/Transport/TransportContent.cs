@@ -465,7 +465,7 @@ namespace OpenSquare.Core.Transport
             Aircraft.Sort(a => (int)a.Class);
             foreach (AirportPreset p in AirportPresets.All)
             {
-                if (Airports.Find(p.TypeId) == null) errors.Add($"airport preset {p.Id}: 'type_id' {p.TypeId} is no airports type");
+                if (p.Kind == AirportPresetKind.Airport && Airports.Find(p.TypeId) == null) errors.Add($"airport preset {p.Id}: 'type_id' {p.TypeId} is no airports type");
             }
 
             m_SystemSet = TransitSystems.Compose(Systems.All, errors);
@@ -599,7 +599,7 @@ namespace OpenSquare.Core.Transport
                         p.Add("runway lengths must be 0 < min_runway_m <= default_runway_m <= max_runway_m");
                     if (t.CodeNumber < 1 || t.CodeNumber > 4) p.Add("'code_number' must be 1 to 4");
                 }),
-            [AirportPresetsCatalog] = Of<AirportPreset>(new[] { "name", "type_id", "min_runway_m", "max_runway_m", "default_runway_m", "letter" },
+            [AirportPresetsCatalog] = Of<AirportPreset>(new[] { "name" },
                 (c, t) => c.AirportPresets.Add(t), OpenSquare.Core.Air.AirportPresets.Check),
             [MobilityCatalog] = Of<MobilityServiceType>(new[] { "name", "kind" }, (c, t) => c.Mobility.Add(t), (t, p) =>
             {
