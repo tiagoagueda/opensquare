@@ -1,0 +1,27 @@
+{
+  "format": 2,
+  "name": "Underground station",
+  "author": "OpenSquare",
+  "description": "Today's underground station rebuilt from parts (#1381): two 120 m side platforms on the tunnelled track, in a box dug for them, each with two escalators and a lift, ticket gates, and two stair heads to the street, so there are two ways out.",
+  "traffic": "right",
+  "size": [40, 120],
+  "preset": {"tracks": "fit", "replaces": ["rail.station.underground"]},
+  "platforms": [
+    {"a": [0, -60], "b": [0, 60], "side": 1},
+    {"a": [0, -60], "b": [0, 60], "side": -1}
+  ],
+  "parts": [
+    {"kind": "escalator", "platform": 0, "along": 20, "out": -2, "level": 0, "rise": 12, "links": [{"platform": 0}, {"part": 10}]},
+    {"kind": "escalator", "platform": 0, "along": 100, "out": -2, "level": 0, "rise": 12, "links": [{"platform": 0}, {"part": 11}]},
+    {"kind": "escalator", "platform": 1, "along": 20, "out": -2, "level": 0, "rise": 12, "links": [{"platform": 1}, {"part": 10}]},
+    {"kind": "escalator", "platform": 1, "along": 100, "out": -2, "level": 0, "rise": 12, "links": [{"platform": 1}, {"part": 11}]},
+    {"kind": "lift", "platform": 0, "along": 60, "out": -1.5, "level": 0, "rise": 12, "links": [{"platform": 0}, {"part": 10}]},
+    {"kind": "lift", "platform": 1, "along": 60, "out": -1.5, "level": 0, "rise": 12, "links": [{"platform": 1}, {"part": 11}]},
+    {"kind": "ticket_gate", "platform": 0, "along": 14, "out": -1, "level": 0},
+    {"kind": "ticket_gate", "platform": 0, "along": 106, "out": -1, "level": 0},
+    {"kind": "ticket_gate", "platform": 1, "along": 14, "out": -1, "level": 0},
+    {"kind": "ticket_gate", "platform": 1, "along": 106, "out": -1, "level": 0},
+    {"kind": "street_entrance_stairs", "platform": 0, "along": 10, "out": 4, "links": [{"platform": 0}, {"platform": 1}]},
+    {"kind": "street_entrance_stairs", "platform": 1, "along": 110, "out": 4, "links": [{"platform": 0}, {"platform": 1}]}
+  ]
+}
