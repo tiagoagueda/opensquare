@@ -25334,42 +25334,52 @@ msgstr ""
 msgid "Shows which world regions' buildings and vehicles the game uses; in sandbox mode, adds regions to the place's (or every region), or goes back to the place's."
 msgstr ""
 
+#. The name of a world region whose buildings and vehicles a game uses (new-game page, regions command). Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Console/RegionConsole.cs
 msgid "Europe"
 msgstr ""
 
+#. The name of a world region whose buildings and vehicles a game uses (new-game page, regions command). Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Console/RegionConsole.cs
 msgid "North America"
 msgstr ""
 
+#. The name of a world region whose buildings and vehicles a game uses (new-game page, regions command). Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Console/RegionConsole.cs
 msgid "Latin America and the Caribbean"
 msgstr ""
 
+#. The name of a world region whose buildings and vehicles a game uses (new-game page, regions command). Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Console/RegionConsole.cs
 msgid "East Asia"
 msgstr ""
 
+#. The name of a world region whose buildings and vehicles a game uses (new-game page, regions command). Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Console/RegionConsole.cs
 msgid "South-East Asia"
 msgstr ""
 
+#. The name of a world region whose buildings and vehicles a game uses (new-game page, regions command). Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Console/RegionConsole.cs
 msgid "South Asia"
 msgstr ""
 
+#. The name of a world region whose buildings and vehicles a game uses (new-game page, regions command). Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Console/RegionConsole.cs
 msgid "Middle East and North Africa"
 msgstr ""
 
+#. The name of a world region whose buildings and vehicles a game uses (new-game page, regions command). Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Console/RegionConsole.cs
 msgid "Sub-Saharan Africa"
 msgstr ""
 
+#. The name of a world region whose buildings and vehicles a game uses (new-game page, regions command). Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Console/RegionConsole.cs
 msgid "Oceania"
 msgstr ""
 
+#. Fills {0} of "This game uses the buildings and vehicles of {0}." when every world region is in use
 #: Assets/OpenSquare/UI/Console/RegionConsole.cs
 msgid "every region"
 msgstr ""
