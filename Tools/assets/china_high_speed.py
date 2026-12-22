@@ -124,7 +124,6 @@ def build(api, family, style, role, m):
     half = length / 2
     front = half - nose if end else half - .12
     rear = -half + .12
-    liv = dict(body="paint_white", band=accent, lower="livery_charcoal")
     # Rounded car shell and underfloor machinery, without a false front gangway.
     shell(m, "paint_white", ring(rear, width, 1.0, height), ring(front, width, 1.0, height))
     m.box("livery_charcoal", -width / 2 + .12, width / 2 - .12, .65, 1.1, rear + .5, front)
