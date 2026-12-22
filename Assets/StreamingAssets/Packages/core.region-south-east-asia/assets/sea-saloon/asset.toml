@@ -11,8 +11,8 @@ width_m = 1.76
 depth_m = 4.52
 height_m = 1.45
 storeys = 1
-regions = ["south-east-asia"]
 available = "1990"
+regions = ["south-east-asia"]
 
 [vehicle]
 mode = "road"

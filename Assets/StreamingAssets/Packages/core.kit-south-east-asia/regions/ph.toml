@@ -5,7 +5,14 @@ countries = ["PH"]
 units = "metric"
 culture = "fil"                  # the names culture, in core.region-south-east-asia/names
 buildings = "SouthEastAsia"      # the building tradition generated buildings are drawn in
+region = "south-east-asia"       # the world region (#962): its assets grow and are offered here
+picture = "core.region-south-east-asia/sea-shophouse"   # the picture of the region on the new-game page
+traffic = "right"                  # the side the traffic keeps, the new-game default for maps here
 packages = ["core.europe-signs", "core.region-south-east-asia", "core.names"]
+
+[models]                         # the street furniture the game places by itself
+lamp = "core.region-south-east-asia/sea-street-lamp"
+distribution_pole = "core.region-south-east-asia/sea-utility-pole"
 
 [signs]
 id = "ph"

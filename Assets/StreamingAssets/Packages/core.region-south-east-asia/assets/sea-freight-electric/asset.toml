@@ -11,8 +11,8 @@ width_m = 3.1
 depth_m = 21.0
 height_m = 4.9
 storeys = 1
-regions = ["south-east-asia"]
 available = "2021"
+regions = ["south-east-asia"]
 
 [vehicle]
 mode = "rail"

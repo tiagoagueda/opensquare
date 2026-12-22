@@ -11,9 +11,9 @@ width_m = 2.95
 depth_m = 20.1
 height_m = 4.6
 storeys = 1
+available = "2000"
 regions = ["south-east-asia"]
 countries = ["ID", "PH"]
-available = "2000"
 
 [vehicle]
 mode = "rail"

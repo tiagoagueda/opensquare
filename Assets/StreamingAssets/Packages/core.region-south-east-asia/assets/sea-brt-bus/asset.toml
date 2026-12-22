@@ -11,9 +11,9 @@ width_m = 2.54
 depth_m = 18.05
 height_m = 3.05
 storeys = 1
-regions = ["south-east-asia"]
 traffic_side = "right"
 available = "2005"
+regions = ["south-east-asia"]
 
 [vehicle]
 mode = "road"
