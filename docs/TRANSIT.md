@@ -2125,8 +2125,95 @@ The rules are `Core/Transit/PlatformRules.cs`, `Limit.cs`, `PartCosts.cs`
 and `PriceFactors.cs`, tested by `PlatformRulesTests` in .NET and
 `PlatformRulesetTests` in Unity. A limit has a preferred value, past which
 the game warns, and a hard one, past which it refuses (`Limit.Judge`). The
-game uses the region of its rail country. Nothing builds platforms from
-them yet: the drawing tool and its entities are phase 2 of #1346.
+game uses the region of its rail country. The platform model below (#1387,
+#1388) judges platforms by them.
+
+## Drawn platforms and stations: the model (#1387, #1388)
+
+A platform is drawn beside one track segment: from one distance to another
+along it (metres, as bridge spans are), on one side (+1 right of the
+segment's direction, −1 left), with a width, an end width it tapers to over
+the last 10 m (a quarter of a short platform), a height in mm (0: its kind's)
+and its kind, which is the track's (A6: rail kinds as the rail kind, light
+rail, tram track, maglev, vacuum tube). Its edge stands 1.7 m from the
+centre of the outermost track on its side (a maglev's at the guideway's own
+offset). One check judges it, `PlatformPlan.Check` (`Core/Transit/Platforms/`,
+Unity-free, tested by `PlatformPlanTests`), or `StationQueries.Check` on a
+built segment; the drawing tool's preview, its command, the line tool and
+presets all call it, so the preview never promises what the build refuses.
+It returns the platform's edge, back and outline and a judgement for each
+check, refusing or warning as the ruleset's limits say:
+
+- **Track and span**: there must be track beside it (track in a street takes
+  the street stop tool, C5), at least 10 m of platform, on the segment.
+- **Switches and junctions** (A7): none on the platform's stretch, and none
+  within the length of the line's own switch (or the junction's trim, if
+  longer) of either end at a node joining three or more ways.
+- **Radius and grade** over the platform's stretch, against the kind's
+  limits; a terminus (a dead-end segment end) also warns past the parking
+  grade while drawing (the line refuses later).
+- **Width** at the track's speed limit (A8): the EU formula for main-line,
+  commuter and high-speed platforms (A9: the danger zone at that speed plus
+  the clear width), the kind's table elsewhere, and the end width.
+- **Clear width beside obstacles** (`PlatformChecks.ClearBeside`): 1.2 m beside
+  a large obstacle and 0.8 m beside a small one, measured from the danger
+  zone in the EU (2 m and 2 m in the UK).
+- **Height**: a legacy platform keeps whatever height it was.
+- **An edge that folds** (too tight a curve for the offset) is refused.
+
+An exempt platform (only landmark presets, X1) is judged but its refusals are
+waived, except no track, too short and a folding edge.
+
+**Stations** (A2, #1367). Each drawn platform starts as a station of its own;
+one drawn within 50 m (`MergeDistance`) of another station's platform joins
+it, and a joining part (a footbridge, underpass, foot crossing, concourse,
+building, stairs, escalator, lift or ramp) linking platforms of two stations
+merges them. The merged station is the one with the lower number and keeps
+its name. A station's kinds are any mix of its platforms' kinds (a bus bay, a
+tram stop and a metro platform are modules of one hub). A station also keeps
+its name, the old facility it stands for (legacy), its accessibility mark, its
+staffing state and the fare mode of each line calling (gates or validators,
+B4). A station with no platform left goes, with its parts.
+
+**Parts** are `StationPart`s of an append-only `StationPartKind`: stairs,
+escalators, lifts, ramps, footbridges, underpasses, foot crossings,
+concourses, buildings, street entrances, canopies, benches, end barriers and
+ramps, mini-highs, airlocks, ticket gates and validators, ticket machines,
+staff points, control rooms, screen doors, the vacuum plant, a station box, a
+cavern, and the pre-modelled unit family (a facade, train shed, clock tower,
+concourse hall, canopy or entrance from an asset). Each has a place (position,
+yaw, level), a size, the platform it stands on or along and the parts and
+platforms it links; its jobs, upkeep and noise come from its kind
+(`station_part_costs`).
+
+**Track edits beside a platform** (A8, X2; `Simulation/Stations/PlatformGuard.cs`):
+
+- A split on a platform's stretch or within a switch's length of it is
+  refused (a junction drawn across it, a toll or filter put on it), and so is a new
+  track end there: the road tool says "This would put a switch or a crossing
+  at a platform". A split elsewhere carries the platform, and the parts along
+  it, over to the part of the track it stands beside.
+- A new cross-section that takes the track away, turns it into another kind
+  of track, or raises the speed past what the platform's width allows is
+  refused; one that changes only buried lines or modules goes ahead.
+- Bulldozing track beside a platform is refused until the platform is
+  removed. Track removed another way (a reservoir's water) takes its
+  platforms with it.
+- The track under an exempt platform cannot change at all along its length.
+- A line whose top speed would make a platform too narrow is refused
+  (`PlatformGuard.SpeedRefusal`, for the lines).
+
+The commands `DrawPlatformCommand` and `RemovePlatformCommand` draw and remove
+a platform without a price or undo (for tests and the other lanes; the
+platform tool's own command adds those). Saved in `transport.stations`,
+`transport.platforms` and `transport.parts` ([SAVES.md](SAVES.md)). Tested by
+`PlatformPlanTests` (.NET) and `StationPlatformTests` (Unity).
+
+Not yet: the platform tool, placing parts, models, walking through stations,
+lines calling at drawn platforms, boarding, staff, prices and upkeep,
+converting old stations, presets (the rest of #1346's phase 2); a platform
+along more than one segment; joining two segments into one (no editor does
+yet: `StationEditor.CarryOverJoin` is ready for it).
 
 ## Underground stations
 
