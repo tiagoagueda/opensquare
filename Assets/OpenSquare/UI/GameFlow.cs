@@ -293,10 +293,14 @@ namespace OpenSquare.UI
 
             // Railways are built to the gauges of the ruleset's country, else the map's (#1151), the same on every machine.
             setup.RailCountry = Core.Rail.RailRules.RegionCountry(Rules.Current?.Country, map?.Territory?.Country);
+            // The world regions whose content it shows (#962): the map's place, else the ruleset's, else every region.
+            if (ScriptedLaunch.AsksAllRegions(System.Environment.GetCommandLineArgs())) setup.AllRegions = true; // sandbox only, as Choose keeps it
+            Core.Saving.GameRegions.Choose(setup, map);
 
             Rules.SetGodMode(setup.Has(Cheats.GodModeGovernment));
             GameSetup.Current = setup.Clone();
             GameSetup.Current.Achievements = GameAchievements.ForNewGame(editor); // what the player's achievements unlock
+            Core.Saving.GameRegions.Apply(GameSetup.Current);
             GameSession.IsScenarioEditor = editor;
             UserSettings.Current.ReloadLanguage(); // the game's packages may bring translations
             ResetClock(setup);
@@ -1009,6 +1013,8 @@ namespace OpenSquare.UI
             // No utility solve yet (#445): the last one was another world's, by its entities, and billing,
             // costs, firms and growth read it until the new world's first solve.
             OpenSquare.Simulation.Utilities.UtilityStatus.Clear();
+            // Every region shows until the new game chooses its own, or a save reads them (#962).
+            Core.Saving.GameRegions.Apply(null);
         }
 
         /// <summary>Starts both clocks again from the setup's seed, date and pace.</summary>
