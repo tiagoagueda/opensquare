@@ -277,6 +277,7 @@ namespace OpenSquare.Commands
             { typeof(SetWeatherCommand), Permissions.GameWeather },
             { typeof(SetDisastersCommand), Permissions.GamePace }, // which disasters happen and how often (#765)
             { typeof(SetDisasterKindCommand), Permissions.GamePace },
+            { typeof(SetWorldRegionsCommand), Permissions.GamePace }, // which world regions' content shows (#962)
         };
 
         /// <summary>

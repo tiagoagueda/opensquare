@@ -160,6 +160,8 @@ namespace OpenSquare.Scripting
                 if (Buildable(em, t)) types.Add(t);
             }
 
+            // Region first (#962): where the game's regions have a type of their own (a kōban), the mayor builds that.
+            Core.Regions.ServiceRegions.Filter(types, true);
             if (types.Count == 0) return false;
             ServiceType probe = types[0];
             float radius = probe.RangeMetres * 0.5f;
@@ -271,6 +273,7 @@ namespace OpenSquare.Scripting
         static bool Buildable(EntityManager em, ServiceType type)
         {
             if (type == null || !ServiceOwnership.PlayerRuns(type.CategoryId)) return false;
+            if (!Core.Regions.ServiceRegions.Shows(type)) return false; // another world region's (#962)
             if (!RulesStateAccess.IsUnlocked(em, Features.Service(type.CategoryId))) return false;
             // A contested project (a landfill) is never the AI's idea: it waits for someone to propose it.
             if (ContestedProjects.Listed(ContestedProjects.OfService(type.Id))) return false;
