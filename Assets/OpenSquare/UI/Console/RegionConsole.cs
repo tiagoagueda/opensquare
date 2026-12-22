@@ -32,14 +32,23 @@ namespace OpenSquare.UI
         /// <summary>A region's name in the player's language.</summary>
         public static string Name(string id) => id switch
         {
+            // TRANSLATORS: The name of a world region whose buildings and vehicles a game uses (new-game page, regions command). Short text: keep the translation short too
             WorldRegions.Europe => Translations.T("Europe"),
+            // TRANSLATORS: The name of a world region whose buildings and vehicles a game uses (new-game page, regions command). Short text: keep the translation short too
             WorldRegions.NorthAmerica => Translations.T("North America"),
+            // TRANSLATORS: The name of a world region whose buildings and vehicles a game uses (new-game page, regions command). Short text: keep the translation short too
             WorldRegions.LatinAmerica => Translations.T("Latin America and the Caribbean"),
+            // TRANSLATORS: The name of a world region whose buildings and vehicles a game uses (new-game page, regions command). Short text: keep the translation short too
             WorldRegions.EastAsia => Translations.T("East Asia"),
+            // TRANSLATORS: The name of a world region whose buildings and vehicles a game uses (new-game page, regions command). Short text: keep the translation short too
             WorldRegions.SouthEastAsia => Translations.T("South-East Asia"),
+            // TRANSLATORS: The name of a world region whose buildings and vehicles a game uses (new-game page, regions command). Short text: keep the translation short too
             WorldRegions.SouthAsia => Translations.T("South Asia"),
+            // TRANSLATORS: The name of a world region whose buildings and vehicles a game uses (new-game page, regions command). Short text: keep the translation short too
             WorldRegions.MiddleEast => Translations.T("Middle East and North Africa"),
+            // TRANSLATORS: The name of a world region whose buildings and vehicles a game uses (new-game page, regions command). Short text: keep the translation short too
             WorldRegions.Africa => Translations.T("Sub-Saharan Africa"),
+            // TRANSLATORS: The name of a world region whose buildings and vehicles a game uses (new-game page, regions command). Short text: keep the translation short too
             WorldRegions.Oceania => Translations.T("Oceania"),
             _ => id ?? string.Empty,
         };
@@ -49,6 +58,7 @@ namespace OpenSquare.UI
         {
             if (setup == null || setup.AllRegions || setup.Regions == null || setup.Regions.Length == 0 || setup.Regions.Length >= WorldRegions.Count)
             {
+                // TRANSLATORS: Fills {0} of "This game uses the buildings and vehicles of {0}." when every world region is in use
                 return Translations.T("every region");
             }
 
