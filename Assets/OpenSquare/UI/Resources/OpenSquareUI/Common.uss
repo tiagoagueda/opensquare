@@ -506,6 +506,11 @@
 .os-side-choice > .unity-image { flex-grow: 1; border-radius: 3px; }
 .os-root .unity-button.os-layout-choice { width: 48px; height: 48px; padding: 3px; margin: 4px; }
 .os-layout-choice > .unity-image { flex-grow: 1; border-radius: 4px; }
+/* The new-game page's world regions (#962): a picture each, the name on mouse-over; the place's own marked. */
+.os-root .unity-button.os-region-choice { width: 72px; height: 54px; padding: 2px; margin: 3px; justify-content: center; }
+.os-region-choice > .unity-image { flex-grow: 1; border-radius: 4px; }
+.os-region-choice > .unity-label { font-size: 10px; white-space: normal; -unity-text-align: middle-center; }
+.os-root .unity-button.os-region-choice.os-region-own { border-width: 2px; border-color: var(--os-on); }
 /* The load page's cities */
 .os-city { margin-bottom: 14px; flex-shrink: 0; }
 .os-city-head { flex-direction: row; align-items: center; margin-bottom: 6px; }
