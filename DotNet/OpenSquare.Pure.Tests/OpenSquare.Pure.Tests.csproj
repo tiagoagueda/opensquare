@@ -49,6 +49,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\PlatformRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PlatformPlanTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PlatformDrawingTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\PlatformOfferTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LineCallsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LegacyPlatformsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TransitSystemsTests.cs" />
