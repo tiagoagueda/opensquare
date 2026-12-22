@@ -180,6 +180,9 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
+            // Air traffic control (#1418): a new airport's final approach crossing another airport's too low (one already built keeps its runway).
+            if (self == null && AirportAirspace.Refusal(em, layout, null) is string airspace) return airspace;
+
             // Tunnels may pass under it: the railway to a station under the hall (issue #1416), a road under the runway.
             if (OverlapsSurfaceRoad(em, footprint))
             {
@@ -591,6 +594,8 @@ namespace OpenSquare.Simulation.Transport
             RefreshAccess(SystemAPI.TryGetSingleton(out SimClock today) ? today.DayNumber : long.MinValue);   // the stations at each terminal (#1416)
             ReportSites();
             EconomyWorld economy = EconomySession.Current;
+            // Air traffic control (#1418): the survey, the staffing and the flights' gate.
+            UpdateAtc(economy, clock.DayNumber);
             MunicipalBudget budget = economy?.Budget;
             TerrainMap map = MapSession.HasMap ? MapSession.Current : null;
             bool changed = Book.Revision != m_Revision;
@@ -719,7 +724,11 @@ namespace OpenSquare.Simulation.Transport
         }
 
         /// <summary>Look again at everything next update (a loaded game).</summary>
-        public void Resync() => m_Revision = uint.MaxValue;
+        public void Resync()
+        {
+            m_Revision = uint.MaxValue;
+            ResetAtc();
+        }
     }
 
     /// <summary>

@@ -205,6 +205,16 @@ namespace OpenSquare.Simulation.Transport
             Of(em.World)?.Lines.Corridors.AddTo(space);
             // And the airports' approach and climb paths (#955): lines keep out of them, or cross them at another height.
             AirTrafficSession.AirspaceIn(em.World)?.MarkPlanePaths(space, (x, z) => Core.Terrain.MapSession.GroundHeight(x, z));
+            // And the prohibited and restricted areas drawn over the map (#1418): lines go round them (danger areas only warn).
+            Core.Air.RestrictedAreaSet restricted = AirportSystem.Of(em.World)?.Restricted;
+            if (restricted != null)
+            {
+                foreach (Core.Air.RestrictedArea area in restricted.All)
+                {
+                    if (area.Kind != Core.Air.RestrictedAreaKind.Danger) space.AddRestricted(area.X, area.Z, area.RadiusM);
+                }
+            }
+
             space.Finish(TransitRules.Current.Helicopters.DenseFloorAreaRatio);
             return space;
         }

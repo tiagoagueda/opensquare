@@ -33,6 +33,9 @@ namespace OpenSquare.Core.Air
 
         /// <summary>A ground vehicle yard (#1417 follow-up), drawn as its paved footprint.</summary>
         GseYard,
+
+        /// <summary>Air traffic control and navigation kit (issue #1418): an AFIS unit, a remote tower mast, an ILS, lights, sensors, radars.</summary>
+        Navaid,
         /// <summary>Terminals from parts (issue #1416): a pier in pieces along its line, a connector, the kerb, a car park, a support building (the halls and satellites are <see cref="Terminal"/> pieces).</summary>
         Pier,
         Connector,

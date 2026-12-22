@@ -109,6 +109,11 @@ namespace OpenSquare.Core.Air
         /// <summary>The heliport and vertiport rules (issue #1423): the sub-table <c>aerodrome_rules.heliport</c>, its names given here as <c>heliport.&lt;name&gt;</c>.</summary>
         public HeliportRules Heliport = new HeliportRules();
 
+        // ---------------------------------------------------------------- air traffic control
+
+        /// <summary>Air traffic control and navigation aids (issue #1418): the <c>atc</c> sub-table, its fields given as <c>atc.&lt;name&gt;</c>.</summary>
+        public AtcRules Atc = new AtcRules();
+
         // ---------------------------------------------------------------- the table
 
         /// <summary>The defaults (ICAO, with EASA's visual code 3 values).</summary>
@@ -162,6 +167,7 @@ namespace OpenSquare.Core.Air
             // The regions list is read-only once loaded; the copy shares it. The sub-tables are copied (a region changes them).
             copy.Heliport = Heliport.Clone();
             copy.Runways = Runways.Clone();
+            copy.Atc = Atc.Clone();   // issue #1418
             return copy;
         }
 
@@ -241,12 +247,22 @@ namespace OpenSquare.Core.Air
                         break;
                     }
 
+                    // The atc sub-table (issue #1418): its fields come as "atc.<name>".
+                    if (key.StartsWith(AtcPrefix, StringComparison.Ordinal))
+                    {
+                        Atc.Apply(key.Substring(AtcPrefix.Length), value);
+                        break;
+                    }
+
                     // Ground handling's (aerodrome_rules.handling, #1417 follow-up) as "handling.<field>"; the terminals' (#1416).
                     if (ApplyHandling(key, value)) break;
                     if (ApplyTerminals(key, value)) break;
-                    throw new FormatException($"aerodrome_rules has no field '{key}' (one of: {string.Join(", ", Keys)}, or fuel.<field>: {string.Join(", ", FuelKeys)}, or {string.Join(", ", HandlingKeys)}, or {string.Join(", ", TerminalKeys)})");
+                    throw new FormatException($"aerodrome_rules has no field '{key}' (one of: {string.Join(", ", Keys)}, or fuel.<field>: {string.Join(", ", FuelKeys)}, or atc.<field>, or {string.Join(", ", HandlingKeys)}, or {string.Join(", ", TerminalKeys)})");
             }
         }
+
+        /// <summary>The prefix of the atc sub-table's fields (issue #1418).</summary>
+        public const string AtcPrefix = "atc.";
 
         static double Num(string key, string value, double min, double max)
         {

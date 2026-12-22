@@ -54,7 +54,7 @@ namespace OpenSquare.Core.Air
         /// <summary>A maintenance hangar: one point and a footprint; the letter it takes.</summary>
         Hangar = 11,
 
-        /// <summary>A windsock: one point.</summary>
+        /// <summary>A windsock: one point; <see cref="AirportPart.Value"/> 1 for a lit one on a mast (needed at night, #1418).</summary>
         Windsock = 12,
 
         // ---- Terminals from parts (issue #1416; docs/AVIATION.md "Terminals"; AirportTerminals.cs).
@@ -162,6 +162,50 @@ namespace OpenSquare.Core.Air
 
         /// <summary>A vertiport charger: one point; its power in kW in <see cref="AirportPart.Value"/>, the stand it serves in <see cref="AirportPart.Count"/> (0: any).</summary>
         HeliCharger = 204,
+        // ---- Air traffic control and navigation aids (issue #1418; Core/Air/AtcParts.cs says what each is,
+        // docs/AVIATION.md "Air traffic control"). Numbered 120 to 139, the block kept for this lane.
+        // A part that serves a runway end keeps the runway's part id in Count (0: the first runway) and
+        // AtcParts.EndB in Flags for end B.
+
+        /// <summary>An AFIS unit (aerodrome flight information service): one point; its eye height (<see cref="AirportPart.Value"/>, m, 0: 8).</summary>
+        AfisUnit = 120,
+
+        /// <summary>A remote tower's camera mast, the tower being worked from a centre off the airport: one point; its height (Value, m, 0: 22).</summary>
+        RemoteTowerMast = 121,
+
+        /// <summary>An ILS (localiser beyond the far end, glide path beside the touchdown zone, DME) for one runway end: the localiser's point, then the glide path's.</summary>
+        Ils = 122,
+
+        /// <summary>A GBAS ground station: one point; it serves every runway end of the airport.</summary>
+        Gbas = 123,
+
+        /// <summary>An RNAV (GNSS) approach procedure for one runway end: no building, a design and survey (one point at the threshold).</summary>
+        RnavProcedure = 124,
+
+        /// <summary>Approach lights for one runway end: their grade (Value: 1 simple 420 m, 2 CAT I 900 m, 3 CAT II/III); one point at the threshold.</summary>
+        ApproachLights = 125,
+
+        /// <summary>PAPI lights beside one runway end's touchdown zone: one point.</summary>
+        Papi = 126,
+
+        /// <summary>A meteorological station (automatic observations, ceilometer): one point.</summary>
+        MetStation = 127,
+
+        /// <summary>RVR sensors along one runway: their number (Value, 1 to 3) and one point by the touchdown zone.</summary>
+        RvrSensors = 128,
+
+        /// <summary>An approach surveillance radar (primary and secondary): one point; <see cref="AtcParts.Mitigated"/> when wind-turbine mitigation is bought.</summary>
+        SurveillanceRadar = 129,
+
+        /// <summary>ADS-B ground stations and multilateration receivers round the field: one point (the main mast).</summary>
+        AdsbMlat = 130,
+
+        /// <summary>A surface movement (ground) radar: one point.</summary>
+        GroundRadar = 131,
+
+        /// <summary>A VOR/DME beacon: one point.</summary>
+        Vor = 132,
+
         // ---- Ground handling (#1417 follow-up; AirportPlan.Handling.cs): 140 to 159, apart from the other lanes' kinds.
 
         /// <summary>
@@ -378,7 +422,11 @@ namespace OpenSquare.Core.Air
 
         public AirportOwnership Ownership;
 
-        /// <summary>Whether the city pays a contract tower's staff instead of the state's ATC (a hook for #1418; off in version 1).</summary>
+        /// <summary>
+        /// Whether the city pays a contract tower's staff instead of the state's
+        /// air navigation service, which charges the operator a fee for each
+        /// landing (decision AC6, issue #1418; <see cref="AtcRules.AnspFeeCentsPerLanding"/>).
+        /// </summary>
         public bool ContractTower;
 
         /// <summary>The fuel stock, the demand it has met and the supply that is down (issue #1420; <see cref="AirportFuel"/>).</summary>

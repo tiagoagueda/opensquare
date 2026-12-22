@@ -69,6 +69,7 @@ namespace OpenSquare.Core.Air
 
         /// <summary>Whether a building of the layout stands as a building site at a stage (a crane and cabins where it will rise).</summary>
         public static bool IsSiteOf(AirportSiteStage stage, AirportPieceKind kind) =>
-            stage == AirportSiteStage.Building && !Shows(stage, kind) && kind != AirportPieceKind.Windsock && kind != AirportPieceKind.JetBridge && kind != AirportPieceKind.FuelTank;   // a farm's tanks are no sites of their own
+            stage == AirportSiteStage.Building && !Shows(stage, kind) && kind != AirportPieceKind.Windsock && kind != AirportPieceKind.JetBridge && kind != AirportPieceKind.FuelTank   // a farm's tanks are no sites of their own
+            && kind != AirportPieceKind.Navaid;   // nor the navigation aids (issue #1418)
     }
 }

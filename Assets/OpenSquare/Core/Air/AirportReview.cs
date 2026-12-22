@@ -85,18 +85,18 @@ namespace OpenSquare.Core.Air
             AirportPartKind.Windsock => 4.6f,
             AirportPartKind.GseYard => 6f,
             AirportPartKind.Stand => p.Stand == StandKind.Contact || p.Stand == StandKind.Mars ? 6f : 0f,
-            _ => AirportTerminals.HeightOf(p),
+            _ => AtcParts.Is(p.Kind) ? AtcParts.HeightOf(p) : AirportTerminals.HeightOf(p),   // issue #1418, #1416
         };
 
         /// <summary>Whether a part may stand on the runway strip (frangible, or ground level: decision AR2).</summary>
         public static bool Frangible(AirportPart p) =>
             p.Kind == AirportPartKind.Runway || p.Kind == AirportPartKind.Taxiway || p.Kind == AirportPartKind.Windsock ||
-            p.Kind == AirportPartKind.HydrantLine || p.Kind == AirportPartKind.FuelPipeline || p.Kind == AirportPartKind.ServiceRoad;
+            p.Kind == AirportPartKind.HydrantLine || p.Kind == AirportPartKind.FuelPipeline || p.Kind == AirportPartKind.ServiceRoad || AtcParts.Frangible(p);
 
         static bool IsBuilding(AirportPart p) =>
             p.Kind == AirportPartKind.Terminal || p.Kind == AirportPartKind.Tower || p.Kind == AirportPartKind.FireStation ||
             p.Kind == AirportPartKind.Hangar || p.Kind == AirportPartKind.FuelFarm || p.Kind == AirportPartKind.BowserBay ||
-            p.Kind == AirportPartKind.DeIcingPad || p.Kind == AirportPartKind.FuelRack || p.Kind == AirportPartKind.GseYard || AirportTerminals.IsBuilding(p.Kind);
+            p.Kind == AirportPartKind.DeIcingPad || p.Kind == AirportPartKind.FuelRack || p.Kind == AirportPartKind.GseYard || AirportTerminals.IsBuilding(p.Kind) || AtcParts.IsBuilding(p);
 
         /// <summary>The corners of a part's footprint in the runway frame (along, right): a building's or stand's rectangle, a line's points, an apron's polygon.</summary>
         public static List<(float along, float right)> Outline(in AirportRunway runway, AirportPart p)
@@ -299,33 +299,10 @@ namespace OpenSquare.Core.Air
                 Warn(Translations.Mark("The fire station is more than {0} minutes from the runway."), plan.First(AirportPartKind.FireStation)?.Id ?? 0, Math.Round(r.FirePreferredS / 60.0, 1));
             }
 
-            // ---- the tower and the soft height layer
-            AirportPart tower = plan.First(AirportPartKind.Tower);
-            if (tower == null)
-            {
-                // TRANSLATORS: A check of the airport tool: without a control tower the airport handles few flights.
-                Warn(Translations.Mark("No control tower: few flights an hour."), 0);
-            }
-            else
-            {
-                double far = 0;
-                foreach (LaidRunway lr in layout.Runways)
-                {
-                    for (int end = 0; end < 2; end++)
-                    {
-                        lr.Geometry.End(end, out float ex, out float ez, out float _);
-                        far = Math.Max(far, Math.Sqrt((ex - tower.At.x) * (double)(ex - tower.At.x) + (ez - tower.At.z) * (double)(ez - tower.At.z)));
-                    }
-                }
+            // ---- air traffic control and the navigation aids (issue #1418: the tower's view over every runway, the tiers, each runway end's kit, the zones)
+            AtcSiting.Check(layout, r, found);
 
-                double eye = HeightOf(tower) - 3;
-                if (eye < far * Math.Tan(TowerViewDeg * Math.PI / 180))
-                {
-                    // TRANSLATORS: A check of the airport tool: the control tower is too low to see the far end of the runway well.
-                    Warn(Translations.Mark("The tower is too low to see the far end of the runway."), tower.Id);
-                }
-            }
-
+            // ---- the soft height layer (it also raises the minima: AtcSiting.Survey)
             foreach (AirportPart b in plan.Parts)
             {
                 float height = HeightOf(b);
@@ -540,8 +517,8 @@ namespace OpenSquare.Core.Air
             return d;
         }
 
-        /// <summary>Movements an hour of a single runway (decision AC7) [E, from FAA AC 150/5060-5's single-runway figures]: with a parallel taxiway 28, 3 more for each rapid exit (two at most), 2 for a non-precision and 4 for a precision approach; without a parallel taxiway (backtracking) 10; without a tower at most 16.</summary>
-        public const int RunwayBaseMovements = 28, RunwayBacktrackMovements = 10, UncontrolledMovements = 16;
+        /// <summary>Movements an hour of a single runway (decision AC7) [E, from FAA AC 150/5060-5's single-runway figures]: with a parallel taxiway 28, 3 more for each rapid exit (two at most), 2 for a non-precision and 4 for a precision approach; without a parallel taxiway (backtracking) 10. The control's tier caps it (issue #1418: <see cref="AtcStatus.RateOf"/>, 10 with a windsock only, 15 with AFIS).</summary>
+        public const int RunwayBaseMovements = 28, RunwayBacktrackMovements = 10;
 
         /// <summary>
         /// What an airport of parts handles on <paramref name="day"/>
@@ -551,7 +528,8 @@ namespace OpenSquare.Core.Air
         /// passengers; the least of them and what limits it; a year at the busy
         /// hours of its size (decision AC7: 2 000 to 3 300).
         /// </summary>
-        public static AirportCapacity Capacity(AirportLayout layout, long day = long.MinValue, Climate climate = null, AerodromeRules rules = null, TerminalAccess access = default)
+        public static AirportCapacity Capacity(AirportLayout layout, long day = long.MinValue, Climate climate = null, AerodromeRules rules = null, TerminalAccess access = default,
+            double atcStaffing = 1)
         {
             var c = new AirportCapacity();
             if (layout?.Plan == null) return c;
@@ -602,6 +580,8 @@ namespace OpenSquare.Core.Air
                 flight.Add(lr.ToFlightRunway());
             }
 
+            // The approach each runway's kit gives (issue #1418, AC10), not only the one declared.
+            AtcStatus atc = AtcStatus.Of(plan, day, null, r.Atc);
             bool anyParallel = false;
             for (int i = 0; i < laid.Count; i++)
             {
@@ -615,9 +595,15 @@ namespace OpenSquare.Core.Air
                     if (laid.Count == 1 || NearestOf(laid, t.Points[0]) == i) rets++;
                 }
 
-                ApproachKind approach = (lr.Part ?? runway).BestApproach;
+                int partId = (lr.Part ?? runway).Id;
+                ApproachCategory best = ApproachCategory.Visual;
+                foreach (RunwayEndAtc e in atc.Ends)
+                {
+                    if (e.PartId == partId && e.Category > best) best = e.Category;
+                }
+
                 own.Add(parallel
-                    ? RunwayBaseMovements + 3 * Math.Min(2, rets) + (approach == ApproachKind.Precision ? 4 : approach == ApproachKind.NonPrecision ? 2 : 0)
+                    ? RunwayBaseMovements + 3 * Math.Min(2, rets) + (best >= ApproachCategory.CatI ? 4 : best == ApproachCategory.NonPrecision ? 2 : 0)
                     : RunwayBacktrackMovements);
             }
 
@@ -626,11 +612,11 @@ namespace OpenSquare.Core.Air
             c.Runways = laid.Count;
             foreach (int g in gains) c.RunwaysAdding += g > 0 ? 1 : 0;
             AirportLimit runwayLimit = anyParallel ? AirportLimit.Runway : AirportLimit.Taxiways;
-            bool tower = false;
-            foreach (AirportPart t in plan.Of(AirportPartKind.Tower)) tower |= Open(t);
-            if (!tower && runwayMovements > UncontrolledMovements)
+            // The control's tier and its staff (issue #1418, AC8): a windsock or AFIS caps the rate; understaffed posts lower it.
+            int controlled = atc.RateOf(runwayMovements, atcStaffing);
+            if (controlled < runwayMovements)
             {
-                runwayMovements = UncontrolledMovements;
+                runwayMovements = controlled;
                 runwayLimit = AirportLimit.Tower;
             }
 

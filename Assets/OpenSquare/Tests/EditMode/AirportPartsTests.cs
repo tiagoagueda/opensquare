@@ -318,7 +318,8 @@ namespace OpenSquare.Tests
             a.Plan.Add(old);
             a.Invalidate();
             AirportCapacity noTower = a.Capacity;
-            Assert.AreEqual(AirportReview.UncontrolledMovements, noTower.RunwayMovementsPerHour);
+            // Without a tower only the windsock's rate is left (issue #1418, AC8).
+            Assert.AreEqual(AerodromeRules.Current.Atc.WindsockMovements, noTower.RunwayMovementsPerHour);
             Assert.That(noTower.Limit, Is.EqualTo(AirportLimit.Tower).Or.EqualTo(AirportLimit.Stands));
         }
 

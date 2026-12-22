@@ -137,6 +137,10 @@ Ground handling's keys (#1417 follow-up) are in a sub-table,
 | `fee_cents_per_seat`, `wide_body_factor` | 550, 1.5 | the handling fee a turn, a seat, and for code D and up |
 | `licence_fee_bp` | 1 000 | what a licensed handler pays the operator, basis points of its fees |
 | `min_handlers`, `min_handlers_passengers` | 0, 2 000 000 | warn below this many handlers above this many passengers a year (the default ruleset's `eu` region: 2, after the EU's ground-handling directive, for the EU and EEA) |
+
+Air traffic control has its own sub-table, `aerodrome_rules.atc` (and
+`regions.<name>.atc`), in "Air traffic control" below.
+
 The fuel rules are a sub-table, `aerodrome_rules = { fuel = { days_preferred = 7 } }`
 (and a `fuel` table inside a region), see "Fuel" below.
 
@@ -263,9 +267,13 @@ price and opening day.
 | Fuel rack | road tankers (value), racks (count) | €0.3 M a rack + €0.225 M a tanker | 60 | 2 a rack and a driver a tanker, fuel |
 | Bowser bay | refuellers | €0.5 M + €0.5 M each | 30 | 3 a refueller, fuel |
 | Hangar | — | €1 500/m² | 300 | 80 operator |
-| Windsock | — | €20 000 | 3 | — |
+| Windsock | 1: lit, on a mast | €20 000, lit €40 000 | 3 | — |
 | Apron service road (#1417) | count: lanes (1 or 2) | €120/m² | 30 + 1 a 100 m | — |
 | Vehicle yard (#1417) | value: stands served (0: the rules' 10) / count: charging bays | €1.5 M + €200/m² + €40 000 a bay | 120 | 4 + 1 for two stands, its handler's |
+
+
+The control and navigation parts (issue #1418) are in "Air traffic control"
+below.
 
 The terminal's own parts (processor hall, processors, piers, satellites,
 connectors, gates, kerb, car parks, rail hub, support buildings) are listed
@@ -334,6 +342,8 @@ by its id; the keys are `AirportPreset`'s fields in snake_case:
 | `fuel_farm_m3`, `hydrant`, `refuellers` | the fuel farm's storage, a hydrant line to the contact and MARS stands, refuellers at a bowser bay |
 | `fuel_tankers`, `fuel_pipeline` | road tankers bringing fuel to the farm (a rack for every four), and a pipeline of 2 km to the supplier |
 | `de_icing_pad`, `hangar` | true or false |
+| `navaids` | the approach kit (issue #1418): `none` (the default), `rnav`, `cat1`, `cat2`, `cat3` ("Air traffic control" below); `rnav` needs an instrument runway, `cat1` and up a precision one |
+| `radar`, `afis` | a surveillance radar and ADS-B/MLAT; an AFIS unit where there is no tower (true or false) |
 | `international`, `rail_hub` | true or false: the hall takes international flights (passport control), and a rail hub is laid out under it (#1416) |
 | `car_park_spaces` | the car park's spaces; 0 or left out: sized for the busy hour |
 
@@ -374,8 +384,9 @@ Refusals stop a part (or a preset) being built; warnings are shown:
   `fire_preferred_s` warned, over `fire_limit_s` warned and the category
   capped to `fire_late_category` (`AirportReview.Fire`; a converted old
   airport's station keeps the cover it had).
-- **Tower**: none warned (an uncontrolled field); too low to see the far
-  runway end (of any runway) at 0.8° below the horizontal (the eye 3 m under its top) warned.
+- **Tower and navigation aids** (issue #1418, `AtcSiting.Check`; "Air
+  traffic control" below): never refused, only warned; the tower's view is
+  checked to the far end of every runway.
 - **Height (soft layer)**: a building rising through the transitional surface
   (1 in 7 from each runway's strip edge) warned. The map's own height limits still
   refuse as before.
@@ -392,12 +403,14 @@ Then, as before, the least of three passengers an hour, and `Limit` names it:
 
 - **runway**: 28 movements an hour with a parallel taxiway, 3 more a rapid
   exit (two at most), 2 more for a non-precision and 4 for a precision
-  approach; 10 without a parallel taxiway (landings backtrack: `Taxiways`);
-  16 at most without a tower (`Tower`) [E, after FAA AC 150/5060-5]; with
+  approach (the category its kit flies, not only the one declared); 10
+  without a parallel taxiway (landings backtrack: `Taxiways`); with
   several runways each has its own figure (a runway other than the first
   has a parallel taxiway when taxiways run beside it along 60 % of it; a
   rapid exit counts for the runway nearest it) and they add up by how they
-  work together ("Several runways" below), the tower's 16 for the whole;
+  work together ("Several runways" below); then the control's tier caps the
+  whole: 10 with a windsock only and 15 with an AFIS unit, and a tower short
+  of staff lower (`Tower`; "Air traffic control" below) [E, after FAA AC 150/5060-5];
 - **stands**: each open stand that takes the aircraft turns it round in its
   own turnaround time (below), 120 / minutes movements an hour each;
 - **terminal**: the open terminals' busy-hour passengers: an old Terminal
@@ -779,6 +792,185 @@ within its own runway range.
   concession's fee), and the fuel above. A plane's seats are those of the
   planning class nearest its length (`Airports.AircraftOfLength`).
 
+### Air traffic control (issue #1418)
+
+What controls an airport of parts' traffic, the navigation aids its runway
+ends fly by, the weather they need, and what the city round it does to them
+(`AtcStatus`, `AtcSiting`, `AtcAirspace`; the rules in `AtcRules`). An old
+airport (legacy) is left as it was: no minima, the old 120 s between
+arrivals. A converted one gets the kit it flew by (a CAT I ILS at end A
+for a precision type, an RNAV procedure for the others, a radar or ADS-B,
+lit windsocks), free.
+
+**Tiers** (decision AC8). The highest open part decides:
+
+| Tier | Part | Rate an hour | Instrument | Night |
+| --- | --- | --- | --- | --- |
+| Windsock | windsock only | 10 | no | no |
+| AFIS | AFIS unit (`afis-hut`) | 15 | yes (`afis_instrument`) | with a lit windsock (`afis_night`) |
+| Tower | control tower | the runway's | yes | with a lit windsock |
+| Remote tower | remote tower mast (`remote-tower-mast`) | the runway's | yes | with a lit windsock |
+
+A tower short of staff lowers the rate linearly to the AFIS rate (an AFIS
+unit's to the windsock's): the share of a contract tower's posts filled
+(the city's post at the airport, shared with its other staff); the state's
+service staffs its own in full. Night is the sun 6° under the horizon.
+
+**Parts.** Numbered 120 to 132 in `AirportPartKind`. A part that serves a
+runway end keeps the runway part's id in `Count` (0: the first runway) and
+the flag 128 for end B (`AtcParts.EndB`); the default points
+(`AtcParts.DefaultPoints`) are where the kit puts it.
+
+| Kind | Value | Where | Price [E] | Build days [E] | Posts [E] |
+| --- | --- | --- | --- | --- | --- |
+| AFIS unit | eye height (8) | by the apron | €1 M | 120 | 5 ATC |
+| Remote tower mast | eye height (22) | anywhere it sees the runway | €6.75 M | 180 | 6 ATC |
+| ILS | — | localiser 300 m beyond the far end, glide path 300 m in and 150 m aside | €4 M | 180 | 1 ATC |
+| GBAS station | — | anywhere (serves every end) | €5 M | 120 | 1 ATC |
+| RNAV procedure | — | none (a design, not a building) | €0.3 M | 90 | — |
+| Approach lights | 1 simple (420 m), 2 CAT I (900 m), 3 CAT II/III | out from the threshold | €1 / 3 / 6 M | 90 | — |
+| PAPI | — | 300 m in, on the pilot's left | €0.2 M | 30 | — |
+| Weather station | — | by the runway | €0.5 M | 30 | — |
+| RVR sensors | 1 to 3 | 300 m in, 120 m aside | €0.3 M each | 30 | — |
+| Surveillance radar (flag 1: wind-turbine mitigation bought) | — | off the airport | €12 M (+ €4 M) | 300 | 2 ATC |
+| ADS-B/MLAT | — | by the runway | €3 M | 120 | 1 ATC |
+| Ground radar | — | by the tower | €4 M | 150 | 1 ATC |
+| VOR | — | off the airport | €2 M | 150 | 1 ATC |
+
+The models are `core.europe-airports`' (`ils-localiser`, `ils-glide-path`,
+`approach-lights`, `papi`, `met-station`, `rvr-sensor`,
+`surveillance-radar`, `adsb-mlat-mast`, `ground-radar`, `vor-beacon`,
+`afis-hut`, `remote-tower-mast`, and `windsock-mast` for a lit windsock);
+GBAS has none yet (drawn as a slab). Radars, VORs, GBAS stations and RNAV
+procedures stand outside the airport's area; approach lights widen it.
+
+**Approach category per runway end** (decisions AC10, AX2). The runway
+declares each end's approach (visual, non-precision, precision); the
+obstacle surfaces follow the declared kind at once, and the end flies it
+once its kit is open:
+
+| Category | Needs | Minima: decision height, visibility (RVR) |
+| --- | --- | --- |
+| Visual | — | 450 m ceiling, 5 000 m |
+| Non-precision | declared, an AFIS unit or tower, a weather station, and an RNAV procedure for the end, a VOR, a GBAS station or an ILS | 120 m, 1 500 m (1 000 m with approach lights) |
+| CAT I | declared precision, a weather station, an ILS at the end or a GBAS station | 60 m, 550 m (800 m with simple lights, 1 000 m without) |
+| CAT II | CAT I with CAT II lights, two RVR sensors and a tower or remote tower | 30 m, 300 m |
+| CAT III | CAT II with an ILS (not GBAS), three RVR sensors and a ground radar | 15 m, 175 m |
+
+`AtcStatus.Of(plan, day, survey)` gives each end its category, minima and
+take-off visibility (400 m; 125 m with low-visibility kit: CAT II lights and
+two RVR sensors under a tower; 5 000 m without instrument service), and
+what it lacks (`Missing`, shown by the checks): a table of `RunwayEndAtc`
+rows keyed by (`PartId`, `End`), as the layout's runway ends are (#1419),
+worked out and never saved; the runway's approach flags stay where they
+were.
+
+**Weather minima** (decision AX1). The map's weather (`WeatherReport`) gives
+the visibility and a ceiling (`AtcWeather.From`: in fog its top, a tenth of
+the visibility, at least 15 m; with more than half the sky clouded,
+125 m for each degree between the air and its dew point; else none).
+Below an end's landing minima the arrivals hold in their stacks and divert
+after `divert_after_min` (they leave the game; `AirTraffic.Diversions`
+counts them; the flights ask `AirTraffic.RunwayGate`, an `AtcGate`, beside
+the curfew's `AirTraffic.Gate`); below its take-off minima departures wait at their stands; at
+night where the airport does not work at night no arrivals come and none
+leave. A visual end needs PAPI to land at night.
+
+**Arrival gaps** (`AtcStatus.GapS`): 150 s procedural, 90 s with a radar or
+ADS-B/MLAT, 75 s with both (5, 3 and 2.5 NM at about 140 kt); 20 % more in
+cloud or poor visibility; at least 150 s on an ILS below CAT I visibility
+(its critical areas kept clear; GBAS has none); 30 s more under 400 m
+without a ground radar. A radar the wind turbines clutter counts as none.
+
+**Siting** (decisions AC9, AX5, AX8, AC5). `AtcSiting.Check` warns, and
+never refuses: no tower; a tower (or remote mast, or AFIS unit) too low to
+look down 0.8° onto the far runway end; a night tier without a lit
+windsock; each end's missing kit; a localiser off the centre line or not
+beyond the far end; a glide path outside 225–380 m in and 120–210 m aside;
+the airport's own buildings in a localiser's critical area or in a VOR's
+(3 km, 1°) or radar's (15 km, 0.25°) protected zone.
+
+`AtcSiting.Survey` looks at the city round it, each game day and when the
+airports change (`AirportSystem`): a building between the tower's eye and a
+stand hides it, and its turns take `hidden_stand_delay_min` longer
+(follow-me); a building hiding a runway end warns; a building rising
+through the soft approach layer (1.6 % from 60 m before the threshold, 10 km
+out, 300 m wide spreading 15 % each way) raises that end's decision height
+by its excess and `obstacle_margin_m`, never above the visual minima; the
+airport's own buildings through the transitional surface raise both ends;
+the city's buildings in a localiser's area or a VOR's or radar's zone warn;
+wind turbines within `radar_turbine_m` of a radar clutter it until its
+mitigation is bought (`MitigateAirportRadarCommand`, `atc mitigate`).
+
+**Payment** (decision AC6). The state's air navigation service runs the
+tower and charges the city-run operator `ansp_fee_cents_per_landing` a
+landing (`airport_atc` on the budget; none at a windsock field, none for a
+concession, whose operator pays it); or the city runs a contract tower
+(`SetAirportContractTowerCommand`, `atc contract on`) and pays the tower's
+posts instead.
+
+**Rules** (`aerodrome_rules.atc`, and `regions.<name>.atc`):
+
+| Key | Default | What |
+| --- | --- | --- |
+| `windsock_movements`, `afis_movements` | 10, 15 | movements an hour at most with a windsock only and with an AFIS unit |
+| `afis_instrument`, `afis_night` | true, true | whether an AFIS field takes instrument approaches and flies at night |
+| `tower_view_deg` | 0.8 | the tower's least look-down onto the far runway end |
+| `glide_path_in_min_m`, `glide_path_in_max_m`, `glide_path_side_min_m`, `glide_path_side_max_m` | 225, 380, 120, 210 | the glide path's place |
+| `localiser_critical_half_m`, `localiser_critical_length_m` | 60, 300 | the localiser's critical area |
+| `vor_protect_m`, `vor_protect_deg`, `radar_protect_m`, `radar_protect_deg` | 3 000, 1, 15 000, 0.25 | the protected zones |
+| `radar_turbine_m`, `radar_mitigation_cents` | 30 000, 400 000 000 | wind turbines that clutter a radar, and the mitigation's price |
+| `hidden_stand_delay_min` | 6 | the longer turn at a stand the tower cannot see |
+| `visual_ceiling_m`, `visual_visibility_m` | 450, 5 000 | visual minima |
+| `non_precision_dh_m`, `non_precision_visibility_m`, `non_precision_lit_visibility_m` | 120, 1 500, 1 000 | non-precision minima |
+| `cat1_dh_m`, `cat1_rvr_m`, `cat1_simple_lights_rvr_m`, `cat1_no_lights_rvr_m` | 60, 550, 800, 1 000 | CAT I minima |
+| `cat2_dh_m`, `cat2_rvr_m`, `cat3_dh_m`, `cat3_rvr_m` | 30, 300, 15, 175 | CAT II and III minima |
+| `take_off_rvr_m`, `take_off_lvp_rvr_m` | 400, 125 | take-off visibility, without and with low-visibility kit |
+| `divert_after_min` | 30 | minutes in a stack below the minima before a plane diverts |
+| `obstacle_margin_m` | 15 | added to a building's excess over the soft layer |
+| `procedural_gap_s`, `surveillance_gap_s`, `close_gap_s` | 150, 90, 75 | arrival gaps |
+| `adsb_separation` | true | whether ADS-B/MLAT alone gives surveillance separation |
+| `instrument_gap_share`, `low_visibility_ils_gap_s` | 0.2, 150 | more in cloud; the ILS's gap below CAT I |
+| `ground_radar_visibility_m`, `no_ground_radar_fog_gap_s` | 400, 30 | more in fog without a ground radar |
+| `control_zone_m`, `control_zone_top_m`, `terminal_area_half_m`, `terminal_area_top_m` | 9 300, 750, 3 000, 3 000 | the overlay's shapes |
+| `airports_close_m`, `finals_cross_below_m` | 10 000, 300 | the airspace checks |
+| `ansp_fee_cents_per_landing` | 12 000 | the state service's fee a landing |
+
+The kits (`AtcParts.AddKit`, the presets' `navaids` and `atc kit`): every
+level a weather station and PAPI at both ends; `rnav` RNAV procedures at
+both ends and simple lights at end A; `cat1` an ILS and CAT I lights at end
+A and RNAV at end B; `cat2` ILSs, CAT II lights and two RVR sensors at both
+ends; `cat3` three RVR sensors and a ground radar too; `radar` a
+surveillance radar and ADS-B/MLAT. The presets: `regional` rnav,
+`low-cost` cat1 and radar, `international` cat2 and radar, `hub-starter`
+cat3 and radar.
+
+### Airspace (issue #1418)
+
+The overlay (`AtcAirspace.Overlay`, decision AX3): each airport's control
+zone (a circle of `control_zone_m` round its runway, with a 15 km by 4 km
+stub along each final, to `control_zone_top_m`), the terminal area (a
+ribbon `terminal_area_half_m` either side of each approach and climb path of
+the airspace book), and the restricted areas.
+
+**Restricted areas** are drawn by the player or a scenario
+(`AddRestrictedAreaCommand`, `airspace add`): prohibited, restricted or
+danger, a circle 100 m to 50 km in radius with a floor and a ceiling, a
+name, numbered from 1 and never reused, 64 at most. Helicopter lines go
+round prohibited and restricted areas, never over them (refused where no
+way round is short enough); an airport whose extended centre line runs
+through one below its ceiling is warned; danger areas only show.
+
+**Airports close together** (`AtcAirspace.Check`): another airport within
+`airports_close_m` warns (their zones overlap); a new airport whose final
+approach crosses another's where both are under `finals_cross_below_m` is
+refused.
+
+**Helicopters and air taxis keep to corridors** (decision AX4): the
+helicopter rules' `no_corridor` is now `refuse` by default, so a line where
+no corridor (water, main roads, the corridors drawn) goes round the dense
+town does not open; a ruleset may set `fly_high` again.
+
 ### Terminals (issue #1416)
 
 A terminal is built from parts like the airside (`AirportTerminals`,
@@ -924,8 +1116,9 @@ layer is empty, not with every road edit.
 
 **Zoning (AX6).** `AirportNoiseZoning.Verdict`: new homes are refused from `zone_refuse_db` (65 dB) and
 warned from `zone_warn_db` (55 dB; 0 for none: the US refuses and does not warn). `ZoningSystems.Place`
-grows nothing on a plot of a zone whose main use is housing where the raw contour reaches the refusal
-level; what stands stays. A mixed zone whose first use is housing is refused with them. The verdict's
+refuses only homes where the raw contour reaches the refusal level: a zone with housing grows as
+`ZoneRules.WithoutHousing` (its other uses, shops, offices, industry, as usual), and a zone of homes alone
+grows nothing; what stands stays. The verdict's
 message is `AirportNoiseZoning.Message`; showing the warning while zones are painted is a follow-up.
 
 **Insulation (AX6).** The city policy `airport_insulation` (10 to 100 %, 50 by default) pays to
@@ -996,6 +1189,12 @@ reused, and planes keep their stand by it. A plan before version 3 has counted v
 airports are open. Versions 1 and 2 have no parts: those airports stay of
 the old layout. A save without the section has no airports.
 
+`air.restricted` (`RestrictedAreaSaveSection`, version 1, Order 165; issue
+#1418): the next number, then each restricted area's number, kind, middle,
+radius, floor, ceiling and name. A save without it has none. The
+survey, the staffing, the gate and the diversions are not saved: they are
+worked out again from the saved city.
+
 `transport.heliports` (`HeliportSaveSection`, version 1, Order 543; issue #1423): whether
 the system ran, then the next number and each heliport's number, preset id, price,
 opening day and plan (`AirportPlan.Write`, format 1: the heliport parts are new kinds, by
@@ -1028,6 +1227,11 @@ unchanged (version 5): the pads' rules read the pads and the line types, not the
   `PlaceHeliportCommand` build them); pads, stands and chargers cannot be drawn one by one.
 - The gradient and stand-slope rules are read but the survey still uses the
   old fixed values.
+- Air traffic control (issue #1418): the tools do not place navigation aids
+  one by one (the presets and `atc kit` do, or `AddAirportPartCommand`);
+  the airspace overlay is worked out but not drawn on the map yet; the
+  flights fly the same approach whatever the category (only when and how
+  often they may); a diverted plane simply leaves.
 
 ### Seaplane bases (issue #1424)
 

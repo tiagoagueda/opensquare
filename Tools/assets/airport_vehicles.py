@@ -33,14 +33,13 @@ Deterministic, original work, MIT. See docs/ASSETS.md "The base game's airport v
 """
 
 import argparse
-import math
 import os
 import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lowpoly import MATERIALS, Mesh, write_glb  # noqa: E402
-from europe_starter import REPO, quote, write_metas  # noqa: E402
+from europe_starter import REPO, write_metas  # noqa: E402
 import asset_dates  # noqa: E402
 from infra import recentre  # noqa: E402
 import europe_vehicles as ev  # noqa: E402
@@ -364,7 +363,7 @@ def apron_bus(m, e):
 
 @gse("gse-ambulift", "Ambulift", "An ambulift for passengers of reduced mobility: a cabin on a scissor lift that rises to the aircraft door, up to 6 m.", 30)
 def ambulift(m, e):
-    L, hl = 10.0, 5.0
+    hl = 5.0
     m.box("handler_livery", -1.1, 1.1, 0.5, 1.2, -hl, hl - 2.6)
     cab(m, 2.2, 1.2, 2.5, hl - 2.6, hl - 0.4)
     wheel_pairs(m, 2.5, (-hl + 1.6, hl - 1.5), 0.5, 0.3)
