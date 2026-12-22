@@ -67,7 +67,7 @@ namespace OpenSquare.Core.Transit
 
     /// <summary>
     /// The models of the station parts (#1390), from the generator <c>Tools/assets/transit_station_parts.py</c> in
-    /// <c>core.europe-transit</c>: the size each is built for and how the view fits it to a placed part
+    /// <c>core.stations</c>: the size each is built for and how the view fits it to a placed part
     /// (<see cref="Pieces"/>). A model's origin is the part's floor in the middle of its footprint, its length along +Z,
     /// on a platform its edge at +X; an end ramp's top is its -Z end, which the view puts at the platform's end (the
     /// part's position). Unity-free; drawn by <c>StationPartsView</c>,
@@ -75,8 +75,8 @@ namespace OpenSquare.Core.Transit
     /// </summary>
     public static class StationPartModels
     {
-        public const string SupportId = "core.europe-transit/station-part-support";
-        public const string CrossingLightId = "core.europe-transit/station-part-crossing-light";
+        public const string SupportId = "core.stations/station-part-support";
+        public const string CrossingLightId = "core.stations/station-part-crossing-light";
 
         /// <summary>A footbridge's or an over-track concourse's deck under its floor, m (the rules' <c>deck_depth</c> by default).</summary>
         public const float DeckDepth = 0.9f;
@@ -94,32 +94,32 @@ namespace OpenSquare.Core.Transit
         // The sizes are the generator's DESIGN table; StationPartModelsTests checks them against each model's asset.toml.
         static readonly Dictionary<StationPartKind, PartModel> s_Models = new Dictionary<StationPartKind, PartModel>
         {
-            [StationPartKind.Stairs] = new PartModel("core.europe-transit/station-part-stairs", 15.9f, 1.9f, 4.8f, PartModelFit.Rise),
-            [StationPartKind.Escalator] = new PartModel("core.europe-transit/station-part-escalator", 20.424f, 1.6f, 4.8f, PartModelFit.Rise),
-            [StationPartKind.Lift] = new PartModel("core.europe-transit/station-part-lift", 7.8f, 1.8f, 4.8f, PartModelFit.Shaft),
-            [StationPartKind.Ramp] = new PartModel("core.europe-transit/station-part-ramp", 16.5f, 2f, 1f, PartModelFit.Rise),
-            [StationPartKind.Footbridge] = new PartModel("core.europe-transit/station-part-footbridge", 4f, 3f, 2.8f, PartModelFit.Sections),
-            [StationPartKind.Underpass] = new PartModel("core.europe-transit/station-part-underpass", 5f, 3f, 3f, PartModelFit.Sections),
-            [StationPartKind.FootCrossing] = new PartModel("core.europe-transit/station-part-foot-crossing", 10f, 3f, 0.05f, PartModelFit.Footprint),
-            [StationPartKind.Concourse] = new PartModel("core.europe-transit/station-part-concourse", 20f, 10f, 4.4f, PartModelFit.Footprint),
-            [StationPartKind.ConcourseOverTracks] = new PartModel("core.europe-transit/station-part-concourse-over-tracks", 20f, 12f, 4.4f, PartModelFit.Footprint),
-            [StationPartKind.Building] = new PartModel("core.europe-transit/station-part-building", 20f, 12f, 5.2f, PartModelFit.Footprint),
-            [StationPartKind.StreetEntrance] = new PartModel("core.europe-transit/station-part-street-entrance", 9f, 4.17f, 3.6f, PartModelFit.Footprint),
-            [StationPartKind.StreetEntranceStairs] = new PartModel("core.europe-transit/station-part-street-entrance-stairs", 9f, 4.17f, 2.9f, PartModelFit.Footprint),
-            [StationPartKind.Canopy] = new PartModel("core.europe-transit/station-part-canopy", 10f, 6f, 3.95f, PartModelFit.Sections),
-            [StationPartKind.Bench] = new PartModel("core.europe-transit/station-part-bench", 2f, 0.6f, 0.85f, PartModelFit.Footprint),
-            [StationPartKind.EndBarrier] = new PartModel("core.europe-transit/station-part-end-barrier", 0.3f, 6f, 1.2f, PartModelFit.Footprint),
-            [StationPartKind.EndRamp] = new PartModel("core.europe-transit/station-part-end-ramp", 4.4f, 6f, 0.55f, PartModelFit.Rise),
-            [StationPartKind.MiniHigh] = new PartModel("core.europe-transit/station-part-mini-high", 10f, 2f, 1.55f, PartModelFit.Footprint),
-            [StationPartKind.Airlock] = new PartModel("core.europe-transit/station-part-airlock", 6f, 3f, 3.3f, PartModelFit.Footprint),
-            [StationPartKind.ScreenDoorsHalf] = new PartModel("core.europe-transit/station-part-screen-doors-half", 5f, 0.3f, 1.55f, PartModelFit.Sections),
-            [StationPartKind.ScreenDoorsFull] = new PartModel("core.europe-transit/station-part-screen-doors-full", 5f, 0.3f, 3f, PartModelFit.Sections),
-            [StationPartKind.TicketGate] = new PartModel("core.europe-transit/station-part-ticket-gate", 2f, 0.9f, 1.2f, PartModelFit.Footprint),
-            [StationPartKind.Validator] = new PartModel("core.europe-transit/station-part-validator", 0.3f, 0.3f, 1.35f, PartModelFit.Footprint),
-            [StationPartKind.TicketMachine] = new PartModel("core.europe-transit/station-part-ticket-machine", 0.6f, 0.8f, 1.85f, PartModelFit.Footprint),
-            [StationPartKind.StaffPoint] = new PartModel("core.europe-transit/station-part-staff-point", 2f, 2f, 2.7f, PartModelFit.Footprint),
-            [StationPartKind.ControlRoom] = new PartModel("core.europe-transit/station-part-control-room", 2f, 2f, 2.9f, PartModelFit.Footprint),
-            [StationPartKind.VacuumPlant] = new PartModel("core.europe-transit/station-part-vacuum-plant", 2f, 2f, 2.8f, PartModelFit.Footprint),
+            [StationPartKind.Stairs] = new PartModel("core.stations/station-part-stairs", 15.9f, 1.9f, 4.8f, PartModelFit.Rise),
+            [StationPartKind.Escalator] = new PartModel("core.stations/station-part-escalator", 20.424f, 1.6f, 4.8f, PartModelFit.Rise),
+            [StationPartKind.Lift] = new PartModel("core.stations/station-part-lift", 7.8f, 1.8f, 4.8f, PartModelFit.Shaft),
+            [StationPartKind.Ramp] = new PartModel("core.stations/station-part-ramp", 16.5f, 2f, 1f, PartModelFit.Rise),
+            [StationPartKind.Footbridge] = new PartModel("core.stations/station-part-footbridge", 4f, 3f, 2.8f, PartModelFit.Sections),
+            [StationPartKind.Underpass] = new PartModel("core.stations/station-part-underpass", 5f, 3f, 3f, PartModelFit.Sections),
+            [StationPartKind.FootCrossing] = new PartModel("core.stations/station-part-foot-crossing", 10f, 3f, 0.05f, PartModelFit.Footprint),
+            [StationPartKind.Concourse] = new PartModel("core.stations/station-part-concourse", 20f, 10f, 4.4f, PartModelFit.Footprint),
+            [StationPartKind.ConcourseOverTracks] = new PartModel("core.stations/station-part-concourse-over-tracks", 20f, 12f, 4.4f, PartModelFit.Footprint),
+            [StationPartKind.Building] = new PartModel("core.stations/station-part-building", 20f, 12f, 5.2f, PartModelFit.Footprint),
+            [StationPartKind.StreetEntrance] = new PartModel("core.stations/station-part-street-entrance", 9f, 4.17f, 3.6f, PartModelFit.Footprint),
+            [StationPartKind.StreetEntranceStairs] = new PartModel("core.stations/station-part-street-entrance-stairs", 9f, 4.17f, 2.9f, PartModelFit.Footprint),
+            [StationPartKind.Canopy] = new PartModel("core.stations/station-part-canopy", 10f, 6f, 3.95f, PartModelFit.Sections),
+            [StationPartKind.Bench] = new PartModel("core.stations/station-part-bench", 2f, 0.6f, 0.85f, PartModelFit.Footprint),
+            [StationPartKind.EndBarrier] = new PartModel("core.stations/station-part-end-barrier", 0.3f, 6f, 1.2f, PartModelFit.Footprint),
+            [StationPartKind.EndRamp] = new PartModel("core.stations/station-part-end-ramp", 4.4f, 6f, 0.55f, PartModelFit.Rise),
+            [StationPartKind.MiniHigh] = new PartModel("core.stations/station-part-mini-high", 10f, 2f, 1.55f, PartModelFit.Footprint),
+            [StationPartKind.Airlock] = new PartModel("core.stations/station-part-airlock", 6f, 3f, 3.3f, PartModelFit.Footprint),
+            [StationPartKind.ScreenDoorsHalf] = new PartModel("core.stations/station-part-screen-doors-half", 5f, 0.3f, 1.55f, PartModelFit.Sections),
+            [StationPartKind.ScreenDoorsFull] = new PartModel("core.stations/station-part-screen-doors-full", 5f, 0.3f, 3f, PartModelFit.Sections),
+            [StationPartKind.TicketGate] = new PartModel("core.stations/station-part-ticket-gate", 2f, 0.9f, 1.2f, PartModelFit.Footprint),
+            [StationPartKind.Validator] = new PartModel("core.stations/station-part-validator", 0.3f, 0.3f, 1.35f, PartModelFit.Footprint),
+            [StationPartKind.TicketMachine] = new PartModel("core.stations/station-part-ticket-machine", 0.6f, 0.8f, 1.85f, PartModelFit.Footprint),
+            [StationPartKind.StaffPoint] = new PartModel("core.stations/station-part-staff-point", 2f, 2f, 2.7f, PartModelFit.Footprint),
+            [StationPartKind.ControlRoom] = new PartModel("core.stations/station-part-control-room", 2f, 2f, 2.9f, PartModelFit.Footprint),
+            [StationPartKind.VacuumPlant] = new PartModel("core.stations/station-part-vacuum-plant", 2f, 2f, 2.8f, PartModelFit.Footprint),
         };
 
         static readonly PartModel s_Support = new PartModel(SupportId, 1f, SupportWidth, SupportHeight, PartModelFit.Footprint);

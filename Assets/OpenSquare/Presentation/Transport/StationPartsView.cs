@@ -13,7 +13,7 @@ using UnityEngine;
 namespace OpenSquare.Presentation.Transport
 {
     /// <summary>
-    /// Draws the station parts placed (#1390): each part's models from <c>core.europe-transit</c>
+    /// Draws the station parts placed (#1390): each part's models from <c>core.stations</c>
     /// (<see cref="StationPartModels.Pieces"/>: stretched to the part, sections repeated along it, turned to its platform's
     /// edge, stairs that go down turned and lowered, trestles under decks and warning lights at crossings), or while its
     /// model is missing or loading a plain box the part's size, stood on its floor and turned its way. The boxes under the

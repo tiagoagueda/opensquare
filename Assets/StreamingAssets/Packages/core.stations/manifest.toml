@@ -3,9 +3,11 @@
 # Each is a saved blueprint of format 2 (docs/MODDING.md, "Blueprint files"); the station tool
 # and the blueprints row of the props menu offer them. This first set rebuilds today's five
 # prebuilt station types (L5); the generic presets G1-G12 and real landmarks come later.
+# Its assets/ are the station parts' models (#1390), written by Tools/assets/transit_station_parts.py;
+# this manifest and the presets are kept by hand.
 id = "core.stations"
-name = "Station presets"
-description = "Today's rail stations rebuilt from parts: the small station, the main station, the high-speed station, the underground station and the vacuum-tube station, each fitted onto the track it is put on."
+name = "Stations: presets and parts"
+description = "Today's rail stations rebuilt from parts: the small station, the main station, the high-speed station, the underground station and the vacuum-tube station, each fitted onto the track it is put on; and the models of the parts stations are built from: stairs, escalators, lifts, footbridges, halls, entrances, canopies, screen doors, gates and the rest."
 author = "OpenSquare"
 version = "1.0.0"
 game = ">=0.1"

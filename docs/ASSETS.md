@@ -2777,8 +2777,10 @@ sizes, the `.osmod` reads back).
   down to the ground as boxes of the same section. Cabins and cars have a
   `line_livery` material (neutral grey in the file) that the views draw in
   the line's colour.
-  `Tools/assets/transit_station_parts.py` adds the parts of drawn stations
-  (#1390, docs/TRANSIT.md "Station parts"), `station-part-<key>` for the 26
+- **`core.stations`**: the station presets (#1381, kept by hand) and the
+  parts of drawn stations, written into its `assets/` folder by
+  `Tools/assets/transit_station_parts.py` with europe_transit.py's helpers
+  (#1390, docs/TRANSIT.md "Station parts"): `station-part-<key>` for the 26
   parts the station tool places (stairs, escalator, lift, ramp, footbridge,
   underpass, foot crossing, concourse, concourse over the tracks, building,
   street entrance, stairs from the street, canopy, bench, end barrier, end
@@ -2789,7 +2791,8 @@ sizes, the `.osmod` reads back).
   furniture and the low parts, which are props (`PROPS`). They are drawn in
   the game's axes and mirrored for the glTF X the game negates (on a
   platform the edge is the game's +X); origin on the part's floor in the
-  middle of its footprint, length along +Z (an end ramp's top at -Z). Each is built for one size, the
+  middle of its footprint, length along +Z (an end ramp's top at -Z). The
+  props among them show in the props menu too. Each is built for one size, the
   module's `DESIGN` table, which `StationPartModels` repeats and
   `StationPartModelsTests` checks against the asset.toml: the view stretches
   them to the placed part (stairs, escalators and ramps by their rise too)

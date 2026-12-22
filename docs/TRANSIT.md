@@ -2793,7 +2793,7 @@ distance from the edge, a crossing's warning, the screen doors' layout and
 its build record are saved in the `parts.detail` block of `transport.parts`
 ([SAVES.md](SAVES.md)).
 
-**Models** (#1390). Each part's model is `core.europe-transit/station-part-`
+**Models** (#1390). Each part's model is `core.stations/station-part-`
 and its key with dashes (`StationPartCatalog.ModelId`: `station-part-stairs`,
 `station-part-street-entrance-stairs`…), made by
 `Tools/assets/transit_station_parts.py` ([ASSETS.md](ASSETS.md)) in plain

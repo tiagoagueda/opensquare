@@ -1,8 +1,11 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
+using OpenSquare.Core.Assets;
+using OpenSquare.Core.Modding;
 using OpenSquare.Core.Transit;
 
 namespace OpenSquare.Tests
@@ -56,7 +59,7 @@ namespace OpenSquare.Tests
         public void EachModelIsShippedAtItsSize()
         {
             string assets = Assets();
-            Assert.IsNotNull(assets, "core.europe-transit's assets folder");
+            Assert.IsNotNull(assets, "core.stations' assets folder");
             var models = new List<PartModel> { StationPartModels.Support, StationPartModels.CrossingLight };
             foreach (StationPartKind kind in Placed()) models.Add(StationPartModels.Of(kind));
             foreach (PartModel model in models)
@@ -74,6 +77,34 @@ namespace OpenSquare.Tests
                     Assert.That(height, Is.EqualTo(model.Rise).Within(0.05f), id + ": as tall as its table says");
                 }
             }
+        }
+
+        [Test]
+        public void EveryPartModelPassesTheChecksWithoutWarnings()
+        {
+            string assets = Assets();
+            Assert.IsNotNull(assets);
+            var problems = new List<string>();
+            using (ModPackage package = ModPackage.Open(Path.GetDirectoryName(assets)))
+            {
+                Assert.That(package.Id, Is.EqualTo(StationPartCatalog.Package));
+                Assert.That(package.Manifest.Kind & ModKind.Assets, Is.EqualTo(ModKind.Assets), "the presets' package carries the parts too");
+                var errors = new List<string>();
+                List<AssetDefinition> all = AssetDefinition.ReadAll(package, errors);
+                Assert.That(errors, Is.Empty, string.Join("\n", errors));
+                Assert.That(all.Count, Is.EqualTo(28), "the 26 placed parts, the trestle and the crossing lights");
+                foreach (AssetDefinition asset in all)
+                {
+                    string path = $"{AssetDefinition.Folder}/{asset.Id}/{asset.Model}";
+                    Assert.That(package.Exists(path), Is.True, path);
+                    GltfInfo model = GltfInfo.Read(package.ReadBytes(path));
+                    problems.AddRange(AssetChecks.Run(asset, model).Where(c => c.Severity != CheckSeverity.Info).Select(c => $"{asset.Id}: {c}"));
+                    Assert.That(asset.Type, Is.EqualTo(BuildingType.Prop).Or.EqualTo(BuildingType.Transport), asset.Id);
+                    if (asset.Type != BuildingType.Prop) Assert.That(asset.Available.HasValue, Is.True, asset.Id + ": dated, as the base packs' buildings");
+                }
+            }
+
+            Assert.That(problems, Is.Empty, string.Join("\n", problems));
         }
 
         [Test]

@@ -571,19 +571,17 @@ def car_share_station(m):
 
 # ---------------------------------------------------------------- writing
 
-# Street lifts, funiculars, cable cars, monorails, depots, stations and station parts live in their own modules.
+# Street lifts, funiculars, cable cars and monorails live in their own modules.
 import transit_lifts  # noqa: E402
 import transit_lines  # noqa: E402
 import transit_ski  # noqa: E402
 import transit_depots  # noqa: E402
 import transit_stations  # noqa: E402
-import transit_station_parts  # noqa: E402
 transit_lifts.register(globals())
 transit_lines.register(globals())
 transit_ski.register(globals())
 transit_depots.register(globals())
 transit_stations.register(globals())
-transit_station_parts.register(globals())  # the parts of drawn stations (#1390)
 
 
 def manifest():

@@ -1,12 +1,14 @@
-"""The parts of a drawn station, in core.europe-transit (issue #1390): the models the station tool's parts mode places.
+#!/usr/bin/env python3
+"""The parts of a drawn station, in core.stations (issue #1390): the models the station tool's parts mode places.
 
-Part of Tools/assets/europe_transit.py, which calls register() with its own
-globals (the asset decorator, Mesh and the helpers), so these models are
-written into the same package by the same run:
+    python3 Tools/assets/transit_station_parts.py [--list]
 
-    python3 Tools/assets/europe_transit.py [--list]
+Writes the assets/ folder of Assets/StreamingAssets/Packages/core.stations
+(the package's manifest and its presets are not generated: they are kept by
+hand). It borrows europe_transit.py's helpers (the materials, place, panel,
+the pictograms), so the parts look like the transit pack's stations.
 
-Each is station-part-<key> (StationPartCatalog.ModelId), drawn by
+Each is core.stations/station-part-<key> (StationPartCatalog.ModelId), drawn by
 StationPartsView at the part's Position: its origin is the part's floor, in
 the middle of its footprint, its length along +Z (the part's yaw; along the
 platform for a part on one) and its width across X. The view fits each to
@@ -45,9 +47,14 @@ Plain and neutral, for any region: steel, glass, concrete and paving, the
 platform pack's tactile yellow, pictograms without letters.
 """
 
+import argparse
 import math
+import os
+import shutil
+import sys
 
-from landmark_kit import mirror_x
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from landmark_kit import mirror_x  # noqa: E402
 
 # The size each model is built for, (along, across, rise or height), m: StationPartModels.cs keeps the same table and
 # StationPartModelsTests checks it against the models' asset.toml.
@@ -681,3 +688,72 @@ def register(g):
         for k, mat in enumerate(("sign_green", "sign_yellow", "sign_red")):
             m.box(mat, x1 - 0.05, x1, 1.8 + k * 0.12, 1.88 + k * 0.12, -0.05, 0.05)
         m.box("screen", x1 - 0.05, x1 - 0.0, 1.2, 1.6, -0.35, 0.05)
+
+
+# ---------------------------------------------------------------- writing
+
+PACK_ID = "core.stations"
+SCRIPT = "Tools/assets/transit_station_parts.py"
+
+
+def collect():
+    """The parts' asset entries, made with europe_transit's helpers and an asset decorator of their own."""
+    import europe_transit
+    found = []
+
+    def asset(id, name, description, type, storeys=1, jobs=0, basement_levels=0, depth_m=0.8, icon=None, transport=None, footing=None):
+        def wrap(fn):
+            found.append(dict(id=id, name=name, description=description, type=type, zones=[], storeys=storeys,
+                              households=0, jobs=jobs, visitors=0, basement_levels=basement_levels, depth_m=depth_m,
+                              footing=footing, centred=False, icon=icon, transport=transport, build=fn))
+            return fn
+        return wrap
+
+    g = dict(vars(europe_transit))
+    g["asset"] = asset
+    register(g)
+    return found, europe_transit
+
+
+def write(out, listing):
+    """Writes every part into out/assets (out is the package folder), removing parts no longer made."""
+    from europe_city import asset_toml
+    from europe_starter import REPO, write_metas
+    parts, et = collect()
+    assets_dir = os.path.join(out, "assets")
+    os.makedirs(assets_dir, exist_ok=True)
+    wanted = {a["id"] for a in parts}
+    if len(wanted) != len(parts):
+        sys.exit(f"{PACK_ID}: duplicate asset ids")
+    for entry in sorted(os.listdir(assets_dir)):
+        base = entry[:-5] if entry.endswith(".meta") else entry
+        if base not in wanted:
+            path = os.path.join(assets_dir, entry)
+            shutil.rmtree(path) if os.path.isdir(path) else os.remove(path)
+    for a in parts:
+        m = et.Mesh()
+        a["build"](m)
+        lo, hi = m.bounds()
+        folder = os.path.join(assets_dir, a["id"])
+        os.makedirs(folder, exist_ok=True)
+        et.write_glb(m, os.path.join(folder, "model.glb"), a["id"])
+        with open(os.path.join(folder, "asset.toml"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(asset_toml(a, lo, hi, SCRIPT))
+        if listing:
+            print(f"{a['id']:38} {hi[0]-lo[0]:6.2f} x {hi[2]-lo[2]:5.2f} x {hi[1]-max(0, lo[1]):5.2f} m  below {min(0, lo[1]):5.2f}  {m.triangles():5d} tris")
+    write_metas(assets_dir)
+    print(f"{len(parts)} assets written to {os.path.relpath(assets_dir, REPO)}")
+
+
+def main():
+    from europe_starter import REPO
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--root", default=os.path.join(REPO, "Assets", "StreamingAssets", "Packages"),
+                    help="folder the package folder is written into")
+    ap.add_argument("--list", action="store_true", help="print each model's size and triangles")
+    args = ap.parse_args()
+    write(os.path.join(args.root, PACK_ID), args.list)
+
+
+if __name__ == "__main__":
+    main()
