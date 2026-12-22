@@ -182,6 +182,8 @@ namespace OpenSquare.Commands
             // Transport.
             { typeof(PlaceTransportFacilityCommand), Permissions.TransportFacilities },
             { typeof(RemoveTransportFacilityCommand), Permissions.TransportRemove },
+            { typeof(DrawPlatformCommand), Permissions.TransportFacilities }, // drawn platforms (#1388)
+            { typeof(RemovePlatformCommand), Permissions.TransportRemove },
             { typeof(AddBusLineCommand), Permissions.TransportLines },
             { typeof(SetBusLineBusesCommand), Permissions.TransportLines },
             { typeof(RemoveBusLineCommand), Permissions.TransportLines },
