@@ -968,7 +968,9 @@ street, with the fields above: `pole`, `shelter`, `bench`, `boarding_kerb`,
 
 ### Signalling costs
 
-(#1378, #1385; prices only, the game does not build signalling yet.)
+(#1378, #1385, #1395; the track editor charges the turnouts, station
+track is priced by `StationPricing` (see [TRANSIT.md](TRANSIT.md)); the
+rest of the game does not build signalling yet.)
 `signalling_costs` prices signalling with the same fields: `interlocking`,
 `main_signal`, `distant_signal`, `shunting_signal`, `point_end`, `section`,
 `trap_point`, `ground_frame`, `yard_point_motor`, `level_crossing_half`,
@@ -978,7 +980,7 @@ street, with the fields above: `pole`, `shelter`, `bench`, `boarding_kerb`,
 | Field | What it sets |
 |---|---|
 | `relay_interlocking` | a relay interlocking (before about 1985) at this share of a computer one, to build and to keep |
-| `turnout_track_factor` | a turnout's track hardware at this many times its length of plain track (X5); its point end is the `point_end` item |
+| `turnout_track_factor` | a turnout's track hardware at this many times its length of plain track (X5, default 2.5; the track editor and `RailSwitches.PriceCents` use it); its point end is the `point_end` item, charged beside it |
 | `turnout_upkeep` | a turnout's yearly upkeep as a share of its price (S5) |
 | `design_markup`, `live_line_markup` | shares added to every signalling job for design, and more where the line has timetabled service (S6) |
 | `half_barrier_max_speed` | road level crossings take half barriers up to this line speed, full barriers above it or where the rules ask (S7) |

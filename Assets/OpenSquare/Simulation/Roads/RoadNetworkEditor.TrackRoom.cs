@@ -117,7 +117,11 @@ namespace OpenSquare.Simulation.Roads
             tracks = math.max(1, tracks);
             plan.Switches += tracks;
             plan.SwitchSize = size > plan.SwitchSize ? size : plan.SwitchSize;
-            plan.SwitchCents += tracks * Core.Rail.RailSwitches.PriceCents(size, rail.Kind);
+            // A turnout is its track hardware at 2.5 times the track plus its point end, with the design markup (#1395, X5, S6);
+            // the line's service (live-line markup) is not known here.
+            bool wired = rail.Electrification == Core.Rail.Electrification.Overhead;
+            plan.SwitchCents += tracks * Core.Transit.StationPricing.TurnoutCents(size, rail.Kind, wired);
+            plan.SwitchUpkeepCents += tracks * Core.Transit.StationPricing.TurnoutUpkeepCentsPerYear(size, rail.Kind, wired);
             return false;
         }
 

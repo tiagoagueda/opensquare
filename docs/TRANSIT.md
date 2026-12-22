@@ -2128,6 +2128,41 @@ the game warns, and a hard one, past which it refuses (`Limit.Judge`). The
 game uses the region of its rail country. Nothing builds platforms from
 them yet: the drawing tool and its entities are phase 2 of #1346.
 
+**Pricing functions (#1395, #1378 on station track).** `Core/Transit/StationPricing.cs`
+turns the tables into prices, in cents at the 2024 EU level made regional
+by `price_factors` (X7, X8); it makes no entities and draws nothing, so the
+tool, the station base and the presets all call it:
+
+- a platform by length, width, height and level (`PlatformCents`): edge and
+  deck by the height factors, a viaduct's widening per m² when elevated,
+  or the station box per m³ and the station systems per metre when
+  underground (`StructureCents`, `StationSystemsCents`; signalling is not in
+  the systems, X6); `PartCents` and `PartUpkeepCentsPerYear` price any other
+  part by its measure; `SpreadTrackCents` prices track moved apart for an
+  island;
+- a turnout (`TurnoutCents`): its track hardware at 2.5 times its length of
+  track (X5; it was 3 times, with the point machine in it) plus a `point_end`
+  with the markups, plus `ohle_over_turnout` on wired track;
+  `TurnoutUpkeepCentsPerYear` keeps 3 % of the hardware (S5) and the items'
+  own upkeep. The track editor charges this when a drawn railway branches
+  off track (`RoadNetworkEditor.TrackRoom.cs`) and adds the upkeep to the
+  plan's;
+- signalling: `StationPricing.Count` counts main, distant and shunting
+  signals, point ends, sections (one per signal and point end) and the one
+  interlocking from lanes described as `SignalLane`, with the rules the
+  signals are drawn by (`TrackEnds`, `HomeSignals`), so the price and the
+  picture agree; `SignallingCents` and `SignallingUpkeepCentsPerYear` price
+  the counts, with a relay interlocking option; `TrainProtectionCents`
+  (ETCS) and `CbtcCents` price per metre;
+- the markups of S6 (`WithMarkups`; inside `SignallingCosts.ItemCents`): 20 %
+  design always, 30 % more where the work is on a line with timetabled
+  service. The track editor does not know the line's service, so a branch
+  off track pays design only;
+- a station preset never includes the throat (X4): `IsThroatItem` names the
+  items a preset must leave to be drawn and paid separately.
+
+`StationPricingTests` tests it in .NET.
+
 ## Underground stations
 
 An underground station (issue #203; `rail.station.underground`, "Underground

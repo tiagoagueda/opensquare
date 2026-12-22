@@ -157,12 +157,13 @@ namespace OpenSquare.Core.Rail
         }
 
         /// <summary>
-        /// A switch costs this many metres of its line's plain track for each metre
-        /// of its length: blades, frog, check rails, long timbers, point motors and
-        /// heaters. A 1:9 on a commuter line comes to about 200 000, a 1:65 on a
-        /// high-speed line to several million.
+        /// A switch's track hardware costs this many metres of its line's plain track for each metre
+        /// of its length: blades, frog, check rails and long timbers (#1395, X5: 2.5, from the ruleset's
+        /// <c>signalling_costs.turnout_track_factor</c>). The point machine, heater and detection are a
+        /// <c>point_end</c> priced beside it (<c>StationPricing.TurnoutCents</c>). A 1:9 on a commuter
+        /// line comes to about 170 000 and its point end 250 000 more.
         /// </summary>
-        public const float PriceTrackMetresPerMetre = 3f;
+        public static float PriceTrackMetresPerMetre => Transit.SignallingCosts.Current.TurnoutTrackFactorBp / 10_000f;
 
         /// <summary>What one switch of this size costs on a line of this kind, cents (0 for none).</summary>
         public static long PriceCents(byte size, RailKind kind, RailRules rules = null)
