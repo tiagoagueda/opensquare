@@ -35,11 +35,22 @@ namespace OpenSquare.Core.Transit
 
         public float Length => Arc.Length;
 
+        // ---- a guideway that is not road-network track (#1400) -------------------------------------------------
+
+        /// <summary>
+        /// A beam rather than track of the road network (#1400: a monorail station's stretch of beam, <see cref="MonorailPlatforms"/>):
+        /// no cross-section; its kind, its edge offset (from <see cref="Curve"/> to either side's platform edge) and its speed are these.
+        /// </summary>
+        public bool Beam;
+        public PlatformKind BeamKind;
+        public float BeamEdgeOffset;
+        public float BeamSpeedKmh;
+
         /// <summary>The track's speed limit, km/h (A8: the width is judged at the track's limit).</summary>
-        public float SpeedKmh => Section == null ? 0f : Section.SpeedLimit * 3.6f;
+        public float SpeedKmh => Beam ? BeamSpeedKmh : Section == null ? 0f : Section.SpeedLimit * 3.6f;
 
         /// <summary>The platform kind the track gives (A6: a platform takes its track's limits).</summary>
-        public PlatformKind Kind => KindOf(Section);
+        public PlatformKind Kind => Beam ? BeamKind : KindOf(Section);
 
         public static PlatformTrack Of(in Bezier3 curve, CrossSection section) => new PlatformTrack { Curve = curve, Section = section };
 
@@ -246,16 +257,23 @@ namespace OpenSquare.Core.Transit
                 Exempt = options.Exempt,
             };
 
-            // Track of its own beside it (C5: track in a street takes a street stop).
+            // Track of its own beside it (C5: track in a street takes a street stop); a monorail's beam has no section (#1400).
             CrossSection section = track?.Section;
-            if (section == null || section.Network == TrackNetwork.Road)
+            if (track != null && track.Beam)
+            {
+                plan.EdgeOffset = track.BeamEdgeOffset;
+            }
+            else if (section == null || section.Network == TrackNetwork.Road)
             {
                 bool street = section != null && HasTrack(section);
                 plan.Add(PlatformCheck.Track, new Judgement(LimitVerdict.Refuse, street ? TrackInStreet : NoTrack, 0f, 0f), plan.From, plan.To);
                 return plan;
             }
+            else
+            {
+                plan.EdgeOffset = PlatformGeometry.EdgeOffset(section, plan.Side);
+            }
 
-            plan.EdgeOffset = PlatformGeometry.EdgeOffset(section, plan.Side);
             if (float.IsNaN(plan.EdgeOffset))
             {
                 plan.Add(PlatformCheck.Track, new Judgement(LimitVerdict.Refuse, NoTrack, 0f, 0f), plan.From, plan.To);
