@@ -261,6 +261,7 @@ namespace OpenSquare.Tests
             Assert.That(heavy.AllowsHeight(840), Is.False);
             Assert.That(heavy.AllowsHeight(840, legacy: true), Is.True);
             Assert.That(rules.StepFree.StepLimit().Judge(40f).IsOk, Is.True);
+            Assert.That(rules.StepFree.OnboardAssist, Is.True, "crews deploy a ramp everywhere");
             rules.StepFree.VerticalMm = 16;
             rules.StepFree.LegacyExtraMm = 38;
             Assert.That(rules.StepFree.StepLimit().Judge(40f).IsRefused, Is.True, "USA");

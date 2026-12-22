@@ -151,6 +151,10 @@ namespace OpenSquare.Tests
             Assert.That(uk.Kind(PlatformKind.Heavy).HeightsMm, Is.EqualTo(new[] { 915 }));
             Assert.That(uk.FootCrossing.MaxSpeedKmh, Is.EqualTo(165f));
             Assert.That(uk.StepFree.OnboardAssist, Is.True);
+            foreach (string c in new[] { "ES", "IT", "US", "JP", "CN", "IN", "BR", "ZZ" })
+            {
+                Assert.That(rules.ForCountry(c).StepFree.OnboardAssist, Is.True, c + ": crews deploy a ramp everywhere");
+            }
 
             PlatformRules us = rules.ForCountry("US");
             Assert.That(us.StepFree.VerticalMm, Is.EqualTo(16));
@@ -197,6 +201,7 @@ namespace OpenSquare.Tests
             Assert.That(ruleset.Platforms.Kind(PlatformKind.Commuter).HeightsMm[0], Is.EqualTo(commuterHeight));
             Assert.That(ruleset.Platforms.Kind(PlatformKind.Heavy).MinRadius, Is.EqualTo(300f), "the EU's");
             Assert.That(ruleset.Platforms.DangerZoneAt(200f), Is.EqualTo(1.4f).Within(1e-5));
+            Assert.That(ruleset.Platforms.StepFree.OnboardAssist, Is.True);
             Assert.That(ruleset.PriceFactors.ForCountry(country).CivilBp, Is.EqualTo(civilBp));
         }
 

@@ -255,8 +255,8 @@ namespace OpenSquare.Core.Transit
         public int LegacyExtraMm;
         /// <summary>A platform curved tighter than this fails the gap check, m.</summary>
         public float LevelMinRadius = 1000f;
-        /// <summary>Lines with a guard or conductor give assisted boarding at unstaffed stations (X9).</summary>
-        public bool OnboardAssist;
+        /// <summary>The train's crew put out a ramp for assisted boarding at unstaffed stations (X9); everywhere by default (Tiago, 22 Dec 2026).</summary>
+        public bool OnboardAssist = true;
         /// <summary>Seconds each assisted boarding adds at its door (X14).</summary>
         public float AssistSeconds = 60f;
 

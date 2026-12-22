@@ -515,8 +515,9 @@ return {
     -- No rule anywhere: estimates copied from high-speed maglev.
     vacuum_tube = { preferred_min_radius = 1000, min_radius = 400, preferred_max_grade = 0.003, max_grade = 0.005, max_cant = 89, heights = "vehicle", foot_crossings = false },
     -- Level boarding: the step up or down and the gap across that still count (EU values for every region
-    -- that sets none); assisted boarding adds a minute at its door (X14).
-    step_free = { vertical = 50, horizontal = 75, level_min_radius = 1000, onboard_assist = false, assist_seconds = 60 },
+    -- that sets none); the train's crew put out a ramp at stations without staff, in every region (X9),
+    -- and each assisted boarding adds a minute at its door (X14).
+    step_free = { vertical = 50, horizontal = 75, level_min_radius = 1000, onboard_assist = true, assist_seconds = 60 },
     -- People's level crossings: refused above 160 km/h; at least 20 s of warning (25 s with gates), never
     -- less than the walk across at 1.0 m/s (0.8 m/s at a step-free station) plus 2 s.
     foot_crossing = { max_speed = 160, warning_min = 20, preferred_warning = 20, warning_min_gates = 25, walk_speed = 1.0, walk_speed_step_free = 0.8, margin = 2 },
@@ -578,7 +579,7 @@ return {
         high_speed = { heights = { 550 } }, narrow_gauge = { heights = { 350 } }, rack = { heights = { 350 } },
         tram = { preferred_max_grade = 0.03, max_grade = 0.06 } },
       -- RSPG 2B and LU S1371: its own widths (2.5 m side, 4 m island; 3 m and 6 m on the Underground), every
-      -- obstacle 2 m from the edge, foot crossings up to 165 km/h; guards on most lines.
+      -- obstacle 2 m from the edge, foot crossings up to 165 km/h.
       uk = { countries = { "GB" }, inherits = "eu",
         commuter = { straight = "preferred", min_radius = 160, preferred_max_grade = 0.002, eu_formula = false, min_width_side = 2.5, min_width_island = 4.0,
                      clear_large = 2.0, clear_small = 2.0, clear_from_danger_zone = false, heights = { 915, 1100 } },
@@ -589,7 +590,6 @@ return {
         metro = { preferred_min_radius = 1000, min_width_side = 3.0, min_width_island = 6.0, clear_small = 2.0 },
         bus = { heights = { 140, 125 } },
         foot_crossing = { max_speed = 165 },
-        step_free = { onboard_assist = true },
       },
       -- The Railway Bureau's interpretation standards: 400 m (300 m with cars under 18 m), 5 per mille
       -- preferred and 10 at most; Shinkansen 1,000 m and 3 per mille; its own widths; alarms of 30 s.
@@ -605,7 +605,7 @@ return {
         narrow_gauge = { clear_large = 1.5 },
         maglev = { min_radius = 1000 },
         bus = { heights = { 150 } },
-        step_free = { vertical = 30, horizontal = 70, onboard_assist = true },
+        step_free = { vertical = 30, horizontal = 70 },
         foot_crossing = { preferred_warning = 30 },
         street_stops = { clearance_walk_speed = 1.0 },
       },
@@ -627,7 +627,7 @@ return {
       cis = { countries = { "RU", "BY", "KZ", "UZ", "KG", "TJ", "TM", "AM", "AZ" },
         commuter = { heights = { 1100, 550 } }, heavy = { heights = { 200, 550 } }, high_speed = { heights = { 550 } } },
       -- ADA: 1:48 where people walk and board, 16 mm and 76 mm for level boarding (38 mm more at old
-      -- platforms, V5); light rail in streets takes the street's grade; conductors on commuter lines.
+      -- platforms, V5); light rail in streets takes the street's grade.
       us = { countries = { "US" },
         metro = { max_grade = 0.0208 },
         commuter = { max_grade = 0.0208, heights = { 1219, 203, 1308 } },
@@ -637,7 +637,7 @@ return {
                        min_width_side = 3.81, preferred_width_side = 4.27, min_width_island = 4.98, preferred_width_island = 5.49, heights = { 356, 890 } },
         tram = { max_grade = 0.0208, follow_street = true, heights = { 356 } },
         bus = { follow_street = true, heights = { 152 } },
-        step_free = { vertical = 16, horizontal = 76, legacy_extra = 38, onboard_assist = true },
+        step_free = { vertical = 16, horizontal = 76, legacy_extra = 38 },
         street_stops = { clearance_walk_speed = 1.07 },
       },
       -- Metrolinx and Winnipeg; heights and level boarding as the US.

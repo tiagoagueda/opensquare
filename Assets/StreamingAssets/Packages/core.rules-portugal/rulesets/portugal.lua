@@ -463,6 +463,7 @@ return {
     heavy = { min_radius = 300, clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 685, 900, 760 } },
     high_speed = { clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 760 } },
     metro = { heights = { 1100 } },
+    step_free = { onboard_assist = true },   -- the train's crew put out a ramp at stations without staff (X9)
   },
   -- Construction about 15 % under the EU average (Eurostat price levels), as the road prices above;
   -- equipment is bought at European prices.

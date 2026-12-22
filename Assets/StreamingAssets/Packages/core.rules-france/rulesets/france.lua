@@ -328,6 +328,7 @@ return {
     heavy = { min_radius = 300, clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 550 } },
     high_speed = { clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 550 } },
     metro = { heights = { 1100 } },
+    step_free = { onboard_assist = true },   -- the train's crew put out a ramp at stations without staff (X9)
   },
 
   -- Earthquakes (issue #346): metropolitan France's moderate zone (zone 3,
