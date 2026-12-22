@@ -265,6 +265,9 @@ namespace OpenSquare.UI
 
             /// <summary>Its mixed fleet (#190): the other types it runs and how many.</summary>
             public List<(string type, int count)> Mix;
+
+            /// <summary>Train lines: the longest train it takes, and the stop and platform that set it (#1392); unlimited for others.</summary>
+            public LineTrainLimit Limit = LineTrainLimit.Unlimited;
         }
 
         static LineInfo Read(EntityManager em, BusService service, Entity e, BusLine line)
@@ -288,7 +291,15 @@ namespace OpenSquare.UI
                     info.Stops.Add(em.GetComponentData<TransportFacility>(s.Stop).Position);
                     info.Stations.Add(TransportCatalog.Type(em.GetComponentData<TransportFacility>(s.Stop).Type.ToString()));
                 }
+                else if (OpenSquare.Simulation.Stations.LinePlatforms.PositionOf(em, s.Stop, out float3 station))
+                {
+                    info.Stops.Add(station); // a drawn station (#1392): its platforms' lengths are in Limit
+                    info.Stations.Add(null);
+                }
             }
+
+            // The longest train the line takes and the platform that sets it (#1346, #1392).
+            if (TrainRoutes.KindOf(info.Mode) != null) info.Limit = OpenSquare.Simulation.Stations.LinePlatforms.Limit(em, e);
 
             if (info.Running != null && info.Running.LegMetres.Count > 0)
             {
