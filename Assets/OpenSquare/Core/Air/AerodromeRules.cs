@@ -14,7 +14,7 @@ namespace OpenSquare.Core.Air
     /// noted where they are set. The ruleset sets <see cref="Current"/>
     /// (Scripting/Rules.cs); null is the defaults.
     /// </summary>
-    public sealed class AerodromeRules
+    public sealed partial class AerodromeRules
     {
         // ---------------------------------------------------------------- runway
 
@@ -219,7 +219,15 @@ namespace OpenSquare.Core.Air
                 case "concession_fee_bp": ConcessionFeeBp = (int)Num(key, value, 0, 10_000); break;
                 case "upkeep_building_bp": UpkeepBuildingBp = (int)Num(key, value, 0, 10_000); break;
                 case "upkeep_mechanical_bp": UpkeepMechanicalBp = (int)Num(key, value, 0, 10_000); break;
-                default: throw new FormatException($"aerodrome_rules has no field '{key}' (one of: {string.Join(", ", Keys)})");
+                default:
+                    // A lane's own sub-table (aerodrome_rules.fuel, issue #1420) arrives as "fuel.<field>".
+                    if (key.StartsWith("fuel.", StringComparison.Ordinal))
+                    {
+                        ApplyFuel(key.Substring(5), value);
+                        break;
+                    }
+
+                    throw new FormatException($"aerodrome_rules has no field '{key}' (one of: {string.Join(", ", Keys)}, or fuel.<field>: {string.Join(", ", FuelKeys)})");
             }
         }
 

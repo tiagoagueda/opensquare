@@ -249,11 +249,32 @@ namespace OpenSquare.Core.Air
                 }
 
                 string asset = p.AssetId.Length > 0 ? p.AssetId : AirportPartCatalog.DefaultAsset(p.Kind, p);
+                if (p.Kind == AirportPartKind.FuelFarm)
+                {
+                    AddFuelFarm(p, asset);
+                    continue;
+                }
+
                 (float sx, float sz) = AirportPartCatalog.Size(p);
                 (float dx, float dz) = AirportPartCatalog.ModelSize(p);
                 (float x, float z) = p.At;
                 // A footprint other than the model's stretches it.
                 AddPiece(kind, asset, x, z, p.HeadingDeg, dx > 0f ? sx / dx : 1f, dz > 0f ? sz / dz : 1f, p.Id);
+            }
+        }
+
+        /// <summary>A fuel farm (issue #1420): its model (three tanks, the pump house and the tanker gantry) at the back of its site, unstretched, and a fuel tank for each tank beyond three in rows in front of it.</summary>
+        void AddFuelFarm(AirportPart p, string asset)
+        {
+            (float x, float z) = p.At;
+            (float _, float d) = AirportPartCatalog.Size(p);
+            double h = p.HeadingDeg * Math.PI / 180;
+            float fx = (float)Math.Sin(h), fz = (float)Math.Cos(h), rx = fz, rz = -fx;
+            float back = -d * 0.5f + 20f;
+            AddPiece(AirportPieceKind.FuelFarm, asset, x + fx * back, z + fz * back, p.HeadingDeg, 1f, 1f, p.Id);
+            foreach ((float across, float along) in AirportFuel.ExtraTanks(p))
+            {
+                AddPiece(AirportPieceKind.FuelTank, AirportPartCatalog.Pack + "fuel-tank", x + rx * across + fx * along, z + rz * across + fz * along, p.HeadingDeg, 1f, 1f, p.Id);
             }
         }
 
@@ -343,6 +364,7 @@ namespace OpenSquare.Core.Air
                 switch (p.Kind)
                 {
                     case AirportPartKind.Runway: continue;
+                    case AirportPartKind.FuelPipeline: continue;   // it runs out under the city: the airport's ground is not the pipe's
                     case AirportPartKind.Taxiway: margin = AirportPartCatalog.PavedWidthOf(p) * 0.5f; break;
                     case AirportPartKind.Stand:
                     {

@@ -795,7 +795,7 @@ namespace OpenSquare.Scripting
 
                 if (key != "regions")
                 {
-                    fields.Add(new KeyValuePair<string, string>(key, AerodromeText(t, key, value)));
+                    AddAerodromeField(t, key, value, fields);
                     continue;
                 }
 
@@ -813,7 +813,12 @@ namespace OpenSquare.Scripting
                     {
                         if (field != "countries")
                         {
-                            r.Set(field, AerodromeText(region, field, v));
+                            var group = new List<KeyValuePair<string, string>>();
+                            AddAerodromeField(region, field, v, group);
+                            foreach (KeyValuePair<string, string> kv in group)
+                            {
+                                r.Set(kv.Key, kv.Value);
+                            }
                         }
                     }
 
@@ -878,6 +883,22 @@ namespace OpenSquare.Scripting
             catch (FormatException e)
             {
                 throw t.Error(e.Message);
+            }
+        }
+
+        /// <summary>A field of <c>aerodrome_rules</c> (or of a region): a number or true/false, or a lane's sub-table (<c>fuel</c>, issue #1420) whose fields come as <c>fuel.&lt;field&gt;</c>.</summary>
+        static void AddAerodromeField(LuaTableReader t, string key, LuaValue value, List<KeyValuePair<string, string>> into)
+        {
+            if (value.Type != LuaValueType.Table)
+            {
+                into.Add(new KeyValuePair<string, string>(key, AerodromeText(t, key, value)));
+                return;
+            }
+
+            LuaTableReader group = t.Child(value, key);
+            foreach ((string field, LuaValue v) in group.Entries())
+            {
+                into.Add(new KeyValuePair<string, string>(key + "." + field, AerodromeText(group, field, v)));
             }
         }
 

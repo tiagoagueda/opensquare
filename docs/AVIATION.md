@@ -118,6 +118,9 @@ ruleset loads. The defaults are ICAO's, with EASA's visual code 3 values.
 | `concession_fee_bp` | 2 500 | what a concessionaire pays the city, basis points of the charges |
 | `upkeep_building_bp`, `upkeep_mechanical_bp` | 250, 500 | yearly upkeep, basis points of a part's price |
 
+The fuel rules are a sub-table, `aerodrome_rules = { fuel = { days_preferred = 7 } }`
+(and a `fuel` table inside a region), see "Fuel" below.
+
 ### Parts
 
 `AirportPart` (`AirportPartKind`, saved by value): its id (from 1 in its
@@ -136,8 +139,10 @@ price and opening day.
 | Tower | height, m | €8 M to 30 m, €25 M to 50 m, €60 M | 360 | 6 or 16 ATC |
 | Fire station | category / tenders | €5 M + €1.2 M a tender | 240 | 12 a tender, operator |
 | De-icing pad | (letter) | €200/m² + €2 M | 120 | 10 handler |
-| Fuel farm | m³ | €2 M + €1 000/m³ | 270 | 8 fuel |
+| Fuel farm (flag: bund) | storage m³; tanks (count, 0: a tank of 3 000 m³, at least three) | €2 M + €1 000/m³ (the bund is in it) | 270 | 8 fuel |
 | Hydrant line | — | €500/m | 60 | 2 fuel |
+| Fuel pipeline | flow, m³ an hour (0: the rules') | €1 300/m (€1.3 M a km) | 60 + 1 a 100 m | 1 fuel |
+| Fuel rack | road tankers (value), racks (count) | €0.3 M a rack + €0.225 M a tanker | 60 | 2 a rack and a driver a tanker, fuel |
 | Bowser bay | refuellers | €0.5 M + €0.5 M each | 30 | 3 a refueller, fuel |
 | Hangar | — | €1 500/m² | 300 | 80 operator |
 | Windsock | — | €20 000 | 3 | — |
@@ -175,10 +180,10 @@ beyond; a windsock by end A. The price is the sum of its parts'.
 | Id | Shown as | Runway (default) | Letter, approach | Stands | Terminal pax/h | Tower, fire | Fuel | Other |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `ga-airfield` | regional | 600–1 200 m (900) | B, visual | 6 walk-out B | 60 | —, category 2 | 1 refueller | hangar |
-| `regional` | regional | 1 320–2 700 m (1 800) | C, non-precision | 4 walk-out | 400 | 25 m, 6 | 500 m³, 2 refuellers | |
-| `low-cost` | regional | 1 800–3 000 m (2 400) | C, precision, 1 rapid exit | 8 walk-out | 1 000 | 30 m, 7 | 2 000 m³, 4 refuellers | |
-| `international` | international | 2 400–4 020 m (3 000) | E, precision, 2 rapid exits | 6 contact, 2 MARS, 4 remote | 1 800 | 44 m, 9 | 8 000 m³, hydrants, 3 refuellers | de-icing pad, hangar |
-| `hub-starter` | international | 3 000–4 200 m (3 600) | F, precision, 2 rapid exits | 8 contact, 4 MARS, 8 remote E | 3 000 | 60 m, 10 | 20 000 m³, hydrants, 4 refuellers | de-icing pad, hangar |
+| `regional` | regional | 1 320–2 700 m (1 800) | C, non-precision | 4 walk-out | 400 | 25 m, 6 | 500 m³, 2 tankers, 2 refuellers | |
+| `low-cost` | regional | 1 800–3 000 m (2 400) | C, precision, 1 rapid exit | 8 walk-out | 1 000 | 30 m, 7 | 2 000 m³, 6 tankers, 4 refuellers | |
+| `international` | international | 2 400–4 020 m (3 000) | E, precision, 2 rapid exits | 6 contact, 2 MARS, 4 remote | 1 800 | 44 m, 9 | 8 000 m³, pipeline, 4 tankers, hydrants, 3 refuellers | de-icing pad, hangar |
+| `hub-starter` | international | 3 000–4 200 m (3 600) | F, precision, 2 rapid exits | 8 contact, 4 MARS, 8 remote E | 3 000 | 60 m, 10 | 20 000 m³, pipeline, 8 tankers, hydrants, 4 refuellers | de-icing pad, hangar |
 
 "Shown as" is the old type it charges landing fees by and is listed with.
 A general-aviation airfield plans for light aircraft (`AircraftClass.Light`,
@@ -202,6 +207,7 @@ by its id; the keys are `AirportPreset`'s fields in snake_case:
 | `contact_letter`, `remote_letter` | the contact and walk-out stands' letter, and the remote stands' (default `c`; MARS stands are code E) |
 | `terminal_passengers_per_hour`, `tower_m`, `fire_category` | 0 or left out: none |
 | `fuel_farm_m3`, `hydrant`, `refuellers` | the fuel farm's storage, a hydrant line to the contact and MARS stands, refuellers at a bowser bay |
+| `fuel_tankers`, `fuel_pipeline` | road tankers bringing fuel to the farm (a rack for every four), and a pipeline of 2 km to the supplier |
 | `de_icing_pad`, `hangar` | true or false |
 
 A preset is refused, and left out, when a key is not one of these (a part
@@ -292,17 +298,75 @@ stand and the planes turning round there) at an airport of parts, which also
 turns away the types it cannot take (`Airfield.Admits`) and those whose
 crosswind limit today's wind exceeds (`Airfield.CrosswindLimitKt`).
 
-### Fuel (issue #1420, version 1)
+### Fuel (issue #1420)
 
-Fuel is a cost: a fuel farm (storage, m³), hydrant lines and pits, and
-bowser bays (refuellers), each its own part. Each landing at an airport of
-parts the city runs, with a fuel farm or a bowser bay open, takes on the
-fuel for its next sector (`Turnaround.FuelUplift`: the burn over the sector,
-half again, and 300 L to taxi): the city buys it at the region's price
-(`jet_fuel_cents_per_litre`, or avgas for a piston plane) and sells it for
-that plus the into-plane fee — budget lines `airport_fuel` and
-`tariff:airport_fuel`. Old airports book no fuel. How the fuel reaches the
-farm (pipeline, rail, road or barge) is for version 2 (it needs #1363).
+**Version 1** — fuel is a cost: a fuel farm (storage, m³), hydrant lines and
+pits, and bowser bays (refuellers), each its own part. Each landing at an
+airport of parts the city runs, with a fuel farm or a bowser bay open, takes on
+the fuel for its next sector (`Turnaround.FuelUplift`: the burn over the
+sector, half again, and 300 L to taxi): the city buys it at the region's price
+(`jet_fuel_cents_per_litre`, or avgas for a piston plane) and sells it for that
+plus the into-plane fee — budget lines `airport_fuel` and `tariff:airport_fuel`.
+Old airports book no fuel.
+
+**Stock and cover** (`Core/Air/AirportFuel.cs`, state in `AirportPlan.Fuel`).
+A farm holds its storage in tanks (its `count`, else a tank of 3 000 m³ and at
+least three); all but one tank is usable, the one held back settles fresh fuel
+[P IATA]. A new farm starts 60 % full. Each landing draws its uplift from the
+stock; the day's demand joins an average (a seventh of each new day). **Days of
+cover** are the stock over that average (`airport fuel` on the console shows
+it). A farm sized for 3 days is preferred; below 2 the check warns; a region may
+ask for 7 to 12 (`fuel.days_preferred`, `fuel.days_warn`).
+
+**Supply** — each day the supply that is up fills the tanks, no further than
+they hold:
+
+- a **pipeline** (a part drawn from the farm out to the supplier, €1.3 M a km):
+  250 m³ an hour by default (Athens 200 to 300 [P]), continuous;
+- **road tankers**: a **rack** part at the farm's edge; per day the fewer of
+  what its racks unload (20 each) and what its tankers carry (4 trips of
+  36 m³ each);
+- a pipeline or rack that does not come within 80 m of a farm brings nothing
+  and warns; a farm with neither warns "it will run dry".
+- Rail and barge supply (decision AF4) wait for #1363's loading places. The
+  seam is `AirportFuel.ReceiptLitresPerDay(plan, FuelReceiptMode, day)`: give
+  each mode its part kind and a case there; `Step` is the only reader. The
+  pipeline's far end is the regional supplier, not a refinery or a depot of the
+  map; a source in the city would report its availability there.
+- `AirportFuel.Disrupt` takes a supply down for some days (a pipeline break, a
+  tanker drivers' strike). Nothing sets it off by itself yet.
+
+**Running out** — below 1 day of cover (`fuel.days_own_fuel`) the airlines
+bring their own fuel: nothing is drawn and the city sells none. With the tanks
+empty the long-haul flights are cancelled (`AirportFuel.Admits`, through the
+airfield's `Admits`: those types no longer arrive); after 3 days empty
+(`fuel.dry_days_medium`) the medium-haul too. Turboprops and light aircraft can
+still fly round trip.
+
+**Siting** (checks of `AirportReview.Check`): a farm needs its **bund**
+(110 % of its largest tank, `fuel.bund_share`; a flag on the farm, refused
+without it; an older save's farms count as bunded); at least 3 tanks
+(`fuel.min_tanks`, warns); outside the runway strip and the end safety area
+(refused, as for any building); not through the transitional surface (refused);
+and `fuel.public_distance_m` (100 m; the US asks 30.5 m) from the terminal
+(warns). Public areas outside the airport are the site check's, not this one's.
+
+**The farm drawn** — the farm's model (three tanks, pump house and tanker
+gantry) stands unstretched at the back of its site; each tank beyond three is a
+`fuel-tank` model (in its own bund) in rows of three in front of it, and the
+site grows 30 m for each row.
+
+| `aerodrome_rules.fuel` key | Default | What |
+| --- | --- | --- |
+| `days_preferred`, `days_warn`, `days_own_fuel` | 3, 2, 1 | days of cover: preferred, warn below, airlines bring their own below |
+| `min_tanks`, `bund_share`, `tank_m3` | 3, 1.10, 3 000 | tanks a farm needs, the bund's share of the largest tank, a tank's storage when the part gives no count |
+| `public_distance_m` | 100 | the farm's distance from the terminal |
+| `initial_fill_pct` | 60 | what a new farm holds |
+| `pipeline_m3_per_hour`, `join_m` | 250, 80 | a pipeline's flow; how near it must come to a farm |
+| `tanker_m3`, `tanker_trips_per_day`, `rack_unloads_per_day` | 36, 4, 20 | road tanker supply |
+| `dry_days_medium` | 3 | days empty before medium-haul flights are cancelled |
+
+Not yet: sustainable fuel blending (decision AF3).
 
 ### Ownership and staff
 
@@ -531,10 +595,11 @@ quota) are estimates.
 number, then each airport's number, type, runway (middle, heading, length,
 width, the heights of both ends), side, price, the tick it was ordered,
 (version 2) the day it opens and (version 3) whether it has parts and then
-its plan (`AirportPlan.Write`, its own format version 1: the next part id,
+its plan (`AirportPlan.Write`, its own format version 2: the next part id,
 the owner, the contract-tower flag, then each part's id, kind, flags,
 letter, stand kind, bridges, width, heading, size, value, count, price,
-opening day, model and points; a part's id is its own for life and never
+opening day, model and points, and (version 2, issue #1420) the fuel state:
+stock, demand, days empty, supply down until, litres delivered; a part's id is its own for life and never
 reused, and planes keep their stand by it). Version 1 has no opening day: those
 airports are open. Versions 1 and 2 have no parts: those airports stay of
 the old layout. A save without the section has no airports.
@@ -549,10 +614,11 @@ the old layout. A save without the section has no airports.
 - The ground vehicles are counted, not drawn moving (decision AS6); the
   pools are all "enough" but the refuellers.
 - Terminals are one part, not built from station parts (#1416 needs
-  #1362); air cargo (#1421) and the fuel's supply to the farm (#1420
-  version 2) wait for #1363's loading places.
-- The tools do not yet place buildings (tower, fire station, fuel parts,
-  hangar) one by one; only the presets lay them out.
+  #1362); air cargo (#1421) and the fuel's rail and barge supply (#1420)
+  wait for #1363's loading places.
+- The tools do not yet place buildings (tower, fire station, hangar) one by
+  one; only the presets lay them out. The fuel farm, pipeline and tanker rack
+  have tools.
 - The gradient and stand-slope rules are read but the survey still uses the
   old fixed values.
 

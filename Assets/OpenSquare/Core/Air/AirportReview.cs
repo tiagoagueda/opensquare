@@ -90,12 +90,12 @@ namespace OpenSquare.Core.Air
         /// <summary>Whether a part may stand on the runway strip (frangible, or ground level: decision AR2).</summary>
         public static bool Frangible(AirportPart p) =>
             p.Kind == AirportPartKind.Runway || p.Kind == AirportPartKind.Taxiway || p.Kind == AirportPartKind.Windsock ||
-            p.Kind == AirportPartKind.HydrantLine;
+            p.Kind == AirportPartKind.HydrantLine || p.Kind == AirportPartKind.FuelPipeline;
 
         static bool IsBuilding(AirportPart p) =>
             p.Kind == AirportPartKind.Terminal || p.Kind == AirportPartKind.Tower || p.Kind == AirportPartKind.FireStation ||
             p.Kind == AirportPartKind.Hangar || p.Kind == AirportPartKind.FuelFarm || p.Kind == AirportPartKind.BowserBay ||
-            p.Kind == AirportPartKind.DeIcingPad;
+            p.Kind == AirportPartKind.DeIcingPad || p.Kind == AirportPartKind.FuelRack;
 
         /// <summary>The corners of a part's footprint in the runway frame (along, right): a building's or stand's rectangle, a line's points, an apron's polygon.</summary>
         public static List<(float along, float right)> Outline(in AirportRunway runway, AirportPart p)
@@ -342,7 +342,7 @@ namespace OpenSquare.Core.Air
             foreach (AirportPart b in plan.Parts)
             {
                 float height = HeightOf(b);
-                if (height <= 0f || b.Kind == AirportPartKind.Windsock) continue;
+                if (height <= 0f || b.Kind == AirportPartKind.Windsock || b.Kind == AirportPartKind.FuelFarm) continue;   // a farm's is AirportFuel.Check's (a limit)
                 float nearest = float.MaxValue;
                 foreach ((float a, float rr) in Outline(rw, b))
                 {
@@ -356,6 +356,8 @@ namespace OpenSquare.Core.Air
                     Warn(Translations.Mark("It rises through the runway's transitional surface."), b.Id);
                 }
             }
+
+            found.AddRange(AirportFuel.Check(layout, r));   // issue #1420
 
             found.Sort((x, y) => x.Level != y.Level ? y.Level.CompareTo(x.Level) : x.PartId.CompareTo(y.PartId));
             return found;

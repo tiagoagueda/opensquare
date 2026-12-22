@@ -55,6 +55,10 @@ namespace OpenSquare.Core.Air
         public bool Hydrant;
         public int Refuellers;
 
+        /// <summary>How fuel reaches the farm (issue #1420): road tankers at a rack (0: no rack) and a pipeline of 2 km to the supplier.</summary>
+        public int FuelTankers;
+        public bool FuelPipeline;
+
         public bool DeIcingPad, Hangar;
 
         /// <summary>Every stand it lays out.</summary>
@@ -116,6 +120,8 @@ namespace OpenSquare.Core.Air
             if (p.TowerM > 150) problems.Add("'tower_m' is 0 to 150");
             if (p.Hydrant && (p.FuelFarmM3 <= 0 || p.ContactStands + p.MarsStands == 0)) problems.Add("a hydrant needs a fuel farm and contact or MARS stands");
             if (p.Refuellers > 50) problems.Add("'refuellers' is 0 to 50");
+            if (p.FuelTankers < 0 || p.FuelTankers > 100) problems.Add("'fuel_tankers' is 0 to 100");
+            if ((p.FuelTankers > 0 || p.FuelPipeline) && p.FuelFarmM3 <= 0) problems.Add("'fuel_tankers' and 'fuel_pipeline' bring fuel to a farm: set 'fuel_farm_m3'");
         }
 
         /// <summary>A runway length for a preset: whole 60 m pieces within its range.</summary>
@@ -300,7 +306,23 @@ namespace OpenSquare.Core.Air
             float fuelAlong = -(apronHalf + 140f);
             if (preset.FuelFarmM3 > 0)
             {
-                AirportPart farm = Building(AirportPartKind.FuelFarm, fuelAlong - 60f, behind, b => b.Value = preset.FuelFarmM3);
+                // Its tanks (15 m) stay under the transitional surface, which rises 1 in 7 from the strip's edge: it is set back far enough (a limit, #1420).
+                float farmAcross = Math.Max(behind, AerodromeCode.StripHalfWidth(code, preset.Approach) + 15f * 7f + 10f);
+                AirportPart farm = Building(AirportPartKind.FuelFarm, fuelAlong - 60f, farmAcross, b =>
+                {
+                    b.Value = preset.FuelFarmM3;
+                    b.Set(AirportPart.Bunded, true);
+                });
+                if (preset.FuelTankers > 0) Building(AirportPartKind.FuelRack, fuelAlong - 125f, farmAcross, b => { b.Count = Math.Max(1, (preset.FuelTankers + 3) / 4); b.Value = preset.FuelTankers; });
+                if (preset.FuelPipeline)
+                {
+                    // The pipeline runs out behind the farm, away from the runway, to the supplier.
+                    var pipe = new AirportPart { Kind = AirportPartKind.FuelPipeline };
+                    pipe.Points.Add(farm.At);
+                    pipe.Points.Add(P(fuelAlong - 60f, farmAcross + 2_000f));
+                    Add(pipe);
+                }
+
                 if (preset.Hydrant)
                 {
                     // The hydrant line from the farm along the back of the stands to the far one.

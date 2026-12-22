@@ -279,7 +279,7 @@ namespace OpenSquare.Commands
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
-            if (Kind < 0 || Kind > (int)AirportPartKind.Windsock || Points == null || Points.Length == 0)
+            if (!System.Enum.IsDefined(typeof(AirportPartKind), (byte)System.Math.Max(0, System.Math.Min(255, Kind))) || Points == null || Points.Length == 0)
             {
                 Reason = Translations.Mark("There is no such part.");
                 return;
