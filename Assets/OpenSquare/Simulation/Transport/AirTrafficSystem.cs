@@ -89,7 +89,8 @@ namespace OpenSquare.Simulation.Transport
             foreach (Airfield f in s_Airfields)
             {
                 Airport airport = book.Find((int)f.Id);
-                if (airport?.Type == null || f.Aircraft.Count > 0) continue;
+                // An airport of parts says itself what it takes (Airfield.Admits, issue #1415).
+                if (airport?.Type == null || airport.Plan != null || f.Aircraft.Count > 0) continue;
                 AircraftCategory largest = Airports.LargestAircraft(airport.Type, (int)System.Math.Round(airport.Runway.LengthM), airport.Runway.Elevation);
                 if (largest == null)
                 {
@@ -227,6 +228,7 @@ namespace OpenSquare.Simulation.Transport
             {
                 // The flight paths are heard where the runways are now.
                 NoiseSession.Stale = true;
+                AirportNoiseSession.MarkDirty();
             }
 
             AirTraffic traffic = AirTrafficSession.Traffic;
@@ -238,6 +240,10 @@ namespace OpenSquare.Simulation.Transport
 
             traffic.Seed = clock.WorldSeed;
 
+            // The city's curfew and movement cap (#1422): the planes keep to them, and the contours follow them.
+            if (AirportNoiseSession.Refresh(clock.CalendarMs)) NoiseSession.Stale = true;
+            traffic.Gate = AirportNoiseSession.Gate;
+
             // Landing fees and passenger charges, booked as each plane lands at one of the city's airports (#570).
             if (!ReferenceEquals(book, m_ChargedBook))
             {
@@ -246,6 +252,16 @@ namespace OpenSquare.Simulation.Transport
             }
 
             traffic.Landed = ReferenceEquals(source, book) ? m_Landed : null;
+            // Air traffic control (#1418): the city's airports hold, divert and keep planes on the ground in the map's weather and at night.
+            AtcGate gate = ReferenceEquals(source, book) ? AirportSystem.Of(World)?.Gate : null;
+            if (gate != null)
+            {
+                gate.Weather = WeatherReport.HasWeather ? AtcWeather.From(WeatherReport.Current) : AtcWeather.Fine;
+                gate.IsNight = SkySession.SkyAt(clock.CalendarMs).IsNight;
+                traffic.DivertAfterS = AerodromeRules.Current.Atc.DivertAfterMin * 60.0;
+            }
+
+            traffic.RunwayGate = gate;
             MapDefinition map = MapSession.Current.Definition;
             float2 min = map.Min, max = map.Max;
             var bounds = new FlightBounds(min.x, min.y, max.x, max.y);

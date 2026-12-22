@@ -64,6 +64,15 @@ namespace OpenSquare.Core.Politics.Policies
 
         /// <summary>A free-floating car sharing zone: shared cars may be left anywhere in the district (issue #424).</summary>
         CarShareZone = 12,
+
+        /// <summary>An airport curfew, a <see cref="Air.CurfewScheme"/> from 1 (issue #1422, <see cref="PolicyEffects.AirportCurfewOf"/>).</summary>
+        AirportCurfew = 13,
+
+        /// <summary>The most movements an hour the city's airports may fly (issue #1422).</summary>
+        AirportMovementCap = 14,
+
+        /// <summary>The share of homes inside the refusal level of airport noise the city insulates, per cent (issue #1422).</summary>
+        AirportInsulation = 15,
     }
 
     /// <summary>The adjustable number of a policy: its range, default and unit.</summary>

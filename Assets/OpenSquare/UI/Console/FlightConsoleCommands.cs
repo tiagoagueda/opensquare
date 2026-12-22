@@ -47,7 +47,7 @@ namespace OpenSquare.UI
                     double height = runway >= 0 ? p.Y - f.Runways[runway].Elevation : p.Y;
                     // TRANSLATORS: Console output in the flight console commands. {0} is a value; {1} is the type; {2} is the phase name; {3} is the stand; {4} is the speed; {5} is the height; {6} is a value; {7} is a value
                     sb.Append(' ', 2).Append(Translations.T("Plane {0}, {1}: {2}, stand {3}, {4:0} km/h, {5:0} m up, at {6:0}, {7:0}.",
-                        a.Id, a.Type?.FullId ?? a.TypeKey.ToString(), PhaseName(a.Phase), a.Stand + 1, a.Agent.Speed * 3.6, height, p.X, p.Z)).Append('\n');
+                        a.Id, a.Type?.FullId ?? a.TypeKey.ToString(), PhaseName(a.Phase), a.Stand, a.Agent.Speed * 3.6, height, p.X, p.Z)).Append('\n');
                 }
             }
 

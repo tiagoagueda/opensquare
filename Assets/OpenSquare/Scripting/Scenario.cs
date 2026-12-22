@@ -442,7 +442,7 @@ namespace OpenSquare.Scripting
                 {
                     if (start.Has("year"))
                     {
-                        s.StartCalendarMs = ReadDate(start) + 6 * GameCalendar.MsPerHour;
+                        s.StartCalendarMs = ReadDate(start) + GameCalendar.NewGameStartHour * GameCalendar.MsPerHour;
                     }
 
                     if (start.Has("money"))
