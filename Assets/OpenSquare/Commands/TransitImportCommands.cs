@@ -436,13 +436,21 @@ namespace OpenSquare.Commands
                     TransportFacilityType below = UndergroundStationFor(mode);
                     if (below == null) return Entity.Null;
                     placed = TransportEditor.Place(em, below, At(p), 0f, 0, true, out _, out _);
-                    if (placed != Entity.Null) StopsPlaced++;
+                    if (placed != Entity.Null)
+                    {
+                        StopsPlaced++;
+                        Simulation.Stations.LegacyStations.Adopt(em, placed, TransitVehicleCatalog.DefaultFor(mode)?.LengthMetres ?? 0f); // an exempt platform of the line's train length (E4, #1396)
+                    }
+
                     return placed;
                 }
 
                 TransportFacilityType type = RailStations.ForMode(mode); // long enough for the line's trains (#209)
                 if (type == null || !TransportEditor.BesideNearestRoad(em, type, At(p), TrackReach, out float3 position, out float yaw)) return Entity.Null;
                 placed = TransportEditor.Place(em, type, position, yaw, 0, true, out _, out _);
+                // An exempt platform of the line's train length beside the node (E4, #1396); the real outline of OpenStreetMap's
+                // platform (#1320) is not drawn: the platform lies where the old station's sections lie, beside the nearest track.
+                if (placed != Entity.Null) Simulation.Stations.LegacyStations.Adopt(em, placed, TransitVehicleCatalog.DefaultFor(mode)?.LengthMetres ?? 0f);
             }
             else
             {

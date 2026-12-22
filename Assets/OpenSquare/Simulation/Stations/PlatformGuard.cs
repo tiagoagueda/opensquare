@@ -24,12 +24,23 @@ namespace OpenSquare.Simulation.Stations
     public static class PlatformGuard
     {
         /// <summary>
+        /// The platforms beside a segment the guards protect: an old station's legacy platforms (#1396) are left out, as
+        /// they always were: track under an old station may still be changed, and its sections go with it.
+        /// </summary>
+        public static List<Entity> Guarded(EntityManager em, Entity segment)
+        {
+            List<Entity> all = StationQueries.PlatformsOn(em, segment);
+            all.RemoveAll(p => em.GetComponentData<Platform>(p).Legacy);
+            return all;
+        }
+
+        /// <summary>
         /// Why removing a segment is refused: a platform stands beside it (A8: remove the platform first).
         /// </summary>
         public static string RemovalRefusal(EntityManager em, Entity segment)
         {
             if (!StationQueries.Any(em)) return null;
-            var platforms = StationQueries.PlatformsOn(em, segment);
+            var platforms = Guarded(em, segment);
             if (platforms.Count == 0) return null;
             return platforms.Exists(p => em.GetComponentData<Platform>(p).Exempt) ? ExemptTrack : PlatformOnTrack;
         }
@@ -41,7 +52,7 @@ namespace OpenSquare.Simulation.Stations
         public static string SplitRefusal(EntityManager em, Entity segment, float t)
         {
             if (segment == Entity.Null || !StationQueries.Any(em) || !em.HasComponent<RoadSegment>(segment)) return null;
-            var platforms = StationQueries.PlatformsOn(em, segment);
+            var platforms = Guarded(em, segment);
             if (platforms.Count == 0) return null;
             RoadSegment data = em.GetComponentData<RoadSegment>(segment);
             float along = new ArcLength(data.Curve).DistanceAt(t);
@@ -65,7 +76,7 @@ namespace OpenSquare.Simulation.Stations
             foreach (NodeSegment s in em.GetBuffer<NodeSegment>(node, true))
             {
                 if (!em.HasComponent<RoadSegment>(s.Segment)) continue;
-                var platforms = StationQueries.PlatformsOn(em, s.Segment);
+                var platforms = Guarded(em, s.Segment);
                 if (platforms.Count == 0) continue;
                 RoadSegment data = em.GetComponentData<RoadSegment>(s.Segment);
                 float length = new ArcLength(data.Curve).Length;
@@ -90,7 +101,7 @@ namespace OpenSquare.Simulation.Stations
         public static string SectionRefusal(EntityManager em, Entity segment, CrossSection section)
         {
             if (segment == Entity.Null || section == null || !StationQueries.Any(em)) return null;
-            var platforms = StationQueries.PlatformsOn(em, segment);
+            var platforms = Guarded(em, segment);
             if (platforms.Count == 0) return null;
             CrossSection old = SegmentCrossSection.Read(em, segment);
             if (SameTrack(old, section)) return null;
@@ -208,7 +219,7 @@ namespace OpenSquare.Simulation.Stations
         public static void NoticeForcedRemoval(EntityManager em, Entity segment)
         {
             if (!StationQueries.Any(em)) return;
-            List<Entity> platforms = StationQueries.PlatformsOn(em, segment);
+            List<Entity> platforms = Guarded(em, segment);
             if (platforms.Count == 0) return;
             var names = new List<string>();
             foreach (Entity e in platforms)

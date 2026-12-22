@@ -153,7 +153,7 @@ namespace OpenSquare.Simulation.Stations
             foreach (Entity e in all)
             {
                 Station s = em.GetComponentData<Station>(e);
-                StationStaffEntry entry = StationStaffBook.Of(s.Facility != Entity.Null ? s.Facility : e);
+                StationStaffEntry entry = StationStaffBook.Of(s.Facility != Entity.Null && !LegacyStations.IsConverted(em, e) ? s.Facility : e);
                 byte state = (byte)(entry?.State ?? StationStaffState.None);
                 if (s.Staffing == state) continue;
                 s.Staffing = state;
@@ -210,10 +210,11 @@ namespace OpenSquare.Simulation.Stations
             }
 
             // Old stations: the placed rail-station facilities (X10).
+            HashSet<Entity> converted = LegacyStations.ConvertedFacilities(em);
             foreach ((Entity e, TransportFacility f) in TransportEditor.Facilities(em))
             {
                 TransportFacilityType type = TransportCatalog.Type(f.Type.ToString());
-                if (type == null || type.Kind != TransportFacilityKind.RailStation) continue;
+                if (type == null || type.Kind != TransportFacilityKind.RailStation || converted.Contains(e)) continue; // a converted old station is counted by its parts (#1396)
                 ulong id = PersistentIds.Of(em, e);
                 var timetables = new List<Timetable>();
                 bool driverless = false, crewed = false;
@@ -271,7 +272,7 @@ namespace OpenSquare.Simulation.Stations
             foreach (Entity station in StationQueries.Stations(em))
             {
                 Station s = em.GetComponentData<Station>(station);
-                if (s.Facility != Entity.Null) continue;   // an old station's legacy platforms: the facility is its staff
+                if (s.Facility != Entity.Null && !converted.Contains(s.Facility)) continue;   // an old station's legacy platforms: the facility is its staff
                 var input = new StationStaffInput();
                 long upkeep = 0;
                 if (platformsOf.TryGetValue(station, out List<Platform> platforms))

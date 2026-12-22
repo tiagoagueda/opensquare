@@ -114,8 +114,10 @@ namespace OpenSquare.Presentation.Transport
                 m_Facilities.Clear();
                 m_TramStops.Clear();
                 Dictionary<Entity, float> trams = null; // the longest at each stop (#1322)
+                HashSet<Entity> converted = Simulation.Stations.LegacyStations.ConvertedFacilities(em); // old stations rebuilt from parts: no old building (#1396)
                 foreach ((Entity e, TransportFacility f) in TransportEditor.Facilities(em))
                 {
+                    if (converted.Contains(e)) continue;
                     TransportFacilityType type = TransportCatalog.Type(f.Type.ToString());
                     if (type != null && type.IsUndergroundStation)
                     {
