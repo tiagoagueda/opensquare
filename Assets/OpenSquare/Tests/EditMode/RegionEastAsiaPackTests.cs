@@ -7,6 +7,8 @@ using OpenSquare.Core.Assets;
 using OpenSquare.Core.Modding;
 using OpenSquare.Core.Naming;
 using OpenSquare.Core.Regions;
+using OpenSquare.Core.Setup;
+using OpenSquare.Core.Zoning;
 
 namespace OpenSquare.Tests
 {
@@ -56,8 +58,8 @@ namespace OpenSquare.Tests
                 Assert.That(asset.Id, Does.StartWith("ea-").Or.StartWith("jp-").Or.StartWith("cn-"), asset.Id);
                 GltfInfo model = GltfInfo.Read(package.ReadBytes($"{AssetDefinition.Folder}/{asset.Id}/{asset.Model}"));
                 problems.AddRange(AssetChecks.Run(asset, model).Where(c => c.Severity == CheckSeverity.Error).Select(c => $"{asset.Id}: {c}"));
+                Assert.That(asset.Regions, Is.EqualTo(new[] { "east-asia" }), asset.Id);
                 string toml = package.ReadText($"{AssetDefinition.Folder}/{asset.Id}/{AssetDefinition.FileName}");
-                Assert.That(toml, Does.Contain("\nregions = [\"east-asia\"]\n"), asset.Id);
                 Assert.That(toml, Does.Contain("\navailable = \""), $"{asset.Id} has a date");
                 Assert.That(asset.Description, Is.Not.Empty, asset.Id);
             }
@@ -89,6 +91,11 @@ namespace OpenSquare.Tests
 
             Assert.That(a["ea-office-tower"].HeightMetres, Is.GreaterThan(200));
             Assert.That(a["ea-office-tower"].Zones, Has.Member("commercial"));
+
+            // A model of one country or a few is narrowed to them (decisions.md item 6); the rest serve the whole region.
+            Assert.That(a["ea-hanok"].Countries, Is.EqualTo(new[] { "KR" }));
+            Assert.That(a["ea-shrine"].Countries, Is.EqualTo(new[] { "JP" }));
+            Assert.That(a["ea-temple"].Countries, Is.Empty);
         }
 
         [Test]
@@ -126,9 +133,27 @@ namespace OpenSquare.Tests
                 kits[kit.Id] = kit;
             }
 
-            Assert.That(kits.Keys, Is.EquivalentTo(new[] { "jp", "cn", "kr", "tw", "mn", "hk" }));
+            Assert.That(kits.Keys, Is.EquivalentTo(new[] { "east-asia", "jp", "cn", "kr", "tw", "mn", "hk" }));
+            Assert.That(kits["east-asia"].Countries, Is.Empty, "the region's own kit, for an invented map");
             Assert.That(kits["hk"].Countries, Is.EqualTo(new[] { "HK", "MO" }));
             Assert.That(kits["jp"].Culture, Is.EqualTo("ja"));
+            foreach (RegionKit kit in kits.Values)
+            {
+                Assert.That(kit.Region, Is.EqualTo("east-asia"), kit.Id);
+                Assert.That(kit.Buildings, Is.EqualTo(BuildingRegion.EastAsia), kit.Id);
+                foreach (string model in kit.Models.Values.Append(kit.Picture))
+                {
+                    Assert.That(model, Does.StartWith(Pack + "/"), kit.Id);
+                    Assert.That(Directory.Exists(Path.Combine(packages, Pack, "assets", model.Substring(Pack.Length + 1))), Is.True, $"{kit.Id}: {model}");
+                }
+            }
+
+            // Japan, Hong Kong and Macau drive on the left (decisions.md item 7).
+            Assert.That(kits["jp"].Traffic, Is.EqualTo(TrafficSide.Left));
+            Assert.That(kits["hk"].Traffic, Is.EqualTo(TrafficSide.Left));
+            Assert.That(kits["cn"].Traffic, Is.EqualTo(TrafficSide.Right));
+            Assert.That(kits["jp"].Models["stop"], Is.EqualTo(Pack + "/jp-stop"));
+            Assert.That(kits["cn"].Models["give_way"], Is.EqualTo(Pack + "/cn-give-way"));
             foreach (int limit in kits["jp"].Signs.Limits)
             {
                 string model = kits["jp"].Signs.ModelPrefix + limit;
