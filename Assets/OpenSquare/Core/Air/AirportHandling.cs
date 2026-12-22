@@ -358,6 +358,15 @@ namespace OpenSquare.Core.Air
         /// <summary>A yard's workshop and parking: €1.5 M and its pavement at €200 a m² [E]; a charging bay €40 000 [E].</summary>
         public const long YardBaseEuros = 1_500_000, ChargerEuros = 40_000;
 
+        /// <summary>The charging bays a yard of <paramref name="stands"/> stands (0: the rules' yard size) needs for <paramref name="electricPct"/> percent of its fleet electric: about 8 vehicles a stand [E].</summary>
+        public static int ChargersFor(int stands, int electricPct, AerodromeRules rules = null)
+        {
+            AerodromeRules r = rules ?? AerodromeRules.Current;
+            int n = stands > 0 ? stands : r.HandlingYardStands;
+            double share = Math.Max(0, Math.Min(100, electricPct)) / 100.0;
+            return (int)Math.Ceiling(share * 8 * n / Math.Max(0.5, r.HandlingVehiclesPerCharger) - 1e-9);
+        }
+
         /// <summary>A fleet's life, years (the assets' 12): its yearly share of the price.</summary>
         public const int FleetLifeYears = 12;
 

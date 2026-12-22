@@ -403,8 +403,7 @@ namespace OpenSquare.Core.Air
             }
 
             add(road);
-            // Charging bays for the electric share of a yard's fleet: about 8 vehicles a stand [E].
-            int chargers = (int)Math.Ceiling(ElectricShare(preset) * 8 * rules.HandlingYardStands / rules.HandlingVehiclesPerCharger - 1e-9);
+            int chargers = AirportHandling.ChargersFor(0, preset.GseElectricPct, rules);
             foreach (float y in yardAlong)
             {
                 // Its gate on the road's far side, facing the stands.
@@ -428,9 +427,6 @@ namespace OpenSquare.Core.Air
                 return along < standAt[0].along ? firstHead : lastHead;
             }
         }
-
-        /// <summary>A preset's yards' electric share, 0 to 1.</summary>
-        static double ElectricShare(AirportPreset p) => Math.Max(0, Math.Min(100, p.GseElectricPct)) / 100.0;
 
         static AirportPart Line(AirportPartKind kind, CodeLetter letter, (float x, float z) a, (float x, float z) b)
         {
