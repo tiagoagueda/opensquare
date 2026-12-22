@@ -547,7 +547,7 @@ def bazaar(m):
     m.cbox("concrete_light", 0, 0, 14.0, d - 4.0, 0.0, 6.0)                                         # the hall
     m.gable_roof("zinc", -7.4, 7.4, -hd + 1.8, hd - 1.8, 6.0, 3.0, along="z")
     for z in (-6.0, 6.0):
-        m.ellipsoid("copper_green", 0, 8.4, z, 2.4, 1.4, 2.4, seg=8, rings=4)
+        m.ellipsoid("copper_green", 0, 7.4, z, 2.4, 1.2, 2.4, seg=8, rings=4)
     m.facade_box("glass", "front", 7.0, hd - 2.0, -4.0, 4.0, 0.3, 4.5, 0.06)
     for sx in (-1, 1):                                                                             # the rows of stalls
         for k in range(8):
@@ -781,7 +781,7 @@ def onion(m, x, y, z, r, mat="yellow_paint"):
 
 
 @asset("onion-dome-church", "Church with onion domes", "A cross-in-square church of whitewashed walls under five gilded onion domes, with a belfry and a tent roof over its porch.",
-       "service", storeys=1, jobs=3, visitors=300, countries=POST_SOVIET + ("RS", "BG", "RO", "GR", "CY", "ME", "MK", "BA"), available="1100")
+       "service", storeys=4, jobs=3, visitors=300, countries=POST_SOVIET + ("RS", "BG", "RO", "GR", "CY", "ME", "MK", "BA"), available="1100")
 def orthodox_church(m):
     m.box("whitewash", -8.0, 8.0, 0.0, 10.0, -9.0, 9.0)
     for sx in (-1, 1):
@@ -809,7 +809,7 @@ def orthodox_church(m):
 
 
 @asset("timber-church", "Timber church", "A tiered timber church of logs and shingles, an octagonal drum under three stepped roofs and a small dome with a cross, as built in the forested hills.",
-       "service", storeys=1, jobs=1, visitors=150, countries=("UA", "PL", "RO", "SK", "RU", "BY", "NO", "FI"), available="1500")
+       "service", storeys=3, jobs=1, visitors=150, countries=("UA", "PL", "RO", "SK", "RU", "BY", "NO", "FI"), available="1500")
 def timber_church(m):
     m.box("timber", -4.0, 4.0, 0.0, 6.0, -5.0, 5.0)
     m.gable_roof("timber_dark", -4.4, 4.4, -5.4, 5.4, 6.0, 2.4, along="z")
@@ -877,8 +877,8 @@ def ice_rink(m):
     m.cbox("concrete_dark", 0, hd + 3.0, 22.6, 6.6, 6.0, 6.5)
     m.facade_box("window", "front", hw, hd, -hw + 3.0, hw - 3.0, 6.0, 8.5, 0.1)
     for x in (-24.0, -8.0, 8.0, 24.0):
-        m.box("steel", x - 0.2, x + 0.2, 0.0, 22.0, hd + 6.5, hd + 6.9)
-        m.box("light_warm", x - 0.8, x + 0.8, 21.6, 22.2, hd + 6.2, hd + 7.2)
+        m.box("steel", x - 0.2, x + 0.2, 0.0, 14.0, hd + 6.5, hd + 6.9)
+        m.box("light_warm", x - 0.8, x + 0.8, 13.6, 14.2, hd + 6.2, hd + 7.2)
     m.box("blue_paint", -9.0, 9.0, 7.0, 9.0, hd - 0.02, hd + 0.2)
 
 
@@ -933,10 +933,10 @@ def wind_shelter(m):
        "prop", basement_levels=0, depth_m=1.0, footing=(0.6, 0.6), icon="lamp-floor", centred=True, countries=EAST, available="1955")
 def concrete_lamp(m):
     m.frustum("concrete", 0, 0, 0.22, 0.12, 0.0, 8.0, seg=8)
-    m.beam("concrete", (0, 7.9, 0), (0, 8.6, 0.6), 0.09)
-    m.beam("iron", (0, 8.6, 0.6), (0, 8.6, 1.9), 0.06)
-    m.box("paint_grey", -0.2, 0.2, 8.4, 8.55, 1.4, 2.3)
-    m.box("light_warm", -0.15, 0.15, 8.36, 8.4, 1.5, 2.2)
+    m.beam("concrete", (0, 7.9, 0), (0, 8.6, 0.4), 0.09)
+    m.beam("iron", (0, 8.6, 0.4), (0, 8.6, 1.3), 0.06)
+    m.box("paint_grey", -0.2, 0.2, 8.4, 8.55, 1.0, 1.9)
+    m.box("light_warm", -0.15, 0.15, 8.36, 8.4, 1.1, 1.8)
 
 
 @asset("courtyard-play-frame", "Courtyard play frame", "A steel frame of bars to climb on with a slide and a swing, painted in bright colours, in the courtyard of a block of flats.",

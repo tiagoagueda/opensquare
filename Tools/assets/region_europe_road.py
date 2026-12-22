@@ -276,19 +276,19 @@ def road_sweeper(m):
 def tractor_trailer(m):
     # A farm tractor (front, 0 to 4.4 m) towing a two-wheel tipping trailer.
     W = 2.4
-    m.taper("green_paint", 1.3, 1.3, 0.7, 1.5, 0.4, 2.8, 0.5, 2.7)                              # the bonnet
-    m.box("green_paint", -0.95, 0.95, 0.9, 2.6, -1.0, 0.4)                                       # the cab
-    m.box("glass", -0.9, 0.9, 1.3, 2.4, -0.98, 0.38)
-    m.box("paint_black", -0.55, 0.55, 0.6, 0.9, -1.5, 3.0)
-    wheels(m, 2.2, (2.2,), 0.55, 0.3)
-    wheels(m, 2.4, (-0.2,), 0.85, 0.5)
-    m.box("paint_grey", -0.1, 0.1, 0.8, 0.95, -4.2, -1.3)                                        # the drawbar
-    m.box("timber", -W / 2, W / 2, 0.95, 1.1, -7.0, -3.9)                                        # the trailer's floor
+    m.taper("green_paint", 1.3, 1.3, 0.7, 1.5, 2.4, 4.8, 2.5, 4.7)                              # the bonnet
+    m.box("green_paint", -0.95, 0.95, 0.9, 2.6, 1.0, 2.4)                                       # the cab
+    m.box("glass", -0.9, 0.9, 1.3, 2.4, 1.02, 2.38)
+    m.box("paint_black", -0.55, 0.55, 0.6, 0.9, 0.5, 5.0)
+    wheels(m, 2.2, (4.2,), 0.55, 0.3)
+    wheels(m, 2.4, (1.8,), 0.85, 0.5)
+    m.box("paint_grey", -0.1, 0.1, 0.8, 0.95, -2.2, 0.7)                                        # the drawbar
+    m.box("timber", -W / 2, W / 2, 0.95, 1.1, -5.0, -1.9)                                        # the trailer's floor
     for sx in (-1, 1):
-        m.box("timber_dark", sx * W / 2 - 0.05 if sx < 0 else sx * W / 2 - 0.05, sx * W / 2 + 0.05, 1.1, 1.9, -7.0, -3.9)
-    for z in (-7.0, -4.0):
+        m.box("timber_dark", sx * W / 2 - 0.05 if sx < 0 else sx * W / 2 - 0.05, sx * W / 2 + 0.05, 1.1, 1.9, -5.0, -1.9)
+    for z in (-5.0, -2.0):
         m.box("timber_dark", -W / 2, W / 2, 1.1, 1.9, z, z + 0.1)
-    wheels(m, W, (-5.8,), 0.7, 0.4)
+    wheels(m, W, (-3.8,), 0.7, 0.4)
 
 
 def combine_harvester(m):
@@ -372,11 +372,11 @@ road("two-stroke-estate", "Small two-stroke estate", "A tiny plastic-bodied esta
 road("london-style-cab", "Tall taxi cab", "A tall black taxi cab with a roof sign, room for luggage and wheelchairs, and a turning circle built for city streets.", "taxi", 130, london_style_cab,
      (5, 0, 1, 1, 0.7, "", 3, 8, False, 0, 1), (2.0, 2.5, 8.5, 90, 1.9, 2.5, 2, 7.6, 25), ("diesel", 0.09, 700, 215, 0.12, 3, 72),
      (55_000, 10, 500_000, 5, 0.09, 1200, 8, 60_000, 0.4), "1958")
-road("scooter", "Scooter", "A step-through scooter with a leg shield, the town vehicle of the Mediterranean.", "motorcycle", 80, scooter, (2, 0, 0, 1, 0.1, "", 0, 3, False, 0, 1),
+road("scooter", "Scooter", "A step-through scooter with a leg shield, the town vehicle of the Mediterranean.", "motorcycle", 80, scooter, (2, 0, 0, 1, 0.1, "", 1, 3, False, 0, 1),
      (2.5, 3.0, 8.0, 8, 0.12, 0.3, 2, 2.6, 22), ("petrol", 0.025, 200, 70, 0.04, 2, 72), (3_000, 10, 60_000, 5, 0.04, 200, 6, 20_000, 0.5), "1946")
-road("cargo-bike", "Cargo bicycle", "A long bicycle with a box between the rider and the front wheel, for shopping and for children.", "bicycle", 22, cargo_bike, (1, 0, 0, 1, 0.3, "", 0, 3, True, 0, 1),
+road("cargo-bike", "Cargo bicycle", "A long bicycle with a box between the rider and the front wheel, for shopping and for children.", "bicycle", 22, cargo_bike, (1, 0, 0, 1, 0.3, "", 1, 3, True, 0, 1),
      (0.8, 1.5, 4.0, 0.2, 0.035, 0.2, 2, 3.5, 10), ("muscle", 0, 0, 0, 0, 0, 0), (2_500, 10, 30_000, 5, 0.03, 80, 5, 4_000, 0.5), "1930")
-road("touring-motorcycle", "Touring motorcycle", "A large motorcycle with a fairing and panniers, made for long trips.", "motorcycle", 200, touring_motorcycle, (2, 0, 0, 1, 0.2, "", 0, 4, False, 0, 1),
+road("touring-motorcycle", "Touring motorcycle", "A large motorcycle with a fairing and panniers, made for long trips.", "motorcycle", 200, touring_motorcycle, (2, 0, 0, 1, 0.2, "", 1, 4, False, 0, 1),
      (4.0, 3.0, 8.5, 90, 0.25, 0.5, 2, 3.4, 30), ("petrol", 0.055, 380, 130, 0.07, 1, 80), (17_000, 12, 150_000, 5, 0.06, 400, 6, 30_000, 0.5), "1980")
 road("box-van", "Box van", "A 3.5 tonne van with a high box body for removals and parcels.", "van", 130, box_van, (2, 0, 0, 1, 20.0, "general", 1, 5, False, 20, 1),
      (1.8, 2.5, 8.0, 110, 2.5, 3.5, 2, 7.5, 22), ("diesel", 0.11, 800, 290, 0.15, 3, 74), (45_000, 10, 350_000, 5, 0.08, 800, 6, 60_000, 0.4), "1980", cargo_t=1.2)

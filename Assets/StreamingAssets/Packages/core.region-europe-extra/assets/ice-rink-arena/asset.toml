@@ -11,7 +11,7 @@ model = "model.glb"
 model_units = "m"
 width_m = 60.6
 depth_m = 47.5
-height_m = 22.2
+height_m = 15.0
 storeys = 2
 available = "1960"
 

@@ -12,7 +12,7 @@ model_units = "m"
 width_m = 8.8
 depth_m = 14.1
 height_m = 25.5
-storeys = 1
+storeys = 3
 available = "1500"
 
 [capacity]
