@@ -11,9 +11,9 @@ width_m = 7.71
 depth_m = 6.58
 height_m = 7.6
 storeys = 1
-regions = ["africa"]
 icon = "trees"
 available = "1500"
+regions = ["africa"]
 
 [capacity]
 households = 0

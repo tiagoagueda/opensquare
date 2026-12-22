@@ -11,8 +11,8 @@ width_m = 30.04
 depth_m = 26.89
 height_m = 20.5
 storeys = 4
-regions = ["africa"]
 available = "1930"
+regions = ["africa"]
 
 [capacity]
 households = 0

@@ -11,9 +11,9 @@ width_m = 2.2
 depth_m = 0.74
 height_m = 10.25
 storeys = 1
-regions = ["africa"]
 icon = "zap"
 available = "1930"
+regions = ["africa"]
 
 [capacity]
 households = 0

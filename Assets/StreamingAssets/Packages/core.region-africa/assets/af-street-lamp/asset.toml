@@ -11,9 +11,9 @@ width_m = 1.0
 depth_m = 2.3
 height_m = 8.45
 storeys = 1
-regions = ["africa"]
 icon = "lamp-floor"
 available = "2010"
+regions = ["africa"]
 
 [capacity]
 households = 0

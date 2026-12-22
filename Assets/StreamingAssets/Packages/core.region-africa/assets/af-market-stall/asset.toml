@@ -11,9 +11,9 @@ width_m = 3.0
 depth_m = 2.8
 height_m = 2.55
 storeys = 1
-regions = ["africa"]
 icon = "store"
 available = "1850"
+regions = ["africa"]
 
 [capacity]
 households = 0

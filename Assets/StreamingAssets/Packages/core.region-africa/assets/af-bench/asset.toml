@@ -11,9 +11,9 @@ width_m = 1.9
 depth_m = 0.62
 height_m = 0.9
 storeys = 1
-regions = ["africa"]
 icon = "armchair"
 available = "1960"
+regions = ["africa"]
 
 [capacity]
 households = 0

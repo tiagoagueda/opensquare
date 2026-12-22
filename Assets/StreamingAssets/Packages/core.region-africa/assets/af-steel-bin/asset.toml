@@ -11,9 +11,9 @@ width_m = 0.59
 depth_m = 0.62
 height_m = 1.04
 storeys = 1
-regions = ["africa"]
 icon = "trash-2"
 available = "1950"
+regions = ["africa"]
 
 [capacity]
 households = 0

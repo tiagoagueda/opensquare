@@ -11,9 +11,9 @@ width_m = 1.96
 depth_m = 5.46
 height_m = 2.35
 storeys = 1
-regions = ["africa"]
 traffic_side = "right"
 available = "1985"
+regions = ["africa"]
 
 [vehicle]
 mode = "road"

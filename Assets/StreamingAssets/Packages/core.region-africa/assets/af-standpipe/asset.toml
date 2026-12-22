@@ -11,9 +11,9 @@ width_m = 3.0
 depth_m = 3.0
 height_m = 1.8
 storeys = 1
-regions = ["africa"]
 icon = "droplets"
 available = "1950"
+regions = ["africa"]
 
 [capacity]
 households = 0

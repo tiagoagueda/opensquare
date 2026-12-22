@@ -11,8 +11,8 @@ width_m = 2.75
 depth_m = 19.1
 height_m = 4.05
 storeys = 1
-regions = ["africa"]
 available = "1990"
+regions = ["africa"]
 
 [vehicle]
 mode = "rail"
