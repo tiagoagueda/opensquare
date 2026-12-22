@@ -1164,6 +1164,19 @@ msgstr ""
 msgid "The city cannot afford it."
 msgstr ""
 
+#: Assets/OpenSquare/Commands/AirportCommands.cs Assets/OpenSquare/Core/Air/Airports.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
+msgid "Unknown airport type."
+msgstr ""
+
+#. refusal when a command names an airport owner that does not exist (city, private, concession).
+#: Assets/OpenSquare/Commands/AirportCommands.cs
+msgid "Unknown owner."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/AirportCommands.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
+msgid "There is no such part."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/ApplyCommandsSystem.cs
 msgid "Not your office's to do"
 msgstr ""
@@ -3450,8 +3463,95 @@ msgstr ""
 msgid "windsock"
 msgstr ""
 
-#: Assets/OpenSquare/Core/Air/Airports.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
-msgid "Unknown airport type."
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "An airport needs a runway."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "An airport may have only one runway for now."
+msgstr ""
+
+#. A check of the airport tool: something solid stands on the runway's strip, the cleared ground either side of it.
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "It stands on the runway strip: only frangible things may."
+msgstr ""
+
+#. A check of the airport tool: the runway end safety area, the clear ground beyond the runway's end.
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "It stands in the runway end safety area."
+msgstr ""
+
+#. A check of the airport tool: the runway end safety area is shorter than recommended.
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "The runway end safety area is shorter than recommended."
+msgstr ""
+
+#. A check of the airport tool: crosswinds close the runway too often; {0} is a percentage.
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+#, csharp-format
+msgid "Crosswinds: usable only {0}% of the time."
+msgstr ""
+
+#. A check of the airport tool: a rapid exit taxiway leaves the runway at the wrong angle.
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "A rapid exit should leave the runway at 25° to 45°."
+msgstr ""
+
+#. A check of the airport tool: a taxiway is too close to the runway.
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "This taxiway is too close to the runway."
+msgstr ""
+
+#. A check of the airport tool: a taxiway is closer to the runway than recommended.
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "This taxiway is closer to the runway than recommended."
+msgstr ""
+
+#. A check of the airport tool: a building is too close to a taxiway's centre line.
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "It stands too close to a taxiway."
+msgstr ""
+
+#. A check of the airport tool: two aircraft stands overlap.
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "Two stands overlap."
+msgstr ""
+
+#. A check of the airport tool: no taxiway or apron reaches an aircraft stand.
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "No taxiway or apron reaches this stand."
+msgstr ""
+
+#. A check of the airport tool: no fire station, so only the smallest planes may use it.
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "No fire station: only light aircraft may use it."
+msgstr ""
+
+#. A check of the airport tool: the fire station is too far from the runway; {0} is minutes, {1} the fire category it may still claim.
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+#, csharp-format
+msgid "The fire station is more than {0} minutes from the runway: category {1} at most."
+msgstr ""
+
+#. A check of the airport tool: the fire station is farther from the runway than recommended; {0} is minutes.
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+#, csharp-format
+msgid "The fire station is more than {0} minutes from the runway."
+msgstr ""
+
+#. A check of the airport tool: without a control tower the airport handles few flights.
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "No control tower: few flights an hour."
+msgstr ""
+
+#. A check of the airport tool: the control tower is too low to see the far end of the runway well.
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "The tower is too low to see the far end of the runway."
+msgstr ""
+
+#. A check of the airport tool: a building rises through the sloping surface that keeps the sides of the runway clear.
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "It rises through the runway's transitional surface."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Air/Airports.cs
@@ -20566,6 +20666,22 @@ msgid "No city is open."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
+msgid "There is no such airport."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+msgid "This airport is already built from parts."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Convert the airport to parts first."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
+msgid "An airport needs a runway: close the airport instead."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 msgid "Airports: upkeep and staff"
 msgstr ""
 
@@ -22980,7 +23096,7 @@ msgid "No balloon fields or airship masts yet."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
-msgid "Lists the airports, builds one with its runway's middle where the camera looks (a heading in degrees, a length in metres, the terminal to the left or right of the heading), or closes the one there."
+msgid "Lists the airports, builds one with its runway's middle where the camera looks (a heading in degrees, a length in metres, the terminal to the left or right of the heading), builds a ready-made airport of parts, lists the presets, lists or checks the parts of the airport there, converts an old airport there to parts, sets who runs it, takes a part away, or closes the one there."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
@@ -22992,13 +23108,79 @@ msgid "Closing the airport where the camera looks."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
-msgid "Use: airport, airport regional|international [heading] [length] [left|right], or airport remove."
+msgid "Use: airport, airport regional|international [heading] [length] [left|right], airport preset <id> [heading] [length] [left|right], airport presets|parts|check|convert, airport owner city|concession, airport removepart <id>, or airport remove."
 msgstr ""
 
+#. Console output in the airport console commands. {0} is a preset's id; {1} its name; {2} to {4} runway lengths in metres; {3} the default; {5} the number of parts; {6} an amount of money
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+#, csharp-format
+msgid "{0}: {1}, runway {2} to {4} m ({3} m), {5} parts, about {6}."
+msgstr ""
+
+#. Console output in the airport console commands. {0} is the airport's name; {1} is a name (of the runway); {2} is the length m; {3} is the stands; {4} is the passengers per year; {5} is an amount of money
 #. Console output in the airport console commands. {0} is the t; {1} is a name (of the runway); {2} is the length m; {3} is the stands; {4} is the passengers per year; {5} is an amount of money
 #: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
 #, csharp-format
 msgid "Building a {0}: runway {1}, {2:0} m, {3} stands, about {4} passengers a year, for {5}."
+msgstr ""
+
+#. Console output in the airport console commands. {0} is the airport's number
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+#, csharp-format
+msgid "Converting airport {0} to parts."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+msgid "Use: airport owner city|concession."
+msgstr ""
+
+#. Console output in the airport console commands. {0} is the airport's number
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+#, csharp-format
+msgid "The city runs airport {0}."
+msgstr ""
+
+#. Console output in the airport console commands. {0} is the airport's number
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+#, csharp-format
+msgid "A concession runs airport {0}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+msgid "Use: airport removepart <id>."
+msgstr ""
+
+#. Console output in the airport console commands. {0} is a part's number; {1} the airport's
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+#, csharp-format
+msgid "Taking part {0} away from airport {1}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+msgid "This airport has the old fixed layout: airport convert turns it into parts."
+msgstr ""
+
+#. Console output in the airport console commands. {0} is a part's number; {1} its kind; {2} its letter; {3} its price
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+#, csharp-format
+msgid "{0}: {1} {2}, {3}"
+msgstr ""
+
+#. Console output in the airport console commands: the part is still being built.
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+msgid " (being built)"
+msgstr ""
+
+#. Console output in the airport console commands. {0} is a part's number
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+#, csharp-format
+msgid " (part {0})"
+msgstr ""
+
+#. Console output in the airport console commands. {0} is the fire category; {1} seconds to the runway's far end
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+#, csharp-format
+msgid "Fire cover: category {0}, {1:0} s to the runway."
 msgstr ""
 
 #. Console output in the airport console commands. {0} is the t; {1} is the number; {2} is a name (of the runway); {3} is the length m; {4} is the centre x; {5} is the centre z; {6} is the stands; {7} is the passengers per hour; {8} is the passengers per year; {9} is the limit name
@@ -23019,6 +23201,21 @@ msgstr ""
 #. Console output in the airport console commands. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
 msgid "stands"
+msgstr ""
+
+#. Console output in the airport console commands: no parallel taxiway limits it. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+msgid "taxiways"
+msgstr ""
+
+#. Console output in the airport console commands: no control tower limits it. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+msgid "missing tower"
+msgstr ""
+
+#. Console output in the airport console commands: no airliner can use it. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+msgid "aircraft it can take"
 msgstr ""
 
 #. Console output in the airport console commands. Short text: keep the translation short too
@@ -35222,6 +35419,106 @@ msgstr ""
 msgid "Where the camera looks: a driver arriving now walks {0} to the door."
 msgstr ""
 
+#. The name of an airport tool, shown on mouse-over: draws a taxiway on an airport of parts. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Airport: draw a taxiway"
+msgstr ""
+
+#. The name of an airport tool, shown on mouse-over: draws an apron (where planes park) on an airport of parts. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Airport: draw an apron"
+msgstr ""
+
+#. The name of an airport tool, shown on mouse-over: places an aircraft stand on an airport of parts. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Airport: place a stand"
+msgstr ""
+
+#. The name of an airport tool, shown on mouse-over: turns an old airport into parts the player can change. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Airport: convert to parts"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "The kind of stand placed: contact (a bridge), MARS, walk-out or remote: click for the next"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "The code letter of the stands and taxiways drawn (the widest aircraft they take): click for the next"
+msgstr ""
+
+#. A kind of aircraft stand in the airport tool's submenu: at the terminal, with a passenger bridge. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "contact"
+msgstr ""
+
+#. A kind of aircraft stand in the airport tool's submenu: one wide stand for one big or two small planes. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "MARS"
+msgstr ""
+
+#. A kind of aircraft stand in the airport tool's submenu: passengers walk to the plane. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "walk-out"
+msgstr ""
+
+#. A kind of aircraft stand in the airport tool's submenu: passengers ride a bus to the plane. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "remote"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Click the two ends of the runway: its length and heading follow and the ground is levelled under it. The submenu says which side of it the buildings go."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs Assets/OpenSquare/UI/Hud/PathToolsHud.cs
+msgid "This kind of airport is not in the loaded content."
+msgstr ""
+
+#. A text in the path tools hud. {0} is a name (of the runway); {1} is a height; {2} is the stands; {3} is an amount of money
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs Assets/OpenSquare/UI/Hud/PathToolsHud.cs
+#, csharp-format
+msgid "Runway {0}, {1}, {2} stands, {3}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs Assets/OpenSquare/UI/Hud/PathToolsHud.cs
+msgid "The airport is built."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Start on an airport."
+msgstr ""
+
+#. "Built." is shown after an airport part (taxiway, apron, stand) is placed, followed by its price.
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Built."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Click along the taxiway's centre line, from the runway or another taxiway; Enter finishes it. The submenu sets its code letter."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Click the corners of the apron; Enter closes it."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Click the middle of the stand, then the way the plane's nose points. The submenu sets its kind and code letter."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Click an old airport to turn it into parts, free: its planes stay where they are."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Convert this airport to parts."
+msgstr ""
+
+#. A text in the path tools hud. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Converted."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Edit.cs
 msgid "Height of flood walls and levees over the ground: click for the next"
 msgstr ""
@@ -35933,20 +36230,6 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
 msgid "Click the two ends of the runway: its length and heading follow and the ground is levelled under it. The submenu says which side of it the terminal goes."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
-msgid "This kind of airport is not in the loaded content."
-msgstr ""
-
-#. A text in the path tools hud. {0} is a name (of the runway); {1} is a height; {2} is the stands; {3} is an amount of money
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
-#, csharp-format
-msgid "Runway {0}, {1}, {2} stands, {3}."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
-msgid "The airport is built."
 msgstr ""
 
 #. A name or label in the path tools hud. {0} is a value
@@ -49437,6 +49720,26 @@ msgstr ""
 msgid "A beast of estuary mud the height of a tower block, with a ridge of basalt columns on its back. God mode's monster attack."
 msgstr ""
 
+#. name of the asset core.europe-airports/adsb-mlat-mast.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/adsb-mlat-mast/asset.toml
+msgid "ADS-B and MLAT mast"
+msgstr ""
+
+#. description of the asset core.europe-airports/adsb-mlat-mast.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/adsb-mlat-mast/asset.toml
+msgid "A 12 m mast for the airport's aircraft position receivers: a collinear antenna on top for ADS-B, a ring of multilateration antennas below, and a weather-proof cabinet."
+msgstr ""
+
+#. name of the asset core.europe-airports/afis-hut.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/afis-hut/asset.toml
+msgid "AFIS hut"
+msgstr ""
+
+#. description of the asset core.europe-airports/afis-hut.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/afis-hut/asset.toml
+msgid "A flight information service hut: a small building with a glazed lookout on stilts, from where one officer gives pilots traffic and weather information (not instructions), with its mast and aerials."
+msgstr ""
+
 #. name of the asset core.europe-airports/aircraft-stand.
 #: Assets/StreamingAssets/Packages/core.europe-airports/assets/aircraft-stand/asset.toml
 msgid "Aircraft stand"
@@ -49455,6 +49758,16 @@ msgstr ""
 #. description of the asset core.europe-airports/airport-fire-station.
 #: Assets/StreamingAssets/Packages/core.europe-airports/assets/airport-fire-station/asset.toml
 msgid "The airport's rescue and fire-fighting station: four tall bays for crash tenders opening onto the apron, crew quarters, and a watch room above with a view of the runway."
+msgstr ""
+
+#. name of the asset core.europe-airports/airport-fire-station-small.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/airport-fire-station-small/asset.toml
+msgid "Airport fire station, small"
+msgstr ""
+
+#. description of the asset core.europe-airports/airport-fire-station-small.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/airport-fire-station-small/asset.toml
+msgid "A two-bay airport fire station for a small airfield: two crash tenders under cover facing the apron, a crew room and a small watch room above."
 msgstr ""
 
 #. name of the asset core.europe-airports/airship-hangar.
@@ -49477,6 +49790,16 @@ msgstr ""
 msgid "A 12 m mooring mast on a wheeled truck for a tourist airship: a red and white lattice tower with the nose cup at its head, and the circle of rail it turns on as the airship swings with the wind."
 msgstr ""
 
+#. name of the asset core.europe-airports/approach-lights.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/approach-lights/asset.toml
+msgid "Approach lights"
+msgstr ""
+
+#. description of the asset core.europe-airports/approach-lights.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/approach-lights/asset.toml
+msgid "A 60 m section of approach lighting that continues the runway centre line: a white barrette of five lights on a frangible post every 30 m, with a crossbar of lights at the middle."
+msgstr ""
+
 #. name of the asset core.europe-airports/balloon-crew-hut.
 #: Assets/StreamingAssets/Packages/core.europe-airports/assets/balloon-crew-hut/asset.toml
 msgid "Balloon crew hut"
@@ -49487,6 +49810,26 @@ msgstr ""
 msgid "The crew hut of a hot-air balloon field: a small timber hut with a door, a window and a red awning, and beside it an open trailer bay under a lean-to roof with the basket, the rolled-up envelope, an inflation fan and gas cylinders."
 msgstr ""
 
+#. name of the asset core.europe-airports/bowser-bay.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/bowser-bay/asset.toml
+msgid "Bowser bay"
+msgstr ""
+
+#. description of the asset core.europe-airports/bowser-bay.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/bowser-bay/asset.toml
+msgid "A bay for fuel bowsers: a bunded pad with a filling stand, an earthing point and a spill kit, where bowsers load from the fuel farm's line and park between turns, under a light canopy."
+msgstr ""
+
+#. name of the asset core.europe-airports/cargo-shed.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/cargo-shed/asset.toml
+msgid "Cargo shed"
+msgstr ""
+
+#. description of the asset core.europe-airports/cargo-shed.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/cargo-shed/asset.toml
+msgid "An air cargo shed: a 90 by 40 m low warehouse with sixteen dock doors for road trucks on the landside and a row of doors to the apron on the airside, with a loading canopy over each face."
+msgstr ""
+
 #. name of the asset core.europe-airports/control-tower.
 #: Assets/StreamingAssets/Packages/core.europe-airports/assets/control-tower/asset.toml
 msgid "Control tower"
@@ -49495,6 +49838,66 @@ msgstr ""
 #. description of the asset core.europe-airports/control-tower.
 #: Assets/StreamingAssets/Packages/core.europe-airports/assets/control-tower/asset.toml
 msgid "A 44 m air traffic control tower: an operations building at its foot, a round concrete shaft and the glazed cab leaning out for a clear view of the runway, with its antennas."
+msgstr ""
+
+#. name of the asset core.europe-airports/control-tower-small.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/control-tower-small/asset.toml
+msgid "Control tower, regional"
+msgstr ""
+
+#. description of the asset core.europe-airports/control-tower-small.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/control-tower-small/asset.toml
+msgid "A 26 m control tower for a regional airport: a two-storey operations building, a round shaft and a glazed cab, one tier below the large tower."
+msgstr ""
+
+#. name of the asset core.europe-airports/fuel-farm.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/fuel-farm/asset.toml
+msgid "Fuel farm"
+msgstr ""
+
+#. description of the asset core.europe-airports/fuel-farm.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/fuel-farm/asset.toml
+msgid "An airport's fuel farm: three 18 m jet fuel tanks in one bund, a pump house, and a tanker gantry where road tankers deliver fuel or fill from the tanks; fuel is piped from here to the hydrant line or filled into bowsers."
+msgstr ""
+
+#. name of the asset core.europe-airports/fuel-tank.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/fuel-tank/asset.toml
+msgid "Fuel tank"
+msgstr ""
+
+#. description of the asset core.europe-airports/fuel-tank.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/fuel-tank/asset.toml
+msgid "A jet fuel storage tank: an 18 m steel tank with a cone roof, stair and filling pipe, standing in a 30 m square concrete bund that would hold all its fuel if it leaked."
+msgstr ""
+
+#. name of the asset core.europe-airports/ground-radar.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/ground-radar/asset.toml
+msgid "Ground movement radar"
+msgstr ""
+
+#. description of the asset core.europe-airports/ground-radar.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/ground-radar/asset.toml
+msgid "A surface movement radar: a small turning antenna on a 16 m lattice mast near the apron, which shows aircraft and vehicles on the ground whatever the weather, with a cabinet at its foot."
+msgstr ""
+
+#. name of the asset core.europe-airports/gse-chocks-cones.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/gse-chocks-cones/asset.toml
+msgid "Chocks and cones"
+msgstr ""
+
+#. description of the asset core.europe-airports/gse-chocks-cones.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/gse-chocks-cones/asset.toml
+msgid "A set of wheel chocks and safety cones, laid out at a stand where an aircraft's nose and main wheels stop and its restraint line keeps vehicles off."
+msgstr ""
+
+#. name of the asset core.europe-airports/gse-tail-stand.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/gse-tail-stand/asset.toml
+msgid "Tail stand"
+msgstr ""
+
+#. description of the asset core.europe-airports/gse-tail-stand.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/gse-tail-stand/asset.toml
+msgid "A tail stand: a steel prop that holds a regional turboprop's tail down while its heavy load is unloaded at the stand, so it does not tip back onto its tail."
 msgstr ""
 
 #. name of the asset core.europe-airports/hangar.
@@ -49517,6 +49920,36 @@ msgstr ""
 msgid "A ground-level heliport for helicopter shuttles: a 22 m touchdown pad with its H and edge lights, a small terminal with a waiting room, a windsock and a fuel bowser bay."
 msgstr ""
 
+#. name of the asset core.europe-airports/hydrant-pit.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/hydrant-pit/asset.toml
+msgid "Hydrant pit"
+msgstr ""
+
+#. description of the asset core.europe-airports/hydrant-pit.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/hydrant-pit/asset.toml
+msgid "A fuel hydrant pit in the apron: a hinged steel lid in a yellow ring over the coupling where a hydrant dispenser connects to the underground fuel line, with a marker post."
+msgstr ""
+
+#. name of the asset core.europe-airports/ils-glide-path.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/ils-glide-path/asset.toml
+msgid "ILS glide path"
+msgstr ""
+
+#. description of the asset core.europe-airports/ils-glide-path.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/ils-glide-path/asset.toml
+msgid "The glide path transmitter of an instrument landing system: a 14 m lattice mast with three antennas beside the runway, near the touchdown zone, and its equipment shelter."
+msgstr ""
+
+#. name of the asset core.europe-airports/ils-localiser.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/ils-localiser/asset.toml
+msgid "ILS localiser"
+msgstr ""
+
+#. description of the asset core.europe-airports/ils-localiser.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/ils-localiser/asset.toml
+msgid "The localiser of an instrument landing system: a 30 m array of fourteen low dipoles on a rail behind the runway's far end, facing the approach, with its equipment shelter."
+msgstr ""
+
 #. name of the asset core.europe-airports/jet-bridge.
 #: Assets/StreamingAssets/Packages/core.europe-airports/assets/jet-bridge/asset.toml
 msgid "Jet bridge"
@@ -49525,6 +49958,36 @@ msgstr ""
 #. description of the asset core.europe-airports/jet-bridge.
 #: Assets/StreamingAssets/Packages/core.europe-airports/assets/jet-bridge/asset.toml
 msgid "A passenger boarding bridge: a rotunda on its column at the terminal's bridgehead and a 20 m tunnel on a wheeled drive leg, with the cab and its canopy that dock at an aircraft's front door."
+msgstr ""
+
+#. name of the asset core.europe-airports/met-station.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/met-station/asset.toml
+msgid "Weather station"
+msgstr ""
+
+#. description of the asset core.europe-airports/met-station.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/met-station/asset.toml
+msgid "An automatic weather station beside the runway: a 10 m mast with wind sensors, a ceilometer for the cloud base, a pair of white screens for temperature and humidity, a rain gauge and a solar-powered cabinet."
+msgstr ""
+
+#. name of the asset core.europe-airports/papi.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/papi/asset.toml
+msgid "PAPI lights"
+msgstr ""
+
+#. description of the asset core.europe-airports/papi.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/papi/asset.toml
+msgid "A precision approach path indicator: four light units on legs across a 28 m line beside the runway at the touchdown end, each showing white above the glide path and red below it."
+msgstr ""
+
+#. name of the asset core.europe-airports/remote-tower-mast.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/remote-tower-mast/asset.toml
+msgid "Remote tower mast"
+msgstr ""
+
+#. description of the asset core.europe-airports/remote-tower-mast.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/remote-tower-mast/asset.toml
+msgid "A 20 m mast with a ring of fourteen cameras and a pan-tilt-zoom camera, which sends a live view of the airfield to controllers who work far away, with its equipment cabin."
 msgstr ""
 
 #. name of the asset core.europe-airports/runway-section.
@@ -49547,6 +50010,26 @@ msgstr ""
 msgid "The end of a runway, 60 m: the threshold bar and the piano-key stripes that mark where landing aircraft may touch down, with green threshold lights across the end."
 msgstr ""
 
+#. name of the asset core.europe-airports/rvr-sensor.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/rvr-sensor/asset.toml
+msgid "RVR sensor"
+msgstr ""
+
+#. description of the asset core.europe-airports/rvr-sensor.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/rvr-sensor/asset.toml
+msgid "A runway visual range sensor: a transmissometer, with a transmitter and a receiver on short posts 15 m apart on either side of a clear line of sight, and a cabinet beside."
+msgstr ""
+
+#. name of the asset core.europe-airports/surveillance-radar.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/surveillance-radar/asset.toml
+msgid "Surveillance radar"
+msgstr ""
+
+#. description of the asset core.europe-airports/surveillance-radar.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/surveillance-radar/asset.toml
+msgid "An airport surveillance radar: an 18 m round tower with its turning antenna array, a secondary radar above it and the equipment building at its foot."
+msgstr ""
+
 #. name of the asset core.europe-airports/taxiway-section.
 #: Assets/StreamingAssets/Packages/core.europe-airports/assets/taxiway-section/asset.toml
 msgid "Taxiway section"
@@ -49567,6 +50050,26 @@ msgstr ""
 msgid "A 240 m terminal under a vaulted roof for a large airport: a landside hall with check-in and a canopied forecourt, security, and six contact gates 40 m apart with bridgeheads for jet bridges."
 msgstr ""
 
+#. name of the asset core.europe-airports/terminal-pier.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/terminal-pier/asset.toml
+msgid "Terminal pier"
+msgstr ""
+
+#. description of the asset core.europe-airports/terminal-pier.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/terminal-pier/asset.toml
+msgid "A 100 m pier for code C aircraft: a glazed corridor reaching out from the terminal with two bridgeheads on each side, 40 m apart, for four jet bridges."
+msgstr ""
+
+#. name of the asset core.europe-airports/terminal-pier-wide.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/terminal-pier-wide/asset.toml
+msgid "Terminal pier, wide-body"
+msgstr ""
+
+#. description of the asset core.europe-airports/terminal-pier-wide.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/terminal-pier-wide/asset.toml
+msgid "A 200 m pier for code E aircraft: a glazed corridor with two bridgeheads on each side, 80 m apart, each placed to serve a wide-body's forward doors with two or three jet bridges."
+msgstr ""
+
 #. name of the asset core.europe-airports/terminal-small.
 #: Assets/StreamingAssets/Packages/core.europe-airports/assets/terminal-small/asset.toml
 msgid "Regional terminal"
@@ -49577,6 +50080,16 @@ msgstr ""
 msgid "An 80 m terminal for a regional airport: check-in and arrivals on the ground floor, the departure lounge above with its glass wall onto the apron, and walk-out gates to aircraft on the stands."
 msgstr ""
 
+#. name of the asset core.europe-airports/vor-beacon.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/vor-beacon/asset.toml
+msgid "VOR beacon"
+msgstr ""
+
+#. description of the asset core.europe-airports/vor-beacon.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/vor-beacon/asset.toml
+msgid "A Doppler VOR radio beacon: a 30 m round counterpoise on a low plinth, a ring of 48 small antennas on posts, and the central dome that sends the bearing signal, with its equipment shelter."
+msgstr ""
+
 #. name of the asset core.europe-airports/windsock.
 #: Assets/StreamingAssets/Packages/core.europe-airports/assets/windsock/asset.toml
 msgid "Windsock"
@@ -49585,6 +50098,16 @@ msgstr ""
 #. description of the asset core.europe-airports/windsock.
 #: Assets/StreamingAssets/Packages/core.europe-airports/assets/windsock/asset.toml
 msgid "A windsock on a 6 m mast beside the runway: an orange and white striped cone on a swivelling hoop that turns with the wind."
+msgstr ""
+
+#. name of the asset core.europe-airports/windsock-mast.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/windsock-mast/asset.toml
+msgid "Windsock mast"
+msgstr ""
+
+#. description of the asset core.europe-airports/windsock-mast.
+#: Assets/StreamingAssets/Packages/core.europe-airports/assets/windsock-mast/asset.toml
+msgid "The simplest air traffic tier: a 9 m mast with a lit windsock and a wind sensor, and a hut at its foot for a radio and the airfield's lights, for fields with no one on duty."
 msgstr ""
 
 #. name of the asset core.europe-blocks/corner-block-left.
@@ -55265,6 +55788,16 @@ msgstr ""
 msgid "Four boreholes in their wellhead houses, piped to a central chlorination and pumping building."
 msgstr ""
 
+#. name of the asset core.europe-vehicles/air-freighter.
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/air-freighter/asset.toml
+msgid "Air freighter"
+msgstr ""
+
+#. description of the asset core.europe-vehicles/air-freighter.
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/air-freighter/asset.toml
+msgid "A twin-jet freighter on the wide-body airframe, about 100 t of cargo on the main deck and in the holds, with a side cargo door: ICAO code E."
+msgstr ""
+
 #. name of the asset core.europe-vehicles/airship.
 #: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/airship/asset.toml
 msgid "Tourist airship"
@@ -55479,6 +56012,16 @@ msgstr ""
 #. description of the asset core.europe-vehicles/fishing-trawler.
 #: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/fishing-trawler/asset.toml
 msgid "A 22 m stern trawler with a wheelhouse and gantry."
+msgstr ""
+
+#. name of the asset core.europe-vehicles/floatplane.
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/floatplane/asset.toml
+msgid "Floatplane"
+msgstr ""
+
+#. description of the asset core.europe-vehicles/floatplane.
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/floatplane/asset.toml
+msgid "A high-wing single-engine floatplane for six passengers, for water aerodromes and lakes."
 msgstr ""
 
 #. description of the asset core.europe-vehicles/harbour-tug.
@@ -55818,6 +56361,16 @@ msgstr ""
 #. description of the asset core.europe-vehicles/trolleybus-lh.
 #: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/trolleybus-lh/asset.toml
 msgid "A 12 m electric bus fed by two poles from overhead wires. Doors on the left, for driving on the left."
+msgstr ""
+
+#. name of the asset core.europe-vehicles/wide-body-airliner.
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/wide-body-airliner/asset.toml
+msgid "Wide-body airliner"
+msgstr ""
+
+#. description of the asset core.europe-vehicles/wide-body-airliner.
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/wide-body-airliner/asset.toml
+msgid "A twin-aisle twin-jet airliner for long routes, about 350 seats: ICAO code E, 64.8 m span, 18.5 m tail."
 msgstr ""
 
 #. name of the asset core.europe-waste/clothes-bank.
@@ -59006,13 +59559,30 @@ msgid "Hill funicular"
 msgstr ""
 
 #. name of the transport type airport.regional (airports).
-#: Assets/StreamingAssets/Packages/core.transport/transport/airports.toml
+#. name of the transport type regional (airport-presets).
+#: Assets/StreamingAssets/Packages/core.transport/transport/airports.toml Assets/StreamingAssets/Packages/core.transport/transport/airport-presets.toml
 msgid "Regional airport"
 msgstr ""
 
 #. name of the transport type airport.international (airports).
-#: Assets/StreamingAssets/Packages/core.transport/transport/airports.toml
+#. name of the transport type international (airport-presets).
+#: Assets/StreamingAssets/Packages/core.transport/transport/airports.toml Assets/StreamingAssets/Packages/core.transport/transport/airport-presets.toml
 msgid "International airport"
+msgstr ""
+
+#. name of the transport type ga-airfield (airport-presets).
+#: Assets/StreamingAssets/Packages/core.transport/transport/airport-presets.toml
+msgid "General aviation airfield"
+msgstr ""
+
+#. name of the transport type low-cost (airport-presets).
+#: Assets/StreamingAssets/Packages/core.transport/transport/airport-presets.toml
+msgid "Low-cost airport"
+msgstr ""
+
+#. name of the transport type hub-starter (airport-presets).
+#: Assets/StreamingAssets/Packages/core.transport/transport/airport-presets.toml
+msgid "Hub airport (starter)"
 msgstr ""
 
 #. name of the transport type mobility.ride-hail (mobility).
@@ -59063,6 +59633,456 @@ msgstr ""
 #. name of the transport type heli.charter (helicopters).
 #: Assets/StreamingAssets/Packages/core.transport/transport/helicopters.toml
 msgid "Helicopter charter"
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-ambulift.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-ambulift/asset.toml
+msgid "Ambulift"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-ambulift.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-ambulift/asset.toml
+msgid "An ambulift for passengers of reduced mobility: a cabin on a scissor lift that rises to the aircraft door, up to 6 m."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-ambulift-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-ambulift-e/asset.toml
+msgid "Ambulift (electric)"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-ambulift-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-ambulift-e/asset.toml
+msgid "An ambulift for passengers of reduced mobility: a cabin on a scissor lift that rises to the aircraft door, up to 6 m. Battery-electric version."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-apron-bus.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-apron-bus/asset.toml
+msgid "Apron bus"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-apron-bus.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-apron-bus/asset.toml
+msgid "A low-floor apron bus with three wide doors on each side, for 110 passengers between a terminal gate and an aircraft on a remote stand."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-apron-bus-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-apron-bus-e/asset.toml
+msgid "Apron bus (electric)"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-apron-bus-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-apron-bus-e/asset.toml
+msgid "A low-floor apron bus with three wide doors on each side, for 110 passengers between a terminal gate and an aircraft on a remote stand. Battery-electric version."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-baggage-cart.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-baggage-cart/asset.toml
+msgid "Baggage cart"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-baggage-cart.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-baggage-cart/asset.toml
+msgid "A covered baggage cart for a train behind a baggage tractor, with a curtain at each end."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-baggage-tractor.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-baggage-tractor/asset.toml
+msgid "Baggage tractor"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-baggage-tractor.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-baggage-tractor/asset.toml
+msgid "A small tractor that tows a train of baggage carts and container dollies."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-baggage-tractor-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-baggage-tractor-e/asset.toml
+msgid "Baggage tractor (electric)"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-baggage-tractor-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-baggage-tractor-e/asset.toml
+msgid "A small tractor that tows a train of baggage carts and container dollies. Battery-electric version."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-belt-loader.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-belt-loader/asset.toml
+msgid "Belt loader"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-belt-loader.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-belt-loader/asset.toml
+msgid "A belt loader: a conveyor boom on a small truck that raises to the hold door of an aircraft to load loose baggage."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-belt-loader-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-belt-loader-e/asset.toml
+msgid "Belt loader (electric)"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-belt-loader-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-belt-loader-e/asset.toml
+msgid "A belt loader: a conveyor boom on a small truck that raises to the hold door of an aircraft to load loose baggage. Battery-electric version."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-catering-truck.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-catering-truck/asset.toml
+msgid "Catering truck"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-catering-truck.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-catering-truck/asset.toml
+msgid "A catering high-loader: a box on a scissor lift that rises to an aircraft's door sill, up to 6 m, to swap the galley trolleys."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-catering-truck-a380.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-catering-truck-a380/asset.toml
+msgid "Upper-deck catering truck"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-catering-truck-a380.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-catering-truck-a380/asset.toml
+msgid "A tall catering high-loader whose box rises to an upper-deck door sill, up to 8.5 m."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-catering-truck-a380-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-catering-truck-a380-e/asset.toml
+msgid "Upper-deck catering truck (electric)"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-catering-truck-a380-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-catering-truck-a380-e/asset.toml
+msgid "A tall catering high-loader whose box rises to an upper-deck door sill, up to 8.5 m. Battery-electric version."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-catering-truck-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-catering-truck-e/asset.toml
+msgid "Catering truck (electric)"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-catering-truck-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-catering-truck-e/asset.toml
+msgid "A catering high-loader: a box on a scissor lift that rises to an aircraft's door sill, up to 6 m, to swap the galley trolleys. Battery-electric version."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-cleaning-van.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-cleaning-van/asset.toml
+msgid "Cabin cleaning van"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-cleaning-van.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-cleaning-van/asset.toml
+msgid "A high-roofed van with a crew compartment and a stowage area, for the cabin cleaning crew and its trolleys."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-cleaning-van-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-cleaning-van-e/asset.toml
+msgid "Cabin cleaning van (electric)"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-cleaning-van-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-cleaning-van-e/asset.toml
+msgid "A high-roofed van with a crew compartment and a stowage area, for the cabin cleaning crew and its trolleys. Battery-electric version."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-deicer.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-deicer/asset.toml
+msgid "De-icing truck"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-deicer.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-deicer/asset.toml
+msgid "A de-icing truck: a glycol tank and a heated fluid plant on a heavy chassis, with a boom and basket that rises to 14 m to spray an aircraft's wings and tail from above."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-deicer-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-deicer-e/asset.toml
+msgid "De-icing truck (electric)"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-deicer-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-deicer-e/asset.toml
+msgid "A de-icing truck: a glycol tank and a heated fluid plant on a heavy chassis, with a boom and basket that rises to 14 m to spray an aircraft's wings and tail from above. Battery-electric version."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-follow-me.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-follow-me/asset.toml
+msgid "Follow-me car"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-follow-me.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-follow-me/asset.toml
+msgid "A follow-me car with a chequered roof sign and a light bar, which leads an aircraft to its stand or a visitor onto the apron."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-follow-me-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-follow-me-e/asset.toml
+msgid "Follow-me car (electric)"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-follow-me-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-follow-me-e/asset.toml
+msgid "A follow-me car with a chequered roof sign and a light bar, which leads an aircraft to its stand or a visitor onto the apron. Battery-electric version."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-fuel-truck.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-fuel-truck/asset.toml
+msgid "Fuel bowser"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-fuel-truck.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-fuel-truck/asset.toml
+msgid "An aviation fuel bowser: a 30 000 litre tanker with a hose reel, a filter vessel and a platform at the rear, to refuel an aircraft from its tank."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-fuel-truck-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-fuel-truck-e/asset.toml
+msgid "Fuel bowser (electric)"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-fuel-truck-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-fuel-truck-e/asset.toml
+msgid "An aviation fuel bowser: a 30 000 litre tanker with a hose reel, a filter vessel and a platform at the rear, to refuel an aircraft from its tank. Battery-electric version."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-gpu.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-gpu/asset.toml
+msgid "Ground power unit"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-gpu.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-gpu/asset.toml
+msgid "A mobile 400 Hz ground power unit on a small chassis, with its cable reel, to power an aircraft at a stand without a fixed unit."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-gpu-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-gpu-e/asset.toml
+msgid "Ground power unit (electric)"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-gpu-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-gpu-e/asset.toml
+msgid "A mobile 400 Hz ground power unit on a small chassis, with its cable reel, to power an aircraft at a stand without a fixed unit. Battery-electric version."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-hold-loader.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-hold-loader/asset.toml
+msgid "Hold loader"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-hold-loader.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-hold-loader/asset.toml
+msgid "A lower-deck loader: a roller platform on a heavy chassis that rises to the hold door, to move containers and pallets between a dolly and an aircraft's hold."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-hold-loader-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-hold-loader-e/asset.toml
+msgid "Hold loader (electric)"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-hold-loader-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-hold-loader-e/asset.toml
+msgid "A lower-deck loader: a roller platform on a heavy chassis that rises to the hold door, to move containers and pallets between a dolly and an aircraft's hold. Battery-electric version."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-hydrant-dispenser.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-hydrant-dispenser/asset.toml
+msgid "Hydrant dispenser"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-hydrant-dispenser.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-hydrant-dispenser/asset.toml
+msgid "A hydrant dispenser: a platform truck that couples to an apron's fuel hydrant pit and pumps through its filter and hose to an aircraft, with a raised platform for the operator."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-hydrant-dispenser-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-hydrant-dispenser-e/asset.toml
+msgid "Hydrant dispenser (electric)"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-hydrant-dispenser-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-hydrant-dispenser-e/asset.toml
+msgid "A hydrant dispenser: a platform truck that couples to an apron's fuel hydrant pit and pumps through its filter and hose to an aircraft, with a raised platform for the operator. Battery-electric version."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-lav-truck.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-lav-truck/asset.toml
+msgid "Toilet service truck"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-lav-truck.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-lav-truck/asset.toml
+msgid "A toilet service truck: a waste tank and a rinse tank on a truck, with a rear platform and hose connections for an aircraft's lavatory service panel."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-lav-truck-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-lav-truck-e/asset.toml
+msgid "Toilet service truck (electric)"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-lav-truck-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-lav-truck-e/asset.toml
+msgid "A toilet service truck: a waste tank and a rinse tank on a truck, with a rear platform and hose connections for an aircraft's lavatory service panel. Battery-electric version."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-main-deck-loader.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-main-deck-loader/asset.toml
+msgid "Main-deck loader"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-main-deck-loader.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-main-deck-loader/asset.toml
+msgid "A main-deck loader for freighters: a large roller platform on a scissor lift that rises to the main-deck cargo door, 3.6 to 5.6 m up."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-main-deck-loader-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-main-deck-loader-e/asset.toml
+msgid "Main-deck loader (electric)"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-main-deck-loader-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-main-deck-loader-e/asset.toml
+msgid "A main-deck loader for freighters: a large roller platform on a scissor lift that rises to the main-deck cargo door, 3.6 to 5.6 m up. Battery-electric version."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-pallet-dolly.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-pallet-dolly/asset.toml
+msgid "Pallet dolly"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-pallet-dolly.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-pallet-dolly/asset.toml
+msgid "A dolly for a 96 in pallet of a freighter's main deck or a wide-body's hold, with a pallet and its net."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-pca.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-pca/asset.toml
+msgid "Pre-conditioned air unit"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-pca.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-pca/asset.toml
+msgid "A pre-conditioned air unit: a cooling and heating plant on a chassis with a large flexible air hose that blows conditioned air into the cabin at the stand."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-pca-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-pca-e/asset.toml
+msgid "Pre-conditioned air unit (electric)"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-pca-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-pca-e/asset.toml
+msgid "A pre-conditioned air unit: a cooling and heating plant on a chassis with a large flexible air hose that blows conditioned air into the cabin at the stand. Battery-electric version."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-stairs.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-stairs/asset.toml
+msgid "Passenger stairs"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-stairs.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-stairs/asset.toml
+msgid "Self-propelled passenger stairs with a canopy platform at the aircraft door, for stands without a bridge."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-stairs-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-stairs-e/asset.toml
+msgid "Passenger stairs (electric)"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-stairs-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-stairs-e/asset.toml
+msgid "Self-propelled passenger stairs with a canopy platform at the aircraft door, for stands without a bridge. Battery-electric version."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-tug-towbar.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-tug-towbar/asset.toml
+msgid "Pushback tug with tow bar"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-tug-towbar.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-tug-towbar/asset.toml
+msgid "A low conventional pushback tug with its 6 m tow bar, for narrow-body airliners and regional aircraft."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-tug-towbar-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-tug-towbar-e/asset.toml
+msgid "Pushback tug with tow bar (electric)"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-tug-towbar-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-tug-towbar-e/asset.toml
+msgid "A low conventional pushback tug with its 6 m tow bar, for narrow-body airliners and regional aircraft. Battery-electric version."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-tug-towbarless.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-tug-towbarless/asset.toml
+msgid "Towbarless pushback tug"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-tug-towbarless.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-tug-towbarless/asset.toml
+msgid "A towbarless pushback tug that lifts the nose wheel into its cradle, for narrow-body airliners."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-tug-towbarless-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-tug-towbarless-e/asset.toml
+msgid "Towbarless pushback tug (electric)"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-tug-towbarless-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-tug-towbarless-e/asset.toml
+msgid "A towbarless pushback tug that lifts the nose wheel into its cradle, for narrow-body airliners. Battery-electric version."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-tug-towbarless-heavy.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-tug-towbarless-heavy/asset.toml
+msgid "Heavy towbarless pushback tug"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-tug-towbarless-heavy.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-tug-towbarless-heavy/asset.toml
+msgid "A heavy towbarless pushback tug for wide-body aircraft."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-tug-towbarless-heavy-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-tug-towbarless-heavy-e/asset.toml
+msgid "Heavy towbarless pushback tug (electric)"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-tug-towbarless-heavy-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-tug-towbarless-heavy-e/asset.toml
+msgid "A heavy towbarless pushback tug for wide-body aircraft. Battery-electric version."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-uld-dolly.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-uld-dolly/asset.toml
+msgid "Container dolly"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-uld-dolly.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-uld-dolly/asset.toml
+msgid "A dolly for the LD3 containers of a wide-body's hold, with its container; a tractor tows a train of them."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-water-truck.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-water-truck/asset.toml
+msgid "Potable water truck"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-water-truck.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-water-truck/asset.toml
+msgid "A potable water truck: a stainless tank on a truck, with a rear platform and a hose for an aircraft's water service panel."
+msgstr ""
+
+#. name of the asset core.vehicles-airport/gse-water-truck-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-water-truck-e/asset.toml
+msgid "Potable water truck (electric)"
+msgstr ""
+
+#. description of the asset core.vehicles-airport/gse-water-truck-e.
+#: Assets/StreamingAssets/Packages/core.vehicles-airport/assets/gse-water-truck-e/asset.toml
+msgid "A potable water truck: a stainless tank on a truck, with a rear platform and a hose for an aircraft's water service panel. Battery-electric version."
 msgstr ""
 
 #. name of the asset core.vehicles-austria/at-car-carrier.

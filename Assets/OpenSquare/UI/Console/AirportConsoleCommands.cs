@@ -20,8 +20,8 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "airport",
-                Usage = "[regional | international [heading] [length] [left | right] | remove]",
-                Help = "Lists the airports, builds one with its runway's middle where the camera looks (a heading in degrees, a length in metres, the terminal to the left or right of the heading), or closes the one there.",
+                Usage = "[regional | international [heading] [length] [left | right] | preset <id> [heading] [length] [left | right] | presets | parts | check | convert | owner city|concession | removepart <id> | remove]",
+                Help = "Lists the airports, builds one with its runway's middle where the camera looks (a heading in degrees, a length in metres, the terminal to the left or right of the heading), builds a ready-made airport of parts, lists the presets, lists or checks the parts of the airport there, converts an old airport there to parts, sets who runs it, takes a part away, or closes the one there.",
                 Run = Run,
             });
         }
@@ -54,6 +54,39 @@ namespace OpenSquare.UI
                     return Translations.T("Closing the airport where the camera looks.");
                 }
 
+                case "presets":
+                    return Presets();
+                case "preset":
+                {
+                    if (args.Length < 2 || AirportPresets.Find(args[1]) == null)
+                    {
+                        return Presets();
+                    }
+
+                    if (!Numbers(args, 2, out float heading, out float length, out int side, out string bad))
+                    {
+                        return bad;
+                    }
+
+                    return PlacePreset(AirportPresets.Find(args[1]), ViewCentre().xz, heading, length, side);
+                }
+
+                case "parts":
+                case "check":
+                case "convert":
+                case "owner":
+                case "removepart":
+                {
+                    float3 at = ViewCentre();
+                    Airport a = AirportEditor.Book(Em).FindAt(at.x, at.z);
+                    if (a == null)
+                    {
+                        return Translations.T("No airport where the camera looks.");
+                    }
+
+                    return Here(word, a, args);
+                }
+
                 case "regional":
                 case "international":
                 {
@@ -81,8 +114,149 @@ namespace OpenSquare.UI
                 }
 
                 default:
-                    return Translations.T("Use: airport, airport regional|international [heading] [length] [left|right], or airport remove.");
+                    return Translations.T("Use: airport, airport regional|international [heading] [length] [left|right], airport preset <id> [heading] [length] [left|right], airport presets|parts|check|convert, airport owner city|concession, airport removepart <id>, or airport remove.");
             }
+        }
+
+        /// <summary>The heading, length and side from <paramref name="args"/> from <paramref name="from"/> on.</summary>
+        static bool Numbers(string[] args, int from, out float heading, out float length, out int side, out string bad)
+        {
+            heading = 0f;
+            length = 0f;
+            side = 1;
+            bad = null;
+            if (args.Length > from && !float.TryParse(args[from], NumberStyles.Float, CultureInfo.InvariantCulture, out heading))
+            {
+                // TRANSLATORS: Console output in the airport console commands. {0} is the args
+                bad = Translations.T("'{0}' is not a number.", args[from]);
+                return false;
+            }
+
+            if (args.Length > from + 1 && !float.TryParse(args[from + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out length))
+            {
+                // TRANSLATORS: Console output in the airport console commands. {0} is the args
+                bad = Translations.T("'{0}' is not a number.", args[from + 1]);
+                return false;
+            }
+
+            if (args.Length > from + 2)
+            {
+                side = args[from + 2].ToLowerInvariant() == "left" ? -1 : 1;
+            }
+
+            return true;
+        }
+
+        static string Presets()
+        {
+            var sb = new StringBuilder();
+            foreach (AirportPreset p in AirportPresets.All)
+            {
+                AirportPlan plan = AirportPresets.Build(p, new AirportRunway(0f, 0f, 90f, p.DefaultRunwayM, 45f, 0f, 0f), 1);
+                // TRANSLATORS: Console output in the airport console commands. {0} is a preset's id; {1} its name; {2} to {4} runway lengths in metres; {3} the default; {5} the number of parts; {6} an amount of money
+                sb.Append(Translations.T("{0}: {1}, runway {2} to {4} m ({3} m), {5} parts, about {6}.",
+                    p.Id, Translations.T(p.Name), p.MinRunwayM, p.DefaultRunwayM, p.MaxRunwayM, plan.Parts.Count, MunicipalBudget.Money(plan.CostCents)));
+                sb.Append('\n');
+            }
+
+            return sb.ToString().TrimEnd();
+        }
+
+        static string PlacePreset(AirportPreset preset, float2 at, float heading, float length, int side)
+        {
+            string check = AirportEditor.CheckPreset(Em, preset, at, heading, length, side, Core.GameSession.IsScenarioEditor, out AirportLayout layout);
+            if (check != null)
+            {
+                return Translations.T(check);
+            }
+
+            CommandQueue.Enqueue(new PlaceAirportPresetCommand(preset.Id, at, heading, length, side));
+            AirportCapacity c = AirportReview.Capacity(layout);
+            // TRANSLATORS: Console output in the airport console commands. {0} is the airport's name; {1} is a name (of the runway); {2} is the length m; {3} is the stands; {4} is the passengers per year; {5} is an amount of money
+            return Translations.T("Building a {0}: runway {1}, {2:0} m, {3} stands, about {4} passengers a year, for {5}.",
+                Translations.T(preset.Name), layout.Runway.Name, layout.Runway.LengthM, layout.Stands.Count, c.PassengersPerYear,
+                MunicipalBudget.Money(layout.Plan.CostCents));
+        }
+
+        /// <summary>The commands on the airport where the camera looks.</summary>
+        static string Here(string word, Airport a, string[] args)
+        {
+            switch (word)
+            {
+                case "convert":
+                    if (!a.IsLegacy)
+                    {
+                        return Translations.T("This airport is already built from parts.");
+                    }
+
+                    CommandQueue.Enqueue(new ConvertAirportCommand(a.Number));
+                    // TRANSLATORS: Console output in the airport console commands. {0} is the airport's number
+                    return Translations.T("Converting airport {0} to parts.", a.Number);
+                case "owner":
+                {
+                    string who = args.Length > 1 ? args[1].ToLowerInvariant() : "";
+                    if (who != "city" && who != "concession")
+                    {
+                        return Translations.T("Use: airport owner city|concession.");
+                    }
+
+                    CommandQueue.Enqueue(new SetAirportOwnershipCommand(a.Number, who == "city" ? AirportOwnership.City : AirportOwnership.Concession));
+                    return who == "city"
+                        // TRANSLATORS: Console output in the airport console commands. {0} is the airport's number
+                        ? Translations.T("The city runs airport {0}.", a.Number)
+                        // TRANSLATORS: Console output in the airport console commands. {0} is the airport's number
+                        : Translations.T("A concession runs airport {0}.", a.Number);
+                }
+
+                case "removepart":
+                {
+                    if (args.Length < 2 || !int.TryParse(args[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int id))
+                    {
+                        return Translations.T("Use: airport removepart <id>.");
+                    }
+
+                    CommandQueue.Enqueue(new RemoveAirportPartCommand(a.Number, id));
+                    // TRANSLATORS: Console output in the airport console commands. {0} is a part's number; {1} the airport's
+                    return Translations.T("Taking part {0} away from airport {1}.", id, a.Number);
+                }
+            }
+
+            if (a.IsLegacy)
+            {
+                return Translations.T("This airport has the old fixed layout: airport convert turns it into parts.");
+            }
+
+            var sb = new StringBuilder();
+            if (word == "parts")
+            {
+                foreach (AirportPart p in a.Plan.Parts)
+                {
+                    // TRANSLATORS: Console output in the airport console commands. {0} is a part's number; {1} its kind; {2} its letter; {3} its price
+                    sb.Append(Translations.T("{0}: {1} {2}, {3}", p.Id, p.Kind, p.Letter, MunicipalBudget.Money(p.CostCents)));
+                    if (!p.IsOpenOn(AirportEditor.Book(Em).Day))
+                    {
+                        // TRANSLATORS: Console output in the airport console commands: the part is still being built.
+                        sb.Append(Translations.T(" (being built)"));
+                    }
+
+                    sb.Append('\n');
+                }
+
+                return sb.ToString().TrimEnd();
+            }
+
+            foreach (AirportFinding f in AirportReview.Check(a.WholeLayout))
+            {
+                sb.Append(f.Level == FindingLevel.Refuse ? "✗ " : "! ").Append(Translations.T(f.Message, f.Args));
+                // TRANSLATORS: Console output in the airport console commands. {0} is a part's number
+                if (f.PartId != 0) sb.Append(Translations.T(" (part {0})", f.PartId));
+                sb.Append('\n');
+            }
+
+            FireCover fire = AirportReview.Fire(a.Layout, AirportEditor.Book(Em).Day);
+            // TRANSLATORS: Console output in the airport console commands. {0} is the fire category; {1} seconds to the runway's far end
+            sb.Append(Translations.T("Fire cover: category {0}, {1:0} s to the runway.", fire.Category, fire.DriveSeconds));
+            return sb.ToString().TrimEnd();
         }
 
         static string Place(AirportType type, float2 at, float heading, float length, int side)
@@ -113,9 +287,10 @@ namespace OpenSquare.UI
                 }
 
                 AirportCapacity c = a.Capacity;
+                int stands = a.IsLegacy ? type.Stands : a.Layout?.Stands.Count ?? 0;
                 // TRANSLATORS: Console output in the airport console commands. {0} is the t; {1} is the number; {2} is a name (of the runway); {3} is the length m; {4} is the centre x; {5} is the centre z; {6} is the stands; {7} is the passengers per hour; {8} is the passengers per year; {9} is the limit name
                 sb.Append(Translations.T("{0} {1}: runway {2}, {3:0} m at {4:0}, {5:0}; {6} stands; {7} passengers an hour, {8} a year (limited by the {9}).",
-                    Translations.T(type.Name), a.Number, a.Runway.Name, a.Runway.LengthM, a.Runway.CentreX, a.Runway.CentreZ, type.Stands,
+                    Translations.T(type.Name), a.Number, a.Runway.Name, a.Runway.LengthM, a.Runway.CentreX, a.Runway.CentreZ, stands,
                     c.PassengersPerHour, c.PassengersPerYear, LimitName(c.Limit)));
                 sb.Append('\n');
             }
@@ -129,6 +304,12 @@ namespace OpenSquare.UI
             AirportLimit.Runway => Translations.T("runway"),
             // TRANSLATORS: Console output in the airport console commands. Short text: keep the translation short too
             AirportLimit.Stands => Translations.T("stands"),
+            // TRANSLATORS: Console output in the airport console commands: no parallel taxiway limits it. Short text: keep the translation short too
+            AirportLimit.Taxiways => Translations.T("taxiways"),
+            // TRANSLATORS: Console output in the airport console commands: no control tower limits it. Short text: keep the translation short too
+            AirportLimit.Tower => Translations.T("missing tower"),
+            // TRANSLATORS: Console output in the airport console commands: no airliner can use it. Short text: keep the translation short too
+            AirportLimit.Aircraft => Translations.T("aircraft it can take"),
             // TRANSLATORS: Console output in the airport console commands. Short text: keep the translation short too
             _ => Translations.T("terminal"),
         };

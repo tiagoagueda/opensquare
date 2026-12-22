@@ -1,0 +1,121 @@
+# The base game's ready-made airports of parts (issue #1415, decision AC10,
+# docs/AVIATION.md "Presets"), smallest first: what the airport tool offers.
+# Each is laid out by the code tables round the runway the player draws, as
+# true parts the player can change; its price is the sum of its parts. The
+# values are [E] picks for a believable airport of each kind; nothing in them
+# is regional (regional rules are the ruleset's aerodrome_rules).
+#
+# Keys are the preset's fields in snake_case (docs/MODDING.md "Transport
+# types"); keys left out keep the field's default (none of that part).
+#   kind            airport (heliport and seaplane-base are for #1423, #1424)
+#   type_id         the airports type it is shown and charged as
+#   min_runway_m, max_runway_m, default_runway_m   the runway's range, metres
+#   letter          the runway's and main taxiways' code letter (a to f)
+#   approach        visual, non-precision or precision, at both ends
+#   rapid_exits     0, 1 or 2 rapid exit taxiways (code 3 and 4 runways)
+#   contact_stands, mars_stands, walk_out_stands, remote_stands   how many
+#   contact_letter, remote_letter   the contact and walk-out, and the remote
+#                   stands' letter (MARS stands are code E)
+#   terminal_passengers_per_hour, tower_m, fire_category   0: none
+#   fuel_farm_m3, hydrant, refuellers   fuel: the farm's storage, a hydrant
+#                   line to the contact and MARS stands, refuellers at a
+#                   bowser bay
+#   de_icing_pad, hangar   true or false
+# Names are English, translated when shown.
+
+catalog = "airport-presets"
+
+# A small field for light aircraft: a grass-length runway, walk-out stands, a hut of a terminal.
+["ga-airfield"]
+name = "General aviation airfield"
+type_id = "airport.regional"
+min_runway_m = 600
+max_runway_m = 1200
+default_runway_m = 900
+letter = "b"
+approach = "visual"
+walk_out_stands = 6
+contact_letter = "b"
+remote_letter = "b"
+terminal_passengers_per_hour = 60
+fire_category = 2
+refuellers = 1
+hangar = true
+
+# A regional airport: four walk-out stands, a small terminal and tower, a fuel farm.
+["regional"]
+name = "Regional airport"
+type_id = "airport.regional"
+min_runway_m = 1320
+max_runway_m = 2700
+default_runway_m = 1800
+letter = "c"
+approach = "non-precision"
+walk_out_stands = 4
+terminal_passengers_per_hour = 400
+tower_m = 25
+fire_category = 6
+fuel_farm_m3 = 500
+refuellers = 2
+
+# For budget airlines: eight walk-out stands, a plain terminal, a precision approach and a rapid exit.
+["low-cost"]
+name = "Low-cost airport"
+type_id = "airport.regional"
+min_runway_m = 1800
+max_runway_m = 3000
+default_runway_m = 2400
+letter = "c"
+approach = "precision"
+rapid_exits = 1
+walk_out_stands = 8
+terminal_passengers_per_hour = 1000
+tower_m = 30
+fire_category = 7
+fuel_farm_m3 = 2_000
+refuellers = 4
+
+# An international airport: contact and MARS stands, remote stands, a hydrant, a de-icing pad and a hangar.
+["international"]
+name = "International airport"
+type_id = "airport.international"
+min_runway_m = 2400
+max_runway_m = 4020
+default_runway_m = 3000
+letter = "e"
+approach = "precision"
+rapid_exits = 2
+contact_stands = 6
+mars_stands = 2
+remote_stands = 4
+terminal_passengers_per_hour = 1800
+tower_m = 44
+fire_category = 9
+fuel_farm_m3 = 8_000
+hydrant = true
+refuellers = 3
+de_icing_pad = true
+hangar = true
+
+# The start of a big airline's hub, to grow: code F runway, code E remote stands.
+["hub-starter"]
+name = "Hub airport (starter)"
+type_id = "airport.international"
+min_runway_m = 3000
+max_runway_m = 4200
+default_runway_m = 3600
+letter = "f"
+approach = "precision"
+rapid_exits = 2
+contact_stands = 8
+mars_stands = 4
+remote_stands = 8
+remote_letter = "e"
+terminal_passengers_per_hour = 3000
+tower_m = 60
+fire_category = 10
+fuel_farm_m3 = 20_000
+hydrant = true
+refuellers = 4
+de_icing_pad = true
+hangar = true

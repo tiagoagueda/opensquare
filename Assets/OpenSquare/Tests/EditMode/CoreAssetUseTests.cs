@@ -72,7 +72,19 @@ namespace OpenSquare.Tests
         /// utility facilities, port facilities, a landmark, footbridges and
         /// signal boxes. Keep it empty.
         /// </summary>
-        static readonly Dictionary<string, string[]> NotPlacedYet = new Dictionary<string, string[]>();
+        static readonly Dictionary<string, string[]> NotPlacedYet = new Dictionary<string, string[]>
+        {
+            // The airport parts of #1425, until the airport code that draws them names them (#1415 parts, #1416 piers and cargo,
+            // #1418 navigation aids and tower tiers, #1420 fuel, #1421 cargo, #1417 stand props): take each off as it is placed
+            // (PlacedAssetsLeaveTheNotPlacedList says which).
+            ["core.europe-airports"] = new[]
+            {
+                "adsb-mlat-mast", "afis-hut", "approach-lights", "cargo-shed", 
+                "fuel-tank", "ground-radar", "gse-chocks-cones", "gse-tail-stand", "ils-glide-path", "ils-localiser",
+                "met-station", "papi", "remote-tower-mast", "rvr-sensor", "surveillance-radar", "terminal-pier", "terminal-pier-wide",
+                "vor-beacon", "windsock-mast",
+            },
+        };
 
         /// <summary>Packages whose models the code finds by their utility's id rather than by naming them.</summary>
         static readonly string[] FoundById = { "core.europe-utilities" };

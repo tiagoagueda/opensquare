@@ -12,6 +12,15 @@ namespace OpenSquare.Core.Air
 
         /// <summary>A single-aisle twin-jet of about 180 seats (core.europe-vehicles narrow-body-airliner).</summary>
         NarrowBody = 1,
+
+        /// <summary>A code E twin-aisle airliner of about 300 seats (issue #1415, decision AS9; its model comes with #1425).</summary>
+        WideBody = 2,
+
+        /// <summary>A code E freighter (decision AS9; its model comes with #1425).</summary>
+        Freighter = 3,
+
+        /// <summary>A light piston plane of four seats (issue #1415: what a general-aviation airfield plans for; no flights yet).</summary>
+        Light = 4,
     }
 
     /// <summary>
@@ -44,6 +53,13 @@ namespace OpenSquare.Core.Air
 
         /// <summary>Speed over the threshold on the approach, km/h.</summary>
         public int ApproachKmh;
+
+        /// <summary>Cargo tonnes (a freighter's payload; 0 for a passenger airliner) and passenger doors (0: from its seats), issue #1415.</summary>
+        public double CargoTonnes;
+        public int Doors;
+
+        /// <summary>Its asset's <c>[vehicle_aircraft]</c> data, when a test or mod gives it (not read from aircraft.toml).</summary>
+        public Assets.AircraftSpec Spec;
     }
 
     /// <summary>A kind of airport the player builds (<see cref="Airports.Types"/>).</summary>
@@ -180,6 +196,15 @@ namespace OpenSquare.Core.Air
         Runway,
         Stands,
         Terminal,
+
+        /// <summary>An airport of parts (issue #1415): no parallel taxiway, so landings backtrack along the runway.</summary>
+        Taxiways,
+
+        /// <summary>An airport of parts with no tower: an uncontrolled field's movements.</summary>
+        Tower,
+
+        /// <summary>An airport of parts that no airliner can use: its runway, stands or fire cover are too small for all of them.</summary>
+        Aircraft,
     }
 
     /// <summary>
@@ -299,10 +324,13 @@ namespace OpenSquare.Core.Air
         /// <paramref name="ground"/>: heights along the centre line from end A
         /// to end B, evenly spaced (at least two).
         /// </summary>
-        public static string CheckProfile(AirportType type, int runwayM, IReadOnlyList<float> ground)
+        public static string CheckProfile(AirportType type, int runwayM, IReadOnlyList<float> ground) =>
+            type == null ? Translations.Mark("Unknown airport type.") : CheckProfile(type.MinRunwayM, type.MaxRunwayM, runwayM, ground);
+
+        /// <summary>The same for a runway of <paramref name="minM"/> to <paramref name="maxM"/> metres (an airport of parts' preset, issue #1415).</summary>
+        public static string CheckProfile(int minM, int maxM, int runwayM, IReadOnlyList<float> ground)
         {
-            if (type == null) return Translations.Mark("Unknown airport type.");
-            if (runwayM < type.MinRunwayM || runwayM > type.MaxRunwayM) return Translations.Mark("The runway is too short or too long for this airport.");
+            if (runwayM < minM || runwayM > maxM) return Translations.Mark("The runway is too short or too long for this airport.");
             if (ground == null || ground.Count < 2) return null;
             float a = ground[0], b = ground[ground.Count - 1];
             if (Math.Abs(b - a) * 100f > MaxGradientPct * runwayM) return Translations.Mark("The ground slopes too much along the runway.");

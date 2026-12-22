@@ -50,10 +50,21 @@ namespace OpenSquare.Core.Air
             {
                 case AirportSiteStage.Open: return true;
                 case AirportSiteStage.Building:
-                    return kind == AirportPieceKind.RunwaySection || kind == AirportPieceKind.RunwayThreshold || kind == AirportPieceKind.Taxiway || kind == AirportPieceKind.Stand;
+                    return kind == AirportPieceKind.RunwaySection || kind == AirportPieceKind.RunwayThreshold || kind == AirportPieceKind.Taxiway || kind == AirportPieceKind.Stand ||
+                           kind == AirportPieceKind.Apron || kind == AirportPieceKind.HoldingPosition || kind == AirportPieceKind.DeIcingPad || kind == AirportPieceKind.HydrantPit;
                 default: return false;
             }
         }
+
+        /// <summary>
+        /// The stage a part of an airport of parts is drawn at on <paramref name="day"/>
+        /// (issue #1415): each part is built in its own time
+        /// (<see cref="AirportPartCatalog.BuildDays"/> at the game's construction
+        /// speed, <paramref name="speedPermille"/>), so a runway may be open while a
+        /// new pier is still a site.
+        /// </summary>
+        public static AirportSiteStage StageOf(AirportPart part, long day, int speedPermille = 1000) =>
+            part == null ? AirportSiteStage.Open : StageOn(day, part.OpensDay, Math.Max(1, (int)((long)AirportPartCatalog.BuildDays(part) * Math.Max(1, speedPermille) / 1000)));
 
         /// <summary>Whether a building of the layout stands as a building site at a stage (a crane and cabins where it will rise).</summary>
         public static bool IsSiteOf(AirportSiteStage stage, AirportPieceKind kind) =>

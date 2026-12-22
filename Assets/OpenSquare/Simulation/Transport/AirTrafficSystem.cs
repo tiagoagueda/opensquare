@@ -89,7 +89,8 @@ namespace OpenSquare.Simulation.Transport
             foreach (Airfield f in s_Airfields)
             {
                 Airport airport = book.Find((int)f.Id);
-                if (airport?.Type == null || f.Aircraft.Count > 0) continue;
+                // An airport of parts says itself what it takes (Airfield.Admits, issue #1415).
+                if (airport?.Type == null || airport.Plan != null || f.Aircraft.Count > 0) continue;
                 AircraftCategory largest = Airports.LargestAircraft(airport.Type, (int)System.Math.Round(airport.Runway.LengthM), airport.Runway.Elevation);
                 if (largest == null)
                 {

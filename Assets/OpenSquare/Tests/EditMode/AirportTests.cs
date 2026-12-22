@@ -336,11 +336,11 @@ namespace OpenSquare.Tests
             read.Read(new BinaryReader(stream), AirportBook.SaveVersion);
             Assert.AreEqual(20_500L, read.All[0].OpensDay);
 
-            // Version 1: the same without the opening day.
+            // Version 1: the same without the opening day (nor version 3's parts flag after it).
             var old = new MemoryStream();
             var w = new BinaryWriter(old);
             byte[] all = stream.ToArray();
-            w.Write(all, 0, all.Length - sizeof(long));
+            w.Write(all, 0, all.Length - sizeof(long) - sizeof(bool));
             old.Position = 0;
             var fromOld = new AirportBook();
             fromOld.Read(new BinaryReader(old), 1);
