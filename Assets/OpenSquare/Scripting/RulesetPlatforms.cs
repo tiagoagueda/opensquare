@@ -273,8 +273,9 @@ namespace OpenSquare.Scripting
                         Key = key,
                         Countries = ReadCountries(rt),
                         Inherits = rt.String("inherits", string.Empty),
-                        CivilBp = (int)rt.Fixed("civil", 10_000, -1, 0, MaxBp),
-                        EquipmentBp = (int)rt.Fixed("equipment", 10_000, -1, 0, MaxBp),
+                        // A factor the region leaves out is -1 (inherited); only a given one is range-checked.
+                        CivilBp = rt.Has("civil") ? (int)rt.Fixed("civil", 10_000, 0, 0, MaxBp) : -1,
+                        EquipmentBp = rt.Has("equipment") ? (int)rt.Fixed("equipment", 10_000, 0, 0, MaxBp) : -1,
                     });
                 }
 
