@@ -47,12 +47,23 @@ namespace OpenSquare.Tests
         public void TearDown() => m_World.Dispose();
 
         /// <summary>A single main-line track at 80 km/h along +x at <paramref name="z"/>.</summary>
-        void Track(float z)
+        static CrossSection Single()
         {
             CrossSection section = RailSections.FromRail(RailPresets.Compose(RailKind.Heavy, 1, Electrification.None, RailRules.Current));
             section.SpeedLimit = 80f / 3.6f;
-            int built = RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0f, 0f, z), new float3(TrackLength, 0f, z)), section, TerraformContext.ScenarioEditor, out _);
-            Assert.That(built, Is.GreaterThan(0));
+            return section;
+        }
+
+        /// <summary>
+        /// Centre lines of two single tracks laid as close as the road builder lets them (their sections side by side, a
+        /// metre between): too close for an 8 m island, so it moves them apart.
+        /// </summary>
+        static float Close => Single().TotalWidth + 1f;
+
+        void Track(float z)
+        {
+            int built = RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0f, 0f, z), new float3(TrackLength, 0f, z)), Single(), TerraformContext.ScenarioEditor, out _);
+            Assert.That(built, Is.GreaterThan(0), $"the track at z {z} was laid: {RoadNetworkEditor.LastRefusal} {RoadNetworkEditor.LastRefusalDetail}");
         }
 
         /// <summary>A double main-line track at 80 km/h along +x at z 0, one segment.</summary>
@@ -160,8 +171,8 @@ namespace OpenSquare.Tests
         public void AnIslandWhoseTracksWereMovedIsMadeLongerAndWider()
         {
             Track(0f);
-            Track(-7f);
-            DrawIslandCommand draw = Draw(-7f, 8f);
+            Track(-Close);
+            DrawIslandCommand draw = Draw(-Close, 8f);
             Assert.That(draw.Platform, Is.Not.EqualTo(Entity.Null), draw.Reason);
             IslandBase before = IslandBuilds.BaseOf(Em, draw.Platform);
             Assert.That(before.Refusal, Is.Null);
@@ -183,8 +194,8 @@ namespace OpenSquare.Tests
         public void TracksTooCloseAreMovedApartForTheIsland()
         {
             Track(0f);
-            Track(-7f);
-            DrawIslandCommand draw = Draw(-7f, 8f);
+            Track(-Close);
+            DrawIslandCommand draw = Draw(-Close, 8f);
             Assert.That(draw.Platform, Is.Not.EqualTo(Entity.Null), draw.Reason);
             Entity far = IslandFaces.Other(Em, draw.Platform);
             Assert.That(far, Is.Not.EqualTo(Entity.Null));
@@ -192,11 +203,11 @@ namespace OpenSquare.Tests
             float3 NearTrackAt(Entity face)
             {
                 RoadSegment s = Em.GetComponentData<RoadSegment>(P(face).Segment);
-                return s.Curve.Position(s.Curve.ClosestT(new float3(340f, 0f, -3.5f)));
+                return s.Curve.Position(s.Curve.ClosestT(new float3(340f, 0f, -Close / 2f)));
             }
 
             float apart = math.abs(NearTrackAt(draw.Platform).z - NearTrackAt(far).z);
-            Assert.That(apart, Is.GreaterThan(7.5f), "the tracks run further apart along the island");
+            Assert.That(apart, Is.GreaterThan(Close + 0.5f), "the tracks run further apart along the island");
             Assert.That(P(draw.Platform).Width * 2f, Is.EqualTo(8f).Within(0.05f), "the island as wide as asked");
         }
     }
