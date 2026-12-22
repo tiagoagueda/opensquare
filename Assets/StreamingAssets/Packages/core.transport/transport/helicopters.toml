@@ -2,7 +2,10 @@
 # helicopters"): shuttles between pads in town and the airport, and
 # electric air taxis from their year. Money in cents; times of day in
 # minutes after midnight. Keys are the type's fields in snake_case
-# (docs/MODDING.md "Transport types").
+# (docs/MODDING.md "Transport types"). diameter_m is the craft's length D with its
+# rotors turning (a pad is sized by it, issue #1423); class1 is whether it can fly
+# performance class 1 (twin engines, or several electric motors): a single-engine
+# craft is kept from rooftop and congested pads where the region's rule says so.
 
 catalog = "helicopters"
 
@@ -15,6 +18,8 @@ group = "air"
 vehicle_asset = "core.europe-vehicles/helicopter"
 seats = 6
 cruise_speed_ms = 70.0
+diameter_m = 13.0
+class1 = true
 range_km = 600.0
 available_year = 1960
 flag_fall_cents = 6000
@@ -35,6 +40,8 @@ group = "air"
 vehicle_asset = "core.europe-vehicles/evtol-air-taxi"
 seats = 4
 cruise_speed_ms = 50.0
+diameter_m = 12.0
+class1 = true
 evtol = true
 range_km = 100.0
 available_year = 2026
@@ -57,6 +64,8 @@ group = "air"
 vehicle_asset = "core.europe-vehicles/helicopter"
 seats = 6
 cruise_speed_ms = 70.0
+diameter_m = 13.0
+class1 = true
 range_km = 600.0
 available_year = 1960
 charter = true

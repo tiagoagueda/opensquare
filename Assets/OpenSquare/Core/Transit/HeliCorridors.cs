@@ -29,8 +29,8 @@ namespace OpenSquare.Core.Transit
         /// <summary>The least height over the tallest building of a dense area, metres (1 000 ft, SERA.5005(f)).</summary>
         public float MinClearanceM = 300f;
 
-        /// <summary>Where no corridor goes round the dense town.</summary>
-        public HeliOverflight NoCorridor = HeliOverflight.FlyHigh;
+        /// <summary>Where no corridor goes round the dense town: refused by default (decision AX4, issue #1418: helicopters and air taxis keep to corridors over the city); a ruleset may let them fly high instead.</summary>
+        public HeliOverflight NoCorridor = HeliOverflight.Refuse;
 
         /// <summary>The longest a corridor's way may be, as a share of the straight line; beyond, there is no corridor.</summary>
         public float MaxDetour = 1.6f;
@@ -177,6 +177,28 @@ namespace OpenSquare.Core.Transit
             high = m_PlaneHigh[i];
             return low <= high;
         }
+
+        // Restricted and prohibited areas (issue #1418, AX3): cells no line may cross; none until one is added.
+        bool[] m_Restricted;
+
+        /// <summary>A prohibited or restricted area (a circle) over the map: lines go round it, never over it (issue #1418).</summary>
+        public void AddRestricted(float x, float z, float radiusM)
+        {
+            m_Restricted ??= new bool[Width * Height];
+            Cell(x - radiusM, z - radiusM, out int x0, out int z0);
+            Cell(x + radiusM, z + radiusM, out int x1, out int z1);
+            for (int cz = Math.Max(0, z0); cz <= Math.Min(Height - 1, z1); cz++)
+            {
+                for (int cx = Math.Max(0, x0); cx <= Math.Min(Width - 1, x1); cx++)
+                {
+                    (float px, float pz) = Centre(cx, cz);
+                    float reach = radiusM + CellMetres * 0.71f;
+                    if ((px - x) * (px - x) + (pz - z) * (pz - z) <= reach * reach) m_Restricted[cz * Width + cx] = true;
+                }
+            }
+        }
+
+        public bool Restricted(int cx, int cz) => m_Restricted != null && cx >= 0 && cz >= 0 && cx < Width && cz < Height && m_Restricted[cz * Width + cx];
 
         /// <summary>Whether a craft cruising at <paramref name="cruiseM"/> over the ground would pass within <see cref="Air.AirspaceBook.LevelStepM"/> of a plane's path over the cell.</summary>
         public bool PlanesNear(int cx, int cz, float cruiseM) =>
@@ -536,7 +558,9 @@ namespace OpenSquare.Core.Transit
             bool DenseBlocked(int cx, int cz) => space.Dense(cx, cz) && !space.Corridor(cx, cz) && !NearPad(cx, cz);
             // An airport's approach or climb passing within 300 m of the cruise (issue #955): kept out of, like the dense town.
             bool PlanesBlocked(int cx, int cz) => !NearPad(cx, cz) && space.PlanesNear(cx, cz, HeliFlights.CruiseHeightM);
-            bool Blocked(int cx, int cz) => DenseBlocked(cx, cz) || PlanesBlocked(cx, cz);
+            // A restricted or prohibited area (issue #1418): never crossed, not even high.
+            bool RestrictedBlocked(int cx, int cz) => !NearPad(cx, cz) && space.Restricted(cx, cz);
+            bool Blocked(int cx, int cz) => DenseBlocked(cx, cz) || PlanesBlocked(cx, cz) || RestrictedBlocked(cx, cz);
 
             if (Clear(space, from.X, from.Z, to.X, to.Z, Blocked)) return straight;
 
@@ -556,10 +580,11 @@ namespace OpenSquare.Core.Transit
             // Straight over, high enough over the tallest dense building under the way, and clear of the planes' paths it crosses.
             float tallest = 0f;
             double denseM = 0;
-            bool dense = false;
+            bool dense = false, restricted = false;
             var planes = new List<(float low, float high)>();
             Walk(space, from.X, from.Z, to.X, to.Z, (cx, cz, metres) =>
             {
+                restricted |= RestrictedBlocked(cx, cz);
                 if (DenseBlocked(cx, cz))
                 {
                     dense = true;
@@ -570,6 +595,16 @@ namespace OpenSquare.Core.Transit
                 if (!NearPad(cx, cz) && space.PlanePath(cx, cz, out float low, out float high)) planes.Add((low, high));
                 return true;
             });
+
+            if (restricted)
+            {
+                return new HeliRoute
+                {
+                    Ok = false, Points = straight.Points, Km = straight.Km,
+                    // TRANSLATORS: Refusal of a helicopter line: a prohibited or restricted area drawn over the map lies in the way, and no way round it is short enough.
+                    Refusal = Translations.Mark("A restricted area lies between these pads, and no way round it is short enough."),
+                };
+            }
 
             if (dense && rules.NoCorridor == HeliOverflight.Refuse)
             {

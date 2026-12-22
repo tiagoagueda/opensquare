@@ -547,4 +547,19 @@ return {
         link_max_grade = 0.07, link_design_speed = 60 },   -- its slip roads (#1244): steeper and slower than the road
     },
   },
+  -- Aerodrome rules (issue #1415, docs/AVIATION.md "The rules"): the ICAO defaults hold where nothing is set.
+  aerodrome_rules = {
+    regions = {
+      -- Ground handling (issue #1417 follow-up): the EU's ground-handling directive (96/67/EC) wants at least two
+      -- handlers at an airport above 2 million passengers a year, so the review warns below that. Its members
+      -- and the EEA's.
+      eu = {
+        countries = {
+          "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GR", "HR", "HU", "IE", "IT", "LT", "LU",
+          "LV", "MT", "NL", "PL", "PT", "RO", "SE", "SI", "SK", "IS", "LI", "NO", "CH",
+        },
+        handling = { min_handlers = 2, min_handlers_passengers = 2000000 },
+      },
+    },
+  },
 }
