@@ -56,6 +56,7 @@ namespace OpenSquare.Core.Roads
         TrackBend,
         Duplicate,
         SwitchRoom,
+        Platform,
     }
 
     /// <summary>A refused plan's problem and the numbers its sentence needs (metres, fractions, degrees).</summary>
@@ -85,6 +86,9 @@ namespace OpenSquare.Core.Roads
 
         /// <summary>SwitchRoom: the length the shortest switch needs and the room there is.</summary>
         public float SwitchNeed, SwitchHave;
+
+        /// <summary>Platform: why (#1388), an English text marked for translation; null for the general sentence.</summary>
+        public string PlatformReason;
 
         /// <summary>Bridge: what is wrong with it.</summary>
         public BridgeIssue Bridge;
@@ -138,6 +142,9 @@ namespace OpenSquare.Core.Roads
             WayNoun.Metro => Translations.T("The metro cannot be built there."),
             _ => Translations.T("The road cannot be built there."),
         };
+
+        /// <summary>The general sentence for <see cref="BuildProblem.Platform"/> (#1388), when the plan gives no reason of its own.</summary>
+        public static readonly string PlatformInTheWay = Translations.Mark("A platform stands in the way: remove the platform first.");
 
         /// <summary>
         /// The sentence for <paramref name="f"/>. <paramref name="bridgeKey"/> is the key that
@@ -216,6 +223,8 @@ namespace OpenSquare.Core.Roads
                     return Translations.T("A bridge's pier stands in the way.");
                 case BuildProblem.StationPlatform:
                     return Translations.T(Transport.StationRules.PlatformCrossedMessage);
+                case BuildProblem.Platform:
+                    return Translations.T(f.PlatformReason ?? PlatformInTheWay);
                 case BuildProblem.HeightLimit:
                 {
                     string by = DisplayUnits.Height(f.HeightLimitShort);

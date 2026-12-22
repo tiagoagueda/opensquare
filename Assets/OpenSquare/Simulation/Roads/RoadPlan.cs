@@ -94,7 +94,16 @@ namespace OpenSquare.Simulation.Roads
             /// <see cref="SwitchNeed"/>, <see cref="SwitchHave"/>.
             /// </summary>
             SwitchRoom,
+
+            /// <summary>
+            /// It would put a junction, a switch or a crossing at a drawn platform, or change track under an exempt one
+            /// (#1388, A7, A8, X2): <see cref="PlatformReason"/> says which. The player removes the platform first.
+            /// </summary>
+            Platform,
         }
+
+        /// <summary>For <see cref="Problem.Platform"/>: why, an English text marked for translation (<c>Stations.PlatformGuard</c>).</summary>
+        public string PlatformReason;
 
         /// <summary>
         /// Switches a railway lays where it branches off track (#1147): how many (one per track), the

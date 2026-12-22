@@ -503,6 +503,13 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            // Track under a drawn platform (#1388, A8, X2): the edit that would break it is refused; remove the platform first.
+            if (OpenSquare.Simulation.Stations.PlatformGuard.SectionRefusal(entityManager, segment, becomes) is string platform)
+            {
+                Reason = platform;
+                return;
+            }
+
             long cents = free ? 0 : RoadCosts.Upgrade(old, becomes, entityManager.GetComponentData<RoadSegment>(segment).Length).Total;
 
             // The whole bill (issue #886): the extra earthworks, the wider deck and the walls are paid after the
@@ -863,6 +870,13 @@ namespace OpenSquare.Commands
             if (!Editor && !AsState && OpenSquare.Simulation.Utilities.UtilityEditor.RoadRemovalRefusal(section) is string states)
             {
                 Reason = states;
+                return;
+            }
+
+            // Track beside a drawn platform (#1388, A8): remove the platform first.
+            if (OpenSquare.Simulation.Stations.PlatformGuard.RemovalRefusal(entityManager, segment) is string platform)
+            {
+                Reason = platform;
                 return;
             }
 
