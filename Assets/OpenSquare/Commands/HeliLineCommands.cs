@@ -49,10 +49,17 @@ namespace OpenSquare.Commands
             }
 
             // The way it flies over the town (#425): round the dense town along a corridor, high over it, or refused, as the rules say.
-            HeliRoute route = HeliShuttles.Refusal(from, to, type) == null ? HeliShuttleSystem.Route(entityManager, from, to) : null;
-            Number = system.Lines.Add(Type, from, to, type, out string reason, route);
+            // The pads' own rules (#1423) ask whether each pad is in a congested area: a dense cell of the town.
+            HeliAirspace space = HeliShuttleSystem.BuildAirspace(entityManager);
+            from.Congested |= IsDense(space, from);
+            to.Congested |= IsDense(space, to);
+            HeliRoute route = HeliShuttles.Refusal(from, to, type) == null ? HeliCorridors.Plan(space, from, to, TransitRules.Current.Helicopters) : null;
+            Number = system.Lines.Add(Type, from, to, type, out string reason, route, id => TransportContent.Current.Helicopters.Find(id));
             Reason = reason;
         }
+
+        /// <summary>Whether a pad stands in a dense cell of the town (<see cref="HeliAirspace.Dense"/>): a congested area for the class 1 rule (#1423).</summary>
+        static bool IsDense(HeliAirspace space, in HeliPad pad) => space != null && space.Cell(pad.X, pad.Z, out int cx, out int cz) && space.Dense(cx, cz);
     }
 
     /// <summary>Closes a helicopter shuttle line, by number.</summary>

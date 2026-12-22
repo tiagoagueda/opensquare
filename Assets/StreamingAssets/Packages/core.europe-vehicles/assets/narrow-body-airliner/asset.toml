@@ -66,3 +66,16 @@ maintenance_growth_pct_per_year = 3.0
 mdbf_km = 100000.0
 wear_pct_per_year = 1.44
 wear_pct_per_100k_km = 0.108
+
+[vehicle_aircraft]
+code_letter = "C"
+omgws_m = 8.7
+omgws_band = 3
+tail_height_m = 11.8
+approach_speed_kt = 135
+wake_category = "M"
+length_m = 37.6
+fuselage_width_m = 3.95
+boarding_doors = 2
+holds = 2
+fuel_l_per_km = 3.8

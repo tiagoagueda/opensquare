@@ -70,7 +70,7 @@ namespace OpenSquare.Tests
             Assert.That(s.FullId, Is.EqualTo("editor/harbour"));
             Assert.That(s.ContinueWith, Is.EqualTo(ScenarioContinuation.Sandbox));
             Assert.That(s.StartMoneyCents, Is.EqualTo(50_000_050));
-            Assert.That(s.StartCalendarMs, Is.EqualTo(GameCalendar.ToMilliseconds(2030, 4, 15, 6)));
+            Assert.That(s.StartCalendarMs, Is.EqualTo(GameCalendar.ToMilliseconds(2030, 4, 15, GameCalendar.NewGameStartHour)));
             Assert.That(s.LockedFeatures, Is.EqualTo(new[] { "service.fire", "transport.bus", "service.parks" }));
             Assert.That(s.Objectives[0].DeadlineMs, Is.EqualTo(GameCalendar.ToMilliseconds(2040, 6, 30)));
             Assert.That(s.Objectives[1].Optional, Is.True);
