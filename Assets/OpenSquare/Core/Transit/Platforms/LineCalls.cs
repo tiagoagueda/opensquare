@@ -43,6 +43,13 @@ namespace OpenSquare.Core.Transit
         /// limits; Ok when the kinds are the same); the caller runs <see cref="PlatformPlan.Check(PlatformTrack, float, float, int, float, PlatformKind, float, in PlatformOptions, PlatformRules)"/>.
         /// </summary>
         public Judgement AsLineKind;
+
+        /// <summary>
+        /// One face of an island (#1397) whose track is the one trains keep to going the way of this call (the region's
+        /// running side): of the island's two faces the game picks this one first, so a line there and back stands at
+        /// one face each way. False for any other platform.
+        /// </summary>
+        public bool RunningSide;
     }
 
     /// <summary>What a line asks of the platform at one call (#1392).</summary>
@@ -244,6 +251,7 @@ namespace OpenSquare.Core.Transit
 
         static bool Better(in CallPlatform a, in CallPlatform b)
         {
+            if (a.RunningSide != b.RunningSide) return a.RunningSide;   // #1397: an island's face on the track trains keep to
             if (a.OtherLines != b.OtherLines) return a.OtherLines < b.OtherLines;
             if (math.abs(a.Length - b.Length) > 1e-3f) return a.Length < b.Length;
             return a.Id < b.Id;
@@ -329,6 +337,18 @@ namespace OpenSquare.Core.Transit
             }
 
             return any;
+        }
+
+        /// <summary>
+        /// Whether an island's face on <paramref name="side"/> of its segment (the island lies that way; its track the other)
+        /// stands at the track trains keep to (#1397): going along the segment (<paramref name="forward"/>) a train keeping
+        /// right runs on the track to the right of the island, so beside the face whose island lies to its left.
+        /// </summary>
+        public static bool OnRunningSide(int side, bool forward, bool keepRight)
+        {
+            int s = side < 0 ? -1 : 1;
+            int islandSeen = forward ? s : -s;   // +1: the island lies on the train's right
+            return keepRight ? islandSeen < 0 : islandSeen > 0;
         }
 
         /// <summary>Whether a train going along its segment (<paramref name="forward"/>: from its start to its end) may stand on a track running <paramref name="direction"/>.</summary>

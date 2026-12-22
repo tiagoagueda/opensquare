@@ -225,6 +225,27 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ALineCallsAtTheFaceOnTheTrackItKeepsTo()
+        {
+            // The island on the segment's right: its track is left of the island, which a train keeping left uses going forward.
+            Assert.That(LineCalls.OnRunningSide(1, forward: true, keepRight: true), Is.False);
+            Assert.That(LineCalls.OnRunningSide(1, forward: true, keepRight: false), Is.True);
+            Assert.That(LineCalls.OnRunningSide(1, forward: false, keepRight: true), Is.True);
+            Assert.That(LineCalls.OnRunningSide(-1, forward: true, keepRight: true), Is.True);
+
+            // Of the two faces the one on the running side is picked, though the other is freer.
+            var needs = new CallNeeds { Kind = PlatformKind.Heavy, TrainMetres = 80f };
+            var faces = new List<CallPlatform>
+            {
+                new CallPlatform { Id = 1, Kind = PlatformKind.Heavy, Length = 120f, OnRoute = true, OtherLines = 0, AsLineKind = Judgement.Ok },
+                new CallPlatform { Id = 2, Kind = PlatformKind.Heavy, Length = 120f, OnRoute = true, OtherLines = 2, AsLineKind = Judgement.Ok, RunningSide = true },
+            };
+            Assert.That(LineCalls.Choose(faces, needs, 0, 0, out _, Rules), Is.EqualTo(1));
+            faces[1] = new CallPlatform { Id = 2, Kind = PlatformKind.Heavy, Length = 120f, OnRoute = true, OtherLines = 2, AsLineKind = Judgement.Ok };
+            Assert.That(LineCalls.Choose(faces, needs, 0, 0, out _, Rules), Is.EqualTo(0), "no island: the freer as before");
+        }
+
+        [Test]
         public void AnIslandStartsAtTheKindsPreferredIslandWidth()
         {
             Limit island = Rules.WidthLimit(PlatformKind.Metro, island: true);
