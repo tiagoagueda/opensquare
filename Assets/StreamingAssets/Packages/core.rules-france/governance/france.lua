@@ -126,6 +126,16 @@ return {
   -- network. Their offices act only on what the company owns; while nobody
   -- plays one, the commune runs it as before.
   organisations = {
+    -- The commune's régie des transports (or its SPL): its director is
+    -- appointed by the maire. While nobody plays it the commune runs it.
+    { id = "regie_transports", name = "Régie des transports", kind = "public_company", icon = "bus",
+      owns = { "transit_operator:municipal" },
+      offices = {
+        { id = "directeur_regie", name = "Directeur de la régie", icon = "briefcase", appointed_by = "maire", playable = true,
+          permissions = { "transport.lines", "team.appoint", "team.dismiss" } },
+        { id = "responsable_exploitation_regie", name = "Responsable d'exploitation", icon = "route", appointed_by = "directeur_regie", playable = true,
+          permissions = { "transport.lines" } },
+      } },
     { id = "delegataire_transport", name = "Délégataire de transport", kind = "company", icon = "bus",
       owns = { "transit_operator:concession" },
       offices = {

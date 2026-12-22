@@ -129,6 +129,17 @@ return {
   -- concessionária of a water or power network. Their offices act only on
   -- what the company owns; while nobody plays one, the câmara runs it as before.
   organisations = {
+    -- The câmara's empresa municipal de transportes: its board is appointed
+    -- by the presidente da câmara. While nobody plays it the câmara runs it.
+    { id = "empresa_municipal_transportes", name = "Empresa Municipal de Transportes", kind = "public_company", icon = "bus",
+      owns = { "transit_operator:municipal" },
+      offices = {
+        { id = "presidente_conselho_administracao", name = "Presidente do Conselho de Administração", icon = "briefcase",
+          appointed_by = "presidente_camara", playable = true,
+          permissions = { "transport.lines", "team.appoint", "team.dismiss" } },
+        { id = "diretor_operacoes_municipal", name = "Diretor de operações", icon = "route", appointed_by = "presidente_conselho_administracao", playable = true,
+          permissions = { "transport.lines" } },
+      } },
     { id = "operador_concessionado", name = "Operador de transportes concessionado", kind = "company", icon = "bus",
       owns = { "transit_operator:concession" },
       offices = {

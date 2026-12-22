@@ -92,7 +92,20 @@ return {
   -- what is built on a utility layer while a concessionaire runs it), and
   -- its offices act only on that. While nobody plays a company the town
   -- runs what it owns, as before; while someone does, it is the company's.
+  -- The national operator is not one: the state runs it.
   organisations = {
+    -- The town's own transport company: the mayor appoints its chief
+    -- executive, who answers to the public transport manager (either may
+    -- remove them). While nobody plays it the town runs its lines as before.
+    { id = "municipal_transport", name = "Municipal transport company", kind = "public_company", icon = "bus",
+      owns = { "transit_operator:municipal" },
+      offices = {
+        { id = "municipal_transport_ceo", name = "Chief executive", icon = "briefcase", appointed_by = "mayor",
+          reports_to = "transport", playable = true,
+          permissions = { "transport.lines", "team.appoint", "team.dismiss" } },
+        { id = "municipal_transport_operations", name = "Head of operations", icon = "route", appointed_by = "municipal_transport_ceo", playable = true,
+          permissions = { "transport.lines" } },
+      } },
     { id = "transit_concessionaire", name = "Transit concessionaire", kind = "company", icon = "bus",
       owns = { "transit_operator:concession" },
       offices = {

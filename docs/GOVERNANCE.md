@@ -334,7 +334,8 @@ hold parish elections yet, so only the rules or the console seat them).
 ## Organisations
 
 Companies are organisations beside the government's levels (issue #1410):
-a transit operator, a water or power concessionaire. Each has offices of
+the town's own transport company, a transit operator, a water or power
+concessionaire. Each has offices of
 its own (a CEO, a head of operations) whose permissions count only on what
 the company owns, as a district manager's count only in their district.
 A company's CEO runs its lines, its fleet and the networks it holds in
@@ -363,7 +364,7 @@ organisations = {
 | `id`, `name`, `icon` | Names (not translated: a company's name is a proper name). `name` defaults to the id |
 | `kind` | `company` (default), `public_company` or `cooperative` |
 | `owns` | Owner keys (below); `kind:*` for every id of a kind. No key may belong to two organisations |
-| `offices` | At least one. The office keys above, without `level`, `body`, `elected_by`, `holder_of`, `chosen_from`, `head`, `territorial` and the votes. An office without `appointed_by` is chosen by the company's owners (`election`); `appointed_by`, `reports_to` and `dismissed_by` name offices of the same organisation. Office ids are unique across the whole file |
+| `offices` | At least one. The office keys above, without `level`, `body`, `elected_by`, `holder_of`, `chosen_from`, `head`, `territorial` and the votes. An office without `appointed_by` is chosen by the company's owners (`election`); `appointed_by`, `reports_to` and `dismissed_by` name offices of the same organisation or of the government (a municipal company's head appointed by the mayor), never another organisation's. Office ids are unique across the whole file |
 
 **Owner keys** (`Owners`) say who a thing belongs to:
 
@@ -388,7 +389,7 @@ organisations = {
   `RemoveBusLineCommand`: the line's operator), the fleet
   (`BuyTransitVehiclesCommand`: the operator it stocks;
   `SellTransitVehiclesCommand`: the vehicles' operators;
-  `SetFleetRenewalCommand`: the municipal company's, whose fleet the rules renew) and
+  `SetFleetRenewalCommand`: the municipal company's, whose fleet the rules renew, so its CEO sets renewal while played) and
   utility works (`PlaceUtilityFacilityCommand`, `BuildUtilityLineCommand`,
   `RemoveUtilityCommand`: the layer's concessionaire while one runs it).
   Handing a line to another operator (`SetBusLineServiceCommand.Operator`) is
@@ -401,9 +402,19 @@ organisations = {
   town's.
 - **AI cover.** While nobody plays a company (a vacancy, or a player who
   dropped out), it runs as before roles: the town's offices act on its lines
-  and facilities as on their own. A company's head is chosen by its owners,
-  so the mayor never runs it as appointer; the CEO runs the company's vacant
-  offices they appoint.
+  and facilities as on their own. A vacant company office counts as played
+  only when the one running it as appointer is of the company (the CEO
+  running a vacant head of operations); a mayor running the vacant head of
+  the municipal company is the town running it, and gains nothing through
+  the company.
+- **A company the town owns.** Its head may be appointed by a town office
+  (`appointed_by = "mayor"`): the appointer appoints from the team panel
+  (which lists each organisation's offices after the levels, under the
+  company's name) and dismisses as usual (`dismissed_by` adds others;
+  `reports_to` alone does not). While the head's seat is played,
+  the company's lines and fleet are its own; the town keeps fares, new
+  lines and handing lines to another operator. A new head of the town ends
+  the term of everyone appointed under them, the company's head included.
 - **Seats.** The lobby lists the companies' playable offices in a section
   of their own, after the town's offices and districts
   (`LobbyRoles.Companies`; "Chief executive, Transit concessionaire"); the
@@ -414,11 +425,15 @@ organisations = {
   `OwnerOf(ownerKey)`, `OfficesOf(organisationId)`; `GovernanceState.PermissionsOn`,
   `PlayedPermissionsOf`, `IsPlayed`, `OrganisationsOf`.
 
-Shipped: each of the three hierarchies has a transit concessionaire (owns
+Shipped: each of the three hierarchies has the town's transport company
+(`public_company`, owns `transit_operator:municipal`; a head appointed by the
+mayor, answering in the generic file to the public transport manager: the
+generic "Municipal transport company", Portugal's empresa municipal with its
+presidente do conselho de administração, France's régie with its directeur;
+and a head of operations they appoint), a transit concessionaire (owns
 `transit_operator:concession`; a CEO and a head of operations) and a
-utility concessionaire (owns `utility_concession:*`; a CEO). The municipal
-company and the national operator are not organisations: the town and the
-state run them.
+utility concessionaire (owns `utility_concession:*`; a CEO). The national
+operator is not an organisation: the state runs it.
 
 Not built yet: company accounts, goals, insolvency and advisors (#1411);
 project concessions of one facility (`ConcedeFacilityCommand`) as owners;
