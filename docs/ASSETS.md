@@ -1672,6 +1672,44 @@ Nordic and so on) remain looks within it.
     North America.
   - Several regions need new rail gauges in `RailRules`: 1520, 1600 and 1676 mm.
 
+### South-East Asia (`core.region-south-east-asia`, #970)
+
+Written by `Tools/assets/region_south_east_asia.py`: 110 generic models inspired by the designs of the ASEAN
+countries and Timor-Leste, with no operator's livery, logo or name. Every asset carries
+`regions = ["south-east-asia"]`, and `countries = [...]` where a model is truly national (the tuk-tuk, the
+songthaew, the jeepney, the Vietnamese tube house, the Filipino bahay na bato, the wat).
+
+- **Homes (14).** Stilt house, colonial bungalow, semi-detached house, bahay na bato, tube house, link
+  terrace, walk-up flats, townhome, slab block, rusun block, mid-rise condominium, and three residential
+  towers (35 to 50 storeys, 95 to 200 m).
+- **Shops, offices and mixed use (17).** Kopitiam, wet market, minimart, hawker centre, shopping mall,
+  business hotel, electronics plaza, office block, science park, two office towers (up to 244 m), shophouse,
+  ruko, tube shop and podium flats.
+- **Industry and farms (6).** Factory shed, electronics plant, logistics warehouse, palm-oil mill, paddy
+  farmstead and plantation lodge.
+- **Services (10, no zones).** Primary and secondary schools, health post, hospital, police post, fire
+  station, wat, masjid, church and town hall, registered as service types in `services/south-east-asia.lua`.
+- **Street (9).** Lamp, utility pole with wires, bus stop, bin, bench, food cart, spirit shrine, coconut
+  palm and rain tree.
+- **Rail (20).** Metre-gauge (1000 mm) diesel and electric intercity, commuter and regional trains, 1067 mm
+  commuter stock, standard-gauge high-speed, metro and light-rail cars, and freight: locomotives, shunter and
+  six wagons, with a sugar-cane wagon.
+- **Trams (3), buses and shared taxis (8), road vehicles (25).** City and BRT buses for both road sides
+  (`-lh`), angkot, songthaew, jeepney, double-deck coach; cars, taxi, tuk-tuk, bajaj, sidecar tricycle,
+  cyclo, motorbike, scooter, vans, lorries, container lorry, tanker, refuse lorry, tow truck, fire engine,
+  police car, ambulance and hand tractor.
+
+The towers are exempt from the zone-fit check of the generator, because the default zones stop at 60 m
+(residential) and 25 m (commercial); they list the zone groups `residential` and `commercial`/`mixed` until
+the high-rise zones (`residential_tower`, `business_district`) are in the default ruleset.
+
+`core.kit-south-east-asia` holds one region kit for each of the eleven countries
+(`regions/th.toml`, `my`, `sg`, `id`, `vn`, `ph`, `kh`, `la`, `mm`, `bn`, `tl`): metric units, round
+limit signs, the side the traffic keeps (`traffic = "left"` for TH, MY, SG, ID, BN and TL), the
+`[models]` table (the region's street lamp and utility pole), the `SouthEastAsia` building tradition, local
+currencies and a names culture. The pack's `names/` holds four cultures: Thai (`th`), Malay and Indonesian
+(`ms`), Vietnamese (`vi`) and Filipino (`fil`).
+
 ### Nature
 
 `core.nature` is one base pack:
