@@ -486,8 +486,8 @@ namespace OpenSquare.Core.Air
                     double gap = PolygonGap(outline, AirportReview.Outline(rw, terminal));
                     if (gap < r.FuelPublicDistanceM)
                     {
-                        // TRANSLATORS: A check of the airport tool: a fuel farm stands too near the terminal and the public; {0} is a distance.
-                        Warn(Translations.Mark("A fuel farm should stand {0} m or more from the terminal and the public."), farm.Id, Math.Round(r.FuelPublicDistanceM));
+                        // TRANSLATORS: A check of the airport tool: a fuel farm stands too near the terminal and the public (the rules' distance, 100 m by default).
+                        Warn(Translations.Mark("A fuel farm should stand well clear of the terminal and the public."), farm.Id);
                         break;
                     }
                 }

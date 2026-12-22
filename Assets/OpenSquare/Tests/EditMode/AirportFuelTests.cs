@@ -102,9 +102,9 @@ namespace OpenSquare.Tests
             (float tw, float _) = AirportPartCatalog.Size(t);
             farm.Points[0] = (t.At.x - (tw * 0.5f + 47.5f + 60f), t.At.z);   // 60 m between the farm's edge and the terminal's
             a.Invalidate();
-            Assert.IsTrue(Findings(a).Any(f => f.PartId == farm.Id && f.English.Contains("from the terminal")));
+            Assert.IsTrue(Findings(a).Any(f => f.PartId == farm.Id && f.English.Contains("clear of the terminal")));
             var us = new AerodromeRules { FuelPublicDistanceM = 5 };
-            Assert.IsFalse(AirportReview.Check(a.Layout, null, us).Any(f => f.PartId == farm.Id && f.English.Contains("from the terminal")));
+            Assert.IsFalse(AirportReview.Check(a.Layout, null, us).Any(f => f.PartId == farm.Id && f.English.Contains("clear of the terminal")));
         }
 
         [Test]
@@ -142,7 +142,7 @@ namespace OpenSquare.Tests
                 Airport a = PresetAirport(p.Id);
                 List<AirportFinding> found = AirportReview.Check(a.Layout);
                 Assert.IsFalse(found.Any(f => f.Level == FindingLevel.Refuse), p.Id + ": " + string.Join("; ", found));
-                Assert.IsFalse(found.Any(f => f.English.Contains("run dry") || f.English.Contains("terminal and the public") || f.English.Contains("bund") || f.English.Contains("tanks")), p.Id + ": " + string.Join("; ", found));
+                Assert.IsFalse(found.Any(f => f.English.Contains("run dry") || f.English.Contains("clear of the terminal") || f.English.Contains("bund") || f.English.Contains("tanks")), p.Id + ": " + string.Join("; ", found));
                 Assert.Greater(AirportFuel.ReceiptLitresPerDay(a.Plan, FuelReceiptMode.Road, long.MinValue) + AirportFuel.ReceiptLitresPerDay(a.Plan, FuelReceiptMode.Pipeline, long.MinValue), 0, p.Id);
             }
         }

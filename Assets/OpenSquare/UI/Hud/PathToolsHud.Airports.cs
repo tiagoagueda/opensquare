@@ -171,7 +171,7 @@ namespace OpenSquare.UI
             });
 
         static PathToolSpec FuelFarmTool() => PartTool("transport.airport.fuelfarm",
-            Translations.Mark("Click where the fuel farm goes, then the way its front faces: eight tanks of 3 000 m³ in a bund."),
+            Translations.Mark("Click where the fuel farm goes, then the way its front faces: eight tanks in a bund."),
             2, 2, 40f, points =>
             {
                 float2 d = points[1].xz - points[0].xz;
