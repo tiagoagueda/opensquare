@@ -4675,6 +4675,14 @@ timetable and are not drawn.
   pays the flight hours and lease (`transport:helicopters`). A line whose
   pad went stays but does not fly. Saved in `transport.helicopters`.
 
+- **Pad rules** (#1423, [AVIATION.md](AVIATION.md) "Heliports and vertiports"): a line
+  is refused where a pad's rules say so: a craft longer than the pad (`diameter_m` of
+  the type against the pad's D, 13 m for the old pads), a craft that cannot fly
+  performance class 1 (`class1 = false`) at a rooftop or congested pad where the
+  region's rule refuses it, and a pad's busy hour past 12 movements (6 warns). A type
+  that gives no `diameter_m` fits any pad; the old pads and the base game's types
+  are unchanged. Heliports and vertiports can also be built from parts.
+
 - **The map tool**: "Helicopter shuttle / charter / electric air taxi
   between two pads" in the buses menu (`PathToolsHud`): click the pad it
   leaves from, then the one it flies to; the preview says the distance,

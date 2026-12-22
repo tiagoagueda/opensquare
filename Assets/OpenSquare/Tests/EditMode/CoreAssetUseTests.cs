@@ -80,7 +80,7 @@ namespace OpenSquare.Tests
             ["core.europe-airports"] = new[]
             {
                 "adsb-mlat-mast", "afis-hut", "approach-lights", "cargo-shed", 
-                "fuel-tank", "ground-radar", "gse-chocks-cones", "gse-tail-stand", "ils-glide-path", "ils-localiser",
+                "ground-radar", "gse-chocks-cones", "gse-tail-stand", "ils-glide-path", "ils-localiser",
                 "met-station", "papi", "remote-tower-mast", "rvr-sensor", "surveillance-radar",
                 "vor-beacon", "windsock-mast",
             },

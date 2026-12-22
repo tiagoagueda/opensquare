@@ -370,7 +370,7 @@ namespace OpenSquare.Core.Air
                     foreach (TaxiClaim c in swept) route.PushBlocks.Add(c.Block);
                 }
 
-                FlightPath taxiOut = FlightPlans.TaxiOut(Airfield, runway, a.FromA, a.Type, stand, BayLength(a.Runway));
+                FlightPath taxiOut = FlightPlans.TaxiOut(Airfield, runway, a.FromA, a.Type, stand, BayLength(a.Runway), a.Runway);
                 Claim(taxiOut, a.Type, -1, route.Claims, out _);
                 route.OutLength = taxiOut.Length;
                 route.Spacing = BaySpacing(a.Runway);
@@ -383,7 +383,7 @@ namespace OpenSquare.Core.Air
             }
             else
             {
-                FlightPath taxi = FlightPlans.TaxiIn(Airfield, runway, a.FromA, a.Type, stand);
+                FlightPath taxi = FlightPlans.TaxiIn(Airfield, runway, a.FromA, a.Type, stand, a.Runway);
                 Claim(taxi, a.Type, a.Runway, route.Claims, out double clear);
                 double first = route.Claims.Count > 0 ? route.Claims[0].From : taxi.Length;
                 // It waits clear of the runway, and short of the first block it will claim.

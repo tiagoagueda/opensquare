@@ -1160,11 +1160,11 @@ msgstr ""
 msgid "There is no agreement with that number."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/AirTourCommands.cs Assets/OpenSquare/Commands/AirportCommands.cs Assets/OpenSquare/Commands/ContaminationCommands.cs Assets/OpenSquare/Commands/ExpropriationCommands.cs Assets/OpenSquare/Commands/FerryCommands.cs Assets/OpenSquare/Commands/FunicularCommands.cs Assets/OpenSquare/Commands/GalleryCommands.cs Assets/OpenSquare/Commands/HubCommands.cs Assets/OpenSquare/Commands/MallCommands.cs Assets/OpenSquare/Commands/MonorailCommands.cs Assets/OpenSquare/Commands/NationalAssetCommands.cs Assets/OpenSquare/Commands/OpenPitCommands.cs Assets/OpenSquare/Commands/ResourceSurveyCommands.cs Assets/OpenSquare/Commands/RopewayCommands.cs Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/Commands/SkiRunCommands.cs Assets/OpenSquare/Commands/SocialHousingCommands.cs Assets/OpenSquare/Commands/StreetLiftCommands.cs Assets/OpenSquare/Commands/TerraformCommand.cs Assets/OpenSquare/Commands/TerraformSlopeCommand.cs Assets/OpenSquare/Commands/TransportCommands.cs Assets/OpenSquare/Commands/UtilityCommands.cs Assets/OpenSquare/Commands/WaterworksCommands.cs Assets/OpenSquare/Core/Economy/WaysOut.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Transport/TransportSystem.cs Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
+#: Assets/OpenSquare/Commands/AirTourCommands.cs Assets/OpenSquare/Commands/AirportCommands.cs Assets/OpenSquare/Commands/ContaminationCommands.cs Assets/OpenSquare/Commands/ExpropriationCommands.cs Assets/OpenSquare/Commands/FerryCommands.cs Assets/OpenSquare/Commands/FunicularCommands.cs Assets/OpenSquare/Commands/GalleryCommands.cs Assets/OpenSquare/Commands/HeliportCommands.cs Assets/OpenSquare/Commands/HubCommands.cs Assets/OpenSquare/Commands/MallCommands.cs Assets/OpenSquare/Commands/MonorailCommands.cs Assets/OpenSquare/Commands/NationalAssetCommands.cs Assets/OpenSquare/Commands/OpenPitCommands.cs Assets/OpenSquare/Commands/ResourceSurveyCommands.cs Assets/OpenSquare/Commands/RopewayCommands.cs Assets/OpenSquare/Commands/SeaplaneCommands.cs Assets/OpenSquare/Commands/ServiceCommands.cs Assets/OpenSquare/Commands/SkiRunCommands.cs Assets/OpenSquare/Commands/SocialHousingCommands.cs Assets/OpenSquare/Commands/StreetLiftCommands.cs Assets/OpenSquare/Commands/TerraformCommand.cs Assets/OpenSquare/Commands/TerraformSlopeCommand.cs Assets/OpenSquare/Commands/TransportCommands.cs Assets/OpenSquare/Commands/UtilityCommands.cs Assets/OpenSquare/Commands/WaterworksCommands.cs Assets/OpenSquare/Core/Economy/WaysOut.cs Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Transport/TransportSystem.cs Assets/OpenSquare/UI/Inspect/ServiceBuildingInspector.cs
 msgid "The city cannot afford it."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/AirportCommands.cs Assets/OpenSquare/Core/Air/Airports.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
+#: Assets/OpenSquare/Commands/AirportCommands.cs Assets/OpenSquare/Commands/HeliportCommands.cs Assets/OpenSquare/Core/Air/Airports.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.cs
 msgid "Unknown airport type."
 msgstr ""
 
@@ -1173,7 +1173,7 @@ msgstr ""
 msgid "Unknown owner."
 msgstr ""
 
-#: Assets/OpenSquare/Commands/AirportCommands.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
+#: Assets/OpenSquare/Commands/AirportCommands.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 msgid "There is no such part."
 msgstr ""
 
@@ -2432,6 +2432,18 @@ msgstr ""
 msgid "Under the state's recovery programme municipal taxes stay at their maximum."
 msgstr ""
 
+#: Assets/OpenSquare/Commands/SeaplaneCommands.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.cs
+msgid "Unknown seaplane base."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/SeaplaneCommands.cs Assets/OpenSquare/Core/Transit/SeaplaneLines.cs
+msgid "There is no such seaplane service."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/SeaplaneCommands.cs
+msgid "There is no seaplane base there."
+msgstr ""
+
 #: Assets/OpenSquare/Commands/ServiceAreaCommands.cs Assets/OpenSquare/Core/Transit/OnDemand.cs
 msgid "There is no such on-demand service."
 msgstr ""
@@ -3418,6 +3430,59 @@ msgstr ""
 msgid "There is water enough but the mains cannot carry it: lay larger pipes or another main."
 msgstr ""
 
+#. A check of the airport tool: a fuel farm without its bund, the wall that would hold a tank's fuel if it leaked; {0} is a percentage.
+#: Assets/OpenSquare/Core/Air/AirportFuel.cs
+#, csharp-format
+msgid "A fuel farm needs a bund that holds {0}% of its largest tank."
+msgstr ""
+
+#. A check of the airport tool: a fuel farm has too few tanks (one receives, one settles, one issues fuel); {0} is a number.
+#: Assets/OpenSquare/Core/Air/AirportFuel.cs
+#, csharp-format
+msgid "A fuel farm needs at least {0} tanks: one receiving, one settling, one issuing."
+msgstr ""
+
+#. A check of the airport tool: a building rises through the sloping surface that keeps the sides of the runway clear.
+#: Assets/OpenSquare/Core/Air/AirportFuel.cs Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "It rises through the runway's transitional surface."
+msgstr ""
+
+#. A check of the airport tool: a fuel farm stands too near the terminal and the public (the rules' distance, 100 m by default).
+#: Assets/OpenSquare/Core/Air/AirportFuel.cs
+msgid "A fuel farm should stand well clear of the terminal and the public."
+msgstr ""
+
+#. A check of the airport tool: a fuel pipeline or tanker rack with no fuel farm to bring the fuel to.
+#: Assets/OpenSquare/Core/Air/AirportFuel.cs
+msgid "There is no fuel farm to bring fuel to."
+msgstr ""
+
+#. A check of the airport tool: a fuel pipeline's end does not reach a fuel farm.
+#: Assets/OpenSquare/Core/Air/AirportFuel.cs
+msgid "This pipeline does not reach a fuel farm."
+msgstr ""
+
+#. A check of the airport tool: a tanker rack that is not at a fuel farm.
+#: Assets/OpenSquare/Core/Air/AirportFuel.cs
+msgid "This tanker rack is not at a fuel farm."
+msgstr ""
+
+#. A check of the airport tool: a tanker rack with no road tankers to bring fuel.
+#: Assets/OpenSquare/Core/Air/AirportFuel.cs
+msgid "This tanker rack has no road tankers."
+msgstr ""
+
+#. A check of the airport tool: the fuel farm has no pipeline or tanker rack, so no fuel arrives.
+#: Assets/OpenSquare/Core/Air/AirportFuel.cs
+msgid "No pipeline or tanker rack brings fuel to the farm: it will run dry."
+msgstr ""
+
+#. A check of the airport tool: the fuel stock lasts too few days; {0} is a number of days.
+#: Assets/OpenSquare/Core/Air/AirportFuel.cs
+#, csharp-format
+msgid "Less than {0} days of fuel in stock."
+msgstr ""
+
 #. A text in the airport layout. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Air/AirportLayout.cs
 msgid "runway-threshold"
@@ -3463,27 +3528,16 @@ msgstr ""
 msgid "windsock"
 msgstr ""
 
+#: Assets/OpenSquare/Core/Air/AirportNoiseZoning.cs
+msgid "Aircraft noise here is too loud for new homes."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/AirportNoiseZoning.cs
+msgid "Aircraft noise here will annoy people who live in new homes."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Air/AirportReview.cs
 msgid "An airport needs a runway."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Air/AirportReview.cs
-msgid "An airport may have only one runway for now."
-msgstr ""
-
-#. A check of the airport tool: something solid stands on the runway's strip, the cleared ground either side of it.
-#: Assets/OpenSquare/Core/Air/AirportReview.cs
-msgid "It stands on the runway strip: only frangible things may."
-msgstr ""
-
-#. A check of the airport tool: the runway end safety area, the clear ground beyond the runway's end.
-#: Assets/OpenSquare/Core/Air/AirportReview.cs
-msgid "It stands in the runway end safety area."
-msgstr ""
-
-#. A check of the airport tool: the runway end safety area is shorter than recommended.
-#: Assets/OpenSquare/Core/Air/AirportReview.cs
-msgid "The runway end safety area is shorter than recommended."
 msgstr ""
 
 #. A check of the airport tool: crosswinds close the runway too often; {0} is a percentage.
@@ -3508,7 +3562,7 @@ msgid "This taxiway is closer to the runway than recommended."
 msgstr ""
 
 #. A check of the airport tool: a building is too close to a taxiway's centre line.
-#: Assets/OpenSquare/Core/Air/AirportReview.cs Assets/OpenSquare/Core/Air/AirportTerminals.cs
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
 msgid "It stands too close to a taxiway."
 msgstr ""
 
@@ -3549,81 +3603,39 @@ msgstr ""
 msgid "The tower is too low to see the far end of the runway."
 msgstr ""
 
-#. A check of the airport tool: a building rises through the sloping surface that keeps the sides of the runway clear.
+#. A check of the airport tool: something solid stands on the runway's strip, the cleared ground either side of it.
 #: Assets/OpenSquare/Core/Air/AirportReview.cs
-msgid "It rises through the runway's transitional surface."
+msgid "It stands on the runway strip: only frangible things may."
 msgstr ""
 
-#. A check of the airport tool: check-in desks, security lanes and the other processors are placed inside a terminal hall.
-#: Assets/OpenSquare/Core/Air/AirportTerminals.cs
-msgid "Processors go inside a terminal hall."
+#. A check of the airport tool: the runway end safety area, the clear ground beyond the runway's end.
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "It stands in the runway end safety area."
 msgstr ""
 
-#. A check of the airport tool: the processors (desks, lanes, belts, shops) need more floor than the hall has.
-#: Assets/OpenSquare/Core/Air/AirportTerminals.cs
-msgid "The hall has no room for these: make it bigger or add a level."
+#. A check of the airport tool: the runway end safety area is shorter than recommended.
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "The runway end safety area is shorter than recommended."
 msgstr ""
 
-#. A check of the airport tool: the terminal hall has no check-in desks or bag drops.
-#: Assets/OpenSquare/Core/Air/AirportTerminals.cs
-msgid "No check-in desks or bag drops: no one can fly."
+#. A check of the airport tool: every runway is set for take-offs only.
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "No runway takes arrivals."
 msgstr ""
 
-#. A check of the airport tool: the terminal hall has no security lanes.
-#: Assets/OpenSquare/Core/Air/AirportTerminals.cs
-msgid "No security lanes: no one can fly."
+#. A check of the airport tool: every runway is set for landings only.
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "No runway takes departures."
 msgstr ""
 
-#. A check of the airport tool: the terminal has no baggage reclaim belts.
-#: Assets/OpenSquare/Core/Air/AirportTerminals.cs
-msgid "No baggage reclaim: no one can land."
+#. A check of the airport tool: two parallel runways are too close together to be used at once.
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "These runways are too close side by side."
 msgstr ""
 
-#. A check of the airport tool: the terminal has no gate lounges or bus gates.
-#: Assets/OpenSquare/Core/Air/AirportTerminals.cs
-msgid "No gates: no one can board."
-msgstr ""
-
-#. A check of the airport tool: an airport for international flights needs passport and customs desks.
-#: Assets/OpenSquare/Core/Air/AirportTerminals.cs
-msgid "International flights need passport control."
-msgstr ""
-
-#. A check of the airport tool: nothing brings passengers to the terminal (no kerb at its forecourt, no railway station).
-#: Assets/OpenSquare/Core/Air/AirportTerminals.cs
-msgid "The terminal has no kerb or station: passengers cannot reach it."
-msgstr ""
-
-#. A check of the airport tool: a contact stand's passenger bridges reach no gate lounge, so its passengers ride a bus.
-#: Assets/OpenSquare/Core/Air/AirportTerminals.cs
-msgid "No gate lounge within the bridges' reach: it boards by bus."
-msgstr ""
-
-#. A check of the airport tool: remote stands need a bus gate in the terminal.
-#: Assets/OpenSquare/Core/Air/AirportTerminals.cs
-msgid "Remote stands need a bus gate."
-msgstr ""
-
-#. A check of the airport tool: wide-body planes need a long baggage reclaim belt.
-#: Assets/OpenSquare/Core/Air/AirportTerminals.cs
-msgid "Wide-body flights need a wide reclaim belt."
-msgstr ""
-
-#. A check of the airport tool: a gate lounge stands on no pier or terminal building joined to the hall.
-#: Assets/OpenSquare/Core/Air/AirportTerminals.cs
-msgid "This gate is not joined to the terminal."
-msgstr ""
-
-#. A check of the airport tool: the walk from the terminal hall to its farthest gate is too long; {0} is a distance.
-#: Assets/OpenSquare/Core/Air/AirportTerminals.cs
-#, csharp-format
-msgid "The farthest gate is {0} from the hall: it needs a people mover."
-msgstr ""
-
-#. A check of the airport tool: the walk from the terminal hall to its farthest gate is longer than recommended; {0} is a distance.
-#: Assets/OpenSquare/Core/Air/AirportTerminals.cs
-#, csharp-format
-msgid "The farthest gate is {0} from the hall."
+#. A check of the airport tool: one parallel runway is for landings and the other for take-offs, but they are too close for both at once.
+#: Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "Too close for landings on one and take-offs on the other at once."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Air/Airports.cs
@@ -3636,6 +3648,201 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Air/Airports.cs
 msgid "The ground is too uneven for a runway here: level it first."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/HeliportDesign.cs
+msgid "A pad is designed for a helicopter between the smallest and the largest the rules allow."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/HeliportDesign.cs
+msgid "A pad needs an approach path."
+msgstr ""
+
+#. Airport check shown to the player. {0} is the number of approach paths a pad should have
+#: Assets/OpenSquare/Core/Air/HeliportDesign.cs
+#, csharp-format
+msgid "A pad should have {0} approach paths."
+msgstr ""
+
+#. Airport check shown to the player. {0} is an angle in degrees
+#: Assets/OpenSquare/Core/Air/HeliportDesign.cs
+#, csharp-format
+msgid "A pad's approach paths should be at least {0}° apart."
+msgstr ""
+
+#. Airport check shown to the player. {0} is the most approach paths a pad has
+#: Assets/OpenSquare/Core/Air/HeliportDesign.cs
+#, csharp-format
+msgid "A pad has at most {0} approach paths."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/HeliportDesign.cs
+msgid "Something stands in the vertiport's vertical box or on its approach."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/HeliportDesign.cs
+msgid "Something stands on the pad's approach or safety area."
+msgstr ""
+
+#. Airport check shown to the player. {0} is a helicopter fire category number, 0 to 3, written after the letter H
+#: Assets/OpenSquare/Core/Air/HeliportDesign.cs
+#, csharp-format
+msgid "A pad needs fire cover of category H{0}."
+msgstr ""
+
+#. Airport check shown to the player. {0} is a helicopter fire category number, 0 to 3, written after the letter H
+#: Assets/OpenSquare/Core/Air/HeliportDesign.cs
+#, csharp-format
+msgid "The pad's fire cover is below category H{0}."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/HeliportDesign.cs
+msgid "A pad on a roof needs a lift or a stair core."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/HeliportDesign.cs
+msgid "A vertiport needs stands to turn its aircraft round."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/HeliportDesign.cs
+msgid "Two pads' take-off and safety areas overlap."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/HeliportDesign.cs
+msgid "A stand is on a pad's take-off or safety area."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/HeliportDesign.cs
+msgid "A vertiport stand has no charger."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/HeliportDesign.cs
+msgid "The pad is too small for this craft."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/HeliportDesign.cs
+msgid "A single-engine helicopter should not fly to a rooftop pad or over a congested area; a twin-engine one can."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/HeliportDesign.cs
+msgid "The pad cannot take any more take-offs and landings in its busy hour."
+msgstr ""
+
+#. Airport check shown to the player. {0} is the pad's take-offs and landings in its busiest hour; {1} is the preferred most
+#: Assets/OpenSquare/Core/Air/HeliportDesign.cs
+#, csharp-format
+msgid "The pad takes {0} movements an hour; more than {1} crowds it."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneBase.cs
+msgid "The city has as many seaplane bases as it can run."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+msgid "A seaplane base needs a waterlane."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+msgid "No aircraft can stop here: the base needs a floating berth or a ramp."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+#, csharp-format
+msgid "A turning basin is at least {0} m across."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+#, csharp-format
+msgid "A turning basin should be twice the waterlane's width: {0} m."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+msgid "No taxi channel, basin or waterlane reaches this part."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+#, csharp-format
+msgid "A waterlane is at least {0} m wide."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+#, csharp-format
+msgid "A waterlane should be {0} m wide."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+#, csharp-format
+msgid "The design aircraft needs a waterlane of at least {0} m."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+#, csharp-format
+msgid "The design aircraft takes off more safely from a waterlane of {0} m."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+msgid "This waterlane lies on a river that boats use: they will have to give way."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+msgid "A waterlane may not cross a shipping channel."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+#, csharp-format
+msgid "This waterlane is {0} m from a shipping channel: boats will cross it."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+#, csharp-format
+msgid "A taxi channel is at least {0} m wide."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+#, csharp-format
+msgid "A taxi channel should be {0} m wide."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+msgid "This taxi channel lies in a shipping channel: boats will hold the aircraft up."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+msgid "Part of it lies on dry land."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+#, csharp-format
+msgid "The water is too shallow: {0} m is the least here, and it needs {1} m."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+#, csharp-format
+msgid "The water is shallow: {0} m is the least here, {1} m is better."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+msgid "That aircraft cannot take off from water."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+msgid "No waterlane here is long enough for that aircraft."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+msgid "No waterlane here is wide enough."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+msgid "The water is too shallow here for that aircraft."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+msgid "This base has no open waterlane."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Air/SeaplaneReview.cs
+msgid "This base has no open berth that takes that aircraft."
 msgstr ""
 
 #. An asset check message in the asset checks. Short text: keep the translation short too
@@ -4675,8 +4882,7 @@ msgid "transport"
 msgstr ""
 
 #. A name or label in the chronicle event. Short text: keep the translation short too
-#. An airport support building in the airport tool's submenu: the central heating, cooling and power plant. Short text: keep the translation short too
-#: Assets/OpenSquare/Core/Chronicle/CityChronicle.cs Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+#: Assets/OpenSquare/Core/Chronicle/CityChronicle.cs
 msgid "utilities"
 msgstr ""
 
@@ -8450,7 +8656,6 @@ msgstr ""
 #. A row in a panel in the emergency panel, beside the info icon. {0} is the kind name; {1} is the text
 #. A tooltip in the junction hud. {0} is the t; {1} is the t
 #. A text in the land value overlay. {0} is the factor name; {1} is a value
-#. A text in the path tools hud: a processor of a terminal hall and how many it will have; {0} is its name, {1} a number
 #. A text in the repairs hud (element os-problem-title). {0} is a name; {1} is a number
 #. A text in the scenario debrief page. {0} is the day; {1} is the text
 #. A text in the since last played panel. {0} is the day; {1} is the describe
@@ -8464,7 +8669,7 @@ msgstr ""
 #. A row in a panel in the placed asset inspector, beside the radio tower icon. {0} is the what; {1} is the kilometres
 #. A row in a panel in the vehicle inspector, beside the box icon. {0} is the goods; {1} is a mass
 #. A button label in the new game page (element os-side-choice). {0} is the t; {1} is the t
-#: Assets/OpenSquare/Core/Multiplayer/Chat.cs Assets/OpenSquare/Core/Setup/LoadingTips.cs Assets/OpenSquare/Core/Transit/RealLines.cs Assets/OpenSquare/UI/Common/Chart.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs Assets/OpenSquare/UI/Console/WarningConsole.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs Assets/OpenSquare/UI/Explain/WhyCard.cs Assets/OpenSquare/UI/Hud/DistrictCompareHud.cs Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs Assets/OpenSquare/UI/Hud/JunctionHud.cs Assets/OpenSquare/UI/Hud/LandValueOverlay.cs Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs Assets/OpenSquare/UI/Hud/RepairsHud.cs Assets/OpenSquare/UI/Hud/ScenarioDebriefPage.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/WellbeingOverlay.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Inspect/DepositInspector.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs Assets/OpenSquare/UI/Inspect/VehicleInspector.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#: Assets/OpenSquare/Core/Multiplayer/Chat.cs Assets/OpenSquare/Core/Setup/LoadingTips.cs Assets/OpenSquare/Core/Transit/RealLines.cs Assets/OpenSquare/UI/Common/Chart.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs Assets/OpenSquare/UI/Console/WarningConsole.cs Assets/OpenSquare/UI/Economy/EconomyPanels.Needs.cs Assets/OpenSquare/UI/Economy/TreasuryView.cs Assets/OpenSquare/UI/Explain/WhyCard.cs Assets/OpenSquare/UI/Hud/DistrictCompareHud.cs Assets/OpenSquare/UI/Hud/EconomyLensOverlay.cs Assets/OpenSquare/UI/Hud/EmergencyPanel.cs Assets/OpenSquare/UI/Hud/JunctionHud.cs Assets/OpenSquare/UI/Hud/LandValueOverlay.cs Assets/OpenSquare/UI/Hud/RepairsHud.cs Assets/OpenSquare/UI/Hud/ScenarioDebriefPage.cs Assets/OpenSquare/UI/Hud/SinceLastPlayedPanel.cs Assets/OpenSquare/UI/Hud/WellbeingOverlay.cs Assets/OpenSquare/UI/Hud/YearInReviewPanel.cs Assets/OpenSquare/UI/Inspect/BuildingInspector.cs Assets/OpenSquare/UI/Inspect/DepositInspector.cs Assets/OpenSquare/UI/Inspect/HouseholdInspector.cs Assets/OpenSquare/UI/Inspect/PieceFeaturesPage.cs Assets/OpenSquare/UI/Inspect/PlacedAssetInspector.cs Assets/OpenSquare/UI/Inspect/VehicleInspector.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
 #, csharp-format
 msgid "{0}: {1}"
 msgstr ""
@@ -11544,6 +11749,48 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Politics/Policies/PolicyDefaults.cs
 msgid "Shared cars may be picked up and left anywhere on the district's streets."
+msgstr ""
+
+#. A name or label in the policy defaults. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Politics/Policies/PolicyDefaults.cs
+msgid "Airport curfew"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Politics/Policies/PolicyDefaults.cs
+msgid "No flights at night at the city's airports, or only a few in the hours either side. Neighbours sleep and land is worth more; airlines and freight lose their night flights."
+msgstr ""
+
+#. "Night ban": A name or label in the policy defaults. Short text: keep the translation short too | "Night ban, shoulder quota": A name or label in the policy defaults. Short text: keep the translation short too | "Long night ban": A name or label in the policy defaults. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Politics/Policies/PolicyDefaults.cs
+msgid "Night ban"
+msgstr ""
+
+#. "Night ban": A name or label in the policy defaults. Short text: keep the translation short too | "Night ban, shoulder quota": A name or label in the policy defaults. Short text: keep the translation short too | "Long night ban": A name or label in the policy defaults. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Politics/Policies/PolicyDefaults.cs
+msgid "Night ban, shoulder quota"
+msgstr ""
+
+#. "Night ban": A name or label in the policy defaults. Short text: keep the translation short too | "Night ban, shoulder quota": A name or label in the policy defaults. Short text: keep the translation short too | "Long night ban": A name or label in the policy defaults. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Politics/Policies/PolicyDefaults.cs
+msgid "Long night ban"
+msgstr ""
+
+#. A name or label in the policy defaults. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Politics/Policies/PolicyDefaults.cs
+msgid "Airport movement cap"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Politics/Policies/PolicyDefaults.cs
+msgid "The city's airports fly no more than this many take-offs and landings an hour."
+msgstr ""
+
+#. A name or label in the policy defaults. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Politics/Policies/PolicyDefaults.cs
+msgid "Airport noise insulation"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Politics/Policies/PolicyDefaults.cs
+msgid "The city pays to insulate homes inside the airport's loudest contour: windows, roofs and ventilation, halving what the noise takes from them."
 msgstr ""
 
 #. "Change {0} to {1} across the t": A name or label in the policy requests. {0} is a value; {1} is a value | "Bring in {0} ({1}) across the ": A name or label in the policy requests. {0} is a value; {1} is a value | "Bring in {0} across the town": A name or label in the policy requests. {0} is a value
@@ -15492,6 +15739,14 @@ msgstr ""
 msgid "The rope cannot be strung between these stations: try them further apart or closer together."
 msgstr ""
 
+#: Assets/OpenSquare/Core/Transit/SeaplaneLines.cs
+msgid "There are as many seaplane lines as a city can run."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/SeaplaneLines.cs
+msgid "A seaplane of that kind already flies between these bases."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Transit/SkiRuns.cs
 msgid "A ski run needs a top and a foot."
 msgstr ""
@@ -18644,7 +18899,7 @@ msgstr ""
 msgid "Locked: {0}."
 msgstr ""
 
-#: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/FunicularLines.cs Assets/OpenSquare/Simulation/Transport/MonorailDepotEditor.cs Assets/OpenSquare/Simulation/Transport/MonorailEditor.cs Assets/OpenSquare/Simulation/Transport/SkiRunEditor.cs Assets/OpenSquare/Simulation/Transport/StreetLiftEditor.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Underground/UndergroundMallEditor.cs Assets/OpenSquare/Simulation/Underground/UndergroundStationEditor.cs Assets/OpenSquare/Simulation/Underground/UtilityGalleryEditor.cs Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
+#: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/FunicularLines.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.cs Assets/OpenSquare/Simulation/Transport/MonorailDepotEditor.cs Assets/OpenSquare/Simulation/Transport/MonorailEditor.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.cs Assets/OpenSquare/Simulation/Transport/SkiRunEditor.cs Assets/OpenSquare/Simulation/Transport/StreetLiftEditor.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/Simulation/Underground/UndergroundMallEditor.cs Assets/OpenSquare/Simulation/Underground/UndergroundStationEditor.cs Assets/OpenSquare/Simulation/Underground/UtilityGalleryEditor.cs Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
 msgid "Outside the map."
 msgstr ""
 
@@ -18664,7 +18919,7 @@ msgstr ""
 msgid "A road runs through it."
 msgstr ""
 
-#: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+#: Assets/OpenSquare/Presentation/Tools/ServiceTool.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 msgid "Something else stands here."
 msgstr ""
 
@@ -20715,19 +20970,6 @@ msgstr ""
 msgid "Balloon and airship flights"
 msgstr ""
 
-#. A check of the airport tool: the kerb, where cars drop passengers at the terminal, must run beside a road.
-#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs
-msgid "The kerb needs a road beside it."
-msgstr ""
-
-#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/MonorailDepotEditor.cs
-msgid "A road or railway runs through it."
-msgstr ""
-
-#: Assets/OpenSquare/Simulation/Transport/AirportSystem.Terminals.cs Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/FunicularLines.cs Assets/OpenSquare/Simulation/Transport/MonorailDepotEditor.cs
-msgid "Buildings are in the way."
-msgstr ""
-
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 msgid "An airport cannot stand in the water."
 msgstr ""
@@ -20736,11 +20978,19 @@ msgstr ""
 msgid "Another airport is in the way."
 msgstr ""
 
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.cs Assets/OpenSquare/Simulation/Transport/MonorailDepotEditor.cs
+msgid "A road or railway runs through it."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/FunicularLines.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.cs Assets/OpenSquare/Simulation/Transport/MonorailDepotEditor.cs
+msgid "Buildings are in the way."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 msgid "The terminal's forecourt, on the side away from the runway, needs a road."
 msgstr ""
 
-#: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/UI/Console/AirTourConsoleCommands.cs Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs Assets/OpenSquare/UI/Console/CableCarConsoleCommands.cs Assets/OpenSquare/UI/Console/FerryConsoleCommands.cs Assets/OpenSquare/UI/Console/FunicularConsoleCommands.cs Assets/OpenSquare/UI/Console/HeliConsoleCommands.cs Assets/OpenSquare/UI/Console/MallConsoleCommands.cs Assets/OpenSquare/UI/Console/MonorailConsoleCommands.cs Assets/OpenSquare/UI/Console/ParallelConsoleCommands.cs Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs Assets/OpenSquare/UI/Console/RobotaxiConsoleCommands.cs Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs Assets/OpenSquare/UI/Console/StreetLiftConsoleCommands.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs Assets/OpenSquare/UI/Console/UndergroundConsoleCommands.cs Assets/OpenSquare/UI/Hud/BlueprintMenu.cs Assets/OpenSquare/UI/Hud/PropsHud.cs Assets/OpenSquare/UI/Hud/ZoningHud.cs
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs Assets/OpenSquare/Simulation/Transport/HeliportEditor.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.cs Assets/OpenSquare/UI/Console/AirTourConsoleCommands.cs Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs Assets/OpenSquare/UI/Console/CableCarConsoleCommands.cs Assets/OpenSquare/UI/Console/FerryConsoleCommands.cs Assets/OpenSquare/UI/Console/FunicularConsoleCommands.cs Assets/OpenSquare/UI/Console/HeliConsoleCommands.cs Assets/OpenSquare/UI/Console/MallConsoleCommands.cs Assets/OpenSquare/UI/Console/MonorailConsoleCommands.cs Assets/OpenSquare/UI/Console/ParallelConsoleCommands.cs Assets/OpenSquare/UI/Console/RoadConsoleCommands.cs Assets/OpenSquare/UI/Console/RobotaxiConsoleCommands.cs Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs Assets/OpenSquare/UI/Console/StreetLiftConsoleCommands.cs Assets/OpenSquare/UI/Console/TunnelConsoleCommands.cs Assets/OpenSquare/UI/Console/UndergroundConsoleCommands.cs Assets/OpenSquare/UI/Hud/BlueprintMenu.cs Assets/OpenSquare/UI/Hud/PropsHud.cs Assets/OpenSquare/UI/Hud/ZoningHud.cs
 msgid "No city is open."
 msgstr ""
 
@@ -20761,7 +21011,15 @@ msgid "An airport needs a runway: close the airport instead."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
+msgid "This is the airport's first runway: remove the others first."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
 msgid "Airports: upkeep and staff"
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/AirportSystem.cs
+msgid "Airports: noise insulation"
 msgstr ""
 
 #. A text in the line. {0} is a value
@@ -20822,6 +21080,18 @@ msgstr ""
 
 #: Assets/OpenSquare/Simulation/Transport/FunicularLines.cs
 msgid "Another funicular is in the way."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/HeliportEditor.cs
+msgid "A heliport needs a pad."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/HeliportEditor.cs
+msgid "A heliport cannot stand in the water."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Transport/HeliportEditor.cs
+msgid "There are as many heliports as a city can run."
 msgstr ""
 
 #. refusal when taking down a monorail line that a depot's access beam leaves from.
@@ -23135,7 +23405,8 @@ msgstr ""
 #. Console output in the cable car console commands. {0} is the args
 #. Console output in the ferry console commands. {0} is the args
 #. Console output in the funicular console commands. {0} is the args
-#: Assets/OpenSquare/UI/Console/AirTourConsoleCommands.cs Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs Assets/OpenSquare/UI/Console/CableCarConsoleCommands.cs Assets/OpenSquare/UI/Console/FerryConsoleCommands.cs Assets/OpenSquare/UI/Console/FunicularConsoleCommands.cs
+#. Console output in the sea console commands. {0} is what was typed
+#: Assets/OpenSquare/UI/Console/AirTourConsoleCommands.cs Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs Assets/OpenSquare/UI/Console/CableCarConsoleCommands.cs Assets/OpenSquare/UI/Console/FerryConsoleCommands.cs Assets/OpenSquare/UI/Console/FunicularConsoleCommands.cs Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
 #, csharp-format
 msgid "'{0}' is not a number."
 msgstr ""
@@ -23187,7 +23458,7 @@ msgid "Closing the airport where the camera looks."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
-msgid "Use: airport, airport regional|international [heading] [length] [left|right], airport preset <id> [heading] [length] [left|right], airport presets|parts|check|convert, airport owner city|concession, airport removepart <id>, or airport remove."
+msgid "Use: airport, airport regional|international [heading] [length] [left|right], airport preset <id> [heading] [length] [left|right], airport presets|parts|check|convert, airport owner city|concession, airport removepart <id>, airport runways, airport runway <id> mixed|arrivals|departures, airport addrunway <offset> [stagger], or airport remove."
 msgstr ""
 
 #. Console output in the airport console commands. {0} is a preset's id; {1} its name; {2} to {4} runway lengths in metres; {3} the default; {5} the number of parts; {6} an amount of money
@@ -23201,6 +23472,24 @@ msgstr ""
 #: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
 #, csharp-format
 msgid "Building a {0}: runway {1}, {2:0} m, {3} stands, about {4} passengers a year, for {5}."
+msgstr ""
+
+#. Console output of airport runways. {0} is a part's number; {1} the runway's designators (as 09L/27R); {2} its length, m; {3} mixed, arrivals or departures (not translated)
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+#, csharp-format
+msgid "{0}: {1}, {2:0} m, {3}"
+msgstr ""
+
+#. Console output of airport runways. {0} and {1} are runway part numbers; {2} how they work together (not translated: Independent, Segregated, Dependent, Departures, Close, TooClose, Crossing, Converging); {3} metres apart
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+#, csharp-format
+msgid "{0} and {1}: {2}, {3:0} m apart"
+msgstr ""
+
+#. Console output of airport runways. {0} is take-offs and landings an hour of all the runways together
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+#, csharp-format
+msgid "Runway movements: {0} an hour."
 msgstr ""
 
 #. Console output in the airport console commands. {0} is the airport's number
@@ -23237,6 +23526,42 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
 msgid "This airport has the old fixed layout: airport convert turns it into parts."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+msgid "Use: airport runway <id> mixed|arrivals|departures."
+msgstr ""
+
+#. Console output in the airport console commands. {0} is a runway part's number; {1} the airport's; {2} mixed, arrivals or departures (not translated: the command's word)
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+#, csharp-format
+msgid "Runway {0} of airport {1} now takes {2}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+msgid "Use: airport addrunway <offset> [stagger]."
+msgstr ""
+
+#. Console output in the airport console commands. {0} is the airport's number; {1} is a price
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+#, csharp-format
+msgid "Adding a runway to airport {0}, for {1}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+msgid "This airport has no fuel farm: its fuel is not counted."
+msgstr ""
+
+#. Console output in the airport console commands. {0} is the fuel farms; {1} the tanks; {2} the stock in m³; {3} the usable storage in m³; {4} the days of cover ('no demand yet' before the first landing); {5} the state of the stock
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+#, csharp-format
+msgid "{0} fuel farms, {1} tanks: {2} of {3} m³, cover {4} days, {5}."
+msgstr ""
+
+#. Console output in the airport console commands. {0} is the average m³ used a day; {1} the m³ a day the pipelines can bring; {2} the m³ a day the road tankers can bring; {3} the days the tanks have been empty
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+#, csharp-format
+msgid "Uses {0} m³ a day; pipeline {1} m³, road tankers {2} m³ a day; {3} days empty."
 msgstr ""
 
 #. Console output in the airport console commands. {0} is a part's number; {1} its kind; {2} its letter; {3} its price
@@ -24685,6 +25010,40 @@ msgstr ""
 msgid " (emergency services only)"
 msgstr ""
 
+#. Console output in the heli console commands. {0} is the preset's id; {1} is its name; {2} is the number of pads; {3} is the design helicopter's length in metres
+#: Assets/OpenSquare/UI/Console/HeliConsoleCommands.cs
+#, csharp-format
+msgid "{0}: {1}, {2} pads for helicopters of {3} m"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/HeliConsoleCommands.cs
+msgid "No heliports or vertiports built from parts. Use: heli place <preset> <x> <z>."
+msgstr ""
+
+#. Console output in the heli console commands. {0} is the heliport's number; {1} is its preset's id; {2} is the number of pads; {3} is the x coordinate; {4} is the z coordinate
+#: Assets/OpenSquare/UI/Console/HeliConsoleCommands.cs
+#, csharp-format
+msgid "Heliport {0}: {1}, {2} pads at {3}, {4}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/HeliConsoleCommands.cs
+msgid "Use: heli place <preset> <x> <z> [<heading>] (heli presets lists them)."
+msgstr ""
+
+#. Console output in the heli console commands. {0} is the preset's id; {1} is the x coordinate; {2} is the z coordinate
+#: Assets/OpenSquare/UI/Console/HeliConsoleCommands.cs
+#, csharp-format
+msgid "Building heliport {0} at {1}, {2}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/HeliConsoleCommands.cs
+msgid "Use: heli unplace <x> <z>."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/HeliConsoleCommands.cs
+msgid "Taking down the heliport there."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Console/HeliConsoleCommands.cs
 msgid "Use: heli line <from pad> <to pad> [<type>]."
 msgstr ""
@@ -24726,7 +25085,7 @@ msgid "Line {0}: {1}, pads {2} to {3}{4} · last day {5} flights, {6} passengers
 msgstr ""
 
 #. Console output in the heli console commands. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Console/HeliConsoleCommands.cs
+#: Assets/OpenSquare/UI/Console/HeliConsoleCommands.cs Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
 msgid " (not flying)"
 msgstr ""
 
@@ -26009,6 +26368,97 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Console/RooftopSolarConsole.cs
 msgid "The city pays no subsidy."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+msgid "Lists the seaplane bases and lines, lists the ready-made bases, builds one with its first waterlane's middle where the camera looks (a heading in degrees, a length in metres, the shore to the left or right of the heading), checks the base there (the water's depth, the waterlane's length and width, the shipping channels), turns its night flights on or off, takes a base down, opens a line between two bases or closes one."
+msgstr ""
+
+#. Console output in the sea console commands. {0} is the base's name; {1} is the waterlane's length m; {2} is the berths; {3} is an amount of money
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+#, csharp-format
+msgid "Building a {0}: waterlane {1:0} m, {2} berths, for {3}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+msgid "Use: sea remove <base>."
+msgstr ""
+
+#. Console output in the sea console commands. {0} is the base's number
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+#, csharp-format
+msgid "Closing seaplane base {0}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+msgid "No seaplane base where the camera looks."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+msgid "Use: sea night on|off."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+msgid "Night flights are on at this base: its lines may fly after dark when both bases are lit."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+msgid "Night flights are off at this base: day only."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+msgid "Nothing wrong with this seaplane base."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+msgid "Use: sea line <from base> <to base> [<type>]."
+msgstr ""
+
+#. Console output in the sea console commands. {0} is the from base; {1} is the to base
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+#, csharp-format
+msgid "Opening a seaplane line between bases {0} and {1}."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+msgid "Use: sea closeline <number>."
+msgstr ""
+
+#. Console output in the sea console commands. {0} is the line's number
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+#, csharp-format
+msgid "Closing seaplane line {0}."
+msgstr ""
+
+#. Console output in the sea console commands. {0} is the preset's id; {1} is its name; {2} is the waterlanes; {3} is the berths
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+#, csharp-format
+msgid "{0}: {1}, {2} waterlanes, {3} berths"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+msgid "No seaplane bases. Use: sea preset <id>."
+msgstr ""
+
+#. Console output in the sea console commands. {0} is the base's number; {1} is its name; {2} is x; {3} is z; {4} is the waterlane m; {5} is the berths; {6} is the night flag
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+#, csharp-format
+msgid "Base {0}: {1} at {2}, {3} · waterlane {4:0} m, {5} berths{6}"
+msgstr ""
+
+#. Console output in the sea console commands. {0} is the base's number; {1} is its name; {2} is x; {3} is z; {4} is the waterlane m; {5} is the berths; {6} is the night flag
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+msgid "seaplane base"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+msgid " · night flights"
+msgstr ""
+
+#. Console output in the sea console commands. {0} is the line's number; {1} is the type; {2} is the from base; {3} is the to base; {4} is the not-flying note; {5} is the departures; {6} is the passengers; {7} is the fares; {8} is the costs
+#: Assets/OpenSquare/UI/Console/SeaplaneConsoleCommands.cs
+#, csharp-format
+msgid "Line {0}: {1}, bases {2} to {3}{4} · last day {5} flights, {6} passengers, {7} in fares, {8} in costs"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
@@ -35498,6 +35948,11 @@ msgstr ""
 msgid "Where the camera looks: a driver arriving now walks {0} to the door."
 msgstr ""
 
+#. The name of an airport tool, shown on mouse-over: draws another runway on an airport of parts (issue #1419). Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Airport: draw a runway"
+msgstr ""
+
 #. The name of an airport tool, shown on mouse-over: draws a taxiway on an airport of parts. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
 msgid "Airport: draw a taxiway"
@@ -35513,6 +35968,21 @@ msgstr ""
 msgid "Airport: place a stand"
 msgstr ""
 
+#. The name of an airport tool, shown on mouse-over: places a fuel farm (tanks in a bund) on an airport of parts. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Airport: place a fuel farm"
+msgstr ""
+
+#. The name of an airport tool, shown on mouse-over: draws a fuel pipeline from a fuel farm to the supplier. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Airport: draw a fuel pipeline"
+msgstr ""
+
+#. The name of an airport tool, shown on mouse-over: places a rack where road tankers unload fuel at a fuel farm. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Airport: place a tanker rack"
+msgstr ""
+
 #. The name of an airport tool, shown on mouse-over: turns an old airport into parts the player can change. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
 msgid "Airport: convert to parts"
@@ -35524,6 +35994,25 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
 msgid "The code letter of the stands and taxiways drawn (the widest aircraft they take): click for the next"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "What a runway drawn is used for: landings and take-offs, landings only or take-offs only: click for the next"
+msgstr ""
+
+#. What a runway is used for, in the airport tool's submenu: landings only. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "arrivals"
+msgstr ""
+
+#. What a runway is used for, in the airport tool's submenu: take-offs only. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "departures"
+msgstr ""
+
+#. What a runway is used for, in the airport tool's submenu: landings and take-offs. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "mixed"
 msgstr ""
 
 #. A kind of aircraft stand in the airport tool's submenu: at the terminal, with a passenger bridge. Short text: keep the translation short too
@@ -35569,8 +36058,12 @@ msgid "Start on an airport."
 msgstr ""
 
 #. "Built." is shown after an airport part (taxiway, apron, stand) is placed, followed by its price.
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
 msgid "Built."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Click the runway's two ends. The submenu sets its code letter and what it is used for."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
@@ -35583,6 +36076,18 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
 msgid "Click the middle of the stand, then the way the plane's nose points. The submenu sets its kind and code letter."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Click where the fuel farm goes, then the way its front faces: eight tanks in a bund."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Click from the fuel farm out to the fuel supplier; Enter finishes it."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Click beside a fuel farm: a rack for road tankers, with four tankers."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
@@ -35978,182 +36483,6 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Robotaxi.cs
 msgid "Click anywhere to let the robotaxis serve the whole municipality again."
-msgstr ""
-
-#. The name of an airport tool, shown on mouse-over: draws the terminal's processor hall. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "Airport: draw a terminal hall"
-msgstr ""
-
-#. The name of an airport tool, shown on mouse-over: adds check-in desks, security lanes and the other processors to a terminal hall. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "Airport: processors"
-msgstr ""
-
-#. The name of an airport tool, shown on mouse-over: draws a pier, a corridor of gates reaching out from the terminal. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "Airport: draw a pier"
-msgstr ""
-
-#. The name of an airport tool, shown on mouse-over: draws a satellite, a terminal building of gates on the apron. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "Airport: draw a satellite"
-msgstr ""
-
-#. The name of an airport tool, shown on mouse-over: draws a walkway, tunnel or people mover between terminal buildings. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "Airport: draw a connector"
-msgstr ""
-
-#. The name of an airport tool, shown on mouse-over: places a gate lounge where passengers wait to board. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "Airport: place a gate"
-msgstr ""
-
-#. The name of an airport tool, shown on mouse-over: places a bus gate, whose passengers ride a bus to remote stands. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "Airport: place a bus gate"
-msgstr ""
-
-#. The name of an airport tool, shown on mouse-over: draws the kerb where cars and taxis drop passengers at the terminal. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "Airport: draw the kerb"
-msgstr ""
-
-#. The name of an airport tool, shown on mouse-over: draws a car park for the airport's passengers, which earns parking fees. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "Airport: draw a car park"
-msgstr ""
-
-#. The name of an airport tool, shown on mouse-over: draws the box under the terminal for a railway or metro station. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "Airport: draw a rail hub"
-msgstr ""
-
-#. The name of an airport tool, shown on mouse-over: draws a support building (catering, maintenance, hotel, utilities, general aviation). Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "Airport: draw a support building"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "The levels of the hall, satellite or car park drawn: click for the next"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "Whether the hall drawn takes international flights (passport control): click to change"
-msgstr ""
-
-#. In the airport tool's submenu: the terminal hall drawn takes international flights (with passport control). Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "international"
-msgstr ""
-
-#. In the airport tool's submenu: the terminal hall drawn takes domestic flights only (no passport control). Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "domestic"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "The processor a click in the hall adds: click for the next"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "How many a click in the hall adds, or takes away: click for the next"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "The connector drawn: a walkway, a people mover or a tunnel: click for the next"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "The support building drawn: click for the next"
-msgstr ""
-
-#. A processor of an airport terminal in the airport tool's submenu. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "check-in desk"
-msgstr ""
-
-#. A processor of an airport terminal in the airport tool's submenu: where passengers drop their bags themselves. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "bag drop"
-msgstr ""
-
-#. A processor of an airport terminal in the airport tool's submenu: a security screening lane. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "security lane"
-msgstr ""
-
-#. A processor of an airport terminal in the airport tool's submenu: passport and customs control. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "passport desk"
-msgstr ""
-
-#. A processor of an airport terminal in the airport tool's submenu: a baggage reclaim belt for narrow-body planes. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "reclaim belt"
-msgstr ""
-
-#. A processor of an airport terminal in the airport tool's submenu: a long baggage reclaim belt for wide-body planes. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "wide reclaim belt"
-msgstr ""
-
-#. Shops and food in an airport terminal, in the airport tool's submenu; {0} is the floor area a click adds. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-#, csharp-format
-msgid "shops, {0}"
-msgstr ""
-
-#. A kind of connector between airport terminal buildings, in the airport tool's submenu. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "people mover"
-msgstr ""
-
-#. A kind of connector between airport terminal buildings, in the airport tool's submenu: a walkway under the apron. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "tunnel"
-msgstr ""
-
-#. A kind of connector between airport terminal buildings, in the airport tool's submenu: a covered walkway. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "walkway"
-msgstr ""
-
-#. An airport support building in the airport tool's submenu: the flight kitchen. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "catering"
-msgstr ""
-
-#. An airport support building in the airport tool's submenu: an aircraft maintenance base. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "maintenance base"
-msgstr ""
-
-#. An airport support building in the airport tool's submenu. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "hotel"
-msgstr ""
-
-#. An airport support building in the airport tool's submenu: a small terminal for business jets and light aircraft. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "general aviation"
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "Click the two ends of its front, then how deep it is. The submenu sets its levels."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "Click along its centre line, starting at the terminal; Enter finishes it."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "Click where it stands on the terminal's face, then towards the apron. The submenu sets its code letter."
-msgstr ""
-
-#: Assets/OpenSquare/UI/Hud/PathToolsHud.Terminals.cs
-msgid "Click in a terminal hall to add the processor the submenu shows; the submenu also sets how many."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.cs
@@ -59840,6 +60169,51 @@ msgstr ""
 msgid "Hub airport (starter)"
 msgstr ""
 
+#. name of the transport type city-dock (airport-presets).
+#: Assets/StreamingAssets/Packages/core.transport/transport/airport-presets.toml
+msgid "City river seaplane dock"
+msgstr ""
+
+#. name of the transport type lake-base (airport-presets).
+#: Assets/StreamingAssets/Packages/core.transport/transport/airport-presets.toml
+msgid "Lake seaplane base"
+msgstr ""
+
+#. name of the transport type harbour-flight-centre (airport-presets).
+#: Assets/StreamingAssets/Packages/core.transport/transport/airport-presets.toml
+msgid "Harbour flight centre"
+msgstr ""
+
+#. name of the transport type lagoon-hub (airport-presets).
+#: Assets/StreamingAssets/Packages/core.transport/transport/airport-presets.toml
+msgid "Lagoon seaplane hub"
+msgstr ""
+
+#. name of the transport type heliport-ground (airport-presets).
+#: Assets/StreamingAssets/Packages/core.transport/transport/airport-presets.toml
+msgid "Ground heliport"
+msgstr ""
+
+#. name of the transport type heliport-roof (airport-presets).
+#: Assets/StreamingAssets/Packages/core.transport/transport/airport-presets.toml
+msgid "Rooftop heliport"
+msgstr ""
+
+#. name of the transport type heliport-twin (airport-presets).
+#: Assets/StreamingAssets/Packages/core.transport/transport/airport-presets.toml
+msgid "Two-pad heliport"
+msgstr ""
+
+#. name of the transport type vertiport (airport-presets).
+#: Assets/StreamingAssets/Packages/core.transport/transport/airport-presets.toml
+msgid "Vertiport"
+msgstr ""
+
+#. name of the transport type vertiport-roof (airport-presets).
+#: Assets/StreamingAssets/Packages/core.transport/transport/airport-presets.toml
+msgid "Rooftop vertiport"
+msgstr ""
+
 #. name of the transport type mobility.ride-hail (mobility).
 #: Assets/StreamingAssets/Packages/core.transport/transport/mobility.toml
 msgid "Ride-hailing app"
@@ -59888,6 +60262,16 @@ msgstr ""
 #. name of the transport type heli.charter (helicopters).
 #: Assets/StreamingAssets/Packages/core.transport/transport/helicopters.toml
 msgid "Helicopter charter"
+msgstr ""
+
+#. name of the transport type sea.shuttle (seaplane-services).
+#: Assets/StreamingAssets/Packages/core.transport/transport/seaplane-services.toml
+msgid "Seaplane shuttle"
+msgstr ""
+
+#. name of the transport type sea.charter (seaplane-services).
+#: Assets/StreamingAssets/Packages/core.transport/transport/seaplane-services.toml
+msgid "Seaplane charter"
 msgstr ""
 
 #. name of the asset core.vehicles-airport/gse-ambulift.

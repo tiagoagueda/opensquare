@@ -34,6 +34,8 @@ namespace OpenSquare.Core.Air
         Kerb,
         CarPark,
         SupportBuilding,
+        /// <summary>A fuel tank in its bund beyond the three of a fuel farm's model (issue #1420).</summary>
+        FuelTank,
     }
 
     /// <summary>
@@ -275,6 +277,7 @@ namespace OpenSquare.Core.Air
             StandsAcross = TaxiwayAcross + TaxiwayHalfM + StandDepthM * 0.5f;
             TerminalAcross = StandsAcross + type.TerminalSetbackM;
             Build();
+            LegacyRunways(type.PrecisionApproach ? ApproachKind.Precision : ApproachKind.NonPrecision);
 
             float near = -type.StripHalfWidthM;
             float far = TerminalAcross + type.TerminalDepthM * 0.5f;

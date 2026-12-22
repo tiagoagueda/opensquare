@@ -345,7 +345,8 @@ namespace OpenSquare.Tests
             Assert.IsTrue(AirportPartKinds.IsKnown((int)AirportPartKind.Terminal));
             Assert.IsTrue(AirportPartKinds.IsKnown((int)AirportPartKind.GaTerminal));
             Assert.IsFalse(AirportPartKinds.IsKnown(13));
-            Assert.IsFalse(AirportPartKinds.IsKnown(60));
+            Assert.IsFalse(AirportPartKinds.IsKnown(99));
+            Assert.IsTrue(AirportPartKinds.IsKnown((int)AirportPartKind.HeliPad));
         }
     }
 }

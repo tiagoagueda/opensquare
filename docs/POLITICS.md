@@ -740,6 +740,9 @@ any by id.
 | `autonomous_vehicles` | Self-driving vehicles | town or district | banned, with a safety operator, driverless (driverless) | `policy` | Mechanism `autonomous_vehicles` (issue #423): robotaxis, self-driving line vehicles (offered only when not banned city-wide) and private self-driving cars parking themselves (driverless only) |
 | `car_share_licence` | Car sharing licence | town | €0 to €2 000 a car a year (€300) | `fees` | Mechanism `car_share_licence` (issue #424): paid daily by the schemes for their cars |
 | `car_share_zone` | Free-floating car sharing zone | district | on or off | `policy` | Mechanism `car_share_zone`: free-floating shared cars may be taken and left in the district |
+| `airport_curfew` | Airport curfew | town | night ban, night ban with shoulder quota, long night ban | `policy` | Mechanism `airport_curfew` (issue #1422): the city's airports take no new movements in the banned hours (`AirTraffic.Gate`), and the contours lose their night weight; see AVIATION.md "Noise, curfews and zoning" |
+| `airport_movement_cap` | Airport movement cap | town | 10 to 200 movements an hour (80) | `policy` | Mechanism `airport_movement_cap`: no more than this many take-offs and landings an hour at each airport |
+| `airport_insulation` | Airport noise insulation | town | 10 to 100 % of the homes inside the refusal level (50) | `policy` | Mechanism `airport_insulation`: a recurring cost (`transport.airports.insulation`), and half the loss from noise taken off those homes |
 
 Speed limits, parking rules, property taxes and lorry bans read the book
 where they apply, so they follow it at once (and after a load); the lanes

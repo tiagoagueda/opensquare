@@ -3,12 +3,14 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using OpenSquare.Commands;
+using OpenSquare.Core.Air;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
 using OpenSquare.Simulation.Transport;
 using Unity.Entities;
+using Unity.Mathematics;
 
 namespace OpenSquare.UI
 {
@@ -24,7 +26,7 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "heli",
-                Usage = "[pads | corridors | line <from pad> <to pad> [<type>] | remove <number>]",
+                Usage = "[pads | ports | presets | place <preset> <x> <z> [<heading>] | unplace <x> <z> | corridors | line <from pad> <to pad> [<type>] | remove <number>]",
                 Help = "Lists the helicopter shuttle lines, the pads they may use (heliports, rooftop helipads, airports) or the flight corridors drawn, opens a line between two pads, or closes one.",
                 Run = Run,
             });
@@ -56,6 +58,60 @@ namespace OpenSquare.UI
                     }
 
                     return sb.ToString().TrimEnd();
+                }
+
+                case "presets":
+                {
+                    // The ready-made heliports and vertiports (#1423).
+                    var sb = new StringBuilder();
+                    foreach (AirportPreset p in AirportPresets.Heliports)
+                    {
+                        // TRANSLATORS: Console output in the heli console commands. {0} is the preset's id; {1} is its name; {2} is the number of pads; {3} is the design helicopter's length in metres
+                        sb.Append(Translations.T("{0}: {1}, {2} pads for helicopters of {3} m", p.Id, Translations.T(p.Name), p.Pads, ((int)p.PadDM).ToString(CultureInfo.InvariantCulture))).Append('\n');
+                    }
+
+                    return sb.ToString().TrimEnd();
+                }
+
+                case "ports":
+                {
+                    if (system.Heliports.Count == 0) return Translations.T("No heliports or vertiports built from parts. Use: heli place <preset> <x> <z>.");
+                    var sb = new StringBuilder();
+                    foreach (Heliport h in system.Heliports.All)
+                    {
+                        // TRANSLATORS: Console output in the heli console commands. {0} is the heliport's number; {1} is its preset's id; {2} is the number of pads; {3} is the x coordinate; {4} is the z coordinate
+                        sb.Append(Translations.T("Heliport {0}: {1}, {2} pads at {3}, {4}", h.Number, h.PresetId, h.Plan.Count(AirportPartKind.HeliPad),
+                            ((int)h.At.x).ToString(CultureInfo.InvariantCulture), ((int)h.At.z).ToString(CultureInfo.InvariantCulture))).Append('\n');
+                        foreach (AirportFinding f in HeliportReview.Check(h.Plan)) sb.Append("  ").Append(f.English).Append('\n');
+                    }
+
+                    return sb.ToString().TrimEnd();
+                }
+
+                case "place":
+                {
+                    if (args.Length < 4 || AirportPresets.Find(args[1])?.Kind != AirportPresetKind.Heliport
+                        || !float.TryParse(args[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float px) || !float.TryParse(args[3], NumberStyles.Float, CultureInfo.InvariantCulture, out float pz))
+                    {
+                        return Translations.T("Use: heli place <preset> <x> <z> [<heading>] (heli presets lists them).");
+                    }
+
+                    float heading = 0f;
+                    if (args.Length > 4 && !float.TryParse(args[4], NumberStyles.Float, CultureInfo.InvariantCulture, out heading)) return Translations.T("Use: heli place <preset> <x> <z> [<heading>] (heli presets lists them).");
+                    CommandQueue.Enqueue(new PlaceHeliportCommand(args[1], new float2(px, pz), heading));
+                    // TRANSLATORS: Console output in the heli console commands. {0} is the preset's id; {1} is the x coordinate; {2} is the z coordinate
+                    return Translations.T("Building heliport {0} at {1}, {2}.", args[1], ((int)px).ToString(CultureInfo.InvariantCulture), ((int)pz).ToString(CultureInfo.InvariantCulture));
+                }
+
+                case "unplace":
+                {
+                    if (args.Length != 3 || !float.TryParse(args[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float ux) || !float.TryParse(args[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float uz))
+                    {
+                        return Translations.T("Use: heli unplace <x> <z>.");
+                    }
+
+                    CommandQueue.Enqueue(new RemoveHeliportCommand(new float2(ux, uz)));
+                    return Translations.T("Taking down the heliport there.");
                 }
 
                 case "line":
