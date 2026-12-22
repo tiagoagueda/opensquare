@@ -115,6 +115,7 @@ namespace OpenSquare.Core.Dock
             DockTab metro = DockTabOf(Transport, Metro, "Metro and light rail", "zap", 1);
             metro.Also.AddRange(shared);
             metro.Also.Add("track.*");
+            metro.Also.Add("transport.stations.draw"); // the one station tool (#1389), in the Rail tab
             dock.Add(metro);
             // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockSectionOf(dock, Metro, "metro", "Metro", "zap", 0, new[] { "metro" }, "transport.metro.*");
@@ -125,6 +126,7 @@ namespace OpenSquare.Core.Dock
             DockTab trams = DockTabOf(Transport, Trams, "Trams and trolleybuses", "tram-front", 2);
             trams.Also.AddRange(shared);
             trams.Also.Add("track.*");
+            trams.Also.Add("transport.stations.draw"); // the one station tool, for tram track of its own (#1389)
             dock.Add(trams);
             // TRANSLATORS: A text in the dock defaults. Short text: keep the translation short too
             DockSectionOf(dock, Trams, "trams", "Trams", "tram-front", 0, new[] { "tram" }, "transport.tram.*");
