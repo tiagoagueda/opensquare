@@ -58,6 +58,20 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ThirdRailLinesStandWithoutAFeedInNewGamesAndOnlyWarnInOldOnes()
+        {
+            TransitVehicleType metro = TransitVehicleCatalog.Type("metro.4car");
+            Assert.That(Traction.StandsWithoutFeed(metro, true), Is.True, "a new game: like a tram");
+            Assert.That(Traction.StandsWithoutFeed(metro, false), Is.False, "a game saved before #1373: it keeps running");
+            foreach (bool newGame in new[] { true, false })
+            {
+                Assert.That(Traction.StandsWithoutFeed(TransitVehicleCatalog.Type("tram.lowfloor"), newGame), Is.True, "wires always");
+                Assert.That(Traction.StandsWithoutFeed(TransitVehicleCatalog.Type("bus.city"), newGame), Is.False);
+                Assert.That(Traction.StandsWithoutFeed(null, newGame), Is.False);
+            }
+        }
+
+        [Test]
         public void ElectricityHasOnePriceFromTheRuleset()
         {
             Assert.That(EnergyPrices.ElectricityCentsPerKwh, Is.EqualTo(14));

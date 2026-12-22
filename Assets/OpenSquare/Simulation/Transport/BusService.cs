@@ -688,7 +688,7 @@ namespace OpenSquare.Simulation.Transport
                 {
                     bool served = ChooseCalls(sim, locator, input, ref ways);
                     Line line = Build(locator, input);
-                    line.Powered = input.Powered || !line.Type.UsesWire;
+                    line.Powered = input.Powered || !NeedsFeed(line.Type);
                     FindRunRoundLoops(line);
                     if (input.OutsideGone && input.Outside.HasValue && input.Stops.Count > 0)
                     {
@@ -2103,7 +2103,7 @@ namespace OpenSquare.Simulation.Transport
         {
             endLane = -1;
             endDistance = 0f;
-            if (line.Type.UsesWire && !line.Powered && line.OffWire == null)
+            if (NeedsFeed(line.Type) && !line.Powered && line.OffWire == null)
             {
                 Stats.NoPower++;
                 return -1;
@@ -2219,13 +2219,22 @@ namespace OpenSquare.Simulation.Transport
             return stretches;
         }
 
+        /// <summary>
+        /// Whether third-rail lines stand while their depot has no feed, as trams do (#1373): true in new games, false in a game
+        /// saved before that (<see cref="TransitRunsSaveSection"/> version 7), whose metros had no feed to lose.
+        /// </summary>
+        public bool ThirdRailStops = true;
+
+        /// <summary>Whether a vehicle stands without its depot's feed: wire vehicles always, third-rail ones where <see cref="ThirdRailStops"/>.</summary>
+        bool NeedsFeed(TransitVehicleType type) => Traction.StandsWithoutFeed(type, ThirdRailStops);
+
         /// <summary>The depot's feed went on or off: trams stand while it is off, trolleybuses run on their batteries.</summary>
         public void SetPowered(int lineNumber, bool powered)
         {
             Line line = LineByNumber(lineNumber);
             if (line != null)
             {
-                line.Powered = powered || !line.Type.UsesWire;
+                line.Powered = powered || !NeedsFeed(line.Type);
             }
         }
 
