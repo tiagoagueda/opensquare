@@ -680,7 +680,7 @@ version = "{PACKAGE_VERSION}"
 game = ">=0.1"
 api = "1"
 kind = ["assets", "lua"]
-category = ["vehicles", "buildings", "props", "signs"]
+category = "buildings"
 # Schools, clinics, a hospital, fire and police stations, mosques, a church and a governorate building as this region's public services; written by this script.
 services = ["services/middle-east.lua"]
 """
