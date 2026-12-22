@@ -54,7 +54,7 @@ namespace OpenSquare.UI
         public static void FillConvert(EntityManager em, Entity facility, InspectView view)
         {
             if (!LegacyStations.CanConvert(em, facility)) return;
-            Unity.Mathematics.float3 at = em.GetComponentData<TransportFacility>(facility).Position;
+            Unity.Mathematics.float3 at = em.GetComponentData<Simulation.Transport.TransportFacility>(facility).Position;
             var button = new Button(() => CommandQueue.Enqueue(new ConvertStationCommand(at, 2f)));
             button.AddToClassList("os-icon-button");
             button.Add(new Icon(IconKind.Building));
