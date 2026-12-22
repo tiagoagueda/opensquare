@@ -163,6 +163,7 @@ def classic_tram(m):
     for z in (-hl + 3.0, hl - 3.0):
         cv.bogie_at(m, z, STANDARD, 0.33, 1.65)
     cv.pantograph(m, 0.0, H, H + 0.9)
+    cv.split(m, [], [[hl - 3.0, -hl + 3.0]])  # in one piece, both bogies on the track (#1330)
 
 
 add(EA, "ea-classic-tram", "Classic city tram", "A 12.5 m high-floor bogie tram of the post-war kind, cream and green, still at work on the city lines of Japan: 600 V, a Z-pantograph, doors on one side.",
@@ -173,7 +174,7 @@ add(EA, "ea-classic-tram", "Classic city tram", "A 12.5 m high-floor bogie tram 
 national("ea-classic-tram", "JP")
 tram(EA, "ea-lrt-3", "Light rail vehicle, narrow gauge", "A 29.5 m three-section low-floor light rail vehicle on 1067 mm track at 750 V, 70 km/h, in yellow and black, as Japan's newest light rail lines run.",
      sections=[10.6, 8.3, 10.6], speed=70, gauge=CAPE, W=2.65, H=3.6, power=(DC750,), seats=50, standing=110, doors_per_section=2,
-     liv=dict(body="paint_white", lower="paint_black", front="ea_school_yellow", roof="paint_grey"), available="2023")
+     liv=dict(body="paint_white", lower="paint_black", front="ea_school_yellow", roof="paint_grey"), available="2023", cut=0.6)
 national("ea-lrt-3", "JP")
 tram(EA, "ea-battery-tram", "Catenary-free tram", "A 34 m five-section low-floor tram that charges its batteries and supercapacitors at stops and runs between them with no overhead wire, 70 km/h.",
      sections=[8.2, 4.4, 8.8, 4.4, 8.2], speed=70, gauge=STANDARD, W=2.65, H=3.5, power=(DC750,), seats=60, standing=190,
