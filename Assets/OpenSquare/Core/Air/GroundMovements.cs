@@ -62,9 +62,17 @@ namespace OpenSquare.Core.Air
             public override string ToString() => $"{Type} {Task} {Arrive:0.#}–{Leave:0.#}";
         }
 
-        /// <summary>Where the plane's nose stops on a stand (the stop bar) and the way it points: as the layout places it.</summary>
-        public static (float x, float z, float headingDeg) StopOf(AirportPart stand, AerodromeRules rules = null)
+        /// <summary>Where the plane's nose stops on a stand (the stop bar) and the way it points: as the layout places it (worked out the same way without one).</summary>
+        public static (float x, float z, float headingDeg) StopOf(AirportLayout layout, AirportPart stand, AerodromeRules rules = null)
         {
+            if (layout != null)
+            {
+                foreach (AirportStand s in layout.Stands)
+                {
+                    if (s.PartId == stand.Id && stand.Id != 0) return (s.StopX, s.StopZ, s.NoseDeg);
+                }
+            }
+
             AerodromeRules r = rules ?? AerodromeRules.Current;
             (float _, float depth) = AirportPartCatalog.StandSize(stand, r);
             bool legacy = stand.Has(AirportPart.LegacySize);
@@ -90,17 +98,18 @@ namespace OpenSquare.Core.Air
         /// <summary>
         /// The visits of a turn at <paramref name="stand"/> (the aircraft
         /// <paramref name="d"/>, its task graph <paramref name="turn"/>), its agents
-        /// routed from the stand's yard over the apron roads of <paramref name="ground"/>
-        /// (null or no yard: drawn in place). Electric where the yard's share says, by
+        /// routed from the stand's yard over the apron roads of the layout's ground service
+        /// (no yard: drawn in place). Electric where the yard's share says, by
         /// a fixed draw on the stand and the vehicle's place, so a turn looks the same
         /// every time.
         /// </summary>
-        public static List<Visit> Visits(GroundService ground, AirportPart stand, AircraftDesign d, Turnaround.Plan turn, AerodromeRules rules = null)
+        public static List<Visit> Visits(AirportLayout layout, AirportPart stand, AircraftDesign d, Turnaround.Plan turn, AerodromeRules rules = null)
         {
+            GroundService ground = layout?.Ground;
             var visits = new List<Visit>();
             if (stand == null || d == null || turn == null || turn.Steps.Count == 0) return visits;
             AerodromeRules r = rules ?? AerodromeRules.Current;
-            (float sx, float sz, float heading) = StopOf(stand, r);
+            (float sx, float sz, float heading) = StopOf(layout, stand, r);
             double h = heading * Math.PI / 180;
             float fx = (float)Math.Sin(h), fz = (float)Math.Cos(h), rx = fz, rz = -fx;
             float length = (float)Math.Max(8, d.LengthM), span = (float)Math.Max(8, d.SpanM);
