@@ -64,6 +64,11 @@ namespace OpenSquare.Tests
             {
                 "clothes-bank", "communal-bin", "hooklift-container", "litter-bin-dual", "recycling-point", "underground-containers", "wheelie-bin",
             },
+            // The South-East Asia pack's street furniture and trees, for the props menu where the region is active (#970).
+            ["core.region-south-east-asia"] = new[]
+            {
+                "sea-bench", "sea-bus-stop", "sea-coconut-palm", "sea-food-cart", "sea-rain-tree", "sea-shrine", "sea-waste-bin",
+            },
         };
 
         /// <summary>
