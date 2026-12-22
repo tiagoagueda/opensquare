@@ -78,10 +78,17 @@ MATERIALS.update({
     "maize": (0.78, 0.68, 0.30, 0.0, 1.0),
 })
 
+# The two high-rise zones of the default ruleset (core.rules default.lua, #962), which europe_workplaces' table
+# does not hold yet: mirrored here, for this generator's fit check only.
+ew.ZONES.setdefault("residential_tower", dict(group="residential", h=200, far=10.0, cov=0.5, set=(6, 8, 10), plot=(40, 80, 40, 80),
+                    uses=dict(housing=(0.7, 1), shops=(0, 0.3), offices=(0, 0.2)), park=(0.8, 0, 1.5, 1, 0)))
+ew.ZONES.setdefault("business_district", dict(group="commercial", h=350, far=15.0, cov=0.7, set=(5, 5, 8), plot=(40, 90, 40, 90),
+                    uses=dict(offices=(0, 1), shops=(0, 1), housing=(0, 0.5)), park=(0.5, 0, 1, 0.5, 0)))
+
 ASSETS = []   # buildings, props and trees: dicts as europe_workplaces' work() makes them
 DATES = {}    # id -> (available, discontinued)
 COUNTRIES_OF = {}  # id -> ISO countries the model is truly national to (optional)
-TOWERS = set()     # ids too tall for today's zones: the high-rise zones of #962 take them
+TOWERS = set()     # the high-rise models (#962): they grow in residential_tower and business_district, and are fit-checked there
 
 
 def work(id, name, description, type, storeys=1, households=0, jobs=0, visitors=0, zones=None, available="1960",
@@ -1193,7 +1200,7 @@ def office_midrise_8(m):
 
 
 @work("af-office-tower-30", "Office tower, 30 storeys", "A 30-storey office tower of about 118 m with a stepped crown and an aerial: the high-rise of a business district.",
-      "office", 30, jobs=3600, zones=["commercial", "mixed"], available="1975", tower=True)
+      "office", 30, jobs=3600, zones=["commercial"], available="1975", tower=True)
 def office_tower_30(m):
     w, d = 32.0, 32.0
     block(m, "concrete", w + 6.0, d + 6.0, 0, 6.0)
@@ -1206,7 +1213,7 @@ def office_tower_30(m):
 
 
 @work("af-glass-tower-45", "Glass tower, 45 storeys", "A 45-storey glass tower of about 180 m, tapering in three setbacks to a crown with a lit spire, the landmark of the business district's skyline.",
-      "office", 45, jobs=7000, zones=["commercial", "mixed"], available="2005", tower=True)
+      "office", 45, jobs=7000, zones=["commercial"], available="2005", tower=True)
 def glass_tower_45(m):
     w, d = 38.0, 38.0
     block(m, "glass", w, d, 0, 60.0)
@@ -1820,7 +1827,7 @@ def write_buildings(out, listing):
         lo, hi = m.bounds()
         w, d, h = hi[0] - lo[0], hi[2] - lo[2], hi[1] - max(0.0, lo[1])
         share = {}
-        if a["zones"] and a["id"] not in TOWERS and a["type"] != "prop":
+        if a["zones"] and a["type"] != "prop":
             share = ew.fit_share(a, w, d, h)
             for group in a["zones"]:
                 if not any(v > 0 for z, v in share.items() if ew.ZONES[z]["group"] == group):
