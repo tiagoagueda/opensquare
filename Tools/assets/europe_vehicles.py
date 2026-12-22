@@ -1771,7 +1771,7 @@ def spec_toml(v):
     if cargo_kind:
         lines.append(f"cargo_kind = {quote(cargo_kind)}")
     lines += [
-        f"doors = {doors}",
+        f"doors = {vehicle_boarding.doors(vid, doors)}",
         f"boarding_s = {fnum(boarding)}",
         f"step_free = {'true' if vehicle_boarding.step_free(vid, step_free) else 'false'}",
     ] + vehicle_boarding.vehicle_lines(vehicle_boarding.resolve(vid, ROLES[vid], seats + standing)) + [  # #1382
