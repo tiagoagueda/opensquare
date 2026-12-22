@@ -376,32 +376,34 @@ namespace OpenSquare.Core.Air
                     bearings.Add(FlightPlans.BearingOf(ax, az));
                 }
 
-                // The runway the planes fly (AirTraffic flies the longest; the others are kept for later).
-                int ri = f.LongestRunway;
-                Runway r = f.Runways[ri];
-                for (int way = 0; way < 2; way++)
+                // Every runway the planes fly (issue #1419: an airport of parts may have several).
+                for (int ri = 0; ri < f.Runways.Count; ri++)
                 {
-                    bool fromA = way == 0;
-                    foreach (double b in bearings)
+                    Runway r = f.Runways[ri];
+                    for (int way = 0; way < 2; way++)
                     {
-                        for (int dep = 0; dep < 2; dep++)
+                        bool fromA = way == 0;
+                        foreach (double b in bearings)
                         {
-                            var key = new AirspacePathKey(f.Id, ri, fromA, dep == 1, b);
-                            if (!keys.Add(key)) continue;
-                            FlightPath raw = dep == 1 ? FlightPlans.Climb(r, fromA, typical, b, bounds) : FlightPlans.Approach(f, r, fromA, b, bounds);
-                            if (raw == null || raw.Count < 2) continue;
-                            var p = new AirspacePath { Key = key, Elevation = r.Elevation, RLift = rLift, Raw = raw, Path = raw };
-                            if (dep == 0)
+                            for (int dep = 0; dep < 2; dep++)
                             {
-                                r.Direction(fromA, out double ux, out double uz);
-                                FlightPoint start = r.Start(fromA);
-                                FlightPoint aim = start.Moved(ux, uz, FlightPlans.AimPointM);
-                                FlightPoint fix = start.Moved(ux, uz, -FlightPlans.FinalApproachM,
-                                    (FlightPlans.FinalApproachM + FlightPlans.AimPointM) * Math.Tan(FlightPlans.GlideSlopeDegrees * Math.PI / 180));
-                                p.RFix = fix.DistanceTo(aim);
-                            }
+                                var key = new AirspacePathKey(f.Id, ri, fromA, dep == 1, b);
+                                if (!keys.Add(key)) continue;
+                                FlightPath raw = dep == 1 ? FlightPlans.Climb(r, fromA, typical, b, bounds) : FlightPlans.Approach(f, r, fromA, b, bounds);
+                                if (raw == null || raw.Count < 2) continue;
+                                var p = new AirspacePath { Key = key, Elevation = r.Elevation, RLift = rLift, Raw = raw, Path = raw };
+                                if (dep == 0)
+                                {
+                                    r.Direction(fromA, out double ux, out double uz);
+                                    FlightPoint start = r.Start(fromA);
+                                    FlightPoint aim = start.Moved(ux, uz, FlightPlans.AimPointM);
+                                    FlightPoint fix = start.Moved(ux, uz, -FlightPlans.FinalApproachM,
+                                        (FlightPlans.FinalApproachM + FlightPlans.AimPointM) * Math.Tan(FlightPlans.GlideSlopeDegrees * Math.PI / 180));
+                                    p.RFix = fix.DistanceTo(aim);
+                                }
 
-                            m_Paths.Add(p);
+                                m_Paths.Add(p);
+                            }
                         }
                     }
                 }

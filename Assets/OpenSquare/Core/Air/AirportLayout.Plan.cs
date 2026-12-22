@@ -68,7 +68,9 @@ namespace OpenSquare.Core.Air
                 if (Open(p) && p.Points.Count >= 2) lines.Add((p.Points, p.Letter));
             }
 
-            Network = new TaxiNetwork(runway, lines, HoldingM);
+            // Every runway (issue #1419), the first on the airport's own; the others' centre lines join the network.
+            PlanRunways(plan, Open);
+            Network = new TaxiNetwork(runway, lines, HoldingM, OtherRunwaysForNetwork());
             MakeSpine(runway);
 
             BuildPlanPieces(runwayPart, code, Open);
@@ -172,22 +174,26 @@ namespace OpenSquare.Core.Air
         void BuildPlanPieces(AirportPart runwayPart, int code, Func<AirportPart, bool> open)
         {
             const string pack = AirportPartCatalog.Pack;
-            float h = Runway.HeadingDeg, half = Runway.LengthM * 0.5f;
+            float h = Runway.HeadingDeg;
 
-            // The runway: whole pieces, a threshold at each end with its bar facing out, as wide as its part.
-            if (runwayPart != null)
+            // Each runway (issue #1419: the others too): whole pieces, a threshold at each end with its bar facing out, as wide as its part.
+            foreach (LaidRunway lr in m_Runways)
             {
-                float scale = AirportPartCatalog.PavedWidthOf(runwayPart, code) / (RunwayHalfM * 2f);
-                int n = Math.Max(2, (int)Math.Round(Runway.LengthM / RunwayPieceM));
-                float piece = Runway.LengthM / n;
+                if (lr.Part == null || (!lr.Primary && !open(lr.Part))) continue;
+                AirportRunway g = lr.Geometry;
+                int c = lr.Primary ? code : AerodromeCode.NumberOfLength(g.LengthM);
+                float rh = g.HeadingDeg, rhalf = g.LengthM * 0.5f;
+                float scale = AirportPartCatalog.PavedWidthOf(lr.Part, c) / (RunwayHalfM * 2f);
+                int n = Math.Max(2, (int)Math.Round(g.LengthM / RunwayPieceM));
+                float piece = g.LengthM / n;
                 for (int i = 0; i < n; i++)
                 {
-                    float along = -half + piece * (i + 0.5f);
-                    (float x, float z) = Point(along, 0f);
+                    float along = -rhalf + piece * (i + 0.5f);
+                    g.ToWorld(along, 0f, out float x, out float z);
                     string asset = i == 0 || i == n - 1 ? pack + "runway-threshold" : pack + "runway-section";
-                    float yaw = i == 0 ? h + 90f : i == n - 1 ? h - 90f : h - 90f;
+                    float yaw = i == 0 ? rh + 90f : i == n - 1 ? rh - 90f : rh - 90f;
                     // Both models run along their X (the threshold turned end for end at end A).
-                    AddPiece(i == 0 || i == n - 1 ? AirportPieceKind.RunwayThreshold : AirportPieceKind.RunwaySection, asset, x, z, yaw, piece / RunwayPieceM, scale, runwayPart.Id);
+                    AddPiece(i == 0 || i == n - 1 ? AirportPieceKind.RunwayThreshold : AirportPieceKind.RunwaySection, asset, x, z, yaw, piece / RunwayPieceM, scale, lr.Part.Id);
                 }
             }
 
@@ -342,7 +348,22 @@ namespace OpenSquare.Core.Air
                 float margin;
                 switch (p.Kind)
                 {
-                    case AirportPartKind.Runway: continue;
+                    case AirportPartKind.Runway:
+                    {
+                        // The others' strips and clear ends (issue #1419); the first's are taken above.
+                        if (p == Plan.First(AirportPartKind.Runway) || p.Points.Count < 2) continue;
+                        float ms = AerodromeCode.StripHalfWidth(AerodromeCode.NumberOfLength(p.Length), p.BestApproach);
+                        AirportRunway? g = p.RunwayGeometry(runway.Elevation);
+                        if (!g.HasValue) continue;
+                        for (int end = 0; end < 2; end++)
+                        {
+                            g.Value.ToWorld((end == 0 ? -1f : 1f) * (g.Value.LengthM * 0.5f + EndClearM), 0f, out float ex, out float ez);
+                            Take(ex, ez, ms);
+                        }
+
+                        continue;
+                    }
+
                     case AirportPartKind.Taxiway: margin = AirportPartCatalog.PavedWidthOf(p) * 0.5f; break;
                     case AirportPartKind.Stand:
                     {

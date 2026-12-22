@@ -14,7 +14,7 @@ namespace OpenSquare.Core.Air
     /// noted where they are set. The ruleset sets <see cref="Current"/>
     /// (Scripting/Rules.cs); null is the defaults.
     /// </summary>
-    public sealed class AerodromeRules
+    public sealed partial class AerodromeRules
     {
         // ---------------------------------------------------------------- runway
 
@@ -146,7 +146,8 @@ namespace OpenSquare.Core.Air
         public AerodromeRules Clone()
         {
             var copy = (AerodromeRules)MemberwiseClone();
-            // The regions list is read-only once loaded; the copy shares it.
+            // The regions list is read-only once loaded; the copy shares it. The sub-tables are copied (a region changes them).
+            copy.Runways = Runways.Clone();
             return copy;
         }
 
@@ -169,6 +170,7 @@ namespace OpenSquare.Core.Air
         /// </summary>
         public void Apply(string key, string value)
         {
+            if (ApplyRunways(key, value)) return;
             switch (key)
             {
                 case "resa_preferred_m": ResaPreferredM = Num(key, value, 0, 2_000); break;

@@ -87,11 +87,26 @@ namespace OpenSquare.Core.Air
         /// from the runway's centre line a holding position stands (Table 3-2).
         /// </summary>
         public TaxiNetwork(in AirportRunway runway, IReadOnlyList<(IReadOnlyList<(float x, float z)> points, CodeLetter letter)> taxiways, float holdingM)
+            : this(runway, taxiways, holdingM, null)
+        {
+        }
+
+        /// <summary>
+        /// The same with the airport's other runways (issue #1419): their centre
+        /// lines are runway edges too (taxiways that cross or end on them join
+        /// them there), each with the holding positions of its own holding
+        /// distance (<paramref name="others"/>' second item).
+        /// </summary>
+        public TaxiNetwork(in AirportRunway runway, IReadOnlyList<(IReadOnlyList<(float x, float z)> points, CodeLetter letter)> taxiways, float holdingM,
+            IReadOnlyList<(AirportRunway runway, float holdingM)> others)
         {
             Runway = runway;
-            runway.End(0, out float ax, out float az, out float _);
-            runway.End(1, out float bx, out float bz, out float _);
-            if (runway.LengthM > 0f) m_Lines.Add(new Line { Points = new List<(float x, float z)> { (ax, az), (bx, bz) }, Runway = true, Letter = CodeLetter.F });
+            AddRunwayLine(runway);
+            if (others != null)
+            {
+                foreach ((AirportRunway other, float _) in others) AddRunwayLine(other);
+            }
+
             if (taxiways != null)
             {
                 foreach ((IReadOnlyList<(float x, float z)> points, CodeLetter letter) in taxiways)
@@ -103,7 +118,18 @@ namespace OpenSquare.Core.Air
 
             Build();
             MakeFillets();
-            MakeHolds(holdingM);
+            MakeHolds(runway, holdingM);
+            if (others != null)
+            {
+                foreach ((AirportRunway other, float otherHolding) in others) MakeHolds(other, otherHolding);
+            }
+        }
+
+        void AddRunwayLine(in AirportRunway runway)
+        {
+            runway.End(0, out float ax, out float az, out float _);
+            runway.End(1, out float bx, out float bz, out float _);
+            if (runway.LengthM > 0f) m_Lines.Add(new Line { Points = new List<(float x, float z)> { (ax, az), (bx, bz) }, Runway = true, Letter = CodeLetter.F });
         }
 
         // ---------------------------------------------------------------- building
@@ -287,29 +313,29 @@ namespace OpenSquare.Core.Air
             }
         }
 
-        void MakeHolds(float holdingM)
+        void MakeHolds(in AirportRunway runway, float holdingM)
         {
-            if (!(holdingM > 0f) || !(Runway.LengthM > 0f)) return;
+            if (!(holdingM > 0f) || !(runway.LengthM > 0f)) return;
             for (int e = 0; e < m_Edges.Count; e++)
             {
                 Edge edge = m_Edges[e];
                 if (edge.Runway) continue;
                 (float x, float z) a = m_Nodes[edge.A], b = m_Nodes[edge.B];
-                Runway.ToLocal(a.x, a.z, out float aAlong, out float aRight);
-                Runway.ToLocal(b.x, b.z, out float bAlong, out float bRight);
+                runway.ToLocal(a.x, a.z, out float aAlong, out float aRight);
+                runway.ToLocal(b.x, b.z, out float bAlong, out float bRight);
                 // An edge that runs out from the runway's side through the holding distance.
                 float ra = Math.Abs(aRight), rb = Math.Abs(bRight);
                 if (Math.Sign(aRight) != Math.Sign(bRight) && ra > 1f && rb > 1f) continue;   // across the runway: holds come from the edges either side
                 if ((ra - holdingM) * (rb - holdingM) > 0f) continue;
                 float t = Math.Abs(rb - ra) > 1e-4f ? (holdingM - ra) / (rb - ra) : 0f;
                 (float x, float z) at = Lerp(a, b, t);
-                Runway.ToLocal(at.x, at.z, out float along, out float _);
-                if (Math.Abs(along) > Runway.LengthM * 0.5f + 100f) continue;
+                runway.ToLocal(at.x, at.z, out float along, out float _);
+                if (Math.Abs(along) > runway.LengthM * 0.5f + 100f) continue;
                 // It faces the runway: from the far end of the edge towards the near one.
                 bool aNear = ra < rb;
                 (float x, float z) near = aNear ? a : b, far = aNear ? b : a;
                 float heading = (float)(Math.Atan2(near.x - far.x, near.z - far.z) * 180 / Math.PI);
-                bool bay = Runway.LengthM * 0.5f - Math.Abs(along) < 300f;
+                bool bay = runway.LengthM * 0.5f - Math.Abs(along) < 300f;
                 m_Holds.Add(new HoldingPosition(at.x, at.z, AirportRunway.NormaliseDegrees(heading), bay));
             }
         }

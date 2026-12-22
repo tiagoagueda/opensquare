@@ -298,18 +298,6 @@ namespace OpenSquare.Tests
             }
         }
 
-        [Test]
-        public void TwoRunwaysAreNotYetAllowed()
-        {
-            (Airport a, AirportLayout _) = Preset("regional");
-            var second = new AirportPart { Kind = AirportPartKind.Runway };
-            second.Points.Add((0f, 1_000f));
-            second.Points.Add((1_800f, 1_000f));
-            a.Plan.Add(second);
-            a.Invalidate();
-            Assert.IsTrue(AirportReview.Refuses(AirportReview.Check(a.Layout), out _));
-        }
-
         // ---------------------------------------------------------------- capacity
 
         [Test]

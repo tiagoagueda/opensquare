@@ -268,6 +268,7 @@ namespace OpenSquare.Core.Air
             StandsAcross = TaxiwayAcross + TaxiwayHalfM + StandDepthM * 0.5f;
             TerminalAcross = StandsAcross + type.TerminalSetbackM;
             Build();
+            LegacyRunways(type.PrecisionApproach ? ApproachKind.Precision : ApproachKind.NonPrecision);
 
             float near = -type.StripHalfWidthM;
             float far = TerminalAcross + type.TerminalDepthM * 0.5f;

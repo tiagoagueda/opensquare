@@ -23,6 +23,12 @@ namespace OpenSquare.Core.Air
         /// <summary>Width of the paved runway, metres (45 for an airliner runway).</summary>
         public double Width;
 
+        /// <summary>What it is used for (issue #1419): arrivals and departures, or one of them.</summary>
+        public RunwayUse Use;
+
+        /// <summary>Its id for life (issue #1419): an airport of parts' runway part id; 0 for one whose id is its place plus one (<see cref="Airfield.RunwayId"/>).</summary>
+        public int Id;
+
         public Runway(double x0, double z0, double x1, double z1, double elevation, double width = 45)
         {
             X0 = x0;
@@ -31,7 +37,13 @@ namespace OpenSquare.Core.Air
             Z1 = z1;
             Elevation = elevation;
             Width = width;
+            Use = RunwayUse.Mixed;
+            Id = 0;
         }
+
+        /// <summary>Whether it takes arrivals, and departures.</summary>
+        public bool TakesArrivals => Use != RunwayUse.Departures;
+        public bool TakesDepartures => Use != RunwayUse.Arrivals;
 
         public double Length => Math.Sqrt((X1 - X0) * (X1 - X0) + (Z1 - Z0) * (Z1 - Z0));
 
@@ -160,6 +172,72 @@ namespace OpenSquare.Core.Air
         public Func<AircraftType, double> CrosswindLimitKt;
 
         public Airfield(long id) => Id = id;
+
+        // ------------------------------------------------------------ several runways (issue #1419)
+
+        /// <summary>
+        /// For an airport of parts with several runways (issue #1419): the taxi
+        /// line planes keep to for each runway, by its place in <see cref="Runways"/>;
+        /// a missing or empty one is <see cref="Taxiway"/>. Not saved.
+        /// </summary>
+        public readonly List<List<FlightPoint>> RunwayTaxiways = new List<List<FlightPoint>>();
+
+        /// <summary>The taxi line planes keep to for runway <paramref name="runway"/> (its own, else <see cref="Taxiway"/>).</summary>
+        public IReadOnlyList<FlightPoint> TaxiwayFor(int runway) =>
+            runway >= 0 && runway < RunwayTaxiways.Count && RunwayTaxiways[runway] != null && RunwayTaxiways[runway].Count >= 2 ? RunwayTaxiways[runway] : Taxiway;
+
+        /// <summary>
+        /// For an airport of parts (issue #1419): whether a runway, by its place,
+        /// takes a type (its letter and its corrected length, as <see cref="Admits"/>
+        /// for the airport); null for any whose runs fit it. Pure, not saved.
+        /// </summary>
+        public Func<AircraftType, int, bool> AdmitsOn;
+
+        /// <summary>The id of the runway at <paramref name="index"/> (0 for none): its part id, else its place plus one.</summary>
+        public int RunwayId(int index) => index < 0 || index >= Runways.Count ? 0 : Runways[index].Id > 0 ? Runways[index].Id : index + 1;
+
+        /// <summary>Where the runway of id <paramref name="id"/> is in <see cref="Runways"/>, or -1.</summary>
+        public int RunwayIndex(int id)
+        {
+            if (id <= 0) return -1;
+            for (int i = 0; i < Runways.Count; i++)
+            {
+                if (RunwayId(i) == id) return i;
+            }
+
+            return -1;
+        }
+
+        RunwayLink[] m_Links;
+        int m_LinksFor = -1;
+
+        /// <summary>
+        /// How runway <paramref name="j"/> works with runway <paramref name="i"/>
+        /// while <paramref name="i"/> is used from its end A or B (<see cref="RunwayLayout.Pair"/>),
+        /// worked out once; <see cref="RunwayLink.Independent"/> for a runway with itself.
+        /// </summary>
+        public RunwayLink LinkOf(int i, int j, bool iFromA)
+        {
+            int n = Runways.Count;
+            if (i == j || i < 0 || j < 0 || i >= n || j >= n) return RunwayLink.Independent;
+            if (m_Links == null || m_LinksFor != n)
+            {
+                m_Links = new RunwayLink[n * n * 2];
+                for (int a = 0; a < n; a++)
+                {
+                    for (int b = 0; b < n; b++)
+                    {
+                        if (a == b) continue;
+                        m_Links[(a * n + b) * 2] = RunwayLayout.Pair(Runways[a], Runways[b], true).Link;
+                        m_Links[(a * n + b) * 2 + 1] = RunwayLayout.Pair(Runways[a], Runways[b], false).Link;
+                    }
+                }
+
+                m_LinksFor = n;
+            }
+
+            return m_Links[(i * n + j) * 2 + (iFromA ? 0 : 1)];
+        }
 
         /// <summary>Whether it takes planes of that type (<see cref="Aircraft"/>, <see cref="Admits"/>).</summary>
         public bool Takes(AircraftType type)
@@ -660,14 +738,14 @@ namespace OpenSquare.Core.Air
             {
                 case FlightPhase.Approach: return Approach(f, r, a.FromA, a.RouteBearing, bounds);
                 case FlightPhase.Landing: return Landing(r, a.FromA, a.Type);
-                case FlightPhase.TaxiIn: return TaxiIn(f, r, a.FromA, a.Type, stand);
+                case FlightPhase.TaxiIn: return TaxiIn(f, r, a.FromA, a.Type, stand, a.Runway);
                 case FlightPhase.Pushback: return Pushback(f, r, a.FromA, a.Type, stand);
                 case FlightPhase.TaxiOut:
-                case FlightPhase.Holding: return TaxiOut(f, r, a.FromA, a.Type, stand, bayM);
+                case FlightPhase.Holding: return TaxiOut(f, r, a.FromA, a.Type, stand, bayM, a.Runway);
                 case FlightPhase.LineUp: return LineUp(f, r, a.FromA);
                 case FlightPhase.TakeOffRoll: return TakeOffRoll(r, a.FromA, a.Type);
                 case FlightPhase.Climb: return Climb(r, a.FromA, a.Type, a.RouteBearing, bounds);
-                case FlightPhase.Stack: return Holding.Racetrack(r, a.RouteBearing, bounds);
+                case FlightPhase.Stack: return Holding.Racetrack(Holding.StackRunway(f), a.RouteBearing, bounds);
                 case FlightPhase.GoAround: return GoAround.MissedApproach(f, r, a.FromA, a.RouteBearing, bounds, a.Missed);
                 default: return null;
             }
@@ -762,7 +840,8 @@ namespace OpenSquare.Core.Air
             FlightPoint start = r.Start(fromA);
             FlightPoint aim = start.Moved(ux, uz, AimPointM);
             FlightPoint fix = start.Moved(ux, uz, -FinalApproachM, (FinalApproachM + AimPointM) * Tan(GlideSlopeDegrees));
-            FlightPoint entry = EdgePoint(r.Middle, bearing, bounds);
+            // From the airport's stack for the route (issue #1419: the same for each of its runways).
+            FlightPoint entry = EdgePoint(f != null && f.Runways.Count > 0 ? Holding.StackRunway(f).Middle : r.Middle, bearing, bounds);
             double top = r.Elevation + RouteHeightM;
 
             // From the fix back towards the entry: each point higher by the descent, at most the route's height.
@@ -805,7 +884,7 @@ namespace OpenSquare.Core.Air
         }
 
         /// <summary>Off the runway to the apron's side and along the taxiway to the stand, lined up with it.</summary>
-        public static FlightPath TaxiIn(Airfield f, in Runway r, bool fromA, AircraftType type, int stand)
+        public static FlightPath TaxiIn(Airfield f, in Runway r, bool fromA, AircraftType type, int stand, int runway = 0)
         {
             r.Direction(fromA, out double ux, out double uz);
             Left(ux, uz, out double nx, out double nz);
@@ -822,7 +901,7 @@ namespace OpenSquare.Core.Air
             Stand s = f.Stands[stand];
             FlightPoint at = s.ParkedAt(type);
             FlightPoint lead = at.Moved(Math.Sin(s.Yaw), Math.Cos(s.Yaw), -StandLeadM);
-            Route(corners, off, lead, f.Taxiway);
+            Route(corners, off, lead, f.TaxiwayFor(runway));
             corners.Add(at);
             return FlightPath.Rounded(corners, TaxiTurnRadiusM, 5);
         }
@@ -848,7 +927,7 @@ namespace OpenSquare.Core.Air
         /// with a holding bay <paramref name="bayM"/> metres long, into the bay
         /// at its far end and along it, beside the runway, to the holding point.
         /// </summary>
-        public static FlightPath TaxiOut(Airfield f, in Runway r, bool fromA, AircraftType type, int stand, double bayM = 0)
+        public static FlightPath TaxiOut(Airfield f, in Runway r, bool fromA, AircraftType type, int stand, double bayM = 0, int runway = 0)
         {
             FlightPath push = Pushback(f, r, fromA, type, stand);
             FlightPoint from = push != null ? push.End : f.Apron;
@@ -858,10 +937,10 @@ namespace OpenSquare.Core.Air
             {
                 // Into the holding bay at its far end, then along it to the holding point (issue #955).
                 r.Direction(fromA, out double ux, out double uz);
-                Route(corners, from, hold.Moved(ux, uz, bayM), f.Taxiway);
+                Route(corners, from, hold.Moved(ux, uz, bayM), f.TaxiwayFor(runway));
                 corners.Add(hold);
             }
-            else Route(corners, from, hold, f.Taxiway);
+            else Route(corners, from, hold, f.TaxiwayFor(runway));
             return FlightPath.Rounded(corners, TaxiTurnRadiusM, 5);
         }
 
@@ -953,6 +1032,13 @@ namespace OpenSquare.Core.Air
         public sealed class RunwayState
         {
             public bool FromA = true;
+
+            /// <summary>Its runway's id (<see cref="Airfield.RunwayId"/>, issue #1419; 0: not yet known, taken from its place).</summary>
+            public int Id;
+
+            /// <summary>The types (keys) of the last take-off and the last arrival given the runway, for the wake gap behind them (issue #1419; 0: none).</summary>
+            public uint LastTakeOffKey, LastArrivalKey;
+
             public double LastTakeOff = double.NegativeInfinity;
             /// <summary>When the last arrival given the runway is due to touch down, seconds of <see cref="Clock"/>.</summary>
             public double LastArrival = double.NegativeInfinity;
@@ -1146,8 +1232,7 @@ namespace OpenSquare.Core.Air
                     m_States[f.Id] = s = new AirfieldState { Id = f.Id, NextArrival = Clock };
                 }
 
-                while (s.Runways.Count < f.Runways.Count) s.Runways.Add(new RunwayState());
-                if (s.Runways.Count > f.Runways.Count) s.Runways.RemoveRange(f.Runways.Count, s.Runways.Count - f.Runways.Count);
+                SyncRunways(s, f);
             }
 
             for (int i = 0; i < m_Aircraft.Count; i++)
@@ -1170,6 +1255,61 @@ namespace OpenSquare.Core.Air
                     m_Aircraft.RemoveAt(i);
                     i--;
                 }
+            }
+        }
+
+        /// <summary>
+        /// Lines an airport's runway states up with its runways by id (issue
+        /// #1419): a runway built keeps the others' states, a new one takes the
+        /// way its parallels are used, and the planes of a runway taken away go
+        /// to the longest (their paths built again).
+        /// </summary>
+        void SyncRunways(AirfieldState s, Airfield f)
+        {
+            bool same = s.Runways.Count == f.Runways.Count;
+            for (int i = 0; same && i < s.Runways.Count; i++)
+            {
+                // A state not yet known (an older save) is its place's.
+                if (s.Runways[i].Id == 0) s.Runways[i].Id = f.RunwayId(i);
+                same = s.Runways[i].Id == f.RunwayId(i);
+            }
+
+            if (same) return;
+            var old = new List<RunwayState>(s.Runways);
+            for (int i = 0; i < old.Count; i++)
+            {
+                if (old[i].Id == 0) old[i].Id = i < f.Runways.Count ? f.RunwayId(i) : -(i + 1);
+            }
+
+            s.Runways.Clear();
+            int longest = f.LongestRunway;
+            for (int i = 0; i < f.Runways.Count; i++)
+            {
+                int id = f.RunwayId(i);
+                RunwayState rs = old.Find(o => o.Id == id) ?? new RunwayState { Id = id };
+                s.Runways.Add(rs);
+            }
+
+            // New runways are used the way the longest is (its parallels side by side, never head on).
+            RunwayState main = s.Runways[longest];
+            for (int i = 0; i < f.Runways.Count; i++)
+            {
+                if (i == longest || old.Exists(o => o.Id == s.Runways[i].Id)) continue;
+                f.Runways[i].Direction(true, out double ux, out double uz);
+                f.Runways[longest].Direction(main.FromA, out double mx, out double mz);
+                s.Runways[i].FromA = ux * mx + uz * mz >= 0;
+            }
+
+            foreach (Aircraft a in m_Aircraft)
+            {
+                if (a.AirfieldId != f.Id) continue;
+                int was = a.Runway >= 0 && a.Runway < old.Count ? old[a.Runway].Id : 0;
+                int now = f.RunwayIndex(was);
+                if (now < 0) now = longest;
+                if (now == a.Runway && was > 0) continue;
+                a.Runway = now;
+                a.Path = null;
+                a.Taxi = null;
             }
         }
 
@@ -1208,20 +1348,128 @@ namespace OpenSquare.Core.Air
             return Math.Abs(ux * m_UpwindZ - uz * m_UpwindX) * m_WindSpeed * 3600 / 1852;
         }
 
-        /// <summary>The planes the airport takes that use this runway and fit the stand, by key; empty when none.</summary>
-        List<AircraftType> Candidates(Airfield f, in Runway runway, in Stand stand)
+        /// <summary>The planes the airport takes that use runway <paramref name="runway"/> (by its place) and fit the stand, by key; empty when none.</summary>
+        List<AircraftType> Candidates(Airfield f, int runway, in Stand stand)
         {
             m_Candidates.Clear();
             if (m_TypeList == null) return m_Candidates;
             // An airport built from parts closes its runway to a type while the crosswind is above what it takes (issue #1415, AR2).
-            double cross = f.CrosswindLimitKt != null ? CrosswindKt(runway) : 0;
+            double cross = f.CrosswindLimitKt != null ? CrosswindKt(f.Runways[runway]) : 0;
             foreach (AircraftType t in m_TypeList)
             {
-                if (cross > 0 && cross > f.CrosswindLimitKt(t)) continue;
-                if (t.Suits(runway) && stand.Takes(t) && f.Takes(t)) m_Candidates.Add(t);
+                if (UsesRunway(f, runway, t, cross) && stand.Takes(t) && f.Takes(t)) m_Candidates.Add(t);
             }
 
             return m_Candidates;
+        }
+
+        /// <summary>Whether a type may use runway <paramref name="runway"/> (by its place) now: it is long enough, the airport lets it on that runway (issue #1419) and the crosswind is within its limit.</summary>
+        bool UsesRunway(Airfield f, int runway, AircraftType t, double cross = double.NaN)
+        {
+            if (t == null || runway < 0 || runway >= f.Runways.Count) return false;
+            if (double.IsNaN(cross)) cross = f.CrosswindLimitKt != null ? CrosswindKt(f.Runways[runway]) : 0;
+            if (cross > 0 && f.CrosswindLimitKt != null && cross > f.CrosswindLimitKt(t)) return false;
+            if (!t.Suits(f.Runways[runway])) return false;
+            return f.AdmitsOn == null || f.AdmitsOn(t, runway);
+        }
+
+        // ------------------------------------------------------------ several runways (issue #1419)
+
+        AircraftType TypeOf(uint key) => key != 0 && m_Types.TryGetValue(key, out AircraftType t) ? t : null;
+
+        /// <summary>
+        /// The earliest touchdown on runway <paramref name="r"/> for a plane of
+        /// type <paramref name="type"/>, movement clock seconds: the runway's
+        /// gap behind its last arrival (the wake's, RECAT or ICAO, when longer)
+        /// and the gap behind the last arrivals of the runways that work with
+        /// it (<see cref="RunwayLayout.ArrivalGapAcrossS"/>: dependent parallels
+        /// and crossing runways).
+        /// </summary>
+        double ArrivalSlot(AirfieldState s, Airfield f, int r, AircraftType type)
+        {
+            RunwayState rs = s.Runways[r];
+            double at = rs.LastArrival + WakeSeparation.ArrivalGapS(TypeOf(rs.LastArrivalKey), type, FlightPlans.ArrivalSpacingS);
+            for (int j = 0; j < f.Runways.Count; j++)
+            {
+                if (j == r) continue;
+                double gap = RunwayLayout.ArrivalGapAcrossS(f.LinkOf(r, j, rs.FromA));
+                if (gap < 0) continue;
+                RunwayState other = s.Runways[j];
+                if (gap == 0) gap = WakeSeparation.ArrivalGapS(TypeOf(other.LastArrivalKey), type, FlightPlans.ArrivalSpacingS);
+                at = Math.Max(at, other.LastArrival + gap);
+            }
+
+            return at;
+        }
+
+        readonly List<int> m_Order = new List<int>();
+
+        /// <summary>
+        /// The runways arrivals may be given, best first: those that take
+        /// arrivals (all of them when none does), by their earliest slot, then
+        /// the longest, then their place.
+        /// </summary>
+        List<int> ArrivalRunways(AirfieldState s, Airfield f, AircraftType type)
+        {
+            m_Order.Clear();
+            for (int r = 0; r < f.Runways.Count; r++)
+            {
+                if (f.Runways[r].TakesArrivals) m_Order.Add(r);
+            }
+
+            if (m_Order.Count == 0)
+            {
+                for (int r = 0; r < f.Runways.Count; r++) m_Order.Add(r);
+            }
+
+            if (m_Order.Count > 1)
+            {
+                var slot = new double[f.Runways.Count];
+                foreach (int r in m_Order) slot[r] = ArrivalSlot(s, f, r, type);
+                m_Order.Sort((x, y) =>
+                {
+                    int c = slot[x].CompareTo(slot[y]);
+                    if (c != 0) return c;
+                    c = f.Runways[y].Length.CompareTo(f.Runways[x].Length);
+                    return c != 0 ? c : x.CompareTo(y);
+                });
+            }
+
+            return m_Order;
+        }
+
+        /// <summary>
+        /// The runway a plane leaving its stand takes off from (issue #1419):
+        /// of those it may use that take departures (all it may use when none
+        /// does), the one with the fewest planes on their way to it; on a tie
+        /// the one it has, then the first. Its own when it may use none.
+        /// </summary>
+        int DepartureRunway(Airfield f, Aircraft a)
+        {
+            if (f.Runways.Count < 2) return a.Runway;
+            int best = -1, bestQueue = int.MaxValue;
+            for (int pass = 0; pass < 2 && best < 0; pass++)
+            {
+                for (int r = 0; r < f.Runways.Count; r++)
+                {
+                    if (pass == 0 && !f.Runways[r].TakesDepartures) continue;
+                    if (!UsesRunway(f, r, a.Type)) continue;
+                    int queue = 0;
+                    foreach (Aircraft b in m_Aircraft)
+                    {
+                        if (b == a || b.AirfieldId != a.AirfieldId || b.Runway != r) continue;
+                        if (b.Phase == FlightPhase.Pushback || b.Phase == FlightPhase.TaxiOut || b.Phase == FlightPhase.Holding || b.Phase == FlightPhase.LineUp) queue++;
+                    }
+
+                    if (queue < bestQueue || (queue == bestQueue && r == a.Runway))
+                    {
+                        best = r;
+                        bestQueue = queue;
+                    }
+                }
+            }
+
+            return best >= 0 ? best : a.Runway;
         }
 
         /// <summary>Planes of an airport parked at their stands, other than <paramref name="except"/>.</summary>
@@ -1254,7 +1502,7 @@ namespace OpenSquare.Core.Air
             int runway = f.LongestRunway;
             for (int stand = 0; stand < f.Stands.Count; stand += 2)
             {
-                List<AircraftType> types = Candidates(f, f.Runways[runway], f.Stands[stand]);
+                List<AircraftType> types = Candidates(f, runway, f.Stands[stand]);
                 if (types.Count == 0 || !StandFree(f.Id, f.StandId(stand))) continue;
                 AircraftType type = types[(int)(Draw(s) * types.Count) % types.Count];
                 bool fromA = s.Runways[runway].FromA;
@@ -1279,13 +1527,34 @@ namespace OpenSquare.Core.Air
         /// <summary>Turns idle runways round when the wind is behind the planes.</summary>
         void TurnRunways(AirfieldState s, Airfield f, double upwindX, double upwindZ, double windSpeed)
         {
-            if (!(windSpeed > 0)) return;
+            if (!(windSpeed > 0))
+            {
+                AlignParallels(s, f);
+                return;
+            }
+
             for (int r = 0; r < f.Runways.Count; r++)
             {
                 RunwayState rs = s.Runways[r];
                 f.Runways[r].Direction(rs.FromA, out double ux, out double uz);
                 double tail = -(ux * upwindX + uz * upwindZ) * windSpeed;
                 if (tail > FlightPlans.TailwindLimit && RunwayIdle(f.Id, r)) rs.FromA = !rs.FromA;
+            }
+
+            AlignParallels(s, f);
+        }
+
+        /// <summary>Idle runways parallel to the longest are turned to be used its way (issue #1419): never head on.</summary>
+        void AlignParallels(AirfieldState s, Airfield f)
+        {
+            int longest = f.LongestRunway;
+            if (f.Runways.Count < 2 || longest < 0) return;
+            f.Runways[longest].Direction(s.Runways[longest].FromA, out double mx, out double mz);
+            for (int r = 0; r < f.Runways.Count; r++)
+            {
+                if (r == longest || !RunwayLayout.AreParallel(f.Runways[r], f.Runways[longest])) continue;
+                f.Runways[r].Direction(s.Runways[r].FromA, out double ux, out double uz);
+                if (ux * mx + uz * mz < 0 && RunwayIdle(f.Id, r)) s.Runways[r].FromA = !s.Runways[r].FromA;
             }
         }
 
@@ -1311,15 +1580,24 @@ namespace OpenSquare.Core.Air
                 return;
             }
 
-            int runway = f.LongestRunway;
-            RunwayState rs = s.Runways[runway];
             for (int stand = 0; stand < f.Stands.Count; stand++)
             {
                 // Stands are tried from a different one each time, so all get used.
                 int k = (stand + (int)(s.Draws % (ulong)f.Stands.Count)) % f.Stands.Count;
                 if (!StandFree(f.Id, f.StandId(k))) continue;
-                List<AircraftType> types = Candidates(f, f.Runways[runway], f.Stands[k]);
-                if (types.Count == 0) continue;
+                // The runway with the earliest slot that has planes for the stand (issue #1419).
+                int runway = -1;
+                List<AircraftType> types = null;
+                foreach (int r in ArrivalRunways(s, f, null))
+                {
+                    types = Candidates(f, r, f.Stands[k]);
+                    if (types.Count == 0) continue;
+                    runway = r;
+                    break;
+                }
+
+                if (runway < 0) continue;
+                RunwayState rs = s.Runways[runway];
                 AircraftType type = types[(int)(Draw(s) * types.Count) % types.Count];
                 var a = new Aircraft
                 {
@@ -1331,18 +1609,19 @@ namespace OpenSquare.Core.Air
                 if (a.Path == null) continue;
                 // Sequenced by touchdown: routes differ in length, so planes are spaced where they land, not where they appear.
                 double touchdown = Clock + ApproachSeconds(a.Path.Length, type);
-                if (touchdown < rs.LastArrival + FlightPlans.ArrivalSpacingS || Holding.AnyWaiting(m_Aircraft, f.Id, runway) || !ArrivalAirspaceClear(a))
+                double slot = ArrivalSlot(s, f, runway, type);
+                if (touchdown < slot || Holding.AnyWaiting(m_Aircraft, f.Id) || !ArrivalAirspaceClear(a))
                 {
                     // No slot on the runway, others already wait, or another airport's plane holds a slot where its
                     // approach crosses theirs: it holds off the edge along its route (issue #955), if its stack has room.
                     int level = Holding.NextLevel(m_Aircraft, a);
                     if (level >= Holding.MaxLevels)
                     {
-                        s.NextArrival = Clock + Math.Max(60, rs.LastArrival + FlightPlans.ArrivalSpacingS - touchdown + 1);
+                        s.NextArrival = Clock + Math.Max(60, slot - touchdown + 1);
                         return;
                     }
 
-                    a.Path = Holding.Join(a, f.Runways[runway], level, m_Bounds, double.NaN);
+                    a.Path = Holding.Join(a, Holding.StackRunway(f), level, m_Bounds, double.NaN);
                     Add(a);
                     s.NextArrival = Clock + interval * (0.6 + 0.8 * Draw(s));
                     return;
@@ -1351,6 +1630,7 @@ namespace OpenSquare.Core.Air
                 Add(a);
                 BookSlots(a);
                 rs.LastArrival = touchdown;
+                rs.LastArrivalKey = type.Key;
                 s.NextArrival = Clock + interval * (0.6 + 0.8 * Draw(s));
                 return;
             }
@@ -1405,16 +1685,31 @@ namespace OpenSquare.Core.Air
         /// <summary>Whether a plane at the holding point may line up now.</summary>
         bool MayLineUp(Aircraft plane)
         {
-            RunwayState rs = m_States[plane.AirfieldId].Runways[plane.Runway];
-            if (Clock < rs.LastTakeOff + FlightPlans.DepartureSpacingS) return false;
+            AirfieldState s = m_States[plane.AirfieldId];
+            Airfield f = m_Airfields[plane.AirfieldId];
+            RunwayState rs = s.Runways[plane.Runway];
+            // The wake gap behind the last take-off (issue #1419), never less than the runway's own.
+            if (Clock < rs.LastTakeOff + WakeSeparation.DepartureGapS(TypeOf(rs.LastTakeOffKey), plane.Type, FlightPlans.DepartureSpacingS)) return false;
             // Clear of planes turning off it and crossing it (issue #955).
             RunwayBlock ground = RunwayBlockOf(plane.AirfieldId, plane.Runway);
             if (ground != null && !ground.IsFreeFor(plane)) return false;
+            for (int j = 0; j < f.Runways.Count; j++)
+            {
+                if (j == plane.Runway) continue;
+                RunwayLink link = f.LinkOf(plane.Runway, j, plane.FromA);
+                // Close parallels and crossing runways share their departures' gap (issue #1419).
+                RunwayState other = s.Runways[j];
+                if (RunwayLayout.SharesDepartures(link) &&
+                    Clock < other.LastTakeOff + WakeSeparation.DepartureGapS(TypeOf(other.LastTakeOffKey), plane.Type, FlightPlans.DepartureSpacingS)) return false;
+            }
+
             foreach (Aircraft a in m_Aircraft)
             {
-                if (a == plane || a.AirfieldId != plane.AirfieldId || a.Runway != plane.Runway) continue;
-                if (a.OnRunway) return false;
-                if (a.Phase == FlightPhase.Approach && a.Path != null)
+                if (a == plane || a.AirfieldId != plane.AirfieldId) continue;
+                RunwayLink link = a.Runway == plane.Runway ? RunwayLink.TooClose : f.LinkOf(plane.Runway, a.Runway, plane.FromA);
+                // On its runway, or on one it crosses (issue #1419).
+                if (a.OnRunway && RunwayLayout.SharesGround(link)) return false;
+                if (a.Phase == FlightPhase.Approach && a.Path != null && RunwayLayout.DepartureWaitsForArrival(link))
                 {
                     double left = (a.Path.Length - a.Agent.Distance) / Math.Max(1, a.Agent.Speed);
                     if (left < FlightPlans.ArrivalGapS) return false;
@@ -1436,7 +1731,14 @@ namespace OpenSquare.Core.Air
                     a.Wait -= seconds;
                     if (a.Wait <= 0 && !IsShut(a.AirfieldId))
                     {
-                        // The runway's direction now decides which end it taxis to.
+                        // The runway with the shortest queue (issue #1419), and its direction now decides which end it taxis to.
+                        int runway = DepartureRunway(f, a);
+                        if (runway != a.Runway)
+                        {
+                            a.Runway = runway;
+                            a.Taxi = null;
+                        }
+
                         a.FromA = m_States[a.AirfieldId].Runways[a.Runway].FromA;
                         // It waits while its way to the holding point is taken (issue #955).
                         if (m_Taxi[a.AirfieldId].TryPushback(a)) Enter(a, FlightPhase.Pushback, false);
@@ -1449,7 +1751,7 @@ namespace OpenSquare.Core.Air
                     return true;
                 case FlightPhase.Stack:
                     if (a.Path == null) a.Path = FlightPlans.PathFor(a, f, m_Bounds);
-                    if (a.Path != null && Holding.Fly(a, f.Runways[a.Runway], seconds)) TryLeaveStack(a, f);
+                    if (a.Path != null && Holding.Fly(a, Holding.StackRunway(f), seconds)) TryLeaveStack(a, f);
                     return true;
             }
 
@@ -1506,7 +1808,9 @@ namespace OpenSquare.Core.Air
                 case FlightPhase.LineUp:
                     if (a.Agent.Step(a.Path, seconds, FlightPlans.TaxiSpeed * 0.5, 0, FlightPlans.TaxiAccel, FlightPlans.TaxiDecel))
                     {
-                        m_States[a.AirfieldId].Runways[a.Runway].LastTakeOff = Clock;
+                        RunwayState took = m_States[a.AirfieldId].Runways[a.Runway];
+                        took.LastTakeOff = Clock;
+                        took.LastTakeOffKey = a.TypeKey;
                         Heard(a, true);
                         TakeOffs++;
                         Enter(a, FlightPhase.TakeOffRoll, false);
@@ -1522,7 +1826,7 @@ namespace OpenSquare.Core.Air
                     // At the end of the missed approach it joins its stack on top, whatever its size, and waits its turn.
                     if (a.Agent.Step(a.Path, seconds, t.ClimbSpeed, t.ClimbSpeed, FlightPlans.AirAccel, FlightPlans.AirDecel))
                     {
-                        a.Path = Holding.Join(a, f.Runways[a.Runway], Holding.NextLevel(m_Aircraft, a), m_Bounds, a.Path.End.Y);
+                        a.Path = Holding.Join(a, Holding.StackRunway(f), Holding.NextLevel(m_Aircraft, a), m_Bounds, a.Path.End.Y);
                     }
 
                     return true;
@@ -1539,33 +1843,48 @@ namespace OpenSquare.Core.Air
         /// </summary>
         void TryLeaveStack(Aircraft a, Airfield f)
         {
-            if (!Holding.MayLeave(m_Aircraft, a, f.Runways[a.Runway])) return;
-            RunwayState rs = m_States[a.AirfieldId].Runways[a.Runway];
-            // The approach as the airspace book has it (its height levels, #955), for the runway's direction now.
+            if (!Holding.MayLeave(m_Aircraft, a, Holding.StackRunway(f))) return;
+            AirfieldState s = m_States[a.AirfieldId];
+            // The approach as the airspace book has it (its height levels, #955), for the runway's direction now,
+            // to the first runway in order with a slot for it (issue #1419).
             bool wasFromA = a.FromA;
+            int wasRunway = a.Runway;
             FlightPath racetrack = a.Path;
-            a.FromA = rs.FromA;
-            a.Phase = FlightPhase.Approach;
-            FlightPath approach = PathOf(a, f);
-            a.Path = approach;
-            bool go = approach != null
-                && Clock + ApproachSeconds(approach.Length, a.Type) >= rs.LastArrival + FlightPlans.ArrivalSpacingS
-                && ArrivalAirspaceClear(a); // and no other airport's plane holds a slot at a crossing ahead
-            a.Phase = FlightPhase.Stack;
-            if (!go)
+            foreach (int r in ArrivalRunways(s, f, a.Type))
             {
-                a.FromA = wasFromA;
-                a.Path = racetrack;
+                if (!UsesRunway(f, r, a.Type)) continue;
+                RunwayState rs = s.Runways[r];
+                a.Runway = r;
+                a.FromA = rs.FromA;
+                a.Phase = FlightPhase.Approach;
+                FlightPath approach = PathOf(a, f);
+                bool go = false;
+                double touchdown = 0;
+                if (approach != null)
+                {
+                    touchdown = Clock + ApproachSeconds(approach.Length, a.Type);
+                    a.Path = approach;
+                    go = touchdown >= ArrivalSlot(s, f, r, a.Type)
+                        && ArrivalAirspaceClear(a); // and no other airport's plane holds a slot at a crossing ahead
+                }
+
+                a.Phase = FlightPhase.Stack;
+                if (!go) continue;
+                rs.LastArrival = touchdown;
+                rs.LastArrivalKey = a.TypeKey;
+                Holding.StepDown(m_Aircraft, a);
+                // The approach starts at the fix the racetrack starts at: it flies on from where it is.
+                a.Phase = FlightPhase.Approach;
+                a.HoldLevel = 0;
+                a.Agent = new FlyingAgent(Math.Min(a.Agent.Distance, approach.Length), a.Agent.Speed);
+                a.Taxi = null;
+                BookSlots(a);
                 return;
             }
 
-            rs.LastArrival = Clock + ApproachSeconds(approach.Length, a.Type);
-            Holding.StepDown(m_Aircraft, a);
-            // The approach starts at the fix the racetrack starts at: it flies on from where it is.
-            a.Phase = FlightPhase.Approach;
-            a.HoldLevel = 0;
-            a.Agent = new FlyingAgent(Math.Min(a.Agent.Distance, approach.Length), a.Agent.Speed);
-            BookSlots(a);
+            a.Runway = wasRunway;
+            a.FromA = wasFromA;
+            a.Path = racetrack;
         }
 
         /// <summary>When the runway of a landing plane is clear, movement clock seconds: after the planes on it, the ground's <see cref="RunwayBlock"/> and what <see cref="RunwayOccupancy"/> reports.</summary>
@@ -1574,7 +1893,9 @@ namespace OpenSquare.Core.Air
             double at = Clock;
             foreach (Aircraft b in m_Aircraft)
             {
-                if (b == landing || b.AirfieldId != landing.AirfieldId || b.Runway != landing.Runway || !b.OnRunway) continue;
+                if (b == landing || b.AirfieldId != landing.AirfieldId || !b.OnRunway) continue;
+                // Its own runway, and one that crosses it (issue #1419).
+                if (b.Runway != landing.Runway && !RunwayLayout.SharesGround(m_Airfields[landing.AirfieldId].LinkOf(landing.Runway, b.Runway, landing.FromA))) continue;
                 at = Math.Max(at, Clock + GoAround.SecondsToClear(b));
             }
 
@@ -1685,8 +2006,9 @@ namespace OpenSquare.Core.Air
 
         /// <summary>The layout <see cref="Write"/> writes (the save section's version).</summary>
         /// <remarks>2 (issue #955): go-arounds so far, then each plane's holding level and height and where it went around, appended.
-        /// 3 (issue #1415): a plane's stand is its stand's id (<see cref="Airfield.StandId"/>), not its place in the list; older saves' places become ids on reading.</remarks>
-        public const int FormatVersion = 3;
+        /// 3 (issue #1415): a plane's stand is its stand's id (<see cref="Airfield.StandId"/>), not its place in the list; older saves' places become ids on reading.
+        /// 4 (issue #1419): each runway's id and the types of its last take-off and arrival (the wake gap behind them), appended; older saves' runways take their place's id.</remarks>
+        public const int FormatVersion = 4;
 
         /// <summary>Writes the whole state: clock, counters, each airport's runways and every plane.</summary>
         public void Write(BinaryWriter w)
@@ -1737,6 +2059,17 @@ namespace OpenSquare.Core.Air
                 w.Write(a.HoldLevel);
                 w.Write(a.HoldHeight);
                 w.Write(a.Missed);
+            }
+
+            // Version 4 (issue #1419): several runways.
+            foreach (AirfieldState s in m_States.Values)
+            {
+                foreach (RunwayState rs in s.Runways)
+                {
+                    w.Write(rs.Id);
+                    w.Write(rs.LastTakeOffKey);
+                    w.Write(rs.LastArrivalKey);
+                }
             }
         }
 
@@ -1789,6 +2122,19 @@ namespace OpenSquare.Core.Air
                     a.HoldLevel = r.ReadInt32();
                     a.HoldHeight = r.ReadDouble();
                     a.Missed = r.ReadDouble();
+                }
+            }
+
+            if (version >= 4)
+            {
+                foreach (AirfieldState s in m_States.Values)
+                {
+                    foreach (RunwayState rs in s.Runways)
+                    {
+                        rs.Id = r.ReadInt32();
+                        rs.LastTakeOffKey = r.ReadUInt32();
+                        rs.LastArrivalKey = r.ReadUInt32();
+                    }
                 }
             }
 
