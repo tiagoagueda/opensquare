@@ -81,7 +81,7 @@ BOARDING = {
     "translohr-ste*": b(250, 1300, 2000),               # ~250 [E], ~1,300 [E]
     "pt-light-metro": b(350, 1300, 2000),               # 100 % low floor, ~350 [E]
     "us-light-rail": b(991, 1300, 2000),                # SD-100 991 [S], high-floor
-    "pt-lisbon-two-axle-tram": b(870, 800, 1900),       # high floor ~850-900 with 2 steps [E]
+    "pt-lisbon-two-axle-tram": b(870, 800, 1900),       # high floor ~850-900 with 2 steps [E]; the model's floor too
     # Lisbon 501-510: partly low floor, ~350 at the middle door, ~800+ at the ends [E].
     "pt-lisbon-articulated-tram": b(350, 1300, 2000, groups=((1, 350, 1300, 2000, True), (2, 800, 1000, 1900, False))),
     # --- metros ---
@@ -136,7 +136,7 @@ BOARDING = {
     "jp-commuter-emu-painted": b(1200, 1300, 1850),     # 201 1,200 [S]
     "jp-regional-dmu": b(1130, 1300, 1850),             # KiHa E130 1,130, doors 1,300 [S]
     "jp-limited-express": b(1150, 1000, 1850),          # model floor; 1.0 m drawn
-    "us-commuter-emu": b(1295, 1270, 1900),             # M7 1,295 at 1,219 high platforms [S]
+    "us-commuter-emu": b(1295, 1270, 1900),             # M7 1,295 at 1,219 high platforms [S]; the model's floor too
     "us-bilevel-coach": b(460, 1300, 1900),             # lower floor ~460 [S]
     # --- intercity and hauled stock ---
     "de-intercity-coach": b(1220, 750, 1900),           # Bpmz ~1,200-1,250 [E], 700-800 [E]
