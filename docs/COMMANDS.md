@@ -453,7 +453,7 @@ Given to the game's executable, for scripted checks.
 | `-osuioverlays` | Open the overlay list once the city runs (for a screenshot) |
 | `-osterraformdemo` | Raise a mound and dig a terrace by the start point |
 | `-osdate yyyy-mm-dd` | Move the calendar forward to that date once the city runs |
-| `-ostime hh:mm` | Move the calendar forward to that time of day (with `-osdate`, on that date) |
+| `-ostime hh:mm` | Move the calendar forward to that time of day (with `-osdate`, on that date); at the fast paces, where day and night turn at their own speed (#711), the sky and street lights are turned to that hour too |
 | `-oscinematic file` | Once the city runs, load a camera path from a text file (`key x z yaw distance [tilt] [seconds]` lines, from the start point as `-oscamera` is) and play it ([CAMERA.md](CAMERA.md), "Camera paths from a file"); a bad file is logged with its reasons and nothing plays |
 | `-oscinematicat` | With `-oscinematic`: the keys are in map coordinates, as `-oscameraat` takes them |
 | `-oscinematicdelay seconds` | With `-oscinematic`: wait before playing (default 3) |

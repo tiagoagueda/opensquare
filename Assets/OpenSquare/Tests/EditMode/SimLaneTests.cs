@@ -66,6 +66,24 @@ namespace OpenSquare.Tests
             Assert.That(last, Is.GreaterThan(0));
         }
 
+        [TestCase(0UL, 12L)]
+        [TestCase(123_457UL, 12L)]
+        [TestCase(9_876_543UL, 10L)]
+        [TestCase(9_876_543UL, 0L)]
+        [TestCase(77UL, 23L)]
+        public void AnAskedTimeTurnsTheStreetClockToThatHour(ulong tick, long hour)
+        {
+            // -ostime at the fast paces: a loaded town's tick puts the street clock anywhere, so its start is turned to the hour asked for.
+            long asked = hour * GameCalendar.MsPerHour;
+            long start = StreetClock.StartFor(tick, asked);
+            Assert.That(start, Is.InRange(0L, GameCalendar.MsPerDay - 1));
+            Assert.That(StreetClock.StreetMsOfDay(tick, start), Is.EqualTo(asked));
+            long cal = Start + 3 * GameCalendar.MsPerDay + 17 * GameCalendar.MsPerHour;
+            long shown = StreetClock.ShownMs(cal, CalendarPace.QuarterPerHour, tick, start);
+            Assert.That(shown % GameCalendar.MsPerDay, Is.EqualTo(asked), "the sky shows the asked hour");
+            Assert.That(GameCalendar.DayNumber(shown), Is.EqualTo(GameCalendar.DayNumber(cal)), "on the calendar's day");
+        }
+
         [Test]
         public void ADayAtMonthPaceIsLongerThanTheCalendarDay()
         {
