@@ -20,7 +20,7 @@ import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lowpoly import Mesh, write_glb  # noqa: E402
+from lowpoly import NORMAL_DIGITS, Mesh, _cross, _dot, _norm, _qp, _sub, write_glb  # noqa: E402
 from asset_dates import date_lines  # noqa: E402
 from europe_starter import REPO, num, quote, region_lines, write_metas  # noqa: E402
 
@@ -188,17 +188,124 @@ def moving_parts(m):
 # vehicle's origin, so everything in them keeps the whole vehicle's coordinates,
 # bellows-N nodes between them, and the [vehicle_sections] table.
 
-def split(m, joints, carried):
+def split(m, joints, carried, cut=None):
     """Divides a vehicle into body sections, front first: the z of each joint, and what carries each section
     (its bogies' centres or its axles, front first; [] hangs between its neighbours). Returns the section
-    nodes to build in. With no joints the vehicle stays in one piece and only its table is written."""
+    nodes to build in. With no joints the vehicle stays in one piece and only its table is written. `cut`: how far
+    its bodies' corners are cut back at the gangways (round_joint_ends), JOINT_CUT when not given."""
     joints, carried = [round(z, 3) for z in joints], [[round(z, 3) for z in row] for row in carried]
     if len(joints) != len(carried) - 1 or any(a <= b for row in [joints] + carried for a, b in zip(row, row[1:])):
         sys.exit(f"sections: joints {joints} and carried {carried} do not run from the front to the back")
     m.sections = (joints, carried)
     if not joints:
         return [m]
+    m.before_write = lambda mesh: round_joint_ends(mesh, JOINT_CUT if cut is None else cut)
     return [m.child(f"section-{i + 1}", (0, 0, 0)) for i in range(len(carried))]
+
+
+# How far a body's corners are cut back at a gangway, along and across (#1531): enough that the inside corners
+# of two sections clear each other on the vehicle's tightest curve, where square ends ran into each other.
+JOINT_CUT = 0.3
+
+
+def round_joint_ends(m, cut=JOINT_CUT):
+    """Cuts back the corners of every body at a joint that has bellows (#1531), 45 degrees across `cut` metres:
+    each section's geometry is divided where the cut begins and its outer edges drawn in towards the end, so
+    sides, panels and windows follow the cut. Lorries, which have no bellows, keep square ends. Run by write_glb."""
+    gangways = {_node_number(name, "bellows-") for name, _, _ in m.children if name.startswith("bellows-")}
+    nodes = {_node_number(name, "section-"): c for name, _, c in m.children if name.startswith("section-")}
+    for n in sorted(gangways):
+        if n in nodes and n + 1 in nodes:
+            _round_end(nodes[n], -1, cut)      # the back of the body ahead of the joint
+            _round_end(nodes[n + 1], 1, cut)   # the front of the body behind it
+
+
+def _node_number(name, stem):
+    digits = ""
+    for ch in name[len(stem):]:
+        if not ch.isdigit():
+            break
+        digits += ch
+    return int(digits) if digits else 0
+
+
+def _all_points(m, offset=(0.0, 0.0, 0.0)):
+    for pos, _, _ in m.parts.values():
+        for p in pos:
+            yield (p[0] + offset[0], p[1] + offset[1], p[2] + offset[2])
+    for _, origin, c in m.children:
+        yield from _all_points(c, (offset[0] + origin[0], offset[1] + origin[1], offset[2] + origin[2]))
+
+
+def _round_end(c, sgn, cut):
+    """Rounds one end of a section: its back (sgn -1, least z) or its front (+1)."""
+    pts = list(_all_points(c))
+    half = max(abs(p[0]) for p in pts)
+    corner = [p[2] for p in pts if abs(p[0]) > half - cut]
+    end = max(corner) if sgn > 0 else min(corner)
+    edge = end - sgn * cut
+    _cut_mesh(c, (0.0, 0.0, 0.0), sgn, end, edge, half, cut)
+
+
+def _cut_mesh(m, offset, sgn, end, edge, half, cut):
+    for mat, (pos, nor, idx) in list(m.parts.items()):
+        tris = []
+        for k in range(0, len(idx), 3):
+            tri = [pos[idx[k + j]] for j in range(3)]
+            n = nor[idx[k]]
+            world = [(p[0] + offset[0], p[1] + offset[1], p[2] + offset[2]) for p in tri]
+            for piece in _split_at(world, edge):
+                tris.append((piece, n))
+        new_pos, new_nor, new_idx = [], [], []
+        for piece, n in tris:
+            moved = [_drawn_in(p, sgn, end, half, cut) for p in piece]
+            for i in range(1, len(moved) - 1):
+                tri = [moved[0], moved[i], moved[i + 1]]
+                face = _cross(_sub(tri[1], tri[0]), _sub(tri[2], tri[0]))
+                if _dot(face, face) < 1e-14:
+                    continue  # drawn into a line by the cut
+                nn = _norm(face)
+                if _dot(nn, n) < 0:
+                    tri = [tri[0], tri[2], tri[1]]
+                    nn = (-nn[0], -nn[1], -nn[2])
+                for p in tri:
+                    new_idx.append(len(new_pos))
+                    new_pos.append(_qp((p[0] - offset[0], p[1] - offset[1], p[2] - offset[2])))
+                    new_nor.append(_qp(nn, NORMAL_DIGITS))
+        m.parts[mat] = (new_pos, new_nor, new_idx)
+    for _, origin, child in m.children:
+        _cut_mesh(child, (offset[0] + origin[0], offset[1] + origin[1], offset[2] + origin[2]), sgn, end, edge, half, cut)
+
+
+def _split_at(poly, z):
+    """A convex polygon divided by the plane at z: the piece or pieces on either side."""
+    if all(p[2] >= z - 1e-9 for p in poly) or all(p[2] <= z + 1e-9 for p in poly):
+        return [poly]
+    pieces = []
+    for keep in (lambda d: d >= 0, lambda d: d <= 0):
+        out = []
+        for i, a in enumerate(poly):
+            b = poly[(i + 1) % len(poly)]
+            da, db = a[2] - z, b[2] - z
+            if keep(da):
+                out.append(a)
+            if (da > 0 > db) or (da < 0 < db):
+                t = da / (da - db)
+                out.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, z))
+        if len(out) >= 3:
+            pieces.append(out)
+    return pieces
+
+
+def _drawn_in(p, sgn, end, half, cut):
+    """A point moved in across, if it lies outside the cut line: half - cut at the end, the full half-width `cut` in."""
+    t = max(0.0, sgn * (end - p[2]))
+    if t >= cut:
+        return p
+    limit = half - cut + t
+    if abs(p[0]) <= limit:
+        return p
+    return (math.copysign(limit, p[0]), p[1], p[2])
 
 
 def bellows(m, n, z, gap, half_w, y0, y1, mat="rubber", rings=5):
@@ -669,13 +776,18 @@ def motorcycle(m):
 # Rail
 # =============================================================================
 
+# Its middle section hangs 10 m between the end ones, so it turns far at each joint on an 18 m curve: a wide
+# gangway and deep cuts at the body corners keep the bodies apart there (#1531).
+TRAM_GAP, TRAM_CUT = 0.6, 0.6
+
+
 @vehicle("tram", "Tram", "A 30 m low-floor tram in three sections, on standard-gauge street track.", "rail", 70, passengers=200)
 def tram(m):
     # Both end sections on their own two axles, the middle one hung between them (#1330).
-    W, H, gap = 2.65, 3.4, 0.4
+    W, H, gap = 2.65, 3.4, TRAM_GAP
     spans = [(5.0, 15.0), (-5.0, 5.0), (-15.0, -5.0)]
     axles = [(13.0, 7.0), (), (-7.0, -13.0)]
-    sections = split(m, [5.0, -5.0], axles)
+    sections = split(m, [5.0, -5.0], axles, cut=TRAM_CUT)
     for s, (z0, z1), zs, zc in zip(sections, spans, axles, (11.0, 0.0, -11.0)):
         a = z0 + (0.15 if z0 == -15.0 else gap / 2)
         b = z1 - (0.15 if z1 == 15.0 else gap / 2)

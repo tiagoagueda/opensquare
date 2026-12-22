@@ -523,6 +523,14 @@ stood: its middle at the origin, the front towards +Z.
   between them, as a real one does. Otherwise put it in one of the two.
 - Leave no mesh outside the sections and bellows. One that is goes with the
   section its node's origin is in, and the checks warn of it.
+- Round or cut back the corners of each body where it meets a gangway, or
+  leave a wide enough gap: on the vehicle's tightest curve
+  (`min_curve_radius_m` on rail, `turning_radius_m` on the road) the inside
+  corners of two square-ended bodies run into each other. The shipped
+  vehicles cut them back 0.3 m across 45 degrees, deeper where a long
+  section turns far (`round_joint_ends` in `Tools/assets/europe_vehicles.py`),
+  and `ShippedSectionsTests` checks every shipped vehicle in sections on its
+  tightest curve, over a crest and in a dip at its steepest gradient (#1531).
 
 **The table**, in `asset.toml` after the `[vehicle_costs]` table. All
 places are z in metres in the model as built, and every list runs from the
