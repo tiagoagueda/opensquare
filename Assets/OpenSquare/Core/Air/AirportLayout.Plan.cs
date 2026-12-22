@@ -288,7 +288,7 @@ namespace OpenSquare.Core.Air
                 }
 
                 CodeLetter letter = p.Stand == StandKind.Mars ? (CodeLetter)Math.Max((int)CodeLetter.E, (int)p.Letter) : p.Letter;
-                // A stand still being built takes no plane: the flights keep its number, so the planes keep theirs (AO1).
+                // A stand still being built takes no plane (AO1); the flights leave it out and know the others by their part ids.
                 float maxSpan = !open(p) ? 0.01f : legacy ? 0f : AerodromeCode.MaxSpan(letter);
                 bool contact = p.Stand == StandKind.Contact || p.Stand == StandKind.Mars;
                 m_Stands.Add(new AirportStand(index++, x, z, AirportRunway.NormaliseDegrees(p.HeadingDeg), sx, sz, ex, ez, contact, maxSpan, p.Id));

@@ -146,9 +146,12 @@ namespace OpenSquare.Core.Air
             if (layout == null) return f;
             f.Runways.Add(Runway.ToFlightRunway());
             double y = Runway.Elevation;
+            long day = Today;
             foreach (AirportStand s in layout.Stands)
             {
-                f.Stands.Add(new Stand(s.StopX, y, s.StopZ, s.NoseDeg * Math.PI / 180.0, s.MaxSpanM));
+                // A stand of parts is known by its part id for life, so removing one moves no plane; one still being built is left out.
+                if (s.PartId > 0 && Plan != null && day != long.MinValue && !(Plan.Find(s.PartId)?.IsOpenOn(day) ?? false)) continue;
+                f.Stands.Add(new Stand(s.StopX, y, s.StopZ, s.NoseDeg * Math.PI / 180.0, s.MaxSpanM) { Id = s.PartId });
             }
 
             if (Plan != null)
@@ -196,16 +199,17 @@ namespace OpenSquare.Core.Air
             int fireCategory = fire.Category;
             f.Admits = t => AirportReview.Admits(layout, runway, standLetter, fireCategory, t.Design);
             Turnaround.Setting setting = AirportReview.SettingOf(plan, day);
-            var supply = new FuelSupply[parts.Count];
-            for (int i = 0; i < parts.Count; i++) supply[i] = AirportReview.FuelOf(plan, parts[i], day);
-            f.TurnaroundSeconds = (t, stand, busy) =>
+            var supply = new Dictionary<int, FuelSupply>();
+            foreach (AirportPart s in parts) supply[s.Id] = AirportReview.FuelOf(plan, s, day);
+            f.TurnaroundSeconds = (t, standId, busy) =>
             {
                 Turnaround.Setting here = setting;
-                if (stand >= 0 && stand < parts.Count)
+                AirportPart stand = parts.Find(s => s.Id == standId);
+                if (stand != null)
                 {
-                    here.Stand = parts[stand].Stand;
-                    here.Bridges = parts[stand].Bridges;
-                    here.Fuel = supply[stand];
+                    here.Stand = stand.Stand;
+                    here.Bridges = stand.Bridges;
+                    here.Fuel = supply[stand.Id];
                 }
 
                 here.Busy = busy;

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Core.Air;
 using OpenSquare.Core.Assets;
@@ -401,6 +402,13 @@ namespace OpenSquare.Tests
             var old = new Airport { TypeId = International.Id, Runway = rw, Side = 1 };
             var converted = new Airport { TypeId = International.Id, Runway = rw, Side = 1, Plan = AirportPresets.FromLegacy(old.Layout) };
             Assert.AreEqual(old.Capacity.Aircraft, converted.Capacity.Aircraft, "its fire station keeps the cover it had");
+            Airfield was = old.ToAirfield(), now = converted.ToAirfield();
+            Assert.AreEqual(was.Stands.Count, now.Stands.Count);
+            for (int i = 0; i < was.Stands.Count; i++)
+            {
+                Assert.AreEqual(was.StandId(i), now.StandId(i), "the planes keep their stands through the conversion");
+                Assert.That(now.Stands[i].X, Is.EqualTo(was.Stands[i].X).Within(0.01));
+            }
         }
 
         [Test]
@@ -566,6 +574,115 @@ namespace OpenSquare.Tests
             Assert.That(f.TurnaroundSeconds(narrow, 0, 6), Is.GreaterThanOrEqualTo(s));
             var jumbo = new AircraftType { FullId = "jumbo", Wingspan = 68.4, Length = 76.3 };
             Assert.IsFalse(f.Admits(jumbo), "a code E plane at a code C airport");
+        }
+
+        static byte[] TrafficBytes(AirTraffic t)
+        {
+            using var stream = new MemoryStream();
+            using (var w = new BinaryWriter(stream)) t.Write(w);
+            return stream.ToArray();
+        }
+
+        /// <summary>Stands keep their ids for life (issue #1415): removing a middle one renumbers none, the planes at the others stay put, and both saves keep the ids.</summary>
+        [Test]
+        public void RemovingAStandKeepsTheOtherStandsAndTheirPlanes()
+        {
+            (Airport a, AirportLayout _) = Preset("international");
+            var bounds = new FlightBounds(-5000, -5000, 5000, 5000);
+            var jet = new AircraftType { Key = 1, FullId = "test/jet" };
+            var types = new[] { jet };
+            Airfield before = a.ToAirfield();
+            Assert.That(before.Stands.Count, Is.GreaterThanOrEqualTo(4));
+            var ids = new List<int>();
+            for (int i = 0; i < before.Stands.Count; i++) ids.Add(before.StandId(i));
+            Assert.That(ids, Is.Unique);
+            CollectionAssert.AreEqual(a.Plan.Stands().ConvertAll(p => p.Id), ids, "a stand's id is its part's");
+
+            var traffic = new AirTraffic { Seed = 5 };
+            for (int i = 0; i < 4; i++) traffic.Step(0.5, new[] { before }, types, bounds);
+            Assert.That(traffic.Aircraft.Count(p => p.Phase == FlightPhase.AtStand), Is.GreaterThanOrEqualTo(2), "a new airport starts with planes parked");
+
+            // Remove a middle stand, one with a plane on it if there is one.
+            int gone = ids[ids.Count / 2];
+            foreach (int id in ids.GetRange(1, ids.Count - 2))
+            {
+                if (traffic.Aircraft.Any(p => p.Stand == id && p.Phase == FlightPhase.AtStand))
+                {
+                    gone = id;
+                    break;
+                }
+            }
+
+            var parked = new Dictionary<int, (int stand, double x, double z)>();
+            foreach (Aircraft p in traffic.Aircraft)
+            {
+                if (p.Phase != FlightPhase.AtStand || p.Stand == gone) continue;
+                FlightPose pose = p.PoseOn(before);
+                parked[p.Id] = (p.Stand, pose.X, pose.Z);
+            }
+
+            Assert.That(parked, Is.Not.Empty);
+            Assert.IsTrue(a.Plan.Remove(gone));
+            a.Invalidate();
+            Airfield after = a.ToAirfield();
+            var left = new List<int>();
+            for (int i = 0; i < after.Stands.Count; i++) left.Add(after.StandId(i));
+            CollectionAssert.AreEqual(ids.FindAll(id => id != gone), left, "the other stands keep their ids");
+            Assert.AreEqual(-1, after.StandIndex(gone));
+
+            traffic.Step(0.5, new[] { after }, types, bounds);
+            Assert.IsFalse(traffic.Aircraft.Any(p => p.Stand == gone), "no plane is left on the removed stand");
+            foreach (KeyValuePair<int, (int stand, double x, double z)> k in parked)
+            {
+                Aircraft p = traffic.Aircraft.FirstOrDefault(q => q.Id == k.Key);
+                Assert.NotNull(p, "plane " + k.Key + " stays");
+                Assert.AreEqual(k.Value.stand, p.Stand, "plane " + k.Key + " keeps its stand");
+                if (p.Phase != FlightPhase.AtStand) continue;
+                FlightPose pose = p.PoseOn(after);
+                Assert.That(pose.X, Is.EqualTo(k.Value.x).Within(1e-6));
+                Assert.That(pose.Z, Is.EqualTo(k.Value.z).Within(1e-6));
+            }
+
+            // The flights' save and the plan's save keep the ids; a new stand never takes the removed one's.
+            byte[] saved = TrafficBytes(traffic);
+            var loaded = new AirTraffic();
+            using (var r = new BinaryReader(new MemoryStream(saved))) loaded.Read(r, AirTraffic.FormatVersion);
+            Assert.That(TrafficBytes(loaded), Is.EqualTo(saved));
+            CollectionAssert.AreEqual(traffic.Aircraft.Select(p => p.Stand).ToList(), loaded.Aircraft.Select(p => p.Stand).ToList());
+
+            byte[] plan;
+            using (var stream = new MemoryStream())
+            {
+                using (var w = new BinaryWriter(stream)) a.Plan.Write(w);
+                plan = stream.ToArray();
+            }
+
+            AirportPlan back;
+            using (var r = new BinaryReader(new MemoryStream(plan))) back = AirportPlan.Read(r);
+            CollectionAssert.AreEqual(left, back.Stands().ConvertAll(p => p.Id));
+            AirportPart added = back.Add(back.Stands()[0].Clone());
+            Assert.That(added.Id, Is.GreaterThan(ids.Max()), "ids are never reused");
+        }
+
+        /// <summary>Before the flights' save version 3 a plane's stand was its place in the list; reading one makes that the old airport's stand id (place plus one).</summary>
+        [Test]
+        public void AnOlderFlightsSaveReadsItsStandPlacesAsIds()
+        {
+            var f = new Airfield(7);
+            f.Runways.Add(new Runway(-1500, 0, 1500, 0, 10));
+            for (int k = 0; k < 3; k++) f.Stands.Add(new Stand(-100 + 100 * k, 10, 300, 0));
+            Assert.AreEqual(1, f.StandId(0));
+            Assert.AreEqual(2, f.StandIndex(3));
+            var jet = new AircraftType { Key = 1, FullId = "test/jet" };
+            var traffic = new AirTraffic { Seed = 1 };
+            traffic.Step(0.5, new[] { f }, new[] { jet }, new FlightBounds(-2000, -2000, 2000, 2000));
+            Assert.That(traffic.Aircraft, Is.Not.Empty);
+            // Version 2 wrote the same bytes with the place in the list where version 3 writes the id.
+            foreach (Aircraft p in traffic.Aircraft) p.Stand = f.StandIndex(p.Stand);
+            var places = traffic.Aircraft.Select(p => p.Stand).ToList();
+            var old = new AirTraffic();
+            using (var r = new BinaryReader(new MemoryStream(TrafficBytes(traffic)))) old.Read(r, 2);
+            CollectionAssert.AreEqual(places.ConvertAll(k => k + 1), old.Aircraft.Select(p => p.Stand).ToList());
         }
 
         /// <summary>The base game's wide-body and freighter (#1425, code E) as the flights see them: no code C airport takes them, a hub's code E stands do.</summary>

@@ -418,7 +418,8 @@ width, the heights of both ends), side, price, the tick it was ordered,
 its plan (`AirportPlan.Write`, its own format version 1: the next part id,
 the owner, the contract-tower flag, then each part's id, kind, flags,
 letter, stand kind, bridges, width, heading, size, value, count, price,
-opening day, model and points). Version 1 has no opening day: those
+opening day, model and points; a part's id is its own for life and never
+reused, and planes keep their stand by it). Version 1 has no opening day: those
 airports are open. Versions 1 and 2 have no parts: those airports stay of
 the old layout. A save without the section has no airports.
 
@@ -429,8 +430,6 @@ the old layout. A save without the section has no airports.
 - The flights keep to one taxiway line (`Spine`); routing each plane over
   the whole network, with its holding positions and rapid exits, is a
   follow-up, as is moving a stand's or taxiway's points once built.
-- Stands are numbered in the order they were added: taking one away
-  renumbers those after it, so planes parked there may lose their place.
 - The ground vehicles are counted, not drawn moving (decision AS6); the
   pools are all "enough" but the refuellers.
 - Terminals are one part, not built from station parts (#1416 needs
@@ -650,12 +649,18 @@ above the runway, in 100 m pieces, each with the energy over the speed
 there, less 10 log10(1 + height / 50 m) for its height. So homes under the
 flight paths lose quality of life and land value like those by a busy road.
 
-**Saving.** Section `air.flights` (version 2): the clock, the next id, the
+**Saving.** Section `air.flights` (version 3): the clock, the next id, the
 seed, take-offs and landings so far; each airport's runways (direction,
 last take-off and arrival, the noise and what was last heard); every plane;
 then the go-arounds so far and each plane's stack level and height and
 where it went around (version 2, issue #955; a version 1 save loads with
-none).
+none). Since version 3 (issue #1415) a plane's stand is the stand's id, not
+its place in the airport's list: a stand of parts is known by its part id
+for life, never reused, so taking a stand away moves no other plane; an
+old airport's stand is its place plus one, which is also the id its stand
+part gets when the airport is converted (the stands become its first
+parts), so its planes stay put. A version 1 or 2 save's places are read as
+those ids. A stand still being built is not offered to the flights.
 A save without it opens with no planes. Deterministic: airports by id,
 planes by id, chance from a hash of the world seed, the airport and a
 counter.

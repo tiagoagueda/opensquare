@@ -332,8 +332,8 @@ namespace OpenSquare.Core.Air
 
         /// <summary>
         /// An old airport's fixed layout as parts (decision AO1, AC14): the same
-        /// runway, taxiways, stands in the same order (so the planes keep their
-        /// places), terminal and buildings, already open and free; the stands keep
+        /// stands in the same order and first (their ids are the old stands' ids,
+        /// so the planes keep their stands), runway, taxiways, terminal and buildings, already open and free; the stands keep
         /// the old 45 by 50 m size (<see cref="AirportPart.LegacySize"/>). A bowser
         /// bay of two refuellers stands in for the fuelling the old airport did
         /// without a part. No apron tiles: the old stands are paved already.
@@ -347,6 +347,20 @@ namespace OpenSquare.Core.Air
             var plan = new AirportPlan();
             CodeLetter letter = CodeLetter.C;
             ApproachKind approach = type.PrecisionApproach ? ApproachKind.Precision : ApproachKind.NonPrecision;
+
+            // The stands first, so their part ids are the old stands' ids (place plus one) and the planes keep their stands.
+            foreach (AirportStand s in layout.Stands)
+            {
+                var st = new AirportPart
+                {
+                    Kind = AirportPartKind.Stand, Letter = letter, HeadingDeg = s.NoseDeg,
+                    Stand = s.Contact ? (type.JetBridges ? StandKind.Contact : StandKind.WalkOut) : StandKind.Remote,
+                    Bridges = (byte)(s.Contact && type.JetBridges ? 1 : 0),
+                };
+                st.Points.Add((s.X, s.Z));
+                st.Set(AirportPart.LegacySize, true);
+                plan.Add(st);
+            }
 
             var r = new AirportPart { Kind = AirportPartKind.Runway, Letter = letter, WidthM = rw.WidthM };
             rw.End(0, out float ax, out float az, out float _);
@@ -363,19 +377,6 @@ namespace OpenSquare.Core.Air
             plan.Add(Line(AirportPartKind.Taxiway, letter, layout.Point(-reach, layout.TaxiwayAcross), layout.Point(reach, layout.TaxiwayAcross)));
             plan.Add(Line(AirportPartKind.Taxiway, letter, layout.Point(layout.LinkAlongA, 0f), layout.Point(layout.LinkAlongA, layout.TaxiwayAcross)));
             plan.Add(Line(AirportPartKind.Taxiway, letter, layout.Point(layout.LinkAlongB, 0f), layout.Point(layout.LinkAlongB, layout.TaxiwayAcross)));
-
-            foreach (AirportStand s in layout.Stands)
-            {
-                var st = new AirportPart
-                {
-                    Kind = AirportPartKind.Stand, Letter = letter, HeadingDeg = s.NoseDeg,
-                    Stand = s.Contact ? (type.JetBridges ? StandKind.Contact : StandKind.WalkOut) : StandKind.Remote,
-                    Bridges = (byte)(s.Contact && type.JetBridges ? 1 : 0),
-                };
-                st.Points.Add((s.X, s.Z));
-                st.Set(AirportPart.LegacySize, true);
-                plan.Add(st);
-            }
 
             float facing = AirportRunway.NormaliseDegrees(layout.AcrossDeg + 180f);
             var t = new AirportPart
