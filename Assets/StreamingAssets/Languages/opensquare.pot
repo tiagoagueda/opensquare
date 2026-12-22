@@ -3418,6 +3418,59 @@ msgstr ""
 msgid "There is water enough but the mains cannot carry it: lay larger pipes or another main."
 msgstr ""
 
+#. A check of the airport tool: a fuel farm without its bund, the wall that would hold a tank's fuel if it leaked; {0} is a percentage.
+#: Assets/OpenSquare/Core/Air/AirportFuel.cs
+#, csharp-format
+msgid "A fuel farm needs a bund that holds {0}% of its largest tank."
+msgstr ""
+
+#. A check of the airport tool: a fuel farm has too few tanks (one receives, one settles, one issues fuel); {0} is a number.
+#: Assets/OpenSquare/Core/Air/AirportFuel.cs
+#, csharp-format
+msgid "A fuel farm needs at least {0} tanks: one receiving, one settling, one issuing."
+msgstr ""
+
+#. A check of the airport tool: a building rises through the sloping surface that keeps the sides of the runway clear.
+#: Assets/OpenSquare/Core/Air/AirportFuel.cs Assets/OpenSquare/Core/Air/AirportReview.cs
+msgid "It rises through the runway's transitional surface."
+msgstr ""
+
+#. A check of the airport tool: a fuel farm stands too near the terminal and the public (the rules' distance, 100 m by default).
+#: Assets/OpenSquare/Core/Air/AirportFuel.cs
+msgid "A fuel farm should stand well clear of the terminal and the public."
+msgstr ""
+
+#. A check of the airport tool: a fuel pipeline or tanker rack with no fuel farm to bring the fuel to.
+#: Assets/OpenSquare/Core/Air/AirportFuel.cs
+msgid "There is no fuel farm to bring fuel to."
+msgstr ""
+
+#. A check of the airport tool: a fuel pipeline's end does not reach a fuel farm.
+#: Assets/OpenSquare/Core/Air/AirportFuel.cs
+msgid "This pipeline does not reach a fuel farm."
+msgstr ""
+
+#. A check of the airport tool: a tanker rack that is not at a fuel farm.
+#: Assets/OpenSquare/Core/Air/AirportFuel.cs
+msgid "This tanker rack is not at a fuel farm."
+msgstr ""
+
+#. A check of the airport tool: a tanker rack with no road tankers to bring fuel.
+#: Assets/OpenSquare/Core/Air/AirportFuel.cs
+msgid "This tanker rack has no road tankers."
+msgstr ""
+
+#. A check of the airport tool: the fuel farm has no pipeline or tanker rack, so no fuel arrives.
+#: Assets/OpenSquare/Core/Air/AirportFuel.cs
+msgid "No pipeline or tanker rack brings fuel to the farm: it will run dry."
+msgstr ""
+
+#. A check of the airport tool: the fuel stock lasts too few days; {0} is a number of days.
+#: Assets/OpenSquare/Core/Air/AirportFuel.cs
+#, csharp-format
+msgid "Less than {0} days of fuel in stock."
+msgstr ""
+
 #. A text in the airport layout. Short text: keep the translation short too
 #: Assets/OpenSquare/Core/Air/AirportLayout.cs
 msgid "runway-threshold"
@@ -3547,11 +3600,6 @@ msgstr ""
 #. A check of the airport tool: the control tower is too low to see the far end of the runway well.
 #: Assets/OpenSquare/Core/Air/AirportReview.cs
 msgid "The tower is too low to see the far end of the runway."
-msgstr ""
-
-#. A check of the airport tool: a building rises through the sloping surface that keeps the sides of the runway clear.
-#: Assets/OpenSquare/Core/Air/AirportReview.cs
-msgid "It rises through the runway's transitional surface."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Air/Airports.cs
@@ -23160,6 +23208,22 @@ msgstr ""
 msgid "This airport has the old fixed layout: airport convert turns it into parts."
 msgstr ""
 
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+msgid "This airport has no fuel farm: its fuel is not counted."
+msgstr ""
+
+#. Console output in the airport console commands. {0} is the fuel farms; {1} the tanks; {2} the stock in m³; {3} the usable storage in m³; {4} the days of cover ('no demand yet' before the first landing); {5} the state of the stock
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+#, csharp-format
+msgid "{0} fuel farms, {1} tanks: {2} of {3} m³, cover {4} days, {5}."
+msgstr ""
+
+#. Console output in the airport console commands. {0} is the average m³ used a day; {1} the m³ a day the pipelines can bring; {2} the m³ a day the road tankers can bring; {3} the days the tanks have been empty
+#: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
+#, csharp-format
+msgid "Uses {0} m³ a day; pipeline {1} m³, road tankers {2} m³ a day; {3} days empty."
+msgstr ""
+
 #. Console output in the airport console commands. {0} is a part's number; {1} its kind; {2} its letter; {3} its price
 #: Assets/OpenSquare/UI/Console/AirportConsoleCommands.cs
 #, csharp-format
@@ -35434,6 +35498,21 @@ msgstr ""
 msgid "Airport: place a stand"
 msgstr ""
 
+#. The name of an airport tool, shown on mouse-over: places a fuel farm (tanks in a bund) on an airport of parts. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Airport: place a fuel farm"
+msgstr ""
+
+#. The name of an airport tool, shown on mouse-over: draws a fuel pipeline from a fuel farm to the supplier. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Airport: draw a fuel pipeline"
+msgstr ""
+
+#. The name of an airport tool, shown on mouse-over: places a rack where road tankers unload fuel at a fuel farm. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Airport: place a tanker rack"
+msgstr ""
+
 #. The name of an airport tool, shown on mouse-over: turns an old airport into parts the player can change. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
 msgid "Airport: convert to parts"
@@ -35504,6 +35583,18 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
 msgid "Click the middle of the stand, then the way the plane's nose points. The submenu sets its kind and code letter."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Click where the fuel farm goes, then the way its front faces: eight tanks in a bund."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Click from the fuel farm out to the fuel supplier; Enter finishes it."
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
+msgid "Click beside a fuel farm: a rack for road tankers, with four tankers."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/PathToolsHud.Airports.cs
