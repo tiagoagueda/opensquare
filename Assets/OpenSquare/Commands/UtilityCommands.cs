@@ -61,8 +61,12 @@ namespace OpenSquare.Commands
         internal static bool StateWork(bool asState, bool editor, FacilityType type) =>
             Transmission.IsStateWork(UtilityRules.Current, asState, editor, type);
 
-        public string PermissionIn(EntityManager em) =>
-            StateWork(AsState, Editor, UtilityCatalog.Facility(Type)) ? Permissions.StateGrid : Permissions.UtilitiesBuild;
+        /// <summary><c>state.grid</c> for the state's grid, <c>state.telecom</c> for its telecom backbone (issue #1413), when asked of the state; else <c>utilities.build</c>.</summary>
+        public string PermissionIn(EntityManager em)
+        {
+            FacilityType type = UtilityCatalog.Facility(Type);
+            return StateWork(AsState, Editor, type) ? Transmission.StatePermission(type) : Permissions.UtilitiesBuild;
+        }
 
         public PlaceUtilityFacilityCommand(string type, float3 position, float yaw = 0f, long capacityOverride = 0)
             : this(type, position, yaw, GameSession.IsScenarioEditor, capacityOverride)
