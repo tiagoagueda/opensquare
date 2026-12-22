@@ -155,6 +155,8 @@ namespace OpenSquare.Core.Transit
         public float PsdMinRadius;
         /// <summary>Clear width beside obstacles measured from the screen doors (Japan: 1.2 m).</summary>
         public float PsdClearWidth;
+        /// <summary>Seconds screen doors add to a stop, opening and closing with the train's doors (#1393; research 4-15 s, estimate 6; China 10).</summary>
+        public float PsdDwellSeconds = 6f;
 
         // ---- heights (heights decision) ----------------------------------
 
@@ -809,6 +811,7 @@ namespace OpenSquare.Core.Transit
             RuleField.Flag("clear_from_danger_zone", (k, v) => k.ClearFromDangerZone = v.Flag),
             RuleField.Number("psd_radius", 0, 100_000, (k, v) => k.PsdMinRadius = (float)v.Number),
             RuleField.Number("psd_clear_width", 0, 10, (k, v) => k.PsdClearWidth = (float)v.Number),
+            RuleField.Number("psd_dwell", 0, 60, (k, v) => k.PsdDwellSeconds = (float)v.Number),
             RuleField.Heights("heights", (k, v) =>
             {
                 k.HeightsFromVehicle = v.Word == "vehicle";

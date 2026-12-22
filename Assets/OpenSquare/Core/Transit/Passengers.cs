@@ -244,11 +244,15 @@ namespace OpenSquare.Core.Transit
     }
 
     /// <summary>
-    /// How long a vehicle stands at a stop: opening and closing the doors and
-    /// pulling out, then the longer of everyone getting off and everyone
-    /// getting on, spread over the door channels (TCRP Report 165, chapter 6).
-    /// Crowded vehicles board slower: above comfort load each person takes
-    /// half as long again.
+    /// How long a vehicle stands at a stop (#1368, #1393; TCRP Report 165, chapter 6; research on #1346, comment 36384):
+    /// the doors' fixed time (opening, closing, kneeling, pulling out, and a platform's screen doors), then the time of
+    /// its busiest door. A door's time is everyone who gets off, then everyone who gets on, each at their own seconds,
+    /// shared by the channels the door's width gives (<see cref="VehicleSpec.BoardingChannels"/>); a door of two or more
+    /// channels overlaps the two streams by <see cref="Overlap"/>, a single stream cannot. Where fares are paid on board
+    /// everyone boards at the front door and gets off at the others; where they are paid off board
+    /// (<see cref="StopBoarding.OffBoardFares"/>), or on trains and wide-door vehicles, every door serves both. Each step
+    /// between the floor and the platform adds the same few tenths of a second to every person (<see cref="StepBoardSeconds"/>,
+    /// flat until it is tuned in play, V3). Crowded vehicles board slower: above comfort load each boarding takes half as long again.
     /// </summary>
     public static class DwellModel
     {
@@ -259,36 +263,139 @@ namespace OpenSquare.Core.Transit
         /// <summary>Tickets checked off the bus (issue #421): each person boards in this share of the time, at every door.</summary>
         public const float OffBoardFareFactor = 0.75f;
 
+        /// <summary>How much of the shorter of getting off and getting on a door of two or more channels does at once (#1368): one stream cannot.</summary>
+        public const float Overlap = 0.25f;
+
+        /// <summary>Seconds each step adds to a person getting on, and getting off (#1393, V3: the same for every kind, tuned in play; Atkins).</summary>
+        public const float StepBoardSeconds = 0.25f;
+        public const float StepAlightSeconds = 0.3f;
+
+        /// <summary>A floor within this of the platform is level (mm; research steps.level_vertical_mm).</summary>
+        public const int LevelToleranceMm = 50;
+
+        /// <summary>The height of one step, mm.</summary>
+        public const int StepHeightMm = 180;
+
+        /// <summary>
+        /// People at the busiest hour who get off and on at a stop, as a share of the vehicle's comfortable load, for the
+        /// timetable's planned dwell (#1393, B1): a stop turns over about a tenth of a full vehicle each way.
+        /// </summary>
+        public const float PeakTurnoverShare = 0.10f;
+
         public static float Seconds(TransitVehicleType type, int alighting, int boarding, int loadBefore) => Seconds(type, alighting, boarding, loadBefore, default);
+
+        /// <summary>
+        /// Steps between the vehicle's floor and a platform <paramref name="platformMm"/> high (#1393): 0 within
+        /// <see cref="LevelToleranceMm"/>, else the difference in <see cref="StepHeightMm"/> steps, rounded up. Without a
+        /// platform height (an old stop: no platform object yet, X18) or a floor of its own, the file's step-free flag
+        /// answers as it always did: level, or one step; rail vehicles board at their own platforms and count none.
+        /// </summary>
+        public static int StepsTo(TransitVehicleType type, int? platformMm)
+        {
+            if (platformMm.HasValue && type.FloorMm > 0)
+            {
+                int diff = Math.Abs(type.FloorMm - Math.Max(0, platformMm.Value));
+                return diff <= LevelToleranceMm ? 0 : (diff + StepHeightMm - 1) / StepHeightMm;
+            }
+
+            return type.StepFree || TransitModes.GuidewayOf(type.Mode) == Guideway.Rail ? 0 : 1;
+        }
 
         /// <summary>
         /// The dwell at a stop with <paramref name="stop"/>'s boarding: at a bus rapid
         /// transit station (level platforms, tickets checked at its gates, #421) people
         /// get on through every door and quicker (TCRP Report 165, chapter 6: off-board
-        /// payment and level boarding take a quarter and a fifth off each boarding).
+        /// payment and level boarding take a quarter and a fifth off each boarding); a
+        /// platform height adds the steps up to it, and screen doors their own time.
         /// </summary>
         public static float Seconds(TransitVehicleType type, int alighting, int boarding, int loadBefore, in StopBoarding stop)
         {
-            float door = stop.LevelBoarding ? Math.Max(2f, type.DoorSeconds - LevelDoorSavingSeconds) : type.DoorSeconds;
+            float door = (stop.LevelBoarding ? Math.Max(2f, type.DoorSeconds - LevelDoorSavingSeconds) : type.DoorSeconds) + Math.Max(0f, stop.ScreenDoorSeconds);
+            alighting = Math.Max(0, alighting);
+            boarding = Math.Max(0, boarding);
             if (alighting <= 0 && boarding <= 0)
             {
                 return door;
             }
 
             float level = stop.LevelBoarding ? LevelBoardingFactor : 1f;
-            int channels = stop.OffBoardFares ? Math.Max(1, type.DoorChannels) : type.BoardingChannels;
-            float board = boarding * type.BoardSeconds * level * (stop.OffBoardFares ? OffBoardFareFactor : 1f) / channels;
+            int steps = stop.LevelBoarding && !stop.PlatformHeightMm.HasValue ? 0 : StepsTo(type, stop.PlatformHeightMm);
+            float getOn = type.BoardSeconds * level * (stop.OffBoardFares ? OffBoardFareFactor : 1f) + steps * StepBoardSeconds;
             if (loadBefore > type.ComfortCapacity)
             {
-                board *= 1.5f;
+                getOn *= 1.5f;
             }
 
-            float alight = alighting * type.AlightSeconds * level / Math.Max(1, type.DoorChannels);
-            return door + Math.Max(board, alight);
+            float getOff = type.AlightSeconds * level + steps * StepAlightSeconds;
+            return door + BusiestDoorSeconds(type, alighting, boarding, getOff, getOn, stop.OffBoardFares || type.AllDoorBoarding);
         }
 
-        /// <summary>Dwell a timetable allows per stop for an ordinary call (a few people on and off), seconds.</summary>
-        public static float PlannedSeconds(TransitVehicleType type) => Seconds(type, 2, 3, 0);
+        /// <summary>The slowest door's time: its share of everyone, each at their seconds, over its channels.</summary>
+        static float BusiestDoorSeconds(TransitVehicleType type, int alighting, int boarding, float getOff, float getOn, bool everyDoor)
+        {
+            int doors = Math.Max(1, type.Doors);
+            int channels = Math.Max(1, type.DoorChannels / doors);
+            float peak = doors > 1 ? type.PeakDoorShare : 1f;
+            if (doors == 1)
+            {
+                return Flow(alighting * getOff, boarding * getOn, channels);
+            }
+
+            if (everyDoor)
+            {
+                return Flow(alighting * getOff * peak / doors, boarding * getOn * peak / doors, channels);
+            }
+
+            // Fares at the driver: everyone gets on at the front door (one queue), and gets off at the others.
+            float front = Flow(0f, boarding * getOn, channels);
+            float rest = Flow(alighting * getOff * peak / (doors - 1), 0f, channels);
+            return Math.Max(front, rest);
+        }
+
+        /// <summary>Seconds for <paramref name="off"/> and <paramref name="on"/> person-seconds through a door of <paramref name="channels"/>: one stream is one after the other, two or more overlap a little.</summary>
+        static float Flow(float off, float on, int channels)
+        {
+            float total = off + on;
+            if (channels >= 2)
+            {
+                total -= Overlap * Math.Min(off, on);
+            }
+
+            return total / Math.Max(1, channels);
+        }
+
+        /// <summary>
+        /// Dwell a timetable allows per stop (#1393, B1): for the people of the busiest hour, a tenth of the comfortable
+        /// load each way (<see cref="PeakTurnoverShare"/>), and never under the kind's shortest stop
+        /// (<see cref="MinimumSeconds"/>); a call with fewer people than that still waits this long.
+        /// </summary>
+        public static float PlannedSeconds(TransitVehicleType type) => PlannedSeconds(type, default);
+
+        /// <summary>The planned dwell at a stop with <paramref name="stop"/>'s platform (its height and screen doors).</summary>
+        public static float PlannedSeconds(TransitVehicleType type, in StopBoarding stop)
+        {
+            int people = Math.Max(2, (int)Math.Round(type.ComfortCapacity * PeakTurnoverShare, MidpointRounding.AwayFromZero));
+            return Math.Max(MinimumSeconds(type), Seconds(type, people, people, 0, stop));
+        }
+
+        /// <summary>The shortest stop a timetable plans for a kind of vehicle, seconds (research on #1346: bus 8, tram 12, metro 15, commuter 20, main line 30, high speed 60).</summary>
+        public static float MinimumSeconds(TransitVehicleType type)
+        {
+            switch (type.Mode)
+            {
+                case TransitMode.Coach: return 60f;
+                case TransitMode.Tram: return 12f;
+                case TransitMode.LightRail:
+                case TransitMode.Metro:
+                case TransitMode.Monorail: return 15f;
+                case TransitMode.CommuterRail:
+                case TransitMode.RackRailway: return 20f;
+                case TransitMode.HeavyRail: return 30f;
+                case TransitMode.HighSpeedRail:
+                case TransitMode.Maglev: return 60f;
+                default: return 8f;
+            }
+        }
     }
 
     /// <summary>
@@ -346,18 +453,30 @@ namespace OpenSquare.Core.Transit
         }
     }
 
-    /// <summary>How people board at a stop (issue #421): from a level platform, and with tickets checked off the vehicle (a bus rapid transit station). The default is a kerbside stop.</summary>
+    /// <summary>
+    /// How people board at a stop (issue #421): from a level platform, and with tickets checked off the vehicle (a bus rapid
+    /// transit station). The default is a kerbside stop. #1393: the platform's height, when it has one (a drawn platform;
+    /// null for today's stops), sets the steps from the vehicle's floor, and screen doors add their opening and closing time.
+    /// </summary>
     public readonly struct StopBoarding
     {
         public readonly bool LevelBoarding;
         public readonly bool OffBoardFares;
 
-        public StopBoarding(bool levelBoarding, bool offBoardFares)
+        /// <summary>The platform's height above rail or road, mm; null when the stop has no platform of its own yet.</summary>
+        public readonly int? PlatformHeightMm;
+
+        /// <summary>Seconds the platform's screen doors add to the stop (<see cref="PlatformKindRules.PsdDwellSeconds"/>); 0 without.</summary>
+        public readonly float ScreenDoorSeconds;
+
+        public StopBoarding(bool levelBoarding, bool offBoardFares, int? platformHeightMm = null, float screenDoorSeconds = 0f)
         {
             LevelBoarding = levelBoarding;
             OffBoardFares = offBoardFares;
+            PlatformHeightMm = platformHeightMm;
+            ScreenDoorSeconds = screenDoorSeconds;
         }
 
-        public bool Any => LevelBoarding || OffBoardFares;
+        public bool Any => LevelBoarding || OffBoardFares || PlatformHeightMm.HasValue || ScreenDoorSeconds > 0f;
     }
 }

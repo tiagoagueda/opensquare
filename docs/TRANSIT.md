@@ -85,9 +85,9 @@ What the choice changes, all from the vehicle's asset:
 
 - **Capacity and comfort**: seats and standing room; crowding above the
   comfort load slows boarding.
-- **Stops**: door channels and boarding seconds set the dwell, so a
-  one-door minibus stands longer per passenger than a three-door bus, and
-  the round takes longer.
+- **Stops**: door channels (from the doors' width, #1368) and boarding
+  seconds set the dwell, so a one-door minibus stands longer per passenger
+  than a three-door bus, and the round takes longer.
 - **Traffic**: the buses take the vehicle's length in the lane and its
   acceleration (`BusService.ProfileOf`), and are drawn as its model. Buses
   out on the road when the vehicle changes finish their leg as they were.
@@ -816,10 +816,39 @@ Each bus leaves its depot for the first terminus and serves the round:
    this line in this direction get on, first come first served, up to the
    bus's capacity. The rest stay and wait for the next bus (counted as *left
    behind*).
-2. **Dwell**: door time plus the longer of everyone getting off and everyone
-   getting on, spread over the door channels (`DwellModel`, after TCRP Report
-   165). Buses without all-door boarding take people on through the front
-   door only; above comfort load boarding takes half as long again.
+2. **Dwell** (`DwellModel`, after TCRP Report 165; #1368, #1393): the doors'
+   fixed time (opening, closing, kneeling, pulling out) plus the time of the
+   busiest door. A door's time is everyone who gets off, then everyone who
+   gets on, each at their own seconds, shared by the door's **channels**:
+   max(1, floor(clear width ÷ 650 mm)), so a single-leaf door passes one
+   person at a time and a double door two (`VehicleSpec.BoardingChannels`;
+   `doors` counts doorways a side). Getting off and getting on do not run at
+   once: a door of one channel serves them one after the other, a door of
+   two or more overlaps a quarter of the shorter stream. The busiest door
+   takes a fifth more than an even share on the road, two fifths more on
+   rails. Where fares are paid on board (a bus or tram without all-door
+   boarding) everyone gets on at the front door, one queue at the driver,
+   while the others get off at the rest; with tickets checked off the
+   vehicle, or on rails or with four doors or more, every door serves both. Above comfort load boarding takes half as long again.
+   **Steps:** each step between the vehicle's floor (`floor_mm`, less its
+   kneel) and the platform (180 mm a step, none within 50 mm) adds 0.25 s to
+   each person getting on and 0.3 s to each getting off, the same for every
+   vehicle (flat until tuned in play, V3). A stop with no platform height of
+   its own (every stop today: `StopBoarding.PlatformHeightMm` is null) keeps
+   its old answer: a vehicle whose file says `step_free`, and every rail
+   vehicle, boards level; others take one step. **Screen doors** add their
+   opening and closing time (`psd_dwell` in the platform rules, 6 s) to the
+   doors' fixed time. **Timetables** plan each stop for the busiest hour:
+   a tenth of the vehicle's comfortable load getting off and on
+   (`DwellModel.PlannedSeconds`), and never under the kind's shortest stop
+   (bus 8 s, tram 12, metro and light rail 15, commuter 20, main line 30,
+   coach, high speed and maglev 60). Dwells are therefore two to three times
+   the old figures at busy stops: check headways of busy lines. Not yet:
+   fares by medium, luggage and prams, the crowding curve, regional pace and
+   wheelchair times at the door (left out of the simplified model); the
+   +60 s of assisted boarding (X14) waits for the staff lane's wheelchair
+   riders; the lines lane passes the drawn platform's height and screen-door
+   flag in `StopBoarding`.
 3. **At a terminus** a bus rests at least its layover, then leaves only at the
    headway the timetable gives for the current calendar hour. Extra buses
    wait there off-peak; nobody leaves while the line is not running (at

@@ -49,8 +49,20 @@ namespace OpenSquare.Core.Transit
         /// </summary>
         public int ComfortCapacity;
 
-        /// <summary>Door channels people use at once (a double door is two).</summary>
+        /// <summary>Door channels people use at once, on the platform side: each doorway's width ÷ 650 mm, at least one (#1368, X15; <see cref="VehicleSpec.BoardingChannels"/>).</summary>
         public int DoorChannels = 2;
+
+        /// <summary>Doorways a side (#1368): the dwell's busiest door takes its share of everyone who gets on and off.</summary>
+        public int Doors = 2;
+
+        /// <summary>How much more than an even share the busiest door takes, whose time sets the dwell (#1368): 1.2 on the road, 1.4 on rails (TCQSM, London's busiest quarter).</summary>
+        public float PeakDoorShare = 1.2f;
+
+        /// <summary>The floor at the doors, mm, kneeled where it kneels; 0 when the vehicle has no floor of its own (#1393): the steps to a platform come from it.</summary>
+        public int FloorMm => Spec != null && Spec.BoardsAtPlatforms ? Math.Max(0, Spec.FloorMm - Spec.KneelMm) : 0;
+
+        /// <summary>Whether it boards level at a stop with no platform height (the file's step_free, #1346 X18): old stops keep this answer.</summary>
+        public bool StepFree => Spec != null && Spec.StepFree;
 
         /// <summary>Whether people may board at every door (smartcards, no fares sold at the front).</summary>
         public bool AllDoorBoarding;
@@ -321,7 +333,7 @@ namespace OpenSquare.Core.Transit
             // Self-driving (#423): no driver, so remote supervision instead of a wage.
             Base("bus.autonomous", Translations.Mark("Autonomous shuttle"), "bus", "autonomous-shuttle", 6.04, 40, Driverless(Grade(Spec(8, 7, 1, 3.0, 1.0, 350_000, 8, 0.25, 8_000, EnergySource.Battery, 0.25, 120, 0), 12))),
             Base("trolleybus.standard", Translations.Mark("Trolleybus"), "trolleybus", "trolleybus", 12.05, 70, Battery(Grade(Spec(30, 60, 3, 2.0, 1.5, 750_000, 20, 0.3, 3_000, EnergySource.OverheadWire, 1.8, 0, 0), 16), 2.0, 20)),
-            Base("coach.standard", Translations.Mark("Coach"), "coach", "coach", 13.01, 100, Grade(Spec(53, 0, 1, 4.0, 1.0, 350_000, 15, 0.2, 4_000, EnergySource.Diesel, 0.3, 1_500, 790), 18)),
+            Base("coach.standard", Translations.Mark("Coach"), "coach", "coach", 13.01, 100, Grade(Spec(53, 0, 2, 4.0, 1.0, 350_000, 15, 0.2, 4_000, EnergySource.Diesel, 0.3, 1_500, 790), 18)),
             // Coaches are seated only: 80 seats on two decks is their ceiling, below a high-capacity bus (#431).
             Base("coach.doubledeck", Translations.Mark("Double-deck coach"), "coach", "double-deck-coach", 13.81, 100, Grade(Spec(80, 0, 2, 4.0, 0.9, 480_000, 15, 0.26, 5_000, EnergySource.Diesel, 0.34, 1_400, 900), 16)),
             // TRANSLATORS: A name or label in the transit vehicle catalog. Short text: keep the translation short too
@@ -879,6 +891,7 @@ namespace OpenSquare.Core.Transit
             s.Standing = e.Standing * endCars + m.Standing * mids;
             s.WheelchairSpaces = e.WheelchairSpaces * endCars + m.WheelchairSpaces * mids;
             s.Doors = e.Doors * endCars + m.Doors * mids;
+            s.ChannelsOfTrain = e.BoardingChannels * endCars + m.BoardingChannels * mids;
             s.BoardingSeconds = Math.Max(e.BoardingSeconds, m.BoardingSeconds);
             s.EmptyMassTonnes = e.EmptyMassTonnes * endCars + m.EmptyMassTonnes * mids;
             s.GrossMassTonnes = e.GrossMassTonnes * endCars + m.GrossMassTonnes * mids;
@@ -911,6 +924,7 @@ namespace OpenSquare.Core.Transit
             s.Standing = e.Standing * endCars + formation.Sum(c => c.Spec.Standing);
             s.WheelchairSpaces = e.WheelchairSpaces * endCars + formation.Sum(c => c.Spec.WheelchairSpaces);
             s.Doors = e.Doors * endCars + formation.Sum(c => c.Spec.Doors);
+            s.ChannelsOfTrain = e.BoardingChannels * endCars + formation.Sum(c => c.Spec.BoardingChannels);
             s.BoardingSeconds = Math.Max(e.BoardingSeconds, formation.Max(c => c.Spec.BoardingSeconds));
             s.EmptyMassTonnes = e.EmptyMassTonnes * endCars + formation.Sum(c => c.Spec.EmptyMassTonnes);
             s.GrossMassTonnes = e.GrossMassTonnes * endCars + formation.Sum(c => c.Spec.GrossMassTonnes);
@@ -976,8 +990,9 @@ namespace OpenSquare.Core.Transit
         }
 
         /// <summary>A base type of the transit system with this id (#434: the base table names its systems as packs do).</summary>
-        static TransitVehicleType Base(string id, string name, string system, string assetId, double length, double kmh, VehicleSpec spec)
+        static TransitVehicleType Base(string id, string name, string system, string assetId, double length, double kmh, VehicleSpec spec, string boardingAssetId = null)
         {
+            GiveBoardingFigures(boardingAssetId ?? assetId, spec);
             TransitVehicleType t = FromSpec(id, name, TransitSystems.BuiltInSet.Find(system).Mode, assetId, spec);
             t.LengthMetres = (float)length;
             t.MaxSpeedKmh = (float)kmh;
@@ -987,7 +1002,7 @@ namespace OpenSquare.Core.Transit
         /// <summary>A train of <paramref name="cars"/> cars, end cars of one model and those between of another (or alike).</summary>
         static TransitVehicleType Train(string id, string name, string system, string assetId, string middleAssetId, int cars, double length, double kmh, VehicleSpec spec)
         {
-            TransitVehicleType t = Base(id, name, system, assetId, length, kmh, spec);
+            TransitVehicleType t = Base(id, name, system, assetId, length, kmh, spec, middleAssetId ?? assetId);
             t.Cars = cars;
             t.MiddleAssetId = middleAssetId == null ? null : VehiclesPack + "/" + middleAssetId;
             if (!TrackGauges.IsSet(spec.GaugeMm)) t.GaugeMm = TrackGauges.Unset; // The rules' gauge for its kind of line.
@@ -1013,6 +1028,7 @@ namespace OpenSquare.Core.Transit
             s.Standing *= units;
             s.WheelchairSpaces *= units;
             s.Doors *= units;
+            s.ChannelsOfTrain = Math.Max(1, unit.DoorChannels) * units;
             s.EmptyMassTonnes *= units;
             s.GrossMassTonnes *= units;
             s.Axles *= units;
@@ -1094,6 +1110,31 @@ namespace OpenSquare.Core.Transit
                 Primary = energy, PrimaryPerKm = perKm, PrimaryRangeKm = rangeKm, Co2GramsPerKm = co2,
             };
 
+        /// <summary>
+        /// The boarding figures of the base table's vehicles (#1368, #1393): floor, door width, kneel and step-free of the
+        /// asset each stands for, as in its file (a test compares the two). A train takes its coach's.
+        /// </summary>
+        static void GiveBoardingFigures(string assetId, VehicleSpec spec)
+        {
+            // floor, door width, kneel, step-free
+            (int, int, int, bool) b = assetId switch
+            {
+                "city-bus" => (320, 1250, 70, true), "electric-midibus" => (340, 1200, 70, true), "electric-minibus" => (270, 1000, 0, true),
+                "articulated-bus" => (320, 1250, 70, true), "articulated-trolleybus" => (330, 1200, 70, true), "biarticulated-bus" => (330, 1250, 70, true),
+                "autonomous-shuttle" => (350, 1300, 0, true), "trolleybus" => (330, 1200, 70, true), "coach" => (370, 900, 0, false),
+                "double-deck-coach" => (370, 900, 0, false), "tram" => (320, 1300, 0, true), "heritage-tram" => (850, 750, 0, false),
+                "hill-tram" => (850, 750, 0, false), "heritage-streetcar" => (850, 1000, 0, false), "metro-car" => (1100, 1300, 0, true),
+                "commuter-train-car" => (1150, 1400, 0, false), "high-speed-coach" => (1250, 900, 0, false),
+                _ => (0, 0, 0, false),
+            };
+            if (b.Item1 == 0) return;
+            spec.FloorMm = b.Item1;
+            spec.FloorGiven = true;
+            spec.DoorWidthMm = b.Item2;
+            spec.KneelMm = b.Item3;
+            spec.StepFree = b.Item4;
+        }
+
         /// <summary>A transit vehicle type from a vehicle asset: its spec, length and top speed.</summary>
         public static TransitVehicleType FromAsset(string id, string name, TransitMode mode, string assetId, AssetDefinition asset)
         {
@@ -1158,7 +1199,9 @@ namespace OpenSquare.Core.Transit
                 Seats = spec.Seats,
                 Capacity = spec.Passengers,
                 ComfortCapacity = spec.Seats + spec.Standing * 2 / 3,
-                DoorChannels = doors == 1 ? 1 : doors * 2,
+                DoorChannels = Math.Max(doors, spec.BoardingChannels),
+                Doors = doors,
+                PeakDoorShare = rail ? 1.4f : 1.2f,
                 AllDoorBoarding = rail || doors >= 4,
                 BoardSeconds = (float)spec.BoardingSeconds,
                 AlightSeconds = (float)(spec.BoardingSeconds * 0.6),

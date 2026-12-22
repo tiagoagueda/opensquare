@@ -17,8 +17,9 @@ out: their passengers stay in their cars.
 (second gap audit X18); STEP_FREE corrects the wrong ones. Once stops compare platform heights with floor_mm
 (#1391, #1393), the flag is only an override for files without floor_mm (decision V2).
 
-Door counts (`doors`, doorways a side) stay as they are until the dwell fix #1368 (second gap audit X16), so that
-dwell times shift once; DOORS_WITH_1368 lists the counts the research found wrong and the real ones.
+Door counts (`doors`, doorways a side) were held back until the dwell fix #1368 (second gap audit X16), so that
+dwell times shift once; DOORS_WITH_1368 lists the counts the research found wrong and the real ones, and doors()
+applies them (#1368, #1371).
 """
 
 PLATFORM_ROLES = ("bus", "trolleybus", "coach", "tram", "metro", "train")
@@ -92,7 +93,7 @@ BOARDING = {
     "jp-subway-car": b(1060, 1300, 1850),               # Ginza 1000 1,060 [S]
     "cn-metro-car": b(1130, 1400, 1900),                # Type A ~1,130 [E], 1,300-1,400 [E]
     "us-subway-car": b(1146, 1270, 1900),               # R160 1,146, doors 50 in [S]
-    "uk-tube-car": b(735, 1600, 1800),                  # 2009 stock ~735 [S]; double doors 1,600 [P]
+    "uk-tube-car": b(735, 1600, 1800, groups=((2, 735, 1600, 1800, True), (1, 735, 800, 1800, False))),  # 2009 stock ~735 [S]; 2 double doors 1,600 [P] and a single-leaf door 800 [E] (1-2 a side)
     "fr-metro-car": b(1015, 1300, 1900),                # MF 01-like 1,015 [S]
     "fr-rubber-metro": b(1120, 1300, 1900),             # MP 89-like ~1,120 [S]; 1.3 m drawn
     "ch-rubber-metro": b(1050, 1300, 1900),             # Lausanne M2, not found; model 1.05
@@ -177,8 +178,8 @@ STEP_FREE = {
     "es-commuter-emu": False,           # only one car of the unit is level
 }
 
-# Doorways a side the research found wrong (#1371): (the file's count now, the real count). They land with the
-# dwell fix #1368 (X16), which also settles doors = doorways a side in both dwell formulas.
+# Doorways a side the research found wrong (#1371): (the file's count before, the real count). They landed with the
+# dwell fix #1368 (X16), which also settles doors = doorways a side in both dwell formulas; doors() applies them.
 DOORS_WITH_1368 = {
     "jp-shinkansen-car": (1, 2),
     "es-commuter-emu": (3, 2),
@@ -189,7 +190,12 @@ DOORS_WITH_1368 = {
     "uk-tram": (5, 4),
     "coach": (1, 2),
     "fr-articulated-bus": (3, 4),
-    # uk-tube-car: 2 double doors and 1-2 single-leaf doors a side; the Translohr files count both sides (2 x modules).
+    "uk-tube-car": (2, 3),              # 2 double doors and a single-leaf door (the research says 1-2; one taken) a side
+    # The Translohr files counted both sides (2 x modules); the STE5 has five double doors a side.
+    "translohr-ste3": (6, 3),
+    "translohr-ste4": (8, 4),
+    "translohr-ste5": (10, 5),
+    "translohr-ste6": (12, 6),
 }
 
 
@@ -221,6 +227,18 @@ def resolve(vid, role, passengers, carries=(), fallback=None):
         if aid not in AIDS:
             raise SystemExit(f"{vid}: unknown boarding aid {aid!r}")
     return entry
+
+
+def doors(vid, count):
+    """The doorways a side of a vehicle (#1371, X16): DOORS_WITH_1368's real count where the research found the
+    file's wrong (`count` must be what the generator wrote before), else `count`."""
+    base = vid[:-3] if vid.endswith("-lh") else vid
+    if base in DOORS_WITH_1368:
+        was, real = DOORS_WITH_1368[base]
+        if count != was:
+            raise SystemExit(f"{vid}: doors = {count}, but #1371 expects the generator's {was} (to make {real})")
+        return real
+    return count
 
 
 def step_free(vid, flag):

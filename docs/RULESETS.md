@@ -874,6 +874,7 @@ The kinds are `bus`, `articulated_bus`, `coach`, `brt`, `tram`,
 | `clear_large`, `clear_small` | the clear width beside a large obstacle (a stair, a lift, a building) and a small one (a column, a bench) |
 | `clear_from_danger_zone` | those widths are measured from the danger zone's edge, not the platform's |
 | `psd_radius`, `psd_clear_width` | with platform screen doors: the tightest curve and the clear width behind the doors (estimates, P1) |
+| `psd_dwell` | seconds screen doors add to a stop's dwell (#1393; default 6) |
 | `heights` | the platform heights allowed, mm, the first the default; or `"vehicle"`: as the vehicles' floors |
 | `legacy_heights` | old heights still allowed where platforms are kept, not built new |
 | `boarding` | `level`, `ramp` (the vehicle's ramp from a kerb) or `lift` |
