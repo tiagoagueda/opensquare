@@ -150,6 +150,24 @@ namespace OpenSquare.Core.Politics.Policies
             return p;
         }
 
+        /// <summary>
+        /// The curfew and movement cap of the city's airports (issue #1422, decision AX7): the strictest
+        /// curfew scheme in force and the lowest cap, with the hours the ruleset's <paramref name="rules"/> set.
+        /// <see cref="Air.AirportCurfew.None"/> when neither is. City-wide only: airports have no district.
+        /// </summary>
+        public static Air.AirportCurfew AirportCurfewOf(PolicyBook book, PolicyCatalog catalog, Air.NoiseRules rules)
+        {
+            if (book == null || catalog == null || book.Count == 0) return Air.AirportCurfew.None;
+            int? scheme = Value(book, catalog, 0, PolicyMechanism.AirportCurfew, Math.Max);
+            int? cap = Value(book, catalog, 0, PolicyMechanism.AirportMovementCap, Math.Min);
+            if (!scheme.HasValue && !cap.HasValue) return Air.AirportCurfew.None;
+            return new Air.AirportCurfew(scheme.HasValue ? (Air.CurfewScheme)Math.Max(1, Math.Min(3, scheme.Value)) : Air.CurfewScheme.None, cap ?? 0, rules);
+        }
+
+        /// <summary>The share of homes inside the refusal level of airport noise the city insulates, per cent (the highest in force); 0 for none (issue #1422).</summary>
+        public static int AirportInsulationPercent(PolicyBook book, PolicyCatalog catalog) =>
+            book == null || catalog == null ? 0 : Math.Max(0, Math.Min(100, Value(book, catalog, 0, PolicyMechanism.AirportInsulation, Math.Max) ?? 0));
+
         /// <summary>The change to property tax rates there, per cent of the rate (the sum of those in force); 0 for none.</summary>
         public static int PropertyTaxChangePercent(PolicyBook book, PolicyCatalog catalog, byte district) =>
             Value(book, catalog, district, PolicyMechanism.PropertyTax, (a, b) => a + b) ?? 0;

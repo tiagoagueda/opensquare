@@ -1234,7 +1234,7 @@ namespace OpenSquare.UI
             {
                 if (m_Setup.Mode == GameMode.Sandbox)
                 {
-                    m_Setup.StartCalendarMs = sandboxStart = GameCalendar.ToMilliseconds(Mathf.Clamp(e.newValue, 1900, 2200), 1, 1, 6);
+                    m_Setup.StartCalendarMs = sandboxStart = GameCalendar.ToMilliseconds(Mathf.Clamp(e.newValue, 1900, 2200), 1, 1, GameCalendar.NewGameStartHour);
                 }
             });
             // TRANSLATORS: A text in the new game page. Short text: keep the translation short too

@@ -421,3 +421,13 @@ lanes = [
   "biking backward 1.5 gravel",
   "biking forward 1.5 gravel",
 ]
+
+# An airport's apron service road (#1417): two 3.5 m concrete lanes at 25 km/h for the ground vehicles.
+["core.apron-service-road"]
+name = "Apron service road"
+class = "local"
+speed = 25
+lanes = [
+  "driving backward 3.5 concrete",
+  "driving forward 3.5 concrete",
+]

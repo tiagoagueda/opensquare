@@ -43,7 +43,7 @@ namespace OpenSquare.Tests
         static Aircraft Plane(int id, AircraftType type, Airfield f, int stand, FlightPhase phase, double distance = 0, bool fromA = true, int runway = 0) =>
             new Aircraft
             {
-                Id = id, TypeKey = type.Key, Type = type, AirfieldId = f.Id, Runway = runway, FromA = fromA, Stand = stand, Phase = phase,
+                Id = id, TypeKey = type.Key, Type = type, AirfieldId = f.Id, Runway = runway, FromA = fromA, Stand = f.StandId(stand), Phase = phase,
                 Agent = new FlyingAgent(distance, 0),
             };
 

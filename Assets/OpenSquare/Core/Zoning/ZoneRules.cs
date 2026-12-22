@@ -112,6 +112,26 @@ namespace OpenSquare.Core.Zoning
             return c;
         }
 
+        /// <summary>
+        /// These rules without homes (issue #1422: where airport noise refuses them): the other uses as they
+        /// are, the main use becoming the first of those; null when housing is all the zone allows (nothing may grow),
+        /// and the same rules when it has no housing. The copy shares nothing it changes.
+        /// </summary>
+        public ZoneRules WithoutHousing()
+        {
+            if (Share(BuildingUse.Housing) == null) return this;
+            var rest = new List<UseShare>();
+            foreach (UseShare u in Uses)
+            {
+                if (u.Use != BuildingUse.Housing) rest.Add(new UseShare(u.Use, u.MinMilli, u.MaxMilli));
+            }
+
+            if (rest.Count == 0) return null;
+            var c = (ZoneRules)MemberwiseClone();
+            c.Uses = rest.ToArray();
+            return c;
+        }
+
         public BuildingUse MainUse => Uses.Length > 0 ? Uses[0].Use : BuildingUse.Housing;
 
         public UseShare? Share(BuildingUse use)

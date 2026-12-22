@@ -430,7 +430,7 @@ namespace OpenSquare.Tests
             var book = new AirspaceBook();
             book.Update(fields, bounds);
             double buildMs = watch.Elapsed.TotalMilliseconds;
-            Assert.That(book.Paths.Count, Is.EqualTo(6 * 2 * 8 * 2), "the runway flown, either way, each route, approach and climb");
+            Assert.That(book.Paths.Count, Is.EqualTo(6 * 2 * 2 * 8 * 2), "both runways flown (issue #1419), either way, each route, approach and climb");
 
             var traffic = new AirTraffic { Seed = 1 };
             var types = new[] { Jet() };

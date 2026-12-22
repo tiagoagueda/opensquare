@@ -55,6 +55,12 @@ namespace OpenSquare.Scripting
         public Core.Zoning.ConstructionRules Construction { get; private set; }
         public IReadOnlyList<ServiceRule> Services { get; private set; }
         public TrafficRules Traffic { get; private set; }
+
+        /// <summary>The aerodrome rules (issue #1415, <c>aerodrome_rules</c>: docs/AVIATION.md "Rules"); null when the ruleset has none (the ICAO defaults).</summary>
+        public Core.Air.AerodromeRules Aerodromes { get; private set; }
+
+        /// <summary>The seaplane rules (issue #1424, <c>aerodrome_rules.seaplane</c>: docs/AVIATION.md "Seaplane bases"); null when the ruleset has none (the defaults).</summary>
+        public Core.Air.SeaplaneRules Seaplane { get; private set; }
         public DebtRules Debt { get; private set; }
 
         /// <summary>Costs and parking charges of car parks, bus depots and stops (owners come from <see cref="NetworkOwner"/>).</summary>
@@ -272,6 +278,8 @@ namespace OpenSquare.Scripting
                 r.Rivers = ReadRivers(reader);
                 r.RegionalCostShareBp = (int)(reader.Table("regional_networks")?.Fixed("cost_share", 10_000, 0, 0, 10_000) ?? 0);
                 r.Traffic = ReadTraffic(reader);
+                r.Aerodromes = ReadAerodromeRules(reader, out Core.Air.SeaplaneRules seaplane); // issue #1415
+                r.Seaplane = seaplane; // issue #1424
                 r.Debt = ReadDebt(reader);
                 r.TransportFacilities = ReadTransportFacilities(reader);
                 r.Rail = ReadRail(reader);
@@ -765,6 +773,241 @@ namespace OpenSquare.Scripting
             }
 
             rules.MotorcycleSharesByCountry = byCountry;
+        }
+
+        /// <summary>
+        /// <c>aerodrome_rules</c> (issue #1415): fields by their names (numbers, or
+        /// true/false), and <c>regions</c>, each a table of <c>countries</c> and
+        /// the fields that differ there. Wrong names and values are refused here.
+        /// </summary>
+        static Core.Air.AerodromeRules ReadAerodromeRules(LuaTableReader root, out Core.Air.SeaplaneRules seaplane)
+        {
+            seaplane = null;
+            LuaTableReader t = root.Table("aerodrome_rules");
+            if (t == null)
+            {
+                return null;
+            }
+
+            var fields = new List<KeyValuePair<string, string>>();
+            var regions = new List<Core.Air.AerodromeRegion>();
+            Core.Air.NoiseRules noise = null;
+            foreach ((string key, LuaValue value) in t.Entries())
+            {
+                if (key == "noise")
+                {
+                    noise = ReadNoiseRules(t.Child(value, key)); // issue #1422
+                    continue;
+                }
+
+                if (key == "seaplane")
+                {
+                    seaplane = ReadSeaplaneRules(t.Child(value, key)); // issue #1424
+                    continue;
+                }
+
+                if (key == "heliport")
+                {
+                    // The heliport sub-table (issue #1423): its fields go in as heliport.<name>.
+                    AerodromeSubTable(t, key, value, fields);
+                    continue;
+                }
+
+                if (key != "regions")
+                {
+                    AddAerodromeField(t, key, value, fields);
+                    continue;
+                }
+
+                LuaTableReader all = t.Child(value, key);
+                foreach ((string name, LuaValue body) in all.Entries())
+                {
+                    LuaTableReader region = all.Child(body, name);
+                    if (!region.Has("countries"))
+                    {
+                        throw region.Error("an aerodrome-rules region needs 'countries'");
+                    }
+
+                    var r = new Core.Air.AerodromeRegion(name, region.Strings("countries"));
+                    foreach ((string field, LuaValue v) in region.Entries())
+                    {
+                        if (field == "heliport")
+                        {
+                            var sub = new List<KeyValuePair<string, string>>();
+                            AerodromeSubTable(region, field, v, sub);
+                            foreach (KeyValuePair<string, string> kv in sub)
+                            {
+                                r.Set(kv.Key, kv.Value);
+                            }
+                        }
+                        else if (field != "countries")
+                        {
+                            var group = new List<KeyValuePair<string, string>>();
+                            AddAerodromeField(region, field, v, group);
+                            foreach (KeyValuePair<string, string> kv in group)
+                            {
+                                r.Set(kv.Key, kv.Value);
+                            }
+                        }
+                    }
+
+                    regions.Add(r);
+                }
+            }
+
+            try
+            {
+                Core.Air.AerodromeRules rules = Core.Air.AerodromeRules.Read(fields, regions);
+                rules.Noise = noise;
+                return rules;
+            }
+            catch (FormatException e)
+            {
+                throw t.Error(e.Message);
+            }
+        }
+
+        /// <summary>
+        /// <c>aerodrome_rules.noise</c> (issue #1422): the noise metric, contours, zoning levels,
+        /// insulation and curfew hours by their names, and <c>regions</c> as the table above has them.
+        /// </summary>
+        static Core.Air.NoiseRules ReadNoiseRules(LuaTableReader t)
+        {
+            var fields = new List<KeyValuePair<string, string>>();
+            var regions = new List<Core.Air.AerodromeRegion>();
+            foreach ((string key, LuaValue value) in t.Entries())
+            {
+                if (key != "regions")
+                {
+                    fields.Add(new KeyValuePair<string, string>(key, AerodromeText(t, key, value)));
+                    continue;
+                }
+
+                LuaTableReader all = t.Child(value, key);
+                foreach ((string name, LuaValue body) in all.Entries())
+                {
+                    LuaTableReader region = all.Child(body, name);
+                    if (!region.Has("countries"))
+                    {
+                        throw region.Error("a noise-rules region needs 'countries'");
+                    }
+
+                    var r = new Core.Air.AerodromeRegion(name, region.Strings("countries"));
+                    foreach ((string field, LuaValue v) in region.Entries())
+                    {
+                        if (field != "countries")
+                        {
+                            r.Set(field, AerodromeText(region, field, v));
+                        }
+                    }
+
+                    regions.Add(r);
+                }
+            }
+
+            try
+            {
+                return Core.Air.NoiseRules.Read(fields, regions);
+            }
+            catch (FormatException e)
+            {
+                throw t.Error(e.Message);
+            }
+        }
+
+        /// <summary>A field of <c>aerodrome_rules</c> (or of a region): a number or true/false, or a lane's sub-table (<c>fuel</c>, issue #1420) whose fields come as <c>fuel.&lt;field&gt;</c>.</summary>
+        static void AddAerodromeField(LuaTableReader t, string key, LuaValue value, List<KeyValuePair<string, string>> into)
+        {
+            if (value.Type != LuaValueType.Table)
+            {
+                into.Add(new KeyValuePair<string, string>(key, AerodromeText(t, key, value)));
+                return;
+            }
+
+            LuaTableReader group = t.Child(value, key);
+            foreach ((string field, LuaValue v) in group.Entries())
+            {
+                into.Add(new KeyValuePair<string, string>(key + "." + field, AerodromeText(group, field, v)));
+            }
+        }
+
+        /// <summary>
+        /// <c>aerodrome_rules.seaplane</c> (issue #1424): the same shape as its parent: fields by their
+        /// names and its own <c>regions</c>, each a table of <c>countries</c> and the fields that differ there.
+        /// </summary>
+        static Core.Air.SeaplaneRules ReadSeaplaneRules(LuaTableReader t)
+        {
+            var fields = new List<KeyValuePair<string, string>>();
+            var regions = new List<Core.Air.AerodromeRegion>();
+            foreach ((string key, LuaValue value) in t.Entries())
+            {
+                if (key != "regions")
+                {
+                    fields.Add(new KeyValuePair<string, string>(key, AerodromeText(t, key, value)));
+                    continue;
+                }
+
+                LuaTableReader all = t.Child(value, key);
+                foreach ((string name, LuaValue body) in all.Entries())
+                {
+                    LuaTableReader region = all.Child(body, name);
+                    if (!region.Has("countries"))
+                    {
+                        throw region.Error("a seaplane-rules region needs 'countries'");
+                    }
+
+                    var r = new Core.Air.AerodromeRegion(name, region.Strings("countries"));
+                    foreach ((string field, LuaValue v) in region.Entries())
+                    {
+                        if (field != "countries")
+                        {
+                            r.Set(field, AerodromeText(region, field, v));
+                        }
+                    }
+
+                    regions.Add(r);
+                }
+            }
+
+            try
+            {
+                return Core.Air.SeaplaneRules.Read(fields, regions);
+            }
+            catch (FormatException e)
+            {
+                throw t.Error(e.Message);
+            }
+        }
+
+        /// <summary>A sub-table of <c>aerodrome_rules</c> (<c>heliport</c>, issue #1423): each field as <c>name.field</c>.</summary>
+        static void AerodromeSubTable(LuaTableReader parent, string name, LuaValue value, List<KeyValuePair<string, string>> into)
+        {
+            LuaTableReader sub = parent.Child(value, name);
+            foreach ((string field, LuaValue v) in sub.Entries())
+            {
+                into.Add(new KeyValuePair<string, string>(name + "." + field, AerodromeText(sub, field, v)));
+            }
+        }
+
+        static string AerodromeText(LuaTableReader t, string key, LuaValue v)
+        {
+            // A code letter (handling.road_letter, #1417) is text; the rules check it.
+            if (v.Type == LuaValueType.String && v.TryRead(out string text))
+            {
+                return text;
+            }
+
+            if (v.Type == LuaValueType.Boolean && v.TryRead(out bool b))
+            {
+                return b ? "true" : "false";
+            }
+
+            if (v.Type == LuaValueType.Number && v.TryRead(out double d))
+            {
+                return d.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+            }
+
+            throw t.Error($"'{LuaData.Clip(key)}' must be a number, true/false or a code letter");
         }
 
         static TrafficRules ReadTraffic(LuaTableReader root)

@@ -1,5 +1,8 @@
 # Asset editor and community assets
 
+For the Chinese production high-speed rolling-stock collection, its roster,
+sources and regeneration commands, see [Chinese high-speed trains](CHINA_HIGH_SPEED.md).
+
 The asset editor is the separate, lightweight tool for making community
 assets (roadmap decision: "The asset editor is a separate, lightweight tool,
 not part of the game"). It imports a glTF model, checks it is true to scale,
@@ -444,6 +447,50 @@ the road, a source the mode cannot use, a hybrid without a second
 source, missing consumption or range, and a missing price, life or
 reliability. The asset editor edits every one of these fields (see "Using
 it") and shows the checks as you type.
+
+#### Aircraft data (`[vehicle_aircraft]`, #1425)
+
+An aircraft (`mode = "air"`) may carry a `[vehicle_aircraft]` table with what an
+airport's checks need to know of it (`docs/AVIATION.md`). Every key is optional: the
+game derives what a mod leaves out (the code letter from the wingspan, the rest from
+size and mass). Keys are snake_case. The generator tables are `AIRCRAFT` in
+`Tools/assets/europe_vehicles.py`.
+
+```toml
+[vehicle_aircraft]
+code_letter = "E"          # ICAO aerodrome reference code letter A-F by wingspan: A < 15 m, B < 24, C < 36, D < 52, E < 65, F < 80 (FAA design groups I-VI are the same scale)
+omgws_m = 10.9             # outer main gear wheel span, metres
+omgws_band = 4             # its band, which sets pavement widths: 1 below 4.5 m, 2 to 6, 3 to 9, 4 to 15
+tail_height_m = 18.5       # tail height on the ground
+approach_speed_kt = 149    # reference landing speed, knots (FAA approach category A to E follows from it)
+wake_category = "H"        # ICAO wake turbulence category: L, M, H or J
+length_m = 73.9            # overall length and widest fuselage: the airport's fire category
+fuselage_width_m = 6.2
+boarding_doors = 4         # doors a stand serves with bridges, stairs or an ambulift
+holds = 3                  # cargo compartments a loader serves (a freighter's main deck counts as one)
+fuel_l_per_km = 10.3       # fuel burned per km: the same figure as [vehicle_energy] primary_per_km
+
+# Helicopters and eVTOL (instead of the fixed-wing keys):
+d_m = 13.7                 # largest dimension with the rotors turning: sizes the pad (FATO 1.5 D)
+rd_m = 11.0                # rotor diameter
+ucw_m = 2.2                # undercarriage contact width
+perf_class_capable = true  # can fly performance class 1 (twin engine or redundant lift)
+perf_class = 1             # the best performance class it can fly, 1 to 3
+rtod_m = 120.0             # rejected take-off distance, metres
+
+# Seaplanes:
+tod50_water_m = 490.0      # take-off distance to 50 ft over water, metres: sizes the waterlane
+min_depth_m = 1.2          # least water depth
+max_wave_m = 0.3           # highest wave it takes
+amphibian = false          # can also use a runway
+```
+
+The shipped aircraft carry them: `narrow-body-airliner` and `regional-turboprop` (code C,
+bands 3 and 1), the code E `wide-body-airliner` and `air-freighter` (64.8 m span, 10.9 m
+main gear span, 18.5 m tail, wake H), `helicopter`, `police-helicopter` and `evtol-air-taxi`
+(D and rotor), the `floatplane` (a high-wing six-seater on floats, 250 km/h, so not a runway
+plane), and `hot-air-balloon` and `airship` (length and width only). Values are those of a
+typical aircraft of the kind, rounded; those the makers do not publish are estimates.
 
 ### Body sections of articulated vehicles (#1330)
 
@@ -1621,6 +1668,7 @@ already.
 | `core.networks` | europe-utilities, -underground, the poles and pylons in starter | Utility works, pylons, poles, chambers, pipes |
 | `core.construction` | europe-construction | Renamed only |
 | `core.vehicles` | europe-vehicles (neutral parts) | Cars, vans, lorries, buses, coaches, generic trains and wagons, trams, ships, aircraft |
+| `core.vehicles-airport` | (new, neutral parts) | Airport ground support vehicles with electric versions (#1425) |
 
 These stay as they are:
 
@@ -1844,8 +1892,9 @@ barge, harbour tug) and a cruise ship for each class of `CruiseCalls.Fleet`
 giant 360 m: hull and portholes, lifeboats hung along a recess above it,
 decks of balcony cabins, bridge wings, a sun deck with pools, funnel and
 mast, each the length, beam and air draught of its class); narrow-body
-airliner, regional turboprop, helicopter, police helicopter, hot-air balloon
-and a 75 m semi-rigid tourist airship (the `air.airship-mast` craft). Ships
+airliner, regional turboprop, a code E wide-body airliner and freighter
+(64.8 m span, 18.5 m tail, #1425), a floatplane, helicopter, police helicopter,
+hot-air balloon and a 75 m semi-rigid tourist airship (the `air.airship-mast` craft). Ships
 stand at the waterline, their hulls below it; every boat type and cruise
 class is drawn with the model of its id (`BoatType.Model`). Sizes follow typical European dimensions and EU road limits (2.55 m
 wide, 4 m high, 16.5 m articulated lorry, 18.75 m bus).
@@ -1872,6 +1921,41 @@ python3 Tools/assets/europe_vehicles.py [--list]
 
 `EuropeVehiclesPackTests` checks them the same way as the starter assets and
 spot-checks real dimensions.
+
+## The base game's airport vehicles (#1425)
+
+`core.vehicles-airport` (`Tools/assets/airport_vehicles.py`, 45 vehicles) holds the apron's ground
+support equipment, drawn at true size from a few shared parts, none copying a make:
+pushback tugs with a tow bar (`gse-tug-towbar`, 6 m and its 6 m bar) and towbarless
+(`gse-tug-towbarless`, `gse-tug-towbarless-heavy`), `gse-baggage-tractor` with its
+`gse-baggage-cart`, `gse-uld-dolly` and `gse-pallet-dolly`, the loaders (`gse-belt-loader`,
+`gse-hold-loader`, `gse-main-deck-loader`), catering high-loaders (`gse-catering-truck`,
+`gse-catering-truck-a380`), `gse-stairs`, `gse-apron-bus` (110 passengers, three doors),
+`gse-ambulift`, `gse-fuel-truck` and `gse-hydrant-dispenser`, `gse-gpu`, `gse-pca`,
+`gse-lav-truck`, `gse-water-truck`, `gse-cleaning-van`, `gse-deicer` and `gse-follow-me`. They
+are road vehicles with `role = "other"`: no traffic draws them; the airport's turnaround
+tasks do. The tail stand and the chocks and cones, which are only drawn, are props in
+`core.europe-airports` (`gse-tail-stand`, `gse-chocks-cones`).
+
+Every model has:
+
+- **A livery slot**, the `handler_livery` material (neutral yellow in the file), which the
+  game draws in the ground handler's colours as it draws `line_livery` in a line's;
+- **A flashing amber beacon**, a lamp of the `beacon_amber` material (a `beacon_*` material
+  glows and flashes at night, as a landmark's `beacon_red` does);
+- **An electric version** `<id>-e` of everything with an engine (the trailers have none): the
+  same body with a green charge flap and a blue "e" plate (`gse_electric`, `gse_label_e`) in
+  place of the diesel's exhaust pipe, battery energy (kWh per km, a shorter range), no tailpipe
+  emissions, and a price a third higher. Its date is 2010 or the kind's, whichever is later.
+
+The service side, the one a vehicle presents to the aircraft, is the game's right-hand side,
+which is glTF -X (the game negates X). Parts the game moves are child nodes, at rest lowered:
+`boom` (a belt loader's or a de-icer's: pivots about X at its foot, the +Z end rising), `lift`
+(a hold or main-deck loader's deck, a catering truck's box, an ambulift's cabin: rises along
++Y to the door's sill height, up to 6 m, 8.5 m for the upper-deck truck) and `load` (a dolly's
+container or pallet, shown or hidden). Sizes are the research's (#1405); masses, power, prices
+and consumption are estimates of the typical vehicle of each kind (the `DATA` table of the
+script). `AirportVehiclesPackTests` checks all of this.
 
 ## The rolling stock packs by country
 
@@ -2900,7 +2984,17 @@ other packs (checks without warnings, sizes, the `.osmod` reads back).
   `air.airship-mast` sites draw, a balloon field's crew hut (`balloon-crew-hut`: a timber hut with an
   awning and an open trailer bay holding basket, envelope, fan and gas cylinders, front at +Z; with
   `windsock` it is the `air.balloon-field` site, and `heliport` is `air.helicopter-tours`' pad, #890),
-  and stand, taxiway, runway and threshold pieces; a rail depot,
+  and stand, taxiway, runway and threshold pieces, and the parts of #1425: navigation aids
+  beside a runway, low and frangible (`ils-localiser`, `ils-glide-path`, `papi`,
+  `approach-lights` in 60 m pieces, `vor-beacon`, `rvr-sensor`), `surveillance-radar` and
+  `ground-radar` (a turning `antenna` node), `met-station` and `adsb-mlat-mast`; the tower tiers
+  `windsock-mast` (`vane`), `afis-hut`, `control-tower-small`, `control-tower` and
+  `remote-tower-mast`; `airport-fire-station-small`; fuel parts (`fuel-tank` in its bund,
+  `fuel-farm` with three tanks, a pump house and a tanker gantry, `hydrant-pit`, `bowser-bay`);
+  `cargo-shed` (landside docks at -Z, airside doors at +Z); the piers `terminal-pier` (code C,
+  gates 40 m apart) and `terminal-pier-wide` (code E, 80 m apart), bridgeheads 4 m up on both
+  long sides; and the drawn-only stand props `gse-chocks-cones` and `gse-tail-stand`. Parts face
+  +Z with their working side towards the aircraft; a rail depot,
   goods shed, freight sidings, a level crossing with half barriers,
   signals, a signal gantry, a buffer stop, a footbridge and a signal box
   (track along X). Their cranes, barriers, hangar doors and windsock are
@@ -4078,7 +4172,7 @@ achievement that allows asset packages.
 | `Core/Assets/AssetLandmark.cs` | `AssetLocation` (real-world position, projection onto a map) and `BroadcastSpec` (TV, radio and mobile services, radio horizon) |
 | `UI/GameFlow.cs` | `PlaceRealWorldAssets`: a new game on a real map places the landmarks that stand on it |
 | `Tests/EditMode/LandmarksPackTests.cs` | The Portuguese landmarks, unique placement data, locations, coverage and their checks |
-| `Tools/assets/` | The generators of `core.europe-starter`, `core.europe-vehicles`, `core.europe-city`, `core.europe-construction`, `core.europe-signs`, `core.europe-utilities`, `core.europe-blocks`, `core.europe-transit`, `core.europe-catenary`, `core.europe-underground`, `core.europe-people`, `core.europe-services`, `core.europe-parks`, `core.europe-waste`, `core.europe-workplaces`, `core.europe-ports`, `core.europe-airports`, `core.europe-railways`, `core.europe-landmarks`, `core.landmarks-portugal`, `core.landmarks-uk`, `core.landmarks-spain`, `core.landmarks-france`, `core.landmarks-germany`, `core.landmarks-mediterranean`, `core.landmarks-central-europe`, `core.landmarks-north-europe`, `core.landmarks-east-europe`, `core.nature` and the world landmark packs (`landmarks_us.py` to `landmarks_oceania.py`, with `landmarks_caribbean.py`, `landmarks_central_asia.py`, `landmarks_caucasus.py` and `landmarks_ma.py`; docs/LANDMARKS_WORLD.md) |
+| `Tools/assets/` | The generators of `core.europe-starter`, `core.europe-vehicles`, `core.europe-city`, `core.europe-construction`, `core.europe-signs`, `core.europe-utilities`, `core.europe-blocks`, `core.europe-transit`, `core.europe-catenary`, `core.europe-underground`, `core.europe-people`, `core.europe-services`, `core.europe-parks`, `core.europe-waste`, `core.europe-workplaces`, `core.europe-ports`, `core.europe-airports`, `core.vehicles-airport`, `core.europe-railways`, `core.europe-landmarks`, `core.landmarks-portugal`, `core.landmarks-uk`, `core.landmarks-spain`, `core.landmarks-france`, `core.landmarks-germany`, `core.landmarks-mediterranean`, `core.landmarks-central-europe`, `core.landmarks-north-europe`, `core.landmarks-east-europe`, `core.nature` and the world landmark packs (`landmarks_us.py` to `landmarks_oceania.py`, with `landmarks_caribbean.py`, `landmarks_central_asia.py`, `landmarks_caucasus.py` and `landmarks_ma.py`; docs/LANDMARKS_WORLD.md) |
 
 glTF models load through Unity's glTFast package (Apache-2.0). Its URP
 shader graphs are added to the always-included shaders for the asset

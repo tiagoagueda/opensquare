@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OpenSquare.Core;
+using OpenSquare.Core.Air;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.People;
@@ -37,6 +38,12 @@ namespace OpenSquare.Simulation.Transport
         readonly List<AirportSite> m_Airports = new List<AirportSite>();
 
         public HeliLineSet Lines { get; } = new HeliLineSet();
+
+        /// <summary>The heliports and vertiports built from parts (issue #1423); their pads join the lines' (<see cref="Pads"/>).</summary>
+        public HeliportBook Heliports { get; } = new HeliportBook();
+
+        /// <summary>Pad ids of the pads in an airport's plan start here (the airport's number and the part's id in its low bits); below them the heliports', above the placed assets'.</summary>
+        public const long AirportPlanPadIdBase = 1L << 42;
 
         protected override void OnCreate()
         {
@@ -101,7 +108,7 @@ namespace OpenSquare.Simulation.Transport
         {
             Core.Terrain.TerrainMap map = Core.Terrain.MapSession.Current;
             if (map == null) return;
-            uint version = PlacedAssets.Version(EntityManager);
+            uint version = PlacedAssets.Version(EntityManager) * 31u + Heliports.Revision;
             if (ReferenceEquals(map, m_LimitsMap) && version == m_LimitsVersion) return;
             if (!ReferenceEquals(map, m_LimitsMap)) m_Limited.Clear();
             m_LimitsMap = map;
@@ -119,6 +126,21 @@ namespace OpenSquare.Simulation.Transport
                     (float x0, float z0, float x1, float z1) = HeliShuttles.PadLine(a.Position.x, a.Position.y, a.Yaw + (float)h.ApproachHeading);
                     float ground = Core.Terrain.MapSession.GroundHeight(a.Position.x, a.Position.y);
                     limits.SetAirport(id, Core.Terrain.Layers.AerodromeClass.Heliport, ground + (float)h.HeightM, new[] { (x0, z0, x1, z1) });
+                    now.Add(id);
+                }
+            }
+
+            // The pads of heliports and vertiports from parts (#1423): the surface along each approach path.
+            foreach (Heliport h in Heliports.All)
+            {
+                foreach (AirportPart pad in h.Plan.Of(AirportPartKind.HeliPad))
+                {
+                    var lines = new List<(float x0, float z0, float x1, float z1)>();
+                    foreach (AirportPart path in HeliportDesign.Paths(h.Plan, pad)) lines.Add(HeliShuttles.PadLine(pad.At.x, pad.At.z, path.HeadingDeg));
+                    if (lines.Count == 0) continue;
+                    ulong id = HeightLimitIdBase + (1UL << 20) + ((ulong)(uint)h.Number << 8) + (ulong)(uint)(pad.Id & 0xFF);
+                    float ground = Core.Terrain.MapSession.GroundHeight(pad.At.x, pad.At.z);
+                    limits.SetAirport(id, Core.Terrain.Layers.AerodromeClass.Heliport, ground + HeliportDesign.HeightOf(pad), lines.ToArray());
                     now.Add(id);
                 }
             }
@@ -183,6 +205,16 @@ namespace OpenSquare.Simulation.Transport
             Of(em.World)?.Lines.Corridors.AddTo(space);
             // And the airports' approach and climb paths (#955): lines keep out of them, or cross them at another height.
             AirTrafficSession.AirspaceIn(em.World)?.MarkPlanePaths(space, (x, z) => Core.Terrain.MapSession.GroundHeight(x, z));
+            // And the prohibited and restricted areas drawn over the map (#1418): lines go round them (danger areas only warn).
+            Core.Air.RestrictedAreaSet restricted = AirportSystem.Of(em.World)?.Restricted;
+            if (restricted != null)
+            {
+                foreach (Core.Air.RestrictedArea area in restricted.All)
+                {
+                    if (area.Kind != Core.Air.RestrictedAreaKind.Danger) space.AddRestricted(area.X, area.Z, area.RadiusM);
+                }
+            }
+
             space.Finish(TransitRules.Current.Helicopters.DenseFloorAreaRatio);
             return space;
         }
@@ -263,6 +295,20 @@ namespace OpenSquare.Simulation.Transport
                 }
             }
 
+            // The pads of heliports and vertiports from parts, and of the airports' plans (#1423): only the parts open today.
+            long today = Today(em);
+            foreach (HeliPad p in Heliports.Pads(today)) pads[p.Id] = p;
+            AirportSystem airports = AirportSystem.Of(em.World);
+            if (airports != null)
+            {
+                foreach (Core.Air.Airport a in airports.Book.All)
+                {
+                    int number = a.Number;
+                    if (a.Plan == null) continue;
+                    foreach (HeliPad p in HeliportBook.PadsOf(a.Plan, part => AirportPlanPadIdBase + ((long)number << 20) + part, today)) pads[p.Id] = p;
+                }
+            }
+
             airportPassengers = 0;
             m_Airports.Clear();
             PortSession.Sites.GetAirports(m_Airports);
@@ -274,6 +320,13 @@ namespace OpenSquare.Simulation.Transport
             }
 
             return pads;
+        }
+
+        /// <summary>The calendar day number, or <see cref="long.MinValue"/> before the clock runs.</summary>
+        static long Today(EntityManager em)
+        {
+            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
+            return q.TryGetSingleton(out SimClock clock) ? clock.DayNumber : long.MinValue;
         }
 
         public static HeliShuttleSystem Of(World world) => world == null || !world.IsCreated ? null : world.GetExistingSystemManaged<HeliShuttleSystem>();
@@ -307,5 +360,35 @@ namespace OpenSquare.Simulation.Transport
         }
 
         public override void ReadMissing(SaveReader r) => HeliShuttleSystem.Of(r.EntityManager.World)?.Lines.Clear();
+    }
+
+    /// <summary>Heliports and vertiports from parts in saved games (<see cref="HeliportBook.Write"/>, issue #1423). A save without it had none.</summary>
+    [SaveSection]
+    public sealed class HeliportSaveSection : SaveSection
+    {
+        public override string Id => "transport.heliports";
+        public override int Version => HeliportBook.SaveVersion;
+        public override int Order => 543;
+
+        public override void Write(SaveWriter w)
+        {
+            HeliShuttleSystem system = HeliShuttleSystem.Of(w.EntityManager.World);
+            w.Out.Write(system != null);
+            system?.Heliports.Write(w.Out);
+        }
+
+        public override void Read(SaveReader r)
+        {
+            HeliShuttleSystem system = HeliShuttleSystem.Of(r.EntityManager.World);
+            if (!r.In.ReadBoolean())
+            {
+                system?.Heliports.Clear();
+                return;
+            }
+
+            (system?.Heliports ?? new HeliportBook()).Read(r.In, r.Version);
+        }
+
+        public override void ReadMissing(SaveReader r) => HeliShuttleSystem.Of(r.EntityManager.World)?.Heliports.Clear();
     }
 }

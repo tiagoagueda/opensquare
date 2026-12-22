@@ -65,3 +65,8 @@ maintenance_growth_pct_per_year = 5.0
 mdbf_km = 1000.0
 wear_pct_per_year = 4.5
 wear_pct_per_100k_km = 900.0
+
+[vehicle_aircraft]
+length_m = 25.0
+fuselage_width_m = 16.7
+boarding_doors = 1
