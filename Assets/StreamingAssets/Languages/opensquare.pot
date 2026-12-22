@@ -15274,10 +15274,6 @@ msgid "Too many stations for this monorail."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/Monorails.cs
-msgid "A station must stand on a straight stretch of beam."
-msgstr ""
-
-#: Assets/OpenSquare/Core/Transit/Monorails.cs
 msgid "The new line cannot leave the beam here: the ground ahead rises too steeply."
 msgstr ""
 
@@ -15337,6 +15333,10 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/Platforms/LineCalls.cs
 msgid "The trains cannot stand at this platform going this way."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/Platforms/MonorailPlatforms.cs
+msgid "A station needs a gentler curve: its platforms cannot stand on so sharp a turn of the beam."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Transit/Platforms/PlatformOffer.cs
@@ -21031,6 +21031,18 @@ msgstr ""
 
 #: Assets/OpenSquare/Simulation/Stations/LinePlatforms.cs
 msgid "That platform is not at this stop."
+msgstr ""
+
+#. Refusing to remove a monorail station's platform its lines stop at (#1400). {1} is the line numbers, e.g. "3" or "3 and 7"
+#: Assets/OpenSquare/Simulation/Stations/MonorailStations.cs
+#, csharp-format
+msgid "Monorail {1} stops here: take the line down first."
+msgid_plural "Monorails {1} stop here: take the lines down first."
+msgstr[0] ""
+msgstr[1] ""
+
+#: Assets/OpenSquare/Simulation/Stations/MonorailStations.cs
+msgid "A monorail station's own platforms keep the shape it was built with."
 msgstr ""
 
 #: Assets/OpenSquare/Simulation/Stations/PlatformBuilds.cs
