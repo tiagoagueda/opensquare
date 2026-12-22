@@ -788,7 +788,7 @@ namespace OpenSquare.Scripting
             {
                 if (key != "regions")
                 {
-                    fields.Add(new KeyValuePair<string, string>(key, AerodromeText(t, key, value)));
+                    AerodromeFields(t, key, value, fields);
                     continue;
                 }
 
@@ -806,7 +806,9 @@ namespace OpenSquare.Scripting
                     {
                         if (field != "countries")
                         {
-                            r.Set(field, AerodromeText(region, field, v));
+                            var set = new List<KeyValuePair<string, string>>();
+                            AerodromeFields(region, field, v, set);
+                            foreach (KeyValuePair<string, string> kv in set) r.Set(kv.Key, kv.Value);
                         }
                     }
 
@@ -824,8 +826,35 @@ namespace OpenSquare.Scripting
             }
         }
 
+        /// <summary>
+        /// One entry of <c>aerodrome_rules</c> (or a region's) as fields: a value as
+        /// itself, a sub-table of a follow-up issue (<c>handling</c>, #1417) as each
+        /// of its fields named <c>table.field</c>.
+        /// </summary>
+        static void AerodromeFields(LuaTableReader t, string key, LuaValue v, List<KeyValuePair<string, string>> into)
+        {
+            if (v.Type == LuaValueType.Table)
+            {
+                LuaTableReader sub = t.Child(v, key);
+                foreach ((string field, LuaValue value) in sub.Entries())
+                {
+                    into.Add(new KeyValuePair<string, string>(key + "." + field, AerodromeText(sub, field, value)));
+                }
+
+                return;
+            }
+
+            into.Add(new KeyValuePair<string, string>(key, AerodromeText(t, key, v)));
+        }
+
         static string AerodromeText(LuaTableReader t, string key, LuaValue v)
         {
+            // A code letter (handling.road_letter) is text; the rules check it.
+            if (v.Type == LuaValueType.String && v.TryRead(out string text))
+            {
+                return text;
+            }
+
             if (v.Type == LuaValueType.Boolean && v.TryRead(out bool b))
             {
                 return b ? "true" : "false";
@@ -836,7 +865,7 @@ namespace OpenSquare.Scripting
                 return d.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
             }
 
-            throw t.Error($"'{LuaData.Clip(key)}' must be a number or true/false");
+            throw t.Error($"'{LuaData.Clip(key)}' must be a number, true/false or a code letter");
         }
 
         static TrafficRules ReadTraffic(LuaTableReader root)
