@@ -122,8 +122,7 @@ EXTRAS = set()   # tier-2 models, the ones to drop first when the pack must shri
 def building(id, name, description, type, storeys=1, households=0, jobs=0, visitors=0, zones=None, basement_levels=1,
              depth_m=None, footing=None, icon=None, available="1900", tower=False, placement=None, extra=False,
              transport=None):
-    """Registers a building or prop. `tower`: stands in a high-rise zone (gating's `residential_tower`, `business_district`),
-    which the default ruleset has not got yet: not fitted to today's plots."""
+    """Registers a building or prop. `tower`: stands in a high-rise zone (`residential_tower`, `business_district`)."""
     def wrap(fn):
         BUILDINGS.append(dict(id=id, name=name, description=description, type=type, zones=zones or [], storeys=storeys,
                               households=households, jobs=jobs, visitors=visitors, basement_levels=basement_levels,
@@ -2157,11 +2156,17 @@ def check_loading_gauge(v, m):
 
 def never_grows():
     """Every growable model must fit some plot of each zone group it lists under the default rules, as the game's
-    own fit test says; the towers wait for the high-rise zones the default rules have not got."""
-    from europe_workplaces import ZONES
+    own fit test says, the towers in the high-rise zones included."""
+    import europe_workplaces
+    ZONES = europe_workplaces.ZONES
+    # The high-rise zones of core.rules' default ruleset (wave 15, #962): not in europe_workplaces' copy yet.
+    ZONES.setdefault("residential_tower", dict(group="residential", h=200, far=10.0, cov=0.5, set=(6, 8, 10), plot=(40, 80, 40, 80),
+                                               uses=dict(housing=(0.7, 1), shops=(0, 0.3), offices=(0, 0.2)), park=(0.8, 0, 1.5, 1, 0)))
+    ZONES.setdefault("business_district", dict(group="commercial", h=350, far=15.0, cov=0.7, set=(5, 5, 8), plot=(40, 90, 40, 90),
+                                               uses=dict(shops=(0, 1), offices=(0, 1), housing=(0, 0.5)), park=(0.5, 0, 1, 0.5, 0)))
     refused = []
     for a in BUILDINGS:
-        if a["type"] not in ("residential", "commercial", "office", "industrial", "agricultural") or a["tower"]:
+        if a["type"] not in ("residential", "commercial", "office", "industrial", "agricultural"):
             continue
         m = Mesh()
         a["build"](m)

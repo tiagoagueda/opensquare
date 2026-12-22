@@ -91,7 +91,7 @@ namespace OpenSquare.Tests
         [Test]
         public void TheTowersStandAtRealHeight()
         {
-            // They wait for the high-rise zones (gating's residential_tower and business_district), at their real height.
+            // They grow in the high-rise zones (residential_tower and business_district), at their real height.
             Dictionary<string, AssetDefinition> a = Assets();
             Assert.That(a["in-tower-24"].HeightMetres, Is.InRange(80, 100));
             Assert.That(a["in-tower-40"].HeightMetres, Is.InRange(130, 160));
