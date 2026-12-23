@@ -682,6 +682,11 @@ kind: a bus lane never takes cars.
   docs/design/TRAFFIC.md, "Motorcycles"): in the lane network they count as
   cars, and the traffic closes a lane for motorcycles only to cars
   (`TrafficNetworkAdapter.OwnClosedTo`), a lane for cars only to motorcycles.
+  A bus lane may be signed for motorcycles too (#935, `LaneRules.CanSign`): it
+  stays closed to cars and opens to them alone (`Lane.OpenTo`), as every bus
+  lane with no users of its own does where the country opens them
+  (`traffic.motorcycles_in_bus_lanes`). In OpenStreetMap data only
+  `motorcycle:lanes` opens one.
   A road with no lane rules builds the very same lane network as before.
 - **Signs**: where the region's convention signs lanes (`SpeedSignStyle.LaneSigns`:
   the Vienna style, not the US one), each lane traffic enters a road by that is

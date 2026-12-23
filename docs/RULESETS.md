@@ -936,6 +936,10 @@ traffic = {
   motorcycle_share = 0.04,             -- share of drivers (0 to 1) who ride a motorcycle or moped instead (issue #926; default 0), or by country:
   -- motorcycle_share = { default = 0.01, south_east_asia = { share = 0.8, countries = { "VN", "ID" } } },
   -- the ruleset's own country picks its region; a ruleset with no country goes by the map's (core.rules' default ruleset carries the world's table)
+  motorcycles_in_bus_lanes = false,    -- whether bus lanes are open to motorcycles unless a lane is signed otherwise (issue #935; default false), or by country
+  motorcycle_parking = "car_bays",     -- bays_only, car_bays (also car bays, several to one: the default) or pavements (also pavements at least 3 m wide), or by country
+  motorcycle_filtering = "stopped",    -- none (the default), stopped, or { default = { up_to = 50, difference = 20 } } (km/h), or by country
+  courier_motorcycle_share = 0.1,      -- share of loads up to 100 kg that go by motorcycle; left out, as motorcycle_share
   blood_alcohol_limit = 0.5, novice_blood_alcohol_limit = 0.2,
   lorry_delivery_window = { from = 7, to = 11 },   -- hours a district's delivery window takes when turned on (issue #182)
   min_curve_radius = { [40] = 55, [60] = 130, [120] = 700 },   -- design speed (km/h) = metres
@@ -975,7 +979,15 @@ countries = { "JP" } } }`, taken for the ruleset's country, else the map's,
 as `motorcycle_share` is (a country in two regions is an error). Left out,
 the game's built-in regions choose: Japan's arrows, the United States' and
 Canada's bars, Australia's and New Zealand's T lights, the four lights from Russia to Central Asia and the Baltic
-states, else Europe's bars (design/TRAFFIC.md, "Tram signals"). `lorry_delivery_window` (hours, decimals for minutes; `to`
+states, else Europe's bars (design/TRAFFIC.md, "Tram signals"). The three
+motorcycle rules (#935: `motorcycles_in_bus_lanes`, `motorcycle_parking`,
+`motorcycle_filtering`) are each one value or a table by country, `{ default =
+"stopped", germany = { rule = "none", countries = { "DE" } } }`, picked as
+`motorcycle_share` is (a country in two regions is an error). A filtering rule
+is `"none"`, `"stopped"` (past traffic up to 5 km/h) or `{ up_to = 50,
+difference = 20 }`: past traffic going up to `up_to` km/h (5 to 130), at most
+`difference` km/h faster than it (5 to 50, 20 when left out)
+(design/TRAFFIC.md, "Motorcycles as motorcycles"). `lorry_delivery_window` (hours, decimals for minutes; `to`
 before `from` runs past midnight) is the window a district gets when the
 players keep lorries to delivery hours there without giving their own
 (docs/TRANSIT.md, "Freight"); left out, 07:00 to 11:00. A road class without `min_curve_radius` takes

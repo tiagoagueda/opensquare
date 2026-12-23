@@ -141,10 +141,16 @@ namespace OpenSquare.Simulation.Traffic
         /// </summary>
         void Filtered(TrafficAgent agent, int trav, ref float gap, float leaderSpeed, ref float v0)
         {
-            v0 = math.min(v0, m_FilterCap);
+            AgentProfile p = agent.Profile;
+            if (m_FilterCap < v0)
+            {
+                // Down to it at no more than DropBack: the formula brakes ever harder the further over its free speed a vehicle is.
+                float eased = agent.Speed * math.sqrt(math.sqrt(p.Accel / (p.Accel + MotorcycleFiltering.DropBack)));
+                v0 = math.min(v0, math.max(m_FilterCap, eased));
+            }
+
             if (m_FollowsRider && leaderSpeed >= agent.Speed)
             {
-                AgentProfile p = agent.Profile;
                 gap = math.max(gap, p.MinGap + agent.Speed * p.Headway * HeadwayOf(agent.Mode, trav));
             }
         }

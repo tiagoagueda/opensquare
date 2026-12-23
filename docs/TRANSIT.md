@@ -2799,6 +2799,12 @@ haulier's vehicles are at the seller's door, so a busy fleet delays it:
   `core.europe-vehicles/tank-lorry` (`TrafficFreightCarrier.InTank`; articulated
   tankers keep the articulated lorries), the
   ordinary lorries while the catalog has none.
+- **Couriers' motorcycles** (#935): a shipment of 100 kg or less goes by
+  motorcycle for the country's share of them (`traffic.courier_motorcycle_share`,
+  else `motorcycle_share`; `Deliveries.ByMotorcycle`, by the load and its two
+  ends, so every machine picks alike), whatever the goods. It takes a minute to
+  stop, keeps to no delivery window, never boards a car shuttle and stops at the
+  door off the lane. A haulier still books one of its vans for the job.
 - **Bays** come from what a firm does and its floor area: producers a dock
   per 2 000 m² (at least one), shops a yard per 2 500 m² (smaller shops unload
   at the kerb), offices and services the kerb. External links have 8 docks.
@@ -2845,7 +2851,7 @@ haulier's vehicles are at the seller's door, so a busy fleet delays it:
   windows are saved with the districts (core.districts 2).
 - Goods are delivered when the last vehicle of the shipment is unloaded.
 
-`transit freight` shows the vehicles, bays, loading zones used (and deliveries with none near), double-parking and queuing, the vehicles that stood in the lane at the kerb and the lorries that waited for a delivery window.
+`transit freight` shows the vehicles (couriers' motorcycles since the game was opened: that count is not saved), bays, loading zones used (and deliveries with none near), double-parking and queuing, the vehicles that stood in the lane at the kerb and the lorries that waited for a delivery window.
 
 ## Lines the state runs (issue #893)
 
