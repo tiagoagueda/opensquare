@@ -65,8 +65,20 @@ namespace OpenSquare.Core.Transit
         /// <summary>Price new, euro cents.</summary>
         public long PurchaseCents;
 
+        /// <summary>Maintenance per kilometre in service, cents (#1373: the part of <see cref="CostPerKmCents"/> that is not energy).</summary>
+        public long MaintenanceCentsPerKm;
+
+        /// <summary>Whether it runs on rail, so its diesel is the railway's price (#1373, <see cref="EnergyPrices.CentsPerUnit(EnergySource, bool)"/>).</summary>
+        public bool RailEnergy;
+
+        /// <summary>
+        /// Energy a kilometre costs now, cents (#1373): its spec's figure per kilometre (per car, added up over a train's cars) at the
+        /// ruleset's price, so a ruleset's prices reach vehicles made before it was read.
+        /// </summary>
+        public long EnergyCentsPerKm => Spec == null ? 0 : (long)Math.Round(Spec.PrimaryPerKm * EnergyPrices.CentsPerUnit(Spec.Primary, RailEnergy));
+
         /// <summary>Running cost per kilometre in service (energy and maintenance), cents.</summary>
-        public long CostPerKmCents;
+        public long CostPerKmCents => MaintenanceCentsPerKm + EnergyCentsPerKm;
 
         /// <summary>Running cost per hour in service (crew with their overheads), cents.</summary>
         public long CostPerHourCents;
@@ -195,6 +207,12 @@ namespace OpenSquare.Core.Transit
         /// <summary>Whether it takes power from overhead wire (trams, trolleybuses).</summary>
         public bool UsesWire;
 
+        /// <summary>Whether it takes power from a third rail (metros, third-rail trains, #1373).</summary>
+        public bool UsesThirdRail;
+
+        /// <summary>Whether its line draws power from the city's grid through its depot: overhead wire or third rail (#1373).</summary>
+        public bool DrawsFromGrid => UsesWire || UsesThirdRail;
+
         /// <summary>Whether it cannot run without the wire: everything on wires but a trolleybus with a traction battery.</summary>
         public bool NeedsWire;
 
@@ -233,20 +251,28 @@ namespace OpenSquare.Core.Transit
     }
 
     /// <summary>
-    /// What energy costs an operator, cents per unit (litre, kWh or kg), from
-    /// the ruleset in time; European fleet prices of 2024 without VAT.
+    /// What energy costs an operator, cents per unit (litre, kWh or kg): one price for each kind, from the ruleset's
+    /// <c>road_costs.energy</c> (#1373, <see cref="Roads.RoadCostRules"/>): electricity for batteries, wires and third rails alike,
+    /// diesel for rail and for road; the rest European fleet prices of 2024 without VAT.
     /// </summary>
     public static class EnergyPrices
     {
-        public static long CentsPerUnit(EnergySource source) => source switch
+        /// <summary>Electricity a vehicle, station or depot draws, cents a kWh: the ruleset's one traction price.</summary>
+        public static long ElectricityCentsPerKwh => Roads.RoadCostRules.Current.TractionElectricityCentsPerKwh;
+
+        /// <summary>A unit of <paramref name="source"/> for a road vehicle (a ship, aircraft or anything not on rail).</summary>
+        public static long CentsPerUnit(EnergySource source) => CentsPerUnit(source, false);
+
+        /// <summary>A unit of <paramref name="source"/>, for a rail vehicle when <paramref name="rail"/> (its diesel is cheaper).</summary>
+        public static long CentsPerUnit(EnergySource source, bool rail) => source switch
         {
-            EnergySource.Diesel => 150,
+            EnergySource.Diesel => rail ? Roads.RoadCostRules.Current.RailDieselCentsPerLitre : Roads.RoadCostRules.Current.RoadDieselCentsPerLitre,
             EnergySource.Petrol => 170,
             EnergySource.Lpg => 90,
             EnergySource.Cng => 120,
             EnergySource.Lng => 110,
             EnergySource.Hydrogen => 1_000,
-            EnergySource.Battery or EnergySource.OverheadWire or EnergySource.ThirdRail => 15,
+            EnergySource.Battery or EnergySource.OverheadWire or EnergySource.ThirdRail => ElectricityCentsPerKwh,
             EnergySource.Kerosene => 80,
             EnergySource.FuelOil => 70,
             _ => 0,
@@ -285,9 +311,9 @@ namespace OpenSquare.Core.Transit
         {
             // No lengths in the names (#776): the lines panel shows them in the player's units.
             Base("bus.city", Translations.Mark("City bus"), "bus", "city-bus", 12.05, 80, Grade(Spec(30, 60, 3, 2.0, 1.3, 280_000, 15, 0.35, 3_000, EnergySource.Diesel, 0.42, 500, 1_110), 15)),
-            Base("bus.midi", Translations.Mark("Electric midibus"), "bus","electric-midibus", 8.55, 70, Grade(Spec(20, 35, 2, 2.5, 1.3, 380_000, 12, 0.18, 2_500, EnergySource.Battery, 0.9, 250, 0), 16)),
+            Base("bus.midi", Translations.Mark("Electric midibus"), "bus","electric-midibus", 8.55, 70, Grade(Spec(20, 35, 2, 2.5, 1.3, 380_000, 12, 0.18, 2_500, EnergySource.Battery, 0.65, 250, 0), 16)),
             Base("bus.mini", Translations.Mark("Electric minibus"), "bus", "electric-minibus", 7.02, 90, Grade(Spec(14, 8, 1, 4.0, 1.5, 150_000, 8, 0.1, 1_500, EnergySource.Battery, 0.35, 200, 0), 18)),
-            Base("bus.articulated", Translations.Mark("Articulated bus"), "bus", "articulated-bus", 18.05, 80, Grade(Spec(45, 95, 4, 2.0, 1.2, 480_000, 15, 0.45, 4_000, EnergySource.Diesel, 0.48, 550, 1_270), 14)),
+            Base("bus.articulated", Translations.Mark("Articulated bus"), "bus", "articulated-bus", 18.05, 80, Grade(Spec(45, 95, 4, 2.0, 1.2, 480_000, 15, 0.45, 4_000, EnergySource.Diesel, 0.55, 550, 1_460), 14)),
             // The articulated trolleybus first: the high-capacity trolleybus new lines get (#429).
             Base("trolleybus.articulated", Translations.Mark("Articulated trolleybus"), "trolleybus", "articulated-trolleybus", 18.05, 70, Battery(Grade(Spec(45, 100, 4, 2.0, 1.4, 1_100_000, 20, 0.4, 4_000, EnergySource.OverheadWire, 2.4, 0, 0), 15), 2.6, 20)),
             // High capacity (#421): a 24 m double-articulated bus for bus rapid transit.
@@ -304,12 +330,12 @@ namespace OpenSquare.Core.Transit
             Base("tram.hill", Translations.Mark("Hill tram, metre gauge"), "tram", "hill-tram", 8.7, 35, Curve(Rail(Spec(20, 38, 2, 3.5, 1.0, 950_000, 60, 2.2, 32_000, EnergySource.OverheadWire, 1.6, 0, 0), 1000, 13.5), 11)),
             Base("tram.streetcar", Translations.Mark("Heritage streetcar"), "tram", "heritage-streetcar", 14.5, 50, Curve(Rail(Spec(52, 40, 2, 3.0, 1.0, 1_500_000, 60, 2.5, 40_000, EnergySource.OverheadWire, 2.2, 0, 0), 1435, 7), 15)),
             // Trains: a whole consist; gauge Unset runs on the rules' gauge for the kind of line.
-            Train("metro.4car", Translations.Mark("Metro train, 4 cars"), "metro", "metro-car", null, 4, 72, 90, Rail(Spec(160, 440, 12, 1.0, 1.1, 8_000_000, 35, 4.0, 200_000, EnergySource.ThirdRail, 11, 0, 0), 1435, 4)),
-            Train("commuter.emu4", Translations.Mark("Electric commuter train, 4 cars"), "commuter", "commuter-train-car", null, 4, 100, 160, Rail(Spec(320, 400, 8, 1.5, 1.0, 12_000_000, 35, 5.0, 250_000, EnergySource.OverheadWire, 14, 0, 0), TrackGauges.Unset, 3.5)),
-            Train("regional.dmu2", Translations.Mark("Diesel regional train, 2 cars"), "commuter", "commuter-train-car", null, 2, 50, 120, Rail(Spec(160, 200, 4, 2.0, 0.8, 5_500_000, 35, 3.0, 120_000, EnergySource.Diesel, 1.6, 1_000, 3_400), TrackGauges.Unset, 3)),
-            Hauled(Train("intercity.loco", Translations.Mark("Intercity train, locomotive and 6 coaches"), "intercity", "electric-locomotive", "high-speed-coach", 7, 175, 200, Rail(Spec(360, 0, 6, 3.0, 0.5, 20_000_000, 40, 8.0, 400_000, EnergySource.OverheadWire, 22, 0, 0), TrackGauges.Unset, 2.5))),
+            Train("metro.4car", Translations.Mark("Metro train, 4 cars"), "metro", "metro-car", null, 4, 72, 90, Rail(Spec(160, 440, 12, 1.0, 1.1, 8_000_000, 35, 2.4, 80_000, EnergySource.ThirdRail, 11, 0, 0), 1435, 4)),
+            Train("commuter.emu4", Translations.Mark("Electric commuter train, 4 cars"), "commuter", "commuter-train-car", null, 4, 100, 160, Rail(Spec(320, 400, 8, 1.5, 1.0, 12_000_000, 35, 3.2, 100_000, EnergySource.OverheadWire, 14, 0, 0), TrackGauges.Unset, 3.5)),
+            Train("regional.dmu2", Translations.Mark("Diesel regional train, 2 cars"), "commuter", "commuter-train-car", null, 2, 50, 120, Rail(Spec(160, 200, 4, 2.0, 0.8, 5_500_000, 35, 2.24, 70_000, EnergySource.Diesel, 1.0, 1_000, 2_650), TrackGauges.Unset, 3)),
+            Hauled(Train("intercity.loco", Translations.Mark("Intercity train, locomotive and 6 coaches"), "intercity", "electric-locomotive", "high-speed-coach", 7, 175, 200, Rail(Spec(360, 0, 6, 3.0, 0.5, 20_000_000, 40, 2.68, 130_000, EnergySource.OverheadWire, 15, 0, 0), TrackGauges.Unset, 2.5))),
             HighSpeed8(),
-            Variable(Train("highspeed.variable", Translations.Mark("Variable-gauge high-speed train, 8 cars"), "high_speed", "high-speed-power-car", "high-speed-coach", 8, 200, 250, Rail(Spec(360, 0, 6, 3.0, 0.5, 36_000_000, 30, 14.0, 700_000, EnergySource.OverheadWire, 26, 0, 0), 1435, 3)), 1668),
+            Variable(Train("highspeed.variable", Translations.Mark("Variable-gauge high-speed train, 8 cars"), "high_speed", "high-speed-power-car", "high-speed-coach", 8, 200, 250, Rail(Spec(360, 0, 6, 3.0, 0.5, 36_000_000, 30, 3.48, 150_000, EnergySource.OverheadWire, 26, 0, 0), 1435, 3)), 1668),
             // Two of the 8-car sets coupled (#209): a 400 m train for the busiest high-speed services, calling only at 400 m platforms.
             Coupled(HighSpeed8(),
                 2, "highspeed.8car.x2", Translations.Mark("High-speed train, two 8-car units")),
@@ -833,9 +859,10 @@ namespace OpenSquare.Core.Transit
         /// The figures of a whole train of a rail asset with <c>train_cars</c>:
         /// its end cars and (of <paramref name="middle"/>, or of itself) the
         /// cars between, added up: seats, standing, doors, masses, price and
-        /// maintenance. Acceleration, power, energy and emissions are the
-        /// powered car's, which are for its usual train (docs/ASSETS.md). One
-        /// car's own spec when it is no train.
+        /// maintenance, and energy and emissions per kilometre (each car's own,
+        /// as its price is, #1373); acceleration and power are the powered
+        /// car's, which are for its usual train (docs/ASSETS.md). One car's own
+        /// spec when it is no train.
         /// </summary>
         public static VehicleSpec Consist(AssetDefinition end, AssetDefinition middle, IReadOnlyList<AssetDefinition> formation = null)
         {
@@ -860,7 +887,21 @@ namespace OpenSquare.Core.Transit
             s.MaintenanceEurosPerKm = e.MaintenanceEurosPerKm * endCars + m.MaintenanceEurosPerKm * mids;
             s.MaintenanceEurosPerYear = e.MaintenanceEurosPerYear * endCars + m.MaintenanceEurosPerYear * mids;
             s.Crew = Math.Max(1, e.Crew + m.Crew * mids);
+            AddEnergy(s, e, endCars, m, mids);
             return s;
+        }
+
+        /// <summary>
+        /// A train's energy and emissions a kilometre, car by car (#1373): <paramref name="endCars"/> of <paramref name="e"/> and
+        /// <paramref name="mids"/> of <paramref name="m"/>, each in the unit of its own source (a car that draws another source adds none).
+        /// </summary>
+        static void AddEnergy(VehicleSpec s, VehicleSpec e, int endCars, VehicleSpec m, int mids)
+        {
+            s.PrimaryPerKm = e.PrimaryPerKm * endCars + (m.Primary == e.Primary ? m.PrimaryPerKm * mids : 0);
+            s.SecondaryPerKm = e.SecondaryPerKm * endCars + (m.Secondary == e.Secondary ? m.SecondaryPerKm * mids : 0);
+            s.Co2GramsPerKm = e.Co2GramsPerKm * endCars + m.Co2GramsPerKm * mids;
+            s.NoxGramsPerKm = e.NoxGramsPerKm * endCars + m.NoxGramsPerKm * mids;
+            s.ParticulatesMgPerKm = e.ParticulatesMgPerKm * endCars + m.ParticulatesMgPerKm * mids;
         }
 
         static VehicleSpec Consist(VehicleSpec e, int endCars, IReadOnlyList<AssetDefinition> formation)
@@ -878,6 +919,11 @@ namespace OpenSquare.Core.Transit
             s.MaintenanceEurosPerKm = e.MaintenanceEurosPerKm * endCars + formation.Sum(c => c.Spec.MaintenanceEurosPerKm);
             s.MaintenanceEurosPerYear = e.MaintenanceEurosPerYear * endCars + formation.Sum(c => c.Spec.MaintenanceEurosPerYear);
             s.Crew = Math.Max(1, e.Crew + formation.Sum(c => c.Spec.Crew));
+            s.PrimaryPerKm = e.PrimaryPerKm * endCars + formation.Where(c => c.Spec.Primary == e.Primary).Sum(c => c.Spec.PrimaryPerKm);
+            s.SecondaryPerKm = e.SecondaryPerKm * endCars + formation.Where(c => c.Spec.Secondary == e.Secondary).Sum(c => c.Spec.SecondaryPerKm);
+            s.Co2GramsPerKm = e.Co2GramsPerKm * endCars + formation.Sum(c => c.Spec.Co2GramsPerKm);
+            s.NoxGramsPerKm = e.NoxGramsPerKm * endCars + formation.Sum(c => c.Spec.NoxGramsPerKm);
+            s.ParticulatesMgPerKm = e.ParticulatesMgPerKm * endCars + formation.Sum(c => c.Spec.ParticulatesMgPerKm);
             return s;
         }
 
@@ -950,7 +996,7 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>The base game's 8-car high-speed train, alone and as two coupled units.</summary>
         static TransitVehicleType HighSpeed8() =>
-            Train("highspeed.8car", Translations.Mark("High-speed train, 8 cars"), "high_speed", "high-speed-power-car", "high-speed-coach", 8, 200, 300, Rail(Spec(360, 0, 6, 3.0, 0.5, 30_000_000, 30, 12.0, 600_000, EnergySource.OverheadWire, 28, 0, 0), 1435, 3.5));
+            Train("highspeed.8car", Translations.Mark("High-speed train, 8 cars"), "high_speed", "high-speed-power-car", "high-speed-coach", 8, 200, 300, Rail(Spec(360, 0, 6, 3.0, 0.5, 30_000_000, 30, 3.48, 150_000, EnergySource.OverheadWire, 28, 0, 0), 1435, 3.5));
 
         /// <summary>
         /// <paramref name="units"/> trains of <paramref name="unit"/> coupled as one
@@ -1097,11 +1143,11 @@ namespace OpenSquare.Core.Transit
         public static TransitVehicleType FromSpec(string id, string name, TransitMode mode, string assetId, VehicleSpec spec)
         {
             int doors = Math.Max(1, spec.Doors);
-            long energyPerKm = (long)Math.Round(spec.PrimaryPerKm * EnergyPrices.CentsPerUnit(spec.Primary));
             long depreciation = spec.LifeYears > 0 ? (long)Math.Round(spec.PriceCents / spec.LifeYears) : 0;
             bool rail = TransitModes.GuidewayOf(mode) == Guideway.Rail;
             bool autonomous = TransitModes.GuidewayOf(mode) == Guideway.Road && spec.Crew == 0;
             bool wire = spec.Primary == EnergySource.OverheadWire;
+            bool thirdRail = spec.Primary == EnergySource.ThirdRail;
             bool battery = wire && spec.Powertrain == PowertrainKind.DualMode && spec.Secondary == EnergySource.Battery && spec.SecondaryRangeKm > 0;
             return new TransitVehicleType
             {
@@ -1118,7 +1164,8 @@ namespace OpenSquare.Core.Transit
                 AlightSeconds = (float)(spec.BoardingSeconds * 0.6),
                 DoorSeconds = doors == 1 ? 10f : rail ? 8f : 6f,
                 PurchaseCents = spec.PriceCents,
-                CostPerKmCents = spec.MaintenanceCentsPerKm + energyPerKm,
+                MaintenanceCentsPerKm = spec.MaintenanceCentsPerKm,
+                RailEnergy = rail,
                 CostPerHourCents = autonomous ? RemoteSupervisionCentsPerHour : CrewCentsPerHour * Math.Max(1, spec.Crew),
                 Autonomous = autonomous,
                 CostPerYearCents = depreciation + spec.MaintenanceCentsPerYear + InsuranceCentsPerYear,
@@ -1136,9 +1183,10 @@ namespace OpenSquare.Core.Transit
                 PushesUphill = rail && spec.PushesUphill,
                 PushPull = rail && spec.PushPull,
                 UsesWire = wire,
+                UsesThirdRail = thirdRail,
                 NeedsWire = wire && !battery && !(rail && spec.Powertrain == PowertrainKind.DualMode && spec.Secondary != EnergySource.None),
                 BatteryRangeMetres = battery ? (int)Math.Round(spec.SecondaryRangeKm * 1000) : 0,
-                WireWhPerKm = wire ? spec.PrimaryMilliPerKm : 0,
+                WireWhPerKm = wire || thirdRail ? spec.PrimaryMilliPerKm : 0,
                 Spec = spec,
             };
         }

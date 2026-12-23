@@ -1182,7 +1182,10 @@ A rail depot names the kinds of line its yards serve (issue #433): `yards =
 ["metro"]`, or a combined site's `yards = ["metro", "light_rail"]` with
 `yard_bays = [16, 8]` (the trains each yard holds; left out, they share
 `train_bays`). A line runs only from a depot with a yard of its kind; a
-rail depot without `yards` runs every train. `below_ground = true` with
+rail depot without `yards` runs every train. `bay_length` (metres, issue
+#1372) is the length of one bay's shed road: a train longer than that takes
+as many bays as it needs (a 400 m set in 200 m bays takes two); left out, a
+vehicle takes one bay whatever its length. `below_ground = true` with
 `platform_metres` (its stabling roads) makes it an underground depot, dug
 like an underground station. A cable car type's `kind` is `gondola`,
 `chairlift`, `drag-lift` or `magic-carpet` (issue #426), with

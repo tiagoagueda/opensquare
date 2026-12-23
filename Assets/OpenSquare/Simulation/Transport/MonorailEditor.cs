@@ -805,7 +805,7 @@ namespace OpenSquare.Simulation.Transport
                     continue;
                 }
 
-                total += Built(em, e).UpkeepYearCents(type) / 12;
+                total += (Built(em, e).UpkeepYearCents(type) + Monorails.TrainsYearCents(type, line.Trains)) / 12;
             }
 
             return total + MonorailDepotEditor.UpkeepYearCents(em) / 12;

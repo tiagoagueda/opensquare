@@ -28,6 +28,10 @@ cargo_m3 = 0.0
 doors = 2
 boarding_s = 1.3
 step_free = true
+floor_mm = 970
+door_width_mm = 1950
+door_height_mm = 2000
+boarding_aid = "gap_filler"
 loading_min = 0.0
 max_units = 2
 gauge_mm = 1435
@@ -51,7 +55,7 @@ max_gradient_pct = 4.0
 
 [vehicle_energy]
 primary = "overhead_wire"
-primary_per_km = 19.0
+primary_per_km = 3.358
 primary_range_km = 0.0
 powertrain = "single"
 
@@ -73,6 +77,19 @@ maintenance_growth_pct_per_year = 2.0
 mdbf_km = 80000.0
 wear_pct_per_year = 1.125
 wear_pct_per_100k_km = 0.5625
+
+[[vehicle_doors]]
+count = 1
+floor_mm = 970
+width_mm = 1300
+height_mm = 2000
+accessible = true
+
+[[vehicle_doors]]
+count = 1
+floor_mm = 970
+width_mm = 1950
+height_mm = 2000
 
 [animation]
 parts = ["pantograph-z:wire"]

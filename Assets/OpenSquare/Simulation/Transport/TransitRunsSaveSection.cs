@@ -33,12 +33,15 @@ namespace OpenSquare.Simulation.Transport
     /// when each vehicle's rest at its stop is over, the trip that brought it there and
     /// the track its tail still stands on (<see cref="BusService"/>, BusService.Tails.cs);
     /// older saves read with every rest over when the vehicle was due to leave.
+    /// Version 7 (#1373) adds, at the end, whether third-rail lines stop without a power feed
+    /// (<see cref="TransportSystem.ThirdRailStops"/>): a new game's do, as trams' do; older saves read
+    /// with it off (their metros had no feed to lose; a depot not connected only gets a warning).
     /// </summary>
     [SaveSection]
     public sealed class TransitRunsSaveSection : SaveSection
     {
         public override string Id => "transport.runs";
-        public override int Version => 6;
+        public override int Version => 7;
 
         /// <summary>After the traffic (520).</summary>
         public override int Order => 530;
@@ -95,6 +98,9 @@ namespace OpenSquare.Simulation.Transport
             // Since version 5 (#567): the day's statistics and the service level told.
             transport.Buses.Book.Write(w.Out);
             w.Out.Write(transport.NoticedServiceLevelBp);
+
+            // Since version 7 (#1373): whether third-rail lines stand without a feed.
+            w.Out.Write(transport.ThirdRailStops);
         }
 
         public override void Read(SaveReader r)
@@ -158,6 +164,9 @@ namespace OpenSquare.Simulation.Transport
                 transport.Buses.Book.Clear();
                 transport.NoticedServiceLevelBp = ServiceCuts.FullBp;
             }
+
+            // Version 7 (#1373): an older save's metros had no feed to lose, so they keep running and only warn.
+            transport.ThirdRailStops = r.Version >= 7 && r.In.ReadBoolean();
         }
 
         /// <summary>
@@ -172,6 +181,7 @@ namespace OpenSquare.Simulation.Transport
             transport?.Buses.DropRiders();
             transport?.Buses.Book.Clear();
             if (transport != null) transport.NoticedServiceLevelBp = ServiceCuts.FullBp;
+            if (transport != null) transport.ThirdRailStops = false; // a game without this section is an old one (#1373)
             world.GetExistingSystemManaged<TransitDemandSystem>()?.RestoreRiding(new List<(Rider rider, TripRequest trip)>());
         }
 

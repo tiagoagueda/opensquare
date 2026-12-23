@@ -28,12 +28,17 @@ cargo_m3 = 0.0
 doors = 4
 boarding_s = 1.0
 step_free = true
+floor_mm = 1130
+door_width_mm = 1400
+door_height_mm = 1900
+boarding_aid = "none"
 loading_min = 0.0
 max_units = 6
 gauge_mm = 1435
 power_systems = ["1.5kV DC"]
 line_kind = "metro"
 train_cars = 6
+coupler = "scharfenberg-cn-metro-car"
 
 [vehicle_performance]
 acceleration_ms2 = 1.2
@@ -48,7 +53,7 @@ max_gradient_pct = 4.0
 
 [vehicle_energy]
 primary = "overhead_wire"
-primary_per_km = 15.0
+primary_per_km = 2.5
 primary_range_km = 0.0
 powertrain = "single"
 

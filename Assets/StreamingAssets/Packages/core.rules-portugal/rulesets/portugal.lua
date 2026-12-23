@@ -456,6 +456,24 @@ return {
     upkeep_per_metre = 120,
   },
 
+  -- Platforms (#1346, #1384; docs/RULESETS.md "Platforms"): the game's general limits, with the EU's
+  -- and Portugal's own platform heights (REFER: 900 and 685 mm on suburban lines, 1,100 on Fertagus).
+  -- Fields left out keep the game's values. Prices of station parts take the civil factor below (#1385).
+  platforms = {
+    -- The EU rules (TSI INF, TSI PRM): the danger zone by passing speed, for passenger-only lines and lines
+    -- with freight, from Spain's Orden TMA/135/2023; clear widths measured from it; 300 m on main lines.
+    danger_zone = { [120] = 0.6, [140] = 0.8, [160] = 1.1, [250] = 1.4 },
+    danger_zone_mixed = { [90] = 0.6, [100] = 0.8, [140] = 1.0, [160] = 1.1, [250] = 1.4 },
+    commuter = { min_radius = 300, clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 900, 685, 1100 } },
+    heavy = { min_radius = 300, clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 685, 900, 760 } },
+    high_speed = { clear_large = 1.2, clear_small = 0.8, clear_from_danger_zone = true, heights = { 760 } },
+    metro = { heights = { 1100 } },
+    step_free = { onboard_assist = true },   -- the train's crew put out a ramp at stations without staff (X9)
+  },
+  -- Construction about 15 % under the EU average (Eurostat price levels), as the road prices above;
+  -- equipment is bought at European prices.
+  price_factors = { civil = 0.85, equipment = 1.0 },
+
   -- Earthquakes (issue #346): the Lisbon region's 475-year shaking on rock
   -- under the national annex of Eurocode 8 (NP EN 1998-1, about 1.5 m/s²),
   -- the offshore faults that made the 1755 quake, and the codes: the

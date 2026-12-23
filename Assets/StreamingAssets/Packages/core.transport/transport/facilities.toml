@@ -275,6 +275,7 @@ cost_key = "rail_depot"
 width = 136.0
 depth = 18.0
 train_bays = 6
+bay_length = 200.0
 yards = ["commuter", "intercity", "high_speed", "rack"]
 jobs = 40
 

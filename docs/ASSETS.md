@@ -255,11 +255,17 @@ wheelchair_spaces = 1
 crew = 1               # driver and staff on board: jobs for the operator
 cargo_m3 = 0.0         # cargo volume
 cargo_kind = "general" # only with cargo, see below
-doors = 3              # doors on the kerb or platform side, one boarding stream each
+doors = 3              # doorways on the kerb or platform side, whatever their leaves (#1371)
 boarding_s = 2.0       # seconds per passenger per door, boarding or alighting
-step_free = true       # low floor or level boarding
+step_free = true       # low floor or level boarding: today's answer (see "Boarding data" below)
+floor_mm = 320         # boarding (#1382): the floor at the doors above rail or road, mm, empty
+door_width_mm = 1250   # a doorway's clear width, mm: one boarding channel for each 650 mm
+door_height_mm = 2000  # a doorway's clear height, mm
+boarding_aid = "ramp"  # none, ramp, powered_ramp, bridge_plate, lift, sliding_step, gap_filler, or a list of them
+kneel_mm = 70          # buses: how far the body lowers at a stop (0 or left out if it does not kneel)
+# door_sides = "right"  # both (default), right or left: doors on one side only; a road vehicle's are on its kerb side
 loading_min = 0.0      # minutes to load or unload a full cargo
-max_units = 1          # rail: most cars of this kind in one train
+max_units = 1          # rail: most whole trains of train_cars that run coupled as one (#1571)
 gauge_mm = 1435        # rail only: track gauge it runs on (1435 standard, 1000 metre, 0 with running_gear = "central_rail"); default 1435
 cabs = 2               # rail only: driving cabs, 1 single-ended (a tram turns on a loop) or 2 double-ended; default 2
 # second_gauge_mm = 1668          # rail only: a variable-gauge train's other gauge
@@ -273,7 +279,7 @@ cabs = 2               # rail only: driving cabs, 1 single-ended (a tram turns o
 # pushes_uphill = true           # rail only: the locomotive stays at the downhill end, pushing its coaches up (#427)
 # push_pull = true               # rail only: a locomotive with a driving trailer at the far end: the train reverses instead of running round (#592)
 # formation = ["my-car", "my-bar", "my-car"]  # rail only: the cars between the end cars, in order, when they differ (#932)
-# coupler = "scharfenberg-10"    # rail only: its coupler type; units couple when theirs match (#932, #933)
+# coupler = "scharfenberg-10"    # rail only: its coupler, a type or a family's name; units couple when theirs match (#932, #933, "Couplers" #1571)
 # tilt_max_deg = 8.0             # rail only: a tilting train's most body lean on curves, 0 to 15 (#932)
 # articulated = true             # rail only: a car of an articulated unit, sharing its bogies: drawn with both ends on the track (#941)
 # running_gear = "rubber_tyred"  # rail only: "steel" (default), "rubber_tyred": a rubber-tyred train keeps to track equipped for it (#1189), "central_rail": a guided tram keeps to tram track with a central rail (#1261), or "trough": a maglev keeps to maglev track laid as a trough (#1178)
@@ -294,7 +300,7 @@ min_curve_radius_m = 0.0     # rail only: tightest curve, track centre (#1258); 
 
 [vehicle_energy]
 primary = "diesel"           # see the sources below
-primary_per_km = 0.42        # in the source's unit
+primary_per_km = 0.42        # in the source's unit; per car, a train's cars add up (#1373)
 primary_range_km = 500.0     # on a full tank or battery; 0 when not stored
 # secondary = "battery"      # hybrids and dual-mode vehicles only
 # secondary_per_km = 0.0
@@ -307,7 +313,7 @@ nox_g_per_km = 0.6
 pm_mg_per_km = 15.0
 noise_db = 77.0              # dB(A) at 7.5 m in normal running
 
-[vehicle_costs]              # euros at 2025 prices
+[vehicle_costs]              # euros at 2024 prices
 price_eur = 280000.0
 life_years = 15.0            # service life: years or km, whichever comes first
 life_km = 900000.0
@@ -317,9 +323,66 @@ maintenance_eur_per_km = 0.35
 maintenance_eur_per_year = 3000.0
 maintenance_growth_pct_per_year = 4.0  # of the new cost, for each year of age
 mdbf_km = 15000.0            # reliability: mean km between failures when new
+repair_eur = 1500.0          # optional: one repair after a breakdown; left out, the kind's typical sum
 wear_pct_per_year = 2.4      # condition lost with age...
 wear_pct_per_100k_km = 6.0   # ...and with distance, when maintained
 ```
+
+#### Boarding data (#1382, #1371)
+
+The platform tool and the boarding model compare a vehicle's doors with the
+platform or kerb it stops at (research and decisions on #1346, comments
+36433 and 36527). All in whole millimetres; heights above the top of rail
+for rail vehicles and above the road for road vehicles, empty, at the doors.
+
+- `doors` counts **doorways a side**: one doorway, however many leaves it
+  has. How many people pass it side by side comes from its width: boarding
+  channels = max(1, floor(`door_width_mm` ÷ 650)), so 800 mm gives 1,
+  1,300–1,900 mm 2 and 1,950 mm 3 (X15; `VehicleSpec.BoardingChannels`).
+  Today's dwell still counts `doors`; the boarding model of #1368 and #1393
+  will use the channels, and the door counts the research found wrong
+  (`Tools/assets/vehicle_boarding.py`, `DOORS_WITH_1368`) change with it,
+  so dwell times shift once (X16).
+- `floor_mm` is the floor at the doors. A file without it gets its role's
+  default (V4): bus and trolleybus 330, coach 370 (its first step), tram 350,
+  metro 1,100, train 1,150, a double-deck train (4.25 m or taller) 600, a
+  high-speed train (`line_kind = "high_speed"`) 1,250; other roles board at
+  no platform (0). Monorails, maglevs, funiculars and vacuum tubes have no
+  standard platform heights: their platforms follow the floor of the
+  vehicles on their track.
+- `boarding_aid` is what the vehicle carries: `ramp` (put out by the crew),
+  `powered_ramp`, `bridge_plate`, `lift`, `sliding_step` or `gap_filler`.
+  A file without it: buses and trolleybuses `ramp` with `kneel_mm = 70`,
+  everything else `none`. Coaches are never level; they are step-free only
+  with a `lift`.
+- `door_sides`: `both` unless only one side has doors (single-ended trams
+  such as Toronto's and Hong Kong's). A road vehicle's doors are on its kerb
+  side, from `traffic_side`, unless it says otherwise.
+- `[[vehicle_doors]]`, optional, for a car whose doorways differ in floor or
+  width (a partly low-floor tram, the RER NG's narrower first door): one
+  table per kind of doorway, each with `count` (a side), `floor_mm`,
+  `width_mm`, `height_mm`, optionally `at_m` (centres from the car's middle,
+  metres, + forward) and `accessible = true` for the wheelchair door. The
+  counts add up to `doors`; a step-free rider boards at the accessible door,
+  else the lowest. Put them after every other table of the file.
+- `step_free` stays today's answer, kept by old platforms until they are
+  converted (X18). Once stops compare platform heights with `floor_mm`
+  (#1391, #1393), step-free is worked out per stop and the flag is only an
+  override for files without a floor (V2). A file with a floor and no flag
+  is step-free at a kerb or tram stop when its floor, less kneeling, is at
+  most 380 mm (a road vehicle also needs a ramp, or a lift).
+
+The asset checks (`vehicle-boarding`) warn about a floor outside its kind's
+range (road 200–450 or 850–1,400, tram 200–1,300, other rail 200–1,800),
+doors under 650 × 1,650 mm (650 × 1,100 for a road vehicle of at most 22
+passengers, a minibus or van, #1548), door groups that do not add up to `doors`, and
+`step_free` on a high-floor tram or bus without a ramp or lift. The shipped
+vehicles' figures, with their sources, are in
+`Tools/assets/vehicle_boarding.py`.
+
+Not yet: step-free worked out per stop from platform heights (#1391,
+#1393); dwell by channels and steps, and the corrected door counts (#1368);
+loading heights of car-shuttle decks for their end ramps.
 
 `role` is one of `car`, `taxi`, `police`, `van`, `lorry`, `bus`,
 `trolleybus`, `coach`, `fire`, `ambulance`, `refuse`, `bicycle`,
@@ -332,6 +395,8 @@ and load (`AssetDefinition.GuessRole`): rail is `train` or `wagon`, water
 `motorcycle` above 45 km/h), over 20 passengers a `bus` (`coach` when long and
 fast), 3 t of cargo a `lorry`, some cargo a `van`, else up to 5.5 m a `car`.
 
+**Maintenance and repairs (#1374).** `maintenance_eur_per_km` and `maintenance_eur_per_year` are routine maintenance of a new vehicle; `maintenance_growth_pct_per_year` grows both parts with age (of the new cost, for each year). `repair_eur` is one corrective repair after a breakdown, for the whole vehicle (a whole train for a train); left out, the kind's typical sum applies (`FleetEconomics.KindRepairEuros`: bus EUR 1 500, tram 6 000, metro, EMU and monorail 8 000, locomotive-hauled train 10 000, high-speed, maglev, tube train and ferry 20 000, wagon 800). `mdbf_km`, life and growth are per vehicle on the road and per **train** on rails: a train takes them from its lead car (its end car), whatever its length, and a coupled train breaks down as often as one unit. A train's maintenance is the sum of its cars' (an 8-car high-speed set is about EUR 3.5 a km and EUR 150 000 a year; a metro car EUR 0.6 and 20 000; a locomotive EUR 1.0 and 40 000, diesel 1.5 and 50 000; a diesel railcar car EUR 1.12 and 35 000, 1.4 times the electric car; a shunter, which runs few km, EUR 0.2 and 60 000). Values are for Western Europe at 2024 prices (estimates; sources in #1346's maintenance research). Overhauls, refurbishment and battery replacement are not modelled yet (#1380).
+
 **Every key after `role` is optional.** One left out takes the default for
 the vehicle's role (`VehicleSpec.Defaults`: rough European typicals, mass
 from length), so a community vehicle with only mode, speed and capacity
@@ -340,10 +405,20 @@ still runs, costs money and wears out. The game reads them into
 
 The same keys serve every mode:
 
-- **Rail.** A powered car's acceleration, power and energy are for its usual
+- **Rail.** A powered car's acceleration and power are for its usual
   train (a locomotive with its train, a power car with its trainset); hauled
   coaches and wagons have `power_kw = 0`, no acceleration and
-  `primary = "none"`, but brakes of their own. `turning_radius_m` is the
+  `primary = "none"`, but brakes of their own. Energy and emissions a
+  kilometre (`primary_per_km`, `secondary_per_km`, the `co2`, `nox` and `pm`
+  figures) are **per car** in every file (#1373), as price and maintenance
+  are: a train adds its cars up (`TransitVehicleCatalog.Consist`), a
+  multiple unit is `train_cars` of its one model, a locomotive carries its own
+  draw and its hauled coaches none, and the end and middle cars of a trainset
+  or formation carry a share each (a middle car of its own names the source
+  and `power_systems` of the train too). A mod written for the older rule,
+  with the whole train's energy on the end car and none on the middle cars,
+  now runs its train for its end cars' energy only: divide it over the cars.
+  A two-ended freight locomotive draws once for each end. `turning_radius_m` is the
   tightest curve it can take; `min_curve_radius_m` (#1258) the same for
   the curve check: a tram line through a street corner tighter than any of
   its vehicles' is refused, with the reason on its card, and its trams keep
@@ -2200,7 +2275,7 @@ class is drawn with the model of its id (`BoatType.Model`). Sizes follow typical
 wide, 4 m high, 16.5 m articulated lorry, 18.75 m bus).
 
 Each also has generic European performance, energy, emissions and costs at
-2025 prices (the `CAPACITY`, `PERFORMANCE`, `ENERGY` and `COSTS` tables of
+2024 prices (the `CAPACITY`, `PERFORMANCE`, `ENERGY` and `COSTS` tables of
 the script): most road vehicles run on diesel or petrol, the estate car on a
 battery, the refuse lorry on CNG, the taxi and articulated bus are parallel
 hybrids with a self-charging battery, the trolleybus is dual-mode (wires,
@@ -2289,8 +2364,8 @@ for variable-gauge trains), its `power_systems` and, for trains, its
 formation (`train_cars`, `end_cars`, `middle_car`): multiple units are one
 model coupled `train_cars` times; high-speed trains an `-end` car at each
 end and `-car` middle cars; locomotive trains the locomotive and its
-coaches. Figures are per car, except a powered car's acceleration, power
-and energy, which are for its usual train. Lines of each kind offer these
+coaches. Figures are per car, except a powered car's acceleration and power,
+which are for its usual train (energy too is per car, #1373). Lines of each kind offer these
 trains whole (docs/TRANSIT.md). Trains have doors on both sides, so
 left-running countries need no mirrored trains (the platform side opens);
 the UK buses come twice, doors right and doors left (`-lh`), and the French
@@ -2652,8 +2727,8 @@ wheels against the guide bars, whose inner faces are 2.42 m apart
 
 Each train is an end car with the train's figures and its `formation` of
 middle cars (first-class cars in their own colours, as the era had them),
-the back half turned round; the middle cars carry no power or energy of
-their own, so the train's power and energy are the end cars'. The trains of
+the back half turned round; the middle cars carry no power of their own, so the train's
+power is the end cars', and each car its share of the energy (#1373). The trains of
 1900 turned on loops at the termini, so one motor car leads
 (`end_cars = 1`); the MA 51 is articulated on shared bogies; the MP 51 is
 a single car. Doors are double-leaf sliding doors on both sides
@@ -4102,7 +4177,58 @@ at its front.
 `coupler` names a coupler type: two units couple when they name the same
 type (case aside), and a unit that names none couples only with its own
 model (`Couplers.CanCouple`). `max_units` says how many units may run
-together; running them coupled is #933. The traffic view keeps
+together; running them coupled is #933.
+
+**Couplers** (#1571): the shipped rail vehicles take their `coupler` from
+one table, `Tools/assets/vehicle_couplers.py`, which gives the source of
+each or marks it an estimate. The name decides which different models run
+as one train, so it is a type from the list below only where such units
+really run together, and otherwise the type and a family
+(`scharfenberg-10-de-s-bahn-emu`): the same coupler, but it works in
+multiple with its own kind only. A mod's unit meant to run with a shipped
+one takes that one's whole name. The names several shipped units share are
+`scharfenberg-10` (the two lengths of the RER NG; the Portuguese
+articulated and double-deck units, though no source says those two mix), `scharfenberg-cr400` (CR400AF with
+CR400BF, eight cars each) and `uic-screw` (the Portuguese and Spanish
+intercity locomotives). A matching name is not enough: units of
+different kinds of train, gauges or energy never couple
+(`TransitVehicleCatalog.MixRefusal`). Wagons and freight locomotives name
+their railway's plain type; the cars inside a unit name none, and neither
+does a vehicle whose coupler was not found, which couples with its own
+model only. Street trams do not couple on lines yet, and all but the
+tram-train name none. `ShippedCouplersTests` keeps the names to the list
+and the mixed trains to the ones meant.
+
+| Coupler type | What it is |
+|---|---|
+| `uic-screw` | side buffers, hook and screw coupling (UIC, British, Irish) |
+| `unilink` | an SA-3 head that also takes a screw coupling (Finnish locomotives) |
+| `sa-3` | the Willison-type automatic coupler of the 1520 mm railways |
+| `aar-knuckle` | the Janney or AAR knuckle coupler |
+| `aar-tightlock` | the AAR type H knuckle without slack, for passenger stock |
+| `buckeye` | the British drop-head knuckle coupler |
+| `scharfenberg` | a Scharfenberg-type automatic coupler, its head type not found |
+| `scharfenberg-10` | the Scharfenberg type 10 head, main-line units |
+| `scharfenberg-330` | the Scharfenberg type 330 head, light rail |
+| `dellner` | a Dellner automatic coupler, its head type not found |
+| `dellner-10` | a Dellner coupler with the type 10 head |
+| `schwab` | the Schwab FK automatic coupler (Switzerland) |
+| `bsi` | the BSI automatic coupler (British diesel units) |
+| `shibata` | the Shibata close coupler (Japan, Korea) |
+| `tomlinson` | the Tomlinson automatic coupler (metros, electric units) |
+| `wabco-n` | the WABCO N-type pin-and-cup coupler |
+| `abc` | the automatic buffing contact coupler (narrow gauge) |
+| `centre-buffer` | one central buffer with a hook, chain or link (narrow gauge) |
+| `pendolino` | the tilting trains' own (a family name: no source names the type) |
+
+`max_units` counts whole trains of `train_cars`, and a line couples four at
+most. Many shipped files still have the number of cars there, from before
+lines ran coupled units, so the game couples more of those units than the
+real railways do. `python Tools/assets/vehicle_couplers.py` lists them with
+the real count. They stay for now: a saved line that runs more units than
+its model's limit loses its train when the game loads.
+
+The traffic view keeps
 an odometer per vehicle for its wheels and draws buses and trams standing
 at a stop, where they used to vanish while they dwelt. In
 `core.europe-vehicles` every wheel turns (a lighter cross on each face

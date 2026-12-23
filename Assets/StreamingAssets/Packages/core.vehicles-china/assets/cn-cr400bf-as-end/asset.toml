@@ -28,6 +28,10 @@ cargo_m3 = 0.0
 doors = 2
 boarding_s = 3.0
 step_free = false
+floor_mm = 1250
+door_width_mm = 900
+door_height_mm = 1900
+boarding_aid = "none"
 loading_min = 0.0
 max_units = 1
 gauge_mm = 1435
@@ -36,6 +40,7 @@ line_kind = "high_speed"
 train_cars = 16
 middle_car = "cn-cr400bf-as-car"
 formation = ["cn-cr400bf-as-pan", "cn-cr400bf-as-car", "cn-cr400bf-as-car", "cn-cr400bf-as-car", "cn-cr400bf-as-pan", "cn-cr400bf-as-car", "cn-cr400bf-as-car", "cn-cr400bf-as-car", "cn-cr400bf-as-car", "cn-cr400bf-as-pan", "cn-cr400bf-as-car", "cn-cr400bf-as-car", "cn-cr400bf-as-car", "cn-cr400bf-as-pan"]
+coupler = "scharfenberg-cn-cr400bf-as"
 
 [vehicle_performance]
 acceleration_ms2 = 0.5
@@ -50,7 +55,7 @@ max_gradient_pct = 3.5
 
 [vehicle_energy]
 primary = "overhead_wire"
-primary_per_km = 48.0
+primary_per_km = 3.0
 primary_range_km = 0.0
 powertrain = "single"
 
@@ -66,8 +71,8 @@ life_years = 30.0
 life_km = 15000000.0
 depreciation = "straight_line"
 residual_pct = 2.0
-maintenance_eur_per_km = 2.0
-maintenance_eur_per_year = 50000.0
+maintenance_eur_per_km = 0.9
+maintenance_eur_per_year = 30000.0
 maintenance_growth_pct_per_year = 2.0
 mdbf_km = 100000.0
 wear_pct_per_year = 1.2

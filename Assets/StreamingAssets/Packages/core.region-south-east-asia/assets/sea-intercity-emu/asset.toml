@@ -28,12 +28,17 @@ cargo_m3 = 0.0
 doors = 1
 boarding_s = 3.0
 step_free = false
+floor_mm = 1100
+door_width_mm = 900
+door_height_mm = 1900
+boarding_aid = "none"
 loading_min = 0.0
 max_units = 12
 gauge_mm = 1000
 power_systems = ["25kV 50Hz"]
 line_kind = "intercity"
 train_cars = 6
+coupler = "aar-tightlock-sea-intercity-emu"
 
 [vehicle_performance]
 acceleration_ms2 = 1.0
