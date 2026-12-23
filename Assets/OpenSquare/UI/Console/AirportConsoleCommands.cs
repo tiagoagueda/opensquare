@@ -21,7 +21,7 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "airport",
-                Usage = "[regional | international [heading] [length] [left | right] | preset <id> [heading] [length] [left | right] | presets | parts | check | fuel | convert | owner city|concession | removepart <id> | runways | runway <id> mixed|arrivals|departures | addrunway <offset> [stagger] | handling | handler add licensed|self [name] [#rrggbb] | handler remove <id> | handler colour <id> #rrggbb | yard <id> [handler <id>] [electric <%>] [fleet <%>] | remove]",
+                Usage = "[regional | international [heading] [length] [left | right] | preset <id> [heading] [length] [left | right] | presets | parts | check | fuel [disrupt pipeline|road <days>] | convert | owner city|concession | removepart <id> | runways | runway <id> mixed|arrivals|departures | addrunway <offset> [stagger] | handling | handler add licensed|self [name] [#rrggbb] | handler remove <id> | handler colour <id> #rrggbb | yard <id> [handler <id>] [electric <%>] [fleet <%>] | remove]",
                 Help = "Lists the airports, builds one with its runway's middle where the camera looks (a heading in degrees, a length in metres, the terminal to the left or right of the heading), builds a ready-made airport of parts, lists the presets, lists or checks the parts of the airport there, converts an old airport there to parts, sets who runs it, takes a part away, lists its ground handlers and vehicle yards, licenses or withdraws a handler or sets its colour, sets a yard's handler, electric share and fleet, or closes the one there.",
                 Run = Run,
             });
@@ -323,6 +323,7 @@ namespace OpenSquare.UI
             var sb = new StringBuilder();
             if (word == "fuel")
             {
+                if (args.Length > 1) return FuelDisruption(a, args);
                 FuelStatus f = AirportFuel.Status(a.Plan, AirportEditor.Book(Em).Day);
                 if (f.Farms == 0)
                 {
@@ -334,6 +335,7 @@ namespace OpenSquare.UI
                     double.IsInfinity(f.CoverDays) ? "-" : f.CoverDays.ToString("0.0", CultureInfo.InvariantCulture), f.Level));
                 // TRANSLATORS: Console output in the airport console commands. {0} is the average m³ used a day; {1} the m³ a day the pipelines can bring; {2} the m³ a day the road tankers can bring; {3} the days the tanks have been empty
                 sb.Append('\n').Append(Translations.T("Uses {0} m³ a day; pipeline {1} m³, road tankers {2} m³ a day; {3} days empty.", f.DemandPerDayL / 1000, f.PipelineL / 1000, f.RoadL / 1000, f.DryDays));
+                AppendFuelSupply(sb, a);
                 return sb.ToString();
             }
 
@@ -355,7 +357,7 @@ namespace OpenSquare.UI
                 return sb.ToString().TrimEnd();
             }
 
-            foreach (AirportFinding f in AirportReview.Check(a.WholeLayout))
+            foreach (AirportFinding f in WithFuelSurroundings(a, AirportReview.Check(a.WholeLayout)))
             {
                 sb.Append(f.Level == FindingLevel.Refuse ? "✗ " : "! ").Append(Translations.T(f.Message, f.Args));
                 // TRANSLATORS: Console output in the airport console commands. {0} is a part's number

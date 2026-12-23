@@ -357,6 +357,16 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AnAirportFuelDisruptionTravelsWholeAndKeepsToItsLimits()
+        {
+            DisruptAirportFuelCommand strike = Sent(new DisruptAirportFuelCommand(4, FuelReceiptMode.Road, 5));
+            Assert.That((strike.Number, strike.Mode, strike.Days, strike.Applied), Is.EqualTo((4, (int)FuelReceiptMode.Road, 5, false)));
+            AssertRefusedOnTheWire(new DisruptAirportFuelCommand(4, FuelReceiptMode.Rail, 5), "a way of supply there is not");
+            AssertRefusedOnTheWire(new DisruptAirportFuelCommand(4, FuelReceiptMode.Pipeline, 366), "longer than a year");
+            AssertRefusedOnTheWire(new DisruptAirportFuelCommand(4, FuelReceiptMode.Pipeline, -1), "less than no days");
+        }
+
+        [Test]
         public void TheEditorsFreeRadarMitigationIsNotAPeersToClaim()
         {
             // Apply once read whether this machine is in the scenario editor: the command says it now, and it does not travel.
