@@ -45,6 +45,44 @@ namespace OpenSquare.Core.Roads
             return best < float.MaxValue;
         }
 
+        /// <summary>How far from an end of the piece a place may be and still be that end, metres: the import's snap of ends, and the metre a built curve strays.</summary>
+        public const float JoinedReach = 1.5f;
+
+        /// <summary>The most a built road turns from the way a road OSM joins the piece to leaves it and is still that road, as a cosine (30 degrees).</summary>
+        public const float JoinedCosine = 0.866f;
+
+        /// <summary>
+        /// Whether a built road at <paramref name="p"/> running along <paramref name="direction"/> (either way) is one OSM joins the
+        /// piece to at an end of it (<see cref="OsmStreetPiece.Joins"/>, issue #1238): it stands at that end and leaves it as
+        /// that road does.
+        /// </summary>
+        public static bool Joined(IReadOnlyList<OsmStreetJoin> joins, Vector2 p, Vector2 direction)
+        {
+            if (joins == null) return false;
+            float length = direction.Length();
+            if (length < 1e-6f) return false;
+            direction /= length;
+            for (int i = 0; i < joins.Count; i++)
+            {
+                OsmStreetJoin join = joins[i];
+                if (Vector2.DistanceSquared(p, join.At) > JoinedReach * JoinedReach) continue;
+                if (Math.Abs(Vector2.Dot(direction, join.Direction)) >= JoinedCosine) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Whether a built road that ends at <paramref name="p"/>, running along <paramref name="direction"/> there, is the other
+        /// street of one of a piece's crossings on two levels (<see cref="Find"/>) and not a road OSM joins the piece to there
+        /// (<see cref="Joined"/>, issue #1238). Two streets that cross at a glancing angle run the same way for tens of
+        /// metres, and so does the piece's own street past a bend: by its direction alone the next piece of a tunnel link was
+        /// taken for the street over it, and the links of a square over a tunnel for the tunnel (Lisbon). For a node only: a
+        /// road the piece's end lies on with no node there is told by <see cref="Find"/> alone, as OSM joins nothing there.
+        /// </summary>
+        public static bool PassedAtNode(IReadOnlyList<OsmStreetPass> passes, IReadOnlyList<OsmStreetJoin> joins, Vector2 p, Vector2 direction) =>
+            !Joined(joins, p, direction) && Find(passes, p, direction, out _);
+
         /// <summary>How near a whole level down a sunk street is in a real tunnel, its roof carrying what is over it; less deep it lies in an open cutting.</summary>
         const float InTunnel = -0.95f, OnTheGround = -0.05f;
 

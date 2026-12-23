@@ -3,6 +3,7 @@ using System.Linq;
 using System.Numerics;
 using NUnit.Framework;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Audit;
 using OpenSquare.Core.Roads.Osm;
 
 namespace OpenSquare.Tests
@@ -80,6 +81,91 @@ namespace OpenSquare.Tests
             Assert.That(ImportPasses.Find(passes, new Vector2(0.5f, 1f), Vector2.UnitX, out _), Is.False, "the street it carries on as");
             Assert.That(ImportPasses.Find(passes, new Vector2(0f, 6f), Vector2.UnitY, out _), Is.False, "farther along the other street");
             Assert.That(ImportPasses.Find(null, Vector2.Zero, Vector2.UnitY, out _), Is.False, "a road the player draws");
+        }
+
+        // ---------------------------------------------------------------- roads joined at the piece's end (#1238)
+
+        /// <summary>A unit vector that many degrees from east.</summary>
+        static Vector2 Heading(float degrees) =>
+            new Vector2((float)System.Math.Cos(degrees * System.Math.PI / 180), (float)System.Math.Sin(degrees * System.Math.PI / 180));
+
+        [Test]
+        public void ARoadJoinedAtThePiecesEndIsNotTheStreetItPasses()
+        {
+            // A piece along +X to (0,0) passes a street 6 degrees off its own line, as a link over a tunnel link does.
+            // Its own street goes on from (-17,0) turned 20 degrees: nearer the other street's way than the piece's.
+            var passes = new[] { new OsmStreetPass { At = Vector2.Zero, Along = Vector2.UnitX, Other = Heading(6f) } };
+            var end = new Vector2(-17f, 0f);
+            Vector2 on = Heading(200f);
+            Assert.That(ImportPasses.Find(passes, end, on, out _), Is.True, "by its direction alone it is the other street");
+            Assert.That(ImportPasses.PassedAtNode(passes, null, end, on), Is.True, "nothing joined there: as before");
+
+            var joins = new[] { new OsmStreetJoin { At = end, Direction = on } };
+            Assert.That(ImportPasses.Joined(joins, end, on), Is.True);
+            Assert.That(ImportPasses.Joined(joins, end, -on), Is.True, "either way along");
+            Assert.That(ImportPasses.PassedAtNode(passes, joins, end, on), Is.False, "OSM joins it to the piece there");
+            Assert.That(ImportPasses.PassedAtNode(passes, joins, end + new Vector2(0.4f, 0.3f), -on), Is.False, "a built node strays some decimetres");
+
+            Assert.That(ImportPasses.PassedAtNode(passes, joins, end, Heading(60f)), Is.True, "a road there 40 degrees off the joined one is not it");
+            Assert.That(ImportPasses.PassedAtNode(passes, joins, new Vector2(-14f, 0.3f), on), Is.True, "3 m along: not at the piece's end");
+            var far = new[] { new OsmStreetJoin { At = new Vector2(40f, 0f), Direction = on } };
+            Assert.That(ImportPasses.PassedAtNode(passes, far, end, on), Is.True, "joined at the piece's other end");
+            Assert.That(ImportPasses.Joined(joins, end, Vector2.Zero), Is.False, "no direction");
+        }
+
+        [Test]
+        public void APieceThatPassesAStreetKnowsTheRoadsJoinedAtItsEnds()
+        {
+            OsmStreetNetwork n = Import((20, Plain, new long[] { 5, 6 }));
+            OsmStreetPiece bridge = n.Pieces.Single(p => p.WayId == 11);
+            Assert.That(bridge.Joins, Is.Not.Null);
+            Vector2 on = Vector2.Normalize(bridge.D - bridge.A);
+            Assert.That(bridge.Joins.Any(j => Vector2.Distance(j.At, bridge.A) < 0.01f && Vector2.Dot(j.Direction, -on) > 0.99f), Is.True,
+                "the approach before it, as it leaves the bridge's start");
+            Assert.That(bridge.Joins.Any(j => Vector2.Distance(j.At, bridge.D) < 0.01f && Vector2.Dot(j.Direction, on) > 0.99f), Is.True,
+                "the approach after it, as it leaves the bridge's end");
+            Assert.That(bridge.Joins.All(j => System.Math.Abs(j.Direction.Y) < 0.01f), Is.True, "the road under it is joined to nothing");
+            Assert.That(n.Pieces.Where(p => p.WayId == 10 || p.WayId == 12).All(p => p.Joins == null), Is.True, "only pieces that pass a street keep them");
+            Assert.That(n.JoinsMarked, Is.GreaterThanOrEqualTo(2));
+
+            // The road under it, where it is cut: each piece knows the next one of its own street.
+            OsmStreetPiece[] under = n.Pieces.Where(p => p.WayId == 20 && p.Passes != null).ToArray();
+            foreach (OsmStreetPiece piece in under)
+            foreach (OsmStreetPiece next in n.Pieces.Where(p => p.WayId == 20 && !ReferenceEquals(p, piece)))
+            {
+                if (Vector2.Distance(next.A, piece.D) > OsmStreetNetwork.JoinSnap) continue;
+                Assert.That(ImportPasses.Joined(piece.Joins, piece.D, next.D - next.A), Is.True, "the next piece of its own street");
+            }
+        }
+
+        [Test]
+        public void TheAuditTakesAJoinedArmForTheUpperStreetsOwn()
+        {
+            // A link over a tunnel 6 degrees off its line ends 17 m before the crossing, where two more links start:
+            // one straight on, one turned 40 degrees (nearer the tunnel's way than the link's).
+            var passes = new[] { new OsmStreetPass { At = Vector2.Zero, Along = Vector2.UnitX, Other = Heading(6f), Over = true } };
+            var end = new Vector2(-17f, 0f);
+            OsmStreetPiece Link(OsmStreetJoin[] joins) => new OsmStreetPiece
+            {
+                WayId = 7, Profile = Plain, A = end, B = end + new Vector2(10, 0), C = new Vector2(20, 0), D = new Vector2(30, 0), Passes = passes, Joins = joins,
+            };
+            float[] dx = { 1f, -1f, Heading(220f).X }, dz = { 0f, 0f, Heading(220f).Y };
+
+            var before = new FalseJoins();
+            before.Add(Link(null));
+            Assert.That(before.At(end.X, end.Y, dx, dz, out long upper), Is.True, "by its direction alone the turned link is the tunnel's");
+            Assert.That(upper, Is.EqualTo(7));
+
+            var after = new FalseJoins();
+            after.Add(Link(new[]
+            {
+                new OsmStreetJoin { At = end, Direction = -Vector2.UnitX }, new OsmStreetJoin { At = end, Direction = Heading(220f) },
+            }));
+            Assert.That(after.At(end.X, end.Y, dx, dz, out _), Is.False, "OSM joins both to the link there");
+
+            // A road that does cross it there, joined to nothing, is still seen.
+            float[] ex = { 1f, -1f, Heading(6f).X, -Heading(6f).X }, ez = { 0f, 0f, Heading(6f).Y, -Heading(6f).Y };
+            Assert.That(after.At(-3f, 0f, ex, ez, out _), Is.True, "a node on the crossing with arms along both streets");
         }
 
         [Test]

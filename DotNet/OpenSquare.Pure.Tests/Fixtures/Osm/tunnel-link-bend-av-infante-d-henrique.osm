@@ -1,0 +1,478 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Map data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). -->
+<!-- tunnel-link-bend-av-infante-d-henrique: a one-lane tunnel link (way 216926430) cut at a 20 degree bend under a link on the ground it crosses at a glancing angle, Avenida Infante Dom Henrique at Moscavide, Lisbon (#1238 Lisbon 78 km run: the link's next piece was taken for the street over it; lost join, two nodes on one place). Cut by Tools/osm/cut_clips.py from portugal-2026-12-13.osm.pbf: motorway, trunk and link ways with a node within 150 m of 38.77322, -9.10467 (issue #1242). -->
+<osm version="0.6" generator="OpenSquare cut_clips.py">
+  <bounds minlat="38.7718695" minlon="-9.1063953" maxlat="38.7745645" maxlon="-9.1029387"/>
+  <node id="30043424" lat="38.7744416" lon="-9.1084001"/>
+  <node id="30043425" lat="38.7743407" lon="-9.1081454"/>
+  <node id="30043426" lat="38.7742424" lon="-9.1078690"/>
+  <node id="30043427" lat="38.7741164" lon="-9.1074417"/>
+  <node id="30043428" lat="38.7740238" lon="-9.1070238"/>
+  <node id="30043429" lat="38.7739432" lon="-9.1065735"/>
+  <node id="30043430" lat="38.7738672" lon="-9.1061328"/>
+  <node id="30043439" lat="38.7731262" lon="-9.1052452"/>
+  <node id="30043443" lat="38.7734403" lon="-9.1048473"/>
+  <node id="247052961" lat="38.7744087" lon="-9.1054498"/>
+  <node id="247052962" lat="38.7739493" lon="-9.1052443"/>
+  <node id="247052963" lat="38.7735095" lon="-9.1050249"/>
+  <node id="247052964" lat="38.7730489" lon="-9.1048578"/>
+  <node id="247052966" lat="38.7709999" lon="-9.1046788"/>
+  <node id="247110589" lat="38.7734974" lon="-9.1049032"/>
+  <node id="247110590" lat="38.7739775" lon="-9.1051377"/>
+  <node id="247110591" lat="38.7744610" lon="-9.1053495"/>
+  <node id="247110592" lat="38.7746594" lon="-9.1053897"/>
+  <node id="247178405" lat="38.7730551" lon="-9.1047658"/>
+  <node id="247178585" lat="38.7745029" lon="-9.1058387"/>
+  <node id="247178946" lat="38.7746379" lon="-9.1055562"/>
+  <node id="247178947" lat="38.7743187" lon="-9.1056511"/>
+  <node id="247178948" lat="38.7742335" lon="-9.1057156"/>
+  <node id="247178949" lat="38.7740544" lon="-9.1059412"/>
+  <node id="247178950" lat="38.7740253" lon="-9.1060426"/>
+  <node id="247178951" lat="38.7740097" lon="-9.1064847"/>
+  <node id="247178952" lat="38.7740756" lon="-9.1068476"/>
+  <node id="247179054" lat="38.7696486" lon="-9.1045470"/>
+  <node id="247381667" lat="38.7737636" lon="-9.1059016"/>
+  <node id="247381668" lat="38.7736246" lon="-9.1057703"/>
+  <node id="982880347" lat="38.7741846" lon="-9.1073583"/>
+  <node id="983797552" lat="38.7742158" lon="-9.1060333"/>
+  <node id="1559131094" lat="38.7729604" lon="-9.1046598"/>
+  <node id="1559131097" lat="38.7731021" lon="-9.1046792"/>
+  <node id="1559131099" lat="38.7733120" lon="-9.1047405">
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="traffic_signals" v="signal"/>
+  </node>
+  <node id="1559131109" lat="38.7737866" lon="-9.1059309">
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="traffic_signals" v="signal"/>
+  </node>
+  <node id="1559131112" lat="38.7741338" lon="-9.1061825"/>
+  <node id="1559131123" lat="38.7744898" lon="-9.1085096"/>
+  <node id="1559131125" lat="38.7746501" lon="-9.1055088"/>
+  <node id="1914251940" lat="38.7712609" lon="-9.1047922"/>
+  <node id="1914251943" lat="38.7729377" lon="-9.1049356"/>
+  <node id="1933039777" lat="38.7718375" lon="-9.1044788"/>
+  <node id="1933039779" lat="38.7729442" lon="-9.1045875"/>
+  <node id="2262415165" lat="38.7732172" lon="-9.1046673"/>
+  <node id="3513887341" lat="38.7705986" lon="-9.1045476"/>
+  <node id="3513887345" lat="38.7714736" lon="-9.1044997">
+    <tag k="highway" v="motorway_junction"/>
+  </node>
+  <node id="4102194862" lat="38.7742544" lon="-9.1059821">
+    <tag k="button_operated" v="no"/>
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="crossing_ref" v="zebra"/>
+    <tag k="highway" v="crossing"/>
+    <tag k="tactile_paving" v="no"/>
+    <tag k="traffic_signals:sound" v="no"/>
+    <tag k="traffic_signals:vibration" v="no"/>
+  </node>
+  <node id="4102194864" lat="38.7741055" lon="-9.1062985"/>
+  <node id="4102194865" lat="38.7740931" lon="-9.1064043"/>
+  <node id="4104560255" lat="38.7730548" lon="-9.1050043">
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="traffic_signals" v="signal"/>
+  </node>
+  <node id="6417369745" lat="38.7741859" lon="-9.1060719"/>
+  <node id="6417369746" lat="38.7741576" lon="-9.1061230"/>
+  <node id="6417369747" lat="38.7742966" lon="-9.1059413"/>
+  <node id="6417369748" lat="38.7743590" lon="-9.1058947"/>
+  <node id="6417369749" lat="38.7744603" lon="-9.1058489"/>
+  <node id="6417369750" lat="38.7744106" lon="-9.1058659"/>
+  <node id="6433200840" lat="38.7730815" lon="-9.1050520"/>
+  <node id="6433200844" lat="38.7731159" lon="-9.1051478">
+    <tag k="bus" v="yes"/>
+    <tag k="name" v="Praça José Queiroz"/>
+    <tag k="name:TML" v="Lisboa (Pç José Queirós)"/>
+    <tag k="network" v="Carris;Carris Metropolitana"/>
+    <tag k="network:wikidata" v="Q1045108;Q111611112"/>
+    <tag k="operator" v="Carris"/>
+    <tag k="operator:TML" v="Rodoviária de Lisboa;Alsa Todi"/>
+    <tag k="public_transport" v="stop_position"/>
+  </node>
+  <node id="6433200845" lat="38.7731238" lon="-9.1051951"/>
+  <node id="6433200846" lat="38.7731051" lon="-9.1051069"/>
+  <node id="6433200847" lat="38.7730292" lon="-9.1049740"/>
+  <node id="6433200848" lat="38.7729991" lon="-9.1049507"/>
+  <node id="6433200849" lat="38.7729694" lon="-9.1049405"/>
+  <node id="10091167432" lat="38.7703900" lon="-9.1046221"/>
+  <node id="11223504290" lat="38.7717095" lon="-9.1048306">
+    <tag k="direction" v="forward"/>
+    <tag k="highway" v="speed_camera"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="note" v="F050390371"/>
+    <tag k="ref" v="PT_FIXO 50"/>
+  </node>
+  <node id="11658318747" lat="38.7717084" lon="-9.1047407">
+    <tag k="direction" v="forward"/>
+    <tag k="highway" v="speed_camera"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="note" v="F050390371"/>
+    <tag k="ref" v="PT_FIXO 50"/>
+  </node>
+  <node id="11658318748" lat="38.7716183" lon="-9.1046331">
+    <tag k="direction" v="forward"/>
+    <tag k="highway" v="speed_camera"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="note" v="F050390370"/>
+    <tag k="ref" v="PT_FIXO 50"/>
+  </node>
+  <node id="11658318749" lat="38.7716166" lon="-9.1045202">
+    <tag k="direction" v="forward"/>
+    <tag k="highway" v="speed_camera"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="note" v="F050390371"/>
+    <tag k="ref" v="PT_FIXO 50"/>
+  </node>
+  <node id="11898967506" lat="38.7740031" lon="-9.1061693"/>
+  <node id="11898967507" lat="38.7739960" lon="-9.1062998"/>
+  <node id="12505169532" lat="38.7737867" lon="-9.1059310">
+    <tag k="highway" v="crossing"/>
+  </node>
+  <node id="14105770155" lat="38.7738325" lon="-9.1060142"/>
+  <node id="14105787556" lat="38.7717552" lon="-9.1044764"/>
+  <node id="14105787559" lat="38.7733734" lon="-9.1047762"/>
+  <node id="14105787560" lat="38.7734026" lon="-9.1048006"/>
+  <node id="14105787561" lat="38.7732297" lon="-9.1047128"/>
+  <node id="14105889913" lat="38.7737250" lon="-9.1058525"/>
+  <node id="14105889914" lat="38.7740985" lon="-9.1058646"/>
+  <node id="14105889915" lat="38.7741701" lon="-9.1057727"/>
+  <node id="14353917846" lat="38.7741283" lon="-9.1071052"/>
+  <node id="14353917863" lat="38.7745199" lon="-9.1055640"/>
+  <node id="14353917864" lat="38.7744109" lon="-9.1056022"/>
+  <node id="14353917865" lat="38.7745183" lon="-9.1054828"/>
+  <node id="14353917866" lat="38.7740808" lon="-9.1053267"/>
+  <node id="14353917867" lat="38.7742322" lon="-9.1053978"/>
+  <node id="14353917868" lat="38.7745602" lon="-9.1053776"/>
+  <node id="14353917869" lat="38.7743448" lon="-9.1053243"/>
+  <node id="14353917870" lat="38.7740956" lon="-9.1052108"/>
+  <node id="14353917871" lat="38.7742265" lon="-9.1052783"/>
+  <node id="14453765609" lat="38.7718517" lon="-9.1046547"/>
+  <node id="14453773847" lat="38.7728367" lon="-9.1048393"/>
+  <way id="22933854">
+    <nd ref="247052964"/>
+    <nd ref="14453773847"/>
+    <nd ref="11658318747"/>
+    <nd ref="247052966"/>
+    <nd ref="10091167432"/>
+    <nd ref="247179054"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="name" v="Avenida Infante Dom Henrique"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="sidewalk:both" v="no"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="22944558">
+    <nd ref="247110589"/>
+    <nd ref="247110590"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="-1"/>
+    <tag k="name" v="Avenida Infante Dom Henrique"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="tunnel" v="yes"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="84695557">
+    <nd ref="247178585"/>
+    <nd ref="6417369749"/>
+    <nd ref="6417369750"/>
+    <nd ref="6417369748"/>
+    <nd ref="6417369747"/>
+    <nd ref="4102194862"/>
+    <nd ref="983797552"/>
+    <nd ref="6417369745"/>
+    <nd ref="6417369746"/>
+    <nd ref="1559131112"/>
+    <nd ref="4102194864"/>
+    <nd ref="4102194865"/>
+    <tag k="description" v="Toponímia: Professor e homem de ciência 1856-1941. Início: Praça José Queirós. Fim: Avenida Cidade do Porto."/>
+    <tag k="destination" v="Olivais Norte;A1 NORTE;Prior Velho;Portela"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Doutor Alfredo Bensaúde"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="2979"/>
+    <tag k="start_date" v="1968-08-27"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=2979"/>
+  </way>
+  <way id="142465167">
+    <nd ref="247052962"/>
+    <nd ref="247052963"/>
+    <nd ref="247052964"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="-1"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="name" v="Avenida Infante Dom Henrique"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="tunnel" v="yes"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="142465171">
+    <nd ref="1559131125"/>
+    <nd ref="14353917865"/>
+    <nd ref="247052961"/>
+    <nd ref="14353917867"/>
+    <nd ref="14353917866"/>
+    <nd ref="247052962"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="-1"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="maxspeed:type" v="sign"/>
+    <tag k="name" v="Avenida Infante Dom Henrique"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="142465174">
+    <nd ref="247110590"/>
+    <nd ref="14353917870"/>
+    <nd ref="14353917871"/>
+    <nd ref="14353917869"/>
+    <nd ref="247110591"/>
+    <nd ref="14353917868"/>
+    <nd ref="247110592"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="-1"/>
+    <tag k="name" v="Avenida Infante Dom Henrique"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="142465178">
+    <nd ref="247178946"/>
+    <nd ref="14353917863"/>
+    <nd ref="14353917864"/>
+    <nd ref="247178947"/>
+    <tag k="description" v="Toponímia: Professor e homem de ciência 1856-1941. Início: Praça José Queirós. Fim: Avenida Cidade do Porto."/>
+    <tag k="destination" v="Olivais Norte;Portela"/>
+    <tag k="destination:ref" v="2ª circular"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="-1"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="name" v="Avenida Doutor Alfredo Bensaúde"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="2979"/>
+    <tag k="start_date" v="1968-08-27"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=2979"/>
+  </way>
+  <way id="142465181">
+    <nd ref="247178947"/>
+    <nd ref="247178948"/>
+    <nd ref="14105889915"/>
+    <nd ref="14105889914"/>
+    <nd ref="247178949"/>
+    <tag k="description" v="Toponímia: Professor e homem de ciência 1856-1941. Início: Praça José Queirós. Fim: Avenida Cidade do Porto."/>
+    <tag k="destination" v="Olivais Norte;Portela"/>
+    <tag k="destination:ref" v="2ª circular"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="-1"/>
+    <tag k="maxheight" v="default"/>
+    <tag k="name" v="Avenida Doutor Alfredo Bensaúde"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="2979"/>
+    <tag k="start_date" v="1968-08-27"/>
+    <tag k="tunnel" v="yes"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=2979"/>
+  </way>
+  <way id="142465183">
+    <nd ref="247178949"/>
+    <nd ref="247178950"/>
+    <nd ref="11898967506"/>
+    <nd ref="11898967507"/>
+    <nd ref="247178951"/>
+    <nd ref="247178952"/>
+    <nd ref="14353917846"/>
+    <nd ref="982880347"/>
+    <tag k="description" v="Toponímia: Professor e homem de ciência 1856-1941. Início: Praça José Queirós. Fim: Avenida Cidade do Porto."/>
+    <tag k="destination" v="Olivais Norte;Portela"/>
+    <tag k="destination:ref" v="2ª circular"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="-1"/>
+    <tag k="name" v="Avenida Doutor Alfredo Bensaúde"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="2979"/>
+    <tag k="start_date" v="1968-08-27"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=2979"/>
+  </way>
+  <way id="180985063">
+    <nd ref="30043439"/>
+    <nd ref="6433200845"/>
+    <nd ref="6433200844"/>
+    <nd ref="6433200846"/>
+    <nd ref="6433200840"/>
+    <nd ref="4104560255"/>
+    <nd ref="6433200847"/>
+    <nd ref="6433200848"/>
+    <nd ref="6433200849"/>
+    <nd ref="1914251943"/>
+    <nd ref="11223504290"/>
+    <nd ref="1914251940"/>
+    <tag k="destination" v="centro;Av. EUA;z. portuária;Est. Oriente"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="182950645">
+    <nd ref="3513887345"/>
+    <nd ref="14105787556"/>
+    <nd ref="1933039777"/>
+    <nd ref="1933039779"/>
+    <tag k="destination" v="IC 17 CRIL;A1 Norte;A2 Sul;Ponte Vasco da Gama"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="sidewalk:both" v="no"/>
+    <tag k="source" v="bing"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="216926430">
+    <nd ref="1933039779"/>
+    <nd ref="2262415165"/>
+    <nd ref="247110589"/>
+    <tag k="destination" v="IC 17 CRIL;A1 Norte;A2 Sul;Ponte Vasco da Gama"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="layer" v="-1"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source" v="bing"/>
+    <tag k="tunnel" v="yes"/>
+  </way>
+  <way id="344631156">
+    <nd ref="3513887341"/>
+    <nd ref="11658318748"/>
+    <nd ref="14453765609"/>
+    <nd ref="247178405"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="destination" v="IC 17 CRIL;A1 Norte;A2 Sul;Ponte Vasco da Gama"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Infante Dom Henrique"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="sidewalk:both" v="no"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="624924167">
+    <nd ref="3513887345"/>
+    <nd ref="11658318749"/>
+    <nd ref="1559131094"/>
+    <nd ref="1559131097"/>
+    <nd ref="14105787561"/>
+    <nd ref="1559131099"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="destination" v="2ª Circular;Portela;Moscavide;Parque das Nações"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="sidewalk:both" v="no"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="681511473">
+    <nd ref="1559131123"/>
+    <nd ref="30043424"/>
+    <nd ref="30043425"/>
+    <nd ref="30043426"/>
+    <nd ref="30043427"/>
+    <nd ref="30043428"/>
+    <nd ref="30043429"/>
+    <nd ref="30043430"/>
+    <nd ref="14105770155"/>
+    <nd ref="12505169532"/>
+    <nd ref="1559131109"/>
+    <nd ref="247381667"/>
+    <nd ref="14105889913"/>
+    <nd ref="247381668"/>
+    <tag k="description" v="Toponímia: Professor e homem de ciência 1856-1941. Início: Praça José Queirós. Fim: Avenida Cidade do Porto."/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Doutor Alfredo Bensaúde"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="2979"/>
+    <tag k="start_date" v="1968-08-27"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=2979"/>
+  </way>
+  <way id="743625705">
+    <nd ref="1559131099"/>
+    <nd ref="14105787559"/>
+    <nd ref="14105787560"/>
+    <nd ref="30043443"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="destination" v="2ª Circular;Portela;Moscavide;Parque das Nações"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="891081355">
+    <nd ref="247178405"/>
+    <nd ref="247110589"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="-1"/>
+    <tag k="maxheight:signed" v="no"/>
+    <tag k="name" v="Avenida Infante Dom Henrique"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="tunnel" v="yes"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+</osm>

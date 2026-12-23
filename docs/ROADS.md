@@ -2541,6 +2541,27 @@ grade its class allows (`ImportPasses.Dug`,
 the street is adjusted or refused as under any other deck, not joined.
 The player's roads keep their rules.
 
+The editor tells the street a piece passes by where it runs and which way:
+a built road within 2.5 m of both lines by the crossing that runs more
+along the other street than along the piece. Two streets that cross at a
+glancing angle run the same way for tens of metres, and so does the
+piece's own street past a bend. At Lisbon a tunnel link cut in two at a
+20 degree bend, under a link that crosses it at a glancing angle, had its
+second piece take the first for the street over it: the two were not
+joined, and two nodes stood on one place. The short links of a square
+over a tunnel, their junctions merged into one point a few decimetres
+from the tunnel's line, took each other for the tunnel 10 m below, and
+seven roads met there on three nodes (#1238). So each piece with a
+crossing also carries the roads OSM joins it to at its two ends
+(`OsmStreetPiece.Joins`, `OsmStreetNetwork.MarkJoins`): every other piece
+that ends within 0.5 m of its end, by the way it leaves. A node at that
+end with an arm that leaves within 30 degrees of one of them is the
+piece's own junction, and is joined
+(`ImportPasses.PassedAtNode`, `RoadNetworkEditor.PassesNode`). This holds
+for nodes only: a road the piece's end lies on with no node there is
+still told by where it runs alone, as OSM joins nothing there. The
+audit's `joined-not-in-osm` reads the same rule (`FalseJoins`).
+
 **Building** (`ImportStreetsCommand`). Each piece goes through
 `RoadNetworkEditor.BuildRoad` in the scenario-editor context (the city is
 already there: nothing is paid), with ends joining existing nodes only

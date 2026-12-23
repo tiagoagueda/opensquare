@@ -88,6 +88,13 @@ namespace OpenSquare.Core.Roads.Osm
         public OsmStreetPass[] Passes;
 
         /// <summary>
+        /// On a piece with <see cref="Passes"/>, the roads OSM joins it to at its two ends (issue #1238,
+        /// <c>OsmStreetNetwork.Passes.cs</c>): the road editor joins them there, however near a street it passes over or
+        /// under they run. Null for none.
+        /// </summary>
+        public OsmStreetJoin[] Joins;
+
+        /// <summary>
         /// On a motorway or trunk road, its slip roads and a road's bridges: the heights planned for it with the whole import
         /// at once (#1207, <see cref="ImportHeightPlan.PlanWhole"/>), whichever batch it comes in. A piece on the ground has one
         /// for each point of its <see cref="ImportHeightPlan.Bed"/>; one on a structure its street's start and end. Null where
@@ -1040,6 +1047,7 @@ namespace OpenSquare.Core.Roads.Osm
             MarkStreetsUnder();   // the streets still to come under each bridge, for its piers (#1246, OsmStreetNetwork.Under.cs)
             Lap("streets under bridges");
             MarkPasses(final);   // the streets each piece passes over or under, never joined to it (#1205, #1206, OsmStreetNetwork.Passes.cs)
+            MarkJoins();   // and the roads OSM joins each of those pieces to at its ends, which are never taken for them (#1238)
             Lap("streets on two levels");
             MarkOnward();   // each street's line on past its pieces' ends, to tell roofs from hills (#1319, OsmStreetNetwork.Onward.cs)
             Lap("streets run on");

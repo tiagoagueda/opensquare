@@ -27,6 +27,21 @@ namespace OpenSquare.Core.Roads.Osm
     }
 
     /// <summary>
+    /// A road OSM joins a piece of an imported street to at one of its ends (issue #1238): the next piece of its own
+    /// street, or another street that ends on the same node. The road editor tells the street a piece passes over or
+    /// under by where it runs and which way (<see cref="OsmStreetPass"/>); a road joined to the piece that runs the
+    /// same way by the crossing was taken for it, and the join was lost.
+    /// </summary>
+    public struct OsmStreetJoin
+    {
+        /// <summary>The end of the piece the road is joined at, map metres (X east, Z north as Y).</summary>
+        public Vector2 At;
+
+        /// <summary>The way the joined road leaves that end (a unit vector).</summary>
+        public Vector2 Direction;
+    }
+
+    /// <summary>
     /// Streets that cross on two levels (issues #1205, #1206). The road editor told a crossing on two levels from a junction
     /// by the heights alone. The ground beside a bridge is raised for its approaches, so a road under it could find the
     /// ground a few metres under the deck: that was taken for a junction, and the road climbed to the deck and was joined
@@ -130,6 +145,90 @@ namespace OpenSquare.Core.Roads.Osm
                 list.Add(pass);
                 return true;
             }
+        }
+
+        /// <summary>How near each other two piece ends lie where OSM joins them, metres (the import's snap of ends, <c>ImportStreetsCommand.JoinRadius</c>).</summary>
+        public const float JoinSnap = 0.5f;
+
+        /// <summary>Roads OSM joins to the ends of pieces that pass over or under a street, each counted once for each line it leaves on.</summary>
+        public int JoinsMarked;
+
+        /// <summary>
+        /// Keeps on every piece that passes over or under a street the roads OSM joins it to at its ends
+        /// (<see cref="OsmStreetPiece.Joins"/>, issue #1238): the pieces that end where it ends, by the way they leave.
+        /// A tunnel link cut in two at a bend under a street it crosses at a glancing angle, and a square of short links
+        /// over a tunnel, lost their joins: the piece on, running as the street passed does, was taken for it (Lisbon).
+        /// Pieces in order, so the same on every machine.
+        /// </summary>
+        void MarkJoins()
+        {
+            JoinsMarked = 0;
+            const float cell = 4f;
+            Dictionary<(int, int), List<(int piece, bool start)>> grid = null;
+            foreach (OsmStreetPiece p in Pieces) p.Joins = null;
+            var found = new List<OsmStreetJoin>();
+            for (int p = 0; p < Pieces.Count; p++)
+            {
+                OsmStreetPiece piece = Pieces[p];
+                if (piece.Profile == null || piece.Passes == null) continue;
+                if (grid == null)
+                {
+                    // Every piece's two ends, made when the first piece with a crossing asks for them.
+                    grid = new Dictionary<(int, int), List<(int, bool)>>();
+                    for (int q = 0; q < Pieces.Count; q++)
+                    {
+                        if (Pieces[q].Profile == null) continue;
+                        for (int end = 0; end < 2; end++)
+                        {
+                            Vector2 e = end == 0 ? Pieces[q].A : Pieces[q].D;
+                            (int, int) key = ((int)Math.Floor(e.X / cell), (int)Math.Floor(e.Y / cell));
+                            if (!grid.TryGetValue(key, out List<(int, bool)> list)) grid[key] = list = new List<(int, bool)>();
+                            list.Add((q, end == 0));
+                        }
+                    }
+                }
+
+                found.Clear();
+                for (int end = 0; end < 2; end++)
+                {
+                    Vector2 at = end == 0 ? piece.A : piece.D;
+                    int cx = (int)Math.Floor(at.X / cell), cz = (int)Math.Floor(at.Y / cell);
+                    for (int x = cx - 1; x <= cx + 1; x++)
+                    for (int z = cz - 1; z <= cz + 1; z++)
+                    {
+                        if (!grid.TryGetValue((x, z), out List<(int piece, bool start)> list)) continue;
+                        foreach ((int q, bool start) in list)
+                        {
+                            if (q == p) continue;
+                            OsmStreetPiece other = Pieces[q];
+                            if (Vector2.Distance(start ? other.A : other.D, at) > JoinSnap) continue;
+                            // As its curve leaves the end, and as its straight pieces do (what is built when the curve is refused).
+                            Vector2[] line = LineOf(other);
+                            Vector2 chord = start ? other.D - other.A : other.A - other.D;
+                            KeepJoin(found, at, start ? other.B - other.A : other.C - other.D, chord);
+                            KeepJoin(found, at, start ? line[1] - line[0] : line[line.Length - 2] - line[line.Length - 1], chord);
+                        }
+                    }
+                }
+
+                if (found.Count == 0) continue;
+                piece.Joins = found.ToArray();
+                JoinsMarked += found.Count;
+            }
+        }
+
+        /// <summary>Adds a road joined at <paramref name="at"/> leaving along <paramref name="way"/> (<paramref name="chord"/> where that has no length), unless one as it is kept.</summary>
+        static void KeepJoin(List<OsmStreetJoin> joins, Vector2 at, Vector2 way, Vector2 chord)
+        {
+            if (way.LengthSquared() < 1e-6f) way = chord;
+            if (way.LengthSquared() < 1e-6f) return;
+            way = Vector2.Normalize(way);
+            foreach (OsmStreetJoin had in joins)
+            {
+                if (Vector2.Distance(had.At, at) < 0.01f && Vector2.Dot(had.Direction, way) > 0.999f) return;
+            }
+
+            joins.Add(new OsmStreetJoin { At = at, Direction = way });
         }
 
         /// <summary>How far apart the points of a built curve are taken for its crossings, metres.</summary>

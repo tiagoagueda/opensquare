@@ -1,0 +1,875 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Map data (c) OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). -->
+<!-- square-over-tunnel-av-infante-d-henrique: a signalised square of some twenty trunk links 4 to 12 m long over the two tubes of the Avenida Infante Dom Henrique tunnel, Lisbon (#1238 Lisbon 78 km run: the links merged to one point beside a tube's line and were taken for it; seven roads on three nodes, and the west tube came out of the ground for 31 m). Cut by Tools/osm/cut_clips.py from portugal-2026-12-13.osm.pbf: motorway, trunk and link ways with a node within 200 m of 38.75576, -9.10306 (issue #1242). -->
+<osm version="0.6" generator="OpenSquare cut_clips.py">
+  <bounds minlat="38.7539684" minlon="-9.1053629" maxlat="38.7575616" maxlon="-9.1007551"/>
+  <node id="255737110" lat="38.7539407" lon="-9.1030494"/>
+  <node id="255737111" lat="38.7541905" lon="-9.1029988"/>
+  <node id="255737112" lat="38.7548560" lon="-9.1029607"/>
+  <node id="255737113" lat="38.7553325" lon="-9.1029959"/>
+  <node id="255737114" lat="38.7562779" lon="-9.1030884"/>
+  <node id="255737115" lat="38.7572967" lon="-9.1031941"/>
+  <node id="255737440" lat="38.7577826" lon="-9.1033495"/>
+  <node id="255737441" lat="38.7562726" lon="-9.1031774"/>
+  <node id="255737442" lat="38.7553272" lon="-9.1030849"/>
+  <node id="255737443" lat="38.7548477" lon="-9.1030473"/>
+  <node id="255737444" lat="38.7541980" lon="-9.1030873"/>
+  <node id="255737445" lat="38.7539443" lon="-9.1031326"/>
+  <node id="255737446" lat="38.7536846" lon="-9.1032261"/>
+  <node id="1147232984" lat="38.7572587" lon="-9.1032652"/>
+  <node id="1147232989" lat="38.7548059" lon="-9.1028746"/>
+  <node id="1147233011" lat="38.7554338" lon="-9.1031714"/>
+  <node id="1147233012" lat="38.7539528" lon="-9.1032142"/>
+  <node id="1147233038" lat="38.7539301" lon="-9.1029586"/>
+  <node id="1147233059" lat="38.7573229" lon="-9.1033489"/>
+  <node id="1147233074" lat="38.7555884" lon="-9.1029535">
+    <tag k="button_operated" v="no"/>
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="crossing:island" v="yes"/>
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="tactile_paving" v="no"/>
+    <tag k="traffic_signals:sound" v="yes"/>
+    <tag k="traffic_signals:vibration" v="no"/>
+  </node>
+  <node id="1147233075" lat="38.7548496" lon="-9.1031303"/>
+  <node id="1147233084" lat="38.7541841" lon="-9.1029076"/>
+  <node id="1914251942" lat="38.7559860" lon="-9.1033290">
+    <tag k="button_operated" v="no"/>
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="traffic_signals:sound" v="yes"/>
+    <tag k="traffic_signals:vibration" v="no"/>
+  </node>
+  <node id="1914251958" lat="38.7542053" lon="-9.1031757"/>
+  <node id="1914251972" lat="38.7545241" lon="-9.1031356"/>
+  <node id="1914251996" lat="38.7573001" lon="-9.1030902"/>
+  <node id="1914252002" lat="38.7558940" lon="-9.1028909">
+    <tag k="button_operated" v="no"/>
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="tactile_paving" v="no"/>
+    <tag k="traffic_signals:sound" v="yes"/>
+    <tag k="traffic_signals:vibration" v="no"/>
+  </node>
+  <node id="1914252004" lat="38.7555402" lon="-9.1028417">
+    <tag k="button_operated" v="no"/>
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="tactile_paving" v="no"/>
+    <tag k="traffic_signals:sound" v="yes"/>
+    <tag k="traffic_signals:vibration" v="no"/>
+  </node>
+  <node id="1934929571" lat="38.7536728" lon="-9.1030765"/>
+  <node id="1934929580" lat="38.7545126" lon="-9.1028778"/>
+  <node id="1934929581" lat="38.7545159" lon="-9.1030468"/>
+  <node id="1934929582" lat="38.7545167" lon="-9.1029612"/>
+  <node id="1934929593" lat="38.7553654" lon="-9.1029154"/>
+  <node id="1934929604" lat="38.7555786" lon="-9.1026934"/>
+  <node id="1934929608" lat="38.7556541" lon="-9.1029583"/>
+  <node id="1934929610" lat="38.7555489" lon="-9.1022119"/>
+  <node id="1934929612" lat="38.7557116" lon="-9.1031824"/>
+  <node id="1934929613" lat="38.7557709" lon="-9.1029692"/>
+  <node id="1934929614" lat="38.7557952" lon="-9.1034742"/>
+  <node id="1934929619" lat="38.7559753" lon="-9.1036187"/>
+  <node id="1934929620" lat="38.7561303" lon="-9.1029800"/>
+  <node id="1934929625" lat="38.7562264" lon="-9.1032559"/>
+  <node id="1934929634" lat="38.7580862" lon="-9.1032466"/>
+  <node id="2491274569" lat="38.7568195" lon="-9.1033095"/>
+  <node id="2491274697" lat="38.7574007" lon="-9.1033536"/>
+  <node id="3191026466" lat="38.7558435" lon="-9.1032080"/>
+  <node id="3999960979" lat="38.7556815" lon="-9.1033375">
+    <tag k="button_operated" v="no"/>
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="tactile_paving" v="no"/>
+    <tag k="traffic_signals:sound" v="yes"/>
+    <tag k="traffic_signals:vibration" v="no"/>
+  </node>
+  <node id="4051359265" lat="38.7556481" lon="-9.1031677">
+    <tag k="button_operated" v="no"/>
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="highway" v="crossing"/>
+    <tag k="tactile_paving" v="no"/>
+    <tag k="traffic_signals:sound" v="yes"/>
+    <tag k="traffic_signals:vibration" v="no"/>
+  </node>
+  <node id="4051359266" lat="38.7558683" lon="-9.1029780">
+    <tag k="button_operated" v="no"/>
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="highway" v="crossing"/>
+    <tag k="tactile_paving" v="no"/>
+    <tag k="traffic_signals:sound" v="yes"/>
+    <tag k="traffic_signals:vibration" v="no"/>
+  </node>
+  <node id="4051359268" lat="38.7559387" lon="-9.1032197">
+    <tag k="button_operated" v="no"/>
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="traffic_signals:sound" v="yes"/>
+    <tag k="traffic_signals:vibration" v="no"/>
+  </node>
+  <node id="4642555377" lat="38.7549856" lon="-9.1028767"/>
+  <node id="6433518849" lat="38.7547856" lon="-9.1031313">
+    <tag k="bus" v="yes"/>
+    <tag k="name" v="Rotunda do Cabo Ruivo"/>
+    <tag k="network" v="Carris"/>
+    <tag k="operator" v="Carris"/>
+    <tag k="public_transport" v="stop_position"/>
+  </node>
+  <node id="7102332812" lat="38.7564382" lon="-9.1030100">
+    <tag k="bus" v="yes"/>
+    <tag k="name" v="Rotunda do Cabo Ruivo"/>
+    <tag k="network" v="Carris"/>
+    <tag k="operator" v="Carris"/>
+    <tag k="public_transport" v="stop_position"/>
+    <tag k="ref" v="02328"/>
+  </node>
+  <node id="8373453884" lat="38.7559163" lon="-9.1031430">
+    <tag k="button_operated" v="no"/>
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="traffic_signals:sound" v="yes"/>
+    <tag k="traffic_signals:vibration" v="no"/>
+  </node>
+  <node id="8373453886" lat="38.7560669" lon="-9.1032530"/>
+  <node id="8373453887" lat="38.7560731" lon="-9.1032341"/>
+  <node id="8373453888" lat="38.7558198" lon="-9.1031340"/>
+  <node id="8373453889" lat="38.7560219" lon="-9.1031531"/>
+  <node id="8373453890" lat="38.7560531" lon="-9.1031587"/>
+  <node id="8373453891" lat="38.7561202" lon="-9.1031821"/>
+  <node id="8373453892" lat="38.7561511" lon="-9.1032022"/>
+  <node id="8373453893" lat="38.7559708" lon="-9.1033894"/>
+  <node id="8373453894" lat="38.7559638" lon="-9.1034748"/>
+  <node id="8373453895" lat="38.7560288" lon="-9.1032693"/>
+  <node id="8373453900" lat="38.7556736" lon="-9.1030332"/>
+  <node id="8373453901" lat="38.7554784" lon="-9.1029451"/>
+  <node id="8373453902" lat="38.7554340" lon="-9.1029101"/>
+  <node id="8373453903" lat="38.7554670" lon="-9.1030010"/>
+  <node id="8373453905" lat="38.7556094" lon="-9.1030265">
+    <tag k="button_operated" v="no"/>
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="crossing:island" v="yes"/>
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="tactile_paving" v="no"/>
+    <tag k="traffic_signals:sound" v="yes"/>
+    <tag k="traffic_signals:vibration" v="no"/>
+  </node>
+  <node id="8373453906" lat="38.7554964" lon="-9.1030136"/>
+  <node id="8373453907" lat="38.7554397" lon="-9.1029846"/>
+  <node id="8373453908" lat="38.7555122" lon="-9.1028751"/>
+  <node id="8373453909" lat="38.7554731" lon="-9.1028986"/>
+  <node id="8373453910" lat="38.7552224" lon="-9.1028992"/>
+  <node id="8373453911" lat="38.7555619" lon="-9.1027941"/>
+  <node id="8373453912" lat="38.7555699" lon="-9.1027609"/>
+  <node id="8373453913" lat="38.7560297" lon="-9.1029539"/>
+  <node id="8373453914" lat="38.7558076" lon="-9.1027873"/>
+  <node id="8373453915" lat="38.7557364" lon="-9.1026605"/>
+  <node id="8373503706" lat="38.7556110" lon="-9.1032704"/>
+  <node id="8373503707" lat="38.7555384" lon="-9.1032239"/>
+  <node id="8373503811" lat="38.7556984" lon="-9.1030668"/>
+  <node id="8373503812" lat="38.7557960" lon="-9.1030912"/>
+  <node id="8373503813" lat="38.7557650" lon="-9.1030594"/>
+  <node id="8373503814" lat="38.7557182" lon="-9.1030382"/>
+  <node id="8373503815" lat="38.7557775" lon="-9.1031254"/>
+  <node id="8373503816" lat="38.7557218" lon="-9.1030910"/>
+  <node id="8373534617" lat="38.7557555" lon="-9.1031150"/>
+  <node id="9181700611" lat="38.7550398" lon="-9.1031502"/>
+  <node id="9181733419" lat="38.7559997" lon="-9.1040712"/>
+  <node id="9503514753" lat="38.7550110" lon="-9.1031472"/>
+  <node id="12471851978" lat="38.7557810" lon="-9.1030733"/>
+  <node id="12471856395" lat="38.7559626" lon="-9.1038729"/>
+  <node id="12471856396" lat="38.7557941" lon="-9.1032905">
+    <tag k="button_operated" v="no"/>
+    <tag k="crossing" v="traffic_signals"/>
+    <tag k="highway" v="traffic_signals"/>
+    <tag k="tactile_paving" v="no"/>
+    <tag k="traffic_signals" v="signal"/>
+    <tag k="traffic_signals:sound" v="yes"/>
+    <tag k="traffic_signals:vibration" v="no"/>
+  </node>
+  <node id="12471856397" lat="38.7557591" lon="-9.1031633"/>
+  <node id="12471856398" lat="38.7557577" lon="-9.1030871"/>
+  <node id="12471856399" lat="38.7558136" lon="-9.1029984"/>
+  <node id="12471856400" lat="38.7558503" lon="-9.1029764"/>
+  <node id="12471862701" lat="38.7557870" lon="-9.1030221"/>
+  <node id="12471862703" lat="38.7557669" lon="-9.1031947"/>
+  <node id="12471862704" lat="38.7557416" lon="-9.1030459"/>
+  <node id="13241627027" lat="38.7549940" lon="-9.1029628"/>
+  <node id="13241627028" lat="38.7549901" lon="-9.1030520"/>
+  <node id="14163286712" lat="38.7560087" lon="-9.1032936"/>
+  <node id="14163286713" lat="38.7561044" lon="-9.1032528"/>
+  <node id="14163286714" lat="38.7560444" lon="-9.1032585"/>
+  <node id="14163286715" lat="38.7560903" lon="-9.1031690"/>
+  <node id="14163286716" lat="38.7563683" lon="-9.1032684"/>
+  <node id="14163286722" lat="38.7575299" lon="-9.1033547"/>
+  <node id="14163286723" lat="38.7576069" lon="-9.1031417"/>
+  <node id="14163286724" lat="38.7578104" lon="-9.1031793"/>
+  <node id="14163286725" lat="38.7569985" lon="-9.1030567"/>
+  <node id="14163286726" lat="38.7556810" lon="-9.1025305"/>
+  <node id="14163286727" lat="38.7557720" lon="-9.1027320"/>
+  <node id="14163286728" lat="38.7558455" lon="-9.1028360"/>
+  <node id="14163286729" lat="38.7559497" lon="-9.1029268"/>
+  <node id="14163286730" lat="38.7556331" lon="-9.1024996"/>
+  <node id="14163286731" lat="38.7556547" lon="-9.1026439"/>
+  <node id="14163286732" lat="38.7557223" lon="-9.1028864"/>
+  <node id="14163286733" lat="38.7557350" lon="-9.1029658"/>
+  <node id="14163286734" lat="38.7557339" lon="-9.1030434"/>
+  <node id="14163286735" lat="38.7556989" lon="-9.1031325"/>
+  <node id="14163286736" lat="38.7556776" lon="-9.1031470"/>
+  <node id="14163286737" lat="38.7556412" lon="-9.1025742"/>
+  <node id="14163286738" lat="38.7559874" lon="-9.1039680"/>
+  <way id="23612658">
+    <nd ref="255737113"/>
+    <nd ref="255737114"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="-1"/>
+    <tag k="lit" v="24/7"/>
+    <tag k="name" v="Avenida Infante Dom Henrique"/>
+    <tag k="name:etymology:wikidata" v="Q182897"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source" v="bing"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="tunnel" v="yes"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="23612694">
+    <nd ref="255737442"/>
+    <nd ref="13241627028"/>
+    <nd ref="255737443"/>
+    <nd ref="1934929581"/>
+    <nd ref="255737444"/>
+    <nd ref="255737445"/>
+    <nd ref="255737446"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Infante Dom Henrique"/>
+    <tag k="name:etymology:wikidata" v="Q182897"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="23612697">
+    <nd ref="255737441"/>
+    <nd ref="255737442"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="layer" v="-1"/>
+    <tag k="lit" v="24/7"/>
+    <tag k="name" v="Avenida Infante Dom Henrique"/>
+    <tag k="name:etymology:wikidata" v="Q182897"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source" v="bing"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="tunnel" v="yes"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="99179014">
+    <nd ref="1934929571"/>
+    <nd ref="1147233038"/>
+    <nd ref="1147233084"/>
+    <nd ref="1934929580"/>
+    <nd ref="1147232989"/>
+    <nd ref="4642555377"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="destination" v="2ª Circular;Aeroporto;Centro"/>
+    <tag k="destination:symbol" v="airport;centre"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Infante Dom Henrique"/>
+    <tag k="name:etymology:wikidata" v="Q182897"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="99179022">
+    <nd ref="255737440"/>
+    <nd ref="14163286722"/>
+    <nd ref="2491274697"/>
+    <nd ref="1147233059"/>
+    <nd ref="2491274569"/>
+    <nd ref="14163286716"/>
+    <nd ref="1934929625"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name:etymology:wikidata" v="Q182897"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source" v="bing"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through;left|right"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="180985069">
+    <nd ref="1934929593"/>
+    <nd ref="8373453902"/>
+    <nd ref="8373453909"/>
+    <nd ref="8373453908"/>
+    <nd ref="1914252004"/>
+    <nd ref="8373453911"/>
+    <nd ref="8373453912"/>
+    <nd ref="1934929604"/>
+    <tag k="destination" v="Centro;Praça do Comércio;Santa Apolónia;Zona Portuária"/>
+    <tag k="destination:symbol" v="centre;train_station;harbour"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source" v="bing"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="180985070">
+    <nd ref="1934929614"/>
+    <nd ref="3999960979"/>
+    <nd ref="8373503706"/>
+    <nd ref="8373503707"/>
+    <nd ref="1147233011"/>
+    <tag k="destination" v="Sul;Sete Rios;Marvila"/>
+    <tag k="destination:ref:to" v="A 2"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source" v="bing"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="180985075">
+    <nd ref="1934929610"/>
+    <nd ref="14163286726"/>
+    <nd ref="8373453915"/>
+    <nd ref="14163286727"/>
+    <nd ref="8373453914"/>
+    <nd ref="14163286728"/>
+    <nd ref="1914252002"/>
+    <nd ref="14163286729"/>
+    <nd ref="8373453913"/>
+    <nd ref="1934929620"/>
+    <tag k="destination" v="Norte;Sul (Ponte Vasco da Gama);Estação Oriente;Parque das Nações"/>
+    <tag k="destination:ref:to" v="A 1; A 12"/>
+    <tag k="destination:symbol" v="motorway;train_station"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source" v="bing"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="180985077">
+    <nd ref="1934929625"/>
+    <nd ref="14163286713"/>
+    <nd ref="8373453886"/>
+    <nd ref="14163286714"/>
+    <nd ref="8373453895"/>
+    <nd ref="14163286712"/>
+    <nd ref="1914251942"/>
+    <nd ref="8373453893"/>
+    <nd ref="8373453894"/>
+    <nd ref="1934929619"/>
+    <tag k="destination" v="2ª Circular;Aeroporto;Olivais Sul"/>
+    <tag k="destination:symbol" v="airport"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source" v="bing"/>
+    <tag k="surface" v="asphalt"/>
+  </way>
+  <way id="238168992">
+    <nd ref="255737440"/>
+    <nd ref="1147232984"/>
+    <nd ref="255737441"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Infante Dom Henrique"/>
+    <tag k="name:etymology:wikidata" v="Q182897"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="238168994">
+    <nd ref="1934929571"/>
+    <nd ref="255737110"/>
+    <nd ref="255737111"/>
+    <nd ref="1934929582"/>
+    <nd ref="255737112"/>
+    <nd ref="13241627027"/>
+    <nd ref="255737113"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="destination" v="Norte;Sul (Ponte Vasco da Gama);Estação Oriente;Parque das Nações"/>
+    <tag k="destination:ref:to" v="A 1;A 12"/>
+    <tag k="destination:symbol" v="motorway"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Infante Dom Henrique"/>
+    <tag k="name:etymology:wikidata" v="Q182897"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source" v="bing"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="313194487">
+    <nd ref="1934929608"/>
+    <nd ref="14163286733"/>
+    <nd ref="1934929613"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="name:etymology:wikidata" v="Q182897"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="313194488">
+    <nd ref="3191026466"/>
+    <nd ref="12471862703"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="name:etymology:wikidata" v="Q182897"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source" v="bing"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="313194489">
+    <nd ref="1934929620"/>
+    <nd ref="7102332812"/>
+    <nd ref="14163286725"/>
+    <nd ref="1914251996"/>
+    <nd ref="14163286723"/>
+    <nd ref="14163286724"/>
+    <nd ref="1934929634"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Infante Dom Henrique"/>
+    <tag k="name:etymology:wikidata" v="Q182897"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="313194490">
+    <nd ref="1147233011"/>
+    <nd ref="9181700611"/>
+    <nd ref="9503514753"/>
+    <nd ref="1147233075"/>
+    <nd ref="6433518849"/>
+    <nd ref="1914251972"/>
+    <nd ref="1914251958"/>
+    <nd ref="1147233012"/>
+    <nd ref="255737446"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name:etymology:wikidata" v="Q182897"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source" v="bing"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="402729923">
+    <nd ref="1934929593"/>
+    <nd ref="8373453901"/>
+    <nd ref="1147233074"/>
+    <nd ref="1934929608"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="destination:lanes" v="Norte;Sul;Parque das Nações"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="name:etymology:wikidata" v="Q182897"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="402729925">
+    <nd ref="255737114"/>
+    <nd ref="255737115"/>
+    <nd ref="1934929634"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Infante Dom Henrique"/>
+    <tag k="name:etymology:wikidata" v="Q182897"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="402729926">
+    <nd ref="1934929612"/>
+    <nd ref="4051359265"/>
+    <nd ref="1147233011"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="destination" v="Sul;Sete Rios;Chelas"/>
+    <tag k="destination:ref:to" v="A 2"/>
+    <tag k="destination:symbol" v="motorway"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="name:etymology:wikidata" v="Q182897"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source" v="bing"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="402729927">
+    <nd ref="1934929613"/>
+    <nd ref="12471856400"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="destination" v="Norte;Sul (Ponte Vasco da Gama);Estação Oriente;Parque das Nações"/>
+    <tag k="destination:symbol" v="motorway;train_station"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lane_markings" v="no"/>
+    <tag k="lanes" v="1"/>
+    <tag k="name:etymology:wikidata" v="Q182897"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="402729928">
+    <nd ref="1934929625"/>
+    <nd ref="8373453887"/>
+    <nd ref="4051359268"/>
+    <nd ref="3191026466"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="name:etymology:wikidata" v="Q182897"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source" v="bing"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="469999877">
+    <nd ref="4642555377"/>
+    <nd ref="8373453910"/>
+    <nd ref="1934929593"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="destination" v="2ª Circular;Aeroporto;Centro"/>
+    <tag k="destination:symbol" v="airport;centre"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Infante Dom Henrique"/>
+    <tag k="name:etymology:wikidata" v="Q182897"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="through;left|right"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="901382728">
+    <nd ref="1934929625"/>
+    <nd ref="8373453892"/>
+    <nd ref="8373453891"/>
+    <nd ref="14163286715"/>
+    <nd ref="8373453890"/>
+    <nd ref="8373453889"/>
+    <nd ref="8373453884"/>
+    <nd ref="8373453888"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name:etymology:wikidata" v="Q182897"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source" v="bing"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="left|left"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="901382729">
+    <nd ref="1934929593"/>
+    <nd ref="8373453907"/>
+    <nd ref="8373453903"/>
+    <nd ref="8373453906"/>
+    <nd ref="8373453905"/>
+    <nd ref="8373453900"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="destination:lanes" v="2ª Circular;Aeroporto;Olivais Sul|2ª Circular;Aeroporto;Olivais Sul"/>
+    <tag k="foot" v="no"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name:etymology:wikidata" v="Q182897"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="left|left"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="901386581">
+    <nd ref="8373453888"/>
+    <nd ref="8373503815"/>
+    <nd ref="8373534617"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="destination" v="zona portuária"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Infante Dom Henrique"/>
+    <tag k="name:etymology:wikidata" v="Q182897"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source" v="bing"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="left|left"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="901386582">
+    <nd ref="8373453900"/>
+    <nd ref="8373503814"/>
+    <nd ref="14163286734"/>
+    <nd ref="12471862704"/>
+    <nd ref="8373503813"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="destination" v="2ª circular;aeroporto;Olivais Sul"/>
+    <tag k="destination:lanes" v="2ª Circular;Aeroporto;Olivais Sul|2ª Circular;Aeroporto;Olivais Sul"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Infante Dom Henrique"/>
+    <tag k="name:etymology:wikidata" v="Q182897"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="turn:lanes" v="left|left"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="1348312718">
+    <nd ref="9181733419"/>
+    <nd ref="14163286738"/>
+    <nd ref="12471856395"/>
+    <nd ref="12471856396"/>
+    <nd ref="12471862703"/>
+    <tag k="description" v="Toponímia: Militar, Presidente da República, Primeira Guerra (1863 - 1929). Início: Rua da Cintura do Porto de Lisboa. Fim: Praça do aeroporto."/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="maxspeed" v="50"/>
+    <tag k="name:etymology:wikidata" v="Q470961"/>
+    <tag k="old_name" v="II Circular"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source" v="bing"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="2894"/>
+    <tag k="start_date" v="1966-05-31"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=2894"/>
+  </way>
+  <way id="1348312719">
+    <nd ref="12471856400"/>
+    <nd ref="4051359266"/>
+    <nd ref="1934929620"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="destination" v="Norte;Sul (Ponte Vasco da Gama);Estação Oriente;Parque das Nações"/>
+    <tag k="destination:symbol" v="motorway;train_station"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lane_markings" v="no"/>
+    <tag k="lanes" v="1"/>
+    <tag k="name:etymology:wikidata" v="Q182897"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="1348312721">
+    <nd ref="12471862701"/>
+    <nd ref="12471856399"/>
+    <nd ref="12471856400"/>
+    <tag k="description" v="Toponímia: Militar, Presidente da República, Primeira Guerra (1863 - 1929). Início: Rua da Cintura do Porto de Lisboa. Fim: Praça do aeroporto."/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name:etymology:wikidata" v="Q470961"/>
+    <tag k="old_name" v="II Circular"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source" v="bing"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="2894"/>
+    <tag k="start_date" v="1966-05-31"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=2894"/>
+  </way>
+  <way id="1348312722">
+    <nd ref="8373503813"/>
+    <nd ref="12471851978"/>
+    <nd ref="8373503812"/>
+    <nd ref="8373453888"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="destination" v="2ª circular;aeroporto;Olivais Sul"/>
+    <tag k="destination:lanes" v="2ª Circular;Aeroporto;Olivais Sul|2ª Circular;Aeroporto;Olivais Sul"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Infante Dom Henrique"/>
+    <tag k="name:etymology:wikidata" v="Q182897"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="left|left"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="1348312723">
+    <nd ref="8373503813"/>
+    <nd ref="12471862701"/>
+    <tag k="description" v="Toponímia: Militar, Presidente da República, Primeira Guerra (1863 - 1929). Início: Rua da Cintura do Porto de Lisboa. Fim: Praça do aeroporto."/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name:etymology:wikidata" v="Q470961"/>
+    <tag k="old_name" v="II Circular"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source" v="bing"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="2894"/>
+    <tag k="start_date" v="1966-05-31"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=2894"/>
+  </way>
+  <way id="1348312724">
+    <nd ref="8373534617"/>
+    <nd ref="8373503816"/>
+    <nd ref="8373503811"/>
+    <nd ref="8373453900"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="destination" v="zona portuária"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name" v="Avenida Infante Dom Henrique"/>
+    <tag k="name:etymology:wikidata" v="Q182897"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source" v="bing"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="turn:lanes" v="left|left"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="1348312725">
+    <nd ref="8373534617"/>
+    <nd ref="12471856398"/>
+    <nd ref="8373503813"/>
+    <tag k="description" v="Toponímia: Militar, Presidente da República, Primeira Guerra (1863 - 1929). Início: Rua da Cintura do Porto de Lisboa. Fim: Praça do aeroporto."/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name:etymology:wikidata" v="Q470961"/>
+    <tag k="old_name" v="II Circular"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source" v="bing"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="2894"/>
+    <tag k="start_date" v="1966-05-31"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=2894"/>
+  </way>
+  <way id="1348312726">
+    <nd ref="12471862703"/>
+    <nd ref="1934929612"/>
+    <tag k="description" v="Toponímia: Monarquia, Expansão Portuguesa. Início: Praça do Comércio. Fim: Praça José Queiroz."/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="1"/>
+    <tag k="name:etymology:wikidata" v="Q182897"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source" v="bing"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="3304"/>
+    <tag k="start_date" v="1948-07-30"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=3304"/>
+  </way>
+  <way id="1348312727">
+    <nd ref="12471862703"/>
+    <nd ref="12471856397"/>
+    <nd ref="8373534617"/>
+    <tag k="description" v="Toponímia: Militar, Presidente da República, Primeira Guerra (1863 - 1929). Início: Rua da Cintura do Porto de Lisboa. Fim: Praça do aeroporto."/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="lanes" v="2"/>
+    <tag k="name:etymology:wikidata" v="Q470961"/>
+    <tag k="old_name" v="II Circular"/>
+    <tag k="oneway" v="yes"/>
+    <tag k="source" v="bing"/>
+    <tag k="source:description" v="dadosabertos.cm-lisboa.pt"/>
+    <tag k="source:pkey" v="2894"/>
+    <tag k="start_date" v="1966-05-31"/>
+    <tag k="surface" v="asphalt"/>
+    <tag k="website" v="https://revelar.lisboa.pt/explorar/toponimia/detalhe?tx_toponimia_pi1%5Baction%5D=show&amp;tx_toponimia_pi1%5Bcontroller%5D=Toponimia&amp;tx_toponimia_pi1%5Btopid%5D=2894"/>
+  </way>
+  <way id="1557405511">
+    <nd ref="14163286730"/>
+    <nd ref="14163286737"/>
+    <nd ref="14163286731"/>
+    <nd ref="14163286732"/>
+    <nd ref="14163286733"/>
+    <nd ref="14163286734"/>
+    <nd ref="8373503816"/>
+    <nd ref="14163286735"/>
+    <nd ref="14163286736"/>
+    <nd ref="4051359265"/>
+    <tag k="highway" v="trunk_link"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+</osm>

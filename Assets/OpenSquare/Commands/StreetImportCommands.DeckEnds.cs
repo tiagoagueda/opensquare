@@ -230,6 +230,7 @@ namespace OpenSquare.Commands
                 EndControl = piece.EndControl,
                 Under = piece.Under,   // the streets still to come under it (#1246)
                 Passes = piece.Passes,   // those it is never joined to (#1205, #1206)
+                Joins = piece.Joins,   // and the roads OSM joins it to, never taken for them (#1238)
             };
 
             // At a deck's end the street stands at the deck's height: a viaduct up to a deck in the air, a tunnel to one under the ground.

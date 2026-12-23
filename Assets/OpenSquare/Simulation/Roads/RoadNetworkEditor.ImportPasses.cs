@@ -14,17 +14,27 @@ namespace OpenSquare.Simulation.Roads
     /// <summary>
     /// Streets of a city import that cross on two levels (issues #1205, #1206): while a piece is built with the streets it passes over
     /// or under (<see cref="OsmStreetPiece.Passes"/>), neither its crossings with them nor its ends are joined to them. A
-    /// road drawn by the player has none, and is joined by its heights.
+    /// road drawn by the player has none, and is joined by its heights. A node of a road OSM joins the piece to at that end
+    /// (<see cref="OsmStreetPiece.Joins"/>, #1238) is never taken for one of them.
     /// </summary>
     public static partial class RoadNetworkEditor
     {
         static IReadOnlyList<OsmStreetPass> s_Passes;
+        static IReadOnlyList<OsmStreetJoin> s_Joins;
 
         /// <summary>Runs <paramref name="build"/> never joining the piece it builds to the streets it passes over or under.</summary>
-        public static T WithPasses<T>(IReadOnlyList<OsmStreetPass> passes, System.Func<T> build)
+        public static T WithPasses<T>(IReadOnlyList<OsmStreetPass> passes, System.Func<T> build) => WithPasses(passes, null, build);
+
+        /// <summary>
+        /// Runs <paramref name="build"/> never joining the piece it builds to the streets it passes over or under, the roads
+        /// OSM joins it to at its ends (<paramref name="joins"/>, #1238) never taken for them.
+        /// </summary>
+        public static T WithPasses<T>(IReadOnlyList<OsmStreetPass> passes, IReadOnlyList<OsmStreetJoin> joins, System.Func<T> build)
         {
             IReadOnlyList<OsmStreetPass> was = s_Passes;
+            IReadOnlyList<OsmStreetJoin> wasJoins = s_Joins;
             s_Passes = passes != null && passes.Count > 0 ? passes : null;
+            s_Joins = s_Passes != null && joins != null && joins.Count > 0 ? joins : null;
             try
             {
                 return build();
@@ -32,6 +42,7 @@ namespace OpenSquare.Simulation.Roads
             finally
             {
                 s_Passes = was;
+                s_Joins = wasJoins;
             }
         }
 
@@ -58,17 +69,22 @@ namespace OpenSquare.Simulation.Roads
             return false;
         }
 
-        /// <summary>Whether a node is only of roads the piece being built passes over or under: not one it may join.</summary>
+        /// <summary>
+        /// Whether a node is only of roads the piece being built passes over or under: not one it may join. One with an arm
+        /// OSM joins the piece to there is its own junction (<see cref="ImportPasses.PassedAtNode"/>, #1238), however that arm runs.
+        /// </summary>
         static bool PassesNode(EntityManager em, Entity node)
         {
             if (s_Passes == null || !em.HasBuffer<NodeSegment>(node)) return false;
             float3 at = Position(em, node);
+            var place = new NVector2(at.x, at.z);
             bool any = false;
             foreach (NodeSegment s in em.GetBuffer<NodeSegment>(node, isReadOnly: true))
             {
                 if (!em.Exists(s.Segment) || !em.HasComponent<RoadSegment>(s.Segment)) continue;
                 RoadSegment data = em.GetComponentData<RoadSegment>(s.Segment);
-                if (!Passes(data.Curve, data.Start == node ? 0f : 1f, at, out _)) return false;
+                float3 way = data.Curve.Direction(data.Start == node ? 0f : 1f);
+                if (!ImportPasses.PassedAtNode(s_Passes, s_Joins, place, new NVector2(way.x, way.z))) return false;
                 any = true;
             }
 

@@ -188,7 +188,11 @@ namespace OpenSquare.Tests.JunctionFixtures
             Assert.That(byHeight, Is.Zero, "a crossing the heights alone would decide");
         }
 
-        /// <summary>Where OSM does join two streets, at a bridge's end too, neither knows the other as one it passes: every clip.</summary>
+        /// <summary>
+        /// Where OSM does join two streets, at a bridge's end too, neither knows the other as one it passes: every clip. As the road
+        /// editor asks at a node (<see cref="ImportPasses.PassedAtNode"/>, #1238): by its direction alone the next piece of a
+        /// tunnel link was taken for the link over it, and the links of a square over a tunnel for the tunnel (Lisbon).
+        /// </summary>
         [TestCaseSource(nameof(Names))]
         public void StreetsOsmJoinsStillJoin(string fixture)
         {
@@ -202,7 +206,7 @@ namespace OpenSquare.Tests.JunctionFixtures
                 {
                     if (NVector2.Distance(end, b.A) > 0.01f && NVector2.Distance(end, b.D) > 0.01f) continue;   // they share their OSM node
                     Nearest(b, end, out NVector2 on, out NVector2 direction);
-                    if (ImportPasses.Find(a.Passes, on, direction, out _)) kept.Add($"way {a.WayId} and way {b.WayId} at ({end.X:0},{end.Y:0})");
+                    if (ImportPasses.PassedAtNode(a.Passes, a.Joins, on, direction)) kept.Add($"way {a.WayId} and way {b.WayId} at ({end.X:0},{end.Y:0})");
                 }
             }
 

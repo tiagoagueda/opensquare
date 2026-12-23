@@ -481,7 +481,8 @@ namespace OpenSquare.Commands
             // Its bridges keep their piers off the streets still to come under it (#1246, StreetImportCommands.Under.cs).
             // Nor is it joined to the streets OSM has it pass over or under (#1205, #1206, StreetImportCommands.Passes.cs).
             DigUnderDecks(em, piece, section);
-            int built = RoadNetworkEditor.WithPasses(piece.Passes, () => RoadNetworkEditor.WithRoadsToCome(RoadsToCome(piece),
+            // The roads OSM joins it to at its ends are never taken for one of them (#1238).
+            int built = RoadNetworkEditor.WithPasses(piece.Passes, piece.Joins, () => RoadNetworkEditor.WithRoadsToCome(RoadsToCome(piece),
                 () => BuildPieceSegments(em, piece, LaneControlEditor.ForImport(section, controls), edgeHeights)));
             long phase = ImportPhases.Start();
             foreach (Entity segment in s_Created)
