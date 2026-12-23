@@ -40,7 +40,7 @@ namespace OpenSquare.UI
         /// <summary>The month shown, counted from the current one.</summary>
         int m_Ahead;
         string m_Selected = string.Empty;
-        (int day, int ahead, string selected, int events, int calendar, long log, object language) m_Shown;
+        (int day, int ahead, string selected, int events, int calendar, long log, uint places, bool may, object language) m_Shown;
         bool m_Filled;
 
         /// <summary>The whole frame, hosted by the HUD.</summary>
@@ -115,7 +115,8 @@ namespace OpenSquare.UI
             EntityManager em = world.EntityManager;
             CityEventLog log = CityEventSystem.LogOrNull(em) ?? new CityEventLog();
             int today = (int)clock.Value.DayNumber;
-            var now = (today, m_Ahead, m_Selected, log.Events, RegionCalendars.Version, log.Changes, (object)Translations.Language);
+            var now = (today, m_Ahead, m_Selected, log.Events, RegionCalendars.Version, log.Changes,
+                ServiceBuildings.Version(em), GovernanceSession.LocalMay(Permissions.ServicesLevel), (object)Translations.Language);
             if (m_Filled && now.Equals(m_Shown)) return;
             m_Shown = now;
             m_Filled = true;
