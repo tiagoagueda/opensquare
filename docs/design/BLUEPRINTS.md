@@ -560,6 +560,7 @@ The record (save section `blueprints.placed`) holds: the blueprint's id and pack
 - An **edit by hand** is a change of the piece's own geometry, cross-section or kind by its own tool, or its removal. A join or crossing made by another road is not an edit. An edited piece is no longer the script's.
 - Units stay whole. Roads, tracks, platforms and parts may be edited.
 - When the package is missing, the pieces stay, the card says so, and actions on the whole are closed except removal.
+- No save stores blueprint text today (checked by the platforms work), so no save needs converting to format 3.
 - Old saves: a landmark's separate pieces are grouped into the blueprint at load when every piece stands at its place.
 
 ### 8.2 Putting down
@@ -796,5 +797,4 @@ All by Tiago, 23 December 2026, on #1590.
 - The `cargo` section, after cargo phase 1 (#1363); the `airport` section's final shape, with the airport trial.
 - The contents of each `exempt` set.
 - Every limit marked (t), and the save size of large ground patches.
-- Whether saves store blueprint text (the platforms work is checking).
 - Airports placed before this format do not record their recipe, so they get no parameter card.
