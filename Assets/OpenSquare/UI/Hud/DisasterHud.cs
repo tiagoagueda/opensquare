@@ -66,7 +66,14 @@ namespace OpenSquare.UI
                 var dropdown = Ui.PlainChoices(new DropdownField(names, seen) { name = "disaster-" + id });
                 dropdown.RegisterValueChangedCallback(_ =>
                 {
-                    if (dropdown.index >= 0) choose(id, steps[dropdown.index]);
+                    if (dropdown.index < 0) return;
+                    if (SetDisastersCommand.KeptOn && steps[dropdown.index] < DisasterChoices.Usual)
+                    {
+                        dropdown.SetValueWithoutNotify(names[seen]); // refused in this game (#654)
+                        return;
+                    }
+
+                    choose(id, steps[dropdown.index]);
                 });
                 list.Add(Ui.Field(kind.Name, dropdown));
                 rows.Add(() =>
@@ -174,8 +181,12 @@ namespace OpenSquare.UI
             s_ShowKinds?.Invoke();
             s_Ruins.SetEnabled(MayClear);
             bool may = MayChoose;
-            s_Disasters.SetEnabled(may);
+            bool kept = SetDisastersCommand.KeptOn; // the challenge modifier "Frequent disasters" (#654)
+            s_Disasters.SetEnabled(may && !kept);
             s_Frequency.SetEnabled(may);
+            if (s_Slider.lowValue != SetDisastersCommand.LeastNow) s_Slider.lowValue = SetDisastersCommand.LeastNow;
+            // TRANSLATORS: A tooltip on a greyed switch. {0} is the name of a challenge rule chosen for the game, "Frequent disasters"
+            s_Disasters.tooltip = kept ? Translations.T("Set for this game: {0}", Core.Goals.GoalModifiers.NameOf(Core.Goals.GoalModifiers.FrequentDisasters)) : string.Empty;
         }
 
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]

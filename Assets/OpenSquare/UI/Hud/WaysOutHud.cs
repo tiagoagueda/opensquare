@@ -136,7 +136,7 @@ namespace OpenSquare.UI
                 f.DebtCents = b.DebtCents;
                 f.DebtLimitCents = b.DebtLimitCents;
                 f.UnderOversight = b.UnderOversight;
-                f.MayBorrow = GovernanceSession.LocalMay(Permissions.FinanceLoans);
+                f.MayBorrow = GovernanceSession.LocalMay(Permissions.FinanceLoans) && !MunicipalBudget.NoLoans;
             }
 
             StateAsks.Draft draft = StateAsks.Current;

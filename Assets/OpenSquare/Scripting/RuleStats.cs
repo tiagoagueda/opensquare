@@ -73,6 +73,8 @@ namespace OpenSquare.Scripting
                 ["damaged_buildings"] = (StatUnit.Count, "buildings damaged by a disaster or a flood and not yet repaired"),
                 ["abandoned_buildings"] = (StatUnit.Count, "finished buildings left empty to rot"),
                 ["challenges_met"] = (StatUnit.Count, "state challenges met in this game"),
+                // Issue #658: docs/design/GOALS.md "The score".
+                ["score"] = (StatUnit.Count, "the city's score, worked out on the first day of each month"),
             };
 
         static readonly Dictionary<string, (StatUnit unit, Func<long> read)> s_Providers =

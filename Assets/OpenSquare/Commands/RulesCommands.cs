@@ -63,7 +63,8 @@ namespace OpenSquare.Commands
         public void Apply(EntityManager em, ulong tick)
         {
             Entity e = RulesStateAccess.GetOrCreate(em);
-            if (RulesStateAccess.IsUnlocked(em, FeatureId))
+            // A challenge modifier's lock is for the whole game (#654): nothing opens it, and nothing says it did.
+            if (RulesStateAccess.IsUnlocked(em, FeatureId) || Core.Goals.GoalRunSession.Current.LockedBy(FeatureId) != null)
             {
                 return;
             }

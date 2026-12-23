@@ -80,6 +80,7 @@ namespace OpenSquare.Simulation.People
         /// </summary>
         public static int CarTarget(in Household household, NativeArray<Person> members, int today)
         {
+            if (Core.Goals.GoalRunSession.Has(Core.Goals.GoalModifiers.CarFree)) return 0; // the challenge modifier "Car-free" (#654)
             int adults = 0;
             for (int i = 0; i < members.Length; i++)
             {

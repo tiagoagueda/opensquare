@@ -81,6 +81,7 @@ namespace OpenSquare.UI
                     Price = () => RoadPrice(preset),
                     // Trunk roads and motorways are the state's: greyed unless the player holds the state's office (god mode).
                     Permission = () => RoadCosts.PermissionFor(preset, null),
+                    Feature = preset.Class == RoadClass.Motorway ? Core.Rules.Features.Motorway : null, // a challenge may lock them (#654)
                     AsksState = () => RoadTool.AsksTheState(preset), // greyed, and still drawn to ask for (#608)
                     Select = () =>
                     {
