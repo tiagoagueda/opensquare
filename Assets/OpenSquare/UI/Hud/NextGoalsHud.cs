@@ -74,7 +74,8 @@ namespace OpenSquare.UI
     /// bars (issue #657). In a career game, at the top, the next step with a
     /// bar of residents (issue #647); in a game with state challenges, the
     /// offers with a tick and a cross and those under way with a bar (issue
-    /// #651). A step reached or a challenge met gets the celebration banner.
+    /// #651); the city's score when the game has modifiers or an end (issue
+    /// #658). A step reached or a challenge met gets the celebration banner.
     /// Reads only; never changes the simulation and is not saved.
     /// </summary>
     public sealed class NextGoalsHud : MonoBehaviour
@@ -94,6 +95,8 @@ namespace OpenSquare.UI
         bool m_ObjectivesClosed;
         bool m_ChallengesClosed;
         bool m_CardsClosed;
+        bool m_ScoreClosed;
+        bool? m_SeenFinished;
         readonly Dictionary<string, GoalCardState> m_SeenCards = new Dictionary<string, GoalCardState>();
         int m_SeenMet = -1;
         int m_SeenSteps = -1;
@@ -193,6 +196,9 @@ namespace OpenSquare.UI
             List<GoalCard> cards = GoalCards.All();
             Celebrate(cards);
             if (m_CardsClosed) cards.Clear();
+            GoalRun run = GoalRunSession.Current;
+            Celebrate(run);
+            bool score = !m_ScoreClosed && (run.HasEnd || run.Modifiers.Count > 0);
 
             using System.IDisposable local = GovernanceSession.EnterMunicipality(GovernanceSession.LocalMunicipality);
             PoliticsWorld politics = PoliticsSession.Current;
@@ -203,6 +209,7 @@ namespace OpenSquare.UI
             if (career.HasValue) says.Add(career.Value.Says);
             foreach (ChallengeEntry c in challenges) says.Add(ChallengeViews.Says(book, c));
             foreach (GoalCard c in cards) says.Add(GoalCardViews.Says(c));
+            if (score) says.Add("score " + run.Score + " " + run.Finished + " " + run.BonusPercent);
             foreach (ObjectiveLine o in objectives) says.Add(o.Id + " " + o.State + " " + ObjectiveCard.DaysLeft(o, now, GameCalendar.MsPerDay));
             foreach (Promise p in promises)
             {
@@ -218,6 +225,7 @@ namespace OpenSquare.UI
             if (objectives.Count > 0) BuildObjectives(objectives, now);
             if (challenges.Count > 0) BuildChallenges(book, challenges);
             if (cards.Count > 0) BuildCards(cards);
+            if (score) BuildScore(run);
             if (promises.Count > 0) BuildPromises(politics, promises);
             if (goals.Count > 0) Build(goals);
         }
@@ -511,6 +519,45 @@ namespace OpenSquare.UI
             for (int i = 0; i < cards.Count && i < CardsShown; i++) m_Root.Add(GoalCardViews.Row(cards[i]));
             // TRANSLATORS: A text in the next goals hud (element os-tiny). {0} is the count
             if (cards.Count > CardsShown) m_Root.Add(Ui.Raw(Translations.N(cards.Count - CardsShown, "and {0} more", "and {0} more"), "os-tiny", "os-dim"));
+        }
+
+        // ---------- The score (issue #658) ----------
+
+        /// <summary>The city's score and the pictures of its modifiers; a click opens the parts and the code to share.</summary>
+        void BuildScore(GoalRun run)
+        {
+            var row = Ui.Box("os-row", "os-goals-row");
+            row.name = "goals.score";
+            row.Add(new Icon(IconKind.Trophy).Classes("os-icon-sm", "os-lead-sm"));
+            row.Add(Ui.Raw(ScoreView.Points(run.Finished ? run.FinalScore : run.Score), "os-goals-text", "os-grow"));
+            VisualElement modifiers = ScoreView.Modifiers(run);
+            if (modifiers != null) row.Add(modifiers);
+            Button open = Ui.IconButton(IconKind.Statistics, "The city's score and its parts", ScoreView.Open, "os-quiet");
+            open.name = "goals.score.open"; // for scripted runs (-osuiscript)
+            row.Add(open);
+            row.Add(Ui.IconButton(IconKind.Close, "Hide the score here (the pause menu keeps it)", () => { m_ScoreClosed = true; Redraw(); }, "os-quiet"));
+            row.tooltip = run.Finished
+                ? Translations.T("The final score. The city goes on.")
+                : Translations.T("The city's score, worked out on the first day of each month.");
+            m_Root.Add(row);
+        }
+
+        /// <summary>The banner when the challenge's years are over since the card last looked.</summary>
+        void Celebrate(GoalRun run)
+        {
+            if (run.Finished && m_SeenFinished == false)
+            {
+                CelebrationHud.Announce(new CelebrationHud.Banner
+                {
+                    Icon = "trophy",
+                    // TRANSLATORS: A message to the player when a challenge's years are over. Short text: keep the translation short too
+                    Kicker = Translations.T("Final score"),
+                    Title = ScoreView.Points(run.FinalScore),
+                    Text = Translations.T("The challenge's years are over. The city goes on."),
+                });
+            }
+
+            m_SeenFinished = run.Finished;
         }
 
         /// <summary>The banner for a goal met since the card last looked.</summary>

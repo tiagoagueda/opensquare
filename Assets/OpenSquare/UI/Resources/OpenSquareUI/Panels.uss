@@ -939,3 +939,11 @@
 .os-why-uses { flex-wrap: wrap; margin-top: 4px; }
 .os-why-use { align-items: center; margin-right: 8px; }
 .os-thought { -unity-font-style: italic; }
+/* The city's score (#658) and the modifier buttons of a new game (#654) */
+.os-score-row { align-items: center; margin-bottom: 3px; }
+.os-score-points { width: 56px; -unity-text-align: middle-right; margin-left: 6px; }
+.os-score-years { height: 48px; margin-top: 6px; align-items: flex-end; }
+.os-score-year { flex-grow: 1; max-width: 24px; height: 100%; justify-content: flex-end; margin-right: 2px; }
+.os-score-year-bar { background-color: var(--os-info); border-top-left-radius: 2px; border-top-right-radius: 2px; }
+.os-root .unity-button.os-icon-button.os-modifier { width: 44px; height: 44px; margin: 3px; }
+.os-root .unity-button.os-icon-button.os-modifier > .os-icon { width: 28px; height: 28px; }

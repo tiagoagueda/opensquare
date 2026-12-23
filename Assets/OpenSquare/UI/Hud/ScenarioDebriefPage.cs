@@ -112,8 +112,10 @@ namespace OpenSquare.UI
             var scroll = new ScrollView(ScrollViewMode.Vertical);
             scroll.AddToClassList("os-grow");
             panel.Add(scroll);
+            scroll.Add(ScoreView.Build(em)); // the city's score and its parts (#658)
             DebriefInput input = Read(em);
             if (input != null) Fill(scroll.contentContainer, ScenarioDebrief.Build(input), new Places());
+            scroll.Add(ScoreView.Share(Core.Goals.GoalRunSession.Current));
             // TRANSLATORS: A button label in the scenario debrief page (element os-footer). Short text: keep the translation short too
             panel.Add(Ui.Box("os-footer").With(Ui.Button("Back", back, "os-primary")));
             return panel;
