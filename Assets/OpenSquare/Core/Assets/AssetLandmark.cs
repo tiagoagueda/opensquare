@@ -816,7 +816,7 @@ namespace OpenSquare.Core.Assets
                     throw new Modding.ModException($"{where} {kv.Key}: {e.Message}");
                 }
 
-                if ((users & Roads.Lanes.LaneRules.KindVehicles(type)) == Roads.Lanes.LaneVehicles.None)
+                if (!Roads.Lanes.LaneRules.CanSign(type, users))
                 {
                     throw new Modding.ModException($"{where} {kv.Key}: a {parts[0]} lane carries none of those users");
                 }

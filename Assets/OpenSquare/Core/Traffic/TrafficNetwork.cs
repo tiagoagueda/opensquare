@@ -324,6 +324,13 @@ namespace OpenSquare.Core.Traffic
         public VehicleClasses ClosedTo { get; internal set; }
 
         /// <summary>
+        /// Road vehicles let onto this lane although its kind keeps their mode off (issue #935): motorcycles
+        /// on a bus lane signed for them. Set by the road code; they must be of a class told by the profile
+        /// (<see cref="TrafficNetwork.Allows(Lane, TravelMode, VehicleClasses)"/>).
+        /// </summary>
+        public VehicleClasses OpenTo { get; internal set; }
+
+        /// <summary>
         /// Road vehicles that may use this lane only to reach or leave a place on it (issue #167):
         /// lorries on a road or in a district banned to through lorries (<see cref="LorryBans"/>,
         /// <see cref="LorryBan.ExceptAccess"/>). Routes of these classes pay
@@ -1111,7 +1118,15 @@ namespace OpenSquare.Core.Traffic
         /// closed to the class (<see cref="Lane.ClosedTo"/>; none: the mode's usual class).
         /// </summary>
         public static bool Allows(Lane lane, TravelMode mode, VehicleClasses vehicle) =>
-            Allows(lane, mode) && (lane.ClosedTo & ClassOf(mode, vehicle)) == 0;
+            Takes(lane, mode, vehicle) && (lane.ClosedTo & ClassOf(mode, vehicle)) == 0;
+
+        /// <summary>
+        /// Whether a vehicle may be on this lane whatever is closed to it (one may drive off a lane closed to its
+        /// class): <see cref="Allows(Lane, TravelMode)"/>, or the lane is open to its class beyond its kind's modes
+        /// (<see cref="Lane.OpenTo"/>, issue #935).
+        /// </summary>
+        public static bool Takes(Lane lane, TravelMode mode, VehicleClasses vehicle) =>
+            Allows(lane, mode) || mode == TravelMode.Car && lane.OpenTo != VehicleClasses.None && (lane.OpenTo & vehicle) != 0;
 
         /// <summary>Whether any lane has a neighbour to change into (else traffic skips lane changing).</summary>
         public bool HasLaneChanges { get; internal set; }
@@ -1224,7 +1239,8 @@ namespace OpenSquare.Core.Traffic
         public bool Allows(Turn turn, TravelMode mode, VehicleClasses vehicle)
         {
             VehicleClasses c = ClassOf(mode, vehicle);
-            return Allows(turn, mode) && (turn.ClosedTo & c) == 0 && (LaneList[turn.ToLane].ClosedTo & c) == 0;
+            return turn.IsWalking == (mode == TravelMode.Walk) && Takes(LaneList[turn.FromLane], mode, vehicle) && Takes(LaneList[turn.ToLane], mode, vehicle)
+                && (turn.ClosedTo & c) == 0 && (LaneList[turn.ToLane].ClosedTo & c) == 0;
         }
 
         /// <summary>The class a vehicle counts as: <paramref name="vehicle"/> when given, else the mode's usual one.</summary>
@@ -1242,6 +1258,9 @@ namespace OpenSquare.Core.Traffic
         /// or some lane takes for access only (<see cref="Lane.AccessOnlyFor"/>); none on most networks. Routes for these classes skip the route hierarchy, which is built for everyone.
         /// </summary>
         public VehicleClasses ClosedClasses { get; internal set; }
+
+        /// <summary>Every class some lane is open to beyond its kind's modes (<see cref="Lane.OpenTo"/>, issue #935): the route hierarchy keeps cells of their own for them.</summary>
+        public VehicleClasses OpenedClasses { get; internal set; }
     }
 
     /// <summary>
@@ -1373,6 +1392,13 @@ namespace OpenSquare.Core.Traffic
         {
             m_Network.LaneList[lane].ClosedTo = closedTo;
             m_Network.ClosedClasses |= closedTo;
+        }
+
+        /// <summary>Lets some road vehicles onto a lane whose kind keeps their mode off (<see cref="Lane.OpenTo"/>, issue #935).</summary>
+        public void SetLaneOpenTo(int lane, VehicleClasses openTo)
+        {
+            m_Network.LaneList[lane].OpenTo = openTo;
+            m_Network.OpenedClasses |= openTo;
         }
 
         /// <summary>

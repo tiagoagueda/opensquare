@@ -227,7 +227,8 @@ namespace OpenSquare.Simulation.Traffic
 
             Turn turn = agent.OnLastStep ? null : m_Network.Turns[m_Network.TurnOf(agent.Route.Steps[agent.Step + 1].Traversable)];
             int routeLane = target >= 0 ? target : lane;
-            int hopsNow = Hops(lane, routeLane, agent.Mode);
+            VehicleClasses opened = p.ClassFor(agent.Mode) & m_Network.OpenedClasses; // onto the lanes beyond its mode's (motorcycles on bus lanes, #935)
+            int hopsNow = Hops(lane, routeLane, agent.Mode, opened);
             bool nearIsRight = m_Network.NearSideTurn == TurnKind.Right;
 
             int best = -1;
@@ -246,8 +247,8 @@ namespace OpenSquare.Simulation.Traffic
                 }
 
                 // From the new lane: the same move onto the same lane if there is one, or back to the route's lane later.
-                int swap = turn != null ? SameMoveFrom(to, turn, agent.Mode) : -1;
-                int hopsAfter = swap >= 0 ? 0 : Hops(to, routeLane, agent.Mode);
+                int swap = turn != null ? SameMoveFrom(to, turn, agent.Mode, opened) : -1;
+                int hopsAfter = swap >= 0 ? 0 : Hops(to, routeLane, agent.Mode, opened);
                 if (hopsAfter > hopsNow && left < LaneChangeRules.MandatoryLookahead + LaneChangeRules.NoChoiceWithin)
                 {
                     continue; // no room left to come back before the turn
@@ -286,13 +287,13 @@ namespace OpenSquare.Simulation.Traffic
             }
         }
 
-        /// <summary>A turn from the end of <paramref name="lane"/> onto the lane <paramref name="turn"/> goes to, for this mode, or -1.</summary>
-        int SameMoveFrom(int lane, Turn turn, TravelMode mode)
+        /// <summary>A turn from the end of <paramref name="lane"/> onto the lane <paramref name="turn"/> goes to, for this mode and class, or -1.</summary>
+        int SameMoveFrom(int lane, Turn turn, TravelMode mode, VehicleClasses vehicle)
         {
             foreach (int id in m_Network.Lanes[lane].TurnsAtEnd)
             {
                 Turn other = m_Network.Turns[id];
-                if (other.FromLane == lane && other.ToLane == turn.ToLane && m_Network.Allows(other, mode))
+                if (other.FromLane == lane && other.ToLane == turn.ToLane && m_Network.Allows(other, mode, vehicle))
                 {
                     return id;
                 }
@@ -302,12 +303,12 @@ namespace OpenSquare.Simulation.Traffic
         }
 
         /// <summary>Lane changes from one lane to another of the same carriageway (0 for the same lane; many when out of reach).</summary>
-        int Hops(int from, int to, TravelMode mode)
+        int Hops(int from, int to, TravelMode mode, VehicleClasses vehicle)
         {
             int hops = 0;
             for (int at = from; at != to; hops++)
             {
-                at = m_Network.ChangeToward(at, to, mode);
+                at = m_Network.ChangeToward(at, to, mode, vehicle);
                 if (at < 0 || hops > 16)
                 {
                     return 99;

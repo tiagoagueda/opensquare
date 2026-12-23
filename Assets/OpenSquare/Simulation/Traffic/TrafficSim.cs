@@ -1061,7 +1061,7 @@ namespace OpenSquare.Simulation.Traffic
                 // The lane it is on needs only to take its mode (one may drive off a lane closed to it); the others as a search has them.
                 Lane lane = m_Network.Lanes[laneId];
                 bool open = s == from
-                    ? TrafficNetwork.Allows(lane, mode)
+                    ? TrafficNetwork.Takes(lane, mode, vehicle)
                     : TrafficNetwork.Allows(lane, mode, vehicle) && !(wet && m_Network.IsFloodedFor(laneId, mode));
                 if (!open || laneOk != null && !laneOk(lane))
                 {
