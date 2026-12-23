@@ -2911,7 +2911,7 @@ in the Buses tab and one in the Trams tab, C5): press on a street and drag along
 - **Buses** (C7) stop in the lane under the pointer (the kerb lane when the pointer is on the pavement), only in a lane
   buses drive in, and only the kerb lane on its side (parking, a cycle lane or a buffer may lie between it and the kerb)
   or a lane beside a median they board from (layout Median). A one-way street has a kerb lane on both sides, so its left
-  kerb takes a stop too. Every stop, of every layout, keeps `platforms.street_stops.stop_line_distance` (15 m; regions
+  kerb takes a stop too. Every stop, of every layout, keeps `platforms.street_stops.stop_line_distance` (15 m; core.rules' regions from 3 to 50 m, #1563; regions
   override; Tiago, 23 Dec 2026, #1403) from the stop line of a junction (three or more streets) at either end of its
   street, beside being kept off the junction itself; a bend or a dead end needs no distance.
 - **Trams** take the form under the pointer as the old stop tool did (#1262): at the kerb, a boarding cape, an island
@@ -3003,7 +3003,7 @@ plain kerb**:
   boarding is drawn back. Priced as `boarding_kerb` per metre at the kerb (a cape's platform is its own part) and two
   `ramp`s. The stop is then step-free (`StreetStopFlags.StepFreeBoarding`, `StreetStop.HeightMm`), judged by
   `StepFreeBoarding.At` at that height.
-- **Clear footway** (C9): beside a kerbside ramp (`platforms.street_stops.ramp_width`, 1.5 m) a footway of
+- **Clear footway** (C9): beside a kerbside ramp (`platforms.street_stops.ramp_width`, 1.5 m; core.rules' regions from 0.915 to 2 m, #1563) a footway of
   `clear_footway` (1.5 m) stays clear, so the pavement needs both. Narrower: refused with the reason, or, with a parking
   lane between the kerb and the lane or track, the card offers to **take the parking lane** (the pavement brought out over
   it along the boarding and its ramps, priced as `raised_road` per m²), built on release. No car parks there
