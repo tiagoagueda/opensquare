@@ -201,14 +201,14 @@ namespace OpenSquare.Tests
             var small = new FlightBounds(-5000, -5000, 5000, 5000);
             var wide = new FlightBounds(-9000, -7000, 9000, 7000);
             yield return new TestCaseData(new[] { Field(1, -2500, -2500, 0, 1, false, 4, 0, 10), Field(2, 2500, 0, Math.PI / 2, 1, false, 4, 0, 30) }, small)
-                .SetArgDisplayNames("two airports at right angles");
+                .SetName("TheBookIsAsBuiltThePlainWay: two airports at right angles");
             yield return new TestCaseData(new[] { Field(7, -2500, 0, 0, 2, false, 3, 15, 0), Field(3, 2500, 0, 0, 2, false, 3, 15, 0) }, small)
-                .SetArgDisplayNames("runways in line with each other");
+                .SetName("TheBookIsAsBuiltThePlainWay: runways in line with each other");
             yield return new TestCaseData(new[] { Field(1, -5000, -3000, 0.3, 2, true, 3, 5, 0), Field(2, 0, 3000, 1.2, 1, false, 4, 40, 55), Field(3, 5000, -2500, 2.5, 2, false, 3, 77, 120) }, wide)
-                .SetArgDisplayNames("three airports, several runways");
+                .SetName("TheBookIsAsBuiltThePlainWay: three airports, several runways");
             yield return new TestCaseData(new[] { Field(4, -4000, 0, 0.7, 1, false, 0, 0, 5), Field(5, 0, 0, 1.4, 1, false, 0, 0, 5), Field(6, 4000, 0, 2.1, 1, false, 0, 0, 5) }, small)
-                .SetArgDisplayNames("no air routes");
-            yield return new TestCaseData(new[] { Field(1, 0, 0, 0, 2, true, 4, 0, 0) }, small).SetArgDisplayNames("one airport alone");
+                .SetName("TheBookIsAsBuiltThePlainWay: no air routes");
+            yield return new TestCaseData(new[] { Field(1, 0, 0, 0, 2, true, 4, 0, 0) }, small).SetName("TheBookIsAsBuiltThePlainWay: one airport alone");
         }
 
         [TestCaseSource(nameof(Layouts))]
