@@ -189,6 +189,9 @@ namespace OpenSquare.Core.Transit
         /// <summary>Fares a vehicle, cents, its people included.</summary>
         public long CarFareCents = 3_000, CoachFareCents = 15_000, LorryFareCents = 12_000;
 
+        /// <summary>The through traffic from beyond the map that the shuttles compete for with a ferry (issue #1414); none by default.</summary>
+        public CrossingRules Crossing = new CrossingRules();
+
         public static ShuttleRules Default { get; } = new ShuttleRules();
 
         public int MetresOf(ShuttleVehicle kind) => kind switch

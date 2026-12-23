@@ -675,6 +675,14 @@ transit = {
     drive_on_seconds = 8, drive_off_seconds = 5,   -- a lane's vehicle a move
     boarding_closes_seconds = 120,   -- before the train leaves its terminus
     car_fare = 30, coach_fare = 150, lorry_fare = 120,   -- euros a vehicle, people included
+    crossing = {                -- issue #1414: traffic from beyond the map to beyond it; none when left out
+      cars_per_year = 0, coaches_per_year = 0, lorries_per_year = 0,   -- that want to cross, both ways together
+      ferry_minutes = 150,      -- by ferry instead, from one terminal to the other: way to the port, check-in, wait, sailing
+      ferry_car_fare = 30, ferry_coach_fare = 150, ferry_lorry_fare = 120,   -- euros a vehicle
+      ferry_peak = 1.25,        -- times those fares in the peak season
+      car_hour = 30, coach_hour = 200, lorry_hour = 45,   -- what an hour is worth to a vehicle and all aboard, euros
+      stay_home = 2,            -- staying at home weighs like a crossing at this many times the ferry's cost
+    },
   },
   bike_share = {
     operator = "municipal",     -- or "concession" / "authority": private, the city neither earns nor pays
@@ -756,7 +764,8 @@ before any policy (see "On-demand mobility" in [TRANSIT.md](TRANSIT.md));
 the services themselves are content (core.transport's `mobility.toml`).
 `car_shuttles` sets the car shuttles' check-in, how fast vehicles drive on
 and off, when boarding closes and the fares of lines whose operator set
-none (issue #1197; see "Car shuttles"
+none (issue #1197); its `crossing` the through traffic that they share with a
+ferry (issue #1414; see "Car shuttles"
 in [TRANSIT.md](TRANSIT.md)).
 `helicopters` sets where passenger helicopter lines may fly over the town:
 what is dense built-up, the height over it, and whether a line with no

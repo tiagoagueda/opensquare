@@ -1586,7 +1586,31 @@ namespace OpenSquare.Scripting
                     CarFareCents = shuttles.Fixed("car_fare", 100, d.CarFareCents, 0, MaxCents),
                     CoachFareCents = shuttles.Fixed("coach_fare", 100, d.CoachFareCents, 0, MaxCents),
                     LorryFareCents = shuttles.Fixed("lorry_fare", 100, d.LorryFareCents, 0, MaxCents),
+                    Crossing = d.Crossing,
                 };
+
+                // The through traffic over the crossing, and the ferry it may take instead (issue #1414).
+                LuaTableReader crossing = shuttles.Table("crossing");
+                if (crossing != null)
+                {
+                    Core.Transit.CrossingRules c = d.Crossing;
+                    const int most = Core.Transit.CrossingRules.MaxAYear;
+                    rules.CarShuttles.Crossing = new Core.Transit.CrossingRules
+                    {
+                        CarsAYear = (int)crossing.Integer("cars_per_year", c.CarsAYear, 0, most),
+                        CoachesAYear = (int)crossing.Integer("coaches_per_year", c.CoachesAYear, 0, most),
+                        LorriesAYear = (int)crossing.Integer("lorries_per_year", c.LorriesAYear, 0, most),
+                        FerryMinutes = (int)crossing.Integer("ferry_minutes", c.FerryMinutes, 1, 7 * 24 * 60),
+                        FerryCarCents = crossing.Fixed("ferry_car_fare", 100, c.FerryCarCents, 0, Core.Transit.ShuttleFares.MaxCents),
+                        FerryCoachCents = crossing.Fixed("ferry_coach_fare", 100, c.FerryCoachCents, 0, Core.Transit.ShuttleFares.MaxCents),
+                        FerryLorryCents = crossing.Fixed("ferry_lorry_fare", 100, c.FerryLorryCents, 0, Core.Transit.ShuttleFares.MaxCents),
+                        FerryPeakPercent = (int)crossing.Fixed("ferry_peak", 100, c.FerryPeakPercent, 0, 1_000),
+                        CarHourCents = crossing.Fixed("car_hour", 100, c.CarHourCents, 0, Core.Transit.ShuttleFares.MaxCents),
+                        CoachHourCents = crossing.Fixed("coach_hour", 100, c.CoachHourCents, 0, Core.Transit.ShuttleFares.MaxCents),
+                        LorryHourCents = crossing.Fixed("lorry_hour", 100, c.LorryHourCents, 0, Core.Transit.ShuttleFares.MaxCents),
+                        HomePercent = (int)crossing.Fixed("stay_home", 100, c.HomePercent, 1, 10_000),
+                    };
+                }
             }
 
             LuaTableReader share = t.Table("bike_share");
