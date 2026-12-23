@@ -124,6 +124,23 @@ namespace OpenSquare.Tests
             Assert.That(Warnings(Parse("tram", "rail", "doors = 2\nboarding_s = 2.0\n", "[[vehicle_doors]]\ncount = 3\n")), Is.Not.Empty, "groups and doors disagree");
         }
 
+        [Test]
+        public void AMinibusOrVanMayHaveALowerDoorThanABus()
+        {
+            // #1548: shared-route vans open 1,300 to 1,580 (an Urvan 1,580); buses and every rail vehicle keep 1,650.
+            AssetDefinition Road(int passengers, int doorHeight) => AssetDefinition.Parse(
+                "id = \"v\"\ntype = \"vehicle\"\nmodel = \"m.glb\"\nwidth_m = 2.0\ndepth_m = 5.5\nheight_m = 2.4\n" +
+                $"[vehicle]\nmode = \"road\"\nmax_speed_kmh = 100\npassengers = {passengers}\nrole = \"bus\"\n" +
+                $"doors = 1\nboarding_s = 3.0\nfloor_mm = 400\ndoor_width_mm = 1000\ndoor_height_mm = {doorHeight}\n");
+            IEnumerable<string> Warnings(AssetDefinition a) => AssetChecks.Run(a, null).Where(c => c.Code == "vehicle-boarding").Select(c => c.Message);
+            Assert.That(AssetChecks.MinDoorHeightMmFor(Road(15, 1580)), Is.EqualTo(AssetChecks.MinVanDoorHeightMm));
+            Assert.That(Warnings(Road(15, 1580)), Is.Empty, "a 15-seat van's 1,580 door");
+            Assert.That(Warnings(Road(22, 1300)), Is.Empty, "a 22-place minibus's 1,300 door");
+            Assert.That(Warnings(Road(15, 1100)), Is.Not.Empty, "lower than any van");
+            Assert.That(Warnings(Road(23, 1580)), Is.Not.Empty, "a bus keeps 1,650");
+            Assert.That(AssetChecks.MinDoorHeightMmFor(Parse("tram", "rail", string.Empty)), Is.EqualTo(AssetChecks.MinDoorHeightMm));
+        }
+
         // ---- The shipped vehicles ----
 
         static string PackagesFolder()
@@ -179,7 +196,7 @@ namespace OpenSquare.Tests
                 }
 
                 Assert.That(s.DoorWidthMm, Is.GreaterThanOrEqualTo(AssetChecks.MinDoorWidthMm), a.Id);
-                Assert.That(s.DoorHeightMm, Is.GreaterThanOrEqualTo(AssetChecks.MinDoorHeightMm), a.Id);
+                Assert.That(s.DoorHeightMm, Is.GreaterThanOrEqualTo(AssetChecks.MinDoorHeightMmFor(a)), a.Id);
                 Assert.That(s.BoardingChannels, Is.GreaterThanOrEqualTo(s.Doors), a.Id);
                 if (s.DoorGroups.Length > 0)
                 {
