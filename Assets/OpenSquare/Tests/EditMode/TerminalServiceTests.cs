@@ -47,17 +47,55 @@ namespace OpenSquare.Tests
         }
 
         [Test]
-        public void EveryOtherTerminalGetsALineByItsOwnNumber()
+        public void EveryTerminalHasALineByItsOwnNumber()
         {
             TerminalModel a = Pad(1, 100), b = Pad(2, 200), c = Pad(3, 300);
             List<FreightLinePlan> all = Lines(new[] { At(a), At(b), At(c) }, OneEnd);
             Assert.That(all.Select(l => (l.Number, l.Yard)), Is.EqualTo(new[]
             {
-                (RailFreight.LineNumberFor(West), 1L), (FreightRouting.LineOf(2, TerminalServiceKind.Goods), 2L), (FreightRouting.LineOf(3, TerminalServiceKind.Goods), 3L),
+                (FreightRouting.LineOf(1, TerminalServiceKind.Goods), 1L), (FreightRouting.LineOf(2, TerminalServiceKind.Goods), 2L), (FreightRouting.LineOf(3, TerminalServiceKind.Goods), 3L),
             }));
+        }
 
-            // Without the second one the third keeps its number, so its goods stay with its trains.
-            Assert.That(Lines(new[] { At(a), At(c) }, OneEnd).Last().Number, Is.EqualTo(all.Last().Number));
+        [Test]
+        public void DrawingOrRemovingATerminalChangesNoOthersLine([Values(1, 2, 3, 4)] int which, [Values] bool twoEnds, [Values] bool closed)
+        {
+            // Two near the western end, one between them and the east, one at the eastern end.
+            var all = new[] { Pad(1, 100), Pad(2, 200), Pad(3, 6_000), Pad(4, 9_900) };
+            (long, MapPoint)[] ends = twoEnds ? TwoEnds : OneEnd;
+            Dictionary<long, (int, long)> Own(IEnumerable<TerminalModel> terminals) =>
+                Lines(terminals.Select(At).ToArray(), ends).Where(l => l.Number >= FreightRouting.LineBase).ToDictionary(l => l.Yard, l => (l.Number, l.End));
+
+            Dictionary<long, (int, long)> with = Own(all);
+            Assert.That(with.Keys, Is.EquivalentTo(new[] { 1L, 2L, 3L, 4L }));
+            Dictionary<long, (int, long)> without;
+            if (closed)
+            {
+                all[which - 1].GateLanes = 0;
+                Assert.That(all[which - 1].Missing, Is.Not.Null);
+                without = Own(all);
+            }
+            else
+            {
+                without = Own(all.Where(t => t.Key != which));
+            }
+
+            Assert.That(with.Remove(which), Is.True);
+            Assert.That(without, Is.EquivalentTo(with));
+        }
+
+        [Test]
+        public void ASecondRailwaysLineToATerminalHasTheEndsNumber()
+        {
+            List<FreightLinePlan> lines = Lines(new[] { At(Pad(1, 4_000)) }, TwoEnds);
+            Assert.That(lines.Select(l => (l.Number, l.End)), Is.EqualTo(new[] { (FreightRouting.LineOf(1, TerminalServiceKind.Goods), West), (RailFreight.LineNumberFor(East), East) }));
+
+            // An old yard near the west takes that end's line; the terminal keeps both of its own.
+            lines = Lines(new[] { At(Pad(1, 4_000)), Old(5, 100) }, TwoEnds);
+            Assert.That(lines.Select(l => (l.Number, l.Yard, l.End)), Is.EqualTo(new[]
+            {
+                (RailFreight.LineNumberFor(West), 5L, West), (RailFreight.LineNumberFor(East), 1L, East), (FreightRouting.LineOf(1, TerminalServiceKind.Goods), 1L, West),
+            }));
         }
 
         [Test]

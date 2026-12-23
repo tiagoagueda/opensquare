@@ -20,8 +20,13 @@ namespace OpenSquare.Tests
         public readonly RailFreightBook Book = new RailFreightBook();
         public readonly TerminalRooms Rooms;
         public readonly List<Shipment> Sent = new List<Shipment>();
-        public long InKg, OutKg;
+        public long InKg, OutKg, ReleasedKg;
         public ulong Now;
+
+        /// <summary>Exports are on a lorry of their own until it is there, as in the game; else they wait for its time in the book.</summary>
+        public bool ByLorry;
+        readonly SortedDictionary<int, ulong> m_Lorries = new SortedDictionary<int, ulong>();
+        int m_NextLorry;
         readonly Dictionary<int, MapPoint> m_RailLinks = new Dictionary<int, MapPoint>();
         readonly SortedDictionary<long, int> m_Remaining = new SortedDictionary<long, int>();
         readonly List<(ulong tick, long id)> m_Arrivals = new List<(ulong, long)>();
@@ -51,20 +56,49 @@ namespace OpenSquare.Tests
             if (!goods.IsImport) goods.ReadyTick = Now + LorryTicks;
             InKg += goods.MassKg;
             m_Remaining[s.Id] = 1;
+            if (ByLorry && !goods.IsImport)
+            {
+                m_Lorries[m_NextLorry] = Now + LorryTicks;
+                Book.AddLorry(m_NextLorry++, goods);
+                return;
+            }
+
             Book.Consign(goods);
+        }
+
+        /// <summary>The lorries that are at their terminal by a tick hand in their goods.</summary>
+        public void LorriesIn(ulong tick)
+        {
+            foreach (KeyValuePair<int, ulong> kv in new List<KeyValuePair<int, ulong>>(m_Lorries))
+            {
+                if (kv.Value > tick) continue;
+                m_Lorries.Remove(kv.Key);
+                Assert.That(Book.TakeLorry(kv.Key, out Consignment goods), Is.True);
+                goods.ReadyTick = kv.Value;
+                Book.Consign(goods);
+            }
+        }
+
+        public long OnLorriesKg()
+        {
+            long kg = 0;
+            foreach (int agent in Book.LorryAgents) kg += Book.TryLorry(agent, out Consignment goods) ? goods.MassKg : 0;
+            return kg;
         }
 
         void Arrive(long id, ulong tick) => m_Arrivals.Add((tick, id));
 
         public void CollectDelivered(long calendarMs, List<long> deliveredIds)
         {
+            LorriesIn(Now);
             var off = new List<FreightUnloaded>();
             var splits = new List<long>();
             Book.TakeUnloaded(off, splits);
             foreach (long id in splits) m_Remaining[id]++;
             foreach (FreightUnloaded u in off)
             {
-                OutKg += u.Goods.MassKg;
+                if (u.Released) ReleasedKg += u.Goods.MassKg;
+                else OutKg += u.Goods.MassKg;
                 Arrive(u.Goods.Shipment, Math.Max(Now, u.Tick) + (u.Goods.IsImport ? LorryTicks : 0ul));
             }
 
@@ -89,6 +123,16 @@ namespace OpenSquare.Tests
             Book.Write(w, RailFreightBook.BookLayout);
             w.Write(InKg);
             w.Write(OutKg);
+            w.Write(ReleasedKg);
+            w.Write(ByLorry);
+            w.Write(m_NextLorry);
+            w.Write(m_Lorries.Count);
+            foreach (KeyValuePair<int, ulong> kv in m_Lorries)
+            {
+                w.Write(kv.Key);
+                w.Write(kv.Value);
+            }
+
             w.Write(m_Remaining.Count);
             foreach (KeyValuePair<long, int> kv in m_Remaining)
             {
@@ -109,6 +153,15 @@ namespace OpenSquare.Tests
             Book.Read(r, RailFreightBook.BookLayout);
             InKg = r.ReadInt64();
             OutKg = r.ReadInt64();
+            ReleasedKg = r.ReadInt64();
+            ByLorry = r.ReadBoolean();
+            m_NextLorry = r.ReadInt32();
+            for (int i = r.ReadInt32(); i > 0; i--)
+            {
+                int agent = r.ReadInt32();
+                m_Lorries[agent] = r.ReadUInt64();
+            }
+
             for (int i = r.ReadInt32(); i > 0; i--)
             {
                 long id = r.ReadInt64();

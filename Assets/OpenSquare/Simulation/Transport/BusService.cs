@@ -720,7 +720,7 @@ namespace OpenSquare.Simulation.Transport
                         line.CutPower = BlockingPower(sim, input, cutFrom, cutTo);
                         line.CutCornerRadius = BlockingCorner(sim, input, cutFrom, cutTo); // #1258
                     }
-                    old.TryGetValue(input.Number, out Line before);
+                    if (!old.TryGetValue(input.Number, out Line before)) before = Renumbered(old, inputs, line); // #1363: BusService.Freight.cs
                     bool same = before != null && SameRound(before, line, IsDrawn(line));
                     if (before != null)
                     {
@@ -908,7 +908,9 @@ namespace OpenSquare.Simulation.Transport
 
             for (int i = 0; i < a.Round.Count; i++)
             {
-                if (a.Round[i].Key != b.Round[i].Key)
+                // A freight line's railway end is keyed by the line's number, which may change (#1363, Renumbered).
+                bool end = a.Freight && a.Number != b.Number && i == a.OutsideIndex && i == b.OutsideIndex;
+                if (a.Round[i].Key != b.Round[i].Key && !end)
                 {
                     return false;
                 }

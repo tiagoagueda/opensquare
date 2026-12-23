@@ -101,6 +101,30 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>Whether a line serves a drawn terminal: its trains are made up at both ends, each for one class of goods.</summary>
         bool IsDrawn(Line line) => line.Freight && line.Round.Count > 0 && m_TerminalTrains.ContainsKey(line.Round[0].Key);
 
+        static MapPoint Metres(float2 at) => new MapPoint((int)math.round(at.x), (int)math.round(at.y));
+
+        /// <summary>
+        /// The freight line a new one takes over from (#1363): between the same yard and railway end, under a number no line has
+        /// now, where either is a drawn terminal's. So an old yard's trains run on when it is made into a terminal, whose line
+        /// goes by the terminal's number; <see cref="RailFreightBook.SetRoutes"/> keeps their goods aboard likewise.
+        /// </summary>
+        Line Renumbered(Dictionary<int, Line> old, IReadOnlyList<BusLineInput> inputs, Line line)
+        {
+            if (!line.Freight || line.OutsideIndex <= 0) return null;
+            Line found = null;
+            foreach (KeyValuePair<int, Line> kv in old)
+            {
+                Line l = kv.Value;
+                if (!l.Freight || l.OutsideIndex <= 0 || l.Round[0].Key != line.Round[0].Key || (!IsDrawn(line) && l.Number < FreightRouting.LineBase)) continue;
+                if (!Metres(l.Round[l.OutsideIndex].Position).Equals(Metres(line.Round[line.OutsideIndex].Position))) continue;
+                bool stays = false;
+                for (int i = 0; !stays && i < inputs.Count; i++) stays = inputs[i].Number == l.Number;
+                if (!stays && (found == null || l.Number < found.Number)) found = l;
+            }
+
+            return found;
+        }
+
         /// <summary>A freight train's own type, null when it is its line's.</summary>
         static TransitVehicleType OwnType(Line line, TransitVehicleType type) => type == null || type.Id == line.Type?.Id ? null : type;
 
@@ -219,9 +243,9 @@ namespace OpenSquare.Simulation.Transport
                 {
                     Line = line.Number,
                     YardKey = yard.Key,
-                    Yard = isYard ? info.Gate : new MapPoint((int)math.round(yard.Position.x), (int)math.round(yard.Position.y)),
+                    Yard = isYard ? info.Gate : Metres(yard.Position),
                     EdgeKey = edge.Key,
-                    Edge = new MapPoint((int)math.round(edge.Position.x), (int)math.round(edge.Position.y)),
+                    Edge = Metres(edge.Position),
                     Trains = line.Runs.Count,
                     LorryGates = isYard ? info.LorryGates : 0,
                     Work = isYard ? info.Work : null,

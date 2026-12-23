@@ -4733,12 +4733,20 @@ one (#1363, `Core/Freight/TerminalModel.cs`), is a yard of the freight network
 with these differences. Old yards keep everything above.
 
 - **Its lines** (`FreightServicePlan`, called by
-  `TransportSystem.AddFreightServices`): each railway end's own line goes to
-  the nearest old yard or open terminal it reaches. Then each open terminal
-  without a line gets one from the nearest end that reaches it, numbered by
-  the terminal's own number (`FreightRouting.LineOf`), so removing one
-  terminal shifts no other's. A terminal that still lacks a place, a gate or
-  its track to the line (`TerminalModel.Missing`) gets none.
+  `TransportSystem.AddFreightServices`): each open terminal has a line of its
+  own to the nearest railway end that reaches it, numbered by the terminal's
+  own number (`FreightRouting.LineOf`), so drawing or removing one terminal
+  shifts no other's. Each railway end's line goes to the nearest old yard or
+  open terminal it reaches: the terminal's own when that comes from this end,
+  else one more by the end's number. A terminal that still lacks a place, a
+  gate or its track to the line (`TerminalModel.Missing`) gets none.
+- **When its line changes** (`RailFreightBook.SetRoutes`): an old yard made
+  into a terminal gets the terminal's line, and its trains run on with their
+  goods (`BusService.Renumbered`). When one of two railways no longer goes to
+  a terminal, or it runs fewer trains, the goods go by the line it still has;
+  those aboard wait again. Lorries on their way follow. Only when a terminal
+  has no line left are its goods handed on at once, as when an old yard goes,
+  and those on lorries as they arrive.
 - **How many trains**: one more than its tracks hold, 2 to 6, leaving every
   hour ÷ trains, 10 minutes at least (`FreightRouting.Trains`). Where several
   railway ends have their line to one terminal, they share its trains, at
@@ -4785,7 +4793,8 @@ with these differences. Old yards keep everything above.
   railway end, by the firm's next best link or seller; and when none pays,
   they wait where they are and no money moves. Before anything is bought the
   economy asks for room, and the goods then go to the terminal that gave it
-  (`Shipment.Terminal`, `Shipment.Stock`).
+  (`Shipment.Terminal`, `Shipment.Stock`). Room for less than a tonne counts
+  as none (`TerminalRooms.LeastRoomKg`).
 - **Staff** (`TerminalBudget`, `FreightTerminalStaff`): the posts of its
   places, gate and sorting for the hours it keeps are jobs in the labour
   market, 05:00 to 21:00 Monday to Friday unless set; a hump is worked day and

@@ -62,18 +62,22 @@ namespace OpenSquare.Tests
             readonly FreightRoute[] m_Routes;
             readonly TerminalTrains[] m_Trains;
             public readonly List<Shuttle> Shuttles = new List<Shuttle>();
+            readonly bool m_NearGone;
 
-            public Town(AssetCatalog catalog, BinaryReader saved = null)
+            /// <param name="renumbered">The farther terminal's line has another number.</param>
+            /// <param name="nearGone">The nearer terminal is gone.</param>
+            public Town(AssetCatalog catalog, BinaryReader saved = null, bool renumbered = false, bool nearGone = false)
             {
+                m_NearGone = nearGone;
                 // The nearer has room for a short train and little else; the farther is short of staff.
                 TerminalModel near = Bulk(11, 200, 100), far = Bulk(12, 900, 300);
                 near.Tracks.Clear();
                 near.Tracks.Add(new TerminalTrack { Role = FreightTrackRole.Loading, Length = 110f, HasPlace = true });
                 near.Hours = TerminalBudget.DefaultHours;
                 far.Staffing = 0.4f;
-                m_Routes = new[] { Route(1, NearEnd, near), Route(2, NearEnd, far) };
+                m_Routes = new[] { Route(1, NearEnd, near), Route(renumbered ? 7 : 2, NearEnd, far) };
                 m_Trains = m_Routes.Select(r => TerminalTrains.Of(catalog, new YardTrack(RailRules.StandardGaugeMm, false, false), r.Work, null, null, null)).ToArray();
-                City = new FreightCity(new[] { Rail(1, NearEnd) }, m_Routes, true, saved);
+                City = new FreightCity(new[] { Rail(1, NearEnd) }, Running, true, saved);
                 if (saved == null)
                 {
                     City.Farm.Stock[0] = 2_000_000;
@@ -93,6 +97,31 @@ namespace OpenSquare.Tests
                     s.Train = Enumerable.Range(0, StockClasses.Count).Select(k => m_Trains[s.Line].Train((StockClass)k)).First(t => t.Id == id);
                     Shuttles.Add(s);
                 }
+            }
+
+            IEnumerable<FreightRoute> Running => m_NearGone ? m_Routes.Skip(1) : m_Routes;
+
+            /// <summary>This town after an edit: the same goods and trains go on with the lines there are then.</summary>
+            public void Edit(bool nearGone)
+            {
+                m_Routes[1] = Route(7, NearEnd, m_Routes[1].Work);
+                if (nearGone) Shuttles.RemoveAll(s => s.Line == 0);
+                City.Carrier.Book.SetRoutes(nearGone ? m_Routes.Skip(1) : m_Routes);
+            }
+
+            public IEnumerable<Consignment> OnLorries()
+            {
+                foreach (int agent in City.Carrier.Book.LorryAgents)
+                {
+                    if (City.Carrier.Book.TryLorry(agent, out Consignment c)) yield return c;
+                }
+            }
+
+            /// <summary>Kilograms sent and not come out again: as much as wait, ride and are on lorries.</summary>
+            public void CheckNothingLost()
+            {
+                BookCarrier c = City.Carrier;
+                Assert.That(c.OutKg + c.ReleasedKg + AboardKg() + c.Book.Waiting.Sum(w => w.MassKg) + c.OnLorriesKg(), Is.EqualTo(c.InKg), ToString());
             }
 
             public byte[] Save()
@@ -124,6 +153,7 @@ namespace OpenSquare.Tests
                 {
                     Shuttle s = Shuttles.OrderBy(x => x.Next).ThenBy(x => x.Line).ThenBy(x => x.Index).First();
                     if (s.Next > until) return;
+                    City.Carrier.LorriesIn(s.Next);
                     FreightRoute r = m_Routes[s.Line];
                     long here = s.AtEdge ? r.EdgeKey : r.YardKey, other = s.AtEdge ? r.YardKey : r.EdgeKey;
                     if (!s.Standing)
@@ -179,6 +209,63 @@ namespace OpenSquare.Tests
             }
 
             Assert.That(one.City.Carrier.OutKg, Is.GreaterThan(500_000), "the town traded meanwhile");
+        }
+
+        [Test]
+        public void GoodsGoOnWhenATerminalsLineChangesAndWhenAnotherTerminalGoes()
+        {
+            var town = new Town(m_Catalog);
+            town.City.Carrier.ByLorry = true;
+            RailFreightBook book = town.City.Carrier.Book;
+            bool OnTheRoad(long terminal) => town.OnLorries().Any(c => c.BoardKey == terminal);
+            void RunUntil(System.Func<bool> then)
+            {
+                for (int h = 0; h < 24 * 120 && !then(); h++)
+                {
+                    town.City.Farm.Stock[0] = Math.Max(town.City.Farm.Stock[0], 1_000_000);
+                    town.Run(1);
+                    town.CheckNothingLost();
+                }
+
+                Assert.That(then(), Is.True, town.ToString());
+            }
+
+            // The farther terminal's line gets another number, with goods on lorries and aboard: they all go by it.
+            RunUntil(() => OnTheRoad(12) && book.AboardKg(2, 0) + book.AboardKg(2, 1) > 0);
+            long aboard = book.AboardKg(2, 0) + book.AboardKg(2, 1), waiting = book.Waiting.Sum(c => c.MassKg);
+            town.Edit(nearGone: false);
+            Assert.That(book.Stats.Released, Is.Zero);
+            Assert.That(book.AboardKg(7, 0) + book.AboardKg(7, 1), Is.EqualTo(aboard));
+            Assert.That(book.Waiting.Sum(c => c.MassKg), Is.EqualTo(waiting));
+            Assert.That(book.Waiting.Concat(town.OnLorries()).Any(c => c.Line == 2), Is.False);
+            town.CheckNothingLost();
+            GoesOnAlike(town, nearGone: false);
+
+            // The nearer terminal is pulled down with lorries on their way there: its own goods are handed on, the other's stay.
+            RunUntil(() => OnTheRoad(11));
+            long others = book.Waiting.Where(c => c.Line == 7).Sum(c => c.MassKg) + book.AboardKg(7, 0) + book.AboardKg(7, 1);
+            town.Edit(nearGone: true);
+            Assert.That(book.Waiting.Sum(c => c.MassKg) + book.AboardKg(7, 0) + book.AboardKg(7, 1), Is.EqualTo(others));
+            town.CheckNothingLost();
+            Assert.That(town.OnLorries().Any(c => c.BoardKey == 11), Is.True, "still on the road to it");
+            GoesOnAlike(town, nearGone: true);
+            Assert.That(town.City.Carrier.ReleasedKg, Is.GreaterThan(0));
+            Assert.That(book.Waiting.Concat(town.OnLorries()).All(c => c.Line == 7), Is.True, "nothing waits for a train that never comes");
+        }
+
+        // Saved just after an edit, it goes on to the same bytes.
+        void GoesOnAlike(Town one, bool nearGone)
+        {
+            byte[] half = one.Save();
+            var two = new Town(m_Catalog, new BinaryReader(new MemoryStream(half)), true, nearGone);
+            Assert.That(two.Save(), Is.EqualTo(half));
+            for (int day = 0; day < 10; day++)
+            {
+                one.Run(24);
+                two.Run(24);
+                Assert.That(two.Save(), Is.EqualTo(one.Save()), $"day {day}");
+                one.CheckNothingLost();
+            }
         }
 
         [Test]

@@ -24,9 +24,11 @@ namespace OpenSquare.Core.Freight
     }
 
     /// <summary>
-    /// Which freight lines a city has (#207, #1363). Each railway end keeps a line of its own, to the nearest old yard or open
-    /// goods terminal its trains reach, else to a station standing in for one. Then every open goods terminal without a line
-    /// gets one from the nearest end that reaches it, by the terminal's own number. Whole numbers in fixed orders.
+    /// Which freight lines a city has (#207, #1363). Every open goods terminal has a line of its own to the nearest railway end
+    /// that reaches it, by the terminal's own number. Each railway end has a line to the nearest old yard or open terminal its
+    /// trains reach, else to a station standing in for one: the terminal's own where that comes from this end, else one by the
+    /// end's number. So a terminal's own line depends on nothing but the terminal and the track, and drawing or removing
+    /// another never changes it. Whole numbers in fixed orders.
     /// </summary>
     public static class FreightServicePlan
     {
@@ -60,7 +62,9 @@ namespace OpenSquare.Core.Freight
                 return yes;
             }
 
-            var served = new HashSet<long>();
+            // A rolling road's line is phase 2's (#1363).
+            List<TerminalService> services = FreightRouting.Services(terminals, null, ends, Reaches);
+            services.RemoveAll(s => s.Kind != TerminalServiceKind.Goods);
             foreach ((long id, MapPoint at) in ends)
             {
                 int number = RailFreight.LineNumberFor(id);
@@ -74,15 +78,21 @@ namespace OpenSquare.Core.Freight
             bool Add(in FreightPlace yard, long end, int number)
             {
                 if (!Reaches(yard.Key, end)) return false;
-                if (yard.Work != null) served.Add(yard.Key);
+                for (int i = 0; yard.Work != null && i < services.Count; i++)
+                {
+                    if (services[i].Terminal != yard.Key || services[i].End != end || !used.Add(services[i].Line)) continue;
+                    number = services[i].Line;
+                    services.RemoveAt(i);
+                    break;
+                }
+
                 lines.Add(new FreightLinePlan { Number = number, Yard = yard.Key, End = end, Trains = RailFreight.TrainsPerService, HeadwaySeconds = RailFreight.HeadwaySeconds });
                 return true;
             }
 
-            foreach (TerminalService s in FreightRouting.Services(terminals, served, ends, Reaches))
+            foreach (TerminalService s in services)
             {
-                // A rolling road's line is phase 2's (#1363).
-                if (s.Kind != TerminalServiceKind.Goods || !used.Add(s.Line)) continue;
+                if (!used.Add(s.Line)) continue;
                 lines.Add(new FreightLinePlan { Number = s.Line, Yard = s.Terminal, End = s.End, Trains = s.Trains, HeadwaySeconds = s.HeadwaySeconds });
             }
 
