@@ -1565,6 +1565,7 @@ msgid "This costs nothing to build: no concession is needed."
 msgstr "ساخت این هزینه‌ای ندارد: امتیاز بهره‌برداری لازم نیست."
 
 #: Assets/OpenSquare/Commands/ConcessionCommands.cs
+#: Assets/OpenSquare/Commands/UtilityCompanyCommands.cs
 msgid "The rules do not let the town hand this to a concessionaire."
 msgstr "قوانین اجازه نمی‌دهند شهر این را به دارنده امتیاز بسپارد."
 
@@ -1595,14 +1596,21 @@ msgid "There is no concession to renew."
 msgstr "امتیاز بهره‌برداری‌ای برای تمدید وجود ندارد."
 
 #: Assets/OpenSquare/Commands/ConcessionCommands.cs
+#: Assets/OpenSquare/Commands/UtilityCompanyCommands.cs
 #: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
 msgid "The concessionaire is in default: its contract cannot be renewed."
 msgstr "دارنده امتیاز در نکول است: قرارداد آن را نمی‌توان تمدید کرد."
 
 #: Assets/OpenSquare/Commands/ConcessionCommands.cs
+#: Assets/OpenSquare/Commands/UtilityCompanyCommands.cs
 #: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
 msgid "The rules do not let this contract be renewed."
 msgstr "قوانین اجازه تمدید این قرارداد را نمی‌دهند."
+
+#: Assets/OpenSquare/Commands/ConcessionCommands.cs
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+msgid "The company does not want another term."
+msgstr ""
 
 #: Assets/OpenSquare/Commands/ContaminationCommands.cs
 msgid "The ground here is clean."
@@ -2085,6 +2093,35 @@ msgstr "خط عبور برگشت‌پذیر نمی‌تواند در یک ساع
 #: Assets/OpenSquare/Commands/LaneControlCommands.cs
 msgid "A green must be between 10 seconds and 4 minutes."
 msgstr "چراغ سبز باید میان ۱۰ ثانیه و ۴ دقیقه باشد."
+
+#: Assets/OpenSquare/Commands/LineContracts.cs
+msgid "The town's contract does not allow that timetable: keep its hours, and headways near its own."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LineContracts.cs
+msgid "The town's contract asks for more vehicles on this line."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/LineContracts.cs
+#: Assets/OpenSquare/Simulation/Transport/FerryEditor.cs
+#: Assets/OpenSquare/Simulation/Transport/TransitLineNames.cs
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.Holding.cs
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.TopSpeed.cs
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.WayBack.cs
+#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
+#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+msgid "There is no such line."
+msgstr "چنین خطی وجود ندارد."
+
+#: Assets/OpenSquare/Commands/LineContracts.cs
+msgid "Only a line under a concession has a contract."
+msgstr ""
+
+#. A notice to a transport company. {0} is a line's number; {1} is the company's name (a proper name)
+#: Assets/OpenSquare/Commands/LineContracts.cs
+#, csharp-format
+msgid "The town changed the contract for line {0}, run by {1}."
+msgstr ""
 
 #: Assets/OpenSquare/Commands/LobbyCommands.cs
 msgid "Only the state's roads and railways are asked of the state."
@@ -3021,6 +3058,14 @@ msgstr "سازه از قبل آنجا عرشه‌ای دارد."
 msgid "That cross-section cannot be built."
 msgstr "این مقطع عرضی را نمی‌توان ساخت."
 
+#: Assets/OpenSquare/Commands/TelecomOperatorCommands.cs
+msgid "There is no such telecom company here."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/TelecomOperatorCommands.cs
+msgid "The rules do not allow that price."
+msgstr ""
+
 #. A text in the annex territory command. {0} is the name text
 #: Assets/OpenSquare/Commands/TerritoryCommands.cs
 #, csharp-format
@@ -3196,6 +3241,26 @@ msgstr "این خط متعلق به یک بنای شاخص است: فقط همر
 #: Assets/OpenSquare/Commands/UtilityCommands.cs
 msgid "There is no utility line or facility there."
 msgstr "آنجا خط یا تأسیسات شبکه خدمات شهری نیست."
+
+#: Assets/OpenSquare/Commands/UtilityCompanyCommands.cs
+msgid "Nobody plays this company: it decides on its own."
+msgstr ""
+
+#: Assets/OpenSquare/Commands/UtilityCompanyCommands.cs
+msgid "The company does not run this network."
+msgstr ""
+
+#. A notice to the town. {0} is a company's name (a proper name); {1} is a utility network ("Water supply")
+#: Assets/OpenSquare/Commands/UtilityCompanyCommands.cs
+#, csharp-format
+msgid "{0} asks to renew its concession when it ends: {1}."
+msgstr ""
+
+#. A notice to the town. {0} is a company's name (a proper name); {1} is a utility network ("Water supply")
+#: Assets/OpenSquare/Commands/UtilityCompanyCommands.cs
+#, csharp-format
+msgid "{0} will not renew its concession when it ends: {1}."
+msgstr ""
 
 #: Assets/OpenSquare/Commands/UtilityLineTypeCommands.cs
 #: Assets/OpenSquare/Simulation/Utilities/UtilityLineChange.cs
@@ -7621,10 +7686,13 @@ msgstr "شهر"
 #. "{0} year": A text in the concessions view, beside the calendar icon. {0} is the count | "{0} month": A text in the concessions view, beside the calendar icon. {0} is the count
 #. A text in the ways out hud. {0} is the count
 #. "{0} year": A text in the utility facility inspector. {0} is the count | "{0} month": A text in the utility facility inspector. {0} is the count
+#. "{0} year": beside a calendar icon in the companies tab. {0} is the count | "{0} month": beside a calendar icon in the companies tab. {0} is the count
+#. Beside a calendar icon in the companies tab. {0} is the count
 #: Assets/OpenSquare/Core/Guide/GuideFacts.cs
 #: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
 #: Assets/OpenSquare/UI/Hud/WaysOutHud.cs
 #: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
 #, csharp-format
 msgid "{0} year"
 msgid_plural "{0} years"
@@ -14890,6 +14958,7 @@ msgstr "وقتی شهر {0} ساکن داشته باشد باز می‌شود."
 #: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
 #: Assets/OpenSquare/Simulation/Underground/UtilityGalleryEditor.cs
 #: Assets/OpenSquare/Simulation/Utilities/DamSession.cs
+#: Assets/OpenSquare/Simulation/Utilities/TelecomCompanies.cs
 #: Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
 #: Assets/OpenSquare/UI/Hud/ServicesHud.cs
 msgid "Not unlocked yet in this scenario."
@@ -18084,6 +18153,16 @@ msgid "the blueprint ({0} piece)"
 msgid_plural "the blueprint ({0} pieces)"
 msgstr[0] "طرح ({0} قطعه)"
 msgstr[1] "طرح ({0} قطعه)"
+
+#. A text in the undo button's mouse-over: what undo takes back (issue #1412), a mobile phone mast. Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+msgid "the phone mast"
+msgstr ""
+
+#. A text in the undo button's mouse-over: what undo takes back (issue #1412). Short text: keep the translation short too
+#: Assets/OpenSquare/Core/Undo/UndoHistory.cs
+msgid "the fibre cable"
+msgstr ""
 
 #: Assets/OpenSquare/Core/Undo/UndoHistory.cs
 msgid "the last thing built"
@@ -22722,16 +22801,6 @@ msgstr "ساختمانی سر راه یک اسکله است."
 msgid "Ferries sail 5 minutes or more apart."
 msgstr "فِری‌ها با فاصله ۵ دقیقه یا بیشتر حرکت می‌کنند."
 
-#: Assets/OpenSquare/Simulation/Transport/FerryEditor.cs
-#: Assets/OpenSquare/Simulation/Transport/TransitLineNames.cs
-#: Assets/OpenSquare/Simulation/Transport/TransportEditor.Holding.cs
-#: Assets/OpenSquare/Simulation/Transport/TransportEditor.TopSpeed.cs
-#: Assets/OpenSquare/Simulation/Transport/TransportEditor.WayBack.cs
-#: Assets/OpenSquare/Simulation/Transport/TransportEditor.cs
-#: Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
-msgid "There is no such line."
-msgstr "چنین خطی وجود ندارد."
-
 #: Assets/OpenSquare/Simulation/Transport/FunicularLines.cs
 msgid "Cannot cross the water."
 msgstr "نمی‌تواند از آب بگذرد."
@@ -23247,16 +23316,16 @@ msgid "Line {0} is running again"
 msgstr "خط {0} دوباره در حال کار است"
 
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
+msgid "There is no such operator."
+msgstr "چنین بهره‌برداری وجود ندارد."
+
+#: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
 msgid "That vehicle cannot take the other's place: it needs the same kind of vehicle, track and wires."
 msgstr "آن وسیله نقلیه نمی‌تواند جای دیگری را بگیرد: به همان نوع وسیله نقلیه، خط و سیم نیاز دارد."
 
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
 msgid "That vehicle is not on sale now."
 msgstr "آن وسیله نقلیه اکنون فروخته نمی‌شود."
-
-#: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
-msgid "There is no such operator."
-msgstr "چنین بهره‌برداری وجود ندارد."
 
 #: Assets/OpenSquare/Simulation/Transport/TransportSystem.cs
 msgid "Buy from 1 to 100 vehicles at a time."
@@ -23895,6 +23964,14 @@ msgstr "در منطقه حفاظت‌شده نمی‌توان ساخت."
 msgid "No room for panels here: the ground is built on, too steep or faces away from the sun."
 msgstr "اینجا جایی برای پنل نیست: روی زمین ساخته شده، زمین بیش از حد شیب‌دار است یا رو به خورشید نیست."
 
+#: Assets/OpenSquare/Simulation/Utilities/TelecomCompanies.cs
+msgid "A telecom company builds phone masts, fibre cables and their exchanges."
+msgstr ""
+
+#: Assets/OpenSquare/Simulation/Utilities/TelecomCompanies.cs
+msgid "The backbone here is the town's: ask the town for an exchange."
+msgstr ""
+
 #: Assets/OpenSquare/Simulation/Utilities/UnconnectedBuildings.cs
 msgid "Buildings never connected"
 msgstr "ساختمان‌های هرگز متصل نشده"
@@ -24031,6 +24108,10 @@ msgstr "خطوط با ولتاژهای متفاوت فقط از طریق ترا�
 #: Assets/OpenSquare/Simulation/Utilities/UtilityEditor.cs
 msgid "The rules do not allow a concession here."
 msgstr "قوانین در اینجا اجازه امتیاز بهره‌برداری نمی‌دهند."
+
+#: Assets/OpenSquare/Simulation/Utilities/UtilityLineChange.cs
+msgid "A telecom company's cable: the company lays a new one instead."
+msgstr ""
 
 #: Assets/OpenSquare/Simulation/Utilities/UtilityLineChange.cs
 msgid "This line cannot become that type where it lies."
@@ -30051,8 +30132,8 @@ msgid "Shows district heat delivered, buildings it heats and buildings left cold
 msgstr "گرمای ناحیه‌ای تحویل‌شده، ساختمان‌هایی که گرم می‌کند و ساختمان‌هایی را که سرد مانده‌اند از آخرین بررسی شبکه نشان می‌دهد."
 
 #: Assets/OpenSquare/UI/Console/UtilityConsole.cs
-msgid "Shows telecommunications as a whole: what people expect of their internet this year, who falls short, who is on fibre, a telephone line or a mobile cell, the telephone exchanges' pairs, and television."
-msgstr "مخابرات را در کل نشان می‌دهد: انتظار مردم از اینترنتشان در این سال، چه کسانی عقب مانده‌اند، چه کسانی فیبر نوری، خط تلفن یا سلول تلفن همراه دارند، زوج‌سیم‌های مراکز تلفن، و تلویزیون."
+msgid "Shows telecommunications as a whole: what people expect of their internet this year, who falls short, who is on fibre, a telephone line or a mobile cell, the telephone exchanges' pairs, and television. With company: each private telecom company's subscribers, network, month and prices; with two prices a month, sets those of the company you run."
+msgstr ""
 
 #: Assets/OpenSquare/UI/Console/UtilityConsole.cs
 msgid "Shows premises on fibre, what the exchanges serve and buildings without a line, from the last check of the network."
@@ -30659,9 +30740,11 @@ msgstr "در {0} منقضی می‌شود: شهر خدمت را پس می‌گی
 #. A text in the concessions view, beside the warning icon. {0} is the count
 #. "{0} year": A text in the utility facility inspector. {0} is the count | "{0} month": A text in the utility facility inspector. {0} is the count
 #. A text in the politics hud, beside the calendar icon. {0} is the count
+#. "{0} year": beside a calendar icon in the companies tab. {0} is the count | "{0} month": beside a calendar icon in the companies tab. {0} is the count
 #: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
 #: Assets/OpenSquare/UI/Inspect/UtilityFacilityInspector.cs
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Agreements.cs
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
 #, csharp-format
 msgid "{0} month"
 msgid_plural "{0} months"
@@ -30691,6 +30774,10 @@ msgstr "در حالت نکول: {0} ماه زیر استاندارد خدمت. �
 #, csharp-format
 msgid "Below its service standard for {0} months in a row."
 msgstr "{0} ماه پیاپی زیر استاندارد خدمت."
+
+#: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
+msgid "The company asks to renew it."
+msgstr ""
 
 #. A tooltip in the concessions view. {0} is the ends
 #: Assets/OpenSquare/UI/Economy/ConcessionsView.cs
@@ -36823,6 +36910,20 @@ msgstr "زمین"
 msgid "Level the ground to"
 msgstr "تسطیح زمین تا"
 
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Companies.cs
+msgid "The city's own company"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Companies.cs
+msgid "The town's contract has no service then."
+msgstr ""
+
+#. A line of a tooltip in the lines panel, on a period of the timetable. {0} and {1} are numbers of minutes
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Companies.cs
+#, csharp-format
+msgid "The town's contract allows every {0} to {1} minutes."
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Fares.cs
 msgid "Fares: what a ticket and a monthly pass cost"
 msgstr "کرایه‌ها: قیمت یک بلیت و یک کارت ماهانه"
@@ -36910,8 +37011,16 @@ msgid "Fleet: the city's own company's vehicles, by type; lines buy what they la
 msgstr "ناوگان: وسایل نقلیه شرکت خود شهر، بر اساس نوع؛ خطوط کمبودشان را خودشان می‌خرند"
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Fleet.cs
+msgid "Fleet: your company's vehicles, by type; lines buy what they lack on their own, while its cash pays for it"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Fleet.cs
 msgid "The city's company owns no vehicles yet."
 msgstr "شرکت شهر هنوز هیچ وسیله نقلیه‌ای ندارد."
+
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Fleet.cs
+msgid "Your company owns no vehicles yet."
+msgstr ""
 
 #. A tooltip in the lines panel. {0} is a name; {1} is the in service; {2} is the spare; {3} is the idle; {4} is the held; {5} is a number; {6} is the average condition bp; {7} is the count; {8} is an amount of money
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Fleet.cs
@@ -37155,11 +37264,17 @@ msgstr "روز گذشته: {0} پرواز، {1} مسافر ({2} از یا به �
 msgid "Since it opened: {0} flights, {1} passengers."
 msgstr "از زمان افتتاح: {0} پرواز، {1} مسافر."
 
-#. A tooltip in the lines panel. {0} is the t
+#. A tooltip in the lines panel. {0} is a vehicle's name
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Renewal.cs
 #, csharp-format
 msgid "Worn {0} (past their service life, or in poor condition): what replaces them, on every line of the city's company"
 msgstr "{0} فرسوده (با عمر مفید سپری‌شده یا در وضعیت بد): جایگزین آن‌ها در همه خطوط شرکت شهر"
+
+#. A tooltip in the lines panel, for a bus company's player. {0} is a vehicle's name
+#: Assets/OpenSquare/UI/Hud/LinesPanel.Renewal.cs
+#, csharp-format
+msgid "Worn {0} (past their service life, or in poor condition): what replaces them, on every line of your company, while its cash pays for it"
+msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Renewal.cs
 msgid "Keep worn vehicles: no automatic replacement"
@@ -52397,6 +52512,139 @@ msgstr "بهره‌برداری خط این ماه"
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.StateLedger.cs
 msgid "Fares this month"
 msgstr "کرایه‌های این ماه"
+
+#. A tooltip on a telecom company's card (issue #1412). {0} and {1} are counts
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Telecom.cs
+#, csharp-format
+msgid "Fibre subscribers: {0} of the {1} premises its cables reach"
+msgstr ""
+
+#. A tooltip on a telecom company's card (issue #1412). {0} and {1} are counts
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Telecom.cs
+#, csharp-format
+msgid "Mobile subscribers: {0} of the {1} phones its masts serve best"
+msgstr ""
+
+#. A tooltip on a telecom company's card (issue #1412). {0} is a count; {1} is a length
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Telecom.cs
+#, csharp-format
+msgid "Phone masts: {0}. Fibre cable: {1}"
+msgstr ""
+
+#. A tooltip on a telecom company's card (issue #1412). {0} and {1} are amounts of money
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Telecom.cs
+#, csharp-format
+msgid "A month as things stand: subscribers pay {0}, its network and service cost {1}"
+msgstr ""
+
+#. A tooltip on a telecom company's price (issue #1412). {0} is an amount of money
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Telecom.cs
+#, csharp-format
+msgid "Fibre line, a month. Customers are used to {0}"
+msgstr ""
+
+#. A tooltip on a telecom company's price (issue #1412). {0} is an amount of money
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Telecom.cs
+#, csharp-format
+msgid "Mobile phone, a month. Customers are used to {0}"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Telecom.cs
+msgid "Lower the price"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Telecom.cs
+msgid "Raise the price"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "Lean upkeep: three fifths of the cost, but the network wears out, and a worn one interrupts customers"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "Standard upkeep: what the network needs; a worn one slowly mends"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "Thorough upkeep: half as dear again, and a worn network mends six times as fast"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "Left of the contract; the town renews it at the end"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "Left of the contract"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "The town's fee a month"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "Its upkeep and staff a month"
+msgstr ""
+
+#. A tooltip in the companies tab. {0} is a percentage
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+#, csharp-format
+msgid "Customers served last month; the contract asks for {0}"
+msgstr ""
+
+#. A tooltip in the companies tab. {0} is a percentage
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+#, csharp-format
+msgid "The network's condition; below {0}, faults interrupt customers"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "You asked the town to renew the contract. Click to withdraw"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "Ask the town to renew the contract when it ends"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "The contract will end, whatever the town chooses. Click to leave it open"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "Give the network back when the contract ends"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "You bid to build and run what the town cannot pay for here, while your cash covers it. Click to stop"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "Bid to build and run what the town cannot pay for here"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "A shorter term"
+msgstr ""
+
+#. Beside a calendar icon in the companies tab. {0} is the count
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "The term you ask for"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "A longer term"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "Ask for less"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "What you ask for above the building price, over the whole term: it pays for upkeep, staff and your profit"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Utilities.cs
+msgid "Ask for more"
+msgstr ""
 
 #. A name or label in the politics hud. Short text: keep the translation short too
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.cs
@@ -81157,3 +81405,6 @@ msgstr "واگن گودکف کانتینر دوطبقه"
 #: Assets/StreamingAssets/Packages/core.vehicles-united-states/assets/us-well-car/asset.toml
 msgid "A 40 ft well car carrying two containers one on the other, the top one up to 45 ft: only the large North American loading gauge clears it."
 msgstr "یک واگن گودکف ۴۰ فوتی که دو کانتینر را روی هم حمل می‌کند و کانتینر بالایی تا ۴۵ فوت است: فقط گاباری بارگیری بزرگ آمریکای شمالی جای آن را دارد."
+
+#~ msgid "Shows telecommunications as a whole: what people expect of their internet this year, who falls short, who is on fibre, a telephone line or a mobile cell, the telephone exchanges' pairs, and television."
+#~ msgstr "مخابرات را در کل نشان می‌دهد: انتظار مردم از اینترنتشان در این سال، چه کسانی عقب مانده‌اند، چه کسانی فیبر نوری، خط تلفن یا سلول تلفن همراه دارند، زوج‌سیم‌های مراکز تلفن، و تلویزیون."
