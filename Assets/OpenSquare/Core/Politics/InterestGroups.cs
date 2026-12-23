@@ -90,10 +90,13 @@ namespace OpenSquare.Core.Politics
             {
                 switch (Kind)
                 {
+                    // TRANSLATORS: An interest group's name: the town's businesses together. Short text: keep the translation short too
                     case InterestGroupKind.Business: return new LocalText("Business association");
+                    // TRANSLATORS: An interest group's name: residents who campaign for nature and clean air. Short text: keep the translation short too
                     case InterestGroupKind.Environment: return new LocalText("Environmental group");
                     default:
                         return string.IsNullOrEmpty(Place)
+                            // TRANSLATORS: An interest group's name: a neighbourhood association whose place has no name. Short text: keep the translation short too
                             ? new LocalText("Residents' association")
                             // TRANSLATORS: The name of a neighbourhood association; {0} is its district or main street
                             : new LocalText("Residents of {0}", Place);
