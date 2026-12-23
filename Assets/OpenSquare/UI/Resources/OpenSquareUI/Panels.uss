@@ -959,3 +959,11 @@
 .os-journey-legs { align-items: center; margin: 0 0 4px 30px; }
 .os-journey-leg { align-items: center; margin-right: 6px; }
 .os-journey-leg > .os-icon { width: 14px; height: 14px; margin-right: 2px; }
+/* Wave 13: the line wizard's card (#715) and the numbers on suggested lines (#716). */
+.os-line-wizard-reason { white-space: normal; margin-bottom: 6px; color: var(--os-warn); }
+.os-line-wizard-tile { align-items: center; margin: 0 12px 6px 0; }
+.os-line-wizard-tile > .os-icon { width: 18px; height: 18px; margin-right: 4px; }
+.os-line-wizard-end { align-items: center; justify-content: space-between; }
+.os-line-wizard-end > .unity-button { margin-left: auto; }
+.os-suggestion { border-bottom-width: 0; border-radius: 12px; min-width: 24px; -unity-text-align: middle-center; }
+.os-suggestion:hover { background-color: var(--os-accent); }

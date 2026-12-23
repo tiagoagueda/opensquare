@@ -61,6 +61,11 @@ namespace OpenSquare.Presentation.Transport
         /// <summary>The suggestion under the pointer, or -1.</summary>
         public int HoveredSuggestion { get; private set; } = -1;
 
+        int m_PointedSuggestion = -1;
+
+        /// <summary>The pointer is over a suggestion's number, or -1: over none.</summary>
+        public void PointSuggestion(int index) => m_PointedSuggestion = index;
+
         /// <summary>Whether suggestions are on the map now: the line tool is open, for buses or any kind, and no line is begun.</summary>
         public bool SuggestionsShown => ShowSuggestions && WizardOn && !m_Depot.HasValue && !m_From.HasValue && !m_To.HasValue &&
             (!LineKind.HasValue || LineKind.Value == TransitMode.Bus);
@@ -97,7 +102,7 @@ namespace OpenSquare.Presentation.Transport
         /// <summary>One frame's part of looking for lines to suggest.</summary>
         void FollowSuggestions(World world)
         {
-            HoveredSuggestion = -1;
+            HoveredSuggestion = SuggestionsShown && m_PointedSuggestion < m_Suggestions.Count ? m_PointedSuggestion : -1;
             if (!SuggestionsShown) return;
             StartLooking(world, true);
             if (m_Looking != Looking.Done) Look(world, false);
@@ -209,6 +214,7 @@ namespace OpenSquare.Presentation.Transport
         {
             if (!SuggestionsShown || TransportEditor.FindFacility(em, ground, 15f, t => t.IsDepot) != Entity.Null) return false;
             float best = SuggestionGrab;
+            HoveredSuggestion = -1;
             for (int i = 0; i < m_SuggestedWays.Count; i++)
             {
                 m_SuggestedWays[i].Project(ground.xz, out float away, out _);
