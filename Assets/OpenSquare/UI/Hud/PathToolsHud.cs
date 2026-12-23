@@ -113,6 +113,7 @@ namespace OpenSquare.UI
             AddPathTool(CloseAirport(), buses, 45, "Close an airport", IconKind.Remove, OpenSquare.Core.Rules.Features.Airport);
             AirportOptions(buses);
             AirportPartTools(buses, AddPathTool);   // airports from parts (#1415)
+            HeliportTools(buses, AddPathTool);   // heliports and vertiports from parts (#1444)
 
             // TRANSLATORS: A name or label in the path tools hud. Short text: keep the translation short too
             string gas = Translations.Mark("Gas");
