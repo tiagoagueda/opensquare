@@ -38,7 +38,7 @@ expect-shown line-wizard.stops
 expect-shown line-wizard.price
 shot line-wizard.png
 
-note The way dragged through the depot's gate, then all of it built at once and taken back with Ctrl+Z by hand
+note All of it built at once: the line and its new stops
 press line-wizard.build
 wait 5
 expect-works bus.depot

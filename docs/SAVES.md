@@ -345,7 +345,9 @@ payload): layout 3 writes a mark (255) and the system's id, empty for
 automatic, so a package's system comes back whatever number it has after
 the load; layout 2 (its number + 1) is read as the built-in system with
 that number, and a system no loaded package has any more reads as
-automatic (`TransitSystemsSaveTests`). A save whose lines use a package's
+automatic (`TransitSystemsSaveTests`). Layout 4 (#715) adds the way back
+and the new stops of a line drawn with the wizard; other lines still write
+layout 3. A save whose lines use a package's
 system that is gone loads as for any missing vehicle type.
 
 ## Loading
