@@ -2593,6 +2593,29 @@ msgstr ""
 msgid "Under the state's recovery programme municipal taxes stay at their maximum."
 msgstr ""
 
+#. A notification title: the ferries that compete with the player's car trains run again after a strike or a storm (issue #1414)
+#: Assets/OpenSquare/Commands/ScenarioCommands.cs
+msgid "The ferries sail again"
+msgstr ""
+
+#. A notification title: a storm stops the ferries that compete with the player's car trains (issue #1414). {0} is the last day without ferries, like 2030-07-14
+#: Assets/OpenSquare/Commands/ScenarioCommands.cs
+#, csharp-format
+msgid "A storm keeps the ferries in port until {0}"
+msgstr ""
+
+#. A notification title: a strike stops the ferries that compete with the player's car trains (issue #1414). {0} is the last day without ferries, like 2030-07-14
+#: Assets/OpenSquare/Commands/ScenarioCommands.cs
+#, csharp-format
+msgid "The ferry crews are on strike until {0}"
+msgstr ""
+
+#. A notification title: the player's company ran out of money, so the scenario is lost (issue #1414). {0} is the company's name
+#: Assets/OpenSquare/Commands/ScenarioCommands.cs
+#, csharp-format
+msgid "{0} is insolvent: the scenario is lost"
+msgstr ""
+
 #: Assets/OpenSquare/Commands/SeaplaneCommands.cs Assets/OpenSquare/Simulation/Transport/SeaplaneSystem.cs
 msgid "Unknown seaplane base."
 msgstr ""
@@ -9410,6 +9433,16 @@ msgstr ""
 
 #: Assets/OpenSquare/Core/Multiplayer/LobbyChange.cs
 msgid "A municipality's name has at most 100 letters, without control characters."
+msgstr ""
+
+#. Why a change in the multiplayer lobby is refused: only the coordinator picks the scenario to play (issue #1414)
+#: Assets/OpenSquare/Core/Multiplayer/LobbyChange.cs
+msgid "Only the coordinator chooses the scenario."
+msgstr ""
+
+#. Why a change in the multiplayer lobby is refused: the scenario asked for cannot exist (issue #1414)
+#: Assets/OpenSquare/Core/Multiplayer/LobbyChange.cs
+msgid "There is no such scenario."
 msgstr ""
 
 #: Assets/OpenSquare/Core/Multiplayer/LobbyChange.cs
@@ -39237,8 +39270,9 @@ msgid "Next moment"
 msgstr ""
 
 #. A text in the scenario editor panel, beside the trophy icon. Short text: keep the translation short too
+#. A label in the multiplayer lobby, before the name of the scenario to be played (issue #1414). Short text: keep the translation short too
 #. A text in the new game page. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Hud/ScenarioEditorPanel.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
+#: Assets/OpenSquare/UI/Hud/ScenarioEditorPanel.cs Assets/OpenSquare/UI/Menu/LobbyScreen.cs Assets/OpenSquare/UI/Menu/NewGamePage.cs
 msgid "Scenario"
 msgstr ""
 
@@ -39341,6 +39375,11 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/ScenarioEditorPanel.cs
 msgid "This scenario has calendar hooks in Lua, which the editor cannot show. The written file says where to put them back."
+msgstr ""
+
+#. A note in the scenario editor: the scenario's file has parts (its own companies, the towns' rules, the player's office, ferry strikes) that can only be changed in the file (issue #1414)
+#: Assets/OpenSquare/UI/Hud/ScenarioEditorPanel.cs
+msgid "This scenario has companies, towns or events of its own, which the editor cannot show. They are kept as they are."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/ScenarioEditorPanel.cs
@@ -47884,6 +47923,16 @@ msgstr ""
 #: Assets/OpenSquare/UI/Menu/LobbyScreen.cs
 #, csharp-format
 msgid "Above the town: {0}"
+msgstr ""
+
+#. The first choice of the scenario list in the multiplayer lobby: no scenario, the game is chosen later (issue #1414). Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Menu/LobbyScreen.cs
+msgid "Any game"
+msgstr ""
+
+#. A tooltip on the scenario list in the multiplayer lobby (issue #1414)
+#: Assets/OpenSquare/UI/Menu/LobbyScreen.cs
+msgid "The roles below are the scenario's: its companies, and its neighbouring towns with their own offices."
 msgstr ""
 
 #: Assets/OpenSquare/UI/Menu/LobbyScreen.cs
