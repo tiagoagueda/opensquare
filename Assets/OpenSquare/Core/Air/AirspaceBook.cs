@@ -115,8 +115,8 @@ namespace OpenSquare.Core.Air
         /// <summary>Its timed crossings (indices in <see cref="AirspaceBook.Crossings"/>), nearest the runway first.</summary>
         public readonly List<int> Timed = new List<int>();
 
-        /// <summary>Every crossing it is in.</summary>
-        internal readonly List<int> Crossings = new List<int>();
+        /// <summary>Every crossing it is in: twice the crossing's index, plus one where it is the crossing's <see cref="AirspaceCrossing.Q"/>.</summary>
+        internal readonly List<int> Sides = new List<int>();
 
         public bool Departure => Key.Departure;
 
@@ -126,7 +126,7 @@ namespace OpenSquare.Core.Air
         public double RAt(double s, double length, double rLift) => Departure ? rLift + s : length - s;
 
         /// <summary>Whether this height there must stay as it is: the final approach, or a climb still below <see cref="AirspaceBook.MinLevelM"/>.</summary>
-        bool Fixed(double r, double y) => Departure ? y < Elevation + AirspaceBook.MinLevelM - 1e-9 : r <= RFix + 1e-9;
+        internal bool Fixed(double r, double y) => Departure ? y < Elevation + AirspaceBook.MinLevelM - 1e-9 : r <= RFix + 1e-9;
 
         /// <summary>
         /// The height at <paramref name="r"/> of a point first at <paramref name="y"/>,
@@ -138,16 +138,17 @@ namespace OpenSquare.Core.Air
         public bool Level(double r, double y, out double levelled)
         {
             double low = double.NegativeInfinity, high = double.PositiveInfinity;
-            foreach (AirspaceLevel l in Levels)
-            {
-                double d = r < l.R0 ? l.R0 - r : r > l.R1 ? r - l.R1 : 0;
-                if (l.Above) low = Math.Max(low, l.Height - AirspaceBook.LevelGradient * d);
-                else high = Math.Min(high, l.Height + AirspaceBook.LevelGradient * d);
-            }
+            foreach (AirspaceLevel l in Levels) l.Narrow(r, ref low, ref high);
 
+            return Between(y, Fixed(r, y), low, high, out levelled);
+        }
+
+        /// <summary>A height kept above <paramref name="low"/> and below <paramref name="high"/>, as <see cref="Level"/> says.</summary>
+        internal static bool Between(double y, bool isFixed, double low, double high, out double levelled)
+        {
             levelled = y;
             if (low > high + 1e-9) return false;
-            if (Fixed(r, y)) return !(y < low - 1e-6) && !(y > high + 1e-6);
+            if (isFixed) return !(y < low - 1e-6) && !(y > high + 1e-6);
             if (levelled < low) levelled = low;
             if (levelled > high) levelled = high;
             return true;
@@ -156,10 +157,12 @@ namespace OpenSquare.Core.Air
         /// <summary>The typical airliner's height at <paramref name="r"/>, levelled.</summary>
         public double HeightAt(double r)
         {
-            double s = Departure ? r - RLift : Raw.Length - r;
-            Level(r, Raw.PointAt(s).Y, out double y);
+            Level(r, RawHeightAt(r), out double y);
             return y;
         }
+
+        /// <summary>The typical airliner's height at <paramref name="r"/> before any level.</summary>
+        internal double RawHeightAt(double r) => Raw.PointAt(Departure ? r - RLift : Raw.Length - r).Y;
 
         /// <summary>
         /// <paramref name="raw"/> (this path as flown by some type, lifting off
@@ -204,6 +207,62 @@ namespace OpenSquare.Core.Air
     {
         public double R0, R1, Height;
         public bool Above;
+
+        /// <summary>Raises the least height or lowers the greatest a path may have at <paramref name="r"/> to what this level leaves.</summary>
+        public readonly void Narrow(double r, ref double low, ref double high)
+        {
+            double d = r < R0 ? R0 - r : r > R1 ? r - R1 : 0;
+            if (Above) low = Math.Max(low, Height - AirspaceBook.LevelGradient * d);
+            else high = Math.Min(high, Height + AirspaceBook.LevelGradient * d);
+        }
+    }
+
+    /// <summary>
+    /// Points of a path with the heights its levels leave them, kept while the
+    /// book is built (issue #1529): one level more is tried against what the
+    /// earlier ones left, instead of working all of them out again.
+    /// </summary>
+    internal sealed class AirspaceHeights
+    {
+        /// <summary>Each point's <c>r</c> and height unlevelled, and the least and greatest height the levels so far leave it.</summary>
+        public readonly double[] R, Y, Low, High;
+
+        /// <summary>Whether its height must stay as it is.</summary>
+        public readonly bool[] Fixed;
+
+        public AirspaceHeights(int count)
+        {
+            R = new double[count];
+            Y = new double[count];
+            Low = new double[count];
+            High = new double[count];
+            Fixed = new bool[count];
+        }
+
+        public void Set(int i, AirspacePath path, double r, double y)
+        {
+            R[i] = r;
+            Y[i] = y;
+            Fixed[i] = path.Fixed(r, y);
+            Low[i] = double.NegativeInfinity;
+            High[i] = double.PositiveInfinity;
+        }
+
+        /// <summary>The height of point <paramref name="i"/> with <paramref name="level"/> put on over the earlier ones; whether it may have it.</summary>
+        public bool Try(int i, in AirspaceLevel level, out double height)
+        {
+            double low = Low[i], high = High[i];
+            level.Narrow(R[i], ref low, ref high);
+            return AirspacePath.Between(Y[i], Fixed[i], low, high, out height);
+        }
+
+        /// <summary>Keeps <paramref name="level"/> at point <paramref name="i"/>; its height now.</summary>
+        public double Keep(int i, in AirspaceLevel level)
+        {
+            level.Narrow(R[i], ref Low[i], ref High[i]);
+            AirspacePath.Between(Y[i], Fixed[i], Low[i], High[i], out double height);
+            return height;
+        }
     }
 
     /// <summary>
@@ -409,7 +468,7 @@ namespace OpenSquare.Core.Air
                 }
             }
 
-            m_Paths.Sort((a, b) => a.Key.CompareTo(b.Key));
+           m_Paths.Sort((a, b) => a.Key.CompareTo(b.Key));
             for (int i = 0; i < m_Paths.Count; i++) m_Index[m_Paths[i].Key] = i;
             FindCrossings();
             Separate();
@@ -417,8 +476,6 @@ namespace OpenSquare.Core.Air
             for (int i = 0; i < m_Crossings.Count; i++)
             {
                 AirspaceCrossing c = m_Crossings[i];
-                c.HeightP = m_Paths[c.P].HeightAt(c.RP);
-                c.HeightQ = m_Paths[c.Q].HeightAt(c.RQ);
                 m_Slots.Add(new List<Slot>());
                 if (c.Separation != AirspaceSeparation.Timed) continue;
                 m_Paths[c.P].Timed.Add(i);
@@ -436,7 +493,7 @@ namespace OpenSquare.Core.Air
                 });
             }
 
-            IndexPieces();
+           IndexPieces();
         }
 
         /// <summary>Where crossing <paramref name="crossing"/> is on <paramref name="path"/>, as <c>r</c>.</summary>
@@ -517,27 +574,64 @@ namespace OpenSquare.Core.Air
             if (cells == null) return;
             double cell = m_GridCell;
             var found = new List<AirspaceCrossing>();
+            // A cell's pieces side by side, where each starts and goes: the pairs below are many (issue #1529).
+            double[] xs = Array.Empty<double>(), zs = xs, dxs = xs, dzs = xs;
             for (int c = 0; c < cells.Length; c++)
             {
                 List<int> list = cells[c];
                 if (list == null) continue;
-                int cx = c % w, cz = c / w;
-                for (int i = 0; i < list.Count; i++)
+                int cx = c % w, cz = c / w, count = list.Count;
+                if (m_Paths[pieces[list[0]].path].Key.AirfieldId == m_Paths[pieces[list[count - 1]].path].Key.AirfieldId) continue;
+                if (xs.Length < count)
                 {
-                    (int pa, int ka) = pieces[list[i]];
-                    for (int j = i + 1; j < list.Count; j++)
+                    xs = new double[2 * count];
+                    zs = new double[2 * count];
+                    dxs = new double[2 * count];
+                    dzs = new double[2 * count];
+                }
+
+                for (int i = 0; i < count; i++)
+                {
+                    (int path, int piece) = pieces[list[i]];
+                    FlightPoint a = m_Paths[path].Raw[piece], b = m_Paths[path].Raw[piece + 1];
+                    xs[i] = a.X;
+                    zs[i] = a.Z;
+                    dxs[i] = b.X - a.X;
+                    dzs[i] = b.Z - a.Z;
+                }
+
+                // They are in path order, so an airport's are together and the other airports' follow them.
+                int others = 0;
+                for (int i = 0; i < count; i++)
+                {
+                    if (others <= i)
                     {
-                        (int pb, int kb) = pieces[list[j]];
-                        if (m_Paths[pa].Key.AirfieldId == m_Paths[pb].Key.AirfieldId) continue;
-                        int p = Math.Min(pa, pb), q = Math.Max(pa, pb);
-                        int kp = p == pa ? ka : kb, kq = p == pa ? kb : ka;
-                        FlightPath fp = m_Paths[p].Raw, fq = m_Paths[q].Raw;
-                        if (!Intersect(fp[kp], fp[kp + 1], fq[kq], fq[kq + 1], out double t, out double u)) continue;
-                        double x = fp[kp].X + (fp[kp + 1].X - fp[kp].X) * t, z = fp[kp].Z + (fp[kp + 1].Z - fp[kp].Z) * t;
+                        long field = m_Paths[pieces[list[i]].path].Key.AirfieldId;
+                        others = i + 1;
+                        while (others < count && m_Paths[pieces[list[others]].path].Key.AirfieldId == field) others++;
+                        if (others == count) break;
+                    }
+
+                    double xa = xs[i], za = zs[i], dxa = dxs[i], dza = dzs[i];
+                    for (int j = others; j < count; j++)
+                    {
+                        // Most pieces miss by far: told here without dividing, with room for the rounding.
+                        double dxb = dxs[j], dzb = dzs[j], qx = xs[j] - xa, qz = zs[j] - za;
+                        double den = dxa * dzb - dza * dxb, most = (den < 0 ? -den : den) * 1.000001;
+                        double tn = qx * dzb - qz * dxb;
+                        if (tn > most || tn < -most) continue;
+                        double un = qx * dza - qz * dxa;
+                        if (un > most || un < -most || Math.Abs(den) < 1e-9) continue;
+                        double t = tn / den, u = un / den;
+                        if (!(t >= 0 && t <= 1 && u >= 0 && u <= 1)) continue;
+                        double x = xa + dxa * t, z = za + dza * t;
                         // Counted once: in the cell the point is in.
                         int px = Math.Max(0, Math.Min(w - 1, (int)Math.Floor((x - x0) / cell)));
                         int pz = Math.Max(0, Math.Min(h - 1, (int)Math.Floor((z - z0) / cell)));
                         if (px != cx || pz != cz) continue;
+                        (int p, int kp) = pieces[list[i]];
+                        (int q, int kq) = pieces[list[j]];
+                        FlightPath fp = m_Paths[p].Raw, fq = m_Paths[q].Raw;
                         double sp = fp.DistanceAt(kp) + (fp.DistanceAt(kp + 1) - fp.DistanceAt(kp)) * t;
                         double sq = fq.DistanceAt(kq) + (fq.DistanceAt(kq + 1) - fq.DistanceAt(kq)) * u;
                         found.Add(new AirspaceCrossing
@@ -569,28 +663,9 @@ namespace OpenSquare.Core.Air
 
             for (int i = 0; i < m_Crossings.Count; i++)
             {
-                m_Paths[m_Crossings[i].P].Crossings.Add(i);
-                m_Paths[m_Crossings[i].Q].Crossings.Add(i);
+                m_Paths[m_Crossings[i].P].Sides.Add(2 * i);
+                m_Paths[m_Crossings[i].Q].Sides.Add(2 * i + 1);
             }
-        }
-
-        /// <summary>Whether ground pieces a0-a1 and b0-b1 cross, and where along each (0 to 1).</summary>
-        static bool Intersect(FlightPoint a0, FlightPoint a1, FlightPoint b0, FlightPoint b1, out double t, out double u)
-        {
-            t = u = 0;
-            double rx = a1.X - a0.X, rz = a1.Z - a0.Z, sx = b1.X - b0.X, sz = b1.Z - b0.Z;
-            double den = rx * sz - rz * sx;
-            if (Math.Abs(den) < 1e-9) return false;
-            double qx = b0.X - a0.X, qz = b0.Z - a0.Z;
-            t = (qx * sz - qz * sx) / den;
-            u = (qx * rz - qz * rx) / den;
-            return t >= 0 && t <= 1 && u >= 0 && u <= 1;
-        }
-
-        bool Apart(int crossing)
-        {
-            AirspaceCrossing c = m_Crossings[crossing];
-            return Math.Abs(m_Paths[c.P].HeightAt(c.RP) - m_Paths[c.Q].HeightAt(c.RQ)) >= LevelStepM - 1e-6;
         }
 
         /// <summary>
@@ -602,87 +677,118 @@ namespace OpenSquare.Core.Air
         /// </summary>
         void Separate()
         {
-            var apart = new List<bool>(m_Crossings.Count);
-            for (int i = 0; i < m_Crossings.Count; i++) apart.Add(false);
-            for (int i = 0; i < m_Crossings.Count; i++)
+            int count = m_Crossings.Count;
+            // The heights at each crossing, both paths' sides of it (AirspacePath.Sides), and along each path a level was tried on.
+            var at = new AirspaceHeights(2 * count);
+            var height = new double[2 * count];
+            for (int i = 0; i < count; i++)
             {
                 AirspaceCrossing c = m_Crossings[i];
-                if (Apart(i))
+                at.Set(2 * i, m_Paths[c.P], c.RP, m_Paths[c.P].RawHeightAt(c.RP));
+                at.Set(2 * i + 1, m_Paths[c.Q], c.RQ, m_Paths[c.Q].RawHeightAt(c.RQ));
+                height[2 * i] = at.Y[2 * i];
+                height[2 * i + 1] = at.Y[2 * i + 1];
+            }
+
+            var along = new AirspaceHeights[m_Paths.Count];
+            var apart = new bool[count];
+            for (int i = 0; i < count; i++)
+            {
+                AirspaceCrossing c = m_Crossings[i];
+                double hp = height[2 * i], hq = height[2 * i + 1];
+                if (Separated(hp, hq))
                 {
                     apart[i] = true;
                     continue;
                 }
 
                 c.Separation = AirspaceSeparation.Timed;
-                AirspacePath p = m_Paths[c.P], q = m_Paths[c.Q];
-                double hp = p.HeightAt(c.RP), hq = q.HeightAt(c.RQ);
-                bool done = false;
-                for (int option = 0; option < 8 && !done; option++)
+                for (int option = 0; option < 8; option++)
                 {
                     // Options 0-1: a climb under; 2-3: an approach over; 4-5: an approach under; 6-7: a climb over.
                     bool first = (option & 1) == 0;
-                    AirspacePath x = first ? p : q;
+                    int index = first ? c.P : c.Q, side = first ? 2 * i : 2 * i + 1;
+                    AirspacePath x = m_Paths[index];
                     double rx = first ? c.RP : c.RQ, other = first ? hq : hp;
                     int kind = option >> 1;
                     bool departure = kind == 0 || kind == 3, above = kind == 1 || kind == 3;
                     if (x.Departure != departure) continue;
-                    double height = above ? other + LevelStepM : other - LevelStepM;
-                    if (!above && height < x.Elevation + MinLevelM) continue;
-                    if (above && height > x.Elevation + FlightPlans.RouteHeightM + MaxRaiseM) continue;
-                    x.Levels.Add(new AirspaceLevel { R0 = rx - SeparationM, R1 = rx + SeparationM, Height = height, Above = above });
-                    bool ok = Flyable(x) && Apart(i);
-                    if (ok)
-                    {
-                        foreach (int k in x.Crossings)
-                        {
-                            if (k < apart.Count && apart[k] && !Apart(k))
-                            {
-                                ok = false;
-                                break;
-                            }
-                        }
-                    }
-
-                    if (ok)
-                    {
-                        done = true;
-                        apart[i] = true;
-                        c.Separation = AirspaceSeparation.Height;
-                    }
-                    else x.Levels.RemoveAt(x.Levels.Count - 1);
+                    double wanted = above ? other + LevelStepM : other - LevelStepM;
+                    if (!above && wanted < x.Elevation + MinLevelM) continue;
+                    if (above && wanted > x.Elevation + FlightPlans.RouteHeightM + MaxRaiseM) continue;
+                    var level = new AirspaceLevel { R0 = rx - SeparationM, R1 = rx + SeparationM, Height = wanted, Above = above };
+                    at.Try(side, level, out double here);
+                    if (!Separated(here, other) || !KeepsApart(x, level, at, height, apart)) continue;
+                    AirspaceHeights points = along[index] ??= Along(x);
+                    if (!Flyable(x, level, points)) continue;
+                    x.Levels.Add(level);
+                    foreach (int k in x.Sides) height[k] = at.Keep(k, level);
+                    for (int k = 0; k < points.R.Length; k++) points.Keep(k, level);
+                    apart[i] = true;
+                    c.Separation = AirspaceSeparation.Height;
+                    break;
                 }
             }
 
-            // A timed crossing a later level happened to lift apart needs no slots.
-            for (int i = 0; i < m_Crossings.Count; i++)
+            for (int i = 0; i < count; i++)
             {
-                if (m_Crossings[i].Separation == AirspaceSeparation.Timed && Apart(i)) m_Crossings[i].Separation = AirspaceSeparation.Height;
+                AirspaceCrossing c = m_Crossings[i];
+                c.HeightP = height[2 * i];
+                c.HeightQ = height[2 * i + 1];
+                // A timed crossing a later level happened to lift apart needs no slots.
+                if (c.Separation == AirspaceSeparation.Timed && Separated(c.HeightP, c.HeightQ)) c.Separation = AirspaceSeparation.Height;
             }
         }
 
-        /// <summary>Whether the levels on a path leave it flyable: no cap under a floor, the fixed parts as they were, nothing above the highest level.</summary>
-        static bool Flyable(AirspacePath p)
+        /// <summary>Whether two heights where paths cross are a level step apart.</summary>
+        static bool Separated(double one, double other) => Math.Abs(one - other) >= LevelStepM - 1e-6;
+
+        /// <summary>Whether every crossing of <paramref name="x"/> already apart by height stays so with <paramref name="level"/> put on it.</summary>
+        static bool KeepsApart(AirspacePath x, in AirspaceLevel level, AirspaceHeights at, double[] height, bool[] apart)
+        {
+            foreach (int side in x.Sides)
+            {
+                if (!apart[side >> 1]) continue;
+                at.Try(side, level, out double here);
+                if (!Separated(here, height[side ^ 1])) return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>The points of a path at most <see cref="PieceM"/> apart, where <see cref="Flyable"/> looks.</summary>
+        static AirspaceHeights Along(AirspacePath p)
         {
             FlightPath raw = p.Raw;
-            double ceiling = p.Elevation + FlightPlans.RouteHeightM + MaxRaiseM + 1e-6;
-            for (int i = 0; i < raw.Count; i++)
+            int count = 1;
+            for (int i = 0; i + 1 < raw.Count; i++) count += Pieces(raw, i);
+            var points = new AirspaceHeights(count);
+            int n = 0;
+            for (int i = 0; i + 1 < raw.Count; i++)
             {
-                int pieces = 1;
-                double piece = 0;
-                if (i + 1 < raw.Count)
-                {
-                    piece = raw.DistanceAt(i + 1) - raw.DistanceAt(i);
-                    pieces = Math.Max(1, (int)Math.Ceiling(piece / PieceM));
-                }
-
+                double piece = raw.DistanceAt(i + 1) - raw.DistanceAt(i);
+                int pieces = Pieces(raw, i);
                 for (int k = 0; k < pieces; k++)
                 {
                     double t = k / (double)pieces;
-                    FlightPoint pt = i + 1 < raw.Count ? FlightPoint.Lerp(raw[i], raw[i + 1], t) : raw[i];
-                    double r = p.RAt(raw.DistanceAt(i) + piece * t, raw.Length, p.RLift);
-                    if (!p.Level(r, pt.Y, out double y) || y > ceiling) return false;
-                    if (i + 1 >= raw.Count) break;
+                    points.Set(n++, p, p.RAt(raw.DistanceAt(i) + piece * t, raw.Length, p.RLift), FlightPoint.Lerp(raw[i], raw[i + 1], t).Y);
                 }
+            }
+
+            points.Set(n, p, p.RAt(raw.Length, raw.Length, p.RLift), raw.End.Y);
+            return points;
+        }
+
+        /// <summary>How many pieces of at most <see cref="PieceM"/> the piece after point <paramref name="i"/> is cut into.</summary>
+        static int Pieces(FlightPath raw, int i) => Math.Max(1, (int)Math.Ceiling((raw.DistanceAt(i + 1) - raw.DistanceAt(i)) / PieceM));
+
+        /// <summary>Whether <paramref name="level"/> put on a path leaves it flyable: no cap under a floor, the fixed parts as they were, nothing above the highest level.</summary>
+        static bool Flyable(AirspacePath p, in AirspaceLevel level, AirspaceHeights points)
+        {
+            double ceiling = p.Elevation + FlightPlans.RouteHeightM + MaxRaiseM + 1e-6;
+            for (int i = 0; i < points.R.Length; i++)
+            {
+                if (!points.Try(i, level, out double y) || y > ceiling) return false;
             }
 
             return true;

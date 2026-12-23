@@ -1489,10 +1489,14 @@ The book is built again only when an airport's runway or air routes change
 (or the map's edge); the levels and slots follow from the airports and the
 planes, so nothing more is saved. Airports by id, paths by key, crossings
 in key order: every machine gets the same. Cost: an airport the city
-builds (one runway, no air routes) has 8 paths; six airports with eight
-air routes each (192 paths, about 4 600 crossings) take about half a second
-to build, once, and a step with 75 planes and their slots about 0.4 ms
-(`AirspaceTests.SeveralAirportsCostLittleToBuildAndToFly`).
+builds (one runway, no air routes) has 8 paths; six airports with two
+runways and eight air routes each (384 paths, about 19 000 crossings) take
+about a quarter of a second to build, once (a second before #1529: a level is
+now tried against what the earlier ones left each crossing and point, not
+worked out again from all of them), and a step with 90 planes and their slots
+about 0.3 ms (`AirspaceTests.SeveralAirportsCostLittleToBuildAndToFly`).
+`AirspaceBuildTests` builds the book the plain way too and asks for the same
+to the last bit.
 
 **Balloons, airships and helicopters** keep clear of the same paths
 (docs/TRANSIT.md, "Balloons and airships" and "Passenger helicopters"): a
