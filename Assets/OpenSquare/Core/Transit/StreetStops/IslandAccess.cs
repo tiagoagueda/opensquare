@@ -28,7 +28,7 @@ namespace OpenSquare.Core.Transit
         /// <summary>The shortest piece a split leaves on each side of a new crossing, m (<c>RoadSpec.MinSegmentLength</c>).</summary>
         public float MinPiece = 8f;
 
-        /// <summary>Stretches, metres along the street, a new crossing may not split: other drawn stops and platforms on it.</summary>
+        /// <summary>Stretches, metres along the street, a new crossing may not split: other drawn stops with their ramps, and platforms on it.</summary>
         public readonly List<(float from, float to)> Keep = new List<(float, float)>();
 
         /// <summary>Nothing signalled at either end, nothing kept.</summary>
@@ -61,7 +61,7 @@ namespace OpenSquare.Core.Transit
         /// <summary>The crossing goes over tram track, over traffic lanes (C6: signals over each strip it crosses).</summary>
         public bool CrossesTrack, CrossesLanes;
 
-        /// <summary>The island's height above the road, mm (the kind's default height).</summary>
+        /// <summary>The island's height above the road, mm (<see cref="StreetStopPlan.HeightFor"/>); its ramps are as long as it needs.</summary>
         public int HeightMm;
 
         /// <summary>Each ramp's length, m: one at each end, beyond the boarding length.</summary>
@@ -79,8 +79,8 @@ namespace OpenSquare.Core.Transit
         /// <summary>The longest a pedestrian waits there for green, ms.</summary>
         public int MaxWaitMs;
 
-        /// <summary>Ramps and a crossing: the stop is step-free (<see cref="StreetStopFlags.StepFreeBoarding"/>).</summary>
-        public bool StepFree => Ramps && Crossing != IslandCrossingKind.None;
+        /// <summary>Raised, with ramps and a crossing: the stop is step-free (<see cref="StreetStopFlags.StepFreeBoarding"/>).</summary>
+        public bool StepFree => HeightMm > 0 && Ramps && Crossing != IslandCrossingKind.None;
 
         /// <summary>A new crossing is built with the stop (not a junction's).</summary>
         public bool NewCrossing => Crossing == IslandCrossingKind.Signals || Crossing == IslandCrossingKind.Zebra;
@@ -120,7 +120,8 @@ namespace OpenSquare.Core.Transit
             rules ??= PlatformRules.Current;
             StreetStopPlan plan = StreetStopPlan.Check(site, request, rules, costs, factors);
             if (!plan.Allowed || !StreetStopLayouts.InTheCarriageway(plan.Layout)) return plan;
-            float ramp = RampMetres(plan.Kind, rules);
+            int height = StreetStopPlan.HeightFor(request, rules.Kind(plan.Kind));
+            float ramp = RampFor(height, rules);
             float start = Math.Max(0f, site.StartClear), end = site.Length - Math.Max(0f, site.EndClear);
             float from = Math.Max(plan.From, start + ramp), to = Math.Min(plan.To, end - ramp);
             if ((from > plan.From + 1e-3f || to < plan.To - 1e-3f) && to - from >= StreetStopPlan.MinMetres)
@@ -132,7 +133,7 @@ namespace OpenSquare.Core.Transit
                 if (!plan.Allowed) return plan;
             }
 
-            Refine(plan, site, ends, rules, costs, factors);
+            Refine(plan, site, ends, rules, costs, factors, height);
             return plan;
         }
 
@@ -143,9 +144,10 @@ namespace OpenSquare.Core.Transit
         /// new crossing at the end vehicles leave by (the other where that has no room), a plain zebra where
         /// <see cref="ZebraAllowed"/>, else signals; refused where no crossing fits or the road takes none (a motorway or
         /// trunk road). Prices the ramps, the dropped kerbs and a new crossing. Other layouts are left as they are.
+        /// The platform is <paramref name="heightMm"/> high (0: the kind's default height).
         /// </summary>
         public static void Refine(StreetStopPlan plan, StreetStopSite site, IslandStreetEnds ends, PlatformRules rules = null, StreetStopCosts costs = null,
-            PriceFactors factors = null)
+            PriceFactors factors = null, int heightMm = 0)
         {
             if (plan == null || !plan.Allowed || !StreetStopLayouts.InTheCarriageway(plan.Layout) || site?.Section == null) return;
             rules ??= PlatformRules.Current;
@@ -154,10 +156,11 @@ namespace OpenSquare.Core.Transit
             ends ??= IslandStreetEnds.None;
             StreetStopRules street = rules.StreetStops;
             CrossSection section = site.Section;
+            if (heightMm <= 0) heightMm = rules.Kind(plan.Kind).DefaultHeight();
             var access = new IslandAccess
             {
-                HeightMm = rules.Kind(plan.Kind).DefaultHeight(),
-                RampMetres = RampMetres(plan.Kind, rules),
+                HeightMm = heightMm,
+                RampMetres = RampFor(heightMm, rules),
                 CrossingMetres = CrossingMetres(section, out bool track, out bool lanes, out int pavements),
                 CrossesTrack = track,
                 CrossesLanes = lanes,
@@ -236,9 +239,11 @@ namespace OpenSquare.Core.Transit
 
         static bool Kept(IslandStreetEnds ends, float at)
         {
+            // Just beyond a stretch is free, whatever a road split did to the last digits: two stops on one median end alike.
+            const float slack = 0.01f;
             foreach ((float from, float to) in ends.Keep)
             {
-                if (at > Math.Min(from, to) - CrossingGap && at < Math.Max(from, to) + CrossingGap) return true;
+                if (at > Math.Min(from, to) - CrossingGap + slack && at < Math.Max(from, to) + CrossingGap - slack) return true;
             }
 
             return false;
@@ -273,8 +278,11 @@ namespace OpenSquare.Core.Transit
         public static float RampMetres(PlatformKind kind, PlatformRules rules = null)
         {
             rules ??= PlatformRules.Current;
-            return rules.Ramp.Length(rules.Kind(kind).DefaultHeight() / 1000f);
+            return RampFor(rules.Kind(kind).DefaultHeight(), rules);
         }
+
+        /// <summary>The length of each ramp up to a platform <paramref name="heightMm"/> high, m.</summary>
+        public static float RampFor(int heightMm, PlatformRules rules = null) => (rules ?? PlatformRules.Current).Ramp.Length(Math.Max(0, heightMm) / 1000f);
 
         /// <summary>
         /// The signal times of a new crossing to an island (C3): people's green the shortest walk green

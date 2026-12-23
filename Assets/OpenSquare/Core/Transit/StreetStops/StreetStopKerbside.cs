@@ -66,7 +66,7 @@ namespace OpenSquare.Core.Transit
             HoldSignal = kerbside && Tram != null && Tram.Form == TramStopForm.Kerbside;
             if (!request.StepFree || (!kerbside && Layout != StreetStopLayout.Cape)) return;
             PlatformKindRules k = rules.Kind(Kind);
-            HeightMm = request.HeightMm > 0 && k.AllowsHeight(request.HeightMm) ? request.HeightMm : k.DefaultHeight(request.VehicleFloorsMm);
+            HeightMm = HeightFor(request, k);
             if (HeightMm <= 0) return;
 
             // C9: the ramps lie beyond the boarding length, inside the street.

@@ -76,7 +76,7 @@ namespace OpenSquare.Simulation.Transport
 
     public static partial class TransportEditor
     {
-        /// <summary>How near across the street another stop must stand to be in the way of a drawn one (or the old one it redraws), m.</summary>
+        /// <summary>How near across the street an old stop must stand to be the one a drawn stop redraws, m.</summary>
         public const float StreetStopReachAcross = 4f;
 
         /// <summary>Whether <paramref name="stop"/> is a drawn street stop on a road that is still there.</summary>
@@ -139,7 +139,9 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>
         /// The plan of a street stop drawn on <paramref name="segment"/> (<see cref="StreetStopPlan.Check"/>), refused also
-        /// where another drawn stop stands on that side (<see cref="StreetStopPlan.Overlaps"/>). An old street stop
+        /// where another drawn stop is in its way (<see cref="StreetStopPlan.Overlaps"/>, <see cref="StreetStopOverlaps"/>:
+        /// its platform, ramps included, or its vehicles); on a median a bus stop uses from its other side it is judged as
+        /// one used from both (C10). An old street stop
         /// (#1404) standing in the stretch on that side is drawn again (<paramref name="redraws"/>, C11): its lines keep it.
         /// The longest vehicle is the longest of the lines calling at that old stop, else the request's (or the kind's default).
         /// </summary>
@@ -158,7 +160,16 @@ namespace OpenSquare.Simulation.Transport
                 if (!plan.Allowed) return plan;
             }
 
-            if (DrawnStopIn(em, segment, plan.From, plan.To, plan.Side, plan.Across) != Entity.Null) plan.Refuse(StreetStopPlan.Overlaps);
+            StreetStopMeeting meeting = StreetStopMeetingOf(em, segment, plan);
+            if (meeting == StreetStopMeeting.OtherSide && !request.OtherSideUsed)
+            {
+                request.OtherSideUsed = true;
+                plan = PlanWithIsland(em, segment, request);
+                if (!plan.Allowed) return plan;
+            }
+
+            if (meeting == StreetStopMeeting.Clash) plan.Refuse(StreetStopPlan.Overlaps);
+            JudgeCallers(em, redraws, plan); // whether the lines it keeps board there step-free, for the card
             return plan;
         }
 
@@ -288,20 +299,6 @@ namespace OpenSquare.Simulation.Transport
 
             list.Sort((a, b) => PersistentIds.Of(em, a).CompareTo(PersistentIds.Of(em, b)));
             return list;
-        }
-
-        /// <summary>The drawn stop on that side of <paramref name="segment"/> whose stretch meets <paramref name="from"/>–<paramref name="to"/>, or Null.</summary>
-        public static Entity DrawnStopIn(EntityManager em, Entity segment, float from, float to, int side, float across, Entity except = default)
-        {
-            foreach (Entity e in StreetStopsOn(em, segment))
-            {
-                if (e == except) continue;
-                StreetStop s = em.GetComponentData<StreetStop>(e);
-                bool sameSide = s.Side == (side >= 0 ? 1 : -1) || math.abs(s.Across - across) <= StreetStopReachAcross;
-                if (sameSide && s.From < to && from < s.To) return e;
-            }
-
-            return Entity.Null;
         }
 
         /// <summary>

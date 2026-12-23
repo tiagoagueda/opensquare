@@ -269,10 +269,10 @@ namespace OpenSquare.Presentation.Transport
                 // TRANSLATORS: By the cursor while drawing a street stop (#1403, C9): the pavement is too narrow for its ramps, so it is brought out over the parking lane.
                 if (m_TakeParking) note += "\n" + Translations.T("Takes the parking lane for its ramps and a clear footway.");
                 // TRANSLATORS: By the cursor while drawing a street stop (#1403): it has a raised kerb with ramps (and, for a tram at the kerb, a raised road), so people in wheelchairs can board. {0} is the kerb's height
-                if (m_Plan.StepFree) note += "\n" + Translations.T("Step-free, raised to {0}", Core.Setup.DisplayUnits.Millimetres(m_Plan.HeightMm));
+                if (m_Plan.StepFree) note += "\n" + (NotLevel(m_Plan.Callers) ?? Translations.T("Step-free, raised to {0}", Core.Setup.DisplayUnits.Millimetres(m_Plan.HeightMm)));
                 // TRANSLATORS: By the cursor while drawing a tram stop at the kerb (#1403, C1): a signal stops the traffic lanes between the kerb and the track while the tram's doors are open.
                 if (m_Plan.HoldSignal) note += "\n" + Translations.T("A signal holds the traffic while doors are open.");
-                if (IslandNote(m_Plan.Island) is string island) note += "\n" + island; // #1402
+                if (IslandNote(m_Plan.Island, m_Plan.Callers) is string island) note += "\n" + island; // #1402
                 // TRANSLATORS: By the cursor while drawing a tram island or cape (#1558): buses call there too, stopping in the tram track lane at its edge.
                 if (m_Plan.BusesCall) note += "\n" + Translations.T("Buses call too, in the track lane");
                 string warning = m_Plan.Worst.Reason;
@@ -306,8 +306,18 @@ namespace OpenSquare.Presentation.Transport
             m_Sweep.Add(m_Edge, m_Back, 0.05f, _ => bucket);
         }
 
+        /// <summary>What the card says of a raised platform instead of "Step-free" where the vehicles of the lines that call already do not board level (no height of the region suits their floors); null where they do.</summary>
+        static string NotLevel(BoardingAccess callers) => callers switch
+        {
+            BoardingAccess.Level => null,
+            // TRANSLATORS: On the card while drawing a tram or bus stop again: the vehicles that call do not board level, but the crew put out a ramp. Short text: keep the translation short too
+            BoardingAccess.Assisted => Translations.T("Step-free, assisted"),
+            // TRANSLATORS: On the card while drawing a tram or bus stop again: the platform is raised, but the floors of the vehicles that call there are too high or too low for it
+            _ => Translations.T("Not step-free: the vehicles that call do not match its height"),
+        };
+
         /// <summary>What the way onto an island stop is, for the card (#1402): its crossing, and whether it is step-free.</summary>
-        static string IslandNote(IslandAccess island)
+        static string IslandNote(IslandAccess island, BoardingAccess callers)
         {
             if (island == null) return null;
             string crossing = island.Crossing switch
@@ -321,7 +331,7 @@ namespace OpenSquare.Presentation.Transport
                 _ => null,
             };
             // TRANSLATORS: On the card while drawing an island stop (#1402): it has ramps and a crossing, so wheelchair users can use it.
-            string access = island.StepFree ? Translations.T("Step-free") : null;
+            string access = island.StepFree ? NotLevel(callers) ?? Translations.T("Step-free") : null;
             if (crossing == null) return access;
             return access == null ? crossing : crossing + " · " + access;
         }
