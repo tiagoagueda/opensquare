@@ -123,6 +123,12 @@ namespace OpenSquare.Tests
             from CatenaryPart p in Enum.GetValues(typeof(CatenaryPart))
             select CatenaryFamilies.ModelId(f, p));
 
+        /// <summary>The lights strung over streets (#785), whose ids are a calendar's prefix and a span (<see cref="Core.Festivities.FestiveLighting.StringModel"/>).</summary>
+        static readonly HashSet<string> FestiveStrings = new HashSet<string>(
+            from prefix in Core.Festivities.FestiveLighting.Strings
+            from span in Core.Festivities.FestiveLighting.Spans
+            select Core.Festivities.FestiveLighting.StringModel(prefix, span));
+
         static string s_Root;
 
         static string Root()
@@ -207,7 +213,8 @@ namespace OpenSquare.Tests
             // So is a building that says so (#618).
             || Regex.IsMatch(a.Toml, "^props_menu\\s*=\\s*true", RegexOptions.Multiline)
             || FoundById.Contains(a.Package)
-            || CatenaryFamilyParts.Contains(a.FullId);
+            || CatenaryFamilyParts.Contains(a.FullId)
+            || FestiveStrings.Contains(a.FullId);
 
         static bool Named(Shipped a, string text) => text.Contains("\"" + a.FullId + "\"") || text.Contains("\"" + a.Id + "\"");
 

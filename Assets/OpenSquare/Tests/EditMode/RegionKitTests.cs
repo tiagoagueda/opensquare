@@ -224,6 +224,15 @@ price_scale = 160
         }
 
         [Test]
+        public void AKitNamesItsCalendar()
+        {
+            Assert.That(Us().Calendar, Is.EqualTo("core.festive/north-america"));
+            Assert.That(Parse("id = \"x\"\nname = \"X\"\n", out _).Calendar, Is.Empty);
+            Assert.That(Parse("id = \"x\"\nname = \"X\"\ncalendar = \"china\"\n", out List<string> errors), Is.Null);
+            Assert.That(errors.Single(), Does.Contain("calendar"));
+        }
+
+        [Test]
         public void TheCatalogFindsKitsByIdAndCountryAndALaterOneReplaces()
         {
             var catalog = new RegionKitCatalog();

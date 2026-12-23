@@ -37,6 +37,18 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void DiwaliFollowsItsTable()
+        {
+            PublicHoliday diwali = PublicHoliday.FromDiwali("Diwali"), eve = PublicHoliday.FromDiwali("Eve", -1);
+            foreach ((int year, int month, int day) in new[] { (2020, 11, 14), (2023, 11, 12), (2024, 10, 31), (2026, 11, 8), (2027, 10, 29) })
+            {
+                Assert.That(diwali.FallsOn(Day(year, month, day)), Is.True, year.ToString());
+                Assert.That(diwali.FallsOn(Day(year, month, day) + 1) || diwali.FallsOn(Day(year, month, day) - 1), Is.False, year.ToString());
+                Assert.That(eve.FallsOn(Day(year, month, day) - 1), Is.True, year.ToString());
+            }
+        }
+
+        [Test]
         public void AWeekdayOfAMonthIsTheNthOrTheLast()
         {
             // May 2026 has Mondays on the 4th, 11th, 18th and 25th; August 2026 five, the last on the 31st.
