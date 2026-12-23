@@ -31,6 +31,12 @@ namespace OpenSquare.Commands
         public readonly byte Serves;
         public readonly bool Shelter;
 
+        /// <summary>Step-free boarding at a kerbside stop or a cape: a raised kerb with its ramps, the road raised at a kerbside tram stop (#1403, C1, C9).</summary>
+        public readonly bool StepFree;
+
+        /// <summary>The player took the offer of the parking lane for the ramps and a clear footway (#1403, C9).</summary>
+        public readonly bool TakeParking;
+
         /// <summary>The scenario editor: built for nothing.</summary>
         [Net.RulesOnly] public readonly bool Editor;
 
@@ -57,7 +63,15 @@ namespace OpenSquare.Commands
         }
 
         public DrawStreetStopCommand(float3 roadPoint, float from, float to, float across, StreetStopServes serves, bool shelter, bool editor)
+            : this(roadPoint, from, to, across, serves, shelter, editor, false, false)
         {
+        }
+
+        /// <summary>A stop with or without step-free boarding, taking the parking lane where the player accepted it (#1403).</summary>
+        public DrawStreetStopCommand(float3 roadPoint, float from, float to, float across, StreetStopServes serves, bool shelter, bool editor, bool stepFree, bool takeParking)
+        {
+            StepFree = stepFree;
+            TakeParking = takeParking;
             RoadPoint = roadPoint;
             From = from;
             To = to;
@@ -84,7 +98,7 @@ namespace OpenSquare.Commands
                 return;
             }
 
-            var request = new StreetStopRequest { Serves = serves, From = From, To = To, Across = Across, Shelter = Shelter };
+            var request = new StreetStopRequest { Serves = serves, From = From, To = To, Across = Across, Shelter = Shelter, StepFree = StepFree, TakeParking = TakeParking };
             StreetStopPlan plan = TransportEditor.PlanStreetStop(entityManager, segment, request, out Entity redraws);
             if (!plan.Allowed)
             {

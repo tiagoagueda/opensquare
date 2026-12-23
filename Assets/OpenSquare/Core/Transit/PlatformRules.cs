@@ -468,6 +468,10 @@ namespace OpenSquare.Core.Transit
         public float MedianMinWidth = 2.0f;
         /// <summary>Gap between vehicles in the berths of a stop, m (C8: stop length ÷ (longest vehicle + gap)).</summary>
         public float BerthGap = 3f;
+        /// <summary>A drawn street stop keeps this far from a junction's stop line, every layout, m (C7, #1403: Tiago, 23 Dec 2026, 15 m; regions override).</summary>
+        public float StopLineDistance = 15f;
+        /// <summary>The width of a kerbside stop's ramp up to its raised kerb, beside which <see cref="ClearFootway"/> stays clear, m (C9, #1403).</summary>
+        public float RampWidth = 1.5f;
 
         public StreetStopRules Clone() => (StreetStopRules)MemberwiseClone();
 
@@ -966,6 +970,8 @@ namespace OpenSquare.Core.Transit
                 RuleField.Setting("clear_footway", 0, 10, (r, v) => r.StreetStops.ClearFootway = (float)v.Number),
                 RuleField.Setting("median_min_width", 0, 20, (r, v) => r.StreetStops.MedianMinWidth = (float)v.Number),
                 RuleField.Setting("berth_gap", 0, 50, (r, v) => r.StreetStops.BerthGap = (float)v.Number),
+                RuleField.Setting("stop_line_distance", 0, 200, (r, v) => r.StreetStops.StopLineDistance = (float)v.Number), // #1403
+                RuleField.Setting("ramp_width", 0, 10, (r, v) => r.StreetStops.RampWidth = (float)v.Number), // #1403
             },
         };
     }

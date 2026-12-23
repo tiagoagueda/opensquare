@@ -2887,8 +2887,9 @@ in the Buses tab and one in the Trams tab, C5): press on a street and drag along
 - **Buses** (C7) stop in the lane under the pointer (the kerb lane when the pointer is on the pavement), only in a lane
   buses drive in, and only the kerb lane on its side (parking, a cycle lane or a buffer may lie between it and the kerb)
   or a lane beside a median they board from (layout Median). A one-way street has a kerb lane on both sides, so its left
-  kerb takes a stop too. Not yet: a distance from the junction's stop line (C7 names none); the stretch is only kept off
-  the junctions themselves.
+  kerb takes a stop too. Every stop, of every layout, keeps `platforms.street_stops.stop_line_distance` (15 m; regions
+  override; Tiago, 23 Dec 2026, #1403) from the stop line of a junction (three or more streets) at either end of its
+  street, beside being kept off the junction itself; a bend or a dead end needs no distance.
 - **Trams** take the form under the pointer as the old stop tool did (#1262): at the kerb, a boarding cape, an island
   beside the track or a platform between the tracks (layouts Kerbside, Cape, Island, Median). A street without tram track
   refuses.
@@ -2921,8 +2922,36 @@ before (#1262, #1322), keeps working and is **not step-free**: a rider who needs
 interchanges and busway stations with level boarding are as they were). Drawing over one draws it again: it moves to the
 drawn place and keeps its lines. A drawn stop is not step-free either until the island and kerbside stops (T2 #1402, T3
 #1403) give it step-free boarding (`StreetStopFlags.StepFreeBoarding`, then judged by `StepFreeBoarding.At` at its
-height: a bus by its ramp, a tram level). Not yet: crossings, zebras and signals at islands (T2), ramps, raised road and
-the tram's door signal at kerbside stops (T3), buses at tram islands and capes (C2, T2), reshaping a drawn stop.
+height: a bus by its ramp, a tram level; kerbside stops and capes below, #1403). Not yet: crossings, zebras and signals
+at islands (T2), buses at tram islands and capes (C2, T2), reshaping a drawn stop.
+
+**Kerbside stops and capes** (#1403, T3; C1, C9; `Core/Transit/StreetStops/StreetStopKerbside.cs`, tested by
+`StreetStopKerbsideTests` in .NET). The street stop tool's options row picks **step-free boarding** (the default) or **a
+plain kerb**:
+
+- **Raised boarding**: a kerbside stop's kerb, or a cape's platform, is raised to a height from the region's street
+  heights for its kind (`platforms` `bus.heights`, `tram.heights`: the one nearest the floors of the vehicles of the lines
+  at an old stop drawn again, else the region's first), with a **ramp beyond each end of the boarding length** (C9), as
+  long as `platforms.ramp` makes the rise (1:12 with landings: 2.2 m for a 180 mm bus kerb, 3.6 m for 300 mm). The ramps
+  lie inside the street between its junctions (they may lie in the stop-line distance): where there is no room the
+  boarding is drawn back. Priced as `boarding_kerb` per metre at the kerb (a cape's platform is its own part) and two
+  `ramp`s. The stop is then step-free (`StreetStopFlags.StepFreeBoarding`, `StreetStop.HeightMm`), judged by
+  `StepFreeBoarding.At` at that height.
+- **Clear footway** (C9): beside a kerbside ramp (`platforms.street_stops.ramp_width`, 1.5 m) a footway of
+  `clear_footway` (1.5 m) stays clear, so the pavement needs both. Narrower: refused with the reason, or, with a parking
+  lane between the kerb and the lane or track, the card offers to **take the parking lane** (the pavement brought out over
+  it along the boarding and its ramps, priced as `raised_road` per m²), built on release. No car parks there
+  (`LaneNetwork.ParkingTaken`, `StreetStopParking`: the parking lane's kerb stretches closed, charging bays too).
+- **The tram stop signal** (C1, T1): a kerbside tram stop with traffic lanes between the kerb and the track gets
+  `tram_stop_signal`, which holds those lanes while the tram's doors are open. A drawn kerbside stop holds traffic only
+  with it (`TransportEditor.HoldsTraffic`); old kerbside tram stops keep their hold as before, without a price (C11).
+- **Raised road** (C1): such a stop is step-free only with the road between the kerb and the track raised to the
+  platform along the boarding and its ramps, like a cape (`raised_road` per m²); with a plain kerb it is not step-free.
+  A tram stop at the kerb with no lane before the track needs only the raised kerb.
+
+What was built is a `KerbsideStop` beside the `StreetStop` (the signal, the raised road's width, the ramps' length, the
+parking lane taken), saved in the `street-stops.kerbside` block. Not yet: the raised kerb, ramps, raised road and signal
+are not drawn (the stop's model is as before), and road traffic is not slowed over the raised road.
 
 ## Station presets (#1381)
 

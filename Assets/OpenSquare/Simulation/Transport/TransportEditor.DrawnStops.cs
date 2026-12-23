@@ -114,6 +114,9 @@ namespace OpenSquare.Simulation.Transport
                 StartClear = s.StartTrim,
                 EndClear = s.EndTrim,
                 Grade = grade,
+                // A stop keeps off a junction's stop line (#1403, C7).
+                StartJunction = IsJunctionNode(em, s.Start),
+                EndJunction = IsJunctionNode(em, s.End),
             };
         }
 
@@ -150,6 +153,7 @@ namespace OpenSquare.Simulation.Transport
             if (redraws != Entity.Null && request.LongestVehicle <= 0f && LongestVehicleAt(em, redraws) is float longest && longest > 0f)
             {
                 request.LongestVehicle = longest;
+                request.VehicleFloorsMm ??= VehicleFloorsAt(em, redraws); // its raised kerb nearest their floors (#1403)
                 plan = StreetStopPlan.Check(StreetStopSiteOf(em, segment, request.From, request.To), request);
                 if (!plan.Allowed) return plan;
             }
@@ -240,6 +244,7 @@ namespace OpenSquare.Simulation.Transport
                 PaidCents = paidCents,
                 DrawnMs = CalendarMsNow(em),
             };
+            ApplyKerbside(em, e, plan, ref stop); // step-free boarding, the stop signal, ramps, the parking lane taken (#1403)
             if (em.HasComponent<StreetStop>(e)) em.SetComponentData(e, stop);
             else em.AddComponentData(e, stop);
             Bump(em);
@@ -251,6 +256,7 @@ namespace OpenSquare.Simulation.Transport
         {
             if (stop == Entity.Null || !em.Exists(stop) || !em.HasComponent<StreetStop>(stop)) return;
             em.RemoveComponent<StreetStop>(stop);
+            if (em.HasComponent<KerbsideStop>(stop)) em.RemoveComponent<KerbsideStop>(stop); // #1403
             Bump(em);
         }
 

@@ -67,6 +67,7 @@ namespace OpenSquare.Core.Roads.Lanes
             var reverseLane = new int[lanes.Lanes.Length];
             var roadLane = new List<int>();
             Dictionary<int, Transport.KerbStretch[]> noParking = TramSweep.NoParking(lanes); // where a tram's body sweeps over the kerb lane (#1291)
+            noParking = Transit.StreetStopParking.With(lanes, noParking); // and where a drawn stop took the parking lane (#1403)
             for (int i = 0; i < lanes.Lanes.Length; i++)
             {
                 NetLane lane = lanes.Lanes[i];
