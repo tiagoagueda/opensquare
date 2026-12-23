@@ -272,7 +272,7 @@ namespace OpenSquare.Commands
         public UndoKind Kind => UndoKind.SurfacePaint;
 
         public UndoEntry<UndoBuildCommand> EntryFor(ISimCommand command, long builtMs, ulong builtTick, double now) =>
-            command is PaintSurfaceCommand paint && paint.UndoPoints.Length > 0
+            command is PaintSurfaceCommand paint && paint.UndoPoints?.Length > 0 // null in a session's copy that was refused: no constructor ran
                 ? new UndoEntry<UndoBuildCommand>(UndoKind.SurfacePaint, 1, now, paint.CostCents,
                     UndoBuildCommand.ForPlaces(UndoKind.SurfacePaint, builtMs, builtTick, paint.UndoPoints))
                 : null;

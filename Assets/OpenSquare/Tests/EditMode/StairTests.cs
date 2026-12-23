@@ -33,7 +33,7 @@ namespace OpenSquare.Tests
             Assert.That(RoadPresets.Get(RoadPresets.Footpath).IsStairs, Is.False);
 
             CrossSection opened = stairs.Clone();
-            opened.Lanes.Add(new LaneSpec(LaneType.Bike, LaneDirection.Forward, 1.5f, Surface.Asphalt));
+            opened.Lanes.Add(new LaneSpec(LaneType.Biking, LaneDirection.Forward, 1.5f, Surface.Asphalt));
             Assert.That(opened.IsStairs, Is.False, "with a lane for cycles it is a street again");
         }
 

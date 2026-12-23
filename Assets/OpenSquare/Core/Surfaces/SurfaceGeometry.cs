@@ -80,6 +80,14 @@ namespace OpenSquare.Core.Surfaces
             return (s > 0 && t < 0 || s < 0 && t > 0) && (u > 0 && v < 0 || u < 0 && v > 0);
         }
 
+        /// <summary>Whether a-b and c-d cross, a point of one lying on the other included; two on one line do not.</summary>
+        public static bool Meets(float2 a, float2 b, float2 c, float2 d)
+        {
+            double s = Cross(a, b, c), t = Cross(a, b, d), u = Cross(c, d, a), v = Cross(c, d, b);
+            if (s == 0 && t == 0) return false;
+            return (s >= 0 && t <= 0 || s <= 0 && t >= 0) && (u >= 0 && v <= 0 || u <= 0 && v >= 0);
+        }
+
         /// <summary>Whether a polygon has three corners or more, none on top of the next, and no side crosses or touches another.</summary>
         public static bool IsSimple(IReadOnlyList<float2> ring)
         {
@@ -223,6 +231,37 @@ namespace OpenSquare.Core.Surfaces
             }
 
             return quads;
+        }
+
+        /// <summary>The outline of a <see cref="Band"/>: up one side and back down the other; empty when it has none.</summary>
+        public static List<float2> BandOutline(IReadOnlyList<float2> line, float width)
+        {
+            List<float2[]> quads = Band(line, width);
+            var ring = new List<float2>();
+            if (quads.Count == 0) return ring;
+            ring.Add(quads[0][1]);
+            foreach (float2[] quad in quads) ring.Add(quad[2]);
+            for (int i = quads.Count - 1; i >= 0; i--) ring.Add(quads[i][3]);
+            ring.Add(quads[0][0]);
+            return ring;
+        }
+
+        /// <summary>
+        /// The corners a player clicked for a closed shape, without the ones a hand adds: a point on
+        /// top of the one before (a double click, or the cursor not yet moved on), and a last one
+        /// within <paramref name="closing"/> metres of the first, which closes it.
+        /// </summary>
+        public static List<float2> Corners(IReadOnlyList<float2> clicked, float closing)
+        {
+            const float same = 0.05f;
+            var ring = new List<float2>();
+            foreach (float2 p in clicked)
+            {
+                if (ring.Count == 0 || math.distance(ring[ring.Count - 1], p) > same) ring.Add(p);
+            }
+
+            while (ring.Count > 3 && math.distance(ring[ring.Count - 1], ring[0]) <= closing) ring.RemoveAt(ring.Count - 1);
+            return ring;
         }
 
         static float2 RightOf(float2 d)

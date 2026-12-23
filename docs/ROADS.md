@@ -119,7 +119,8 @@ it is an ordinary street again (`CrossSection.IsStairs`). Not yet: handrails,
 OpenStreetMap's `highway=steps` imported as stairs, a price of their own beyond
 the paving's.
 
-**Free paths (#701).** The *Free path* tool draws a footpath, trail, cycle
+**Free paths (#701).** The *Path drawn freehand* tool (Landscape, "Plazas, paths
+and paint", and beside the streets) draws a footpath, trail, cycle
 route, shared path or stairs with the pointer held down. The stroke is evened
 out and turned into smooth pieces of 16 to 60 m that share their direction at
 each join (`FreePaths`, plain .NET); a release builds them all with one

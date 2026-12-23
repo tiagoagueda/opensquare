@@ -42,6 +42,11 @@ namespace OpenSquare.UI
 
         static float2[] Flat(IReadOnlyList<float3> points) => points.Select(p => p.xz).ToArray();
 
+        /// <summary>The marks on a closed shape's corners, metres; a click within one and a half of the first closes it (<see cref="PathTool"/>).</summary>
+        const float CornerRadius = 0.6f;
+
+        static float2[] Corners(IReadOnlyList<float3> points) => SurfaceGeometry.Corners(Flat(points), CornerRadius * 1.5f).ToArray();
+
         /// <summary>The next step up or down from a value on a scale of sizes.</summary>
         static float Step(float[] steps, float now, int by)
         {
@@ -174,15 +179,15 @@ namespace OpenSquare.UI
         }
 
         static string Result(ISimCommand command) => command is PaintSurfaceCommand paint && paint.Reason != null ? Translations.T(paint.Reason)
-            : command is PaintSurfaceCommand laid && laid.Laid.Length > 0 ? string.Empty : null;
+            : command is PaintSurfaceCommand laid && laid.Laid?.Length > 0 ? string.Empty : null;
 
         static PathToolSpec Polygon(string id, SurfaceKind kind) => new PathToolSpec
         {
-            Id = id, MinPoints = 3, MaxPoints = SurfaceKinds.Of(kind).MaxPoints, Precise = true, Closes = true, HalfWidth = 0.15f, PointRadius = 0.6f, OverlayHalfWidth = 0.15f,
+            Id = id, MinPoints = 3, MaxPoints = SurfaceKinds.Of(kind).MaxPoints, Precise = true, Closes = true, HalfWidth = 0.15f, PointRadius = CornerRadius, OverlayHalfWidth = 0.15f,
             // TRANSLATORS: Hint of the plaza and painted area tools (#701, #702)
             Instructions = Translations.Mark("Click the corners; Enter or a click on the first corner builds it."),
-            Check = (em, points, _) => Check(em, kind, Flat(points)),
-            Make = (points, _) => Command(kind, Flat(points)),
+            Check = (em, points, _) => Check(em, kind, Corners(points)),
+            Make = (points, _) => Command(kind, Corners(points)),
             Result = Result,
             Overlay = (em, points) => points.Count < 3 ? null : new[] { (points[points.Count - 1].xz, points[0].xz) }, // the side that closes it
         };

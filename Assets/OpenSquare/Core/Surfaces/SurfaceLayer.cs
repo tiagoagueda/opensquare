@@ -198,6 +198,13 @@ namespace OpenSquare.Core.Surfaces
         static IReadOnlyList<float2> Outline(SurfaceItem item)
         {
             if (item.Kind == SurfaceKind.Area || item.Kind == SurfaceKind.Plaza) return item.World;
+            if (item.Kind == SurfaceKind.Strip && item.Anchor.Kind == SurfaceAnchorKind.Ground)
+            {
+                // Its own shape, so strips side by side at an angle are not lifted over one another.
+                List<float2> band = SurfaceGeometry.BandOutline(item.World, item.Width);
+                if (band.Count > 0) return band;
+            }
+
             float4 b = item.Bounds();
             return new[] { b.xy, new float2(b.z, b.y), b.zw, new float2(b.x, b.w) };
         }

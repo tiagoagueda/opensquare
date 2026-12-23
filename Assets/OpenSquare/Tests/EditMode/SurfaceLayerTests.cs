@@ -76,6 +76,51 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void StripsSideBySideAtAnAngleAreNotLiftedOverOneAnother()
+        {
+            var layer = new SurfaceLayer();
+            var strips = Enumerable.Range(0, 20).Select(i => SurfaceAnchoring.Place(Flat, new SurfaceItem
+            {
+                Kind = SurfaceKind.Strip, Material = SurfaceMaterials.Concrete, Width = 0.5f, Points = new[] { new float2(i, 0), new float2(i + 10, 10) },
+            })).ToList();
+            foreach (SurfaceItem s in strips) layer.Add(s);
+            Assert.That(strips.Select(s => s.Level).Distinct(), Is.EqualTo(new[] { 0 }));
+            SurfaceItem across = SurfaceAnchoring.Place(Flat, new SurfaceItem
+            {
+                Kind = SurfaceKind.Strip, Material = SurfaceMaterials.Concrete, Width = 0.5f, Points = new[] { new float2(0, 5), new float2(30, 5) },
+            });
+            layer.Add(across);
+            Assert.That(across.Level, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void WhatAHandAddsToAShapeIsNotACornerOfIt()
+        {
+            float2[] square = Square(0, 0, 10);
+            Assert.That(SurfaceGeometry.Corners(square, 0.9f), Is.EqualTo(square));
+            var clicked = new List<float2> { square[0], square[1], square[1], square[2], square[3], new float2(0.2f, 0.3f) };
+            Assert.That(SurfaceGeometry.Corners(clicked, 0.9f), Is.EqualTo(square), "a double click, and the cursor back at the first corner");
+            Assert.That(SurfaceGeometry.Corners(new[] { square[0], square[1], new float2(0.2f, 0.3f) }, 0.9f).Count, Is.EqualTo(3), "never fewer than a triangle");
+        }
+
+        [Test]
+        public void TheRoadUnderAPlaceIsFoundAcrossACity()
+        {
+            var frame = new SurfaceFrame();
+            for (ulong i = 0; i < 40; i++)
+            {
+                float x = i * 100f - 2000f;
+                frame.AddSegment(i + 1, Bezier3.Line(new float3(x, 0f, -900f), new float3(x, 0f, 900f)), 5f);
+                frame.AddNode(i + 101, new float3(x, 0f, 900f), 8f);
+            }
+
+            Assert.That(frame.RoadAt(new float2(-1996f, -899f)), Is.EqualTo(SurfaceAnchor.Segment(1)));
+            Assert.That(frame.RoadAt(new float2(4f, 64f)), Is.EqualTo(SurfaceAnchor.Segment(21)));
+            Assert.That(frame.RoadAt(new float2(6f, 64f)), Is.EqualTo(SurfaceAnchor.Ground));
+            Assert.That(frame.RoadAt(new float2(3f, 896f)), Is.EqualTo(SurfaceAnchor.Node(121)), "the junction before its roads");
+        }
+
+        [Test]
         public void ManyStampsOverOneAnotherShareAHeight()
         {
             var layer = new SurfaceLayer();

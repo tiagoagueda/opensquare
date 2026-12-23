@@ -5,6 +5,7 @@ using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Surfaces;
 using OpenSquare.Core.Traffic;
+using OpenSquare.Simulation.Traffic;
 using Unity.Mathematics;
 
 namespace OpenSquare.Tests
@@ -105,7 +106,7 @@ namespace OpenSquare.Tests
             var input = new NetworkInput();
             for (int i = 0; i < 16; i++)
             {
-                math.sincos(2f * math.PI * i / 16f, out float s, out float c);
+                float s = math.sin(2f * math.PI * i / 16f), c = math.cos(2f * math.PI * i / 16f);
                 var outward = new float3(c, 0f, s);
                 float from = i < 12 ? 84f : 90f; // four stand back a little further
                 Street(input, outward * from, outward * 160f, RoadPresets.Footpath);
@@ -114,7 +115,7 @@ namespace OpenSquare.Tests
             var ring = new float2[16];
             for (int i = 0; i < ring.Length; i++)
             {
-                math.sincos(2f * math.PI * i / 16f, out float s, out float c);
+                float s = math.sin(2f * math.PI * i / 16f), c = math.cos(2f * math.PI * i / 16f);
                 ring[i] = new float2(c, s) * 80f;
             }
 

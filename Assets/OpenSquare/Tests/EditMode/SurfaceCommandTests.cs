@@ -86,6 +86,10 @@ namespace OpenSquare.Tests
             over.Apply(Em, 1);
             Assert.That(over.Reason, Is.Not.Null, "one plaza lies in another's way");
 
+            Assert.That(BuildUndo.EntryFor(over, 0, 1, 0.0), Is.Null);
+            var refusedCopy = (PaintSurfaceCommand)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(PaintSurfaceCommand));
+            Assert.That(BuildUndo.EntryFor(refusedCopy, 0, 1, 0.0), Is.Null, "a session's copy, which no constructor made, refused");
+
             SurfaceItem item = SurfaceLayerState.Find(Em).Get(plaza.Laid[0]);
             UndoEntry<UndoBuildCommand> entry = BuildUndo.EntryFor(plaza, item.BuiltMs, 1, 0.0);
             Assert.That(entry.Kind, Is.EqualTo(UndoKind.SurfacePaint));

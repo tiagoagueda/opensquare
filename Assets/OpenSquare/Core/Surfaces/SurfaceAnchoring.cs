@@ -42,7 +42,26 @@ namespace OpenSquare.Core.Surfaces
             public float Lift;
             public float2? Low;
             public float4 Bounds;
-            public float[] Metres; // along the curve, at even steps of t
+            float[] m_Metres;
+
+            /// <summary>Metres along the curve at even steps of t; worked out when something on the road first asks, as most roads have nothing painted on them.</summary>
+            public float[] Metres
+            {
+                get
+                {
+                    if (m_Metres != null) return m_Metres;
+                    var metres = new float[Steps + 1];
+                    float2 last = Curve.A.xz;
+                    for (int i = 1; i <= Steps; i++)
+                    {
+                        float2 p = Curve.Position(i / (float)Steps).xz;
+                        metres[i] = metres[i - 1] + math.distance(last, p);
+                        last = p;
+                    }
+
+                    return m_Metres = metres;
+                }
+            }
         }
 
         sealed class Junction
@@ -56,8 +75,13 @@ namespace OpenSquare.Core.Surfaces
 
         const int Steps = 48;
 
+        /// <summary>Side of the squares roads and junctions are found by, metres: a line painted across a large city asks at thousands of places.</summary>
+        const float CellMetres = 64f;
+
         readonly Dictionary<ulong, Road> m_Roads = new Dictionary<ulong, Road>();
         readonly Dictionary<ulong, Junction> m_Junctions = new Dictionary<ulong, Junction>();
+        readonly Dictionary<int2, List<Road>> m_RoadCells = new Dictionary<int2, List<Road>>();
+        readonly Dictionary<int2, List<Junction>> m_JunctionCells = new Dictionary<int2, List<Junction>>();
         readonly Func<float, float, float> m_Ground;
 
         /// <param name="ground">Height of the ground at (x, z); null for a flat map at 0.</param>
@@ -75,22 +99,35 @@ namespace OpenSquare.Core.Surfaces
         /// (0 and 0: a footway, all of it). Null when none of it is raised.</param>
         public void AddSegment(ulong id, in Bezier3 curve, float halfWidth, bool onGround = true, float lift = 0f, float2? low = null)
         {
-            var road = new Road { Id = id, Curve = curve, HalfWidth = halfWidth, OnGround = onGround, Lift = lift, Low = low, Metres = new float[Steps + 1] };
-            float2 last = curve.A.xz;
-            for (int i = 1; i <= Steps; i++)
-            {
-                float2 p = curve.Position(i / (float)Steps).xz;
-                road.Metres[i] = road.Metres[i - 1] + math.distance(last, p);
-                last = p;
-            }
-
+            var road = new Road { Id = id, Curve = curve, HalfWidth = halfWidth, OnGround = onGround, Lift = lift, Low = low };
             float4 b = curve.BoundsXZ();
             road.Bounds = new float4(b.x - halfWidth, b.y - halfWidth, b.z + halfWidth, b.w + halfWidth);
             m_Roads[id] = road;
+            Index(m_RoadCells, road, road.Bounds);
         }
 
-        public void AddNode(ulong id, float3 position, float radius, bool onGround = true, float lift = 0f) =>
-            m_Junctions[id] = new Junction { Id = id, Position = position, Radius = radius, OnGround = onGround, Lift = lift };
+        public void AddNode(ulong id, float3 position, float radius, bool onGround = true, float lift = 0f)
+        {
+            var node = new Junction { Id = id, Position = position, Radius = radius, OnGround = onGround, Lift = lift };
+            m_Junctions[id] = node;
+            Index(m_JunctionCells, node, new float4(position.xz - radius, position.xz + radius));
+        }
+
+        static int2 CellAt(float2 p) => new int2((int)math.floor(p.x / CellMetres), (int)math.floor(p.y / CellMetres));
+
+        static void Index<T>(Dictionary<int2, List<T>> cells, T what, float4 box)
+        {
+            int2 lo = CellAt(box.xy), hi = CellAt(box.zw);
+            for (int z = lo.y; z <= hi.y; z++)
+            {
+                for (int x = lo.x; x <= hi.x; x++)
+                {
+                    var cell = new int2(x, z);
+                    if (!cells.TryGetValue(cell, out List<T> there)) cells[cell] = there = new List<T>();
+                    there.Add(what);
+                }
+            }
+        }
 
         public bool Has(SurfaceAnchor anchor) => anchor.Kind switch
         {
@@ -137,10 +174,13 @@ namespace OpenSquare.Core.Surfaces
 
         public SurfaceAnchor RoadAt(float2 world)
         {
+            int2 cell = CellAt(world);
             Junction bestNode = null;
             float best = float.MaxValue;
-            foreach (Junction j in m_Junctions.Values)
+            m_JunctionCells.TryGetValue(cell, out List<Junction> junctions);
+            for (int i = 0; i < (junctions?.Count ?? 0); i++)
             {
+                Junction j = junctions[i];
                 float d = math.distance(j.Position.xz, world);
                 if (d <= j.Radius && (d < best || d == best && j.Id < bestNode.Id))
                 {
@@ -152,8 +192,10 @@ namespace OpenSquare.Core.Surfaces
             if (bestNode != null) return SurfaceAnchor.Node(bestNode.Id);
             Road bestRoad = null;
             best = float.MaxValue;
-            foreach (Road r in m_Roads.Values)
+            m_RoadCells.TryGetValue(cell, out List<Road> roads);
+            for (int i = 0; i < (roads?.Count ?? 0); i++)
             {
+                Road r = roads[i];
                 if (world.x < r.Bounds.x || world.y < r.Bounds.y || world.x > r.Bounds.z || world.y > r.Bounds.w) continue;
                 float d = r.Curve.DistanceXZ(new float3(world.x, 0f, world.y));
                 if (d <= r.HalfWidth + 0.01f && (d < best || d == best && r.Id < bestRoad.Id))

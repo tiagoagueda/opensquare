@@ -149,7 +149,9 @@ ladder streets and the stepped lanes of Rio's hillsides.
 **Built (#701, #702).** Stairs, freehand paths and plazas are in the game:
 [ROADS.md](../ROADS.md), "Stairs" and "Free paths", and
 [SURFACES.md](../SURFACES.md). Freehand paths have a tool of their own, not
-the spline mode's (#1137); plazas are kinds of the surface layer, saved in
+the spline mode's (#1137); stairs are climbed at 0.3 m/s, as inside the
+stations, not 0.5, and their flag is read from the preset, so the road's save
+is unchanged; plazas are kinds of the surface layer, saved in
 `surfaces.layer`, not entities in `roads.plazas`.
 
 **Plazas.** A plaza tool draws a polygon corner by corner, as the solar

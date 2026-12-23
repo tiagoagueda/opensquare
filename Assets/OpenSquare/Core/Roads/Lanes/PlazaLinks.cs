@@ -137,7 +137,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 {
                     for (int k = 1; k < line.Length; k++)
                     {
-                        if (SurfaceGeometry.Crosses(across[i - 1], across[i], line[k - 1], line[k])) return false;
+                        if (SurfaceGeometry.Meets(across[i - 1], across[i], line[k - 1], line[k])) return false;
                     }
                 }
             }
