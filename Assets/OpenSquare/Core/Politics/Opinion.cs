@@ -27,6 +27,9 @@ namespace OpenSquare.Core.Politics
         public int Intention = -1;
 
         internal bool Initialised;
+
+        // The interest groups it belongs to today (issue #756, PoliticsWorld.AssignMembers): worked out each day, not saved.
+        internal InterestGroup Association, Business, Environment;
     }
 
     /// <summary>The town's satisfaction per topic on one day, kept for the poll charts (issue #755).</summary>
@@ -60,18 +63,22 @@ namespace OpenSquare.Core.Politics
         /// <summary>What it does to the household's street, nearer counting more.</summary>
         public long Street;
 
+        /// <summary>What its interest groups say of it (issue #756, <see cref="PoliticsWorld.GroupShift"/>); 0 in the household's own stance.</summary>
+        public long Groups;
+
         /// <summary>The household lives within the proposal's reach.</summary>
         public bool Near;
 
         /// <summary>The stance, -10 000 to 10 000.</summary>
-        public int Stance => (int)PMath.Clamp(Views + Town + Street, -10_000, 10_000);
+        public int Stance => (int)PMath.Clamp(Views + Town + Street + Groups, -10_000, 10_000);
     }
 
     /// <summary>
     /// A household's approval of the mayor in its parts (<see cref="Electorate.ApprovalOf"/>,
     /// issue #664): undecided (5 000) plus mood, trust in the mayor's party, how
-    /// close the household stands to it, the news it heard and projects near
-    /// its home. <see cref="Approval"/> is the clamped sum, exactly as before the split.
+    /// close the household stands to it, the news it heard, projects near
+    /// its home and what its interest groups feel (issue #756).
+    /// <see cref="Approval"/> is the clamped sum.
     /// </summary>
     public struct ApprovalParts
     {
@@ -84,8 +91,11 @@ namespace OpenSquare.Core.Politics
         public int News;
         public int Local;
 
+        /// <summary>The mood of the interest groups it belongs to (issue #756).</summary>
+        public int Groups;
+
         /// <summary>Undecided plus every part, before the clamp.</summary>
-        public int Sum => Undecided + Mood + Trust + Closeness + News + Local;
+        public int Sum => Undecided + Mood + Trust + Closeness + News + Local + Groups;
 
         /// <summary>Approval, 0 to 10 000; above 5 000 approves.</summary>
         public int Approval => PMath.Clamp(Sum, 0, 10_000);
@@ -329,6 +339,7 @@ namespace OpenSquare.Core.Politics
             }
 
             parts.Local = world.LocalProjectEffect(o, v);
+            parts.Groups = PoliticsWorld.GroupEffect(o);
             return parts;
         }
 
@@ -410,9 +421,26 @@ namespace OpenSquare.Core.Politics
         }
 
         /// <summary>
+        /// The stance a household gives when the town is asked (consultations,
+        /// petitions, referendums): its own, moved by the sides its interest
+        /// groups took at the last count (issue #756). Its approval of the mayor
+        /// goes by its own alone (<see cref="Stance"/>).
+        /// </summary>
+        public static StanceParts StatedStanceOf(HouseholdOpinion o, in VoterHousehold v, Proposal p, long[] byTopic)
+        {
+            StanceParts parts = StanceOf(o, v, p, byTopic);
+            parts.Groups = PoliticsWorld.GroupShift(o, p);
+            return parts;
+        }
+
+        /// <summary><see cref="StatedStanceOf"/> as one figure, -10 000 to 10 000.</summary>
+        public static int StatedStance(HouseholdOpinion o, in VoterHousehold v, Proposal p) => StatedStanceOf(o, v, p, null).Stance;
+
+        /// <summary>
         /// How much the household likes a party, in points: closeness, trust,
-        /// how the party has governed (for the mayor's party and partners) and
-        /// promises that speak to its worries. Higher is better.
+        /// how the party has governed (for the mayor's party and partners),
+        /// promises that speak to its worries and its interest groups'
+        /// endorsements (issue #756). Higher is better.
         /// </summary>
         public static int Utility(HouseholdOpinion o, Party party, PoliticsWorld world, IReadOnlyList<Promise> campaign, uint seed, long salt)
         {
@@ -442,6 +470,7 @@ namespace OpenSquare.Core.Politics
             // Promises reach voters through the campaign: funds buy reach, trust makes it believed.
             int reach = world.CampaignReachBp(party);
             u += (int)((long)appeal * reach / 10_000 * party.TrustBp / 10_000);
+            u += PoliticsWorld.EndorsementBonus(o, party.Id);
             u += PoliticsRandom.Range(PoliticsRandom.Hash(seed, 0x707E, o.Id, party.Id, salt), 0, 140);
             return u;
         }

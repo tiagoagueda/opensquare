@@ -115,6 +115,12 @@ namespace OpenSquare.Scripting
                 return MapSession.Current.Districts.Contains(d) ? d : (byte)0;
             });
 
+            // Its districts and streets name the neighbourhood associations and the consultations' areas (issues #756 and #757).
+            if (services.Areas == null || (services.Areas is OpenSquare.Simulation.People.PoliticalAreas areas && areas.World != World))
+            {
+                services.Areas = new OpenSquare.Simulation.People.PoliticalAreas(World);
+            }
+
             // A loaded game rebuilds its saved politics; a new one starts fresh.
             m_World = PoliticsSession.Start(m_Rules, clock.WorldSeed, clock.CalendarMs);
             m_World.PlayerKeepsOffice = GameSetup.Current.Has(Cheats.TakeMunicipalityWithoutElection);

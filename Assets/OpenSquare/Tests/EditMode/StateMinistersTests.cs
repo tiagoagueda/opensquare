@@ -500,12 +500,12 @@ namespace OpenSquare.Tests
 
             // Version 14 ends before the list; the save section gives it none, so the state's review decides.
             Assert.That(LoadPolitics(saved, 14).Lobby(road.Id).AnsweredBy, Is.EqualTo(GovernanceActors.Ai));
-            byte[] upgraded = saved.Take(saved.Length - (4 + 8)).Concat(new byte[4]).ToArray();
+            byte[] upgraded = saved.Take(saved.Length - (4 + 8) - PoliticsSaveBytes.Groups(a)).Concat(new byte[4 + 4]).ToArray(); // and no interest groups after it (#756)
             Assert.That(LoadPolitics(upgraded, PoliticsWorld.SaveVersion).Lobby(road.Id).AnsweredBy, Is.EqualTo(GovernanceActors.Ai));
 
             // A hostile count is refused.
             byte[] bad = (byte[])saved.Clone();
-            int count = bad.Length - (4 + 8);
+            int count = bad.Length - (4 + 8) - PoliticsSaveBytes.Groups(a);
             bad[count] = 0xFF;
             bad[count + 1] = 0xFF;
             bad[count + 2] = 0xFF;

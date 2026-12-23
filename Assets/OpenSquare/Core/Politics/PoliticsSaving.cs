@@ -65,11 +65,14 @@ namespace OpenSquare.Core.Politics
     // state (issue #1413: a minister, or the head of government, in god
     // mode): each one's id and the person; older saves have none, and their
     // waiting requests go to the state's review.
+    // 16 adds, after that, the interest groups (issue #756, WriteGroups): each
+    // one's number, kind, place, mood, endorsement, members' satisfaction and
+    // demands; older saves have none, and theirs form on the next day played.
 
     public sealed partial class PoliticsWorld
     {
         /// <summary>The layout version of <see cref="Write"/>; bump it when the layout changes.</summary>
-        public const int SaveVersion = 15;
+        public const int SaveVersion = 16;
 
         readonly List<string> m_LoadWarnings = new List<string>();
 
@@ -157,6 +160,7 @@ namespace OpenSquare.Core.Politics
             StateLedger.Write(o); // version 13: the state's books for those lines (#893)
             WriteRegionOpinions(o); // version 14: the region's say on proposals (#1408)
             WriteLobbyAnswerers(o); // version 15: who answers the town's requests for the state (#1413)
+            WriteGroups(o); // version 16: the interest groups (#756)
         }
 
         void WriteReferendumReasons(BinaryWriter o)
@@ -526,6 +530,11 @@ namespace OpenSquare.Core.Politics
             if (version >= 15)
             {
                 w.ReadLobbyAnswerers(i);
+            }
+
+            if (version >= 16)
+            {
+                w.ReadGroups(i);
             }
 
             // The open index, and (a save from before version 6) proposals settled long ago into the history.
