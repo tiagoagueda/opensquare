@@ -393,6 +393,12 @@ namespace OpenSquare.UI
                     settings.LastGround.Reserves = Core.Terrain.ReserveAmount.AFew;
                 }
 
+                // Settings from before landforms (#961) offer them, as a first game does.
+                if (!json.Contains("\"" + nameof(Core.Terrain.ProceduralSettings.Landforms) + "\""))
+                {
+                    settings.LastGround.Landforms = Core.Terrain.LandformsChoice.On;
+                }
+
                 // Settings from before the construction speed (#633) offer the new game's default.
                 if (settings.LastSetup != null && !json.Contains("\"" + nameof(GameSetup.ConstructionSpeed) + "\""))
                 {
