@@ -11,6 +11,7 @@ using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
+using JunctionChange = OpenSquare.Core.Traffic.JunctionChange;
 
 namespace OpenSquare.UI
 {
@@ -64,6 +65,11 @@ namespace OpenSquare.UI
         /// <summary>The roundabout asked for, until the simulation has built or refused it.</summary>
         SetJunctionRoundaboutCommand m_PendingRoundabout;
 
+        /// <summary>The junction page of the scene, for the card's suggestion (#728); and what the page shows as suggested.</summary>
+        static JunctionHud s_Instance;
+        JunctionChange m_Advised;
+        int m_AdvisedRoundabout = -1;
+
         /// <summary>Why the last roundabout was refused, in English; null when none was.</summary>
         string m_RoundaboutRefusal;
 
@@ -89,6 +95,7 @@ namespace OpenSquare.UI
 
         void Start()
         {
+            s_Instance = this;
             m_Body = Ui.Box("os-col", "os-junction");
             NetworkPieceCard.AddPage(NetworkPiece.Junction, RulesPage, FillJunctionPage,
                 (em, target) => em.HasBuffer<NodeSegment>(target.Entity) && em.GetBuffer<NodeSegment>(target.Entity, isReadOnly: true).Length >= 2);
@@ -99,6 +106,7 @@ namespace OpenSquare.UI
 
         void OnDestroy()
         {
+            if (s_Instance == this) s_Instance = null;
             RoadTool.PickChanged -= OnPickChanged;
             Translations.Changed -= MarkDirty;
         }
@@ -252,7 +260,7 @@ namespace OpenSquare.UI
             }
 
             uint version = RoadNetworkEditor.GetVersion(em);
-            if (m_Dirty || version != m_ShownVersion || Core.Politics.GovernanceSession.LocalMay(m_Needs) != m_May)
+            if (m_Dirty || version != m_ShownVersion || Core.Politics.GovernanceSession.LocalMay(m_Needs) != m_May || AdviceChanged(em))
             {
                 Redraw(em);
             }
@@ -310,8 +318,13 @@ namespace OpenSquare.UI
             Core.Roads.Lanes.IntersectionControl effective = EffectiveControl(em, node, settings);
 
             // Ready designs (#727), and going back to the game's choice.
+            ReadAdvice(em, node); // #728
             PresetRow(em, node, at, settings, arms, effective);
             WaitRow(em, node);
+            if (arms >= 3 && JunctionAdviceRow.Build(em, node, s => ApplyAdvice(em, node, s)) is VisualElement advice)
+            {
+                m_Body.Add(advice);
+            }
 
             // Who goes first.
             var controls = Ui.Box("os-row", "os-junction-row");
@@ -327,6 +340,8 @@ namespace OpenSquare.UI
                         s.Control = control;
                     })));
                 b.EnableInClassList("os-junction-auto", !settings.Override && effective == control);
+                b.EnableInClassList("os-junction-advised", (m_Advised == JunctionChange.PriorityRoad && control == Core.Roads.Lanes.IntersectionControl.Priority) ||
+                                                           (m_Advised == JunctionChange.TrafficLights && control == Core.Roads.Lanes.IntersectionControl.Signal));
                 controls.Add(b);
             }
 
@@ -422,7 +437,8 @@ namespace OpenSquare.UI
         /// <summary>
         /// Rebuild the junction as a roundabout, one button per size: the roundabout
         /// tool's ring, centred on the junction. A size that does not fit is greyed,
-        /// with the reason underneath.
+        /// with the reason underneath. On a roundabout's ring the one it has is lit,
+        /// and another rebuilds it with that design (issue #737).
         /// </summary>
         void RoundaboutRow(EntityManager em, Entity node, float3 at)
         {
@@ -432,15 +448,23 @@ namespace OpenSquare.UI
             void Size(string icon, RoundaboutSize size)
             {
                 RoundaboutPlan plan = RoadNetworkEditor.PlanRoundabout(em, at, size);
+                if (refusal == null && plan.Issue == RoundaboutPlan.Problem.SameDesign)
+                {
+                    row.Add(ControlButton(icon, RoundaboutDesign.Name(size), true, true, () => { }));
+                    return;
+                }
+
                 bool asState = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateGrid);
                 string why = refusal ?? JunctionArms.RoundaboutProblem(plan.Issue)
                     ?? (asState || Core.GameSession.IsScenarioEditor ? null : plan.StateLineRefusal);   // issue #818
                 problem ??= why;
-                row.Add(ControlButton(icon, RoundaboutDesign.Name(size), false, why == null, () =>
+                Button b = ControlButton(icon, RoundaboutDesign.Name(size), false, why == null, () =>
                 {
                     RememberWait(em, node);
                     SendRoundabout(at, size);
-                }));
+                });
+                b.EnableInClassList("os-junction-advised", m_AdvisedRoundabout == (int)size);
+                row.Add(b);
             }
 
             Size("circle-dot", RoundaboutSize.Compact);
@@ -454,6 +478,41 @@ namespace OpenSquare.UI
             if (shown != null)
             {
                 m_Body.Add(Ui.Raw(Translations.T(shown), "os-note"));
+            }
+        }
+
+        // ---------------------------------------------------------------- the suggestion (#728)
+
+        /// <summary>Notes what is suggested here, to mark its button on the page.</summary>
+        void ReadAdvice(EntityManager em, Entity node)
+        {
+            Core.Traffic.JunctionAdvice advice = JunctionAdviceRow.For(em, node)?.Advice;
+            m_Advised = advice?.Change ?? JunctionChange.None;
+            m_AdvisedRoundabout = m_Advised == JunctionChange.Roundabout ? (int)advice.Roundabout : -1;
+        }
+
+        /// <summary>Whether something else is suggested than what the page shows, as the traffic is counted.</summary>
+        bool AdviceChanged(EntityManager em)
+        {
+            if (m_Node == Entity.Null || !em.Exists(m_Node) || !em.HasBuffer<NodeSegment>(m_Node)) return false;
+            Core.Traffic.JunctionAdvice advice = JunctionAdviceRow.For(em, m_Node)?.Advice;
+            JunctionChange change = advice?.Change ?? JunctionChange.None;
+            return change != m_Advised || (change == JunctionChange.Roundabout && (int)advice.Roundabout != m_AdvisedRoundabout);
+        }
+
+        /// <summary>Does what is suggested at a junction with the commands the page's own buttons send, the wait before it kept to compare; a refusal shows by the pointer.</summary>
+        internal static void ApplyAdvice(EntityManager em, Entity node, JunctionAdvisor.Suggestion suggestion)
+        {
+            if (!em.Exists(node)) return;
+            if (s_Instance != null) s_Instance.RememberWait(em, node);
+            foreach (ISimCommand command in JunctionAdvisor.Commands(em, node, suggestion, JunctionAdviceRow.AsState))
+            {
+                SentCommands.Send(command);
+                if (s_Instance != null && command is SetJunctionRoundaboutCommand ring)
+                {
+                    s_Instance.m_PendingRoundabout = ring;
+                    s_Instance.m_RoundaboutRefusal = null;
+                }
             }
         }
 
@@ -1071,8 +1130,13 @@ namespace OpenSquare.UI
         void SignalModeRow(float3 at, JunctionSettings settings)
         {
             var row = Ui.Box("os-row", "os-junction-row");
-            void Mode(string icon, string name, Core.Traffic.SignalMode mode) =>
-                row.Add(ControlButton(icon, name, settings.Mode == mode, true, () => Send(at, Changed(settings, s => s.Mode = mode))));
+            void Mode(string icon, string name, Core.Traffic.SignalMode mode)
+            {
+                Button b = ControlButton(icon, name, settings.Mode == mode, true, () => Send(at, Changed(settings, s => s.Mode = mode)));
+                b.EnableInClassList("os-junction-advised", m_Advised == JunctionChange.AdaptiveLights && mode == Core.Traffic.SignalMode.Adaptive);
+                row.Add(b);
+            }
+
             Mode("clock", Translations.Mark("Fixed time: every stage in turn, the same each cycle"), Core.Traffic.SignalMode.FixedTime);
             Mode("scan", Translations.Mark("Actuated: detectors extend a green while traffic comes and skip stages nobody waits for"), Core.Traffic.SignalMode.Actuated);
             Mode("refresh-ccw-dot", Translations.Mark("Adaptive: cycle and green times worked out each cycle from the traffic measured"), Core.Traffic.SignalMode.Adaptive);

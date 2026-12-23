@@ -229,6 +229,8 @@
     <Compile Include="$(OsDir)Core\Traffic\RoadIncidents.cs" />
     <Compile Include="$(OsDir)Core\Traffic\AccidentHistory.cs" />
     <Compile Include="$(OsDir)Core\Traffic\ApproachWaits.cs" />
+    <Compile Include="$(OsDir)Core\Traffic\TurnCounts.cs" />
+    <Compile Include="$(OsDir)Core\Traffic\JunctionAdvice.cs" />
     <Compile Include="$(OsDir)Core\Traffic\WaitHistory.cs" />
     <Compile Include="$(OsDir)Core\Traffic\RouteTrace.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Import\GeoTiff.cs" />
@@ -403,6 +405,7 @@
     <Compile Include="$(OsDir)Core\Networks\UndergroundModule.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\CrossSection.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\CrossSectionEdits.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\TurningLaneEdits.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\IntersectionGeometry.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\IntersectionGeometry.Trams.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\IntersectionGeometry.TramKerbs.cs" />
@@ -414,6 +417,7 @@
     <Compile Include="$(OsDir)Core\Roads\Lanes\RailSections.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\ThirdRailChoices.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\RoundaboutDesign.cs" />
+    <Compile Include="$(OsDir)Core\Roads\Lanes\RingGeometry.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\StreetLiftLinks.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TramEdgeLinks.cs" />
     <Compile Include="$(OsDir)Core\Roads\Lanes\TrackJunctionRoom.cs" />

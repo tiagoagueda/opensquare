@@ -257,6 +257,9 @@
 .os-junction-value { min-width: 64px; -unity-text-align: middle-center; }
 /* The game's own choice, when the player has not set one: outlined, not lit. */
 .os-root .unity-button.os-icon-button.os-junction-auto { border-color: var(--os-on); border-width: 1px; }
+/* What the traffic counted suggests (#728): its row, and its button on the page. */
+.os-junction-advice { align-items: center; }
+.os-root .unity-button.os-icon-button.os-junction-advised { border-color: var(--os-accent); border-width: 2px; }
 
 /* M12 G3: the lane editor (LaneEditorHud, #159, #483, #733): a frame in the selected slot for new roads, the Lanes
    page of a road's card for a built one; the slot places both. The rebuild button carries the price. */

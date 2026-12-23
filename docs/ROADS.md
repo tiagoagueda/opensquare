@@ -1574,6 +1574,25 @@ close without joining, with two roads joining too close together (less than
 4 m of ring between their kerbs), or leaving a stub shorter than 8 m between
 the ring and a junction just outside it.
 
+**Redesigning a roundabout** (issue #737, `RoadNetworkEditor.Redesign.cs`,
+`RingGeometry`): the same call at a point within a ring the game built (its
+island included) takes that ring away and builds the design asked for round
+the same centre, so the roundabout tool, the junction page's row on a ring's
+node, `road roundabout <size> here` and a request to the state all do it. The
+centre is that of the circle the ring's segments lie on; a ring whose nodes
+have been moved off a circle by more than 0.75 m is refused, as is the design
+it already has. Its roads are cut back to a bigger ring. To a smaller one they
+are carried on along their own curve; one that would pass the new ring by, or
+meet it at a slant, is drawn anew over its length to run straight in, except on a
+bridge or in a tunnel, where the design is refused. The new stretches are graded,
+and are in the earthworks. The new ring keeps the old one's street name, utility
+lines, trolleybus wires and state ownership; the roads keep their names, age,
+lane controls and the filters at their far ends. The owner pays the new ring
+less what taking the old one down gives back (a demolition's price,
+`RoadCostRules.DemolitionCents`). Settings the player made at the old ring's
+nodes go with them. One-way rings of an imported city are plain road and are
+not recognised.
+
 ## The lane network
 
 `LaneNetwork` is flat arrays of plain structs, so it copies straight into
@@ -1708,8 +1727,8 @@ tool picks along a road opens the road's card on a "Toll or crossing" page.
 - **Roundabout**: the page's row under the controls rebuilds the junction as a compact,
   single-lane or two-lane roundabout (`SetJunctionRoundaboutCommand`), through
   the roundabout tool's own `BuildRoundaboutCommand` centred on the junction,
-  priced and paid the same. It needs a junction of three or more roads, not
-  already on a ring; a size that does not fit (the roundabout tool's checks:
+  priced and paid the same. It needs a junction of three or more roads; on
+  a ring's node the design it has is lit, and another rebuilds it (#737). A size that does not fit (the roundabout tool's checks:
   water, a bridge or tunnel, a road or junction too close, roads joining too
   close together, tram track) is greyed with the reason underneath, and the
   command refuses it with the same reason. Built, the ring replaces the
@@ -1725,6 +1744,33 @@ tool picks along a road opens the road's card on a "Toll or crossing" page.
   kept. Beside them, the mean wait at the junction since the roads last
   changed (`JunctionDelays`), and after a design or a reset the wait before
   it, so the player sees what it did (this session only, not saved).
+- **What the traffic suggests** (issue #728, `JunctionAdvice`, Core;
+  `JunctionAdvisor`, Commands): a row with a lightbulb on the junction's card and
+  on its Rules page shows the change that would shorten the waits most, the mean
+  wait now, the one estimated after it, and a tick that does it; what it is,
+  for which road and its price on mouse-over. On the Rules page the button of
+  the change is outlined too. Nothing is suggested on a ring, at a toll, a
+  motorway or a level crossing, with fewer than three roads, or where one road
+  only splits; an hourglass shows until 50 vehicles have been through since the
+  roads last changed, a tick when nothing would help much.
+  - *Read*: each road's vehicles in its busiest 300 s of movement (or the
+    kept hours there are, `WaitHistory`), shared out by the turns taken since the roads
+    last changed (`TurnCounts`, not saved); the lanes, signs and signal timings
+    from the lane network. Flows are per hour of movement, not of the calendar.
+  - *Changes*: another pair of roads as the main road (up to two lanes in each);
+    actuated lights; adaptive timing for fixed-time lights; the inner lane of a
+    road painted for the turn across the oncoming traffic; a road of one lane in rebuilt with a
+    turning lane down its middle, which becomes a pocket
+    (`TurningLaneEdits`); a roundabout, the smallest that does it and fits.
+    Crossings and stages the player set are left as they are.
+  - *Estimate*: gap acceptance with the critical gaps of the Highway Capacity
+    Manual for signs, its headways for a stop on every road, Webster's cycle and delay
+    with opposite roads going together for lights, HCM 2010's entry capacity
+    for a ring; the wait shown is the measured one scaled by the ratio of the
+    two estimates. A change is suggested when it saves 3 s a vehicle and 15 %;
+    works count as 0.5 s (paint), 2 s (turning lane) or 3 s (roundabout) worse
+    than they are. People crossing, trams and queues from the next junction are
+    not in it: it is an estimate, and the wait measured after the change is the answer.
 
 - **Lane connector** (issue #160, `UI/Hud/LaneConnectorHud.cs`): the
   junction card's Lanes page (#483). Each road's
