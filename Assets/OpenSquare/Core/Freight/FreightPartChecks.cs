@@ -197,6 +197,30 @@ namespace OpenSquare.Core.Freight
             return FreightPartCosts.Marked(cents, false);
         }
 
+        /// <summary>
+        /// Prices the roles of a yard's tracks with the tracks there are: <see cref="YardPlanner"/> counts each track as one of
+        /// its own, but one that runs on from a track of the same role has its machines already.
+        /// </summary>
+        /// <param name="laid">The planned tracks, in their order, between the nodes they would join.</param>
+        public static void PriceRoles(YardPlan plan, YardTracks there, IReadOnlyList<YardArc> laid, FreightPartCosts costs)
+        {
+            costs ??= FreightPartCosts.Current;
+            var arcs = new List<YardArc>(there.Arcs);
+            arcs.AddRange(laid);
+            var after = new YardTracks(arcs);
+            long metres = 0, upkeep = 0;
+            foreach (YardTrackPlan t in plan.Tracks)
+            {
+                float length = t.Curve.Length();
+                metres += costs.YardTrackCents(length);
+                upkeep += costs.TrackUpkeepCents(FreightTrackRole.None, length);
+            }
+
+            foreach (FreightTrackRole role in FreightTrackRoles.All) upkeep += costs.RoleUpkeepCents(role) * Math.Max(0, after.Tracks(role) - there.Tracks(role));
+            plan.CostCents = FreightPartCosts.Marked(metres, false) + RoleChangeCents(there, after, costs);
+            plan.UpkeepCentsPerYear = upkeep;
+        }
+
         // TRANSLATORS: why a store of a railway goods terminal cannot be built: this kind does not go there.
         static readonly string NotHere = Translations.Mark("This cannot be built here");
         // TRANSLATORS: why a storage tank cannot be built: the player has not said what it is for (oil, chemicals, food, gas).

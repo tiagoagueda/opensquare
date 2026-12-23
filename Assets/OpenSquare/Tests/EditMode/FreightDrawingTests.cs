@@ -92,6 +92,31 @@ namespace OpenSquare.Tests
             Assert.That(end, Is.EqualTo(12f));
         }
 
+        [Test]
+        public void AYardThatRunsOnPaysNoMachinesTwice()
+        {
+            FreightPartCosts costs = FreightPartCosts.Current;
+            YardPlan Bowl()
+            {
+                var request = new YardRequest
+                {
+                    First = Bezier3.Line(new float3(0f, 0f, 0f), new float3(500f, 0f, 0f)), Kind = RailKind.Heavy, Spacing = 5f, Side = 1, Roles = new[] { FreightTrackRole.Bowl },
+                };
+                return YardPlanner.Plan(request, null, null);
+            }
+
+            var there = new YardTracks(new[] { Arc(1, 1, 2) });
+            YardPlan apart = Bowl(), on = Bowl();
+            long whole = apart.CostCents, upkeep = apart.UpkeepCentsPerYear;
+            Assert.That(costs.RoleCents(FreightTrackRole.Bowl), Is.GreaterThan(0));
+            FreightPartChecks.PriceRoles(apart, there, new[] { Arc(-1, -1, -2) }, null);
+            Assert.That(apart.CostCents, Is.EqualTo(whole).Within(1), "a track of its own, as the planner has it");
+            Assert.That(apart.UpkeepCentsPerYear, Is.EqualTo(upkeep));
+            FreightPartChecks.PriceRoles(on, there, new[] { Arc(-1, 2, -2) }, null);
+            Assert.That(whole - on.CostCents, Is.EqualTo(FreightPartCosts.Marked(costs.RoleCents(FreightTrackRole.Bowl), false)).Within(1), "one track with the one it runs on from");
+            Assert.That(on.UpkeepCentsPerYear, Is.EqualTo(upkeep - costs.RoleUpkeepCents(FreightTrackRole.Bowl)));
+        }
+
         // ---- places --------------------------------------------------------------------------
 
         [Test]
@@ -106,6 +131,9 @@ namespace OpenSquare.Tests
             Assert.That((left, right), Is.EqualTo((300L, 701L)));
             Assert.That(FreightSpans.SharePositions(4, 0.01), Is.EqualTo((1, 3)));
             Assert.That(FreightSpans.SharePositions(0, 0.5), Is.EqualTo((0, 0)), "from its length");
+            Assert.That(FreightSpans.SharePositions(1, 0.7), Is.EqualTo((1, 0)), "one crane stays one");
+            Assert.That(FreightSpans.SharePositions(1, 0.5), Is.EqualTo((1, 0)));
+            Assert.That(FreightSpans.SharePositions(1, 0.3), Is.EqualTo((0, 1)));
         }
 
         [TestCase(50f, false)]

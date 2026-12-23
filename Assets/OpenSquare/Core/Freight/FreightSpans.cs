@@ -69,11 +69,11 @@ namespace OpenSquare.Core.Freight
             return (left, cents - left);
         }
 
-        /// <summary>Positions given by hand, shared between the two sides, at least one on each; 0 stays 0: from the length.</summary>
+        /// <summary>Positions given by hand, shared between the two sides, at least one on each of two or more. A single one stays whole on the longer side, and the other has none; 0 stays 0: from the length.</summary>
         public static (int left, int right) SharePositions(int positions, double leftShare)
         {
             if (positions <= 0) return (0, 0);
-            if (positions == 1) return (1, 1);
+            if (positions == 1) return leftShare >= 0.5 ? (1, 0) : (0, 1);
             int left = Math.Max(1, Math.Min(positions - 1, (int)Math.Round(positions * leftShare)));
             return (left, positions - left);
         }
