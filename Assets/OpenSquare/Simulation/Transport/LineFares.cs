@@ -63,6 +63,17 @@ namespace OpenSquare.Simulation.Transport
             Set(em, line, check);
         }
 
+        /// <summary>
+        /// A line changed to another vehicle: riders checked past the driver are checked at every door when the new vehicle has
+        /// none, as a new line's default is. Every other check stays, and a line of an older save stays without one.
+        /// </summary>
+        public static void FollowVehicle(EntityManager em, Entity line)
+        {
+            if (line == Entity.Null || !em.Exists(line) || !em.HasComponent<BusLine>(line)) return;
+            TransitVehicleType type = TransitVehicleCatalog.Type(em.GetComponentData<BusLine>(line).VehicleTypeId);
+            if (FareChecks.Refusal(Get(em, line), type) == FareChecks.NoDriver) Set(em, line, LineFareCheck.AllDoors);
+        }
+
         /// <summary>Sets the check of the line of this number and tells the views. Returns null, or why not (English, marked).</summary>
         public static string SetLineFare(EntityManager em, int number, in LineFareCheck check)
         {
@@ -102,7 +113,8 @@ namespace OpenSquare.Simulation.Transport
                 validators |= kind == StationPartKind.Validator;
             }
 
-            return new StopFareEquipment(gates, validators, StationStaffing.GatesChecked(StationStaffBook.StateOf(station)), set);
+            // The state kept on the station (saved), not the staff book: a load builds the lines before the book is worked out.
+            return new StopFareEquipment(gates, validators, StationStaffing.GatesChecked((StationStaffState)s.Staffing), set);
         }
 
         /// <summary>Old stations by the facility they stand for (their legacy platforms' <see cref="Station"/>).</summary>
@@ -147,6 +159,25 @@ namespace OpenSquare.Simulation.Transport
 
             return FareChecks.At(check, Equipment(em, station, line), offBoard);
         }
+
+        /// <summary>
+        /// The stops of <paramref name="line"/> whose station lacks the gates or validators it needs, so its riders go
+        /// unchecked there: each one's place in the line's calling order (from 0) and its station.
+        /// </summary>
+        public static List<(int index, Entity station)> UncheckedStops(EntityManager em, Entity line)
+        {
+            var found = new List<(int, Entity)>();
+            if (!Get(em, line).IsSet || !em.HasBuffer<BusLineStop>(line)) return found;
+            Dictionary<Entity, Entity> byFacility = StationsByFacility(em);
+            var stops = new List<Entity>();
+            foreach (BusLineStop s in em.GetBuffer<BusLineStop>(line, true)) stops.Add(s.Stop);
+            for (int i = 0; i < stops.Count; i++)
+            {
+                if (AtStop(em, line, stops[i], byFacility) == FareCheckAt.Unchecked) found.Add((i, StationOfStop(em, stops[i], byFacility)));
+            }
+
+            return found;
+        }
     }
 
     /// <summary>
@@ -159,8 +190,12 @@ namespace OpenSquare.Simulation.Transport
         public override string Id => "transport.line-fares";
         public override int Version => 1;
 
-        /// <summary>After the lines (transport facilities, 160) and their names (900).</summary>
-        public override int Order => 901;
+        /// <summary>
+        /// After the lines (transport facilities, 160), the stations (165 to 167) and the street stops (168), and before the
+        /// traffic (520), whose read builds the running lines (<see cref="TransportSystem.Refresh"/>) with these checks:
+        /// read later, a loaded city would run its lines without them until the next edit.
+        /// </summary>
+        public override int Order => 169;
 
         public override void Write(SaveWriter w)
         {

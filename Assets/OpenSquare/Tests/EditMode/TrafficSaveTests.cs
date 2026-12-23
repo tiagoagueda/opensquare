@@ -266,6 +266,37 @@ namespace OpenSquare.Tests
             }
         }
 
+        /// <summary>#1549: the traffic's section builds the running lines, so their fare checks are read before it.</summary>
+        [Test]
+        public void ALoadedLineRunsWithItsFareCheckBeforeAnyTick()
+        {
+            using var a = new TrafficTestWorld("Original");
+            a.Apply(new BuildRoadCommand(Bezier3.Line(new float3(-300, 0, 0), new float3(300, 0, 0)),
+                Lanes.RoadPresets.Get(Lanes.RoadPresets.LocalStreetParking)));
+            Entity depot = Place(a, "bus.depot", new float3(150, 0, 60), math.PI);
+            float3 stopA = At(a, Place(a, "bus.stop", new float3(-150, 0, 15)));
+            float3 stopB = At(a, Place(a, "bus.stop", new float3(150, 0, -15)));
+            a.Apply(new AddBusLineCommand(At(a, depot), new[] { stopA, stopB }, 2));
+            var set = new SetLineFareCheckCommand(1, LineFareCheck.AllDoors);
+            a.Apply(set);
+            Assert.That(set.Reason, Is.Null);
+            a.Step();
+            Assert.That(a.Transport.Buses.LineByNumber(1).Fare, Is.EqualTo(LineFareCheck.AllDoors));
+            Assert.That(a.Transport.Buses.EvasionBpOf(1), Is.GreaterThan(0));
+
+            using (TrafficTestWorld b = TrafficTestWorld.Load(a.Save(), "Loaded"))
+            {
+                Assert.That(b.Transport.Buses.LineByNumber(1), Is.Not.Null, "built while loading");
+                Assert.That(b.Transport.Buses.LineByNumber(1).Fare, Is.EqualTo(LineFareCheck.AllDoors));
+                Assert.That(b.Transport.Buses.EvasionBpOf(1), Is.EqualTo(a.Transport.Buses.EvasionBpOf(1)));
+            }
+
+            // A line of a save from before fare checks has none, running too.
+            a.Em.RemoveComponent<TransitLineFare>(TransportEditor.FindLine(a.Em, 1));
+            using TrafficTestWorld old = TrafficTestWorld.Load(a.Save(), "Old");
+            Assert.That(old.Transport.Buses.LineByNumber(1).Fare.IsSet, Is.False);
+        }
+
         [Test]
         [Category(TestCategories.Slow)]
         public void ABusMidRunWithRidersAndPeopleWaitingComeBackAndRunOnAsBefore()

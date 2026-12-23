@@ -2352,14 +2352,18 @@ driver, trams at every door, light rail validators, metro and main lines gates;
 continental Europe's railways validators, Japan's trams past the driver, …);
 the player changes it in the lines panel (four pictures in the timetable
 section, the name, effect and the validators' cost a year on mouse-over;
-`SetLineFareCheckCommand`). A vehicle without a driver cannot board past one.
+`SetLineFareCheckCommand`). A vehicle without a driver cannot board past one:
+a line checked past the driver whose own vehicle changes to such a one, by the
+player or by auto-replace, is checked at every door (`LineFares.FollowVehicle`).
 
 At each stop (`FareChecks.At`): a station with ticket gates checks every line
 calling there at them, whatever the line's own check (they stand open while
 the station is unstaffed, D5: the gates' evasion plus `EvasionBonusBp`); a bus rapid transit stop whose own boarding is off board
 counts as gated; a line checking at the stop where a drawn station lacks the
-part it needs (`StationPartChecks.JudgeFares`) goes **unchecked** there, and
-the station's card warns. Old stations not rebuilt from parts and street stops
+part it needs (`StationPartChecks.JudgeFares`) goes **unchecked** there: the
+lines panel's evasion warns and names those stations on mouse-over
+(`LineFares.UncheckedStops`), and an old station rebuilt from parts warns on
+its card too (a drawn station has no card yet). Old stations not rebuilt from parts and street stops
 have no parts known: they count as fitted, as before. A station's own fare
 mode for a line (B4) wins over the line's.
 
@@ -2384,6 +2388,8 @@ mode for a line (B4) wins over the line's.
 
 A line of a save from before #1549 has no check: it runs as before (no
 evasion, no validators, the stop's own boarding) until the player chooses one.
+A load reads the checks before the traffic, which builds the running lines, so
+they run with them from the first tick.
 The stop card shows a picture of each line's check beside its badge
 (`StationFareCard`). Tested by `FareChecksTests` (.NET) and
 `TransportTests.ALinesFareCheckIsItsModesDefaultAndKeptThroughASave`. Not yet:
@@ -2920,6 +2926,12 @@ room's width. The stretch follows its road when the road is split (as drawn plat
 drawing away and the stop is an old street stop again where it stood. `DrawStreetStopCommand` builds it, refused where
 another drawn stop stands on that side, checked as a placed stop for a new one, and undone within the minute
 (`UndoKind.StreetStop`).
+
+The tool's preview is judged as the command judges it (`TransportEditor.AskStreetStop`): the plan, and for a new stop the
+place too (unlocked, on the map, stopping allowed there, nothing in the way). A click without a drag draws the usual
+length round the pointer (12 m for buses, 30 m for trams); where the street's end, a junction's distance or the ramps cut
+it at one end, it moves along the street to keep its length if there is room (`StreetStopStretch`). A drag is drawn as it
+was dragged.
 
 **Old street stops** (#1404, C11): a bus stop on the street without a drawing is worked out from where it stands, as
 before (#1262, #1322), keeps working and is **not step-free**: a rider who needs step-free access does not board there

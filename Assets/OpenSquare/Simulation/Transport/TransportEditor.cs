@@ -1624,6 +1624,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             em.SetComponentData(e, line);
+            if (vehicleType != null) LineFares.FollowVehicle(em, e); // no fares past the driver on driverless vehicles (#1549)
             if (shape.HasValue || vehicleType != null) Stations.LinePlatforms.Refresh(em, e); // longer trains or new ends: platforms again (#1392)
             Bump(em);
             return null;
@@ -1761,6 +1762,7 @@ namespace OpenSquare.Simulation.Transport
             BusLine line = em.GetComponentData<BusLine>(e);
             line.VehicleType = new FixedString32Bytes(ownType);
             em.SetComponentData(e, line);
+            LineFares.FollowVehicle(em, e); // no fares past the driver on driverless vehicles (#1549)
             DynamicBuffer<BusLineVehicleMix> buffer = em.HasBuffer<BusLineVehicleMix>(e) ? em.GetBuffer<BusLineVehicleMix>(e) : em.AddBuffer<BusLineVehicleMix>(e);
             buffer.Clear();
             foreach (FleetShare share in others ?? System.Array.Empty<FleetShare>())

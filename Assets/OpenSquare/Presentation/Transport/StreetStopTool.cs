@@ -58,6 +58,7 @@ namespace OpenSquare.Presentation.Transport
         Entity m_Segment;
         float3 m_Pressed;
         float m_Anchor, m_Across;
+        float m_From, m_To; // the stretch the plan is for, as the command is given it
         StreetStopPlan m_Plan;
         Entity m_Redraws;
         bool m_TakeParking; // the plan takes the parking lane, as offered (#1403, C9)
@@ -190,7 +191,7 @@ namespace OpenSquare.Presentation.Transport
                 }
 
                 // Before a press: a stop of the usual length round the pointer.
-                Ask(em, segment, along - DefaultLength * 0.5f, along + DefaultLength * 0.5f, across);
+                Ask(em, segment, along - DefaultLength * 0.5f, along + DefaultLength * 0.5f, across, click: true);
                 if (mouse.leftButton.wasPressedThisFrame)
                 {
                     m_Drawing = true;
@@ -214,40 +215,34 @@ namespace OpenSquare.Presentation.Transport
             float at = new ArcLength(curve).DistanceAt(curve.ClosestT(hit));
             // A click without a drag draws the usual length from where it was pressed.
             float from = math.min(m_Anchor, at), to = math.max(m_Anchor, at);
-            if (to - from < 1f)
+            bool click = to - from < 1f;
+            if (click)
             {
                 from = m_Anchor - DefaultLength * 0.5f;
                 to = m_Anchor + DefaultLength * 0.5f;
             }
 
-            Ask(em, m_Segment, from, to, m_Across);
+            Ask(em, m_Segment, from, to, m_Across, click);
             ShowQuote();
             if (mouse.leftButton.wasReleasedThisFrame)
             {
-                if (m_Plan != null && m_Plan.Allowed) SentCommands.Send(new DrawStreetStopCommand(m_Pressed, from, to, m_Across, Serves, Shelter, Core.GameSession.IsScenarioEditor, StepFree, m_TakeParking));
+                if (m_Plan != null && m_Plan.Allowed) SentCommands.Send(new DrawStreetStopCommand(m_Pressed, m_From, m_To, m_Across, Serves, Shelter, Core.GameSession.IsScenarioEditor, StepFree, m_TakeParking));
                 else if (m_Plan != null) SentCommands.Tell(m_Plan.Reason);
                 Cancel();
             }
         }
 
-        void Ask(EntityManager em, Entity segment, float from, float to, float across)
+        /// <summary>Plans the stretch as the command will judge it (<see cref="TransportEditor.AskStreetStop"/>); a click's may move along the street to keep its length.</summary>
+        void Ask(EntityManager em, Entity segment, float from, float to, float across, bool click)
         {
-            var request = new StreetStopRequest { Serves = Serves, From = math.max(0f, from), To = math.max(0f, to), Across = across, Shelter = Shelter, StepFree = StepFree };
-            m_Plan = TransportEditor.PlanStreetStop(em, segment, request, out m_Redraws);
+            var request = new StreetStopRequest { Serves = Serves, From = from, To = to, Across = across, Shelter = Shelter, StepFree = StepFree };
+            StreetStopAsk ask = TransportEditor.AskStreetStop(em, segment, request, Core.GameSession.IsScenarioEditor, click);
+            m_Plan = ask.Plan;
+            m_Redraws = ask.Redraws;
+            m_TakeParking = ask.TakeParking;
+            m_From = ask.From;
+            m_To = ask.To;
             m_Segment = segment;
-            m_TakeParking = false;
-            // Too narrow a pavement for the ramps and a clear footway, with a parking lane beside it: offered, taken on release (#1403, C9).
-            if (m_Plan.ParkingOffer)
-            {
-                request.TakeParking = true;
-                StreetStopPlan taking = TransportEditor.PlanStreetStop(em, segment, request, out Entity redraws);
-                if (taking.Allowed)
-                {
-                    m_Plan = taking;
-                    m_Redraws = redraws;
-                    m_TakeParking = true;
-                }
-            }
         }
 
         /// <summary>The card by the cursor (E3): the refusal, else the price, the length and berths, and the warning.</summary>

@@ -1072,6 +1072,38 @@ namespace OpenSquare.Tests
             }
         }
 
+        /// <summary>#1549: a line checked past the driver given a driverless vehicle, by the player or by auto-replace, is checked at every door; a line without a check stays without.</summary>
+        [Test]
+        public void ALineGivenADriverlessVehicleIsNotCheckedPastTheDriver()
+        {
+            Street();
+            Entity depot = Depot();
+            float3 a = Em.GetComponentData<TransportFacility>(Place("bus.stop", new float3(-150, 0, 15)).Placed).Position;
+            float3 b = Em.GetComponentData<TransportFacility>(Place("bus.stop", new float3(150, 0, -15)).Placed).Position;
+            Apply(new AddBusLineCommand(Em.GetComponentData<TransportFacility>(depot).Position, new[] { a, b }, 2));
+            Entity line = TransportEditor.FindLine(Em, 1);
+            LineFares.Set(Em, line, LineFareCheck.FrontDoor);
+
+            TransportEditor.SetLineTypes(Em, 1, "bus.midi", null);
+            Assert.That(LineFares.Get(Em, line), Is.EqualTo(LineFareCheck.FrontDoor), "a midibus has a driver");
+            TransportEditor.SetLineTypes(Em, 1, "bus.autonomous", null);
+            Assert.That(LineFares.Get(Em, line), Is.EqualTo(LineFareCheck.AllDoors), "auto-replace");
+
+            // The line runs it already, so the vehicle market is not asked.
+            LineFares.Set(Em, line, LineFareCheck.FrontDoor);
+            Assert.That(TransportEditor.SetLineService(Em, 1, null, "bus.autonomous", null, null, null), Is.Null);
+            Assert.That(LineFares.Get(Em, line), Is.EqualTo(LineFareCheck.AllDoors), "the lines panel");
+
+            LineFares.Set(Em, line, LineFareCheck.Validators);
+            TransportEditor.SetLineTypes(Em, 1, "bus.autonomous", null);
+            Assert.That(LineFares.Get(Em, line), Is.EqualTo(LineFareCheck.Validators), "a check that needs no driver stays");
+
+            Em.RemoveComponent<TransitLineFare>(line);
+            TransportEditor.SetLineTypes(Em, 1, "bus.autonomous", null);
+            Assert.That(TransportEditor.SetLineService(Em, 1, null, "bus.autonomous", null, null, null), Is.Null);
+            Assert.That(Em.HasComponent<TransitLineFare>(line), Is.False, "an older save's line runs as before");
+        }
+
         [Test]
         public void ACableCarAndAFunicularKeepTheirNamesAndColoursThroughASave()
         {
