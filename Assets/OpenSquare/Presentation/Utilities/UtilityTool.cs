@@ -359,6 +359,7 @@ namespace OpenSquare.Presentation.Utilities
             CurrentMode = Mode.None;
             TypeId = null;
             m_HasStart = false;
+            StopFollowing();
             m_Filling = false;
             m_Corners.Clear();
             m_RedrawAt = null;
@@ -375,6 +376,7 @@ namespace OpenSquare.Presentation.Utilities
             TypeId = id;
             m_Family = null;
             m_HasStart = false;
+            StopFollowing();
             m_Corners.Clear();
             m_RedrawAt = null;
             LastMessage = null;
@@ -388,7 +390,11 @@ namespace OpenSquare.Presentation.Utilities
         bool StepBack()
         {
             if (CurrentMode == Mode.None) return false;
-            if (m_HasStart) m_HasStart = false;
+            if (m_HasStart)
+            {
+                m_HasStart = false;
+                StopFollowing();
+            }
             else if (m_Corners.Count > 0)
             {
                 m_Corners.Clear();   // start the site again
@@ -448,19 +454,32 @@ namespace OpenSquare.Presentation.Utilities
                 {
                     LineType type = UtilityCatalog.Line(TypeId);
                     m_Hover = UtilityEditor.SnapLineEnd(em, ground, type.Kind, type.Rating, out _);
-                    AimFromStart(ground, keyboard);
-                    if (m_HasStart && UtilityCatalog.IsGravity(type.Kind) && !type.RisingMain && !type.Overhead)
+                    bool asks = Asks(type);
+                    UpdateFollow(em, type, ground, editor, asks);   // along a road (#696)
+                    if (Following)
+                    {
+                        m_Aim = default;
+                        m_HasFall = false;
+                    }
+                    else AimFromStart(ground, keyboard);
+
+                    if (m_HasStart && !Following && UtilityCatalog.IsGravity(type.Kind) && !type.RisingMain && !type.Overhead)
                     {
                         m_Fall = LineAids.ShowFall(m_Start, m_Hover, type.Rating);
                         m_HasFall = true;
                     }
 
                     m_EndJoins = UtilityEditor.LineEndJoins(em, type, m_Hover, out m_EndOnStreet);
-                    bool asks = Asks(type);
                     // Asked of the state, it is checked as the state will build it (issue #608).
-                    m_Reason = m_HasStart ? UtilityEditor.PreviewLine(em, type, m_Start, m_Hover, editor, AsState || asks) : null;
+                    m_Reason = Following ? m_FollowReason
+                        : m_HasStart ? UtilityEditor.PreviewLine(em, type, m_Start, m_Hover, editor, AsState || asks) : null;
                     m_Valid = m_Reason == null;
-                    if (mouse.leftButton.wasPressedThisFrame)
+                    bool dragged = DragReleased(mouse);
+                    if (Following && (mouse.leftButton.wasPressedThisFrame || dragged))
+                    {
+                        if (m_Valid) BuildFollowed(em, ground);
+                    }
+                    else if (mouse.leftButton.wasPressedThisFrame)
                     {
                         if (!m_HasStart)
                         {
@@ -468,6 +487,11 @@ namespace OpenSquare.Presentation.Utilities
                             m_StartJoins = m_EndJoins;
                             m_HasStart = true;
                             m_HasPrevDir = false;
+                            if (MayFollow(type, editor, asks) && RoadFollow.Start(m_Chain, em, ground.xz))
+                            {
+                                m_Dragging = true;
+                                m_DragFrom = mouse.position.ReadValue();
+                            }
                         }
                         else if (m_Valid)
                         {
@@ -476,6 +500,7 @@ namespace OpenSquare.Presentation.Utilities
                             ChainFrom(m_Hover);
                             m_Start = m_Hover;   // keep drawing from here
                             m_StartJoins = true;   // the next piece joins this one
+                            if (MayFollow(type, editor, asks)) RoadFollow.Start(m_Chain, em, ground.xz);
                         }
                     }
 
@@ -661,6 +686,10 @@ namespace OpenSquare.Presentation.Utilities
                 // Laying under roads says "no road here" wherever the cursor is off one: that stays in the hint.
                 if (CurrentMode != Mode.RoadModule) quote.Refusal = Translations.T(m_Reason);
             }
+            else if (CurrentMode == Mode.Line && Following)
+            {
+                if (!editor) quote.CostCents = m_FollowCost;
+            }
             else if (CurrentMode == Mode.Line && m_HasStart && UtilityCatalog.Line(TypeId) is LineType line &&
                      !Transmission.IsStateWork(UtilityRules.Current, AsState, editor, line) && !Asks(line))
             {
@@ -776,6 +805,10 @@ namespace OpenSquare.Presentation.Utilities
                     LastMessage = (place.Reason != null ? Translations.T(place.Reason) : null) ?? (place.CostCents > 0 ? DisplayUnits.Money(place.CostCents / 100.0) : null);
                     m_Pending = null;
                     break;
+                case BuildParallelCommand followed when followed.LineSpans > 0 || followed.Reason != null:
+                    LastMessage = followed.Reason;   // translated already
+                    m_Pending = null;
+                    break;
                 case FillAreaMainsCommand fill when fill.Laid > 0 || fill.Reason != null:
                     LastMessage = fill.Reason != null ? Translations.T(fill.Reason)
                         // TRANSLATORS: Result of laying utilities along streets by dragging. {0} is a number of streets that did not fit and are left for another drag. Follows "{0} streets done."
@@ -849,7 +882,11 @@ namespace OpenSquare.Presentation.Utilities
                     if (m_HasStart)
                     {
                         LineType type = UtilityCatalog.Line(TypeId);
-                        if (type.Overhead)
+                        if (Following)
+                        {
+                            DrawFollowed(type, bucket);
+                        }
+                        else if (type.Overhead)
                         {
                             // The poles and the sagging wire just as the built line will stand and hang.
                             UtilityView.AddOverheadLine(m_Builder, bucket, m_Start, m_Hover, type.Rating, UtilityView.OverheadHeight(type.Rating),
@@ -862,11 +899,11 @@ namespace OpenSquare.Presentation.Utilities
                         m_Builder.AddDisc(m_StartJoins ? 2 : GreyBucket, m_Start, 4f, 0.9f);
 
                         // Which way a sewer or storm drain flows (#413), in the snap colour, or the refusal's where it would not.
-                        if (m_HasFall) LineAids.AddFlowArrows(m_Builder, m_Fall.Verdict == FallVerdict.Back ? 1 : 2, m_Start, m_Hover, m_Fall.FlowsForward);
+                        if (m_HasFall && !Following) LineAids.AddFlowArrows(m_Builder, m_Fall.Verdict == FallVerdict.Back ? 1 : 2, m_Start, m_Hover, m_Fall.FlowsForward);
                     }
 
                     // The snap colour where the end joins a point or the lines under a street, grey where it joins nothing (#877).
-                    m_Builder.AddDisc(m_EndJoins ? 2 : GreyBucket, m_Hover, 4f, 0.9f);
+                    m_Builder.AddDisc(m_EndJoins ? 2 : GreyBucket, Following ? m_Joints[m_Joints.Count - 1] : m_Hover, 4f, 0.9f);
                     break;
                 case Mode.Gallery:
                     if (m_HasStart)
@@ -992,6 +1029,7 @@ namespace OpenSquare.Presentation.Utilities
                 case Mode.Line:
                     what = (m_HasStart ? Translations.T("Click where the line goes next. Esc to stop.") : Translations.T("Click where the line starts."))
                            + " " + LineName(UtilityCatalog.Line(TypeId));
+                    if (Following) what += "\n" + Translations.T("Following the road: move along it, on the side you want, and click.");
                     if (m_HasHover && m_EndOnStreet)
                     {
                         // Whether the end joins what runs under the street (#877).

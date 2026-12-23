@@ -27,7 +27,7 @@ namespace OpenSquare.Commands
     /// All or nothing: if any strand cannot be built, nothing is.
     /// Rail strands wait for the rail network: they are counted, not built.
     /// </summary>
-    public sealed class BuildParallelCommand : ISimCommand, IIssuedCommand, IMultiGovernedCommand, IValidatedCommand
+    public sealed class BuildParallelCommand : ISimCommand, IIssuedCommand, IMultiGovernedCommand, IValidatedCommand, IOwnedCommand
     {
         /// <summary>
         /// The limits its constructor keeps to, checked again for a peer's copy, which none made (issue #500):
@@ -58,8 +58,37 @@ namespace OpenSquare.Commands
             }
 
             if (road) yield return Permissions.RoadsBuild;
-            if (utility) yield return Permissions.UtilitiesBuild;
+            // A regional layer's lines are the region's to build, as a line drawn on its own (issue #1408).
+            if (utility) yield return RegionalNetworks.Route(Permissions.UtilitiesBuild, () => OnRegionalLayer());
             if (props) yield return Permissions.PropsPlace;
+        }
+
+        bool OnRegionalLayer()
+        {
+            foreach (ParallelStrand s in Template.Strands)
+            {
+                if (s?.Kind == StrandKind.Utility && UtilityCatalog.Line(s.Preset) is LineType l && RegionalNetworks.IsRegional(l.Layer)) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// The concessionaires of the layers it lays lines in (issue #1410), when it lays nothing but lines, as a line
+        /// drawn on its own (a line that follows a road, issue #696).
+        /// </summary>
+        public IReadOnlyList<string> OwnersIn(EntityManager em)
+        {
+            var owners = new List<string>();
+            if (Template?.Strands == null) return owners;
+            foreach (ParallelStrand s in Template.Strands)
+            {
+                if (s == null) continue;
+                if (s.Kind != StrandKind.Utility) return System.Array.Empty<string>();
+                if (UtilityCatalog.Line(s.Preset) is LineType l) owners.AddRange(CommandOwners.UtilityLayer(em, l.Layer));
+            }
+
+            return owners;
         }
 
         /// <summary>Who asked: road strands of the state's roads are only built for the state's office.</summary>
@@ -307,7 +336,7 @@ namespace OpenSquare.Commands
                 Entity line = UtilityEditor.WithEndpointSnap(radius, () => UtilityEditor.BuildLine(em, type, a, b, Editor, out _, out cost));
                 if (line == Entity.Null) continue;
                 LineSpans++;
-                PlaceUtilityFacilityCommand.Charge(em, type.Layer, cost, Editor);
+                NetworkBuilt.Stamp(em, line, PlaceUtilityFacilityCommand.Charge(em, type.Layer, cost, Editor)); // its build day and price (#902)
             }
         }
 
