@@ -1378,7 +1378,13 @@ dash_length = 3.0                # metres; dash_gap, fast_dash_length, fast_dash
 parking_edge = "none"            # "none", "solid" or "dashed"; also shoulder_edge, buffer_edge, bike_edge, mouth_edge
 give_way_teeth = true            # also outer_edge_lines, compound_turn_lane_lines, solid_where_change_banned,
                                  # unmarked_crossing_edges, lane_arrows, zebra_bar, zebra_gap, zebra_length,
-                                 # stop_line_width, give_way_dash, give_way_gap, centre_line_from_width, double_line_spacing
+                                 # stop_line_width, give_way_dash, give_way_gap, centre_line_from_width, double_line_spacing,
+                                 # level_crossing_stop_line
+bus_lane_colour = "red"          # "none", "red", "green", "blue" or "yellow" (#1406); also tram_lane_colour, bike_lane_colour
+lane_symbols = true              # the word on bus lanes and the bicycle on cycle lanes; bus_lane_text = "BUS"
+bay_lines = true                 # lines between parking bays; taxi_text, police_text, loading_text for reserved ones
+box_colour = "yellow"            # "white" or "yellow": box junctions and stretches kept clear; hatch_colour the same
+words = "STOP, SLOW, LOOK RIGHT" # what the text tool offers: Latin capitals, digits and - / ! + .
 
 [currency]                       # money shown (Currency); display only, as the ruleset's currency table is
 code = "USD"
