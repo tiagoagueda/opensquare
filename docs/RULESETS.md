@@ -15,6 +15,7 @@ The game ships these packages you can read as examples:
 | `core.rules-portugal` | `core.rules-portugal/portugal`: Portuguese local government, with the laws named; building times (RJUE), setbacks (RGEU), road, bridge and tunnel prices and the tunnel safety rules of Decreto-Lei 75/2006 |
 | `core.rules-france` | `core.rules-france/france`: French communes (elections with the majority bonus, votes, taxes, debt, PLU zones, costs, road code, owners, hierarchy) and their fiscal profile |
 | `core.rules-north-america` | `core.rules-north-america/north-america`: the United States and Canada (#965): Euclidean zones from single-family homes to towers, a highway commercial strip, the north-east corridor's 60 Hz wires and dollars |
+| `core.rules-uk` | English councils (#1414): `core.rules-uk/district` (a district under a county council), `core.rules-uk/unitary` and `core.rules-uk/mayor` (a directly elected mayor): offices, elections, votes, council tax, business rates and stamp duty, with their fiscal profiles. See [England](#england) |
 | `core.scenarios` | `core.scenarios/river-town`: a village that unlocks services as it grows |
 
 All of them live in `Assets/StreamingAssets/Packages/`.
@@ -95,7 +96,7 @@ game's prices are in.
 | `price_scale` | Optional, default 1, above 0 and at most 1 000 000 (to 4 decimals): how many units of this currency are shown for one of the base money, as 160 for a yen ruleset. Prices keep their real-world proportions; only the numbers shown change |
 
 The thousands and decimal separators are the player's language's. Portugal and
-France show euros, the North American ruleset US dollars; the default ruleset declares no currency and shows bare
+France show euros, the North American ruleset US dollars, the English ones pounds; the default ruleset declares no currency and shows bare
 numbers. Policies' charges ("€/h" in their definition) show in the currency
 too. Not scaled: the scenario editor's money fields, the console's arguments,
 and amounts written into content texts (an achievement's "25 million euros").
@@ -161,7 +162,8 @@ elections = {
   Without the table there are no regional elections and a seat above the
   town lasts the game. The generic rules hold them every five years by
   residents, Portugal every four years by towns, France with the
-  régionales (every six years from 2028).
+  régionales (every six years from 2028), the English district with its
+  county council (every four years from 2025).
 
 ### What needs a vote
 
@@ -418,6 +420,38 @@ ruleset names no governance, so the game's generic one applies.
 
 Its `country` is `"US"`. A Canadian map gets the same rules through the
 Canada kit's `ruleset` key.
+
+#### England
+
+`core.rules-uk` (issue #1414) covers English local government. Scotland, Wales
+and Northern Ireland have their own laws and are not in it. Each file's header
+names its sources and the date they were checked, and its comments mark what
+is unconfirmed and what is a game value.
+
+| Ruleset | The town | Above it | Council tax the town sets | Business rates it keeps |
+| --- | --- | --- | --- | --- |
+| `core.rules-uk/district` | A district council, its leader elected by the councillors | The county council | 0.10 % of a home's value; county, police and fire add 0.69 % | 40 % |
+| `core.rules-uk/unitary` | A unitary authority, its leader elected by the councillors | A combined authority with a mayor | 0.67 %; police and fire add 0.12 % | 49 % |
+| `core.rules-uk/mayor` | A unitary authority, its mayor elected by the residents | A combined authority with a mayor | As the unitary authority | 49 % |
+
+How England differs from what the game can do:
+
+- **Elections.** Councillors are elected ward by ward, most votes first. The
+  game counts one list per party for the whole town, so the first list gets a
+  bonus of 15 % of the seats instead. Elections of a third of the council at a
+  time, and a separate ballot for the mayor, are not modelled.
+- **Council tax** goes by eight bands of 1991 values. The game charges a share
+  of today's value.
+- **The referendum limit** on council tax rises (3 % a year, or £5 if more, for a
+  district, 5 % for a county or a unitary council, in 2026-27) is not modelled:
+  the rate has a fixed range.
+- **The county or combined authority** takes the region's place, so every
+  member town has the same one, whatever kind of council it is.
+- **Water, sewers, electricity and gas** belong to private companies in
+  England. The town runs its local networks here, as in the default rules.
+
+Zones, building times, costs, railways, holidays and the road code, the side of
+the road included, are the default ruleset's or the game's.
 
 ### Services and networks
 

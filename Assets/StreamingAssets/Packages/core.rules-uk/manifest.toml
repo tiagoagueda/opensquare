@@ -1,0 +1,15 @@
+# English local government, as rulesets the player, a scenario or a neighbour town can pick.
+id = "core.rules-uk"
+name = "United Kingdom: England"
+description = "English councils: a district under a county council, a unitary authority, or a council with a directly elected mayor. Council tax set by the council, business rates set by the government."
+author = "OpenSquare"
+version = "0.1.0"
+game = ">=0.1"
+api = "1"
+kind = ["lua"]
+category = "rules"
+# The district is first: it is the two-tier case, as in Kent.
+rulesets = ["rulesets/district.lua", "rulesets/unitary.lua", "rulesets/mayor.lua"]
+governance = ["governance/district.lua", "governance/unitary.lua", "governance/mayor.lua"]
+# Money matters the rulesets leave to the economy: grants, bank terms, the National Living Wage.
+fiscal = ["economy/fiscal.lua"]

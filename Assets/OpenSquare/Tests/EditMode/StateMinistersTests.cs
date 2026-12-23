@@ -64,6 +64,9 @@ namespace OpenSquare.Tests
         [TestCase("core.rules", "governance/generic.lua", "minister_transport", "minister_telecom", "minister_energy")]
         [TestCase("core.rules-portugal", "governance/portugal.lua", "ministro_infraestruturas", "secretario_comunicacoes", "ministro_energia")]
         [TestCase("core.rules-france", "governance/france.lua", "ministre_transports", "ministre_numerique", "ministre_energie")]
+        [TestCase("core.rules-uk", "governance/district.lua", "secretary_transport", "secretary_technology", "secretary_energy")]
+        [TestCase("core.rules-uk", "governance/unitary.lua", "secretary_transport", "secretary_technology", "secretary_energy")]
+        [TestCase("core.rules-uk", "governance/mayor.lua", "secretary_transport", "secretary_technology", "secretary_energy")]
         public void EachHierarchyHasTransportTelecomAndEnergyMinisters(string package, string file, string transport, string telecom, string energy)
         {
             GovernanceDefinition d = Load(package, file);

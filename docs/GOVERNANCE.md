@@ -7,13 +7,16 @@ the toolbar tools that are not the player's to use. Design and decisions:
 [design/POLITICS.md](design/POLITICS.md) (co-op, roles). Elections, votes
 and taxes stay in the ruleset ([RULESETS.md](RULESETS.md)).
 
-The game ships three hierarchies:
+The game ships six hierarchies:
 
 | Id | What it is |
 | --- | --- |
 | `core.rules/generic` | The default: a mayor elected through the municipal assembly, who appoints a deputy, a treasurer and heads of planning, public works, transport, utilities and services (the co-op roles); councillors; a regional president a player may hold ([Above the town](#above-the-town)); a state run by the game (its head of government and ministers played in god mode) |
 | `core.rules-portugal/portugal` | Presidente da Câmara, vice-presidente and vereadores with pelouros, vereadores and deputados municipais, presidentes de junta (who sit ex officio in the assembleia), CIM or área metropolitana, CCDR (its presidente playable), Governo |
 | `core.rules-france/france` | Maire elected by the conseil municipal, adjoints (elected by the council, removed by its vote) and conseillers délégués with délégations, conseillers municipaux, intercommunalité, département with its préfet, région (its président playable), État |
+| `core.rules-uk/district` | English district council under a county council: leader of the council elected by the councillors, deputy leader and cabinet members with portfolios, councillors, chairs of parish councils, leader of the county council (playable, in the region's place), UK Government |
+| `core.rules-uk/unitary` | English unitary authority: the same council team with no county, under a combined authority whose mayor is playable |
+| `core.rules-uk/mayor` | English council whose mayor the residents elect; the mayor appoints the cabinet; otherwise as the unitary authority |
 
 ## How it plays
 
@@ -567,7 +570,7 @@ organisations = {
   `OwnerOf(ownerKey)`, `OfficesOf(organisationId)`; `GovernanceState.PermissionsOn`,
   `PlayedPermissionsOf`, `IsPlayed`, `OrganisationsOf`.
 
-Shipped: each of the three hierarchies has the town's transport company
+Shipped: each of the hierarchies has the town's transport company
 (`public_company`, owns `transit_operator:municipal`; a head appointed by the
 mayor, answering in the generic file to the public transport manager: the
 generic "Municipal transport company", Portugal's empresa municipal with its

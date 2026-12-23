@@ -143,6 +143,7 @@ namespace OpenSquare.Tests
                 ["core.economy"] = ModCategory.Rules,
                 ["core.rules"] = ModCategory.Rules,
                 ["core.rules-north-america"] = ModCategory.Rules,
+                ["core.rules-uk"] = ModCategory.Rules,
                 // The North American region pack (#779, #965): buildings first, then props and vehicles.
                 ["core.region-north-america"] = ModCategory.Buildings,
                 ["core.scenarios"] = ModCategory.Scenarios,

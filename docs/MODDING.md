@@ -1594,7 +1594,8 @@ Country and local rules are Lua rulesets; scenarios add a starting point,
 unlock rules and objectives. A package lists them under `rulesets` and
 `scenarios` in its manifest. The game ships `core.rules/default` (the
 municipality runs every service and sets every tax),
-`core.rules-portugal/portugal`, `core.rules-france/france` and the
+`core.rules-portugal/portugal`, `core.rules-france/france`, the English
+councils of `core.rules-uk` ([RULESETS.md](RULESETS.md#england)) and the
 example scenario `core.scenarios/river-town`. Government hierarchies
 (offices, who appoints whom, what each office may do) are listed under
 `governance` and described in [GOVERNANCE.md](GOVERNANCE.md).

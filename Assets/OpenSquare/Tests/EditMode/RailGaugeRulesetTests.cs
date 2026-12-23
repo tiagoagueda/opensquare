@@ -125,6 +125,7 @@ namespace OpenSquare.Tests
         [TestCase("core.rules")]
         [TestCase("core.rules-portugal")]
         [TestCase("core.rules-france")]
+        [TestCase("core.rules-uk")]
         public void EveryShippedRulesetOffersTrackForTheNarrowGaugeStock(string packageId)
         {
             using Ruleset ruleset = LoadShipped(packageId);
