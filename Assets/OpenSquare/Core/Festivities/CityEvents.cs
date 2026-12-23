@@ -348,6 +348,14 @@ namespace OpenSquare.Core.Festivities
             return waves;
         }
 
+        /// <summary>What an event's draws are told apart by: the same on every machine, and none of a sports venue's (small numbers).</summary>
+        public static int Salt(string eventId)
+        {
+            uint hash = 2166136261;
+            foreach (char c in eventId ?? string.Empty) hash = unchecked((hash ^ c) * 16777619);
+            return (int)(hash & 0xFFFFFF) + 1000;
+        }
+
         /// <summary>The next day after <paramref name="today"/>, up to a year on, an event is due; -1 for none.</summary>
         public static int NextDay(CityEventSpec spec, int today, bool southern, PublicHolidayCalendar holidays, long population)
         {
@@ -367,7 +375,7 @@ namespace OpenSquare.Core.Festivities
         public const int CloseBeforeMinutes = 60, CloseAfterMinutes = 30;
 
         /// <summary>Most segments one event closes.</summary>
-        public const int MaxRoads = 400;
+        public const int MaxRoads = 2000;
 
         public int Day;
 
