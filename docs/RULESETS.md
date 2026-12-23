@@ -647,7 +647,7 @@ transit = {
   max_wait_minutes = 30,
   way_back_stop_m = 100,        -- #1321: how far along the street the stop on the other side may be to serve a line's way back; 0: none is looked for
   own_side_detour_seconds = 120, -- #1321: what a bus or tram may lose going round to the side its stop is on
-  track_access_per_km = 3.00,   -- #1411: what a company pays per train-km on the main lines (its own books only)
+  track_access_per_km = 3.00,   -- #1411: what every operator's company pays per train-km on the main lines
 },
 ```
 
@@ -666,7 +666,9 @@ mode get (`bus`, `trolleybus`, `coach`, `tram`, `light_rail`, `metro`,
 `track_access_per_km` is what a company (an organisation of the governance
 file) pays the railway's infrastructure manager for each train-km its
 commuter, intercity and high-speed trains run; it is booked in the company's
-own accounts only, never on the town's budget ([ECONOMY.md](ECONOMY.md#company-accounts)).
+own accounts, and for the town's own company it is also paid on the town's
+budget with the lines' running costs (`transit:operations`). Without
+governance organisations nobody pays it ([ECONOMY.md](ECONOMY.md#company-accounts)).
 People give up waiting after `max_wait_minutes`. `taxis` sets the taxi
 licences the municipality issues for its population and the meter (flag
 fall, per km, per hour of slow or standing time); people wait for one at most

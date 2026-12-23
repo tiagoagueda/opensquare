@@ -54,9 +54,10 @@ namespace OpenSquare.Core.Politics
         /// energy and wear to <see cref="CompanyMoney.Energy"/>; on a
         /// concession the town's price per km to <see cref="CompanyMoney.Contract"/>,
         /// and on the main lines the track access charge
-        /// (<paramref name="trackAccessPerKmCents"/>) to <see cref="CompanyMoney.TrackAccess"/>.
-        /// The town's own company pays no track access: its books mirror the
-        /// town's budget, which has none.
+        /// (<paramref name="trackAccessPerKmCents"/>) to <see cref="CompanyMoney.TrackAccess"/>,
+        /// for every operator, the town's own company's included: its charge
+        /// is paid on the town's budget with its other running costs
+        /// (BusService), and its books show it, so the town's compensation covers it.
         /// </summary>
         public static void BookLeg(CompanyAccounts accounts, OrganisationDefinition org, int month, TransitOperator op, TransitVehicleType type,
             double km, double hours, long trackAccessPerKmCents)
@@ -70,7 +71,7 @@ namespace OpenSquare.Core.Politics
                 accounts.Book(org.Id, capital, month, CompanyMoney.Contract, (long)Math.Round(op.PricePerKmCents * Math.Max(0, km)));
             }
 
-            if (!TownPays(op) && TransitRules.PaysTrackAccess(type.Mode))
+            if (TransitRules.PaysTrackAccess(type.Mode))
             {
                 accounts.Book(org.Id, capital, month, CompanyMoney.TrackAccess, (long)Math.Round(trackAccessPerKmCents * Math.Max(0, km)));
             }

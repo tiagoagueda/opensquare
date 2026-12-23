@@ -25,6 +25,18 @@ namespace OpenSquare.Simulation.Transport
             m_CompanyMoney.Add(new CompanyMoneyNote { Operator = op, Type = type, Km = km, Hours = hours });
         }
 
+        /// <summary>
+        /// The track access charge, cents, a main-line leg of the town's own company costs the town's budget: its company
+        /// pays it like every operator's (CompanyRoutes.BookLeg), and the town pays its company's costs. Nothing when the
+        /// town's operator belongs to no company (no governance organisations): the town then pays as before roles.
+        /// </summary>
+        static double TownTrackAccessCents(TransitOperator op, TransitVehicleType type, double km)
+        {
+            if (op == null || type == null || km <= 0 || !Core.Politics.CompanyRoutes.TownPays(op) || !TransitRules.PaysTrackAccess(type.Mode)) return 0;
+            if (OpenSquare.Simulation.Economy.CompanyBooks.OfOperator(op.Id) == null) return 0;
+            return TransitRules.Current.TrackAccessPerKmCents * km;
+        }
+
         void NoteCompanyFare(TransitOperator op, long cents)
         {
             if (op == null || cents <= 0 || StateLinePlan.IsNational(op.Id) || op.Kind == OperatorKind.Authority) return;

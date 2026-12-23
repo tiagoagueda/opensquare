@@ -1213,8 +1213,9 @@ the town's own transport company, a transit concessionaire, a utility
 concessionaire. Each has a cash balance, opened with its `capital` (whole
 money units in the governance file, 2 000 000 when it names none) the first
 time it earns or spends, and books by calendar month (the last 36 kept).
-The town's budget is paid exactly as before; the books show the company's
-side of the same money.
+The town's budget is paid as before, but for the track access its own
+company's trains now pay (below); the books show the company's side of the
+same money.
 
 | In | Out |
 | --- | --- |
@@ -1222,8 +1223,8 @@ side of the same money.
 | Contract: the town's price per vehicle-km, a project concession's fee | Energy: energy and wear per vehicle-km |
 | Billing: a utility concessionaire's customers' bills | Fleet: maintenance and insurance, a twelfth of the year's each month |
 | Sales: vehicles sold | Vehicles bought, repairs after breakdowns |
-| Compensation: the town covering its own company's loss | Track access: `track_access_per_km` (€3 by default, [RULESETS.md](RULESETS.md)) per train-km on the main lines (commuter, intercity, high-speed), for companies the town does not pay for |
-| Capital: put in by its owners | Rent and penalties of a utility concession, works it built, running and keeping up its conceded layers; its surplus handed to the town (the town's own company) |
+| Compensation: the town covering its own company's loss | Track access: `track_access_per_km` (€3 by default, [RULESETS.md](RULESETS.md)) per train-km on the main lines (commuter, intercity, high-speed), for every operator: the town's own company's is paid on the town's budget (`transit:operations`) |
+| Capital: put in by its owners after an insolvency | Rent and penalties of a utility concession, works it built, running and keeping up its conceded layers; its surplus handed to the town (the town's own company) |
 
 Money is booked as it happens (`TransportSystem.Companies.cs` for the
 lines and the fleet, `UtilityConcessionSystem` for bills and rent,

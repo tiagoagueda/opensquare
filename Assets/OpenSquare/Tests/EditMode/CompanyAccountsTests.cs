@@ -212,7 +212,7 @@ namespace OpenSquare.Tests
             var own = new TransitOperator { Id = "municipal", Kind = OperatorKind.Municipal };
             var b = new CompanyAccounts();
             CompanyRoutes.BookLeg(b, Org(OrganisationKind.PublicCompany), March, own, Train, 10, 0.25, 300);
-            Assert.That(b.Of(Buses).Of(March)[CompanyMoney.TrackAccess], Is.EqualTo(0), "the town's own company's books mirror its budget");
+            Assert.That(b.Of(Buses).Of(March)[CompanyMoney.TrackAccess], Is.EqualTo(3_000), "the town's own company pays it too, and the town covers it");
             Assert.That(b.Of(Buses).Of(March)[CompanyMoney.Contract], Is.EqualTo(0));
         }
 

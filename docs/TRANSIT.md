@@ -2768,8 +2768,10 @@ new lines and the choice of operator stay the town's.
 Such a company keeps its own books (issue #1411, [ECONOMY.md](ECONOMY.md#company-accounts)):
 each leg its vehicles run books crews (per hour) and energy and wear (per
 km), a concession's price per km as contract income, and on the main lines
-(commuter, intercity, high-speed) the track access charge the town never
-pays (`track_access_per_km`); its vehicles bought, sold and repaired, and
+(commuter, intercity, high-speed) the track access charge
+(`track_access_per_km`), which every operator pays: the town's own company's
+is paid on the town's budget with its other running costs, and the town's
+compensation covers it in the company's books; its vehicles bought, sold and repaired, and
 each month its fleet's maintenance and insurance, go to its books; the
 fares it keeps too (a net-cost contract's). Its riders' waits against the
 headway give its punctuality, its riders against the town's its share. A

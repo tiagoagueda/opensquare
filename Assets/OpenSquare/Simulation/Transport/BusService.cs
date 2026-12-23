@@ -2798,7 +2798,7 @@ namespace OpenSquare.Simulation.Transport
             LineAccounts a = TransitAccounting.Settle(line.Operator, line.TypeOf(run), new LineMonth { VehicleKm = km, VehicleHours = hours });
             NoteStateMoney(line.Number, line.Operator, a.OperatorCostCents, 0); // the national operator's: to the state's ledger (#893)
             NoteCompanyLeg(line.Operator, line.TypeOf(run), km, hours); // the operator's company's books (#1411)
-            m_OperatingCarry += a.OperatingCostCents;
+            m_OperatingCarry += a.OperatingCostCents + TownTrackAccessCents(line.Operator, line.TypeOf(run), km); // the town's company's track access (#1411)
             m_ConcessionCarry += a.ConcessionPaymentCents;
             Flush(ref m_OperatingCarry, OperatingCostLine);
             Flush(ref m_ConcessionCarry, ConcessionCostLine);
