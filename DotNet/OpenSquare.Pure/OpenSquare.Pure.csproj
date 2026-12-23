@@ -375,6 +375,7 @@
     <Compile Include="$(OsDir)Core\Updates\**\*.cs" />
     <Compile Include="$(OsDir)Core\Goals\ServedShares.cs" />
     <Compile Include="$(OsDir)Core\Goals\Challenges.cs" />
+    <Compile Include="$(OsDir)Core\Goals\GoalCards.cs" />
     <Compile Include="$(OsDir)Core\Roads\BuildProblemText.cs" />
   </ItemGroup>
 

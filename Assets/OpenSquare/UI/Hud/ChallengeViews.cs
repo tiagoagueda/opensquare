@@ -19,8 +19,7 @@ namespace OpenSquare.UI
     {
         public static ChallengeRule RuleOf(string id)
         {
-            IReadOnlyList<ChallengeRule> rules = Rules.Current?.Challenges;
-            if (rules == null) return null;
+            IReadOnlyList<ChallengeRule> rules = ChallengeSystem.RulesNow();
             foreach (ChallengeRule r in rules)
             {
                 if (r.Id == id) return r;

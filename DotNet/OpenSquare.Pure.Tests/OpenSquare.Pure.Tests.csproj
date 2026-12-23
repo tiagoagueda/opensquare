@@ -829,6 +829,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\ServedSharesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TubeProfileTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ChallengeTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\GoalCardsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\BuildProblemTextTests.cs" />
   </ItemGroup>
 

@@ -43,12 +43,15 @@ namespace OpenSquare.Scripting
         /// <summary>A statistic as the goals read it: the script's units, or null when nothing provides it.</summary>
         public static double? Read(string stat) => RuleStats.Has(stat) ? RuleStats.ReadForScript(stat) : (double?)null;
 
+        /// <summary>The challenges in force: the ruleset's, then those of the other sources (<see cref="ChallengeSources"/>, issue #811).</summary>
+        public static IReadOnlyList<ChallengeRule> RulesNow() => ChallengeSources.With(Rules.Current?.Challenges);
+
         protected override void OnUpdate()
         {
             SimClock clock = SystemAPI.GetSingleton<SimClock>();
             if (!clock.StartedNewMonth || !On()) return;
-            IReadOnlyList<ChallengeRule> rules = Rules.Current?.Challenges;
-            if (rules == null) return;
+            if (Rules.Current == null) return;
+            IReadOnlyList<ChallengeRule> rules = RulesNow();
             EntityManager em = EntityManager;
             ChallengeBook book = ChallengeBookState.Of(em);
             int month = (int)GameCalendar.MonthNumber(clock.CalendarMs);

@@ -72,7 +72,7 @@ namespace OpenSquare.Scripting
                     RewardCents = c.Fixed("reward", 100, 0, 0, 10_000_000_000L * 100),
                     CooldownYears = (int)c.Integer("cooldown_years", 3, 0, 100),
                 };
-                if (rule.Id.Length > ChallengeRule.MaxIdLength || !IsId(rule.Id)) throw c.Error($"'id' must be snake_case, at most {ChallengeRule.MaxIdLength} characters");
+                if (rule.Id.Length > ChallengeRule.MaxRulesetIdLength || !IsId(rule.Id)) throw c.Error($"'id' must be snake_case, at most {ChallengeRule.MaxRulesetIdLength} characters");
                 if (!ids.Add(rule.Id)) throw c.Error($"challenge '{rule.Id}' is listed twice");
                 if (rule.Name.Length > 200) throw c.Error("'name' is longer than 200 characters");
                 if (rule.RewardCents <= 0) throw c.Error("'reward' must be more than 0");

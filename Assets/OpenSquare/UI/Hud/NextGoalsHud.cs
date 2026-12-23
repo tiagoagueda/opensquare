@@ -93,6 +93,8 @@ namespace OpenSquare.UI
         bool m_PromisesClosed;
         bool m_ObjectivesClosed;
         bool m_ChallengesClosed;
+        bool m_CardsClosed;
+        readonly Dictionary<string, GoalCardState> m_SeenCards = new Dictionary<string, GoalCardState>();
         int m_SeenMet = -1;
         int m_SeenSteps = -1;
         bool m_IdeasWanted;
@@ -188,6 +190,10 @@ namespace OpenSquare.UI
             Celebrate(book, career);
             List<ChallengeEntry> challenges = m_ChallengesClosed || book == null ? new List<ChallengeEntry>() : Shown(book);
 
+            List<GoalCard> cards = GoalCards.All();
+            Celebrate(cards);
+            if (m_CardsClosed) cards.Clear();
+
             using System.IDisposable local = GovernanceSession.EnterMunicipality(GovernanceSession.LocalMunicipality);
             PoliticsWorld politics = PoliticsSession.Current;
             List<Promise> promises = m_OpenPromises > 0 && politics != null ? politics.OpenPlayerPromises() : new List<Promise>();
@@ -196,6 +202,7 @@ namespace OpenSquare.UI
             var says = new List<string>(goals.ConvertAll(g => g.Id + " " + g.Text));
             if (career.HasValue) says.Add(career.Value.Says);
             foreach (ChallengeEntry c in challenges) says.Add(ChallengeViews.Says(book, c));
+            foreach (GoalCard c in cards) says.Add(GoalCardViews.Says(c));
             foreach (ObjectiveLine o in objectives) says.Add(o.Id + " " + o.State + " " + ObjectiveCard.DaysLeft(o, now, GameCalendar.MsPerDay));
             foreach (Promise p in promises)
             {
@@ -210,6 +217,7 @@ namespace OpenSquare.UI
             if (career.HasValue) BuildCareer(career.Value);
             if (objectives.Count > 0) BuildObjectives(objectives, now);
             if (challenges.Count > 0) BuildChallenges(book, challenges);
+            if (cards.Count > 0) BuildCards(cards);
             if (promises.Count > 0) BuildPromises(politics, promises);
             if (goals.Count > 0) Build(goals);
         }
@@ -486,6 +494,44 @@ namespace OpenSquare.UI
             header.Add(Ui.IconButton(IconKind.Close, "Hide the challenges here (the budget's grants keep them)", () => m_ChallengesClosed = true, "os-quiet"));
             m_Root.Add(header);
             foreach (ChallengeEntry e in challenges) m_Root.Add(ChallengeViews.Row(book, e));
+        }
+
+        // ---------- Goals from plugins and other features (issue #811) ----------
+
+        /// <summary>The most of these goals the card lists.</summary>
+        const int CardsShown = 5;
+
+        void BuildCards(List<GoalCard> cards)
+        {
+            var header = Ui.Box("os-row");
+            // TRANSLATORS: A label on the goal card, over goals set by plugins, the opposition or a recovery. Short text: keep the translation short too
+            header.Add(Ui.Text("Goals", "os-goals-title", "os-grow"));
+            header.Add(Ui.IconButton(IconKind.Close, "Hide these goals here", () => { m_CardsClosed = true; Redraw(); }, "os-quiet"));
+            m_Root.Add(header);
+            for (int i = 0; i < cards.Count && i < CardsShown; i++) m_Root.Add(GoalCardViews.Row(cards[i]));
+            // TRANSLATORS: A text in the next goals hud (element os-tiny). {0} is the count
+            if (cards.Count > CardsShown) m_Root.Add(Ui.Raw(Translations.N(cards.Count - CardsShown, "and {0} more", "and {0} more"), "os-tiny", "os-dim"));
+        }
+
+        /// <summary>The banner for a goal met since the card last looked.</summary>
+        void Celebrate(List<GoalCard> cards)
+        {
+            foreach (GoalCard c in cards)
+            {
+                if (c.State == GoalCardState.Met && m_SeenCards.TryGetValue(c.Id, out GoalCardState before) && before == GoalCardState.Open)
+                {
+                    CelebrationHud.Announce(new CelebrationHud.Banner
+                    {
+                        Icon = c.Picture,
+                        // TRANSLATORS: A message to the player in the next goals hud. Short text: keep the translation short too
+                        Kicker = Translations.T("Goal met"),
+                        Title = GoalCardViews.Words(c),
+                        Text = c.RewardCents > 0 ? MunicipalBudget.Money(c.RewardCents) : string.Empty,
+                    });
+                }
+
+                m_SeenCards[c.Id] = c.State;
+            }
         }
 
         /// <summary>The banner for a career step reached or a challenge met since the card last looked (not for what a loaded game had already).</summary>
