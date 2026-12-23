@@ -2914,13 +2914,28 @@ it, the strip, the side, the way vehicles run, the layout, who calls, the berths
 room's width. The stretch follows its road when the road is split (as drawn platforms do); a road removed takes the
 drawing away and the stop is an old street stop again where it stood. `DrawStreetStopCommand` builds it, refused where
 another drawn stop stands on that side, checked as a placed stop for a new one, and undone within the minute
-(`UndoKind.StreetStop`).
+(`UndoKind.StreetStop`; the undo of an old stop drawn again carries where it stood and what it was, so it applies only with
+its sender's proof, `UndoLedger`).
+
+**The street changed under a drawn stop** (#1401; `StreetStopPlan.Refit` in `Core/Transit/StreetStops/StreetStopRefit.cs`,
+tested by `StreetStopRefitTests` in .NET; `TransportEditor.StopChanges.cs`). When the street's cross-section changes in
+place (the lane editor, a street rebuilt as another kind, a landmark's deck, the undo of any of these), the stop keeps its
+lane or track, the parking lane it took and its place across, and moves with its kerb, island or median. The lane is found
+by its rank among the lanes of its kind (buses drive in it, or tram track) and way, counted from the side the stop boards
+on, so a change and its undo come back to the same lane. A change that leaves the stop without its lane, layout, kerb or
+the parking lane it took, that makes its waiting room or the footway beside its ramps too narrow, or that puts traffic
+between the kerb and the track of a stop built without the tram stop signal, is refused with the reason: remove the stop
+first (as drawn platforms refuse theirs, #1388).
+
+**Who calls**: a tram line cannot call at a stop drawn for buses alone, and an old stop trams call at cannot be drawn again
+for buses alone. An old stop bus lines call at can be drawn again for trams alone, with a warning (both at one kerb: #1565).
 
 **Old street stops** (#1404, C11): a bus stop on the street without a drawing is worked out from where it stands, as
 before (#1262, #1322), keeps working and is **not step-free**: a rider who needs step-free access does not board there
 (`StreetStopAccess`, `TransitGraph.Stop.Street`, set for every street stop by `TransportEditor.StreetBoardingOf`; lay-bys,
 interchanges and busway stations with level boarding are as they were). Drawing over one draws it again: it moves to the
-drawn place and keeps its lines. A drawn stop is not step-free either until the island and kerbside stops (T2 #1402, T3
+drawn place and keeps its lines, and a pole or a shelter becomes the one picked and paid for (undo puts the old one back).
+A drawn stop is not step-free either until the island and kerbside stops (T2 #1402, T3
 #1403) give it step-free boarding (`StreetStopFlags.StepFreeBoarding`, then judged by `StepFreeBoarding.At` at its
 height: a bus by its ramp, a tram level; kerbside stops and capes, #1403, and island and median stops, #1402, below).
 Not yet: reshaping a drawn stop. Buses at tram islands and capes (C2): below, #1558.
@@ -2988,7 +3003,9 @@ crossing, and "step-free") with the new crossing drawn across the street in the 
 - Saved in block `street-stops.island` of the street stop's record (`StreetStopIsland`: the crossing's kind, end, node
   and ramp length); the crossing's signals, crossings and stages are the junction's, saved with the junctions.
   Undoing the drawing gives the new crossing's node back to the game (an in-line node without signals or markings has no
-  crossing; the split stays), with what was paid.
+  crossing; the split stays), with what was paid. So does removing the stop, or its road (`ReleaseCrossing`). A road joined
+  at the node since makes it a junction, which keeps its settings; another island stop reached by the same crossing takes
+  it over, and it goes with the last of them.
 - **Losing the crossing** (#1559): an island or median stop is step-free only by its crossing. When the player takes
   it away (the junction panel's crossing on that street, the signals of a junction or of the new crossing, the in-line
   node removed or merged), the stop loses `StreetStopFlags.StepFreeBoarding`, and gets it back when the crossing returns.
