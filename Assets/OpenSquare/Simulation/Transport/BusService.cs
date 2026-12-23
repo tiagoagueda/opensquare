@@ -2530,6 +2530,7 @@ namespace OpenSquare.Simulation.Transport
         void LeaveTerminus(Line line, Run run, ulong tick, int hour)
         {
             line.LastDeparture[run.At] = tick;
+            NoteShuttleDeparture(line, run.At); // #1414
             line.DeparturesSoFar++;
             if (line.Freight)
             {

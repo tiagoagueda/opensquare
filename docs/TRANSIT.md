@@ -5464,9 +5464,30 @@ none. Code: `Core/Transit/CrossingDemand.cs` (`CrossingDemandTests`),
 
 The terminal's card shows a bar for each kind of vehicle, how much of what
 crossed this month went by shuttle, with the numbers on mouse-over; console
-`shuttle` lists them. Saved in `transport.crossings`. Not yet: stopping the
+`shuttle` lists them. Saved in `transport.crossings`, with the record below. Not yet: stopping the
 ferry for a strike or a storm (the state is saved, `CrossingDemand.FerryStopped`,
 but nothing sets it).
+
+**The record (#1414).** The shuttles keep a year's figures, month by month
+(`Core/Transit/ShuttleRecords.cs`, `ShuttleRecordsTests`,
+`CarShuttleSystem.Records.cs`), all of the map's shuttles together:
+
+- **Vehicles**: every real car, coach and lorry that took a shuttle, the
+  through traffic's when it checks in.
+- **Trains on time**: a train is due out of its terminal a headway after the
+  one before it, the longer of the headway then and now, and is on time up to
+  three minutes after. One that leaves headways late counts the trains missing
+  in between as due and not on time. Hours without service, a line that cannot
+  run and the first train after either do not count.
+- **The wait** from the check-in to driving on, on average.
+- **The through traffic** by shuttle, by ferry and turned away.
+
+They are on the terminal's card and in console `shuttle`, in the statistics
+that rulesets and scenarios read (`shuttle_cars` and the others in
+[RULESETS.md](RULESETS.md)), and in the advice to the company that runs a
+shuttle: late trains, long queues, traffic lost to the ferry, and a busier
+month coming ([ADVISORS.md](ADVISORS.md)). Cars to and from
+beyond the map (`TakeBeyond`) count one for each car of the trip, as they pay.
 
 **Private railway companies (#1414).** An operator of kind `commercial`
 ([RULESETS.md](RULESETS.md)) is a company on its own account: it runs

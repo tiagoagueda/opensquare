@@ -88,6 +88,16 @@ namespace OpenSquare.UI
             VisualElement totals = Ui.Box("os-dock-option-row", "os-dock-option-row-next");
             // TRANSLATORS: mouse-over on a car-shuttle terminal's card: vehicles driven onto and off the line's trains, and left behind when a train or the line stopped.
             Tile(totals, IconKind.Clock, Translations.T("Driven on {0}, driven off {1}, left behind {2}", line.Boarded, line.DrivenOff, line.Stranded));
+            // The year (#1414): its vehicles, trains on time and the wait.
+            ShuttleMonth year = system.Records.Year();
+            // TRANSLATORS: mouse-over on a car-shuttle terminal's card: real vehicles that took the car shuttles in the last twelve months: {0} cars, {1} coaches, {2} lorries.
+            Tile(totals, IconKind.Calendar, Translations.T("Last twelve months: {0} cars, {1} coaches, {2} lorries", DisplayUnits.Count(year.Cars), DisplayUnits.Count(year.Coaches), DisplayUnits.Count(year.Lorries)));
+            if (year.PunctualityBp >= 0)
+            {
+                // TRANSLATORS: mouse-over on a car-shuttle terminal's card. {0} is a percentage: the trains that left a terminal on time in the last twelve months.
+                Tile(totals, IconKind.Check, Translations.T("{0} of the trains left on time in the last twelve months", DisplayUnits.Permille(year.PunctualityBp / 10)));
+            }
+
             view.Add(totals);
             Fares(em, system, line, view);
             Crossing(system, line, end, view);

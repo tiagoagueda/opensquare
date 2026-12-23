@@ -944,6 +944,8 @@ namespace OpenSquare.Core.Transit
                 else r.Cars[carrier]++;
                 r.Load(a.Ticket, carrier, a.Kind);
                 r.BoundFor = (byte)(1 - end);
+                m_Waited++;
+                m_WaitTicks += nowTick > a.ArrivesTick ? (long)(nowTick - a.ArrivesTick) : 0;
                 moved++;
                 a.Count--;
                 if (a.Count <= 0) at.Waiting.RemoveAt(i);
@@ -957,6 +959,22 @@ namespace OpenSquare.Core.Transit
             }
 
             return moved;
+        }
+
+        // Vehicles that drove on at a terminal on the map since the last take, and the ticks they had waited there (#1414).
+        int m_Waited;
+        long m_WaitTicks;
+
+        /// <summary>
+        /// The vehicles that drove onto trains (<see cref="Work"/>) since the last take, and the ticks they had waited since
+        /// they came to the check-in, together (issue #1414). Taken after each step, so there are none to save.
+        /// </summary>
+        public (int vehicles, long ticks) TakeWaits()
+        {
+            (int, long) waits = (m_Waited, m_WaitTicks);
+            m_Waited = 0;
+            m_WaitTicks = 0;
+            return waits;
         }
 
         // Sizes a run for its train; the vehicles that no longer fit are left behind.

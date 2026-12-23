@@ -102,6 +102,22 @@ namespace OpenSquare.Core.Transit
             return (leisure, lorry);
         }
 
+        /// <summary>The cars a day of the month after <paramref name="day"/>'s brings, thousandths of a day of <paramref name="day"/>'s own month.</summary>
+        public static int NextMonthPermille(int day, Climate climate, bool southern, Func<int, bool> schoolHoliday)
+        {
+            GameCalendar.CivilFromDays(day, out int year, out int month, out int _);
+            long Average(int y, int m)
+            {
+                int first = (int)GameCalendar.DaysFromCivil(y, m, 1), days = GameCalendar.DaysInMonth(y, m);
+                long sum = 0;
+                for (int d = first; d < first + days; d++) sum += DayWeight(false, d, climate, southern, schoolHoliday != null && schoolHoliday(d));
+                return sum / days;
+            }
+
+            long now = Average(year, month), next = month == 12 ? Average(year + 1, 1) : Average(year, month + 1);
+            return now <= 0 ? 1_000 : (int)(next * 1_000 / now);
+        }
+
         /// <summary>An hour's part of its day, and what the day's parts add up to.</summary>
         public static (int part, int all) HourPart(bool lorry, int hour)
         {
@@ -226,6 +242,12 @@ namespace OpenSquare.Core.Transit
         public const byte SaveVersion = 1;
 
         static readonly ShuttleVehicle[] s_Kinds = { ShuttleVehicle.Car, ShuttleVehicle.Coach, ShuttleVehicle.Lorry };
+
+        /// <summary>The kinds, in the order they are counted.</summary>
+        public static IReadOnlyList<ShuttleVehicle> AllKinds => s_Kinds;
+
+        /// <summary>The month <see cref="ThisMonth"/> counts (<see cref="GameCalendar.MonthNumber"/>).</summary>
+        public long Month => m_Month;
 
         /// <summary>The crossing's two sides: the ends of the first shuttle line found. Kept while a line serves them (saved).</summary>
         public bool HasSides { get; private set; }

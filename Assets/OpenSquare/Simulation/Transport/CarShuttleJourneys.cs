@@ -112,6 +112,9 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>Journeys under way, by ticket.</summary>
         public IReadOnlyDictionary<long, ShuttleJourney> Journeys => m_Journeys;
 
+        /// <summary>Where the real vehicles that take a shuttle are counted (issue #1414); null: nowhere.</summary>
+        public ShuttleRecords Records { get; set; }
+
         /// <summary>The traffic the agents drive on now.</summary>
         public TrafficSim Bound => m_Bound;
 
@@ -248,6 +251,7 @@ namespace OpenSquare.Simulation.Transport
         public void StartTrip(CarShuttles shuttles, in TripRequest trip, int line, int fromEnd, float2 from, float2 gate, float2 to, bool fromBeyond, bool toBeyond,
             float driveSeconds, ulong tick, int places = -1)
         {
+            Records?.Carry(ShuttleVehicle.Car, math.max(1, (int)trip.Weight));
             Start(new ShuttleJourney
             {
                 Rider = ShuttleRider.Trip, Line = line, From = (byte)fromEnd, Kind = ShuttleVehicle.Car,
@@ -260,6 +264,7 @@ namespace OpenSquare.Simulation.Transport
         public void StartLorry(CarShuttles shuttles, long shipment, DeliveryVehicle vehicle, float handlingSeconds, int line, int fromEnd, float2 from, float2 gate, float2 to,
             float driveSeconds, ulong tick, int places = 1)
         {
+            Records?.Carry(ShuttleVehicle.Lorry, 1);
             Start(new ShuttleJourney
             {
                 Rider = ShuttleRider.Lorry, Line = line, From = (byte)fromEnd, Kind = ShuttleVehicle.Lorry, Count = math.max(0, places),

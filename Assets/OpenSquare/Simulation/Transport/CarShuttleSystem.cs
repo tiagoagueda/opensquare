@@ -74,6 +74,7 @@ namespace OpenSquare.Simulation.Transport
         protected override void OnCreate()
         {
             RequireForUpdate<SimClock>();
+            Journeys.Records = Records; // #1414
         }
 
         protected override void OnUpdate()
@@ -97,6 +98,7 @@ namespace OpenSquare.Simulation.Transport
             BusService buses = TransportSystem.Of(World)?.Buses;
             if (buses != null) buses.CoachShuttles = this;
             BusService.CoachBridge = CoachBridges;
+            KeepDepartures(clock, buses); // #1414
             if (now % (ulong)StepTicks != 0)
             {
                 return;
@@ -111,6 +113,7 @@ namespace OpenSquare.Simulation.Transport
                 }
 
                 Step(buses, now);
+                KeepWaits(now); // #1414
             }
 
             Journeys.Step(Shuttles, now, GateOf);
@@ -478,6 +481,7 @@ namespace OpenSquare.Simulation.Transport
             long ticket = Journeys.BookCoach(Shuttles, shuttle, end, coachLine, coachRun, nowTick);
             if (ticket == 0) return false;
             m_CoachOn[(coachLine, coachRun)] = shuttle;
+            Records.Carry(ShuttleVehicle.Coach, TimeScale); // #1414
             // A coach's run stands for as many as the train's does (#1581).
             TransportSystem.Of(World)?.Buses?.ChargeFare(shuttle, CarriedVehicles.FareCents(Shuttles.FareOf(Shuttles.Find(shuttle), ShuttleVehicle.Coach), 1, TimeScale));
             return true;

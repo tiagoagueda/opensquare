@@ -55,6 +55,21 @@ namespace OpenSquare.Simulation.Transport
             }
         }
 
+        // Shuttle trains that left a terminal since the last take: the line, the end (0 or 1) and the headway then (#1414).
+        readonly List<(int line, int end, int headway)> m_ShuttleDepartures = new List<(int, int, int)>();
+
+        void NoteShuttleDeparture(Line line, int at)
+        {
+            if (CarriesVehicles(line)) m_ShuttleDepartures.Add((line.Number, line.Termini.IndexOf(at), line.HeadwayNow));
+        }
+
+        /// <summary>The shuttle trains that left a terminal since the last take (issue #1414); taken every tick by <see cref="CarShuttleSystem"/>.</summary>
+        internal void TakeShuttleDepartures(List<(int line, int end, int headway)> into)
+        {
+            into?.AddRange(m_ShuttleDepartures);
+            m_ShuttleDepartures.Clear();
+        }
+
         Run RunOf(int lineNumber, int index)
         {
             Line line = LineByNumber(lineNumber);

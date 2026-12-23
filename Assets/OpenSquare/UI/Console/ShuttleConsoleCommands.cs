@@ -78,6 +78,11 @@ namespace OpenSquare.UI
             sb.Append(Translations.T("Under way: {0} car trips, {1} lorries, {2} coaches",
                 j.CountOf(ShuttleRider.Trip), j.CountOf(ShuttleRider.Lorry), j.CountOf(ShuttleRider.Coach))).Append('\n');
 
+            ShuttleMonth year = system.Records.Year();
+            // TRANSLATORS: in the shuttle console command's answer: real vehicles that took the car shuttles in the last twelve months: {0} cars, {1} coaches, {2} lorries.
+            sb.Append(Translations.T("Last twelve months: {0} cars, {1} coaches, {2} lorries", year.Cars, year.Coaches, year.Lorries)).Append('\n');
+            // TRANSLATORS: in the shuttle console command's answer: {0} trains left a terminal on time, of {1} due, in the last twelve months; {2} is the longest average wait of any of those months, in minutes.
+            sb.Append(Translations.T("Trains on time: {0} of {1}; longest average wait of a month: {2} min", year.TrainsOnTime, year.TrainsDue, system.Records.LongestWaitMinutes())).Append('\n');
             Crossing(system, sb);
             return sb.ToString().TrimEnd();
         }

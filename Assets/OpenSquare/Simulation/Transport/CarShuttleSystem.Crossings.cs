@@ -44,8 +44,11 @@ namespace OpenSquare.Simulation.Transport
 
                 // Its place stands for as many vehicles as the train does for trains, and each pays (#1581).
                 Crossings.CheckedIn(kind, scale);
+                Records.Carry(kind, scale);
                 buses?.ChargeFare(number, CarriedVehicles.FareCents(Shuttles.FareOf(Shuttles.Find(number), kind), 1, scale));
             }
+
+            Records.Crossed(Crossings.Month, Crossings.ThisMonth);
         }
 
         // Those that got to a terminal since the last step; then every few seconds more set off.

@@ -88,6 +88,18 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void EveryRealVehicleThatTakesAShuttleIsCounted()
+        {
+            // Issue #1414: a trip's weight and each lorry, whatever places they take.
+            (CarShuttles s, ShuttleLine _) = Line();
+            var journeys = new CarShuttleJourneys { Records = new ShuttleRecords() };
+            journeys.StartTrip(s, new TripRequest { TripId = 1, Weight = 30 }, 7, 0, float2.zero, float2.zero, float2.zero, false, false, 0f, 0, places: 0);
+            journeys.StartLorry(s, 99, DeliveryVehicle.ArticulatedLorry, 0f, 7, 0, float2.zero, float2.zero, float2.zero, 0f, 0, places: 0);
+            ShuttleMonth year = journeys.Records.Year();
+            Assert.That((year.Cars, year.Coaches, year.Lorries), Is.EqualTo((30L, 0L, 1L)));
+        }
+
+        [Test]
         public void TheThroughTrafficChecksInOrIsTurnedAwayAndTellsWhich()
         {
             // Issue #1414: from beyond the map, with no road to drive, it is at the terminal at once.
@@ -115,7 +127,9 @@ namespace OpenSquare.Tests
         public void TheThroughTrafficsCountsSurviveASaveAndAnOlderSaveHasNone()
         {
             using var world = new World("Crossing world");
-            world.GetOrCreateSystemManaged<CarShuttleSystem>().Crossings.CheckedIn(ShuttleVehicle.Car, 720);
+            CarShuttleSystem before = world.GetOrCreateSystemManaged<CarShuttleSystem>();
+            before.Crossings.CheckedIn(ShuttleVehicle.Car, 720);
+            before.Records.Carry(ShuttleVehicle.Car, 720);
             var sections = new List<SaveSection> { new CrossingSaveSection() };
             var warnings = new List<string>();
             List<SaveChunk> saved = WorldSaver.Capture(world.EntityManager, sections, warnings);
@@ -124,9 +138,11 @@ namespace OpenSquare.Tests
                 using var loaded = new World("Loaded crossing world");
                 CarShuttleSystem system = loaded.GetOrCreateSystemManaged<CarShuttleSystem>();
                 system.Crossings.FerryStopped = true;
+                system.Records.Carry(ShuttleVehicle.Lorry, 5);
                 WorldSaver.Restore(loaded.EntityManager, chunks, sections, warnings);
                 Assert.That(system.Crossings.ThisMonth.Shuttle(ShuttleVehicle.Car), Is.EqualTo(cars));
                 Assert.That(system.Crossings.FerryStopped, Is.False);
+                Assert.That((system.Records.Year().Cars, system.Records.Year().Lorries), Is.EqualTo((cars, 0L)));
             }
         }
     }
