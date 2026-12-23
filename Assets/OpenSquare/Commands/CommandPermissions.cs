@@ -206,6 +206,10 @@ namespace OpenSquare.Commands
             { typeof(SetTransitLineNameCommand), Permissions.TransportLines }, // issue #721
             { typeof(SetBusLineTimetableCommand), Permissions.TransportLines },
             { typeof(SetBusLineMixCommand), Permissions.TransportLines },
+            // A utility company's own decisions on the networks it holds (issue #1412); the owner is the layer's concessionaire.
+            { typeof(SetConcessionUpkeepCommand), Permissions.UtilitiesBuild },
+            { typeof(SetConcessionStanceCommand), Permissions.UtilitiesBuild },
+            { typeof(SetProjectBidCommand), Permissions.UtilitiesBuild },
             { typeof(SetBusLineStopsCommand), Permissions.TransportLines },
             { typeof(SetBusLineOutsideCommand), Permissions.TransportLines },
             { typeof(SetTransitFaresCommand), Permissions.TransportLines },

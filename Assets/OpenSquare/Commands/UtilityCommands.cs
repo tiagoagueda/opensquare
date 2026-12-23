@@ -484,6 +484,7 @@ namespace OpenSquare.Commands
                 }
             }
 
+            bool signed = ConcessionContracts.TryGet(entityManager, Layer, out ConcessionContract contract);
             Reason = UtilityEditor.SetOperator(entityManager, Layer, Operator);
             if (Reason != null || before == Operator)
             {
@@ -500,6 +501,7 @@ namespace OpenSquare.Commands
             if (due > 0)
             {
                 budget.Pay(UtilityConcessionSystem.CompensationLine, due);
+                if (signed) ConcessionContracts.PayCompany(entityManager, contract, due); // its side of it (issue #1412)
                 CompensationCents = due;
             }
         }

@@ -1220,11 +1220,11 @@ same money.
 | In | Out |
 | --- | --- |
 | Fares it keeps (a net-cost concession's; the town's own company's are shown, though the town keeps them) | Staff: crews per hour in service |
-| Contract: the town's price per vehicle-km, a project concession's fee | Energy: energy and wear per vehicle-km |
+| Contract: the town's price per vehicle-km, a project concession's fee, what the town pays to end a concession early | Energy: energy and wear per vehicle-km |
 | Billing: a utility concessionaire's customers' bills | Fleet: maintenance and insurance, a twelfth of the year's each month |
 | Sales: vehicles sold | Vehicles bought, repairs after breakdowns |
 | Compensation: the town covering its own company's loss | Track access: `track_access_per_km` (€3 by default, [RULESETS.md](RULESETS.md)) per train-km on the main lines (commuter, intercity, high-speed), for every operator: the town's own company's is paid on the town's budget (`transit:operations`) |
-| Capital: put in by its owners after an insolvency | Rent and penalties of a utility concession, works it built, running and keeping up its conceded layers; its surplus handed to the town (the town's own company) |
+| Capital: put in by its owners after an insolvency | Rent and penalties of a utility concession, works it built, running and keeping up its conceded layers, the upkeep and staff of its project concessions' facilities; its surplus handed to the town (the town's own company) |
 
 Money is booked as it happens (`TransportSystem.Companies.cs` for the
 lines and the fleet, `UtilityConcessionSystem` for bills and rent,
@@ -1256,6 +1256,14 @@ booked. Who covers it (`CompanyRoutes.CoverOf`):
     organisation key in whole money units, its `capital` when unnamed), at
     once, grace or not.
 
+**A project concession's facility** (issue #1412) costs its company its
+upkeep and staff each month (`UtilityCosts.ProjectMonthCents`), booked with
+the fee, whether anyone plays the company or not; its energy and fuel stay
+the town's. The building price is booked only for a facility the company won
+with its player's own bid. While the company is played, a project another
+bidder wins is that firm's (`ConcessionContract.Outside`) and nothing of it
+is on the company's books.
+
 **After insolvency** (`TransportSystem.WindUp`): the town takes over what
 it ran. Its lines go to the town's own company with their vehicles, its
 conceded utility layers back to the town (the contract ends, as at the end
@@ -1278,7 +1286,8 @@ own first, with its cash and standing, this month's money by kind (a
 picture each, the kind on mouse-over), last month's and this year's
 result, punctuality and share, its fleet by type and its lines with
 yesterday's riders and cost recovery. The company's decisions are taken
-with the lines and fleet tools, as its offices allow.
+with the lines and fleet tools, as its offices allow; a utility company's in
+rows under its own card (issue #1412; [UI.md](UI.md#concessions)).
 
 **Saves and multiplayer.** In a section of its own, `politics.company-accounts`
 ([SAVES.md](SAVES.md)), not with politics. Integer cents, books in id

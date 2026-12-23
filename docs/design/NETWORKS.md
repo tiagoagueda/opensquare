@@ -1746,6 +1746,22 @@ concession`, `SetUtilityOperatorCommand`) runs under a contract
   randomness, no clock), so every machine of a game sees the same ones; the
   mayor picks one, the command carries it, and a bid that was not offered
   is refused. The contract keeps the bidder, its term and its fee.
+- **Its company, played** (issue #1412; `Commands/UtilityCompanyCommands.cs`).
+  The player of the utility company chooses each network's **upkeep**: lean
+  costs 60 % of what the network needs and takes 1.5 points off its
+  condition a month, standard costs what it needs and mends half a point,
+  thorough costs 150 % and mends 3 points. Condition goes from 100 % down to
+  50 %; under 80 % faults interrupt customers, half a point of them for each
+  point below, which counts against the service standard (lean upkeep breaks
+  the usual 95 % after about two years). It is a figure of the contract: no
+  pipe or cable fails on the map. The company says whether it wants
+  **another term** (asks, declines or leaves it open); the mayor still
+  renews, but a company that declines leaves at the end. And it keeps a
+  **standing bid** for each network's facilities (term and margin), which
+  joins the bidders' offers while its cash pays the building price; won, it
+  pays to build, earns the fee and pays the upkeep and staff. While nobody
+  plays it, upkeep is standard, nothing is said on renewal, there is no
+  standing bid, and every bidder's project is the company's.
 - **Removing a project's facility** (M13 wave 2) is allowed, and buys the
   contract back first, at the buy-back's price (`concession:compensation`):
   the remove tool's card shows it before the click, and the removal is
