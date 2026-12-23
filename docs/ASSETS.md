@@ -1346,6 +1346,15 @@ cursor counts them, and one prop on a road is refused with its reason before the
 click. Real landmarks, structures with decks, port facilities and vehicles are
 not checked.
 
+**Rows along a curve or a kerb** (#704): two switches in the props menu while
+a row is being drawn. *Curved row* takes a bend point between the two ends, as
+the curved road tool does. *Follow the kerb of a road* makes a row started on
+or beside a road run along it on the cursor's side (at the back of a pavement,
+or just outside an edge without one), through junctions while the cursor stays
+with the road. The spacing is measured along the curve, each prop faces the
+way of the row there, and fences, walls and hedges are laid end to end round
+it (`RoadChain`, `AlongPath`). Skipped points are marked as on a straight row.
+
 **The forest brush** (issue #698) paints woods. Its radius is 10 to 200 m
 (`[` and `]`) and its density 50 to 800 trees a hectare (Shift+`[` and
 Shift+`]`, or the menu). Clicking tree tiles in the menu while the brush is
