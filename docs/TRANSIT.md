@@ -637,6 +637,7 @@ service and acts only through commands:
 | Part | Pictograms |
 | --- | --- |
 | Lines | A chip per line in its colour, with its mode; plus starts the line tool |
+| Network diagram (the network button, #675) | Opens the lines as a metro map (see "Network diagram") |
 | Line | Number badge; colour (each click the next of the palette); loop or there and back; operator (municipal company, gross or net concession); close |
 | Name and colour | The line's name (Rename; empty takes it off), the palette's colours, and any colour typed as #RRGGBB or #RGB (Set colour). Monorails, ferries, cable cars, funiculars and helicopter shuttles have the same row |
 | Other lines (issues #613, #828) | Ferry, cable car (and ski lift), funicular and helicopter shuttle lines have a chip each: type, colour, show it on the map, close it, and its figures, refreshed each second (ferry: piers, vessels, how often they sail now, riders, cars and fares; cable car: stations, towers, capacity, riders, fares, whether a ski lift runs; funicular: track, climb, capacity, yesterday's riders, fares and costs; helicopter: the last day's flights, passengers, fares and costs, and its totals). A ferry also has the timetable editor (periods 5 minutes or more apart) and "Back to the standard timetable" (`UI/Hud/LinesPanel.Others.cs`) |
@@ -747,6 +748,30 @@ when two are as near). Their shapes come from `Core/Transit/LineMap.cs`
 Not yet: no names or badges on the vehicles'
 models or on signs at the stops in the 3D world; what #434 (transit systems
 as data) moves is the list of kinds that take a name (`NamedLineKind`).
+
+### Network diagram (issue #675)
+
+The network button in the lines panel (or `transit diagram` in the console)
+opens every line running now as a metro map: stations on a grid, lines level,
+upright or at 45 degrees, lines that share a stretch side by side in their
+colours (`Core/Transit/NetworkDiagram.cs`, laid out off the main thread and
+again when the lines, the hubs or the places change). The stops of a hub, and
+the two sides of a street, are one station. Buses are shown like the rest;
+the pictograms under the title hide and show each kind of line. Street lifts
+are left out.
+
+A station's name and its lines show on mouse-over; the tag button writes
+every name that finds room (`DiagramLabels`). The wheel zooms, a drag on
+the empty part moves the drawing. A click on a station moves the view there,
+one on a line opens its card. Drag a station to put it somewhere else: it
+stays there for everyone in the game and in the save (`transport.diagram`,
+[SAVES.md](SAVES.md)), and the rest is laid out round it. A right click on it
+lets it go again, and the reset button lets them all go. The simulation reads
+none of this. Panel: `UI/Hud/NetworkDiagramPanel.cs`, `NetworkDiagramView.cs`;
+commands: `Commands/DiagramCommands.cs`.
+
+Not yet: saving the diagram as a picture, and showing how full the lines are
+on it (the ridership map does, on the city).
 
 ## Catchments while drawing a line (issue #724)
 
@@ -2582,6 +2607,33 @@ and `ParkAndRideFaresTests.cs`.
   tickets. The price the player set is saved with the fares in
   `transport.facilities` version 15; older games, and fare proposals saved
   before it, keep the ruleset's.
+
+### Journey planner (issue #717)
+
+A tool in the planning group of the toolbar: click where a trip starts and
+where it ends (a building counts as its middle, any other place as itself).
+The card has a row per way of going: on foot, own bike, shared bike, own car,
+taxi, public transport, park-and-ride, and bike-and-ride, a ride booked by app
+or a shared car when they are to be had. Each is a picture, a bar as long as
+the trip takes and the share of residents who would choose it; its name,
+minutes and cost show on mouse-over. A way that is not to be had is greyed out
+and says why. The likeliest way is drawn on the map, or the one pointed at:
+walks dotted, rides in the line's colour, bikes green and drives grey. Public transport
+opens into its walks, waits and lines; a line's chip opens the line. Two
+buttons say whether the traveller has a car and a bike, kept in the player's
+settings. The planner asks again every 5 seconds while the city runs.
+
+The answer is `TransitDemandSystem.QuoteTrip`, the same quote the residents'
+own trips are chosen by (docs/design/ROUTING.md, "One quote for residents and
+the journey planner"), for an adult on the way from home to work, now: the
+headways, traffic, weather and street lamps of this moment. It books nothing,
+sends no command and is not saved. `transit journey` in the console prints the
+same rows. Tool: `Presentation/Tools/JourneyPlannerTool.cs`; card:
+`UI/Hud/JourneyPlannerCard.cs`; rows and legs: `Core/Transit/JourneyRows.cs`,
+`JourneyLegs.cs`.
+
+Not yet: a departure time other than now, and other travellers than an adult
+going to work (a pupil, a pensioner) on the card, though `Traveller` has them.
 
 ### Sampling: why one rider in 24
 

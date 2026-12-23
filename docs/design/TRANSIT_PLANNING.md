@@ -1,7 +1,8 @@
 # Transit planning: design note for #715, #716, #717, #718, #1134, #1144, #1145, #1151
 
-Phase 3 of the medium wave (#1161). Read at main 72eac80d. Nothing here is
-built yet. Agreed by the maintainer on 15 December 2026 (decisions at the end).
+Phase 3 of the medium wave (#1161). Read at main 72eac80d. Nothing here was
+built then; a section says so when it has been since. Agreed by the
+maintainer on 15 December 2026 (decisions at the end).
 
 Two halves that share little:
 
@@ -200,6 +201,8 @@ over frames (a slice of people a frame), run it once when the tool opens and
 again at most once a game day. Effort **M**. It depends on #715's `LineWizard`.
 
 ## #717 Journey planner
+
+**Built** (wave 13): docs/TRANSIT.md, "Journey planner".
 
 **What the player sees.** A tool with a route picture, in the toolbar's
 planning group beside Measure (UI.md, "Pick from the world, and measuring").

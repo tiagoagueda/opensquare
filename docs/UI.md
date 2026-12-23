@@ -2186,6 +2186,13 @@ lines, walls, canals and the other tools of their own;
 a road's retaining walls, dig method, tunnel bores and end height are left
 as the road tool had them; a prop's row spacing is not read back.
 
+**Journey planner** (#717, `Presentation/Tools/JourneyPlannerTool.cs`, card
+`UI/Hud/JourneyPlannerCard.cs`): click where a trip starts and where it ends
+to see how residents would go ([TRANSIT.md](TRANSIT.md), "Journey planner").
+Right click takes the last point back; so does Esc, which then puts the tool
+down. For scripts its rows are named `journey.row.walk`, `journey.row.car` and
+so on, and the traveller's buttons `journey.car` and `journey.bike`.
+
 **Measure** (#705, `Presentation/Tools/MeasureTool.cs`, maths in
 `MeasureMath.cs`): a ruler button in the planning group of the toolbar.
 Click point after point; the card by the cursor gives, with the point under the cursor,
