@@ -95,6 +95,9 @@ namespace OpenSquare.Core.Regions
             "distribution_pole", "pylon_132kv", "pylon_400kv", "buffer_stop", "signal_box",
         };
 
+        /// <summary>The region's calendar of festive lights and city events (<c>calendar = "package/id"</c>, issues #761 and #785; <see cref="Festivities.RegionCalendar"/>); empty for the world's.</summary>
+        public string Calendar { get; private set; } = string.Empty;
+
         /// <summary>The package the kit came from, for messages.</summary>
         public string Source { get; private set; } = string.Empty;
 
@@ -107,6 +110,7 @@ namespace OpenSquare.Core.Regions
             "id", "name", "countries", "units", "culture", "buildings", "ruleset", "packages", "signs", "markings", "currency",
             "rail_boards", // #1002
             "region", "picture", "traffic", "models", // #962
+            "calendar", // #761, #785
         };
 
         static readonly HashSet<string> s_SignKeys = new HashSet<string>(StringComparer.Ordinal)
@@ -253,6 +257,17 @@ namespace OpenSquare.Core.Regions
                 }
 
                 kit.Picture = pictureText;
+            }
+
+            // The calendar of festive lights and city events (#761, #785).
+            if (root.TryGetValue("calendar", out object calendarValue))
+            {
+                if (!(calendarValue is string calendarText) || !IsFullAssetId(calendarText))
+                {
+                    return Fail("'calendar' must be a calendar's full id, such as \"core.festive/china\"");
+                }
+
+                kit.Calendar = calendarText;
             }
 
             if (root.TryGetValue("traffic", out object trafficValue))

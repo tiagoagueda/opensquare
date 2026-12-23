@@ -160,6 +160,8 @@ namespace OpenSquare.Scripting
             // Which world region each country and place is in (#962, world-regions/places.toml), before the kits that use it.
             Core.Regions.RegionPlaces.Current = Core.Regions.RegionPlaces.Load(resolution.LoadOrder, nameErrors);
             Core.Regions.RegionKitCatalog.Use(Core.Regions.RegionKitCatalog.Load(resolution.LoadOrder, nameErrors));
+            // The regions' calendars of festive lights and city events (#761, #785, calendars/*.toml), which kits name.
+            Core.Festivities.RegionCalendars.Use(Core.Festivities.RegionCalendars.Load(resolution.LoadOrder, nameErrors));
             // The wild plants of each kind of climate (#956, vegetation/*.toml), drawn over the land cover.
             Core.Terrain.VegetationCatalog.Current = Core.Terrain.VegetationCatalog.Load(resolution.LoadOrder, nameErrors);
             foreach (string e in nameErrors) Debug.LogWarning("OpenSquare: " + e);

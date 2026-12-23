@@ -1,0 +1,70 @@
+# Mostly Muslim countries (issues #761 and #785): Ramadan lights and the two Eids, by the tabular Islamic calendar.
+id = "islamic"
+# For countries with no region kit of their own that names a calendar.
+countries = ["AF", "AZ", "BH", "DJ", "GM", "GN", "KG", "KM", "KW", "KZ", "ML", "MR", "NE", "OM", "QA", "SD", "SO", "SY", "TJ", "TM", "TR", "UZ", "YE"]
+
+[[festive]]
+name = "Eid al-Fitr lights"
+islamic = "10-01"
+days = 4
+motifs = ["core.festive/motif-crescent", "core.festive/motif-star", "core.festive/motif-lantern"]
+strings = "core.festive/string-colour-"
+
+[[festive]]
+name = "Ramadan lights"
+islamic = "09-01"
+days = 30
+motifs = ["core.festive/motif-crescent", "core.festive/motif-lantern"]
+strings = "core.festive/string-warm-"
+
+[[festive]]
+name = "Eid al-Adha lights"
+islamic = "12-09"
+days = 5
+motifs = ["core.festive/motif-crescent", "core.festive/motif-star"]
+strings = "core.festive/string-warm-"
+
+[[festive]]
+name = "Festival decorations"
+on = "festivals"
+before = 3
+motifs = ["core.festive/motif-star"]
+strings = "core.festive/bunting-"
+
+[[event]]
+id = "ramadan-market"
+name = "Ramadan night market"
+kind = "market"
+islamic = "09-01"
+days = 30
+start = "20:00"
+hours = 5
+stay = 90
+draw = 45
+visitors = 5
+capacity = 8000
+population = 1000
+places = ["square", "park"]
+cost = 500
+cost_per_head = 0.3
+income_per_head = 0.5
+
+[[event]]
+id = "eid-fair"
+name = "Eid fair"
+kind = "festival"
+islamic = "10-01"
+days = 3
+start = "16:00"
+hours = 8
+stay = 150
+draw = 120
+visitors = 10
+capacity = 30000
+population = 500
+places = ["park", "square"]
+closes = 150
+needs = ["police", "health"]
+cost = 4000
+cost_per_head = 1.5
+income_per_head = 1

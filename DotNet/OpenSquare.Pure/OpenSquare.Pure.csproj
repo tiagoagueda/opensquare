@@ -317,6 +317,8 @@
     <Compile Include="$(OsDir)Core\Naming\**\*.cs" />
     <Compile Remove="$(OsDir)Core\Naming\ResidentNames.cs" /> <!-- the Unity-side facade over Sex and HouseholdRole; the book is what Pure tests -->
     <Compile Include="$(OsDir)Core\Regions\**\*.cs" />
+    <!-- The regions' calendars: festive lights and city events (#761, #785). -->
+    <Compile Include="$(OsDir)Core\Festivities\**\*.cs" />
     <Compile Include="$(OsDir)Core\Roads\SpeedSignStyles.cs" />
     <Compile Include="$(OsDir)UI\Common\ChartMaths.cs" />
     <Compile Include="$(OsDir)UI\Common\LatestJob.cs" />
