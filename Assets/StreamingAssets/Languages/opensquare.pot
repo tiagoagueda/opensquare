@@ -14912,6 +14912,18 @@ msgstr ""
 msgid "Their couplers do not match."
 msgstr ""
 
+#: Assets/OpenSquare/Core/Transit/FareChecks.cs
+msgid "Choose how the line's fares are checked."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/FareChecks.cs
+msgid "Freight trains carry no riders."
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/FareChecks.cs
+msgid "These vehicles have no driver: riders cannot board past one."
+msgstr ""
+
 #: Assets/OpenSquare/Core/Transit/FareZones.cs
 msgid "Too many fare zones."
 msgstr ""
@@ -21205,7 +21217,7 @@ msgstr ""
 msgid "Stop {0}: {1}"
 msgstr ""
 
-#: Assets/OpenSquare/Simulation/Stations/LinePlatforms.cs Assets/OpenSquare/Simulation/Transport/FerryEditor.cs Assets/OpenSquare/Simulation/Transport/TransitLineNames.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.Holding.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.TopSpeed.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.WayBack.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
+#: Assets/OpenSquare/Simulation/Stations/LinePlatforms.cs Assets/OpenSquare/Simulation/Transport/FerryEditor.cs Assets/OpenSquare/Simulation/Transport/LineFares.cs Assets/OpenSquare/Simulation/Transport/TransitLineNames.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.Holding.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.TopSpeed.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.WayBack.cs Assets/OpenSquare/Simulation/Transport/TransportEditor.cs Assets/OpenSquare/UI/Console/TransportConsoleCommands.cs
 msgid "There is no such line."
 msgstr ""
 
@@ -34608,6 +34620,43 @@ msgstr ""
 msgid "Level the ground to"
 msgstr ""
 
+#. A tooltip in the lines panel: a line's fares are checked at ticket gates in its stations (a closed system)
+#: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
+msgid "Ticket gates at the stations: few ride without paying, but each station needs gates, and staff to keep them shut"
+msgstr ""
+
+#. A tooltip in the lines panel: a line's fares are checked at validators at its stops (an open system)
+#: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
+msgid "Validators at the stops: riders board at every door without delay; inspectors keep evasion down. Each stop needs validators"
+msgstr ""
+
+#. A tooltip in the lines panel: riders board at the front door and show their ticket to the driver. {0} is money a year
+#: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
+#, csharp-format
+msgid "On board, past the driver: riders board at the front door, slower but few evade. Validators: {0} a year each vehicle"
+msgstr ""
+
+#. A tooltip in the lines panel: a validator at every door of the vehicles. {0} is money a year
+#: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
+#, csharp-format
+msgid "On board, at every door: a validator by each door, quicker boarding but more evasion. Validators: {0} a year each vehicle"
+msgstr ""
+
+#. A tooltip in the lines panel: share of riders who do not pay, and why it is high
+#: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
+msgid "Riders who do not pay. Some stations lack the gates or validators this line needs: its riders go unchecked there"
+msgstr ""
+
+#. A tooltip in the lines panel: share of riders who do not pay
+#: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
+msgid "Riders who do not pay, by how the line checks fares (more where gates stand open at an unstaffed station)"
+msgstr ""
+
+#. A tooltip in the lines panel for a line from an older save: no fare check chosen yet
+#: Assets/OpenSquare/UI/Hud/LinesPanel.FareCheck.cs
+msgid "Fares are checked as before: choose how, to plan gates, validators and evasion"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/LinesPanel.Fares.cs
 msgid "Fares: what a ticket and a monthly pass cost"
 msgstr ""
@@ -44976,6 +45025,51 @@ msgstr ""
 #: Assets/OpenSquare/UI/Inspect/StationCrowdingCard.cs
 #, csharp-format
 msgid "Less than {0} a person on a platform: nobody more goes onto it, they leave. Widen it, add a concourse or run more trains"
+msgstr ""
+
+#. A tooltip on a station's card: how a line's fares are checked there
+#: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
+msgid "Through the ticket gates"
+msgstr ""
+
+#. A tooltip on a station's card: the station is unstaffed, so its ticket gates stand open
+#: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
+msgid "The gates stand open while the station is unstaffed: more ride without paying"
+msgstr ""
+
+#. A tooltip on a station's card: how a line's fares are checked there
+#: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
+msgid "At validators at the stop"
+msgstr ""
+
+#. A tooltip on a station's card: the line needs gates or validators the station does not have
+#: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
+msgid "Unchecked: the station lacks the gates or validators this line needs"
+msgstr ""
+
+#. A tooltip on a station's card: how a line's fares are checked there
+#: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
+msgid "On board, past the driver"
+msgstr ""
+
+#. A tooltip on a station's card: how a line's fares are checked there
+#: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
+msgid "On board, at every door"
+msgstr ""
+
+#. A warning on a station's card: a line's riders are not checked here. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
+msgid "Fares unchecked"
+msgstr ""
+
+#. The reason under "Fares unchecked"
+#: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
+msgid "A line calling here checks fares at ticket gates, and the station has none: add gates"
+msgstr ""
+
+#. The reason under "Fares unchecked"
+#: Assets/OpenSquare/UI/Inspect/StationFareCard.cs
+msgid "A line calling here checks fares at validators at the stop, and the station has none: add validators"
 msgstr ""
 
 #. A tooltip in the track power page. {0} is the what of; {1} is an amount of money
