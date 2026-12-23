@@ -260,11 +260,11 @@ namespace OpenSquare.Core.Freight
         // TRANSLATORS: warning while drawing a loading place: cranes and lifting vehicles work under the railway's electric wires.
         static readonly string UnderWires = Translations.Mark("Overhead wires are in the way of the lifting");
         // TRANSLATORS: why lorry docks cannot be drawn: no road runs along their front.
-        static readonly string NoRoad = Translations.Mark("Its front must face a road");
+        internal static readonly string NoRoad = Translations.Mark("Its front must face a road");
         // TRANSLATORS: warning while drawing lorry docks: the ground slopes.
-        static readonly string SlopesMuch = Translations.Mark("The ground slopes more than it should");
+        internal static readonly string SlopesMuch = Translations.Mark("The ground slopes more than it should");
         // TRANSLATORS: why lorry docks cannot be drawn: the ground slopes too much.
-        static readonly string TooSloping = Translations.Mark("The ground slopes too much");
+        internal static readonly string TooSloping = Translations.Mark("The ground slopes too much");
         // TRANSLATORS: why parcels cannot be loaded at a platform: it belongs to an old station, which the player can convert to a new one first.
         static readonly string OldPlatform = Translations.Mark("Convert the station first");
         // TRANSLATORS: why parcels cannot be loaded at a platform: it is not at ground level.
