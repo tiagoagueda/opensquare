@@ -67,6 +67,9 @@ namespace OpenSquare.UI
         /// <summary>Its picture until rendered thumbnails (#466): a Lucide icon's name; filled from the icon when null.</summary>
         public string Picture;
 
+        /// <summary>The package asset its tile shows a picture of ("core.europe-airports/control-tower", #1428), or null for the tool's own picture or its icon.</summary>
+        public string PictureAsset;
+
         /// <summary>What building with it costs now (the family's current pick), or null when it is free or the price depends on what is drawn.</summary>
         public Func<HudPrice> Price;
 

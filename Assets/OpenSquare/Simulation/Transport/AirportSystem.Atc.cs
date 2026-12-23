@@ -115,6 +115,9 @@ namespace OpenSquare.Simulation.Transport
             return Math.Round(share / StaffingStep) * StaffingStep;
         }
 
+        /// <summary>The city's buildings and wind turbines as the survey sees them, for the tool that places a tower or a navigation aid (issues #1428, #1448).</summary>
+        public static IAtcObstacles CityObstacles(EntityManager em) => Obstacles(em);
+
         /// <summary>The city's buildings and wind turbines, for the survey.</summary>
         static AtcObstacleList Obstacles(EntityManager em)
         {

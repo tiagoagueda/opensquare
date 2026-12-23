@@ -86,6 +86,9 @@ namespace OpenSquare.Tests
         {
             DockCatalog dock = Dock();
             Assert.That(dock.Resolve("road.bridge.viaduct", "Roads"), Is.EqualTo(new DockPlace("roads", "bridges")));
+            Assert.That(dock.Resolve("transport.airport.tower", "Transport"), Is.EqualTo(new DockPlace("transport", "air", "airport-buildings")));
+            Assert.That(dock.Resolve("transport.airport.restricted-remove", "Transport"), Is.EqualTo(new DockPlace("transport", "air", "navigation-aids")));
+            Assert.That(dock.Resolve("transport.airport.runway", "Transport"), Is.EqualTo(new DockPlace("transport", "air", "airports")));
             Assert.That(dock.Resolve("road.roundabout", "Roads"), Is.EqualTo(new DockPlace("roads", "junctions")));
             Assert.That(dock.Resolve("road.straight", "Roads"), Is.EqualTo(new DockPlace("roads", "roads")));
             Assert.That(dock.Resolve("planning.districts", "Planning"), Is.EqualTo(new DockPlace("zones", "districts")));
