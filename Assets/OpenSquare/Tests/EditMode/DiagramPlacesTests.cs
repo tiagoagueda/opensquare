@@ -99,5 +99,36 @@ namespace OpenSquare.Tests
             Assert.That(DiagramPicking.Station(null, 0f, 0f, 1f), Is.EqualTo(-1));
             Assert.That(DiagramPicking.Line(null, 0f, 0f, 1f), Is.EqualTo(-1));
         }
+
+        [Test]
+        public void ManyLinesOnOneWayKeepToTheirWay()
+        {
+            Assert.That(NetworkDiagram.Gap(1, 0.2f), Is.Zero);
+            Assert.That(NetworkDiagram.Gap(3, 0.2f), Is.EqualTo(0.2f));
+            Assert.That(NetworkDiagram.Gap(41, 0.2f) * 40, Is.EqualTo(NetworkDiagram.WidestBundle).Within(1e-4f));
+        }
+
+        [Test]
+        public void NamesCoverNeitherEachOtherNorAStation()
+        {
+            DiagramLabels.Label At(float x, float y) => new DiagramLabels.Label { X = x, Y = y, Reach = 5f, Width = 80f, Height = 14f };
+            var labels = new[] { At(100, 100), At(130, 100), At(100, 118), At(100, 82), At(400, 100) };
+            DiagramLabels.Place(labels);
+            Assert.That(labels[0].Shown && labels[0].Left < 100f, Is.True, "a station stands on its right, so left");
+            Assert.That(labels[4].Shown && labels[4].Left > 400f, Is.True, "right where there is room");
+            for (int i = 0; i < labels.Length; i++)
+            {
+                if (!labels[i].Shown) continue;
+                for (int k = 0; k < labels.Length; k++)
+                {
+                    if (k == i) continue;
+                    Assert.That(Overlap(labels[i], labels[k].X - 5f, labels[k].Y - 5f, 10f, 10f), Is.False, $"{i} covers station {k}");
+                    if (labels[k].Shown) Assert.That(Overlap(labels[i], labels[k].Left, labels[k].Top, labels[k].Width, labels[k].Height), Is.False, $"{i} covers name {k}");
+                }
+            }
+        }
+
+        static bool Overlap(in DiagramLabels.Label a, float left, float top, float width, float height) =>
+            a.Left < left + width && a.Left + a.Width > left && a.Top < top + height && a.Top + a.Height > top;
     }
 }

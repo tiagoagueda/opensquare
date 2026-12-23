@@ -159,9 +159,16 @@ namespace OpenSquare.Core.Transit
             return length > 1e-6f ? (-dy / length, dx / length) : (0f, 0f);
         }
 
+        /// <summary>The widest a bundle of lines gets, cells between its outer two.</summary>
+        public const float WidestBundle = 0.8f;
+
+        /// <summary>How far apart <paramref name="lines"/> lines sharing a way are drawn, cells.</summary>
+        public static float Gap(int lines, float spacing) => lines > 1 ? Math.Min(spacing, WidestBundle / (lines - 1)) : 0f;
+
         /// <summary>
-        /// Each line's strokes with lines sharing a way <paramref name="spacing"/> cells apart: a stroke per chain it runs
-        /// along, and a short one wherever two of them do not quite meet at a station.
+        /// Each line's strokes with lines sharing a way <paramref name="spacing"/> cells apart (less where so many share it
+        /// that they would spread over the next way, <see cref="Gap"/>): a stroke per chain it runs along, and a short one
+        /// wherever two of them do not quite meet at a station.
         /// </summary>
         public Dictionary<int, List<List<(float x, float y)>>> Strokes(float spacing)
         {
@@ -173,7 +180,7 @@ namespace OpenSquare.Core.Transit
                 for (int i = 0; i < n; i++)
                 {
                     int line = chain.Lines[i];
-                    List<(float x, float y)> way = Shifted(chain.Points, ((n - 1) * 0.5f - i) * spacing);
+                    List<(float x, float y)> way = Shifted(chain.Points, ((n - 1) * 0.5f - i) * Gap(n, spacing));
                     if (!strokes.TryGetValue(line, out List<List<(float x, float y)>> own)) strokes[line] = own = new List<List<(float x, float y)>>();
                     own.Add(way);
                     Meet(line, chain.Stations[0], way[0], own);

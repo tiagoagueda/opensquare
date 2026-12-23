@@ -107,6 +107,7 @@ namespace OpenSquare.UI
             m_Frame.Tools.Add(Ui.IconButton(IconKind.Transport, "Fleet: vehicles by type, to buy and sell (again for the lines)", ToggleFleet, "os-frame-button"));
             m_Frame.Tools.Add(Ui.IconButton(IconKind.Ticket, "Fares and fare zones (again for the lines)", ToggleFares, "os-frame-button"));
             m_Frame.Tools.Add(Ui.IconButton(IconKind.DrawArea, "Robotaxi service areas (again for the lines)", ToggleRobotaxi, "os-frame-button"));
+            m_Frame.Tools.Add(NetworkDiagramPanel.OpenButton()); // the network as a metro map (#675)
             m_Body = new ScrollView(ScrollViewMode.Vertical);
             m_Body.AddToClassList("os-grow");
             m_Frame.Body.Add(m_Body);

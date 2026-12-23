@@ -128,5 +128,39 @@ namespace OpenSquare.Tests
             Assert.That(ways.Count(w => w.Kind == WayKind.Ride), Is.EqualTo(1));
             Assert.That(ways.FindIndex(w => w.Kind == WayKind.Ride), Is.GreaterThan(0));
         }
+
+        // ---------------- The legs on the card ----------------
+
+        [Test]
+        public void ATransitTripIsAWalkAWaitARideAndAWalk()
+        {
+            RouteNetwork net = ParkAndRideTests.Suburb();
+            RouteResult r = net.Find(new RouteQuery(-90f, 0f, 5090f, 0f, RouteModes.Walk | RouteModes.Transit), new RouteCosts());
+            List<JourneyLeg> legs = JourneyLegs.Of(r);
+            Assert.That(legs.Select(l => l.Kind), Is.EqualTo(new[] { JourneyLegKind.Walk, JourneyLegKind.Wait, JourneyLegKind.Ride, JourneyLegKind.Walk }));
+            Assert.That(legs.Sum(l => l.Seconds), Is.EqualTo(r.Seconds).Within(1f));
+            Assert.That(legs[1].Line, Is.EqualTo(3));
+            Assert.That(legs[2].Line, Is.EqualTo(3));
+            Assert.That(legs[2].BoardStop, Is.EqualTo(legs[1].BoardStop));
+            Assert.That(legs[2].AlightStop, Is.Not.EqualTo(legs[2].BoardStop));
+            Assert.That(legs[0].Line, Is.EqualTo(-1));
+        }
+
+        [Test]
+        public void ParkingIsPartOfTheDriveAndShortStretchesAreLeftOut()
+        {
+            var r = new RouteResult();
+            r.Legs.Add(new RouteLeg { Kind = RouteEdgeKind.Walk, Seconds = 0.4f });
+            r.Legs.Add(new RouteLeg { Kind = RouteEdgeKind.Unpark, Seconds = 30f });
+            r.Legs.Add(new RouteLeg { Kind = RouteEdgeKind.Drive, Seconds = 200f });
+            r.Legs.Add(new RouteLeg { Kind = RouteEdgeKind.Park, Seconds = 60f });
+            r.Legs.Add(new RouteLeg { Kind = RouteEdgeKind.Ride, LineId = 4, Seconds = 0.5f });
+            r.Legs.Add(new RouteLeg { Kind = RouteEdgeKind.Ride, LineId = 5, Seconds = 90f });
+            List<JourneyLeg> legs = JourneyLegs.Of(r);
+            Assert.That(legs.Select(l => l.Kind), Is.EqualTo(new[] { JourneyLegKind.Drive, JourneyLegKind.Ride, JourneyLegKind.Ride }), "each ride is its own");
+            Assert.That(legs[0].Seconds, Is.EqualTo(290f));
+            Assert.That(legs.Select(l => l.Line), Is.EqualTo(new[] { -1, 4, 5 }));
+            Assert.That(JourneyLegs.Of(null), Is.Empty);
+        }
     }
 }

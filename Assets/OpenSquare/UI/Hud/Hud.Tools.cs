@@ -726,6 +726,8 @@ namespace OpenSquare.UI
             TourismPanel.Register(); // visitors, cruise ships, hotels, attractions and seasons (#752)
             EvacuationHud.Register(FindAnyObjectByType<EvacuationTool>()); // drawing, ordering and lifting evacuations (#615)
             MapPinsHud.Register(FindAnyObjectByType<MapPinTool>()); // notes on the map (#806)
+            JourneyPlannerCard.Register(FindAnyObjectByType<JourneyPlannerTool>()); // how a resident would go from A to B (#717)
+            NetworkDiagramPanel.Register(); // the lines as a metro map, opened from the lines panel (#675)
             RepairsHud.Register(); // what is left to repair and what goes first (#767)
         }
 

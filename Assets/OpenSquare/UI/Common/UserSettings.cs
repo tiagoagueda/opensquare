@@ -205,6 +205,10 @@ namespace OpenSquare.UI
         /// <summary>Street names along the streets at close zoom (UI/Hud/StreetLabels.cs, issue #627).</summary>
         public bool ShowStreetNames = true;
 
+        // The journey planner's traveller (#717).
+        public bool JourneyCar = true;
+        public bool JourneyBike = true;
+
         /// <summary>The road menu's switch: streets picked there come bare, without their starter water main and power cable (issue #638).</summary>
         public bool BareStreets;
 

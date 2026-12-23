@@ -939,3 +939,23 @@
 .os-why-uses { flex-wrap: wrap; margin-top: 4px; }
 .os-why-use { align-items: center; margin-right: 8px; }
 .os-thought { -unity-font-style: italic; }
+/* The network diagram (#675): wide, for a drawing; marks and names are laid out by NetworkDiagramView. */
+.os-diagram-frame.os-slot-manage { width: 980px; }
+.os-diagram-map { flex-grow: 1; min-height: 420px; overflow: hidden; background-color: var(--os-sunken); border-radius: 6px; }
+.os-diagram-name { position: absolute; font-size: 11px; height: 14px; margin: 0; padding: 0; white-space: nowrap; color: var(--os-text); }
+.os-diagram-ghost { position: absolute; border-width: 2px; border-color: var(--os-accent); border-radius: 20px; }
+.os-diagram-tip { position: absolute; max-width: 300px; padding: 6px 8px; }
+.os-diagram-tip-name { -unity-font-style: bold; margin-bottom: 2px; white-space: normal; }
+.os-diagram-empty { flex-grow: 1; min-height: 200px; align-items: center; justify-content: center; }
+/* The journey planner's card (#717): a way of going a row, its time as a bar. */
+.os-journey-who { align-items: center; margin-bottom: 6px; }
+.os-journey-row { align-items: center; padding: 4px 6px; border-radius: 6px; border-width: 1px; border-color: rgba(0, 0, 0, 0); }
+.os-journey-row:hover { background-color: var(--os-hover); }
+.os-journey-row.os-selected { border-color: var(--os-accent); }
+.os-journey-row.os-journey-off { opacity: 0.4; }
+.os-journey-track { flex-grow: 1; height: 10px; margin: 0 8px; background-color: var(--os-sunken); border-radius: 4px; }
+.os-journey-fill { height: 10px; background-color: var(--os-info); border-radius: 4px; }
+.os-journey-share { width: 44px; -unity-text-align: middle-right; -unity-font-style: bold; }
+.os-journey-legs { align-items: center; margin: 0 0 4px 30px; }
+.os-journey-leg { align-items: center; margin-right: 6px; }
+.os-journey-leg > .os-icon { width: 14px; height: 14px; margin-right: 2px; }
