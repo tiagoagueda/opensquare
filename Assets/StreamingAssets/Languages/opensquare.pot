@@ -3725,6 +3725,76 @@ msgstr[1] ""
 msgid "Open the agreements in the politics panel and grant or refuse each request."
 msgstr ""
 
+#. An advisor's title for the chief executive of a company that runs trains carrying cars and lorries between two terminals (issue #1414)
+#: Assets/OpenSquare/Core/Advisors/ShuttleChecks.cs
+msgid "Shuttle trains leave late"
+msgstr ""
+
+#. An advisor's text for the chief executive of a car-shuttle company (issue #1414). {0} is a percentage
+#: Assets/OpenSquare/Core/Advisors/ShuttleChecks.cs
+#, csharp-format
+msgid "Last month {0} of the trains due left their terminal on time."
+msgstr ""
+
+#. An advisor's fix for the chief executive of a car-shuttle company (issue #1414)
+#: Assets/OpenSquare/Core/Advisors/ShuttleChecks.cs
+msgid "Put another train on the line, or run them a little less often, so that each is back in time for its next departure."
+msgstr ""
+
+#. An advisor's text for the chief executive of a car-shuttle company (issue #1414). {0} is a count of minutes
+#: Assets/OpenSquare/Core/Advisors/ShuttleChecks.cs
+#, csharp-format
+msgid "Last month vehicles waited {0} minutes on average between the check-in and the train."
+msgstr ""
+
+#. An advisor's text for the chief executive of a car-shuttle company (issue #1414), after a sentence about the wait. {0} is a number of vehicles
+#: Assets/OpenSquare/Core/Advisors/ShuttleChecks.cs
+#, csharp-format
+msgid "The lanes were full for {0} more, which turned back."
+msgstr ""
+
+#. An advisor's title for the chief executive of a car-shuttle company (issue #1414)
+#: Assets/OpenSquare/Core/Advisors/ShuttleChecks.cs
+msgid "Long queues at the shuttle terminals"
+msgstr ""
+
+#. An advisor's fix for the chief executive of a car-shuttle company (issue #1414)
+#: Assets/OpenSquare/Core/Advisors/ShuttleChecks.cs
+msgid "Run the shuttles more often, with more trains if they are all out, or raise the fares of the peak season."
+msgstr ""
+
+#. An advisor's title for the chief executive of a car-shuttle company (issue #1414)
+#: Assets/OpenSquare/Core/Advisors/ShuttleChecks.cs
+msgid "The ferry is taking your traffic"
+msgstr ""
+
+#. An advisor's text for the chief executive of a car-shuttle company (issue #1414). {0} and {1} are percentages
+#: Assets/OpenSquare/Core/Advisors/ShuttleChecks.cs
+#, csharp-format
+msgid "The shuttles carried {0} of the vehicles that crossed last month, against {1} the month before."
+msgstr ""
+
+#. An advisor's fix for the chief executive of a car-shuttle company (issue #1414)
+#: Assets/OpenSquare/Core/Advisors/ShuttleChecks.cs
+msgid "Look at the fares on the terminal's card, and at the queues: a dear crossing and a long wait both send vehicles to the ferry."
+msgstr ""
+
+#. An advisor's title for the chief executive of a car-shuttle company (issue #1414)
+#: Assets/OpenSquare/Core/Advisors/ShuttleChecks.cs
+msgid "More cars will cross next month"
+msgstr ""
+
+#. An advisor's text for the chief executive of a car-shuttle company (issue #1414). {0} is a percentage
+#: Assets/OpenSquare/Core/Advisors/ShuttleChecks.cs
+#, csharp-format
+msgid "At this time of year next month brings about {0} more cars a day than this one."
+msgstr ""
+
+#. An advisor's fix for the chief executive of a car-shuttle company (issue #1414)
+#: Assets/OpenSquare/Core/Advisors/ShuttleChecks.cs
+msgid "Order trains now, plan more departures and set the fares of the peak season before the queues build up."
+msgstr ""
+
 #. A check of the airport tool: a fuel farm without its bund, the wall that would hold a tank's fuel if it leaked; {0} is a percentage.
 #: Assets/OpenSquare/Core/Air/AirportFuel.cs
 #, csharp-format
@@ -27684,6 +27754,19 @@ msgstr ""
 msgid "Under way: {0} car trips, {1} lorries, {2} coaches"
 msgstr ""
 
+#. in the shuttle console command's answer: real vehicles that took the car shuttles in the last twelve months: {0} cars, {1} coaches, {2} lorries.
+#. mouse-over on a car-shuttle terminal's card: real vehicles that took the car shuttles in the last twelve months: {0} cars, {1} coaches, {2} lorries.
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs Assets/OpenSquare/UI/Inspect/ShuttleTerminalCard.cs
+#, csharp-format
+msgid "Last twelve months: {0} cars, {1} coaches, {2} lorries"
+msgstr ""
+
+#. in the shuttle console command's answer: {0} trains left a terminal on time, of {1} due, in the last twelve months; {2} is the longest average wait of any of those months, in minutes.
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+#, csharp-format
+msgid "Trains on time: {0} of {1}; longest average wait of a month: {2} min"
+msgstr ""
+
 #. in the shuttle console command's answer: vehicles of the through traffic on their way (driving to a terminal, queueing, aboard or driving on); each stands for {1} real ones.
 #: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
 #, csharp-format
@@ -46104,6 +46187,12 @@ msgstr ""
 #: Assets/OpenSquare/UI/Inspect/ShuttleTerminalCard.cs
 #, csharp-format
 msgid "Driven on {0}, driven off {1}, left behind {2}"
+msgstr ""
+
+#. mouse-over on a car-shuttle terminal's card. {0} is a percentage: the trains that left a terminal on time in the last twelve months.
+#: Assets/OpenSquare/UI/Inspect/ShuttleTerminalCard.cs
+#, csharp-format
+msgid "{0} of the trains left on time in the last twelve months"
 msgstr ""
 
 #. mouse-over on a car-shuttle terminal's card, on a bar for one kind of vehicle (the picture: car, coach or lorry): what the vehicles that wanted to cross did this month, all numbers of vehicles. {0} took the shuttle, {1} took the ferry, {2} did not travel, {3} of the ferry's had been turned away at the shuttle terminal.
