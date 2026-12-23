@@ -129,8 +129,14 @@ namespace OpenSquare.UI
             Button("surface.stamp.larger", "stamp-size", 512, "Larger stamp (])", "plus", stamping, () => s_Scale = Step(s_Scales, s_Scale, 1));
             Button("surface.stamp.turn", "stamp-size", 513, "Turn 15° (R; Shift+R turns 1°)", "rotate-ccw", stamping, () => Turn(15f), () => DisplayUnits.Angle(s_Turn));
 
+            RegisterPaths(path);
+        }
+
+        /// <summary>The row of paths the freehand tool draws, one of each preset of the footway class; again when a player saves one of their own.</summary>
+        public static void RegisterPaths(FreePathTool path)
+        {
             if (path == null) return;
-            order = 600;
+            int order = 600;
             foreach (string id in RoadPresets.Ids)
             {
                 CrossSection preset = RoadPresets.Get(id);

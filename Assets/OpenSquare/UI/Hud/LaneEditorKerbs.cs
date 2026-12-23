@@ -212,6 +212,7 @@ namespace OpenSquare.UI
             foreach (string error in errors) Debug.LogWarning(error);
             RoadTool road = UnityEngine.Object.FindAnyObjectByType<RoadTool>();
             if (road != null) Hud.RegisterRoadPresets(road);
+            SurfacesHud.RegisterPaths(UnityEngine.Object.FindAnyObjectByType<FreePathTool>()); // a path of one's own is drawn freehand too (#701)
         }
 
         /// <summary>A package just made is switched on for the games to come, as the Content page would.</summary>
