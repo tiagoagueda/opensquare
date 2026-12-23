@@ -459,6 +459,7 @@ namespace OpenSquare.Simulation.People
                 Entity settled = Spawn(em, id, people, home, wealth, today, true, (ushort)people.Count, settings);
                 // Newcomers buy a home for sale if they can; a starting population bought before the game (issue #275).
                 Zoning.HomeSalesOps.Settled(em, settled, CityMarkets.Housing, migrants);
+                if (migrants) CityNewsFeed.MovedIn(em, id, people, home.Position, today, worldSeed); // the news (issue #759)
                 arrived += people.Count;
                 households++;
             }

@@ -90,10 +90,16 @@ namespace OpenSquare.Simulation.Chronicle
             {
                 ChronicleSession.Current.Clear();
                 MunicipalBudget.ProjectReported += OnProject;
+                LifeNews.Teller.Reset();
+                NotificationFeed.Cleared += LifeNews.Teller.Reset; // a new or loaded game waits for its own events (#759)
             }
         }
 
-        protected override void OnDestroy() => MunicipalBudget.ProjectReported -= OnProject;
+        protected override void OnDestroy()
+        {
+            MunicipalBudget.ProjectReported -= OnProject;
+            NotificationFeed.Cleared -= LifeNews.Teller.Reset;
+        }
 
         // The local municipality's projects only: its own budget paid.
         void OnProject(MunicipalBudget budget, long costCents, string tag, ProjectSite site)
@@ -218,6 +224,7 @@ namespace OpenSquare.Simulation.Chronicle
             SimClock clock = m_Clock.GetSingleton<SimClock>();
             CityChronicle chronicle = ChronicleSession.Current;
             if (clock.StartedNewDay) TellHoliday(clock);
+            if (clock.StartedNewDay) CityNewsFeed.TellDay(EntityManager, clock); // life events and surprises (#759, #789)
             if (clock.StartedNewDay || clock.Tick % OpeningEveryTicks == 0) LookAtOpenings(chronicle, clock.CalendarMs);
             if (!clock.StartedNewDay && clock.Tick % LookEveryTicks != 0) return;
 
