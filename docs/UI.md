@@ -2513,6 +2513,17 @@ the reward paid. The card reads the saved book and the rules state every five
 seconds and changes nothing; see [RULESETS.md](RULESETS.md) for how a ruleset
 defines challenges.
 
+**Goals from elsewhere, and the score, on the card** (issues #811, #658).
+Under the challenges come the goals other features and plugins give
+(`GoalCards`, `GoalCardViews`): the picture, the words, a progress bar, the
+figures and the deadline on mouse-over, a tick or a cross for a month once
+settled. The last row is the city's score, with the icons of the challenge
+modifiers in force; a click opens its page, which the pause menu's **Score**
+button opens too (`ScoreView`): a bar for each part, one for each January,
+and **Share this challenge**, which copies the challenge code. A banner tells
+the final score when the challenge's years are over, and a scenario's debrief
+shows it.
+
 ## The guide
 
 The game guide ([GUIDE.md](GUIDE.md)) is a `PanelFrame` named `guide` in the
@@ -2746,6 +2757,7 @@ translations.
 | `-osuiconsole "command"` | Open the console and run a command |
 | `-osuiconsoleclose` | With `-osuiconsole`: close the console once the command has run (to screenshot what it did) |
 | `-osuistart` | Press Start on the new-game page |
+| `-oschallenge code` | Play a challenge code at once (#658) |
 | `-osuishot file.png` | Screenshot of the menu after a few seconds, then quit |
 | `-osgraphicsprobe file` | Write which graphics device the player got (`ok ...` or `none ...`) to the file and quit (exit 3 with none) |
 | `-osuitool road.straight` | Turn a toolbar tool on in the city, by its `HudTool.Id` (opens its submenu) |
@@ -3055,6 +3067,18 @@ the highlighted button while there is no save to continue.
   are fixed for the game. While a game runs with any, the status bar shows a
   **Cheats** badge beside the player's role, whose tooltip names them (god
   mode also shows as the role "God").
+- <a id="challenge-rules"></a>**Challenge rules** (issue #654): under Advanced
+  settings, a row of picture buttons, one a modifier, the name, what it does
+  and what it adds to the score on mouse-over: car-free, island without
+  bridges, tight budget, no motorways, frequent disasters, then those of the
+  plugins switched on. None is chosen on a new visit. The island needs a
+  generated map, and the preview shows its sea. Under them, after how many
+  years the score is taken (no end at first). Fixed for the game.
+- **Challenge code** (issue #658): a fold under the mode cards. A pasted code
+  says what it starts, warns when this game or its packages differ from its
+  maker's, and **Play this challenge** starts it at once, leaving the page's
+  own choices as they were. Greyed with the reason when its scenario or
+  rules are not installed. See [design/GOALS.md](design/GOALS.md).
 - **Construction speed** (issue #633): Realistic, Brisk or Fast, under the
   pace; Fast is offered first and the last choice is remembered. The pace's
   explanation times a house at the chosen speed. The pause menu has the same

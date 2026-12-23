@@ -1546,6 +1546,11 @@ Feature ids name what a scenario can lock: `service.<service id>`
 
 `tool.bridge` (#652) is roads, streets and tracks over water: locked, no
 line may cross water (see "The shipped scenarios' towns" above).
+`tool.motorway` (#654) is motorways: locked, none is built and no road becomes
+one; those already there can still be changed.
+
+A challenge modifier chosen for a new game ([design/GOALS.md](design/GOALS.md))
+locks its features for the whole game: `unlock` does not open them.
 
 A career game locks policies by group: `policy.<category>` is the feature of
 every policy whose category is that word (`policy.traffic`, `policy.parking`,
@@ -1663,6 +1668,11 @@ offices like the player's, and `unlock` is not available
 | `damaged_buildings` | buildings | Buildings damaged by a disaster or a flood and not yet repaired |
 | `abandoned_buildings` | buildings | Finished buildings left empty to rot |
 | `challenges_met` | challenges | State challenges met in this game (see "Challenges") |
+| `car_free_share` | fraction | Share of the households with a home that own no car, from the daily recount (#659) |
+| `transit_share` | fraction | Share of yesterday's trips made by public transport, those that drove or rode to a station among them (#659) |
+| `walkability` | fraction | Share of everyday needs within a 15-minute walk of home, the residents' average, worked out on the first of the month (#659) |
+| `green_space` | fraction | Share of the ground within 100 m of home that is green, the residents' average, worked out on the first of the month (#659) |
+| `score` | points | The city's score as booked on the first of the month (#658, [design/GOALS.md](design/GOALS.md)) |
 
 The `served_` shares come from the services' monthly assignment: "served"
 means within reach of a building of that service with a place free, not a
@@ -1702,6 +1712,11 @@ whose goal is not met already, that is not cooling down and was never met.
 At most two offers are open, and three accepted. A statistic the condition
 names that nothing provides makes it false. A bad entry (an unknown
 statistic, no goal, no reward, an id twice) stops the ruleset loading.
+
+Lua plugins may list challenges too (#811, [PLUGINS.md](PLUGINS.md) "Goals and
+challenges"), and game systems add theirs through `ChallengeSources`; they
+come after the ruleset's. One marked urgent in code (a recovery's) is offered
+without waiting for the three months since the last.
 
 ## For the game's own systems (C#)
 

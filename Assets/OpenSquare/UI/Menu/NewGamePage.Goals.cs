@@ -102,6 +102,7 @@ namespace OpenSquare.UI
 
         void BuildChallengeCode(VisualElement side)
         {
+            // TRANSLATORS: A heading that opens a field for a text another player sent, which starts the same city. Short text: keep the translation short too
             var fold = new Foldout { text = Translations.T("Challenge code"), value = false, name = "newgame.code-fold" };
             fold.tooltip = Translations.T("Plays the same map with the same rules as the player who shared it.");
             side.Add(fold);
