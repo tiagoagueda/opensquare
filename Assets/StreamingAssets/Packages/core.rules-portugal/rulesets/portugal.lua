@@ -91,6 +91,10 @@ return {
     max_consecutive_terms = 3,
     -- The first name on the most voted list for the câmara is mayor.
     mayor_from = "camara",
+    -- The presidente da CCDR is elected by a college of the region's
+    -- municipal officials (mayors, assembly presidents, councillors): one
+    -- voice a town here (issue #1409). The first one term after the game starts.
+    region = { term_years = 4, month = 10, day = 13, counted_by = "towns" },
     bodies = {
       { id = "camara", name = "Câmara Municipal", method = "dhondt", tie_break = "fewer_votes",
         seats = function(electors, municipality)

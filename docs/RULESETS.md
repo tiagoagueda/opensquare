@@ -138,6 +138,31 @@ elections = {
 - A ruleset with no `elections` table may give just
   `election_term_years = 4`: one assembly of 21 seats by D'Hondt.
 
+### Regional elections
+
+The region's head (the office `RegionGovernment.HeadOf` finds in the
+hierarchy: the generic `regional_president`, Portugal's
+`presidente_ccdr`, France's `president_region`) is elected by the voters of
+every town of the game when `elections` has a `region` table (issue #1409):
+
+```lua
+elections = {
+  -- ...the towns' own elections, as above...
+  region = { term_years = 6, cycle_year = 2028, month = 3, day = 15, counted_by = "residents" },
+}
+```
+
+- `term_years` (1 to 20, default 5); `cycle_year`: a year with a regional
+  election (leave out to hold the first one term after the game starts);
+  `month` (default 3) and `day` (1 to 28, default 1) of the election.
+- `counted_by`: `"residents"` (default: each town weighs by its people) or
+  `"towns"` (one voice a town, as a college of the towns' officials).
+- What decides it is the region's standing in each town: [GOVERNANCE.md](GOVERNANCE.md#one-region-over-the-towns).
+  Without the table there are no regional elections and a seat above the
+  town lasts the game. The generic rules hold them every five years by
+  residents, Portugal every four years by towns, France with the
+  régionales (every six years from 2028).
+
 ### What needs a vote
 
 `approvals` maps a kind of decision to who must approve it. A decision can
@@ -647,6 +672,7 @@ transit = {
   max_wait_minutes = 30,
   way_back_stop_m = 100,        -- #1321: how far along the street the stop on the other side may be to serve a line's way back; 0: none is looked for
   own_side_detour_seconds = 120, -- #1321: what a bus or tram may lose going round to the side its stop is on
+  track_access_per_km = 3.00,   -- #1411: what every operator's company pays per train-km on the main lines
 },
 ```
 
@@ -662,6 +688,12 @@ operator does) or `authority` (a regional or state operator: the municipality
 neither pays nor earns). `default_operator` names the operator new lines of a
 mode get (`bus`, `trolleybus`, `coach`, `tram`, `light_rail`, `metro`,
 `commuter_rail`, `heavy_rail`, `high_speed_rail`, `ferry`, `cable_car`).
+`track_access_per_km` is what a company (an organisation of the governance
+file) pays the railway's infrastructure manager for each train-km its
+commuter, intercity and high-speed trains run; it is booked in the company's
+own accounts, and for the town's own company it is also paid on the town's
+budget with the lines' running costs (`transit:operations`). Without
+governance organisations nobody pays it ([ECONOMY.md](ECONOMY.md#company-accounts)).
 People give up waiting after `max_wait_minutes`. `taxis` sets the taxi
 licences the municipality issues for its population and the meter (flag
 fall, per km, per hour of slow or standing time); people wait for one at most

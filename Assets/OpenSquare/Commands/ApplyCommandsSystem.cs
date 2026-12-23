@@ -87,9 +87,10 @@ namespace OpenSquare.Commands
                 System.Collections.Generic.IReadOnlyList<int> places = null;
                 // What a company owns is its offices' to run (issue #1410): the owners of what the command touches.
                 System.Collections.Generic.IReadOnlyList<string> owners = null;
-                if (GovernanceSession.HasNeighbourGovernments && issuer != GovernanceActors.Rules)
+                if (GovernanceSession.ChecksPerMunicipality && issuer != GovernanceActors.Rules)
                 {
-                    // Neighbours with governments of their own (issue #442): checked against the government of the municipality acted on;
+                    // Neighbours with governments of their own (issue #442), or players seated above the town in the region's (issue #1409):
+                    // checked against the government of the municipality acted on;
                     // a command done for a neighbour (the game's, never a player's) is checked as the command it carries, there.
                     var wrapped = command as InMunicipalityCommand;
                     if (wrapped != null && GovernanceActors.IsHuman(issuer))
