@@ -1224,7 +1224,7 @@ same money.
 | Billing: a utility concessionaire's customers' bills, a telecom operator's subscriptions | Fleet: maintenance and insurance, a twelfth of the year's each month |
 | Sales: vehicles sold | Vehicles bought, repairs after breakdowns |
 | Compensation: the town covering its own company's loss | Track access: `track_access_per_km` (€3 by default, [RULESETS.md](RULESETS.md)) per train-km on the main lines (commuter, intercity, high-speed), for every operator: the town's own company's is paid on the town's budget (`transit:operations`) |
-| Capital: put in by its owners after an insolvency | Rent and penalties of a utility concession, works it built, running and keeping up its conceded layers, the upkeep and staff of its project concessions' facilities; a telecom operator's masts, cables, backbone charges and customer service (Upkeep); its surplus handed to the town (the town's own company) |
+| Capital: put in by its owners after an insolvency | Rent and penalties of a utility concession, works it built, running and keeping up its conceded layers, the upkeep and staff of its project concessions' facilities; a telecom operator's masts, cables, backbone charges and customer service (Upkeep); the upkeep of a railway company's own terminals and tunnels (Upkeep, issue #1414); its surplus handed to the town (the town's own company) |
 
 A car shuttle's fares keep step with its costs at every pace: a place on a
 train stands for as many vehicles as the train stands for trains (issue
@@ -1243,7 +1243,8 @@ share is its riders over the town's.
 month is settled (`CompanyAccounts.Settle`), after its fleet's month and
 its conceded layers' running costs (`UtilityCostSystem.LastConceded`) are
 booked, and a telecom operator's subscriptions and costs
-(`TelecomCompanies.BookMonth`). Who covers it (`CompanyRoutes.CoverOf`):
+(`TelecomCompanies.BookMonth`), and the upkeep of a railway company's own
+terminals and tunnels (`InfrastructureOwners.BookMonth`). Who covers it (`CompanyRoutes.CoverOf`):
 
 - **The town**, for a `public_company`: it pays the month's loss
   (Compensation) or takes the surplus, so the cash stays where it was. The

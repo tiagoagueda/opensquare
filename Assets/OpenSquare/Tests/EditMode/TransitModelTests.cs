@@ -314,6 +314,7 @@ namespace OpenSquare.Tests
             Assert.That(n.NetCents, Is.EqualTo(-1_000_000));
 
             Assert.That(TransitAccounting.Settle(new TransitOperator { Kind = OperatorKind.Authority }, bus, month).NetCents, Is.EqualTo(0));
+            Assert.That(TransitAccounting.Settle(new TransitOperator { Kind = OperatorKind.Commercial, PricePerKmCents = 100 }, bus, month).NetCents, Is.EqualTo(0), "on its own account (#1414)");
             Assert.That(rules.DefaultOperatorFor(TransitMode.Bus).Id, Is.EqualTo(TransitOperator.MunicipalId));
             rules.SetDefaultOperator(TransitMode.Bus, "concession");
             Assert.That(rules.DefaultOperatorFor(TransitMode.Bus).Id, Is.EqualTo("concession"));

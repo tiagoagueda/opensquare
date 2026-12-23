@@ -438,12 +438,14 @@ namespace OpenSquare.UI
             head.Add(Ui.Box("os-lines-gap"));
             foreach (TransitOperator op in TransitRules.Current.Operators)
             {
-                if (op.Kind == OperatorKind.Authority)
+                // A company on its own account only where it may run this line (#1414).
+                if (op.Kind == OperatorKind.Authority ||
+                    (op.Kind == OperatorKind.Commercial && info.Line.OperatorId != op.Id && TransportEditor.CommercialReason(op, info.Line.Mode) != null))
                 {
                     continue;
                 }
 
-                IconKind icon = op.Kind == OperatorKind.Municipal ? IconKind.Politics : op.Contract == ConcessionContract.GrossCost ? IconKind.Handshake : IconKind.Loan;
+                IconKind icon = op.Kind == OperatorKind.Municipal ? IconKind.Politics : op.Kind == OperatorKind.Commercial ? IconKind.Briefcase : op.Contract == ConcessionContract.GrossCost ? IconKind.Handshake : IconKind.Loan;
                 string id = op.Id;
                 Button b = Toggle(icon, null, info.Line.OperatorId == id, () => CommandQueue.Enqueue(new SetBusLineServiceCommand(number, operatorId: id)));
                 // TRANSLATORS: A tooltip in the lines panel. {0} is the t

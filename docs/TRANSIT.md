@@ -5425,6 +5425,35 @@ to the road and the ferry; its times do not depend on the fare. Fares stay
 with the line when another operator takes it over; a line closed, or opened
 again by undo, starts with the ruleset's.
 
+**Private railway companies (#1414).** An operator of kind `commercial`
+([RULESETS.md](RULESETS.md)) is a company on its own account: it runs
+main-line trains because they pay, not under a contract. It keeps the fares
+and pays crews, energy, track access and its fleet out of its own books
+([ECONOMY.md](ECONOMY.md#company-accounts)); the town neither pays nor
+earns. No town contracted its lines, so their stops, shape and closing are
+its own, unlike a concession's, and while someone plays it the town cannot
+hand them to another operator. It can be given a line only where an
+organisation of the governance file owns the operator, and only a commuter,
+intercity or high-speed line. No shipped ruleset has one; a scenario or a mod
+adds it.
+
+It may also own car-shuttle terminals and main-line railway tunnels
+(`Simulation/Transport/InfrastructureOwners.cs`): an `InfrastructureOwner`
+on the facility, or on each segment of the tunnel, holds the operator's id
+(as `BusLine.Operator` does; without it, the thing is whoever's the rules
+say). `SetInfrastructureOwnerCommand` hands one over or back, a tunnel whole:
+the town decides for a terminal (`transport.facilities`), the state for a
+tunnel of its railways (`state.rail`). On the thing's card, a button for each
+company; console `shuttle own`. From then on its upkeep is the company's, a
+twelfth of the year's each month, and no longer the town's. While someone
+plays the company nobody takes it back, the company included, and the town
+does not pull the terminal down. A company's tunnel is not rebuilt or pulled
+down by anyone until it is handed back. When the company goes insolvent both
+go back to whoever the rules say, with its lines to the town's company.
+Another kind of terminal is allowed in `InfrastructureOwners.CanBeOwned`.
+A company still pays track access for its trains in its own tunnel, and gets
+none from others yet.
+
 **Ruleset (#1197).** The `[car_shuttles]` table of a ruleset
 ([RULESETS.md](RULESETS.md)) sets `check_in_seconds`, `drive_on_seconds`,
 `drive_off_seconds`, `boarding_closes_seconds` and the fares `car_fare`,

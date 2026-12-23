@@ -32,7 +32,7 @@ namespace OpenSquare.UI
             {
                 foreach (TransitOperator op in TransitRules.Current.Operators)
                 {
-                    if (op.Kind == OperatorKind.Concession && IsMine(state, CompanyRoutes.OfOperator(state.Definition, op.Id))) list.Add(op.Id);
+                    if (op.Kind is OperatorKind.Concession or OperatorKind.Commercial && IsMine(state, CompanyRoutes.OfOperator(state.Definition, op.Id))) list.Add(op.Id);
                 }
             }
 

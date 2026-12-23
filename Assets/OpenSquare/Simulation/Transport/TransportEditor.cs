@@ -1445,6 +1445,17 @@ namespace OpenSquare.Simulation.Transport
         }
 
         /// <summary>
+        /// Why a private railway company (<see cref="OperatorKind.Commercial"/>, issue #1414) cannot run a line of this mode, or
+        /// null (also for any other operator): it runs main-line trains only, and there must be a company to run them.
+        /// </summary>
+        public static string CommercialReason(TransitOperator op, TransitMode mode)
+        {
+            if (op == null || op.Kind != OperatorKind.Commercial) return null;
+            if (!TransitRules.PaysTrackAccess(mode)) return Translations.Mark("A private railway company runs main-line trains only.");
+            return Core.GameSession.IsScenarioEditor || Economy.CompanyBooks.OfOperator(op.Id) != null ? null : Translations.Mark("There is no such company in this town's rules.");
+        }
+
+        /// <summary>
         /// Changes how a line runs; null leaves a setting as it is. Returns
         /// null, or why not. <paramref name="peakMinutes"/> and
         /// <paramref name="offPeakMinutes"/> both 0 restore the standard timetable.
@@ -1545,6 +1556,11 @@ namespace OpenSquare.Simulation.Transport
                 if (op == null || op.Kind == OperatorKind.Authority)
                 {
                     return Translations.Mark("There is no such operator for municipal lines.");
+                }
+
+                if (operatorId != line.Operator.ToString() && CommercialReason(op, line.Mode) is string commercial)
+                {
+                    return commercial;
                 }
 
                 line.Operator = new FixedString32Bytes(operatorId);
@@ -2139,8 +2155,9 @@ namespace OpenSquare.Simulation.Transport
         public static long MonthlyUpkeepCents(EntityManager em)
         {
             long total = 0;
-            foreach ((Entity _, TransportFacility f) in Facilities(em))
+            foreach ((Entity e, TransportFacility f) in Facilities(em))
             {
+                if (InfrastructureOwners.OwnerOf(em, e) != null) continue; // a company's terminal, on its own books (#1414)
                 TransportFacilityType type = TransportCatalog.Type(f.Type.ToString());
                 if (type != null)
                 {

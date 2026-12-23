@@ -503,7 +503,7 @@ organisations = {
 
 | Key | What it covers |
 | --- | --- |
-| `transit_operator:<id>` | The lines and fleet of a transit operator (`TransitOperator.Id`: `municipal`, `concession`, `national`, or a ruleset's own) |
+| `transit_operator:<id>` | The lines, the fleet and the own terminals and railway tunnels (issue #1414, `InfrastructureOwner`) of a transit operator (`TransitOperator.Id`: `municipal`, `concession`, `national`, or a ruleset's own) |
 | `utility_concession:<layer>` | What is built on a utility layer (`water_distribution`, `power_low_voltage`: the layer's name in snake_case) while a concessionaire runs it (`UtilityOperator.Concession`) |
 | `telecom_operator:<id>` | The phone masts and fibre cables a private telecom operator built (issue #1412; `TelecomOwned` marks each of them). The shipped files use the id `private` |
 
@@ -537,6 +537,10 @@ organisations = {
   (`PlaceTelecomFacilityCommand`, `BuildTelecomLineCommand`,
   `SetTelecomPricesCommand`) name that operator, and `RemoveUtilityCommand`
   names the operator whose mast or cable it is.
+  A company's own terminal and railway tunnel (issue #1414) name its operator
+  in `RemoveTransportFacilityCommand` and `SetTrackRestrictionCommand`; handing
+  one over or back (`SetInfrastructureOwnerCommand`) is the town's or the
+  state's, and is refused while someone plays the company that has it.
   Handing a line to another operator (`SetBusLineServiceCommand.Operator`) is
   the town's tender and names no owner. So is a concession's contract
   (`SetLineContractCommand`, issue #1412), within which its company runs the
@@ -602,7 +606,7 @@ own advisors; see [ECONOMY.md](ECONOMY.md#company-accounts).
 
 Not built yet: goals for a company's head beyond its advisors (#1412);
 project concessions of one facility (`ConcedeFacilityCommand`) as owners;
-transport facilities (depots, stations) as an operator's.
+depots and ordinary stations as an operator's.
 
 ## The team panel
 

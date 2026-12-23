@@ -39,7 +39,7 @@ namespace OpenSquare.Core.Politics
         Rent,
         /// <summary>Networks it built on its conceded layers.</summary>
         Works,
-        /// <summary>Running and keeping up its conceded networks (staff, energy, bulk supply, upkeep).</summary>
+        /// <summary>Running and keeping up its networks (staff, energy, bulk supply, upkeep), and a railway company's terminals and tunnels (issue #1414).</summary>
         Upkeep,
         /// <summary>A company the town owns: its month's surplus, handed to the town.</summary>
         TownShare,

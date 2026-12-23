@@ -20,8 +20,8 @@ namespace OpenSquare.UI
             ConsoleCommands.Register(new ConsoleCommand
             {
                 Name = "shuttle",
-                Usage = "[fare <line> <car | coach | lorry> <fare> [<peak fare>] | fare <line> default]",
-                Help = "Lists the car shuttles (rail lines whose trains carry road vehicles): places a train, vehicles queueing at each terminal and aboard, those carried and the fares; or sets a line's fares.",
+                Usage = "[fare <line> <car | coach | lorry> <fare> [<peak fare>] | fare <line> default | own <terminal | tunnel> <x> <z> <operator | none>]",
+                Help = "Lists the car shuttles (rail lines whose trains carry road vehicles): places a train, vehicles queueing at each terminal and aboard, those carried and the fares; or sets a line's fares, or hands the terminal or railway tunnel at a point to a company.",
                 Run = Run,
             });
         }
@@ -34,6 +34,7 @@ namespace OpenSquare.UI
                 return Translations.T("No city is open.");
             }
 
+            if (args.Length > 0 && args[0].ToLowerInvariant() == "own") return Own(args);
             if (args.Length > 0) return Fare(system, args);
 
             if (system.Shuttles.Lines.Count == 0)
@@ -101,6 +102,22 @@ namespace OpenSquare.UI
             CommandQueue.Enqueue(new SetShuttleFaresCommand(number, system.Shuttles.FaresOf(line).With(kind, false, cents).With(kind, true, peak)));
             // TRANSLATORS: Console output of the shuttle command. {0} is a rail line's number, {1} and {2} amounts of money: a vehicle's fare on ordinary days and in the peak season.
             return Translations.T("Line {0}: {1} a vehicle, {2} in the peak season.", number, MunicipalBudget.Money(cents), MunicipalBudget.Money(peak));
+        }
+
+        // shuttle own <terminal | tunnel> <x> <z> <operator | none>
+        static string Own(string[] args)
+        {
+            string what = args.Length == 5 ? args[1].ToLowerInvariant() : null;
+            if ((what != "terminal" && what != "tunnel") ||
+                !float.TryParse(args[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float x) || !float.TryParse(args[3], NumberStyles.Float, CultureInfo.InvariantCulture, out float z))
+            {
+                return Translations.T("Use: shuttle own <terminal|tunnel> <x> <z> <operator|none>.");
+            }
+
+            string id = args[4].ToLowerInvariant() == "none" ? null : args[4];
+            CommandQueue.Enqueue(new SetInfrastructureOwnerCommand(new Unity.Mathematics.float3(x, 0f, z), what == "tunnel", id));
+            // TRANSLATORS: Console output of the shuttle command: a terminal or a tunnel at a point is being handed over
+            return Translations.T("Handing it over.");
         }
 
         static bool TryCents(string text, out long cents)

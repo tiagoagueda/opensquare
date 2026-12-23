@@ -250,7 +250,8 @@ namespace OpenSquare.Tests
             var gross = new TransitOperator { Kind = OperatorKind.Concession, Contract = ConcessionContract.GrossCost };
             var net = new TransitOperator { Kind = OperatorKind.Concession, Contract = ConcessionContract.NetCost };
             var own = new TransitOperator { Kind = OperatorKind.Municipal };
-            foreach ((TransitOperator op, long kept) in new[] { (gross, 0L), (net, 250L), (own, 250L) })
+            var commercial = new TransitOperator { Kind = OperatorKind.Commercial }; // on its own account (#1414)
+            foreach ((TransitOperator op, long kept) in new[] { (gross, 0L), (net, 250L), (own, 250L), (commercial, 250L) })
             {
                 var a = new CompanyAccounts();
                 CompanyRoutes.BookFare(a, Org(), March, op, 250);

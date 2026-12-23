@@ -25,8 +25,13 @@ namespace OpenSquare.Commands
     /// railways; a brush leaves the state's railways alone. Addressed by
     /// position so replays do not depend on entity ids.
     /// </summary>
-    public sealed class SetTrackRestrictionCommand : ISimCommand, IWorldGovernedCommand, IValidatedCommand
+    public sealed class SetTrackRestrictionCommand : ISimCommand, IWorldGovernedCommand, IValidatedCommand, IOwnedCommand
     {
+        /// <summary>The company whose tunnel the one stretch is in (issue #1414), if one's; a brush leaves companies' tunnels alone.</summary>
+        public IReadOnlyList<string> OwnersIn(EntityManager em) => Radius > 0f
+            ? System.Array.Empty<string>()
+            : CommandOwners.Infrastructure(em, RoadNetworkEditor.FindSegment(em, Point, RoadSpec.SnapRadius, out _, TrackNetwork.Rail));
+
         public readonly float3 Point;
 
         /// <summary>The restriction, km/h; 0 for none. Not read when <see cref="Mph"/> is given.</summary>
@@ -88,7 +93,7 @@ namespace OpenSquare.Commands
                     ? unrestricted == railways
                         ? Translations.Mark("The track already runs at its line speed: a restriction is below it.")
                         : Translations.Mark("The track is already restricted to that speed.")
-                    : kept > 0 ? Translations.Mark("The state's railways keep their own speed restrictions.") : Translations.Mark("There is no railway there.");
+                    : kept > 0 ? Translations.Mark("Railways that are not the town's keep their own speed restrictions.") : Translations.Mark("There is no railway there.");
                 return;
             }
 
@@ -102,7 +107,7 @@ namespace OpenSquare.Commands
         /// each would get, km/h, in the order the network lists them: the one
         /// nearest <paramref name="point"/> for no <paramref name="radius"/>, else
         /// every one the brush takes (<see cref="SpeedZones.Covers"/>) but the
-        /// state's, which <paramref name="kept"/> counts. <paramref name="railways"/>
+        /// state's and companies' tunnels (#1414), which <paramref name="kept"/> counts. <paramref name="railways"/>
         /// counts those it may sign, changed or not, <paramref name="unrestricted"/>
         /// those of them it would leave at their line speed. The command applies it and
         /// the tool previews it.
@@ -152,7 +157,7 @@ namespace OpenSquare.Commands
                 }
 
                 if (!SpeedZones.Covers(radius, math.distance(centre, data.Curve.Position(0.5f).xz), toTrack, halfWidth)) continue;
-                if (RoadCosts.IsState(section))
+                if (RoadCosts.IsState(section) || InfrastructureOwners.OwnerOf(em, segment) != null)
                 {
                     kept++;
                     continue;

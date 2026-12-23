@@ -79,14 +79,14 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>
         /// Books a fare paid on a company's line: the company keeps it on a
-        /// net-cost concession; on a gross-cost one the town does. The town's
+        /// net-cost concession and on its own account (<see cref="OperatorKind.Commercial"/>); on a gross-cost one the town does. The town's
         /// own company's fares are the town's, but its books show them, so its
         /// month's result is what the town makes or loses on it.
         /// </summary>
         public static void BookFare(CompanyAccounts accounts, OrganisationDefinition org, int month, TransitOperator op, long cents)
         {
             if (accounts == null || org == null || op == null || cents <= 0) return;
-            bool keeps = TownPays(op) || (op.Kind == OperatorKind.Concession && op.Contract == ConcessionContract.NetCost);
+            bool keeps = TownPays(op) || op.Kind == OperatorKind.Commercial || (op.Kind == OperatorKind.Concession && op.Contract == ConcessionContract.NetCost);
             if (keeps) accounts.Book(org.Id, org.CapitalCents, month, CompanyMoney.Fares, cents);
         }
     }

@@ -110,8 +110,11 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>Removes the car park, depot or stop at a point, with the lines that can no longer run. Addressed by position so replays do not depend on entity ids.</summary>
-    public sealed class RemoveTransportFacilityCommand : ISimCommand, IRegionalNetworkCommand
+    public sealed class RemoveTransportFacilityCommand : ISimCommand, IRegionalNetworkCommand, IOwnedCommand
     {
+        /// <summary>The company whose terminal it is (issue #1414), if one's.</summary>
+        public IReadOnlyList<string> OwnersIn(EntityManager em) => CommandOwners.Facility(em, Point, Radius);
+
         /// <summary>A facility of the region's (issue #1408).</summary>
         public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.FacilityIsRegional(em, Point, Radius);
 
@@ -137,8 +140,10 @@ namespace OpenSquare.Commands
         {
             Entity e = TransportEditor.FindFacility(entityManager, Point, Radius);
             TransportFacility f = e != Entity.Null ? entityManager.GetComponentData<TransportFacility>(e) : default;
+            bool company = InfrastructureOwners.OwnerOf(entityManager, e) != null;
             Removed = TransportEditor.Remove(entityManager, e);
-            Remake = Removed != null ? new PlaceTransportFacilityCommand(f.Type.ToString(), f.Position, f.Yaw, f.Levels) : null;
+            // A company's terminal is not built again by undo: it would come back as the town's (#1414).
+            Remake = Removed != null && !company ? new PlaceTransportFacilityCommand(f.Type.ToString(), f.Position, f.Yaw, f.Levels) : null;
         }
     }
 
@@ -355,6 +360,17 @@ namespace OpenSquare.Commands
         string Set(EntityManager em)
         {
             bool handed = ChangesHands(em);
+            if (handed && !GameSession.IsScenarioEditor)
+            {
+                // A line a company runs on its own account was never the town's to tender again while a person plays the company (#1414).
+                string now = em.GetComponentData<BusLine>(TransportEditor.FindLine(em, Number)).OperatorId;
+                if (TransitRules.Current.Operator(now)?.Kind == OperatorKind.Commercial && Simulation.Economy.CompanyBooks.IsPlayed(Simulation.Economy.CompanyBooks.OfOperator(now)))
+                {
+                    // TRANSLATORS: why a railway line is not handed to another operator. {0} is the name of the company that runs it on its own account
+                    return Translations.T("This line is {0}'s own.", InfrastructureOwners.NameOf(now));
+                }
+            }
+
             string reason = TransportEditor.SetLineService(em, Number, Shape, VehicleType, Operator, PeakMinutes, OffPeakMinutes, Colour);
             // The town's tender: what an earlier operator agreed is over, and the line as it runs now is the new contract (issue #1412).
             if (reason == null && handed) Core.Politics.CompanyTerms.Current.ForgetLine(Number);

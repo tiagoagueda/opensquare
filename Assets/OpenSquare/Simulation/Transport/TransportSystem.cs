@@ -1125,7 +1125,7 @@ namespace OpenSquare.Simulation.Transport
         public string SetRenewal(string fromType, string toType, string operatorId = null)
         {
             bool own = operatorId == null || PaidByCity(operatorId);
-            if (!own && TransitRules.Current.Operator(operatorId)?.Kind != OperatorKind.Concession)
+            if (!own && !(TransitRules.Current.Operator(operatorId)?.Kind is OperatorKind.Concession or OperatorKind.Commercial))
             {
                 return Translations.Mark("There is no such operator.");
             }

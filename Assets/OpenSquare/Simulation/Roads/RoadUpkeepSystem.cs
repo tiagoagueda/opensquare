@@ -71,22 +71,10 @@ namespace OpenSquare.Simulation.Roads
             for (int i = 0; i < entities.Length; i++)
             {
                 CrossSection section = SegmentCrossSection.Read(em, entities[i]);
-                RoadCostEstimate estimate = RoadCosts.UpkeepPerYear(section, data[i].Length);
-                long upkeep = estimate.Total;
-                // Automatic lamps (#1146) cost only along the stretches they light.
-                if (section.LampsAuto)
-                {
-                    upkeep -= (long)System.Math.Round(estimate[RoadCostItem.Lighting] * (1.0 - StreetLighting.LitShare(em, entities[i])));
-                }
+                long upkeep = UpkeepPerYearCents(em, entities[i], section, data[i].Length);
 
-                if (em.HasComponent<OpenSquare.Simulation.Underground.RoadTunnel>(entities[i]))
-                {
-                    // A tunnel still being built costs its works, already paid, not its upkeep.
-                    OpenSquare.Simulation.Underground.RoadTunnel tunnel = em.GetComponentData<OpenSquare.Simulation.Underground.RoadTunnel>(entities[i]);
-                    upkeep += tunnel.UnderConstruction ? 0 : tunnel.UpkeepPerYearCents;
-                }
-
-                if (RoadCosts.OwnerOf(section) == TransportOwner.Municipal)
+                // A company's own tunnel is on its books, not the town's (#1414).
+                if (RoadCosts.OwnerOf(section) == TransportOwner.Municipal && !em.HasComponent<OpenSquare.Simulation.Transport.InfrastructureOwner>(entities[i]))
                 {
                     totals.MunicipalMetres += data[i].Length;
                     totals.MunicipalUpkeepPerYearCents += upkeep;
@@ -99,6 +87,30 @@ namespace OpenSquare.Simulation.Roads
             }
 
             return totals;
+        }
+
+        /// <summary>A segment's yearly upkeep, its tunnel's included, cents, whoever pays it.</summary>
+        public static long UpkeepPerYearCents(EntityManager em, Entity segment) =>
+            UpkeepPerYearCents(em, segment, SegmentCrossSection.Read(em, segment), em.GetComponentData<RoadSegment>(segment).Length);
+
+        static long UpkeepPerYearCents(EntityManager em, Entity segment, CrossSection section, float length)
+        {
+            RoadCostEstimate estimate = RoadCosts.UpkeepPerYear(section, length);
+            long upkeep = estimate.Total;
+            // Automatic lamps (#1146) cost only along the stretches they light.
+            if (section.LampsAuto)
+            {
+                upkeep -= (long)System.Math.Round(estimate[RoadCostItem.Lighting] * (1.0 - StreetLighting.LitShare(em, segment)));
+            }
+
+            if (em.HasComponent<OpenSquare.Simulation.Underground.RoadTunnel>(segment))
+            {
+                // A tunnel still being built costs its works, already paid, not its upkeep.
+                OpenSquare.Simulation.Underground.RoadTunnel tunnel = em.GetComponentData<OpenSquare.Simulation.Underground.RoadTunnel>(segment);
+                upkeep += tunnel.UnderConstruction ? 0 : tunnel.UpkeepPerYearCents;
+            }
+
+            return upkeep;
         }
     }
 }

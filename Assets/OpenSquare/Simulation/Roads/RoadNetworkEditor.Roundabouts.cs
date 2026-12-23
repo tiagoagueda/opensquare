@@ -398,6 +398,7 @@ namespace OpenSquare.Simulation.Roads
                 RoadWorks works = underWorks ? em.GetComponentData<RoadWorks>(cut.Segment) : default;
                 string name = StreetNameEditor.Get(em, cut.Segment); // #566: the pieces outside the ring keep the street's name
                 uint street = StreetEditor.StreetOf(em, cut.Segment); // #627: and its street
+                string company = OpenSquare.Simulation.Transport.InfrastructureOwners.OwnerOf(em, cut.Segment); // #1414
 
                 // None of the tunnel is inside the ring, so the pieces kept share all its upkeep and load.
                 float keptRange = 0f, sharedRange = 0f;
@@ -424,6 +425,7 @@ namespace OpenSquare.Simulation.Roads
                     // As old as the road it came from, or cutting a road would renew its demolition refund.
                     if (dated) em.SetComponentData(kept, built);
                     else if (em.HasComponent<RoadBuilt>(kept)) em.RemoveComponent<RoadBuilt>(kept);
+                    OpenSquare.Simulation.Transport.InfrastructureOwners.Carry(em, company, kept);
                     if (underWorks) em.AddComponentData(kept, works);   // still being built or worked on (RoadWorksSystem)
                     if (tunnelled)
                     {

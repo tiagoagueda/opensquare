@@ -39,6 +39,14 @@ namespace OpenSquare.Commands
             return TransitRules.Current.Operator(operatorId)?.Kind == OperatorKind.Concession ? s_None : new[] { Owners.TransitOperator(operatorId) };
         }
 
+        /// <summary>The transit operator that owns the facility at a point (issue #1414, <see cref="InfrastructureOwners"/>), or none: the town's.</summary>
+        public static IReadOnlyList<string> Facility(EntityManager em, Unity.Mathematics.float3 point, float radius) =>
+            Infrastructure(em, TransportEditor.FindFacility(em, point, radius));
+
+        /// <summary>The transit operator that owns a facility or a railway tunnel's segment (issue #1414), or none.</summary>
+        public static IReadOnlyList<string> Infrastructure(EntityManager em, Entity thing) =>
+            InfrastructureOwners.OwnerOf(em, thing) is string id ? new[] { Owners.TransitOperator(id) } : s_None;
+
         /// <summary>Transit operator <paramref name="operatorId"/> (null: the municipal company, as a purchase defaults to).</summary>
         public static IReadOnlyList<string> Operator(string operatorId) =>
             new[] { Owners.TransitOperator(string.IsNullOrEmpty(operatorId) ? TransitOperator.MunicipalId : operatorId) };

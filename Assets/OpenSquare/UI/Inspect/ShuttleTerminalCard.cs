@@ -24,6 +24,7 @@ namespace OpenSquare.UI
             if (type == null || !type.IsShuttleTerminal) return;
             // TRANSLATORS: heading on a car-shuttle terminal's card: the trains that carry road vehicles from here.
             view.Section(IconKind.Traffic, Translations.T("Car shuttle"));
+            InfrastructureOwnerCard.Fill(em, stop, em.GetComponentData<TransportFacility>(stop).Position, false, view); // whose it is (#1414)
             CarShuttleSystem system = CarShuttleSystem.Of(em.World);
             long key = (long)PersistentIds.Of(em, stop);
             if (system == null || !system.TerminalOf(key, out ShuttleLine line, out int end))

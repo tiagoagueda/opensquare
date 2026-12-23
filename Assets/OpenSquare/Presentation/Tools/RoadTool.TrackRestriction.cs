@@ -66,7 +66,7 @@ namespace OpenSquare.Presentation.Tools
             // TRANSLATORS: Tool hint of the speed restriction brush, under the line above. {0} is how many stretches of railway the brush would change.
             what += "\n" + Translations.T("{0} stretches of track under the brush change.", m_SpeedZoneRoads.Count);
             // TRANSLATORS: Tool hint of the speed restriction brush: why some railways under it are left alone.
-            if (m_SpeedZoneKept > 0) what += " " + Translations.T("The state's railways keep their own speed restrictions.");
+            if (m_SpeedZoneKept > 0) what += " " + Translations.T("Railways that are not the town's keep their own speed restrictions.");
             return what;
         }
     }

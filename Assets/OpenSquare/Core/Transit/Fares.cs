@@ -177,6 +177,12 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>A regional authority or the state (metropolitan or national railways): the municipality neither pays nor earns.</summary>
         Authority,
+
+        /// <summary>
+        /// A private railway company on its own account (issue #1414): it runs main-line trains because they pay, not under
+        /// a contract. It keeps its fares and pays every cost; the municipality neither pays nor earns. Its lines' routes are its own.
+        /// </summary>
+        Commercial,
     }
 
     public enum ConcessionContract : byte

@@ -34,7 +34,7 @@ namespace OpenSquare.UI
             (CompanyMoney.TrackAccess, IconKind.Train, Translations.Mark("Track access on the main lines, this month")),
             (CompanyMoney.Rent, IconKind.Tax, Translations.Mark("Concession rent and penalties to the town, this month")),
             (CompanyMoney.Works, IconKind.Construction, Translations.Mark("Networks it built, this month")),
-            (CompanyMoney.Upkeep, IconKind.Utilities, Translations.Mark("Running and keeping up its networks")),
+            (CompanyMoney.Upkeep, IconKind.Utilities, Translations.Mark("Running and keeping up its networks, terminals and tunnels")),
             (CompanyMoney.TownShare, IconKind.Export, Translations.Mark("Its surplus, handed to the town")),
         };
 

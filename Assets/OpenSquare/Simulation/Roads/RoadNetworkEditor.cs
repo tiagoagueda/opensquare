@@ -2238,6 +2238,7 @@ namespace OpenSquare.Simulation.Roads
             uint street = StreetEditor.StreetOf(em, segment); // #627: and stay on its street
             bool landmark = em.HasComponent<LandmarkDeck>(segment);   // #591: both pieces stay the landmark's deck
             LandmarkDeck owner = landmark ? em.GetComponentData<LandmarkDeck>(segment) : default;
+            string company = OpenSquare.Simulation.Transport.InfrastructureOwners.OwnerOf(em, segment); // #1414: both pieces stay the company's
 
             Entity node = CreateNode(em, left.D);
             ulong oldId = RoadId(em, segment);
@@ -2276,6 +2277,7 @@ namespace OpenSquare.Simulation.Roads
                 else if (em.HasComponent<RoadBuilt>(piece)) em.RemoveComponent<RoadBuilt>(piece);
                 if (underWorks) em.AddComponentData(piece, works);
                 if (landmark) em.AddComponentData(piece, owner);
+                OpenSquare.Simulation.Transport.InfrastructureOwners.Carry(em, company, piece);
             }
             touched.Add(node);
             touched.Add(data.Start);

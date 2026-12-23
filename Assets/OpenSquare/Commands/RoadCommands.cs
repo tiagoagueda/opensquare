@@ -490,6 +490,13 @@ namespace OpenSquare.Commands
                 return;
             }
 
+            // A company's own tunnel is not the town's or the state's to rebuild (#1414).
+            if (Context != TerraformContext.ScenarioEditor && OpenSquare.Simulation.Transport.InfrastructureOwners.ChangeRefusal(entityManager, segment) is string companys)
+            {
+                Reason = companys;
+                return;
+            }
+
             TransportOwner owner = StatePays ? TransportOwner.State : RoadCosts.OwnerOf(Section);
             bool free = Context == TerraformContext.ScenarioEditor;
             CrossSection old = SegmentCrossSection.Read(entityManager, segment);
@@ -863,6 +870,13 @@ namespace OpenSquare.Commands
             if (!Editor && !AsState && OpenSquare.Simulation.Utilities.UtilityEditor.RoadRemovalRefusal(section) is string states)
             {
                 Reason = states;
+                return;
+            }
+
+            // Nor to pull down (#1414).
+            if (!Editor && OpenSquare.Simulation.Transport.InfrastructureOwners.ChangeRefusal(entityManager, segment) is string companys)
+            {
+                Reason = companys;
                 return;
             }
 

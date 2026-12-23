@@ -354,7 +354,7 @@ namespace OpenSquare.UI
         {
             if (section == null) return;
             bool track = section.Network == TrackNetwork.Rail;
-            NetworkPieceCard.OwnerRow(view, RoadCosts.IsState(section),
+            if (Simulation.Transport.InfrastructureOwners.OwnerOf(em, segment) == null) NetworkPieceCard.OwnerRow(view, RoadCosts.IsState(section), // else FillTunnel says whose (#1414)
                 track ? Translations.T("A state railway: the state builds and runs it.") : Translations.T("A state road: the state builds and runs it."));
 
             if (em.HasComponent<RoadTunnel>(segment) || data.Vertical.Tunnels())
@@ -594,6 +594,11 @@ namespace OpenSquare.UI
         void FillTunnel(EntityManager em, Entity segment, float3 at, InspectView view)
         {
             TunnelOperationsSystem.Tunnel tunnel = TunnelOperationsSystem.TunnelOf(em, segment);
+            if (tunnel != null && !tunnel.Road && Simulation.Transport.InfrastructureOwners.CanBeOwned(SegmentCrossSection.Read(em, segment)))
+            {
+                InfrastructureOwnerCard.Fill(em, segment, em.GetComponentData<RoadSegment>(segment).Curve.Position(0.5f), true, view);
+            }
+
             if (tunnel == null || !tunnel.Road) return;
             // TRANSLATORS: A text in the road inspector, beside the underground icon. {0} is a length
             view.Section(IconKind.Underground, Translations.T("Tunnel {0} long", DisplayUnits.Length(tunnel.Length)));

@@ -685,8 +685,11 @@ travel longer to use the mode (a cycling country might set `bike_bias = 5`).
 Operators are `municipal` (the municipality keeps the fares and pays every
 cost), `concession` (a private company paid `price_per_km` a bus-km: on a
 `gross_cost` contract the municipality keeps the fares, on `net_cost` the
-operator does) or `authority` (a regional or state operator: the municipality
-neither pays nor earns). `default_operator` names the operator new lines of a
+operator does), `authority` (a regional or state operator: the municipality
+neither pays nor earns) or `commercial` (issue #1414: a private railway
+company on its own account, which keeps its fares and pays every cost; main-line
+trains only, and only where an organisation of the governance file owns it;
+see "Private railway companies" in [TRANSIT.md](TRANSIT.md)). `default_operator` names the operator new lines of a
 mode get (`bus`, `trolleybus`, `coach`, `tram`, `light_rail`, `metro`,
 `commuter_rail`, `heavy_rail`, `high_speed_rail`, `ferry`, `cable_car`).
 `service_margin` (issue #1412) is how far a concession's company, while a
