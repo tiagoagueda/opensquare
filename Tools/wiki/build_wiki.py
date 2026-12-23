@@ -62,6 +62,8 @@ GROUPS = [
      ["core.region-oceania"]),
     ("Region packs", "Generic models inspired by one world region's own designs, offered where that region is active: homes, shops, services, street furniture and vehicles.",
      ["core.region-south-asia"]),
+    ("World regions", "Region packs: a region's own homes, shops, towers, services, vehicles, street furniture and road signs, grown and offered where the region is active.",
+     ["core.region-north-america"]),
     ("People, sites and creatures", "People on the streets, building and demolition sites, and god mode's creature.",
      ["core.europe-people", "core.europe-construction", "core.creatures"]),
 ]

@@ -72,6 +72,23 @@ namespace OpenSquare.Tests
             {
                 "clothes-bank", "communal-bin", "hooklift-container", "litter-bin-dual", "recycling-point", "underground-containers", "wheelie-bin",
             },
+            ["core.region-north-america"] = new[]
+            {
+                "na-bus-bench", "na-bus-stop-sign", "na-crossbuck-signal", "na-fire-hydrant", "na-h-frame-pole",
+                "na-hot-dog-cart", "na-mailbox", "na-mast-arm-signal", "na-newspaper-boxes", "na-transformer-pole",
+                "na-trash-can",
+                "na-sign-accessible-parking", "na-sign-all-way", "na-sign-bicycle-crossing", "na-sign-bike-lane",
+                "na-sign-bike-route", "na-sign-crossbuck", "na-sign-crossroad", "na-sign-curve-right", "na-sign-dead-end",
+                "na-sign-deer-crossing", "na-sign-divided-highway", "na-sign-do-not-enter", "na-sign-do-not-pass",
+                "na-sign-hill", "na-sign-hospital", "na-sign-keep-right", "na-sign-lane-ends", "na-sign-merge",
+                "na-sign-no-left-turn", "na-sign-no-parking", "na-sign-no-parking-any-time", "na-sign-no-right-turn",
+                "na-sign-no-u-turn", "na-sign-one-way-left", "na-sign-one-way-right", "na-sign-pedestrian-crossing",
+                "na-sign-railroad-advance", "na-sign-school-zone", "na-sign-side-road", "na-sign-signal-ahead",
+                "na-sign-slippery-road", "na-sign-stop-ahead", "na-sign-street-name", "na-sign-t-junction", "na-sign-turn-right",
+                "na-sign-winding-road", "na-sign-wrong-way", "na-sign-yield-ahead",
+            }
+            // Canada's km/h plates (#965): a kit's [signs] style finds them once styles follow the kit in force.
+            .Concat(new[] { 30, 40, 50, 60, 70, 80, 90, 100, 110, 120 }.Select(v => "na-ca-speed-limit-" + v)).ToArray(),
         };
 
         /// <summary>

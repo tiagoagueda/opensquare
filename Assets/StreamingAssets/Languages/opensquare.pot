@@ -52138,7 +52138,8 @@ msgstr ""
 
 #. name of the asset core.europe-city/farmhouse.
 #. name of the asset core.region-east-asia/ea-farmhouse.
-#: Assets/StreamingAssets/Packages/core.europe-city/assets/farmhouse/asset.toml Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-farmhouse/asset.toml
+#. name of the asset core.region-north-america/na-farmhouse.
+#: Assets/StreamingAssets/Packages/core.europe-city/assets/farmhouse/asset.toml Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-farmhouse/asset.toml Assets/StreamingAssets/Packages/core.region-north-america/assets/na-farmhouse/asset.toml
 msgid "Farmhouse"
 msgstr ""
 
@@ -52387,8 +52388,9 @@ msgstr ""
 #. name of the asset core.europe-city/police-station.
 #. name of the asset core.region-africa/af-police-station.
 #. name of the asset core.region-latin-america/comisaria.
+#. name of the asset core.region-north-america/na-police-station.
 #. name of the asset core.region-south-asia/in-police-station.
-#: Assets/StreamingAssets/Packages/core.europe-city/assets/police-station/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-police-station/asset.toml Assets/StreamingAssets/Packages/core.region-latin-america/assets/comisaria/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-police-station/asset.toml
+#: Assets/StreamingAssets/Packages/core.europe-city/assets/police-station/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-police-station/asset.toml Assets/StreamingAssets/Packages/core.region-latin-america/assets/comisaria/asset.toml Assets/StreamingAssets/Packages/core.region-north-america/assets/na-police-station/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-police-station/asset.toml
 msgid "Police station"
 msgstr ""
 
@@ -53830,7 +53832,8 @@ msgstr ""
 
 #. name of the asset core.europe-services/medical-clinic.
 #. name of the asset core.region-east-asia/ea-clinic.
-#: Assets/StreamingAssets/Packages/core.europe-services/assets/medical-clinic/asset.toml Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-clinic/asset.toml
+#. name of the asset core.region-north-america/na-medical-clinic.
+#: Assets/StreamingAssets/Packages/core.europe-services/assets/medical-clinic/asset.toml Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-clinic/asset.toml Assets/StreamingAssets/Packages/core.region-north-america/assets/na-medical-clinic/asset.toml
 msgid "Medical clinic"
 msgstr ""
 
@@ -54095,7 +54098,8 @@ msgid "A white arrow pointing down to the left on a blue disc: pass on the left 
 msgstr ""
 
 #. name of the asset core.europe-signs/keep-right.
-#: Assets/StreamingAssets/Packages/core.europe-signs/assets/keep-right/asset.toml
+#. name of the asset core.region-north-america/na-sign-keep-right.
+#: Assets/StreamingAssets/Packages/core.europe-signs/assets/keep-right/asset.toml Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-keep-right/asset.toml
 msgid "Keep right"
 msgstr ""
 
@@ -54115,7 +54119,8 @@ msgid "The red disc with a white bar: no vehicles may enter, usually the far end
 msgstr ""
 
 #. name of the asset core.europe-signs/no-left-turn.
-#: Assets/StreamingAssets/Packages/core.europe-signs/assets/no-left-turn/asset.toml
+#. name of the asset core.region-north-america/na-sign-no-left-turn.
+#: Assets/StreamingAssets/Packages/core.europe-signs/assets/no-left-turn/asset.toml Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-no-left-turn/asset.toml
 msgid "No left turn"
 msgstr ""
 
@@ -54125,7 +54130,8 @@ msgid "A left-turn arrow struck through in a red ring."
 msgstr ""
 
 #. name of the asset core.europe-signs/no-parking.
-#: Assets/StreamingAssets/Packages/core.europe-signs/assets/no-parking/asset.toml
+#. name of the asset core.region-north-america/na-sign-no-parking.
+#: Assets/StreamingAssets/Packages/core.europe-signs/assets/no-parking/asset.toml Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-no-parking/asset.toml
 msgid "No parking"
 msgstr ""
 
@@ -54135,7 +54141,8 @@ msgid "A blue disc in a red ring, struck once: stopping is allowed, parking is n
 msgstr ""
 
 #. name of the asset core.europe-signs/no-right-turn.
-#: Assets/StreamingAssets/Packages/core.europe-signs/assets/no-right-turn/asset.toml
+#. name of the asset core.region-north-america/na-sign-no-right-turn.
+#: Assets/StreamingAssets/Packages/core.europe-signs/assets/no-right-turn/asset.toml Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-no-right-turn/asset.toml
 msgid "No right turn"
 msgstr ""
 
@@ -55214,7 +55221,8 @@ msgstr ""
 
 #. name of the asset core.europe-starter/litter-bin.
 #. name of the asset core.region-latin-america/lat-basurero.
-#: Assets/StreamingAssets/Packages/core.europe-starter/assets/litter-bin/asset.toml Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-basurero/asset.toml
+#. name of the asset core.region-north-america/na-trash-can.
+#: Assets/StreamingAssets/Packages/core.europe-starter/assets/litter-bin/asset.toml Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-basurero/asset.toml Assets/StreamingAssets/Packages/core.region-north-america/assets/na-trash-can/asset.toml
 msgid "Litter bin"
 msgstr ""
 
@@ -57309,8 +57317,9 @@ msgstr ""
 #. name of the asset core.europe-vehicles/ambulance.
 #. name of the asset core.region-africa/af-ambulance.
 #. name of the asset core.region-latin-america/lat-ambulance.
+#. name of the asset core.region-north-america/na-ambulance.
 #. name of the asset core.region-south-asia/in-ambulance.
-#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/ambulance/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-ambulance/asset.toml Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-ambulance/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-ambulance/asset.toml
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/ambulance/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-ambulance/asset.toml Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-ambulance/asset.toml Assets/StreamingAssets/Packages/core.region-north-america/assets/na-ambulance/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-ambulance/asset.toml
 msgid "Ambulance"
 msgstr ""
 
@@ -57505,8 +57514,9 @@ msgstr ""
 #. name of the asset core.europe-vehicles/fire-engine.
 #. name of the asset core.region-africa/af-fire-engine.
 #. name of the asset core.region-latin-america/lat-fire-engine.
+#. name of the asset core.region-north-america/na-fire-pumper.
 #. name of the asset core.region-south-asia/in-fire-engine.
-#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/fire-engine/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-fire-engine/asset.toml Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-fire-engine/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-fire-engine/asset.toml
+#: Assets/StreamingAssets/Packages/core.europe-vehicles/assets/fire-engine/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-fire-engine/asset.toml Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-fire-engine/asset.toml Assets/StreamingAssets/Packages/core.region-north-america/assets/na-fire-pumper/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-fire-engine/asset.toml
 msgid "Fire engine"
 msgstr ""
 
@@ -62250,7 +62260,8 @@ msgid "An eight-car 320 km/h high-speed unit with power spread along the train, 
 msgstr ""
 
 #. name of the asset core.region-east-asia/ea-hydrant.
-#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-hydrant/asset.toml
+#. name of the asset core.region-north-america/na-fire-hydrant.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-hydrant/asset.toml Assets/StreamingAssets/Packages/core.region-north-america/assets/na-fire-hydrant/asset.toml
 msgid "Fire hydrant"
 msgstr ""
 
@@ -63768,8 +63779,9 @@ msgid "A compact four-door saloon with a separate boot, a common family car and 
 msgstr ""
 
 #. name of the asset core.region-latin-america/lat-school-bus.
+#. name of the asset core.region-north-america/na-school-bus.
 #. name of the asset core.region-south-asia/in-school-bus.
-#: Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-school-bus/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-school-bus/asset.toml
+#: Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-school-bus/asset.toml Assets/StreamingAssets/Packages/core.region-north-america/assets/na-school-bus/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-school-bus/asset.toml
 msgid "School bus"
 msgstr ""
 
@@ -63857,8 +63869,9 @@ msgid "A black saloon with a yellow roof and a roof sign, the taxi of Buenos Air
 msgstr ""
 
 #. name of the asset core.region-latin-america/lat-tow-truck.
+#. name of the asset core.region-north-america/na-tow-truck.
 #. name of the asset core.region-oceania/oc-tow-truck.
-#: Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-tow-truck/asset.toml Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-tow-truck/asset.toml
+#: Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-tow-truck/asset.toml Assets/StreamingAssets/Packages/core.region-north-america/assets/na-tow-truck/asset.toml Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-tow-truck/asset.toml
 msgid "Tow truck"
 msgstr ""
 
@@ -64231,7 +64244,8 @@ msgid "A fourteen-storey residential block with glazed balconies and sun-shade f
 msgstr ""
 
 #. name of the asset core.region-middle-east/gulf-strip-mall.
-#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/gulf-strip-mall/asset.toml
+#. name of the asset core.region-north-america/na-strip-mall.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/gulf-strip-mall/asset.toml Assets/StreamingAssets/Packages/core.region-north-america/assets/na-strip-mall/asset.toml
 msgid "Strip mall"
 msgstr ""
 
@@ -65147,6 +65161,1635 @@ msgstr ""
 msgid "A row of one-storey workshops under tin and concrete roofs with roller shutters, stacked tyres, welding and joinery, Cairo's and Algiers's back streets."
 msgstr ""
 
+#. description of the asset core.region-north-america/na-ambulance.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-ambulance/asset.toml
+msgid "A Type I ambulance: a square patient module on a heavy pickup's chassis, white with red bands."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-art-deco-office.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-art-deco-office/asset.toml
+msgid "Art Deco office building"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-art-deco-office.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-art-deco-office/asset.toml
+msgid "A sixteen-storey Art Deco office building of buff brick in setbacks, its piers running unbroken to a stepped top."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-art-deco-skyscraper.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-art-deco-skyscraper/asset.toml
+msgid "Art Deco skyscraper"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-art-deco-skyscraper.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-art-deco-skyscraper/asset.toml
+msgid "A 45-storey Art Deco skyscraper about 190 m tall, rising in setbacks to a stepped crown of stainless steel and a spire."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-articulated-bus.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-articulated-bus/asset.toml
+msgid "Articulated bus, 60 ft"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-articulated-bus.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-articulated-bus/asset.toml
+msgid "A 60 ft low-floor articulated bus with a bike rack, for the busiest lines and busways."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-big-box-store.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-big-box-store/asset.toml
+msgid "Big-box store"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-big-box-store.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-big-box-store/asset.toml
+msgid "A windowless big-box store of tilt-up concrete, a tall entrance vestibule in the middle of its front, garden centre fencing at one end."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-box-truck.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-box-truck/asset.toml
+msgid "Box truck"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-box-truck.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-box-truck/asset.toml
+msgid "A medium-duty conventional truck with a 26 ft box and a lift gate, for furniture and city deliveries."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-brick-mill.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-brick-mill/asset.toml
+msgid "Brick mill"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-brick-mill.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-brick-mill/asset.toml
+msgid "A four-storey red-brick mill of the industrial Northeast: long rows of big windows, a stair tower, a rooftop water tank and a tall chimney."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-brownstone.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-brownstone/asset.toml
+msgid "Brownstone"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-brownstone.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-brownstone/asset.toml
+msgid "A four-storey brownstone row house: a high stoop to the parlour floor, tall windows with stone hoods and a heavy cornice; built in rows."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-bus-bench.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-bus-bench/asset.toml
+msgid "Bus bench"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-bus-bench.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-bus-bench/asset.toml
+msgid "A concrete-legged bench at a bus stop, its tall back a blank advertising board."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-bus-stop-sign.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-bus-stop-sign/asset.toml
+msgid "Bus stop sign"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-bus-stop-sign.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-bus-stop-sign/asset.toml
+msgid "A bus-stop flag on a steel pole with a timetable holder, a blue and white plate with a bus pictogram and no operator's name."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-ca-speed-limit-100.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-ca-speed-limit-100/asset.toml
+msgid "Speed limit 100 km/h (Canada)"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-ca-speed-limit-100.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-ca-speed-limit-100/asset.toml
+msgid "A white plate reading MAXIMUM 100 km/h: no faster than 100 kilometres an hour from here, as signed in Canada."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-ca-speed-limit-110.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-ca-speed-limit-110/asset.toml
+msgid "Speed limit 110 km/h (Canada)"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-ca-speed-limit-110.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-ca-speed-limit-110/asset.toml
+msgid "A white plate reading MAXIMUM 110 km/h: no faster than 110 kilometres an hour from here, as signed in Canada."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-ca-speed-limit-120.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-ca-speed-limit-120/asset.toml
+msgid "Speed limit 120 km/h (Canada)"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-ca-speed-limit-120.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-ca-speed-limit-120/asset.toml
+msgid "A white plate reading MAXIMUM 120 km/h: no faster than 120 kilometres an hour from here, as signed in Canada."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-ca-speed-limit-30.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-ca-speed-limit-30/asset.toml
+msgid "Speed limit 30 km/h (Canada)"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-ca-speed-limit-30.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-ca-speed-limit-30/asset.toml
+msgid "A white plate reading MAXIMUM 30 km/h: no faster than 30 kilometres an hour from here, as signed in Canada."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-ca-speed-limit-40.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-ca-speed-limit-40/asset.toml
+msgid "Speed limit 40 km/h (Canada)"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-ca-speed-limit-40.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-ca-speed-limit-40/asset.toml
+msgid "A white plate reading MAXIMUM 40 km/h: no faster than 40 kilometres an hour from here, as signed in Canada."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-ca-speed-limit-50.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-ca-speed-limit-50/asset.toml
+msgid "Speed limit 50 km/h (Canada)"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-ca-speed-limit-50.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-ca-speed-limit-50/asset.toml
+msgid "A white plate reading MAXIMUM 50 km/h: no faster than 50 kilometres an hour from here, as signed in Canada."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-ca-speed-limit-60.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-ca-speed-limit-60/asset.toml
+msgid "Speed limit 60 km/h (Canada)"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-ca-speed-limit-60.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-ca-speed-limit-60/asset.toml
+msgid "A white plate reading MAXIMUM 60 km/h: no faster than 60 kilometres an hour from here, as signed in Canada."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-ca-speed-limit-70.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-ca-speed-limit-70/asset.toml
+msgid "Speed limit 70 km/h (Canada)"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-ca-speed-limit-70.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-ca-speed-limit-70/asset.toml
+msgid "A white plate reading MAXIMUM 70 km/h: no faster than 70 kilometres an hour from here, as signed in Canada."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-ca-speed-limit-80.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-ca-speed-limit-80/asset.toml
+msgid "Speed limit 80 km/h (Canada)"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-ca-speed-limit-80.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-ca-speed-limit-80/asset.toml
+msgid "A white plate reading MAXIMUM 80 km/h: no faster than 80 kilometres an hour from here, as signed in Canada."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-ca-speed-limit-90.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-ca-speed-limit-90/asset.toml
+msgid "Speed limit 90 km/h (Canada)"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-ca-speed-limit-90.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-ca-speed-limit-90/asset.toml
+msgid "A white plate reading MAXIMUM 90 km/h: no faster than 90 kilometres an hour from here, as signed in Canada."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-caboose.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-caboose/asset.toml
+msgid "Caboose"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-caboose.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-caboose/asset.toml
+msgid "A cupola caboose for the train crew at the back of a freight train: a stove, bunks and the conductor's desk, red with yellow railings; no longer needed once the end-of-train device came."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-cape-cod.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-cape-cod/asset.toml
+msgid "Cape Cod house"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-cape-cod.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-cape-cod/asset.toml
+msgid "A one-and-a-half-storey Cape Cod: a steep side-gabled roof with two dormers, a central door and shingled walls."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-car-dealership.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-car-dealership/asset.toml
+msgid "Car dealership"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-car-dealership.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-car-dealership/asset.toml
+msgid "A glass showroom for new cars with service bays behind, and the lot in front lined with cars under flags."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-cargo-van.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-cargo-van/asset.toml
+msgid "Full-size cargo van"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-cargo-van.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-cargo-van/asset.toml
+msgid "A high-roof full-size van for trades and parcels."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-cast-iron-loft.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-cast-iron-loft/asset.toml
+msgid "Cast-iron loft building"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-cast-iron-loft.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-cast-iron-loft/asset.toml
+msgid "A six-storey loft building with a cast-iron front of columns and tall windows, shops at street level and lofts above."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-centerbeam.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-centerbeam/asset.toml
+msgid "Centerbeam flatcar"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-centerbeam.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-centerbeam/asset.toml
+msgid "A 73 ft flat car with a tall centre spine of trusswork, loaded both sides with wrapped bundles of lumber and wallboard."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-city-hall.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-city-hall/asset.toml
+msgid "City hall"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-city-hall.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-city-hall/asset.toml
+msgid "A neoclassical city hall of limestone: a columned portico up a flight of steps, wings either side and a dome on a drum over the rotunda."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-cobra-head-lamp.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-cobra-head-lamp/asset.toml
+msgid "Cobra-head street light"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-cobra-head-lamp.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-cobra-head-lamp/asset.toml
+msgid "A 9 m aluminium davit pole whose arm curves out over the road to a cobra-head luminaire, on a concrete base."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-colonial-house.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-colonial-house/asset.toml
+msgid "Colonial revival house"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-colonial-house.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-colonial-house/asset.toml
+msgid "A two-storey centre-hall colonial revival house: symmetrical sash windows with shutters, a columned portico and a side-gabled roof."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-commuter-cowl-diesel.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-commuter-cowl-diesel/asset.toml
+msgid "Commuter cowl diesel"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-commuter-cowl-diesel.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-commuter-cowl-diesel/asset.toml
+msgid "A four-axle 3 000 hp passenger diesel with a full-width cowl body, the region's commuter locomotive of the late twentieth century, pushing and pulling gallery bilevels."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-compact-sedan.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-compact-sedan/asset.toml
+msgid "Compact sedan"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-compact-sedan.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-compact-sedan/asset.toml
+msgid "A compact four-door saloon, the region's commuter car."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-concrete-rental-tower.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-concrete-rental-tower/asset.toml
+msgid "Concrete rental tower"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-concrete-rental-tower.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-concrete-rental-tower/asset.toml
+msgid "A 30-storey concrete slab tower of rental flats from the 1960s and 1970s, with a full-width balcony grid on its long faces."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-corner-tenement.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-corner-tenement/asset.toml
+msgid "Corner tenement"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-corner-tenement.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-corner-tenement/asset.toml
+msgid "A five-storey brick walk-up on a corner: a corner store under flats, fire escapes zigzagging down the street front and a pressed-metal cornice."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-corridor-coach.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-corridor-coach/asset.toml
+msgid "Corridor coach"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-corridor-coach.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-corridor-coach/asset.toml
+msgid "A 26 m single-level stainless coach with a tube-shaped body and small windows, for the corridor's intercity trains."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-courtyard-apartments.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-courtyard-apartments/asset.toml
+msgid "Courtyard apartments"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-courtyard-apartments.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-courtyard-apartments/asset.toml
+msgid "A six-storey pre-war brick apartment building in a U round an entrance court, with stone trim, a cornice and a water tank on the roof."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-craftsman-bungalow.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-craftsman-bungalow/asset.toml
+msgid "Craftsman bungalow"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-craftsman-bungalow.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-craftsman-bungalow/asset.toml
+msgid "A one-and-a-half-storey craftsman bungalow: a low front gable with exposed rafters, and a deep porch on tapered columns over stone piers."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-crossbuck-signal.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-crossbuck-signal/asset.toml
+msgid "Railroad crossing signal"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-crossbuck-signal.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-crossbuck-signal/asset.toml
+msgid "A railroad crossbuck on a mast with two pairs of red flashing lights, a bell and a striped gate arm across the road."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-crossover.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-crossover/asset.toml
+msgid "Crossover SUV"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-crossover.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-crossover/asset.toml
+msgid "A compact crossover on a car's platform: a taller hatch with all-wheel drive, the region's best seller since the 2010s."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-cruiser-motorcycle.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-cruiser-motorcycle/asset.toml
+msgid "Cruiser motorcycle"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-cruiser-motorcycle.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-cruiser-motorcycle/asset.toml
+msgid "A V-twin cruiser motorbike with a low seat, raked forks and saddlebags."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-cutaway-shuttle.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-cutaway-shuttle/asset.toml
+msgid "Cutaway shuttle"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-cutaway-shuttle.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-cutaway-shuttle/asset.toml
+msgid "A cutaway minibus on a van's chassis with a wheelchair lift, for dial-a-ride, hotel and rural services."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-diner.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-diner/asset.toml
+msgid "Stainless diner"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-diner.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-diner/asset.toml
+msgid "A stainless-steel diner built like a railroad dining car, with a long counter, booths along its windows and a neon-edged sign."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-distribution-centre.
+#. name of the asset core.region-oceania/distribution-centre.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-distribution-centre/asset.toml Assets/StreamingAssets/Packages/core.region-oceania/assets/distribution-centre/asset.toml
+msgid "Distribution centre"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-distribution-centre.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-distribution-centre/asset.toml
+msgid "A tilt-up concrete warehouse with a row of dock doors along one side and trailer parking, a small office at a corner."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-dome-car.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-dome-car/asset.toml
+msgid "Dome lounge car"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-dome-car.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-dome-car/asset.toml
+msgid "A 26 m stainless streamliner car with a glass dome over its middle, its upper seats looking out over the train, a lounge below."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-doubles.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-doubles/asset.toml
+msgid "Doubles"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-doubles.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-doubles/asset.toml
+msgid "A day-cab tractor pulling two 28 ft trailers on a converter dolly, the parcel and freight carriers' doubles."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-drive-through.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-drive-through/asset.toml
+msgid "Drive-through restaurant"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-drive-through.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-drive-through/asset.toml
+msgid "A fast-food restaurant with a drive-through lane round it, a menu board, a mansard canopy and a tall blank pole sign."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-electric-locomotive.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-electric-locomotive/asset.toml
+msgid "Corridor electric locomotive"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-electric-locomotive.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-electric-locomotive/asset.toml
+msgid "A four-axle 8 600 hp electric for the region's 60 Hz corridor wires, 25 kV, 12.5 kV and the old 12 kV 25 Hz, at the head of single-level corridor coaches at 200 km/h."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-elementary-school.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-elementary-school/asset.toml
+msgid "Elementary school"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-elementary-school.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-elementary-school/asset.toml
+msgid "A one-storey brick elementary school of classroom wings round a gym, with a flagpole by its entrance and a playground behind."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-elevated-car.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-elevated-car/asset.toml
+msgid "Elevated railway car"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-elevated-car.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-elevated-car/asset.toml
+msgid "A short 15 m car for elevated loops with tight curves, 600 V from a third rail, in married pairs of up to eight cars."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-farmers-market.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-farmers-market/asset.toml
+msgid "Farmers' market"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-farmers-market.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-farmers-market/asset.toml
+msgid "An open timber market shed: a long gabled roof on posts over rows of stalls, where farmers sell from the backs of their trucks on market days."
+msgstr ""
+
+#. description of the asset core.region-north-america/na-farmhouse.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-farmhouse/asset.toml
+msgid "A white two-storey I-house farmhouse, one room deep, with a porch across the front and a chimney at each gable end."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-fifties-sedan.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-fifties-sedan/asset.toml
+msgid "1950s sedan"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-fifties-sedan.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-fifties-sedan/asset.toml
+msgid "A two-tone saloon of the 1950s: tail fins, a wraparound windscreen and chrome spears, a V8 under a long hood."
+msgstr ""
+
+#. description of the asset core.region-north-america/na-fire-hydrant.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-fire-hydrant/asset.toml
+msgid "A dry-barrel fire hydrant in red with a yellow bonnet, two hose outlets and a pumper nozzle."
+msgstr ""
+
+#. description of the asset core.region-north-america/na-fire-pumper.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-fire-pumper/asset.toml
+msgid "A custom-cab pumper in red and chrome: the crew cab, a pump panel, compartments, a ladder on the roof and a hose bed."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-fire-station.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-fire-station/asset.toml
+msgid "Firehouse"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-fire-station.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-fire-station/asset.toml
+msgid "A brick firehouse with three tall engine bays, the crew's quarters upstairs and a hose-drying tower at the back."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-flatbed-semi.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-flatbed-semi/asset.toml
+msgid "Flatbed semi"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-flatbed-semi.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-flatbed-semi/asset.toml
+msgid "A long-nose tractor and a 48 ft flatbed, steel beams strapped down."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-full-size-suv.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-full-size-suv/asset.toml
+msgid "Full-size SUV"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-full-size-suv.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-full-size-suv/asset.toml
+msgid "A body-on-frame full-size SUV with three rows of seats and a towing hitch."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-gallery-coach.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-gallery-coach/asset.toml
+msgid "Gallery bilevel coach"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-gallery-coach.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-gallery-coach/asset.toml
+msgid "A 26 m bilevel commuter coach whose upper seats line two balconies over an open centre, so one conductor sees both decks."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-gallery-emu.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-gallery-emu/asset.toml
+msgid "Gallery electric unit"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-gallery-emu.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-gallery-emu/asset.toml
+msgid "A 26 m bilevel gallery car with a cab at each end and pantographs for 1.5 kV DC wires, in married pairs on the electrified commuter lines of the Great Lakes."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-gambrel-barn.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-gambrel-barn/asset.toml
+msgid "Gambrel barn"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-gambrel-barn.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-gambrel-barn/asset.toml
+msgid "A red timber barn under a gambrel roof with white trim, a hay door high in the gable and a silo at its side."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-garbage-truck.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-garbage-truck/asset.toml
+msgid "Front-loader garbage truck"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-garbage-truck.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-garbage-truck/asset.toml
+msgid "A front-loader refuse truck lifting dumpsters over its cab on two forks."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-garden-apartments.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-garden-apartments/asset.toml
+msgid "Garden apartments"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-garden-apartments.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-garden-apartments/asset.toml
+msgid "Three-storey brick walk-up apartments of the post-war years in two wings round a lawn, with flat roofs and plain entrances."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-gas-station.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-gas-station/asset.toml
+msgid "Gas station"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-gas-station.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-gas-station/asset.toml
+msgid "A gas station: four pump islands under a flat canopy and a small convenience store behind them."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-glass-condo-tower.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-glass-condo-tower/asset.toml
+msgid "Glass condominium tower"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-glass-condo-tower.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-glass-condo-tower/asset.toml
+msgid "A slender 38-storey glass point tower of flats on a podium of townhouses, the tall, thin type of the West Coast's downtowns."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-glass-skyscraper.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-glass-skyscraper/asset.toml
+msgid "Glass skyscraper"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-glass-skyscraper.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-glass-skyscraper/asset.toml
+msgid "A 52-storey glass office tower about 240 m tall to the tip of its mast, its curtain wall rising sheer from a lobby to a crown of fins hiding the plant."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-grain-elevator.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-grain-elevator/asset.toml
+msgid "Grain elevator"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-grain-elevator.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-grain-elevator/asset.toml
+msgid "A concrete grain elevator: a row of tall silos and the headhouse above them, with the spouts and a truck dump, the landmark of the prairies."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-h-frame-pole.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-h-frame-pole/asset.toml
+msgid "H-frame transmission structure"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-h-frame-pole.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-h-frame-pole/asset.toml
+msgid "A two-pole timber H-frame for a 69 to 138 kV subtransmission line, its crossarm braced in an X, three strings of insulators hanging from it."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-high-school.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-high-school/asset.toml
+msgid "High school"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-high-school.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-high-school/asset.toml
+msgid "A two-storey brick high school with a gym, an auditorium with a fly tower, an entrance court and a running track behind."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-hospital.
+#. name of the asset core.region-north-america/na-sign-hospital.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-hospital/asset.toml Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-hospital/asset.toml
+msgid "Hospital"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-hospital.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-hospital/asset.toml
+msgid "An eight-storey general hospital: a ward tower on a wide base, an ambulance canopy at the emergency entrance and a helipad on the roof."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-hot-dog-cart.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-hot-dog-cart/asset.toml
+msgid "Hot dog cart"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-hot-dog-cart.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-hot-dog-cart/asset.toml
+msgid "A street vendor's steel cart on two wheels under a striped umbrella."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-intercity-coach.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-intercity-coach/asset.toml
+msgid "Intercity coach, 45 ft"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-intercity-coach.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-intercity-coach/asset.toml
+msgid "A 45 ft three-axle intercity coach with luggage bays under a high floor, tinted windows and 56 seats."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-interurban-car.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-interurban-car/asset.toml
+msgid "Interurban car"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-interurban-car.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-interurban-car/asset.toml
+msgid "A heavy 17 m interurban with arched windows and a clerestory roof, a cab at each end and trolley poles: from the town's streets out across the country between towns at 100 km/h."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-ladder-tiller.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-ladder-tiller/asset.toml
+msgid "Tractor-drawn aerial"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-ladder-tiller.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-ladder-tiller/asset.toml
+msgid "A tractor-drawn 100 ft aerial ladder, steered at the back from its tiller cab, for the tight streets of old downtowns."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-low-floor-lrv.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-low-floor-lrv/asset.toml
+msgid "Low-floor light rail vehicle"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-low-floor-lrv.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-low-floor-lrv/asset.toml
+msgid "A 30 m three-section light rail car with a low floor throughout, for the new light rail lines on reserved track and downtown streets, 750 V."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-mailbox.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-mailbox/asset.toml
+msgid "Street mailbox"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-mailbox.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-mailbox/asset.toml
+msgid "A blue steel collection box on four legs, with a rounded top and a pull-down chute."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-main-street-block.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-main-street-block/asset.toml
+msgid "Main Street block"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-main-street-block.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-main-street-block/asset.toml
+msgid "A two-storey brick commercial block on Main Street: a shopfront with a transom and recessed door, offices or a flat above, a corbelled cornice; built in rows."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-mast-arm-signal.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-mast-arm-signal/asset.toml
+msgid "Mast-arm traffic signal"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-mast-arm-signal.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-mast-arm-signal/asset.toml
+msgid "A steel signal pole with a 10 m mast arm reaching over the lanes, three yellow three-lamp heads hung from it and a street-name blade."
+msgstr ""
+
+#. description of the asset core.region-north-america/na-medical-clinic.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-medical-clinic/asset.toml
+msgid "A single-storey medical office building of brick and tinted glass, a canopy over its drop-off and parking around it."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-metal-building.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-metal-building/asset.toml
+msgid "Steel shop building"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-metal-building.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-metal-building/asset.toml
+msgid "A pre-engineered steel building for trades and light industry: ribbed metal walls, a low gable roof, roll-up doors and a small office door."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-midcentury-office.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-midcentury-office/asset.toml
+msgid "Mid-century office building"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-midcentury-office.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-midcentury-office/asset.toml
+msgid "A twelve-storey International Style office slab, a curtain wall of glass and dark spandrels on thin mullions, standing back on an open plaza."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-midrise-condo.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-midrise-condo/asset.toml
+msgid "Mid-rise condominium"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-midrise-condo.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-midrise-condo/asset.toml
+msgid "A twelve-storey condominium of brick and glass with stacked balconies, shops in its base and a parking garage below."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-midsize-sedan.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-midsize-sedan/asset.toml
+msgid "Mid-size sedan"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-midsize-sedan.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-midsize-sedan/asset.toml
+msgid "A mid-size four-door family saloon with a long hood and a deep trunk."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-minivan.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-minivan/asset.toml
+msgid "Minivan"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-minivan.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-minivan/asset.toml
+msgid "A front-drive people carrier with sliding side doors and seven seats, for the school run and the road trip."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-mobile-home.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-mobile-home/asset.toml
+msgid "Single-wide mobile home"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-mobile-home.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-mobile-home/asset.toml
+msgid "A single-wide manufactured home on blocks, in white and blue siding with a skirt and wooden steps to its door."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-motel.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-motel/asset.toml
+msgid "Motel"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-motel.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-motel/asset.toml
+msgid "A two-storey roadside motel in an L, its room doors opening onto outside walkways and a balcony, the office at the corner and parking in front."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-newspaper-boxes.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-newspaper-boxes/asset.toml
+msgid "Newspaper boxes"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-newspaper-boxes.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-newspaper-boxes/asset.toml
+msgid "A row of four coin-operated newspaper boxes in plain colours."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-office-park.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-office-park/asset.toml
+msgid "Suburban office building"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-office-park.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-office-park/asset.toml
+msgid "A three-storey suburban office building wrapped in mirrored glass, set among lawns and its parking lot."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-ore-car.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-ore-car/asset.toml
+msgid "Ore car"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-ore-car.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-ore-car/asset.toml
+msgid "A short 24 ft open hopper for taconite and iron ore, from the mines of the ranges to the docks of the Great Lakes, in trains of a hundred and more."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-pickup.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-pickup/asset.toml
+msgid "Full-size pickup"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-pickup.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-pickup/asset.toml
+msgid "A full-size crew-cab pickup with a short open bed: work truck, family car and tow vehicle in one."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-piggyback-flat.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-piggyback-flat/asset.toml
+msgid "Piggyback flatcar"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-piggyback-flat.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-piggyback-flat/asset.toml
+msgid "An 89 ft flat car carrying two highway trailers on hitches: trailers on flatcars, the forerunner of the double-stack container train."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-podium-apartments.
+#. name of the asset core.region-oceania/podium-apartments.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-podium-apartments/asset.toml Assets/StreamingAssets/Packages/core.region-oceania/assets/podium-apartments/asset.toml
+msgid "Podium apartments"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-podium-apartments.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-podium-apartments/asset.toml
+msgid "A five-over-one: four storeys of timber-framed flats in mixed cladding over a concrete podium of shops and parking, the newest Main Street type."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-police-sedan.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-police-sedan/asset.toml
+msgid "Police cruiser"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-police-sedan.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-police-sedan/asset.toml
+msgid "A black-and-white police saloon with a light bar and a push bumper."
+msgstr ""
+
+#. description of the asset core.region-north-america/na-police-station.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-police-station/asset.toml
+msgid "A two-storey brick police station with a flagpole at its steps, a sally port garage at the side and parking for its cruisers."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-police-suv.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-police-suv/asset.toml
+msgid "Police utility vehicle"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-police-suv.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-police-suv/asset.toml
+msgid "A white police SUV with a navy band, a light bar and a push bumper."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-postal-van.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-postal-van/asset.toml
+msgid "Postal delivery van"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-postal-van.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-postal-van/asset.toml
+msgid "A small right-hand-drive postal van in white with a red and blue band, the carrier reaching the kerbside mailboxes from the seat."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-prewar-tower.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-prewar-tower/asset.toml
+msgid "Pre-war apartment tower"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-prewar-tower.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-prewar-tower/asset.toml
+msgid "A 22-storey brick apartment tower of the 1920s and 1930s, its upper floors set back in steps under the zoning rules of the day, with a water tank on top."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-queen-anne-house.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-queen-anne-house/asset.toml
+msgid "Queen Anne house"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-queen-anne-house.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-queen-anne-house/asset.toml
+msgid "A Victorian Queen Anne house: a round corner turret, a wraparound porch, bay windows and painted trim in three colours."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-rail-diesel-car.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-rail-diesel-car/asset.toml
+msgid "Stainless rail diesel car"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-rail-diesel-car.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-rail-diesel-car/asset.toml
+msgid "A self-propelled 26 m stainless railcar with fluted sides and a cab at each end, run alone or in multiples on branch and commuter lines."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-ranch-house.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-ranch-house/asset.toml
+msgid "Ranch house"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-ranch-house.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-ranch-house/asset.toml
+msgid "A long single-storey ranch house under a low hipped roof: a picture window, a brick planter and an attached two-car garage."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-reefer.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-reefer/asset.toml
+msgid "Refrigerator boxcar"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-reefer.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-reefer/asset.toml
+msgid "A 64 ft mechanical refrigerator car with a diesel cooling unit and plug doors, for produce and frozen food coast to coast."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-regional-dmu.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-regional-dmu/asset.toml
+msgid "Regional diesel unit, North America"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-regional-dmu.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-regional-dmu/asset.toml
+msgid "A modern single-level diesel unit of two 26 m cars, built to the region's crash rules, for regional and airport lines."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-road-switcher.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-road-switcher/asset.toml
+msgid "Four-axle road switcher"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-road-switcher.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-road-switcher/asset.toml
+msgid "A 2 000 hp four-axle hood unit with walkways, a short hood and a long hood: the region's all-purpose diesel for locals, yards and branch lines."
+msgstr ""
+
+#. description of the asset core.region-north-america/na-school-bus.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-school-bus/asset.toml
+msgid "A conventional school bus in school-bus yellow with black rub rails, a stop arm and red and amber warning lamps, 72 pupils."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-school-bus-flat-front.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-school-bus-flat-front/asset.toml
+msgid "Flat-front school bus"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-school-bus-flat-front.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-school-bus-flat-front/asset.toml
+msgid "A transit-style school bus with the engine behind a flat front, 84 pupils."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-semi-van.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-semi-van/asset.toml
+msgid "Sleeper semi with dry van"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-semi-van.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-semi-van/asset.toml
+msgid "A long-nose sleeper tractor and a 53 ft dry van: the region's long-haul truck, 80 000 lb gross."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-accessible-parking.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-accessible-parking/asset.toml
+msgid "Reserved parking for disabled people"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-accessible-parking.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-accessible-parking/asset.toml
+msgid "A small white plate with the blue wheelchair symbol and RESERVED PARKING in green: a parking space kept for disabled drivers."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-all-way.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-all-way/asset.toml
+msgid "All-way plaque"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-all-way.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-all-way/asset.toml
+msgid "A small red plaque reading ALL WAY, under a stop sign: every approach to this junction stops."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-bicycle-crossing.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-bicycle-crossing/asset.toml
+msgid "Cycles crossing"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-bicycle-crossing.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-bicycle-crossing/asset.toml
+msgid "A fluorescent yellow-green diamond with a cyclist: cycles cross or join the road ahead."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-bike-lane.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-bike-lane/asset.toml
+msgid "Bike lane"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-bike-lane.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-bike-lane/asset.toml
+msgid "A white plate with a bicycle over BIKE LANE in black: the lane beside it is for cycles."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-bike-route.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-bike-route/asset.toml
+msgid "Bike route"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-bike-route.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-bike-route/asset.toml
+msgid "A green plate with a white cycle over BIKE ROUTE: a signed route for cycles."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-crossbuck.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-crossbuck/asset.toml
+msgid "Railroad crossbuck"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-crossbuck.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-crossbuck/asset.toml
+msgid "Two white blades crossed in an X, reading RAILROAD and CROSSING: a level crossing; give way to trains."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-crossroad.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-crossroad/asset.toml
+msgid "Crossroads ahead"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-crossroad.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-crossroad/asset.toml
+msgid "A yellow diamond with a black cross: a junction with a crossing road ahead."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-curve-right.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-curve-right/asset.toml
+msgid "Curve to the right"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-curve-right.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-curve-right/asset.toml
+msgid "A yellow diamond with a black arrow bending to the right: a curve ahead."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-dead-end.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-dead-end/asset.toml
+msgid "Dead end"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-dead-end.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-dead-end/asset.toml
+msgid "A yellow diamond reading DEAD END in black: the road ahead leads nowhere further."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-deer-crossing.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-deer-crossing/asset.toml
+msgid "Deer crossing"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-deer-crossing.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-deer-crossing/asset.toml
+msgid "A yellow diamond with a leaping deer: deer cross the road along here."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-divided-highway.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-divided-highway/asset.toml
+msgid "Divided highway ahead"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-divided-highway.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-divided-highway/asset.toml
+msgid "A yellow diamond with a road dividing round a black median: a divided highway begins ahead."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-do-not-enter.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-do-not-enter/asset.toml
+msgid "Do not enter"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-do-not-enter.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-do-not-enter/asset.toml
+msgid "A red disc on a white square with a white bar, DO NOT over it and ENTER under it: no entry for traffic this way."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-do-not-pass.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-do-not-pass/asset.toml
+msgid "Do not pass"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-do-not-pass.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-do-not-pass/asset.toml
+msgid "A white plate reading DO NOT PASS in black: no overtaking from here."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-hill.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-hill/asset.toml
+msgid "Steep hill"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-hill.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-hill/asset.toml
+msgid "A yellow diamond with a lorry on a black downhill wedge: a steep descent ahead."
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-hospital.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-hospital/asset.toml
+msgid "A blue square with a white H: a hospital nearby, with an emergency department."
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-keep-right.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-keep-right/asset.toml
+msgid "A white plate with a black island and an arrow passing to its right: keep to the right of the island or median ahead."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-lane-ends.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-lane-ends/asset.toml
+msgid "Lane ends"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-lane-ends.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-lane-ends/asset.toml
+msgid "A yellow diamond with two lane lines, the right one turning in: the right lane ends ahead; merge left."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-merge.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-merge/asset.toml
+msgid "Merge"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-merge.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-merge/asset.toml
+msgid "A yellow diamond with a black arrow and a road joining it from the right: traffic merges ahead."
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-no-left-turn.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-no-left-turn/asset.toml
+msgid "A white square with a black arrow turning left, struck through in a red ring: no left turn here."
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-no-parking.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-no-parking/asset.toml
+msgid "A white square with a black P, struck through in a red ring: no parking at any time."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-no-parking-any-time.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-no-parking-any-time/asset.toml
+msgid "No parking any time"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-no-parking-any-time.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-no-parking-any-time/asset.toml
+msgid "A small white plate reading NO PARKING ANY TIME in red: no parking on this side of the street, day or night."
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-no-right-turn.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-no-right-turn/asset.toml
+msgid "A white square with a black arrow turning right, struck through in a red ring: no right turn here."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-no-turn-on-red.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-no-turn-on-red/asset.toml
+msgid "No turn on red (North America)"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-no-turn-on-red.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-no-turn-on-red/asset.toml
+msgid "A white plate reading NO TURN ON RED in black: here you may not turn while the signal shows red, though elsewhere you may after stopping."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-no-u-turn.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-no-u-turn/asset.toml
+msgid "No U-turn"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-no-u-turn.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-no-u-turn/asset.toml
+msgid "A white square with a black U-shaped arrow, struck through in a red ring: no turning back here."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-one-way-left.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-one-way-left/asset.toml
+msgid "One way, to the left"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-one-way-left.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-one-way-left/asset.toml
+msgid "A long black plate with a white arrow pointing left, ONE WAY on it: traffic on this street goes left only."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-one-way-right.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-one-way-right/asset.toml
+msgid "One way, to the right"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-one-way-right.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-one-way-right/asset.toml
+msgid "A long black plate with a white arrow pointing right, ONE WAY on it: traffic on this street goes right only."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-pedestrian-crossing.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-pedestrian-crossing/asset.toml
+msgid "Pedestrian crossing (North America)"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-pedestrian-crossing.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-pedestrian-crossing/asset.toml
+msgid "A fluorescent yellow-green diamond with a person walking: people cross the road here."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-railroad-advance.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-railroad-advance/asset.toml
+msgid "Railroad crossing ahead"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-railroad-advance.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-railroad-advance/asset.toml
+msgid "A round yellow sign with a black X between two Rs: a level crossing ahead."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-road-closed.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-road-closed/asset.toml
+msgid "Road closed (North America)"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-road-closed.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-road-closed/asset.toml
+msgid "A wide white plate reading ROAD CLOSED in black: no way through for traffic."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-school-zone.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-school-zone/asset.toml
+msgid "School zone"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-school-zone.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-school-zone/asset.toml
+msgid "A fluorescent yellow-green pentagon with two children walking: a school ahead; watch for children."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-side-road.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-side-road/asset.toml
+msgid "Side road ahead"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-side-road.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-side-road/asset.toml
+msgid "A yellow diamond with a black road and a side road joining from the right."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-signal-ahead.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-signal-ahead/asset.toml
+msgid "Signals ahead (North America)"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-signal-ahead.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-signal-ahead/asset.toml
+msgid "A yellow diamond with a black signal head of red, yellow and green lamps: traffic signals ahead."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-slippery-road.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-slippery-road/asset.toml
+msgid "Slippery when wet"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-slippery-road.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-slippery-road/asset.toml
+msgid "A yellow diamond with a car and its swerving tyre tracks: the road ahead is slippery when wet."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-stop.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-stop/asset.toml
+msgid "Stop (North America)"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-stop.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-stop/asset.toml
+msgid "The red octagon with STOP in white, 30 in across: stop at the line, then go on when the way is clear."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-stop-ahead.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-stop-ahead/asset.toml
+msgid "Stop ahead"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-stop-ahead.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-stop-ahead/asset.toml
+msgid "A yellow diamond with a black arrow up to a red octagon: a stop sign ahead."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-street-name.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-street-name/asset.toml
+msgid "Street name signs"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-street-name.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-street-name/asset.toml
+msgid "Two green street-name blades crossed at the top of a post, one for each street at the corner, the names drawn as white bars."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-t-junction.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-t-junction/asset.toml
+msgid "T junction ahead"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-t-junction.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-t-junction/asset.toml
+msgid "A yellow diamond with a black T: the road ends at a crossing road ahead."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-turn-right.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-turn-right/asset.toml
+msgid "Sharp turn to the right"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-turn-right.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-turn-right/asset.toml
+msgid "A yellow diamond with a black arrow turning square to the right: a sharp turn ahead."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-winding-road.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-winding-road/asset.toml
+msgid "Winding road"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-winding-road.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-winding-road/asset.toml
+msgid "A yellow diamond with a black arrow snaking up it: a series of bends ahead."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-wrong-way.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-wrong-way/asset.toml
+msgid "Wrong way"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-wrong-way.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-wrong-way/asset.toml
+msgid "A red rectangle reading WRONG WAY in white: you are going against the traffic; turn back."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-yield.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-yield/asset.toml
+msgid "Yield"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-yield.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-yield/asset.toml
+msgid "A white triangle with a wide red border, point down, reading YIELD: give way to traffic on the road ahead."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-sign-yield-ahead.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-yield-ahead/asset.toml
+msgid "Yield ahead"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-sign-yield-ahead.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-sign-yield-ahead/asset.toml
+msgid "A yellow diamond with a black arrow up to a red and white triangle: a yield sign ahead."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-signal-tower.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-signal-tower/asset.toml
+msgid "Interlocking tower"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-signal-tower.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-signal-tower/asset.toml
+msgid "A two-storey interlocking tower beside the line: the lever room upstairs, glazed on three sides for the operators' view, an outside stair at the back."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-snowplow.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-snowplow/asset.toml
+msgid "Snowplough truck"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-snowplow.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-snowplow/asset.toml
+msgid "A dump truck with a front plough, a side wing and a salt spreader, clearing highways through the winter."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-steeple-church.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-steeple-church/asset.toml
+msgid "Steepled meeting house"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-steeple-church.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-steeple-church/asset.toml
+msgid "A white clapboard church of the New England kind: a gable front with a columned portico and a tall steeple of stacked stages and a spire."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-step-van.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-step-van/asset.toml
+msgid "Walk-in step van"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-step-van.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-step-van/asset.toml
+msgid "A walk-in parcel van, the driver standing at the wheel, shelves inside and a roll-up door at the back."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-streamliner-coach.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-streamliner-coach/asset.toml
+msgid "Streamliner coach"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-streamliner-coach.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-streamliner-coach/asset.toml
+msgid "A 26 m fluted stainless coach of the streamliner era, reclining seats for long journeys."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-streamliner-diesel.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-streamliner-diesel/asset.toml
+msgid "Streamlined cab-unit diesel"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-streamliner-diesel.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-streamliner-diesel/asset.toml
+msgid "A 1940s streamlined diesel cab unit with a rounded bulldog nose, run in sets at the head of a transcontinental streamliner of stainless coaches and dome cars."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-streamliner-streetcar.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-streamliner-streetcar/asset.toml
+msgid "Streamlined streetcar"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-streamliner-streetcar.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-streamliner-streetcar/asset.toml
+msgid "A 14 m single-ended streamlined streetcar of the 1930s and 1940s on two quiet bogies, with a trolley pole, standee windows and a cream belt; it turns on loops."
+msgstr ""
+
+#. description of the asset core.region-north-america/na-strip-mall.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-strip-mall/asset.toml
+msgid "A single-storey row of six shops behind a parking lot, under a continuous canopy with blank sign boards."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-suburban-church.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-suburban-church/asset.toml
+msgid "Suburban A-frame church"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-suburban-church.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-suburban-church/asset.toml
+msgid "A modern church of the 1950s and 1960s under one steep A-frame roof down to the ground, a wall of coloured glass at its front and a separate bell frame."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-suburban-house.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-suburban-house/asset.toml
+msgid "Suburban house"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-suburban-house.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-suburban-house/asset.toml
+msgid "A two-storey house of the 1990s in vinyl siding, its two-car garage to the street, a gabled entry and a hipped roof."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-supermarket.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-supermarket/asset.toml
+msgid "Suburban supermarket"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-supermarket.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-supermarket/asset.toml
+msgid "A suburban supermarket: a long low box with a glazed entrance under a tall front parapet, trolley bays and loading docks behind."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-tanker-semi.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-tanker-semi/asset.toml
+msgid "Fuel tanker semi"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-tanker-semi.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-tanker-semi/asset.toml
+msgid "A tractor and a 9 000 US gallon aluminium fuel tank trailer for filling stations."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-taxi-minivan.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-taxi-minivan/asset.toml
+msgid "Accessible yellow cab"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-taxi-minivan.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-taxi-minivan/asset.toml
+msgid "A minivan cab in taxi yellow with a rear ramp for a wheelchair."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-taxi-sedan.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-taxi-sedan/asset.toml
+msgid "Yellow cab"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-taxi-sedan.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-taxi-sedan/asset.toml
+msgid "A hybrid saloon in taxi yellow with a roof sign, hailed at the kerb."
+msgstr ""
+
+#. description of the asset core.region-north-america/na-tow-truck.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-tow-truck/asset.toml
+msgid "A wrecker with a boom and a wheel lift, its amber lights flashing."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-tower-in-park.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-tower-in-park/asset.toml
+msgid "Tower in the park"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-tower-in-park.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-tower-in-park/asset.toml
+msgid "A fourteen-storey cross-plan brick public housing tower of the 1950s, standing on lawns with plain steel windows."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-townhouse-row.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-townhouse-row/asset.toml
+msgid "Townhouse row"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-townhouse-row.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-townhouse-row/asset.toml
+msgid "Four three-storey townhouses of the 1990s and later, each with a garage at the front, siding above and a gable over each bay."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-transformer-pole.
+#. name of the asset core.region-south-asia/in-transformer-pole.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-transformer-pole/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-transformer-pole/asset.toml
+msgid "Transformer pole"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-transformer-pole.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-transformer-pole/asset.toml
+msgid "A 12 m timber pole with a grey pole-top transformer can stepping the primary down to the houses' 120/240 V, beside its fuse cutout."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-transit-bus.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-transit-bus/asset.toml
+msgid "Transit bus, 40 ft"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-transit-bus.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-transit-bus/asset.toml
+msgid "A 40 ft low-floor transit bus with a bike rack at the front and its air conditioning in a pod on the roof."
+msgstr ""
+
+#. description of the asset core.region-north-america/na-trash-can.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-trash-can/asset.toml
+msgid "A green steel litter bin with a domed lid on a short post."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-triple-decker.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-triple-decker/asset.toml
+msgid "Three-decker"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-triple-decker.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-triple-decker/asset.toml
+msgid "A New England three-decker: three flats stacked one per floor in a timber house, with porches stacked across the front and a flat roof."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-trolleybus.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-trolleybus/asset.toml
+msgid "Trolleybus, 40 ft"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-trolleybus.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-trolleybus/asset.toml
+msgid "A 40 ft low-floor trolleybus with two trolley poles, for the region's electric bus lines on its hilly cities."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-wood-pole.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-wood-pole/asset.toml
+msgid "Timber utility pole"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-wood-pole.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-wood-pole/asset.toml
+msgid "A 12 m creosoted timber pole with a crossarm and three pin insulators for the primary wires, a neutral and a telephone cable lower down."
+msgstr ""
+
+#. name of the asset core.region-north-america/na-woodgrain-wagon.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-woodgrain-wagon/asset.toml
+msgid "Woodgrain station wagon"
+msgstr ""
+
+#. description of the asset core.region-north-america/na-woodgrain-wagon.
+#: Assets/StreamingAssets/Packages/core.region-north-america/assets/na-woodgrain-wagon/asset.toml
+msgid "A full-size 1970s station wagon with woodgrain sides, a roof rack and a rear-facing third seat."
+msgstr ""
+
 #. name of the asset core.region-oceania/art-deco-flats.
 #: Assets/StreamingAssets/Packages/core.region-oceania/assets/art-deco-flats/asset.toml
 msgid "Art Deco flats"
@@ -65260,11 +66903,6 @@ msgstr ""
 #. description of the asset core.region-oceania/deco-main-street-block.
 #: Assets/StreamingAssets/Packages/core.region-oceania/assets/deco-main-street-block/asset.toml
 msgid "A three-storey block of shops under flats in pastel render with zig-zag parapets and a recessed corner, the rebuilt main streets of Napier and Hastings."
-msgstr ""
-
-#. name of the asset core.region-oceania/distribution-centre.
-#: Assets/StreamingAssets/Packages/core.region-oceania/assets/distribution-centre/asset.toml
-msgid "Distribution centre"
 msgstr ""
 
 #. description of the asset core.region-oceania/distribution-centre.
@@ -65909,11 +67547,6 @@ msgstr ""
 #. description of the asset core.region-oceania/pacific-market-block.
 #: Assets/StreamingAssets/Packages/core.region-oceania/assets/pacific-market-block/asset.toml
 msgid "A two-storey block of concrete shops with a deep verandah and a corrugated-iron roof, flats above, as in the town centres of Suva, Apia and Port Moresby."
-msgstr ""
-
-#. name of the asset core.region-oceania/podium-apartments.
-#: Assets/StreamingAssets/Packages/core.region-oceania/assets/podium-apartments/asset.toml
-msgid "Podium apartments"
 msgstr ""
 
 #. description of the asset core.region-oceania/podium-apartments.
@@ -67169,11 +68802,6 @@ msgstr ""
 #. description of the asset core.region-south-asia/in-tractor-trolley.
 #: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-tractor-trolley/asset.toml
 msgid "A farm tractor with a high-sided two-wheel trolley behind it, the farm's lorry and the village's bus on festival days."
-msgstr ""
-
-#. name of the asset core.region-south-asia/in-transformer-pole.
-#: Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-transformer-pole/asset.toml
-msgid "Transformer pole"
 msgstr ""
 
 #. description of the asset core.region-south-asia/in-transformer-pole.

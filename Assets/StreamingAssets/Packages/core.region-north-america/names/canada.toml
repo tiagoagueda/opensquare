@@ -1,0 +1,54 @@
+# Names in Canada (issues #779, #965): an invented English and French Canadian
+# culture. Given and family names from the country's many backgrounds, with the
+# French names of Quebec, Acadia and the Franco-Ontarian towns among them; firms
+# named for a family or a place and a trade, in English or in French; and
+# neighbourhoods. Invented pairings of common names, no one in particular.
+culture = "canada"
+
+# Resident names (issue #758): given and family names are drawn apart, so a household shares its family name.
+person_order = ["{given} {family}"]
+spouses_keep_names = false
+
+[patterns]
+person = ["{given} {family}", "{given} {middle} {family}", "{given} {family}", "{given} {family}"]
+firm = ["{family} & {family2}", "{family} {trade}", "{place} {trade}", "{family} et Fils", "{place} {trade} Ltd.", "{adjective} {place} {trade}"]
+district = ["{place} {kind}", "{adjective} {place}", "{tree} {kind}", "Saint-{place}", "Old {place}", "{place} Park", "Vieux-{place}", "North {place}"]
+
+[parts]
+given = [
+  "Liam", "Chloé", "Noah", "Émilie", "William", "Olivia", "Félix", "Charlotte",
+  "Mathieu", "Sophie", "Nathan", "Gabrielle", "Ethan", "Léa", "Jacob", "Camille",
+  "Arjun", "Mei", "Samuel", "Amira", "Raj", "Isabelle", "Owen", "Manon",
+  "Louis", "Hannah", "Jean", "Priya", "Daniel", "Marie", "Kai", "Simone",
+]
+middle = [
+  "James", "Marie", "Anne", "Joseph", "Claire", "Paul", "Louise", "Michel",
+  "Rose", "Pierre", "Grace", "Thomas", "Hélène", "Lee",
+]
+family = [
+  "Tremblay", "Gagnon", "Roy", "Côté", "Bouchard", "Gauthier", "Morin", "Lavoie",
+  "Fortin", "Gagné", "Pelletier", "Bélanger", "Smith", "Brown", "Wilson", "MacDonald",
+  "Campbell", "Martin", "Thompson", "Anderson", "Leblanc", "Fraser", "Singh", "Chen",
+  "Wong", "Patel", "Nguyen", "Kowalczyk", "Kovač", "Murphy", "Stewart", "Ross",
+]
+family2 = [
+  "Boucher", "Caron", "Dubois", "Girard", "Hébert", "Lambert", "Paquette", "Richard",
+  "Reid", "MacLeod", "Graham", "Hunter", "Clarke", "Young", "Grant", "Kennedy",
+]
+trade = [
+  "Hardware", "Boulangerie", "Dépanneur", "Lumber", "Diner", "Garage", "Plumbing", "Quincaillerie",
+  "Pharmacie", "Roofing", "Électrique", "Fisheries", "Maple Syrup", "Insurance", "Café", "Printing",
+]
+place = [
+  "Laurent", "Lakeshore", "Riverside", "Maplewood", "Beaumont", "Hillcrest", "Rivière", "Champlain",
+  "Bayview", "Westmount", "Harbour", "Prairie", "Belleville", "Cedar", "Victoria", "Montclair",
+]
+adjective = [
+  "Old", "New", "Grand", "Royal", "Northern", "Central", "Union", "Pioneer",
+]
+tree = [
+  "Maple", "Birch", "Spruce", "Pine", "Cedar", "Elm", "Tamarack", "Poplar",
+]
+kind = [
+  "Heights", "Park", "Village", "Terrace", "Crossing", "Landing", "Commons", "Square",
+]

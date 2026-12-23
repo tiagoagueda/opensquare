@@ -1,14 +1,16 @@
-# The United States as a region kit (issue #771). Canada, Mexico and the rest of
-# North America would each have a kit of their own: they read km/h.
+# The United States as a region kit (issue #771). Canada has a kit of its own in
+# core.region-north-america (regions/ca.toml), as Mexico would: they read km/h.
 id = "us"
 name = "United States"
 countries = ["US"]
 units = "imperial"
 culture = "us"                  # core.names/names/united-states.toml
 buildings = "NorthAmerica"      # the building tradition generated buildings are drawn in
+ruleset = "core.rules-north-america/north-america"
 region = "north-america"        # the world region (#962): its assets grow and are offered here
 traffic = "right"               # the side new games on US maps keep to (#962)
-packages = ["core.europe-signs", "core.vehicles-united-states", "core.names"]
+# The region pack's vehicles, buildings and street furniture (#779, #965), and its rules.
+packages = ["core.europe-signs", "core.vehicles-united-states", "core.names", "core.region-north-america", "core.rules-north-america"]
 
 [signs]
 id = "us"
@@ -33,6 +35,18 @@ parking_edge = "none"
 buffer_edge = "solid"
 give_way_teeth = true
 mouth_edge = "none"
+
+# The models the game places by itself here (#962, #965), each drawn in the frame of the one it stands in for:
+# the cobra-head street light, the MUTCD stop, yield, no-turn-on-red and road-closed signs, the timber utility
+# pole and the interlocking tower. Turn on red is allowed unless signed, so that slot keeps the game's own.
+[models]
+lamp = "core.region-north-america/na-cobra-head-lamp"
+stop = "core.region-north-america/na-sign-stop"
+give_way = "core.region-north-america/na-sign-yield"
+no_turn_on_red = "core.region-north-america/na-sign-no-turn-on-red"
+road_closed = "core.region-north-america/na-sign-road-closed"
+distribution_pole = "core.region-north-america/na-wood-pole"
+signal_box = "core.region-north-america/na-signal-tower"
 
 [currency]
 code = "USD"
