@@ -38,6 +38,12 @@ namespace OpenSquare.Core.Festivities
             "core.festive/string-warm-", "core.festive/string-colour-", "core.festive/string-lantern-", "core.festive/bunting-",
         };
 
+        /// <summary>How deep every motif is with its brackets, metres (DEPTH in Tools/assets/festive_lights.py): its middle hangs half of it out from the column.</summary>
+        public const float MotifDepth = 1.4f;
+
+        /// <summary>How high above the pavement a motif's bottom hangs, metres: clear of people and of a lorry's mirrors.</summary>
+        public const float MotifHeight = 4.2f;
+
         /// <summary>Streets within this distance of a square's middle are decorated whatever stands on them, metres.</summary>
         public const float SquareReach = 90f;
 
