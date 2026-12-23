@@ -5,6 +5,7 @@ using System.Text;
 using NUnit.Framework;
 using OpenSquare.Commands;
 using OpenSquare.Commands.Net;
+using OpenSquare.Core.Air;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
@@ -223,6 +224,142 @@ namespace OpenSquare.Tests
             Assert.That(back.Player, Is.EqualTo(2));
             Assert.That(back.Issuer, Is.EqualTo(OpenSquare.Core.Politics.GovernanceActors.Rules));
             Assert.That(back.Changed, Is.False);
+        }
+
+        // ---- issue #1458: the airports' commands ----
+
+        static T Sent<T>(T command) where T : ISimCommand => (T)CommandCodec.Decode(CommandCodec.Encode(command));
+
+        /// <summary>The bytes a modified client sends: the wire layout without the command's own bounds.</summary>
+        static void AssertRefusedOnTheWire(ISimCommand command, string what)
+        {
+            byte[] bytes = new WireCodec(CommandCodec.Schema, CommandCodec.Limits).Encode(command);
+            Assert.That(() => CommandCodec.Decode(bytes), Throws.TypeOf<CommandCodecException>(), what);
+            Assert.That(() => CommandCodec.Encode(command), Throws.TypeOf<CommandCodecException>(), what + ": not sent either");
+        }
+
+        static AirportPart Yard(int points = 1)
+        {
+            var part = new AirportPart
+            {
+                Kind = AirportPartKind.GseYard, Letter = CodeLetter.E, HeadingDeg = 37.5f, SizeX = 60f, SizeZ = 40f, WidthM = 3f, Value = 12, Count = 4,
+                Stand = StandKind.Remote, Bridges = 2, Flags = 130,
+            };
+            for (int i = 0; i < points; i++) part.Points.Add((-1200.5f + i, 830.25f));
+            return part;
+        }
+
+        [Test]
+        public void AYardCommandTravelsWithThePartItCarries()
+        {
+            var command = new AddAirportYardCommand(3, Yard(), new YardSetting { HandlerId = 2, ElectricPct = 65, FleetPct = 120 });
+            AddAirportYardCommand back = Sent(command);
+            Assert.That((back.HandlerId, back.ElectricPct, back.FleetPct), Is.EqualTo((2, 65, 120)));
+            Assert.That(back.Permission, Is.EqualTo(command.Permission));
+            Assert.That(back.Part, Is.Not.Null);
+            Assert.That(back.Part.Number, Is.EqualTo(3));
+            Assert.That(back.Part.Points, Is.EqualTo(new[] { new float2(-1200.5f, 830.25f) }));
+            AirportPart part = back.Part.Part(), sent = Yard();
+            Assert.That((part.Kind, part.Letter, part.Stand, part.Bridges, part.Flags), Is.EqualTo((sent.Kind, sent.Letter, sent.Stand, sent.Bridges, sent.Flags)));
+            Assert.That((part.Value, part.Count, part.HeadingDeg), Is.EqualTo((sent.Value, sent.Count, sent.HeadingDeg)));
+            Assert.That((part.SizeX, part.SizeZ, part.WidthM), Is.EqualTo((sent.SizeX, sent.SizeZ, sent.WidthM)));
+
+            // What Apply works out is worked out on each machine's own copy.
+            Assert.That((back.Added, back.Reason, back.Part.Reason, back.Part.CostCents), Is.EqualTo((0, (string)null, (string)null, 0L)));
+        }
+
+        [Test]
+        public void ThePartInsideAYardCommandDoesNotCarryTheEditorsRight()
+        {
+            var part = new AddAirportPartCommand(3, Yard(), editor: true);
+            Assert.That(Sent(part).Editor, Is.False);
+
+            var command = new AddAirportYardCommand(3, Yard(), new YardSetting { FleetPct = 100 });
+            typeof(AddAirportYardCommand).GetField(nameof(AddAirportYardCommand.Part)).SetValue(command, part);
+            Assert.That(command.Part.Editor, Is.True);
+            Assert.That(Sent(command).Part.Editor, Is.False, "nor does the part of a yard");
+        }
+
+        [Test]
+        public void ThePartInsideAYardCommandKeepsToItsLimits()
+        {
+            AddAirportYardCommand With(AirportPart yard) => new AddAirportYardCommand(3, yard, new YardSetting { FleetPct = 100 });
+
+            Assert.That(With(Yard(64)).Validate(), Is.Null, "as many points as a tool draws");
+            AssertRefusedOnTheWire(new AddAirportPartCommand(3, Yard(5000), false), "a part of five thousand points");
+            AssertRefusedOnTheWire(With(Yard(5000)), "and the same part in a yard command");
+
+            AirportPart absurd = Yard();
+            absurd.Count = int.MaxValue;
+            AssertRefusedOnTheWire(With(absurd), "two billion charging bays");
+            absurd = Yard();
+            absurd.SizeX = 1e20f;
+            AssertRefusedOnTheWire(With(absurd), "a yard larger than the planet");
+            absurd = Yard();
+            absurd.Points[0] = (1e20f, 0f);
+            AssertRefusedOnTheWire(With(absurd), "a yard off any map");
+
+            AddAirportYardCommand none = With(Yard());
+            typeof(AddAirportYardCommand).GetField(nameof(AddAirportYardCommand.Part)).SetValue(none, null);
+            Assert.That(none.Added, Is.EqualTo(0));
+            AssertRefusedOnTheWire(none, "a yard command without its part");
+        }
+
+        [Test]
+        public void TheOtherHandlingCommandsTravelWhole()
+        {
+            SetAirportYardCommand yard = Sent(new SetAirportYardCommand(4, 17, new YardSetting { HandlerId = 3, ElectricPct = 80, FleetPct = 150 }));
+            Assert.That((yard.Number, yard.PartId, yard.HandlerId, yard.ElectricPct, yard.FleetPct), Is.EqualTo((4, 17, 3, 80, 150)));
+
+            AddAirportHandlerCommand add = Sent(new AddAirportHandlerCommand(4, HandlerKind.SelfHandling, "Compa\u00f1\u00eda \u4e2d", 0x3070C0));
+            Assert.That((add.Number, add.Kind, add.Name, add.Colour, add.Added), Is.EqualTo((4, (int)HandlerKind.SelfHandling, "Compa\u00f1\u00eda \u4e2d", 0x3070C0u, 0)));
+
+            RemoveAirportHandlerCommand remove = Sent(new RemoveAirportHandlerCommand(4, 6));
+            Assert.That((remove.Number, remove.HandlerId), Is.EqualTo((4, 6)));
+
+            SetAirportHandlerColourCommand colour = Sent(new SetAirportHandlerColourCommand(4, 6, 0xFFEE01));
+            Assert.That((colour.Number, colour.HandlerId, colour.Colour), Is.EqualTo((4, 6, 0xFFEE01u)));
+
+            AssertRefusedOnTheWire(new AddAirportHandlerCommand(4, HandlerKind.Licensed, new string('x', 100_000), 0), "a name as long as a book");
+        }
+
+        [Test]
+        public void TheEditorsFreeRadarMitigationIsNotAPeersToClaim()
+        {
+            // Apply once read whether this machine is in the scenario editor: the command says it now, and it does not travel.
+            var command = new MitigateAirportRadarCommand(2, 9, editor: true);
+            Assert.That(command.Editor, Is.True);
+            MitigateAirportRadarCommand back = Sent(command);
+            Assert.That((back.Number, back.PartId, back.Editor), Is.EqualTo((2, 9, false)));
+        }
+
+        [Test]
+        public void TheAirportsPlacingCommandsKeepToTheirLimits()
+        {
+            var at = new float2(100f, -200f);
+            var fair = new ISimCommand[]
+            {
+                new PlaceAirportCommand("airport", at, 270f, 0f, 1, false), new PlaceAirportPresetCommand("airport", at, -90f, 2500f, -1, false),
+                new PlaceSeaplaneBaseCommand("base", at, 45f, 900f, 1, false), new PlaceHeliportCommand("pad", at, 0f, false),
+                new RemoveAirportCommand(at), new RemoveHeliportCommand(at),
+                new AddRestrictedAreaCommand(RestrictedAreaKind.Danger, 1f, 2f, 3000f, 0f, 1500f, null),
+            };
+            foreach (ISimCommand c in fair) Assert.That(() => Sent(c), Throws.Nothing, c.GetType().Name);
+
+            var far = new float2(1e20f, 0f);
+            AssertRefusedOnTheWire(new PlaceAirportCommand("airport", far, 0f, 0f, 1, false), "an airport off any map");
+            AssertRefusedOnTheWire(new PlaceAirportPresetCommand("airport", at, 0f, 1e20f, 1, false), "a runway round the planet");
+            AssertRefusedOnTheWire(new PlaceSeaplaneBaseCommand(null, at, 0f, 0f, 1, false), "a seaplane base of no kind");
+            AssertRefusedOnTheWire(new PlaceHeliportCommand("pad", far, 0f, false), "a heliport off any map");
+            AssertRefusedOnTheWire(new RemoveAirportCommand(at, 1e20f), "whatever airport there is");
+            AssertRefusedOnTheWire(new RemoveHeliportCommand(at, 1e20f), "whatever heliport there is");
+
+            var side = new PlaceAirportCommand("airport", at, 0f, 0f, 1, false);
+            typeof(PlaceAirportCommand).GetField(nameof(PlaceAirportCommand.Side)).SetValue(side, 5000);
+            AssertRefusedOnTheWire(side, "a terminal five thousand widths away");
+            var unnamed = new AddRestrictedAreaCommand(RestrictedAreaKind.Danger, 1f, 2f, 3000f, 0f, 1500f, "x");
+            typeof(AddRestrictedAreaCommand).GetField(nameof(AddRestrictedAreaCommand.Name)).SetValue(unnamed, null);
+            AssertRefusedOnTheWire(unnamed, "an area whose name is missing");
         }
 
         [Test]
