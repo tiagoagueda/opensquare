@@ -162,12 +162,17 @@ namespace OpenSquare.Tests
 
         static Dictionary<string, AssetDefinition> s_Shipped;
 
-        /// <summary>Every vehicle of the vehicle packs, by id.</summary>
-        static Dictionary<string, AssetDefinition> Shipped()
+        /// <summary>Every vehicle of the vehicle packs, by id; the region packs' are <see cref="RegionPacks"/>.</summary>
+        static Dictionary<string, AssetDefinition> Shipped() =>
+            s_Shipped ??= VehiclesOf(name => name == "core.europe-vehicles" || name.StartsWith("core.vehicles-"));
+
+        /// <summary>Every vehicle of the region packs (core.region-*), by id.</summary>
+        static Dictionary<string, AssetDefinition> RegionPacks() => VehiclesOf(name => name.StartsWith("core.region-"));
+
+        static Dictionary<string, AssetDefinition> VehiclesOf(System.Func<string, bool> packages)
         {
-            if (s_Shipped != null) return s_Shipped;
             var all = new Dictionary<string, AssetDefinition>();
-            foreach (string folder in Directory.GetDirectories(PackagesFolder()).Where(f => Path.GetFileName(f) == "core.europe-vehicles" || Path.GetFileName(f).StartsWith("core.vehicles-")))
+            foreach (string folder in Directory.GetDirectories(PackagesFolder()).Where(f => packages(Path.GetFileName(f))))
             {
                 using ModPackage package = ModPackage.Open(folder);
                 var errors = new List<string>();
@@ -175,7 +180,7 @@ namespace OpenSquare.Tests
                 Assert.That(errors, Is.Empty, string.Join("\n", errors));
             }
 
-            return s_Shipped = all;
+            return all;
         }
 
         [Test]
@@ -223,6 +228,23 @@ namespace OpenSquare.Tests
             Assert.That(Shipped()["hk-double-deck-tram"].Spec.DoorSides, Is.EqualTo(DoorSides.Left));
             Assert.That(Shipped()["city-bus"].Spec.DoorSides, Is.EqualTo(DoorSides.Right));
             Assert.That(Shipped()["city-bus-lh"].Spec.DoorSides, Is.EqualTo(DoorSides.Left));
+        }
+
+        [Test]
+        public void EveryRegionPackPassengerVehicleHasSaneBoardingData()
+        {
+            // #1548: the region packs also have high-floor buses, BRT buses and coaches without a lift, so what holds
+            // for them is the data itself and the asset checks, not the vehicle packs' rules on ramps and lifts.
+            List<AssetDefinition> boarding = RegionPacks().Values
+                .Where(a => a.Passengers > 0 && PlatformRoles.Contains(a.Role) && a.Spec.CarriesVehicles.Length == 0).ToList();
+            Assert.That(boarding.Select(a => a.Id), Has.Member("na-transit-bus"));
+            Assert.That(boarding.Where(a => !a.Spec.FloorGiven).Select(a => a.Id), Is.Empty, "floor_mm in their files (#1382)");
+            // Real figures outside the checks' limits, awaiting a decision on the limits (#1548): a heavy interurban's
+            // floor (1,200; trams end at 1,000) and a small van's sliding door (1,150 high; vans start at 1,250).
+            var outside = new[] { "na-interurban-car", "sea-angkot" };
+            List<(string id, string message)> warnings = boarding
+                .SelectMany(a => AssetChecks.Run(a, null).Where(c => c.Code == "vehicle-boarding").Select(c => (a.Id, c.Message))).ToList();
+            Assert.That(warnings.Select(w => w.id).Distinct(), Is.EquivalentTo(outside), string.Join("\n", warnings.Select(w => $"{w.id}: {w.message}")));
         }
 
         [Test]
