@@ -140,7 +140,7 @@ namespace OpenSquare.Simulation.Services
             int today = (int)clock.DayNumber;
             GameCalendar.CivilFromDays(today, out int year, out int month, out _);
             int seasonYear = DiseaseRules.SeasonYear(year, month);
-            bool weekday = DayPlanner.DayOfWeek(today) < 5;
+            bool weekday = !RestDays.IsRest(today);
             bool schoolHoliday = SchoolCalendar.Current.IsSchoolHoliday(today);
             uint seed = clock.WorldSeed;
             if (clock.StartedNewMonth) Epidemics.StartMonth();

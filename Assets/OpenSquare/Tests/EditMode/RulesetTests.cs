@@ -138,6 +138,25 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ARulesetReadsRestDaysByCountry()
+        {
+            using Ruleset def = LoadShipped("core.rules");
+            Assert.That(def.RestDays.RestMask, Is.EqualTo((1 << 5) | (1 << 6)));
+            Assert.That(def.RestDaysByCountry["SA"].Main, Is.EqualTo(4), "Friday");
+            Assert.That(def.RestDaysByCountry["IL"].Main, Is.EqualTo(5), "Saturday");
+            Assert.That(def.RestDaysByCountry.ContainsKey("PT"), Is.False);
+            using Ruleset pt = LoadShipped("core.rules-portugal");
+            Assert.That(pt.RestDays, Is.Null, "Saturday and Sunday");
+
+            using Ruleset list = Ruleset.FromSource("a.mod", "return { id = 'x', rest_days = { 'friday' } }", "r.lua", Clock());
+            Assert.That(list.RestDays.RestMask, Is.EqualTo(1 << 4));
+            Assert.Throws<ScriptException>(() => Ruleset.FromSource("a.mod", "return { id = 'x', rest_days = { 'someday' } }", "r.lua", Clock()));
+            Assert.Throws<ScriptException>(() => Ruleset.FromSource("a.mod", "return { id = 'x', main_rest_day = 'friday' }", "r.lua", Clock()));
+            Assert.Throws<ScriptException>(() => Ruleset.FromSource("a.mod",
+                "return { id = 'x', rest_days = { a = { days = { 'friday' }, countries = { 'SA' } }, b = { days = { 'sunday' }, countries = { 'SA' } } } }", "r.lua", Clock()));
+        }
+
+        [Test]
         public void ARulesetReadsSubstituteLunarAndRegionalHolidays()
         {
             int Day(int y, int m, int d) => (int)GameCalendar.DaysFromCivil(y, m, d);

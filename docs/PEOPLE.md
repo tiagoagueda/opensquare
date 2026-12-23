@@ -345,6 +345,24 @@ the New Year (the Mid-Autumn Festival); a city choosing its own region or a
 municipal day in the game; and no holiday brings parades or other events of
 its own.
 
+**Rest days** (issue #773). The ruleset's `rest_days` say which days of the week
+are off ([RULESETS.md](RULESETS.md), "Rest days"; `RestDays.Current`,
+`Core/Calendar/RestDays.cs`). The rules above are written for a week that ends
+in a Saturday and a Sunday, so every day plays a *part* in such a week
+(`WeekShape.Part`): the main rest day the Sunday, another rest day the
+Saturday, the last working day the Friday and the first the Monday. In Riyadh
+Friday is the Sunday, Saturday the Saturday, Thursday the Friday and Sunday the
+Monday. Commuting, schools, shopping, timetables, opening hours ("Monday to
+Saturday" shops shut on Friday), power and water demand, day visitors, hotel
+bookings and matches all ask for the part, never the weekday. Nights out follow
+the evening (`WeekShape.NightPart`): the big nights are those before a day off.
+Holidays with `substitute` move to the first (or nearest) working day of the
+region's own week. A place with one rest day has no Saturday timetable, and
+matches held on Saturdays are held on that day. The firm card and the lines
+panel name the real days. Nothing is saved: the week follows from the ruleset
+and the map. Not yet: half days (Friday afternoon in the United Arab Emirates
+and Israel, Thursday in Iran), and weeks that change from a year on.
+
 **School holidays.** Schools and universities close on weekends and in the
 holidays of the ruleset's `school_calendar` (`SchoolCalendar.Current`, see
 [RULESETS.md](RULESETS.md), "School calendar"): Portugal has Christmas,

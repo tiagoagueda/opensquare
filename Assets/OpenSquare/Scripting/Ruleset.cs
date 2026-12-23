@@ -106,6 +106,12 @@ namespace OpenSquare.Scripting
         /// <summary>The <c>public_holidays</c> list (issue #760), or null for the game's default (New Year's Day).</summary>
         public Core.People.PublicHolidayCalendar PublicHolidays { get; private set; }
 
+        /// <summary>The weekly rest days (<c>rest_days</c>, issue #773) where no region of it names the country; null for Saturday and Sunday.</summary>
+        public Core.Calendar.WeekShape RestDays { get; private set; }
+
+        /// <summary>The regions of <c>rest_days</c> by ISO country code; null when it has none.</summary>
+        public IReadOnlyDictionary<string, Core.Calendar.WeekShape> RestDaysByCountry { get; private set; }
+
         /// <summary>Factors on the disasters' frequency, overall and per kind, from the <c>disasters</c> table (issue #342); 1 where it says nothing.</summary>
         public Core.Disasters.DisasterRules Disasters { get; private set; } = new Core.Disasters.DisasterRules();
 
@@ -304,6 +310,7 @@ namespace OpenSquare.Scripting
                 r.Transit = ReadTransit(reader);
                 r.SchoolCalendar = ReadSchoolCalendar(reader);
                 r.PublicHolidays = ReadPublicHolidays(reader);
+                r.ReadRestDays(reader); // issue #773
                 r.Disasters = ReadDisasters(reader);
                 r.Earthquakes = ReadEarthquakes(reader);
                 r.ReadChallenges(reader); // issue #651 (RulesetChallenges.cs)
@@ -1862,6 +1869,54 @@ namespace OpenSquare.Scripting
 
             List<string> regions = root.Has("holiday_regions") ? root.Strings("holiday_regions") : null;
             return new Core.People.PublicHolidayCalendar(days, regions);
+        }
+
+        /// <summary>
+        /// <c>rest_days</c> (issue #773): a list of weekdays, or a table of a
+        /// <c>default</c> list and regions, each a list of <c>days</c>, an optional
+        /// <c>main</c> day and its <c>countries</c> (each in one region only).
+        /// <c>main_rest_day</c> names the main one of the list or the default.
+        /// </summary>
+        void ReadRestDays(LuaTableReader root)
+        {
+            string main = root.String("main_rest_day", null);
+            if (!root.Has("rest_days"))
+            {
+                if (main != null) throw root.Error("'main_rest_day' needs 'rest_days'");
+                return;
+            }
+
+            LuaTableReader t = root.Table("rest_days");
+            if (t.IsList)
+            {
+                RestDays = Week(root, "rest_days", main);
+                return;
+            }
+
+            if (t.Has("default")) RestDays = Week(t, "default", main);
+            else if (main != null) throw root.Error("'main_rest_day' needs a 'default' in 'rest_days'");
+            var byCountry = new Dictionary<string, Core.Calendar.WeekShape>(StringComparer.Ordinal);
+            foreach ((string key, LuaValue value) in t.Entries())
+            {
+                if (key == "default") continue;
+                LuaTableReader region = t.Child(value, key);
+                if (!region.Has("days") || !region.Has("countries")) throw region.Error("a rest-day region needs 'days' and 'countries'");
+                Core.Calendar.WeekShape week = Week(region, "days", region.String("main", null));
+                foreach (string code in region.Strings("countries"))
+                {
+                    string country = code.Trim().ToUpperInvariant();
+                    if (byCountry.ContainsKey(country)) throw region.Error($"country '{country}' is in two rest-day regions");
+                    byCountry[country] = week;
+                }
+            }
+
+            RestDaysByCountry = byCountry.Count > 0 ? byCountry : null;
+        }
+
+        static Core.Calendar.WeekShape Week(LuaTableReader t, string key, string main)
+        {
+            Core.Calendar.WeekShape week = Core.Calendar.WeekShape.Read(t.Strings(key), main, out string bad);
+            return week ?? throw t.Error($"'{key}': {bad}");
         }
 
         /// <summary>An Islamic "MM-DD" date of a holiday: month 1 to 12, day 1 to 30.</summary>

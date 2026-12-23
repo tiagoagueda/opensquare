@@ -712,6 +712,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\PauseRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NewsTickerTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PublicHolidayTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RestDaysTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NotificationGroupsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NewGameScreenTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SelectionHistoryTests.cs" />

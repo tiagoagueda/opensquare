@@ -108,8 +108,8 @@ namespace OpenSquare.Core.Services
         /// <summary>Youngest who go to events (with their family or friends).</summary>
         public const int MinAge = 12;
 
-        /// <summary>Monday = 0 ... Sunday = 6. Day 0 (1 January 1970) was a Thursday (as <c>DayPlanner.DayOfWeek</c>).</summary>
-        public static int DayOfWeek(int day) => (int)(((long)day + 3) % 7 + 7) % 7;
+        /// <summary>The part a day plays in the week, Monday = 0 ... Sunday = 6 (<see cref="RestDays.Part"/>, issue #773). Day 0 (1 January 1970) was a Thursday.</summary>
+        public static int DayOfWeek(int day) => RestDays.Part(day);
 
         /// <summary>Weeks since the Monday before day 0: the same for every day of a Monday-to-Sunday week.</summary>
         public static int WeekOf(int day) => (int)GameCalendar.FloorDiv((long)day + 3, 7);
@@ -133,7 +133,7 @@ namespace OpenSquare.Core.Services
         public static bool IsHeld(SportsEventSpec spec, int venueId, int builtDay, int day)
         {
             if (spec == null || day <= builtDay) return false;
-            if ((spec.DaysMask & (1 << DayOfWeek(day))) == 0) return false;
+            if (!RestDays.Current.HoldsOn(spec.DaysMask, RestDays.Weekday(day))) return false;
             if (spec.EveryWeeks > 1 && (int)(((long)WeekOf(day) - venueId) % spec.EveryWeeks + spec.EveryWeeks) % spec.EveryWeeks != 0) return false;
             GameCalendar.CivilFromDays(day, out _, out int month, out _);
             return InSeason(spec, month);

@@ -836,10 +836,24 @@ namespace OpenSquare.UI
             presets.Add(PresetButton(number, TimetablePreset.Rural, IconKind.TimetableRural, "Rural: hourly on weekdays, every two hours on Saturdays, none on Sundays"));
             presets.Add(PresetButton(number, TimetablePreset.DayNight, IconKind.Moon, "Every 10 minutes by day (7 to 20) and every 30 at night, round the clock")); // issue #726
             presets.Add(Ui.Box("os-grow"));
-            presets.Add(DayTab(ServiceDay.Weekday, IconKind.Weekday, "Monday to Friday"));
+            Button weekdays = DayTab(ServiceDay.Weekday, IconKind.Weekday, "Monday to Friday");
             // TRANSLATORS: A text in the lines panel, beside the saturday icon. Short text: keep the translation short too
-            presets.Add(DayTab(ServiceDay.Saturday, IconKind.Saturday, "Saturdays"));
-            presets.Add(DayTab(ServiceDay.Sunday, IconKind.Sunday, "Sundays and public holidays"));
+            Button saturdays = DayTab(ServiceDay.Saturday, IconKind.Saturday, "Saturdays");
+            Button sundays = DayTab(ServiceDay.Sunday, IconKind.Sunday, "Sundays and public holidays");
+            // Where other days are the rest days (issue #773) the tabs name the days that run each timetable.
+            Core.Calendar.WeekShape week = Core.Calendar.RestDays.Current;
+            if (week != Core.Calendar.WeekShape.SaturdaySunday)
+            {
+                weekdays.tooltip = GameDates.WeekdayList(week.RealDays(0x1F));
+                saturdays.tooltip = GameDates.WeekdayList(week.RealDays(1 << 5));
+                // TRANSLATORS: A tooltip in the lines panel. {0} is one or more days of the week, short ("Fri").
+                sundays.tooltip = Translations.T("{0} and public holidays", GameDates.WeekdayList(week.RealDays(1 << 6)));
+                saturdays.SetEnabled(week.RealDays(1 << 5) != 0);
+            }
+
+            presets.Add(weekdays);
+            presets.Add(saturdays);
+            presets.Add(sundays);
             m_Detail.Add(presets);
 
             // The day at a glance: 24 hours, darker where vehicles come more often.

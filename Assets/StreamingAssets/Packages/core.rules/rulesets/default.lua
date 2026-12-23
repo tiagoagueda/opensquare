@@ -568,4 +568,20 @@ return {
       },
     },
   },
+
+  -- Weekly rest days (issue #773), by the map's country (this ruleset has none of its own). The main one
+  -- runs the Sunday timetables and shuts the shops. Two countries have a half day besides
+  -- (the United Arab Emirates' Friday since 2022, Iran's Thursday), which the game does not model.
+  rest_days = {
+    default = { "saturday", "sunday" },
+    friday_saturday = {
+      days = { "friday", "saturday" }, main = "friday",
+      countries = { "SA", "EG", "KW", "QA", "BH", "OM", "JO", "IQ", "SY", "PS", "YE", "DZ", "LY", "SD", "BD", "MV" },
+    },
+    israel = { days = { "friday", "saturday" }, main = "saturday", countries = { "IL" } },
+    friday = { days = { "friday" }, countries = { "IR" } },
+    thursday_friday = { days = { "thursday", "friday" }, main = "friday", countries = { "AF" } },
+    saturday = { days = { "saturday" }, countries = { "NP" } },
+    brunei = { days = { "friday", "sunday" }, main = "friday", countries = { "BN" } },
+  },
 }

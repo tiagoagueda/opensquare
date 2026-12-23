@@ -51,11 +51,13 @@ namespace OpenSquare.Core.Saving
             {
                 ActiveRegions.Reset();
                 RegionKitCatalog.ChooseNone();
+                Calendar.RestDays.SetMapCountry(null); // issue #773
                 return;
             }
 
             ActiveRegions.Set(setup.Regions, setup.AllRegions, setup.MapCountry);
             RegionKitCatalog.Choose(KitCountry(setup), setup.Regions ?? Array.Empty<string>());
+            Calendar.RestDays.SetMapCountry(setup.MapCountry); // issue #773
         }
     }
 

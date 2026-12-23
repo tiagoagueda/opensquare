@@ -1130,6 +1130,33 @@ service-public.gouv.fr, F2405, lists them), and the two of Alsace-Moselle
 (art. L3134-13) for `holiday_regions = { "Alsace-Moselle" }`, without those
 overseas. 25 April and 14 July are festivals.
 
+### Rest days
+
+Which days of the week people have off (issue #773). One week for everywhere:
+
+```lua
+rest_days = { "friday", "saturday" }   -- one to three days
+main_rest_day = "friday"               -- the one that is like a Sunday
+```
+
+or regions by country (ISO codes, each in one region only), as `tram_signals`:
+
+```lua
+rest_days = {
+  default = { "saturday", "sunday" },
+  gulf = { days = { "friday", "saturday" }, main = "friday", countries = { "SA", "KW" } },
+}
+```
+
+The country is the ruleset's, else the map's. Left out, the rest days are
+Saturday and Sunday. Without a main day it is Sunday if that is a rest day,
+else Friday, else the first of them from Monday. The default ruleset
+has the weeks of the countries that keep others: Friday and Saturday in most
+Arab countries, Bangladesh and the Maldives; the same two with Saturday the
+main one in Israel; Friday only in Iran; Thursday and Friday in Afghanistan;
+Saturday only in Nepal; Friday and Sunday in Brunei. What follows from them is
+in [PEOPLE.md](PEOPLE.md), "Rest days".
+
 ### Calendar hooks
 
 `on_new_day`, `on_new_month` and `on_new_year` get a `date` table

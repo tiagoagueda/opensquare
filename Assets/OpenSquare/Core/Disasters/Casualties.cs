@@ -123,8 +123,8 @@ namespace OpenSquare.Core.Disasters
         /// <summary>Night, minutes of the day: from 22:00 to 7:00.</summary>
         public const int NightFromMinute = 22 * 60, NightToMinute = 7 * 60;
 
-        /// <summary>The day of the week of a game day (0 Monday to 6 Sunday; day 0, 1 January 1970, was a Thursday).</summary>
-        public static int DayOfWeek(long dayNumber) => (int)(((dayNumber + 3) % 7 + 7) % 7);
+        /// <summary>The part a game day plays in the week (0 Monday to 6 Sunday; the region's rest days are 5 and 6, issue #773). Day 0, 1 January 1970, was a Thursday.</summary>
+        public static int DayOfWeek(long dayNumber) => Calendar.RestDays.Part(dayNumber);
 
         public static bool IsWorkday(long dayNumber) => DayOfWeek(dayNumber) < 5;
 

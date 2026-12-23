@@ -94,13 +94,15 @@ namespace OpenSquare.UI
         {
             if (!hours.IsSet) return Translations.T("No set hours");
             if (hours.AlwaysOpen) return Translations.T("Open around the clock");
-            string days = Days(hours.Days);
+            // The days as the region keeps them (issue #773): "Monday to Saturday" is Saturday to Thursday where Friday is the rest day.
+            byte real = (byte)Core.Calendar.RestDays.Current.RealDays(hours.Days);
+            string days = Days(real);
             if (days == null)
             {
                 var names = new List<string>(7);
                 for (int d = 0; d < 7; d++)
                 {
-                    if (hours.OpensOn(d)) names.Add(Translations.TC("weekday", DayName(d)));
+                    if ((real & (1 << d)) != 0) names.Add(Translations.TC("weekday", DayName(d)));
                 }
 
                 days = string.Join(", ", names);

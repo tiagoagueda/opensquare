@@ -30,10 +30,10 @@ namespace OpenSquare.Core.People
         /// <summary>It stays on its day.</summary>
         None,
 
-        /// <summary>A Saturday or Sunday one is also kept on the Monday after (the United Kingdom).</summary>
+        /// <summary>One on a rest day is also kept on the first working day after: a Saturday or Sunday one on the Monday (the United Kingdom).</summary>
         NextMonday,
 
-        /// <summary>A Saturday one is also kept on the Friday before, a Sunday one on the Monday after (the United States).</summary>
+        /// <summary>One on a rest day is also kept on the nearest working day: a Saturday one on the Friday before, a Sunday one on the Monday after (the United States).</summary>
         NearestWeekday,
     }
 
@@ -134,18 +134,37 @@ namespace OpenSquare.Core.People
             switch (Substitute)
             {
                 case SubstituteRule.NextMonday:
-                    // A Monday after a Sunday, or after a Saturday two days back.
-                    return Weekday7(day) == 0 && (FallsOnItsDay(day - 1) || FallsOnItsDay(day - 2));
+                    // The first working day after the rest days it fell on (issue #773: the region's own).
+                    if (RestDays.IsRest(day)) return false;
+                    for (int d = day - 1; RestDays.IsRest(d); d--)
+                    {
+                        if (FallsOnItsDay(d)) return true;
+                    }
+
+                    return false;
                 case SubstituteRule.NearestWeekday:
-                    int dow = Weekday7(day);
-                    return (dow == 0 && FallsOnItsDay(day - 1)) || (dow == 4 && FallsOnItsDay(day + 1));
+                    if (RestDays.IsRest(day)) return false;
+                    for (int back = 1; RestDays.IsRest(day - back); back++)
+                    {
+                        if (!FallsOnItsDay(day - back)) continue;
+                        int before = 1;
+                        while (RestDays.IsRest(day - back - before)) before++;
+                        if (back <= before) return true;
+                    }
+
+                    for (int on = 1; RestDays.IsRest(day + on); on++)
+                    {
+                        if (!FallsOnItsDay(day + on)) continue;
+                        int after = 1;
+                        while (RestDays.IsRest(day + on + after)) after++;
+                        if (on < after) return true;
+                    }
+
+                    return false;
                 default:
                     return false;
             }
         }
-
-        /// <summary>Monday = 0 to Sunday = 6.</summary>
-        static int Weekday7(int day) => (int)(((long)day + 3) % 7 + 7) % 7;
 
         bool FallsOnItsDay(int day)
         {
@@ -167,7 +186,7 @@ namespace OpenSquare.Core.People
                 case PublicHolidayRule.Date:
                     return month == Month && dom == Day;
                 default:
-                    if (month != Month || (int)(((long)day + 3) % 7 + 7) % 7 != Weekday) return false;
+                    if (month != Month || RestDays.Weekday(day) != Weekday) return false;
                     return Week == -1 ? dom + 7 > GameCalendar.DaysInMonth(year, month) : (dom - 1) / 7 + 1 == Week;
             }
         }
@@ -188,17 +207,28 @@ namespace OpenSquare.Core.People
         /// <summary>1 on a holiday of celebrations.</summary>
         public byte Festival;
 
+        /// <summary>The part the day plays in the week (<see cref="WeekShape.Part"/>, issue #773), plus one; 0: its own weekday.</summary>
+        public byte Part;
+
+        /// <summary>The part its evening plays (<see cref="WeekShape.NightPart"/>), plus one; 0: its own weekday.</summary>
+        public byte NightPart;
+
         public readonly bool IsHoliday => Holiday != 0;
 
+        /// <summary>The part a day of real weekday <paramref name="weekday"/> (Monday = 0) plays: 5 and 6 are the rest days.</summary>
+        public readonly int PartOf(int weekday) => Part != 0 ? Part - 1 : weekday;
+
         /// <summary>
-        /// The weekday (Monday = 0) whose nights out the evening of
-        /// <paramref name="dayOfWeek"/> is like: Saturday's on a festival,
-        /// Friday's before a holiday, else its own.
+        /// The weekday (Monday = 0) whose nights out the evening of the real
+        /// weekday <paramref name="dayOfWeek"/> is like: Saturday's on a festival,
+        /// Friday's before a holiday, else its own (or its part in the region's
+        /// week, issue #773).
         /// </summary>
         public readonly int NightDayOfWeek(int dayOfWeek)
         {
             if (Festival != 0) return 5;
-            return Eve != 0 && dayOfWeek != 5 ? 4 : dayOfWeek;
+            int night = NightPart != 0 ? NightPart - 1 : dayOfWeek;
+            return Eve != 0 && night != 5 ? 4 : night;
         }
     }
 
@@ -274,8 +304,21 @@ namespace OpenSquare.Core.People
         // One long (day shifted left, holiday in the lowest bit) is written whole, so another thread never reads half of it.
         long m_Last = long.MinValue;
 
+        // The week the answers kept were found for: a substitute day moves with the rest days (issue #773).
+        int m_Week = RestDays.Version;
+
+        void ForgetOldWeek()
+        {
+            int week = RestDays.Version;
+            if (m_Week == week) return;
+            m_Last = long.MinValue;
+            m_ServiceDays = null;
+            m_Week = week;
+        }
+
         public bool IsHoliday(int day)
         {
+            ForgetOldWeek();
             long last = m_Last;
             if (last != long.MinValue && (last >> 1) == day) return (last & 1) != 0;
             bool holiday = On(day) != null;
@@ -293,20 +336,21 @@ namespace OpenSquare.Core.People
 
         /// <summary>
         /// How many days of a year run each timetable (issue #829): weekdays,
-        /// Saturdays, and Sundays with the public holidays (which run the
+        /// Saturdays, and Sundays (the parts of the region's week, issue #773) with the public holidays (which run the
         /// Sunday's, see <c>Timetable.DayOf</c>), as the average of 28 years
         /// from 2000 so Easter, substitute days and lunar holidays are
         /// counted as they come. Costs of a line over a year follow from it.
         /// </summary>
         public int[] ServiceDaysPerYear()
         {
+            ForgetOldWeek();
             if (m_ServiceDays != null) return m_ServiceDays;
             long weekdays = 0, saturdays = 0, sundays = 0;
             int first = (int)GameCalendar.DaysFromCivil(AveragedFrom, 1, 1);
             int last = (int)GameCalendar.DaysFromCivil(AveragedFrom + AveragedYears, 1, 1);
             for (int day = first; day < last; day++)
             {
-                int dow = (int)(((long)day + 3) % 7 + 7) % 7;
+                int dow = RestDays.Part(day);
                 if (dow == 6 || IsHoliday(day)) sundays++;
                 else if (dow == 5) saturdays++;
                 else weekdays++;
@@ -329,6 +373,8 @@ namespace OpenSquare.Core.People
                 Holiday = (byte)(today != null ? 1 : 0),
                 Festival = (byte)(today != null && today.Festival ? 1 : 0),
                 Eve = (byte)(IsHoliday(day + 1) ? 1 : 0),
+                Part = (byte)(RestDays.Part(day) + 1),
+                NightPart = (byte)(RestDays.Current.NightPart(RestDays.Weekday(day)) + 1),
             };
         }
     }

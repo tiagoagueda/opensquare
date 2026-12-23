@@ -73,8 +73,11 @@ namespace OpenSquare.Core.Economy
             _ => new OpeningHours(7 * 60, 19 * 60, Weekdays),
         };
 
-        /// <summary>Monday = 0 ... Sunday = 6, of a day number (day 0, 1 January 1970, was a Thursday).</summary>
-        public static int DayOfWeek(long day) => (int)(((day + 3) % 7 + 7) % 7);
+        /// <summary>
+        /// Monday = 0 ... Sunday = 6, of a day number (day 0, 1 January 1970, was a Thursday): the part it
+        /// plays in the week (<see cref="RestDays.Part"/>, issue #773), so "Monday to Saturday" hours shut on the region's main rest day.
+        /// </summary>
+        public static int DayOfWeek(long day) => RestDays.Part(day);
 
         public bool OpensOn(int dayOfWeek) => (Days & (1 << (((dayOfWeek % 7) + 7) % 7))) != 0;
 

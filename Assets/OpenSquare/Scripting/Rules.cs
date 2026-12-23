@@ -119,6 +119,7 @@ namespace OpenSquare.Scripting
             if (ruleset?.SchoolCalendar is Core.People.SchoolCalendar calendar) Core.People.SchoolCalendar.Current = calendar;
             else Core.People.SchoolCalendar.UseDefault();
             Core.People.PublicHolidayCalendar.Current = ruleset?.PublicHolidays; // issue #760; null is the default
+            Core.Calendar.RestDays.Set(ruleset?.RestDays, ruleset?.RestDaysByCountry, ruleset?.Country); // issue #773
         }
 
         /// <summary>Who goes first in traffic, from the ruleset's <c>traffic</c> table.</summary>
@@ -430,6 +431,7 @@ namespace OpenSquare.Scripting
             Core.Disasters.EarthquakeRules.Current = null;
             Core.People.SchoolCalendar.UseDefault();
             Core.People.PublicHolidayCalendar.Current = null;
+            Core.Calendar.RestDays.Reset(); // issue #773
         }
 
         [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
