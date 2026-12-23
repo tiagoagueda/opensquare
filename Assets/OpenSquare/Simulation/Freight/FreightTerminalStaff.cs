@@ -43,6 +43,10 @@ namespace OpenSquare.Simulation.Freight
     {
         static readonly List<FreightStaffEntry> s_Entries = new List<FreightStaffEntry>();
 
+        // What the book was worked out from: only an edit of the terminals or other rules change more than who is hired.
+        static (ulong world, int version, int terminals, FreightPartCosts costs, FreightPlaceRules places, StationStaffRules staff) s_From;
+        static bool s_Known;
+
         /// <summary>Changes whenever the posts do, so the economy sets them again.</summary>
         public static uint Revision { get; private set; }
 
@@ -64,9 +68,21 @@ namespace OpenSquare.Simulation.Freight
             }
         }
 
-        /// <summary>Works every terminal out again and keeps the book.</summary>
+        /// <summary>
+        /// Brings the book up to date: who is hired each time, the terminals themselves only after an edit
+        /// (<see cref="FreightQueries.Version"/>) or with other rules, since that walks all their parts and tracks.
+        /// </summary>
         public static void Refresh(EntityManager em, EconomyWorld economy)
         {
+            var from = (em.World.SequenceNumber, FreightQueries.Version, Count(em), FreightPartCosts.Current, FreightPlaceRules.Current, StationStaffRules.Current);
+            if (s_Known && from.Equals(s_From) && s_Entries.TrueForAll(e => em.Exists(e.Terminal)))
+            {
+                foreach (FreightStaffEntry e in s_Entries) e.Workers = Hired(economy, e.PostId);
+                return;
+            }
+
+            s_From = from;
+            s_Known = true;
             List<FreightStaffEntry> entries = Collect(em, economy);
             bool changed = entries.Count != s_Entries.Count;
             for (int i = 0; !changed && i < entries.Count; i++)
@@ -84,7 +100,17 @@ namespace OpenSquare.Simulation.Freight
         public static void Clear()
         {
             s_Entries.Clear();
+            s_Known = false;
+            s_From = default;
             Revision++;
+        }
+
+        static int Hired(EconomyWorld economy, int postId) => economy == null ? -1 : economy.PublicStaff.Workers(postId);
+
+        static int Count(EntityManager em)
+        {
+            using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<FreightTerminal>());
+            return q.CalculateEntityCount();
         }
 
         /// <summary>
@@ -142,7 +168,7 @@ namespace OpenSquare.Simulation.Freight
                 result.Add(new FreightStaffEntry
                 {
                     Terminal = e, Number = m.Number, PostId = m.PostId, Position = m.Gate, Hours = m.Hours, Posts = TerminalBudget.PostsAt(m, costs, TerminalBudget.HoursPerYear(m.Hours)), Jobs = jobs,
-                    Workers = economy == null ? -1 : economy.PublicStaff.Workers(m.PostId), UpkeepCentsPerYear = upkeep + TerminalBudget.SortingUpkeepCents(m, costs),
+                    Workers = Hired(economy, m.PostId), UpkeepCentsPerYear = upkeep + TerminalBudget.SortingUpkeepCents(m, costs),
                 });
             }
 
