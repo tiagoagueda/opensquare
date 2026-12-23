@@ -162,6 +162,8 @@ namespace OpenSquare.Scripting
             Core.Regions.RegionKitCatalog.Use(Core.Regions.RegionKitCatalog.Load(resolution.LoadOrder, nameErrors));
             // The wild plants of each kind of climate (#956, vegetation/*.toml), drawn over the land cover.
             Core.Terrain.VegetationCatalog.Current = Core.Terrain.VegetationCatalog.Load(resolution.LoadOrder, nameErrors);
+            // The shapes of the ground each climate and rock makes on invented maps (#961, landforms/*.toml).
+            Core.Terrain.LandformCatalog.Current = Core.Terrain.LandformCatalog.Load(resolution.LoadOrder, nameErrors);
             foreach (string e in nameErrors) Debug.LogWarning("OpenSquare: " + e);
 
             // Achievements from every package (docs/ACHIEVEMENTS.md). A broken file is left out and reported.

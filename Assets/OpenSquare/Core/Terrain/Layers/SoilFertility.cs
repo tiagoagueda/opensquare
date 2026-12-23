@@ -252,6 +252,8 @@ namespace OpenSquare.Core.Terrain.Layers
             GeologyUnit.Schist => 0.3f,
             GeologyUnit.PeatBog => 0.25f,
             GeologyUnit.DuneSand => 0.15f,
+            GeologyUnit.Laterite => 0.3f,   // washed out by the rain (#961)
+            GeologyUnit.SaltFlat => 0.02f,
             _ => 0.7f, // Unknown reads as a marl basin
         };
 

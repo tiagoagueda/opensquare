@@ -17,6 +17,9 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>It joins a bigger river (<see cref="DrainageRiver.Into"/> is that river) at a confluence.</summary>
         Joins = 3,
+
+        /// <summary>It ends in a hollow with no way out (issue #961): a dry pan, or a sink where it goes underground. <see cref="DrainageRiver.Into"/> is the hollow.</summary>
+        Sink = 4,
     }
 
     /// <summary>A river of <see cref="TerrainDrainage"/>: the grid cells it runs through, from its source down.</summary>
@@ -108,6 +111,36 @@ namespace OpenSquare.Core.Terrain
 
         /// <summary>Per sample: the area whose water comes in there from beyond the map, square metres. Null for none.</summary>
         public float[] Inflow;
+
+        /// <summary>What the landforms of the map do to its ground and its hollows (issue #961). Null for none.</summary>
+        public DrainageShaper Shaper;
+    }
+
+    /// <summary>
+    /// What shapes the ground besides water (issue #961), asked while the drainage is worked out:
+    /// <see cref="LandformField"/>. A cell is an index of the grid.
+    /// </summary>
+    public abstract class DrainageShaper
+    {
+        /// <summary>How much faster and deeper than elsewhere running water cuts at a cell.</summary>
+        public virtual float CutAt(int cell) => 1f;
+
+        /// <summary>Changes <see cref="TerrainDrainage.Ground"/> after the erosion; the drainage is then worked out on the new ground.</summary>
+        public virtual void Reshape(TerrainDrainage drainage, int[] order, int[] receiver, float[] area)
+        {
+        }
+
+        /// <summary>A cell whose water never dries nor sinks, as a river's from beyond the map (the lake asked for in the middle); -1 for none.</summary>
+        public virtual int Source => -1;
+
+        /// <summary>Whether the hollow whose deepest cell is this one holds no lake; <paramref name="fed"/> when a river from beyond the map, or the lake asked for, runs into it.</summary>
+        public virtual bool Sinks(int cell, bool fed) => false;
+
+        /// <summary>Whether the water of the sink goes underground, to rise again where the ground no longer lets it.</summary>
+        public virtual bool GoesUnder(int cell) => false;
+
+        /// <summary>Whether the hollow whose deepest cell is this one holds a lake even when it is small.</summary>
+        public virtual bool KeepsSmallLakes(int cell) => false;
     }
 
     /// <summary>
@@ -157,6 +190,22 @@ namespace OpenSquare.Core.Terrain
         // The edge samples the water does not leave by, and the water coming in from beyond the map (null for none).
         bool[] m_Closed;
         float[] m_Inflow;
+        DrainageShaper m_Shaper; // null for none (issue #961)
+
+        /// <summary>The hollow with no way out each cell is in, or -1; null on a map with no landforms (issue #961).</summary>
+        public int[] SinkOf { get; private set; }
+
+        /// <summary>Each such hollow's deepest ground, and the height it would spill at.</summary>
+        public readonly List<float> SinkFloors = new List<float>(), SinkLevels = new List<float>();
+
+        /// <summary>The cells where water that went underground rises again.</summary>
+        public readonly List<int> Springs = new List<int>();
+
+        /// <summary>Per cell, whether water from beyond the map runs through it; null on a map with no landforms (issue #961).</summary>
+        public bool[] Fed { get; private set; }
+
+        /// <summary>A small lake's least depth, metres, and area, square metres, where landforms keep one (issue #961).</summary>
+        internal const float SmallLakeDepth = 2f, SmallLakeArea = 0.04e6f;
 
         TerrainDrainage(int width, int length, float cell, float sea, float[] raw, DrainageOptions options)
         {
@@ -233,6 +282,7 @@ namespace OpenSquare.Core.Terrain
             int n = width * length;
             if (inputs?.Closed != null && inputs.Closed.Length == n) d.m_Closed = inputs.Closed;
             if (inputs?.Inflow != null && inputs.Inflow.Length == n) d.m_Inflow = inputs.Inflow;
+            d.m_Shaper = inputs?.Shaper;
             if (d.m_Closed != null)
             {
                 bool any = false;
@@ -262,14 +312,75 @@ namespace OpenSquare.Core.Terrain
             d.Flood(d.Ground, Epsilon, filled, order);
             d.Receivers(filled, receiver);
             d.Accumulate(order, receiver, area);
+            if (d.m_Shaper != null)
+            {
+                d.m_Shaper.Reshape(d, order, receiver, area);
+                d.Flood(d.Ground, Epsilon, filled, order);
+                d.Receivers(filled, receiver);
+                d.Accumulate(order, receiver, area);
+                d.TraceFed(receiver);
+            }
+
             d.Receiver = receiver;
             d.Accumulation = area;
 
             var level = new float[n];
             d.Flood(d.Ground, 0f, level, new int[n]);
             d.FindLakes(level);
+            if (d.SinkFloors.Count > 0) d.Undrain(order);
             d.FindRivers();
             return d;
+        }
+
+        // The cells the water from beyond the map runs through, down to where it leaves (issue #961).
+        void TraceFed(int[] receiver)
+        {
+            Fed = new bool[receiver.Length];
+            SinkOf = new int[receiver.Length];
+            for (int c = 0; c < receiver.Length; c++) SinkOf[c] = -1;
+            int source = m_Shaper.Source;
+            for (int start = 0; start < Fed.Length; start++)
+            {
+                if (start != source && !ComesIn(start)) continue;
+                for (int c = start; c >= 0 && !Fed[c]; c = receiver[c]) Fed[c] = true;
+            }
+        }
+
+        /// <summary>
+        /// The area each cell drains once the sinks keep their water (issue #961): nothing runs on from a dry pan;
+        /// what goes underground rises at a spring down the way the hollow would spill, on the first ground that is
+        /// lower than its floor or no longer lets water through.
+        /// </summary>
+        void Undrain(int[] order)
+        {
+            float own = Cell * Cell;
+            int n = Accumulation.Length;
+            float[] area = Accumulation;
+            for (int c = 0; c < n; c++) area[c] = m_Inflow != null ? own + m_Inflow[c] : own;
+            var spring = new int[SinkFloors.Count];
+            for (int k = 0; k < spring.Length; k++) spring[k] = -2;
+            for (int k = order.Length - 1; k >= 0; k--)
+            {
+                int c = order[k], r = Receiver[c];
+                if (r < 0) continue;
+                int sink = SinkOf[c];
+                if (sink < 0 || SinkOf[r] == sink)
+                {
+                    area[r] += area[c];
+                    continue;
+                }
+
+                if (!m_Shaper.GoesUnder(c)) continue;
+                if (spring[sink] == -2)
+                {
+                    int at = r;
+                    while (Receiver[at] >= 0 && m_Shaper.GoesUnder(at) && Ground[at] >= SinkFloors[sink]) at = Receiver[at];
+                    spring[sink] = at;
+                    if (Receiver[at] >= 0 && SinkOf[at] < 0 && LakeOf[at] < 0) Springs.Add(at);
+                }
+
+                area[spring[sink]] += area[c];
+            }
         }
 
         /// <summary>How much higher than the cell it came from the water routed over a hollow stands, metres: so every cell has a way down.</summary>
@@ -380,10 +491,11 @@ namespace OpenSquare.Core.Terrain
                 float h = Ground[c];
                 if (h <= SeaLevel || filled[c] - h > 0.01f || h <= Ground[r]) continue;
                 bool straight = c % Width == r % Width || c / Width == r / Width;
-                float f = Options.Erodibility * (float)Math.Sqrt(area[c]) / (straight ? Cell : diagonal);
+                float eased = m_Shaper != null ? m_Shaper.CutAt(c) : 1f;
+                float f = eased * Options.Erodibility * (float)Math.Sqrt(area[c]) / (straight ? Cell : diagonal);
                 float cut = (h + f * Ground[r]) / (1f + f);
                 float raw = Raw[c];
-                float floor = Math.Max(raw - Math.Min(Options.MaxCut, Options.CutShare * (raw - SeaLevel)), Math.Min(raw, SeaLevel + 0.5f));
+                float floor = Math.Max(raw - Math.Min(eased * Options.MaxCut, Options.CutShare * (raw - SeaLevel)), Math.Min(raw, SeaLevel + 0.5f));
                 Ground[c] = Math.Min(h, Math.Max(cut, floor));
             }
         }
@@ -484,11 +596,15 @@ namespace OpenSquare.Core.Terrain
                 queue.Add(start);
                 seen[start] = true;
                 float top = float.MinValue, bottom = float.MaxValue;
+                int deepest = start;
+                bool fed = false;
                 for (int q = 0; q < queue.Count; q++)
                 {
                     int c = queue[q];
                     top = Math.Max(top, level[c]);
+                    if (Ground[c] < bottom) deepest = c;
                     bottom = Math.Min(bottom, Ground[c]);
+                    fed |= Fed != null && Fed[c];
                     int i = c % Width, j = c / Width;
                     for (int e = 0; e < 4; e++)
                     {
@@ -498,6 +614,27 @@ namespace OpenSquare.Core.Terrain
                         if (seen[nb] || !(level[nb] - Ground[nb] > 0.05f)) continue;
                         seen[nb] = true;
                         queue.Add(nb);
+                    }
+                }
+
+                if (m_Shaper != null)
+                {
+                    // Landforms (issue #961): a hollow with no way out, or a small lake in a crater or a cirque.
+                    bool sinks = m_Shaper.Sinks(deepest, fed);
+                    bool small = top - bottom >= SmallLakeDepth && queue.Count * Cell * Cell >= SmallLakeArea;
+                    if (sinks && small)
+                    {
+                        foreach (int c in queue) SinkOf[c] = SinkFloors.Count;
+                        SinkFloors.Add(bottom);
+                        SinkLevels.Add(top);
+                    }
+
+                    if (sinks) continue;
+                    if (small && m_Shaper.KeepsSmallLakes(deepest))
+                    {
+                        foreach (int c in queue) lakeOf[c] = LakeLevels.Count;
+                        LakeLevels.Add(top);
+                        continue;
                     }
                 }
 
@@ -524,7 +661,7 @@ namespace OpenSquare.Core.Terrain
             for (int c = 0; c < n; c++)
             {
                 // A river coming in from beyond the map (#958) is a river where it comes in, even where a lake stands against that edge.
-                river[c] = receiver[c] >= 0 && (LakeOf[c] < 0 || ComesIn(c)) && Ground[c] > SeaLevel && area[c] >= Options.RiverArea;
+                river[c] = receiver[c] >= 0 && (LakeOf[c] < 0 || ComesIn(c)) && (SinkOf == null || SinkOf[c] < 0) && Ground[c] > SeaLevel && area[c] >= Options.RiverArea;
             }
 
             var main = new int[n];
@@ -580,6 +717,13 @@ namespace OpenSquare.Core.Terrain
                     {
                         r.End = DrainageEnd.Lake;
                         r.Into = LakeOf[next];
+                        break;
+                    }
+
+                    if (SinkOf != null && SinkOf[next] >= 0)
+                    {
+                        r.End = DrainageEnd.Sink;
+                        r.Into = SinkOf[next];
                         break;
                     }
 

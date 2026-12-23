@@ -1,0 +1,8 @@
+# Low ground between the volcanoes, levelled by the lava that ran over it.
+id = "lava-plains"
+name = "Lava plains"
+form = "lava-plains"
+units = ["volcanic"]
+share = 0.5
+size = 2600     # of a flow, m
+height = 5      # of its hummocks, m
