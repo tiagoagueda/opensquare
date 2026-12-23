@@ -1,0 +1,46 @@
+# Names in New Zealand (issue #974): given and family names of its Māori, Pākehā, Pasifika and Asian communities, firms named for a family or a trade, and suburbs. Invented pairings of common names, no one in particular.
+culture = "nz"
+
+# Resident names (issue #758): given and family names are drawn apart, so a household shares its family name.
+person_order = ["{given} {family}"]
+spouses_keep_names = false
+
+[patterns]
+person = ["{given} {family}", "{given} {middle} {family}", "{given} {family}", "{given} {family}"]
+firm = ["{family} & {family2}", "{family} {trade}", "{place} {trade}", "{family} & {family2} {trade}", "{adjective} {place} {trade}"]
+district = ["{place} {kind}", "{adjective} {place}", "{tree} {kind}", "{place} Park", "North {place}", "East {place}"]
+
+[parts]
+given = [
+  "Oliver", "Charlotte", "Jack", "Isla", "Aroha", "Tane", "Mere", "Hemi",
+  "Manaia", "Kiri", "Ethan", "Ruby", "Rawiri", "Anika", "Sione", "Losa",
+  "Hamish", "Grace", "Wiremu", "Hana", "Arjun", "Mei", "Lucas", "Maia",
+]
+middle = [
+  "Rangi", "Te", "James", "Rose", "Lee", "Anne", "Mata", "Joy",
+]
+family = [
+  "Smith", "Wilson", "Taylor", "Brown", "Walker", "Ngata", "Parata", "Tipene",
+  "Williams", "Anderson", "Tuilagi", "Singh", "Patel", "Wong", "Campbell", "Murray",
+  "Kereama", "Hohepa", "McKenzie", "Robertson", "Lee", "Stewart", "Moana", "Reid",
+]
+family2 = [
+  "Sons", "Partners", "Bros", "Daughters",
+]
+trade = [
+  "Plumbing", "Hardware", "Bakery", "Electrical", "Butchery", "Fencing", "Cafe", "Pharmacy",
+  "Timber", "Motors", "Real Estate", "Fishing", "Woolworks", "Roofing", "Dairy", "Fish and Chips",
+]
+place = [
+  "Kauri Point", "Harbourside", "Tui Bay", "Fernhill", "Rata Grove", "Kowhai", "Pohutukawa", "Riverton",
+  "Hobson", "Totara", "Wharf Road", "Rimu", "Mt Pleasant", "Greenstone", "Pukeko Flat", "Puriri",
+]
+adjective = [
+  "Old", "New", "Golden", "Southern", "Coastal", "Central", "Harbour", "Alpine",
+]
+tree = [
+  "Kauri", "Rimu", "Totara", "Kowhai", "Pohutukawa", "Rata", "Matai", "Puriri",
+]
+kind = [
+  "Heights", "Bay", "Flat", "Point", "Beach", "Creek", "Hills", "Gardens",
+]

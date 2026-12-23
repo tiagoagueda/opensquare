@@ -1,5 +1,8 @@
 # Asset editor and community assets
 
+For the Chinese production high-speed rolling-stock collection, its roster,
+sources and regeneration commands, see [Chinese high-speed trains](CHINA_HIGH_SPEED.md).
+
 The asset editor is the separate, lightweight tool for making community
 assets (roadmap decision: "The asset editor is a separate, lightweight tool,
 not part of the game"). It imports a glTF model, checks it is true to scale,
@@ -372,7 +375,8 @@ for rail vehicles and above the road for road vehicles, empty, at the doors.
 
 The asset checks (`vehicle-boarding`) warn about a floor outside its kind's
 range (road 200–450 or 850–1,400, tram 200–1,000, other rail 200–1,800),
-doors under 650 × 1,650 mm, door groups that do not add up to `doors`, and
+doors under 650 × 1,650 mm (650 × 1,250 for a road vehicle of at most 22
+passengers, a minibus or van, #1548), door groups that do not add up to `doors`, and
 `step_free` on a high-floor tram or bus without a ramp or lift. The shipped
 vehicles' figures, with their sources, are in
 `Tools/assets/vehicle_boarding.py`.
@@ -520,6 +524,50 @@ source, missing consumption or range, and a missing price, life or
 reliability. The asset editor edits every one of these fields (see "Using
 it") and shows the checks as you type.
 
+#### Aircraft data (`[vehicle_aircraft]`, #1425)
+
+An aircraft (`mode = "air"`) may carry a `[vehicle_aircraft]` table with what an
+airport's checks need to know of it (`docs/AVIATION.md`). Every key is optional: the
+game derives what a mod leaves out (the code letter from the wingspan, the rest from
+size and mass). Keys are snake_case. The generator tables are `AIRCRAFT` in
+`Tools/assets/europe_vehicles.py`.
+
+```toml
+[vehicle_aircraft]
+code_letter = "E"          # ICAO aerodrome reference code letter A-F by wingspan: A < 15 m, B < 24, C < 36, D < 52, E < 65, F < 80 (FAA design groups I-VI are the same scale)
+omgws_m = 10.9             # outer main gear wheel span, metres
+omgws_band = 4             # its band, which sets pavement widths: 1 below 4.5 m, 2 to 6, 3 to 9, 4 to 15
+tail_height_m = 18.5       # tail height on the ground
+approach_speed_kt = 149    # reference landing speed, knots (FAA approach category A to E follows from it)
+wake_category = "H"        # ICAO wake turbulence category: L, M, H or J
+length_m = 73.9            # overall length and widest fuselage: the airport's fire category
+fuselage_width_m = 6.2
+boarding_doors = 4         # doors a stand serves with bridges, stairs or an ambulift
+holds = 3                  # cargo compartments a loader serves (a freighter's main deck counts as one)
+fuel_l_per_km = 10.3       # fuel burned per km: the same figure as [vehicle_energy] primary_per_km
+
+# Helicopters and eVTOL (instead of the fixed-wing keys):
+d_m = 13.7                 # largest dimension with the rotors turning: sizes the pad (FATO 1.5 D)
+rd_m = 11.0                # rotor diameter
+ucw_m = 2.2                # undercarriage contact width
+perf_class_capable = true  # can fly performance class 1 (twin engine or redundant lift)
+perf_class = 1             # the best performance class it can fly, 1 to 3
+rtod_m = 120.0             # rejected take-off distance, metres
+
+# Seaplanes:
+tod50_water_m = 490.0      # take-off distance to 50 ft over water, metres: sizes the waterlane
+min_depth_m = 1.2          # least water depth
+max_wave_m = 0.3           # highest wave it takes
+amphibian = false          # can also use a runway
+```
+
+The shipped aircraft carry them: `narrow-body-airliner` and `regional-turboprop` (code C,
+bands 3 and 1), the code E `wide-body-airliner` and `air-freighter` (64.8 m span, 10.9 m
+main gear span, 18.5 m tail, wake H), `helicopter`, `police-helicopter` and `evtol-air-taxi`
+(D and rotor), the `floatplane` (a high-wing six-seater on floats, 250 km/h, so not a runway
+plane), and `hot-air-balloon` and `airship` (length and width only). Values are those of a
+typical aircraft of the kind, rounded; those the makers do not publish are estimates.
+
 ### Body sections of articulated vehicles (#1330)
 
 A multi-section tram, a bendy bus, a lorry and its semi-trailer are each
@@ -551,6 +599,14 @@ stood: its middle at the origin, the front towards +Z.
   between them, as a real one does. Otherwise put it in one of the two.
 - Leave no mesh outside the sections and bellows. One that is goes with the
   section its node's origin is in, and the checks warn of it.
+- Round or cut back the corners of each body where it meets a gangway, or
+  leave a wide enough gap: on the vehicle's tightest curve
+  (`min_curve_radius_m` on rail, `turning_radius_m` on the road) the inside
+  corners of two square-ended bodies run into each other. The shipped
+  vehicles cut them back 0.3 m across 45 degrees, deeper where a long
+  section turns far (`round_joint_ends` in `Tools/assets/europe_vehicles.py`),
+  and `ShippedSectionsTests` checks every shipped vehicle in sections on its
+  tightest curve, over a crest and in a dip at its steepest gradient (#1531).
 
 **The table**, in `asset.toml` after the `[vehicle_costs]` table. All
 places are z in metres in the model as built, and every list runs from the
@@ -1648,6 +1704,32 @@ works, ports, airports, construction, underground, depots, cable cars and most v
 a sixth were European in style: housing, street-furniture details, trees, signs, the signal box
 and the station buildings. The rest were tied to one country.
 
+### What is built (#962)
+
+Points 2 (adding), 3 and 4 below are built. Swapping looks (`look_of`) and sign conventions as
+data are not built yet.
+
+- **Tags.** An `asset.toml` may say `regions = ["north-america"]` and, to narrow further,
+  `countries = ["US", "CA"]` (ISO 3166 codes). The region ids are `europe`, `north-america`,
+  `latin-america`, `east-asia`, `south-east-asia`, `south-asia`, `middle-east`, `africa` and
+  `oceania`. An unknown or repeated id is an error. An asset with no `regions` shows everywhere.
+  `countries` narrows only on a real map, whose country is known.
+- **Where each place is.** `core.regions` holds `world-regions/places.toml`: the countries of each
+  region, then boxes of latitude and longitude for places with no country (the first box that
+  holds the point wins). Turkey and Cyprus are in both `europe` and `middle-east`.
+- **The active regions.** A real map takes its place's regions. Failing that, the ruleset's
+  `region` is used, then the regions of the ruleset's `country`. An invented map with none of
+  these gets every region. Only a sandbox game may add regions (the new-game page, the `regions`
+  console command, `-osallregions`). The game saves its regions in the `core.regions` section.
+- **Region first.** Where some regions are active, growth, traffic and the AI's services pick the
+  active regions' own models before untagged ones. Models of other regions never show: not in
+  menus, growth, traffic or the bought rolling stock. A service type or a transport tool whose
+  buildings are all of other regions is hidden or greyed out.
+- **The shared writers** (`europe_starter.asset_toml`, `europe_city.asset`, `europe_blocks.block`,
+  `europe_vehicles.vehicle`, `country_vehicles.vehicle_toml`) take optional `regions=` and
+  `countries=` arguments. Country rolling stock is tagged by region. The UK and French buses are
+  narrowed to `GB` and `FR`.
+
 ### Principles
 
 1. **The base is neutral and complete.** Every model that code names points at a base pack.
@@ -1696,6 +1778,7 @@ already.
 | `core.networks` | europe-utilities, -underground, the poles and pylons in starter | Utility works, pylons, poles, chambers, pipes |
 | `core.construction` | europe-construction | Renamed only |
 | `core.vehicles` | europe-vehicles (neutral parts) | Cars, vans, lorries, buses, coaches, generic trains and wagons, trams, ships, aircraft |
+| `core.vehicles-airport` | (new, neutral parts) | Airport ground support vehicles with electric versions (#1425) |
 
 These stay as they are:
 
@@ -1713,13 +1796,15 @@ There are nine regions:
 |---|---|
 | `core.region-europe` | Europe |
 | `core.region-north-america` | North America |
-| `core.region-latin-america` | Latin America |
+| `core.region-latin-america` | Latin America (built in wave 15: see "Latin America" below) |
 | `core.region-east-asia` | East Asia |
 | `core.region-south-east-asia` | South-East Asia |
 | `core.region-south-asia` | South Asia |
-| `core.region-middle-east` | The Middle East, with North Africa |
-| `core.region-africa` | Sub-Saharan Africa |
-| `core.region-oceania` | Oceania |
+| `core.region-middle-east` | The Middle East, with North Africa: built, see below |
+| `core.region-africa` | Sub-Saharan Africa (built in wave 15, see "`core.region-africa`" below) |
+| `core.region-oceania` | Oceania: built (#974), see "The Oceania pack" below |
+
+**Built:** `core.region-south-asia` (#971, wave 15), see "South Asia: `core.region-south-asia`" below.
 
 Europe stays one region. The finer European styles of `BuildingRegion` (Iberian, British,
 Nordic and so on) remain looks within it.
@@ -1746,6 +1831,108 @@ Nordic and so on) remain looks within it.
   - Latin America needs `BuildingStyles.RegionOfZone` to stop mapping every `America/*` zone to
     North America.
   - Several regions need new rail gauges in `RailRules`: 1520, 1600 and 1676 mm.
+
+### The Oceania pack
+
+`core.region-oceania` (#974, wave 15) holds 108 generic models in the look of Australia, New Zealand
+and the Pacific islands. Every model is tagged `regions = ["oceania"]`, and `countries = [...]` where it is
+truly one country's. None carries a real operator's name, livery or logo. `Tools/assets/region_oceania.py`
+writes the pack, and `Tools/assets/check_generated.py` checks it. It reuses the vehicle builders of
+`country_vehicles.py` and the building builders of `europe_city.py`, and edits neither.
+
+| Kind | Models |
+|---|---|
+| Long-distance and regional rail | A 160 km/h diesel high-speed set, an outback train and a scenic train with their coaches, two regional railcars (1435 and 1067 mm) |
+| Commuter and metro | A double-deck suburban EMU (1435 mm, 1.5 kV DC), a 1600 mm broad-gauge EMU, a 1067 mm 25 kV EMU, a driverless metro |
+| Freight | Heavy, broad-gauge and 1067 mm diesel locomotives, a 1067 mm electric locomotive, a shunter, and grain, coal, fuel, container, open and log wagons |
+| Trams and buses | A low-floor tram, a light-rail vehicle, and left-hand city, articulated and double-deck buses |
+| Road vehicles | Cars, utes, dual cabs, taxis, motorbikes, vans, lorries, a B-double and a road train, and the fire, police, ambulance, tow, refuse, school and touring-coach vehicles |
+| Homes | Queenslander, weatherboard bungalow, brick-veneer home, split-level, Pacific fale compound, terraces, flats, slab block, podium apartments |
+| High-rise | Three residential towers (the `residential_tower` zone) and two office towers (the `business_district` zone) at their real heights, up to 176 m; they grow on plots of 40 to 90 m |
+| Commercial, mixed and industrial | Milk bar, awning shops, corner pub, roadhouse, shopping centre, big-shed store, offices, shop-top terraces, tilt-slab units, distribution centre, sugar mill, sawmill |
+| Services | Primary and secondary schools, clinic, base hospital, police, fire, two churches, produce market, town hall |
+| Farm and street | Woolshed, homestead, lamp, utility pole, bus shelter, bins, stall, hydrant marker, rainwater tank, windmill, wildlife sign, jacaranda and pohutukawa |
+
+Three kits (`regions/au.toml`, `nz.toml`, `pacific.toml`) set metric units, left-hand traffic, white centre
+lines, a currency, the building tradition `Oceania`, a picture, and a `[models]` table that swaps the street
+lamp and distribution pole for the pack's own. Three cultures of names (`names/au.toml`, `nz.toml`,
+`pacific.toml`) and `services/oceania.lua` (ten service types in the existing categories) go with them. The
+Vienna-style speed signs already serve the three kits. `default.lua` has a `new_zealand` rail region
+(1067 mm main and commuter lines, standard gauge offered), and Australia now offers 1067 mm too.
+
+### `core.region-africa`
+
+Sub-Saharan Africa (issues #973 and #779), generated by `Tools/assets/region_africa.py`: 110 generic models after local designs,
+none a real operator's livery or a copy of a real building. Every model carries `regions = ["africa"]`, so it grows and is offered
+where the region is active; a few carry `countries` as well (the mud-brick mosque is for the Sahel and the Gulf of Guinea).
+
+| Group | Models |
+|---|---|
+| Rail (22) | Cape-gauge (1067 mm) 3 kV DC electric locomotive with a long-distance coach, suburban electric unit and regional diesel railcar; a metre-gauge (1000 mm) suburban railcar; standard-gauge (1435 mm) diesel locomotive and coach, intercity and airport express units; heavy-haul 25 kV, 3 kV, diesel and shunting locomotives; container, covered, open, hopper, tank and ore wagons |
+| Trams and light rail (3) | Classic tram, low-floor tram, standard-gauge light rail vehicle |
+| Buses (10) | City bus and bus-rapid-transit articulated bus, painted midibus, intercity coach, minibus taxi; every bus with doors has a `-lh` twin for the left-hand countries |
+| Road vehicles (22) | Small cars, hatchbacks, saloons, SUVs, people carriers and pick-ups (bakkies), taxi cars, boda-boda motorbike taxis, three-wheeled kekes, vans, box, flatbed and container lorries, an articulated lorry, a tanker, a refuse truck, a tractor, a recovery truck, an ambulance, a fire engine and a police pick-up |
+| Housing (12) | Low density: face-brick bungalow, Swahili house, round-house homestead, self-built house. Medium: compound rooms, townhouse cluster, maisonettes. High: walk-up block, estate slab, 14-storey block, and two towers of 105 and 79 m |
+| Shops and offices (11) | Lock-up shops, general store, neighbourhood mall, shopping centre, hotel, department store, offices of six to eight storeys, and towers of 30 and 45 storeys (118 and 180 m) |
+| Mixed use (4) | Shophouse row, colonial arcade block, flats over lock-ups, courtyard shophouses |
+| Industry (4) | Warehouse, jua-kali workshops, agro-processing plant, light factory |
+| Services (10) | Primary and secondary schools, clinic, district hospital, police station, fire station, hall church, mud-brick mosque, covered market, town hall |
+| Farms (2) | Farmstead with windpump, granaries and cattle kraal |
+| Street (10) | Solar street light, pole with transformer, taxi rank shelter, steel bin, bench, container kiosk, market stall, standpipe, baobab and umbrella thorn |
+
+- **Towers at real height.** `af-residential-tower-32`, `af-point-tower-24`, `af-office-tower-30` and `af-glass-tower-45`
+  stand 79 to 197 m, above what today's zones allow (residential 60 m, commercial 25 m). The generator skips the fit check for them;
+  they grow once the high-rise zones of #962 exist. Every other growing model is checked against the default plots by the
+  generator, which refuses one that fits none.
+- **Kits.** `regions/africa.toml` is the region's own kit; `za`, `ng`, `ke`, `gh`, `et`, `tz`, `ug` and `sn` give each country its
+  currency, its name culture and its driving side (`traffic`: left in South Africa, Kenya, Tanzania and Uganda). Each kit's `[models]`
+  replaces the game's street light and distribution pole with the pack's solar light and transformer pole.
+- **Names.** `names/` holds invented Yoruba, Swahili, Zulu, Akan and Amharic cultures in Latin letters.
+- **Services.** `services/africa.lua` offers the region's schools, clinic, hospital, police, fire, worship and town-hall types in the
+  shared categories; their vehicles are the pack's ambulance, police pick-up and fire engine.
+- **Dates.** The dates are in `region_africa.py` (the `available` of each model), not in `asset_dates.py`.
+#### `core.region-east-asia` (#969)
+
+East Asia: China, Japan, Korea north and south, Taiwan, Mongolia, Hong Kong and Macau.
+`Tools/assets/region_east_asia.py` writes the pack, with its helper modules
+`region_east_asia_buildings.py`, `region_east_asia_signs.py`, `region_east_asia_vehicles.py`
+and `region_east_asia_data.py`. Every asset carries `regions = ["east-asia"]`; a model of one
+country or a few also carries `countries`. Every model is generic: no real building, firm,
+operator or brand.
+
+- **Homes, low density:** a Japanese suburban house, a narrow three-storey house, a hanok, a
+  Chinese village house and a two-storey timber block of flats (apāto).
+- **Homes, medium and high density:** a Chinese walk-up, danchi flats of four and eleven
+  storeys, a small mansion block, a Korean villa block, a Korean apartment slab of 15 storeys
+  and a twin-wing block of 16.
+- **Towers, at real height:** a podium tower of 40 storeys (123 m), a Korean tower (107 m) and
+  a Chinese estate tower (106 m) for `residential_tower`; an office tower (214 m) and a mall
+  with a tower (142 m) for `business_district`. Each lists its zone group (residential or
+  commercial), since an asset's zones are groups.
+- **Shops and offices:** a convenience store, a roadside restaurant, an amusement hall, a
+  petrol station, a multi-tenant shop building (zakkyo), a department store, a covered market,
+  small and mid-size offices and a business hotel.
+- **Mixed use:** an arcade shophouse (qilou), a shop with a home above, a Korean sangga and a
+  Chinese street block of shops under flats.
+- **Works and farms:** a neighbourhood workshop, an electronics plant, a ramped logistics
+  centre, a steel and chemicals works, a farmhouse and plastic greenhouses.
+- **Public services** (`services/east-asia.lua`, the region's own types): primary and
+  secondary schools, a doctors' clinic, a general hospital, a police box, a fire station, a
+  ward office, a shrine and a Buddhist temple.
+- **Street furniture:** a street light, a concrete utility pole, a bus shelter, vending
+  machines, recycling bins, a bench, a food stall and a hydrant.
+- **Road signs:** Japan's speed limits (blue figures, 20 to 120 km/h), 止まれ, 徐行, the
+  pedestrian crossing and three diamond warnings; China's 停 octagon, 让, four warning
+  triangles, no horn and the crossing. The characters are drawn from strokes.
+- **Vehicles (55):** a 25 kV 60 Hz high-speed train, intercity, tilting, commuter and private
+  railway EMUs, a DMU, a third-rail metro, a light metro, electric and diesel freight
+  locomotives, a 1520 mm diesel for Mongolia, a shunter and three wagon types; a classic tram,
+  a three-section LRT and a battery tram; six buses, each with a `-lh` twin for left-hand
+  traffic; kei cars and trucks, saloons, taxis, scooters, a cargo tricycle, vans, lorries and
+  the emergency and refuse vehicles.
+- **Region kits:** `regions/east-asia.toml` (the region's own, no countries), `jp.toml`,
+  `cn.toml`, `kr.toml`, `tw.toml`, `mn.toml` and `hk.toml` (Hong Kong and Macau): traffic side,
+  `[models]`, currency, centre-line colour, culture and Japan's speed signs. The name cultures `zh`, `ko`, `zh-tw`, `mn` and `zh-hk` are in the pack's `names/`.
 
 ### Nature
 
@@ -1807,6 +1994,99 @@ the move would change every key. Old ids are kept for good, in two ways:
 | 4 | **`core.region-north-america`**, about 65 models |
 | 5 and on | The other regions, about 40 to 60 models each, and the new rail gauges |
 | Ongoing | Catenary masts per power-system family |
+
+## Latin America (`core.region-latin-america`, #968, #779)
+
+Wave 15's pack for Mexico, Central and South America and the Caribbean. It holds 108 generic
+models drawn in the manner of the region's own designs (no operator's name, livery or logo, and no
+real building copied), every one tagged `regions = ["latin-america"]`. It is written by
+`Tools/assets/region_latin_america.py`, with the models in `region_latin_america_vehicles.py` and
+`region_latin_america_buildings.py`.
+
+| Group | Models |
+|---|---|
+| Homes, low | casa de laje, colonial patio house, concrete house, Caribbean criolla house, Andean adobe house |
+| Homes, medium | informal hillside cluster, cortiço tenement, colonial sobrados, brick walk-up |
+| Homes, high | pilotis block, multi-family slab (1950-1990), stepped rental block |
+| Residential towers | three towers of 97 to 137 m for the high-rise zones |
+| Shops and mixed | arcaded shops, corner pulpería, petrol station, tyre shop, shopping centre, shopping arcade, supermarket, municipal market, and four mixed-use blocks and shophouses |
+| Offices | brise-soleil block, glass block, bank branch, and two office towers of 152 and 187 m |
+| Industry | logistics shed, maquila factory, sugar mill, ore concentrator |
+| Services | primary and secondary school, health centre, regional hospital, police station, fire station, colonial church, evangelical temple, town hall |
+| Farms | hacienda, estancia with corral |
+| Street furniture | lamp, pole with transformer, bus shelter, bin, bench, kiosk, hydrant, plaza bandstand |
+| Rail, 18 | long-distance diesel loco and coach on 1676 mm, bi-mode intercity (1435), regional DMU (1000), commuter EMUs on 3 kV DC (1600) and 25 kV AC (1676), steel-wheel and rubber-tyred metros, heavy and metre-gauge diesels, shunter, and covered hopper, ore, tank, container, gondola, box and cane wagons |
+| Trams, 3 | low-floor tram, heritage *bonde* on 1000 mm, light rail |
+| Buses, 9 | city bus and its left-hand twin, microbus and its twin, articulated BRT bus, colectivo, school bus, double-deck coach, *chiva* |
+| Road, 23 | cars, taxis, pickup, SUV, motorbike, scooter, mototaxi, vans, lorries up to a three-section bitrain, tanker, refuse truck, fire engine, police car, ambulance, tow truck |
+
+- **Towers** (3 residential, 2 office) name the zone groups `residential` and `commercial`, so they grow in
+  the high-rise zones `residential_tower` (200 m) and `business_district` (350 m) at their real heights, not
+  in the lower zones.
+- **Growth check.** Every growable, towers included, must fit some plot of every zone group it lists under
+  the default ruleset (the game's own `PackBuildings.TryFit`), or the generator stops. That is why
+  the pasaje is three storeys in the mixed zone and the Copacabana block is a slim ten-storey slab.
+- **Gauges and loading gauges.** 1676 mm stock fits the Indian loading gauge, 1600 mm stock the
+  Irish one, and the heights count a raised pantograph. 1435 mm stock fits the standard gauge.
+- **Kits.** `regions/` holds a kit for Mexico, Brazil, Argentina, Colombia, Chile and Peru, one for
+  the rest of the mainland and Cuba (`latin-america`), and one for the Caribbean and Guianas that
+  drive on the left (`caribbean-left`, `traffic = "left"`). Each names `region = "latin-america"`,
+  the building tradition `LatinAmerica`, its culture of names and the `[models]` the game places
+  by itself (lamp and distribution pole; stop signs, give-way signs and the signal box stay the
+  base's). They use the base's metric signs: the regional sign sets are wave 13's.
+- **Names.** `names/` holds Mexican, Brazilian, Argentine, Colombian, Chilean and Peruvian
+  cultures, in Spanish and Portuguese, with invented given names, family names, firms and districts.
+- **Services.** `services/latin-america.lua` registers nine service types, each pointing at the
+  region's own building and vehicle (`education.primary.latam`, `health.hospital.latam` and so on).
+- **Left-hand twins.** `lat-city-bus-lh` and `lat-microbus-lh` carry `traffic_side = "left"`.
+
+## `core.region-middle-east`: the Middle East and North Africa (#972)
+
+Generated by `Tools/assets/region_middle_east.py` (the buildings, props and signs are drawn in
+`region_middle_east_city.py`), from the parts of `country_vehicles.py`, `europe_vehicles.py`,
+`europe_city.py` and `europe_signs.py`. 112 generic models inspired by the region's own designs, from
+Morocco to Iran; no real make, operator, livery, logo or building is copied. Every asset is tagged
+`regions = ["middle-east"]` (#962), so it is grown or offered only where the Middle East is active;
+a few buildings also carry `countries` (the khan, the Hejazi rawshan house), which narrows them
+to those countries. Traffic is on the right. The same script writes the package's four name
+cultures (`names/`), its region service types (`services/middle-east.lua`) and `core.kit-middle-east`.
+
+| Kind | Models |
+|---|---|
+| Trains | `me-cement-hopper`, `me-commuter-dd`, `me-commuter-emu`, `me-container-flat`, `me-covered-wagon`, `me-dmu`, `me-freight-diesel`, `me-freight-electric`, `me-gondola`, `me-hs-car`, `me-hs-end`, `me-intercity-coach`, `me-intercity-emu`, `me-intercity-loco`, `me-metro-car`, `me-metro-driverless`, `me-phosphate-hopper`, `me-shunter`, `me-sleeper-coach`, `me-tank-wagon` |
+| Trams | `me-tram-classic`, `me-tram-lightrail`, `me-tram-lowfloor` |
+| Buses | `me-articulated-bus`, `me-brt-bus`, `me-city-bus`, `me-coach`, `me-microbus`, `me-midibus` |
+| Road vehicles | `me-ambulance`, `me-artic-container`, `me-artic-curtain`, `me-box-lorry`, `me-city-car`, `me-classic-saloon`, `me-fire-engine`, `me-flatbed`, `me-fuel-tanker`, `me-hatchback`, `me-minitruck`, `me-motorbike`, `me-panel-van`, `me-pickup`, `me-police-car`, `me-refuse-lorry`, `me-saloon`, `me-scooter`, `me-suv`, `me-taxi-grand`, `me-taxi-petit`, `me-tipper`, `me-tuktuk`, `me-water-tanker` |
+| Low and medium density housing | `courtyard-house`, `gulf-villa`, `adobe-dome-house`, `riad`, `maghreb-apartments`, `hejazi-rawshan-house`, `tower-house`, `cairo-block-medium` |
+| High density housing | `cairo-block-high`, `tehran-slab`, `gulf-apartments` |
+| High-rise towers | `gulf-tower-30`, `gulf-tower-45`, `curved-tower`, `business-bay-office`, `office-tower-35`, `skyscraper-45`, `mixed-podium-tower` |
+| Commercial and offices | `souk-arcade`, `shop-row`, `gulf-strip-mall`, `tea-house`, `khan-bazaar`, `shopping-mall`, `glass-office-block`, `bank-block` |
+| Mixed use | `mashrabiya-shop-flats`, `fondouk-mixed`, `mixed-midrise` |
+| Industry and farms | `workshop-row`, `factory-hall`, `logistics-hub`, `phosphate-works`, `palm-grove-shed`, `greenhouse-oasis` |
+| Services | `courtyard-primary-school`, `courtyard-secondary-school`, `flat-roofed-clinic`, `wing-hospital`, `flat-roofed-police-station`, `flat-roofed-fire-station`, `mosque-large`, `mosque-maghreb`, `church-eastern`, `governorate-building` |
+| Street furniture and trees | `street-lamp-gulf`, `street-lamp-lantern`, `pole-transformer`, `bus-stop-ac`, `litter-bin-me`, `stone-bench`, `vendor-stall`, `sabil`, `hydrant-me`, `tamarisk` |
+| Signs | `sign-stop-ar`, `sign-school-ar`, `sign-hospital-ar`, `sign-exit-ar` |
+
+- **Rolling stock** is for standard gauge (1435 mm), the gauge of Egypt, Morocco, Algeria, Saudi Arabia,
+  Iran and Iraq, at 25 kV 50 Hz, 3 kV DC (Morocco, Algeria), 1.5 kV DC (Cairo's metro) and 750 V DC.
+  Tunisia's metre gauge and the Hejaz Railway's 1050 mm gauge are not built; the rules already hold
+  the first and the second was left out (wave 15).
+- **Buildings** are drawn to fit the default zones (`europe_city.growth` prints the share of plots each
+  fits). The towers (30 to 45 storeys, 82 to 217 m) are at real height and grow in the high-rise zones: the residential ones in `residential_tower`, the office ones in `business_district`, and the generator checks them against both like any other growable. Houses are low, flat-roofed and have a parapet, a roof water tank and often a courtyard; the khan and
+  fondouk are built round one.
+- **The signs** have Arabic words drawn in strokes (a simple letter set of the generator, in its own block,
+  not a font): the red octagon of stop, and school, hospital and exit plates. The speed signs of
+  the kits are the Western-digit metric ones of `core.europe-signs`, as most of the region uses them.
+- **Names** (`names/ar-maghreb`, `ar-mashriq`, `ar-gulf`, `fa`): Latin-letter pairings of common given
+  and family names, firms and districts, invented, no one in particular.
+- **Region service types** (`me.education.primary`, `me.health.hospital`, `me.worship.mosque` and so on)
+  point at this pack's own schools, clinic, hospital, police and fire stations (with the pack's engine,
+  ambulance and patrol car), the two mosques, the church and the governorate building.
+- **Region kits** (`core.kit-middle-east`): Egypt, Morocco, Algeria, Tunisia, Libya, Saudi Arabia,
+  the Emirates, Iran, Iraq and Jordan, each with metric units, a names culture, the building tradition
+  `MiddleEast`, the region, traffic on the right, white centre lines, its currency, the Western-digit
+  speed signs and, in `[models]`, this pack's decorative lamp and Arabic stop sign. Turkey and
+  Cyprus are in both Europe and the Middle East and have no kit here.
 
 ## The base packs' dates
 
@@ -1919,8 +2199,9 @@ barge, harbour tug) and a cruise ship for each class of `CruiseCalls.Fleet`
 giant 360 m: hull and portholes, lifeboats hung along a recess above it,
 decks of balcony cabins, bridge wings, a sun deck with pools, funnel and
 mast, each the length, beam and air draught of its class); narrow-body
-airliner, regional turboprop, helicopter, police helicopter, hot-air balloon
-and a 75 m semi-rigid tourist airship (the `air.airship-mast` craft). Ships
+airliner, regional turboprop, a code E wide-body airliner and freighter
+(64.8 m span, 18.5 m tail, #1425), a floatplane, helicopter, police helicopter,
+hot-air balloon and a 75 m semi-rigid tourist airship (the `air.airship-mast` craft). Ships
 stand at the waterline, their hulls below it; every boat type and cruise
 class is drawn with the model of its id (`BoatType.Model`). Sizes follow typical European dimensions and EU road limits (2.55 m
 wide, 4 m high, 16.5 m articulated lorry, 18.75 m bus).
@@ -1947,6 +2228,41 @@ python3 Tools/assets/europe_vehicles.py [--list]
 
 `EuropeVehiclesPackTests` checks them the same way as the starter assets and
 spot-checks real dimensions.
+
+## The base game's airport vehicles (#1425)
+
+`core.vehicles-airport` (`Tools/assets/airport_vehicles.py`, 45 vehicles) holds the apron's ground
+support equipment, drawn at true size from a few shared parts, none copying a make:
+pushback tugs with a tow bar (`gse-tug-towbar`, 6 m and its 6 m bar) and towbarless
+(`gse-tug-towbarless`, `gse-tug-towbarless-heavy`), `gse-baggage-tractor` with its
+`gse-baggage-cart`, `gse-uld-dolly` and `gse-pallet-dolly`, the loaders (`gse-belt-loader`,
+`gse-hold-loader`, `gse-main-deck-loader`), catering high-loaders (`gse-catering-truck`,
+`gse-catering-truck-a380`), `gse-stairs`, `gse-apron-bus` (110 passengers, three doors),
+`gse-ambulift`, `gse-fuel-truck` and `gse-hydrant-dispenser`, `gse-gpu`, `gse-pca`,
+`gse-lav-truck`, `gse-water-truck`, `gse-cleaning-van`, `gse-deicer` and `gse-follow-me`. They
+are road vehicles with `role = "other"`: no traffic draws them; the airport's turnaround
+tasks do. The tail stand and the chocks and cones, which are only drawn, are props in
+`core.europe-airports` (`gse-tail-stand`, `gse-chocks-cones`).
+
+Every model has:
+
+- **A livery slot**, the `handler_livery` material (neutral yellow in the file), which the
+  game draws in the ground handler's colours as it draws `line_livery` in a line's;
+- **A flashing amber beacon**, a lamp of the `beacon_amber` material (a `beacon_*` material
+  glows and flashes at night, as a landmark's `beacon_red` does);
+- **An electric version** `<id>-e` of everything with an engine (the trailers have none): the
+  same body with a green charge flap and a blue "e" plate (`gse_electric`, `gse_label_e`) in
+  place of the diesel's exhaust pipe, battery energy (kWh per km, a shorter range), no tailpipe
+  emissions, and a price a third higher. Its date is 2010 or the kind's, whichever is later.
+
+The service side, the one a vehicle presents to the aircraft, is the game's right-hand side,
+which is glTF -X (the game negates X). Parts the game moves are child nodes, at rest lowered:
+`boom` (a belt loader's or a de-icer's: pivots about X at its foot, the +Z end rising), `lift`
+(a hold or main-deck loader's deck, a catering truck's box, an ambulift's cabin: rises along
++Y to the door's sill height, up to 6 m, 8.5 m for the upper-deck truck) and `load` (a dolly's
+container or pallet, shown or hidden). Sizes are the research's (#1405); masses, power, prices
+and consumption are estimates of the typical vehicle of each kind (the `DATA` table of the
+script). `AirportVehiclesPackTests` checks all of this.
 
 ## The rolling stock packs by country
 
@@ -2563,6 +2879,25 @@ packs' parts (bogies, sliding doors, pantographs, lamps `headlight±z` and
 gauges, sizes, power systems and tightest curves), and the wall fittings
 below.
 
+## South Asia: `core.region-south-asia` (#971, #779)
+
+`Tools/assets/region_south_asia.py` writes the pack of South Asia: India, Pakistan, Bangladesh, Sri Lanka, Nepal, Bhutan and the Maldives. Every asset says `regions = ["south-asia"]`, so it enters the menus and growth where that region is active. All of it is generic: shapes, sizes and colours come from the region's own designs, with no operator's livery, logo or name, and none copies a real building. Rolling stock is drawn with the parts of `country_vehicles.py`, buildings are fitted to the default ruleset's plots with the same test as `europe_city.py`, and the output is byte-stable on Python 3.11.
+
+- **Rolling stock on 1676 mm** (the Indian broad gauge; 25 kV 50 Hz): an electric and a diesel express locomotive with an express coach, a semi-high-speed set, a suburban EMU, a MEMU and a DEMU, a freight electric, a freight diesel and a shunter, a covered, a tank, a hopper, a container, an open and a covered-hopper wagon, a guard van. The generator refuses a 1676 mm body wider than 3.66 m or higher than 4.27 m (the Indian loading gauge with a raised pantograph).
+- **Other gauges:** a standard-gauge bullet train, metro cars (a 25 kV overhead metro, a third-rail metro) and a light-rail unit on 1435 mm, a Kolkata-type classic tram with a trolley pole and a low-floor tram on 1435 mm, and a 762 mm hill railway locomotive and coach.
+- **Road vehicles:** a mini hatchback, a hatchback, a saloon, a compact SUV, a people carrier, a pickup, a taxi, an auto-rickshaw, an e-rickshaw, a cycle rickshaw, a motorbike and a scooter, minivans, mini trucks, a cargo auto, box, truck-art, container, tanker, refuse, fire, police, ambulance and tow lorries, and a tractor with its trolley.
+- **Buses** keep left, with their doors on the left (+X in the model): a city bus, an air-conditioned low-floor bus, a midibus, a bus-rapid-transit articulated bus, a double-decker, a school bus, a sleeper coach and a shared minibus.
+- **Homes:** a colonial bungalow, a courtyard house, a tile-roofed house, a self-built house, a village house, a chawl, stilt-and-four flats, an old-city house, colony flats, a gated-society block, a resettlement slab, podium flats. **Towers at their real height** (24 to 45 floors; 80 to 200 m): residential towers, twin towers, a stepped tower, a glass office tower and a twin-crown office tower. The towers grow in the high-rise zones `residential_tower` and `business_district`; the generator fits them to those zones with the game's test, as it does every other growable.
+- **Shops, offices and mixed:** bazaar shops, a dhaba, a fuel station, street-market stalls, a market complex, a mall, a hotel, a government office, a technology campus block, a mid-rise office, a shophouse, an arcade block, a haveli with shops, podium shops and flats.
+- **Industry and farms:** a godown, a textile mill, a brick kiln, workshop lanes, a farmstead, a rice mill.
+- **Services** (`services/south-asia.lua`, own service types in the existing categories): primary and secondary schools, a health centre, a district hospital, a police station, a fire station, a municipal office, a grain market, a Hindu temple, a Buddhist stupa and vihara and a gurdwara. The game offers a type only where one of its buildings is in an active region.
+- **Street props:** a street lamp and a transformer pole (drawn in the frame of the game's own street light column and distribution pole, so a kit's `[models]` can set them in their place), a bus shelter with its stop bay, a bin, a stone bench, a tea stall, a hand pump and a roadside shrine.
+- **Name cultures** in `names/*.toml` (`in`, `pk`, `bd`, `lk`, `np`, `bt`, `mv`): invented pairings of common names, in Latin letters.
+- **Region kits** in `regions/*.toml`: one for each country, and `south-asia`, the region's own, for a map with no country. They set metric units, `traffic = "left"`, the building tradition `SouthAsia`, the country's currency and names, and the lamp and pole in `[models]`.
+- **Gauge glyphs:** `core.pictures` gains `os-gauge-1600` and `os-gauge-1676` for the Irish and Indian broad gauges (`GlyphNames.GaugeGlyphsMm`).
+
+Not built, and why: street cattle (the game has no animals on roads yet), a Kolkata 1676 mm metro, and the regional road signs (the kits keep the game's metric signs).
+
 ## The base game's city assets
 
 `core.europe-city` widens the choice for every zone, so streets do not
@@ -2996,7 +3331,17 @@ other packs (checks without warnings, sizes, the `.osmod` reads back).
   `air.airship-mast` sites draw, a balloon field's crew hut (`balloon-crew-hut`: a timber hut with an
   awning and an open trailer bay holding basket, envelope, fan and gas cylinders, front at +Z; with
   `windsock` it is the `air.balloon-field` site, and `heliport` is `air.helicopter-tours`' pad, #890),
-  and stand, taxiway, runway and threshold pieces; a rail depot,
+  and stand, taxiway, runway and threshold pieces, and the parts of #1425: navigation aids
+  beside a runway, low and frangible (`ils-localiser`, `ils-glide-path`, `papi`,
+  `approach-lights` in 60 m pieces, `vor-beacon`, `rvr-sensor`), `surveillance-radar` and
+  `ground-radar` (a turning `antenna` node), `met-station` and `adsb-mlat-mast`; the tower tiers
+  `windsock-mast` (`vane`), `afis-hut`, `control-tower-small`, `control-tower` and
+  `remote-tower-mast`; `airport-fire-station-small`; fuel parts (`fuel-tank` in its bund,
+  `fuel-farm` with three tanks, a pump house and a tanker gantry, `hydrant-pit`, `bowser-bay`);
+  `cargo-shed` (landside docks at -Z, airside doors at +Z); the piers `terminal-pier` (code C,
+  gates 40 m apart) and `terminal-pier-wide` (code E, 80 m apart), bridgeheads 4 m up on both
+  long sides; and the drawn-only stand props `gse-chocks-cones` and `gse-tail-stand`. Parts face
+  +Z with their working side towards the aircraft; a rail depot,
   goods shed, freight sidings, a level crossing with half barriers,
   signals, a signal gantry, a buffer stop, a footbridge and a signal box
   (track along X). Their cranes, barriers, hangar doors and windsock are
@@ -4174,7 +4519,7 @@ achievement that allows asset packages.
 | `Core/Assets/AssetLandmark.cs` | `AssetLocation` (real-world position, projection onto a map) and `BroadcastSpec` (TV, radio and mobile services, radio horizon) |
 | `UI/GameFlow.cs` | `PlaceRealWorldAssets`: a new game on a real map places the landmarks that stand on it |
 | `Tests/EditMode/LandmarksPackTests.cs` | The Portuguese landmarks, unique placement data, locations, coverage and their checks |
-| `Tools/assets/` | The generators of `core.europe-starter`, `core.europe-vehicles`, `core.europe-city`, `core.europe-construction`, `core.europe-signs`, `core.europe-utilities`, `core.europe-blocks`, `core.europe-transit`, `core.europe-catenary`, `core.europe-underground`, `core.europe-people`, `core.europe-services`, `core.europe-parks`, `core.europe-waste`, `core.europe-workplaces`, `core.europe-ports`, `core.europe-airports`, `core.europe-railways`, `core.europe-landmarks`, `core.landmarks-portugal`, `core.landmarks-uk`, `core.landmarks-spain`, `core.landmarks-france`, `core.landmarks-germany`, `core.landmarks-mediterranean`, `core.landmarks-central-europe`, `core.landmarks-north-europe`, `core.landmarks-east-europe`, `core.nature` and the world landmark packs (`landmarks_us.py` to `landmarks_oceania.py`, with `landmarks_caribbean.py`, `landmarks_central_asia.py`, `landmarks_caucasus.py` and `landmarks_ma.py`; docs/LANDMARKS_WORLD.md) |
+| `Tools/assets/` | The generators of `core.europe-starter`, `core.europe-vehicles`, `core.europe-city`, `core.europe-construction`, `core.europe-signs`, `core.europe-utilities`, `core.europe-blocks`, `core.europe-transit`, `core.europe-catenary`, `core.europe-underground`, `core.europe-people`, `core.europe-services`, `core.europe-parks`, `core.europe-waste`, `core.europe-workplaces`, `core.europe-ports`, `core.europe-airports`, `core.vehicles-airport`, `core.europe-railways`, `core.europe-landmarks`, `core.landmarks-portugal`, `core.landmarks-uk`, `core.landmarks-spain`, `core.landmarks-france`, `core.landmarks-germany`, `core.landmarks-mediterranean`, `core.landmarks-central-europe`, `core.landmarks-north-europe`, `core.landmarks-east-europe`, `core.nature` and the world landmark packs (`landmarks_us.py` to `landmarks_oceania.py`, with `landmarks_caribbean.py`, `landmarks_central_asia.py`, `landmarks_caucasus.py` and `landmarks_ma.py`; docs/LANDMARKS_WORLD.md) |
 
 glTF models load through Unity's glTFast package (Apache-2.0). Its URP
 shader graphs are added to the always-included shaders for the asset

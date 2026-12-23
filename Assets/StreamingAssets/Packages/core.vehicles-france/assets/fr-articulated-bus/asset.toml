@@ -13,6 +13,8 @@ height_m = 3.05
 storeys = 1
 traffic_side = "right"
 available = "2019"
+regions = ["europe"]
+countries = ["FR"]
 
 [vehicle]
 mode = "road"

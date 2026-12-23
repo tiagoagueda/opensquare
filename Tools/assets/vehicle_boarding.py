@@ -6,7 +6,8 @@ country_vehicles.vehicle_toml, world_trams.py and guided_trams.py); it writes no
 those of docs/ASSETS.md, "[vehicle] boarding" (#1382): integer millimetres; heights above the top of rail for
 rail vehicles and above the road for road vehicles, empty vehicle, at the doors.
 
-Sources: the vehicle research on #1346 (comment 36433), which gives every figure below with its source.
+Sources: the vehicle research on #1346 (comment 36433), which gives every figure below with its source; the
+region packs and the Chinese high-speed stock (merge of main, wave 15) were researched for that merge, sources in the comments.
 [P] primary (maker or operator data), [S] secondary, [E] estimate. Every passenger vehicle that boards at a
 platform or kerb (roles bus, trolleybus, coach, tram, metro, train) must have an entry, or come from a family
 whose builder passes its own model figures (the Paris metro types, `board=`): `lines()` stops the generator
@@ -164,6 +165,143 @@ BOARDING = {
     "pt-tilting-emu*": b(1040, 800, 1900),              # Alfa Pendular interior 843 / 1,044 [S, unclear], 800 doors [S]
     "ct-class373-*": b(1200, 800, 1900),                # ~1,200 [E], >= 800 [P]
     "ct-class374*": b(1250, 900, 1900),                 # Velaro ~1,250 [E]
+    # --- Chinese production high speed and maglevs (china_high_speed.py) ---
+    # China's high-speed platforms are 1,250 [P]. The sets' doors are plug doors; no height found, 1,900 [E] (generic
+    # coach plug doors 1,900, EN 14752 >= 1,850 [S]).
+    "cn-cr400af*": b(1250, 900, 1900),                  # CR400AF 1,250 [S]; doors 800 and 900 clear [S, door paper]
+    "cn-cr400bf*": b(1250, 900, 1900),                  # the standard EMU's floor and doors [E]
+    "cn-cr300af*": b(1250, 900, 1900),                  # derived from CR400AF [E]
+    "cn-cr300bf*": b(1250, 900, 1900),
+    "cn-crh380b*": b(1260, 900, 1900),                  # CRH380B/BG/BL 1,260 [S]; Velaro doors ~900 [E]
+    "cn-crh380cl*": b(1260, 900, 1900),                 # the CRH380B body [E]
+    "cn-crh3*": b(1260, 900, 1900),                     # CRH3C/3A, Velaro CN body as CRH380B [E]
+    "cn-crh380d*": b(1260, 900, 1900),                  # Zefiro 380 not found [E]
+    "cn-crh380a*": b(1300, 900, 1900),                  # CRH2-derived; CRH2's 1,300 [E], ~800-1,000 doors [E]
+    "cn-crh2*": b(1300, 900, 1900),                     # CRH2 1,300 at the doors [S, forum]; E2-type doors [E]
+    "cn-crh1*": b(1200, 1000, 1900, "sliding_step"),    # Regina-derived, 500-1,200 platforms, footboard [S]; ~1,200 [E]
+    "cn-crh1a-a*": b(1250, 900, 1900),                  # new-generation CRH1: 2 doors a side, 1,250 platforms [S/E]
+    "cn-crh1e-ng*": b(1250, 900, 1900),
+    "cn-crh5*": b(1270, 800, 1900, "sliding_step"),     # Pendolino-derived, 500-1,200 platforms [S]; floor, step [E]
+    "cn-crh6*": b(1260, 1100, 1900),                    # CRH6A doors 1,100 [P]; CRH6F-A floor 1,260 [P]
+    # Maglevs: floors over the guideway datum, level with their own platforms. Medium-low-speed lines follow CJ/T 375
+    # (floor <= 950, doors >= 1,300 x 1,800 [P]); CRRC Zhuzhou's car 880 [S].
+    "cn-maglev-changsha*": b(880, 1300, 1800),          # Changsha express and 2.0: the Zhuzhou car [S], doors [P min]
+    "cn-maglev-fenghuang*": b(880, 1300, 1800),         # Zhuzhou car [E]
+    "cn-maglev-qingyuan*": b(880, 1300, 1800),          # Zhuzhou car [E]
+    "cn-maglev-beijing-s1*": b(950, 1300, 1800),        # Tangshan car not found; the standard's 950 [E]
+    "cn-maglev-shanghai*": b(1200, 1100, 1900),         # TR08 not found; as cn-maglev, the model floor [E]
+    # --- Sub-Saharan Africa (region_africa.py) ---
+    # Road vehicles with steps give their first step, as `coach` does; the saloon floor is in the comment.
+    "af-airport-express-emu": b(1150, 1300, 1900),      # Gautrain Electrostar, level boarding [S]; 377's ~1,150 [E]
+    "af-sgr-intercity-emu": b(1250, 1000, 1900),        # Tanzania SGR Rotem EMU not found [E]
+    "af-metrorail-emu": b(1100, 1400, 1950),            # X'Trapolis Mega 1,100, platforms 1,070 [S]; doors [E]
+    "af-suburban-dmu-metre": b(1100, 900, 1900),        # Nairobi commuter DMU, hinged leaves [E]
+    "af-regional-dmu-cape": b(1100, 800, 1900),         # Cape-gauge railcar [E]
+    "af-cape-coach": b(1150, 750, 1900),                # Shosholoza Meyl coach, fixed steps [E]
+    "af-sgr-coach": b(1250, 800, 1900),                 # Madaraka Express 25-type coach [E]
+    "af-light-rail": b(350, 1300, 2000),                # Addis Ababa CNR 70 % low floor, entrance 350 [S]; doors [E]
+    "af-low-floor-tram": _TRAM,
+    "af-classic-tram": _HERITAGE_TRAM,                  # Johannesburg/Durban two-axle cars [E]
+    "af-city-bus": b(400, 1100, 1900),                  # high-floor city bus: first step ~400, saloon ~900 [E]
+    "af-brt-articulated": b(900, 1250, 2000),           # DART: floor level with the stations, gap < 120 [P]; 900 [E]
+    "af-coach": b(380, 750, 1900),                      # first step ~380, saloon ~1,300 [E]; no lift
+    "af-matatu": b(400, 700, 1800),                     # Isuzu NQR 33-seater: first step ~400, floor ~900 [E]
+    "af-minibus-taxi": b(400, 1000, 1300),              # Quantum: step ~400 [E]; sliding door ~1,300-1,600 high [E]
+    # --- South Asia (region_south_asia.py); Indian high-level platforms 760-840 [P IRSOD] ---
+    "in-bullet-*": b(1300, 975, 1900),                  # E5 Shinkansen for Mumbai-Ahmedabad, as jp-shinkansen [S]
+    "in-semi-hs-*": b(1320, 1000, 1900, "sliding_step"),  # Vande Bharat 1,320 [S], retractable footsteps [S]; ~1,000 [E]
+    "in-suburban-emu": b(1225, 1400, 1900),             # Mumbai Siemens 1,220, Bombardier 1,230 [S]; doors >= 1,400 [S]
+    "in-memu": b(1120, 1000, 1900),                     # MEMU ~1,100-1,150 [E], doors >= 800 [S]
+    "in-demu": b(1150, 900, 1900),                      # DEMU [E]
+    "in-express-coach": b(1320, 750, 1850),             # LHB 1,320 [S]; ~750 doors [E]
+    "in-hill-coach": b(800, 650, 1750),                 # 762 mm hill coach [E]; the model's floor
+    "in-metro-car": b(1130, 1400, 1900),                # Delhi Metro 1,130 [S]; doors [E]
+    "bd-metro-car": b(1100, 1300, 1850),                # Dhaka MRT-6 (1,500 V overhead) not found [E]
+    "in-light-rail": b(920, 1500, 1900),                # high-floor LRV after Manila LRT-1 Rotem: 920, 1,500 x 1,900 [S]
+    "in-low-floor-tram": b(330, 1300, 2000),            # Citadis X05-class 325-342 [S]; doors [E]
+    "in-classic-tram": b(850, 750, 1850),               # Kolkata car with two steps [E]
+    "in-ac-low-floor-bus": b(400, 1200, 1900, "ramp", 50),  # Starbus EV 400 [P]; doors, kneel [E]
+    "in-brt-bus": b(900, 1200, 1900),                   # Janmarg BRT bus 900-940, level with its stations [S]; doors [E]
+    "in-city-bus": b(400, 900, 1800),                   # standard floor: saloon 900 [P], first step ~400 [E]
+    "in-midibus": b(400, 800, 1800),                    # Starbus 9 m [E]
+    "in-school-bus": b(400, 700, 1800),                 # [E], saloon ~950-1,000
+    "in-double-decker": b(450, 1000, 1800),             # open rear platform ~450 [E]
+    "in-shared-minibus": b(400, 800, 1700),             # Winger floor 495 [S], so a step ~400 [E]; door [E]
+    "in-sleeper-coach": b(380, 700, 1800),              # first step ~380, saloon 1,200-1,400 [E]
+    # --- Latin America (region_latin_america_vehicles.py) ---
+    "lat-bimode-intercity": b(1185, 1100, 1900),        # Tren Maya X'Trapolis 1,185 [S]; doors [E]
+    "lat-commuter-emu-3kv": b(1335, 1300, 1900),        # CPTM 9500 1,335, 8000 1,330 [S]; doors [E]
+    "lat-commuter-emu-25kv": b(1100, 1300, 1900),       # Roca CSR EMU [E]
+    "lat-intercity-coach": b(1150, 850, 1900),          # Trenes Argentinos CRRC coach [E]
+    "lat-regional-dmu": b(1100, 900, 1900),             # metre-gauge railcar [E]
+    "lat-metro-steel": b(1105, 1300, 1900),             # São Paulo Metro 1,105, level [S]; doors [E]
+    "lat-metro-rubber": b(1140, 1295, 1900),            # MP-68 1,140 [S]; MR-63-type doors [E]
+    "lat-light-rail": b(1000, 1300, 1950),              # Tren Ligero / Metrorrey high floor [E]
+    "lat-low-floor-tram": b(320, 1300, 2000),           # Cuenca Citadis 302, as `tram` [P]
+    "lat-bonde": b(780, 700, 1800),                     # Santa Teresa open car, running board ~350 [E]
+    "lat-city-bus": b(400, 1100, 1900, "lift"),         # first step <= 400 [P NBR 15570], saloon ~950 [E]; 1,100 [S], lift [S]
+    "lat-colectivo": b(400, 800, 1900, "ramp", 50),     # Decreto 467/98: low floor <= 400, kneel >= 50 [P]; doors [E]
+    "lat-microbus": b(400, 1085, 1580),                 # Urvan NV350 door 1,085 x 1,580 [P]; step [E]
+    "lat-school-bus": b(300, 686, 1981),                # Blue Bird Vision: door 27 x 78 in [P], first step 10-14 in [P]
+    "lat-coach-double-deck": b(450, 800, 1900, "lift"),  # Paradiso 1800 DD: first step ~450 [E], lift [S]
+    "lat-brt-articulated": b(950, 1120, 1900),          # TransMilenio 900-1,000, level with stations [S]; 1,120 [S]
+    "lat-chiva": b(450, 700, 1700),                     # running board ~450, floor ~1,000 [E]
+    # --- Middle East and North Africa (region_middle_east.py) ---
+    "me-hs-*": b(1050, 900, 1900),                      # Al Boraq Euroduplex, as fr-high-speed-car [E]
+    "me-intercity-emu": b(1100, 1100, 1900),            # [E]
+    "me-commuter-dd": b(600, 1300, 2000),               # Israel Twindexx Vario entrance 600 [S]
+    "me-commuter-emu": b(1000, 1300, 1900),             # Z2M / FLIRT [E]
+    "me-dmu": b(1100, 1200, 1900),                      # [E]
+    "me-intercity-coach": _INTERCITY_COACH,
+    "me-sleeper-coach": _INTERCITY_COACH,               # Watania sleeper [E]
+    "me-metro-car": _METRO,                             # Cairo / Tehran [E]
+    "me-metro-driverless": b(1130, 1400, 1900),         # Riyadh Inspiro 1,130, doors 1,400 [P]
+    "me-tram-lowfloor": b(320, 1300, 2000),             # Casablanca Citadis 302, as `tram` [P]
+    "me-tram-lightrail": b(320, 1300, 2000),            # Jerusalem Citadis 302 [P]
+    "me-tram-classic": _HERITAGE_TRAM,                  # Alexandria two-axle car [E]
+    "me-city-bus": _CITY_BUS,                           # Citaro / Lion's City [P]
+    "me-articulated-bus": _CITY_BUS,
+    "me-midibus": b(340, 1200, 2000, "ramp", 70),       # Karsan Atak, as electric-midibus [P]
+    "me-brt-bus": b(900, 1250, 2000),                   # high-floor BRT, level with its stations [E]
+    "me-coach": b(380, 750, 1900),                      # first step ~380, saloon ~1,300 [E]; no lift
+    "me-microbus": b(400, 1000, 1300),                  # HiAce / H-1: step ~400 [E]; door as af-minibus-taxi
+    # --- Oceania (region_oceania.py) ---
+    "oc-dd-suburban-emu": b(1150, 1250, 1900),          # Sydney Waratah: sources give 1,270 and ~1,000 [S]; [E]
+    "oc-broad-gauge-emu": b(1185, 1300, 1900),          # Melbourne X'Trapolis 100 1,185 [S]; doors [E]
+    "oc-cape-ac-emu": b(1100, 1300, 1900, "ramp"),      # Auckland AM 1,100 (low car 750) [S]; IMU160 doors 1,274 [P]
+    "oc-cape-railcar": b(1150, 800, 1850, "ramp"),      # [E], portable ramp
+    "oc-regional-railcar": b(1100, 1000, 1900, "ramp"),  # Xplorer / Endeavour [E]
+    "oc-driverless-metro": b(1150, 1600, 1950),         # Sydney Metro Metropolis 1,150 [S]; doors [E]
+    "oc-hst-coach": b(1100, 800, 1850, "ramp"),         # XPT coach [E]
+    "oc-outback-coach": b(1200, 700, 1850),             # Budd-type stainless coach [E]
+    "oc-scenic-coach": b(1150, 700, 1800, "ramp"),      # TranzAlpine AK [E]
+    "oc-light-rail-vehicle": b(325, 1300, 2000),        # Citadis X05 Sydney, as fr-tram [S]
+    "oc-low-floor-tram": b(350, 1200, 1900),            # Melbourne E-class [E]
+    "oc-city-bus": b(340, 1200, 2000, "ramp", 80),      # Volgren Optimus, manual ramp [P]; floor, kneel [E]
+    "oc-articulated-bus": b(340, 1200, 2000, "ramp", 80),
+    "oc-double-deck-bus": b(322, 1000, 2000, "ramp", 70),  # Enviro500 entry 322, kneeled 250 [P]
+    "oc-school-bus": b(400, 700, 1800),                 # high-floor school bus [E]
+    "oc-pmv-bus": b(1100, 1000, 1700),                  # truck-bus deck ~1,100 over a step board ~500 [E]
+    "oc-touring-coach": b(380, 750, 1850, "lift"),      # first step ~380 [E], side lift [E]
+    # --- East Asia (region_east_asia_vehicles.py) ---
+    "ea-hsr-*": b(1250, 900, 1900),                     # EMU-320 built for higher platforms [S] (KTX-II 1,125 [S]); [E]
+    "ea-intercity-emu": b(1250, 1000, 1900),            # KTX-Eum, the same platforms [S/E]; the model's 1.0 m door
+    "ea-commuter-cape-ac": b(1150, 1300, 1900),         # Taiwan EMU900 at 1,150 high platforms [E]
+    "ea-tilting-express": b(1150, 1000, 1900),          # Taroko / Puyuma at the same platforms [E]
+    "ea-commuter-dual": b(1135, 1300, 1850),            # Seoul Korail stock at 1,135 platforms [E], 1,300 doors [E]
+    "ea-private-commuter": b(1130, 1300, 1850),         # Japanese private railways, as jp-commuter-emu [S]
+    "ea-regional-dmu": b(1100, 1100, 1900),             # [E]; the model's 1.1 m door
+    "ea-metro-third-rail": b(1100, 1300, 1900),         # Taipei high-capacity cars [E]
+    "ea-light-metro": b(1000, 1300, 1900),              # 12.7 m light metro car (VAL 208-like) [E]
+    "ea-lrt-3": b(340, 1300, 2000),                     # Utsunomiya HU300, Niigata Transys low floor [E]
+    "ea-battery-tram": _TRAM,                           # Kaohsiung CAF Urbos with supercapacitors [P Urbos 350]
+    "ea-classic-tram": b(850, 800, 1850),               # Japanese post-war bogie tram with steps [E]
+    "ea-city-bus-ev": b(360, 1200, 1950, "ramp"),       # BYD K9 / Yutong E12 low entry [E]
+    "ea-non-step-bus": b(340, 1000, 1850, "ramp", 70),  # Japanese non-step bus, ramp at the middle door [E]
+    "ea-double-deck-bus": b(322, 1000, 2000, "ramp", 70),  # Hong Kong Enviro500, as oc-double-deck-bus [P]
+    "ea-minibus": b(400, 700, 1750),                    # Toyota Coaster light bus, first step ~400 [E]
+    "ea-kindergarten-bus": b(380, 700, 1750),           # Coaster / County, first step ~380 [E]
+    "ea-coach": b(400, 750, 1850),                      # high-deck coach, first step ~400, saloon ~1,400 [E]; no lift
 }
 
 # step_free corrections (#1371, research comment 36433 section 4): the flag the generator's family gives is wrong.
@@ -176,6 +314,14 @@ STEP_FREE = {
     "es-variable-gauge-car": True,      # level at 760
     "es-variable-gauge-end": True,
     "es-commuter-emu": False,           # only one car of the unit is level
+    # Region packs (wave 15): the city-bus and tram families say step-free, these have steps.
+    "af-city-bus": False, "af-city-bus-lh": False,        # high floor, two or three steps
+    "af-matatu": False, "af-matatu-lh": False,            # truck-chassis midibus
+    "af-minibus-taxi": False, "af-minibus-taxi-lh": False,  # van with a sill and a step
+    "af-classic-tram": False,           # open end platforms with steps
+    # BRT buses board level only at their raised stations; at a kerb they have steps (the checks, #1382).
+    "af-brt-articulated": False, "af-brt-articulated-lh": False,
+    "in-brt-bus": False, "me-brt-bus": False, "lat-brt-articulated": False,
 }
 
 # Doorways a side the research found wrong (#1371): (the file's count before, the real count). They landed with the
@@ -196,6 +342,15 @@ DOORS_WITH_1368 = {
     "translohr-ste4": (8, 4),
     "translohr-ste5": (10, 5),
     "translohr-ste6": (12, 6),
+    "cn-crh1a-car": (2, 1),             # CRH1A/1B/1E: one door a side a car [S]
+    "cn-crh1a-end": (2, 1),
+    "cn-crh1a-pan": (2, 1),
+    "cn-crh1b-car": (2, 1),
+    "cn-crh1b-end": (2, 1),
+    "cn-crh1b-pan": (2, 1),
+    "cn-crh1e-car": (2, 1),
+    "cn-crh1e-end": (2, 1),
+    "cn-crh1e-pan": (2, 1),
 }
 
 
