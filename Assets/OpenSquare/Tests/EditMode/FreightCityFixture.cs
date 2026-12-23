@@ -153,7 +153,8 @@ namespace OpenSquare.Tests
         public readonly Firm Farm, Mill;
 
         /// <param name="terminals">Whether the economy asks the terminals at all.</param>
-        public FreightCity(IReadOnlyList<ExternalLinkView> links, IEnumerable<FreightRoute> routes, bool terminals = true)
+        /// <param name="saved">What <see cref="Write"/> wrote, to go on from.</param>
+        public FreightCity(IReadOnlyList<ExternalLinkView> links, IEnumerable<FreightRoute> routes, bool terminals = true, BinaryReader saved = null)
         {
             Carrier = new BookCarrier(links);
             Carrier.Book.SetRoutes(routes);
@@ -166,13 +167,26 @@ namespace OpenSquare.Tests
             }, 3, Start);
             sites.TryFindSite("natural", 0, 100, null, new MapPoint(0, 0), out FirmSite unused);
             sites.Occupy(unused.Id, 99); // a site whose id is not 0
-            Farm = Open(sites, "farm", "agricultural");
-            Mill = Open(sites, "mill", "industrial");
+            Farm = Open(sites, "farm", "agricultural", saved != null);
+            Mill = Open(sites, "mill", "industrial", saved != null);
+            if (saved == null) return;
+            World.Read(saved);
+            Carrier.Read(saved);
+            Farm = World.Firms[0];
+            Mill = World.Firms[1];
         }
 
-        Firm Open(VirtualSites sites, string industry, string landUse)
+        public void Write(BinaryWriter w)
+        {
+            World.Write(w);
+            Carrier.Write(w);
+        }
+
+        Firm Open(VirtualSites sites, string industry, string landUse, bool saved)
         {
             Assert.That(sites.TryFindSite(landUse, 0, 100, null, new MapPoint(100, 0), out FirmSite site), Is.True);
+            sites.Occupy(site.Id, 0);
+            if (saved) return null;
             Firm f = World.Found(Catalog.Industry(industry), site);
             for (int i = 0; i < 2; i++) f.Employees.Add(new Employee { PersonId = -10 - 10 * f.Id - i, HouseholdId = -1, Skill = SkillLevel.Basic, RegionId = -1 });
             f.Cash = 10_000_000_00;
