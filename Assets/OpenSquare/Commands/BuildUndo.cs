@@ -149,6 +149,9 @@ namespace OpenSquare.Commands
                 case BuildRoadGridCommand grid when !grid.TestCity && grid.SegmentsCreated > 0 && grid.UndoPoints.Length > 0:
                     return new UndoEntry<UndoBuildCommand>(UndoKind.StreetGrid, grid.SegmentsCreated, now, grid.CostCents,
                         UndoBuildCommand.ForRoads(UndoKind.StreetGrid, builtMs, builtTick, grid.UndoPoints));
+                case BuildFreePathCommand path when path.SegmentsCreated > 0 && path.UndoPoints.Length > 0:
+                    return new UndoEntry<UndoBuildCommand>(UndoKind.Road, path.SegmentsCreated, now, path.CostCents,
+                        UndoBuildCommand.ForRoads(UndoKind.Road, builtMs, builtTick, path.UndoPoints)); // a path drawn freehand (#701)
                 case PaintZoneCommand zone when zone.Undo != null:
                     return Zoning(zone.Undo, builtMs, builtTick, now);
                 case ZoneAreaCommand area when area.Undo != null:

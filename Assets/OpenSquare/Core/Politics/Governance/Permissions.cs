@@ -230,6 +230,8 @@ namespace OpenSquare.Core.Politics
             ("transport.bus.line", Permissions.TransportLines),
             ("transport.", Permissions.TransportFacilities),
             ("props.", Permissions.PropsPlace),
+            ("surface.plaza", Permissions.RoadsBuild), // issue #701: a plaza is public works, as a street
+            ("surface.", Permissions.PropsPlace), // issue #702: painted ground, strips and stamps
             ("services.remove", Permissions.ServicesBuild),
             ("services.", Permissions.ServicesBuild),
         };

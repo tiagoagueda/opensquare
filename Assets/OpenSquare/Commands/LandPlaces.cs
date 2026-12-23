@@ -35,6 +35,8 @@ namespace OpenSquare.Commands
                     return CommandPermissions.Circle(roundabout.Point.xz, 40f);
                 case BuildRoadGridCommand grid:
                     return Corners(grid.Grid);
+                case BuildFreePathCommand path:
+                    return Ends(path.Pieces); // #701
                 case PaintZoneCommand zone:
                     return CommandPermissions.Circle(zone.Centre, zone.Radius);
                 case ZoneAreaCommand area:
@@ -54,6 +56,17 @@ namespace OpenSquare.Commands
                     return paste.Places(); // every place its parts build on (#688)
                 default:
                     return null;
+            }
+        }
+
+        // Both ends and the middle of each curve.
+        static IEnumerable<float2> Ends(OpenSquare.Core.Roads.Bezier3[] curves)
+        {
+            foreach (OpenSquare.Core.Roads.Bezier3 curve in curves ?? System.Array.Empty<OpenSquare.Core.Roads.Bezier3>())
+            {
+                yield return curve.A.xz;
+                yield return curve.Position(0.5f).xz;
+                yield return curve.D.xz;
             }
         }
 
