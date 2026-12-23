@@ -9,7 +9,7 @@ namespace OpenSquare.Simulation.Traffic
     /// <para>Where the way out of a junction is full, a road vehicle drives into the junction all the same and stands
     /// there until there is room, in the way of whoever crosses: as drivers do. Over a junction with a painted box it
     /// waits before the junction instead, as it does at roundabouts, over tracks, and for a turn nothing else crosses.
-    /// One vehicle at a time stands on a turn.</para>
+    /// One vehicle at a time stands before a full lane.</para>
     /// <para>A stretch of lane kept clear holds nobody: a vehicle that would come to stand on it waits before it, and
     /// the lane takes that much less.</para>
     /// <para>The boxes and stretches come from the painted roads (<c>TrafficSystem.Paint.cs</c>) after each change and
@@ -90,7 +90,7 @@ namespace OpenSquare.Simulation.Traffic
         bool MayStandOnTurn(TrafficAgent agent, Intersection node, Turn turn)
         {
             if (!QueuesBlockJunctions || !IsRoadVehicle(agent.Mode) || HasBox(node.Id) || node.Control == IntersectionControl.Roundabout || node.RingGivesWay ||
-                node.TollCents > 0 || m_TurnUsers[turn.Id] > 0 || m_Queues[m_Network.TurnTraversable(turn.Id)].Count > 0)
+                node.TollCents > 0 || m_Reserved[turn.ToLane] > RoomOf(turn.ToLane) || m_TurnUsers[turn.Id] > 0 || m_Queues[m_Network.TurnTraversable(turn.Id)].Count > 0)
             {
                 return false;
             }
