@@ -37871,8 +37871,9 @@ msgstr ""
 #. "No schooling": A name or label in the people panel. Short text: keep the translation short too | "Basic school": A name or label in the people panel. Short text: keep the translation short too | "University": A name or label in the people panel. Short text: keep the translation short too
 #. name of the asset core.europe-services/secondary-school.
 #. name of the asset core.region-africa/af-secondary-school.
+#. name of the asset core.region-east-asia/ea-secondary-school.
 #. name of the asset core.region-latin-america/colegio-secundario.
-#: Assets/OpenSquare/UI/Hud/PeoplePanel.cs Assets/OpenSquare/UI/Inspect/HouseholdFacts.cs Assets/StreamingAssets/Packages/core.europe-services/assets/secondary-school/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-secondary-school/asset.toml Assets/StreamingAssets/Packages/core.region-latin-america/assets/colegio-secundario/asset.toml
+#: Assets/OpenSquare/UI/Hud/PeoplePanel.cs Assets/OpenSquare/UI/Inspect/HouseholdFacts.cs Assets/StreamingAssets/Packages/core.europe-services/assets/secondary-school/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-secondary-school/asset.toml Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-secondary-school/asset.toml Assets/StreamingAssets/Packages/core.region-latin-america/assets/colegio-secundario/asset.toml
 msgid "Secondary school"
 msgstr ""
 
@@ -52123,7 +52124,8 @@ msgstr ""
 
 #. name of the asset core.europe-city/department-store.
 #. name of the asset core.region-africa/af-department-store.
-#: Assets/StreamingAssets/Packages/core.europe-city/assets/department-store/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-department-store/asset.toml
+#. name of the asset core.region-east-asia/ea-department-store.
+#: Assets/StreamingAssets/Packages/core.europe-city/assets/department-store/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-department-store/asset.toml Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-department-store/asset.toml
 msgid "Department store"
 msgstr ""
 
@@ -52133,7 +52135,8 @@ msgid "Four floors of shopping behind a stone front with display windows, and tw
 msgstr ""
 
 #. name of the asset core.europe-city/farmhouse.
-#: Assets/StreamingAssets/Packages/core.europe-city/assets/farmhouse/asset.toml
+#. name of the asset core.region-east-asia/ea-farmhouse.
+#: Assets/StreamingAssets/Packages/core.europe-city/assets/farmhouse/asset.toml Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-farmhouse/asset.toml
 msgid "Farmhouse"
 msgstr ""
 
@@ -52144,8 +52147,9 @@ msgstr ""
 
 #. name of the asset core.europe-city/fire-station.
 #. name of the asset core.region-africa/af-fire-station.
+#. name of the asset core.region-east-asia/ea-fire-station.
 #. name of the asset core.region-latin-america/bomberos.
-#: Assets/StreamingAssets/Packages/core.europe-city/assets/fire-station/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-fire-station/asset.toml Assets/StreamingAssets/Packages/core.region-latin-america/assets/bomberos/asset.toml
+#: Assets/StreamingAssets/Packages/core.europe-city/assets/fire-station/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-fire-station/asset.toml Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-fire-station/asset.toml Assets/StreamingAssets/Packages/core.region-latin-america/assets/bomberos/asset.toml
 msgid "Fire station"
 msgstr ""
 
@@ -52287,7 +52291,8 @@ msgid "A covered market of iron and glass over brick walls, with stalls inside, 
 msgstr ""
 
 #. name of the asset core.europe-city/office-tower.
-#: Assets/StreamingAssets/Packages/core.europe-city/assets/office-tower/asset.toml
+#. name of the asset core.region-east-asia/ea-office-tower.
+#: Assets/StreamingAssets/Packages/core.europe-city/assets/office-tower/asset.toml Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-office-tower/asset.toml
 msgid "Office tower"
 msgstr ""
 
@@ -52298,7 +52303,8 @@ msgstr ""
 
 #. name of the asset core.europe-city/office-villa.
 #. name of the asset core.europe-workplaces/office-small.
-#: Assets/StreamingAssets/Packages/core.europe-city/assets/office-villa/asset.toml Assets/StreamingAssets/Packages/core.europe-workplaces/assets/office-small/asset.toml
+#. name of the asset core.region-east-asia/ea-office-small.
+#: Assets/StreamingAssets/Packages/core.europe-city/assets/office-villa/asset.toml Assets/StreamingAssets/Packages/core.europe-workplaces/assets/office-small/asset.toml Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-office-small/asset.toml
 msgid "Small office building"
 msgstr ""
 
@@ -52318,7 +52324,8 @@ msgid "A stone church with a nave of about 300 seats and a bell tower with a spi
 msgstr ""
 
 #. name of the asset core.europe-city/petrol-station.
-#: Assets/StreamingAssets/Packages/core.europe-city/assets/petrol-station/asset.toml
+#. name of the asset core.region-east-asia/ea-petrol-station.
+#: Assets/StreamingAssets/Packages/core.europe-city/assets/petrol-station/asset.toml Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-petrol-station/asset.toml
 msgid "Petrol station"
 msgstr ""
 
@@ -52394,7 +52401,8 @@ msgstr ""
 
 #. name of the asset core.europe-city/primary-school.
 #. name of the asset core.region-africa/af-primary-school.
-#: Assets/StreamingAssets/Packages/core.europe-city/assets/primary-school/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-primary-school/asset.toml
+#. name of the asset core.region-east-asia/ea-primary-school.
+#: Assets/StreamingAssets/Packages/core.europe-city/assets/primary-school/asset.toml Assets/StreamingAssets/Packages/core.region-africa/assets/af-primary-school/asset.toml Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-primary-school/asset.toml
 msgid "Primary school"
 msgstr ""
 
@@ -53812,7 +53820,8 @@ msgid "A ground heliport for an air ambulance: a raised landing pad with its H, 
 msgstr ""
 
 #. name of the asset core.europe-services/medical-clinic.
-#: Assets/StreamingAssets/Packages/core.europe-services/assets/medical-clinic/asset.toml
+#. name of the asset core.region-east-asia/ea-clinic.
+#: Assets/StreamingAssets/Packages/core.europe-services/assets/medical-clinic/asset.toml Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-clinic/asset.toml
 msgid "Medical clinic"
 msgstr ""
 
@@ -55112,7 +55121,8 @@ msgid "A garage for ten buses: a shed for eight, two bays in the yard, a worksho
 msgstr ""
 
 #. name of the asset core.europe-starter/bus-shelter.
-#: Assets/StreamingAssets/Packages/core.europe-starter/assets/bus-shelter/asset.toml
+#. name of the asset core.region-east-asia/ea-bus-stop.
+#: Assets/StreamingAssets/Packages/core.europe-starter/assets/bus-shelter/asset.toml Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-bus-stop/asset.toml
 msgid "Bus shelter"
 msgstr ""
 
@@ -55324,7 +55334,8 @@ msgid "A 48 m lattice pylon for the national very-high-voltage grid, three circu
 msgstr ""
 
 #. name of the asset core.europe-starter/recycling-bins.
-#: Assets/StreamingAssets/Packages/core.europe-starter/assets/recycling-bins/asset.toml
+#. name of the asset core.region-east-asia/ea-recycling-bins.
+#: Assets/StreamingAssets/Packages/core.europe-starter/assets/recycling-bins/asset.toml Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-recycling-bins/asset.toml
 msgid "Recycling bins"
 msgstr ""
 
@@ -60959,7 +60970,8 @@ msgid "A four-axle 60 ft flat wagon for a 40 ft and a 20 ft container on the new
 msgstr ""
 
 #. name of the asset core.region-africa/af-container-lorry.
-#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-container-lorry/asset.toml
+#. name of the asset core.region-east-asia/ea-container-artic.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-container-lorry/asset.toml Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-container-artic/asset.toml
 msgid "Container lorry"
 msgstr ""
 
@@ -61154,7 +61166,8 @@ msgid "A four-axle open hopper wagon for coal, grain and chemicals on 1067 mm ga
 msgstr ""
 
 #. name of the asset core.region-africa/af-hotel.
-#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-hotel/asset.toml
+#. name of the asset core.region-east-asia/ea-business-hotel.
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-hotel/asset.toml Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-business-hotel/asset.toml
 msgid "Business hotel"
 msgstr ""
 
@@ -61719,6 +61732,1262 @@ msgstr ""
 #. description of the asset core.region-africa/af-warehouse.
 #: Assets/StreamingAssets/Packages/core.region-africa/assets/af-warehouse/asset.toml
 msgid "A steel portal-frame warehouse with a low-pitched corrugated roof, loading docks with roller doors and a yard for lorries."
+msgstr ""
+
+#. name of the asset core.region-east-asia/cn-crossing.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/cn-crossing/asset.toml
+msgid "Pedestrian crossing (China)"
+msgstr ""
+
+#. description of the asset core.region-east-asia/cn-crossing.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/cn-crossing/asset.toml
+msgid "A blue square with a white walker over the stripes of a crossing."
+msgstr ""
+
+#. name of the asset core.region-east-asia/cn-give-way.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/cn-give-way/asset.toml
+msgid "Give way (China)"
+msgstr ""
+
+#. description of the asset core.region-east-asia/cn-give-way.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/cn-give-way/asset.toml
+msgid "An inverted triangle bordered in red with 让 in black: slow down and give way."
+msgstr ""
+
+#. name of the asset core.region-east-asia/cn-no-horn.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/cn-no-horn/asset.toml
+msgid "No horn (China)"
+msgstr ""
+
+#. description of the asset core.region-east-asia/cn-no-horn.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/cn-no-horn/asset.toml
+msgid "A horn struck through in a red ring: no sounding of horns here."
+msgstr ""
+
+#. name of the asset core.region-east-asia/cn-stop.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/cn-stop/asset.toml
+msgid "Stop (China)"
+msgstr ""
+
+#. description of the asset core.region-east-asia/cn-stop.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/cn-stop/asset.toml
+msgid "The red octagon with 停 in white: stop at the line, then give way."
+msgstr ""
+
+#. name of the asset core.region-east-asia/cn-warning-bend.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/cn-warning-bend/asset.toml
+msgid "Bend ahead (China)"
+msgstr ""
+
+#. description of the asset core.region-east-asia/cn-warning-bend.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/cn-warning-bend/asset.toml
+msgid "A yellow triangle with a black arrow bending to the right: a bend ahead."
+msgstr ""
+
+#. name of the asset core.region-east-asia/cn-warning-crossroads.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/cn-warning-crossroads/asset.toml
+msgid "Crossroads ahead (China)"
+msgstr ""
+
+#. description of the asset core.region-east-asia/cn-warning-crossroads.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/cn-warning-crossroads/asset.toml
+msgid "A yellow triangle bordered in black with a black cross: a crossroads ahead."
+msgstr ""
+
+#. name of the asset core.region-east-asia/cn-warning-pedestrians.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/cn-warning-pedestrians/asset.toml
+msgid "Pedestrians (China)"
+msgstr ""
+
+#. description of the asset core.region-east-asia/cn-warning-pedestrians.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/cn-warning-pedestrians/asset.toml
+msgid "A yellow triangle with a black walker: people on or crossing the road ahead."
+msgstr ""
+
+#. name of the asset core.region-east-asia/cn-warning-signals.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/cn-warning-signals/asset.toml
+msgid "Traffic signals ahead (China)"
+msgstr ""
+
+#. description of the asset core.region-east-asia/cn-warning-signals.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/cn-warning-signals/asset.toml
+msgid "A yellow triangle with a black signal head of three lamps: traffic lights ahead."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-1520-diesel.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-1520-diesel/asset.toml
+msgid "Six-axle diesel, 1520 mm"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-1520-diesel.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-1520-diesel/asset.toml
+msgid "A 3 280 kW six-axle road diesel with a wide cab on 1520 mm track, for the long freight trains across the steppe of Mongolia."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-ambulance.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-ambulance/asset.toml
+msgid "High-roof ambulance"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-ambulance.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-ambulance/asset.toml
+msgid "A white high-roof van ambulance with a red stripe and a stretcher bay, the ambulance of the fire service in Japan and Korea."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-amusement-hall.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-amusement-hall/asset.toml
+msgid "Amusement hall"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-amusement-hall.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-amusement-hall/asset.toml
+msgid "A two-storey games and pachinko hall of blank walls behind a glittering front of coloured panels and lights, with parking on the roof."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-apaato.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-apaato/asset.toml
+msgid "Two-storey wooden flats"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-apaato.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-apaato/asset.toml
+msgid "Six small flats in a two-storey timber block clad in metal siding, an open steel stair and walkway along the front, as rented beside the railway lines of Japanese towns."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-apt-slab-kr.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-apt-slab-kr/asset.toml
+msgid "Apartment slab"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-apt-slab-kr.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-apt-slab-kr/asset.toml
+msgid "Fifteen storeys of flats in one slab, its number painted on the end wall and glazed balconies all along the front, the 'apateu' of Korea's great estates."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-battery-tram.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-battery-tram/asset.toml
+msgid "Catenary-free tram"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-battery-tram.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-battery-tram/asset.toml
+msgid "A 34 m five-section low-floor tram that charges its batteries and supercapacitors at stops and runs between them with no overhead wire, 70 km/h."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-bench.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-bench/asset.toml
+msgid "Street bench"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-bench.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-bench/asset.toml
+msgid "A backless bench of slatted wood on concrete ends, for a bus stop or a pocket park."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-bucket-truck.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-bucket-truck/asset.toml
+msgid "Aerial work truck"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-bucket-truck.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-bucket-truck/asset.toml
+msgid "A cab-over lorry with an insulated bucket on a boom, which the power company sends to work on the poles and wires along the streets."
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-bus-stop.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-bus-stop/asset.toml
+msgid "A bus shelter of a steel frame and glass with a bench and a timetable panel, its roof a thin canopy."
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-business-hotel.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-business-hotel/asset.toml
+msgid "A slim hotel of six storeys of small rooms for travellers on business, a lobby and a restaurant on the ground floor, beside a station."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-butterfly-block.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-butterfly-block/asset.toml
+msgid "Twin-wing flats"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-butterfly-block.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-butterfly-block/asset.toml
+msgid "Sixteen storeys of flats in two wings either side of a lift core, beige tile and bay windows, the high-rise estate block of Chinese new towns."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-cab-over-van.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-cab-over-van/asset.toml
+msgid "Cab-over van"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-cab-over-van.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-cab-over-van/asset.toml
+msgid "A 4.7 m van with its cab over the front wheels, a sliding side door and a tonne of room, the workhorse of every trade in the region."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-cargo-tricycle.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-cargo-tricycle/asset.toml
+msgid "Electric cargo tricycle"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-cargo-tricycle.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-cargo-tricycle/asset.toml
+msgid "A battery three-wheeler with a small cab and a drop-side bed, which carries half a tonne of produce, parcels and building materials through Chinese towns."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-cement-hopper.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-cement-hopper/asset.toml
+msgid "Cement hopper wagon"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-cement-hopper.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-cement-hopper/asset.toml
+msgid "A four-axle covered hopper for cement and fly ash, filled through roof hatches and emptied by air."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-city-bus-ev.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-city-bus-ev/asset.toml
+msgid "Battery city bus"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-city-bus-ev.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-city-bus-ev/asset.toml
+msgid "A 12 m low-entry battery-electric city bus with two doors and its batteries on the roof, the city bus of Chinese cities."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-city-bus-ev-lh.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-city-bus-ev-lh/asset.toml
+msgid "Battery city bus (left-hand traffic)"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-city-bus-ev-lh.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-city-bus-ev-lh/asset.toml
+msgid "A 12 m low-entry battery-electric city bus with two doors and its batteries on the roof, the city bus of Chinese cities. Doors on the left, for driving on the left."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-classic-tram.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-classic-tram/asset.toml
+msgid "Classic city tram"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-classic-tram.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-classic-tram/asset.toml
+msgid "A 12.5 m high-floor bogie tram of the post-war kind, cream and green, still at work on the city lines of Japan: 600 V, a Z-pantograph, doors on one side."
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-clinic.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-clinic/asset.toml
+msgid "A three-storey clinic of family doctors, a pharmacy on the ground floor and a green cross on the front."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-coach.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-coach/asset.toml
+msgid "High-deck express coach"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-coach.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-coach/asset.toml
+msgid "A 12 m three-axle high-deck coach with 43 reclining seats and lockers under the floor, for the express routes between cities."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-coach-lh.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-coach-lh/asset.toml
+msgid "High-deck express coach (left-hand traffic)"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-coach-lh.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-coach-lh/asset.toml
+msgid "A 12 m three-axle high-deck coach with 43 reclining seats and lockers under the floor, for the express routes between cities. Doors on the left, for driving on the left."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-coal-gondola.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-coal-gondola/asset.toml
+msgid "80 t heavy-haul gondola"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-coal-gondola.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-coal-gondola/asset.toml
+msgid "A 12 m aluminium-bodied open wagon of 80 t for coal on the heavy-haul lines, turned upside down by rotary dumpers at the port."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-commuter-cape-ac.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-commuter-cape-ac/asset.toml
+msgid "Commuter unit, narrow gauge, 25 kV"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-commuter-cape-ac.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-commuter-cape-ac/asset.toml
+msgid "An eight-car three-door commuter unit for 1067 mm lines at 25 kV 60 Hz, 130 km/h, as Taiwan's suburban trains."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-commuter-dual.
+#. name of the asset core.vehicles-united-kingdom/uk-dual-voltage-emu.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-commuter-dual/asset.toml Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-dual-voltage-emu/asset.toml
+msgid "Dual-voltage commuter unit"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-commuter-dual.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-commuter-dual/asset.toml
+msgid "A ten-car commuter unit with four doors a side, 3.12 m wide, that runs from 1.5 kV DC city lines onto 25 kV 60 Hz suburban ones, as around Seoul."
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-container-artic.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-container-artic/asset.toml
+msgid "A cab-over 6x4 tractor with a skeletal semi-trailer carrying one 40 ft container between the port and the inland depots."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-covered-market.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-covered-market/asset.toml
+msgid "Covered market hall"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-covered-market.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-covered-market/asset.toml
+msgid "A market hall under a long steel roof, open at the ends, its stalls of fish, vegetables and cooked food in rows."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-crane-flatbed.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-crane-flatbed/asset.toml
+msgid "Flatbed lorry with loader crane"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-crane-flatbed.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-crane-flatbed/asset.toml
+msgid "A cab-over flatbed with a folding crane behind the cab, which brings steel, timber and site cabins to the building site and lifts them off."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-danchi-mid.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-danchi-mid/asset.toml
+msgid "Danchi flats"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-danchi-mid.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-danchi-mid/asset.toml
+msgid "Four storeys of public housing flats in pale grey concrete, two stairs and balconies all along the south front, a wing of the danchi estates of post-war Japan."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-danchi-tall.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-danchi-tall/asset.toml
+msgid "Tall danchi slab"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-danchi-tall.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-danchi-tall/asset.toml
+msgid "Eleven storeys of public housing in one long slab, open access galleries on the north side and balconies on the south, the high-rise danchi of the 1970s."
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-department-store.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-department-store/asset.toml
+msgid "Four tall storeys of a department store, windowless above a glazed ground floor, its bands of panels lit at night and a rooftop garden."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-double-deck-bus.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-double-deck-bus/asset.toml
+msgid "Three-axle double-deck bus"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-double-deck-bus.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-double-deck-bus/asset.toml
+msgid "A 12.8 m three-axle double-decker for crowded routes, 140 places on two decks, as Hong Kong runs them."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-double-deck-bus-lh.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-double-deck-bus-lh/asset.toml
+msgid "Three-axle double-deck bus (left-hand traffic)"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-double-deck-bus-lh.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-double-deck-bus-lh/asset.toml
+msgid "A 12.8 m three-axle double-decker for crowded routes, 140 places on two decks, as Hong Kong runs them. Doors on the left, for driving on the left."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-double-stack-well.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-double-stack-well/asset.toml
+msgid "Double-stack container wagon"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-double-stack-well.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-double-stack-well/asset.toml
+msgid "A well wagon carrying two containers one on the other, for the double-stack lines built with tall clearances."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-dump-truck.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-dump-truck/asset.toml
+msgid "Eight-wheeled tipper"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-dump-truck.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-dump-truck/asset.toml
+msgid "An 8x4 cab-over tipper with a high steel body, which carries earth and spoil from the building sites of Chinese cities."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-electronics-plant.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-electronics-plant/asset.toml
+msgid "Electronics plant"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-electronics-plant.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-electronics-plant/asset.toml
+msgid "A three-storey plant for electronic parts, sealed white walls round clean rooms, a glass office end and plant on the roof."
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-farmhouse.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-farmhouse/asset.toml
+msgid "A large two-storey farmhouse under a heavy hipped tile roof, with a barn for the rice harvester and tools, as in the paddy country of Japan."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-fire-pumper.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-fire-pumper/asset.toml
+msgid "Compact fire pumper"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-fire-pumper.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-fire-pumper/asset.toml
+msgid "A short pumping appliance with roller shutters, ladders on the roof and a crew of six, built to reach the narrow streets of Japanese towns."
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-fire-station.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-fire-station/asset.toml
+msgid "A fire station with three bays for its engines, offices and crew rooms above and a hose and training tower beside it."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-freight-diesel/asset.toml
+msgid "Six-axle hood diesel"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-freight-diesel/asset.toml
+msgid "A 2 240 kW six-axle diesel-electric with a cab behind a short nose and a long hood, the main-line diesel of Korea and Taiwan."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-freight-electric.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-freight-electric/asset.toml
+msgid "Four-axle 25 kV freight locomotive"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-freight-electric.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-freight-electric/asset.toml
+msgid "A 5 200 kW four-axle electric locomotive for 25 kV 60 Hz main lines, hauling freight and the odd passenger train, 150 km/h."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-hanok.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-hanok/asset.toml
+msgid "Hanok"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-hanok.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-hanok/asset.toml
+msgid "A single-storey courtyard house of timber posts and white plaster under curving grey giwa tile, its wings in an L round a yard behind a tiled wall, as in Korea's old quarters."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-heavy-plant.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-heavy-plant/asset.toml
+msgid "Steel and chemicals works"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-heavy-plant.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-heavy-plant/asset.toml
+msgid "A heavy works of long steel sheds, a tall stack, tanks and a gantry crane, in the coastal industrial belts from the Bohai to the Seto Inland Sea."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-hospital.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-hospital/asset.toml
+msgid "General hospital"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-hospital.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-hospital/asset.toml
+msgid "A general hospital: a ten-storey ward tower on a broad block of clinics and theatres, an emergency entrance and a helipad on the roof."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-house-jp.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-house-jp/asset.toml
+msgid "Suburban family house"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-house-jp.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-house-jp/asset.toml
+msgid "A two-storey timber-framed family house in grey siding under a low hipped tile roof, with a car port and a balcony for the washing, as in the suburbs of Japan."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-hsr-car.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-hsr-car/asset.toml
+msgid "High-speed EMU, 25 kV 60 Hz, middle car"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-hsr-car.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-hsr-car/asset.toml
+msgid "A middle car of the high-speed EMU, for the cars between its ends."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-hsr-end.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-hsr-end/asset.toml
+msgid "High-speed EMU, 25 kV 60 Hz"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-hsr-end.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-hsr-end/asset.toml
+msgid "An eight-car 320 km/h high-speed unit with power spread along the train, 3.1 m wide, for the 25 kV 60 Hz lines of Korea and Taiwan."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-hydrant.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-hydrant/asset.toml
+msgid "Fire hydrant"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-hydrant.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-hydrant/asset.toml
+msgid "A red pillar fire hydrant on the kerb, two outlets for the hoses."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-intercity-emu.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-intercity-emu/asset.toml
+msgid "Intercity electric unit, 180 km/h"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-intercity-emu.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-intercity-emu/asset.toml
+msgid "A six-car 180 km/h intercity unit at 25 kV 60 Hz with a raked cab and two doors a side, in the manner of Korea's newer intercity trains."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-kei-car.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-kei-car/asset.toml
+msgid "Kei car"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-kei-car.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-kei-car/asset.toml
+msgid "A tall-roofed light car of 660 cc, no longer than 3.4 m nor wider than 1.48 m, Japan's commonest new car."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-kei-truck.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-kei-truck/asset.toml
+msgid "Kei truck"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-kei-truck.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-kei-truck/asset.toml
+msgid "A 660 cc light pickup with drop sides and a cab over the front wheels, the farmer's and tradesman's lorry of Japan, 350 kg."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-kindergarten-bus.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-kindergarten-bus/asset.toml
+msgid "Kindergarten bus"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-kindergarten-bus.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-kindergarten-bus/asset.toml
+msgid "A yellow 25-seat children's bus that collects pupils for kindergartens and after-school academies, with warning lamps front and back."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-kindergarten-bus-lh.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-kindergarten-bus-lh/asset.toml
+msgid "Kindergarten bus (left-hand traffic)"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-kindergarten-bus-lh.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-kindergarten-bus-lh/asset.toml
+msgid "A yellow 25-seat children's bus that collects pupils for kindergartens and after-school academies, with warning lamps front and back. Doors on the left, for driving on the left."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-konbini.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-konbini/asset.toml
+msgid "Corner convenience store"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-konbini.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-konbini/asset.toml
+msgid "A single-storey convenience store open day and night, glass all along the front under a plain coloured band, its forecourt for a few cars and bicycles."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-light-metro.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-light-metro/asset.toml
+msgid "Driverless light metro car"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-light-metro.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-light-metro/asset.toml
+msgid "One 12.7 m car of a driverless two-car light metro on standard gauge, 750 V from a third rail."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-light-truck.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-light-truck/asset.toml
+msgid "One-tonne drop-side truck"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-light-truck.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-light-truck/asset.toml
+msgid "A one-tonne cab-over light truck with a steel drop-side bed, everywhere in Korean and Japanese towns."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-logistics-centre.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-logistics-centre/asset.toml
+msgid "Ramped logistics centre"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-logistics-centre.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-logistics-centre/asset.toml
+msgid "A three-storey distribution warehouse with a spiral ramp so lorries reach every floor, loading docks on each."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-lrt-3.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-lrt-3/asset.toml
+msgid "Light rail vehicle, narrow gauge"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-lrt-3.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-lrt-3/asset.toml
+msgid "A 29.5 m three-section low-floor light rail vehicle on 1067 mm track at 750 V, 70 km/h, in yellow and black, as Japan's newest light rail lines run."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-machi-koba.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-machi-koba/asset.toml
+msgid "Neighbourhood workshop"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-machi-koba.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-machi-koba/asset.toml
+msgid "A two-storey family workshop of metal siding, a press and lathes behind wide doors on the ground floor and the family's office above, as tucked among the houses of Tokyo's east side."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-mall-tower.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-mall-tower/asset.toml
+msgid "Mall and office tower"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-mall-tower.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-mall-tower/asset.toml
+msgid "A tower of offices and a hotel rising twenty-six storeys from a six-storey shopping mall, glass bands and a crown lit at night."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-mansion-small.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-mansion-small/asset.toml
+msgid "Small mansion block"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-mansion-small.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-mansion-small/asset.toml
+msgid "Four storeys of owner-occupied flats in beige tile with deep balconies and an entrance hall of glass, the small 'mansion' block of a Japanese suburb."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-metro-third-rail.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-metro-third-rail/asset.toml
+msgid "Heavy metro car, third rail"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-metro-third-rail.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-metro-third-rail/asset.toml
+msgid "One 23.5 m car of a six-car metro train, 3.2 m wide, with four doors a side, 750 V from a third rail, as in Taipei."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-micro-ev.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-micro-ev/asset.toml
+msgid "Micro electric car"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-micro-ev.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-micro-ev/asset.toml
+msgid "A 2.9 m two-door battery car for four, sold by the million in Chinese towns, 100 km/h and about 170 km on a charge."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-minibus.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-minibus/asset.toml
+msgid "Public light bus"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-minibus.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-minibus/asset.toml
+msgid "A 19-seat minibus with a high roof and one door, the shared route minibus and village bus of Hong Kong and Korea."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-minibus-lh.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-minibus-lh/asset.toml
+msgid "Public light bus (left-hand traffic)"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-minibus-lh.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-minibus-lh/asset.toml
+msgid "A 19-seat minibus with a high roof and one door, the shared route minibus and village bus of Hong Kong and Korea. Doors on the left, for driving on the left."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-minivan.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-minivan/asset.toml
+msgid "Box people carrier"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-minivan.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-minivan/asset.toml
+msgid "A tall box-shaped people carrier with sliding side doors and eight seats, the family car of Japan."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-narrow-house.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-narrow-house/asset.toml
+msgid "Narrow three-storey house"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-narrow-house.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-narrow-house/asset.toml
+msgid "A three-storey house on a plot five metres wide, a garage under the living room and a roof terrace, as built on the small lots of Tokyo and Osaka."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-non-step-bus.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-non-step-bus/asset.toml
+msgid "Non-step city bus"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-non-step-bus.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-non-step-bus/asset.toml
+msgid "A 10.5 m low-floor city bus with a front and a middle door, the narrow town bus of Japan's streets."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-non-step-bus-lh.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-non-step-bus-lh/asset.toml
+msgid "Non-step city bus (left-hand traffic)"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-non-step-bus-lh.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-non-step-bus-lh/asset.toml
+msgid "A 10.5 m low-floor city bus with a front and a middle door, the narrow town bus of Japan's streets. Doors on the left, for driving on the left."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-office-mid.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-office-mid/asset.toml
+msgid "Office block"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-office-mid.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-office-mid/asset.toml
+msgid "Six storeys of offices behind a blue-green curtain wall, a lobby of stone and glass, the office block of every East Asian business street."
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-office-small.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-office-small/asset.toml
+msgid "Five storeys of offices in grey tile with ribbon windows and a lift, a small firm's own building on a side street."
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-office-tower.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-office-tower/asset.toml
+msgid "Forty-five storeys of offices in a glass shaft that steps back as it rises to a spire, a skyline marker of Shanghai, Seoul, Taipei or Hong Kong."
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-petrol-station.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-petrol-station/asset.toml
+msgid "A petrol station with its pumps hanging from a wide white canopy, a small shop and a car wash, as along the main roads of Japan and Taiwan."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-podium-towers.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-podium-towers/asset.toml
+msgid "Podium tower of flats"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-podium-towers.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-podium-towers/asset.toml
+msgid "Thirty-six storeys of small flats in a cross-plan tower over a four-storey podium of shops, car park and a garden deck, the tower of a Hong Kong new town."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-police-box.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-police-box/asset.toml
+msgid "Police box"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-police-box.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-police-box/asset.toml
+msgid "A two-storey neighbourhood police box at a street corner with a red lamp over the door, its officers walking or cycling the blocks around."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-police-car.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-police-car/asset.toml
+msgid "Police patrol car"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-police-car.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-police-car/asset.toml
+msgid "A saloon in black-and-white patrol paint with a red light bar, as the police of Japan, Korea and Taiwan drive."
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-primary-school.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-primary-school/asset.toml
+msgid "A four-storey primary school in white concrete, classrooms in a row along the south front, a gym and a sand playground, as across East Asia."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-private-commuter.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-private-commuter/asset.toml
+msgid "Private railway commuter unit"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-private-commuter.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-private-commuter/asset.toml
+msgid "An 18 m three-door commuter car in maroon and cream, in eight-car trains on standard gauge at 1.5 kV DC, as Japan's private railways run them."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-qilou.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-qilou/asset.toml
+msgid "Arcade shophouse"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-qilou.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-qilou/asset.toml
+msgid "A four-storey shophouse whose upper floors reach over the pavement on pillars, a covered arcade before the shop, as along the old streets of Taiwan, Guangzhou and Macau."
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-recycling-bins.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-recycling-bins/asset.toml
+msgid "A row of four colour-coded bins for burnable rubbish, bottles, cans and plastic, under a small roof."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-refuse-packer.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-refuse-packer/asset.toml
+msgid "Compact refuse packer"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-refuse-packer.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-refuse-packer/asset.toml
+msgid "A 2-tonne refuse collector with a rotating packer at the back, small enough for Tokyo's lanes, where the bags wait on the kerb."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-regional-dmu.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-regional-dmu/asset.toml
+msgid "Regional diesel unit, standard gauge"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-regional-dmu.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-regional-dmu/asset.toml
+msgid "A two-car 120 km/h diesel unit with a cab at each end, for branch lines without wires."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-roadside-restaurant.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-roadside-restaurant/asset.toml
+msgid "Roadside restaurant"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-roadside-restaurant.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-roadside-restaurant/asset.toml
+msgid "A family restaurant beside a main road: one storey, a wide window, a pitched tile roof and a car park, its sign on a pole."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-saloon.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-saloon/asset.toml
+msgid "Long-wheelbase saloon"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-saloon.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-saloon/asset.toml
+msgid "A mid-size four-door saloon stretched for room in the back seat, where its owner sits."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-sangga.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-sangga/asset.toml
+msgid "Shops under flats"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-sangga.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-sangga/asset.toml
+msgid "Five storeys in red brick and render: shops and a café on the ground floor, a clinic and an academy over them and flats at the top, the 'sangga' of a Korean high street."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-scooter.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-scooter/asset.toml
+msgid "125 cc scooter"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-scooter.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-scooter/asset.toml
+msgid "A step-through scooter with a shield and a floorboard, the everyday transport of Taipei and of every city of the region."
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-secondary-school.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-secondary-school/asset.toml
+msgid "A five-storey secondary school of two classroom wings, a gym hall, a running track and a flag at the gate."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-shop-house-jp.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-shop-house-jp/asset.toml
+msgid "Shop with a home above"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-shop-house-jp.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-shop-house-jp/asset.toml
+msgid "A three-storey house with a family shop on the ground floor behind a roller shutter and an awning, the home above, as in any Japanese shopping street."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-shops-under-flats.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-shops-under-flats/asset.toml
+msgid "Street block of shops and flats"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-shops-under-flats.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-shops-under-flats/asset.toml
+msgid "Seven storeys of flats in white tile over a ground floor of small shops behind roller shutters, the street front of a Chinese city's newer districts."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-shrine.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-shrine/asset.toml
+msgid "Neighbourhood shrine"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-shrine.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-shrine/asset.toml
+msgid "A small shrine in a grove behind a vermilion gate: a timber hall under a sweeping roof on a stone base, a water basin and a pair of guardian lanterns."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-shunter.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-shunter/asset.toml
+msgid "End-cab diesel shunter"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-shunter.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-shunter/asset.toml
+msgid "A 1 470 kW six-axle diesel-hydraulic shunter with its cab at one end, for yards and transfer runs."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-step-through.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-step-through/asset.toml
+msgid "Delivery motorbike"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-step-through.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-step-through/asset.toml
+msgid "A 110 cc step-through motorbike with a box on its carrier, the delivery and postal machine of Japan and of most of Asia."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-street-lamp.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-street-lamp/asset.toml
+msgid "Street light"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-street-lamp.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-street-lamp/asset.toml
+msgid "A slim 7 m steel street light with a curved arm and a flat LED head, on the streets from Sapporo to Shenzhen."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-street-stall.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-street-stall/asset.toml
+msgid "Street food stall"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-street-stall.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-street-stall/asset.toml
+msgid "A food stall on wheels with a striped awning, a counter and stools, set out in the evening on a pavement or a night market."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-suv.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-suv/asset.toml
+msgid "Electric crossover"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-suv.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-suv/asset.toml
+msgid "A battery-electric crossover of 4.65 m, the family car of the 2020s from Shenzhen to Seoul."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-tank-lorry.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-tank-lorry/asset.toml
+msgid "Tank lorry, 10 kilolitres"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-tank-lorry.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-tank-lorry/asset.toml
+msgid "A cab-over three-axle tanker of 10 kL for petrol stations and heating oil, with a hazard plate on its back."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-taxi-saloon.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-taxi-saloon/asset.toml
+msgid "Saloon taxi"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-taxi-saloon.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-taxi-saloon/asset.toml
+msgid "A mid-size saloon in two-tone taxi paint with a roof sign, the taxi of Seoul, Taipei and the Chinese cities."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-taxi-tall.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-taxi-tall/asset.toml
+msgid "Tall taxi"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-taxi-tall.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-taxi-tall/asset.toml
+msgid "A purpose-built tall LPG hybrid taxi with a sliding rear door and a lamp on the roof, as in Tokyo's new taxi fleet."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-temple.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-temple/asset.toml
+msgid "Buddhist temple"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-temple.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-temple/asset.toml
+msgid "A Buddhist temple: a main hall of red columns under a sweeping tiled roof with upturned eaves, a gate hall, a bell and an incense burner in a paved court."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-tilting-express.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-tilting-express/asset.toml
+msgid "Tilting express unit, narrow gauge"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-tilting-express.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-tilting-express/asset.toml
+msgid "An eight-car tilting express on 1067 mm track at 25 kV 60 Hz, 130 km/h through mountain curves, in the manner of Taiwan's east-coast expresses."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-tower-cn.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-tower-cn/asset.toml
+msgid "Estate tower"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-tower-cn.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-tower-cn/asset.toml
+msgid "Thirty-three storeys of flats in a slender point block, beige tile and bay windows, built by the dozen in Chinese estates."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-tower-kr.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-tower-kr/asset.toml
+msgid "Tower of flats"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-tower-kr.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-tower-kr/asset.toml
+msgid "Thirty-five storeys of flats in a tower with glass corners and a lit crown, the newest blocks of Korea's cities."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-utility-pole.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-utility-pole/asset.toml
+msgid "Concrete utility pole"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-utility-pole.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-utility-pole/asset.toml
+msgid "A 10 m concrete pole carrying power on a crossarm, telephone and fibre cables below, step bolts and a transformer drum, as on every East Asian back street."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-vending-machines.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-vending-machines/asset.toml
+msgid "Vending machines"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-vending-machines.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-vending-machines/asset.toml
+msgid "A row of three drinks vending machines lit day and night, a recycling bin for cans beside them."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-villa-kr.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-villa-kr/asset.toml
+msgid "Villa flats"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-villa-kr.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-villa-kr/asset.toml
+msgid "Four storeys of flats in red brick over a ground floor of parking on pillars, the 'villa' block that fills the side streets of Seoul."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-village-house.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-village-house/asset.toml
+msgid "Village house"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-village-house.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-village-house/asset.toml
+msgid "A three-storey self-built village house in white tile with a flat roof terrace, balconies on the front and a roller shutter on the ground floor for the van and the harvest, as along China's country roads."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-vinyl-greenhouses.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-vinyl-greenhouses/asset.toml
+msgid "Plastic greenhouses"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-vinyl-greenhouses.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-vinyl-greenhouses/asset.toml
+msgid "Three long tunnels of plastic sheet over steel hoops, for strawberries, melons and vegetables all year round."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-walkup.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-walkup/asset.toml
+msgid "Brick walk-up flats"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-walkup.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-walkup/asset.toml
+msgid "Five storeys of flats around a stair in white tile over grey render, with caged balconies and air conditioners outside, the block of every Chinese city's 1980s and 1990s estates."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-ward-office.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-ward-office/asset.toml
+msgid "Ward office"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-ward-office.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-ward-office/asset.toml
+msgid "A seven-storey civic building for a ward or district: council chamber, counters for residents on the ground floor and a plaza in front."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-wing-lorry.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-wing-lorry/asset.toml
+msgid "Wing-body lorry, 4 tonnes"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-wing-lorry.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-wing-lorry/asset.toml
+msgid "A cab-over lorry whose box opens like gull wings, both sides lifting from the ridge, so a forklift loads it from the side."
+msgstr ""
+
+#. name of the asset core.region-east-asia/ea-zakkyo.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-zakkyo/asset.toml
+msgid "Multi-tenant shop building"
+msgstr ""
+
+#. description of the asset core.region-east-asia/ea-zakkyo.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/ea-zakkyo/asset.toml
+msgid "Five narrow storeys of bars, clinics, cram schools and small shops one above another, a lift and a stair, signs stacked up the corner of the front."
+msgstr ""
+
+#. name of the asset core.region-east-asia/jp-crossing.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-crossing/asset.toml
+msgid "Pedestrian crossing (Japan)"
+msgstr ""
+
+#. description of the asset core.region-east-asia/jp-crossing.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-crossing/asset.toml
+msgid "A blue square with a white triangle and a walker over the stripes: a pedestrian crossing."
+msgstr ""
+
+#. name of the asset core.region-east-asia/jp-slow.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-slow/asset.toml
+msgid "Slow (Japan)"
+msgstr ""
+
+#. description of the asset core.region-east-asia/jp-slow.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-slow/asset.toml
+msgid "Japan's sign 徐行: an inverted red triangle with the characters in white; go slowly enough to stop at once."
+msgstr ""
+
+#. name of the asset core.region-east-asia/jp-speed-limit-100.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-speed-limit-100/asset.toml
+msgid "Speed limit 100 km/h (Japan)"
+msgstr ""
+
+#. description of the asset core.region-east-asia/jp-speed-limit-100.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-speed-limit-100/asset.toml
+msgid "Japan's speed limit: 100 in blue figures inside a red ring on white; no faster than 100 km/h from here."
+msgstr ""
+
+#. name of the asset core.region-east-asia/jp-speed-limit-120.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-speed-limit-120/asset.toml
+msgid "Speed limit 120 km/h (Japan)"
+msgstr ""
+
+#. description of the asset core.region-east-asia/jp-speed-limit-120.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-speed-limit-120/asset.toml
+msgid "Japan's speed limit: 120 in blue figures inside a red ring on white; no faster than 120 km/h from here."
+msgstr ""
+
+#. name of the asset core.region-east-asia/jp-speed-limit-20.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-speed-limit-20/asset.toml
+msgid "Speed limit 20 km/h (Japan)"
+msgstr ""
+
+#. description of the asset core.region-east-asia/jp-speed-limit-20.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-speed-limit-20/asset.toml
+msgid "Japan's speed limit: 20 in blue figures inside a red ring on white; no faster than 20 km/h from here."
+msgstr ""
+
+#. name of the asset core.region-east-asia/jp-speed-limit-30.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-speed-limit-30/asset.toml
+msgid "Speed limit 30 km/h (Japan)"
+msgstr ""
+
+#. description of the asset core.region-east-asia/jp-speed-limit-30.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-speed-limit-30/asset.toml
+msgid "Japan's speed limit: 30 in blue figures inside a red ring on white; no faster than 30 km/h from here."
+msgstr ""
+
+#. name of the asset core.region-east-asia/jp-speed-limit-40.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-speed-limit-40/asset.toml
+msgid "Speed limit 40 km/h (Japan)"
+msgstr ""
+
+#. description of the asset core.region-east-asia/jp-speed-limit-40.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-speed-limit-40/asset.toml
+msgid "Japan's speed limit: 40 in blue figures inside a red ring on white; no faster than 40 km/h from here."
+msgstr ""
+
+#. name of the asset core.region-east-asia/jp-speed-limit-50.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-speed-limit-50/asset.toml
+msgid "Speed limit 50 km/h (Japan)"
+msgstr ""
+
+#. description of the asset core.region-east-asia/jp-speed-limit-50.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-speed-limit-50/asset.toml
+msgid "Japan's speed limit: 50 in blue figures inside a red ring on white; no faster than 50 km/h from here."
+msgstr ""
+
+#. name of the asset core.region-east-asia/jp-speed-limit-60.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-speed-limit-60/asset.toml
+msgid "Speed limit 60 km/h (Japan)"
+msgstr ""
+
+#. description of the asset core.region-east-asia/jp-speed-limit-60.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-speed-limit-60/asset.toml
+msgid "Japan's speed limit: 60 in blue figures inside a red ring on white; no faster than 60 km/h from here."
+msgstr ""
+
+#. name of the asset core.region-east-asia/jp-speed-limit-70.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-speed-limit-70/asset.toml
+msgid "Speed limit 70 km/h (Japan)"
+msgstr ""
+
+#. description of the asset core.region-east-asia/jp-speed-limit-70.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-speed-limit-70/asset.toml
+msgid "Japan's speed limit: 70 in blue figures inside a red ring on white; no faster than 70 km/h from here."
+msgstr ""
+
+#. name of the asset core.region-east-asia/jp-speed-limit-80.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-speed-limit-80/asset.toml
+msgid "Speed limit 80 km/h (Japan)"
+msgstr ""
+
+#. description of the asset core.region-east-asia/jp-speed-limit-80.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-speed-limit-80/asset.toml
+msgid "Japan's speed limit: 80 in blue figures inside a red ring on white; no faster than 80 km/h from here."
+msgstr ""
+
+#. name of the asset core.region-east-asia/jp-stop.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-stop/asset.toml
+msgid "Stop (Japan)"
+msgstr ""
+
+#. description of the asset core.region-east-asia/jp-stop.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-stop/asset.toml
+msgid "Japan's stop sign: an inverted red triangle with 止まれ in white; stop at the line, then give way."
+msgstr ""
+
+#. name of the asset core.region-east-asia/jp-warning-bend.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-warning-bend/asset.toml
+msgid "Bend ahead (Japan)"
+msgstr ""
+
+#. description of the asset core.region-east-asia/jp-warning-bend.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-warning-bend/asset.toml
+msgid "A yellow diamond with a black arrow bending to the right: a bend ahead."
+msgstr ""
+
+#. name of the asset core.region-east-asia/jp-warning-crossroads.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-warning-crossroads/asset.toml
+msgid "Crossroads ahead (Japan)"
+msgstr ""
+
+#. description of the asset core.region-east-asia/jp-warning-crossroads.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-warning-crossroads/asset.toml
+msgid "A yellow diamond with a black cross: a crossroads ahead."
+msgstr ""
+
+#. name of the asset core.region-east-asia/jp-warning-pedestrians.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-warning-pedestrians/asset.toml
+msgid "Pedestrians (Japan)"
+msgstr ""
+
+#. description of the asset core.region-east-asia/jp-warning-pedestrians.
+#: Assets/StreamingAssets/Packages/core.region-east-asia/assets/jp-warning-pedestrians/asset.toml
+msgid "A yellow diamond with a black walker: people on or crossing the road ahead."
 msgstr ""
 
 #. name of the asset core.region-latin-america/alcaldia.
@@ -70422,11 +71691,6 @@ msgstr ""
 #. description of the asset core.vehicles-united-kingdom/uk-double-deck-bus-lh.
 #: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-double-deck-bus-lh/asset.toml
 msgid "An 11 m two-axle low-floor double-deck hybrid bus, 4.3 m high. Doors on the left, for driving on the left."
-msgstr ""
-
-#. name of the asset core.vehicles-united-kingdom/uk-dual-voltage-emu.
-#: Assets/StreamingAssets/Packages/core.vehicles-united-kingdom/assets/uk-dual-voltage-emu/asset.toml
-msgid "Dual-voltage commuter unit"
 msgstr ""
 
 #. description of the asset core.vehicles-united-kingdom/uk-dual-voltage-emu.

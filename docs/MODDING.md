@@ -1400,6 +1400,14 @@ stop = "core.kit-us/stop-sign"
   board of its own shows the highest board below it; a kit without `[rail_boards]` uses the game's
   plain board for its units. The region's markings share the signs' id. The shipped US kit says in data what
   the built-in US style says in code, so loading it changes nothing.
+- **East Asia's kits** (#969) are in `core.region-east-asia`: `east-asia`, the region's own kit
+  with no countries (for an invented map), and `jp` (Japan, with its own speed
+  signs `jp-speed-limit-<n>` in blue figures), `cn`, `kr`, `tw`, `mn` and `hk` (Hong Kong and
+  Macau), each with its region, picture, traffic side, `[models]` (the street light, the
+  utility pole, and Japan's or China's stop and give-way signs), currency, centre-line colour
+  and culture of names (`ja` from
+  `core.names`; `zh`, `ko`, `zh-tw`, `mn` and `zh-hk` from the pack's own `names/`). The pack
+  writes them from `Tools/assets/region_east_asia_data.py`.
 - **The kit in force** (#962) is chosen when a game starts or loads: the kit of the map's country
   (or the ruleset's), else the kit of the game's first active region (`id` equal to the region's,
   else the last kit naming that region with no countries). `RegionKitCatalog.InForce` holds it, and

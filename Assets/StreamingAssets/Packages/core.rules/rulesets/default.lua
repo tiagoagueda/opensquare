@@ -372,7 +372,11 @@ return {
       -- Regions that keep their gauges and have only a loading gauge of their own (#966), above in 'loading_gauges'.
       british = { countries = { "GB", "UK" } },
       north_american = { countries = { "US", "CA", "MX" } },
-      japanese = { countries = { "JP" } },
+      -- East Asia (#969): Japan's JR and private commuter and main lines are cape gauge (1067 mm), its
+      -- Shinkansen, most metros and some private lines standard gauge; Taiwan's main lines are cape gauge,
+      -- its high-speed line and metros standard gauge. China, Korea and Hong Kong build standard gauge.
+      japanese = { countries = { "JP" }, commuter = "cape", heavy = "cape" },
+      taiwan = { countries = { "TW" }, commuter = "cape", heavy = "cape", high_speed = "standard" },
       -- Spain: Iberian main lines, standard-gauge high speed, the older 1672 mm (Barcelona's metro line 1)
       -- and metre gauge in the north, with dual Iberian and metre-gauge track.
       spain = {

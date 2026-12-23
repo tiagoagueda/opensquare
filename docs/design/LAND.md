@@ -602,7 +602,9 @@ Code: `Core/Zoning` (rules, plots, building generator), `Simulation/Zoning`
   windows), British (red and yellow brick, stucco, slate), Nordic (Falu
   red, ochre; black roofs), Central Europe (pastel render, red-brown
   tiles), Mediterranean (ochre, sienna; low hipped roofs, then white flat
-  roofs after 1945), North America (painted siding, front gables). An era
+  roofs after 1945), North America (painted siding, front gables), East
+  Asia (#969: white and beige wall tile, grey render, cream, Korean red
+  brick; dark hipped tile roofs before 1945, flat roofs after). An era
   is a span of build years compared like an asset's `available` and
   `discontinued` dates (from inclusive, until exclusive); it picks which of
   the region's colours buildings use, how a pitched roof is drawn (ridge
