@@ -339,6 +339,137 @@ namespace OpenSquare.Tests
             Assert.That(again.Select(v => v.Model), Is.EqualTo(visits.Select(v => v.Model)));
         }
 
+        // ---- issue #1457: the plane's nose at the stop point, and the vehicles at its doors ----
+
+        [Test]
+        public void ThePlaneAndItsVehiclesAreMeasuredFromTheSameNose()
+        {
+            Airport a = Preset("international");
+            a.Today = 0;
+            AirportLayout layout = a.Layout;
+            Airfield field = a.ToAirfield();
+            AircraftType jet = TypeOf(35.8, 37.57, 180);
+            int compared = 0;
+            foreach (Stand s in field.Stands)
+            {
+                AirportPart part = layout.Plan.Find(s.Id);
+                if (part == null) continue;
+                (float x, float z, float heading) = GroundMovements.StopOf(layout, part);
+                double h = heading * Math.PI / 180;
+                FlightPoint middle = s.ParkedAt(jet);
+                Assert.That(middle.X + Math.Sin(h) * jet.Length / 2, Is.EqualTo(x).Within(0.05), "the nose of the plane drawn is at the stop point");
+                Assert.That(middle.Z + Math.Cos(h) * jet.Length / 2, Is.EqualTo(z).Within(0.05));
+                compared++;
+            }
+
+            Assert.That(compared, Is.GreaterThan(3));
+        }
+
+        /// <summary>The widths of the models (core.vehicles-airport's width_m), rounded up.</summary>
+        static float WidthOf(GseType t) =>
+            t == GroundVehicles.MainDeckLoader ? 4.4f : t == GroundVehicles.HoldLoader ? 3.5f : t == GroundVehicles.ApronBus ? 3.1f
+            : t == GroundVehicles.PalletDolly ? 2.7f : t == GroundVehicles.UldDolly ? 2.4f : t == GroundVehicles.BaggageCart || t == GroundVehicles.BaggageTractor ? 1.7f
+            : t == GroundVehicles.BeltLoader || t == GroundVehicles.Gpu || t == GroundVehicles.Pca ? 2.2f : t == GroundVehicles.DeIcer ? 2.7f : 2.55f;
+
+        /// <summary>A vehicle's footprint in the plane's own frame: metres right of its centre line, and behind its nose.</summary>
+        struct Box
+        {
+            public string What;
+            public double Right0, Right1, Back0, Back1;
+
+            public bool Hits(Box o) => Right0 < o.Right1 - 0.02 && o.Right0 < Right1 - 0.02 && Back0 < o.Back1 - 0.02 && o.Back0 < Back1 - 0.02;
+        }
+
+        static readonly object[] s_Planes =
+        {
+            new object[] { "turboprop", 27.05, 27.17, 70, 0.0, StandKind.WalkOut },
+            new object[] { "narrow-body at a remote stand", 35.8, 37.57, 180, 0.0, StandKind.Remote },
+            new object[] { "narrow-body at a bridge", 35.8, 37.57, 180, 0.0, StandKind.Contact },
+            new object[] { "long narrow-body", 35.8, 44.5, 220, 0.0, StandKind.Remote },
+            new object[] { "twin-aisle", 64.8, 64.0, 350, 20.0, StandKind.Remote },
+            new object[] { "twin-aisle at a bridge", 64.8, 74.0, 390, 20.0, StandKind.Contact },
+            new object[] { "small twin-aisle", 47.6, 54.9, 260, 15.0, StandKind.Contact },
+            new object[] { "wide freighter", 64.8, 64.0, 0, 100.0, StandKind.Remote },
+            new object[] { "narrow freighter", 35.8, 37.57, 0, 20.0, StandKind.Remote },
+        };
+
+        [TestCaseSource(nameof(s_Planes))]
+        public void TheVehiclesStandAtThePlanesSideAndNotInsideIt(string what, double span, double length, int seats, double cargo, StandKind kind)
+        {
+            AircraftDesign d = AircraftDesign.Derive(span, length, seats, cargo, 138, 2_100, 0, null);
+            d.Freighter = seats == 0;
+            var stand = new AirportPart { Id = 7, Kind = AirportPartKind.Stand, Stand = kind, Bridges = 1, Letter = d.Letter, HeadingDeg = 30f };
+            stand.Points.Add((250f, -400f));
+            foreach (FuelSupply supply in new[] { FuelSupply.Bowser, FuelSupply.Hydrant })
+            {
+                Turnaround.Plan turn = Turnaround.Work(d, new Turnaround.Setting { Stand = kind, Bridges = 1, Fuel = supply, Refuellers = 2, FrostDays = 60 });
+                List<GroundMovements.Visit> visits = GroundMovements.Visits(null, stand, d, turn);
+                (float sx, float sz, float heading) = GroundMovements.StopOf(null, stand);
+                double h = heading * Math.PI / 180, fx = Math.Sin(h), fz = Math.Cos(h), half = d.FuselageWidthM / 2;
+                var fuselage = new Box { What = "the fuselage", Right0 = -half, Right1 = half, Back0 = 0, Back1 = length };
+                var boxes = new List<(GroundMovements.Visit v, Box box)>();
+                foreach (GroundMovements.Visit v in visits)
+                {
+                    if (v.Type.Pack == GroundVehicles.PropsPack || v.Type.Pool == (int)GroundPool.Tug) continue;   // under the plane, and the tug's cradle at its nose wheel
+                    double right = (v.X - sx) * fz - (v.Z - sz) * fx, back = -((v.X - sx) * fx + (v.Z - sz) * fz);
+                    double yaw = (v.YawDeg - heading) * Math.PI / 180, ur = Math.Sin(yaw), ub = -Math.Cos(yaw);   // the way its front points
+                    Box At(GseType t, double behind)
+                    {
+                        double r = right - ur * behind, b = back - ub * behind, lr = Math.Abs(ur) * t.LengthM / 2 + Math.Abs(ub) * WidthOf(t) / 2, lb = Math.Abs(ub) * t.LengthM / 2 + Math.Abs(ur) * WidthOf(t) / 2;
+                        return new Box { What = $"{t} at {r:0.0} right, {b:0.0} back", Right0 = r - lr, Right1 = r + lr, Back0 = b - lb, Back1 = b + lb };
+                    }
+
+                    Box own = At(v.Type, 0);
+                    boxes.Add((v, own));
+                    for (int i = 0; i < v.Trailers; i++) boxes.Add((v, At(v.Trailer, v.Type.LengthM / 2 + v.Trailer.LengthM / 2 + 0.8 + i * (v.Trailer.LengthM + 0.8))));
+
+                    // The end that works at the plane is the one at it: the front, or a service truck's rear platform.
+                    GroundPool pool = (GroundPool)v.Type.Pool;
+                    bool service = v.Type == GroundVehicles.LavTruck || v.Type == GroundVehicles.WaterTruck;
+                    if (service || v.Type.Pool >= 0 && (pool == GroundPool.Catering || pool == GroundPool.HoldLoader || pool == GroundPool.BeltLoader || pool == GroundPool.Stairs))
+                    {
+                        double towards = -Math.Sign(right) * ur;
+                        Assert.That(towards, Is.EqualTo(service ? -1 : 1).Within(1e-3), $"{own.What}: its working end towards the plane");
+                        Assert.That(Math.Abs(right) - v.Type.LengthM / 2 - half, Is.InRange(0.05, 0.6), $"{own.What}: at the skin");
+                        Assert.That(back, Is.InRange(1.0, length), own.What);
+                    }
+                }
+
+                Assert.That(boxes.Count, Is.GreaterThan(5));
+                for (int i = 0; i < boxes.Count; i++)
+                {
+                    Assert.That(boxes[i].box.Hits(fuselage), Is.False, $"{what}: {boxes[i].box.What} stands in the fuselage");
+                    for (int j = i + 1; j < boxes.Count; j++)
+                    {
+                        GroundMovements.Visit a = boxes[i].v, b = boxes[j].v;
+                        if (a == b || a.Leave <= b.Arrive || b.Leave <= a.Arrive) continue;
+                        Assert.That(boxes[i].box.Hits(boxes[j].box), Is.False, $"{what}: {boxes[i].box.What} stands in {boxes[j].box.What}");
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void TheTugTakesTheNoseWheel()
+        {
+            foreach ((double span, double length, int seats) in new[] { (35.8, 37.57, 180), (47.6, 54.9, 260), (64.8, 64.0, 350) })
+            {
+                AircraftDesign d = AircraftDesign.Derive(span, length, seats, 0, 138, 2_100, 0, null);
+                var stand = new AirportPart { Id = 7, Kind = AirportPartKind.Stand, Stand = StandKind.Contact, Bridges = 1, Letter = d.Letter };
+                stand.Points.Add((0f, 0f));
+                List<GroundMovements.Visit> visits = GroundMovements.Visits(null, stand, d, Turnaround.Work(d, new Turnaround.Setting { Stand = StandKind.Contact, Bridges = 1 }));
+                float nose = GroundMovements.StopOf(null, stand).z;
+                GroundMovements.Visit tug = visits.Single(v => v.Type.Pool == (int)GroundPool.Tug), chocks = visits.Single(v => v.Type == GroundVehicles.ChocksCones);
+                double wheel = nose - chocks.Z;
+                Assert.That(wheel, Is.InRange(length * 0.1, length * 0.18), "the chocks at the nose wheel");
+                // The model of the tug with a tow bar is 11.84 m long, the bar's coupling at its rear end; the others lift the wheel in the cradle at their front.
+                bool bar = tug.Type == GroundVehicles.TugTowbar;
+                Assert.That(tug.YawDeg, Is.EqualTo(bar ? 0f : 180f).Within(0.01f));
+                double coupling = nose - tug.Z + (bar ? 11.84 / 2 : tug.Type.LengthM / 2 - 1.0);
+                Assert.That(coupling, Is.EqualTo(wheel).Within(0.1), $"{tug.Type}");
+            }
+        }
+
         [Test]
         public void AYardsParkedFleetFitsItsFootprint()
         {
