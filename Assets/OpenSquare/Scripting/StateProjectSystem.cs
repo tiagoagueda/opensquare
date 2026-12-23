@@ -45,7 +45,7 @@ namespace OpenSquare.Scripting
             }
 
             PoliticsWorld politics = PoliticsSession.Current;
-            if (politics == null || !politics.Started || politics.PlayerActsAsState)
+            if (politics == null || !politics.Started || politics.AnyoneActsAsState)
             {
                 return;
             }

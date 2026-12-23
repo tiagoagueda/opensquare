@@ -585,6 +585,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\ThunderRulesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\CameraPreferencesTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GovernanceScriptTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\OrganisationTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LobbyStateTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NeighbourGovernmentTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\NeighbourWorldTests.cs" />
@@ -800,6 +801,8 @@
     <Compile Include="$(OsDir)Scripting\LuaConcatGuard.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LuaLimitsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LuaDataLimitsTests.cs" />
+    <!-- Sector ministers in god mode (#1413): the shipped hierarchies, acting as the state per player, the lobby, telecoms. -->
+    <Compile Include="$(OsDir)Tests\EditMode\StateMinistersTests.cs" />
     <!-- Plugin API level 2 (#587): place queries' limits and order, panel inputs. -->
     <Compile Include="$(OsDir)Scripting\PluginPlaceRules.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\PluginApiLevel2PureTests.cs" />

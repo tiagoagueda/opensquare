@@ -149,6 +149,14 @@ namespace OpenSquare.Core.Politics
         /// then counts per territory.
         /// </summary>
         public bool Territorial { get; internal set; }
+
+        /// <summary>
+        /// The organisation the office belongs to (a company's CEO, issue
+        /// #1410), or null for an office of government. Such an office has no
+        /// <see cref="Level"/>: its grants count only on what the organisation
+        /// owns (<see cref="GovernanceState.AllowsOn(int, string, int, string)"/>).
+        /// </summary>
+        public string Organisation { get; internal set; }
     }
 
     /// <summary>
@@ -170,6 +178,9 @@ namespace OpenSquare.Core.Politics
         public IReadOnlyList<GovernmentBody> Bodies { get; internal set; } = Array.Empty<GovernmentBody>();
         public IReadOnlyList<OfficeDefinition> Offices { get; internal set; } = Array.Empty<OfficeDefinition>();
 
+        /// <summary>Organisations beside the government (companies, issue #1410), in script order. Their offices are in <see cref="Offices"/> too, after the government's.</summary>
+        public IReadOnlyList<OrganisationDefinition> Organisations { get; internal set; } = Array.Empty<OrganisationDefinition>();
+
         /// <summary>The tier the player governs (a municipality).</summary>
         public string PlayerLevel { get; internal set; }
 
@@ -188,6 +199,13 @@ namespace OpenSquare.Core.Politics
         public GovernmentTier Level(string id) => Levels.FirstOrDefault(l => l.Id == id);
         public GovernmentBody Body(string id) => Bodies.FirstOrDefault(b => b.Id == id);
         public OfficeDefinition Office(string id) => Offices.FirstOrDefault(o => o.Id == id);
+        public OrganisationDefinition Organisation(string id) => Organisations.FirstOrDefault(o => o.Id == id);
+
+        /// <summary>The organisation that owns <paramref name="owner"/> (an owner key, <see cref="Owners"/>), or null: then the government runs it.</summary>
+        public OrganisationDefinition OwnerOf(string owner) => owner == null ? null : Organisations.FirstOrDefault(o => o.OwnsKey(owner));
+
+        /// <summary>The offices of organisation <paramref name="organisationId"/>, in script order.</summary>
+        public IEnumerable<OfficeDefinition> OfficesOf(string organisationId) => Offices.Where(o => o.Organisation != null && o.Organisation == organisationId);
 
         /// <summary>The offices that report to <paramref name="officeId"/>, directly or not, in script order.</summary>
         public IEnumerable<OfficeDefinition> Below(string officeId) => Offices.Where(o => o.Id != officeId && IsAbove(officeId, o.Id));

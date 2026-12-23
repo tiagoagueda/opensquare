@@ -2757,6 +2757,14 @@ Fares are charged as trips choose public transport. By the line's operator:
 | Concession, net cost | the operator keeps them | the operator's | a smaller price per bus-km |
 | Authority (region, state) | not the municipality's | not the municipality's | none |
 
+A governance file may make an operator a company with offices of its own
+(issue #1410, [GOVERNANCE.md](GOVERNANCE.md#organisations)): its owner key
+is `transit_operator:<id>`, and while a player holds its CEO's office its
+lines and fleet are theirs to run (the municipal company's fleet renewal
+too), not the town's. The shipped hierarchies make the municipal company
+(its head appointed by the mayor) and the concessionaire companies; fares,
+new lines and the choice of operator stay the town's.
+
 Running costs come from the vehicle spec: maintenance and energy per km
 (diesel at €1.50 a litre, electricity at €0.15 a kWh), a driver at €28 an
 hour with overheads. The municipal company buys its vehicles and pays
