@@ -1,0 +1,12 @@
+# The world regions' places (issue #962; docs/ASSETS.md "Worldwide content"): which
+# region each country is in, and boxes of latitude and longitude for a map whose
+# country is not known. It is data only.
+id = "core.regions"
+name = "World regions"
+description = "Which of the nine world regions each country and place is in, so a map shows its own region's buildings and vehicles."
+author = "OpenSquare"
+version = "1.0.0"
+game = ">=0.1"
+api = "1"
+kind = ["lua"]
+category = "rules"

@@ -70,6 +70,14 @@ namespace OpenSquare.Core.Assets
         public const int MinDoorWidthMm = 650;
         /// <summary>The lowest passenger door, mm: EU 2001/85/EC's Class II and III coaches (1,800 for city buses).</summary>
         public const int MinDoorHeightMm = 1650;
+        /// <summary>The lowest door of a minibus or van on the road, mm (#1548): the vans that run shared routes (a HiAce,
+        /// an Urvan) open 1,300 to 1,580; UN R107's Class A and B buses carry at most 22 passengers.</summary>
+        public const int MinVanDoorHeightMm = 1250, MaxVanPassengers = 22;
+
+        /// <summary>The lowest door a vehicle may have, mm: <see cref="MinVanDoorHeightMm"/> for a road vehicle of at most
+        /// <see cref="MaxVanPassengers"/> passengers, else <see cref="MinDoorHeightMm"/> (#1548).</summary>
+        public static int MinDoorHeightMmFor(AssetDefinition asset) =>
+            asset.Mode == VehicleMode.Road && asset.Passengers <= MaxVanPassengers ? MinVanDoorHeightMm : MinDoorHeightMm;
         /// <summary>A low-floor bus's floor at most, mm, and a high-floor one's (BRT, coaches) at least: nothing is built between.</summary>
         public const int MaxLowFloorBusMm = 450, MinHighFloorBusMm = 850;
 
@@ -468,10 +476,11 @@ namespace OpenSquare.Core.Assets
                     add(CheckSeverity.Warning, "vehicle-boarding", T("A floor of {0} mm (floor_mm) is outside what vehicles of its kind have, {1} to {2} mm at the doors.", s.FloorMm, low, high));
                 }
 
-                if (s.DoorWidthMm < MinDoorWidthMm || s.DoorHeightMm < MinDoorHeightMm || s.DoorGroups.Any(g => g.WidthMm < MinDoorWidthMm || g.HeightMm < MinDoorHeightMm))
+                int minDoorHeight = MinDoorHeightMmFor(asset);
+                if (s.DoorWidthMm < MinDoorWidthMm || s.DoorHeightMm < minDoorHeight || s.DoorGroups.Any(g => g.WidthMm < MinDoorWidthMm || g.HeightMm < minDoorHeight))
                 {
                     // TRANSLATORS: An asset check. {0} and {1} are the narrowest door width and lowest door height in mm.
-                    add(CheckSeverity.Warning, "vehicle-boarding", T("A passenger door should be at least {0} mm wide and {1} mm high.", MinDoorWidthMm, MinDoorHeightMm));
+                    add(CheckSeverity.Warning, "vehicle-boarding", T("A passenger door should be at least {0} mm wide and {1} mm high.", MinDoorWidthMm, minDoorHeight));
                 }
 
                 if (s.DoorGroups.Length > 0 && s.DoorGroups.Sum(g => g.Count) != s.Doors)

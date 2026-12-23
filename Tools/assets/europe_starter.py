@@ -35,16 +35,17 @@ ASSETS = []
 
 
 def asset(id, name, description, type, storeys=1, households=0, jobs=0, visitors=0,
-          zones=None, basement_levels=1, depth_m=None, footing=None, transport=None):
+          zones=None, basement_levels=1, depth_m=None, footing=None, transport=None, regions=None, countries=None):
     """Registers a builder. footing = (width, depth) of what is underground,
     centred; None means the model's own rectangle. transport = the
-    [transport] table (parking_spaces, parking_levels, bus_bays, tram_bays, stop_bays)."""
+    [transport] table (parking_spaces, parking_levels, bus_bays, tram_bays, stop_bays).
+    regions and countries tag it with its world regions and ISO countries (#962)."""
     def wrap(fn):
         ASSETS.append(dict(id=id, name=name, description=description, type=type, zones=zones or [],
                            storeys=storeys, households=households, jobs=jobs, visitors=visitors,
                            basement_levels=basement_levels,
                            depth_m=depth_m if depth_m is not None else basement_levels * 3.5 + 1.5,
-                           footing=footing, transport=transport, build=fn))
+                           footing=footing, transport=transport, regions=regions, countries=countries, build=fn))
         return fn
     return wrap
 
@@ -1036,6 +1037,19 @@ def quote(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+def region_lines(regions=None, countries=None):
+    """The asset.toml lines of an asset's world regions and countries (#962): `regions = [...]`
+    and `countries = [...]`, each left out when None or empty. Shared by every generator."""
+    lines = []
+    if regions:
+        regions = [regions] if isinstance(regions, str) else list(regions)
+        lines.append("regions = [" + ", ".join(quote(r) for r in regions) + "]")
+    if countries:
+        countries = [countries] if isinstance(countries, str) else list(countries)
+        lines.append("countries = [" + ", ".join(quote(c) for c in countries) + "]")
+    return lines
+
+
 # Pictograms (Lucide icon names) the game's prop menu shows; see docs/ASSETS.md.
 ICONS = {
     "street-lamp-heritage": "lamp", "street-lamp-column": "lamp-floor", "park-bench": "armchair",
@@ -1046,7 +1060,9 @@ ICONS = {
 }
 
 
-def asset_toml(a, lo, hi):
+def asset_toml(a, lo, hi, regions=None, countries=None):
+    """The asset.toml of an asset. regions and countries (#962), or the asset's own "regions"
+    and "countries" entries, tag it with its world regions and ISO countries."""
     width = hi[0] - lo[0]
     depth = hi[2] - lo[2]
     height = hi[1] - max(0.0, lo[1])
@@ -1072,7 +1088,9 @@ def asset_toml(a, lo, hi):
         f"depth_m = {num(depth)}",
         f"height_m = {num(height)}",
         f"storeys = {a['storeys']}",
-    ] + ([f"icon = {quote(ICONS[a['id']])}"] if a["id"] in ICONS else []) + date_lines(a["id"]) + [
+    ] + ([f"icon = {quote(ICONS[a['id']])}"] if a["id"] in ICONS else []) + date_lines(a["id"]) + region_lines(
+        regions if regions is not None else a.get("regions"), countries if countries is not None else a.get("countries")
+    ) + [
         "",
         "[capacity]",
         f"households = {a['households']}",

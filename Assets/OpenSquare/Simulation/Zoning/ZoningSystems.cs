@@ -227,6 +227,15 @@ namespace OpenSquare.Simulation.Zoning
         public static Entity Place(EntityManager em, in Plot plot, in SimClock clock, TerrainMap map, float replacesFloorArea = 0f, bool weighGround = false)
         {
             ZoneRules zone = ZoneCatalog.FromValue(plot.Zone);
+            // Airport noise (issue #1422, decision AX6): no new homes where the airports' contours reach the refusal level
+            // (65 dB); a mixed zone there still grows its other uses, and a zone of homes alone grows nothing.
+            if (zone != null && map != null && zone.Share(BuildingUse.Housing) != null &&
+                Core.Air.AirportNoiseZoning.RefusesHomes(map.NumberLayers, plot.Area.Centre.x, plot.Area.Centre.y, Core.Air.AerodromeRules.NoiseNow))
+            {
+                zone = zone.WithoutHousing();
+                if (zone == null) return Entity.Null;
+            }
+
             Random random = SimRandom.ForEntity(clock.WorldSeed, GenerateStream, clock.Tick, (int)(plot.Key ^ (plot.Key >> 32)));
             // Under a bridge or viaduct (issue #35) a building grows only as tall as fits below the deck, its clearance kept,
             // and nothing grows on a pier.

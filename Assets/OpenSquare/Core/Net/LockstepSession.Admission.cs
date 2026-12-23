@@ -106,7 +106,7 @@ namespace OpenSquare.Core.Net
         /// Rounds of PBKDF2 a secret is stretched with before SPAKE2 (#1079,
         /// kept by #1164): <see cref="Spake2.Iterations"/>.
         /// </summary>
-        public const int KeyIterations = Spake2.Iterations;
+        public const int KeyIterations = Spake2.Iterations; // gitleaks:allow (an iteration count, not a key)
 
         // The coordinator's side (#1164): its game's salt, drawn when it first challenges a joiner, and its SPAKE2 secrets for the password and the admin secret, worked out once (100,000 rounds each) and kept while the secret and the salt stay.
         byte[] m_Salt;

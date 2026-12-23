@@ -1163,12 +1163,12 @@ underground and vacuum-tube stations rebuilt from platforms and parts.
 
 **Transport types.** Car parks, bus, tram and train depots, stops and
 stations, coach terminals and freight yards, ferries, monorails, cable cars,
-balloon fields and airship masts, street lifts, funiculars, airports and
-the airliners they plan for, and the figures tunnel bores are sized with,
+balloon fields and airship masts, street lifts, funiculars, airports, their
+ready-made layouts and the airliners they plan for, and the figures tunnel bores are sized with,
 are package data (issue #79): TOML files listed under `transport`. The base
 game's are the package `core.transport` (`transport/facilities.toml`,
 `ferries.toml`, `monorails.toml`, `cable-cars.toml`, `air-tours.toml`,
-`street-lifts.toml`, `funiculars.toml`, `airports.toml`, `aircraft.toml`,
+`street-lifts.toml`, `funiculars.toml`, `airports.toml`, `airport-presets.toml`, `aircraft.toml`,
 `tunnel-profiles.toml`, `mobility.toml`, `tankers.toml`, `helicopters.toml`). Every new game reads the base game's first, then
 each package's in load order (`TransportContent.Load`, called by
 `GameContent.StartGame`): a type whose id is already there replaces it where
@@ -1188,6 +1188,8 @@ monorails, cable cars, street lifts, funiculars and helicopter services have it.
 
 Each file names its catalogue (`facilities`, `ferries`, `monorails`,
 `cable-cars`, `air-tours`, `street-lifts`, `funiculars`, `airports`,
+`airport-presets` (`AirportPreset`, ready-made airports of parts, #1415:
+docs/AVIATION.md "Presets" has the keys and the code's rules a preset must keep),
 `aircraft`, `tunnel-profiles`, and `mobility` (`MobilityServiceType`:
 ride-hailing apps, robotaxi fleets, car sharing schemes, #422 to #424),
 `tankers` (`TankerType`, #428) and `helicopters` (`HelicopterServiceType`, #425))
@@ -1225,7 +1227,7 @@ jobs = 30
 ```
 
 Every type the tools build (all catalogues here but `aircraft`, `tunnel-profiles`,
-`mobility` and `tankers`) is listed on the toolbar from these files (#610),
+`mobility`, `tankers` and `airport-presets`, which the airport tool offers) is listed on the toolbar from these files (#610),
 so a package's type appears on its own: car parks in the Parking menu, the
 rest in the public transport menu, ordered by `group`: `rail`,
 `metro-and-light-rail`, `trams`, `buses`, `individual`, `air`, `water`,
@@ -1412,6 +1414,9 @@ culture = "us"                   # the names culture below; left out, the countr
 buildings = "NorthAmerica"       # a building tradition: Generic, Iberian, LowCountries, British, Nordic, CentralEurope, Mediterranean, NorthAmerica
 ruleset = "core.rules/default"   # optional: the ruleset the region plays by, as "package/ruleset"
 packages = ["core.europe-signs", "core.vehicles-united-states"]   # packages the kit's models and vehicles come from
+region = "north-america"         # optional (#962): the world region the kit is of; left out, the region of its countries
+picture = "core.kit-us/strip-mall"   # optional (an example id): an asset whose picture stands for the region on the new-game page
+traffic = "right"                # optional: "left" or "right", the side a new game on the kit's country drives on
 
 [signs]                          # speed limit signs (SpeedSignStyle)
 id = "us"                        # left out: the kit's id
@@ -1438,6 +1443,12 @@ code = "USD"
 symbol = "$"
 format = "{symbol}{amount}"
 price_scale = 1.1                # how many of it one unit of the simulation's money is shown as
+
+[models]                         # optional (#962): the models the game places by itself, as full asset ids (these ids are examples)
+lamp = "core.kit-us/cobra-head-lamp"
+stop = "core.kit-us/stop-sign"
+# give_way, turn_on_red, no_turn_on_red, bus_gate, road_closed, bollard,
+# distribution_pole, pylon_132kv, pylon_400kv, buffer_stop, signal_box
 ```
 
 - **Checked when loaded.** An unknown key, a number out of its range, a list over 200 entries, a
@@ -1449,11 +1460,30 @@ price_scale = 1.1                # how many of it one unit of the simulation's m
   board of its own shows the highest board below it; a kit without `[rail_boards]` uses the game's
   plain board for its units. The region's markings share the signs' id. The shipped US kit says in data what
   the built-in US style says in code, so loading it changes nothing.
-- **Choosing a kit** for a map's place, a ruleset's country or the player's choice is the region
-  rules' job (#962, not built yet): `RegionKitCatalog.Current.ForCountry("US")` finds the kit, and
+- **East Asia's kits** (#969) are in `core.region-east-asia`: `east-asia`, the region's own kit
+  with no countries (for an invented map), and `jp` (Japan, with its own speed
+  signs `jp-speed-limit-<n>` in blue figures), `cn`, `kr`, `tw`, `mn` and `hk` (Hong Kong and
+  Macau), each with its region, picture, traffic side, `[models]` (the street light, the
+  utility pole, and Japan's or China's stop and give-way signs), currency, centre-line colour
+  and culture of names (`ja` from
+  `core.names`; `zh`, `ko`, `zh-tw`, `mn` and `zh-hk` from the pack's own `names/`). The pack
+  writes them from `Tools/assets/region_east_asia_data.py`.
+- **The kit in force** (#962) is chosen when a game starts or loads: the kit of the map's country
+  (or the ruleset's), else the kit of the game's first active region (`id` equal to the region's,
+  else the last kit naming that region with no countries). `RegionKitCatalog.InForce` holds it, and
   `CultureFor(country)` gives the culture to name things in.
-- **Not in a kit yet:** the active-region choice, vehicles and buildings by region (`regions = [...]`
-  on assets, #962), and rail gauges. A kit lists the packages it needs but does not switch assets.
+- **`[models]`.** A slot names the model the game places by itself: a street `lamp`, the `stop` and
+  `give_way` signs, `turn_on_red` and `no_turn_on_red` plates, `bus_gate`, `road_closed`, `bollard`,
+  the `distribution_pole` and the `pylon_132kv` and `pylon_400kv` towers, the `buffer_stop` and the
+  `signal_box`. The model must be in a loaded package; otherwise the game's own is placed. The
+  model's frame is the game's own model's: the same origin, facing and size class. An unknown slot
+  leaves the kit out.
+- **`traffic`.** A new game on the kit's country drives on that side when the player left the
+  sides at their defaults. A save keeps its own sides.
+- **One country, one kit.** No two shipped kits list the same country. A kit for a whole region
+  names no countries.
+- **Not in a kit yet:** rail gauges and sign conventions as data. Which assets show is the asset's
+  own `regions` and `countries` (ASSETS.md, "Worldwide content"), not the kit's `packages`.
 
 ### Names per culture
 

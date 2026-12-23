@@ -1,0 +1,35 @@
+# Yoruba names (Nigeria), in Latin letters. Firms are a family or place name with a trade; districts are a place and a kind of area. Invented pairings of common names, no one in particular.
+culture = "yo"
+
+person_order = ["{given} {family}"]
+spouses_keep_names = false
+
+[patterns]
+person = ["{given_m} {family}", "{given_f} {family}"]
+firm = ["{family} {trade} Ltd", "{place} {trade} Nigeria Ltd", "{family} and Sons {trade}", "{place} {family} {trade}"]
+district = ["{place}", "{place} {area}", "New {place}", "{place} Estate", "{place} Market"]
+
+[parts]
+family = [
+  "Adebayo", "Ogunleye", "Balogun", "Adeyemi", "Olatunji", "Afolabi", "Oyelaran", "Ojo",
+  "Bamidele", "Akinwale", "Fashola", "Odunsi",
+]
+given_m = [
+  "Tunde", "Femi", "Kunle", "Segun", "Dayo", "Wale", "Yinka", "Bayo",
+  "Sola", "Lekan", "Rotimi", "Kayode",
+]
+given_f = [
+  "Funke", "Bisi", "Folake", "Yetunde", "Titi", "Sade", "Bukola", "Ronke",
+  "Damilola", "Tolani", "Ayo", "Morenike",
+]
+trade = [
+  "Trading", "Foods", "Printers", "Builders", "Motors", "Hardware", "Textiles", "Pharmacy",
+  "Logistics", "Electricals",
+]
+place = [
+  "Ikeja", "Surulere", "Ibadan Road", "Oke Ado", "Agege", "Mushin", "Yaba", "Ojota",
+  "Ijebu", "Akure", "Sango", "Idi Oro",
+]
+area = [
+  "Market", "Estate", "Road", "Junction", "Close",
+]

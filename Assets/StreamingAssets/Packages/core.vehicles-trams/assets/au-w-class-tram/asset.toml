@@ -12,6 +12,7 @@ depth_m = 14.57
 height_m = 5.2
 storeys = 1
 available = "1935"
+regions = ["oceania"]
 
 [vehicle]
 mode = "rail"
