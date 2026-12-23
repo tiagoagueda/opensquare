@@ -69,10 +69,9 @@ namespace OpenSquare.Tests
             }
 
             // New cars are light for their room: two trains of them, not thousands of cars.
-            GoodDef cars = FreightFixtures.Good("vehicles");
-            Assert.That(sidings.CapKg(sidings.StockOf(cars), cars.Id), Is.EqualTo(2 * CarTrainKg));
+            Assert.That(sidings.Stores.Single(s => s.Kind == FreightStorageKind.CarPark).CapKg, Is.EqualTo(2 * CarTrainKg), "beside what waits on the ramp itself");
             TerminalModel shed = TerminalLayouts.Model(Yard(s_Yards[1]), default, 1);
-            Assert.That(shed.CapKg(shed.StockOf(cars), cars.Id), Is.EqualTo(CarTrainKg));
+            Assert.That(shed.Stores.Single(s => s.Kind == FreightStorageKind.CarPark).CapKg, Is.EqualTo(CarTrainKg));
         }
 
         [Test]
