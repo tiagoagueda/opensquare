@@ -16691,6 +16691,26 @@ msgstr ""
 msgid "No room for the island's ramps: it is not step-free"
 msgstr ""
 
+#: Assets/OpenSquare/Core/Transit/StreetStops/IslandAccess.cs
+msgid "Not step-free: nobody can cross the road to this island any more"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopBuses.cs
+msgid "Buses call only at a tram island or cape"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopBuses.cs
+msgid "Buses cannot call where the track runs both ways"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopBuses.cs
+msgid "No lane buses drive in leads onto the track here"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopBuses.cs
+msgid "A solid line keeps buses off the track here"
+msgstr ""
+
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopKerbside.cs
 msgid "The pavement is too narrow for the ramps and a clear footway: draw it with a plain kerb"
 msgstr ""
@@ -20275,6 +20295,11 @@ msgstr ""
 #. By the cursor while drawing a tram stop at the kerb (#1403, C1): a signal stops the traffic lanes between the kerb and the track while the tram's doors are open.
 #: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
 msgid "A signal holds the traffic while doors are open."
+msgstr ""
+
+#. By the cursor while drawing a tram island or cape (#1558): buses call there too, stopping in the tram track lane at its edge.
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs Assets/OpenSquare/UI/Hud/StreetStopHud.cs
+msgid "Buses call too, in the track lane"
 msgstr ""
 
 #. On the card while drawing an island tram or bus stop (#1402): riders cross at the signals of the junction nearby.
@@ -40695,6 +40720,11 @@ msgstr ""
 msgid "A plain kerb, not step-free"
 msgstr ""
 
+#. On a tram island's or cape's card (#1558): only tram lines may call here. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Hud/StreetStopHud.cs Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
+msgid "Trams only"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Hud/TerritoryView.cs
 msgid "merged into the municipality"
 msgstr ""
@@ -46777,7 +46807,8 @@ msgid "Some platforms have no step-free way from the street, or their trains do 
 msgstr ""
 
 #. The accessibility mark on a station's card. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Inspect/StationAccessCard.cs
+#. Title of a row on an island or median stop's card: its crossing was taken away, so people who need step-free access cannot reach it. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/StationAccessCard.cs Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
 msgid "Not step-free"
 msgstr ""
 
@@ -46884,6 +46915,21 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
 msgid "No line calls here yet."
+msgstr ""
+
+#. On a tram island's or cape's card (#1558): bus lines may call here too. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
+msgid "Buses call too"
+msgstr ""
+
+#. Mouse-over of "Buses call too" on a tram stop's card (#1558).
+#: Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
+msgid "Buses stop in the tram track lane at its edge, as trams do"
+msgstr ""
+
+#. Mouse-over of "Trams only" on a tram stop's card (#1558).
+#: Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
+msgid "It was drawn for trams: bus lines cannot call here"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/TransitStopInspector.cs
