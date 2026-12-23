@@ -82,6 +82,18 @@ namespace OpenSquare.Tests
             Assert.That(MonorailStations.AdoptAll(Em), Is.EqualTo(0));
         }
 
+        /// <summary>#1576: a monorail's station has a card of its own, so neither its platforms nor its parts open a stop's.</summary>
+        [Test]
+        public void AClickOnAMonorailStationIsNotTheStopCards()
+        {
+            Entity line = Line();
+            MonorailStations.Make(Em, line, legacy: false);
+            Entity station = Em.GetBuffer<LineCall>(line, true)[1].Stop;
+            StationEditor.AddPart(Em, new StationPart { Kind = StationPartKind.Building, Station = station, Position = new float3(40f, 0f, 1000f), Length = 20f, Width = 20f });
+            var down = new UnityEngine.Ray(new UnityEngine.Vector3(40f, 100f, 1000f), UnityEngine.Vector3.down);
+            Assert.That(UI.StationCard.TryPick(Em, down, 100f, out _, out _), Is.False);
+        }
+
         [Test]
         public void AnOldSavesLineGetsLegacyExemptPlatformsAndKeepsCallingAtThem()
         {

@@ -49,13 +49,20 @@ namespace OpenSquare.UI
             if (!StationQueries.Any(em)) return false;
             Entity best = Entity.Null;
             float nearest = float.MaxValue;
+            var monorail = new HashSet<Entity>(); // stations beside a monorail's beam: their parts are not picked either
             using (EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<Platform>()))
             using (NativeArray<Entity> platforms = q.ToEntityArray(Allocator.Temp))
             {
                 foreach (Entity e in platforms)
                 {
                     Platform p = em.GetComponentData<Platform>(e);
-                    if (p.Kind == PlatformKind.Monorail || p.Station == Entity.Null) continue;
+                    if (p.Station == Entity.Null) continue;
+                    if (p.Kind == PlatformKind.Monorail)
+                    {
+                        monorail.Add(p.Station);
+                        continue;
+                    }
+
                     Take(HitPlatform(em, e, p, ray), p.Station, e);
                 }
             }
@@ -67,7 +74,7 @@ namespace OpenSquare.UI
                 {
                     StationPart part = em.GetComponentData<StationPart>(e);
                     // The box round an underground station is the ground about it, not something to click.
-                    if (part.Station == Entity.Null || part.Kind == StationPartKind.StationBox || part.Kind == StationPartKind.Cavern) continue;
+                    if (part.Station == Entity.Null || monorail.Contains(part.Station) || part.Kind == StationPartKind.StationBox || part.Kind == StationPartKind.Cavern) continue;
                     Take(HitPart(part, ray), part.Station, e);
                 }
             }
