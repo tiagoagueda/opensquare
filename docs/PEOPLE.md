@@ -892,6 +892,42 @@ Not yet: today's trip outcomes per household (a trip given up, a long
 search for parking). The sentences for them exist, but no household keeps
 its own outcomes yet, only the city's totals.
 
+## News of the city's people
+
+(#759) The feed tells now and then what happens to people, about one line a
+week however big the city (`Core/People/LifeNews.cs`, `LifeNewsTeller`): a
+household moving in from outside (how many, and whether a family), a new
+business opening (the kind of business), or a young person finishing
+secondary school or university. The kinds take turns; of each, one of the
+newest day's events is drawn, and one older than 30 days is never told. The
+line is in the Citizens area (timeline and news ticker), names the district
+when there is one and its "go to" leads to the home or the business. The
+lines are output only: the draw is its own hash of the world seed, so it
+changes no result, and nothing is saved for it (the feed keeps what was told;
+after a load the teller waits for new events). The Finance line "New firm"
+stays as it was.
+
+(#789) About once a month something rare happens (`Core/People/RareSurprises.cs`):
+a film crew, a balloon festival, a mural being painted, dancers in a square, a
+travelling circus, rare birds, tall ships, polar lights or a meteor shower,
+for one to five days. It comes unplanned: each block of 30 days holds one,
+its day and kind drawn from the world seed, among those that fit the month
+(seasons flip south of the equator), the latitude (polar lights from 55°) and
+the map (tall ships need the sea). Places under 200 residents have none. A
+line tells it has started, with a viewpoint or sight to go to when the city
+has one, and a line when it is over. While it lasts the hotels book a few more
+leisure guests (1 to 6 %, see [ECONOMY.md](ECONOMY.md) "Tourists and
+attractions"). It closes no road, asks for no service and costs nothing:
+dated events belong to the calendar (#761). Nothing is saved: every machine
+works it out from the seed, the day, the map and the residents.
+
+Settings, Interface, "Surprises and life events" turns the lines of both off
+on this machine (the visitors still come); muting Citizens on the news ticker
+keeps them on the timeline only. `surprise` in the console says what is next.
+
+Not yet: nothing shows on the map for a surprise (feed lines only), and a
+moving-in line does not say where the household came from.
+
 ## Saved games
 
 The `people.households` section (`Simulation/People/HouseholdSaveSection.cs`)
@@ -931,6 +967,7 @@ own seed. See [SAVES.md](SAVES.md).
 | `Core/People/Markets.cs` | Housing, job and city-life interfaces and stand-ins, `HomeIds` |
 | `Simulation/People/ZonedHousingMarket.cs` | `ZonedHousingMarket` (homes in zoned buildings) and `HousingMarketSystem` |
 | `Core/People/PopulationStats.cs` | Statistics components |
+| `Core/People/LifeNews.cs`, `Core/People/RareSurprises.cs`, `Simulation/People/CityNewsFeed.cs` | Life events (#759) and rare surprises (#789) in the feed |
 | `Simulation/People/` | The systems, `HouseholdOps`, `HouseholdDirectory`, `HouseholdSaveSection`, `HouseholdTraffic` (trips in traffic) and its save section |
 | `Core/People/HomeMoving.cs`, `Core/People/Homelessness.cs` | Moving within the city and eviction (#266); homelessness and shelters (#268) |
 | `Commands/PeopleCommands.cs` | `AddStubHomesAndJobsCommand` (also stand-in shelter beds), `SettleHouseholdsCommand` |

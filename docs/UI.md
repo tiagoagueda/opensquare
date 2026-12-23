@@ -1796,6 +1796,12 @@ Unity-free, `NewsTickerTests`):
   on (`UserSettings.TickerMutedAreas`, `TickerRules.Wants`). The timeline
   still shows a muted area.
 
+(#759, #789) The citizens' news (a family moving in, a new business, a
+graduate, a rare surprise) comes as Citizens entries, so the ticker reads it.
+**Settings -> Surprises and life events** stops those lines being posted on
+this machine (`UserSettings.SurprisesAndLifeEvents`); see
+[PEOPLE.md](PEOPLE.md) "News of the city's people".
+
 Not covered: lines of its own beyond the
 timeline's (reporters' stories, residents by name). The News manager (#476)
 is separate.
