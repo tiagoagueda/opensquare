@@ -190,6 +190,88 @@ namespace OpenSquare.Tests
             Assert.That(network.ChangeOpenAt(track, beside, to + 2f), Is.True, "after it");
         }
 
+        /// <summary>The tram avenue from 0 to a new crossing at <paramref name="crossing"/> and on to 300 m, a shared island beside <paramref name="strip"/> boarding along 80–<paramref name="to"/> m (strips 4 and 5 the tracks, 7 the inner lane beside the island).</summary>
+        static (TrafficNetwork network, int track, int inner) Avenue(float crossing, float to = 120f, int strip = 5, float from = 80f)
+        {
+            var input = new NetworkInput();
+            foreach (float x in new[] { 0f, crossing, 300f }) input.Nodes.Add(new NetworkInput.Node { Position = new float3(x, 0f, 0f) });
+            for (int s = 0; s < 2; s++)
+            {
+                input.Segments.Add(new NetworkInput.Segment
+                {
+                    Key = (ulong)(s + 1), Start = s, End = s + 1, Curve = Bezier3.Line(input.Nodes[s].Position, input.Nodes[s + 1].Position), Section = RoadPresets.Get(RoadPresets.TramAvenue),
+                });
+            }
+
+            input.ShapeJunctions();
+            NetworkInput.Segment seg = input.Segments[0];
+            Assert.That(seg.EndTrim, Is.EqualTo(0f).Within(0.01f), "a crossing on a straight street cuts nothing back");
+            seg.Stops = new List<StopOnStreet> { new StopOnStreet { Id = 9, T = (from + to) * 0.5f / crossing, Across = strip == 5 ? 4.5f : -4.5f, Length = to - from } };
+            seg.BusTracks = new List<BusTrack> { new BusTrack(strip, math.saturate(from / crossing), math.saturate(to / crossing)) };
+            LaneNetwork lanes = LaneNetworkBuilder.Build(input);
+            TrafficNetworkAdapter.Result built = TrafficNetworkAdapter.Build(lanes);
+            return (built.Network, built.TrafficLane[strip], built.TrafficLane[strip == 5 ? 7 : 2]);
+        }
+
+        [Test]
+        public void PastAnIslandOnTheAvenueTheFrontOfABusHasRoomToLeaveTheTrackButItsTailHasNot()
+        {
+            // The tool's new crossing: a 3.6 m ramp (300 mm at 1 in 12) and 2.5 m past the boarding, where the road is split.
+            float ramp = IslandAccesses.RampMetres(PlatformKind.Tram, PlatformRules.Default());
+            float open = ramp + IslandAccesses.CrossingGap;
+            Assert.That(open, Is.EqualTo(6.1f).Within(0.05f));
+            (TrafficNetwork network, int track, int inner) = Avenue(120f + open);
+            Lane t = network.Lanes[track], beside = network.Lanes[inner];
+            Assert.That(t.TakesBuses, Is.True);
+            Assert.That(t.Length - t.BusBoardingTo, Is.EqualTo(open).Within(0.1f), "the track past the boarding");
+            Assert.That(network.ChangeOpenAt(track, inner, t.Length - 0.1f), Is.True, "open to a bus standing at the line");
+
+            // The inner lane is taken by the island and runs over the outer one until about 2 m past the boarding.
+            Assert.That(network.SharedStretches.Count, Is.EqualTo(1));
+            SharedStretch s = network.SharedStretches[0];
+            Assert.That(System.Array.IndexOf(s.Lanes, track), Is.EqualTo(-1), "the track is no part of it");
+            int place = System.Array.IndexOf(s.Lanes, inner);
+            Assert.That(place, Is.GreaterThanOrEqualTo(0));
+            float past = beside.Length - s.To[place];
+            Assert.That(past, Is.EqualTo(4.1f).Within(0.3f), "what is left of the inner lane after it");
+
+            // At the line, a bus of either length still has its tail beside the boarding and the shared stretch.
+            foreach ((float bus, float besideBoarding) in new[] { (12f, 5.9f), (18f, 11.9f) })
+            {
+                Assert.That(bus - open, Is.EqualTo(besideBoarding).Within(0.1f), bus + " m bus: its tail beside the boarding");
+                Assert.That(past, Is.LessThan(bus), bus + " m bus: never clear of the stretch, so it joins with its tail beside it (TrafficSim.JoinsPast)");
+            }
+        }
+
+        [Test]
+        public void ATrackABusCouldNotLeaveAgainIsNotForBuses()
+        {
+            // A junction built on the new crossing cuts the street back over the island's end: the boarding reaches the track's end.
+            (TrafficNetwork cut, int track, int inner) = Avenue(112.8f);
+            Assert.That(cut.Lanes[track].TakesBuses, Is.False, "cut back over the island's end");
+            Assert.That(cut.MayChange(inner, track, TravelMode.Bus), Is.False, "buses call from the lane beside it");
+
+            Assert.That(Avenue(121.5f) is var tight && tight.network.Lanes[tight.track].TakesBuses, Is.False, "1.5 m past the boarding");
+            Assert.That(Avenue(122.5f) is var plain && plain.network.Lanes[plain.track].TakesBuses, Is.True, "2.5 m: a new crossing without ramps");
+
+            // The other way the track starts at the street's end, so there it is the boarding's start that counts.
+            Assert.That(Avenue(200f, 120f, 4, 1f) is var back && back.network.Lanes[back.track].TakesBuses, Is.False);
+            Assert.That(Avenue(200f, 200f, 4) is var on && on.network.Lanes[on.track].TakesBuses, Is.True, "they come onto it from the street before");
+        }
+
+        [Test]
+        public void TheEndOfABusTrackIsAlwaysOpen()
+        {
+            var builder = new TrafficNetworkBuilder();
+            int a = builder.AddIntersection(new float3(0f, 0f, 0f)), b = builder.AddIntersection(new float3(100f, 0f, 0f));
+            int track = builder.AddLane(LaneKind.Tram, a, b, new Polyline(new[] { new float3(0f, 0f, 0f), new float3(100f, 0f, 0f) }), 13.9f, 1);
+            int beside = builder.AddLane(LaneKind.Driving, a, b, new Polyline(new[] { new float3(0f, 0f, -4f), new float3(100f, 0f, -4f) }), 13.9f, 2);
+            builder.SetBusTrack(track, 60f, 100f);
+            TrafficNetwork network = builder.Build();
+            Assert.That(network.ChangeOpenAt(track, beside, 80f), Is.False, "closed along the boarding");
+            Assert.That(network.ChangeOpenAt(track, beside, 99f), Is.True, "but never to the line, whatever the boarding");
+        }
+
         [Test]
         public void WithoutABusStopThereTheTrackIsTheTramsAlone()
         {

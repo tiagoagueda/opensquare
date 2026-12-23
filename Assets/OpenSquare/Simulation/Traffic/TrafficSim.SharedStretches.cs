@@ -15,7 +15,10 @@ namespace OpenSquare.Simulation.Traffic
     /// <item>Coming up to it, a vehicle lets in those that go first (<see cref="GoesFirst"/>): one that could
     /// hardly stop, then a tram about to arrive, then the nearer, so two streams zip together. It stops at the
     /// start of the stretch while one that goes first is beside it.</item>
-    /// <item>Nobody changes lanes on it, nor sets off into one who is there.</item>
+    /// <item>Nobody changes lanes on it, nor sets off into one who is there. Only a bus coming off the tram track it called
+    /// on (#1558) joins a lane of it with its tail still beside it, once its front is past and the stretch is clear there
+    /// (<see cref="JoinsPast"/>); while it stands at the end of the track waiting to, those coming up to the stretch wait
+    /// at its start (<see cref="BusComesOff"/>).</item>
     /// </list>
     /// It binds car following and the hard limit under it (<see cref="KeepClear"/>), for vehicles moved every
     /// tick (detailed lanes), and only in the managed step, as stop holds do. Vehicles moved by events, away
@@ -39,10 +42,14 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>The same as a flag for each traversable, for the car table (TrafficSim.Cars.cs).</summary>
         bool[] m_IsShared;
 
+        /// <summary>For a stretch with one, the tram track buses use beside one of its lanes (#1558), not itself part of it; null without any.</summary>
+        Dictionary<SharedStretch, int> m_BusTrackBeside;
+
         void FindSharedStretches()
         {
             m_Shared = null;
             m_IsShared = null;
+            m_BusTrackBeside = null;
             foreach (SharedStretch s in m_Network.SharedStretches)
             {
                 m_Shared ??= new Dictionary<int, List<(SharedStretch, int)>>();
@@ -52,6 +59,13 @@ namespace OpenSquare.Simulation.Traffic
                     if (!m_Shared.TryGetValue(s.Lanes[k], out List<(SharedStretch stretch, int place)> list)) m_Shared[s.Lanes[k]] = list = new List<(SharedStretch, int)>();
                     list.Add((s, k));
                     m_IsShared[s.Lanes[k]] = true;
+                    Lane lane = m_Network.Lanes[s.Lanes[k]];
+                    foreach (int beside in new[] { lane.LeftLane, lane.RightLane })
+                    {
+                        if (beside < 0 || !m_Network.Lanes[beside].TakesBuses || System.Array.IndexOf(s.Lanes, beside) >= 0) continue;
+                        m_BusTrackBeside ??= new Dictionary<SharedStretch, int>();
+                        m_BusTrackBeside[s] = beside;
+                    }
                 }
             }
 
@@ -109,6 +123,11 @@ namespace OpenSquare.Simulation.Traffic
         /// <summary>As <see cref="SharedGap"/> for one stretch, the vehicle at <paramref name="x"/> metres from its start.</summary>
         (float gap, float speed, bool vehicle) AheadOnStretch(TrafficAgent agent, SharedStretch s, int place, float x)
         {
+            if (x < 0f && !agent.Granted && BusComesOff(s) && SharedRank(agent, x) != 0)
+            {
+                return (-x, 0f, false); // it lets a bus off the tram track beside it first (#1558); one with its turn already goes on
+            }
+
             float rear = float.PositiveInfinity, speed = 0f;
             bool wait = false;
             for (int k = 0; k < s.Lanes.Length; k++)
@@ -217,13 +236,16 @@ namespace OpenSquare.Simulation.Traffic
 
         /// <summary>
         /// Whether a vehicle may move across to lane <paramref name="to"/> where it is: not on a stretch, nor with its tail
-        /// on one the new lane has no part in (nobody would see it there).
+        /// on one the new lane has no part in (nobody would see it there). A bus coming off a tram track may join a lane of
+        /// one the track has no part in, where the street ends too soon after it for its tail to get clear
+        /// (<see cref="JoinsPast"/>).
         /// </summary>
         bool MayChangeBeside(TrafficAgent agent, int to)
         {
             int from = agent.CurrentStep.Traversable;
             if (!IsShared(from) && !IsShared(to)) return true;
             float distance = CurrentDistance(agent);
+            bool offTrack = LeavesBusTrack(agent, from, to);
             return Clear(from, distance, to) && Clear(to, distance * LengthOf(to) / math.max(LengthOf(from), 0.01f), from);
 
             bool Clear(int lane, float d, int other)
@@ -232,11 +254,64 @@ namespace OpenSquare.Simulation.Traffic
                 foreach ((SharedStretch s, int place) in m_Shared[lane])
                 {
                     if (d < s.From[place] - CollisionMargin || d - agent.Profile.Length >= s.To[place]) continue;
-                    if (d < s.To[place] || System.Array.IndexOf(s.Lanes, other) < 0) return false;
+                    if (d < s.To[place]) return false;
+                    if (System.Array.IndexOf(s.Lanes, other) < 0 && !(offTrack && lane == to && JoinsPast(agent, s, place, d))) return false;
                 }
 
                 return true;
             }
+        }
+
+        /// <summary>A bus with this much more than its length to go after a stretch drives on until its tail is off it, metres (it stops a little short of the line).</summary>
+        const float JoinSpare = 2f;
+
+        /// <summary>
+        /// Whether a bus coming off a tram track with its front past a stretch, <paramref name="d"/> metres along its lane
+        /// <paramref name="place"/>, may join that lane with its tail beside the stretch (#1558): only where the lane is too
+        /// short after it for the whole bus, with nobody of the other lanes of the stretch beside it, and those behind it
+        /// there able to stop. Those of the lane it joins are looked at as for any change (<see cref="Look"/>).
+        /// </summary>
+        bool JoinsPast(TrafficAgent bus, SharedStretch s, int place, float d)
+        {
+            if (LengthOf(s.Lanes[place]) - s.To[place] >= bus.Profile.Length + JoinSpare) return false;
+            float tail = OnStretch(s, place, d) - bus.Profile.Length;
+            for (int k = 0; k < s.Lanes.Length; k++)
+            {
+                if (k == place) continue;
+                float rear = float.PositiveInfinity, speed = 0f;
+                LastAhead(bus, s, k, tail - CollisionMargin, ref rear, ref speed);
+                if (rear < float.PositiveInfinity) return false; // on the stretch beside it, its front maybe off it already
+
+                foreach (int id in m_Queues[s.Lanes[k]])
+                {
+                    TrafficAgent other = m_Agents[id];
+                    float o = OnStretch(s, k, CurrentDistance(other));
+                    if (o >= tail - CollisionMargin) continue; // past the stretch
+                    float gap = tail - o;
+                    if (gap < LaneChangeRules.MinSideGap(other.Profile.MinGap, 1f) ||
+                        Accel(other, s.Lanes[k], LeaderSpeed(other), gap, bus.CurrentSpeed) < -LaneChangeRules.UrgentDecel)
+                    {
+                        return false;
+                    }
+
+                    break; // the nearest behind; the rest follow it
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Whether a bus stands at the end of the tram track beside a stretch, waiting to come off it into one of its lanes
+        /// (#1558): nobody new then comes onto the stretch until it has. From the vehicles as they are, so nothing is saved.
+        /// </summary>
+        bool BusComesOff(SharedStretch s)
+        {
+            if (m_BusTrackBeside == null || !m_BusTrackBeside.TryGetValue(s, out int track)) return false;
+            List<int> queue = m_Queues[track];
+            if (queue.Count == 0) return false;
+            TrafficAgent bus = m_Agents[queue[0]];
+            return bus.Mode == TravelMode.Bus && bus.StoppedSince != ulong.MaxValue && LaneChangeTarget(bus) >= 0;
         }
 
         /// <summary>Whether a vehicle may appear with its front <paramref name="d"/> metres along a lane: nobody of the other lanes of a stretch there, nor a tram standing at its stop.</summary>

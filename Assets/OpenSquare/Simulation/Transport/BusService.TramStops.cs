@@ -37,6 +37,18 @@ namespace OpenSquare.Simulation.Transport
             }
         }
 
+        /// <summary>
+        /// Whether a vehicle may set off from the lane it stands on: a bus not from a tram track buses no longer use (the
+        /// street was cut back over the island's end, <see cref="Core.Transit.StreetStopBuses.LeaveMetres"/>, or buses call
+        /// there no more). There is no way on from there for it, so it sets off from the stop's own lane instead.
+        /// </summary>
+        bool MaySetOffFrom(Line line, int lane)
+        {
+            if (line.Travel != TravelMode.Bus || lane >= m_Sim.Network.Lanes.Count) return true;
+            Lane on = m_Sim.Network.Lanes[lane];
+            return on.Kind != LaneKind.Tram || on.TakesBuses;
+        }
+
         /// <summary>The places on a track buses use where the bus stops on the track, the others elsewhere; all of them where none would be left.</summary>
         static List<(int lane, float along)> OnTrack(List<(int lane, float along)> places, bool onTrack, TrafficNetwork network)
         {

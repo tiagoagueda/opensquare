@@ -2531,8 +2531,9 @@ namespace OpenSquare.Simulation.Transport
                 }
 
                 Point from = line.Round[run.At];
-                fromLane = run.Lane >= 0 ? run.Lane : from.Lane;
-                fromDistance = run.Lane >= 0 ? run.Distance : from.Distance;
+                bool fromThere = run.Lane >= 0 && MaySetOffFrom(line, run.Lane); // not from track buses use no more (#1558): BusService.TramStops.cs
+                fromLane = fromThere ? run.Lane : from.Lane;
+                fromDistance = fromThere ? run.Distance : from.Distance;
                 to = line.Round[(run.At + 1) % line.Round.Count];
                 run.FromDepot = false;
                 if (line.Travel == TravelMode.Tram && ReverseHere(line, run.At) && fromLane >= 0 && to.Reachable)

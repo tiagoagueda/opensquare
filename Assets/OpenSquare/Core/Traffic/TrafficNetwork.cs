@@ -1349,13 +1349,14 @@ namespace OpenSquare.Core.Traffic
             m_Network.LaneList[lane].PocketChangeFrom = math.max(0f, changeFrom);
         }
 
-        /// <summary>Marks a tram track as one buses use too, changing in and out off the island's boarding <paramref name="from"/>–<paramref name="to"/> metres along it (<see cref="Lane.TakesBuses"/>, #1558).</summary>
+        /// <summary>Marks a tram track as one buses use too, changing in and out off the island's boarding <paramref name="from"/>–<paramref name="to"/> metres along it (<see cref="Lane.TakesBuses"/>, #1558). The track's last metres stay open whatever the boarding, so no bus waits at its end for ever.</summary>
         public void SetBusTrack(int lane, float from, float to)
         {
             Lane l = m_Network.LaneList[lane];
+            float last = math.max(0f, l.Length - Transit.StreetStopBuses.LeaveMetres);
             l.TakesBuses = true;
-            l.BusBoardingFrom = math.max(0f, math.min(from, to));
-            l.BusBoardingTo = math.max(l.BusBoardingFrom, math.max(from, to));
+            l.BusBoardingFrom = math.clamp(math.min(from, to), 0f, last);
+            l.BusBoardingTo = math.clamp(math.max(from, to), l.BusBoardingFrom, last);
         }
 
         /// <summary>Marks a lane as a tram's turning loop beyond the map's edge (<see cref="Lane.EdgeLoop"/>, #1323).</summary>
