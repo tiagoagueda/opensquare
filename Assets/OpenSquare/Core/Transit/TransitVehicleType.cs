@@ -28,6 +28,14 @@ namespace OpenSquare.Core.Transit
             return t;
         }
 
+        /// <summary>This type as if it climbed any street: finds the way a steep one closes to it (#1339).</summary>
+        public TransitVehicleType OnAnySlope()
+        {
+            var t = (TransitVehicleType)MemberwiseClone();
+            t.MaxGradientPermille = 0;
+            return t;
+        }
+
         /// <summary>English, translated when shown.</summary>
         public string Name;
 
