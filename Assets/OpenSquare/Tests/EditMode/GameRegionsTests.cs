@@ -66,6 +66,7 @@ namespace OpenSquare.Tests
             GameRegions.Choose(setup, m_Map);
             GameRegions.Apply(setup, m_Map);
             Assert.That(setup.Regions, Has.Length.EqualTo(WorldRegions.Count));
+            Assert.That(RegionKitCatalog.RealPlace, Is.False);
             Assert.That(RegionLooks.Home, Is.Empty);
             Assert.That(RegionKitCatalog.InForce, Is.Null);
         }

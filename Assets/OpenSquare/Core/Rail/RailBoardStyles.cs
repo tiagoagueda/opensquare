@@ -70,7 +70,7 @@ namespace OpenSquare.Core.Rail
 
     /// <summary>
     /// The rail speed board styles there are, and which one a game uses (#1002): the region kit in force's
-    /// (<see cref="InForce"/>, #962), else the one whose units are the player's. Built in: a plain white board with black figures,
+    /// (<see cref="InForce"/>, #962), else the one in the units the place signs in, the player's on an invented map. Built in: a plain white board with black figures,
     /// in km/h from 10 to 200 and in mph from 5 to 125 (Tools/assets/europe_signs.py).
     /// </summary>
     public static class RailBoardStyles
@@ -99,13 +99,11 @@ namespace OpenSquare.Core.Rail
 
         /// <summary>
         /// The boards of the running game (#962): the ones of the region kit in force, whatever the
-        /// player's units; else the game's own in the kit's units, or without a kit in <paramref name="units"/>.
+        /// player's units; else the game's own in the units the place signs in
+        /// (<see cref="Regions.RegionKitCatalog.SignUnits"/>), <paramref name="units"/> on an invented map without a kit.
         /// </summary>
-        public static RailBoardStyle InForce(UnitSystem units)
-        {
-            Regions.RegionKit kit = Regions.RegionKitCatalog.InForce;
-            return kit == null ? For(units) : kit.RailBoards ?? For(kit.Units);
-        }
+        public static RailBoardStyle InForce(UnitSystem units) =>
+            Regions.RegionKitCatalog.InForce?.RailBoards ?? For(Regions.RegionKitCatalog.SignUnits(units));
 
         /// <summary>The style for the units the player reads speeds in, no region kit asked.</summary>
         public static RailBoardStyle For(UnitSystem units)

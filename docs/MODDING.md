@@ -1342,7 +1342,7 @@ start a new game.
 
 A region kit bundles what makes a place feel like itself (issue #771). A package adds one with a
 `regions/<id>.toml`; a later package's kit with the same id replaces an earlier one. A kit is data
-only: no country is named in the code. The game ships two kits outside Europe,
+only: no country is named in the code. The game ships, among others,
 `core.kit-us` (the United States) and the Canada kit in `core.region-north-america` (#779), and the
 culture names in `core.names`.
 
@@ -1409,7 +1409,8 @@ stop signs are not drawn yet. Its road markings are the US kit's: yellow centre 
   signs stand in Japan and nowhere else. A kit without signs gets the default convention in its own units, and
   one without `[markings]` the markings that go with its signs. A kit without `[rail_boards]` uses the game's
   plain board for its units (#1002); a speed with no board of its own shows the highest board below it.
-  With no kit in force the player's units choose: the Vienna signs in km/h, the United States' in mph.
+  With no kit in force a real map is signed by the default convention, in km/h. On an invented one the
+  player's units choose: the Vienna signs in km/h, the United States' in mph.
 - **East Asia's kits** (#969) are in `core.region-east-asia`: `east-asia`, the region's own kit
   with no countries (for an invented map), and `jp` (Japan, with its own speed
   signs `jp-speed-limit-<n>` in blue figures), `cn`, `kr`, `tw`, `mn` and `hk` (Hong Kong and
@@ -1456,7 +1457,8 @@ lane_signs = true                # optional: a sign for each lane signed otherwi
 
 The place picks the convention, and the player's units only choose between its two sets. A convention with
 one set shows it to every player: American signs are in mph for someone who reads km/h too. The game ships
-`vienna`, the default, and `us`, both in `core.europe-signs`. A convention a kit names but no package has is
+`vienna`, the default, `us`, and `uk` (the red ring in mph), all in `core.europe-signs`; its `gb` kit there names
+`uk` for the United Kingdom, Guernsey, Jersey and the Isle of Man, and says nothing else yet. A convention a kit names but no package has is
 reported, and the default is used.
 
 ### Names per culture

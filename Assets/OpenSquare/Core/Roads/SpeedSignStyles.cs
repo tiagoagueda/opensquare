@@ -88,7 +88,8 @@ namespace OpenSquare.Core.Roads
     /// convention (#962): the region kit in force gives its own signs or names
     /// a <see cref="SignConvention"/> of a package, and the player's units only
     /// choose between a convention's km/h and mph sets. Without a kit, or with
-    /// one that says nothing, the default convention of <see cref="SignConventions"/>.
+    /// one that says nothing, the default convention of <see cref="SignConventions"/>;
+    /// only on an invented map without a kit do the player's units choose the convention.
     /// </summary>
     public static class SpeedSignStyles
     {
@@ -101,7 +102,11 @@ namespace OpenSquare.Core.Roads
             "core.europe-signs/zone-", new[] { 20, 30, 40, 50 }) { LaneSigns = true };
 
         /// <summary>The signs of the running game, for a player who reads limits in <paramref name="units"/>.</summary>
-        public static SpeedSignStyle InForce(UnitSystem units) => For(Regions.RegionKitCatalog.InForce, units);
+        public static SpeedSignStyle InForce(UnitSystem units)
+        {
+            Regions.RegionKit kit = Regions.RegionKitCatalog.InForce;
+            return For(kit, kit != null ? units : Regions.RegionKitCatalog.SignUnits(units));
+        }
 
         /// <summary>
         /// The signs of a place with this kit (null: none) for a player who reads limits in

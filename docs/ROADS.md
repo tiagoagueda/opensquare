@@ -552,7 +552,8 @@ the other roads there has is signed for the traffic turning into it
 (`SpeedZones.NeedsSign`), so a zone is signed where it is entered and left
 and not at the junctions inside it. This holds for every limit change,
 painted or not. Which sign is drawn is the region kit's in force (`SpeedSignStyles.InForce`, #962;
-MODDING.md, "Sign conventions"). Without a kit the player's units choose: in km/h the
+MODDING.md, "Sign conventions"): British signs are the ring in mph, and a real map without a kit has the
+ring in km/h. On an invented map without a kit the player's units choose: in km/h the
 Vienna Convention's red ring, from 10 to 130 in steps of 10, and in mph the United
 States' white rectangle reading SPEED LIMIT, from 5 to 80 in steps of 5. Entering a lower zone of 20, 30, 40 or 50 km/h from
 roads that all have a higher limit is signed with a zone plate ("ZONE 30": the

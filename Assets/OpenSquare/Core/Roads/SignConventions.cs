@@ -96,6 +96,9 @@ namespace OpenSquare.Core.Roads
         /// <summary>The convention of a place whose region kit names none: the Vienna Convention's, the international one.</summary>
         public const string DefaultId = "vienna";
 
+        /// <summary>The convention an invented map without a kit shows a player who reads mph: the United States'.</summary>
+        public const string DefaultMilesId = "us";
+
         readonly List<SignConvention> m_All = new List<SignConvention>();
 
         /// <summary>The running game's conventions; empty until its packages are loaded.</summary>
@@ -117,13 +120,13 @@ namespace OpenSquare.Core.Roads
 
         /// <summary>
         /// The signs of a place no kit gives any: the default convention's in these units, else those of
-        /// the first convention that has a set in them (the United States' for mph), else the default's
+        /// <see cref="DefaultMilesId"/>, else of the first convention that has a set in them, else the default's
         /// own, else <see cref="SpeedSignStyles.Vienna"/>.
         /// </summary>
         public SpeedSignStyle Default(UnitSystem units)
         {
             SignConvention own = Get(DefaultId);
-            SpeedSignStyle style = own?.For(units);
+            SpeedSignStyle style = own?.For(units) ?? Get(DefaultMilesId)?.For(units);
             if (style != null) return style;
             foreach (SignConvention c in m_All)
             {

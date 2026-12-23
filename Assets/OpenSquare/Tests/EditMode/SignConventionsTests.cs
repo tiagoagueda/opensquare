@@ -31,7 +31,7 @@ namespace OpenSquare.Tests
             return null;
         }
 
-        /// <summary>The conventions the game ships, Vienna's and the United States'.</summary>
+        /// <summary>The conventions the game ships.</summary>
         internal static SignConventions Shipped()
         {
             var errors = new List<string>();
@@ -141,6 +141,53 @@ namespace OpenSquare.Tests
                 RegionKitCatalog.Use(before);
                 SignConventions.Current = conventions;
             }
+        }
+
+        [Test]
+        public void ARealPlaceWithoutAKitIsSignedInItsOwnUnitsNotThePlayers()
+        {
+            RegionKitCatalog before = RegionKitCatalog.Current;
+            SignConventions conventions = SignConventions.Current;
+            try
+            {
+                SignConventions.Current = Shipped();
+                RegionKitCatalog.Use(new RegionKitCatalog());
+                RegionKitCatalog.Choose("PT", new[] { "europe" }, realPlace: true);
+                Assert.That(SpeedSignStyles.InForce(UnitSystem.Imperial).Id, Is.EqualTo("vienna"), "no American plates in Lisbon");
+                Assert.That(SpeedSignStyles.InForce(UnitSystem.Imperial).Units, Is.EqualTo(UnitSystem.Metric));
+                Assert.That(RailBoardStyles.InForce(UnitSystem.Imperial), Is.SameAs(RailBoardStyles.Metric));
+
+                RegionKitCatalog.Choose("PT", new[] { "europe" });
+                Assert.That(SpeedSignStyles.InForce(UnitSystem.Imperial).Id, Is.EqualTo("us"), "an invented map: the player's units choose");
+                Assert.That(RailBoardStyles.InForce(UnitSystem.Imperial), Is.SameAs(RailBoardStyles.Imperial));
+
+                RegionKitCatalog.Choose("PT", new[] { "europe" }, realPlace: true);
+                RegionKitCatalog.ChooseNone();
+                Assert.That(RegionKitCatalog.RealPlace, Is.False, "a game's end forgets it");
+            }
+            finally
+            {
+                RegionKitCatalog.ChooseNone();
+                RegionKitCatalog.Use(before);
+                SignConventions.Current = conventions;
+            }
+        }
+
+        [Test]
+        public void TheBritishKitNamesItsConventionAndSignsInMilesWithRings()
+        {
+            var errors = new List<string>();
+            RegionKit gb = RegionKit.Parse("gb.toml", File.ReadAllText(Path.Combine(Packages(), "core.europe-signs", "regions", "gb.toml")), errors);
+            Assert.That(errors, Is.Empty, string.Join("\n", errors));
+            Assert.That(gb.Convention, Is.EqualTo("uk"));
+            foreach (UnitSystem units in new[] { UnitSystem.Metric, UnitSystem.Imperial })
+            {
+                SpeedSignStyle signs = SpeedSignStyles.For(gb, units, Shipped());
+                Assert.That(signs.ModelFor(RoadSpeedSteps.FromDisplay(30, UnitSystem.Imperial)), Is.EqualTo("core.europe-signs/speed-limit-30"), "30 mph in " + units);
+            }
+
+            SignConventions c = Shipped();
+            Assert.That(c.Default(UnitSystem.Imperial), Is.SameAs(c.Get("us").Imperial), "and an invented map read in miles keeps the American plates");
         }
 
         [TestCase("name = \"X\"\n[metric]\nmodel_prefix = \"p\"\nlimits = [30]\n", "'id'")]

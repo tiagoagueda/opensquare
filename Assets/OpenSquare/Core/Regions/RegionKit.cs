@@ -782,10 +782,23 @@ namespace OpenSquare.Core.Regions
         /// <summary>The kit whose <c>[models]</c>, signs, markings and rail boards the running game shows (<see cref="Choose"/>); null: the game's own.</summary>
         public static RegionKit InForce { get; private set; }
 
-        /// <summary>Picks the kit in force for a game's country and active regions (<see cref="ForPlace"/>), from the running game's kits.</summary>
-        public static void Choose(string country, IReadOnlyList<string> regions)
+        /// <summary>Whether the running game is on a map of a real place (<see cref="Choose"/>), which signs its roads its own way whether a kit describes it or not.</summary>
+        public static bool RealPlace { get; private set; }
+
+        /// <summary>
+        /// The units the running game's place signs in (#962): the kit in force's; on a real map no kit
+        /// describes, km/h (every country that signs in mph has a kit); elsewhere <paramref name="player"/>'s.
+        /// </summary>
+        public static UnitSystem SignUnits(UnitSystem player) => InForce?.Units ?? (RealPlace ? UnitSystem.Metric : player);
+
+        /// <summary>
+        /// Picks the kit in force for a game's country and home regions (<see cref="ForPlace"/>), from the running
+        /// game's kits. <paramref name="realPlace"/>: its map is of a real place (<see cref="RealPlace"/>).
+        /// </summary>
+        public static void Choose(string country, IReadOnlyList<string> regions, bool realPlace = false)
         {
             InForce = Current.ForPlace(country, regions);
+            RealPlace = realPlace;
             InForceVersion++;
         }
 
@@ -793,6 +806,7 @@ namespace OpenSquare.Core.Regions
         public static void ChooseNone()
         {
             InForce = null;
+            RealPlace = false;
             InForceVersion++;
         }
 

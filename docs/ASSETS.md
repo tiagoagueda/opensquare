@@ -1651,7 +1651,7 @@ packs that move the European designs out of the base (wave 2) will bring the fir
   tradition of Europe's countries, time zones and boxes (the Low Countries). Everywhere else a place
   builds in its region's own style, so Lima and Monterrey are Latin American and no `America/*` time
   zone counts as North America by itself.
-- **Sign conventions** are `signs/*.toml` in a package: `vienna` and `us` in `core.europe-signs`. The
+- **Sign conventions** are `signs/*.toml` in a package: `vienna`, `us` and `uk` in `core.europe-signs`. The
   region kit in force picks one, or has signs of its own (MODDING.md, "Sign conventions").
 - **Region first.** Where some regions are active, growth, traffic and the AI's services pick the
   active regions' own models before untagged ones. Models of other regions never show: not in
@@ -4472,6 +4472,7 @@ the same origin, facing and footprint, and close to its height. Lamps and animat
   an asset that is not loaded is reported and never drawn.
 - **Seasons** (below) are the look's own: a look with no seasonal variants stays the same all year.
   A variant names the look in `variant_of`.
+- An asset with a left-hand version (`-lh`) is two assets, so each needs a look of its own.
 
 `RegionLooks` (Core) holds which looks are shown, and `AssetModels` asks it.
 
