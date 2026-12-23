@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using OpenSquare.Core;
 using OpenSquare.Core.Notifications;
@@ -60,8 +61,9 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>
-    /// The scenario is lost because the company it is about went insolvent (<c>lose_on_insolvency</c>, issue
-    /// #1414). Queued by the rules; does nothing once the scenario is won or lost.
+    /// The company the scenario is about went insolvent (<c>lose_on_insolvency</c>, issue #1414): the players who run
+    /// it have lost. The scenario goes on for the others; when there are none, it is lost (<see cref="ScenarioLoss"/>).
+    /// Queued by the rules; does nothing once the scenario is won or lost, or for an insolvency already settled.
     /// </summary>
     public sealed class LoseScenarioCommand : ISimCommand, IValidatedCommand
     {
@@ -79,13 +81,57 @@ namespace OpenSquare.Commands
         {
             if (!RulesStateAccess.TryGet(em, out Entity e)) return;
             RulesState state = em.GetComponentData<RulesState>(e);
-            if (state.Outcome != ScenarioOutcome.Running) return;
-            state.Outcome = ScenarioOutcome.Lost;
+            int insolvencies = CompanyAccounts.Current.Of(Organisation)?.Insolvencies ?? 0;
+            if (state.Outcome != ScenarioOutcome.Running || insolvencies <= state.InsolvenciesSettled) return;
+
+            long now = RulesCommandUtil.CalendarMs(em);
+            DynamicBuffer<ScenarioLoser> lost = RulesStateAccess.Losers(em, e);
+            var before = new List<int>();
+            foreach (ScenarioLoser l in lost) before.Add(l.Player);
+            bool everybody = ScenarioLoss.IsForEverybody(ScenarioLoss.Players(), ScenarioLoss.TeamOf(GovernanceSession.Current, Organisation), before, out IReadOnlyList<int> losers);
+            state.InsolvenciesSettled = insolvencies;
+            if (everybody)
+            {
+                state.Outcome = ScenarioOutcome.Lost;
+                state.LostWithCompany = true;
+            }
+            else
+            {
+                foreach (int player in losers) lost.Add(new ScenarioLoser { Player = player, CalendarMs = now });
+            }
+
             em.SetComponentData(e, state);
+            if (!everybody && losers.Count == 0) return; // the company's own notice says it starts again
             string name = GovernanceSession.Current?.Definition.Organisations.FirstOrDefault(o => o.Id == Organisation)?.Name ?? Organisation;
-            // TRANSLATORS: A notification title: the player's company ran out of money, so the scenario is lost (issue #1414). {0} is the company's name
-            NotificationFeed.Post(RulesCommandUtil.CalendarMs(em), NotificationArea.General, Importance.Critical, new LocalText("{0} is insolvent: the scenario is lost", name),
-                source: "scenario");
+            LocalText title = everybody
+                // TRANSLATORS: A notification title: the player's company ran out of money, so the scenario is lost (issue #1414). {0} is the company's name
+                ? new LocalText("{0} is insolvent: the scenario is lost", name)
+                // TRANSLATORS: A notification title in a game of several players: the company ran out of money, so the players who run it have lost; the others play on (issue #1414). {0} is the company's name
+                : new LocalText("{0} is insolvent: the players who run it have lost the scenario", name);
+            NotificationFeed.Post(now, NotificationArea.General, Importance.Critical, title, source: "scenario");
+        }
+    }
+
+    /// <summary>
+    /// A player who lost with their company (<see cref="ScenarioLoser"/>, issue #1414) keeps playing: records it, so
+    /// they are not asked again. It changes nothing for the others, nor what is unlocked: the scenario is still theirs.
+    /// A player answers only for themselves.
+    /// </summary>
+    public sealed class PlayOnAfterLosingCommand : ISimCommand, IIssuedCommand
+    {
+        [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
+
+        public void Apply(EntityManager em, ulong tick)
+        {
+            if (!RulesStateAccess.TryGetLoser(em, Issuer, out _) || !RulesStateAccess.TryGet(em, out Entity e)) return;
+            DynamicBuffer<ScenarioLoser> losers = RulesStateAccess.Losers(em, e);
+            for (int i = 0; i < losers.Length; i++)
+            {
+                ScenarioLoser l = losers[i];
+                if (l.Player != Issuer) continue;
+                l.PlayingOn = true;
+                losers[i] = l;
+            }
         }
     }
 }

@@ -247,5 +247,50 @@ namespace OpenSquare.Tests
             Assert.That(s.StartProblems(main, neighbours: Own), Is.Empty);
             Assert.That(s.StartProblems(main), Is.Not.Empty, "the main town has no planner");
         }
+
+        // ---- who loses with the company ----------------------------------------------------
+
+        [TestCase("0", "0", "", true, "0", TestName = "Alone in the company")]
+        [TestCase("0", "", "", true, "", TestName = "Alone, and the game runs the company")]
+        [TestCase("", "", "", true, "", TestName = "Nobody holds an office")]
+        [TestCase("0 1", "0 1", "", true, "0 1", TestName = "Everybody runs the company")]
+        [TestCase("0 1 2", "1", "", false, "1", TestName = "One of three runs it")]
+        [TestCase("0 1", "", "", false, "", TestName = "Two run towns, the game the company")]
+        [TestCase("0 1 2", "1 2", "1", false, "2", TestName = "One lost before")]
+        [TestCase("0 1", "0", "1", true, "0", TestName = "The last one left loses too")]
+        [TestCase("0 1", "1", "1", false, "", TestName = "Nobody loses twice")]
+        public void OnlyThoseWhoRunTheCompanyLoseWithIt(string players, string team, string before, bool everybody, string losers)
+        {
+            int[] Numbers(string s) => s.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToArray();
+            Assert.That(ScenarioLoss.IsForEverybody(Numbers(players), Numbers(team), Numbers(before), out IReadOnlyList<int> lost), Is.EqualTo(everybody));
+            Assert.That(lost, Is.EqualTo(Numbers(losers)));
+        }
+
+        [Test]
+        public void EveryPersonInAnOfficeOfAnyTownPlays()
+        {
+            const int abroad = 2, dropped = 3;
+            GovernanceSession.EndGame();
+            try
+            {
+                Assert.That(ScenarioLoss.Players(), Is.Empty);
+                Assert.That(ScenarioLoss.TeamOf(null, "shuttles"), Is.Empty);
+                GovernanceState home = GovernanceSession.Start(WithShuttles(), VacancyPolicy.Ai);
+                home.SetElected("mayor", Me);
+                home.TakeOffice(Friend, "shuttles_director");
+                home.TakeOffice(dropped, "councillor");
+                home.Drop(dropped);
+                GovernanceSession.StartNeighbour(Over, Town(), VacancyPolicy.Ai).SetElected("mayor", abroad);
+                Assert.That(GovernanceSession.SeatIn(abroad, Over), Is.True);
+
+                Assert.That(ScenarioLoss.Players(), Is.EqualTo(new[] { Me, Friend, abroad, dropped }), "one who dropped out may come back");
+                Assert.That(ScenarioLoss.TeamOf(home, "shuttles"), Is.EqualTo(new[] { Friend }));
+                Assert.That(ScenarioLoss.TeamOf(home, "buses"), Is.Empty);
+            }
+            finally
+            {
+                GovernanceSession.EndGame();
+            }
+        }
     }
 }

@@ -250,7 +250,8 @@ and no multiplayer session (a single player's own console) allows them
 too. The rules and the game's AI always may. Anything else is refused,
 with a "Not your office's to do" note on the issuer's machine. The rest of
 `Ungoverned` is bookkeeping any player may do: offices, a member's own
-politics, presence and the traffic view.
+politics, presence, the traffic view, and playing on after losing with one's
+company (`PlayOnAfterLosingCommand`, for oneself only).
 
 **Politics acts for the issuer's party** (issue #546). Votes, petitions,
 promises, campaign spending, referendums, coalitions and the mayor's

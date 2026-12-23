@@ -64,7 +64,7 @@ money in euros, shares as fractions (`approval > 0.6`). Achievements add:
 | `years_played` | whole calendar years since the game started (counted on the anniversary) |
 | `days_played` | whole calendar days since the game started |
 | `objectives_met` | scenario objectives met so far (0 in sandbox) |
-| `scenario_won` | 1 once the game's scenario is won, else 0 |
+| `scenario_won` | 1 once the game's scenario is won, else 0 (also for a player who lost with their company before, #1414) |
 | `real_place` | 1 on a map of a real place (made from geographic data), else 0 |
 
 Besides population, money and the utilities, the rule statistics count

@@ -465,6 +465,8 @@ namespace OpenSquare.Commands
             "OfferChallengeCommand", "ChallengeResultCommand",
             // A scenario's ferry strikes and storms, and its loss when its company fails (issue #1414): the rules' only.
             "SetFerryStoppedCommand", "LoseScenarioCommand",
+            // A player who lost with their company keeps playing (issue #1414): each answers for themselves.
+            "PlayOnAfterLosingCommand",
         };
 
         /// <summary>

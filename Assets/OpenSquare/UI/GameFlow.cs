@@ -835,6 +835,9 @@ namespace OpenSquare.UI
             CommandQueue.Enqueue(new PlayOnAfterScenarioCommand(Core.Rules.ScenarioEnd.ModeAfterPlayingOn(outcome, continuation, current)));
         }
 
+        /// <summary>"Keep playing" of a player who lost with their company while the scenario goes on for the others (issue #1414).</summary>
+        public static void PlayOnAfterLosing() => CommandQueue.Enqueue(new PlayOnAfterLosingCommand());
+
         /// <summary>The scenario-end question's "Main menu": asks to save first, as leaving always does.</summary>
         public static void StopAfterScenario() => AskThenReturnToMenu();
 

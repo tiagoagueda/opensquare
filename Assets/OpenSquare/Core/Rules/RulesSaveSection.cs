@@ -8,8 +8,8 @@ namespace OpenSquare.Core.Rules
     /// <summary>
     /// The game's rule state (<see cref="RulesState"/>): sandbox or scenario
     /// unlocks, the scenario's outcome, the features it locked and those
-    /// unlocked since, the objectives met or failed, and the tax rates the
-    /// municipality set. A singleton nothing refers to, so the section owns
+    /// unlocked since, the objectives met or failed, the tax rates the
+    /// municipality set, and who lost with their company. A singleton nothing refers to, so the section owns
     /// no entities: it writes the values and sets them on read. Lists are
     /// written in the order the commands added them, which is the same on
     /// every replay.
@@ -19,7 +19,8 @@ namespace OpenSquare.Core.Rules
     {
         public override string Id => "rules.state";
         // 2: whether the player kept playing after the scenario ended (RulesState.PlayingOn).
-        public override int Version => 2;
+        // 3: who lost with the company they ran, and the insolvencies settled (issue #1414), after the lists of version 2.
+        public override int Version => 3;
         public override int Order => 550;
 
         /// <summary>
@@ -73,6 +74,18 @@ namespace OpenSquare.Core.Rules
                 o.Write(t.TaxId.ToString());
                 o.Write(t.RateBp);
             }
+
+            o.Write(state.InsolvenciesSettled);
+            o.Write(state.LostWithCompany);
+            bool any = em.HasBuffer<ScenarioLoser>(e);
+            o.Write(any ? em.GetBuffer<ScenarioLoser>(e, true).Length : 0);
+            if (!any) return;
+            foreach (ScenarioLoser l in em.GetBuffer<ScenarioLoser>(e, true))
+            {
+                o.Write(l.Player);
+                o.Write(l.CalendarMs);
+                o.Write(l.PlayingOn);
+            }
         }
 
         public override void Read(SaveReader r)
@@ -113,6 +126,15 @@ namespace OpenSquare.Core.Rules
             taxes.Clear();
             n = r.ReadCount(5, MaxEntries, "the tax rates");
             for (int k = 0; k < n; k++) taxes.Add(new TaxRateSetting { TaxId = new FixedString64Bytes(i.ReadString()), RateBp = i.ReadInt32() });
+
+            DynamicBuffer<ScenarioLoser> losers = RulesStateAccess.Losers(em, e);
+            losers.Clear();
+            if (r.Version < 3) return; // nobody had lost alone before version 3
+            state.InsolvenciesSettled = i.ReadInt32();
+            state.LostWithCompany = i.ReadBoolean();
+            n = r.ReadCount(13, MaxEntries, "the players who lost");
+            for (int k = 0; k < n; k++) losers.Add(new ScenarioLoser { Player = i.ReadInt32(), CalendarMs = i.ReadInt64(), PlayingOn = i.ReadBoolean() });
+            em.SetComponentData(e, state);
         }
 
         /// <summary>A save from before rule state was saved: unlocks, objectives and tax rates start afresh, as they did then.</summary>

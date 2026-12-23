@@ -292,7 +292,11 @@ namespace OpenSquare.Scripting
             Func<string, double?> read = AchievementSchedule.Cached(name => GameAchievements.Read(em, clock, name));
             Func<Achievement, bool> consider = liveOnly ? s_LiveOnly : null;
             GameAchievements.EarnInGame(tracker, read, clock.CalendarMs, consider);
-            List<Achievement> unlocked = tracker.Check(read, clock.CalendarMs, DateTime.UtcNow, consider);
+            // A player who lost with their company did not win what the others go on to win (issue #1414). Their own profile
+            // only: what the game has earned, above, is the same on every machine.
+            bool lost = RulesStateAccess.TryGetLoser(em, Core.Politics.GovernanceSession.LocalPlayer, out _);
+            Func<string, double?> own = lost ? (name => name == AchievementStats.ScenarioWon ? 0 : read(name)) : read;
+            List<Achievement> unlocked = tracker.Check(own, clock.CalendarMs, DateTime.UtcNow, consider);
             if (unlocked.Count == 0)
             {
                 return;

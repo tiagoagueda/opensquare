@@ -22,6 +22,29 @@ namespace OpenSquare.Core.Rules
         /// keep playing or stop, and the scenario's rules wait.
         /// </summary>
         public bool PlayingOn;
+
+        /// <summary>
+        /// How many insolvencies of the company the scenario names (<c>lose_on_insolvency</c>, issue #1414)
+        /// have been settled, so each one counts once.
+        /// </summary>
+        public int InsolvenciesSettled;
+
+        /// <summary>The scenario was lost for everybody because that company went insolvent, not by an objective.</summary>
+        public bool LostWithCompany;
+    }
+
+    /// <summary>
+    /// A player who lost the scenario with the company they ran while it goes on for the others
+    /// (<see cref="ScenarioLoss"/>, issue #1414). Kept until the scenario starts again.
+    /// </summary>
+    [InternalBufferCapacity(0)]
+    public struct ScenarioLoser : IBufferElementData
+    {
+        public int Player;
+        public long CalendarMs;
+
+        /// <summary>They chose to keep playing; until then their HUD asks.</summary>
+        public bool PlayingOn;
     }
 
     /// <summary>A feature the scenario locked at the start ("service.police", "transport.metro").</summary>
@@ -76,13 +99,32 @@ namespace OpenSquare.Core.Rules
                 return entity;
             }
 
-            entity = em.CreateEntity(typeof(RulesState), typeof(LockedFeature), typeof(UnlockedFeature), typeof(ObjectiveResult), typeof(TaxRateSetting));
+            entity = em.CreateEntity(typeof(RulesState), typeof(LockedFeature), typeof(UnlockedFeature), typeof(ObjectiveResult), typeof(TaxRateSetting), typeof(ScenarioLoser));
             em.SetName(entity, "RulesState");
             return entity;
         }
 
         public static RulesState State(EntityManager em) =>
             TryGet(em, out Entity e) ? em.GetComponentData<RulesState>(e) : default;
+
+        /// <summary>The players who lost with their company while the scenario goes on, to change; added when the singleton has no list yet.</summary>
+        public static DynamicBuffer<ScenarioLoser> Losers(EntityManager em, Entity rules) =>
+            em.HasBuffer<ScenarioLoser>(rules) ? em.GetBuffer<ScenarioLoser>(rules) : em.AddBuffer<ScenarioLoser>(rules);
+
+        /// <summary>Whether <paramref name="player"/> lost with their company while the scenario went on for the others.</summary>
+        public static bool TryGetLoser(EntityManager em, int player, out ScenarioLoser loser)
+        {
+            loser = default;
+            if (!TryGet(em, out Entity e) || !em.HasBuffer<ScenarioLoser>(e)) return false;
+            foreach (ScenarioLoser l in em.GetBuffer<ScenarioLoser>(e, true))
+            {
+                if (l.Player != player) continue;
+                loser = l;
+                return true;
+            }
+
+            return false;
+        }
 
         /// <summary>
         /// True when the player may use a feature. Sandbox: always. Scenario:

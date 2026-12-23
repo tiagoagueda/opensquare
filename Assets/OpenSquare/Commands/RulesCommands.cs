@@ -36,6 +36,7 @@ namespace OpenSquare.Commands
             em.SetComponentData(e, new RulesState { Mode = Mode, Outcome = ScenarioOutcome.Running });
             em.GetBuffer<UnlockedFeature>(e).Clear();
             em.GetBuffer<ObjectiveResult>(e).Clear();
+            RulesStateAccess.Losers(em, e).Clear();
             DynamicBuffer<LockedFeature> locked = em.GetBuffer<LockedFeature>(e);
             locked.Clear();
             foreach (string id in LockedFeatures)

@@ -102,6 +102,7 @@ namespace OpenSquare.UI
         bool m_ToolbarDirty = true;
         bool m_DevOverlaysOpened;
         bool m_PlayOnSent;
+        bool m_AskedAlone;
 
         // Co-op roles (issue #375): who holds which office when the toolbar was last built, checked a few times a second.
         string m_RoleSignature = string.Empty;

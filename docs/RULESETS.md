@@ -1494,7 +1494,7 @@ return {
     { number = 16, name = "Coquelles", ruleset = "core.rules-france/france" },
   },
   seat = "shuttle_director",                       -- the office a single player starts in
-  lose_on_insolvency = "shuttle_company",          -- lost when this company goes insolvent
+  lose_on_insolvency = "shuttle_company",          -- whoever runs this company loses with it
   ferry_stoppages = {                              -- days on which no ferry sails
     { from = { year = 2030, month = 3, day = 2 }, to = { year = 2030, month = 3, day = 4 }, reason = "storm" },
     { from = { year = 2030, month = 9, day = 14 }, reason = "strike" },
@@ -1526,10 +1526,26 @@ return {
   taken the mayor's office or an opposition seat. Without `seat` the player is
   the town's head. In multiplayer the lobby seats everyone and `seat` is not used.
 - **`lose_on_insolvency`** names an organisation, not a public company (its
-  government covers its losses). The scenario is lost the moment its books
-  show an insolvency ([GOVERNANCE.md](GOVERNANCE.md)); the player is asked
-  whether to keep playing, as after any loss. Without the key, a company
-  goes insolvent as in every other game: it starts again with its capital.
+  government covers its losses). When its books show an insolvency
+  ([GOVERNANCE.md](GOVERNANCE.md)), the players who run it lose
+  (`ScenarioLoss`):
+  - They are the players holding one of its offices at that moment. Offices
+    taken or left afterwards change nothing: a loser who becomes mayor has
+    still lost, and a town's player who joins the company has not.
+  - A single player loses the scenario, whoever ran the company, and so does
+    everybody when no player is left who neither runs it nor lost before. The
+    question is then the one after any loss, and playing on makes the game a
+    sandbox.
+  - In a game of several, the scenario goes on unchanged for the others. Only
+    the losers are asked whether to keep playing. If they do, the scenario's
+    rules stay, because what is unlocked is the same for every player. If the
+    scenario is won later, they have still lost, and it does not count as won
+    in their achievements.
+  - When the game runs the company, no player of several loses.
+  - The company starts again with its capital, as in every other game. Its next
+    insolvency counts for whoever runs it then.
+  - A missed objective and the town's bankruptcy still end the scenario for
+    everybody.
 - **`ferry_stoppages`** stops the ferry that competes with the car shuttles
   ([TRANSIT.md](TRANSIT.md)) from the start of `from` to the end of `to` (the
   same day when left out), because of a `"strike"` or a `"storm"`. Two may not

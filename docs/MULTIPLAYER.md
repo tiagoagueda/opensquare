@@ -948,6 +948,12 @@ behave exactly as the one that ran on:
   coordinator and its joiners run the same script. What a script keeps in
   its own Lua variables between hooks is not saved (docs/RULESETS.md), nor
   are plugins' (they are loaded again by every load, as by a new game).
+- **Losing alone** (#1414): in a scenario with `lose_on_insolvency`, the
+  players who run the company lose when it goes insolvent, and the others go
+  on ([RULESETS.md](RULESETS.md) "A scenario's own rules, towns and events").
+  Who lost is kept in the save by player number (`ScenarioLoser`), so a player
+  who rejoins finds it as they left it. A saved game opened from a new lobby
+  numbers its players afresh: give the seats in the same order.
 - **Section readers** (#444): each reads its bytes as hostile, counts
   checked against the bytes left before anything is allocated (docs/SAVES.md
   "Reading untrusted saves"); `SaveSectionFuzzTests` feeds every section

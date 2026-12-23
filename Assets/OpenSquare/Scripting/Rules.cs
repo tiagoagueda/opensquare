@@ -550,12 +550,14 @@ namespace OpenSquare.Scripting
             CommandQueue.EnqueueFromRules(now is FerryStoppage s ? new SetFerryStoppedCommand(true, s.Reason, s.To.ToMilliseconds()) : new SetFerryStoppedCommand(false));
         }
 
-        /// <summary>The scenario is lost once the company it names has been insolvent (<c>lose_on_insolvency</c>, issue #1414).</summary>
+        /// <summary>Each insolvency of the company the scenario names is settled once: its players lose (<c>lose_on_insolvency</c>, issue #1414).</summary>
         static void FollowCompany(Scenario scenario, EntityManager em)
         {
             string company = scenario?.LoseOnInsolvency;
-            if (company == null || !(Core.Politics.CompanyAccounts.Current.Of(company)?.Insolvencies > 0) || !RulesStateAccess.TryGet(em, out _)) return;
-            if (RulesStateAccess.State(em).Outcome == ScenarioOutcome.Running) CommandQueue.EnqueueFromRules(new LoseScenarioCommand(company));
+            if (company == null || !RulesStateAccess.TryGet(em, out _)) return;
+            RulesState state = RulesStateAccess.State(em);
+            if (state.Outcome == ScenarioOutcome.Running && Core.Politics.CompanyAccounts.Current.Of(company)?.Insolvencies > state.InsolvenciesSettled)
+                CommandQueue.EnqueueFromRules(new LoseScenarioCommand(company));
         }
     }
 }

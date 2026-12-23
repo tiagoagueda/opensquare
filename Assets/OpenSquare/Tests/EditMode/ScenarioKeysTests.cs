@@ -81,6 +81,7 @@ namespace OpenSquare.Tests
             GameSetup.Current = new GameSetup();
             GameSession.IsScenarioEditor = false;
             CompanyAccounts.Reset();
+            GovernanceSession.EndGame();
             CommandQueue.Clear();
         }
 
@@ -98,6 +99,7 @@ namespace OpenSquare.Tests
             CommandQueue.Outgoing = null;
             CommandQueue.Clear();
             CompanyAccounts.Reset();
+            GovernanceSession.EndGame();
             Rules.Clear();
             GameSetup.Current = new GameSetup();
         }
@@ -299,6 +301,125 @@ namespace OpenSquare.Tests
             Assert.That(Tick(world), Is.Empty, "once");
         }
 
+        const int Mayor = 0, Director = 1;
+
+        /// <summary>A game of two: one runs the town, the other the shuttle company, in <paramref name="world"/>.</summary>
+        static CompanyBook TownAndCompany(World world, out GovernanceState town)
+        {
+            List<ModPackage> packages = Packages();
+            Scenario s = Make(OwnRules + " lose_on_insolvency = 'shuttle_company'");
+            using Ruleset uk = District(packages);
+            s.ApplyTo(uk, packages, Clock());
+            Scenarios.Activate(s);
+            town = GovernanceSession.Start(uk.Governance, VacancyPolicy.Ai);
+            town.SetElected(town.Definition.HeadOffice, Mayor);
+            town.TakeOffice(Director, "shuttle_director");
+            new BeginRulesCommand(UnlockMode.ScenarioUnlocks, new[] { Features.Metro }).Apply(world.EntityManager, 1);
+            return CompanyAccounts.Current.Open("shuttle_company", 100, 1);
+        }
+
+        static void Settle(World world)
+        {
+            foreach (ISimCommand c in Tick(world)) c.Apply(world.EntityManager, 2);
+        }
+
+        static bool Lost(EntityManager em, int player) => RulesStateAccess.TryGetLoser(em, player, out _);
+
+        [Test]
+        public void InAGameOfSeveralOnlyTheCompanysPlayersLose()
+        {
+            World world = NewWorld(Clock());
+            EntityManager em = world.EntityManager;
+            CompanyBook book = TownAndCompany(world, out GovernanceState town);
+            book.Insolvencies = 1;
+            Settle(world);
+            Assert.That(RulesStateAccess.State(em).Outcome, Is.EqualTo(ScenarioOutcome.Running), "the town plays on");
+            Assert.That((Lost(em, Mayor), Lost(em, Director)), Is.EqualTo((false, true)));
+            Assert.That(Tick(world), Is.Empty, "once");
+
+            // Each answers for themselves, and the scenario's rules stay for all.
+            var playOn = new PlayOnAfterLosingCommand { Issuer = Mayor };
+            Assert.That(CommandPermissions.MayChangeRules(playOn, Director), Is.True);
+            playOn.Apply(em, 3);
+            RulesStateAccess.TryGetLoser(em, Director, out ScenarioLoser loser);
+            Assert.That(loser.PlayingOn, Is.False);
+            new PlayOnAfterLosingCommand { Issuer = Director }.Apply(em, 3);
+            RulesStateAccess.TryGetLoser(em, Director, out loser);
+            Assert.That(loser.PlayingOn, Is.True);
+            Assert.That(RulesStateAccess.IsUnlocked(em, Features.Metro), Is.False);
+
+            // Offices taken afterwards change nothing by themselves.
+            town.SetElected(town.Definition.HeadOffice, Director);
+            town.TakeOffice(Mayor, "shuttle_director");
+            Assert.That(Tick(world), Is.Empty);
+            Assert.That((Lost(em, Mayor), Lost(em, Director)), Is.EqualTo((false, true)));
+
+            // The next insolvency counts for who runs the company then; nobody is left who has not lost.
+            book.Insolvencies = 2;
+            Settle(world);
+            Assert.That(RulesStateAccess.State(em).Outcome, Is.EqualTo(ScenarioOutcome.Lost));
+            Assert.That(RulesStateAccess.State(em).LostWithCompany, Is.True);
+        }
+
+        [Test]
+        public void ACompanyTheGameRunsLosesNobodyInAGameOfSeveral()
+        {
+            World world = NewWorld(Clock());
+            EntityManager em = world.EntityManager;
+            CompanyBook book = TownAndCompany(world, out GovernanceState town);
+            town.TakeOffice(Director, "bus_operator_director");
+            book.Insolvencies = 1;
+            Settle(world);
+            Assert.That(RulesStateAccess.State(em).Outcome, Is.EqualTo(ScenarioOutcome.Running));
+            Assert.That(Lost(em, Mayor) || Lost(em, Director), Is.False);
+            Assert.That(Tick(world), Is.Empty, "settled");
+        }
+
+        [Test]
+        public void AMissedObjectiveIsStillLostForEverybody()
+        {
+            World world = NewWorld(Clock());
+            EntityManager em = world.EntityManager;
+            TownAndCompany(world, out _).Insolvencies = 1;
+            Settle(world);
+            new ObjectiveResultCommand("vehicles", true, ScenarioOutcome.Lost).Apply(em, 3);
+            RulesState state = RulesStateAccess.State(em);
+            Assert.That((state.Outcome, state.LostWithCompany), Is.EqualTo((ScenarioOutcome.Lost, false)));
+        }
+
+        [Test]
+        public void WhoLostIsSaved()
+        {
+            World world = NewWorld(Clock());
+            EntityManager em = world.EntityManager;
+            SaveSection[] sections = { new ClockSaveSection(), new RulesSaveSection() };
+            CompanyBook book = TownAndCompany(world, out _);
+            List<SaveChunk> before = WorldSaver.Capture(em, sections, new List<string>());
+            book.Insolvencies = 1;
+            Settle(world);
+            new PlayOnAfterLosingCommand { Issuer = Director }.Apply(em, 3);
+            List<SaveChunk> after = WorldSaver.Capture(em, sections, new List<string>());
+
+            World loaded = NewWorld(Clock());
+            var warnings = new List<string>();
+            WorldSaver.Restore(loaded.EntityManager, after, sections, warnings);
+            Assert.That(warnings, Is.Empty);
+            Assert.That(RulesStateAccess.TryGetLoser(loaded.EntityManager, Director, out ScenarioLoser loser) && loser.PlayingOn, Is.True);
+            Assert.That(Lost(loaded.EntityManager, Mayor), Is.False);
+            Assert.That(RulesStateAccess.State(loaded.EntityManager).InsolvenciesSettled, Is.EqualTo(1));
+            Assert.That(Tick(loaded), Is.Empty, "settled before the save");
+
+            // Version 2 ended after the tax rates: nobody had lost alone. Read over the game above, it forgets who had.
+            byte[] data = before.Single(c => c.Id == "rules.state").Data;
+            var old = before.Where(c => c.Id != "rules.state").ToList();
+            old.Add(new SaveChunk("rules.state", 2, data.Take(data.Length - 9).ToArray()));
+            WorldSaver.Restore(loaded.EntityManager, old, sections, warnings);
+            Assert.That(warnings, Is.Empty);
+            Assert.That(Lost(loaded.EntityManager, Director), Is.False);
+            Assert.That(RulesStateAccess.State(loaded.EntityManager).InsolvenciesSettled, Is.Zero);
+            Assert.That(RulesStateAccess.IsUnlocked(loaded.EntityManager, Features.Metro), Is.False);
+        }
+
         [Test]
         public void AWonScenarioIsNotLostAfterwards()
         {
@@ -306,6 +427,7 @@ namespace OpenSquare.Tests
             EntityManager em = world.EntityManager;
             new BeginRulesCommand(UnlockMode.ScenarioUnlocks).Apply(em, 1);
             new ObjectiveResultCommand("link", false, ScenarioOutcome.Won).Apply(em, 2);
+            CompanyAccounts.Current.Open("shuttle_company", 100, 1).Insolvencies = 1;
             new LoseScenarioCommand("shuttle_company").Apply(em, 3);
             Assert.That(RulesStateAccess.State(em).Outcome, Is.EqualTo(ScenarioOutcome.Won));
         }

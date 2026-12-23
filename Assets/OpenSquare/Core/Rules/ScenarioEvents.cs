@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Politics;
 
@@ -92,6 +93,48 @@ namespace OpenSquare.Core.Rules
 
         /// <summary>Full id of the ruleset its offices, elections, approvals and taxes come from.</summary>
         public string RulesetId { get; }
+    }
+
+    /// <summary>
+    /// Who loses when the company a scenario names goes insolvent (<c>lose_on_insolvency</c>, issue #1414): the players
+    /// holding one of its offices at that moment, and nobody else. Taking a town office later does not undo it, and
+    /// joining the company later does not bring it. The next insolvency counts for whoever runs the company then.
+    /// Pure, and read from the governments alone, so it is the same on every machine.
+    /// </summary>
+    public static class ScenarioLoss
+    {
+        /// <summary>The people who hold an office of <paramref name="organisation"/>, by number: also one who dropped out, who keeps the office.</summary>
+        public static IReadOnlyList<int> TeamOf(GovernanceState state, string organisation) =>
+            state == null
+                ? (IReadOnlyList<int>)Array.Empty<int>()
+                : Humans(state, state.Definition.OfficesOf(organisation)).Distinct().OrderBy(p => p).ToList();
+
+        /// <summary>The people with a part in the game, by number: in an office of any town, company or the region, or seated in one of them.</summary>
+        public static IReadOnlyList<int> Players()
+        {
+            var players = new SortedSet<int>(GovernanceSession.SeatedInNeighbours.Keys);
+            players.UnionWith(GovernanceSession.SeatedAboveTown);
+            foreach (GovernanceState state in GovernanceSession.NeighbourGovernments.Values.Append(GovernanceSession.Current).Append(GovernanceSession.Region?.State))
+            {
+                if (state != null) players.UnionWith(Humans(state, state.Definition.Offices));
+            }
+
+            return players.ToList();
+        }
+
+        static IEnumerable<int> Humans(GovernanceState state, IEnumerable<OfficeDefinition> offices) =>
+            offices.SelectMany(o => state.HoldersOf(o.Id)).Select(h => h.Player).Where(GovernanceActors.IsHuman);
+
+        /// <summary>
+        /// Whether the insolvency loses the scenario for everybody: nobody of <paramref name="players"/> is left who
+        /// neither runs the company (<paramref name="team"/>) nor <paramref name="lostBefore"/>, or one person plays
+        /// alone. Otherwise <paramref name="losers"/> are those it is lost for now: none when the game runs the company.
+        /// </summary>
+        public static bool IsForEverybody(IReadOnlyCollection<int> players, IReadOnlyCollection<int> team, IReadOnlyCollection<int> lostBefore, out IReadOnlyList<int> losers)
+        {
+            losers = team.Except(lostBefore).OrderBy(p => p).ToList();
+            return players.Count <= 1 || !players.Except(team).Except(lostBefore).Any();
+        }
     }
 
     /// <summary>The office a scenario seats a single player in (<c>seat</c>, issue #1414).</summary>

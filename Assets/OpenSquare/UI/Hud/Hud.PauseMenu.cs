@@ -23,6 +23,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
+using GovernanceSession = OpenSquare.Core.Politics.GovernanceSession;
 
 namespace OpenSquare.UI
 {
@@ -371,7 +372,9 @@ namespace OpenSquare.UI
         /// Once the scenario is won or lost and the player has not chosen yet
         /// (<see cref="ScenarioEnd.ShouldAsk"/>), asks whether to keep playing
         /// or stop. Waits while another menu is open, and asks again if the
-        /// question is closed without an answer.
+        /// question is closed without an answer. A player who lost with their
+        /// company while the scenario goes on for the others (issue #1414) is
+        /// asked alone; the others see nothing of it.
         /// </summary>
         void CheckScenarioEnd(World world)
         {
@@ -382,7 +385,15 @@ namespace OpenSquare.UI
             }
 
             RulesState state = RulesStateAccess.State(world.EntityManager);
-            if (!ScenarioEnd.ShouldAsk(state.Outcome, state.PlayingOn))
+            bool alone = state.Outcome == ScenarioOutcome.Running &&
+                         RulesStateAccess.TryGetLoser(world.EntityManager, GovernanceSession.LocalPlayer, out ScenarioLoser loser) && !loser.PlayingOn;
+            if (alone != m_AskedAlone)
+            {
+                m_AskedAlone = alone;
+                m_PlayOnSent = false; // another question
+            }
+
+            if (!alone && !ScenarioEnd.ShouldAsk(state.Outcome, state.PlayingOn))
             {
                 m_PlayOnSent = false; // the choice has been applied (or a new game runs)
                 return;
@@ -390,16 +401,19 @@ namespace OpenSquare.UI
 
             if (!m_PlayOnSent && m_PauseMenu == null)
             {
-                AskScenarioEnd(state);
+                AskScenarioEnd(state, alone);
             }
         }
 
-        /// <summary>The scenario-end question, styled like <see cref="AskToSave"/>: keep playing, or go back to the main menu.</summary>
-        void AskScenarioEnd(RulesState state)
+        /// <summary>The scenario-end question, styled like <see cref="AskToSave"/>: keep playing, or go back to the main menu. <paramref name="alone"/>: only this player lost, and the scenario goes on.</summary>
+        void AskScenarioEnd(RulesState state, bool alone)
         {
             SetPauseMenu(true);
             m_PauseMenu.Clear();
-            bool won = state.Outcome == ScenarioOutcome.Won;
+            World world = World.DefaultGameObjectInjectionWorld;
+            bool withCompany = state.LostWithCompany ||
+                               (world != null && world.IsCreated && RulesStateAccess.TryGetLoser(world.EntityManager, GovernanceSession.LocalPlayer, out _));
+            bool won = state.Outcome == ScenarioOutcome.Won && !withCompany;
             string name = OpenSquare.Scripting.Scenarios.Current?.Name;
             ScenarioContinuation continuation = OpenSquare.Scripting.Scenarios.Current?.ContinueWith ?? ScenarioContinuation.ScenarioRules;
             bool toSandbox = ScenarioEnd.ModeAfterPlayingOn(state.Outcome, continuation, state.Mode) == UnlockMode.AllUnlocked
@@ -415,7 +429,18 @@ namespace OpenSquare.UI
                 ? (name != null ? Translations.T("You met the objectives of {0}.", name) : Translations.T("You met the scenario's objectives."))
                 // TRANSLATORS: A text in the hud. {0} is a name
                 : (name != null ? Translations.T("An objective of {0} was missed.", name) : Translations.T("An objective of the scenario was missed."));
-            string next = toSandbox
+            if (withCompany)
+            {
+                string company = OpenSquare.Scripting.Scenarios.Current?.LoseOnInsolvency;
+                company = GovernanceSession.Current?.Definition.Organisation(company)?.Name ?? company;
+                // TRANSLATORS: Why the scenario is lost: the company the player runs ran out of money (issue #1414). {0} is the company's name
+                summary = Translations.T("{0} went insolvent.", company);
+            }
+
+            string next = alone
+                // TRANSLATORS: A note under "Scenario lost" in a game of several players: only this player's company failed (issue #1414)
+                ? Translations.T("The scenario goes on for the other players. If you keep playing, its rules stay.")
+                : toSandbox
                 ? Translations.T("If you keep playing, the city becomes a sandbox: everything is unlocked.")
                 : Translations.T("If you keep playing, the scenario's rules stay: locked features still unlock as the city grows.");
             panel.Add(Ui.Raw(summary, "os-wrap"));
@@ -424,23 +449,24 @@ namespace OpenSquare.UI
             panel.Add(ChoiceButton(IconKind.Play, "Keep playing", () =>
             {
                 m_PlayOnSent = true;
-                GameFlow.PlayOnAfterScenario(state.Outcome, state.Mode);
+                if (alone) GameFlow.PlayOnAfterLosing();
+                else GameFlow.PlayOnAfterScenario(state.Outcome, state.Mode);
                 SetPauseMenu(false);
             }, "os-primary"));
             // TRANSLATORS: A button label in the hud, beside the statistics icon. Short text: keep the translation short too
             // What went well, what failed and the key moments (#661); Back returns to this question.
-            panel.Add(ChoiceButton(IconKind.Statistics, "Debrief", () => ShowScenarioDebrief(state), "os-quiet"));
+            panel.Add(ChoiceButton(IconKind.Statistics, "Debrief", () => ShowScenarioDebrief(state, alone), "os-quiet"));
             // TRANSLATORS: A button label in the hud, beside the home icon. Short text: keep the translation short too
             panel.Add(ChoiceButton(IconKind.Home, "Main menu", GameFlow.StopAfterScenario, "os-quiet"));
             m_PauseMenu.Add(panel);
         }
 
-        void ShowScenarioDebrief(RulesState state)
+        void ShowScenarioDebrief(RulesState state, bool alone)
         {
             World world = World.DefaultGameObjectInjectionWorld;
             if (m_PauseMenu == null || world == null || !world.IsCreated) return;
             m_PauseMenu.Clear();
-            m_PauseMenu.Add(ScenarioDebriefPage.Build(world.EntityManager, () => AskScenarioEnd(state)));
+            m_PauseMenu.Add(ScenarioDebriefPage.Build(world.EntityManager, () => AskScenarioEnd(state, alone)));
         }
 
         /// <summary>A menu button with a pictogram before its (short) text.</summary>
