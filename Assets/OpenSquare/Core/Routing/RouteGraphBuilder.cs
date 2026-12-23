@@ -213,7 +213,7 @@ namespace OpenSquare.Core.Routing
                     float oldStop = line.Boarding.HasValue && !line.Boarding.Value.StepFree ? float.PositiveInfinity : 0f;
                     if (stopHere?.Street is StreetBoarding street && line.Boarding.HasValue)
                     {
-                        oldStop = StreetStopAccess.ExtraSeconds(street, line.Boarding.Value, platformRules);
+                        oldStop = StreetStopAccess.ExtraSeconds(street, line.Boarding.Value, platformRules, StreetStopAccess.IsBus(line.Mode)); // a bus at a tram island or cape (#1558)
                     }
                     if (boards)
                     {

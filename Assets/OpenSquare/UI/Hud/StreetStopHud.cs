@@ -7,7 +7,7 @@ namespace OpenSquare.UI
     /// <summary>
     /// The street stop tool on the HUD (#1401, C5): a tile in the Buses tab (bus stops drawn along a lane) and one in the
     /// Trams tab (tram stops drawn along street track). Its options row, in pictures with their names on mouse-over: a
-    /// shelter or a pole; step-free boarding or a plain kerb (#1403). The price on mouse-over is an ordinary stop with a shelter; the card by the cursor prices what is drawn (E3).
+    /// shelter or a pole; step-free boarding or a plain kerb (#1403); in the Trams tab, buses calling too or trams only (#1558). The price on mouse-over is an ordinary stop with a shelter; the card by the cursor prices what is drawn (E3).
     /// </summary>
     static class StreetStopHud
     {
@@ -73,6 +73,22 @@ namespace OpenSquare.UI
                 LucideIcon = "minus", Shown = On,
                 IsSelected = () => !tool.StepFree,
                 Select = () => { if (tool.StepFree) tool.ToggleStepFree(); },
+            });
+            // TRANSLATORS: Tooltip of a button of the street stop tool's tram mode (#1558): buses call at new tram islands and capes too, stopping in the tram track lane.
+            HudRegistry.Register(new HudMenuOption
+            {
+                Id = "transport.street-stops.buses-too", Group = Group, Row = Row, Order = 404, Name = "Buses call too, in the track lane",
+                LucideIcon = "bus", Shown = () => tool.Is(StreetStopTool.Mode.Tram),
+                IsSelected = () => tool.BusesToo,
+                Select = () => { if (!tool.BusesToo) tool.ToggleBusesToo(); },
+            });
+            // TRANSLATORS: Tooltip of a button of the street stop tool's tram mode (#1558): only trams call at new stops.
+            HudRegistry.Register(new HudMenuOption
+            {
+                Id = "transport.street-stops.trams-only", Group = Group, Row = Row, Order = 405, Name = "Trams only",
+                LucideIcon = "tram-front", Shown = () => tool.Is(StreetStopTool.Mode.Tram),
+                IsSelected = () => !tool.BusesToo,
+                Select = () => { if (tool.BusesToo) tool.ToggleBusesToo(); },
             });
         }
     }

@@ -238,6 +238,7 @@ namespace OpenSquare.Simulation.Traffic
             {
                 int to = side == 0 ? m_Network.Lanes[lane].LeftLane : m_Network.Lanes[lane].RightLane;
                 if (!m_Network.MayChange(lane, to, agent.Mode, p.ClassFor(agent.Mode)) || m_Network.IsPocketPair(lane, to) || // pockets only when the route needs them (#563)
+                    m_Network.IsBusTrackChange(lane, to) || // onto or off a tram track buses use only when the route calls there (#1558)
                     p.LaneFilter != null && !p.LaneFilter(m_Network.Lanes[to]) ||
                     m_Network.WetLanes > 0 && m_Network.IsFloodedFor(to, agent.Mode) || !RoomOn(agent, to) ||
                     !MayChangeBeside(agent, to)) // where the lanes are one path past a tram stop (#1286)

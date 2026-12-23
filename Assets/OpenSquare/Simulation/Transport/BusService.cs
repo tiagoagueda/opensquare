@@ -132,6 +132,12 @@ namespace OpenSquare.Simulation.Transport
         /// </summary>
         public Dictionary<long, float> StopFronts;
 
+        /// <summary>
+        /// Drawn tram islands buses call at too (#1558, C2), by key: a bus stops there in the track lane, at the island's
+        /// edge (BusService.TramStops.cs); elsewhere a bus never stops on track. Null for none. May be shared.
+        /// </summary>
+        public HashSet<long> TrackStops;
+
         /// <summary>The line's fare check (#1549, <see cref="LineFares"/>); <see cref="LineFareCheck.Legacy"/>: a line of an older save, as before.</summary>
         public LineFareCheck Fare;
 
@@ -1316,6 +1322,7 @@ namespace OpenSquare.Simulation.Transport
 
             KeepToSides(line, input, locator);
             CentreOnPlatforms(line, input, locator); // trams (#1322): BusService.WayBack.cs
+            CallAtTramStops(line, input, locator); // buses at tram islands and capes (#1558): BusService.TramStops.cs
             StopAtPlatforms(line, input, locator); // drawn platforms (#1392): BusService.Platforms.cs
             float dwell = DwellModel.PlannedSeconds(type);
             for (int i = 0; i < round.Count; i++)
@@ -1462,7 +1469,7 @@ namespace OpenSquare.Simulation.Transport
             }
             else if (type.UsesWire)
             {
-                profile.LaneFilter = lane => lane.Wired;
+                profile.LaneFilter = lane => lane.Wired && lane.Kind != LaneKind.Tram; // a tram's wire is not a trolleybus's (#1558: buses on track at islands)
                 if (type.BatteryRangeMetres > 0)
                 {
                     line.OffWire = profile.Clone();

@@ -21,13 +21,20 @@ namespace OpenSquare.Core.Transit
         /// <summary>The kerb or platform's height above the road or rails, mm (0: the kind's default).</summary>
         public readonly int HeightMm;
 
-        public StreetBoarding(bool drawn, bool stepFree, PlatformKind kind, int heightMm)
+        /// <summary>Buses call at this tram island or cape too (#1558, C2): a bus is judged as a bus at its height (its ramp), a tram as a tram.</summary>
+        public readonly bool BusesToo;
+
+        public StreetBoarding(bool drawn, bool stepFree, PlatformKind kind, int heightMm, bool busesToo = false)
         {
             Drawn = drawn;
             StepFree = stepFree;
             Kind = kind;
             HeightMm = heightMm;
+            BusesToo = busesToo;
         }
+
+        /// <summary>The kind a vehicle boarding here is judged as: a bus at a tram stop buses call at is a bus (#1558), else the stop's kind.</summary>
+        public PlatformKind KindFor(bool bus) => bus && BusesToo ? PlatformKind.Bus : Kind;
 
         /// <summary>An old street stop (C11): not step-free until redrawn.</summary>
         public static readonly StreetBoarding Old = new StreetBoarding(false, false, PlatformKind.Bus, 0);
@@ -37,15 +44,19 @@ namespace OpenSquare.Core.Transit
     public static class StreetStopAccess
     {
         /// <summary>How <paramref name="vehicle"/> boards at a street stop of <paramref name="stop"/>'s kind (see <see cref="StreetBoarding"/>).</summary>
-        public static BoardingAccess At(in StreetBoarding stop, in BoardingVehicle vehicle, PlatformRules rules = null)
+        /// <remarks><paramref name="bus"/>: the vehicle is a bus (#1558: at a tram island or cape buses call at, it boards by a bus's rules at the platform's height).</remarks>
+        public static BoardingAccess At(in StreetBoarding stop, in BoardingVehicle vehicle, PlatformRules rules = null, bool bus = false)
         {
             if (!stop.Drawn || !stop.StepFree) return BoardingAccess.Steps;
-            var platform = new WalkPlatform { Kind = stop.Kind, HeightMm = stop.HeightMm, MinRadius = float.PositiveInfinity };
+            var platform = new WalkPlatform { Kind = stop.KindFor(bus), HeightMm = stop.HeightMm, MinRadius = float.PositiveInfinity };
             return StepFreeBoarding.At(platform, vehicle, staffed: false, rules);
         }
 
         /// <summary>The extra seconds a rider who needs step-free access spends boarding there (+∞: not for them).</summary>
-        public static float ExtraSeconds(in StreetBoarding stop, in BoardingVehicle vehicle, PlatformRules rules = null) =>
-            StepFreeBoarding.ExtraSeconds(At(stop, vehicle, rules), rules);
+        public static float ExtraSeconds(in StreetBoarding stop, in BoardingVehicle vehicle, PlatformRules rules = null, bool bus = false) =>
+            StepFreeBoarding.ExtraSeconds(At(stop, vehicle, rules, bus), rules);
+
+        /// <summary>Whether a line of <paramref name="mode"/> boards as a bus (#1558): buses, trolleybuses and coaches.</summary>
+        public static bool IsBus(TransitMode mode) => mode == TransitMode.Bus || mode == TransitMode.Trolleybus || mode == TransitMode.Coach;
     }
 }

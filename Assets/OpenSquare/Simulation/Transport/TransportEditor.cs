@@ -831,8 +831,8 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>A stop's form (#1262): <see cref="TramStopForm.Pavement"/> beside a street without tram track.</summary>
         public static TramStopForm StopForm(EntityManager em, Entity stop) => StopLayout(em, stop, out _, out _)?.Form ?? TramStopForm.Pavement;
 
-        /// <summary>Whether buses call at a stop: one on the pavement, not a tram's island, cape or central platform (#1262, #1271).</summary>
-        public static bool BusesCallAt(EntityManager em, Entity stop) => TramStops.BusesCall(StopForm(em, stop));
+        /// <summary>Whether buses call at a stop: one on the pavement, not a tram's island, cape or central platform (#1262, #1271), unless it is a drawn island or cape buses call at too (#1558).</summary>
+        public static bool BusesCallAt(EntityManager em, Entity stop) => TramStops.BusesCall(StopForm(em, stop)) || BusesCallAtTramStop(em, stop);
 
         /// <summary>Whether a stop stands in the street (on an island, a cape or a central platform), not on the pavement: only trams call there.</summary>
         public static bool OnIsland(EntityManager em, Entity stop) => !BusesCallAt(em, stop);

@@ -2923,7 +2923,7 @@ interchanges and busway stations with level boarding are as they were). Drawing 
 drawn place and keeps its lines. A drawn stop is not step-free either until the island and kerbside stops (T2 #1402, T3
 #1403) give it step-free boarding (`StreetStopFlags.StepFreeBoarding`, then judged by `StepFreeBoarding.At` at its
 height: a bus by its ramp, a tram level; kerbside stops and capes, #1403, and island and median stops, #1402, below).
-Not yet: buses at tram islands and capes (C2), reshaping a drawn stop.
+Not yet: reshaping a drawn stop. Buses at tram islands and capes (C2): below, #1558.
 
 **Kerbside stops and capes** (#1403, T3; C1, C9; `Core/Transit/StreetStops/StreetStopKerbside.cs`, tested by
 `StreetStopKerbsideTests` in .NET). The street stop tool's options row picks **step-free boarding** (the default) or **a
@@ -3000,6 +3000,36 @@ crossing, and "step-free") with the new crossing drawn across the street in the 
   change. The stop's card says "Not step-free" with the reason. The island's height stays: it is still raised.
   Not yet: a two-stage crossing on wide roads (pavement to island, island across the track), and the junction's own
   stages tuned when its crossing serves an island.
+
+**Buses at tram islands and capes** (#1558, C2; `Core/Transit/StreetStops/StreetStopBuses.cs`, tested by
+`StreetStopBusesTests` in .NET and `BusesAtTramStopsTests` in Unity), as at shared tram and bus stops (Vienna, Zürich,
+Lisbon, Melbourne's "super stops"). The street stop tool's Trams tab has two more options: **buses call too, in the
+track lane**, or **trams only** (the default). A stop drawn with buses serves both (`StreetStopServes` buses and trams):
+
+- Only an **island** or a **cape**, on track that runs one way; buses come from a lane they drive in that runs the same
+  way: at a cape the lane it takes nearest the track, at an island the lane beyond it (a tram avenue's 0.6 m buffer
+  beside the track is broken for the stop), with no solid line on its side towards the track. Elsewhere the tool refuses
+  with the reason (a kerbside tram stop: buses have their own stop at the kerb; track used both ways; no lane; a solid line).
+- **At a cape** the lanes it takes already run over the track beside it (#1286): a bus stops in its own lane there, on
+  the track's path, and cars wait behind it as behind a tram.
+- **At an island** the track takes buses along its street (`Lane.TakesBuses`, from `LaneNetwork.BusTracks`, filled by
+  `TransportEditor.BusTracksBySegment`): it becomes the neighbour of the lane beyond the island, buses change into it
+  before the boarding and out after it (never along the boarding, `TrafficNetwork.ChangeOpenAt`; never by choice, only
+  a route calling there), and stop in it (`BusLineInput.TrackStops`, `BusService.TramStops.cs`). Cars never use it;
+  a trolleybus keeps off the tram's wire (on its battery there, when it has one).
+- Buses stand from the stop's far end, the next berth behind, as trams do there; a tram and a bus at an island share the
+  berths of the track lane.
+- **Step-free**: the platform keeps the tram's height (one height for both); a bus boards it by a bus's rules
+  (`StreetBoarding.BusesToo`: its ramp onto a kerb at least `ramp_min_kerb` high), a tram by a tram's. Without its
+  ramps and crossing (or with a plain kerb at a cape) it is step-free for neither.
+- The cursor's card says "Buses call too, in the track lane"; the stop's card says **Buses call too** or **Trams only**.
+  Bus lines may call there (`TransportEditor.BusesCallAt`); at a trams-only island or cape they are refused as before.
+- Saved as who calls (3: both) in the stop's record; nothing else is saved (the lane buses come from is worked out
+  again from the street).
+
+Not yet: buses calling at a central platform between the tracks or at a kerbside tram stop's platform; a combined kerb
+(a lower stretch at the bus kerb height); a bus that finds no gap to leave the track before the island's new crossing
+waits at the end of the track; the bus box is not painted on the track.
 
 ## Station presets (#1381)
 

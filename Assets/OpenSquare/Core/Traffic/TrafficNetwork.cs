@@ -225,6 +225,16 @@ namespace OpenSquare.Core.Traffic
         /// </summary>
         public float PocketChangeFrom { get; internal set; }
 
+        /// <summary>
+        /// Tram track buses use too (#1558, C2): along an island stop they call at, buses change into it from the lane
+        /// beside it before the boarding and back after. False for every other lane.
+        /// </summary>
+        public bool TakesBuses { get; internal set; }
+
+        /// <summary>A track that <see cref="TakesBuses"/>: the stretch along it, metres from its start, where buses neither change in nor out (the boarding).</summary>
+        public float BusBoardingFrom { get; internal set; }
+        public float BusBoardingTo { get; internal set; }
+
         public float Length => Path.Length;
 
         /// <summary>Turns attached at this lane's start.</summary>
@@ -1095,7 +1105,10 @@ namespace OpenSquare.Core.Traffic
 
         /// <summary>Whether <paramref name="mode"/> may travel along this very lane: its kind allows it and no rule of the road keeps the mode off (<see cref="Lane.NoBikes"/>).</summary>
         public static bool Allows(Lane lane, TravelMode mode) =>
-            (Allows(lane.Kind, mode) || TramOnLightRail(lane, mode)) && !(mode == TravelMode.Bike && lane.NoBikes);
+            (Allows(lane.Kind, mode) || TramOnLightRail(lane, mode) || BusOnTrack(lane, mode)) && !(mode == TravelMode.Bike && lane.NoBikes);
+
+        /// <summary>Buses use tram track along an island stop they call at (#1558, <see cref="Lane.TakesBuses"/>).</summary>
+        static bool BusOnTrack(Lane lane, TravelMode mode) => mode == TravelMode.Bus && lane.Kind == LaneKind.Tram && lane.TakesBuses;
 
         /// <summary>
         /// Trams run on from their street track onto light-rail track (#1111), and tram-trains onto
@@ -1155,8 +1168,17 @@ namespace OpenSquare.Core.Traffic
 
             Lane a = LaneList[from], b = LaneList[to];
             float start = b.PocketOf == from ? b.PocketChangeFrom : a.PocketOf == to ? a.PocketChangeFrom : 0f;
-            return distance >= start;
+            if (distance < start) return false;
+            // Onto a tram track buses use, or off it, not along the island's boarding (#1558): the island stands between.
+            Lane track = a.TakesBuses ? a : b.TakesBuses ? b : null;
+            if (track == null) return true;
+            float d = track == a ? distance : distance * b.Length / math.max(a.Length, 0.01f);
+            return d < track.BusBoardingFrom || d > track.BusBoardingTo;
         }
+
+        /// <summary>Whether a lane change between these lanes is onto or off a tram track buses use (#1558): only a route needs one, never a vehicle's own choice.</summary>
+        public bool IsBusTrackChange(int a, int b) =>
+            (uint)a < (uint)LaneList.Count && (uint)b < (uint)LaneList.Count && (LaneList[a].TakesBuses || LaneList[b].TakesBuses);
 
         /// <summary>Whether two lanes are a turn pocket and the lane it widens out of.</summary>
         public bool IsPocketPair(int a, int b) =>
@@ -1325,6 +1347,15 @@ namespace OpenSquare.Core.Traffic
         {
             m_Network.LaneList[lane].PocketOf = parentLane;
             m_Network.LaneList[lane].PocketChangeFrom = math.max(0f, changeFrom);
+        }
+
+        /// <summary>Marks a tram track as one buses use too, changing in and out off the island's boarding <paramref name="from"/>–<paramref name="to"/> metres along it (<see cref="Lane.TakesBuses"/>, #1558).</summary>
+        public void SetBusTrack(int lane, float from, float to)
+        {
+            Lane l = m_Network.LaneList[lane];
+            l.TakesBuses = true;
+            l.BusBoardingFrom = math.max(0f, math.min(from, to));
+            l.BusBoardingTo = math.max(l.BusBoardingFrom, math.max(from, to));
         }
 
         /// <summary>Marks a lane as a tram's turning loop beyond the map's edge (<see cref="Lane.EdgeLoop"/>, #1323).</summary>
@@ -1630,7 +1661,61 @@ namespace OpenSquare.Core.Traffic
             }
 
             LinkPockets(network);
+            LinkBusTracks(network);
         }
+
+        /// <summary>
+        /// Each tram track buses use (#1558, <see cref="Lane.TakesBuses"/>) becomes the neighbour of the nearest lane buses
+        /// drive in going the same way between the same junctions, measured where the track runs clear of the boarding (an
+        /// island lies between them along it), within <see cref="BusTrackSpacing"/>. A side that already has a neighbour
+        /// is left as it is. In lane order.
+        /// </summary>
+        static void LinkBusTracks(TrafficNetwork network)
+        {
+            foreach (Lane track in network.LaneList)
+            {
+                if (!track.TakesBuses || track.Length < 1f) continue;
+                // Before the boarding, or after it where that is longer.
+                float at = track.BusBoardingFrom >= track.Length - track.BusBoardingTo ? track.BusBoardingFrom * 0.5f : (track.BusBoardingTo + track.Length) * 0.5f;
+                float3 p = track.Path.PointAt(at), dir = track.Path.DirectionAt(at);
+                Lane best = null;
+                float bestSide = float.PositiveInfinity, bestAcross = 0f;
+                foreach (Lane o in network.LaneList)
+                {
+                    if (o.Kind != LaneKind.Driving && o.Kind != LaneKind.Bus || o.PocketOf >= 0 || o.From != track.From || o.To != track.To || o.Length < 1f) continue;
+                    float3 near = NearestPoint(o.Path, p);
+                    if (math.dot(o.Path.DirectionAt(math.clamp(at * o.Length / track.Length, 0f, o.Length)).xz, dir.xz) < 0.9f) continue;
+                    float3 d = near - p;
+                    float across = dir.x * d.z - dir.z * d.x;
+                    float side = math.abs(across);
+                    if (side < 0.5f || side > BusTrackSpacing || side >= bestSide) continue;
+                    best = o;
+                    bestSide = side;
+                    bestAcross = across;
+                }
+
+                if (best == null) continue;
+                if (bestAcross > 0f && track.LeftLane < 0 && best.RightLane < 0)
+                {
+                    track.LeftLane = best.Id;
+                    best.RightLane = track.Id;
+                }
+                else if (bestAcross < 0f && track.RightLane < 0 && best.LeftLane < 0)
+                {
+                    track.RightLane = best.Id;
+                    best.LeftLane = track.Id;
+                }
+                else
+                {
+                    continue;
+                }
+
+                network.HasLaneChanges = true;
+            }
+        }
+
+        /// <summary>How far across the lane buses change from into a tram track they use may be, metres: the track, an island and a lane.</summary>
+        const float BusTrackSpacing = 9f;
 
         /// <summary>
         /// Each turn pocket becomes its lane's neighbour on the side it widens to (#563), so vehicles

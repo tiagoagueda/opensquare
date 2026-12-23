@@ -266,11 +266,14 @@ namespace OpenSquare.Simulation.Transport
 
             // Drawn tram stops (#1401): a tram's front stands at the stop's far end, half the stop past its middle, not half the tram.
             var fronts = new Dictionary<long, float>();
+            var onTrack = new HashSet<long>(); // #1558
             foreach ((Entity e, TransportFacility _) in TransportEditor.Facilities(em))
             {
                 if (!keys.TryGetValue(e, out long key) || !TransportEditor.IsDrawnStreetStop(em, e)) continue;
                 StreetStop drawn = em.GetComponentData<StreetStop>(e);
-                if (drawn.Serves == StreetStopServes.Trams) fronts[key] = drawn.Length * 0.5f;
+                if ((drawn.Serves & StreetStopServes.Trams) != 0) fronts[key] = drawn.Length * 0.5f;
+                // A tram island buses call at (#1558): they stop in the track lane there.
+                if (StreetStopBuses.OnTheTrack(drawn.Layout, drawn.Serves)) onTrack.Add(key);
             }
 
             var lines = new List<BusLineInput>();
@@ -315,6 +318,7 @@ namespace OpenSquare.Simulation.Transport
                     TopSpeedKmh = line.TopSpeedKmh, // #1002
                     HoldingOff = !line.HoldsHeadways, // #718
                     StopFronts = fronts, // #1401
+                    TrackStops = onTrack, // #1558
                     Fare = LineFares.Get(em, e), // #1549
                 };
                 // The platform of each call at a drawn station (#1392): kept, or chosen again where it went or no longer takes the line.

@@ -249,6 +249,8 @@ namespace OpenSquare.Core.Transit
             CrossSection section = site.Section;
             bool placed = plan.Serves == StreetStopServes.Trams ? plan.PlaceTram(site, request.Across) : plan.PlaceBus(site, request, rules);
             if (!placed) return plan;
+            // #1558: buses call at a tram island or cape too, in the track lane.
+            if (plan.Serves == StreetStopServes.Trams && StreetStopBuses.Both(request.Serves) && !plan.AddBuses(site)) return plan;
 
             // Kept off the junctions: the stretch clipped to the street between them.
             float start = Math.Max(0f, site.StartClear), end = Math.Max(start, site.Length - Math.Max(0f, site.EndClear));
@@ -266,7 +268,7 @@ namespace OpenSquare.Core.Transit
             plan.Raise(site, request, rules, trimStart, trimEnd); // #1403: raised boarding, its ramps, the stop signal (C1, C9)
             if (plan.Length < MinMetres) plan.Refuse(TooShort);
             plan.VehicleMetres = request.LongestVehicle > 0f ? request.LongestVehicle
-                : plan.Serves == StreetStopServes.Trams ? DefaultTramMetres : DefaultBusMetres;
+                : (plan.Serves & StreetStopServes.Trams) != 0 ? DefaultTramMetres : DefaultBusMetres;
             if (plan.Length < plan.VehicleMetres - 1e-3f)
             {
                 plan.Judgements.Add(new Judgement(LimitVerdict.Warn, ShorterThanVehicle, plan.Length, plan.VehicleMetres));
