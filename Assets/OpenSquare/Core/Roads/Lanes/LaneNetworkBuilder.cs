@@ -79,6 +79,7 @@ namespace OpenSquare.Core.Roads.Lanes
             var segmentStart = new int[input.Segments.Count + 1];
             var stopShapes = new Transit.TramStopShape[input.Segments.Count];
             var parkingTaken = new Transit.ParkingTaken[input.Segments.Count][]; // #1403
+            var busTracks = new Transit.BusTrack[input.Segments.Count][]; // #1558
             List<ArmInfo>[] sketch = SketchArms(input);
 
             // Tracks trains may run against their way beyond a crossover (#1116, LaneNetworkBuilder.WrongLine.cs).
@@ -179,6 +180,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 AddPockets(input, s, sketch, lanes, segmentStart[s]);
                 stopShapes[s] = StopShapeOf(input, seg, t0, math.max(t0, t1), lanes, segmentStart[s]); // round its tram stops (#1286)
                 parkingTaken[s] = seg.ParkingTaken != null && seg.ParkingTaken.Count > 0 ? seg.ParkingTaken.ToArray() : null; // #1403
+                busTracks[s] = seg.BusTracks != null && seg.BusTracks.Count > 0 ? seg.BusTracks.ToArray() : null; // #1558
             }
 
             segmentStart[input.Segments.Count] = lanes.Count;
@@ -387,6 +389,7 @@ namespace OpenSquare.Core.Roads.Lanes
                 SegmentLaneStart = segmentStart,
                 StopShapes = stopShapes,
                 ParkingTaken = parkingTaken,
+                BusTracks = busTracks, // #1558
             };
         }
 
