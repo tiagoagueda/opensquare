@@ -89,6 +89,11 @@ namespace OpenSquare.Tests
             }
             // Canada's km/h plates (#965): a kit's [signs] style finds them once styles follow the kit in force.
             .Concat(new[] { 30, 40, 50, 60, 70, 80, 90, 100, 110, 120 }.Select(v => "na-ca-speed-limit-" + v)).ToArray(),
+            // The South-East Asia pack's street furniture and trees, for the props menu where the region is active (#970).
+            ["core.region-south-east-asia"] = new[]
+            {
+                "sea-bench", "sea-bus-stop", "sea-coconut-palm", "sea-food-cart", "sea-rain-tree", "sea-shrine", "sea-waste-bin",
+            },
         };
 
         /// <summary>

@@ -187,6 +187,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\IndiaLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SouthAsiaLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\SouthEastAsiaLandmarksPackTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\RegionSouthEastAsiaPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\IranLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\MiddleEastLandmarksPackTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EgyptLandmarksPackTests.cs" />
