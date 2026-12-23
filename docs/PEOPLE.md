@@ -339,7 +339,10 @@ A holiday can also be:
   2100, computed from Meeus, "Astronomical Algorithms", with months by the
   traditional rules in China Standard Time; there is none outside those years.
 
-Not yet: Hindu (Diwali and others), Hebrew, Buddhist and Orthodox Easter
+`diwali = days` follows Diwali (issue #785), from a table computed the same
+way: the evening of the new moon day of Kartika in Indian Standard Time.
+
+Not yet: other Hindu holidays, Hebrew, Buddhist and Orthodox Easter
 holidays, and Chinese festivals other than those a fixed number of days from
 the New Year (the Mid-Autumn Festival); a city choosing its own region or a
 municipal day in the game; and no holiday brings parades or other events of

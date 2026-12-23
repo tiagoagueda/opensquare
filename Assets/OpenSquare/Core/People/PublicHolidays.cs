@@ -22,6 +22,9 @@ namespace OpenSquare.Core.People
 
         /// <summary>So many days from the Chinese New Year (issue #829).</summary>
         ChineseNewYear,
+
+        /// <summary>So many days from Diwali (issue #785).</summary>
+        Diwali,
     }
 
     /// <summary>Where a holiday on a weekend is moved to (issue #829).</summary>
@@ -100,6 +103,10 @@ namespace OpenSquare.Core.People
         /// <summary>The Chinese New Year, or so many days after it.</summary>
         public static PublicHoliday FromChineseNewYear(string name, int offset = 0, bool festival = false) =>
             new PublicHoliday { Name = name, Rule = PublicHolidayRule.ChineseNewYear, Day = offset, Festival = festival };
+
+        /// <summary>Diwali, or so many days from it (issue #785).</summary>
+        public static PublicHoliday FromDiwali(string name, int offset = 0, bool festival = false) =>
+            new PublicHoliday { Name = name, Rule = PublicHolidayRule.Diwali, Day = offset, Festival = festival };
 
         public static PublicHoliday OnDate(string name, int month, int day, bool festival = false)
         {
@@ -183,6 +190,10 @@ namespace OpenSquare.Core.People
                     // Offsets run from -20 to 60 days, so the day is always in the new year's own Gregorian year.
                     int newYear = LunarCalendars.ChineseNewYear(year);
                     return newYear >= 0 && day - newYear == Day;
+                case PublicHolidayRule.Diwali:
+                    // Offsets run from -60 to 40 days, so the day is in Diwali's own year.
+                    int diwali = LunarCalendars.Diwali(year);
+                    return diwali >= 0 && day - diwali == Day;
                 case PublicHolidayRule.Date:
                     return month == Month && dom == Day;
                 default:

@@ -1832,6 +1832,10 @@ namespace OpenSquare.Scripting
                 {
                     holiday = Core.People.PublicHoliday.FromChineseNewYear(name, (int)p.Integer("chinese_new_year", 0, -20, 60), festival);
                 }
+                else if (p.Has("diwali")) // issue #785
+                {
+                    holiday = Core.People.PublicHoliday.FromDiwali(name, (int)p.Integer("diwali", 0, -60, 40), festival);
+                }
                 else if (p.Has("islamic"))
                 {
                     (int imonth, int iday) = IslamicMonthDay(p, "islamic");

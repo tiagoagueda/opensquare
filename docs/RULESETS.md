@@ -1102,6 +1102,7 @@ public_holidays = {
   { name = "Christmas Day", date = "12-25", substitute = "next_monday" },  -- or "nearest_weekday"
   { name = "Eid al-Fitr", islamic = "10-01" },        -- Islamic "MM-DD": month 1 to 12, day 1 to 30
   { name = "Chinese New Year", chinese_new_year = 0 },  -- days from it, -20 to 60
+  { name = "Diwali", diwali = 0 },                    -- days from it, -60 to 40
   { name = "Saint Stephen's Day", date = "12-26", region = "Alsace-Moselle" },
 }
 holiday_regions = { "Alsace-Moselle" }  -- the regions and municipalities the city lies in
@@ -1109,7 +1110,7 @@ holiday_regions = { "Alsace-Moselle" }  -- the regions and municipalities the ci
 
 At most 64. Each needs a `name` (in English; the shipped rulesets' names are
 translated with the game) and one of `date`, `easter`, or `month`, `weekday`
-and `week`, or `islamic`, or `chinese_new_year`. `festival = true` marks a
+and `week`, or `islamic`, or `chinese_new_year`, or `diwali`. `festival = true` marks a
 day of celebrations. Left out, the game's default is New Year's Day only; an
 empty list means none. Easter is the Gregorian one. `substitute` (`"none"`,
 `"next_monday"` or `"nearest_weekday"`) also keeps a holiday that falls on a
@@ -1117,7 +1118,7 @@ weekend on a weekday. `region` ties a holiday to a region or municipality
 (a municipality's own day is one such); it counts only when `holiday_regions`
 lists it, and `holiday_regions` is empty when left out. `islamic` uses the
 tabular Islamic calendar, so a date can be a day or two off the announced one;
-`chinese_new_year` is known for 1900 to 2100. There are no years from which a
+`chinese_new_year` and `diwali` are known for 1900 to 2100. There are no years from which a
 holiday counts. What a holiday does is in
 [PEOPLE.md](PEOPLE.md), "Public holidays". School closures stay in
 `school_calendar`.
