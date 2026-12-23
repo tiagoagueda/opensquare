@@ -248,12 +248,6 @@ namespace OpenSquare.Core.Air
         /// <summary>A year's passengers over the busy hour's (the planners' peak-hour factor: about 1/3 300 at airports of that size).</summary>
         public const int BusyHoursPerYear = 3_300;
 
-        /// <summary>Steepest the runway may climb from end to end, percent (ICAO: 1 % for code 3 and 4).</summary>
-        public const float MaxGradientPct = 1f;
-
-        /// <summary>How far the ground along the runway may stand off the straight grade between its ends, metres (graded when it is built).</summary>
-        public const float MaxGradingM = 4f;
-
         /// <summary>Survey step along the runway, metres.</summary>
         public const float SurveyStepM = 30f;
 
@@ -324,9 +318,8 @@ namespace OpenSquare.Core.Air
 
         /// <summary>
         /// Why a runway with this survey cannot be built (untranslated), or
-        /// null: its length within the type's range, no steeper than
-        /// <see cref="MaxGradientPct"/> from end to end, and the ground along
-        /// it within <see cref="MaxGradingM"/> of the straight grade.
+        /// null: its length within the type's range, and the ground
+        /// along it allowed by the rules (<see cref="AirportGradients.RunwayRefusal"/>).
         /// <paramref name="ground"/>: heights along the centre line from end A
         /// to end B, evenly spaced (at least two).
         /// </summary>
@@ -337,16 +330,7 @@ namespace OpenSquare.Core.Air
         public static string CheckProfile(int minM, int maxM, int runwayM, IReadOnlyList<float> ground)
         {
             if (runwayM < minM || runwayM > maxM) return Translations.Mark("The runway is too short or too long for this airport.");
-            if (ground == null || ground.Count < 2) return null;
-            float a = ground[0], b = ground[ground.Count - 1];
-            if (Math.Abs(b - a) * 100f > MaxGradientPct * runwayM) return Translations.Mark("The ground slopes too much along the runway.");
-            for (int i = 1; i < ground.Count - 1; i++)
-            {
-                float grade = a + (b - a) * i / (ground.Count - 1);
-                if (Math.Abs(ground[i] - grade) > MaxGradingM) return Translations.Mark("The ground is too uneven for a runway here: level it first.");
-            }
-
-            return null;
+            return AirportGradients.RunwayRefusal(runwayM, ground);
         }
 
         /// <summary>The straight grade the runway is built on: the ground at its two ends.</summary>

@@ -882,6 +882,8 @@ return {
         crosswind_long_kt = 16,                 -- C/D-III, the common airliners (Table G-9; 20 kt for group VI, Table G-12)
         taxiway_separation_limit_share = 0.7,   -- 400 ft (122 m) for groups III to V against ICAO's 158 to 172.5 m [E, the share]
         stand_slope_min_pct = 0.5,              -- drainage, 5.9.1
+        max_gradient_pct = 1.5, gradient_limit_pct = 1.5, end_gradient_pct = 0.8,   -- groups C to E: 1.5 %, 0.8 % in the end quarters (3.16.1)
+        taxiway_gradient_small_pct = 2,         -- 1.5 %, and 2 % where only planes up to 30 000 lb taxi (4.14.1)
         fire_limit_s = 180, fire_to_midpoint = true,   -- 14 CFR 139.319(h): 3 minutes to the middle of the farthest air-carrier runway
         fuel = { public_distance_m = 30.5 },    -- 100 ft from places of public assembly (a state's fuel-storage rule)
         heliport = { class1 = 1 },              -- no performance classes in US rules: the operator decides, so it only warns

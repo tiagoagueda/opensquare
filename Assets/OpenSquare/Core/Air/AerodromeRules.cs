@@ -43,7 +43,7 @@ namespace OpenSquare.Core.Air
         /// <summary>Extra taxiway-to-runway separation for a visual code 3 runway, metres: EASA adds 20 m to ICAO's Table 3-1.</summary>
         public float VisualCode3TaxiwayExtraM = 20f;
 
-        /// <summary>The steepest a runway may climb end to end, percent (code 3 and 4: 1; code 1 and 2: 2), and how far the ground may stand off its straight grade, metres.</summary>
+        /// <summary>The steepest a runway should climb end to end, percent (Annex 14 §3.1.13: code 3 and 4: 1; code 1 and 2: 2; steeper warns, past the limits of AerodromeRules.Gradients.cs it is refused), and how far the ground may stand off its straight grade, metres.</summary>
         public double MaxGradientPct = 1, MaxGradientSmallPct = 2, MaxGradingM = 4;
 
         // ---------------------------------------------------------------- taxiways and stands
@@ -54,7 +54,7 @@ namespace OpenSquare.Core.Air
         /// <summary>The staging strip at the head of each stand where the turn's vehicles wait, metres (decision AC2; handling research ≈ 7 m [E]).</summary>
         public float StagingStripM = 7f;
 
-        /// <summary>A stand's slope, percent: at most (ICAO 1), at least (FAA 0.5 for drainage; 0 elsewhere).</summary>
+        /// <summary>A stand's slope, percent: at most (Annex 14 §3.13.6: 1; steeper is refused), at least (the FAA's 0.5 for drainage, 0 elsewhere; flatter warns).</summary>
         public double StandSlopeMaxPct = 1, StandSlopeMinPct = 0;
 
         // ---------------------------------------------------------------- rescue and fire-fighting
@@ -234,7 +234,7 @@ namespace OpenSquare.Core.Air
                 return;
             }
 
-            if (ApplyRunways(key, value)) return;
+            if (ApplyRunways(key, value) || ApplyGradients(key, value)) return;
             switch (key)
             {
                 case "resa_preferred_m": ResaPreferredM = Num(key, value, 0, 2_000); break;
@@ -295,7 +295,7 @@ namespace OpenSquare.Core.Air
                     // Ground handling's (aerodrome_rules.handling, #1417 follow-up) as "handling.<field>"; the terminals' (#1416).
                     if (ApplyHandling(key, value)) break;
                     if (ApplyTerminals(key, value)) break;
-                    throw new FormatException($"aerodrome_rules has no field '{key}' (one of: {string.Join(", ", Keys)}, or fuel.<field>: {string.Join(", ", FuelKeys)}, or atc.<field>, or {string.Join(", ", HandlingKeys)}, or {string.Join(", ", TerminalKeys)})");
+                    throw new FormatException($"aerodrome_rules has no field '{key}' (one of: {string.Join(", ", Keys)}, {string.Join(", ", GradientKeys)}, or fuel.<field>: {string.Join(", ", FuelKeys)}, or atc.<field>, or {string.Join(", ", HandlingKeys)}, or {string.Join(", ", TerminalKeys)})");
             }
         }
 
