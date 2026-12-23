@@ -163,7 +163,17 @@ namespace OpenSquare.Tests
             StationStaffEntry without = StationStaffBook.Of(station);
             Assert.That(without.Plan.ContractPosts, Is.GreaterThan(0f));
             Assert.That(without.MonthlyCents(null), Is.GreaterThanOrEqualTo(0));
+            Assert.That(without.ContractCentsPerYear, Is.EqualTo(0));
             Assert.That(without.RidersPerDay, Is.EqualTo(0), "nobody counted yet");
+
+            var economy = new EconomyWorld(new GoodsCatalog(), new FixedFiscalRules(), new EconomyServices(), 7, 0);
+            economy.Labour[(int)SkillLevel.Basic].WageCents = 150_000;
+            StationStaffSystem.Refresh(Em, economy);
+            StationStaffEntry with = StationStaffBook.Of(station);
+            long year = StationStaffing.ContractCleaningCents(with.Plan, StationStaffing.CleaningPostCentsPerYear(with.Opening, 150_000));
+            Assert.That(year, Is.GreaterThan(0));
+            Assert.That(with.ContractCentsPerYear, Is.EqualTo(year));
+            Assert.That(with.MonthlyCents(null) - without.MonthlyCents(null), Is.EqualTo(year / 12).Within(1));
         }
     }
 }

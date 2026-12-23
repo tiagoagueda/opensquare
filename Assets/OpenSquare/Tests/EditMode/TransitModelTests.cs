@@ -477,8 +477,10 @@ namespace OpenSquare.Tests
         public void TheDailyStatisticsComeBackFromASave()
         {
             var book = new TransitStatsBook();
-            book.Roll(100);
+            book.Roll(99);
             book.TripsPerRider = 24;
+            book.RecordStop(55, 1);
+            book.Roll(100);
             book.RecordCall(3, 8, new StopCall { Boarded = 5, Alighted = 2, Denied = 1, Load = 40 }, 90f, 30, 90, 800f);
             book.Line(3).VehicleKm = 12.5;
             book.Line(3).FaresCents = 1234;
@@ -579,20 +581,23 @@ namespace OpenSquare.Tests
             Assert.That(book.StopsYesterday[77].TurnedAway, Is.EqualTo(3));
         }
 
-        /// <summary>A stop's riders a day (#1519): none before the first day is over, then smoothed over a week, and forgotten when nobody comes any more.</summary>
+        /// <summary>A stop's riders a day (#1519): none before the first whole day is over (the day it was first used began part-way), then smoothed over a week, and forgotten when nobody comes any more.</summary>
         [Test]
         public void AStopsRidersADayAreSmoothedOverAWeek()
         {
             var book = new TransitStatsBook();
             book.Roll(1);
             book.TripsPerRider = 10;
+            book.RecordStop(5, 40);
+            book.Roll(2);
+            Assert.That(book.StopRidersPerDay(5), Is.EqualTo(0), "it opened that evening: not a whole day");
             book.RecordStop(5, 700);
             Assert.That(book.StopRidersPerDay(5), Is.EqualTo(0), "the day is not over");
-            book.Roll(2);
-            Assert.That(book.StopRidersPerDay(5), Is.EqualTo(7000));
             book.Roll(3);
+            Assert.That(book.StopRidersPerDay(5), Is.EqualTo(7000));
+            book.Roll(4);
             Assert.That(book.StopRidersPerDay(5), Is.EqualTo(6000), "one empty day takes a seventh away");
-            for (int day = 4; day < 80; day++) book.Roll(day);
+            for (int day = 5; day < 80; day++) book.Roll(day);
             Assert.That(book.StopRidersPerDay(5), Is.EqualTo(0));
         }
 

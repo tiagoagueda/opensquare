@@ -287,7 +287,7 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>
         /// Riders a day at a stop or station, real people getting on and off, smoothed over about a week
-        /// (<see cref="StopAverageDays"/>); 0 until its first whole count, the turn of the day.
+        /// (<see cref="StopAverageDays"/>); 0 until its first whole day is over: the day it was first used began part-way.
         /// </summary>
         public long StopRidersPerDay(long stop) => m_StopAverage.TryGetValue(stop, out long riders) ? riders * TripsPerRider : 0;
 
@@ -312,7 +312,11 @@ namespace OpenSquare.Core.Transit
             return s;
         }
 
-        /// <summary>The day just over goes into each stop's riders a day; a stop nobody uses any more fades out.</summary>
+        /// <summary>
+        /// The day just over goes into each stop's riders a day; a stop nobody uses any more fades out. A stop starts with its
+        /// second day in use: the first (it opened, the game began or an older save was loaded part-way) is not a whole one.
+        /// Called before today's counts become yesterday's.
+        /// </summary>
         void RollStops()
         {
             var keys = new SortedSet<long>(m_StopAverage.Keys);
@@ -325,9 +329,13 @@ namespace OpenSquare.Core.Transit
                     long step = (day - average) / StopAverageDays;
                     average += step != 0 ? step : Math.Sign(day - average);
                 }
-                else
+                else if (m_StopsYesterday.TryGetValue(key, out StopDayStats before) && before.Riders > 0)
                 {
                     average = day;
+                }
+                else
+                {
+                    continue;
                 }
 
                 if (average > 0) m_StopAverage[key] = average;
