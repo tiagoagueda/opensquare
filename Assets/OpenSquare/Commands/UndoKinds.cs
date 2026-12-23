@@ -74,6 +74,9 @@ namespace OpenSquare.Commands
             new TransportFacilityUndo(),
             new TelecomMastUndo(),
             new TelecomCableUndo(),
+            new SeaplaneUndo(UndoKind.SeaplaneBase),
+            new SeaplaneUndo(UndoKind.SeaplanePart),
+            new SeaplaneUndo(UndoKind.SeaplaneLine),
         };
 
         /// <summary>The registered kind, or null.</summary>

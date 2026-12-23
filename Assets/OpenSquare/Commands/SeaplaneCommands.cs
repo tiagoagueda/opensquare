@@ -29,6 +29,9 @@ namespace OpenSquare.Commands
 
         /// <summary>The base's number once built, 0 otherwise.</summary>
         public int Placed { get; private set; }
+
+        /// <summary>Its middle once built, by which undo finds it again (issue #1437); empty when refused.</summary>
+        public float3[] UndoPoints { get; private set; } = System.Array.Empty<float3>();
         public string Reason { get; private set; }
         public long CostCents { get; private set; }
 
@@ -76,6 +79,7 @@ namespace OpenSquare.Commands
             if (placed == null) return;
             Placed = placed.Id;
             CostCents = cost;
+            UndoPoints = new[] { AddSeaplaneLineCommand.Middle(placed) };
             if (cost > 0 && budget != null)
             {
                 budget.Pay("construction:transport", cost);
@@ -102,8 +106,7 @@ namespace OpenSquare.Commands
         {
             SeaplaneSystem system = SeaplaneSystem.Of(entityManager.World);
             if (system == null) return;
-            Removed = system.Book.Remove(Number);
-            if (Removed) system.Lines.RemoveBase(Number);
+            Removed = SeaplaneSystem.RemoveBase(entityManager.World, Number);
         }
     }
 
@@ -121,6 +124,11 @@ namespace OpenSquare.Commands
 
         public int Number { get; private set; }
         public string Reason { get; private set; }
+
+        /// <summary>The middles of its two bases once opened, by which undo finds it again (issue #1437); empty when refused.</summary>
+        public float3[] UndoPoints { get; private set; } = System.Array.Empty<float3>();
+
+        internal static float3 Middle(SeaplaneBase b) => new float3(b.Middle.x, 0f, b.Middle.z);
 
         public AddSeaplaneLineCommand(string type, int fromBase, int toBase)
         {
@@ -152,8 +160,13 @@ namespace OpenSquare.Commands
                 if (q.TryGetSingleton(out SimClock clock)) today = clock.DayNumber;
             }
 
+            Reason = SeaplaneSystem.LineRefusal(entityManager, from, to, type, today);
+            if (Reason != null) return;
             Number = system.Lines.Add(Type, new SeaplaneStop(from), new SeaplaneStop(to), type, SeaplaneSystem.NeedsOf(type), today, SeaplaneSystem.DepthAt, out string reason);
             Reason = reason;
+            if (Number == 0) return;
+            UndoPoints = new[] { Middle(from), Middle(to) };
+            SeaplaneSystem.NoteBuilt(entityManager, SeaplaneBuildKind.Line, Number, 0);
         }
     }
 
