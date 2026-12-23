@@ -835,7 +835,8 @@ lines, on Irish lines, whose loading gauge core.rules sets from an
 estimate, and on Iberian lines, #966); narrow-gauge trains stay on their own gauge.
 A `loading_gauges` key `"standard@british"` is the gauge's loading gauge in one
 region only (a region's key from `regions`; a region may name no gauges, as
-core.rules' `british`, `north_american` and `japanese`); a bare key is for every
+core.rules' `british` and `north_american`; its `japanese` and `taiwan` build
+commuter and main lines in cape gauge, #969); a bare key is for every
 region and the region's own entry wins. A train whose model is wider or taller
 than the loading gauge of its track's gauge is refused on it, with the reason
 (TRANSIT.md, "Loading gauge"); track with no loading gauge takes any body. The gauge changers the

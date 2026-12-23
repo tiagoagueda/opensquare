@@ -239,7 +239,9 @@ track's loading gauge: the body is 3.2 m wide and 4.2 m tall, the track takes
 2.9 m by 4.7 m"). Nothing is refused where the rules give the gauge no loading
 gauge (a map with no such region), for a body of unknown size, a guided tram, or
 a tram on street track. A region that only has a loading gauge (`british`,
-`north_american`, `japanese`) keeps the rules' gauges. The same check is what
+`north_american`) keeps the rules' gauges; `japanese` and `taiwan` build their
+commuter and main lines in cape gauge (1067 mm) and keep standard gauge for high
+speed (#969). The same check is what
 allows standard-gauge stock on new bogies in a broad gauge (above); a loading gauge
 of standard gauge only limits, it never rebuilds stock to standard gauge.
 

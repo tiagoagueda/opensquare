@@ -28,11 +28,19 @@ namespace OpenSquare.Tests
         static readonly Dictionary<string, string[]> MenuOnly = new Dictionary<string, string[]>
         {
             ["core.europe-city"] = new[] { "statue", "tree-oak", "tree-poplar" },
+            // Oceania (#974): street furniture and trees for the props menu.
+            ["core.region-oceania"] = new[]
+            {
+                "bin-pair", "bus-shelter-oc", "hydrant-marker", "rainwater-tank", "sign-wildlife-diamond", "southern-windmill",
+                "tree-jacaranda", "tree-pohutukawa", "vendor-stall",
+            },
+            ["core.region-south-asia"] = new[] { "in-bus-shelter", "in-chai-stall", "in-dustbin", "in-hand-pump", "in-roadside-shrine", "in-stone-bench" },
             ["core.europe-parks"] = new[]
             {
                 "bandstand", "park-railing", "plaza-paving-granite", "plaza-paving-wave", "plaza-planter-bench", "plaza-steps", "pond-edge",
                 "skate-park", "tree-cypress-row", "tree-date-palm", "tree-fan-palm", "tree-umbrella-pine-old",
             },
+            ["core.region-latin-america"] = new[] { "lat-banca", "lat-basurero", "lat-glorieta", "lat-hydrant", "lat-parada", "lat-puesto" },
             ["core.europe-people"] = new[] { "seated-bench", "seated-reading", "waiting-older", "waiting-phone", "waiting-standing" },
             ["core.europe-ports"] = new[] { "container-block", "container-row", "marina-pontoon", "mooring-bollard", "quay-section" },
             ["core.europe-signs"] = new[]
