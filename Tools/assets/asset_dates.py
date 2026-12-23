@@ -629,6 +629,25 @@ DATES = {
     "canal-wall-coping": ("1700", None),
     "canal-wall-coping-ladder": ("1850", None),  # iron ladders down the wall
     "canal-wall-coping-ring": ("1700", None),   # wrought-iron mooring rings
+    # --- #1363: the buildings and machines of freight terminals (core.freight-parts), estimates for each kind ---
+    "freight-rmg-portal": ("1968", None),       # the first container terminals' gantries
+    "freight-rtg-portal": ("1970", None),
+    "freight-dock-door": ("1950", None),
+    "freight-dock-shed": ("1840", None),
+    "freight-bulk-loader": ("1900", None),
+    "freight-unloading-pit": ("1900", None),
+    "freight-rotary-dumper": ("1905", None),    # car dumpers of the ore and coal docks
+    "freight-grab-crane": ("1900", None),
+    "freight-tank-rack": ("1900", None),
+    "freight-gas-rack": ("1950", None),
+    "freight-tank": ("1890", None),
+    "freight-tank-food": ("1960", None),
+    "freight-gas-tank": ("1959", None),         # liquefied natural gas first shipped
+    "freight-silo": ("1900", None),             # slip-formed concrete elevators
+    "freight-steel-hall": ("1890", None),
+    "freight-gate": ("1960", None),
+    "freight-hump-tower": ("1920", None),
+    "freight-parcel-lift": ("1900", None),
 }
 
 
