@@ -53,6 +53,9 @@ namespace OpenSquare.Presentation.Transport
         /// <summary>How far in from the cape's pavement end the furniture on it stands, metres.</summary>
         const float CapeFurnitureIn = 1.2f;
 
+        /// <summary>How long the furniture on a cape is (the kerbside stop's model), and the share of the cape's slab that is level between its ramps: on a short drawn cape it is made shorter to stand on it.</summary>
+        const float FurnitureMetres = 12f, CapeLevelShare = 0.8f;
+
         /// <summary>The road network the tram stops' forms were read on: a road edit can change them.</summary>
         uint m_FormRoads = uint.MaxValue;
 
@@ -177,10 +180,12 @@ namespace OpenSquare.Presentation.Transport
         /// loaded, for the box to stand in. A form whose own model is missing is drawn as the island platform.
         /// One longer than its model (#1322) has its raised paving stretched to <paramref name="length"/>:
         /// a cape is that paving, an island or a central platform keeps its model in the middle of it.
+        /// One drawn shorter than its model has the model shortened (<see cref="Core.Transit.TramStops.ModelShare"/>).
         /// </summary>
         static bool DrawTramStop(Vector3 position, float yaw, Core.Transit.TramStopForm form, float depth, float length, float lean)
         {
             Quaternion turn = Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(0f, 0f, lean);
+            float share = Core.Transit.TramStops.ModelShare(length);
             switch (form)
             {
                 case Core.Transit.TramStopForm.Kerbside:
@@ -191,12 +196,12 @@ namespace OpenSquare.Presentation.Transport
                     Vector3 aside = turn * Vector3.forward * (half * 0.5f - UnderModel);
                     DrawLonger(position + aside, turn, half, length);
                     DrawLonger(position - aside, turn * Quaternion.Euler(0f, 180f, 0f), half, length);
-                    return DrawLeaning(CentralStopModel, position, turn) || DrawLeaning(TramStopModel, position, turn);
+                    return DrawLeaning(CentralStopModel, position, turn, share) || DrawLeaning(TramStopModel, position, turn, share);
                 case Core.Transit.TramStopForm.Cape:
                     CatalogAsset slab = AssetCatalog.Current?.Find(CapeModel);
                     if (slab == null || depth <= 0f)
                     {
-                        return DrawLeaning(TramStopModel, position, turn);
+                        return DrawLeaning(TramStopModel, position, turn, share);
                     }
 
                     if (!AssetModels.Draw(slab.Key, Matrix4x4.TRS(position, turn, new Vector3(length / Core.Transit.TramStops.PlatformMetres, 1f, depth / CapeModelDepth))))
@@ -206,13 +211,13 @@ namespace OpenSquare.Presentation.Transport
 
                     // The shelter, totem and sign on the cape, near its pavement end.
                     Vector3 back = position - turn * Vector3.forward * math.max(0f, depth * 0.5f - CapeFurnitureIn) + turn * Vector3.up * CapeHeight;
-                    DrawLeaning(KerbsideStopModel, back, turn);
+                    DrawLeaning(KerbsideStopModel, back, turn, math.min(1f, length * CapeLevelShare / FurnitureMetres));
                     return true;
                 case Core.Transit.TramStopForm.Pavement:
                     return AssetModels.Draw(TramStopModel, position, yaw);
                 default:
                     DrawLonger(position, turn, depth, length);
-                    return DrawLeaning(TramStopModel, position, turn);
+                    return DrawLeaning(TramStopModel, position, turn, share);
             }
         }
 
@@ -233,10 +238,11 @@ namespace OpenSquare.Presentation.Transport
         static float Lean(EntityManager em, Entity street, float along, float yaw, float length) =>
             math.degrees(math.atan(TransportEditor.SlopeAlong(em, street, along, yaw, length > Core.Transit.TramStops.PlatformMetres ? length : LeanOver)));
 
-        static bool DrawLeaning(string fullId, Vector3 position, Quaternion turn)
+        /// <summary>A model leaning with its street, drawn at <paramref name="share"/> of its length along it.</summary>
+        static bool DrawLeaning(string fullId, Vector3 position, Quaternion turn, float share = 1f)
         {
             CatalogAsset asset = AssetCatalog.Current?.Find(fullId);
-            return asset != null && AssetModels.Draw(asset.Key, Matrix4x4.TRS(position, turn, Vector3.one));
+            return asset != null && AssetModels.Draw(asset.Key, Matrix4x4.TRS(position, turn, new Vector3(share, 1f, 1f)));
         }
 
         /// <summary>

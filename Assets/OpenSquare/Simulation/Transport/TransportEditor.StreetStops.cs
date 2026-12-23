@@ -108,9 +108,10 @@ namespace OpenSquare.Simulation.Transport
             return keys;
         }
 
-        /// <summary>How long the platform of a stop standing in its street is, metres (#1322, <see cref="TramStops.PlatformLength"/>): <paramref name="trams"/> from <see cref="LongestTrams"/>.</summary>
+        /// <summary>How long the platform of a stop standing in its street is, metres (#1322, <see cref="TramStops.PlatformLength"/>): <paramref name="trams"/> from <see cref="LongestTrams"/>. A drawn one (#1401) is as long as drawn, whatever calls there.</summary>
         public static float PlatformLength(EntityManager em, Entity stop, Entity segment, float t, Dictionary<Entity, float> trams)
         {
+            if (IsDrawnStreetStop(em, stop)) return em.GetComponentData<StreetStop>(stop).Length;
             RoadSegment s = em.GetComponentData<RoadSegment>(segment);
             float room = math.min(t * s.Length - s.StartTrim, (1f - t) * s.Length - s.EndTrim);
             return TramStops.PlatformLength(trams.TryGetValue(stop, out float metres) ? metres : 0f, room);
