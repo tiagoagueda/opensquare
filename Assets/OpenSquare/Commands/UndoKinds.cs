@@ -65,6 +65,7 @@ namespace OpenSquare.Commands
             new UtilityLineUndo(),
             new UtilityFacilityUndo(),
             new TransportFacilityUndo(),
+            new SurfaceUndo(), // painted ground and plazas (#701, #702)
         };
 
         /// <summary>The registered kind, or null.</summary>

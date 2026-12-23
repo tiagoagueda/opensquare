@@ -248,6 +248,111 @@ namespace OpenSquare.Core.Surfaces
             return item;
         }
 
+        /// <summary>The most items one line is laid as, and the shortest stretch of it on a road or beside one that is laid by itself, metres.</summary>
+        public const int MaxStretches = 64;
+        public const float ShortestStretch = 1f;
+
+        /// <summary>
+        /// What a player drew on the map, as the items that go into the layer. A stamp lies on the
+        /// road or junction under it, else on the ground; an area lies on a road when all its corners
+        /// do (a wider one is laid on the ground, under the roads); a plaza is always on the ground.
+        /// A line is cut where it leaves one road for the next, so each stretch lies on, and stays
+        /// with, its own road. Null when it would be cut into more than <see cref="MaxStretches"/>.
+        /// </summary>
+        /// <param name="drawn">The item with its points on the map, whatever its anchor says.</param>
+        public static List<SurfaceItem> Laid(ISurfaceFrame frame, SurfaceItem drawn)
+        {
+            var laid = new List<SurfaceItem>();
+            if (drawn.Kind == SurfaceKind.Strip)
+            {
+                List<(SurfaceAnchor anchor, List<float2> line)> runs = Runs(frame, drawn.Points);
+                if (runs.Count > MaxStretches) return null;
+                foreach ((SurfaceAnchor anchor, List<float2> line) in runs) laid.Add(On(frame, drawn, anchor, line.ToArray()));
+                return laid;
+            }
+
+            SurfaceAnchor on = SurfaceAnchor.Ground;
+            if (drawn.Kind != SurfaceKind.Plaza)
+            {
+                float2 middle = default;
+                bool roads = true;
+                foreach (float2 p in drawn.Points)
+                {
+                    middle += p / drawn.Points.Length;
+                    roads = roads && frame.RoadAt(p).Kind != SurfaceAnchorKind.Ground;
+                }
+
+                if (roads) on = frame.RoadAt(middle);
+            }
+
+            laid.Add(On(frame, drawn, on, drawn.Points));
+            return laid;
+        }
+
+        static SurfaceItem On(ISurfaceFrame frame, SurfaceItem drawn, SurfaceAnchor anchor, float2[] world)
+        {
+            SurfaceItem item = drawn.Copy();
+            item.Anchor = anchor;
+            item.Points = new float2[world.Length];
+            float2 middle = default;
+            for (int i = 0; i < world.Length; i++)
+            {
+                item.Points[i] = frame.FromWorld(anchor, world[i]);
+                middle += world[i] / world.Length;
+            }
+
+            item.Yaw = drawn.Yaw - frame.HeadingAt(anchor, middle);
+            return Place(frame, item);
+        }
+
+        /// <summary>A line on the map cut where what lies under it changes; stretches shorter than <see cref="ShortestStretch"/> stay with the one before.</summary>
+        static List<(SurfaceAnchor anchor, List<float2> line)> Runs(ISurfaceFrame frame, IReadOnlyList<float2> line)
+        {
+            var runs = new List<(SurfaceAnchor anchor, List<float2> line)>();
+            SurfaceAnchor on = frame.RoadAt(line[0]);
+            var run = new List<float2> { line[0] };
+            for (int i = 1; i < line.Count; i++)
+            {
+                float2 a = line[i - 1], b = line[i];
+                int steps = math.clamp((int)math.ceil(math.distance(a, b) / 0.5f), 1, 4096);
+                for (int s = 1; s <= steps; s++)
+                {
+                    float2 p = a + (b - a) * (s / (float)steps);
+                    SurfaceAnchor here = frame.RoadAt(p);
+                    if (!here.Equals(on))
+                    {
+                        if (math.distance(run[run.Count - 1], p) > 1e-3f) run.Add(p);
+                        if (SurfaceGeometry.Length(run) >= ShortestStretch)
+                        {
+                            Close(runs, on, run);
+                            run = new List<float2> { p };
+                        }
+
+                        // Too short to lie by itself: it goes on as part of the next stretch.
+                        on = here;
+                    }
+                }
+
+                if (math.distance(run[run.Count - 1], b) > 1e-3f) run.Add(b);
+            }
+
+            if (run.Count >= 2) Close(runs, on, run);
+            return runs;
+        }
+
+        static void Close(List<(SurfaceAnchor anchor, List<float2> line)> runs, SurfaceAnchor on, List<float2> run)
+        {
+            float length = SurfaceGeometry.Length(run);
+            if (runs.Count > 0 && (length < ShortestStretch || runs[runs.Count - 1].anchor.Equals(on)))
+            {
+                List<float2> before = runs[runs.Count - 1].line;
+                for (int i = 1; i < run.Count; i++) before.Add(run[i]);
+                return;
+            }
+
+            runs.Add((on, run));
+        }
+
         /// <summary>
         /// The item anchored to what is under it now, or null when it need not change: its road is
         /// there and still puts it where it lay.

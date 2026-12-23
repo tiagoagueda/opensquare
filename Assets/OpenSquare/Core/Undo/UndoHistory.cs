@@ -52,6 +52,9 @@ namespace OpenSquare.Core.Undo
 
         /// <summary>A copy or a saved blueprint put down: its roads, lines, buildings and props together (issue #688).</summary>
         Blueprint = 18,
+
+        /// <summary>Something painted or paved: an area, a strip, a stamp, a plaza (issues #701 and #702).</summary>
+        SurfacePaint = 26,
     }
 
     /// <summary>
@@ -217,6 +220,8 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.CanalLock: return Translations.T("the canal lock");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (#688). {0} is the count of pieces
                 case UndoKind.Blueprint: return Translations.N(count, "the blueprint ({0} piece)", "the blueprint ({0} pieces)");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (#702), here painted ground or a paved square
+                case UndoKind.SurfacePaint: return Translations.T("the painted ground");
                 default: return Translations.T("the last thing built");
             }
         }
@@ -242,6 +247,7 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.AreaClearCanals: return "waves";
                 case UndoKind.CanalLock: return "ship";
                 case UndoKind.Blueprint: return "copy";
+                case UndoKind.SurfacePaint: return "paintbrush";
                 default: return "undo-2";
             }
         }
