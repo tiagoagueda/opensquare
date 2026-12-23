@@ -45,6 +45,8 @@
     <Compile Include="$(OsDir)Core\Pictures\**\*.cs" />
     <!-- Blueprint files and the catalogue of them (issue #688). -->
     <Compile Include="$(OsDir)Core\Blueprints\**\*.cs" />
+    <!-- Reference pictures under the map (issue #700); their save section is Unity's. -->
+    <Compile Include="$(OsDir)Core\Planning\ReferenceImage.cs" />
     <Compile Include="$(OsDir)Core\Calendar\**\*.cs" />
     <Compile Include="$(OsDir)Core\Districts\**\*.cs" />
     <Compile Include="$(OsDir)Core\Disasters\**\*.cs" />

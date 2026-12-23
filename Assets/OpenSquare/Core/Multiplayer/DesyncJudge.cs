@@ -39,6 +39,7 @@ namespace OpenSquare.Core.Multiplayer
             "statistics.session", // where this machine's last session of play began, for the summary on loading (#804)
             "statistics.growth", // the timelapse of the city: of this machine's own record (#712)
             "tutorial.run", // the tutorial this machine's player was playing, and its step (#642)
+            "planning.reference", // the pictures this machine's player traces (#700)
         };
 
         /// <summary>The hash round of a hash turn (the session's hash turns are those where (turn + 1) is a multiple of the interval).</summary>
