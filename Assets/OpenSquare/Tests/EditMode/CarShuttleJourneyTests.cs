@@ -2,9 +2,11 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using OpenSquare.Core;
 using OpenSquare.Core.People;
+using OpenSquare.Core.Saving;
 using OpenSquare.Core.Transit;
 using OpenSquare.Core.Transport;
 using OpenSquare.Simulation.Transport;
+using Unity.Entities;
 using Unity.Mathematics;
 
 namespace OpenSquare.Tests
@@ -83,6 +85,49 @@ namespace OpenSquare.Tests
             journeys.TakeOutcomes(done);
             Assert.That(done.Count, Is.EqualTo(1));
             Assert.That(done[0].Arrived, Is.Zero);
+        }
+
+        [Test]
+        public void TheThroughTrafficChecksInOrIsTurnedAwayAndTellsWhich()
+        {
+            // Issue #1414: from beyond the map, with no road to drive, it is at the terminal at once.
+            (CarShuttles s, ShuttleLine line) = Line();
+            var journeys = new CarShuttleJourneys();
+            var gate = new List<(int line, ShuttleVehicle kind, bool booked)>();
+            journeys.StartCrossing(s, ShuttleVehicle.Lorry, 7, 0, null, float2.zero, false, null, 0);
+            journeys.TakeCrossings(gate);
+            Assert.That(gate, Is.EqualTo(new[] { (7, ShuttleVehicle.Lorry, true) }));
+            Assert.That(line.Ends[0].Vehicles, Is.EqualTo(1));
+            Assert.That(journeys.CountOf(ShuttleRider.Crossing), Is.EqualTo(1));
+
+            gate.Clear();
+            s.SetEnds(line, (6, 2_500, 2), (6, 5, 2), -1, 0);
+            journeys.StartCrossing(s, ShuttleVehicle.Car, 7, 1, null, float2.zero, false, null, 0);
+            journeys.TakeCrossings(gate);
+            Assert.That(gate, Is.EqualTo(new[] { (7, ShuttleVehicle.Car, false) }), "no lane is long enough there");
+            Assert.That(journeys.CountOf(ShuttleRider.Crossing), Is.EqualTo(1), "it is gone");
+            var done = new List<TripOutcome>();
+            journeys.TakeOutcomes(done);
+            Assert.That(done, Is.Empty, "it is nobody's trip");
+        }
+
+        [Test]
+        public void TheThroughTrafficsCountsSurviveASaveAndAnOlderSaveHasNone()
+        {
+            using var world = new World("Crossing world");
+            world.GetOrCreateSystemManaged<CarShuttleSystem>().Crossings.CheckedIn(ShuttleVehicle.Car, 720);
+            var sections = new List<SaveSection> { new CrossingSaveSection() };
+            var warnings = new List<string>();
+            List<SaveChunk> saved = WorldSaver.Capture(world.EntityManager, sections, warnings);
+            foreach ((List<SaveChunk> chunks, long cars) in new[] { (saved, 720L), (new List<SaveChunk>(), 0L) })
+            {
+                using var loaded = new World("Loaded crossing world");
+                CarShuttleSystem system = loaded.GetOrCreateSystemManaged<CarShuttleSystem>();
+                system.Crossings.FerryStopped = true;
+                WorldSaver.Restore(loaded.EntityManager, chunks, sections, warnings);
+                Assert.That(system.Crossings.ThisMonth.Shuttle(ShuttleVehicle.Car), Is.EqualTo(cars));
+                Assert.That(system.Crossings.FerryStopped, Is.False);
+            }
         }
     }
 }

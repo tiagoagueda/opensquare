@@ -78,7 +78,35 @@ namespace OpenSquare.UI
             sb.Append(Translations.T("Under way: {0} car trips, {1} lorries, {2} coaches",
                 j.CountOf(ShuttleRider.Trip), j.CountOf(ShuttleRider.Lorry), j.CountOf(ShuttleRider.Coach))).Append('\n');
 
+            Crossing(system, sb);
             return sb.ToString().TrimEnd();
+        }
+
+        // The through traffic over the crossing (#1414), when the rules have any: this month's and last month's vehicles, by kind.
+        static void Crossing(CarShuttleSystem system, StringBuilder sb)
+        {
+            CrossingRules rules = system.Shuttles.Rules.Crossing;
+            if (rules == null || !rules.Any) return;
+            // TRANSLATORS: in the shuttle console command's answer: vehicles of the through traffic on their way (driving to a terminal, queueing, aboard or driving on); each stands for {1} real ones.
+            sb.Append(Translations.T("Through traffic: {0} on their way, each for {1} vehicles", system.Journeys.CountOf(ShuttleRider.Crossing), system.TimeScale)).Append('\n');
+            // TRANSLATORS: heading in the shuttle console command's answer, over the numbers of vehicles that crossed.
+            Month(sb, Translations.T("This month"), system.Crossings.ThisMonth);
+            // TRANSLATORS: heading in the shuttle console command's answer, over the numbers of vehicles that crossed.
+            Month(sb, Translations.T("Last month"), system.Crossings.LastMonth);
+        }
+
+        static void Month(StringBuilder sb, string title, CrossingCounts c)
+        {
+            const ShuttleVehicle car = ShuttleVehicle.Car, coach = ShuttleVehicle.Coach, lorry = ShuttleVehicle.Lorry;
+            sb.Append(title).Append('\n');
+            // TRANSLATORS: in the shuttle console command's answer, under "This month": vehicles that crossed by car shuttle: {0} cars, {1} coaches, {2} lorries. Starts with two spaces.
+            sb.Append(Translations.T("  By shuttle: {0} cars, {1} coaches, {2} lorries", c.Shuttle(car), c.Shuttle(coach), c.Shuttle(lorry))).Append('\n');
+            // TRANSLATORS: in the shuttle console command's answer, under "This month": vehicles that crossed by ferry: {0} cars, {1} coaches, {2} lorries. Starts with two spaces.
+            sb.Append(Translations.T("  By ferry: {0} cars, {1} coaches, {2} lorries", c.Ferry(car), c.Ferry(coach), c.Ferry(lorry))).Append('\n');
+            // TRANSLATORS: in the shuttle console command's answer, under "This month": vehicles that wanted to cross but did not travel: {0} cars, {1} coaches, {2} lorries. Starts with two spaces.
+            sb.Append(Translations.T("  Stayed at home: {0} cars, {1} coaches, {2} lorries", c.Home(car), c.Home(coach), c.Home(lorry))).Append('\n');
+            // TRANSLATORS: in the shuttle console command's answer, under "This month": vehicles that found the shuttle terminal full or closed and went by ferry instead: {0} cars, {1} coaches, {2} lorries. Starts with two spaces.
+            sb.Append(Translations.T("  Turned away at the terminal: {0} cars, {1} coaches, {2} lorries", c.TurnedAway(car), c.TurnedAway(coach), c.TurnedAway(lorry))).Append('\n');
         }
 
         // shuttle fare <line> <kind> <fare> [<peak fare>] | default: one fare for the whole year, or one for ordinary days and one for the peak season.

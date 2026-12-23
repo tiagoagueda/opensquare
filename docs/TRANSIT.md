@@ -5425,6 +5425,49 @@ to the road and the ferry; its times do not depend on the fare. Fares stay
 with the line when another operator takes it over; a line closed, or opened
 again by undo, starts with the ruleset's.
 
+**Through traffic (#1414).** Besides the people and goods of the map, a
+crossing may have traffic from beyond the map to beyond it, as the Channel
+has. The ruleset's `crossing` table inside `car_shuttles`
+([RULESETS.md](RULESETS.md)) says how many cars, coaches and lorries a year
+want to cross, both ways together; without it (every shipped ruleset) there is
+none. Code: `Core/Transit/CrossingDemand.cs` (`CrossingDemandTests`),
+`CarShuttleSystem.Crossings.cs`.
+
+- **When** (`CrossingSeason`): half go each way. Cars and coaches follow
+  leisure travel (the climate, the school holidays, the festivals), Fridays
+  to Sundays and the day; lorries the working week and nearly all night, with
+  fewer in the summer holiday month and at Christmas. A year's hours add up to
+  the ruleset's figure.
+- **The choice** (`CrossingDemand.Shares`): by shuttle, by ferry or not at all.
+  Each weighs one over the fourth power of its cost, the fare and the time at
+  what an hour is worth to that kind of vehicle: at the same cost they share
+  evenly, and a way a fifth dearer draws half as many. The shuttle's time is
+  the quote's (check-in, the queue, half a headway, the run), plus the wait
+  behind the vehicles still driving to the terminal that its trains will not
+  have taken by then. So a dear shuttle, or one with too few trains in the
+  peak, loses them to the ferry, and a shorter queue wins them back.
+- **The ferry** is a fare and a time in the ruleset, dearer in the peak season,
+  not ships, and never full. Ferry lines the player opens do not take this
+  traffic. Staying at home weighs like a crossing at twice the ferry's cost
+  (`stay_home`).
+- **On the map**: each place on a train is one vehicle in traffic, standing for
+  as many as the train does (#1581). It comes in by the road out of the map
+  nearest the terminal (nearer to it than to the other one), drives to the
+  terminal, checks in, crosses and drives on to the other side's edge
+  (`ShuttleRider.Crossing`). Without such a road it is first and last seen at the
+  terminal. At the check-in every vehicle it stands for pays the fare of the day;
+  one that finds the lanes full is turned away and takes the ferry.
+- **Which lines**: those between two terminals (or one and beyond the map)
+  whose ends lie within 5 km of the first such line's. A map has one crossing;
+  a passenger and a lorry shuttle side by side both serve it, each vehicle
+  taking the cheapest line that carries its kind.
+
+The terminal's card shows a bar for each kind of vehicle, how much of what
+crossed this month went by shuttle, with the numbers on mouse-over; console
+`shuttle` lists them. Saved in `transport.crossings`. Not yet: stopping the
+ferry for a strike or a storm (the state is saved, `CrossingDemand.FerryStopped`,
+but nothing sets it).
+
 **Private railway companies (#1414).** An operator of kind `commercial`
 ([RULESETS.md](RULESETS.md)) is a company on its own account: it runs
 main-line trains because they pay, not under a contract. It keeps the fares

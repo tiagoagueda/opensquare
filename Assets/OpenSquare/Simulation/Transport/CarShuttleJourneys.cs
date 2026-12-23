@@ -12,12 +12,15 @@ using PeopleMode = OpenSquare.Core.People.TravelMode;
 
 namespace OpenSquare.Simulation.Transport
 {
-    /// <summary>Who rides a car shuttle (#1197): a car trip of people, a lorry's load of a shipment, or a coach of a line.</summary>
+    /// <summary>Who rides a car shuttle (#1197): a car trip of people, a lorry's load of a shipment, a coach of a line, or a vehicle of the through traffic (#1414).</summary>
     public enum ShuttleRider : byte
     {
         Trip = 1,
         Lorry = 2,
         Coach = 3,
+
+        /// <summary>From beyond the map to beyond it, over the crossing (issue #1414, <see cref="CrossingDemand"/>).</summary>
+        Crossing = 4,
     }
 
     /// <summary>Where a shuttle journey is (#1197): driving to the terminal, booked there (queueing or aboard), driving on from the other end.</summary>
@@ -101,6 +104,7 @@ namespace OpenSquare.Simulation.Transport
         readonly List<TripOutcome> m_Outcomes = new List<TripOutcome>();
         readonly List<ShuttleFreightArrival> m_Freight = new List<ShuttleFreightArrival>();
         readonly List<(int line, int run, int end, bool lost)> m_Coaches = new List<(int, int, int, bool)>();
+        readonly List<(int line, ShuttleVehicle kind, bool booked)> m_AtGate = new List<(int, ShuttleVehicle, bool)>();
         TrafficSim m_Bound;
         LaneLocator m_Locator;
         long m_NextTicket = 1;
@@ -177,7 +181,9 @@ namespace OpenSquare.Simulation.Transport
         }
 
         static AgentProfile ProfileOf(ShuttleJourney j) =>
-            j.Rider == ShuttleRider.Lorry ? TrafficFreightCarrier.ProfileOf(j.Vehicle) : AgentProfile.Car;
+            j.Rider == ShuttleRider.Lorry ? TrafficFreightCarrier.ProfileOf(j.Vehicle)
+            : j.Rider != ShuttleRider.Crossing || j.Kind == ShuttleVehicle.Car ? AgentProfile.Car
+            : j.Kind == ShuttleVehicle.Coach ? AgentProfile.Bus : TrafficFreightCarrier.ProfileOf(DeliveryVehicle.ArticulatedLorry);
 
         // ---------------------------------------------------------------- starting
 
@@ -208,13 +214,21 @@ namespace OpenSquare.Simulation.Transport
 
             ulong arrives = tick + (ulong)math.max(0L, (long)math.round((fromBeyond ? 0f : driveSeconds) * SimConstants.TicksPerSecond));
             j.Leg = ShuttleLeg.Booked;
-            if (!Board(j, shuttles, arrives))
+            bool aboard = Board(j, shuttles, arrives);
+            NoteCrossing(j, aboard);
+            if (!aboard)
             {
                 // No room after all: the queue filled since the quote.
                 Finish(j, tick, arrived: false);
             }
 
             return j;
+        }
+
+        // A vehicle of the through traffic got to its terminal: checked in, or turned away.
+        void NoteCrossing(ShuttleJourney j, bool booked)
+        {
+            if (j.Rider == ShuttleRider.Crossing) m_AtGate.Add((j.Line, j.Kind, booked));
         }
 
         // Books it at its terminal; one without a place (#1581) takes the time quoted there instead. False: no room, or the shuttle does not run.
@@ -251,6 +265,28 @@ namespace OpenSquare.Simulation.Transport
                 Rider = ShuttleRider.Lorry, Line = line, From = (byte)fromEnd, Kind = ShuttleVehicle.Lorry, Count = math.max(0, places),
                 To = to, Shipment = shipment, Vehicle = vehicle, HandlingSeconds = handlingSeconds,
             }, shuttles, from, gate, driveSeconds, false, tick);
+        }
+
+        /// <summary>
+        /// A vehicle of the through traffic (issue #1414), one place on a train: from the map edge at <paramref name="from"/>
+        /// to the terminal's <paramref name="gate"/>, over, and on to the edge at <paramref name="to"/>. Without
+        /// <paramref name="from"/>, or when that end is beyond the map (<paramref name="fromBeyond"/>), it is at the terminal at
+        /// once; without <paramref name="to"/> it is gone when it drives off. How it went at the terminal: <see cref="TakeCrossings"/>.
+        /// </summary>
+        public void StartCrossing(CarShuttles shuttles, ShuttleVehicle kind, int line, int fromEnd, float2? from, float2 gate, bool fromBeyond, float2? to, ulong tick)
+        {
+            Start(new ShuttleJourney
+            {
+                Rider = ShuttleRider.Crossing, Line = line, From = (byte)fromEnd, Kind = kind, Count = 1,
+                To = to ?? float2.zero, ToBeyond = !to.HasValue,
+            }, shuttles, from ?? gate, gate, 0f, fromBeyond || !from.HasValue, tick);
+        }
+
+        /// <summary>The through traffic that got to a terminal since the last take: the line, the kind of vehicle, and whether it checked in or was turned away.</summary>
+        public void TakeCrossings(List<(int line, ShuttleVehicle kind, bool booked)> into)
+        {
+            into?.AddRange(m_AtGate);
+            m_AtGate.Clear();
         }
 
         /// <summary>A coach of a line booked at the terminal it has driven to (it drives as its line's run): its ticket.</summary>
@@ -308,7 +344,9 @@ namespace OpenSquare.Simulation.Transport
                 if (j.Leg == ShuttleLeg.ToTerminal)
                 {
                     j.Leg = ShuttleLeg.Booked;
-                    if (!arrived || !Board(j, shuttles, tick))
+                    bool aboard = arrived && Board(j, shuttles, tick);
+                    NoteCrossing(j, aboard);
+                    if (!aboard)
                     {
                         Finish(j, tick, arrived: false);
                     }
@@ -440,6 +478,7 @@ namespace OpenSquare.Simulation.Transport
             m_Outcomes.Clear();
             m_Freight.Clear();
             m_Coaches.Clear();
+            m_AtGate.Clear();
             m_NextTicket = 1;
         }
 
@@ -448,7 +487,7 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>
         /// The journeys: the next ticket, then each by ticket: rider, leg, line, end, kind, count, agent,
         /// start tick, destination, beyond, since version 3 of the section the tick one without a place is across (#1581), then the rider's own (a trip as the taxis' section writes it;
-        /// a lorry's shipment, vehicle and handling seconds; a coach's line and run).
+        /// a lorry's shipment, vehicle and handling seconds; a coach's line and run; nothing for the through traffic, #1414).
         /// </summary>
         public void Write(SaveWriter w)
         {
@@ -491,6 +530,8 @@ namespace OpenSquare.Simulation.Transport
                         o.Write((byte)j.Vehicle);
                         o.Write(j.HandlingSeconds);
                         break;
+                    case ShuttleRider.Crossing:
+                        break;
                     default:
                         o.Write(j.CoachLine);
                         o.Write(j.CoachRun);
@@ -522,9 +563,9 @@ namespace OpenSquare.Simulation.Transport
                 };
                 j.To = new float2(i.ReadSingle(), i.ReadSingle());
                 j.ToBeyond = i.ReadBoolean();
-                bool placeless = r.Version >= 3 && j.Count == 0 && j.Rider != ShuttleRider.Coach; // #1581
+                bool placeless = r.Version >= 3 && j.Count == 0 && (j.Rider == ShuttleRider.Trip || j.Rider == ShuttleRider.Lorry); // #1581
                 if (r.Version >= 3) j.AcrossTick = i.ReadUInt64();
-                if (j.Ticket <= 0 || j.Ticket >= next || j.Rider < ShuttleRider.Trip || j.Rider > ShuttleRider.Coach || j.Leg < ShuttleLeg.ToTerminal || j.Leg > ShuttleLeg.Onward
+                if (j.Ticket <= 0 || j.Ticket >= next || j.Rider < ShuttleRider.Trip || j.Rider > ShuttleRider.Crossing || j.Leg < ShuttleLeg.ToTerminal || j.Leg > ShuttleLeg.Onward
                     || j.From > 1 || j.Kind < ShuttleVehicle.Car || j.Kind > ShuttleVehicle.Lorry || (j.Count < 1 && !placeless) || m_Journeys.ContainsKey(j.Ticket))
                 {
                     throw new InvalidDataException("The save is damaged (a car shuttle journey).");
@@ -553,6 +594,8 @@ namespace OpenSquare.Simulation.Transport
                         j.Vehicle = (DeliveryVehicle)i.ReadByte();
                         j.HandlingSeconds = i.ReadSingle();
                         if (j.Vehicle > DeliveryVehicle.ArticulatedLorry || !(j.HandlingSeconds >= 0f)) throw new InvalidDataException("The save is damaged (a lorry on a car shuttle).");
+                        break;
+                    case ShuttleRider.Crossing:
                         break;
                     default:
                         j.CoachLine = i.ReadInt32();

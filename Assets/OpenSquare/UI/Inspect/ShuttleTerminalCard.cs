@@ -90,6 +90,37 @@ namespace OpenSquare.UI
             Tile(totals, IconKind.Clock, Translations.T("Driven on {0}, driven off {1}, left behind {2}", line.Boarded, line.DrivenOff, line.Stranded));
             view.Add(totals);
             Fares(em, system, line, view);
+            Crossing(system, line, end, view);
+        }
+
+        // The through traffic (#1414): for each kind of vehicle, how much of what crossed took the shuttle rather than the ferry.
+        static void Crossing(CarShuttleSystem system, ShuttleLine line, int end, InspectView view)
+        {
+            CrossingRules rules = system.Shuttles.Rules.Crossing;
+            CrossingDemand crossings = system.Crossings;
+            if (rules == null || !rules.Any || crossings.EndAt(line, 0) < 0) return;
+            foreach (ShuttleVehicle kind in new[] { ShuttleVehicle.Car, ShuttleVehicle.Coach, ShuttleVehicle.Lorry })
+            {
+                if (rules.AYear(kind) <= 0) continue;
+                CrossingCounts now = crossings.ThisMonth, last = crossings.LastMonth;
+                // TRANSLATORS: mouse-over on a car-shuttle terminal's card, on a bar for one kind of vehicle (the picture: car, coach or lorry): what the vehicles that wanted to cross did this month, all numbers of vehicles. {0} took the shuttle, {1} took the ferry, {2} did not travel, {3} of the ferry's had been turned away at the shuttle terminal.
+                string tip = Translations.T("This month: {0} by shuttle, {1} by ferry, {2} stayed at home; {3} turned away at the terminal",
+                    DisplayUnits.Count(now.Shuttle(kind)), DisplayUnits.Count(now.Ferry(kind)), DisplayUnits.Count(now.Home(kind)), DisplayUnits.Count(now.TurnedAway(kind)));
+                if (last.SharePermille(kind) >= 0)
+                {
+                    // TRANSLATORS: second line of the mouse-over on a car-shuttle terminal's card: how many vehicles of one kind crossed last month, {0} by shuttle and {1} by ferry.
+                    tip += "\n" + Translations.T("Last month: {0} by shuttle, {1} by ferry", DisplayUnits.Count(last.Shuttle(kind)), DisplayUnits.Count(last.Ferry(kind)));
+                }
+
+                var row = Ui.Box("os-row", "os-lines-section");
+                IconKind icon = kind == ShuttleVehicle.Coach ? IconKind.Coach : kind == ShuttleVehicle.Lorry ? IconKind.Freight : IconKind.Traffic;
+                row.Add(new Icon(icon).Classes("os-lead-sm"));
+                row.Add(new Icon(IconKind.Train).Classes("os-lead-sm"));
+                row.Add(HarvestCards.Bar(System.Math.Max(0, now.SharePermille(kind)), tip));
+                row.Add(new Icon(IconKind.Ferry).Classes("os-lead-sm"));
+                row.tooltip = tip;
+                view.Add(row);
+            }
         }
 
         // Its fares (#1414): a row for each kind of vehicle its trains take, on ordinary days and in the peak season, with cheaper and dearer.

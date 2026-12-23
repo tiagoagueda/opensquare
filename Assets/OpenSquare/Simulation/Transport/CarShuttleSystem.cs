@@ -86,6 +86,7 @@ namespace OpenSquare.Simulation.Transport
                 Shuttles.SeeAll(now);
                 m_TerminalsTick = ulong.MaxValue;
                 m_PeakDay = int.MinValue;
+                m_CrossingDay = int.MinValue;
                 m_Loaded = false;
             }
 
@@ -113,6 +114,7 @@ namespace OpenSquare.Simulation.Transport
             }
 
             Journeys.Step(Shuttles, now, GateOf);
+            KeepCrossings(clock, buses); // the through traffic (#1414)
             Journeys.TakeOutcomes(m_Outcomes);
             m_Freight.Clear();
             Journeys.TakeFreight(m_Freight);
