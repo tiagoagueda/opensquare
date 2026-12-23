@@ -320,7 +320,7 @@ beyond; a windsock by end A. The price is the sum of its parts'.
 
 "Shown as" is the old type it charges landing fees by and is listed with.
 A general-aviation airfield plans for light aircraft (`AircraftClass.Light`,
-four seats), which do not fly yet.
+four seats); they fly there ("Light aircraft" below).
 
 **Presets are package data.** They are the `airport-presets` catalogue of
 the transport files (docs/MODDING.md "Transport types"); the base game's are
@@ -1332,6 +1332,76 @@ Not yet: a HUD tool and drawing of the bases (the console places them), a
 base inside an airport boundary feeding its flights, seaplane noise
 contours (#1422), air-traffic control of water aerodromes (#1418), currents,
 waves and water level (AW1 later), flying boats of code E.
+
+## Light aircraft (issue #1430)
+
+Small aeroplanes fly from an airport's **light stands**: those of up to 24 m
+span (code A and B) that no airliner on offer can use, at an airport with a
+mixed-use runway long enough. The `ga-airfield` preset's six stands are such
+stands, so it has traffic though no airliner can land there; a stand too small
+for airliners at a large airport has them too. The base game's types are
+`light-aircraft` (a high-wing four-seat tourer) and `light-trainer` (a low-wing
+two-seater). Any vehicle with mode `air`, role `aircraft`, a top speed under
+300 km/h and a `[vehicle_aircraft]` table that gives a code letter A or B and a
+`field_length_m` is one, so a mod adds a type with an asset. Helicopters,
+balloons and floatplanes give no field length.
+
+**What they do.** Of the light stands `light.based_pct` have an aircraft based
+there. After its time on the ground each flies a **training flight** of
+`light.landings_per_training` left-hand circuits, each a touch-and-go but the
+last, or a **private flight** off the map's edge and back. The other stands
+take **visitors**, which land, park and leave for good. The circuit runs
+1 500 m beside the runway at `light.circuit_height_m`, with a 1 200 m final at
+4 degrees; those coming in join its downwind leg from outside, above it.
+
+**Rules of the air.** They take off by day, from `light.from_hour` to
+`light.to_hour`, in weather to fly by sight and a crosswind they can take, and
+not while the airport is shut or closed by a curfew or the movement cap (their
+own movements do not count towards that cap); those in the air come down. Airliners
+come first: a light aircraft does not line up, and goes around, when an airliner
+is on the runway, 90 s from landing, or took off or landed less than 120 s ago,
+and an airliner never lines up or lands on one. After five go-arounds in a
+row it flies away. One light aircraft at a time moves on the taxiways, and it
+waits up to three minutes for airliners there; it takes no part in the taxiway
+blocks. They keep behind one another in the circuit and use the runway the way
+the airliners do.
+
+**Money and fuel.** Each landing pays `light.landing_fee_cents` and each
+touch-and-go `light.touch_fee_cents`, on the landing-fee line (a concession
+pays the city its share); no passenger charge and no air navigation fee. When
+one parks it takes on what it burnt: avgas, bought at `avgas_cents_per_litre`
+and sold with the into-plane fee, at an airport of the city's with a refueller
+bay or a fuel farm. Avgas does not come out of the farm's jet fuel.
+
+**Noise.** The contours ("Noise, curfews and zoning") hear them: the circuits,
+the touch-and-goes and the flights out and in, at full power in the climb, 5 dB
+less in level flight and 8 dB less going down, with the movements an hour the
+airfield's light stands are expected to fly (`LightTraffic.ExpectedPerHour`).
+
+The ruleset's `aerodrome_rules.light` sub-table, which a region may change:
+
+| Field | Default | What it is |
+| --- | --- | --- |
+| `based_pct` | 80 | light stands with an aircraft based there, percent (at least one) |
+| `training_pct` | 45 | flights of the based aircraft that are training, percent |
+| `landings_per_training` | 5 | landings of a training flight |
+| `max_in_circuit` | 4 | light aircraft in the circuit or joining it |
+| `movements_per_hour` | 40 | most take-offs and landings of light aircraft an hour |
+| `ground_min`, `trip_min`, `visitor_min` | 40, 30, 40 | minutes on the ground, away on a private flight and between visitors (0: none); each half to one and a half times |
+| `circuit_height_m` | 305 | the circuit above the airfield |
+| `from_hour`, `to_hour` | 8, 20 | the hours they take off in, never in the dark |
+| `min_visibility_m`, `min_ceiling_m` | 5 000, 450 | the weather they take off in |
+| `landing_fee_cents`, `touch_fee_cents` | 1 500, 500 | what a landing and a touch-and-go pay |
+
+Saved: the save section `air.light-aircraft` (order 589, version 1) keeps each
+aircraft with its type, stand, runway, phase and place on its path, and each
+airfield's next visitor and flight; an older save opens with none and the
+airfields fill as new ones do. Console: `light-aircraft`. Code:
+`Core/Air/LightTraffic.cs` (who flies, the rules of the air, saving),
+`LightAircraft.cs` (the types and the paths), `LightCharges.cs`,
+`AirportNoise.Light.cs`, `AerodromeRules.Light.cs`,
+`Simulation/Transport/LightAircraftSystem.cs`,
+`Presentation/Transport/LightAircraftView.cs`; tests: `LightTrafficTests`.
 
 ## Flights (issue #220)
 

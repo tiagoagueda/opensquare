@@ -90,7 +90,8 @@ namespace OpenSquare.Simulation.Transport
             var sources = new List<AirportNoiseSource>();
             foreach (Airfield f in AirTrafficSession.Airfields)
             {
-                sources.Add(new AirportNoiseSource { Field = f, Types = types, MovementsPerHour = AirportNoise.HourlyMovements(f, s_Curfew) });
+                sources.Add(new AirportNoiseSource { Field = f, Types = types, MovementsPerHour = AirportNoise.HourlyMovements(f, s_Curfew),
+                    Light = LightAircraftSession.NoiseOf(f, types, s_Curfew, calendarMs) });
             }
 
             AirportNoise.Build(sources, layer, AerodromeRules.NoiseNow);
