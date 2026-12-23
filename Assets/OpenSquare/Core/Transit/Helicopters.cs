@@ -179,7 +179,8 @@ namespace OpenSquare.Core.Transit
         /// gone) and type are there and whose year has come flies its day; the drive between
         /// its pads takes <paramref name="driveMinutes"/>. With <paramref name="routeOf"/>, each line's
         /// way over the town is planned again for the day (#425: the town grows under it), and a
-        /// line whose way the rules now refuse does not fly.
+        /// line whose way the rules now refuse does not fly, nor one whose craft may no longer use
+        /// a pad that is in a congested area by now (<see cref="Air.HeliportReview.Class1Refuses"/>).
         /// </summary>
         public void Update(long calendarMs, Func<long, HeliPad?> padOf, Func<HeliPad, HeliPad, float> driveMinutes, int residents, int airportPassengersPerDay,
             Func<string, HelicopterServiceType> typeOf, Func<HeliPad, HeliPad, HeliRoute> routeOf = null)
@@ -200,6 +201,8 @@ namespace OpenSquare.Core.Transit
                 HelicopterServiceType type = typeOf?.Invoke(l.TypeId);
                 HeliPad? a = padOf?.Invoke(l.FromPad), b = padOf?.Invoke(l.ToPad);
                 l.Flying = type != null && a.HasValue && b.HasValue && year >= type.AvailableYear;
+                // A pad the town has closed in on since the line opened takes class 1 craft only (issue #1444).
+                if (l.Flying && (Air.HeliportReview.Class1Refuses(a.Value, type) || Air.HeliportReview.Class1Refuses(b.Value, type))) l.Flying = false;
                 if (!l.Flying) continue;
                 if (routeOf != null)
                 {
@@ -221,6 +224,22 @@ namespace OpenSquare.Core.Transit
                 m_PendingIncome += d.FareCents * days;
                 m_PendingCost += d.CostCents * days;
             }
+        }
+
+        /// <summary>
+        /// Why a line's craft may not fly to one of its pads (untranslated), or null: the class 1 rule at a
+        /// pad on a roof or in a congested area (issue #1444). Pads that are gone say nothing.
+        /// </summary>
+        public static string GroundedReason(HeliLine line, Func<long, HeliPad?> padOf, Func<string, HelicopterServiceType> typeOf)
+        {
+            HelicopterServiceType type = line == null ? null : typeOf?.Invoke(line.TypeId);
+            foreach (long id in line == null ? new long[0] : new[] { line.FromPad, line.ToPad })
+            {
+                HeliPad? pad = padOf?.Invoke(id);
+                if (pad.HasValue && Air.HeliportReview.Class1Finding(pad.Value, type) is Air.AirportFinding f && f.Level == Air.FindingLevel.Refuse) return f.Message;
+            }
+
+            return null;
         }
 
         /// <summary>Noise movements (take-offs and landings) a day at a pad, by the lines flying from it on their last day.</summary>
@@ -421,6 +440,9 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>The pad's height above the ground, metres (a rooftop's).</summary>
         public float HeightM;
+
+        /// <summary>How much higher its surface is drawn than that, metres: a pad on a slope is levelled at its highest corner (issue #1444). For the views; no rule reads it.</summary>
+        public float RiseM;
 
         /// <summary>Whether it is the airport's: flights there connect with the external air link (planes beyond the map).</summary>
         public bool Airport;

@@ -116,6 +116,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\ServiceDispatchTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HeliportTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HeliportPartsTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\HeliportToolTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ServicesWave11Tests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\ServicesWave12Tests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\HealthCareTests.cs" />
