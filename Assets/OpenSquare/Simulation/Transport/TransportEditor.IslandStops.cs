@@ -55,7 +55,7 @@ namespace OpenSquare.Simulation.Transport
         /// <summary>
         /// What <paramref name="segment"/>'s ends offer an island stop's crossing: whether the junction at each end has
         /// signals in force (the player's or the game's) and a crossing over this road (C3), and the stretches of the drawn
-        /// stops on it, which a new crossing does not split.
+        /// stops on it, ramps included, which a new crossing does not split.
         /// </summary>
         public static IslandStreetEnds IslandEndsOf(EntityManager em, Entity segment)
         {
@@ -66,8 +66,8 @@ namespace OpenSquare.Simulation.Transport
             ends.EndSignalled = SignalledCrossingAt(em, s.End, segment);
             foreach (Entity e in StreetStopsOn(em, segment))
             {
-                StreetStop stop = em.GetComponentData<StreetStop>(e);
-                ends.Keep.Add((stop.From, stop.To));
+                StreetStopPlace stop = StreetStopPlaceOf(em, e);
+                ends.Keep.Add((stop.RaisedFrom, stop.RaisedTo));
             }
 
             return ends;

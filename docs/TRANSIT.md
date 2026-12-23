@@ -2924,7 +2924,7 @@ with a `StreetStop` component (`Simulation/Transport/TransportEditor.DrawnStops.
 it, the strip, the side, the way vehicles run, the layout, who calls, the berths, the place across and the waiting
 room's width. The stretch follows its road when the road is split (as drawn platforms do); a road removed takes the
 drawing away and the stop is an old street stop again where it stood. `DrawStreetStopCommand` builds it, refused where
-another drawn stop stands on that side, checked as a placed stop for a new one, and undone within the minute
+another drawn stop is in its way, checked as a placed stop for a new one, and undone within the minute
 (`UndoKind.StreetStop`).
 
 The tool's preview is judged as the command judges it (`TransportEditor.AskStreetStop`): the plan, and for a new stop the
@@ -2932,6 +2932,21 @@ place too (unlocked, on the map, stopping allowed there, nothing in the way). A 
 length round the pointer (12 m for buses, 30 m for trams); where the street's end, a junction's distance or the ramps cut
 it at one end, it moves along the street to keep its length if there is room (`StreetStopStretch`). A drag is drawn as it
 was dragged.
+
+**Beside another drawn stop** (`Core/Transit/StreetStops/StreetStopOverlap.cs`, tested by `StreetStopOverlapTests` in
+.NET): two stops of one street clash when one would stand on the other's platform (the same pavement, or a cape, island
+or median of one over the other's) anywhere along its **raised stretch, ramps included**, or when their boardings meet
+and their vehicles stand in the same strip (track used both ways may have a stop on each side). The other kerb and the
+other half of the street are free. A **median takes a bus stop on each side** (C10): the second is judged as one used
+from both, at least `median_min_width` (2.0 m) wide. A tram platform between the tracks serves both already, so nothing
+else stands on it or stops on either track there. The two stops of a median are not yet found as each other's way back
+(#1321 pairs stops that face each other): a line lists both.
+
+**Who calls is what was drawn**: a stop drawn for buses on a median is a bus stop also where the median lies beside tram
+track and its place alone would read as a tram's island (`TransportEditor.OnBusMedian`): bus lines call there, tram lines
+do not, no lane is bent round it and it is not drawn as a tram stop. A drawn cape, island or central platform is as long
+as drawn, whatever calls there, for the lanes and the model alike (`TransportEditor.PlatformLength`): raised paving
+lengthens the 30 m model, and a shorter platform has it shortened.
 
 **Old street stops** (#1404, C11): a bus stop on the street without a drawing is worked out from where it stands, as
 before (#1262, #1322), keeps working and is **not step-free**: a rider who needs step-free access does not board there
@@ -2975,16 +2990,20 @@ platform between the tracks, a bus median) gets its way on with it, planned by `
 `Core/Transit/StreetStops/IslandAccess.cs`, tested by `IslandAccessTests` in .NET) and shown on the tool's card (the
 crossing, and "step-free") with the new crossing drawn across the street in the preview:
 
-- **Ramps** at both ends of the island, beyond the boarding length (as C9 for kerbside stops), each as long as the
-  kind's default height needs at the ramp rules' steepest grade (`platforms.ramp`: a 300 mm tram island 3.6 m, a
-  180 mm bus kerb 2.2 m). A stop drawn up to a junction is shortened to leave room for them; where they still do not
-  fit it warns and the stop is not step-free.
+- **Ramps** at both ends of the island, beyond the boarding length (as C9 for kerbside stops), each as long as its
+  height needs at the ramp rules' steepest grade (`platforms.ramp`: a 300 mm tram island 3.6 m, a
+  180 mm bus kerb 2.2 m). The height is worked out as a cape's is (`StreetStopPlan.HeightFor`: the region's nearest to
+  the floors of the vehicles of the lines at an old stop drawn again, else its first), one for the island, its ramps
+  and what the stop remembers. Where no height of the region suits those vehicles, the card says how they board
+  ("Step-free, assisted", or not step-free) instead of "Step-free", at any layout. A stop drawn
+  up to a junction is shortened to leave room for its ramps; where they still do not fit it warns and the stop is not
+  step-free.
 - **The crossing** (C3): the junction at either end of the street gives it when it has signals in force (the player's
   or the game's; a light-controlled crossing counts) and a crossing over this street, within
   `platforms.street_stops.junction_crossing_distance` (30 m) of the foot of the island's ramp. Otherwise the tool adds
   a crossing over the whole street, kerb to kerb, just beyond the ramp at the end the vehicles leave by (people cross
-  right after the vehicle goes; the other end where that has no room, never splitting another drawn stop or a drawn
-  platform, and keeping 8 m from the junctions): the road is split there (`RoadNetworkEditor.NodeAt`, the stop's
+  right after the vehicle goes; the other end where that has no room, never splitting another drawn stop, its
+  ramps or a drawn platform, and keeping 8 m from the junctions): the road is split there (`RoadNetworkEditor.NodeAt`, the stop's
   stretch going onto its piece) and the new in-line node gets one crossing, on the island's side (the other side's set
   to none). It is a **signalled crossing** (C4: lights by default) unless the region allows zebras
   (`street_stops.zebras`) or the street is no faster than `zebra_max_speed` (30 km/h), where it is a **plain zebra**
@@ -3000,7 +3019,7 @@ crossing, and "step-free") with the new crossing drawn across the street in the 
   any signals.
 - **Price** (`street_stop_costs`): two `ramp`s, and for a new crossing the `signalled_crossing` or the `zebra` and a
   `dropped_kerb` on each pavement it lands on; a junction's crossing costs nothing more. Built, the stop has step-free
-  boarding (`StreetStopFlags.StepFreeBoarding`) at the kind's height (`StreetStop.HeightMm`) when its ramps fit; a
+  boarding (`StreetStopFlags.StepFreeBoarding`) at its height (`StreetStop.HeightMm`) when its ramps fit; a
   crossing that could not be built (the road would not split there) leaves it not step-free and its price unpaid.
 - Saved in block `street-stops.island` of the street stop's record (`StreetStopIsland`: the crossing's kind, end, node
   and ramp length); the crossing's signals, crossings and stages are the junction's, saved with the junctions.
