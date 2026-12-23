@@ -341,7 +341,7 @@ def insect_hotel(m):
     m.box("timber_dark", -0.95, 0.95, 0.35, 2.1, -0.20, -0.17)       # the back
     shelves = (0.35, 0.95, 1.52, 2.1)
     for y in shelves:
-        m.box("timber", -1.05, 1.05, y - 0.03, y + 0.03, -0.21, 0.21)
+        m.box("timber", -1.04, 1.04, y - 0.03, y + 0.03, -0.205, 0.205)   # just inside the posts
     for col, x0 in enumerate((-0.95, 0.05)):
         for row in range(3):
             y0, y1 = shelves[row] + 0.03, shelves[row + 1] - 0.03
@@ -381,7 +381,7 @@ def rain_garden(m):
     for i in range(7):
         x, z = on_circle(1.0, i / 7.0)
         m.ellipsoid("stone", -2.3 + x * 2.0, 0.07, z * 1.0, 0.18, 0.12, 0.15, seg=6, rings=4)
-    for i in range(26):
+    for i in range(60):
         x = -4.6 + (i * 0.618034 % 1.0) * 9.2
         z = -1.65 + (i * 0.7548777 % 1.0) * 3.3
         if abs(x - 1.2) < 0.95 or (abs(x + 2.3) < 1.9 and abs(z) < 0.95):
