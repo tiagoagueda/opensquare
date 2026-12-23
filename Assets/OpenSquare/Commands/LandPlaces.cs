@@ -72,6 +72,10 @@ namespace OpenSquare.Commands
                     return new[] { part.Centre };
                 case RemoveTerminalPartCommand remove:
                     return new[] { remove.Point.xz };
+                case PlaceTerminalPresetCommand terminal:
+                    return Simulation.Freight.FreightQueries.PresetPlaces(terminal.FacilityType, terminal.At, terminal.Yaw);
+                case ConvertYardCommand convert:
+                    return new[] { convert.Point.xz };
                 default:
                     return null;
             }

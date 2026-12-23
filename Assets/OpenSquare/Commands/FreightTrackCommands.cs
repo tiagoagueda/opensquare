@@ -104,18 +104,7 @@ namespace OpenSquare.Commands
             // TRANSLATORS: What parallel freight tracks laid at once are called in the city's list of projects.
             CostCents = FreightCharges.Pay(offer.CostCents, Editor, Translations.Mark("Freight yard"), middle);
 
-            // Each track remembers its share, for undo and the bulldozer's refund.
-            float length = 0f, done = 0f;
-            foreach (Entity e in tracks) length += entityManager.GetComponentData<RoadSegment>(e).Length;
-            long given = 0;
-            foreach (Entity e in tracks)
-            {
-                done += entityManager.GetComponentData<RoadSegment>(e).Length;
-                long upTo = e == tracks[tracks.Count - 1] ? CostCents : (long)(CostCents * (double)(done / math.max(1f, length)));
-                RoadCharges.RecordPaid(entityManager, e, upTo - given);
-                given = upTo;
-            }
-
+            FreightCharges.ShareOver(entityManager, tracks, CostCents);
             UndoPoints = UndoCapture.PointsOn(entityManager, tracks);
         }
     }
@@ -234,6 +223,21 @@ namespace OpenSquare.Commands
             budget.Pay("construction:transport", cents);
             budget.ReportProject(cents, new ProjectSite(what, at.x, at.z), ProjectTags.ForTransport(TransportFacilityKind.RailStation));
             return cents;
+        }
+
+        /// <summary>Each track remembers its share of what was paid for them together, by its length, for undo and the bulldozer's refund.</summary>
+        public static void ShareOver(EntityManager em, List<Entity> tracks, long cents)
+        {
+            float length = 0f, done = 0f;
+            foreach (Entity e in tracks) length += em.GetComponentData<RoadSegment>(e).Length;
+            long given = 0;
+            foreach (Entity e in tracks)
+            {
+                done += em.GetComponentData<RoadSegment>(e).Length;
+                long upTo = e == tracks[tracks.Count - 1] ? cents : (long)(cents * (double)(done / math.max(1f, length)));
+                RoadCharges.RecordPaid(em, e, upTo - given);
+                given = upTo;
+            }
         }
     }
 

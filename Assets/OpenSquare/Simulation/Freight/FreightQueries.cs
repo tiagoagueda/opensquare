@@ -391,6 +391,9 @@ namespace OpenSquare.Simulation.Freight
                     m.Tracks.Add(track);
                     m.Connected |= (track.HasPlace || track.HasRamp) && reached.Contains(id);
                 }
+
+                // Points nobody has paid signals for (a ready-made terminal's) are worked by hand.
+                if (m.Connected && m.Connection == YardConnection.None && !m.Parcels) m.Connection = YardConnection.GroundFrame;
             }
 
             return models;

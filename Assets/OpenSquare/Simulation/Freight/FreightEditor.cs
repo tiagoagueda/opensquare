@@ -77,7 +77,7 @@ namespace OpenSquare.Simulation.Freight
             return true;
         }
 
-        static void PutRole(EntityManager em, Entity segment, FreightTrackRole role)
+        internal static void PutRole(EntityManager em, Entity segment, FreightTrackRole role)
         {
             if (role == FreightTrackRole.None)
             {
@@ -144,6 +144,67 @@ namespace OpenSquare.Simulation.Freight
 
             Refresh(em, terminal);
             return e;
+        }
+
+        /// <summary>Puts a place in the terminal it names as it is, joining and buying nothing: a declared yard's, or one an undo brings back.</summary>
+        internal static Entity PutPlace(EntityManager em, in LoadingPlace place)
+        {
+            Entity e = New(em, place, "Loading place");
+            Refresh(em, place.Terminal);
+            return e;
+        }
+
+        /// <summary>
+        /// Puts down a checked ready-made terminal, always one of its own: its tracks, then its parts, each with what was paid
+        /// for it (nothing unless <paramref name="paid"/>). Null, with the reason and nothing built, when a track cannot be laid.
+        /// </summary>
+        public static List<(Entity part, long paidCents)> PlacePreset(EntityManager em, PresetOffer offer, TerraformContext context, bool paid, out List<Entity> tracks, out string reason)
+        {
+            tracks = LayYard(em, offer.Tracks, context, out reason);
+            if (tracks.Count == 0) return null;
+            Entity terminal = NewTerminal(em, 0);
+            var parts = new List<(Entity, long)>();
+            FreightPlaceRules rules = FreightPlaceRules.Current;
+            foreach (PresetOffer.Part part in offer.Parts)
+            {
+                DeclaredPart p = part.Declared;
+                float2 centre = part.Ground.Centre, size = part.Ground.HalfSize * 2f;
+                float yaw = offer.Ground.YawOf(p);
+                long cents = paid ? part.CostCents : 0;
+                Entity e;
+                if (p.Place != LoadingPlaceKind.None)
+                {
+                    LoadingPlace place;
+                    if (p.Track == 0) place = new LoadingPlace { Host = LoadingHost.Ground, Centre = Round(centre), Size = Round(size), Yaw = yaw };
+                    else if (!offer.Ground.Beside(em, p, offer.DeclaredTracks[p.Track - 1], out place)) continue;
+                    place.Kind = p.Place;
+                    place.Flags = rules.FlagsOf(p.Place);
+                    place.Product = p.Product;
+                    place.Terminal = terminal;
+                    place.ValueCents = part.ValueCents;
+                    place.PaidCents = cents;
+                    e = PutPlace(em, place);
+                }
+                else if (p.IsGate)
+                {
+                    e = AddPart(em, new TerminalPart
+                    {
+                        Kind = TerminalPartKind.Gate, Terminal = terminal, Centre = centre, Yaw = yaw, Lanes = (byte)math.max(1, p.Count), ValueCents = part.ValueCents, PaidCents = cents,
+                    });
+                }
+                else
+                {
+                    e = AddStorage(em, new FreightStorage
+                    {
+                        Kind = p.Store, Flags = rules.FlagsOf(p.Store), Product = p.Product, Terminal = terminal, Centre = centre, Size = size, Yaw = yaw, Step = p.Size,
+                        ValueCents = part.ValueCents, PaidCents = cents,
+                    });
+                }
+
+                parts.Add((e, cents));
+            }
+
+            return parts;
         }
 
         /// <summary>Gives a place the ends, the width and the worth of a checked plan (<see cref="FreightQueries.CheckResize"/>). It takes the normal rules from now on, a converted yard's too.</summary>
@@ -351,7 +412,20 @@ namespace OpenSquare.Simulation.Freight
             return e;
         }
 
-        /// <summary>After an edit of a terminal's parts: it goes when none is left, and its gate point is where its lorries come in now. A converted yard's stays put: bookings name it.</summary>
+        /// <summary>One that was removed, with the persistent id it had: no other ever gets it.</summary>
+        internal static Entity Again<T>(EntityManager em, in T data, ulong id, string name) where T : unmanaged, IComponentData
+        {
+            Entity e = em.CreateEntity(typeof(T));
+            em.SetComponentData(e, data);
+            em.SetName(e, name);
+            em.AddComponentData(e, new PersistentId { Value = id });
+            return e;
+        }
+
+        /// <summary>
+        /// After an edit of a terminal's parts: it goes when none is left, a converted yard's facility with it, and its gate
+        /// point is where its lorries come in now. A converted yard's stays put: bookings name it.
+        /// </summary>
         internal static void Refresh(EntityManager em, Entity terminal)
         {
             FreightQueries.Changed();
@@ -359,7 +433,10 @@ namespace OpenSquare.Simulation.Freight
             List<Entity> places = FreightQueries.Of<LoadingPlace>(em, terminal), stores = FreightQueries.Of<FreightStorage>(em, terminal), parts = FreightQueries.Of<TerminalPart>(em, terminal);
             if (places.Count + stores.Count + parts.Count == 0)
             {
+                Entity yard = em.GetComponentData<FreightTerminal>(terminal).Facility;
                 em.DestroyEntity(terminal);
+                // Else it would be an old yard again.
+                Transport.TransportEditor.Remove(em, yard);
                 return;
             }
 
@@ -388,10 +465,32 @@ namespace OpenSquare.Simulation.Freight
             em.SetComponentData(terminal, t);
         }
 
-        static float2 Round(float2 v) => new float2(FreightSpans.Round(v.x), FreightSpans.Round(v.y));
+        internal static float2 Round(float2 v) => new float2(FreightSpans.Round(v.x), FreightSpans.Round(v.y));
 
         static (float2 centre, float2 size, float yaw) Placed(in Rect2 r) =>
             (Round(r.Centre), Round(r.HalfSize * 2f), FreightSpans.Round(math.degrees(math.atan2(r.Forward.x, r.Forward.y))));
+
+        /// <summary>
+        /// Terminals whose old yard was taken away (bulldozed, or by a disaster) lose what they had of it, and its gate with
+        /// it; what the player drew there since stays, a terminal like any other.
+        /// </summary>
+        internal static void FollowFacilities(EntityManager em)
+        {
+            foreach (Entity terminal in FreightQueries.All<FreightTerminal>(em))
+            {
+                FreightTerminal t = em.GetComponentData<FreightTerminal>(terminal);
+                if (t.Facility == Entity.Null || (em.Exists(t.Facility) && em.HasComponent<Transport.TransportFacility>(t.Facility))) continue;
+                t.Facility = Entity.Null;
+                t.LegacyAccess = 0;
+                em.SetComponentData(terminal, t);
+                List<Entity> places = FreightQueries.Of<LoadingPlace>(em, terminal), stores = FreightQueries.Of<FreightStorage>(em, terminal);
+                List<Entity> old = places.FindAll(e => (em.GetComponentData<LoadingPlace>(e).Flags & PlaceFlags.Legacy) != 0);
+                old.AddRange(stores.FindAll(e => (em.GetComponentData<FreightStorage>(e).Flags & PlaceFlags.Legacy) != 0));
+                if (old.Count == places.Count + stores.Count) old.AddRange(FreightQueries.Of<TerminalPart>(em, terminal));
+                foreach (Entity e in old) Remove(em, e);
+                Refresh(em, terminal);
+            }
+        }
 
         // ---------------------------------------------------------------- edits of the track, called by the road editor
 

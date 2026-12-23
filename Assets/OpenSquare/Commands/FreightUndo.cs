@@ -17,8 +17,8 @@ namespace OpenSquare.Commands
 {
     /// <summary>
     /// Undo of what the freight tools build (#1363), one of these for each of the six kinds: a yard's tracks, track roles, a
-    /// loading place drawn (one point) or reshaped (two), a store, a gate, a preset. Named by where it stands and when it was
-    /// built, never by entity ids. Presets are not built yet, so none makes an entry.
+    /// loading place drawn (one point) or reshaped (two), a store, a gate, a whole ready-made terminal. Named by where it stands and
+    /// when it was built, never by entity ids.
     /// </summary>
     sealed class FreightUndo : IUndoKind
     {
@@ -38,6 +38,7 @@ namespace OpenSquare.Commands
                 ResizeLoadingPlaceCommand resize => (UndoKind.LoadingPlace, resize.UndoPoints, resize.CostCents, 1),
                 PlaceFreightStorageCommand store => (UndoKind.FreightStorage, store.UndoPoints, store.CostCents, 1),
                 PlaceTerminalPartCommand part => (UndoKind.TerminalPart, part.UndoPoints, part.CostCents, 1),
+                PlaceTerminalPresetCommand preset => (UndoKind.TerminalPreset, preset.UndoPoints, preset.CostCents, preset.Pieces),
                 _ => (default, null, 0L, 0),
             };
             return points == null || points.Length == 0 || kind != Kind ? null
@@ -67,8 +68,35 @@ namespace OpenSquare.Commands
                 case UndoKind.LoadingPlace: return undo.Points.Length == 2 ? Resize(undo, em) : Place(undo, em);
                 case UndoKind.FreightStorage: return Part<FreightStorage>(undo, em);
                 case UndoKind.TerminalPart: return Part<TerminalPart>(undo, em);
+                case UndoKind.TerminalPreset: return Preset(undo, em);
                 default: return default;
             }
+        }
+
+        // Its parts first: their track cannot go before them.
+        static UndoOutcome Preset(UndoBuildCommand undo, EntityManager em)
+        {
+            int undone = 0;
+            long refund = 0;
+            void Take<T>(float3 at) where T : unmanaged, IComponentData
+            {
+                Entity part = Find<T>(em, at, e => NetworkUndo.BuiltThen(em, e, undo, out _));
+                if (part == Entity.Null) return;
+                NetworkUndo.BuiltThen(em, part, undo, out NetworkBuilt built);
+                FreightEditor.Remove(em, part);
+                undone++;
+                refund += NetworkUndo.Refund(built, undo.Editor, RefundLine);
+            }
+
+            foreach (float3 p in undo.Points)
+            {
+                Take<LoadingPlace>(p);
+                Take<FreightStorage>(p);
+                Take<TerminalPart>(p);
+            }
+
+            UndoOutcome tracks = Yard(undo, em);
+            return new UndoOutcome(undone + tracks.Undone, refund + tracks.RefundCents, tracks.Reason);
         }
 
         static UndoOutcome Yard(UndoBuildCommand undo, EntityManager em)
@@ -128,7 +156,7 @@ namespace OpenSquare.Commands
 
         static UndoOutcome Place(UndoBuildCommand undo, EntityManager em)
         {
-            Entity place = Find<LoadingPlace>(em, undo, e => NetworkUndo.BuiltThen(em, e, undo, out _));
+            Entity place = Find<LoadingPlace>(em, undo.Points[0], e => NetworkUndo.BuiltThen(em, e, undo, out _));
             if (place == Entity.Null) return default;
             NetworkUndo.BuiltThen(em, place, undo, out NetworkBuilt built);
             built.PaidCents = math.max(0L, built.PaidCents - FreightEditor.UndoPlace(em, place));
@@ -137,7 +165,7 @@ namespace OpenSquare.Commands
 
         static UndoOutcome Resize(UndoBuildCommand undo, EntityManager em)
         {
-            Entity place = Find<LoadingPlace>(em, undo, e => FreightBuilds.ResizeAt(em, e, undo.BuiltMs) >= 0);
+            Entity place = Find<LoadingPlace>(em, undo.Points[0], e => FreightBuilds.ResizeAt(em, e, undo.BuiltMs) >= 0);
             if (place == Entity.Null) return default;
             int index = FreightBuilds.ResizeAt(em, place, undo.BuiltMs);
             FreightPlaceResize change = em.GetBuffer<FreightPlaceResize>(place, true)[index];
@@ -149,15 +177,15 @@ namespace OpenSquare.Commands
 
         static UndoOutcome Part<T>(UndoBuildCommand undo, EntityManager em) where T : unmanaged, IComponentData
         {
-            Entity part = Find<T>(em, undo, e => NetworkUndo.BuiltThen(em, e, undo, out _));
+            Entity part = Find<T>(em, undo.Points[0], e => NetworkUndo.BuiltThen(em, e, undo, out _));
             if (part == Entity.Null) return default;
             NetworkUndo.BuiltThen(em, part, undo, out NetworkBuilt built);
             FreightEditor.Remove(em, part);
             return new UndoOutcome(1, NetworkUndo.Refund(built, undo.Editor, RefundLine));
         }
 
-        /// <summary>What stands at the undo's point and passes <paramref name="test"/>, in persistent-id order.</summary>
-        static Entity Find<T>(EntityManager em, UndoBuildCommand undo, System.Func<Entity, bool> test) where T : unmanaged, IComponentData
+        /// <summary>What stands at a point and passes <paramref name="test"/>, in persistent-id order.</summary>
+        static Entity Find<T>(EntityManager em, float3 at, System.Func<Entity, bool> test) where T : unmanaged, IComponentData
         {
             var ground = new List<Rect2>();
             foreach (Entity e in FreightQueries.All<T>(em))
@@ -167,7 +195,7 @@ namespace OpenSquare.Commands
                 FreightQueries.Footprint(em, e, ground);
                 foreach (Rect2 r in ground)
                 {
-                    if (HazardZones.Distance(r, undo.Points[0].xz) <= BuildRecords.Reach) return e;
+                    if (HazardZones.Distance(r, at.xz) <= BuildRecords.Reach) return e;
                 }
             }
 

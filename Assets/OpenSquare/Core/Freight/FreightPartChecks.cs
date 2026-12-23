@@ -138,8 +138,8 @@ namespace OpenSquare.Core.Freight
             return plan;
         }
 
-        // Ground lorries drive on slopes no more than their yard at the docks.
-        static Judgement Slope(float grade, FreightPlaceRules places) =>
+        /// <summary>The slope of ground lorries drive on: no more than their yard at the docks.</summary>
+        public static Judgement Slope(float grade, FreightPlaceRules places) =>
             places.Of(LoadingPlaceKind.GoodsDockRoad).Grade.Judge(grade, LoadingPlaceChecks.SlopesMuch, LoadingPlaceChecks.TooSloping);
 
         // ---- the points to the line -------------------------------------------------------

@@ -1,8 +1,10 @@
+using System.Collections.Generic;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Freight;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
 using OpenSquare.Simulation.Freight;
 using OpenSquare.Simulation.Roads;
@@ -537,7 +539,7 @@ namespace OpenSquare.Commands
         }
     }
 
-    /// <summary>Puts down a ready-made freight terminal (#1363, <see cref="TerminalLayouts.Preset"/>): the tracks, places and stores of the facility type <see cref="FacilityType"/> at their true sizes, each checked as if drawn. Not built yet.</summary>
+    /// <summary>Puts down a ready-made freight terminal (#1363, <see cref="TerminalLayouts.Preset"/>): the tracks, places and stores of the facility type <see cref="FacilityType"/> at their true sizes, each checked as if drawn (<see cref="FreightQueries.CheckPreset"/>). Its front, the side of its tracks, looks along <see cref="Yaw"/>, in degrees. Joining it to the line is the player's.</summary>
     public sealed class PlaceTerminalPresetCommand : ISimCommand, IValidatedCommand
     {
         public readonly string FacilityType;
@@ -566,6 +568,36 @@ namespace OpenSquare.Commands
         public string Validate() =>
             (!string.IsNullOrEmpty(FacilityType) && FacilityType.Length <= 128 ? null : "terminal preset has no type") ?? FreightLimits.Place("terminal preset", At) ?? FreightLimits.Yaw(Yaw);
 
-        public void Apply(EntityManager entityManager, ulong tick) => Reason = FreightEditor.NotBuilt;
+        /// <summary>The tracks, places, stores and gates it made, for the undo button.</summary>
+        [Net.NotSent] public int Pieces { get; private set; }
+
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            TerraformContext context = Editor ? TerraformContext.ScenarioEditor : TerraformContext.Game;
+            PresetOffer offer = FreightQueries.CheckPreset(entityManager, FacilityType, At, Yaw, context);
+            Reason = offer.Allowed ? FreightCharges.Refusal(offer.CostCents, Editor) : offer.Reason;
+            if (Reason != null) return;
+            bool pays = EconomySession.Current?.Budget != null && !Editor;
+            List<(Entity part, long paidCents)> parts = FreightEditor.PlacePreset(entityManager, offer, context, pays, out List<Entity> tracks, out string refused);
+            if (parts == null)
+            {
+                Reason = refused;
+                return;
+            }
+
+            // TRANSLATORS: What a ready-made railway goods terminal is called in the city's list of projects.
+            CostCents = FreightCharges.Pay(offer.CostCents, Editor, Translations.Mark("Freight terminal"), new float3(At.x, 0f, At.y));
+            FreightCharges.ShareOver(entityManager, tracks, pays ? offer.Tracks.CostCents : 0);
+            var points = new List<float3>();
+            foreach ((Entity part, long paidCents) in parts)
+            {
+                Core.Networks.NetworkBuilt.Stamp(entityManager, part, paidCents);
+                points.Add(FreightQueries.Middle(entityManager, part));
+            }
+
+            points.AddRange(UndoCapture.PointsOn(entityManager, tracks));
+            UndoPoints = points.ToArray();
+            Pieces = parts.Count + offer.Tracks.Plan.Tracks.Count;
+        }
     }
 }

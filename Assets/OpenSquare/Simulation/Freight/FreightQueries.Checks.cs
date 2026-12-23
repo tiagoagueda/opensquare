@@ -143,16 +143,17 @@ namespace OpenSquare.Simulation.Freight
         {
             LoadingPlace now = em.GetComponentData<LoadingPlace>(place);
             var ground = new List<Rect2>();
+            Entity among = (before.Flags & PlaceFlags.Exempt) != 0 ? now.Terminal : Entity.Null;
             if (now.Host == LoadingHost.Ground)
             {
                 ground.Add(GroundOf(before.Centre, before.Size, before.Yaw));
-                return SiteRefusal(em, ground, null, Entity.Null, place, HeightOf(now.Kind), false);
+                return SiteRefusal(em, ground, null, Entity.Null, place, HeightOf(now.Kind), false, terminal: among);
             }
 
             if (Overlapping(em, now.Segment, now.Side, before.From, before.To, place) != Entity.Null) return PlaceThere;
             if (PlatformOn(em, now.Segment, now.Side, before.From, before.To)) return PlatformThere;
             Strip(StationQueries.Track(em, now.Segment), before.From, before.To, now.Side, before.Width, ground);
-            return SiteRefusal(em, ground, NodesOf(em, now.Segment), now.Segment, place, HeightOf(now.Kind), now.Kind == LoadingPlaceKind.ContainerGantry);
+            return SiteRefusal(em, ground, NodesOf(em, now.Segment), now.Segment, place, HeightOf(now.Kind), now.Kind == LoadingPlaceKind.ContainerGantry, terminal: among);
         }
 
         /// <summary>The gauge and power of the track a terminal's trains stand on, for the stock that may be chosen: its first place's; unwired main-line track when it has none.</summary>
@@ -260,11 +261,21 @@ namespace OpenSquare.Simulation.Freight
             r.Kind = RailKind.Heavy;
             // Heights are the ground's to give.
             r.First.A.y = r.First.B.y = r.First.C.y = r.First.D.y = 0f;
-            FreightTrackRules rules = FreightTrackRules.Current;
             var offer = new YardOffer { Plan = YardPlanner.Plan(r, null, null), Section = YardSection() };
             offer.Reason = offer.Plan.Reason;
-            if (!offer.Plan.Allowed) return offer.Refuse(offer.Plan.Reason);
+            return offer.Plan.Allowed ? CheckTracks(em, offer, context, FreightTrackRules.Current.Spacing.Hard) : offer.Refuse(offer.Plan.Reason);
+        }
 
+        /// <summary>
+        /// Lays the planned tracks of an offer in one plane and looks for what is in their way; prices them with the
+        /// earthworks.
+        /// </summary>
+        /// <param name="apart">How far they keep from other railways, metres; 0: only off them.</param>
+        /// <param name="yard">The old yard they take the place of: not in the way.</param>
+        internal static YardOffer CheckTracks(EntityManager em, YardOffer offer, TerraformContext context, float apart, Entity yard = default)
+        {
+            const RailKind kind = RailKind.Heavy;
+            FreightTrackRules rules = FreightTrackRules.Current;
             var ends = new List<(Entity start, Entity end)>();
             var ground = new List<(float start, float end, float length)>();
             float grade = float.PositiveInfinity;
@@ -274,7 +285,7 @@ namespace OpenSquare.Simulation.Freight
                 if (!FreeEnd(em, t.Curve.A, out Entity start) || !FreeEnd(em, t.Curve.D, out Entity end)) return offer.Refuse(MakesPoints);
                 ends.Add((start, end));
                 ground.Add((HeightAt(em, start, t.Curve.A), HeightAt(em, end, t.Curve.D), t.Curve.Length()));
-                grade = math.min(grade, rules.Grade(t.Role, r.Kind) is var limit && limit.IsNone ? 0f : limit.Preferred);
+                grade = math.min(grade, rules.Grade(t.Role, kind) is var limit && limit.IsNone ? 0f : limit.Preferred);
             }
 
             (offer.StartY, offer.EndY) = YardTracks.Level(ground, grade);
@@ -287,7 +298,7 @@ namespace OpenSquare.Simulation.Freight
                 lying.D.y = ends[i].end != Entity.Null ? ground[i].end : offer.EndY;
                 lying.B.y = math.lerp(lying.A.y, lying.D.y, 1f / 3f);
                 lying.C.y = math.lerp(lying.A.y, lying.D.y, 2f / 3f);
-                Judgement slope = FreightPartChecks.Role(lying, t.Role, r.Kind, rules);
+                Judgement slope = FreightPartChecks.Role(lying, t.Role, kind, rules);
                 if (slope.IsRefused) return offer.Refuse(slope.Reason);
                 if (slope.IsWarning && offer.Reason.Length == 0) offer.Reason = slope.Reason;
 
@@ -297,8 +308,8 @@ namespace OpenSquare.Simulation.Freight
                 var joined = new HashSet<Entity>();
                 if (ends[i].start != Entity.Null) joined.Add(ends[i].start);
                 if (ends[i].end != Entity.Null) joined.Add(ends[i].end);
-                if (SiteRefusal(em, strip, joined, Entity.Null, Entity.Null, 6f, false) is string reason) return offer.Refuse(reason);
-                if (TooClose(em, track, ends[i].start != Entity.Null, ends[i].end != Entity.Null, rules.Spacing.Hard)) return offer.Refuse(FreightTrackRules.TooClose);
+                if (SiteRefusal(em, strip, joined, Entity.Null, Entity.Null, 6f, false, yard) is string reason) return offer.Refuse(reason);
+                if (apart > 0f && TooClose(em, track, ends[i].start != Entity.Null, ends[i].end != Entity.Null, apart)) return offer.Refuse(FreightTrackRules.TooClose);
 
                 RoadPlan road = WithYardLimits(t.Curve, t.Role, () =>
                     RoadNetworkEditor.Plan(em, t.Curve, offer.Section, RoadVerticalMode.ConstantSlopeGraded, context, null, TunnelLayout.Auto, ShapeOf(offer, t.Curve)));
@@ -311,9 +322,15 @@ namespace OpenSquare.Simulation.Freight
         }
 
         /// <summary>The track the yard brush lays: one track of the region's main-line gauge, without wires, at yard speed.</summary>
-        public static CrossSection YardSection()
+        public static CrossSection YardSection() => YardSection(YardTrack.Unwired(RailRules.Current));
+
+        /// <summary>The same of another gauge or with power, for the tracks of an old yard.</summary>
+        internal static CrossSection YardSection(YardTrack track)
         {
-            CrossSection section = RailSections.FromRail(RailPresets.Compose(RailKind.Heavy, 1, Electrification.None, RailRules.Current));
+            RailRules rules = RailRules.Current;
+            Electrification power = track.Wired ? Electrification.Overhead : track.ThirdRail ? Electrification.ThirdRail : Electrification.None;
+            int gauge = track.GaugeMm > 0 && track.GaugeMm != rules.Kind(RailKind.Heavy).GaugeMm ? track.GaugeMm : TrackGauges.Unset;
+            CrossSection section = RailSections.FromRail(RailPresets.Compose(RailKind.Heavy, 1, power, rules, gauge, power: track.Power));
             section.SpeedLimit = 40f / 3.6f;
             return section;
         }
@@ -381,7 +398,10 @@ namespace OpenSquare.Simulation.Freight
         /// <param name="own">Its own track.</param>
         /// <param name="except">A place being reshaped.</param>
         /// <param name="overRails">It spans other tracks (a gantry crane).</param>
-        internal static string SiteRefusal(EntityManager em, List<Rect2> ground, HashSet<Entity> joined, Entity own, Entity except, float height, bool overRails)
+        /// <param name="yard">The old yard it takes the place of.</param>
+        /// <param name="terminal">A converted yard, whose own parts stand closer than drawn ones may: not in the way.</param>
+        internal static string SiteRefusal(EntityManager em, List<Rect2> ground, HashSet<Entity> joined, Entity own, Entity except, float height, bool overRails,
+            Entity yard = default, Entity terminal = default)
         {
             if (ground.Count == 0) return null;
             float4 all = new float4(float.PositiveInfinity, float.PositiveInfinity, float.NegativeInfinity, float.NegativeInfinity);
@@ -415,8 +435,8 @@ namespace OpenSquare.Simulation.Freight
 
             if (TrackOrRoadOn(em, ground, all, joined, own, overRails) is string crossed) return crossed;
 
-            var converted = new HashSet<Entity>();
-            foreach (Entity e in All<FreightTerminal>(em)) converted.Add(em.GetComponentData<FreightTerminal>(e).Facility);
+            HashSet<Entity> converted = YardConversion.ConvertedFacilities(em);
+            converted.Add(yard);
             foreach ((Entity e, TransportFacility f) in TransportEditor.Facilities(em))
             {
                 TransportFacilityType type = TransportCatalog.Type(f.Type.ToString());
@@ -437,7 +457,7 @@ namespace OpenSquare.Simulation.Freight
             {
                 foreach (Entity e in parts)
                 {
-                    if (e != except) Footprint(em, e, other);
+                    if (e != except && (terminal == Entity.Null || TerminalOf(em, e) != terminal)) Footprint(em, e, other);
                 }
             }
 
@@ -509,13 +529,13 @@ namespace OpenSquare.Simulation.Freight
             return null;
         }
 
-        static HashSet<Entity> NodesOf(EntityManager em, Entity segment)
+        internal static HashSet<Entity> NodesOf(EntityManager em, Entity segment)
         {
             RoadSegment s = em.GetComponentData<RoadSegment>(segment);
             return new HashSet<Entity> { s.Start, s.End };
         }
 
-        static bool PlatformOn(EntityManager em, Entity segment, int side, float from, float to)
+        internal static bool PlatformOn(EntityManager em, Entity segment, int side, float from, float to)
         {
             foreach (Entity e in StationQueries.PlatformsOn(em, segment))
             {
@@ -529,14 +549,14 @@ namespace OpenSquare.Simulation.Freight
         static bool Sane(in Rect2 r) => math.all(math.isfinite(r.Centre)) && math.all(math.isfinite(r.Forward)) && math.all(math.isfinite(r.HalfSize)) && math.all(r.HalfSize > 0f);
 
         /// <summary>Whether a road runs near the front of a rectangle, within the distance a yard's lorry gates use.</summary>
-        static bool FacesRoad(EntityManager em, in Rect2 r)
+        internal static bool FacesRoad(EntityManager em, in Rect2 r)
         {
             float2 front = r.Centre + r.Forward * r.HalfSize.y;
             return RoadNetworkEditor.FindSegment(em, new float3(front.x, MapSession.GroundHeight(front.x, front.y), front.y), TransportEditor.EntranceReach, out _, TrackNetwork.Road) != Entity.Null;
         }
 
         /// <summary>How much the ground under a rectangle slopes, across or along it.</summary>
-        static float SlopeOf(in Rect2 r)
+        internal static float SlopeOf(in Rect2 r)
         {
             float H(float2 p) => MapSession.GroundHeight(p.x, p.y);
             float2 across = r.Right * r.HalfSize.x, along = r.Forward * r.HalfSize.y;
@@ -544,7 +564,7 @@ namespace OpenSquare.Simulation.Freight
         }
 
         /// <summary>How high what stands on a place is, metres, for the bridges over it and the limits near airports.</summary>
-        static float HeightOf(LoadingPlaceKind kind) => kind switch
+        internal static float HeightOf(LoadingPlaceKind kind) => kind switch
         {
             LoadingPlaceKind.ContainerGantry => 20f,
             LoadingPlaceKind.BulkLoader => 20f,
@@ -554,7 +574,7 @@ namespace OpenSquare.Simulation.Freight
             _ => 8f,
         };
 
-        static float HeightOf(FreightStorageKind kind) => kind switch
+        internal static float HeightOf(FreightStorageKind kind) => kind switch
         {
             FreightStorageKind.Silo => 25f,
             FreightStorageKind.Tank => 16f,
@@ -566,7 +586,7 @@ namespace OpenSquare.Simulation.Freight
 
         // ---------------------------------------------------------------- which terminal
 
-        static Entity ById<T>(EntityManager em, long id) where T : unmanaged, IComponentData
+        internal static Entity ById<T>(EntityManager em, long id) where T : unmanaged, IComponentData
         {
             foreach (Entity e in All<T>(em))
             {
@@ -577,6 +597,9 @@ namespace OpenSquare.Simulation.Freight
         }
 
         static bool IsFirms(EntityManager em, Entity terminal) => terminal != Entity.Null && em.GetComponentData<FreightTerminal>(terminal).FirmBuilding != 0;
+
+        /// <summary>Why no new terminal may be started, or null.</summary>
+        internal static string NumberRefusal(EntityManager em) => NoNumberLeft(em) ? TooMany : null;
 
         static bool NoNumberLeft(EntityManager em) => FreightNumbers.PeekNext(em) > FreightRouting.MaxTerminalNumber;
 
@@ -665,7 +688,7 @@ namespace OpenSquare.Simulation.Freight
         // TRANSLATORS: why a part of a railway goods terminal cannot be drawn: another part of one stands there.
         public static readonly string PlaceThere = Translations.Mark("Another part of a goods terminal stands there");
         // TRANSLATORS: why a part of a railway goods terminal cannot be drawn: a passenger platform stands there.
-        static readonly string PlatformThere = Translations.Mark("A platform stands there");
+        internal static readonly string PlatformThere = Translations.Mark("A platform stands there");
         // TRANSLATORS: why a part of a railway goods terminal cannot be drawn: a railway track is in the way.
         static readonly string RailThere = Translations.Mark("Another track is in the way");
         // TRANSLATORS: why a part of a railway goods terminal cannot be drawn: a road is in the way.
