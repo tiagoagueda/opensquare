@@ -27684,6 +27684,49 @@ msgstr ""
 msgid "Under way: {0} car trips, {1} lorries, {2} coaches"
 msgstr ""
 
+#. in the shuttle console command's answer: vehicles of the through traffic on their way (driving to a terminal, queueing, aboard or driving on); each stands for {1} real ones.
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+#, csharp-format
+msgid "Through traffic: {0} on their way, each for {1} vehicles"
+msgstr ""
+
+#. heading in the shuttle console command's answer, over the numbers of vehicles that crossed.
+#. "{0}: income {1}, spending {2}": Console output in the economy console. {0} is the count; {1} is an amount of money; {2} is an amount of money | "Last month": Console output in the economy console. Short text: keep the translation short too | "This month": Console output in the economy console. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs Assets/OpenSquare/UI/Economy/EconomyConsole.cs
+msgid "This month"
+msgstr ""
+
+#. heading in the shuttle console command's answer, over the numbers of vehicles that crossed.
+#. "{0}: income {1}, spending {2}": Console output in the economy console. {0} is the count; {1} is an amount of money; {2} is an amount of money | "Last month": Console output in the economy console. Short text: keep the translation short too | "This month": Console output in the economy console. Short text: keep the translation short too
+#. A text in the firm inspector. Short text: keep the translation short too
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs Assets/OpenSquare/UI/Economy/EconomyConsole.cs Assets/OpenSquare/UI/Inspect/FirmInspector.cs
+msgid "Last month"
+msgstr ""
+
+#. in the shuttle console command's answer, under "This month": vehicles that crossed by car shuttle: {0} cars, {1} coaches, {2} lorries. Starts with two spaces.
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+#, csharp-format
+msgid "  By shuttle: {0} cars, {1} coaches, {2} lorries"
+msgstr ""
+
+#. in the shuttle console command's answer, under "This month": vehicles that crossed by ferry: {0} cars, {1} coaches, {2} lorries. Starts with two spaces.
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+#, csharp-format
+msgid "  By ferry: {0} cars, {1} coaches, {2} lorries"
+msgstr ""
+
+#. in the shuttle console command's answer, under "This month": vehicles that wanted to cross but did not travel: {0} cars, {1} coaches, {2} lorries. Starts with two spaces.
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+#, csharp-format
+msgid "  Stayed at home: {0} cars, {1} coaches, {2} lorries"
+msgstr ""
+
+#. in the shuttle console command's answer, under "This month": vehicles that found the shuttle terminal full or closed and went by ferry instead: {0} cars, {1} coaches, {2} lorries. Starts with two spaces.
+#: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
+#, csharp-format
+msgid "  Turned away at the terminal: {0} cars, {1} coaches, {2} lorries"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Console/ShuttleConsoleCommands.cs
 msgid "Use: shuttle fare <line> <car|coach|lorry> <fare> [<peak fare>], or shuttle fare <line> default."
 msgstr ""
@@ -29739,17 +29782,6 @@ msgstr ""
 #: Assets/OpenSquare/UI/Economy/EconomyConsole.cs
 #, csharp-format
 msgid "{0}: income {1}, spending {2}"
-msgstr ""
-
-#. "{0}: income {1}, spending {2}": Console output in the economy console. {0} is the count; {1} is an amount of money; {2} is an amount of money | "Last month": Console output in the economy console. Short text: keep the translation short too | "This month": Console output in the economy console. Short text: keep the translation short too
-#. A text in the firm inspector. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Economy/EconomyConsole.cs Assets/OpenSquare/UI/Inspect/FirmInspector.cs
-msgid "Last month"
-msgstr ""
-
-#. "{0}: income {1}, spending {2}": Console output in the economy console. {0} is the count; {1} is an amount of money; {2} is an amount of money | "Last month": Console output in the economy console. Short text: keep the translation short too | "This month": Console output in the economy console. Short text: keep the translation short too
-#: Assets/OpenSquare/UI/Economy/EconomyConsole.cs
-msgid "This month"
 msgstr ""
 
 #. Console output in the economy console. {0} is an amount of money; {1} is an amount of money
@@ -46072,6 +46104,18 @@ msgstr ""
 #: Assets/OpenSquare/UI/Inspect/ShuttleTerminalCard.cs
 #, csharp-format
 msgid "Driven on {0}, driven off {1}, left behind {2}"
+msgstr ""
+
+#. mouse-over on a car-shuttle terminal's card, on a bar for one kind of vehicle (the picture: car, coach or lorry): what the vehicles that wanted to cross did this month, all numbers of vehicles. {0} took the shuttle, {1} took the ferry, {2} did not travel, {3} of the ferry's had been turned away at the shuttle terminal.
+#: Assets/OpenSquare/UI/Inspect/ShuttleTerminalCard.cs
+#, csharp-format
+msgid "This month: {0} by shuttle, {1} by ferry, {2} stayed at home; {3} turned away at the terminal"
+msgstr ""
+
+#. second line of the mouse-over on a car-shuttle terminal's card: how many vehicles of one kind crossed last month, {0} by shuttle and {1} by ferry.
+#: Assets/OpenSquare/UI/Inspect/ShuttleTerminalCard.cs
+#, csharp-format
+msgid "Last month: {0} by shuttle, {1} by ferry"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Inspect/ShuttleTerminalCard.cs
