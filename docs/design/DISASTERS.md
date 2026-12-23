@@ -1001,7 +1001,10 @@ Code: `Core/Disasters/Volcano.cs` (pure: `VolcanoScale`, `LavaField`,
 tuff count) on a 250 m grid that stands above the volcanic points of the
 5 × 5 around it by 20 m or more, weighted by that relief. About one
 eruption in 25 years at the realistic frequency (`YearlyRate` 0.04). God
-mode sets one off anywhere (`disaster volcano [severity] [x z]`).
+mode sets one off anywhere (`disaster volcano [severity] [x z]`). On an
+invented map with landforms (issue #961) the craters of its volcanoes are the
+vents, weighted by their height, and only summits away from them are looked for
+as above.
 
 **Size.** The severity (drawn uniformly) is read as a place in the shares
 of eruptions by Volcanic Explosivity Index (Smithsonian GVP: VEI 0 12 %,
