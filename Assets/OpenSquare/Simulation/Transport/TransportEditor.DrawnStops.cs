@@ -311,12 +311,13 @@ namespace OpenSquare.Simulation.Transport
             {
                 TransportFacilityType type = TransportCatalog.Type(f.Type.ToString());
                 if (type == null || type.Kind != TransportFacilityKind.BusStop || type.OffStreet || em.HasComponent<StreetStop>(e)) continue;
-                if (StopRoadOf(em, e, out _) != segment) continue;
                 float t = s.Curve.ClosestT(f.Position);
                 float along = arc.DistanceAt(t);
                 float2 dir = math.normalizesafe(s.Curve.Direction(t).xz, new float2(1f, 0f));
                 float at = math.dot(f.Position.xz - s.Curve.Position(t).xz, new float2(dir.y, -dir.x));
-                if (along >= from - 1f && along <= to + 1f && math.abs(at - across) <= StreetStopReachAcross) return e;
+                if (along < from - 1f || along > to + 1f || math.abs(at - across) > StreetStopReachAcross) continue;
+                // Only a stop beside the stretch is asked which road it belongs to (that asks every road).
+                if (StopRoadOf(em, e, out _) == segment) return e;
             }
 
             return Entity.Null;
