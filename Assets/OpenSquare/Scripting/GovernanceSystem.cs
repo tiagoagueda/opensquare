@@ -3,6 +3,7 @@ using System.Linq;
 using OpenSquare.Commands;
 using OpenSquare.Core;
 using OpenSquare.Core.Economy;
+using OpenSquare.Core.Localization;
 using OpenSquare.Core.Multiplayer;
 using OpenSquare.Core.Notifications;
 using OpenSquare.Core.Politics;
@@ -139,6 +140,7 @@ namespace OpenSquare.Scripting
             }
 
             RunNeighbours(clock);
+            RunRegion(clock, rules);
 
             // Neighbours come with offers or requests about their boundary (issue #576), at most one a month.
             if (clock.StartedNewMonth && !GameSession.IsScenarioEditor)
@@ -214,6 +216,61 @@ namespace OpenSquare.Scripting
                     ActInOfficesRunByTheGame(politics, GovernanceSession.BudgetOf(pair.Key), pair.Value, pair.Key);
                 }
             }
+        }
+
+        /// <summary>
+        /// The region's own government (issue #1409): its budget made once the
+        /// economy runs, its elections on their day (the region's head kept or
+        /// lost, posted to the timeline), and on the first tick of a month its
+        /// grants to the towns paid and its budget's month closed. The same on
+        /// every machine.
+        /// </summary>
+        void RunRegion(in SimClock clock, Ruleset rules)
+        {
+            RegionGovernment region = GovernanceSession.Region;
+            if (region == null || GameSession.IsScenarioEditor)
+            {
+                return;
+            }
+
+            region.Elections = rules.RegionElections;
+            IReadOnlyList<byte> members = GovernanceSession.RegionMembers;
+            region.EnsureBudget(EconomySession.Rules, clock.CalendarMs, Residents(members));
+
+            RegionVote vote = region.StepDay(clock.DayNumber, members, ResidentsOf);
+            if (vote != null && GovernanceActors.IsHuman(vote.Player))
+            {
+                string head = region.Definition.Office(region.HeadOffice)?.Name ?? region.HeadOffice;
+                NotificationFeed.Post(clock.CalendarMs, NotificationArea.Politics, Importance.Notable, vote.Won
+                        // TRANSLATORS: A notification title: the region's voters re-elected its head (issue #1409). {0} is the office's name
+                        ? Translations.T("The region keeps its {0}", head)
+                        // TRANSLATORS: A notification title: the region's voters did not re-elect its head (issue #1409). {0} is the office's name
+                        : Translations.T("The region votes for a new {0}", head),
+                    // TRANSLATORS: A notification: the result of a regional election (issue #1409). {0} is the person; {1} is their standing across the region in percent
+                    Translations.T("{0} had {1}% of the region's voters behind them.", GovernanceText.Who(vote.Player, GovernanceSession.LocalPlayer), vote.ShareBp / 100),
+                    null, "politics");
+            }
+
+            if (clock.StartedNewMonth && EconomySession.Current != null)
+            {
+                long month = OpenSquare.Core.Calendar.GameCalendar.MonthNumber(clock.CalendarMs) - 1;
+                MunicipalBudget home = EconomySession.Current.HomeBudget;
+                region.CloseMonth(clock.CalendarMs, month, members, ResidentsOf,
+                    n => n == GovernanceSession.HomeMunicipality ? home : GovernanceSession.BudgetOf(n));
+            }
+        }
+
+        /// <summary>A member town's residents: the main municipality's people, a neighbour's from its census.</summary>
+        static int ResidentsOf(byte municipality) =>
+            municipality == GovernanceSession.HomeMunicipality
+                ? EconomySession.Current?.Services?.Households?.Population ?? 0
+                : GovernanceSession.CensusOf(municipality)?.Residents ?? 0;
+
+        static int Residents(IReadOnlyList<byte> members)
+        {
+            long sum = 0;
+            foreach (byte m in members) sum += ResidentsOf(m);
+            return (int)System.Math.Min(int.MaxValue, sum);
         }
 
         /// <summary>A neighbour's politics enacted a proposal: carried out in that neighbour, as the governed municipality's are (PoliticsSystem).</summary>
