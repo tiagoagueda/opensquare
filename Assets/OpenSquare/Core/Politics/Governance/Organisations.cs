@@ -82,14 +82,20 @@ namespace OpenSquare.Core.Politics
         /// <summary>A utility layer handed to a concessionaire (the layer's name in snake_case: <c>water</c>, <c>power</c>): what is built on it while the concession runs.</summary>
         public const string UtilityConcessionKind = "utility_concession";
 
+        /// <summary>A private telecom operator's (issue #1412): the masts and fibre cables it built.</summary>
+        public const string TelecomOperatorKind = "telecom_operator";
+
         /// <summary>The kinds of owner the game knows.</summary>
-        public static readonly IReadOnlyList<string> Kinds = new[] { TransitOperatorKind, UtilityConcessionKind };
+        public static readonly IReadOnlyList<string> Kinds = new[] { TransitOperatorKind, UtilityConcessionKind, TelecomOperatorKind };
 
         /// <summary>The owner key of transit operator <paramref name="operatorId"/>.</summary>
         public static string TransitOperator(string operatorId) => TransitOperatorKind + ":" + operatorId;
 
         /// <summary>The owner key of the concession of utility layer <paramref name="layer"/> (snake_case: <c>water</c>).</summary>
         public static string UtilityConcession(string layer) => UtilityConcessionKind + ":" + layer;
+
+        /// <summary>The owner key of private telecom operator <paramref name="operatorId"/>.</summary>
+        public static string TelecomOperator(string operatorId) => TelecomOperatorKind + ":" + operatorId;
 
         /// <summary>True when <paramref name="pattern"/> is a known kind, a colon, and an id or <c>*</c>.</summary>
         public static bool IsWellFormed(string pattern)

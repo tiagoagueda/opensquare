@@ -134,10 +134,14 @@ namespace OpenSquare.Simulation.Utilities
             return c;
         }
 
-        /// <summary>A project contract on the terms of the concessionaire's <paramref name="bid"/> the mayor took (M13 wave 2).</summary>
+        /// <summary>
+        /// A project contract on the terms of the concessionaire's <paramref name="bid"/> the mayor took (M13 wave 2). While a
+        /// person plays the utility company only its own bid is its (issue #1412); while nobody does, every bidder's is, as before.
+        /// </summary>
         public static ConcessionContract SignProject(EntityManager em, UtilityLayer layer, ulong facility, long builtCents, in ConcessionBid bid, long nowMs)
         {
             ConcessionContract c = UtilityConcessions.SignProject(layer, facility, builtCents, bid, UtilityRules.Current.Concessions, nowMs);
+            c.Outside = bid.Bidder != ConcessionBids.CompanyBidder && Economy.CompanyBooks.IsPlayed(Economy.CompanyBooks.OfLayer(layer));
             Set(em, c);
             return c;
         }
@@ -154,9 +158,34 @@ namespace OpenSquare.Simulation.Utilities
         /// project (M13 wave 2; <see cref="ConcessionBids.Offers"/>): the same on every machine of a game, for the interface to
         /// show and for the command to check the mayor's pick against.
         /// </summary>
-        public static List<ConcessionBid> Offers(EntityManager em, string type, float3 position) =>
-            ConcessionBids.Offers(UtilityRules.Current.Concessions,
+        public static List<ConcessionBid> Offers(EntityManager em, string type, float3 position)
+        {
+            List<ConcessionBid> offers = ConcessionBids.Offers(UtilityRules.Current.Concessions,
                 ConcessionBids.Seed(WorldSeed(em), type, (long)math.floor(position.x), (long)math.floor(position.z)));
+            if (CompanyBid(type) is ConcessionBid own) offers.Add(own);
+            return offers;
+        }
+
+        /// <summary>
+        /// The played utility company's own bid for a facility of <paramref name="type"/> (issue #1412): on the terms its player
+        /// set for the layer, while its cash pays for building it; null otherwise.
+        /// </summary>
+        static ConcessionBid? CompanyBid(string type)
+        {
+            FacilityType facility = UtilityCatalog.Facility(type);
+            if (facility == null) return null;
+            OrganisationDefinition company = Economy.CompanyBooks.OfLayer(facility.Layer);
+            if (!Economy.CompanyBooks.IsPlayed(company) || !Economy.CompanyBooks.CanAfford(company, facility.CostCents)) return null;
+            return CompanyTerms.Current.BidOn(DataTable.SnakeCase(facility.Layer.ToString())) is ProjectBidTerms bid
+                ? new ConcessionBid(ConcessionBids.CompanyBidder, bid.TermYears, bid.MarginBp)
+                : (ConcessionBid?)null;
+        }
+
+        /// <summary>Books what the city paid to end a contract early to the company that held it (issue #1412); nothing when it was another firm's.</summary>
+        public static void PayCompany(EntityManager em, in ConcessionContract contract, long cents)
+        {
+            if (!contract.Outside) Economy.CompanyBooks.Book(Economy.CompanyBooks.OfLayer(contract.Layer), Economy.CompanyBooks.Month(em), CompanyMoney.Contract, cents);
+        }
 
         /// <summary>
         /// What removing the facility at a point costs to buy its project concession back first (M13 wave 2): what
@@ -311,6 +340,14 @@ namespace OpenSquare.Simulation.Utilities
                     continue;
                 }
 
+                // Nobody plays its company any more: it runs the network as it needs, and leaves renewal to the town (issue #1412).
+                Core.Politics.OrganisationDefinition company = c.Outside ? null : Economy.CompanyBooks.OfLayer(c.Layer);
+                if (!Economy.CompanyBooks.IsPlayed(company))
+                {
+                    c.Upkeep = ConcessionUpkeep.Standard;
+                    c.Stance = ConcessionStance.Open;
+                }
+
                 tallies.TryGetValue(c.Layer, out Tally t);
                 ConcessionMonth month = UtilityConcessions.Settle(ref c, t.BillingCents, UtilityConcessions.ServedBp(t.Served, t.Customers), nowMs);
                 if (budget != null)
@@ -321,13 +358,14 @@ namespace OpenSquare.Simulation.Utilities
                 }
 
                 // The concessionaire's side, in its company's own books (issue #1411): its bills, the rent and penalties it paid, a project's fee.
-                Core.Politics.OrganisationDefinition company = Economy.CompanyBooks.OfLayer(c.Layer);
                 if (company != null)
                 {
                     int booked = Economy.CompanyBooks.MonthOf(nowMs);
                     Economy.CompanyBooks.Book(company, booked, Core.Politics.CompanyMoney.Billing, month.BillingCents);
                     Economy.CompanyBooks.Book(company, booked, Core.Politics.CompanyMoney.Rent, month.RentCents + month.PenaltyCents);
                     Economy.CompanyBooks.Book(company, booked, Core.Politics.CompanyMoney.Contract, month.FeeCents);
+                    // What the facility it built costs to run, for the months the fee is for (issue #1412).
+                    if (c.IsProject) Economy.CompanyBooks.Book(company, booked, Core.Politics.CompanyMoney.Upkeep, month.Months * ProjectCostCents(em, c.Facility));
                 }
 
                 if (month.Expired)
@@ -344,6 +382,15 @@ namespace OpenSquare.Simulation.Utilities
             }
 
             Revision++;
+        }
+
+        /// <summary>What a project's facility costs its concessionaire a month (<see cref="UtilityCosts.ProjectMonthCents"/>), cents.</summary>
+        public static long ProjectCostCents(EntityManager em, ulong facility)
+        {
+            Entity e = ConcessionContracts.FacilityOf(em, facility);
+            if (e == Entity.Null) return 0;
+            return UtilityCosts.ProjectMonthCents(UtilityCatalog.Facility(em.GetComponentData<UtilityFacility>(e).Type.ToString()),
+                em.HasComponent<SolarSite>(e) ? em.GetComponentData<SolarSite>(e).BuiltCents : 0);
         }
 
         /// <summary>The notices of a month settled: a year before a contract ends unrenewed, and when it ends (M13 decision 6).</summary>
@@ -486,7 +533,10 @@ namespace OpenSquare.Simulation.Utilities
     /// and the fees paid, and whether the terms allow renewal; a version 1
     /// contract renews as it did (its terms allowed it and it was set to).
     /// Version 3 (M13 wave 2): the concessionaire whose bid a project took;
-    /// an older project's is none named.
+    /// an older project's is none named. Version 4 (issue #1412): how the
+    /// network is kept up, its condition, what the company says about another
+    /// term, and whether a project is another firm's; older contracts are kept
+    /// up as they need, in good condition, and the company's.
     /// After <c>utilities.networks</c>, whose singleton holds them. A save
     /// without it signs a contract, dated the month it opens in, for each layer
     /// already under a concession.
@@ -495,7 +545,7 @@ namespace OpenSquare.Simulation.Utilities
     public sealed class UtilityConcessionSaveSection : SaveSection
     {
         public override string Id => "utilities.concessions";
-        public override int Version => 3;
+        public override int Version => 4;
 
         /// <summary>After the networks (150) and solar plants (151).</summary>
         public override int Order => 153;
@@ -529,6 +579,10 @@ namespace OpenSquare.Simulation.Utilities
                 w.Out.Write(c.FeesPaidCents);
                 w.Out.Write(c.RenewAllowed);
                 w.Out.Write(c.Bidder);         // version 3 (M13 wave 2)
+                w.Out.Write((byte)c.Upkeep);   // version 4 (issue #1412)
+                w.Out.Write(c.ConditionBp);
+                w.Out.Write((byte)c.Stance);
+                w.Out.Write(c.Outside);
             }
         }
 
@@ -573,6 +627,15 @@ namespace OpenSquare.Simulation.Utilities
                 else
                 {
                     c.RenewAllowed = c.Renew;   // before the mayor chose, a contract renewed when its terms said so
+                }
+
+                c.ConditionBp = 10_000;
+                if (r.Version >= 4)
+                {
+                    c.Upkeep = (ConcessionUpkeep)r.In.ReadByte();
+                    c.ConditionBp = System.Math.Max(0, System.Math.Min(10_000, r.In.ReadInt32()));
+                    c.Stance = (ConcessionStance)r.In.ReadByte();
+                    c.Outside = r.In.ReadBoolean();
                 }
 
                 ConcessionContracts.Set(em, c);

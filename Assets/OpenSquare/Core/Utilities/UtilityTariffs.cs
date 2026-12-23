@@ -67,6 +67,9 @@ namespace OpenSquare.Core.Utilities
     {
         public long ElectricityCents, WaterCents, SewageCents, GasCents, HeatingCents;
 
+        /// <summary>Subscriptions to private telecom operators (issue #1412), theirs to collect: 0 where none serves the customer.</summary>
+        public long TelecomCents;
+
         /// <summary>A bit per <see cref="UtilityBillLine"/> the city collects; the others go to a concessionaire or the state's companies.</summary>
         public byte CityLines;
 
@@ -81,7 +84,7 @@ namespace OpenSquare.Core.Utilities
 
         public readonly bool CityCollects(UtilityBillLine line) => (CityLines & (1 << (int)line)) != 0;
 
-        public readonly long TotalCents => ElectricityCents + WaterCents + SewageCents + GasCents + HeatingCents;
+        public readonly long TotalCents => ElectricityCents + WaterCents + SewageCents + GasCents + HeatingCents + TelecomCents;
 
         /// <summary>The part of the bill that is the municipality's revenue.</summary>
         public readonly long CityCents

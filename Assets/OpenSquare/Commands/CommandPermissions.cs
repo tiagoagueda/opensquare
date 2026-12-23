@@ -175,6 +175,9 @@ namespace OpenSquare.Commands
             { typeof(ConnectToNetworkCommand), Permissions.UtilitiesBuild }, // #697
             { typeof(RemoveUtilityCommand), Permissions.UtilitiesRemove },
             { typeof(SetUtilityOperatorCommand), Permissions.UtilitiesOperator },
+            { typeof(PlaceTelecomFacilityCommand), Permissions.UtilitiesBuild }, // a private telecom operator's (#1412)
+            { typeof(BuildTelecomLineCommand), Permissions.UtilitiesBuild },
+            { typeof(SetTelecomPricesCommand), Permissions.UtilitiesOperator },
             // Concessions of one project, buying one back, renewing one (M13 decision 6); a project is built too (ConcedeFacilityCommand.PermissionsIn).
             { typeof(ConcedeFacilityCommand), Permissions.UtilitiesOperator },
             { typeof(BuyBackConcessionCommand), Permissions.UtilitiesOperator },
@@ -206,6 +209,11 @@ namespace OpenSquare.Commands
             { typeof(SetTransitLineNameCommand), Permissions.TransportLines }, // issue #721
             { typeof(SetBusLineTimetableCommand), Permissions.TransportLines },
             { typeof(SetBusLineMixCommand), Permissions.TransportLines },
+            // A utility company's own decisions on the networks it holds (issue #1412); the owner is the layer's concessionaire.
+            { typeof(SetConcessionUpkeepCommand), Permissions.UtilitiesBuild },
+            { typeof(SetConcessionStanceCommand), Permissions.UtilitiesBuild },
+            { typeof(SetProjectBidCommand), Permissions.UtilitiesBuild },
+            { typeof(SetLineContractCommand), Permissions.TransportLines }, // issue #1412: what the town contracts a concessionaire for
             { typeof(SetBusLineStopsCommand), Permissions.TransportLines },
             { typeof(SetBusLineOutsideCommand), Permissions.TransportLines },
             { typeof(SetTransitFaresCommand), Permissions.TransportLines },

@@ -169,5 +169,16 @@ return {
         { id = "ceo_concessionaria", name = "Presidente executivo da concessionária", icon = "briefcase", playable = true,
           permissions = { "utilities.build", "utilities.remove" } },
       } },
+    -- A private telecom operator: it owns the masts and fibre cables it
+    -- builds with its own money, and sets its prices. The backbone is not
+    -- its own. Networks cost more than buses to start, so more capital.
+    { id = "operadora_telecomunicacoes", name = "Operadora de telecomunicações", kind = "company", icon = "radio-tower", capital = 5000000,
+      owns = { "telecom_operator:private" },
+      offices = {
+        { id = "ceo_telecomunicacoes", name = "Presidente executivo da operadora", icon = "briefcase", playable = true,
+          permissions = { "utilities.build", "utilities.remove", "utilities.operator", "team.appoint", "team.dismiss" } },
+        { id = "diretor_rede", name = "Diretor de rede", icon = "radio-tower", appointed_by = "ceo_telecomunicacoes", playable = true,
+          permissions = { "utilities.build", "utilities.remove" } },
+      } },
   },
 }

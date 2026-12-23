@@ -181,7 +181,8 @@ namespace OpenSquare.UI
         {
             using System.IDisposable local = GovernanceSession.EnterMunicipality(GovernanceSession.LocalMunicipality);   // a neighbour's player: its own politics (issue #442)
             PoliticsWorld w = PoliticsSession.Current;
-            return w == null ? -1 : (w.Day * 1_000 + w.News.Items.Count) * 1_000 + w.Proposals.Count + w.Promises.Count * 7 + LobbyState(w);
+            return w == null ? -1 : (w.Day * 1_000 + w.News.Items.Count) * 1_000 + w.Proposals.Count + w.Promises.Count * 7 + LobbyState(w)
+                + (CompanyTerms.Current.Revision + OpenSquare.Simulation.Utilities.UtilityConcessionSystem.Revision) * 13L;   // the companies tab (issue #1412)
         }
 
         /// <summary>Sends a player action and shows its effect once applied (commands apply on the next tick).</summary>

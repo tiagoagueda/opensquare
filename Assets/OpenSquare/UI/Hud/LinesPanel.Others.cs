@@ -409,18 +409,30 @@ namespace OpenSquare.UI
         /// <summary>
         /// Whether the timetable on show may be sent: what its line accepts, the
         /// same check the command makes on every machine (issues #1055, #1076).
-        /// A ferry's refusal is told by the pointer.
+        /// A ferry's refusal is told by the pointer, and so is one of the
+        /// contract a concessionaire's player runs the line under (issue #1412).
         /// </summary>
-        bool TimetableFits(Timetable t)
+        bool TimetableFits(int number, Timetable t)
         {
-            if (!FerryTimetableShown) return TransportEditor.TimetableProblem(t) == null;
+            if (!FerryTimetableShown)
+            {
+                if (TransportEditor.TimetableProblem(t) != null) return false;
+                string contract = TryWorld(out EntityManager em, out _) && !UnderContract(em, number) ? LineContracts.TimetableRefusal(em, number, t) : null;
+                if (contract != null) SentCommands.Tell(contract);
+                return contract == null;
+            }
+
             string problem = FerryEditor.TimetableProblem(t);
             if (problem != null) SentCommands.Tell(problem);
             return problem == null;
         }
 
-        /// <summary>Sends the timetable on show to its line.</summary>
-        void SendTimetable(int number, Timetable t) =>
-            CommandQueue.Enqueue(FerryTimetableShown ? new SetFerryTimetableCommand(number, t) : (ISimCommand)new SetBusLineTimetableCommand(number, t));
+        /// <summary>Sends the timetable on show to its line; as its contract, when another player's company runs it for the town (issue #1412).</summary>
+        void SendTimetable(int number, Timetable t)
+        {
+            if (FerryTimetableShown) CommandQueue.Enqueue(new SetFerryTimetableCommand(number, t));
+            else if (TryWorld(out EntityManager em, out _) && UnderContract(em, number)) CommandQueue.Enqueue(new SetLineContractCommand(number, t));
+            else CommandQueue.Enqueue(new SetBusLineTimetableCommand(number, t));
+        }
     }
 }

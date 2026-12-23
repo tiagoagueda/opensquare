@@ -165,14 +165,18 @@ namespace OpenSquare.Tests
         [Test]
         public void ShippedHierarchiesHaveTheirCompanies()
         {
-            // Issue #1410: the municipal transport company, a transit concessionaire and a utility concessionaire in each, their offices playable.
+            // Issue #1410: the municipal transport company, a transit concessionaire and a utility concessionaire in each, their offices playable; and a telecom operator (issue #1412).
             foreach ((string package, string file) in new[]
                      {
                          ("core.rules", "governance/generic.lua"), ("core.rules-portugal", "governance/portugal.lua"), ("core.rules-france", "governance/france.lua"),
                      })
             {
                 GovernanceDefinition d = Load(package, file);
-                Assert.That(d.Organisations.Count, Is.EqualTo(3), file);
+                Assert.That(d.Organisations.Count, Is.EqualTo(4), file);
+                OrganisationDefinition telecom = d.OwnerOf(Owners.TelecomOperator("private"));
+                Assert.That(telecom?.Kind, Is.EqualTo(OrganisationKind.Company), file);
+                Assert.That(telecom.CapitalCents, Is.EqualTo(500_000_000), file);
+                Assert.That(d.OfficesOf(telecom.Id).Count(o => o.Playable == Playability.Yes), Is.EqualTo(2), file);
                 OrganisationDefinition transit = d.OwnerOf(Owners.TransitOperator("concession"));
                 OrganisationDefinition utility = d.OwnerOf(Owners.UtilityConcession("water_distribution"));
                 Assert.That(transit, Is.Not.Null, file);

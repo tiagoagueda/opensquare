@@ -214,6 +214,58 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void ALeanNetworkWearsOutAndInterruptsItsCustomers()
+        {
+            ConcessionContract c = UtilityConcessions.Sign(UtilityLayer.WaterDistribution, new ConcessionTerms { ServiceTargetBp = 9_500 }, Signed);
+            UtilityConcessions.Settle(ref c, 100_000_00, 10_000, MonthsAfter(1));
+            Assert.That(c.ConditionBp, Is.EqualTo(10_000), "kept up as it needs, it stays good");
+
+            c.Upkeep = ConcessionUpkeep.Lean;
+            int month = 2;
+            while (c.BreachMonths == 0 && month < 60) UtilityConcessions.Settle(ref c, 100_000_00, 10_000, MonthsAfter(month++));
+            Assert.That(c.ConditionBp, Is.EqualTo(6_850), "about two years of it break the service standard");
+            Assert.That(c.LastServedBp, Is.LessThan(9_500));
+
+            c.Upkeep = ConcessionUpkeep.Thorough;
+            for (int i = 0; i < 12; i++) UtilityConcessions.Settle(ref c, 100_000_00, 10_000, MonthsAfter(month++));
+            Assert.That(c.ConditionBp, Is.EqualTo(10_000), "a year of more than it needs mends it");
+            Assert.That(c.BreachMonths, Is.Zero);
+        }
+
+        [Test]
+        public void ConditionStaysWithinItsBounds()
+        {
+            int condition = 10_000;
+            for (int i = 0; i < 100; i++) condition = UtilityConcessions.NextCondition(condition, ConcessionUpkeep.Lean);
+            Assert.That(condition, Is.EqualTo(UtilityConcessions.WorstConditionBp));
+            Assert.That(UtilityConcessions.UninterruptedBp(condition), Is.EqualTo(8_500));
+            Assert.That(UtilityConcessions.UninterruptedBp(UtilityConcessions.FaultsBelowBp), Is.EqualTo(10_000));
+            Assert.That(UtilityConcessions.UpkeepCostBp(ConcessionUpkeep.Standard), Is.EqualTo(10_000), "as every company ran before");
+        }
+
+        [Test]
+        public void ACompanyThatDeclinesIsNotRenewed()
+        {
+            ConcessionContract c = UtilityConcessions.Sign(UtilityLayer.WaterDistribution, new ConcessionTerms { TermYears = 1, Renew = true }, Signed);
+            c.Renew = true;
+            c.Stance = ConcessionStance.Asks;
+            ConcessionContract leaving = c;
+            leaving.Stance = ConcessionStance.Declines;
+            Assert.That(UtilityConcessions.WillRenew(c), Is.True);
+            Assert.That(UtilityConcessions.WillRenew(leaving), Is.False);
+            ConcessionMonth last = default, lastLeaving = default;
+            for (int month = 1; month <= 12; month++)
+            {
+                last = UtilityConcessions.Settle(ref c, 1_000_00, 10_000, MonthsAfter(month));
+                lastLeaving = UtilityConcessions.Settle(ref leaving, 1_000_00, 10_000, MonthsAfter(month));
+            }
+
+            Assert.That(last.Renewed, Is.True);
+            Assert.That(c.Stance, Is.EqualTo(ConcessionStance.Open), "a new term, a new question");
+            Assert.That(lastLeaving.Expired, Is.True);
+        }
+
+        [Test]
         public void TheSameMonthsSettleTheSame()
         {
             ConcessionContract a = UtilityConcessions.Sign(UtilityLayer.GasDistribution, new ConcessionTerms(), Signed);

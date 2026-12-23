@@ -12,7 +12,8 @@ namespace OpenSquare.UI
 {
     /// <summary>
     /// The lines panel's fleet view (issue #613): the city's own company's
-    /// vehicles by type, how many are in service, spare, idle or held, their
+    /// vehicles (or, for a concessionaire's player, their company's, issue
+    /// #1412) by type, how many are in service, spare, idle or held, their
     /// age, condition and worth; buying more, and selling an idle one, the
     /// oldest, or all those past their service life, through
     /// <see cref="BuyTransitVehiclesCommand"/> and <see cref="SellTransitVehiclesCommand"/>.
@@ -31,6 +32,7 @@ namespace OpenSquare.UI
             m_ShowFleet = !m_ShowFleet;
             if (m_ShowFleet) m_ShowFares = m_ShowRobotaxi = false;
             m_BuySent = null;
+            m_FleetOperator = FleetOperators().Find(o => o != null); // the player's own company first (issue #1412)
             m_ShownVersion = uint.MaxValue;
         }
 
@@ -59,6 +61,7 @@ namespace OpenSquare.UI
                 foreach (FleetVehicle v in transport.Fleet.Vehicles) hash = hash * 31 + v.Id * 8 + (int)v.State;
             }
 
+            foreach (string op in FleetOperators()) hash = hash * 31 + (op?.GetHashCode() ?? 1); // an office taken or left
             hash = hash * 31 + (m_BuySent?.Reason?.GetHashCode() ?? 0);
             if (hash == m_ShownFleet) return false;
             m_ShownFleet = hash;
@@ -67,7 +70,13 @@ namespace OpenSquare.UI
 
         void BuildFleet()
         {
-            m_Detail.Add(SectionTitle(IconKind.Transport, "Fleet: the city's own company's vehicles, by type; lines buy what they lack on their own"));
+            List<string> operators = FleetOperators();
+            if (!operators.Contains(m_FleetOperator)) m_FleetOperator = operators[0];
+            string owner = m_FleetOperator;
+            m_Detail.Add(owner == null
+                ? SectionTitle(IconKind.Transport, "Fleet: the city's own company's vehicles, by type; lines buy what they lack on their own")
+                : SectionTitle(IconKind.Transport, "Fleet: your company's vehicles, by type; lines buy what they lack on their own, while its cash pays for it"));
+            BuildFleetOperators(operators);
             TransportSystem transport = Transport();
             if (transport == null) return;
             if (m_BuySent?.Reason != null) m_Detail.Add(Ui.Raw(Translations.T(m_BuySent.Reason), "os-error"));
@@ -75,8 +84,8 @@ namespace OpenSquare.UI
             long? today = AssetCalendar.Now();
             var owned = new HashSet<string>();
             var pastLife = new List<int>();
-            List<FleetTypeSummary> fleet = FleetSummary.ByType(transport.Fleet.Vehicles, day, TransportSystem.PaidByCity);
-            if (fleet.Count == 0) m_Detail.Add(Ui.Text("The city's company owns no vehicles yet.", "os-note"));
+            List<FleetTypeSummary> fleet = FleetSummary.ByType(transport.Fleet.Vehicles, day, op => owner == null ? TransportSystem.PaidByCity(op) : op == owner);
+            if (fleet.Count == 0) m_Detail.Add(owner == null ? Ui.Text("The city's company owns no vehicles yet.", "os-note") : Ui.Text("Your company owns no vehicles yet.", "os-note"));
             foreach (FleetTypeSummary s in fleet)
             {
                 owned.Add(s.TypeId);
@@ -146,10 +155,10 @@ namespace OpenSquare.UI
 
         Button BuyButton(TransitVehicleType type)
         {
-            string id = type.Id;
+            string id = type.Id, owner = m_FleetOperator;
             var buy = new Button(() =>
             {
-                m_BuySent = new BuyTransitVehiclesCommand(id);
+                m_BuySent = new BuyTransitVehiclesCommand(id, 1, owner);
                 CommandQueue.Enqueue(m_BuySent);
             });
             buy.AddToClassList("os-row");
