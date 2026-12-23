@@ -345,11 +345,13 @@ namespace OpenSquare.Tests
             Assert.That(catering.Route.Count, Is.GreaterThanOrEqualTo(2), "an agent drives from its yard");
             Assert.That(catering.DriveMin, Is.GreaterThan(0));
 
+            var traffic = new GroundTraffic(layout.Ground);
+            traffic.Begin(1, stand.Id, visits, 0, -3_600);
             var poses = new List<GsePose>();
-            GroundMovements.Poses(visits, (catering.Arrive + catering.Leave) / 2, poses);
+            traffic.Poses(1, (catering.Arrive + catering.Leave) / 2 * 60, poses);
             Assert.That(poses.Any(p => p.Model == catering.Model && Math.Abs(p.X - catering.X) < 0.01f && Math.Abs(p.Z - catering.Z) < 0.01f), "at its place during its task");
             poses.Clear();
-            GroundMovements.Poses(visits, catering.Arrive - catering.DriveMin / 2, poses);
+            traffic.Poses(1, (catering.Arrive - catering.DriveMin / 2) * 60, poses);
             Assert.That(poses.Any(p => p.Model == catering.Model && Math.Abs(p.X - catering.X) + Math.Abs(p.Z - catering.Z) > 1f), "on its way before");
             Assert.That(poses.Select(p => p.Model).All(m => m.StartsWith(GroundVehicles.VehiclesPack + "/", StringComparison.Ordinal) || m.StartsWith(GroundVehicles.PropsPack + "/", StringComparison.Ordinal)));
 

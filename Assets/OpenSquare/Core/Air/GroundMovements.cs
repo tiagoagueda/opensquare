@@ -9,8 +9,12 @@ namespace OpenSquare.Core.Air
         public readonly string Model;
         public readonly float X, Z, YawDeg;
 
-        public GsePose(string model, float x, float z, float yawDeg)
+        /// <summary>Its handler's colour, 0xRRGGBB, for its livery (issue #1432).</summary>
+        public readonly uint Colour;
+
+        public GsePose(string model, float x, float z, float yawDeg, uint colour = AirportPlan.CompanyColour)
         {
+            Colour = colour;
             Model = model;
             X = x;
             Z = z;
@@ -28,7 +32,7 @@ namespace OpenSquare.Core.Air
     /// cabin service), from the task's start to its end. An agent drives from its
     /// yard's gate over the apron roads at the rules' road speed, the last stretch
     /// to its place at the stand speed, and back after; a drawn-only one stands
-    /// there for its task. Chocks and cones lie at the nose the whole turn, a tail
+    /// there for its task (<see cref="GroundTraffic"/> drives them, queueing on the roads, issue #1455). Chocks and cones lie at the nose the whole turn, a tail
     /// stand under a turboprop's tail while its holds are worked. Worked out from
     /// the turn's task graph (<see cref="Turnaround.Plan"/>) and the minutes since
     /// the plane stopped: pure arithmetic, nothing saved.
@@ -44,11 +48,18 @@ namespace OpenSquare.Core.Air
         /// <summary>The tow bar behind the conventional tug, metres: its model is the tug's length and this one long, and its origin is the middle of both.</summary>
         const float TowBarM = 5.84f;
 
+        /// <summary>The gap between a tractor and its first trailer, and between trailers, metres.</summary>
+        public const float TrailerGapM = 0.8f;
+
         /// <summary>One vehicle's part in a turn: what, for which task, when it is at its place (minutes after on-block), where (map metres) and how it gets there.</summary>
         public sealed class Visit
         {
             public GseType Type;
             public string Model;
+
+            /// <summary>Its handler's colour, 0xRRGGBB (issue #1432).</summary>
+            public uint Colour;
+
             public TurnTask Task;
             public double Arrive, Leave;
 
@@ -133,12 +144,13 @@ namespace OpenSquare.Core.Air
             float length = (float)Math.Max(8, d.LengthM), span = (float)Math.Max(8, d.SpanM);
             float skin = (float)Math.Max(1.2, d.FuselageWidthM) * 0.5f, noseGear = length * NoseGearAt;
             bool wide = d.Letter >= CodeLetter.D;
-            bool contact = stand.Stand == StandKind.Contact || stand.Stand == StandKind.Mars;
+            bool contact = GroundVehicles.NoseIn(stand);
             // How its passengers go: a contact stand whose bridges reach no gate boards by bus (#1416), the apron buses from its yard (AT5).
             StandKind boards = layout?.Plan != null ? AirportTerminals.BoardsAs(layout.Plan, stand, long.MinValue, r) : stand.Stand;
             bool bridged = contact && boards != StandKind.Remote;
             GroundYard yard = ground?.YardOf(stand.Id);
             int electricPct = yard?.Setting.ElectricPct ?? 0;
+            uint colour = AirportHandling.LiveryOf(layout?.Plan, ground?.HandlerOf(stand.Id)?.Id ?? 0);
             int slot = 0;
 
             // From the plane's centre line to the middle of a vehicle that stands across at its side.
@@ -152,7 +164,7 @@ namespace OpenSquare.Core.Air
                 bool electric = type.HasElectric && Draw(stand.Id, slot++) < electricPct;
                 var v = new Visit
                 {
-                    Type = type, Model = type.Model(electric), Task = task, Arrive = from, Leave = to,
+                    Type = type, Model = type.Model(electric), Colour = colour, Task = task, Arrive = from, Leave = to,
                     X = sx + rx * right - fx * back, Z = sz + rz * right - fz * back,
                     YawDeg = AirportRunway.NormaliseDegrees(heading + yawFromHeading),
                     Trailer = trailer, Trailers = trailers,
@@ -209,7 +221,7 @@ namespace OpenSquare.Core.Air
 
             // A train stands along the plane past the outer ends of its loader and the catering trucks, its trailers side by side with it.
             float Lane(GseType loader) => Math.Max(12f, 2f * Math.Max(Beside(loader), Beside(caterer)) - skin - SkinGapM + 1.5f);
-            float HalfTrain(int trailers) => trailers * ((d.Freighter ? GroundVehicles.ForFreighter(carts) : carts).LengthM + 0.8f) * 0.5f;
+            float HalfTrain(int trailers) => trailers * ((d.Freighter ? GroundVehicles.ForFreighter(carts) : carts).LengthM + TrailerGapM) * 0.5f;
             for (int k = 0; k < holds; k++)
             {
                 float back = k == 0 ? frontHold : rearHold;
@@ -246,7 +258,7 @@ namespace OpenSquare.Core.Air
             {
                 GseType tug = GroundVehicles.Of(GroundPool.Tug, d.Letter);
                 bool bar = tug == GroundVehicles.TugTowbar;
-                Add(tug, TurnTask.Close, close.Start, end, 0f, bar ? noseGear - (tug.LengthM + TowBarM) * 0.5f : noseGear - tug.LengthM * 0.5f + 1f, bar ? 0f : 180f);
+                Add(tug, TurnTask.Close, close.Start, end, 0f, noseGear - TugAhead(tug), bar ? 0f : 180f);
             }
 
             // Chocks and cones at the nose wheel the whole turn; a turboprop's tail stand while its holds are worked.
@@ -268,72 +280,34 @@ namespace OpenSquare.Core.Air
             ground?.Plan == null ? FuelSupply.Outside : AirportReview.FuelOf(ground.Plan, stand, long.MinValue);
 
         /// <summary>
-        /// Where the vehicles of <paramref name="visits"/> are <paramref name="minute"/>
-        /// minutes after the plane stopped, into <paramref name="into"/>: on the way
-        /// out (along its route), at its place, on the way back; nothing before it
-        /// leaves its yard or after it is back. A baggage train's trailers follow it.
+        /// Where the tug is while it pushes its plane back (issue #1455): at the nose
+        /// wheel, as it stood at the stand, turned the way the wheel goes. The plane goes tail first
+        /// along <paramref name="path"/> and is <paramref name="metres"/> along it.
         /// </summary>
-        public static void Poses(IReadOnlyList<Visit> visits, double minute, List<GsePose> into)
+        public static GsePose PushTug(Visit tug, AircraftDesign d, FlightPath path, double metres)
         {
-            if (visits == null || into == null) return;
-            foreach (Visit v in visits)
+            float length = (float)Math.Max(8, d.LengthM);
+            (double x, double z, double nx, double nz) Wheel(double at)
             {
-                if (v.Model.Length == 0) continue;
-                if (minute >= v.Arrive && minute <= v.Leave)
-                {
-                    into.Add(new GsePose(v.Model, v.X, v.Z, v.YawDeg));
-                    AddTrailers(v, v.X, v.Z, v.YawDeg, into);
-                    continue;
-                }
-
-                if (v.Route.Count < 2 || v.DriveMin <= 0) continue;
-                double t;
-                bool outbound = minute < v.Arrive;
-                if (outbound) t = 1 - (v.Arrive - minute) / v.DriveMin;
-                else t = (minute - v.Leave) / v.DriveMin;
-                if (t < 0 || t > 1) continue;
-                // Outbound from the gate (0) to the place (1); back the same way.
-                double along = (outbound ? t : 1 - t) * v.RouteM;
-                (float x, float z, float yaw) = Along(v.Route, along);
-                if (!outbound) yaw = AirportRunway.NormaliseDegrees(yaw + 180f);
-                into.Add(new GsePose(v.Model, x, z, yaw));
-                AddTrailers(v, x, z, yaw, into);
-            }
-        }
-
-        static void AddTrailers(Visit v, float x, float z, float yaw, List<GsePose> into)
-        {
-            if (v.Trailer == null || v.Trailers <= 0) return;
-            string model = v.Trailer.Model(false);
-            double h = yaw * Math.PI / 180;
-            float bx = -(float)Math.Sin(h), bz = -(float)Math.Cos(h);
-            float gap = v.Type.LengthM * 0.5f + v.Trailer.LengthM * 0.5f + 0.8f;
-            for (int i = 0; i < v.Trailers; i++)
-            {
-                float off = gap + i * (v.Trailer.LengthM + 0.8f);
-                into.Add(new GsePose(model, x + bx * off, z + bz * off, yaw));
-            }
-        }
-
-        /// <summary>The point <paramref name="metres"/> along a polyline and the heading there.</summary>
-        static (float x, float z, float yaw) Along(List<(float x, float z)> line, double metres)
-        {
-            double left = Math.Max(0, metres);
-            for (int i = 1; i < line.Count; i++)
-            {
-                float seg = Dist(line[i - 1], line[i]);
-                float yaw = (float)(Math.Atan2(line[i].x - line[i - 1].x, line[i].z - line[i - 1].z) * 180 / Math.PI);
-                if (left <= seg || i == line.Count - 1)
-                {
-                    float t = seg > 1e-4f ? (float)Math.Min(1, left / seg) : 1f;
-                    return (line[i - 1].x + (line[i].x - line[i - 1].x) * t, line[i - 1].z + (line[i].z - line[i - 1].z) * t, AirportRunway.NormaliseDegrees(yaw));
-                }
-
-                left -= seg;
+                FlightPose p = path.Sample(Math.Max(0, Math.Min(path.Length, at)));
+                double nx = -Math.Sin(p.Yaw), nz = -Math.Cos(p.Yaw), ahead = length * (0.5 - NoseGearAt);
+                return (p.X + nx * ahead, p.Z + nz * ahead, nx, nz);
             }
 
-            return line.Count > 0 ? (line[0].x, line[0].z, 0f) : (0f, 0f, 0f);
+            (double x, double z, double nx, double nz) wheel = Wheel(metres), before = Wheel(metres - 3), after = Wheel(metres + 3);
+            // Away from the plane: against the way the nose wheel moves, or along the plane while it stands.
+            double ax = before.x - after.x, az = before.z - after.z, l = Math.Sqrt(ax * ax + az * az);
+            if (l < 0.01) (ax, az, l) = (wheel.nx, wheel.nz, 1);
+            ax /= l;
+            az /= l;
+            double off = TugAhead(tug.Type);
+            float yaw = (float)(Math.Atan2(ax, az) * 180 / Math.PI);
+            return new GsePose(tug.Model, (float)(wheel.x + ax * off), (float)(wheel.z + az * off),
+                AirportRunway.NormaliseDegrees(tug.Type == GroundVehicles.TugTowbar ? yaw : yaw + 180f), tug.Colour);
         }
+
+        /// <summary>How far a tug's middle is before the nose wheel: the wheel in the cradle at its front, or at the end of the tow bar behind it.</summary>
+        static float TugAhead(GseType tug) => tug == GroundVehicles.TugTowbar ? (tug.LengthM + TowBarM) * 0.5f : tug.LengthM * 0.5f - 1f;
 
         static float Dist((float x, float z) a, (float x, float z) b) => (float)Math.Sqrt((a.x - b.x) * (double)(a.x - b.x) + (a.z - b.z) * (double)(a.z - b.z));
 
@@ -350,8 +324,8 @@ namespace OpenSquare.Core.Air
             }
         }
 
-        /// <summary>The parked fleet of a yard as the view draws it: those not out on turns stand in rows across its footprint (at most <paramref name="max"/>).</summary>
-        public static void Parked(GroundYard yard, int out_, int max, List<GsePose> into)
+        /// <summary>The parked fleet of a yard as the view draws it, in its handler's <paramref name="colour"/>: those not out on turns stand in rows across its footprint (at most <paramref name="max"/>).</summary>
+        public static void Parked(GroundYard yard, int out_, int max, List<GsePose> into, uint colour = AirportPlan.CompanyColour)
         {
             if (yard?.Part == null || into == null) return;
             (float w, float d) = AirportPartCatalog.Size(yard.Part);
@@ -378,7 +352,7 @@ namespace OpenSquare.Core.Air
                     if (line >= rows) return;
                     float right = (col - (perRow - 1) * 0.5f) * pitch, fwd = d * 0.5f - row * (line + 0.5f);
                     bool electric = i < yard.Electric[p];
-                    into.Add(new GsePose(type.Model(electric), cx + rx * right + fx * fwd, cz + rz * right + fz * fwd, yard.Part.HeadingDeg));
+                    into.Add(new GsePose(type.Model(electric), cx + rx * right + fx * fwd, cz + rz * right + fz * fwd, yard.Part.HeadingDeg, colour));
                 }
             }
         }
