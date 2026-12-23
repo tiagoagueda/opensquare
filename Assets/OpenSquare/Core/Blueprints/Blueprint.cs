@@ -21,17 +21,19 @@ namespace OpenSquare.Core.Blueprints
     /// read (saying why) and refuses a file of a newer format. Unknown keys are ignored,
     /// so later formats may add to it. Tested in .NET (<c>BlueprintFileTests</c>).
     ///
-    /// Format 2 (#1381, <c>BlueprintStations.cs</c>) adds station presets: transport facilities, stations, platforms,
-    /// station parts and pre-modelled units, and how the preset meets track. A file of format 1 still loads; a
-    /// blueprint with none of them is still written as format 1, so older games read it.
+    /// Format 3 (#1590) adds station presets (#1381, <c>BlueprintStations.cs</c>: transport facilities, stations,
+    /// platforms, station parts and pre-modelled units, and how the preset meets track), the <c>landmark</c> block
+    /// (<c>BlueprintLandmark.cs</c>), and <c>requires</c>: features a file cannot do without, so a game that lacks one
+    /// refuses the file instead of leaving its content out unsaid. Formats 1 and 2 (the station content before the
+    /// landmark block, never released) still load; a blueprint with neither is written as format 1, so older games read it.
     /// </summary>
     public sealed partial class Blueprint
     {
-        /// <summary>The newest format this game reads (and writes, for a blueprint that holds a station: <see cref="Format"/>).</summary>
-        public const int CurrentFormat = 2;
+        /// <summary>The newest format this game reads (and writes, for a blueprint that holds a station or is a landmark: <see cref="Format"/>).</summary>
+        public const int CurrentFormat = 3;
 
-        /// <summary>The format the file of this blueprint is written in: 2 when it holds station content (#1381), else 1.</summary>
-        public int Format => HasStation ? 2 : 1;
+        /// <summary>The format the file of this blueprint is written in: 3 when it holds station content (#1381), a landmark block or former ids (#1590), else 1.</summary>
+        public int Format => HasStation || Landmark != null || FormerIds.Count > 0 ? 3 : 1;
 
         /// <summary>The largest file read, characters.</summary>
         public const int MaxChars = 4 * 1024 * 1024;
@@ -290,6 +292,7 @@ namespace OpenSquare.Core.Blueprints
             var o = new StringBuilder();
             o.Append("{\n");
             Field(o, "format", Format.ToString(CultureInfo.InvariantCulture));
+            if (Landmark != null) Field(o, "requires", "[" + Quote(LandmarkFeature) + "]");
             Field(o, "name", Quote(Name));
             if (Author.Length > 0) Field(o, "author", Quote(Author));
             if (Description.Length > 0) Field(o, "description", Quote(Description));
@@ -306,6 +309,8 @@ namespace OpenSquare.Core.Blueprints
             }
 
             Field(o, "packages", packages.Append('}').ToString());
+            if (FormerIds.Count > 0) Field(o, "former_ids", Texts(FormerIds));
+            if (Landmark != null) Field(o, "landmark", WriteLandmark(Landmark));
             List(o, "props", Props, p => "{\"asset\": " + Quote(p.AssetId) + ", \"x\": " + Num(p.X) + ", \"z\": " + Num(p.Z) + ", \"yaw\": " + Num(p.Yaw) +
                 (Math.Abs(p.Size - 1f) > 1e-4f ? ", \"size\": " + Num(p.Size) : string.Empty) + "}");
             List(o, "roads", Roads, r =>
@@ -320,7 +325,7 @@ namespace OpenSquare.Core.Blueprints
             List(o, "facilities", Facilities, f => "{\"type\": " + Quote(f.Type) + ", \"x\": " + Num(f.X) + ", \"y\": " + Num(f.Y) + ", \"z\": " + Num(f.Z) +
                                                    ", \"yaw\": " + Num(f.Yaw) + "}");
             List(o, "services", Services, s => "{\"asset\": " + Quote(s.Id) + ", \"x\": " + Num(s.X) + ", \"z\": " + Num(s.Z) + ", \"yaw\": " + Num(s.Yaw) + "}", last: !HasStation);
-            if (HasStation) WriteStation(o); // format 2 (#1381)
+            if (HasStation) WriteStation(o); // #1381
             o.Append("}\n");
             return o.ToString();
         }
@@ -417,6 +422,13 @@ namespace OpenSquare.Core.Blueprints
             if (format > CurrentFormat)
             {
                 problems.Add($"the file is of format {format}, made by a newer game; this one reads up to {CurrentFormat}");
+                return null;
+            }
+
+            string lacks = Lacking(top);
+            if (lacks != null)
+            {
+                problems.Add(lacks);
                 return null;
             }
 
@@ -519,7 +531,8 @@ namespace OpenSquare.Core.Blueprints
                 return null;
             });
 
-            if (format >= 2) b.ReadStation(top, problems); // format 2: station presets (#1381)
+            if (format >= 3) b.ReadLandmark(top, problems); // before the preset, whose old landmark flag gives way to it
+            if (format >= 2) b.ReadStation(top, problems); // station presets (#1381)
 
             if (b.IsEmpty)
             {
