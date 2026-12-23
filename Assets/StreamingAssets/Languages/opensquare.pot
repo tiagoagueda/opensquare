@@ -61620,7 +61620,8 @@ msgid "A six-storey office block of concrete with a deep grid of fixed sun-break
 msgstr ""
 
 #. name of the asset core.region-latin-america/oficinas-vidrio.
-#: Assets/StreamingAssets/Packages/core.region-latin-america/assets/oficinas-vidrio/asset.toml
+#. name of the asset core.region-middle-east/glass-office-block.
+#: Assets/StreamingAssets/Packages/core.region-latin-america/assets/oficinas-vidrio/asset.toml Assets/StreamingAssets/Packages/core.region-middle-east/assets/glass-office-block/asset.toml
 msgid "Glass office block"
 msgstr ""
 
@@ -61717,6 +61718,1121 @@ msgstr ""
 #. description of the asset core.region-latin-america/torre-residencial.
 #: Assets/StreamingAssets/Packages/core.region-latin-america/assets/torre-residencial/asset.toml
 msgid "A thirty-storey tower of apartments with balconies on every floor, a glazed lobby and a pool terrace on the roof of its podium, the skyline of São Paulo, Bogotá and Mexico City's new districts."
+msgstr ""
+
+#. name of the asset core.region-middle-east/adobe-dome-house.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/adobe-dome-house/asset.toml
+msgid "Adobe dome house"
+msgstr ""
+
+#. description of the asset core.region-middle-east/adobe-dome-house.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/adobe-dome-house/asset.toml
+msgid "A mud-brick house of vaulted rooms under domes with a ventilation tower, as built from Siwa to the Iranian plateau."
+msgstr ""
+
+#. name of the asset core.region-middle-east/bank-block.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/bank-block/asset.toml
+msgid "Stone-clad bank block"
+msgstr ""
+
+#. description of the asset core.region-middle-east/bank-block.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/bank-block/asset.toml
+msgid "A six-storey headquarters clad in pale stone with a colonnade, a deep cornice and bronze windows, built for a bank or ministry."
+msgstr ""
+
+#. name of the asset core.region-middle-east/bus-stop-ac.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/bus-stop-ac/asset.toml
+msgid "Air-conditioned bus shelter"
+msgstr ""
+
+#. description of the asset core.region-middle-east/bus-stop-ac.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/bus-stop-ac/asset.toml
+msgid "A closed glass shelter with an air-conditioning unit on the roof, a bench and a lit timetable board, as at the busy stops of Gulf cities."
+msgstr ""
+
+#. name of the asset core.region-middle-east/business-bay-office.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/business-bay-office/asset.toml
+msgid "Office tower, 18 storeys"
+msgstr ""
+
+#. description of the asset core.region-middle-east/business-bay-office.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/business-bay-office/asset.toml
+msgid "A 70 m glass office tower with vertical sun fins and a tiered crown, the first high-rise of a business bay."
+msgstr ""
+
+#. name of the asset core.region-middle-east/cairo-block-high.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/cairo-block-high/asset.toml
+msgid "Ten-storey apartment block"
+msgstr ""
+
+#. description of the asset core.region-middle-east/cairo-block-high.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/cairo-block-high/asset.toml
+msgid "A ten-storey block of flats with a long balcony on every floor, rooftop huts and water tanks, the dense housing of Cairo, Baghdad and Algiers."
+msgstr ""
+
+#. name of the asset core.region-middle-east/cairo-block-medium.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/cairo-block-medium/asset.toml
+msgid "Brick-frame apartment block"
+msgstr ""
+
+#. description of the asset core.region-middle-east/cairo-block-medium.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/cairo-block-medium/asset.toml
+msgid "A five-storey block of concrete frame and red brick infill with balconies, exposed columns and water tanks on the roof, the commonest flats of Cairo and Alexandria."
+msgstr ""
+
+#. name of the asset core.region-middle-east/church-eastern.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/church-eastern/asset.toml
+msgid "Eastern church"
+msgstr ""
+
+#. description of the asset core.region-middle-east/church-eastern.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/church-eastern/asset.toml
+msgid "A whitewashed church with a stepped dome, a freestanding bell tower and a pillared porch, as of the Coptic, Maronite and Orthodox communities."
+msgstr ""
+
+#. name of the asset core.region-middle-east/courtyard-house.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/courtyard-house/asset.toml
+msgid "Courtyard house"
+msgstr ""
+
+#. description of the asset core.region-middle-east/courtyard-house.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/courtyard-house/asset.toml
+msgid "A house of rooms round a walled yard with a palm and a fountain, flat-roofed, shuttered to the street: the hosh and dar of Cairo, Baghdad and Fez."
+msgstr ""
+
+#. name of the asset core.region-middle-east/courtyard-primary-school.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/courtyard-primary-school/asset.toml
+msgid "Primary school (courtyard)"
+msgstr ""
+
+#. description of the asset core.region-middle-east/courtyard-primary-school.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/courtyard-primary-school/asset.toml
+msgid "A two-storey school of classrooms round a walled playground with a flagpole, sand-coloured with a blue-washed plinth."
+msgstr ""
+
+#. name of the asset core.region-middle-east/courtyard-secondary-school.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/courtyard-secondary-school/asset.toml
+msgid "Secondary school (courtyard)"
+msgstr ""
+
+#. description of the asset core.region-middle-east/courtyard-secondary-school.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/courtyard-secondary-school/asset.toml
+msgid "A three-storey school of two wings round a paved court, with a hall, laboratories and a sports yard, a long flat roof and a gateway."
+msgstr ""
+
+#. name of the asset core.region-middle-east/curved-tower.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/curved-tower/asset.toml
+msgid "Curved residential tower"
+msgstr ""
+
+#. description of the asset core.region-middle-east/curved-tower.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/curved-tower/asset.toml
+msgid "A 125 m residential tower with a curved front, rows of stacked balconies and a sloping crown, in the manner of Gulf waterfronts."
+msgstr ""
+
+#. name of the asset core.region-middle-east/factory-hall.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/factory-hall/asset.toml
+msgid "Factory hall"
+msgstr ""
+
+#. description of the asset core.region-middle-east/factory-hall.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/factory-hall/asset.toml
+msgid "A long flat-roofed hall with clerestory lights, a loading dock, a tall silo and a chimney, the light-industrial estate of any growing city."
+msgstr ""
+
+#. name of the asset core.region-middle-east/flat-roofed-clinic.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/flat-roofed-clinic/asset.toml
+msgid "Clinic (flat-roofed)"
+msgstr ""
+
+#. description of the asset core.region-middle-east/flat-roofed-clinic.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/flat-roofed-clinic/asset.toml
+msgid "A two-storey clinic with a covered drop-off, shaded entrance and ward windows with sun-breakers, a flat roof with tanks."
+msgstr ""
+
+#. name of the asset core.region-middle-east/flat-roofed-fire-station.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/flat-roofed-fire-station/asset.toml
+msgid "Fire station (flat-roofed)"
+msgstr ""
+
+#. description of the asset core.region-middle-east/flat-roofed-fire-station.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/flat-roofed-fire-station/asset.toml
+msgid "A two-storey fire station with three tall engine doors, a drill tower for hoses and a flat roof, painted white with a red band."
+msgstr ""
+
+#. name of the asset core.region-middle-east/flat-roofed-police-station.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/flat-roofed-police-station/asset.toml
+msgid "Police station (flat-roofed)"
+msgstr ""
+
+#. description of the asset core.region-middle-east/flat-roofed-police-station.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/flat-roofed-police-station/asset.toml
+msgid "A three-storey station with a barred ground floor, a flagpole and a flat roof with aerials, behind a low wall with a vehicle gate."
+msgstr ""
+
+#. name of the asset core.region-middle-east/fondouk-mixed.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/fondouk-mixed/asset.toml
+msgid "Fondouk workshops and rooms"
+msgstr ""
+
+#. description of the asset core.region-middle-east/fondouk-mixed.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/fondouk-mixed/asset.toml
+msgid "A three-storey craftsmen's house round an inner court: workshops below, a gallery and rooms above, where the souk's trades live and work."
+msgstr ""
+
+#. description of the asset core.region-middle-east/glass-office-block.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/glass-office-block/asset.toml
+msgid "A six-storey office block with a tinted glass curtain wall and a stone-clad entrance, the commercial street's standard business address."
+msgstr ""
+
+#. name of the asset core.region-middle-east/governorate-building.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/governorate-building/asset.toml
+msgid "Governorate building"
+msgstr ""
+
+#. description of the asset core.region-middle-east/governorate-building.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/governorate-building/asset.toml
+msgid "A four-storey seat of the governor or mayor in pale stone with a colonnaded front, a clock tower and a flagpole, the civic centre of an Arab provincial capital."
+msgstr ""
+
+#. name of the asset core.region-middle-east/greenhouse-oasis.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/greenhouse-oasis/asset.toml
+msgid "Plastic tunnel greenhouses"
+msgstr ""
+
+#. description of the asset core.region-middle-east/greenhouse-oasis.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/greenhouse-oasis/asset.toml
+msgid "Rows of arched plastic-covered tunnels for vegetables and flowers on irrigated desert land, as in the Nile delta, Jordan's valley and Gulf farms."
+msgstr ""
+
+#. name of the asset core.region-middle-east/gulf-apartments.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/gulf-apartments/asset.toml
+msgid "Fourteen-storey apartment block"
+msgstr ""
+
+#. description of the asset core.region-middle-east/gulf-apartments.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/gulf-apartments/asset.toml
+msgid "A fourteen-storey residential block with glazed balconies and sun-shade fins, a podium of parking and a rooftop pool, as built across Gulf cities."
+msgstr ""
+
+#. name of the asset core.region-middle-east/gulf-strip-mall.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/gulf-strip-mall/asset.toml
+msgid "Strip mall"
+msgstr ""
+
+#. description of the asset core.region-middle-east/gulf-strip-mall.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/gulf-strip-mall/asset.toml
+msgid "A single-storey strip of shops under one flat roof with a tall signboard parapet, shaded walkway and car park in front, the roadside retail of the Gulf and Iran."
+msgstr ""
+
+#. name of the asset core.region-middle-east/gulf-tower-30.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/gulf-tower-30/asset.toml
+msgid "Residential tower, 30 storeys"
+msgstr ""
+
+#. description of the asset core.region-middle-east/gulf-tower-30.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/gulf-tower-30/asset.toml
+msgid "A 100 m glazed residential tower with balconies and a plant crown, the skyline of new Gulf, Egyptian and Iraqi districts."
+msgstr ""
+
+#. name of the asset core.region-middle-east/gulf-tower-45.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/gulf-tower-45/asset.toml
+msgid "Residential tower, 45 storeys"
+msgstr ""
+
+#. description of the asset core.region-middle-east/gulf-tower-45.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/gulf-tower-45/asset.toml
+msgid "A 190 m glass residential tower with a stepped crown and a spire, taller than anything older in the city."
+msgstr ""
+
+#. name of the asset core.region-middle-east/gulf-villa.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/gulf-villa/asset.toml
+msgid "Gulf villa"
+msgstr ""
+
+#. description of the asset core.region-middle-east/gulf-villa.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/gulf-villa/asset.toml
+msgid "A two-storey flat-roofed villa behind a high wall: arched windows, a columned porch, a parapet with a cornice and a water tank on the roof, as in the suburbs of Riyadh and Doha."
+msgstr ""
+
+#. name of the asset core.region-middle-east/hejazi-rawshan-house.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/hejazi-rawshan-house/asset.toml
+msgid "Hejazi tower house"
+msgstr ""
+
+#. description of the asset core.region-middle-east/hejazi-rawshan-house.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/hejazi-rawshan-house/asset.toml
+msgid "A four-storey coral-stone merchant house with carved timber rawshan bays on every floor and white-framed windows, the old quarter of Jeddah."
+msgstr ""
+
+#. name of the asset core.region-middle-east/hydrant-me.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/hydrant-me/asset.toml
+msgid "Street hydrant"
+msgstr ""
+
+#. description of the asset core.region-middle-east/hydrant-me.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/hydrant-me/asset.toml
+msgid "A red hydrant with a round cap and two outlets, standing at the kerb."
+msgstr ""
+
+#. name of the asset core.region-middle-east/khan-bazaar.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/khan-bazaar/asset.toml
+msgid "Khan bazaar"
+msgstr ""
+
+#. description of the asset core.region-middle-east/khan-bazaar.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/khan-bazaar/asset.toml
+msgid "A two-storey inn and market round a courtyard with an arcaded gallery, a gateway and rooms above for merchants, the caravanserai of the old trade routes."
+msgstr ""
+
+#. name of the asset core.region-middle-east/litter-bin-me.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/litter-bin-me/asset.toml
+msgid "Street bin"
+msgstr ""
+
+#. description of the asset core.region-middle-east/litter-bin-me.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/litter-bin-me/asset.toml
+msgid "A plain galvanised bin on a short post, the kind a municipality empties each morning."
+msgstr ""
+
+#. name of the asset core.region-middle-east/logistics-hub.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/logistics-hub/asset.toml
+msgid "Logistics hub"
+msgstr ""
+
+#. description of the asset core.region-middle-east/logistics-hub.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/logistics-hub/asset.toml
+msgid "A free-zone warehouse with a long dock of roller doors on both sides, white steel cladding and a flat roof, the sheds behind a port or at the airport."
+msgstr ""
+
+#. name of the asset core.region-middle-east/maghreb-apartments.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/maghreb-apartments/asset.toml
+msgid "Maghreb apartment block"
+msgstr ""
+
+#. description of the asset core.region-middle-east/maghreb-apartments.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/maghreb-apartments/asset.toml
+msgid "A white five-storey block with arched balconies, shuttered windows and shops below, the colonial-era and art deco style of Casablanca, Algiers and Tunis."
+msgstr ""
+
+#. name of the asset core.region-middle-east/mashrabiya-shop-flats.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/mashrabiya-shop-flats/asset.toml
+msgid "Shops and flats with rawshans"
+msgstr ""
+
+#. description of the asset core.region-middle-east/mashrabiya-shop-flats.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/mashrabiya-shop-flats/asset.toml
+msgid "Six storeys of flats with latticed timber bays over a ground floor of shops, the mixed street of Cairo's old districts."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-ambulance.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-ambulance/asset.toml
+msgid "Ambulance, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-ambulance.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-ambulance/asset.toml
+msgid "A white box ambulance with a red band and a blue light bar."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-artic-container.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-artic-container/asset.toml
+msgid "Container lorry, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-artic-container.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-artic-container/asset.toml
+msgid "A tractor unit with a skeletal container trailer carrying one 40 ft box, 16.5 m, for the port roads, 40 tonnes."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-artic-curtain.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-artic-curtain/asset.toml
+msgid "Articulated lorry, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-artic-curtain.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-artic-curtain/asset.toml
+msgid "A tractor unit and a curtain-sided semi-trailer, 16.5 m, 40 tonnes, the long-haul freighter of the region's highways."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-articulated-bus.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-articulated-bus/asset.toml
+msgid "Articulated bus, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-articulated-bus.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-articulated-bus/asset.toml
+msgid "An 18 m articulated city bus with air-conditioning pods on the roof, three doors."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-box-lorry.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-box-lorry/asset.toml
+msgid "Box lorry, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-box-lorry.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-box-lorry/asset.toml
+msgid "A 8.6 m two-axle lorry with a box body, 8 tonnes, for city and regional deliveries."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-brt-bus.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-brt-bus/asset.toml
+msgid "High-floor BRT bus, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-brt-bus.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-brt-bus/asset.toml
+msgid "An 18 m high-floor articulated bus with doors on both sides for a bus rapid transit corridor with raised stations."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-cement-hopper.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-cement-hopper/asset.toml
+msgid "Cement and grain hopper wagon, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-cement-hopper.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-cement-hopper/asset.toml
+msgid "A four-axle covered hopper for cement, grain and other dry bulk, filled through roof hatches, 100 km/h."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-city-bus.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-city-bus/asset.toml
+msgid "City bus, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-city-bus.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-city-bus/asset.toml
+msgid "A 12 m low-floor diesel city bus with air-conditioning pods on the roof, white with a green stripe."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-city-car.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-city-car/asset.toml
+msgid "Small city car, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-city-car.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-city-car/asset.toml
+msgid "A 3.7 m four-seat hatchback, the small cheap car of the region's streets."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-classic-saloon.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-classic-saloon/asset.toml
+msgid "Classic saloon, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-classic-saloon.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-classic-saloon/asset.toml
+msgid "A boxy 4.7 m saloon of the 1970s to 1990s with chrome bumpers, still common on the streets of Cairo, Casablanca and Tehran."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-coach.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-coach/asset.toml
+msgid "Long-distance coach, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-coach.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-coach/asset.toml
+msgid "A 13.5 m air-conditioned coach with a luggage hold and a tinted window band, for the long overland routes of Saudi Arabia, Iran and Egypt."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-commuter-dd.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-commuter-dd/asset.toml
+msgid "Double-deck commuter unit, Levant"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-commuter-dd.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-commuter-dd/asset.toml
+msgid "A five-car double-deck 25 kV push-pull unit for the busy commuter corridors of Israel and Tehran, 160 km/h, two doors a side."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-commuter-emu.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-commuter-emu/asset.toml
+msgid "Suburban electric unit, Maghreb"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-commuter-emu.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-commuter-emu/asset.toml
+msgid "A four-car 3 kV DC suburban unit with three doors a side, for the commuter lines round Casablanca and Algiers."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-container-flat.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-container-flat/asset.toml
+msgid "Container flat wagon, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-container-flat.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-container-flat/asset.toml
+msgid "A four-axle flat wagon carrying a 40 ft and a 20 ft container, 100 km/h."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-covered-wagon/asset.toml
+msgid "Covered wagon, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-covered-wagon/asset.toml
+msgid "A four-axle covered wagon with sliding doors for sacks, pallets and general goods, 100 km/h."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-dmu.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-dmu/asset.toml
+msgid "Regional diesel unit, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-dmu.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-dmu/asset.toml
+msgid "A two-car diesel unit for regional lines in Egypt, Saudi Arabia and Syria, 140 km/h, with air-conditioned saloons."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-fire-engine.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-fire-engine/asset.toml
+msgid "Fire engine, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-fire-engine.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-fire-engine/asset.toml
+msgid "A red fire engine with a water tank, hose reels and ladders on the roof."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-flatbed.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-flatbed/asset.toml
+msgid "Flatbed lorry, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-flatbed.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-flatbed/asset.toml
+msgid "A 9 m flatbed lorry with low side boards, for sacks, bricks and building materials, 10 tonnes."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-freight-diesel/asset.toml
+msgid "Diesel freight locomotive, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-freight-diesel/asset.toml
+msgid "A six-axle road diesel with a long hood for heavy freight on the unelectrified lines of Iran, Saudi Arabia and Algeria, 100 km/h."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-freight-electric.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-freight-electric/asset.toml
+msgid "3 kV DC freight locomotive, Maghreb"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-freight-electric.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-freight-electric/asset.toml
+msgid "A four-axle 3 kV DC locomotive for phosphate and container trains on the electrified lines of Morocco and Algeria, 100 km/h."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-fuel-tanker.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-fuel-tanker/asset.toml
+msgid "Fuel tanker, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-fuel-tanker.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-fuel-tanker/asset.toml
+msgid "A three-axle rigid tanker for petrol and diesel from the refinery to the pumps, 20 cubic metres."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-gondola.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-gondola/asset.toml
+msgid "Open gondola wagon, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-gondola.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-gondola/asset.toml
+msgid "A four-axle open wagon with high sides for ore, stone, scrap and bagged goods, 80 km/h."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-hatchback.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-hatchback/asset.toml
+msgid "Hatchback, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-hatchback.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-hatchback/asset.toml
+msgid "A 4.1 m five-door hatchback in a sand colour."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-hs-car.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-hs-car/asset.toml
+msgid "High-speed double-deck trainset, middle car"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-hs-car.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-hs-car/asset.toml
+msgid "A middle car of the high-speed double-deck trainset, for the cars between its ends."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-hs-end.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-hs-end/asset.toml
+msgid "High-speed double-deck trainset, Maghreb, 8 cars"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-hs-end.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-hs-end/asset.toml
+msgid "An eight-car double-deck high-speed trainset at 25 kV, 320 km/h, white with a green band and a long streamlined nose, after the lines of Morocco and Algeria."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-intercity-coach.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-intercity-coach/asset.toml
+msgid "Air-conditioned coach, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-intercity-coach.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-intercity-coach/asset.toml
+msgid "A 24 m air-conditioned seating coach, sand and brown."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-intercity-emu.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-intercity-emu/asset.toml
+msgid "Dual-voltage intercity unit, Maghreb"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-intercity-emu.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-intercity-emu/asset.toml
+msgid "A four-car intercity unit for 3 kV DC and 25 kV AC lines at 200 km/h, as run between the cities of Morocco and Algeria."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-intercity-loco.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-intercity-loco/asset.toml
+msgid "Diesel-electric intercity locomotive, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-intercity-loco.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-intercity-loco/asset.toml
+msgid "A six-axle diesel-electric locomotive for passenger trains on the long standard-gauge lines of Egypt, Iran and Saudi Arabia, 160 km/h."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-metro-car.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-metro-car/asset.toml
+msgid "Metro car, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-metro-car.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-metro-car/asset.toml
+msgid "One 18 m car of a six-car metro train under a 1.5 kV DC overhead wire, red-and-cream lines in the manner of Cairo's and Tehran's."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-metro-driverless.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-metro-driverless/asset.toml
+msgid "Driverless metro car, Gulf"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-metro-driverless.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-metro-driverless/asset.toml
+msgid "One 18 m car of a three-car driverless metro on a 750 V third rail, with platform-screen doors, as built in the Gulf cities."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-microbus.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-microbus/asset.toml
+msgid "Shared-taxi minibus, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-microbus.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-microbus/asset.toml
+msgid "A 14-seat white minibus with a green stripe and a sliding door, the shared taxi that runs the fixed routes of Egyptian, Iraqi and Levantine cities."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-midibus.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-midibus/asset.toml
+msgid "Midibus, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-midibus.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-midibus/asset.toml
+msgid "A 9 m midibus with two doors for the narrow streets of old quarters, as run in Gulf cities and Istanbul."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-minitruck.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-minitruck/asset.toml
+msgid "Minitruck, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-minitruck.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-minitruck/asset.toml
+msgid "A 3.4 m forward-control minitruck with a small open bed, for market deliveries and every kind of small trade."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-motorbike.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-motorbike/asset.toml
+msgid "Motorbike, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-motorbike.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-motorbike/asset.toml
+msgid "A 125 cc commuter motorbike with a rear box, the commonest vehicle of Tehran and Cairo."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-panel-van.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-panel-van/asset.toml
+msgid "Delivery van, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-panel-van.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-panel-van/asset.toml
+msgid "A white 5.9 m panel van with a green stripe, for parcels, shops and trades."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-phosphate-hopper.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-phosphate-hopper/asset.toml
+msgid "Phosphate hopper wagon, Maghreb"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-phosphate-hopper.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-phosphate-hopper/asset.toml
+msgid "A four-axle covered hopper wagon for phosphate rock and fertiliser, filled through roof hatches and emptied through chutes, 80 km/h."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-pickup.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-pickup/asset.toml
+msgid "Double-cab pickup, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-pickup.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-pickup/asset.toml
+msgid "A 5.3 m double-cab pickup with an open bed, the workhorse of farms, building sites and desert tracks."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-police-car.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-police-car/asset.toml
+msgid "Police car, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-police-car.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-police-car/asset.toml
+msgid "A white saloon with a green side stripe and a light bar on the roof."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-refuse-lorry.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-refuse-lorry/asset.toml
+msgid "Refuse lorry, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-refuse-lorry.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-refuse-lorry/asset.toml
+msgid "A three-axle refuse lorry with a rear loader, white with a green body."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-saloon.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-saloon/asset.toml
+msgid "Saloon, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-saloon.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-saloon/asset.toml
+msgid "A 4.8 m four-door family saloon, the middle-class car of the Gulf and the Levant."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-scooter.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-scooter/asset.toml
+msgid "Scooter, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-scooter.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-scooter/asset.toml
+msgid "A step-through scooter, light enough for the narrow lanes of old quarters."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-shunter.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-shunter/asset.toml
+msgid "Diesel shunter, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-shunter.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-shunter/asset.toml
+msgid "A four-axle shunting locomotive for ports, factories and goods yards, 60 km/h."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-sleeper-coach.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-sleeper-coach/asset.toml
+msgid "Sleeper coach, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-sleeper-coach.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-sleeper-coach/asset.toml
+msgid "A 24 m sleeping car with twenty berths in two-bed compartments for the long overnight runs along the Nile and across Iran."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-suv.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-suv/asset.toml
+msgid "Large SUV, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-suv.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-suv/asset.toml
+msgid "A 5 m full-size four-wheel-drive estate with a bull bar and a spare wheel on the back, the car of the desert roads and the rich suburbs."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-tank-wagon/asset.toml
+msgid "Fuel tank wagon, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-tank-wagon/asset.toml
+msgid "A four-axle tank wagon for fuels and crude oil, 70 cubic metres, 100 km/h."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-taxi-grand.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-taxi-grand/asset.toml
+msgid "Long-distance taxi, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-taxi-grand.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-taxi-grand/asset.toml
+msgid "A 4.75 m black saloon with a white roof, the cab that takes whole families across a city or between towns, as in Cairo and Tehran."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-taxi-petit.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-taxi-petit/asset.toml
+msgid "City taxi, Maghreb"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-taxi-petit.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-taxi-petit/asset.toml
+msgid "A 3.9 m red city taxi with a roof sign, the small cab licensed for its own city, as in Casablanca."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-tipper.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-tipper/asset.toml
+msgid "Tipper lorry, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-tipper.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-tipper/asset.toml
+msgid "A three-axle tipper for sand, stone and spoil, the commonest lorry of a building boom, 18 tonnes."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-tram-classic.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-tram-classic/asset.toml
+msgid "Classic tram, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-tram-classic.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-tram-classic/asset.toml
+msgid "An 11 m two-axle double-ended tram with a trolley pole, blue and cream, in the manner of Alexandria's old city lines, 40 km/h."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-tram-lightrail.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-tram-lightrail/asset.toml
+msgid "Light rail vehicle, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-tram-lightrail.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-tram-lightrail/asset.toml
+msgid "A 32 m three-section light rail vehicle under 750 V wires, white with a blue band, for the city lines of Jerusalem and Tehran, 80 km/h."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-tram-lowfloor.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-tram-lowfloor/asset.toml
+msgid "Low-floor tram, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-tram-lowfloor.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-tram-lowfloor/asset.toml
+msgid "A 34 m five-section low-floor tram on 750 V, white with a green band, as on the new lines of Casablanca, Algiers and Tunis."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-tuktuk.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-tuktuk/asset.toml
+msgid "Three-wheeler taxi, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-tuktuk.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-tuktuk/asset.toml
+msgid "A 2.7 m three-wheeled covered taxi with a bench seat for three, the cheap short-hop cab of Egyptian and Iraqi towns."
+msgstr ""
+
+#. name of the asset core.region-middle-east/me-water-tanker.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-water-tanker/asset.toml
+msgid "Water tanker, Middle East"
+msgstr ""
+
+#. description of the asset core.region-middle-east/me-water-tanker.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/me-water-tanker/asset.toml
+msgid "A 9 m rigid tanker with a blue barrel carrying drinking water to the districts the mains do not reach, 14 cubic metres."
+msgstr ""
+
+#. name of the asset core.region-middle-east/mixed-midrise.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/mixed-midrise/asset.toml
+msgid "Mixed-use midrise"
+msgstr ""
+
+#. description of the asset core.region-middle-east/mixed-midrise.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/mixed-midrise/asset.toml
+msgid "A six-storey block with shops and offices below and flats above behind recessed balconies, the town-centre infill of fast-growing cities."
+msgstr ""
+
+#. name of the asset core.region-middle-east/mixed-podium-tower.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/mixed-podium-tower/asset.toml
+msgid "Podium and tower"
+msgstr ""
+
+#. description of the asset core.region-middle-east/mixed-podium-tower.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/mixed-podium-tower/asset.toml
+msgid "A 90 m tower of flats and offices above a three-storey podium of shops, with a landscaped roof deck between them, the mixed-use landmark of a new centre."
+msgstr ""
+
+#. name of the asset core.region-middle-east/mosque-large.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/mosque-large/asset.toml
+msgid "Friday mosque"
+msgstr ""
+
+#. description of the asset core.region-middle-east/mosque-large.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/mosque-large/asset.toml
+msgid "A large mosque with a central dome on a drum, four iwans, two tall minarets and an arcaded court with an ablution fountain, in blue and gold tile, after the Persian and Ottoman tradition."
+msgstr ""
+
+#. name of the asset core.region-middle-east/mosque-maghreb.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/mosque-maghreb/asset.toml
+msgid "Maghrebi mosque"
+msgstr ""
+
+#. description of the asset core.region-middle-east/mosque-maghreb.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/mosque-maghreb/asset.toml
+msgid "A neighbourhood mosque with a square minaret in stone with a lantern, a green-tiled pyramid roof over the prayer hall and a whitewashed courtyard, the mosque of Morocco, Algeria and Tunisia."
+msgstr ""
+
+#. name of the asset core.region-middle-east/office-tower-35.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/office-tower-35/asset.toml
+msgid "Office tower, 35 storeys"
+msgstr ""
+
+#. description of the asset core.region-middle-east/office-tower-35.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/office-tower-35/asset.toml
+msgid "A 140 m glass office tower on a stone plinth with a cut-away crown and a lit mast, the headquarters of a financial district."
+msgstr ""
+
+#. name of the asset core.region-middle-east/palm-grove-shed.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/palm-grove-shed/asset.toml
+msgid "Date-packing shed"
+msgstr ""
+
+#. description of the asset core.region-middle-east/palm-grove-shed.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/palm-grove-shed/asset.toml
+msgid "A flat-roofed packing shed and store among date palms, where the harvest is sorted and boxed, as in the oases and the Gulf."
+msgstr ""
+
+#. name of the asset core.region-middle-east/phosphate-works.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/phosphate-works/asset.toml
+msgid "Phosphate works"
+msgstr ""
+
+#. description of the asset core.region-middle-east/phosphate-works.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/phosphate-works/asset.toml
+msgid "A processing plant with tall storage silos, enclosed conveyors, a dryer and a stack, loading trains and ships with phosphate rock, as at Khouribga and Aqaba."
+msgstr ""
+
+#. name of the asset core.region-middle-east/pole-transformer.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/pole-transformer/asset.toml
+msgid "Pole with transformer"
+msgstr ""
+
+#. description of the asset core.region-middle-east/pole-transformer.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/pole-transformer/asset.toml
+msgid "A 10 m concrete pole carrying a crossarm of insulators and a pole-mounted transformer, the overhead distribution of most of the region's streets."
+msgstr ""
+
+#. name of the asset core.region-middle-east/riad.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/riad/asset.toml
+msgid "Riad"
+msgstr ""
+
+#. description of the asset core.region-middle-east/riad.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/riad/asset.toml
+msgid "A three-storey Moroccan house round a tiled inner court, closed to the street, with a green-tiled eave and a roof terrace."
+msgstr ""
+
+#. name of the asset core.region-middle-east/sabil.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/sabil/asset.toml
+msgid "Public water fountain"
+msgstr ""
+
+#. description of the asset core.region-middle-east/sabil.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/sabil/asset.toml
+msgid "A small stone pavilion with a domed roof, grilled windows and taps, where passers-by drink free water, the sabil of Cairo and Istanbul."
+msgstr ""
+
+#. name of the asset core.region-middle-east/shop-row.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/shop-row/asset.toml
+msgid "Shopfront row"
+msgstr ""
+
+#. description of the asset core.region-middle-east/shop-row.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/shop-row/asset.toml
+msgid "A two-storey row of shops with a colourful awning each and flats above behind latticed windows, the high street of a Levantine or Egyptian town."
+msgstr ""
+
+#. name of the asset core.region-middle-east/shopping-mall.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/shopping-mall/asset.toml
+msgid "Shopping mall"
+msgstr ""
+
+#. description of the asset core.region-middle-east/shopping-mall.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/shopping-mall/asset.toml
+msgid "A three-storey air-conditioned mall in sand-coloured stone with a glass atrium dome and a porte-cochère, the Gulf's weekend destination."
+msgstr ""
+
+#. name of the asset core.region-middle-east/sign-exit-ar.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/sign-exit-ar/asset.toml
+msgid "Exit plate (Arabic)"
+msgstr ""
+
+#. description of the asset core.region-middle-east/sign-exit-ar.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/sign-exit-ar/asset.toml
+msgid "A green motorway plate with the Arabic word for exit and an arrow in white."
+msgstr ""
+
+#. name of the asset core.region-middle-east/sign-hospital-ar.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/sign-hospital-ar/asset.toml
+msgid "Hospital plate (Arabic)"
+msgstr ""
+
+#. description of the asset core.region-middle-east/sign-hospital-ar.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/sign-hospital-ar/asset.toml
+msgid "A blue plate with the Arabic word for hospital in white, pointing to a hospital's entrance."
+msgstr ""
+
+#. name of the asset core.region-middle-east/sign-school-ar.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/sign-school-ar/asset.toml
+msgid "School plate (Arabic)"
+msgstr ""
+
+#. description of the asset core.region-middle-east/sign-school-ar.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/sign-school-ar/asset.toml
+msgid "A blue plate with the Arabic word for school in white, for the road outside a school."
+msgstr ""
+
+#. name of the asset core.region-middle-east/sign-stop-ar.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/sign-stop-ar/asset.toml
+msgid "Stop sign (Arabic)"
+msgstr ""
+
+#. description of the asset core.region-middle-east/sign-stop-ar.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/sign-stop-ar/asset.toml
+msgid "The red octagon with the Arabic word for stop in white: stop at the line, then give way."
+msgstr ""
+
+#. name of the asset core.region-middle-east/skyscraper-45.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/skyscraper-45/asset.toml
+msgid "Skyscraper, 45 storeys"
+msgstr ""
+
+#. description of the asset core.region-middle-east/skyscraper-45.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/skyscraper-45/asset.toml
+msgid "A 220 m tapering glass skyscraper with setbacks, an observation floor and a spire: the sign that a city has arrived."
+msgstr ""
+
+#. name of the asset core.region-middle-east/souk-arcade.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/souk-arcade/asset.toml
+msgid "Souk arcade"
+msgstr ""
+
+#. description of the asset core.region-middle-east/souk-arcade.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/souk-arcade/asset.toml
+msgid "A covered market street of stalls under a long vaulted roof, with lanterns, awnings of every colour and goods spilling into the alley, the souk of every old city."
+msgstr ""
+
+#. name of the asset core.region-middle-east/stone-bench.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/stone-bench/asset.toml
+msgid "Stone bench"
+msgstr ""
+
+#. description of the asset core.region-middle-east/stone-bench.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/stone-bench/asset.toml
+msgid "A bench of two stone slabs on carved ends under a tree's shade, where neighbours sit in the evening."
+msgstr ""
+
+#. name of the asset core.region-middle-east/street-lamp-gulf.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/street-lamp-gulf/asset.toml
+msgid "Decorative street lamp"
+msgstr ""
+
+#. description of the asset core.region-middle-east/street-lamp-gulf.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/street-lamp-gulf/asset.toml
+msgid "A 9 m fluted steel column with a pair of curved arms and lanterns, along the boulevards and corniches of Gulf and Egyptian cities."
+msgstr ""
+
+#. name of the asset core.region-middle-east/street-lamp-lantern.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/street-lamp-lantern/asset.toml
+msgid "Wrought-iron lantern"
+msgstr ""
+
+#. description of the asset core.region-middle-east/street-lamp-lantern.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/street-lamp-lantern/asset.toml
+msgid "A 3.6 m iron post with a pierced Moroccan-style lantern, lighting the lanes of old quarters and plazas."
+msgstr ""
+
+#. name of the asset core.region-middle-east/tamarisk.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/tamarisk/asset.toml
+msgid "Tamarisk"
+msgstr ""
+
+#. description of the asset core.region-middle-east/tamarisk.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/tamarisk/asset.toml
+msgid "A feathery desert tree of fine grey-green foliage and a twisted trunk, planted for shade and windbreaks along canals, roads and farms from Morocco to Iran. About 6 m."
+msgstr ""
+
+#. name of the asset core.region-middle-east/tea-house.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/tea-house/asset.toml
+msgid "Tea house"
+msgstr ""
+
+#. description of the asset core.region-middle-east/tea-house.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/tea-house/asset.toml
+msgid "A corner café with chairs and low tables spilling onto the pavement under an awning, where men play backgammon and drink tea, the ahwa and the chaikhana."
+msgstr ""
+
+#. name of the asset core.region-middle-east/tehran-slab.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/tehran-slab/asset.toml
+msgid "Brick-faced apartment slab"
+msgstr ""
+
+#. description of the asset core.region-middle-east/tehran-slab.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/tehran-slab/asset.toml
+msgid "A ten-storey slab of flats clad in brick and stone, with a rooftop terrace and balconies, built along Iran's avenues and in new towns."
+msgstr ""
+
+#. name of the asset core.region-middle-east/tower-house.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/tower-house/asset.toml
+msgid "Mud-brick tower house"
+msgstr ""
+
+#. description of the asset core.region-middle-east/tower-house.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/tower-house/asset.toml
+msgid "A tall narrow house of rammed earth with white-painted window frames and decorated top storey, whose family lives upwards, as in Sanaa and Shibam."
+msgstr ""
+
+#. name of the asset core.region-middle-east/vendor-stall.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/vendor-stall/asset.toml
+msgid "Street vendor's stall"
+msgstr ""
+
+#. description of the asset core.region-middle-east/vendor-stall.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/vendor-stall/asset.toml
+msgid "A cart with a parasol and crates of fruit, tea or bread, the shop of a street corner."
+msgstr ""
+
+#. name of the asset core.region-middle-east/wing-hospital.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/wing-hospital/asset.toml
+msgid "Hospital (flat-roofed wings)"
+msgstr ""
+
+#. description of the asset core.region-middle-east/wing-hospital.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/wing-hospital/asset.toml
+msgid "A seven-storey hospital of a tower and two wings round a landscaped court, sun-breaker fins on the wards and a helipad on the roof."
+msgstr ""
+
+#. name of the asset core.region-middle-east/workshop-row.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/workshop-row/asset.toml
+msgid "Workshop row"
+msgstr ""
+
+#. description of the asset core.region-middle-east/workshop-row.
+#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/workshop-row/asset.toml
+msgid "A row of one-storey workshops under tin and concrete roofs with roller shutters, stacked tyres, welding and joinery, Cairo's and Algiers's back streets."
 msgstr ""
 
 #. name of the asset core.region-oceania/art-deco-flats.
