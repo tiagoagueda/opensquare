@@ -3060,7 +3060,9 @@ crossing, and "step-free") with the new crossing drawn across the street in the 
   and a new signalled one need signals in force and a crossing over the street; a zebra needs a marked or unmarked
   crossing (or signals; left to the game, only a junction of three streets or more has one). The stop wanted ramps and
   a crossing at the start (`StreetStopIsland.RampMetres`, `Crossing`), so the save keeps only the flag it had: no format
-  change. The stop's card says "Not step-free" with the reason. The island's height stays: it is still raised.
+  change. A junction's crossing must also stay within `junction_crossing_distance` of the island's ramp, as when it was
+  drawn (#1570, `IslandCrossings.Near`, half a metre to spare): when the street is split or the junction moved so that it
+  is further, the stop is not step-free and its card says the crossing is too far. The stop's card says "Not step-free" with the reason. The island's height stays: it is still raised.
   Not yet: a two-stage crossing on wide roads (pavement to island, island across the track), and the junction's own
   stages tuned when its crossing serves an island.
 
