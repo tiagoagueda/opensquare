@@ -2053,8 +2053,13 @@ coupling button for each other model whose coupler matches the last unit's
 unit and the articulated unit, both Scharfenberg type 10, run as one train;
 a Pendolino coupler takes neither. `TransitVehicleCatalog.Formation(units)`
 makes the train, front to back, refused (`MixRefusal`) unless the units are
-trains of one mode, gauge and power, every coupler matches the next, and
-there are no more units than any of their models runs in. Seats, places,
+trains of one mode, gauge and power, every coupler matches the next,
+there are no more units than any of their models runs in, and the units
+have a power system in common. The train runs only on the power systems
+all its units share (`SharedPowerSystems`, #1573): a 25 kV unit coupled
+with a 3 kV and 25 kV one keeps to 25 kV lines. With none in common the
+coupling button is greyed and says so; a line saved with such a train
+before that was checked keeps it, on the front unit's systems. Seats, places,
 mass, power, price, maintenance and energy are the units' sums; the top
 speed is the slowest unit's; the crew's hourly cost and the name are the
 front unit's. Two ids rarely fit a line's save, so a formation's id is `+`

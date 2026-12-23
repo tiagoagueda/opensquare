@@ -4213,7 +4213,8 @@ one takes that one's whole name. The names several shipped units share are
 articulated and double-deck units, though no source says those two mix), `scharfenberg-cr400` (CR400AF with
 CR400BF, eight cars each) and `uic-screw` (the Portuguese and Spanish
 intercity locomotives). A matching name is not enough: units of
-different kinds of train, gauges or energy never couple
+different kinds of train, gauges or energy never couple, nor units
+with no power system in common
 (`TransitVehicleCatalog.MixRefusal`). Wagons and freight locomotives name
 their railway's plain type; the cars inside a unit name none, and neither
 does a vehicle whose coupler was not found, which couples with its own
