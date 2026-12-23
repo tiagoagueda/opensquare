@@ -551,7 +551,7 @@ namespace OpenSquare.Simulation.Utilities
                 }
             }
 
-            bool fresh = s_HasFresh || map.WaterLines.Count > 0;
+            bool fresh = s_HasFresh || HasWetLine(map);
             return site switch
             {
                 SiteRequirement.Sea or SiteRequirement.OpenSea => s_HasSea,
@@ -857,7 +857,7 @@ namespace OpenSquare.Simulation.Utilities
             // Rivers are the map's water lines; still fresh water away from them is a lake.
             // A map without water lines cannot tell them apart and takes any fresh water as either.
             bool fresh = site == SiteRequirement.River || site == SiteRequirement.Lake;
-            if (fresh && map.WaterLines.Count > 0 && NearWaterLine(map, centre.xz, reach) != (site == SiteRequirement.River))
+            if (fresh && HasWetLine(map) && NearWaterLine(map, centre.xz, reach) != (site == SiteRequirement.River))
             {
                 return false;
             }
@@ -881,11 +881,23 @@ namespace OpenSquare.Simulation.Utilities
             return false;
         }
 
+        /// <summary>Whether the map has a river, stream or canal with water in it: not only dry beds (issue #961).</summary>
+        static bool HasWetLine(TerrainMap map)
+        {
+            foreach (Core.Terrain.Import.WaterLine line in map.WaterLines)
+            {
+                if (!line.IsDry) return true;
+            }
+
+            return false;
+        }
+
         /// <summary>Whether a river, stream or canal centre line passes within <paramref name="reach"/> of its banks.</summary>
         static bool NearWaterLine(TerrainMap map, float2 xz, float reach)
         {
             foreach (Core.Terrain.Import.WaterLine line in map.WaterLines)
             {
+                if (line.IsDry) continue;
                 float within = reach + line.Width * 0.5f;
                 for (int i = 1; i < line.Points.Length; i++)
                 {

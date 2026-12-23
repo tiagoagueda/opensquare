@@ -191,6 +191,9 @@
     <Compile Include="$(OsDir)Core\Terrain\TerrainDrainage.cs" />
     <Compile Include="$(OsDir)Core\Terrain\LandCover.cs" />
     <Compile Include="$(OsDir)Core\Terrain\Vegetation.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\Landforms.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\LandformField.cs" />
+    <Compile Include="$(OsDir)Core\Terrain\GroundLook.cs" />
     <Compile Include="$(OsDir)Core\Terrain\WoodsLayout.cs" />
     <Compile Include="$(OsDir)Core\Terrain\ContourLabelPlaces.cs" />
     <Compile Include="$(OsDir)Core\People\NeighbourMigration.cs" />
