@@ -67,6 +67,13 @@ namespace OpenSquare.Commands
             new TransportFacilityUndo(),
             new PlatformUndo(), // the station tool's platforms (#1389)
             new StationPartUndo(),
+            // Freight terminals (#1363).
+            new FreightUndo(UndoKind.YardTracks),
+            new FreightUndo(UndoKind.TrackRole),
+            new FreightUndo(UndoKind.LoadingPlace),
+            new FreightUndo(UndoKind.FreightStorage),
+            new FreightUndo(UndoKind.TerminalPart),
+            new FreightUndo(UndoKind.TerminalPreset),
         };
 
         /// <summary>The registered kind, or null.</summary>

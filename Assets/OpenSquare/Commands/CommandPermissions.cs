@@ -211,6 +211,22 @@ namespace OpenSquare.Commands
             { typeof(SetFreightYardTrainCommand), Permissions.TransportLines },
             { typeof(SetFreightYardTrackCommand), Permissions.TransportLines }, // the train a freight yard sends out (#919)
 
+            // Freight terminals (#1363).
+            { typeof(LayYardCommand), Permissions.TransportFacilities },
+            { typeof(SetTrackRoleCommand), Permissions.TransportFacilities },
+            { typeof(DrawLoadingPlaceCommand), Permissions.TransportFacilities },
+            { typeof(ResizeLoadingPlaceCommand), Permissions.TransportFacilities },
+            { typeof(PlaceFreightStorageCommand), Permissions.TransportFacilities },
+            { typeof(PlaceTerminalPartCommand), Permissions.TransportFacilities },
+            { typeof(SetTerminalConnectionCommand), Permissions.TransportFacilities },
+            { typeof(SetTerminalTrainCommand), Permissions.TransportFacilities },
+            { typeof(RenameTerminalCommand), Permissions.TransportFacilities },
+            { typeof(ConvertYardCommand), Permissions.TransportFacilities },
+            { typeof(PlaceTerminalPresetCommand), Permissions.TransportFacilities },
+            { typeof(RemoveLoadingPlaceCommand), Permissions.TransportRemove },
+            { typeof(RemoveFreightStorageCommand), Permissions.TransportRemove },
+            { typeof(RemoveTerminalPartCommand), Permissions.TransportRemove },
+
             // Money.
             // SetTaxRateCommand names its own: finance.taxes, or state.taxes for a tax the state sets (issue #329).
             { typeof(SetFeeCommand), Permissions.FinanceFees },

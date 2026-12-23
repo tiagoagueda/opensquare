@@ -62,6 +62,26 @@ namespace OpenSquare.Core.Undo
 
         /// <summary>A station preset put down: its platforms, parts and units, with any track and buildings it brought (#1381; the number kept for it).</summary>
         StationPreset = 12,
+
+        // Freight terminals (#1363); 19 to 29 are other lanes'.
+
+        /// <summary>A freight yard's parallel tracks laid in one drag.</summary>
+        YardTracks = 30,
+
+        /// <summary>Tracks given a freight role, or freed of one.</summary>
+        TrackRole = 31,
+
+        /// <summary>A freight loading place drawn or reshaped.</summary>
+        LoadingPlace = 32,
+
+        /// <summary>A stack, a silo, a tank or a shed of a freight terminal.</summary>
+        FreightStorage = 33,
+
+        /// <summary>Another part of a freight terminal: its lorry gate.</summary>
+        TerminalPart = 34,
+
+        /// <summary>A ready-made freight terminal put down whole.</summary>
+        TerminalPreset = 35,
     }
 
     /// <summary>
@@ -232,6 +252,18 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.Blueprint: return Translations.N(count, "the blueprint ({0} piece)", "the blueprint ({0} pieces)");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (#1381). {0} is the count of platforms and parts
                 case UndoKind.StationPreset: return Translations.N(count, "the station ({0} piece)", "the station ({0} pieces)");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, freight tracks laid side by side in one drag (#1363). {0} is the count of tracks
+                case UndoKind.YardTracks: return Translations.N(count, "{0} yard track", "{0} yard tracks");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, what a freight track is used for (arrivals, loading, holding) (#1363). {0} is the count of tracks
+                case UndoKind.TrackRole: return Translations.N(count, "the role of {0} track", "the roles of {0} tracks");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, a place where goods change between train and lorry (#1363)
+                case UndoKind.LoadingPlace: return Translations.T("the loading place");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, a place where goods wait: a container stack, a silo, a tank, a shed (#1363)
+                case UndoKind.FreightStorage: return Translations.T("the freight store");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, the gate where lorries enter a freight terminal (#1363)
+                case UndoKind.TerminalPart: return Translations.T("the lorry gate");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, a whole ready-made freight terminal (#1363). {0} is the count of tracks, places and stores
+                case UndoKind.TerminalPreset: return Translations.N(count, "the freight terminal ({0} piece)", "the freight terminal ({0} pieces)");
                 default: return Translations.T("the last thing built");
             }
         }
@@ -260,6 +292,12 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.CanalLock: return "ship";
                 case UndoKind.Blueprint: return "copy";
                 case UndoKind.StationPreset: return "train-front";
+                case UndoKind.YardTracks: return "rows-3";
+                case UndoKind.TrackRole: return "paintbrush";
+                case UndoKind.LoadingPlace: return "container";
+                case UndoKind.FreightStorage: return "warehouse";
+                case UndoKind.TerminalPart: return "door-open";
+                case UndoKind.TerminalPreset: return "warehouse";
                 default: return "undo-2";
             }
         }

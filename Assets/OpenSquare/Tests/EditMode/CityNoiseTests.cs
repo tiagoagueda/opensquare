@@ -134,7 +134,8 @@ namespace OpenSquare.Tests
 
         /// <summary>Commands that build or remove by their names but are heard by nobody.</summary>
         // Map pins and airspace are notes, not building; withdrawing a ground handler's licence (#1417) is paperwork.
-        static readonly string[] Silent = { "PlaceMapPinCommand", "RemoveAirportHandlerCommand", "RemoveAssetDateOverridesCommand", "RemoveMapPinCommand", "RemoveRestrictedAreaCommand" };
+        // So are a freight track's role and a terminal's train and name (#1363); their names say nothing of building, but silence is meant.
+        static readonly string[] Silent = { "SetTrackRoleCommand", "SetTerminalTrainCommand", "RenameTerminalCommand", "PlaceMapPinCommand", "RemoveAirportHandlerCommand", "RemoveAssetDateOverridesCommand", "RemoveMapPinCommand", "RemoveRestrictedAreaCommand" };
 
         static string Root()
         {
