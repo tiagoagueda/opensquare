@@ -134,6 +134,14 @@ namespace OpenSquare.UI
 
         public void MarkDirty() => Dirty = true;
 
+        /// <summary>Selects a strip.</summary>
+        public void Select(int strip)
+        {
+            m_Selected = strip;
+            m_Refusal = null;
+            Dirty = true;
+        }
+
         /// <summary>No strip selected and no refusal: a new road to edit.</summary>
         public void Forget()
         {
@@ -636,12 +644,30 @@ namespace OpenSquare.UI
                 m_PendingRefusal = null;
                 m_WholeStreet = false;
                 ReadStreet(em);
-                m_BuiltVersion = RoadNetworkEditor.GetVersion(em);
+                m_BuiltVersion = RoadNetworkEditor.GetDrawnVersion(em);
                 m_Built.Forget();
+            }
+
+            // A line or lane clicked with the marking tool opens the page at its strip (#1406).
+            if (s_StripOf == segment)
+            {
+                m_Built.Select(math.min(s_Strip, m_Draft.Draft.Lanes.Count - 1));
+                s_StripOf = Entity.Null;
             }
 
             if (m_Built.Dirty) RedrawBuilt(em);
             view.Keep(m_Built.Root);
+        }
+
+        static Entity s_StripOf;
+        static int s_Strip;
+
+        /// <summary>Opens a built road's lanes with a strip selected (#1406).</summary>
+        internal static void OpenStrip(Entity segment, int strip)
+        {
+            s_StripOf = segment;
+            s_Strip = strip;
+            NetworkPieceCard.Open(RoadInspector.Instance, new InspectTarget(segment), LanesPage);
         }
 
         void UpdateBuiltRoad()
@@ -662,7 +688,7 @@ namespace OpenSquare.UI
             }
 
             // The road rebuilt (by this page or anyone): the draft follows what is built.
-            uint version = RoadNetworkEditor.GetVersion(em);
+            uint version = RoadNetworkEditor.GetDrawnVersion(em);
             if (version != m_BuiltVersion)
             {
                 m_BuiltVersion = version;

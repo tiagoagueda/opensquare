@@ -59,7 +59,7 @@ namespace OpenSquare.Presentation.Tools
             if (m_HoverSegment == Entity.Null || !em.Exists(m_HoverSegment) || PickingLanes || (keyboard != null && keyboard.ctrlKey.isPressed)) return;
             bool street = KeyInput.Shift(keyboard);
             CrossSection chosen = Section;
-            uint version = RoadNetworkEditor.GetVersion(em);
+            uint version = RoadNetworkEditor.GetDrawnVersion(em);
             if (m_HoverSegment != m_PricedSegment || !ReferenceEquals(chosen, m_PricedSection) || street != m_PricedStreet || version != m_PricedVersion)
             {
                 m_PricedSegment = m_HoverSegment;
@@ -71,7 +71,7 @@ namespace OpenSquare.Presentation.Tools
                 foreach (Entity piece in street ? StreetPieces(em, m_HoverSegment) : new System.Collections.Generic.List<Entity> { m_HoverSegment })
                 {
                     CrossSection old = SegmentCrossSection.Read(em, piece);
-                    CrossSection next = KeepingLamps(old, chosen);
+                    CrossSection next = KeepingPaint(old, chosen);
                     if (LaneDraft.Same(old, next) || RebuildAsksTheState(old, next)) continue;   // nothing to do, or the state's to pay
                     m_RebuildBill += RoadBills.RebuildCents(em, piece, next, context, ActsAsState);
                 }

@@ -235,13 +235,15 @@ namespace OpenSquare.UI
             },
             Result = c => c is RemoveSurfaceCommand r && r.Removed ? string.Empty : null,
             Overlay = (em, points) => s_Over == null ? null
+                : Core.Roads.Paint.RoadPaint.Is(s_Over.Kind) ? RoadPaintHud.OutlineOf(s_Over) // #1406
                 : s_Over.Kind == SurfaceKind.Strip ? Line(s_Over.World)
                 : s_Over.Kind == SurfaceKind.Stamp ? Outline(Corners(s_Over.World[0], SurfaceKinds.StampSize(s_Over), s_Over.WorldYaw))
                 : Outline(s_Over.World),
         };
 
         /// <summary>What an item is made of, marked for translation.</summary>
-        static string NameOf(SurfaceItem item) => item.Kind == SurfaceKind.Plaza ? Translations.Mark("Plaza")
+        static string NameOf(SurfaceItem item) => Core.Roads.Paint.RoadPaint.Is(item.Kind) ? Core.Roads.Paint.RoadPaint.NameOf(item)
+            : item.Kind == SurfaceKind.Plaza ? Translations.Mark("Plaza")
             : item.Kind == SurfaceKind.Stamp ? SurfaceStamps.Of(item.Material)?.Name ?? item.Material
             : SurfaceMaterials.Of(item.Material)?.Name ?? item.Material;
 

@@ -5,6 +5,8 @@ using OpenSquare.Commands;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Roads.Markings;
+using OpenSquare.Core.Roads.Paint;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Surfaces;
 using OpenSquare.Simulation.Surfaces;
@@ -20,6 +22,7 @@ namespace OpenSquare.UI
     public static class SurfaceConsole
     {
         const string SurfaceUsage = "list | plaza <paving> <x> <z> ... | area <surface> <x> <z> ... | strip <surface> <width> <x> <z> ... | stamp <stamp> <x> <z> [turn] [size] | remove <number>";
+        const string PaintUsage = "box <x> <z> | hatching <x> <z> ... | clear <x> <z> <x> <z> | lane <red|green|blue|yellow|none> <x> <z> | text <word> <x> <z> [size] | symbol <picture> <x> <z> [size]";
         const string PathUsage = "<preset> <x> <z> <x> <z> ...";
 
         public static void Register()
@@ -29,6 +32,12 @@ namespace OpenSquare.UI
                 Name = "surface", Usage = SurfaceUsage,
                 Help = "Lists the plazas, painted ground and stamps with their numbers, lays one through map points (metres), or removes one.",
                 Run = Surface,
+            });
+            ConsoleCommands.Register(new ConsoleCommand
+            {
+                Name = "paint", Usage = PaintUsage,
+                Help = "Paints a road marking at map points (metres), as the marking tools do: a box over a junction, a hatched island, a stretch of lane kept clear or coloured, a word or a picture. 'surface remove' takes one away.",
+                Run = PaintRoad,
             });
             ConsoleCommands.Register(new ConsoleCommand
             {
@@ -64,6 +73,45 @@ namespace OpenSquare.UI
 
             // TRANSLATORS: Console output. {0} is how a console command is typed: its name and words, not translated
             return Translations.T("Usage: {0}", "surface " + SurfaceUsage);
+        }
+
+        /// <summary>The <c>paint</c> command (#1406): road markings by coordinates.</summary>
+        static string PaintRoad(string[] args)
+        {
+            World world = World.DefaultGameObjectInjectionWorld;
+            if (world == null || !world.IsCreated) return Translations.T("No map is open.");
+            EntityManager em = world.EntityManager;
+            RoadMarkingStyle style = RoadMarkingStyles.Active;
+            string Of(MarkingColour colour) => colour == MarkingColour.Yellow ? RoadPaints.Yellow : RoadPaints.White;
+            string what = args.Length > 0 ? args[0].ToLowerInvariant() : string.Empty;
+            float2[] at;
+            switch (what)
+            {
+                case "box" when args.Length == 3 && Points(args, 1, 3, out at):
+                    Entity node = RoadPaintSiting.JunctionAt(em, at[0]);
+                    PaintSurfaceCommand box = node == Entity.Null ? null : RoadPaintHud.BoxCommand(em, node);
+                    return box == null ? Translations.T("A box goes where three roads or more meet.") : Lay(em, box);
+                case "hatching" when args.Length >= 7 && Points(args, 1, args.Length, out at):
+                    return Lay(em, new PaintSurfaceCommand(SurfaceKind.Hatching, Of(style.HatchColour), at));
+                case "clear" when args.Length == 5 && Points(args, 1, 5, out at):
+                    if (!RoadPaintSiting.LaneAt(em, at[0], out RoadPaintSiting.LanePlace first) || !RoadPaintSiting.LaneAt(em, at[1], out RoadPaintSiting.LanePlace last)) break;
+                    return Lay(em, new PaintSurfaceCommand(SurfaceKind.KeepClear, Of(style.BoxColour), new[] { first.At, last.At }, first.Width));
+                case "lane" when args.Length == 4 && Points(args, 2, 4, out at):
+                    if (!RoadPaintSiting.LaneAt(em, at[0], out RoadPaintSiting.LanePlace lane)) return Translations.T("It goes along a lane.");
+                    return Lay(em, new PaintSurfaceCommand(SurfaceKind.LaneTint, Key("paint.", args[1]), RoadPaintSiting.LineOf(em, lane), lane.Width));
+                case "text" when (args.Length == 4 || args.Length == 5) && Points(args, 2, 4, out at):
+                case "symbol" when (args.Length == 4 || args.Length == 5) && Points(args, 2, 4, out at):
+                    float size = 1f;
+                    if (args.Length == 5 && !Number(args[4], out size)) break;
+                    bool on = RoadPaintSiting.LaneAt(em, at[0], out RoadPaintSiting.LanePlace under);
+                    bool word = what == "text";
+                    // An underscore stands for the space in "LOOK_RIGHT": words split the line.
+                    return Lay(em, new PaintSurfaceCommand(word ? SurfaceKind.RoadText : SurfaceKind.RoadSymbol, Of(style.LaneColour), new[] { on ? under.At : at[0] },
+                        word ? args[1].Replace('_', ' ') : args[1].ToLowerInvariant(), on ? under.Width : 0f, on ? under.Yaw : 0f, size));
+            }
+
+            // TRANSLATORS: Console output. {0} is how a console command is typed: its name and words, not translated
+            return Translations.T("Usage: {0}", "paint " + PaintUsage);
         }
 
         static string Lay(EntityManager em, PaintSurfaceCommand command)
