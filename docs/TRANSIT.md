@@ -3028,7 +3028,8 @@ track lane**, or **trams only** (the default). A stop drawn with buses serves bo
   is drawn sliding over the island's end. On the avenue the inner lane runs on the outer one's path until 2 m past the
   boarding, which leaves the last 4.1 m to change in. There, and only for a bus coming off such a track, the change is
   open with its tail beside the shared stretch, once nobody of the other lane is beside it (`TrafficSim.JoinsPast`).
-  While the bus stands at the line, those coming up to the stretch wait at its start (`BusComesOff`), a vehicle that has
+  While the bus stands at the line, those coming up to the stretch wait at its start (`BusComesOff`; not where the street
+  runs on for more than the bus's length after the stretch, as it then changes clear of it), a vehicle that has
   asked for its turn but not got it lets it in, and after 3 s the lane need not have room promised for it
   (`PushesOffTrack`; away from the views too), so it never waits for a gap that cannot come.
 - **Too little room**: a junction built on the new crossing cuts the street back over the island's end. With less than

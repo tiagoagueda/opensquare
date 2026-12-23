@@ -24,11 +24,11 @@ namespace OpenSquare.Tests
         /// <summary>The boarding, metres along the avenue's middle piece (from x = 0 to the new crossing).</summary>
         const float From = 80f, To = 120f, Crossing = 126.1f;
 
-        /// <summary>The avenue from x = -300 to 500 with joints at 0 and at the new crossing, a shared island right of the forward track between them; <paramref name="cut"/>: buses' boarding reaches the track's end, as where a junction cuts the street back.</summary>
-        static TrafficNetwork Avenue(bool cut = false)
+        /// <summary>The avenue from x = -300 to 500 with joints at 0 and at the new crossing, a shared island right of the forward track between them; <paramref name="cut"/>: buses' boarding reaches the track's end, as where a junction cuts the street back; <paramref name="crossing"/>: where the middle piece ends.</summary>
+        static TrafficNetwork Avenue(bool cut = false, float crossing = Crossing)
         {
             var input = new NetworkInput();
-            foreach (float x in new[] { -300f, 0f, Crossing, 500f }) input.Nodes.Add(new NetworkInput.Node { Position = new float3(x, 0f, 0f) });
+            foreach (float x in new[] { -300f, 0f, crossing, 500f }) input.Nodes.Add(new NetworkInput.Node { Position = new float3(x, 0f, 0f) });
             for (int s = 0; s < 3; s++)
             {
                 input.Segments.Add(new NetworkInput.Segment
@@ -38,8 +38,8 @@ namespace OpenSquare.Tests
             }
 
             input.ShapeJunctions();
-            input.Segments[1].Stops = new List<StopOnStreet> { new StopOnStreet { Id = 9, T = (From + To) * 0.5f / Crossing, Across = 4.5f, Length = To - From } };
-            input.Segments[1].BusTracks = new List<BusTrack> { new BusTrack(5, From / Crossing, cut ? 1f : To / Crossing) };
+            input.Segments[1].Stops = new List<StopOnStreet> { new StopOnStreet { Id = 9, T = (From + To) * 0.5f / crossing, Across = 4.5f, Length = To - From } };
+            input.Segments[1].BusTracks = new List<BusTrack> { new BusTrack(5, From / crossing, cut ? 1f : To / crossing) };
             return TrafficNetworkAdapter.Build(LaneNetworkBuilder.Build(input)).Network;
         }
 
@@ -127,6 +127,44 @@ namespace OpenSquare.Tests
 
             Assert.That(sim.Agents[bus].Arrived, Is.True, "let in while the cars still come");
             Assert.That(sim.Stats.StuckRemovals, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void ABusWaitingFarPastTheIslandHoldsNobodyAtTheStretch()
+        {
+            // The street runs on 180 m past the island: the bus changes there or at the line, clear of the shared stretch.
+            var sim = new TrafficSim(Avenue(crossing: 300f));
+            sim.SetDetail(DetailMode.Everything, default);
+            Lane track = BusTrackOf(sim.Network);
+            Assert.That(track, Is.Not.Null, "buses use the track");
+            int inner = track.LeftLane >= 0 ? track.LeftLane : track.RightLane;
+            SharedStretch s = sim.Network.SharedStretches[0];
+            int place = System.Array.IndexOf(s.Lanes, inner);
+            Assert.That(place, Is.GreaterThanOrEqualTo(0));
+            Assert.That(s.Lanes.Length, Is.EqualTo(2));
+            int outer = s.Lanes[1 - place];
+            float length = sim.Network.Lanes[inner].Length;
+            Assert.That(length - s.To[place], Is.GreaterThan(100f));
+
+            // The inner lane is full at the line, as at a red light, so the bus beside those cars finds no gap.
+            sim.SetStopHold(inner, length - 3f);
+            AgentProfile slow = AgentProfile.Car.Clone();
+            slow.MaxSpeed = 4f; // they set off at half of it, so they stop where they are held
+            for (int i = 0; i < 5; i++) sim.AddTrip(TravelMode.Car, inner, length - 11f - i * 7f, Beyond(sim.Network, inner), 150f, 1, slow);
+            for (int i = 0; i < 15 * SimConstants.TicksPerSecond; i++) sim.Step(sim.Tick + 1);
+            Assert.That(sim.QueueOf(inner).Count, Is.EqualTo(5), "they stand at the line");
+            AgentProfile twelve = Bus(12f);
+            twelve.MaxSpeed = 8f;
+            int bus = sim.AddTrip(TravelMode.Bus, track.Id, track.Length - 20f, Beyond(sim.Network, inner), 150f, sim.Tick + 1, twelve);
+            Assert.That(bus, Is.GreaterThanOrEqualTo(0), "it has a way on");
+            for (int i = 0; i < 30 * SimConstants.TicksPerSecond && sim.Agents[bus].StoppedSince == ulong.MaxValue; i++) sim.Step(sim.Tick + 1);
+            Assert.That(sim.Agents[bus].StoppedSince, Is.Not.EqualTo(ulong.MaxValue), "it waits at the line");
+
+            int car = sim.AddTrip(TravelMode.Car, outer, 10f, Beyond(sim.Network, outer), 150f, sim.Tick + 1);
+            bool Past() => sim.Agents[car].Step > 0 || sim.Agents[car].Distance > s.To[1 - place];
+            for (int i = 0; i < 60 * SimConstants.TicksPerSecond && !Past(); i++) sim.Step(sim.Tick + 1);
+            Assert.That(sim.Agents[bus].CurrentStep.Traversable, Is.EqualTo(track.Id), "the bus still waits on the track");
+            Assert.That(Past(), Is.True, "the car went on past the island all the same");
         }
 
         static BusLineInput Line()
