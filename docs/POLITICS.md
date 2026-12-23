@@ -110,7 +110,8 @@ The town's two groups and its three largest associations make the news.
 Neighbouring municipalities with their own politics have groups too. Groups
 are saved from politics version 16; who belongs and the sides are not, as
 they are counted again each day. Not yet: rules for groups in the ruleset,
-and meeting a group between elections.
+meeting a group between elections, and the groups' part among the reasons a
+referendum gives for its result (they move its votes).
 
 **Opinion over time** (issue #755). On the first day with electors and then
 on the first of each month, politics keeps the town's satisfaction with each

@@ -35,7 +35,7 @@ namespace OpenSquare.Simulation.People
         {
             if (!MapSession.HasMap) return 0;
             byte d = DistrictLayer.At(MapSession.Current, new float2(at.X, at.Z));
-            return MapSession.Current.Districts.Contains(d) ? d : 0;
+            return MapSession.Current.Districts.Contains(d) ? (int)d : 0;
         }
 
         public string DistrictName(int district) =>

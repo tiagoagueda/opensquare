@@ -240,6 +240,20 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void APreviewsHomesAgreeWithItsCount()
+        {
+            PoliticsWorld w = World();
+            InterestGroup near = Associations(w).OrderByDescending(g => g.Members).First();
+            ProposalRequest landfill = Landfill(w, near.Centre, w.PlayerPartyId);
+            VotePreview preview = w.Preview(landfill, maxHomes: int.MaxValue);
+            // The same households, in the same order: those marked as against are those the count has against.
+            List<VoterHousehold> homes = w.Electorate.Voters.Where(v => v.Home.DistanceTo(landfill.Location) < landfill.RadiusM).ToList();
+            Assert.That(preview.HomeAgainst.Count, Is.EqualTo(homes.Count));
+            Assert.That(homes.Where((v, k) => preview.HomeAgainst[k]).Sum(v => (long)v.Electors), Is.EqualTo(preview.NeighbourElectorsAgainst));
+            Assert.That(preview.NeighbourElectorsAgainst, Is.GreaterThan(0));
+        }
+
+        [Test]
         public void BusinessesObjectToATaxRiseAndBackACut()
         {
             PoliticsWorld w = World();
