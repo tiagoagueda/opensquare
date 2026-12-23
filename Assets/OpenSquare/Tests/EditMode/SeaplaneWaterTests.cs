@@ -422,6 +422,22 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void BuoysMarkBothEdgesAndTheBasinsRound()
+        {
+            var buoys = new List<(float x, float z)>();
+            SeaplaneMarks.Buoys(Part(AirportPartKind.Waterlane, 60f, 0, (0f, 0f), (0f, 250f)), buoys);
+            Assert.AreEqual(8, buoys.Count, "every 100 m at most, both sides");
+            foreach ((float x, float z) in buoys) Assert.AreEqual(30f, Math.Abs(x), 0.01f);
+            buoys.Clear();
+            SeaplaneMarks.Buoys(Part(AirportPartKind.TurningBasin, 0f, 120, (10f, 20f)), buoys);
+            Assert.AreEqual(SeaplaneMarks.BasinBuoys, buoys.Count);
+            foreach ((float x, float z) in buoys) Assert.AreEqual(60.0, Math.Sqrt((x - 10) * (x - 10) + (z - 20) * (z - 20)), 0.01);
+            buoys.Clear();
+            SeaplaneMarks.Buoys(Part(AirportPartKind.FloatingBerth, 0f, 20, (0f, 0f)), buoys);
+            Assert.That(buoys, Is.Empty);
+        }
+
+        [Test]
         public void TheFlyingBoatNeedsALongerDeeperLaneAndUsesARamp()
         {
             SeaplaneBase b = Base(1, 0f, 700f);

@@ -90,6 +90,7 @@ namespace OpenSquare.Presentation
             AddIfMissing<AircraftView>(city);   // planes landing, taxiing, parked and taking off (#220)
             AddIfMissing<GroundVehicleView>(city);   // the airports' ground vehicles round the parked planes and in their yards (#1417)
             AddIfMissing<HeliShuttleView>(city);   // passenger helicopters flying their shuttle lines (#425)
+            AddIfMissing<SeaplaneView>(city);   // seaplane bases on the water, their craft moored and flying (#1437)
             AddIfMissing<FishingFleetView>(city);   // trawlers going out and back (#218)
             AddIfMissing<StreetLiftView>(city);
             AddIfMissing<TransportTool>(city);
