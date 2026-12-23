@@ -257,7 +257,6 @@ namespace OpenSquare.Simulation.Transport
             if (stop == Entity.Null || !em.Exists(stop) || !em.HasComponent<StreetStop>(stop)) return;
             em.RemoveComponent<StreetStop>(stop);
             if (em.HasComponent<KerbsideStop>(stop)) em.RemoveComponent<KerbsideStop>(stop); // #1403
-            if (em.HasComponent<StreetStopIsland>(stop)) em.RemoveComponent<StreetStopIsland>(stop); // #1402
             Bump(em);
         }
 
@@ -266,6 +265,7 @@ namespace OpenSquare.Simulation.Transport
         /// street not step-free (C11). Null for one whose bays are off the street or that boards level by its type (a
         /// lay-by, an interchange, a busway station): those stay as they were.
         /// </summary>
+            UndoIslandAccess(em, stop, leaving); // #1402
         public static StreetBoarding? StreetBoardingOf(EntityManager em, Entity stop, TransportFacilityType type)
         {
             if (type == null || type.Kind != TransportFacilityKind.BusStop) return null;
@@ -411,7 +411,7 @@ namespace OpenSquare.Simulation.Transport
         public static void StreetStopsGone(EntityManager em, Entity segment)
         {
             if (segment == Entity.Null) return;
-            foreach (Entity e in StreetStopsOn(em, segment)) ForgetStreetStop(em, e);
+            foreach (Entity e in StreetStopsOn(em, segment)) ForgetStreetStop(em, e, segment);
         }
     }
 }

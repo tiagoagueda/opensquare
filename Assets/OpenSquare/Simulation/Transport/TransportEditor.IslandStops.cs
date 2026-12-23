@@ -271,18 +271,16 @@ namespace OpenSquare.Simulation.Transport
         }
 
         /// <summary>
-        /// Undoes the way onto a drawn stop (#1402, its drawing undone): a new crossing's node goes back to the game's
-        /// (an in-line node without markings or signals has no crossing; the split stays), and the stop forgets it.
+        /// Undoes the way onto a drawn stop (#1402: its drawing undone, the stop removed, or its road
+        /// <paramref name="leaving"/>): a new crossing's node goes back to the game's (an in-line node without markings or
+        /// signals has no crossing; the split stays) unless it is a junction now or another stop needs it
+        /// (<see cref="ReleaseCrossing"/>), and the stop forgets it.
         /// </summary>
-        public static void UndoIslandAccess(EntityManager em, Entity stop)
+        public static void UndoIslandAccess(EntityManager em, Entity stop, Entity leaving = default)
         {
             if (stop == Entity.Null || !em.Exists(stop) || !em.HasComponent<StreetStopIsland>(stop)) return;
             StreetStopIsland island = em.GetComponentData<StreetStopIsland>(stop);
-            if (island.NewCrossing && island.Node != Entity.Null && em.Exists(island.Node) && em.HasComponent<RoadNode>(island.Node))
-            {
-                JunctionEditor.Reset(em, island.Node);
-            }
-
+            ReleaseCrossing(em, stop, island, leaving);
             em.RemoveComponent<StreetStopIsland>(stop);
         }
     }
