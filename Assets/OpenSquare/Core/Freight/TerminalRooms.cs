@@ -1,0 +1,145 @@
+using System;
+using System.Collections.Generic;
+using OpenSquare.Core.Economy;
+using OpenSquare.Core.Transit;
+
+namespace OpenSquare.Core.Freight
+{
+    /// <summary>One class of goods at a terminal, for its card: kilograms lying there and on their way, and the most it keeps.</summary>
+    public struct TerminalUse
+    {
+        public StockClass Stock;
+        public long Kg;
+        public long OnTheWayKg;
+        public long CapKg;
+    }
+
+    /// <summary>
+    /// The terminals the freight trains serve, as the economy asks them (#1363): which one takes a firm's goods at a rail
+    /// link, how much more it takes, and the booking. A full terminal is passed over for the next one at the link; with
+    /// none left the link has no room and the firm takes another link, or waits [T1]. What lies where is counted from the
+    /// freight book each time the economy turns (<see cref="Refresh"/>), and what it books in between is added. Old yards
+    /// and stations take everything [T3].
+    /// </summary>
+    public class TerminalRooms : IFreightTerminals
+    {
+        /// <summary>Where a rail link is; false for one that is not by rail.</summary>
+        public delegate bool LinkAt(int linkId, out MapPoint at);
+
+        readonly RailFreightBook m_Book;
+        readonly LinkAt m_LinkAt;
+        readonly Func<int> m_HandlingCents;
+        readonly TerminalStock m_Stock = new TerminalStock();
+        readonly Dictionary<int, List<RouteCandidate>> m_AtLink = new Dictionary<int, List<RouteCandidate>>();
+        readonly Dictionary<long, TerminalModel> m_Works = new Dictionary<long, TerminalModel>();
+
+        // The question being answered: the two functions read it, so that asking makes no garbage.
+        TerminalModel m_Asked;
+        GoodDef m_Good;
+        FreightDirection m_Direction;
+        readonly Func<long, GoodDef, long> m_RoomAt;
+        readonly Func<StockClass, long> m_RoomFor;
+
+        /// <param name="handlingCents">What a tonne's handling costs by any carrier (<see cref="EconomyTuning.HandlingCentsPerTonne"/>).</param>
+        public TerminalRooms(RailFreightBook book, LinkAt linkAt, Func<int> handlingCents)
+        {
+            m_Book = book ?? throw new ArgumentNullException(nameof(book));
+            m_LinkAt = linkAt ?? throw new ArgumentNullException(nameof(linkAt));
+            m_HandlingCents = handlingCents ?? throw new ArgumentNullException(nameof(handlingCents));
+            m_RoomAt = (key, good) => m_Works.TryGetValue(key, out TerminalModel work) ? m_Stock.RoomKg(work, ClassWithRoom(work), good.Id) : 0;
+            m_RoomFor = stock => m_Stock.RoomKg(m_Asked, stock, m_Good.Id);
+        }
+
+        /// <summary>Counts what lies at the terminals and is on its way, from the book and the lorries, and takes over the services as they are now.</summary>
+        public void Refresh(ulong now)
+        {
+            m_Stock.Clear();
+            Count(m_Stock, now);
+            m_AtLink.Clear();
+            m_Works.Clear();
+            foreach (FreightRoute r in m_Book.Routes)
+            {
+                if (r.Work != null) m_Works[r.YardKey] = r.Work;
+            }
+        }
+
+        /// <summary>Adds everything at the terminals and on its way: here the book's; a carrier with lorries of its own adds theirs.</summary>
+        protected virtual void Count(TerminalStock into, ulong now) => m_Book.AddTo(into, now);
+
+        /// <summary>What a terminal holds now by class, for its card; counted afresh, apart from the economy's turn. Classes it neither keeps nor has are left out.</summary>
+        public void Uses(TerminalModel work, ulong now, List<TerminalUse> into)
+        {
+            if (work == null) return;
+            var stock = new TerminalStock();
+            Count(stock, now);
+            for (StockClass s = StockClass.Box; StockClasses.IsValid(s); s++)
+            {
+                var use = new TerminalUse { Stock = s, Kg = stock.Kg(work.Key, s), OnTheWayKg = stock.OnTheWayKg(work.Key, s), CapKg = work.CapKg(s, null) };
+                if (use.CapKg > 0 || use.Kg > 0 || use.OnTheWayKg > 0) into.Add(use);
+            }
+        }
+
+        // What the good asked about travels as from a terminal: the first class with room, else the first taken.
+        StockClass ClassWithRoom(TerminalModel work)
+        {
+            m_Asked = work;
+            return work.StockOf(m_Good, m_Direction, m_RoomFor);
+        }
+
+        List<RouteCandidate> At(int linkId)
+        {
+            if (m_AtLink.TryGetValue(linkId, out List<RouteCandidate> at)) return at;
+            at = m_LinkAt(linkId, out MapPoint link) ? m_Book.CandidatesAt(link) : new List<RouteCandidate>();
+            m_AtLink[linkId] = at;
+            return at;
+        }
+
+        // The one choice every answer comes from; false: the link is not known here.
+        bool Ask(int linkId, GoodDef good, MapPoint firm, long building, FreightDirection direction, bool withRoom, out RouteCandidate chosen, out bool taken)
+        {
+            chosen = default;
+            taken = false;
+            List<RouteCandidate> at = At(linkId);
+            if (at.Count == 0) return false;
+            m_Good = good;
+            m_Direction = direction;
+            int i = FreightRouting.Choose(at, good, firm, building, direction, withRoom ? m_RoomAt : null);
+            taken = i >= 0;
+            if (taken) chosen = at[i];
+            return true;
+        }
+
+        /// <summary>A full terminal still carries the good: the goods wait for room, and nobody is told that nothing brings them.</summary>
+        public bool Carries(int linkId, GoodDef good, MapPoint firm, long building, FreightDirection direction) =>
+            !Ask(linkId, good, firm, building, direction, false, out _, out bool taken) || taken;
+
+        // Parcel shares (wantedKg) come with the parcel terminals of phase 2: until then everything goes whole.
+        public long RoomKg(int linkId, GoodDef good, MapPoint firm, long building, FreightDirection direction, long wantedKg)
+        {
+            if (!Ask(linkId, good, firm, building, direction, true, out RouteCandidate c, out bool taken)) return long.MaxValue;
+            if (!taken) return 0;
+            return c.Work == null ? long.MaxValue : m_Stock.RoomKg(c.Work, ClassWithRoom(c.Work), good.Id);
+        }
+
+        public void Book(int linkId, GoodDef good, MapPoint firm, long building, FreightDirection direction, long kg, List<TerminalBooking> into)
+        {
+            var booking = new TerminalBooking { Kg = kg };
+            if (Ask(linkId, good, firm, building, direction, true, out RouteCandidate c, out bool taken) && taken)
+            {
+                booking.Terminal = c.Key;
+                if (c.Work != null)
+                {
+                    booking.Stock = ClassWithRoom(c.Work);
+                    m_Stock.AddOnTheWay(c.Key, booking.Stock, good.Id, kg);
+                }
+            }
+
+            into.Add(booking);
+        }
+
+        public int HandlingRebateCents(int linkId, GoodDef good, MapPoint firm, long building, FreightDirection direction) =>
+            building != 0 && Ask(linkId, good, firm, building, direction, true, out RouteCandidate c, out bool taken) && taken && c.Work != null && c.Work.Firm != 0
+                ? Math.Max(0, m_HandlingCents() - FreightPlaceRules.Current.SidingHandlingCents)
+                : 0;
+    }
+}

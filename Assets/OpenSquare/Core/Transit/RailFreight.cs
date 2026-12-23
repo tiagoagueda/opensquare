@@ -517,20 +517,49 @@ namespace OpenSquare.Core.Transit
         /// </summary>
         public bool TryRoute(MapPoint link, GoodDef good, MapPoint firm, FreightDirection direction, out FreightRoute route)
         {
+            List<RouteCandidate> at = CandidatesAt(link);
+            int best = at.Exists(c => c.Work != null) ? FreightRouting.Choose(at, good, firm, 0, direction, null) : -1;
+            return best < 0 ? TryRoute(link, out route) : TryLine(at[best].Line, out route);
+        }
+
+        /// <summary>The services at a rail link's railway end, as <see cref="FreightRouting.Choose"/> asks for them, by line number.</summary>
+        public List<RouteCandidate> CandidatesAt(MapPoint link)
+        {
             var at = new List<RouteCandidate>();
-            var routes = new List<FreightRoute>();
             foreach (FreightRoute r in m_Routes)
             {
                 long dx = (long)r.Edge.X - link.X, dz = (long)r.Edge.Z - link.Z;
-                if (dx * dx + dz * dz > (long)EdgeSnapMetres * EdgeSnapMetres) continue;
-                at.Add(new RouteCandidate { Line = r.Line, Key = r.YardKey, Gate = r.Yard, Work = r.Work });
-                routes.Add(r);
+                if (dx * dx + dz * dz <= (long)EdgeSnapMetres * EdgeSnapMetres) at.Add(new RouteCandidate { Line = r.Line, Key = r.YardKey, Gate = r.Yard, Work = r.Work });
             }
 
-            int best = at.Exists(c => c.Work != null) ? FreightRouting.Choose(at, good, firm, 0, direction, null) : -1;
-            if (best < 0) return TryRoute(link, out route);
-            route = routes[best];
-            return true;
+            return at;
+        }
+
+        /// <summary>
+        /// Adds the goods of the book to what lies at each terminal (#1363) and what is on its way there or away: unloaded off a
+        /// train and not fetched yet, or brought by lorry and ready to load; else aboard a train or a lorry, or not in yet.
+        /// </summary>
+        public void AddTo(TerminalStock stock, ulong now)
+        {
+            foreach (Consignment c in m_Waiting) Add(stock, c, !c.IsImport && c.ReadyTick <= now);
+            foreach (KeyValuePair<(int line, int run), List<Consignment>> kv in m_Aboard)
+            {
+                foreach (Consignment c in kv.Value) Add(stock, c, false);
+            }
+
+            foreach (FreightUnloaded u in m_Unloaded)
+            {
+                if (u.Goods.IsImport && !u.Released) Add(stock, u.Goods, true);
+            }
+
+            foreach (KeyValuePair<int, Consignment> kv in m_Lorries) Add(stock, kv.Value, false);
+        }
+
+        static void Add(TerminalStock stock, in Consignment c, bool there)
+        {
+            long terminal = c.IsImport ? c.AlightKey : c.BoardKey;
+            if (there) stock.AddStock(terminal, c.Stock, c.Good, c.MassKg);
+            else stock.AddOnTheWay(terminal, c.Stock, c.Good, c.MassKg);
         }
 
         bool TryLine(int line, out FreightRoute route)

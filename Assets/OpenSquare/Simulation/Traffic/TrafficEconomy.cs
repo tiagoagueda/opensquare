@@ -442,7 +442,7 @@ namespace OpenSquare.Simulation.Traffic
             Bind();
             ulong now = m_Tick();
             CargoClass cargo = CargoOf(shipment.Good);
-            if (shipment.Mode == TransportMode.Rail && TryRailRoute(shipment, out FreightRoute route))
+            if (shipment.Mode == TransportMode.Rail && Core.Freight.RailDispatch.TryRoute(Rail, shipment, GoodOf(shipment.Good), out FreightRoute route))
             {
                 DispatchByRail(shipment, route, cargo, now);
                 return;
@@ -609,26 +609,6 @@ namespace OpenSquare.Simulation.Traffic
         readonly List<long> m_RailSplits = new();
 
         /// <summary>
-        /// The freight service of a rail shipment (#1363): at the terminal it is booked at while that still has one, else at
-        /// one that takes the good.
-        /// </summary>
-        bool TryRailRoute(in Shipment shipment, out FreightRoute route)
-        {
-            bool import = shipment.FromFirm < 0;
-            MapPoint link = import ? shipment.From : shipment.To;
-            if (shipment.Terminal != 0 && Rail.TryRoute(link, shipment.Terminal, out route)) return true;
-            return Rail.TryRoute(link, GoodOf(shipment.Good), import ? shipment.To : shipment.From, import ? Core.Freight.FreightDirection.Import : Core.Freight.FreightDirection.Export, out route);
-        }
-
-        /// <summary>What a rail shipment travels as (#1363): what it was booked as, else what the terminal would take it as, else its own wagons'.</summary>
-        static Core.Freight.StockClass StockOf(in Shipment shipment, GoodDef good, in FreightRoute route)
-        {
-            if (shipment.Stock != Core.Freight.StockClass.None) return shipment.Stock;
-            Core.Freight.StockClass there = route.Work?.StockOf(good, shipment.FromFirm < 0 ? Core.Freight.FreightDirection.Import : Core.Freight.FreightDirection.Export, null) ?? Core.Freight.StockClass.None;
-            return there != Core.Freight.StockClass.None ? there : Core.Freight.StockClasses.Of(good, false);
-        }
-
-        /// <summary>
         /// A rail shipment by its freight service: an import is handed in at the
         /// railway's end at the map edge for the next train in, to the yard; an
         /// export goes by lorry from the seller to the yard, each load handed in
@@ -638,33 +618,14 @@ namespace OpenSquare.Simulation.Traffic
         {
             BookFor(route.Line).Stats.Shipments++;
             GoodDef good = GoodOf(shipment.Good);
-            var goods = new Consignment
-            {
-                Good = good?.Id ?? string.Empty,
-                Stock = StockOf(shipment, good, route),
-                Shipment = shipment.Id,
-                MassKg = math.max(1L, shipment.MassKg),
-                Cargo = cargo,
-                ToFirm = shipment.ToFirm,
-                LinkId = shipment.LinkId,
-                To = shipment.To,
-                Yard = route.Yard,
-                Line = route.Line,
-                ReadyTick = now,
-            };
-
+            Consignment goods = Core.Freight.RailDispatch.Goods(shipment, good, cargo, route, now);
             if (shipment.FromFirm < 0)
             {
                 m_Remaining[shipment.Id] = 1;
-                goods.BoardKey = route.EdgeKey;
-                goods.AlightKey = route.YardKey;
                 BookFor(goods.Line).Consign(goods);
                 return;
             }
 
-            goods.ToFirm = -1;
-            goods.BoardKey = route.YardKey;
-            goods.AlightKey = route.EdgeKey;
             m_Remaining[shipment.Id] = Drive(shipment.Id, shipment.From, shipment.FromFirm, shipment.LinkId, route.Yard, -1, shipment.LinkId, cargo, goods.MassKg, now, goods,
                 good?.Adr ?? Core.Underground.AdrTunnelCode.None, good, goods.Stock);
         }
