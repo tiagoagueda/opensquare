@@ -54,6 +54,24 @@ namespace OpenSquare.Commands
                     return paste.Places(); // every place its parts build on (#688)
                 case PlacePresetCommand preset:
                     return preset.Places(); // its platforms, parts and pieces (#1381)
+                case LayYardCommand yard:   // freight terminals (#1363)
+                    return Curve(yard.Start, yard.Start + (yard.Control - yard.Start) * (2f / 3f), yard.End + (yard.Control - yard.End) * (2f / 3f), yard.End);
+                case SetTrackRoleCommand role:
+                    return Flat(role.TrackPoints);
+                case DrawLoadingPlaceCommand place:
+                    return new[] { place.Host == Core.Freight.LoadingHost.Ground ? place.Centre : place.TrackPoint.xz };
+                case ResizeLoadingPlaceCommand resize:
+                    return new[] { resize.Point.xz };
+                case RemoveLoadingPlaceCommand remove:
+                    return new[] { remove.Point.xz };
+                case PlaceFreightStorageCommand store:
+                    return new[] { store.Centre };
+                case RemoveFreightStorageCommand remove:
+                    return new[] { remove.Point.xz };
+                case PlaceTerminalPartCommand part:
+                    return new[] { part.Centre };
+                case RemoveTerminalPartCommand remove:
+                    return new[] { remove.Point.xz };
                 default:
                     return null;
             }

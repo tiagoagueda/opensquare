@@ -15,6 +15,9 @@ namespace OpenSquare.Simulation.Freight
         public long CalendarMs;
         public long PaidCents;
         public FreightTrackRole Former;
+
+        /// <summary>1: not a change but the yard brush laying the track, paid from the city's transport works: only such a track goes with the yard's undo.</summary>
+        public byte Laid;
     }
 
     /// <summary>A loading place before a change of its size, with what the change cost; kept as <see cref="FreightRoleChange"/> is.</summary>
@@ -31,20 +34,26 @@ namespace OpenSquare.Simulation.Freight
     {
     }
 
+    /// <summary>On a loading place whose price had its terminal's connection to the line in it: undoing the place takes that back too, when nothing else uses it. Not saved.</summary>
+    public struct FreightConnectionFromPlace : IComponentData
+    {
+        public YardConnection Connection;
+    }
+
     /// <summary>Notes what the freight tools change, for undo.</summary>
     public static class FreightBuilds
     {
         /// <summary>The most changes kept on one track or place.</summary>
         public const int Kept = 8;
 
-        /// <summary>The last change made at a calendar millisecond, or −1.</summary>
-        public static int ChangeAt(EntityManager em, Entity segment, long builtMs)
+        /// <summary>The last change made at a calendar millisecond, or −1; <paramref name="laid"/>: the laying of a yard's track instead.</summary>
+        public static int ChangeAt(EntityManager em, Entity segment, long builtMs, bool laid = false)
         {
             if (!em.HasBuffer<FreightRoleChange>(segment)) return -1;
             DynamicBuffer<FreightRoleChange> list = em.GetBuffer<FreightRoleChange>(segment, true);
             for (int i = list.Length - 1; i >= 0; i--)
             {
-                if (BuildRecords.Undoable(list[i].CalendarMs, builtMs)) return i;
+                if ((list[i].Laid != 0) == laid && BuildRecords.Undoable(list[i].CalendarMs, builtMs)) return i;
             }
 
             return -1;

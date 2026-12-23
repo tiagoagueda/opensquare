@@ -50,6 +50,8 @@ namespace OpenSquare.Simulation.Freight
                 tracks.AddRange(built);
             }
 
+            long now = Stations.PlatformBuilds.CalendarMs(em);
+            foreach (Entity e in tracks) FreightBuilds.Note(em, e, new FreightRoleChange { CalendarMs = now, Laid = 1 });
             FreightQueries.Changed();
             return tracks;
         }
@@ -60,6 +62,16 @@ namespace OpenSquare.Simulation.Freight
             Judgement judged = FreightQueries.CheckRole(em, segment, role);
             reason = judged.IsRefused ? judged.Reason : null;
             if (judged.IsRefused) return false;
+            PutRole(em, segment, role);
+            FreightQueries.Changed();
+            return true;
+        }
+
+        /// <summary>Gives a track back the role it had, as its undo does; false, with the reason, when a loading place needs the one it has.</summary>
+        public static bool RestoreRole(EntityManager em, Entity segment, FreightTrackRole role, out string reason)
+        {
+            reason = FreightQueries.PlacesNeed(em, segment, role);
+            if (reason != null) return false;
             PutRole(em, segment, role);
             FreightQueries.Changed();
             return true;
@@ -121,6 +133,7 @@ namespace OpenSquare.Simulation.Freight
                 FreightTerminal t = em.GetComponentData<FreightTerminal>(terminal);
                 t.Connection = connection;
                 em.SetComponentData(terminal, t);
+                em.AddComponentData(e, new FreightConnectionFromPlace { Connection = connection });
             }
 
             if (r.Host == LoadingHost.Track && FreightQueries.RoleOf(em, segment) == FreightTrackRole.None)
@@ -215,13 +228,37 @@ namespace OpenSquare.Simulation.Freight
 
         /// <summary>
         /// Takes a place away as its undo does: track it made a loading track is ordinary again, unless another place stands
-        /// there or it was given another role since.
+        /// there or it was given another role since; and the connection it brought is taken back. Returns the cents of its
+        /// price that stay spent: the connection's, when another place beside a track uses it now.
         /// </summary>
-        public static void UndoPlace(EntityManager em, Entity place)
+        public static long UndoPlace(EntityManager em, Entity place)
         {
             LoadingPlace p = em.GetComponentData<LoadingPlace>(place);
             bool made = em.HasComponent<FreightRoleFromPlace>(place);
+            YardConnection brought = em.HasComponent<FreightConnectionFromPlace>(place) ? em.GetComponentData<FreightConnectionFromPlace>(place).Connection : YardConnection.None;
             Remove(em, place);
+            long kept = 0;
+            if (brought != YardConnection.None && em.Exists(p.Terminal))
+            {
+                FreightTerminal t = em.GetComponentData<FreightTerminal>(p.Terminal);
+                bool used = FreightQueries.Of<LoadingPlace>(em, p.Terminal).Exists(e => em.GetComponentData<LoadingPlace>(e).Host != LoadingHost.Ground);
+                if (used || t.Connection != brought)
+                {
+                    kept = FreightPartChecks.ConnectionCents(brought);
+                }
+                else
+                {
+                    t.Connection = YardConnection.None;
+                    em.SetComponentData(p.Terminal, t);
+                }
+            }
+
+            TakeRoleBack(em, p, made);
+            return kept;
+        }
+
+        static void TakeRoleBack(EntityManager em, in LoadingPlace p, bool made)
+        {
             if (!made || FreightQueries.RoleOf(em, p.Segment) != FreightTrackRole.Loading) return;
             var left = new List<Entity>();
             FreightQueries.PlacesOn(em, p.Segment, left);
@@ -253,6 +290,46 @@ namespace OpenSquare.Simulation.Freight
             }, "Freight terminal");
             em.AddComponentData(e, new FreightTerminalTrain { Automatic = 1 });
             return e;
+        }
+
+        /// <summary>The longest pair of ids <see cref="FreightTerminalTrain.Train"/> holds, with the bar between them, UTF-8 bytes.</summary>
+        public const int MaxTrainBytes = 509;
+
+        /// <summary>The train a terminal sends: a locomotive and a wagon by their full ids, kept as "locomotive|wagon"; both empty for the one the game picks.</summary>
+        public static void SetTrain(EntityManager em, Entity terminal, string loco, string wagon)
+        {
+            bool automatic = string.IsNullOrEmpty(loco) || string.IsNullOrEmpty(wagon);
+            var train = new FreightTerminalTrain { Automatic = (byte)(automatic ? 1 : 0) };
+            if (!automatic) train.Train = loco + "|" + wagon;
+            if (em.HasComponent<FreightTerminalTrain>(terminal)) em.SetComponentData(terminal, train);
+            else em.AddComponentData(terminal, train);
+            FreightQueries.Changed();
+        }
+
+        public static void SetHours(EntityManager em, Entity terminal, OpeningHours hours)
+        {
+            FreightTerminal t = em.GetComponentData<FreightTerminal>(terminal);
+            t.OpenMinute = (ushort)hours.OpenMinute;
+            t.CloseMinute = (ushort)hours.CloseMinute;
+            t.Days = hours.Days;
+            em.SetComponentData(terminal, t);
+            FreightQueries.Changed();
+        }
+
+        public static void SetConnection(EntityManager em, Entity terminal, YardConnection connection)
+        {
+            FreightTerminal t = em.GetComponentData<FreightTerminal>(terminal);
+            t.Connection = connection;
+            em.SetComponentData(terminal, t);
+            FreightQueries.Changed();
+        }
+
+        public static void Rename(EntityManager em, Entity terminal, string name)
+        {
+            FreightTerminal t = em.GetComponentData<FreightTerminal>(terminal);
+            t.Name = name;
+            em.SetComponentData(terminal, t);
+            FreightQueries.Changed();
         }
 
         static Entity FirmsTerminal(EntityManager em, long firmBuilding)
@@ -324,7 +401,7 @@ namespace OpenSquare.Simulation.Freight
             var places = new List<Entity>();
             FreightQueries.PlacesOn(em, segment, places);
             FreightTrackRole role = FreightQueries.RoleOf(em, segment);
-            if (places.Count == 0 && role == FreightTrackRole.None) return null;
+            if (places.Count == 0 && role == FreightTrackRole.None && !em.HasBuffer<FreightRoleChange>(segment)) return null;
             var taken = new FreightTaken { Role = role };
             foreach (Entity e in places)
             {
@@ -390,6 +467,7 @@ namespace OpenSquare.Simulation.Freight
                     (first.PaidCents, second.PaidCents) = FreightSpans.Share(p.PaidCents, share);
                     Entity other = New(em, second, "Loading place");
                     if (em.HasComponent<FreightRoleFromPlace>(e)) em.AddComponent<FreightRoleFromPlace>(other);
+                    if (em.HasComponent<FreightPlaceResize>(e)) em.RemoveComponent<FreightPlaceResize>(e);   // its ends then were on the whole track
                     if (em.HasComponent<NetworkBuilt>(e))
                     {
                         NetworkBuilt built = em.GetComponentData<NetworkBuilt>(e), rest = built;
@@ -399,6 +477,8 @@ namespace OpenSquare.Simulation.Freight
                     }
                 }
 
+                // On the second piece it is measured from another end.
+                if (!spans[0].OnLeft && em.HasComponent<FreightPlaceResize>(e)) em.RemoveComponent<FreightPlaceResize>(e);
                 em.SetComponentData(e, first);
             }
 
@@ -419,12 +499,15 @@ namespace OpenSquare.Simulation.Freight
                     p.Segment = joined;
                     p.From = FreightSpans.Round(p.From + shift);
                     p.To = FreightSpans.Round(p.To + shift);
+                    if (shift > 0f && em.HasComponent<FreightPlaceResize>(taken.Entities[i])) em.RemoveComponent<FreightPlaceResize>(taken.Entities[i]);
                     em.SetComponentData(taken.Entities[i], p);
                 }
             }
 
             Put(first, 0f);
             Put(second, firstLength);
+            if (first != null) PutBack(em, first, joined, true);
+            if (second != null) PutBack(em, second, joined, true);
             var places = new List<Entity>();
             FreightQueries.PlacesOn(em, joined, places);
             // A place keeps the track it needs, whatever the other piece was for.

@@ -1,5 +1,15 @@
+using System.Collections.Generic;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.Freight;
+using OpenSquare.Core.Localization;
+using OpenSquare.Core.Rail;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Transit;
+using OpenSquare.Core.Transport;
+using OpenSquare.Core.Undo;
 using OpenSquare.Simulation.Freight;
+using OpenSquare.Simulation.Roads;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -9,7 +19,7 @@ namespace OpenSquare.Commands
     /// Lays parallel freight tracks at once (#1363): the first along the curve <see cref="Start"/>, <see cref="Control"/>,
     /// <see cref="End"/>, the others <see cref="Spacing"/> metres apart on <see cref="Side"/> (+1 right, -1 left), one for
     /// each of <see cref="Roles"/> (<see cref="FreightTrackRole"/>). Checked and priced by <see cref="YardPlanner"/>; free
-    /// in the scenario editor. Not built yet: <see cref="Reason"/> says so.
+    /// in the scenario editor.
     /// </summary>
     public sealed class LayYardCommand : ISimCommand, IValidatedCommand
     {
@@ -65,10 +75,52 @@ namespace OpenSquare.Commands
             return null;
         }
 
-        public void Apply(EntityManager entityManager, ulong tick) => Reason = FreightEditor.NotBuilt;
+        /// <summary>The yard as this lays it: what the tool shows (<see cref="FreightQueries.CheckYard"/>).</summary>
+        public YardRequest Request => new YardRequest
+        {
+            First = Bezier3.FromQuadratic(Start, Control, End), Kind = RailKind.Heavy, Spacing = Spacing, Side = Side, Roles = System.Array.ConvertAll(Roles, r => (FreightTrackRole)r),
+        };
+
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            TerraformContext context = Editor ? TerraformContext.ScenarioEditor : TerraformContext.Game;
+            YardOffer offer = FreightQueries.CheckYard(entityManager, Request, context);
+            if (!offer.Allowed)
+            {
+                Reason = offer.Reason;
+                return;
+            }
+
+            Reason = FreightCharges.Refusal(offer.CostCents, Editor);
+            if (Reason != null) return;
+            List<Entity> tracks = FreightEditor.LayYard(entityManager, offer, context, out string refused);
+            if (tracks.Count == 0)
+            {
+                Reason = refused;
+                return;
+            }
+
+            float3 middle = offer.Plan.Tracks[0].Curve.Position(0.5f);
+            // TRANSLATORS: What parallel freight tracks laid at once are called in the city's list of projects.
+            CostCents = FreightCharges.Pay(offer.CostCents, Editor, Translations.Mark("Freight yard"), middle);
+
+            // Each track remembers its share, for undo and the bulldozer's refund.
+            float length = 0f, done = 0f;
+            foreach (Entity e in tracks) length += entityManager.GetComponentData<RoadSegment>(e).Length;
+            long given = 0;
+            foreach (Entity e in tracks)
+            {
+                done += entityManager.GetComponentData<RoadSegment>(e).Length;
+                long upTo = e == tracks[tracks.Count - 1] ? CostCents : (long)(CostCents * (double)(done / math.max(1f, length)));
+                RoadCharges.RecordPaid(entityManager, e, upTo - given);
+                given = upTo;
+            }
+
+            UndoPoints = UndoCapture.PointsOn(entityManager, tracks);
+        }
     }
 
-    /// <summary>Gives the tracks nearest <see cref="TrackPoints"/> a freight role (#1363), or takes it away (<see cref="FreightTrackRole.None"/>). One drag over tracks is one command. Not built yet.</summary>
+    /// <summary>Gives the tracks nearest <see cref="TrackPoints"/> a freight role (#1363), or takes it away (<see cref="FreightTrackRole.None"/>). One drag over tracks is one command.</summary>
     public sealed class SetTrackRoleCommand : ISimCommand, IValidatedCommand
     {
         public const int MaxTracks = 256;
@@ -109,7 +161,80 @@ namespace OpenSquare.Commands
             return null;
         }
 
-        public void Apply(EntityManager entityManager, ulong tick) => Reason = FreightEditor.NotBuilt;
+        /// <summary>The tracks at points, each once, whose role is not <paramref name="role"/> already; null when a point has no track.</summary>
+        public static List<Entity> TracksAt(EntityManager em, IReadOnlyList<float3> points, FreightTrackRole role)
+        {
+            var tracks = new List<Entity>();
+            var seen = new HashSet<Entity>();
+            foreach (float3 p in points)
+            {
+                Entity e = Simulation.Stations.PlatformBuilds.FindTrack(em, p, RoadSpec.SnapRadius);
+                if (e == Entity.Null) return null;
+                if (seen.Add(e) && FreightQueries.RoleOf(em, e) != role) tracks.Add(e);
+            }
+
+            return tracks;
+        }
+
+        public void Apply(EntityManager entityManager, ulong tick)
+        {
+            List<Entity> tracks = TracksAt(entityManager, TrackPoints, Role);
+            if (tracks == null)
+            {
+                Reason = FreightQueries.NoTrack;
+                return;
+            }
+
+            foreach (Entity e in tracks)
+            {
+                Judgement judged = FreightQueries.CheckRole(entityManager, e, Role);
+                if (!judged.IsRefused) continue;
+                Reason = judged.Reason;
+                return;
+            }
+
+            if (tracks.Count == 0)
+            {
+                // TRANSLATORS: why giving railway tracks a use (loading, sorting...) did nothing: they have that use already.
+                Reason = Translations.Mark("These tracks already have that use.");
+                return;
+            }
+
+            long cost = Editor ? 0 : FreightQueries.RoleCents(entityManager, tracks, Role);
+            Reason = FreightCharges.Refusal(cost, Editor);
+            if (Reason != null) return;
+            // TRANSLATORS: What the equipment of tracks for sorting wagons is called in the city's list of projects.
+            CostCents = FreightCharges.Pay(cost, Editor, Translations.Mark("Freight track equipment"), entityManager.GetComponentData<RoadSegment>(tracks[0]).Curve.Position(0.5f));
+            long now = Simulation.Stations.PlatformBuilds.CalendarMs(entityManager);
+            for (int i = 0; i < tracks.Count; i++)
+            {
+                FreightBuilds.Note(entityManager, tracks[i], new FreightRoleChange { CalendarMs = now, PaidCents = i == 0 ? CostCents : 0, Former = FreightQueries.RoleOf(entityManager, tracks[i]) });
+                FreightEditor.SetRole(entityManager, tracks[i], Role, out _);
+            }
+
+            UndoPoints = UndoCapture.PointsOn(entityManager, tracks);
+        }
+    }
+
+    /// <summary>How the freight commands (#1363) charge the city: with its transport works, all or nothing.</summary>
+    static class FreightCharges
+    {
+        /// <summary>Why the city cannot pay, or null.</summary>
+        public static string Refusal(long cents, bool editor)
+        {
+            MunicipalBudget budget = EconomySession.Current?.Budget;
+            return !editor && cents > 0 && budget != null && !budget.CanAfford(cents) ? Translations.Mark("The city cannot afford it.") : null;
+        }
+
+        /// <summary>Pays, and returns what was paid: nothing in the scenario editor or without a city's budget.</summary>
+        public static long Pay(long cents, bool editor, string what, float3 at)
+        {
+            MunicipalBudget budget = EconomySession.Current?.Budget;
+            if (editor || cents <= 0 || budget == null) return 0;
+            budget.Pay("construction:transport", cents);
+            budget.ReportProject(cents, new ProjectSite(what, at.x, at.z), ProjectTags.ForTransport(TransportFacilityKind.RailStation));
+            return cents;
+        }
     }
 
     /// <summary>What the freight commands (#1363) accept from another player's game: places on a map, sizes that could be built, and nothing the rules set themselves.</summary>
@@ -117,6 +242,9 @@ namespace OpenSquare.Commands
     {
         /// <summary>The marks a player may put on a place or a store; the others are the game's.</summary>
         public const PlaceFlags Chosen = PlaceFlags.Reefer | PlaceFlags.DangerousGoods | PlaceFlags.FoodGrade;
+
+        /// <summary>How near a point a place, a store or a gate is looked for, metres.</summary>
+        public const float Reach = Core.Transit.PlatformDrawing.HandleReach;
 
         public const float MaxLength = 100_000f, MaxSize = 5_000f;
 

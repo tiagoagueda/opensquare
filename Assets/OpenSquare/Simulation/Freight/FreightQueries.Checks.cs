@@ -138,6 +138,39 @@ namespace OpenSquare.Simulation.Freight
             return plan;
         }
 
+        /// <summary>Why a place cannot go back to the size it had: something else was built in the room it left. Null when it can.</summary>
+        public static string RestoreRefusal(EntityManager em, Entity place, in LoadingPlace before)
+        {
+            LoadingPlace now = em.GetComponentData<LoadingPlace>(place);
+            var ground = new List<Rect2>();
+            if (now.Host == LoadingHost.Ground)
+            {
+                ground.Add(GroundOf(before.Centre, before.Size, before.Yaw));
+                return SiteRefusal(em, ground, null, Entity.Null, place, HeightOf(now.Kind), false);
+            }
+
+            if (Overlapping(em, now.Segment, now.Side, before.From, before.To, place) != Entity.Null) return PlaceThere;
+            if (PlatformOn(em, now.Segment, now.Side, before.From, before.To)) return PlatformThere;
+            Strip(StationQueries.Track(em, now.Segment), before.From, before.To, now.Side, before.Width, ground);
+            return SiteRefusal(em, ground, NodesOf(em, now.Segment), now.Segment, place, HeightOf(now.Kind), now.Kind == LoadingPlaceKind.ContainerGantry);
+        }
+
+        /// <summary>The gauge and power of the track a terminal's trains stand on, for the stock that may be chosen: its first place's; unwired main-line track when it has none.</summary>
+        public static YardTrack TrackOf(EntityManager em, Entity terminal)
+        {
+            foreach (Entity e in Of<LoadingPlace>(em, terminal))
+            {
+                Entity segment = em.GetComponentData<LoadingPlace>(e).Segment;
+                if (segment == Entity.Null || !em.Exists(segment) || !em.HasComponent<RoadSegment>(segment)) continue;
+                RailCrossSection rail = RailSections.RailOf(SegmentCrossSection.Read(em, segment));
+                if (rail == null) continue;
+                return new YardTrack(rail.GaugeMm > 0 ? rail.GaugeMm : RailRules.Current.Kind(rail.Kind).GaugeMm, rail.Electrification == Electrification.Overhead,
+                    rail.Electrification == Electrification.ThirdRail, rail.Power);
+            }
+
+            return YardTrack.Unwired(RailRules.Current);
+        }
+
         /// <summary>What a place as planned is worth, cents, without the markup.</summary>
         public static long ValueOf(LoadingPlacePlan plan)
         {
@@ -189,16 +222,22 @@ namespace OpenSquare.Simulation.Freight
             if (segment == Entity.Null || !em.Exists(segment) || !em.HasComponent<RoadSegment>(segment) || !FreightTrackRoles.IsValid(role)) return No(NoTrack);
             CrossSection section = SegmentCrossSection.Read(em, segment);
             if (section.Network == TrackNetwork.Road) return No(NoTrack);
+            if (PlacesNeed(em, segment, role) is string needed) return No(needed);
+            RailKind kind = RailSections.RailOf(section)?.Kind ?? RailKind.LightRail;
+            return FreightPartChecks.Role(em.GetComponentData<RoadSegment>(segment).Curve, role, kind, null);
+        }
+
+        /// <summary>Why a track may not have a role for the loading places beside it, or null.</summary>
+        internal static string PlacesNeed(EntityManager em, Entity segment, FreightTrackRole role)
+        {
             var places = new List<Entity>();
             PlacesOn(em, segment, places);
             foreach (Entity e in places)
             {
-                bool firms = IsFirms(em, TerminalOf(em, e));
-                if (role != FreightTrackRole.Loading && !(firms && role == FreightTrackRole.Siding)) return No(PlaceNeedsRole);
+                if (role != FreightTrackRole.Loading && !(role == FreightTrackRole.Siding && IsFirms(em, TerminalOf(em, e)))) return PlaceNeedsRole;
             }
 
-            RailKind kind = RailSections.RailOf(section)?.Kind ?? RailKind.LightRail;
-            return FreightPartChecks.Role(em.GetComponentData<RoadSegment>(segment).Curve, role, kind, null);
+            return null;
         }
 
         /// <summary>What giving these tracks a role costs, cents: the machines of a hump and of sorting tracks, once a track however many pieces it has.</summary>
@@ -641,7 +680,7 @@ namespace OpenSquare.Simulation.Freight
         // TRANSLATORS: why several freight yard tracks cannot be drawn: they would branch off a track there. The player draws the points (where tracks part) with the track tool.
         static readonly string MakesPoints = Translations.Mark("Yard tracks can only run on from the end of a track: draw the points with the track tool");
         // TRANSLATORS: why a use (such as loading or sorting) cannot be given to it: there is no railway track there.
-        internal static readonly string NoTrack = Translations.Mark("There is no track there");
+        public static readonly string NoTrack = Translations.Mark("There is no track there");
         // TRANSLATORS: why the use of a railway track cannot be changed: goods are loaded beside it.
         static readonly string PlaceNeedsRole = Translations.Mark("A loading place stands beside this track: remove it first");
     }
