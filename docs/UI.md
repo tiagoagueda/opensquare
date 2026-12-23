@@ -2303,6 +2303,29 @@ takes it down. The words are text another player wrote: they are cleaned
 `UI/Hud/MapPinsHud.cs`. Tests: `MapPinTests` (the book, saving, hostile saves),
 `MapPinCommandTests`.
 
+## Reference image
+
+A plan or an old map laid on the ground to trace (#700). The "Reference image" tool
+is in the Land-use plan tab of Zones and plan; its panel shows a thumbnail of each picture
+(at most four, the file's name on mouse-over) and adds one from
+`<persistent data>/ReferenceImages` (the plus lists the folder's PNG and JPEG
+files, the folder button opens it) or from a file path copied to the clipboard.
+A new picture lies in the middle of the view. While the tool is in hand, drag a
+picture to move it. For the picked one the panel has sliders for opacity and
+turn, its width in metres, show or hide, lock (it cannot be dragged), remove,
+and **match to real size**: click two points on the picture, type how far apart
+they really are, and it grows or shrinks about the first. Ctrl+F7 hides or
+shows them all, and the console has `reference`.
+
+The pictures drape over the ground and the sea and lie under what stands higher.
+They are kept inside the save (`planning.reference`, [SAVES.md](SAVES.md)), so
+a save opens with them on any computer; each picture makes the save that much
+larger. They are each computer's own: changes are not commands, co-players do
+not see them (a player who joins starts with the host's), and they need no
+office. Code: `Core/Planning`, `Presentation/Tools/ReferenceImageTool.cs`,
+`UI/Hud/ReferenceImageHud.cs`, `UI/Console/ReferenceConsoleCommands.cs`,
+`Resources/Shaders/ReferenceImage.shader`. Tests: `ReferenceImageTests`.
+
 ## Markers over the city
 
 `UI/Markers/CityMarkers.cs` draws three things over the city in a HUD layer
