@@ -1023,7 +1023,19 @@ variable-gauge trains) stays 0 for none. Before #1307, 0 was standard gauge and
 
 **Slopes.** Each lane knows its steepest slope over 20 m; a tram only uses
 track it can climb (or brake down). The hill tram is the one for old-town
-streets steeper than 8 %.
+streets steeper than 8 %. A line refused for a street too steep is told so
+(#1339): the refusal names the slope and what the line's trams climb, and a
+vehicle on sale that climbs it (of another track gauge only when none of the
+line's own does, and it says which), and the stretch is red on the map for
+45 seconds. A running line that a rebuilt street or a changed vehicle type
+cuts says the same on its card, which goes to the street and offers a vehicle
+that gets through; its stretch stays red while the card or the lines overlay
+is open. After loading a city, the lines that cannot climb their way any more
+are named in one notice. How it is found: the leg is routed again with slopes
+ignored, and what the type does not climb on that way is the reason
+(`Core/Transit/SteepStreets.cs`, `Simulation/Transport/SteepWays.cs`,
+`BusService.BlockingGrade`). Track that came with a mapped city is always
+climbed (#1319).
 
 **Trams and their side.** Trams keep to the tram side of the game's
 traffic sides (right by default). Where it differs from the road side, each
@@ -1042,7 +1054,14 @@ the depot (`TractionPower`). It draws at least 20 kW, plus each vehicle out
 at its wire energy per km times 18 km/h (63 kW a low-floor tram, 32 kW a
 trolleybus), and in a shortage it is shed after homes and shops. While a
 depot has no power its trams stand where they are and its trolleybuses run
-on their batteries.
+on their batteries. A line whose vehicles stand (trams, and trolleybuses
+without a battery) says so on its chip and its card, with the cause
+(not connected, too little electricity, tripped) on mouse-over and buttons
+to the depot and to the tools for a medium-voltage line or cable. Once it has
+stood for three checks (about 15 seconds) one notice names every line found so,
+with a way to the power lines; it comes again only after the line has had power
+for about five minutes (`Core/Transit/LineFeeds.cs`, #1338). What was told is not saved, so a
+loaded city whose lines stand tells it once more.
 
 **Third rail on the grid** (#1373). A metro or train on a third rail loads the
 city's grid like a wire: its depot draws its energy per km times 18 km/h for
