@@ -21,6 +21,8 @@
 .unity-base-dropdown .unity-base-dropdown__label { color: #E9EFF3; font-size: 15px; }
 .unity-base-dropdown .unity-base-dropdown__item:disabled .unity-base-dropdown__label { color: #5F7889; }
 .unity-base-dropdown .unity-base-dropdown__checkmark { -unity-background-image-tint-color: #4FC3A1; }
+/* A choice's tooltip in the menu (Ui.Dropdown: a language's share translated, #1509); .os-tooltip in Panels.uss inside documents */
+.unity-base-dropdown .os-tooltip { position: absolute; background-color: rgba(15, 26, 33, 0.96); color: #E9EFF3; font-size: 13px; padding: 4px 8px; border-radius: 5px; max-width: 360px; white-space: normal; }
 .unity-base-dropdown .unity-base-dropdown__separator { background-color: #2F4658; }
 .unity-base-dropdown .unity-scroller { background-color: #1B2A37; }
 .unity-base-dropdown .unity-scroller__slider .unity-base-slider__tracker { background-color: #0E171F; border-color: #0E171F; }

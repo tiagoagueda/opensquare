@@ -265,7 +265,7 @@ boarding_aid = "ramp"  # none, ramp, powered_ramp, bridge_plate, lift, sliding_s
 kneel_mm = 70          # buses: how far the body lowers at a stop (0 or left out if it does not kneel)
 # door_sides = "right"  # both (default), right or left: doors on one side only; a road vehicle's are on its kerb side
 loading_min = 0.0      # minutes to load or unload a full cargo
-max_units = 1          # rail: most cars of this kind in one train
+max_units = 1          # rail: most whole trains of train_cars that run coupled as one (#1571)
 gauge_mm = 1435        # rail only: track gauge it runs on (1435 standard, 1000 metre, 0 with running_gear = "central_rail"); default 1435
 cabs = 2               # rail only: driving cabs, 1 single-ended (a tram turns on a loop) or 2 double-ended; default 2
 # second_gauge_mm = 1668          # rail only: a variable-gauge train's other gauge
@@ -279,7 +279,7 @@ cabs = 2               # rail only: driving cabs, 1 single-ended (a tram turns o
 # pushes_uphill = true           # rail only: the locomotive stays at the downhill end, pushing its coaches up (#427)
 # push_pull = true               # rail only: a locomotive with a driving trailer at the far end: the train reverses instead of running round (#592)
 # formation = ["my-car", "my-bar", "my-car"]  # rail only: the cars between the end cars, in order, when they differ (#932)
-# coupler = "scharfenberg-10"    # rail only: its coupler type; units couple when theirs match (#932, #933)
+# coupler = "scharfenberg-10"    # rail only: its coupler, a type or a family's name; units couple when theirs match (#932, #933, "Couplers" #1571)
 # tilt_max_deg = 8.0             # rail only: a tilting train's most body lean on curves, 0 to 15 (#932)
 # articulated = true             # rail only: a car of an articulated unit, sharing its bogies: drawn with both ends on the track (#941)
 # running_gear = "rubber_tyred"  # rail only: "steel" (default), "rubber_tyred": a rubber-tyred train keeps to track equipped for it (#1189), "central_rail": a guided tram keeps to tram track with a central rail (#1261), or "trough": a maglev keeps to maglev track laid as a trough (#1178)
@@ -374,8 +374,8 @@ for rail vehicles and above the road for road vehicles, empty, at the doors.
   most 380 mm (a road vehicle also needs a ramp, or a lift).
 
 The asset checks (`vehicle-boarding`) warn about a floor outside its kind's
-range (road 200–450 or 850–1,400, tram 200–1,000, other rail 200–1,800),
-doors under 650 × 1,650 mm (650 × 1,250 for a road vehicle of at most 22
+range (road 200–450 or 850–1,400, tram 200–1,300, other rail 200–1,800),
+doors under 650 × 1,650 mm (650 × 1,100 for a road vehicle of at most 22
 passengers, a minibus or van, #1548), door groups that do not add up to `doors`, and
 `step_free` on a high-floor tram or bus without a ramp or lift. The shipped
 vehicles' figures, with their sources, are in
@@ -1811,14 +1811,16 @@ Nordic and so on) remain looks within it.
 
 **What each region pack holds:**
 
-- **`core.region-europe`** holds today's European look, with no new models:
+- **`core.region-europe`** holds today's European look, with no new models (the gap-filling models of
+  the east and north are in `core.region-europe-extra`, below):
   - housing: canal houses, terraces, Haussmann blocks, Georgian townhouses, polykatoikia,
     chalets, Nordic houses, perimeter and courtyard blocks, Lisbon terraces, corner pubs;
   - street furniture: the heritage lamp, the advertising column, the pillar box, EU waste
     colours, the pharmacy cross, hydrants;
   - railways: the station buildings, the signal box, the level-crossing look;
   - EU emergency liveries, pylon looks, the olive mill and winery, calçada paving.
-- **`core.region-north-america`** is the next region. It is built first because US speed
+- **`core.region-north-america`** is built (wave 15, #965; see "The North American region pack"
+  below). It was first because US speed
   signs, US rolling stock and a North American building region already exist. It needs:
   - the MUTCD sign set (stop, yield, one-way, diamond warnings, regulatory signs);
   - yellow centre lines, which needs a palette of road markings per region;
@@ -1933,6 +1935,43 @@ operator or brand.
 - **Region kits:** `regions/east-asia.toml` (the region's own, no countries), `jp.toml`,
   `cn.toml`, `kr.toml`, `tw.toml`, `mn.toml` and `hk.toml` (Hong Kong and Macau): traffic side,
   `[models]`, currency, centre-line colour, culture and Japan's speed signs. The name cultures `zh`, `ko`, `zh-tw`, `mn` and `zh-hk` are in the pack's `names/`.
+### South-East Asia (`core.region-south-east-asia`, #970)
+
+Written by `Tools/assets/region_south_east_asia.py`: 110 generic models inspired by the designs of the ASEAN
+countries and Timor-Leste, with no operator's livery, logo or name. Every asset carries
+`regions = ["south-east-asia"]`, and `countries = [...]` where a model is truly national (the tuk-tuk, the
+songthaew, the jeepney, the Vietnamese tube house, the Filipino bahay na bato, the wat).
+
+- **Homes (14).** Stilt house, colonial bungalow, semi-detached house, bahay na bato, tube house, link
+  terrace, walk-up flats, townhome, slab block, rusun block, mid-rise condominium, and three residential
+  towers (35 to 50 storeys, 95 to 200 m).
+- **Shops, offices and mixed use (17).** Kopitiam, wet market, minimart, hawker centre, shopping mall,
+  business hotel, electronics plaza, office block, science park, two office towers (up to 244 m), shophouse,
+  ruko, tube shop and podium flats.
+- **Industry and farms (6).** Factory shed, electronics plant, logistics warehouse, palm-oil mill, paddy
+  farmstead and plantation lodge.
+- **Services (10, no zones).** Primary and secondary schools, health post, hospital, police post, fire
+  station, wat, masjid, church and town hall, registered as service types in `services/south-east-asia.lua`.
+- **Street (9).** Lamp, utility pole with wires, bus stop, bin, bench, food cart, spirit shrine, coconut
+  palm and rain tree.
+- **Rail (20).** Metre-gauge (1000 mm) diesel and electric intercity, commuter and regional trains, 1067 mm
+  commuter stock, standard-gauge high-speed, metro and light-rail cars, and freight: locomotives, shunter and
+  six wagons, with a sugar-cane wagon.
+- **Trams (3), buses and shared taxis (8), road vehicles (25).** City and BRT buses for both road sides
+  (`-lh`), angkot, songthaew, jeepney, double-deck coach; cars, taxi, tuk-tuk, bajaj, sidecar tricycle,
+  cyclo, motorbike, scooter, vans, lorries, container lorry, tanker, refuse lorry, tow truck, fire engine,
+  police car, ambulance and hand tractor.
+
+The towers grow in the default ruleset's high-rise zones: the residential ones in `residential_tower` (200 m) and the
+office ones in `business_district` (350 m), which the generator checks against those zones' limits.
+
+`core.kit-south-east-asia` holds one region kit for each of the eleven countries
+(`regions/th.toml`, `my`, `sg`, `id`, `vn`, `ph`, `kh`, `la`, `mm`, `bn`, `tl`): metric units, round
+limit signs, the world region (`region = "south-east-asia"`) and its new-game picture (the shophouse), the
+side the traffic keeps (`traffic = "left"` for TH, MY, SG, ID, BN and TL), the `[models]` table (the
+region's street lamp and utility pole), the `SouthEastAsia` building tradition, local currencies and a
+names culture. The pack's `names/` holds four cultures: Thai (`th`), Malay and Indonesian
+(`ms`), Vietnamese (`vi`) and Filipino (`fil`).
 
 ### Nature
 
@@ -2087,6 +2126,36 @@ cultures (`names/`), its region service types (`services/middle-east.lua`) and `
   `MiddleEast`, the region, traffic on the right, white centre lines, its currency, the Western-digit
   speed signs and, in `[models]`, this pack's decorative lamp and Arabic stop sign. Turkey and
   Cyprus are in both Europe and the Middle East and have no kit here.
+
+## The North American region pack (#965, #779)
+
+`core.region-north-america`, written by `Tools/assets/region_north_america.py` (with its helpers
+`region_north_america_buildings.py` and `region_north_america_signs.py`), holds 170 models of the
+United States and Canada, every one tagged `regions = ["north-america"]` (#962): they grow and are
+offered only where North America is active, and on invented maps (every region). All are generic
+types in the region's colours; none copies a real make, operator, livery or building.
+
+| Kind | Models |
+|---|---|
+| Rail (17) | stainless rail diesel car, regional diesel unit, commuter cowl diesel with gallery bilevels (push-pull), gallery electric unit (1.5 kV DC), corridor electric (25 kV and 12.5 kV 60 Hz, 12 kV 25 Hz) with corridor coaches, streamlined cab unit with streamliner coaches and dome cars (1939-1960), elevated car (600 V third rail), four-axle road switcher, caboose, refrigerator boxcar, centerbeam flat, piggyback flat, ore car |
+| Trams (3) | streamlined streetcar (1936-1960, trolley pole), interurban (1905-1940), low-floor light rail vehicle |
+| Buses (7) | conventional and flat-front school buses, 40 ft transit bus with bike rack, 60 ft articulated, trolleybus, 45 ft intercity coach, cutaway shuttle |
+| Road (27) | compact and mid-size sedans, crossover, full-size SUV, pickup, minivan, 1950s sedan, woodgrain wagon, yellow cab and accessible cab, cruiser motorcycle, postal van, cargo van, step van, box truck, flatbed, sleeper semi with dry van, doubles, fuel tanker, front-loader garbage truck, fire engine, tractor-drawn aerial, police cruiser and utility vehicle, ambulance, tow truck, snowplough |
+| Homes (21) | ranch, colonial revival, craftsman bungalow, Cape Cod, Queen Anne, 1990s suburban house, mobile home, brownstone, three-decker, garden apartments, townhouse row, courtyard apartments, mid-rise condo, tower in the park, glass condo tower (124 m), pre-war tower (78 m), concrete rental tower (90 m), and the mixed-use Main Street block, corner tenement, five-over-one and cast-iron loft |
+| Shops and offices (13) | strip mall, gas station, diner, drive-through, motel, supermarket, car dealership, big box, suburban office, mid-century office, Art Deco office, Art Deco skyscraper (190 m), glass skyscraper (240 m) |
+| Industry and farms (6) | distribution centre, brick mill, steel shop, grain elevator, gambrel barn, I-house farmhouse |
+| Services (10) | elementary and high schools, clinic, hospital, police station, firehouse, steepled meeting house, A-frame church, farmers' market, city hall; placed through the pack's own service types (`services/north-america.lua`) |
+| Street and railway (14) | cobra-head lamp, timber utility pole, transformer pole, H-frame, hydrant, mailbox, litter bin, bus stop sign, bus bench, mast-arm signal, hot dog cart, newspaper boxes, interlocking tower, crossing signal |
+| Signs (52) | 42 MUTCD-style signs (regulatory, warning, guide) and Canada's 10 km/h MAXIMUM plates |
+
+The growables fit the zones of `core.rules-north-america` (single-family, townhouse, garden
+apartments, apartments, residential towers, Main Street, highway and general commercial, the
+business district, light and heavy industry, farmland), many also the default ruleset's; the
+generator refuses one that fits no plot of a zone group it names, under either ruleset. The
+towers are drawn at real height for the `residential_tower` (200 m) and `business_district`
+(350 m) zones. The kits `core.kit-us/regions/us.toml` and `regions/ca.toml` put the lamp, the
+stop, yield, no-turn-on-red and road-closed signs, the utility pole and the interlocking tower
+in their `[models]` slots; each is drawn in the frame of the model it replaces.
 
 ## The base packs' dates
 
@@ -2959,6 +3028,48 @@ python3 Tools/assets/europe_city.py [--list]
 `EuropeCityPackTests` checks them like the starter assets: every asset
 passes every check with no warning, buildings from 20 m² have a basement,
 real sizes are spot-checked, and each package packs and reads back.
+
+## Europe, further assets (`core.region-europe-extra`)
+
+Wave 15 (#1348, issue #1453) filled the gaps the audit found in Europe's own packs, in one pack, 117
+assets, written by `Tools/assets/region_europe.py` from `region_europe_rail.py`,
+`region_europe_road.py` and `region_europe_buildings.py`. Every asset carries
+`regions = ["europe"]`; the models of a nation or a few also carry `countries = [...]`, so a Lisbon map
+does not grow Soviet panel blocks (the tags are written into each `asset.toml` by the script until the
+shared writers take the arguments). Generic designs in the manner of the region: no operator's name,
+livery or mark, no star, hammer and sickle, flag or lettering.
+
+- **Rolling stock, 36 rail vehicles:** 1520 mm stock for the post-Soviet states (3 kV DC, 25 kV and
+  dual-voltage freight electrics, a diesel, a shunter, intercity locomotives and coaches, suburban
+  and regional units, a high-speed set, a metro car, and eight wagons), Finland's 1524 mm unit and
+  locomotive, Nordic 15 kV units and intercity set, Dutch double-deck and intercity units, 3 kV units
+  and a locomotive for Poland and Czechia, and Irish 1600 mm units, locomotive and flat wagon under
+  the small Irish loading gauge. Freight locomotives name wagons of their own gauge only.
+- **Road, bus and tram, 35 vehicles:** articulated, city and trolleybuses of the east, a shared taxi
+  minibus, sightseeing buses (with `-lh` twins), an SUV, a people carrier, a city car, a saloon, a
+  4x4 and a two-stroke estate, a scooter, a cargo bike, a touring motorcycle, box, camper and loaf
+  vans, a tipper, a curtainsider, a container lorry, a car transporter, a dump truck, a ladder fire
+  engine, a tow truck, a gritter, a road sweeper, a tractor and trailer, a combine harvester, a
+  London-style cab, and five trams (high-floor and low-floor standard gauge, an articulated one,
+  one of 1524 mm, one of 1000 mm).
+- **Homes, 22:** a log house, a dacha, cube and Balkan family houses, a courtyard house, a family
+  house, a sandstone tenement, a rented town block, brick and gallery-access flats, a house with
+  wooden balconies, five, eleven, twelve and sixteen-storey panel blocks, a stepped masonry block, a
+  ten-storey gallery block, a market-square townhouse, a stepped-gable house, an arcaded block, and
+  two towers of 19 and 25 storeys.
+- **Work and farms, 12:** a shopping centre, a department store, a covered bazaar, a hotel slab, a
+  six-storey and a 30-storey office tower, a heat and power plant, machine works, lock-up garages, a
+  collective farm, a cross-roof farm and a yurt camp.
+- **Services, 6** (`services/europe-extra.lua`): a church with onion domes, a timber church, a panel
+  school, a polyclinic, an ice rink and a house of culture.
+- **Street furniture, 6:** a concrete bus shelter, a glazed wind shelter, a concrete lamp post, a
+  play frame, a wayside cross and a bicycle shelter.
+
+The two towers and the 30-storey glass tower are drawn at their real height (59, 78 and 137 m). They grow in
+the high-rise zones of the default ruleset (`residential_tower`, 200 m, and `business_district`, 350 m;
+#962): the residential towers name the group `residential`, the glass tower `commercial`. The generator
+adds both zones to the fit check's table with the ruleset's figures, so every growable fits some plot of
+every zone group it lists; the panel blocks fit only the largest plots.
 
 ## The base game's road signs
 
@@ -4088,7 +4199,58 @@ at its front.
 `coupler` names a coupler type: two units couple when they name the same
 type (case aside), and a unit that names none couples only with its own
 model (`Couplers.CanCouple`). `max_units` says how many units may run
-together; running them coupled is #933. The traffic view keeps
+together; running them coupled is #933.
+
+**Couplers** (#1571): the shipped rail vehicles take their `coupler` from
+one table, `Tools/assets/vehicle_couplers.py`, which gives the source of
+each or marks it an estimate. The name decides which different models run
+as one train, so it is a type from the list below only where such units
+really run together, and otherwise the type and a family
+(`scharfenberg-10-de-s-bahn-emu`): the same coupler, but it works in
+multiple with its own kind only. A mod's unit meant to run with a shipped
+one takes that one's whole name. The names several shipped units share are
+`scharfenberg-10` (the two lengths of the RER NG; the Portuguese
+articulated and double-deck units, though no source says those two mix), `scharfenberg-cr400` (CR400AF with
+CR400BF, eight cars each) and `uic-screw` (the Portuguese and Spanish
+intercity locomotives). A matching name is not enough: units of
+different kinds of train, gauges or energy never couple
+(`TransitVehicleCatalog.MixRefusal`). Wagons and freight locomotives name
+their railway's plain type; the cars inside a unit name none, and neither
+does a vehicle whose coupler was not found, which couples with its own
+model only. Street trams do not couple on lines yet, and all but the
+tram-train name none. `ShippedCouplersTests` keeps the names to the list
+and the mixed trains to the ones meant.
+
+| Coupler type | What it is |
+|---|---|
+| `uic-screw` | side buffers, hook and screw coupling (UIC, British, Irish) |
+| `unilink` | an SA-3 head that also takes a screw coupling (Finnish locomotives) |
+| `sa-3` | the Willison-type automatic coupler of the 1520 mm railways |
+| `aar-knuckle` | the Janney or AAR knuckle coupler |
+| `aar-tightlock` | the AAR type H knuckle without slack, for passenger stock |
+| `buckeye` | the British drop-head knuckle coupler |
+| `scharfenberg` | a Scharfenberg-type automatic coupler, its head type not found |
+| `scharfenberg-10` | the Scharfenberg type 10 head, main-line units |
+| `scharfenberg-330` | the Scharfenberg type 330 head, light rail |
+| `dellner` | a Dellner automatic coupler, its head type not found |
+| `dellner-10` | a Dellner coupler with the type 10 head |
+| `schwab` | the Schwab FK automatic coupler (Switzerland) |
+| `bsi` | the BSI automatic coupler (British diesel units) |
+| `shibata` | the Shibata close coupler (Japan, Korea) |
+| `tomlinson` | the Tomlinson automatic coupler (metros, electric units) |
+| `wabco-n` | the WABCO N-type pin-and-cup coupler |
+| `abc` | the automatic buffing contact coupler (narrow gauge) |
+| `centre-buffer` | one central buffer with a hook, chain or link (narrow gauge) |
+| `pendolino` | the tilting trains' own (a family name: no source names the type) |
+
+`max_units` counts whole trains of `train_cars`, and a line couples four at
+most. Many shipped files still have the number of cars there, from before
+lines ran coupled units, so the game couples more of those units than the
+real railways do. `python Tools/assets/vehicle_couplers.py` lists them with
+the real count. They stay for now: a saved line that runs more units than
+its model's limit loses its train when the game loads.
+
+The traffic view keeps
 an odometer per vehicle for its wheels and draws buses and trams standing
 at a stop, where they used to vanish while they dwelt. In
 `core.europe-vehicles` every wheel turns (a lighter cross on each face

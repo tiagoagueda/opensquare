@@ -7,16 +7,17 @@ point, features that unlock as the game goes on, and objectives. Both are
 Lua files inside a package (see [MODDING.md](MODDING.md) for packages and
 the Lua sandbox).
 
-The game ships three packages you can read as examples:
+The game ships these packages you can read as examples:
 
 | Package | What it holds |
 | --- | --- |
 | `core.rules` | `core.rules/default`: the municipality runs every service and sets every tax |
 | `core.rules-portugal` | `core.rules-portugal/portugal`: Portuguese local government, with the laws named; building times (RJUE), setbacks (RGEU), road, bridge and tunnel prices and the tunnel safety rules of Decreto-Lei 75/2006 |
 | `core.rules-france` | `core.rules-france/france`: French communes (elections with the majority bonus, votes, taxes, debt, PLU zones, costs, road code, owners, hierarchy) and their fiscal profile |
+| `core.rules-north-america` | `core.rules-north-america/north-america`: the United States and Canada (#965): Euclidean zones from single-family homes to towers, a highway commercial strip, the north-east corridor's 60 Hz wires and dollars |
 | `core.scenarios` | `core.scenarios/river-town`: a village that unlocks services as it grows |
 
-All three live in `Assets/StreamingAssets/Packages/`.
+All of them live in `Assets/StreamingAssets/Packages/`.
 
 ## Units
 
@@ -94,7 +95,7 @@ game's prices are in.
 | `price_scale` | Optional, default 1, above 0 and at most 1 000 000 (to 4 decimals): how many units of this currency are shown for one of the base money, as 160 for a yen ruleset. Prices keep their real-world proportions; only the numbers shown change |
 
 The thousands and decimal separators are the player's language's. Portugal and
-France show euros; the default ruleset declares no currency and shows bare
+France show euros, the North American ruleset US dollars; the default ruleset declares no currency and shows bare
 numbers. Policies' charges ("€/h" in their definition) show in the currency
 too. Not scaled: the scenario editor's money fields, the console's arguments,
 and amounts written into content texts (an achievement's "25 million euros").
@@ -147,18 +148,22 @@ applies; the last tier has no `up_to`.
 approvals = {
   budget = { by = "assembleia" },
   works  = { { up_to = 149639.37, by = "mayor" }, { by = "camara" } },
-  land_use_plan_change = { by = "assembleia", consultation_days = 30, state_opinion = true },
+  land_use_plan_change = { by = "assembleia", consultation_days = 30, region_opinion = true, state_opinion = true },
   contested_project = { by = "assembleia", majority = "absolute", referendum_allowed = true },
   merger = { by = "state" },
 }
 ```
 
-- `by`: `"mayor"`, `"referendum"`, `"state"` (the player can only ask), or
-  the id of an elected body.
+- `by`: `"mayor"`, `"referendum"`, `"state"` (the player can only ask),
+  `"region"` (the regional president decides, or the game for the region
+  while nobody holds the office; issue #1408), or the id of an elected body.
 - `majority`: `simple` (default), `absolute` (more than half of all seats),
   `two_thirds`.
 - `consultation_days`: public consultation before the decision.
 - `state_opinion`: a national body must give its opinion first.
+- `region_opinion`: the region must give its opinion first, before the
+  state's when both are asked (its president's, or the game's at the
+  deadline; issue #1408, GOVERNANCE.md "Above the town").
 - `referendum_allowed`: the player may call a local referendum instead.
 
 The kinds of decision the game asks about are `budget`, `tax_rate`,
@@ -351,6 +356,44 @@ zone groups in its `zones`: `residential` for towers of homes (residential tower
 mixed towers (the business district; `mixed` as well only if it should also grow in mixed zones).
 The zone itself is the ruleset's, and an asset never names it.
 
+#### The North American ruleset
+
+`core.rules-north-america/north-america` (issue #965) is the rules of the
+United States and Canada. The US kit and the Canada kit both name it (see
+"Region kits" in [MODDING.md](MODDING.md)). Its zones follow Euclidean
+zoning, after the Standard State Zoning Enabling Act (1926) and Euclid v.
+Ambler (1926): each zone allows one use, with few others mixed in.
+
+| Zone | Group | Height | Floor area ratio | Front setback | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `na_single_family` | residential | 11 m | 0.5 | 6 m | detached houses on wide lots, two parking places a home |
+| `na_townhouse` | residential | 16 m | 1.4 | 3 m | row houses, no side gaps |
+| `na_garden_apartments` | residential | 15 m | 1.0 | 6 m | low blocks set in lawns and car parks |
+| `na_apartments` | residential | 45 m | 3.5 | 3 m | mid-rise flats |
+| `residential_tower` | residential | 200 m | 12 | 3 m | residential towers, 0.4 parking places a flat |
+| `na_main_street` | mixed | 25 m | 3.0 | 0 m | shops below flats on the street line |
+| `na_highway_commercial` | commercial | 15 m | 0.5 | 12 m | the strip: shops behind a car park, four places per 100 m² |
+| `na_general_commercial` | commercial | 30 m | 2.0 | 3 m | shops and offices |
+| `business_district` | commercial | 350 m | 15 | 0 m | downtown office towers, 0.2 parking places per 100 m² of offices |
+| `na_light_industry` | industrial | 20 m | 1.0 | 10 m | pollution class 1 |
+| `na_heavy_industry` | industrial | 50 m | 0.8 | 15 m | pollution class 3 |
+
+Agricultural, natural and protected land are the default ruleset's. The
+tower zones keep the ids `residential_tower` and `business_district`, so
+the high-rise buildings of a region pack grow in them.
+
+Commuter, main and high-speed lines are standard gauge and may be wired at
+25 kV 60 Hz, 12.5 kV 60 Hz or 12 kV 25 Hz, as on the north-east corridor.
+Their wires hang from the `us-bridge` masts (`catenary = "us-bridge"`, see
+"Railways"). Money shows as US dollars (`price_scale = 1.1`); the Canada
+kit shows Canadian dollars instead. Everything else (elections, taxes,
+debt, services, the road code) is the default ruleset's, copied in. A
+ruleset that leaves a table out does not inherit it from the default. The
+ruleset names no governance, so the game's generic one applies.
+
+Its `country` is `"US"`. A Canadian map gets the same rules through the
+Canada kit's `ruleset` key.
+
 ### Services and networks
 
 ```lua
@@ -379,7 +422,7 @@ game uses: `police`, `fire`, `health` (clinics), `hospitals` (hospitals and thei
 `deathcare`, `civil_protection`, `social_housing`, `post`, `courts`,
 `prisons` (`social_housing`'s owner and `municipal_cost_share` decide whether the player takes buildings into social housing and the city's share of its costs; see "Social housing" in [PEOPLE.md](PEOPLE.md)). Network parts: `power` (`generation`, `transmission`, `high`,
 `medium`, `low`), `gas` (`transmission`: city gate stations and high-pressure pipelines,
-`distribution`: mains in the streets), `telecom` (`backbone`: fibre and telephone exchanges and cable television headends, `access`: fibre,
+`distribution`: mains in the streets), `telecom` (`backbone`: fibre and telephone exchanges and cable television headends, which the municipality requests and, where the backbone is `"state"` or `"private"`, the state places itself in god mode under `state.telecom`, issue #1413, `access`: fibre,
 telephone and cable television cables, `radio`: television transmitters and mobile masts, which the player asks for wherever its owner is), `heating` (`production`: district heating plants, which the municipality may build whoever
 owns the rest, `distribution`: its pipes), `water` (`sources`, `bulk`, `distribution`), `sewage` (`treatment`:
 works and interceptors, `collection`: street sewers and lift stations, `storm`: storm drains,
@@ -1347,7 +1390,11 @@ ruleset gives to the `state` becomes the player's to build, demolish, buy
 and sell: national roads and motorways, heavy rail, the national grid,
 state health, police, courts and the rest (roads: `state.roads`, see
 "Roads: costs and owners"). Decisions with `by = "state"`
-become the player's alone. Local votes still apply, and intermunicipal and
+become the player's alone. A governance file names the state's offices
+that god mode makes playable with `playable = "god_mode"` (the head of
+government with `state.*`, and the shipped files' ministers of transport,
+telecoms and energy with `state.roads` and `state.rail`, `state.telecom`
+and `state.grid`; [GOVERNANCE.md](GOVERNANCE.md#god-mode-ministers)). Local votes still apply, and intermunicipal and
 private assets are still negotiated or bought. The exceptions to the local
 votes: placing services, utility works and dams, expropriating, and listing
 or delisting heritage skip contested-project consent and the other approvals
@@ -1360,8 +1407,11 @@ new-game screen):
 
 - a scenario's locked features (`RulesState.IsUnlocked`), and what an
   achievement unlocks;
-- co-op roles: in multiplayer the state's offices go to one player, and
-  every player's permissions still hold ([GOVERNANCE.md](GOVERNANCE.md));
+- co-op roles: in multiplayer the head of government goes to one player
+  and every player's permissions still hold; other players may take the
+  state's sector ministries (transport, telecoms, energy: issue #1413,
+  "God-mode ministers" in [GOVERNANCE.md](GOVERNANCE.md#god-mode-ministers)),
+  and each acts as the state only through their own office;
 - track eras: a railway preset is not offered before the first year of its
   kind (or rack system) in `RailRules`; only the scenario editor offers
   everything. The "every asset at any date" cheat covers assets

@@ -39,6 +39,7 @@ gauge_mm = 1067
 power_systems = ["25kV 60Hz"]
 line_kind = "intercity"
 train_cars = 8
+coupler = "aar-tightlock-ea-tilting-express"
 tilt_max_deg = 5.0
 
 [vehicle_performance]

@@ -180,6 +180,9 @@ namespace OpenSquare.Scripting
 
         /// <summary>The national government decides; the player can only ask.</summary>
         State,
+
+        /// <summary>The region decides (issue #1408): its president when a player holds the office, else the game.</summary>
+        Region,
     }
 
     public enum Majority
@@ -206,6 +209,8 @@ namespace OpenSquare.Scripting
         public int ConsultationDays { get; internal set; }
         /// <summary>A national body must give its opinion (and can delay) before the vote.</summary>
         public bool StateOpinion { get; internal set; }
+        /// <summary>The region must give its opinion (and can delay) before the vote (issue #1408).</summary>
+        public bool RegionOpinion { get; internal set; }
         /// <summary>The player may call a local referendum on it instead of the vote.</summary>
         public bool ReferendumAllowed { get; internal set; }
 

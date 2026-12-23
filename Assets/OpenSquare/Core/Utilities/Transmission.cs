@@ -152,6 +152,29 @@ namespace OpenSquare.Core.Utilities
 
         /// <inheritdoc cref="IsStateWork(UtilityRules, bool, bool, LineType)"/>
         public static bool IsStateWork(UtilityRules rules, bool asState, bool editor, FacilityType type) =>
-            asState && !editor && StateBuilds(rules, type);
+            asState && !editor && (StateBuilds(rules, type) || StateBackbone(rules, type));
+
+        /// <summary>
+        /// Whether a facility is on the telecom backbone the ruleset gives the
+        /// state (issue #1413): a fibre or telephone exchange or a cable
+        /// headend, where the backbone is not the municipality's (the state's,
+        /// or a private operator's, which counts with the state as for power
+        /// and gas). Asked of the state, the state places it and pays, under
+        /// <c>state.telecom</c>; asked by the municipality it stays the request
+        /// to the operator it always was.
+        /// </summary>
+        public static bool StateBackbone(UtilityRules rules, FacilityType type)
+        {
+            if (rules == null || type == null || type.Layer != UtilityLayer.TelecomBackbone)
+            {
+                return false;
+            }
+
+            return rules.Layer(UtilityLayer.TelecomBackbone).Owner == UtilityOwner.State;
+        }
+
+        /// <summary>The state's permission for its work on <paramref name="type"/>: <c>state.telecom</c> on the telecom backbone, else <c>state.grid</c> (issue #1413).</summary>
+        public static string StatePermission(FacilityType type) =>
+            type != null && type.Layer == UtilityLayer.TelecomBackbone ? Politics.Permissions.StateTelecom : Politics.Permissions.StateGrid;
     }
 }

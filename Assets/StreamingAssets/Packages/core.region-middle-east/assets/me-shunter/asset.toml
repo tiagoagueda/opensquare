@@ -32,6 +32,7 @@ loading_min = 0.0
 max_units = 3
 system = "freight"
 gauge_mm = 1435
+coupler = "uic-screw"
 
 [vehicle_performance]
 acceleration_ms2 = 0.3

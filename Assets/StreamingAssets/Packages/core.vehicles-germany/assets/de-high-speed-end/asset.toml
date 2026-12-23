@@ -39,6 +39,7 @@ power_systems = ["15kV 16.7Hz", "25kV 50Hz"]
 line_kind = "high_speed"
 train_cars = 8
 middle_car = "de-high-speed-car"
+coupler = "scharfenberg-de-high-speed"
 
 [vehicle_performance]
 acceleration_ms2 = 0.5

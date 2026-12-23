@@ -42,6 +42,7 @@ namespace OpenSquare.Tests
             },
             ["core.region-latin-america"] = new[] { "lat-banca", "lat-basurero", "lat-glorieta", "lat-hydrant", "lat-parada", "lat-puesto" },
             ["core.europe-people"] = new[] { "seated-bench", "seated-reading", "waiting-older", "waiting-phone", "waiting-standing" },
+            ["core.region-europe-extra"] = new[] { "bike-shelter", "concrete-bus-shelter", "concrete-lamp-post", "courtyard-play-frame", "glazed-wind-shelter", "wayside-cross" },
             ["core.europe-ports"] = new[] { "container-block", "container-row", "marina-pontoon", "mooring-bollard", "quay-section" },
             ["core.europe-signs"] = new[]
             {
@@ -71,6 +72,28 @@ namespace OpenSquare.Tests
             ["core.europe-waste"] = new[]
             {
                 "clothes-bank", "communal-bin", "hooklift-container", "litter-bin-dual", "recycling-point", "underground-containers", "wheelie-bin",
+            },
+            ["core.region-north-america"] = new[]
+            {
+                "na-bus-bench", "na-bus-stop-sign", "na-crossbuck-signal", "na-fire-hydrant", "na-h-frame-pole",
+                "na-hot-dog-cart", "na-mailbox", "na-mast-arm-signal", "na-newspaper-boxes", "na-transformer-pole",
+                "na-trash-can",
+                "na-sign-accessible-parking", "na-sign-all-way", "na-sign-bicycle-crossing", "na-sign-bike-lane",
+                "na-sign-bike-route", "na-sign-crossbuck", "na-sign-crossroad", "na-sign-curve-right", "na-sign-dead-end",
+                "na-sign-deer-crossing", "na-sign-divided-highway", "na-sign-do-not-enter", "na-sign-do-not-pass",
+                "na-sign-hill", "na-sign-hospital", "na-sign-keep-right", "na-sign-lane-ends", "na-sign-merge",
+                "na-sign-no-left-turn", "na-sign-no-parking", "na-sign-no-parking-any-time", "na-sign-no-right-turn",
+                "na-sign-no-u-turn", "na-sign-one-way-left", "na-sign-one-way-right", "na-sign-pedestrian-crossing",
+                "na-sign-railroad-advance", "na-sign-school-zone", "na-sign-side-road", "na-sign-signal-ahead",
+                "na-sign-slippery-road", "na-sign-stop-ahead", "na-sign-street-name", "na-sign-t-junction", "na-sign-turn-right",
+                "na-sign-winding-road", "na-sign-wrong-way", "na-sign-yield-ahead",
+            }
+            // Canada's km/h plates (#965): a kit's [signs] style finds them once styles follow the kit in force.
+            .Concat(new[] { 30, 40, 50, 60, 70, 80, 90, 100, 110, 120 }.Select(v => "na-ca-speed-limit-" + v)).ToArray(),
+            // The South-East Asia pack's street furniture and trees, for the props menu where the region is active (#970).
+            ["core.region-south-east-asia"] = new[]
+            {
+                "sea-bench", "sea-bus-stop", "sea-coconut-palm", "sea-food-cart", "sea-rain-tree", "sea-shrine", "sea-waste-bin",
             },
         };
 

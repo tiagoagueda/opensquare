@@ -37,6 +37,7 @@ max_units = 6
 gauge_mm = 1676
 line_kind = "intercity"
 train_cars = 3
+coupler = "scharfenberg-in-demu"
 
 [vehicle_performance]
 acceleration_ms2 = 1.0

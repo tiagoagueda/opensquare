@@ -36,6 +36,7 @@ line_kind = "intercity"
 train_cars = 9
 end_cars = 1
 middle_car = "ch-intercity-double-deck"
+coupler = "uic-screw-ch-intercity-loco"
 push_pull = true
 
 [vehicle_performance]

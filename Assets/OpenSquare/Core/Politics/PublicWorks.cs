@@ -41,7 +41,7 @@ namespace OpenSquare.Core.Politics
             if (costCents <= 0) return true;
             ApprovalRule rule = w.Rules.ApprovalFor(Decisions.Works, costCents);
             bool mayorsSide = sponsor < 0 || sponsor == w.MayorPartyId;
-            return rule.By == Approver.Mayor && rule.ConsultationDays == 0 && !rule.StateOpinion && mayorsSide;
+            return rule.By == Approver.Mayor && rule.ConsultationDays == 0 && !rule.StateOpinion && !rule.RegionOpinion && mayorsSide;
         }
 
         /// <summary>

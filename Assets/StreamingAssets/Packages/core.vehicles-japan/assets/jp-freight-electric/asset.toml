@@ -36,6 +36,7 @@ power_systems = ["1.5kV DC"]
 train_cars = 27
 end_cars = 1
 middle_car = "jp-container-flat"
+coupler = "aar-knuckle"
 
 [vehicle_performance]
 acceleration_ms2 = 0.3

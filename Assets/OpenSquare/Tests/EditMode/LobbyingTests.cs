@@ -264,8 +264,8 @@ namespace OpenSquare.Tests
             Assert.AreEqual(StateBudget.ProgrammeFor(old.National.Ideology), old.National.Budget.ProgrammeYearCents);
             Assert.AreEqual(0, old.National.Budget.ProgrammeGrantedCents);
 
-            // As the save section upgrades it: the old bytes with zeros for the programme (and, from versions 12 and 13, no state lines or ledger).
-            byte[] upgraded = saved.Take(saved.Length - 36).Concat(new byte[36]).ToArray();
+            // As the save section upgrades it: the old bytes with zeros for the programme (and, from versions 12 to 15, no state lines or ledger, no region's say, nobody answering for the state).
+            byte[] upgraded = saved.Take(saved.Length - 44).Concat(new byte[44]).ToArray();
             PoliticsWorld migrated = Load(upgraded, PoliticsWorld.SaveVersion);
             Assert.AreEqual(StateBudget.ProgrammeFor(migrated.National.Ideology), migrated.National.Budget.ProgrammeYearCents);
             Assert.AreEqual(0, migrated.National.Budget.ProgrammeGrantedCents);
@@ -306,7 +306,7 @@ namespace OpenSquare.Tests
         public void GodModeGrantsAtOnce()
         {
             PoliticsWorld w = World(out _);
-            w.PlayerActsAsState = true;
+            w.StateRoles = StatePlayers.Local;
             var granted = new List<LobbyRequest>();
             w.LobbyGranted += granted.Add;
             LobbyRequest r = w.RequestFromState(new LobbySpec { Kind = LobbyKind.Works, CostCents = 5_000_000_00, Stance = Along(w, -1) }, out _);
@@ -325,7 +325,7 @@ namespace OpenSquare.Tests
             LobbyRequest r = w.RequestFromState(new LobbySpec { Kind = LobbyKind.Works, CostCents = 5_000_000_00, Stance = Along(w, -1) }, out _);
             Assert.AreEqual(LobbyStage.Granted, r.Stage);
             Assert.AreEqual(1, granted.Count);
-            Assert.IsFalse(w.PlayerActsAsState, "still not the state");
+            Assert.IsFalse(w.AnyoneActsAsState, "still not the state");
         }
 
         [Test]
@@ -333,7 +333,7 @@ namespace OpenSquare.Tests
         {
             // Issue #829: granted, the works not started; then under way for their days; then built.
             PoliticsWorld w = World(out _);
-            w.PlayerActsAsState = true;
+            w.StateRoles = StatePlayers.Local;
             var at = new MapPoint(500, 500);
             LobbyRequest r = w.RequestFromState(new LobbySpec { Kind = LobbyKind.Works, Target = "motorway", CostCents = 1_000_000_00, HasLocation = true, Location = at }, out _);
             Assert.AreEqual(LobbyProgress.Accepted, PoliticsWorld.Progress(r));

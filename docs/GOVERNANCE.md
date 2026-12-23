@@ -11,9 +11,9 @@ The game ships three hierarchies:
 
 | Id | What it is |
 | --- | --- |
-| `core.rules/generic` | The default: a mayor elected through the municipal assembly, who appoints a deputy, a treasurer and heads of planning, public works, transport, utilities and services (the co-op roles); councillors; a region and a state run by the game |
-| `core.rules-portugal/portugal` | Presidente da Câmara, vice-presidente and vereadores with pelouros, vereadores and deputados municipais, presidentes de junta (who sit ex officio in the assembleia), CIM or área metropolitana, CCDR, Governo |
-| `core.rules-france/france` | Maire elected by the conseil municipal, adjoints (elected by the council, removed by its vote) and conseillers délégués with délégations, conseillers municipaux, intercommunalité, département with its préfet, région, État |
+| `core.rules/generic` | The default: a mayor elected through the municipal assembly, who appoints a deputy, a treasurer and heads of planning, public works, transport, utilities and services (the co-op roles); councillors; a regional president a player may hold ([Above the town](#above-the-town)); a state run by the game (its head of government and ministers played in god mode) |
+| `core.rules-portugal/portugal` | Presidente da Câmara, vice-presidente and vereadores with pelouros, vereadores and deputados municipais, presidentes de junta (who sit ex officio in the assembleia), CIM or área metropolitana, CCDR (its presidente playable), Governo |
+| `core.rules-france/france` | Maire elected by the conseil municipal, adjoints (elected by the council, removed by its vote) and conseillers délégués with délégations, conseillers municipaux, intercommunalité, département with its préfet, région (its président playable), État |
 
 ## How it plays
 
@@ -36,7 +36,10 @@ The game ships three hierarchies:
   seated, the same person on every machine (an AI head: elections move no
   person; [MULTIPLAYER.md](MULTIPLAYER.md#lobby)).
 - **God mode.** The player also holds the state's head office, with its
-  `state.*` permissions.
+  `state.*` permissions. The state's sector ministers (transport, telecoms,
+  energy; issue #1413) are played only in god mode too: in god-mode co-op
+  other players can take a ministry and share the state ([God-mode
+  ministers](#god-mode-ministers)).
 - **Delegation.** Some offices (a vereador with a pelouro, an adjoint, a
   deputy mayor) have no fixed area: the appointer hands them part of what
   they may do themselves, and can change or take it back at any time.
@@ -99,6 +102,14 @@ return {
   head_office = "presidente_camara",           -- optional; default: the head office of player_level
 
   permissions = { { id = "harbour.build_quay" } },   -- a mod's own permissions, optional
+
+  organisations = {                            -- companies beside the government, optional
+    { id = "operador", name = "Operador concessionado", kind = "company", owns = { "transit_operator:concession" },
+      offices = {
+        { id = "ceo", name = "Presidente executivo", playable = true, permissions = { "transport.lines", "team.*" } },
+        { id = "operacoes", name = "Diretor de operações", appointed_by = "ceo", playable = true, permissions = { "transport.lines" } },
+      } },
+  },
 }
 ```
 
@@ -157,7 +168,8 @@ A grant is a permission id, an area (`finance.*`) or everything (`*`).
 | `politics.territory` | Propose growing the municipality: annexing a neighbour's land, merging with a neighbour (issue #337; decided by the ruleset's `annexation` and `merger` approvals). Covered by the mayors' `politics.*` | `AnnexTerritoryCommand`, `MergeNeighbourCommand`; the Planning group's "Annex land" tool (issue #576); `territory annex` and `territory merge` console commands |
 | `politics.agreements` | Negotiate, sign and end agreements with neighbouring municipalities and the region (issue #336; signing is decided by the ruleset's `agreement` approvals). Covered by the mayors' `politics.*` | `NegotiateAgreementCommand`, `SignAgreementCommand`, `EndAgreementCommand`; the `agreements` console command |
 | `team.appoint`, `team.dismiss`, `team.delegate` | The team | `AppointCommand`, `DismissCommand`, `DelegateCommand` (also checked against the hierarchy) |
-| `state.roads`, `state.rail`, `state.grid`, `state.services`, `state.taxes`, `state.oversight` | The central government's (issue #329: each is checked on the commands it covers). `state.roads`: build, rebuild and remove state roads (trunk roads, motorways by default; the ruleset's road class owners), instead of `roads.build` and `roads.demolish`. `state.rail`: the same for the state's railways (main, commuter and high-speed lines by default; the ruleset's `networks.rail` owners), and for the junction commands at a level crossing of one. `state.grid`: the dams, power lines and substations the ruleset gives the state. `state.services`: build and run the services the ruleset gives the state or a private concession (below), instead of `services.build` and `services.level`. `state.taxes`: set a tax the state sets (`set_by = "state"`: VAT, IMT, the state's income tax), instead of `finance.taxes`; no municipal vote. `state.oversight`: the state's say on local decisions, deciding proposals the ruleset leaves to the state (`by = "state"`) and giving the state's opinion where an approval asks for it (`state_opinion`) | God mode; `BuildRoadCommand`, `SetCrossSectionCommand`, `BulldozeRoadCommand`, `BuildRoundaboutCommand`, `BuildRoadGridCommand` (either of its two roads), `AddStructureDeckCommand` and the junction and lane commands on state roads and railways, their presets (`state.roads`, `state.rail`); `BuildDamCommand`, `RemoveDamCommand`, `SetDamRulesCommand`, `ChooseDamVillageCommand`, `BreakDamCommand`, `PlaceUtilityFacilityCommand`, `BuildUtilityLineCommand` asked of the state, and the removals and road works that would take out the state's lines, with `AsState` (issue #818; see the `utilities.build` row) (`state.grid`); the service commands (`state.services`); `SetTaxRateCommand` on a state tax (`state.taxes`); `DecideAsStateCommand`, `GiveStateOpinionCommand`, the politics panel's state buttons (`state.oversight`); `TransferNationalAssetCommand` (buying and selling national assets, issue #330: the asset's own, `state.roads`, `state.rail`, `state.grid` or `state.services`; see "National assets" in [POLITICS.md](POLITICS.md)) |
+| `region.funding`, `region.networks`, `region.opinion` | The region's (issue #1408; held by the regional president, [Above the town](#above-the-town)). `region.funding`: answer the town's requests for regional co-funding and offer co-funding of the region's own accord. `region.networks`: build and run what the ruleset gives the intermunicipal level (`TransportOwner.Regional`, `UtilityOwner.Regional`), instead of `transport.*` or `utilities.*`, while a player holds it. `region.opinion`: decide proposals the ruleset leaves to the region (`by = "region"`) and give the region's opinion where an approval asks for it (`region_opinion`) | `AnswerRegionalFundingCommand`, `OfferRegionalFundingCommand`, the politics panel's region cards, the `agreements answer` and `agreements offer` console commands (`region.funding`); `PlaceTransportFacilityCommand`, `RemoveTransportFacilityCommand`, the bus line commands and `SetTransitFaresCommand` on the region's depots, lines and buses, `PlaceUtilityFacilityCommand`, `BuildUtilityLineCommand` and `SetUtilityOperatorCommand` on a regional layer (`region.networks`, `IRegionalNetworkCommand`); `DecideAsRegionCommand`, `GiveRegionOpinionCommand`, the politics panel's region buttons (`region.opinion`) |
+| `state.roads`, `state.rail`, `state.grid`, `state.telecom`, `state.services`, `state.taxes`, `state.oversight` | The central government's (issue #329: each is checked on the commands it covers). `state.roads`: build, rebuild and remove state roads (trunk roads, motorways by default; the ruleset's road class owners), instead of `roads.build` and `roads.demolish`. `state.rail`: the same for the state's railways (main, commuter and high-speed lines by default; the ruleset's `networks.rail` owners), and for the junction commands at a level crossing of one. `state.grid`: the dams, power lines and substations the ruleset gives the state. `state.telecom` (issue #1413): the telecom backbone the ruleset gives the state (`networks.telecom.backbone = "state"`, or a private operator's): a fibre or telephone exchange or a cable headend placed as the state (`PlaceUtilityFacilityCommand` with `AsState`) is the state's work, at no cost to the city; asked by the municipality it stays the town's request to the operator, under `utilities.build`. `state.services`: build and run the services the ruleset gives the state or a private concession (below), instead of `services.build` and `services.level`. `state.taxes`: set a tax the state sets (`set_by = "state"`: VAT, IMT, the state's income tax), instead of `finance.taxes`; no municipal vote. `state.oversight`: the state's say on local decisions, deciding proposals the ruleset leaves to the state (`by = "state"`) and giving the state's opinion where an approval asks for it (`state_opinion`) | God mode; `BuildRoadCommand`, `SetCrossSectionCommand`, `BulldozeRoadCommand`, `BuildRoundaboutCommand`, `BuildRoadGridCommand` (either of its two roads), `AddStructureDeckCommand` and the junction and lane commands on state roads and railways, their presets (`state.roads`, `state.rail`); `BuildDamCommand`, `RemoveDamCommand`, `SetDamRulesCommand`, `ChooseDamVillageCommand`, `BreakDamCommand`, `PlaceUtilityFacilityCommand`, `BuildUtilityLineCommand` asked of the state, and the removals and road works that would take out the state's lines, with `AsState` (issue #818; see the `utilities.build` row) (`state.grid`); the service commands (`state.services`); `SetTaxRateCommand` on a state tax (`state.taxes`); `DecideAsStateCommand`, `GiveStateOpinionCommand`, the politics panel's state buttons (`state.oversight`); `TransferNationalAssetCommand` (buying and selling national assets, issue #330: the asset's own, `state.roads`, `state.rail`, `state.grid`, `state.telecom` for a telecom network such as `utilities.telecom.backbone`, or `state.services`; see "National assets" in [POLITICS.md](POLITICS.md)) |
 | `game.pace`, `game.weather`, `game.roles` | The game itself: always the host's | `SetCalendarPaceCommand`, `SetConstructionSpeedCommand` (construction speed), `SetGameSpeedCommand` (multiplayer pace), `SetWeatherCommand`, `TakeOfficeCommand`, `SetDisastersCommand`, `SetDisasterKindCommand` (`game.pace`: which disasters happen and how often, issue #765) |
 
 **Services by who runs them.** A public service's permission follows the
@@ -265,6 +277,80 @@ not allowed. Moving the calendar forward is one of the commands above that
 change the rules: in a game with a government only the host may, or the
 scenario editor.
 
+## God-mode ministers
+
+The player is local government; the state is the game's
+([design/POLITICS.md](design/POLITICS.md), "never central government").
+God mode is the exception, and since issue #1413 the state it opens is
+split into offices that several players can share:
+
+| Ruleset | Transport (`state.roads`, `state.rail`) | Telecoms (`state.telecom`) | Energy (`state.grid`) |
+| --- | --- | --- | --- |
+| Generic | Minister of transport | Minister of telecommunications | Minister of energy |
+| Portugal | Ministro das Infraestruturas | Secretário de Estado das Comunicações | Ministro do Ambiente e Energia |
+| France | Ministre des Transports | Ministre délégué chargé du Numérique | Ministre de l'Énergie |
+
+- Each is `playable = "god_mode"`, on the state level, appointed by the
+  head of government. Outside god mode nobody plays them ("This office is
+  run by the game") and they do nothing.
+- **The head of government keeps all of `state.*`**, the three split areas
+  too, as a presidente da Câmara keeps the areas a pelouro holds. So
+  single-player god mode is unchanged: the player holds the head of
+  government and with it every state power. In co-op a minister shares
+  their sector with the head of government, and has nothing else: no
+  town tools, not `state.services`, `state.taxes` or `state.oversight`.
+- **Who may play them.** In a god-mode game (`GovernanceState.GodMode`)
+  any person may hold an office marked `"god_mode"`, not only the player
+  who holds the head of government (`GodModePlayer`). The head of
+  government still goes to the municipality's head (or the coordinator,
+  [MULTIPLAYER.md](MULTIPLAYER.md#lobby)); in single player an empty
+  ministry is run by its appointer as every office is.
+- **Acting as the state is per player.** A person acts as the state when
+  they hold a god-mode office in a god-mode game
+  (`GovernanceState.ActsAsState`); before, one world-wide flag made "the
+  player" the state. Politics asks through `PoliticsWorld.StateRoles`:
+  deciding a proposal the ruleset leaves to the state and giving the
+  state's opinion need the issuer to act as the state (and
+  `state.oversight`, as before); a proposal of the town's own side that the
+  state approves is enacted at once only when the municipality's head acts
+  as the state too, otherwise it waits for a state player's decision (or
+  the game's national government at the end of its days). While anyone
+  acts as the state, the game's own state builds no services of its own,
+  as god mode did.
+- **Ministers answer the town's requests.** While anyone acts as the
+  state, a request the town makes to it (lobbying, [POLITICS.md](POLITICS.md))
+  goes to the person answering for its sector: the minister whose office
+  grants the request's state permission (`PoliticsWorld.StatePermissionOf`:
+  `state.roads` for roads, `state.rail` for railways, big transport and
+  the state's lines, `state.telecom` for its telecom lines and stations,
+  `state.grid` for the rest of its grid), else the head of government
+  (services and co-funding are theirs: `state.services`, `state.taxes`),
+  the lowest-numbered person when several hold the office
+  (`GovernanceState.AnswererFor`). When that person is the town's own head
+  (single player, or a mayor who heads the government with the ministry
+  empty) the request is granted at once, as before; when nobody plays the
+  state it goes to the state's review as outside god mode. The person
+  answering sees it at the top of the politics panel's state tab (a
+  picture of the sector, its title, what it costs on mouse-over) and
+  grants or turns it down with `AnswerLobbyCommand`, which needs the
+  sector's permission and is refused to anyone else; it is final, with no
+  undo, like the state's review. The town hears the answer as from the
+  review ("The state grants ...", the mayor's credit, "The state turns
+  down ..."). A request whose minister leaves passes to whoever answers
+  its sector then (`PoliticsWorld.AnswererOf`), back to the review when
+  that is nobody; the quarterly review leaves the others to their person
+  and only shelves those left unanswered for two years. Only the home
+  town's requests go to people; a neighbour's are granted at once as
+  before. Who answers a waiting request is saved (politics version 15).
+- **Saves and multiplayer.** Who holds which ministry is in the government
+  every machine holds alike and saves (layout 5 adds `GodMode`; an older
+  save is in god mode when it had a god-mode player). Nothing per player
+  is kept in politics: the world-wide flag's slot in the politics save is
+  written as false and ignored when read.
+- **The lobby** offers the ministers as roles of the governed
+  municipality only when the game is in god mode
+  ([MULTIPLAYER.md](MULTIPLAYER.md#lobby)).
+
 ## Territory
 
 A sub-municipal office (a presidente de junta, a maire délégué, the generic
@@ -322,6 +408,172 @@ Shipped: the generic `district_manager` (appointed by the mayor, playable,
 one per district: `services.level`, `props.place`), Portugal's
 `presidente_junta` and France's `maire_delegue` (elected; the game does not
 hold parish elections yet, so only the rules or the console seat them).
+
+## Above the town
+
+The region above the town can be played (issue #1408): its head, the
+generic `regional_president`, Portugal's `presidente_ccdr`, France's
+`president_region`. One game holds one town, so the region is the one
+over the main municipality; its office is a copy in that municipality's
+government, like the others.
+
+- **Seating.** The lobby lists it under "Above the town"
+  ([MULTIPLAYER.md](MULTIPLAYER.md#lobby)), in the main municipality only.
+  Above the town only the head of a level is played (`LobbyRoles.AboveTown`;
+  `LobbyState.SeatProblem` refuses another office there: "Above the town,
+  only the head of a level can be played."), and an office on another
+  branch of the hierarchy (a county the town is not under) never is. The
+  seat is given with `TakeOffice` and lasts the game; there is no regional
+  election yet, so nobody else wins it (step R2).
+- **Nobody holds it.** The game runs it, as before: co-funding is answered
+  at once by the region's formula, the intermunicipal networks are not the
+  town's to build, and the region's opinions and decisions come at their
+  deadline. The same while its holder has dropped out
+  (`RegionalOffice.Played` is false).
+- **Co-funding** (`region.funding`). The town asks the region (partner 0)
+  as before; while a player holds the office the request waits for them
+  (`NegotiationOutcome.Asked`, `AgreementBook.RegionAsks`). They grant it,
+  refuse it or offer other terms (at most 60 % of a kind of construction,
+  no more than the region's funds left for the town); an offer stands six
+  months, and the town signs it by proposing the same terms, through its
+  own `agreement` approval. A request not answered in two months is
+  answered by the formula. The holder's advisor says when requests wait
+  (`politics.region_funding` check).
+- **Regional networks** (`region.networks`). What the ruleset gives the
+  intermunicipal level (a metropolitan transport authority's facilities and
+  lines, a bulk-water or power layer whose owner is `regional`) is the
+  holder's: the commands on it need `region.networks` instead of the
+  town's `transport.*` or `utilities.*` (`RegionalNetworks.Route`), and the
+  town's own transport and utility offices may no longer act on it. The
+  holder picks up the transport and utility tools for it; every command is
+  still checked. The town's budget pays, as for everything built in one game.
+- **The region's say** (`region.opinion`). An approval may ask the
+  region's opinion (`region_opinion = true`), given before the state's when
+  both are asked, or leave the decision to the region (`by = "region"`;
+  [RULESETS.md](RULESETS.md)). The holder gives or decides it in the
+  politics panel; otherwise the game does at the deadline (30 days for an
+  opinion, 60 for a decision), going with the town's voters. Portugal asks
+  the CCDR's opinion on a land-use plan change.
+- **Saves.** The region's requests and offers are saved with the
+  agreements (layout 2), its say on proposals with politics (version 14);
+  older saves have none.
+
+## Organisations
+
+Companies are organisations beside the government's levels (issue #1410):
+the town's own transport company, a transit operator, a water or power
+concessionaire. Each has offices of
+its own (a CEO, a head of operations) whose permissions count only on what
+the company owns, as a district manager's count only in their district.
+A company's CEO runs its lines, its fleet and the networks it holds in
+concession; they cannot zone, build streets or set taxes, and deal with the
+town and the state through what already exists (concessions, track access,
+asking the state).
+
+```lua
+organisations = {
+  { id = "transit_concessionaire", name = "Transit concessionaire", kind = "company", icon = "bus",
+    owns = { "transit_operator:concession" },
+    offices = {
+      { id = "transit_ceo", name = "Chief executive", playable = true,
+        permissions = { "transport.lines", "team.appoint", "team.dismiss" } },
+      { id = "transit_operations", name = "Head of operations", appointed_by = "transit_ceo", playable = true,
+        permissions = { "transport.lines" } },
+    } },
+  { id = "utility_concessionaire", name = "Utility concessionaire", kind = "company",
+    owns = { "utility_concession:*" },
+    offices = { { id = "utility_ceo", name = "Chief executive", playable = true, permissions = { "utilities.build", "utilities.remove" } } } },
+},
+```
+
+| Key | Meaning |
+| --- | --- |
+| `id`, `name`, `icon` | Names (not translated: a company's name is a proper name). `name` defaults to the id |
+| `kind` | `company` (default), `public_company` or `cooperative` |
+| `owns` | Owner keys (below); `kind:*` for every id of a kind. No key may belong to two organisations |
+| `offices` | At least one. The office keys above, without `level`, `body`, `elected_by`, `holder_of`, `chosen_from`, `head`, `territorial` and the votes. An office without `appointed_by` is chosen by the company's owners (`election`); `appointed_by`, `reports_to` and `dismissed_by` name offices of the same organisation or of the government (a municipal company's head appointed by the mayor), never another organisation's. Office ids are unique across the whole file |
+
+**Owner keys** (`Owners`) say who a thing belongs to:
+
+| Key | What it covers |
+| --- | --- |
+| `transit_operator:<id>` | The lines and fleet of a transit operator (`TransitOperator.Id`: `municipal`, `concession`, `national`, or a ruleset's own) |
+| `utility_concession:<layer>` | What is built on a utility layer (`water_distribution`, `power_low_voltage`: the layer's name in snake_case) while a concessionaire runs it (`UtilityOperator.Concession`) |
+
+- **Where it acts.** A command that touches something owned implements
+  `IOwnedCommand` (`OwnersIn`: owner keys). `ApplyCommandsSystem` checks each
+  permission it needs with `GovernanceState.AllowsOn` (and, with neighbours'
+  governments, `MunicipalChecks.Check` with the owners): an organisation's
+  office allows it only when the organisation owns every owner named. Its
+  grants do not count city-wide or in a district, only at
+  `GovernedPlace.Anywhere`, so the toolbar keeps the company's tools.
+  Refused on anything else: "Only on what your company owns"
+  (`MunicipalRefusal.OutsideOrganisation`).
+  Owned so far: the line commands (`SetBusLineBusesCommand`,
+  `SetBusLineServiceCommand`, `SetBusLineTimetableCommand`,
+  `SetBusLineMixCommand`, `SetBusLineStopsCommand`, `SetBusLineOutsideCommand`,
+  `SetLineHeadwayHoldingCommand`, `SetLineTopSpeedCommand`,
+  `RemoveBusLineCommand`: the line's operator), the fleet
+  (`BuyTransitVehiclesCommand`: the operator it stocks;
+  `SellTransitVehiclesCommand`: the vehicles' operators;
+  `SetFleetRenewalCommand`: the municipal company's, whose fleet the rules renew, so its CEO sets renewal while played) and
+  utility works (`PlaceUtilityFacilityCommand`, `BuildUtilityLineCommand`,
+  `RemoveUtilityCommand`: the layer's concessionaire while one runs it).
+  Handing a line to another operator (`SetBusLineServiceCommand.Operator`) is
+  the town's tender and names no owner. Fares are the town's.
+- **While someone plays it.** While a person holds (or runs as appointer) a
+  company's office, what the company owns is its own: the town's offices
+  are refused there with the permissions the company's played offices give
+  (`MunicipalRefusal.OwnedByOrganisation`: "This is Transit concessionaire's
+  own, and its team runs it"). What those offices do not give stays the
+  town's.
+- **On the region's networks.** The region's switch picks the permission
+  first ("Regional networks" in [Above the town](#above-the-town)); company
+  scope applies on top of it. While a player holds the region, a line or
+  layer the rules give the region needs `region.networks`, which no
+  company's office gives: the region's holder runs it, even when a company
+  operates the line. While nobody plays the region, the permission stays the
+  town's and the company's offices run what the company owns as above.
+- **AI cover.** While nobody plays a company (a vacancy, or a player who
+  dropped out), it runs as before roles: the town's offices act on its lines
+  and facilities as on their own. A vacant company office counts as played
+  only when the one running it as appointer is of the company (the CEO
+  running a vacant head of operations); a mayor running the vacant head of
+  the municipal company is the town running it, and gains nothing through
+  the company.
+- **A company the town owns.** Its head may be appointed by a town office
+  (`appointed_by = "mayor"`): the appointer appoints from the team panel
+  (which lists each organisation's offices after the levels, under the
+  company's name) and dismisses as usual (`dismissed_by` adds others;
+  `reports_to` alone does not). While the head's seat is played,
+  the company's lines and fleet are its own; the town keeps fares, new
+  lines and handing lines to another operator. A new head of the town ends
+  the term of the town's appointees but not of any company's offices: the
+  company's head and team stay, and the new head may dismiss them as
+  appointer. Within a company a new head still ends their own team's term.
+- **Seats.** The lobby lists the companies' playable offices in a section
+  of their own, after the town's offices and districts
+  (`LobbyRoles.Companies`; "Chief executive, Transit concessionaire"); the
+  console's `gov role <office>` seats one too. Holders are saved and sent as
+  any office's (`OfficeDefinition.Organisation` names the company); nothing
+  else is new state.
+- **Reading.** `GovernanceDefinition.Organisations`, `Organisation(id)`,
+  `OwnerOf(ownerKey)`, `OfficesOf(organisationId)`; `GovernanceState.PermissionsOn`,
+  `PlayedPermissionsOf`, `IsPlayed`, `OrganisationsOf`.
+
+Shipped: each of the three hierarchies has the town's transport company
+(`public_company`, owns `transit_operator:municipal`; a head appointed by the
+mayor, answering in the generic file to the public transport manager: the
+generic "Municipal transport company", Portugal's empresa municipal with its
+presidente do conselho de administração, France's régie with its directeur;
+and a head of operations they appoint), a transit concessionaire (owns
+`transit_operator:concession`; a CEO and a head of operations) and a
+utility concessionaire (owns `utility_concession:*`; a CEO). The national
+operator is not an organisation: the state runs it.
+
+Not built yet: company accounts, goals, insolvency and advisors (#1411);
+project concessions of one facility (`ConcedeFacilityCommand`) as owners;
+transport facilities (depots, stations) as an operator's.
 
 ## The team panel
 
@@ -612,6 +864,7 @@ across two municipalities' land is checked where each stroke falls.
 | `Scripting/GovernanceSaveSection.cs` | Saved games (section `governance`) |
 | `Commands/CommandQueue.cs`, `ApplyCommandsSystem.cs` | Every command carries its issuer; a command the issuer may not do is refused and posted to the timeline |
 | `Core/Politics/Governance/GovernanceSession.Municipalities.cs`, `GovernanceSession.Worlds.cs`, `NeighbourWorlds.cs`, `MunicipalChecks.cs`, `LocalMunicipality.cs`; `Core/Economy/BudgetScope.cs`; `Commands/MunicipalCommands.cs`, `LandPlaces.cs`; `Simulation/People/MunicipalCensusCount.cs` | One government per governed municipality (issue #442): the neighbours' own governments, budgets, politics and census, who belongs where, the check against the government of the municipality acted on, commands done for a neighbour, the top bar's figures |
+| `Core/Politics/Governance/Organisations.cs`, `GovernanceOrganisations.cs`; `Commands/CommandOwners.cs` | Organisations and owner keys, the owner check (`AllowsOn`), and what owned commands name ("Organisations") |
 | `Core/Politics/Governance/GovernanceCover.cs`, `Commands/MultiplayerCommands.cs` | AI cover for players who drop out of a live game ("AI cover"): `PlayerDroppedCommand`, `PlayerReturnedCommand` |
 | `Commands/GovernanceCommands.cs` | `AppointCommand`, `DismissCommand`, `ResignCommand`, `DelegateCommand`, `TakeOfficeCommand`; a member's own politics: `SpeakOutCommand`, `ChangePartyCommand`, `RunAgainstMayorCommand` |
 | `Core/Politics/Governance/GovernanceTeamPolitics.cs`, `OfficeAi.cs` | The team's politics (loyalty, speaking out, former members) and the game's duties in the offices it runs (below) |

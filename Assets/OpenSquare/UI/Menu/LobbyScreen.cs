@@ -106,6 +106,16 @@ namespace OpenSquare.UI
         GovernanceDefinition Definition =>
             m_Definition ?? (m_Definition = GovernanceCatalog.Find(GovernanceDefaults.GenericId) ?? GovernanceDefaults.Minimal());
 
+        /// <summary>
+        /// Whether the game the lobby leads to is in god mode, so the state's
+        /// ministers may be played (issue #1413): the running game's (a
+        /// dedicated server, a game from the command line), else the god-mode
+        /// cheat of the coordinator's last new game, the one the New game page
+        /// starts from. The game start checks again (<c>LobbyStart</c>).
+        /// </summary>
+        static bool GodMode =>
+            Rules.GodMode || (UserSettings.Current.LastSetup?.Has(Core.Setup.Cheats.GodModeGovernment) ?? false);
+
         static string Name(LobbyState s, int player) =>
             // TRANSLATORS: "the server": A text in the lobby screen. Short text: keep the translation short too | "Player {0}": A text in the lobby screen. {0} is the player
             player == LobbyState.DedicatedServer ? Translations.T("the server") : s.Player(player)?.Name ?? Translations.T("Player {0}", player + 1);
@@ -186,7 +196,7 @@ namespace OpenSquare.UI
             panel.Add(Ui.Text("Chat", "os-h3"));
             panel.Add(Chat(c));
 
-            List<string> problems = s.StartProblems(Definition);
+            List<string> problems = s.StartProblems(Definition, GodMode);
             var footer = Ui.Box("os-col");
             if (!string.IsNullOrEmpty(m_Error))
             {
@@ -207,7 +217,7 @@ namespace OpenSquare.UI
             buttons.Add(Ui.Box("os-grow"));
             if (c.IsCoordinator)
             {
-                Button start = Ui.Button("Choose the game and start", () => Report(c.StartGame(Definition)));
+                Button start = Ui.Button("Choose the game and start", () => Report(c.StartGame(Definition, GodMode)));
                 start.SetEnabled(problems.Count == 0);
                 start.tooltip = Translations.T("Then choose a new game or a saved one on the menu. The others join from your game once it starts.");
                 buttons.Add(start);
@@ -277,10 +287,11 @@ namespace OpenSquare.UI
         /// The roles a player can be given (<see cref="LobbyRoles.List"/>):
         /// watching, the head, the hierarchy's playable offices, each
         /// territorial office by district (issue #451; the loaded map's
-        /// districts, and the next one to be drawn), then the head and roles
-        /// of each neighbour the lobby lists (issue #442).
+        /// districts, and the next one to be drawn), the offices above the
+        /// town (issue #1408), then the head and roles of each neighbour the
+        /// lobby lists (issue #442).
         /// </summary>
-        List<LobbyRole> Roles(LobbyState s) => LobbyRoles.List(s, Definition, Districts());
+        List<LobbyRole> Roles(LobbyState s) => LobbyRoles.List(s, Definition, Districts(), GodMode);
 
         /// <summary>The loaded map's districts, by number and name; none before a map is loaded.</summary>
         static IEnumerable<(byte, string)> Districts()
@@ -289,7 +300,7 @@ namespace OpenSquare.UI
             return set == null ? Enumerable.Empty<(byte, string)>() : set.All.Select(d => (d.Id, d.Name)).ToList();
         }
 
-        /// <summary>A role as the lobby's list names it: "Mayor", "Treasurer, Riverside", "District manager, Old Town" or "District manager, district 2".</summary>
+        /// <summary>A role as the lobby's list names it: "Mayor", "Treasurer, Riverside", "District manager, Old Town", "District manager, district 2" or "CEO, Concessionaire".</summary>
         string RoleLabel(LobbyState s, LobbyRole r)
         {
             GovernanceDefinition d = Definition;
@@ -304,6 +315,17 @@ namespace OpenSquare.UI
                 // TRANSLATORS: "{0}, {1}": A text in the lobby screen. {0} is the office; {1} is the is null or empty | "district {0}": A text in the lobby screen. {0} is the territory
                 office = Translations.T("{0}, {1}", office, string.IsNullOrEmpty(r.DistrictName) ? Translations.T("district {0}", r.Territory) : r.DistrictName);
             }
+
+            string company = r.IsHead ? null : d.Office(r.Office)?.Organisation;
+            if (company != null)
+            {
+                // A company's office (issue #1410), named with its company: "CEO, Concessionaire".
+                // TRANSLATORS: A text in the lobby screen. {0} is the office; {1} is the company's name
+                office = Translations.T("{0}, {1}", office, d.Organisation(company)?.Name ?? company);
+            }
+
+            // TRANSLATORS: A role in the lobby's list above the town's own (issue #1408): the regional president. {0} is the office
+            if (r.Section == LobbyRoleSection.AboveTown) return Translations.T("Above the town: {0}", office);
 
             LobbyMunicipality m = s.Municipality(r.Municipality);
             // TRANSLATORS: A text in the lobby screen. {0} is the office; {1} is the neighbour name

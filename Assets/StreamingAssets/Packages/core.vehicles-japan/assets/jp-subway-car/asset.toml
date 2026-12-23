@@ -38,6 +38,7 @@ gauge_mm = 1435
 power_systems = ["600V DC"]
 line_kind = "metro"
 train_cars = 6
+coupler = "tomlinson-jp-subway-car"
 
 [vehicle_performance]
 acceleration_ms2 = 1.2

@@ -48,6 +48,13 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>Too many rounds without a deal: the partner leaves the table for <see cref="AgreementBook.CooldownMonths"/>.</summary>
         BrokenOff = 3,
+
+        /// <summary>
+        /// The region's president (a player, issue #1408) answers it: the request waits in
+        /// <see cref="AgreementBook.RegionAsks"/>, and the game answers for the region after
+        /// <see cref="AgreementBook.RegionAnswerMonths"/>.
+        /// </summary>
+        Asked = 4,
     }
 
     /// <summary>
@@ -139,6 +146,28 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>The rounds spent in these talks so far.</summary>
         public int Round;
+    }
+
+    /// <summary>The town's request for regional co-funding, waiting for the regional president's answer (issue #1408).</summary>
+    public sealed class RegionAsk
+    {
+        public int Id;
+        public AgreementTerms Terms;
+
+        /// <summary>The calendar month it was asked in.</summary>
+        public long Month;
+    }
+
+    /// <summary>
+    /// Co-funding the region grants or offers the town (issue #1408): the regional president's, or
+    /// the game's answer for the region. The town signs it by proposing the same terms (they still
+    /// go through its own approval) until <see cref="UntilMonth"/>.
+    /// </summary>
+    public sealed class RegionOffer
+    {
+        public int Id;
+        public AgreementTerms Terms;
+        public long UntilMonth;
     }
 
     /// <summary>Money an agreement moved in a month: positive to the city, negative from it.</summary>
@@ -425,8 +454,8 @@ namespace OpenSquare.Core.Politics
     /// </summary>
     public sealed class AgreementBook
     {
-        /// <summary>Layout of <see cref="Write"/>.</summary>
-        public const int SaveVersion = 1;
+        /// <summary>Layout of <see cref="Write"/>. 2 (issue #1408): the requests waiting for the region's president and the region's offers, at the end.</summary>
+        public const int SaveVersion = 2;
 
         /// <summary>The partner number of the region (territory numbers of neighbours start at 2).</summary>
         public const byte Region = 0;
@@ -452,6 +481,15 @@ namespace OpenSquare.Core.Politics
         /// <summary>How far each partner's own lean moves its limit, either way, thousandths.</summary>
         public const int LeanPermille = 50;
 
+        /// <summary>Months the regional president has to answer a request before the game answers for the region (issue #1408).</summary>
+        public const int RegionAnswerMonths = 2;
+
+        /// <summary>Months an offer of the region's stands (issue #1408).</summary>
+        public const int RegionOfferMonths = 6;
+
+        readonly List<RegionAsk> m_RegionAsks = new List<RegionAsk>();
+        readonly List<RegionOffer> m_RegionOffers = new List<RegionOffer>();
+
         readonly List<Agreement> m_Agreements = new List<Agreement>();
         readonly List<AgreementTalks> m_Talks = new List<AgreementTalks>();
         readonly SortedDictionary<byte, int> m_Relations = new SortedDictionary<byte, int>();
@@ -474,6 +512,15 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>Talks under way, cooling off, or approaches waiting for an answer.</summary>
         public IReadOnlyList<AgreementTalks> Talks => m_Talks;
+
+        /// <summary>The town's requests for regional co-funding waiting for the regional president (issue #1408), oldest first.</summary>
+        public IReadOnlyList<RegionAsk> RegionAsks => m_RegionAsks;
+
+        /// <summary>What the region grants or offers the town and it has not signed yet (issue #1408), oldest first.</summary>
+        public IReadOnlyList<RegionOffer> RegionOffers => m_RegionOffers;
+
+        /// <summary>The numbers of requests and offers of the region (issue #1408): its own count, apart from the agreements'.</summary>
+        public int NextRegionId { get; private set; } = 1;
 
         public Agreement Find(int id) => m_Agreements.Find(a => a.Id == id);
 
@@ -605,11 +652,14 @@ namespace OpenSquare.Core.Politics
         }
 
         /// <summary>Whether the partner signs <paramref name="t"/> now: allowed, within its quantity and its limit.</summary>
-        public bool WouldSign(in AgreementTerms t, in AgreementPartner partner, int cityPopulation, long month) =>
-            Check(t, partner, month) == null && Within(t, partner, cityPopulation, month);
+        public bool WouldSign(in AgreementTerms t, in AgreementPartner partner, int cityPopulation, long month, bool regionPlayed = false) =>
+            Check(t, partner, month) == null && Within(t, partner, cityPopulation, month, regionPlayed);
 
-        bool Within(in AgreementTerms t, in AgreementPartner partner, int cityPopulation, long month)
+        // The region signs what it offered (issue #1408); while a player holds its office, nothing else.
+        bool Within(in AgreementTerms t, in AgreementPartner partner, int cityPopulation, long month, bool regionPlayed = false)
         {
+            if (t.Partner == Region && RegionOfferFor(t, month) != null) return t.Quantity <= MaxQuantity(t.Kind, t.Side, partner, cityPopulation, month);
+            if (t.Partner == Region && regionPlayed) return false;
             if (Agreements.HasQuantity(t.Kind) && t.Quantity > MaxQuantity(t.Kind, t.Side, partner, cityPopulation, month)) return false;
             long limit = Limit(t, partner, cityPopulation);
             long figure = Agreements.Figure(t);
@@ -636,8 +686,11 @@ namespace OpenSquare.Core.Politics
         /// in <paramref name="month"/>, and the partner answers: accepts (sign
         /// with <see cref="Sign"/> once the city has approved it), counters,
         /// refuses (the terms cannot be; no round spent) or breaks off.
+        /// With <paramref name="regionPlayed"/> (a player holds <c>region.funding</c>, issue #1408)
+        /// the region signs only what it offered (<see cref="RegionOffers"/>); anything else is
+        /// asked of its president (<see cref="NegotiationOutcome.Asked"/>, <see cref="RegionAsks"/>).
         /// </summary>
-        public NegotiationReply Negotiate(AgreementTerms t, in AgreementPartner partner, int cityPopulation, long month)
+        public NegotiationReply Negotiate(AgreementTerms t, in AgreementPartner partner, int cityPopulation, long month, bool regionPlayed = false)
         {
             if (!Agreements.IsFunding(t.Kind)) t.Tag = null;
             if (!Agreements.HasQuantity(t.Kind)) t.Quantity = 0;
@@ -648,7 +701,13 @@ namespace OpenSquare.Core.Politics
             AgreementTalks talks = TalksFor(t.Partner, t.Kind, t.Side);
             if (reason != null) return new NegotiationReply { Outcome = NegotiationOutcome.Refused, Terms = t, Reason = reason, Round = talks?.Round ?? 0 };
 
-            if (Within(t, partner, cityPopulation, month))
+            if (t.Partner == Region && RegionOfferFor(t, month) == null && regionPlayed)
+            {
+                AskRegion(t, month);
+                return new NegotiationReply { Outcome = NegotiationOutcome.Asked, Terms = t };
+            }
+
+            if (Within(t, partner, cityPopulation, month, regionPlayed))
             {
                 if (talks != null) m_Talks.Remove(talks);
                 return new NegotiationReply { Outcome = NegotiationOutcome.Accepted, Terms = t };
@@ -693,14 +752,22 @@ namespace OpenSquare.Core.Politics
         /// approval was under way). Returns the agreement, or null with
         /// <paramref name="reason"/> (English, to translate).
         /// </summary>
-        public Agreement Sign(AgreementTerms t, in AgreementPartner partner, int cityPopulation, long month, out string reason)
+        public Agreement Sign(AgreementTerms t, in AgreementPartner partner, int cityPopulation, long month, out string reason, bool regionPlayed = false)
         {
             reason = Check(t, partner, month);
-            if (reason == null && !Within(t, partner, cityPopulation, month)) reason = Translations.Mark("The partner no longer agrees to these terms.");
+            if (reason == null && !Within(t, partner, cityPopulation, month, regionPlayed)) reason = Translations.Mark("The partner no longer agrees to these terms.");
             if (reason != null) return null;
             var a = new Agreement { Id = NextId++, Terms = t, StartMonth = month };
             m_Agreements.Add(a);
             m_Talks.RemoveAll(x => x.Partner == t.Partner && x.Kind == t.Kind && x.Side == t.Side);
+            if (t.Partner == Region)
+            {
+                // What the region offered or was asked for this kind of construction is settled (issue #1408).
+                string tag = t.Tag ?? string.Empty;
+                m_RegionOffers.RemoveAll(o => (o.Terms.Tag ?? string.Empty) == tag);
+                m_RegionAsks.RemoveAll(x => (x.Terms.Tag ?? string.Empty) == tag);
+            }
+
             ChangeRelations(t.Partner, SignedRelations);
             Revision++;
             return a;
@@ -883,6 +950,131 @@ namespace OpenSquare.Core.Politics
             return made;
         }
 
+        // ---------- The region's president (issue #1408) ----------
+
+        /// <summary>The region's offer standing in <paramref name="month"/> that is <paramref name="t"/>'s terms exactly, or null.</summary>
+        public RegionOffer RegionOfferFor(in AgreementTerms t, long month)
+        {
+            foreach (RegionOffer o in m_RegionOffers)
+            {
+                if (month < o.UntilMonth && o.Terms.SameAs(t)) return o;
+            }
+
+            return null;
+        }
+
+        public RegionAsk FindRegionAsk(int id) => m_RegionAsks.Find(a => a.Id == id);
+
+        public RegionOffer FindRegionOffer(int id) => m_RegionOffers.Find(o => o.Id == id);
+
+        // The town's request waits for the president; the same terms asked again are the same request.
+        RegionAsk AskRegion(in AgreementTerms t, long month)
+        {
+            foreach (RegionAsk existing in m_RegionAsks)
+            {
+                if (existing.Terms.SameAs(t)) return existing;
+            }
+
+            var ask = new RegionAsk { Id = NextRegionId++, Terms = t, Month = month };
+            m_RegionAsks.Add(ask);
+            Revision++;
+            return ask;
+        }
+
+        /// <summary>
+        /// Why the region cannot offer <paramref name="t"/>, English (to translate), or null:
+        /// regional co-funding of a kind of construction, terms an agreement may have, a share
+        /// no more than <see cref="Agreements.RegionalMaxSharePermille"/>, and no more than the
+        /// region's funds left for the town (<see cref="MaxQuantity"/>).
+        /// </summary>
+        public string CheckRegionOffer(in AgreementTerms t, in AgreementPartner region, int cityPopulation, long month)
+        {
+            if (t.Kind != AgreementKind.RegionalFunding || t.Partner != Region) return Translations.Mark("The region offers co-funding of what the town builds.");
+            string reason = Check(t, region, month);
+            if (reason != null) return reason;
+            if (t.SharePermille > Agreements.RegionalMaxSharePermille) return Translations.Mark("The region co-funds at most 60 % of a kind of construction.");
+            if (t.Quantity > MaxQuantity(t.Kind, t.Side, region, cityPopulation, month)) return Translations.Mark("The region has not that much left for the town.");
+            return null;
+        }
+
+        /// <summary>
+        /// The region offers <paramref name="t"/> (issue #1408): its president's offer, or its
+        /// answer to request <paramref name="answering"/> (which it settles). It stands for
+        /// <see cref="RegionOfferMonths"/> and replaces an earlier offer for the same kind of
+        /// construction. Null, with <paramref name="reason"/>, when it cannot be.
+        /// </summary>
+        public RegionOffer OfferFromRegion(AgreementTerms t, in AgreementPartner region, int cityPopulation, long month, out string reason, int answering = 0)
+        {
+            t.Side = AgreementSide.CityProvides;
+            t.PriceCents = 0;
+            reason = CheckRegionOffer(t, region, cityPopulation, month);
+            if (reason != null) return null;
+            string tag = t.Tag ?? string.Empty;
+            m_RegionOffers.RemoveAll(o => (o.Terms.Tag ?? string.Empty) == tag);
+            if (answering != 0) m_RegionAsks.RemoveAll(a => a.Id == answering);
+            var offer = new RegionOffer { Id = NextRegionId++, Terms = t, UntilMonth = month + RegionOfferMonths };
+            m_RegionOffers.Add(offer);
+            Revision++;
+            return offer;
+        }
+
+        /// <summary>
+        /// The regional president answers request <paramref name="askId"/>: granted, it becomes
+        /// the region's offer on the terms asked (the town signs it by proposing them again);
+        /// refused, it is gone. False, with <paramref name="reason"/>, when there is no such
+        /// request or the terms cannot be granted.
+        /// </summary>
+        public bool AnswerRegionAsk(int askId, bool grant, in AgreementPartner region, int cityPopulation, long month, out RegionOffer offer, out string reason)
+        {
+            offer = null;
+            RegionAsk ask = FindRegionAsk(askId);
+            if (ask == null)
+            {
+                reason = Translations.Mark("There is no such request to the region.");
+                return false;
+            }
+
+            if (!grant)
+            {
+                m_RegionAsks.Remove(ask);
+                Revision++;
+                reason = null;
+                return true;
+            }
+
+            offer = OfferFromRegion(ask.Terms, region, cityPopulation, month, out reason, ask.Id);
+            return offer != null;
+        }
+
+        /// <summary>
+        /// The game answers for the region (issue #1408) the requests whose president did not
+        /// in time (<see cref="RegionAnswerMonths"/>), or every one while nobody holds the office
+        /// (<paramref name="regionPlayed"/> false): the region grants what its formula would
+        /// sign, else offers the most it would (its limit, its funds left); a request it can
+        /// offer nothing for is refused. Offers past their month lapse. Returns each request
+        /// answered with the offer made for it (null: refused).
+        /// </summary>
+        public List<(RegionAsk ask, RegionOffer offer)> AnswerForRegion(long month, bool regionPlayed, in AgreementPartner region, int cityPopulation)
+        {
+            int lapsed = m_RegionOffers.RemoveAll(o => month >= o.UntilMonth);
+            var answered = new List<(RegionAsk, RegionOffer)>();
+            foreach (RegionAsk ask in m_RegionAsks.ToArray())
+            {
+                if (regionPlayed && month < ask.Month + RegionAnswerMonths) continue;
+                m_RegionAsks.Remove(ask);
+                AgreementTerms t = ask.Terms;
+                long most = MaxQuantity(t.Kind, t.Side, region, cityPopulation, month);
+                long limit = Limit(t, region, cityPopulation);
+                t.Quantity = Math.Min(t.Quantity, most);
+                t.SharePermille = (int)Math.Min(t.SharePermille, limit);
+                RegionOffer offer = t.Quantity > 0 && t.SharePermille > 0 ? OfferFromRegion(t, region, cityPopulation, month, out _) : null;
+                answered.Add((ask, offer));
+            }
+
+            if (lapsed > 0 || answered.Count > 0) Revision++;
+            return answered;
+        }
+
         // ---------- Saving ----------
 
         public void Write(BinaryWriter w)
@@ -919,6 +1111,24 @@ namespace OpenSquare.Core.Politics
                 if (t.HasOffer) WriteTerms(w, t.Offer);
                 w.Write(t.OfferUntil);
             }
+
+            // Layout 2 (issue #1408): the region's president's requests and offers.
+            w.Write(NextRegionId);
+            w.Write(m_RegionAsks.Count);
+            foreach (RegionAsk a in m_RegionAsks)
+            {
+                w.Write(a.Id);
+                WriteTerms(w, a.Terms);
+                w.Write(a.Month);
+            }
+
+            w.Write(m_RegionOffers.Count);
+            foreach (RegionOffer o in m_RegionOffers)
+            {
+                w.Write(o.Id);
+                WriteTerms(w, o.Terms);
+                w.Write(o.UntilMonth);
+            }
         }
 
         /// <summary>Reads what <see cref="Write"/> wrote (layout <paramref name="version"/>).</summary>
@@ -948,6 +1158,15 @@ namespace OpenSquare.Core.Politics
                 if (t.HasOffer) t.Offer = ReadTerms(r);
                 t.OfferUntil = r.ReadInt64();
                 book.m_Talks.Add(t);
+            }
+
+            if (version >= 2)
+            {
+                book.NextRegionId = r.ReadInt32();
+                int asks = Saving.BoundedRead.Count(r, 4 + 8, what: "the region's requests");
+                for (int i = 0; i < asks; i++) book.m_RegionAsks.Add(new RegionAsk { Id = r.ReadInt32(), Terms = ReadTerms(r), Month = r.ReadInt64() });
+                int offers = Saving.BoundedRead.Count(r, 4 + 8, what: "the region's offers");
+                for (int i = 0; i < offers; i++) book.m_RegionOffers.Add(new RegionOffer { Id = r.ReadInt32(), Terms = ReadTerms(r), UntilMonth = r.ReadInt64() });
             }
 
             return book;

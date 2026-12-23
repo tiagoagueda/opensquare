@@ -58,11 +58,18 @@ namespace OpenSquare.Core.Politics
     // 13 adds the state's books for those lines (issue #893, StateLedger): the
     // month its trains' fixed costs were booked to, then its entries (line,
     // month, trains, running, fares); older saves have none.
+    // 14 adds the region's say (issue #1408, RegionOpinions.cs): for each
+    // proposal that asks the region's opinion or has it, its id, whether it
+    // asks and the opinion given; older saves have none.
+    // 15 adds, after that, who answers the town's waiting requests for the
+    // state (issue #1413: a minister, or the head of government, in god
+    // mode): each one's id and the person; older saves have none, and their
+    // waiting requests go to the state's review.
 
     public sealed partial class PoliticsWorld
     {
         /// <summary>The layout version of <see cref="Write"/>; bump it when the layout changes.</summary>
-        public const int SaveVersion = 13;
+        public const int SaveVersion = 15;
 
         readonly List<string> m_LoadWarnings = new List<string>();
 
@@ -92,7 +99,7 @@ namespace OpenSquare.Core.Politics
             o.Write(MayorTerms);
             o.Write(NextElectionDay);
             o.Write(PlayerKeepsOffice);
-            o.Write(PlayerActsAsState);
+            o.Write(false);   // once the world-wide god-mode flag; who acts as the state now follows the offices, which are saved (issue #1413)
             o.Write(Scandals);
             o.Write(m_NextProposalId);
             o.Write(m_NextPromiseId);
@@ -148,6 +155,8 @@ namespace OpenSquare.Core.Politics
             WriteProgramme(o); // version 11: the national transport programme (#887)
             WriteStateLines(o); // version 12: the lines the state runs at the town's request (#893)
             StateLedger.Write(o); // version 13: the state's books for those lines (#893)
+            WriteRegionOpinions(o); // version 14: the region's say on proposals (#1408)
+            WriteLobbyAnswerers(o); // version 15: who answers the town's requests for the state (#1413)
         }
 
         void WriteReferendumReasons(BinaryWriter o)
@@ -394,7 +403,7 @@ namespace OpenSquare.Core.Politics
             w.MayorTerms = i.ReadInt32();
             w.NextElectionDay = i.ReadInt64();
             w.PlayerKeepsOffice = i.ReadBoolean();
-            w.PlayerActsAsState = i.ReadBoolean();
+            i.ReadBoolean();   // the old world-wide god-mode flag: the game sets StateRoles from the government (issue #1413)
             w.Scandals = i.ReadInt32();
             w.m_NextProposalId = i.ReadInt32();
             w.m_NextPromiseId = i.ReadInt32();
@@ -507,6 +516,16 @@ namespace OpenSquare.Core.Politics
             if (version >= 13)
             {
                 w.StateLedger.Read(i);
+            }
+
+            if (version >= 14)
+            {
+                w.ReadRegionOpinions(i);
+            }
+
+            if (version >= 15)
+            {
+                w.ReadLobbyAnswerers(i);
             }
 
             // The open index, and (a save from before version 6) proposals settled long ago into the history.

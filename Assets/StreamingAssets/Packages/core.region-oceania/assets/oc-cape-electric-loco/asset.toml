@@ -36,6 +36,7 @@ power_systems = ["25kV 50Hz"]
 train_cars = 49
 end_cars = 1
 middle_car = "oc-coal-hopper"
+coupler = "aar-knuckle"
 
 [vehicle_performance]
 acceleration_ms2 = 0.2
