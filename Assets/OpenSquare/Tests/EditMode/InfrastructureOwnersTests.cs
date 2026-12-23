@@ -118,9 +118,12 @@ namespace OpenSquare.Tests
         /// <summary>A main-line railway of two pieces end to end, both in a tunnel.</summary>
         List<Entity> Tunnel()
         {
-            CrossSection track = RailSections.FromRail(RailPresets.BuiltIn(RailRules.Current).First(r => r.Kind == RailKind.Heavy));
-            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0f, 0f, 2_000f), new float3(300f, 0f, 2_000f)), track, TerraformContext.ScenarioEditor, out _), Is.GreaterThan(0));
-            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(300f, 0f, 2_000f), new float3(600f, 0f, 2_000f)), track, TerraformContext.ScenarioEditor, out _), Is.GreaterThan(0));
+            // One a street may cross on the level, so that a street can cut it: high-speed and third-rail track refuses that.
+            CrossSection street = RoadNetworkEditor.DefaultCrossSection();
+            CrossSection track = RailPresets.BuiltIn(RailRules.Current).Where(r => r.Kind == RailKind.Heavy).Select(r => RailSections.FromRail(r))
+                .First(t => !RailSections.LevelCrossingForbidden(street, t));
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0f, 0f, 1_000f), new float3(300f, 0f, 1_000f)), track, TerraformContext.ScenarioEditor, out _), Is.GreaterThan(0));
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(300f, 0f, 1_000f), new float3(600f, 0f, 1_000f)), track, TerraformContext.ScenarioEditor, out _), Is.GreaterThan(0));
             using EntityQuery q = Em.CreateEntityQuery(typeof(RoadSegment));
             using NativeArray<Entity> all = q.ToEntityArray(Allocator.Temp);
             var segments = new List<Entity>(all.ToArray());
@@ -159,19 +162,20 @@ namespace OpenSquare.Tests
             List<Entity> tunnel = Tunnel();
             long year = tunnel.Sum(e => InfrastructureOwners.UpkeepPerYearCents(Em, e));
             Assert.That(year, Is.GreaterThanOrEqualTo(2_400_000));
-            var give = Apply(new SetInfrastructureOwnerCommand(new float3(100f, 0f, 2_000f), true, Op));
+            var give = Apply(new SetInfrastructureOwnerCommand(new float3(100f, 0f, 1_000f), true, Op));
             Assert.That(give.Reason, Is.Null);
             Assert.That(give.Changed, Is.EqualTo(tunnel.Count));
             Assert.That(tunnel.All(e => InfrastructureOwners.OwnerOf(Em, e) == Op), Is.True);
             Assert.That(InfrastructureOwners.UpkeepByOperator(Em)[Op], Is.EqualTo(year));
 
-            var pull = Apply(new BulldozeRoadCommand(new float3(100f, 0f, 2_000f)));
+            var pull = Apply(new BulldozeRoadCommand(new float3(100f, 0f, 1_000f)));
             Assert.That(pull.Removed, Is.False, "a company's tunnel is not pulled down");
             Assert.That(pull.Reason, Does.Contain("Tunnel Co"));
 
             // A road built across at the level cuts it; every piece stays the company's.
             int before = tunnel.Count;
-            RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(150f, 0f, 1_900f), new float3(150f, 0f, 2_100f)));
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(150f, 0f, 960f), new float3(150f, 0f, 1_040f))), Is.GreaterThan(0),
+                RoadNetworkEditor.LastRefusal.ToString());
             using EntityQuery q = Em.CreateEntityQuery(typeof(RoadTunnel));
             using NativeArray<Entity> pieces = q.ToEntityArray(Allocator.Temp);
             Assert.That(pieces.Length, Is.GreaterThan(before));
@@ -223,7 +227,7 @@ namespace OpenSquare.Tests
             Entity terminal = PlaceTerminal(0f);
             List<Entity> tunnel = Tunnel();
             Apply(new SetInfrastructureOwnerCommand(float3.zero, false, Op));
-            Apply(new SetInfrastructureOwnerCommand(new float3(100f, 0f, 2_000f), true, Op));
+            Apply(new SetInfrastructureOwnerCommand(new float3(100f, 0f, 1_000f), true, Op));
             CompanyAccounts.Current.Book("tunnel", 0, April, CompanyMoney.Rent, 100_000_000_000);
             m_Transport.KeepCompanies(GameCalendar.DayNumber(May), May, new List<FleetEvent>());
             Assert.That(CompanyAccounts.Current.Of("tunnel").Insolvencies, Is.EqualTo(1));
@@ -341,7 +345,7 @@ namespace OpenSquare.Tests
             Govern(played: false);
             List<Entity> tunnel = Tunnel();
             Assert.That(InfrastructureOwners.TunnelLanes(Em), Is.Empty);
-            Apply(new SetInfrastructureOwnerCommand(new float3(100f, 0f, 2_000f), true, Op));
+            Apply(new SetInfrastructureOwnerCommand(new float3(100f, 0f, 1_000f), true, Op));
             Dictionary<long, string> lanes = InfrastructureOwners.TunnelLanes(Em);
             foreach (Entity e in tunnel)
             {

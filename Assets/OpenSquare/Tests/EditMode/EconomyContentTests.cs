@@ -4,6 +4,7 @@ using NUnit.Framework;
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
+using OpenSquare.Core.Modding;
 using OpenSquare.Scripting;
 using OpenSquare.UI;
 using OpenSquare.UI.Economy;
@@ -14,6 +15,17 @@ namespace OpenSquare.Tests
     /// <summary>The shipped goods and ruleset, loaded the way a game loads them.</summary>
     public class EconomyContentTests
     {
+        /// <summary>The rulesets name their governments: loaded first, whatever tests ran before.</summary>
+        [OneTimeSetUp]
+        public void LoadGovernments()
+        {
+            foreach (string id in new[] { "core.rules", "core.rules-portugal" })
+            {
+                using ModPackage package = ModPackage.Open(Path.Combine(Packages, id));
+                GovernanceCatalog.LoadPackage(package);
+            }
+        }
+
         static SimClock Clock => SimClock.Create(42, GameCalendar.DefaultStartMs);
 
         static string Packages => Path.Combine(Application.streamingAssetsPath, "Packages");
