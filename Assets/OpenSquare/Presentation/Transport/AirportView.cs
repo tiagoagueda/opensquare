@@ -55,7 +55,7 @@ namespace OpenSquare.Presentation.Transport
                 return;
             }
 
-            int stages = Stages(book);
+            int stages = Stages(book) * 2 + (TerminalView.Shown > 0 ? 1 : 0);   // the inside view draws the terminals itself (#1450)
             // Buildings, earthworks and fences stand on the ground: placed again when disasters or terraforming move it (#838).
             uint terrain = MapSession.Current?.DeltaRevision ?? 0;
             if (book != m_Book || book.Revision != m_Revision || AssetCatalog.Current != m_Catalog || stages != m_Stages || terrain != m_Terrain)
@@ -131,7 +131,7 @@ namespace OpenSquare.Presentation.Transport
                         continue;
                     }
 
-                    if (!AirportWorks.Shows(at, p.Kind)) continue;
+                    if (!AirportWorks.Shows(at, p.Kind) || (at == AirportSiteStage.Open && TerminalView.Hides(part))) continue;
                     Quaternion turn = Quaternion.Euler(0f, p.YawDeg, 0f);
                     uint key = Key(p.AssetId);
                     if (key == 0)
