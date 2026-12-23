@@ -138,6 +138,31 @@ elections = {
 - A ruleset with no `elections` table may give just
   `election_term_years = 4`: one assembly of 21 seats by D'Hondt.
 
+### Regional elections
+
+The region's head (the office `RegionGovernment.HeadOf` finds in the
+hierarchy: the generic `regional_president`, Portugal's
+`presidente_ccdr`, France's `president_region`) is elected by the voters of
+every town of the game when `elections` has a `region` table (issue #1409):
+
+```lua
+elections = {
+  -- ...the towns' own elections, as above...
+  region = { term_years = 6, cycle_year = 2028, month = 3, day = 15, counted_by = "residents" },
+}
+```
+
+- `term_years` (1 to 20, default 5); `cycle_year`: a year with a regional
+  election (leave out to hold the first one term after the game starts);
+  `month` (default 3) and `day` (1 to 28, default 1) of the election.
+- `counted_by`: `"residents"` (default: each town weighs by its people) or
+  `"towns"` (one voice a town, as a college of the towns' officials).
+- What decides it is the region's standing in each town: [GOVERNANCE.md](GOVERNANCE.md#one-region-over-the-towns).
+  Without the table there are no regional elections and a seat above the
+  town lasts the game. The generic rules hold them every five years by
+  residents, Portugal every four years by towns, France with the
+  régionales (every six years from 2028).
+
 ### What needs a vote
 
 `approvals` maps a kind of decision to who must approve it. A decision can
