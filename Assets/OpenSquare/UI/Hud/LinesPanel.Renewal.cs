@@ -64,8 +64,8 @@ namespace OpenSquare.UI
             var worn = Ui.Box("os-row", "os-lines-stat");
             worn.Add(new Icon(IconKind.LineLoop).Classes("os-lead-sm"));
             worn.Add(Ui.Raw(DisplayUnits.Height(from.LengthMetres), "os-vehicle-card-small"));
-            // TRANSLATORS: A tooltip in the lines panel. {0} is the t
             worn.tooltip = owner == null
+                // TRANSLATORS: A tooltip in the lines panel. {0} is a vehicle's name
                 ? Translations.T("Worn {0} (past their service life, or in poor condition): what replaces them, on every line of the city's company", Translations.T(from.Name))
                 // TRANSLATORS: A tooltip in the lines panel, for a bus company's player. {0} is a vehicle's name
                 : Translations.T("Worn {0} (past their service life, or in poor condition): what replaces them, on every line of your company, while its cash pays for it", Translations.T(from.Name));

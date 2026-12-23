@@ -77,11 +77,11 @@ namespace OpenSquare.UI
                 return row;
             }
 
-            // TRANSLATORS: A tooltip in the companies tab. {0} is a percentage
             row.Add(CompanyStat(c.LastServedBp < c.ServiceTargetBp ? IconKind.Warning : IconKind.Residents, Percent(c.LastServedBp),
+                // TRANSLATORS: A tooltip in the companies tab. {0} is a percentage
                 Translations.T("Customers served last month; the contract asks for {0}", Percent(c.ServiceTargetBp))));
-            // TRANSLATORS: A tooltip in the companies tab. {0} is a percentage
             row.Add(CompanyStat(c.ConditionBp < UtilityConcessions.FaultsBelowBp ? IconKind.Warning : IconKind.Utilities, Percent(c.ConditionBp),
+                // TRANSLATORS: A tooltip in the companies tab. {0} is a percentage
                 Translations.T("The network's condition; below {0}, faults interrupt customers", Percent(UtilityConcessions.FaultsBelowBp))));
 
             UtilityLayer layer = c.Layer;
