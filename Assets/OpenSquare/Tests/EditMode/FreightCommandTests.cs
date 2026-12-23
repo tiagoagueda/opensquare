@@ -353,5 +353,101 @@ namespace OpenSquare.Tests
             Assert.That(new SetTerminalTrainCommand(1, string.Empty, string.Empty, 600, 600, 127).Validate(), Is.Not.Null);
             Assert.That(new SetTerminalTrainCommand(1, string.Empty, string.Empty, 1_440, 0, 127).Validate(), Is.Not.Null);
         }
+
+        [Test]
+        public void UndoingAPlaceFreesItsTrackInEveryPieceItWasCutInto()
+        {
+            Track();
+            MunicipalBudget budget = BudgetOf(Rich);
+            DrawLoadingPlaceCommand pad = Do(Pad());
+            Assert.That(RoadNetworkEditor.NodeAt(Em, new float3(60f, 0f, 0f), 1f), Is.Not.EqualTo(Entity.Null));
+            Assert.That(FreightQueries.All<FreightTrack>(Em).Count, Is.EqualTo(2));
+            Assert.That(Undo(pad, UndoKind.LoadingPlace).Undone, Is.EqualTo(1));
+            Assert.That(FreightQueries.All<FreightTrack>(Em), Is.Empty, "ordinary track again, both pieces");
+            Assert.That(FreightQueries.All<FreightRoleFromPlace>(Em), Is.Empty);
+            Assert.That(budget.BalanceCents, Is.EqualTo(Rich));
+        }
+
+        [Test]
+        public void ABowlTrackRunOnPaysNoSecondBrakes()
+        {
+            BudgetOf(Rich);
+            var bowl = new[] { (byte)FreightTrackRole.Bowl };
+            LayYardCommand Yard(float from, float z) => new LayYardCommand(new float3(from, 0f, z), new float3(from + 250f, 0f, z), new float3(from + 500f, 0f, z), 5f, bowl, 1);
+            Assert.That(Do(Yard(0f, 0f)).Reason, Is.Null);
+            YardOffer on = FreightQueries.CheckYard(Em, Yard(500f, 0f).Request, TerraformContext.Game), apart = FreightQueries.CheckYard(Em, Yard(500f, 300f).Request, TerraformContext.Game);
+            Assert.That(on.Allowed && apart.Allowed, Is.True, on.Reason + apart.Reason);
+            Assert.That(apart.CostCents - on.CostCents, Is.EqualTo(FreightPartCosts.Marked(FreightPartCosts.Current.RoleCents(FreightTrackRole.Bowl), false)).Within(100));
+            Assert.That(Do(Yard(500f, 0f)).CostCents, Is.EqualTo(on.CostCents));
+        }
+
+        Entity Dock(out float2 centre)
+        {
+            centre = new float2(200f, 300f);
+            Assert.That(RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(0f, 0f, 340f), new float3(400f, 0f, 340f)), RoadPresets.Get(RoadPresets.LocalStreet), TerraformContext.ScenarioEditor, out _), Is.GreaterThan(0));
+            Assert.That(Do(new DrawLoadingPlaceCommand(centre, new float2(16f, 45f), 0f, LoadingPlaceKind.GoodsDockRoad, PlaceFlags.None)).Reason, Is.Null);
+            return Only<LoadingPlace>();
+        }
+
+        [Test]
+        public void ADockGrowsToItsLeftToo()
+        {
+            BudgetOf(Rich);
+            Entity dock = Dock(out float2 centre);
+            ResizeLoadingPlaceCommand wider = Do(new ResizeLoadingPlaceCommand(FreightQueries.Middle(Em, dock), -8f, 16f, 45f));
+            Assert.That(wider.Reason, Is.Null);
+            LoadingPlace p = Em.GetComponentData<LoadingPlace>(dock);
+            Assert.That(p.Size.x, Is.EqualTo(24f).Within(0.01f));
+            Assert.That(p.Centre.x, Is.EqualTo(centre.x - 4f).Within(0.02f), "its right end stayed");
+            Assert.That(p.Centre.y, Is.EqualTo(centre.y).Within(0.02f));
+
+            Track();
+            Do(Pad(from: 100f, to: 250f));
+            Entity pad = FreightQueries.At<LoadingPlace>(Em, new float3(175f, 0f, 15f), 5f);
+            Assert.That(pad, Is.Not.EqualTo(Entity.Null).And.Not.EqualTo(dock));
+            Assert.That(Do(new ResizeLoadingPlaceCommand(FreightQueries.Middle(Em, pad), -10f, 250f, 20f)).Reason, Is.Not.Null, "a track begins at 0");
+        }
+
+        [Test]
+        public void EveryPlaceACommandBuildsOnIsAskedFor()
+        {
+            Track();
+            BudgetOf(Rich);
+            List<float2> Asked(ISimCommand command) => new List<float2>(LandPlaces.Of(command, Em));
+            void Near(List<float2> asked, float2 at, float within) => Assert.That(asked.Exists(p => math.distance(p, at) <= within), Is.True, at.ToString());
+
+            List<float2> pad = Asked(Pad(from: 100f, to: 500f));
+            foreach (float x in new[] { 100f, 200f, 300f, 400f, 500f }) Near(pad, new float2(x, 10f), 15f);
+
+            Do(Pad());
+            Near(Asked(new ResizeLoadingPlaceCommand(FreightQueries.Middle(Em, Only<LoadingPlace>()), 300f, 590f, 20f)), new float2(590f, 10f), 10f);
+
+            var roles = new byte[12];
+            for (int i = 0; i < roles.Length; i++) roles[i] = (byte)FreightTrackRole.Loading;
+            var yard = new LayYardCommand(new float3(0f, 0f, 300f), new float3(250f, 0f, 300f), new float3(500f, 0f, 300f), 20f, roles, 1);
+            List<YardTrackPlan> tracks = YardPlanner.Plan(yard.Request, null, null).Tracks;
+            Assert.That(tracks.Count, Is.EqualTo(12));
+            foreach (YardTrackPlan t in tracks)
+            {
+                Near(Asked(yard), t.Curve.A.xz, 0.1f);
+                Near(Asked(yard), t.Curve.D.xz, 0.1f);
+            }
+
+            Assert.That(Asked(new LayYardCommand(float3.zero, float3.zero, float3.zero, 5f, null, 1)), Is.Empty, "nonsense builds nothing");
+            Near(Asked(new PlaceFreightStorageCommand(new float2(300f, 300f), new float2(60f, 40f), 0f, FreightStorageKind.ContainerStack, 0, TankProduct.None, PlaceFlags.None)), new float2(330f, 320f), 0.1f);
+        }
+
+        [Test]
+        public void AStoreDoesNotStandInABuilding()
+        {
+            BudgetOf(Rich);
+            Simulation.Transport.TransportEditor.GetOrCreateNetworks(Em);
+            Entity depot = Em.CreateEntity(typeof(Simulation.Transport.TransportFacility));
+            Em.SetComponentData(depot, new Simulation.Transport.TransportFacility { Type = "bus.depot", Position = new float3(300f, 0f, 300f) });
+            Core.Saving.PersistentIds.Assign(Em, depot);
+            PlaceFreightStorageCommand store = Do(new PlaceFreightStorageCommand(new float2(300f, 300f), new float2(60f, 30f), 0f, FreightStorageKind.ContainerStack, 0, TankProduct.None, PlaceFlags.None));
+            Assert.That(store.Reason, Is.Not.Null);
+            Assert.That(FreightQueries.Any(Em), Is.False);
+        }
     }
 }

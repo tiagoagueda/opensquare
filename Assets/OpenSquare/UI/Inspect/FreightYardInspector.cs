@@ -51,10 +51,11 @@ namespace OpenSquare.UI
             Vector3 o = ray.origin, d = ray.direction;
             float ground = !float.IsInfinity(groundDistance) && groundDistance > 0f ? groundDistance : float.MaxValue;
             bool found = false;
+            HashSet<Entity> converted = OpenSquare.Simulation.Freight.YardConversion.ConvertedFacilities(em); // #1363: terminals now
             foreach ((Entity e, TransportFacility f) in TransportEditor.Facilities(em))
             {
                 TransportFacilityType type = TransportCatalog.Type(f.Type.ToString());
-                if (type == null || !type.IsFreightYard) continue;
+                if (type == null || !type.IsFreightYard || converted.Contains(e)) continue;
                 float t = InspectMaths.RayBox(o.x, o.y, o.z, d.x, d.y, d.z, f.Position.x, f.Position.z, f.Forward.x, f.Forward.y,
                     type.Width * 0.5f, type.Depth * 0.5f, f.Position.y, f.Position.y + PickHeight);
                 if (!InspectMaths.InFrontOfGround(t, ground) || t >= distance) continue;

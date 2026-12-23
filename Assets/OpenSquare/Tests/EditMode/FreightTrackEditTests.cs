@@ -200,10 +200,10 @@ namespace OpenSquare.Tests
             Assert.That(z, Is.GreaterThan(5f), "it stands on the +z side");
             float control = (z * 8f - 120f) / 6f;   // the curve's nearest point to the track is at z
             var street = new Bezier3(new float3(330f, 0f, 60f), new float3(360f, 0f, control), new float3(390f, 0f, control), new float3(420f, 0f, 60f));
-            Assert.That(FreightGuard.CrossingRefusal(Em, street, 0f, 0f, false), Is.EqualTo(FreightGuard.CrossesPlace));
-            Assert.That(FreightGuard.CrossingRefusal(Em, street, 1f, 1f, true), Is.EqualTo(FreightGuard.CrossesPlace), "too low a bridge");
-            Assert.That(FreightGuard.CrossingRefusal(Em, street, HazardZones.PassClearance + 1f, HazardZones.PassClearance + 1f, true), Is.Null, "over it");
-            Assert.That(FreightGuard.CrossingRefusal(Em, street, -HazardZones.PassClearance - 1f, -HazardZones.PassClearance - 1f, true), Is.Null, "under it");
+            Assert.That(FreightGuard.CrossingRefusal(Em, street, 0f, 0f, false, RoadPresets.Get(RoadPresets.LocalStreet)), Is.EqualTo(FreightGuard.CrossesPlace));
+            Assert.That(FreightGuard.CrossingRefusal(Em, street, 1f, 1f, true, RoadPresets.Get(RoadPresets.LocalStreet)), Is.EqualTo(FreightGuard.CrossesPlace), "too low a bridge");
+            Assert.That(FreightGuard.CrossingRefusal(Em, street, HazardZones.PassClearance + 1f, HazardZones.PassClearance + 1f, true, RoadPresets.Get(RoadPresets.LocalStreet)), Is.Null, "over it");
+            Assert.That(FreightGuard.CrossingRefusal(Em, street, -HazardZones.PassClearance - 1f, -HazardZones.PassClearance - 1f, true, RoadPresets.Get(RoadPresets.LocalStreet)), Is.Null, "under it");
             RoadPlan plan = RoadNetworkEditor.Plan(Em, street, RoadPresets.Get(RoadPresets.LocalStreet), RoadVerticalMode.FollowTerrain, TerraformContext.ScenarioEditor);
             Assert.That(plan.PlatformReason, Is.EqualTo(FreightGuard.CrossesPlace));
         }
@@ -216,6 +216,79 @@ namespace OpenSquare.Tests
             Assert.That(FreightGuard.PlatformRefusal(Em, segment, -1, 400f, 550f), Is.EqualTo(FreightGuard.PlaceThere));
             Assert.That(FreightGuard.PlatformRefusal(Em, segment, 1, 400f, 550f), Is.Null, "the other side is free");
             Assert.That(FreightGuard.PlatformRefusal(Em, segment, -1, 460f, 550f), Is.Null, "so is the rest");
+        }
+
+        [Test]
+        public void APlaceWithOnePositionStaysOneOnTheLongerSide()
+        {
+            Entity segment = Track();
+            Entity place = Pad(segment, 200f, 500f);
+            LoadingPlace p = P(place);
+            p.Positions = 1;
+            Em.SetComponentData(place, p);
+            Entity left = Track(300f, 0f, 375f), right = Track(300f, 400f, 625f);
+            FreightEditor.CarryOverSplit(Em, FreightEditor.TakeFrom(Em, segment), 375f, TrackLength, left, 375f, right, 225f);
+
+            Assert.That(FreightQueries.All<LoadingPlace>(Em), Is.EqualTo(new[] { place }), "no second crane for nothing");
+            p = P(place);
+            Assert.That(p.Segment, Is.EqualTo(left), "175 m there, 125 m on the other side");
+            Assert.That(p.Positions, Is.EqualTo(1));
+            Assert.That(p.To - p.From, Is.EqualTo(175f).Within(0.02f));
+            Assert.That((p.ValueCents, p.PaidCents), Is.EqualTo((1_000_01L, 1_100_01L)), "undo gives all of it back");
+        }
+
+        Entity Stockpile(float2 centre, float2 size) =>
+            FreightEditor.AddStorage(Em, new FreightStorage { Kind = FreightStorageKind.Stockpile, Terminal = FreightEditor.NewTerminal(Em, 0), Centre = centre, Size = size });
+
+        static Bezier3 Along(float z) => Bezier3.Line(new float3(-100f, 0f, z), new float3(100f, 0f, z));
+
+        [Test]
+        public void ARoadKeepsItsWidthFromAStore()
+        {
+            Stockpile(float2.zero, new float2(20f, 20f));
+            CrossSection street = RoadPresets.Get(RoadPresets.LocalStreet);
+            float edge = 10f + street.HalfWidth;
+            Assert.That(FreightGuard.CrossingRefusal(Em, Along(0f), 0f, 0f, false, street), Is.EqualTo(FreightGuard.CrossesPlace));
+            Assert.That(FreightGuard.CrossingRefusal(Em, Along(edge - 1f), 0f, 0f, false, street), Is.EqualTo(FreightGuard.CrossesPlace), "its middle is clear of it, its kerb is not");
+            Assert.That(FreightGuard.CrossingRefusal(Em, Along(edge + 0.1f), 0f, 0f, false, street), Is.Null);
+        }
+
+        [Test]
+        public void ARoadEndsAtAGateButDoesNotRunThroughIt()
+        {
+            FreightEditor.AddPart(Em, new TerminalPart { Kind = TerminalPartKind.Gate, Terminal = FreightEditor.NewTerminal(Em, 0), Centre = float2.zero, Yaw = 0f, Lanes = 2 });
+            CrossSection street = RoadPresets.Get(RoadPresets.LocalStreet);
+            string Refusal(float from, float to) => FreightGuard.CrossingRefusal(Em, Bezier3.Line(new float3(0f, 0f, from), new float3(0f, 0f, to)), 0f, 0f, false, street);
+            Assert.That(Refusal(100f, -100f), Is.EqualTo(FreightGuard.CrossesPlace), "through it");
+            Assert.That(Refusal(5f, -100f), Is.EqualTo(FreightGuard.CrossesPlace), "from its front out at its back");
+            Assert.That(Refusal(100f, 4f), Is.Null, "up to it");
+            Assert.That(Refusal(100f, 0f), Is.Null, "into it");
+            Assert.That(FreightGuard.CrossingRefusal(Em, Along(1f), 0f, 0f, false, street), Is.EqualTo(FreightGuard.CrossesPlace), "across it");
+        }
+
+        [Test]
+        public void TrackRunsOnFromTheEndOfAPlace()
+        {
+            Entity segment = Track();
+            Pad(segment, 480f, 600f);
+            Bezier3 on = Bezier3.Line(new float3(600f, 0f, 0f), new float3(900f, 0f, 0f));
+            Assert.That(FreightGuard.CrossingRefusal(Em, on, 0f, 0f, false, Rail()), Is.Null);
+        }
+
+        [Test]
+        public void NothingIsBuiltOnAPart()
+        {
+            Assert.That(OverheadStructures.BuildingRefusal(Em, new Rect2(float2.zero, new float2(0f, 1f), new float2(5f, 5f)), 0f, 5f), Is.Null);
+            Entity pad = Pad(Track(300f));
+            Stockpile(float2.zero, new float2(20f, 20f));
+            FreightEditor.AddPart(Em, new TerminalPart { Kind = TerminalPartKind.Gate, Terminal = FreightEditor.NewTerminal(Em, 0), Centre = new float2(0f, 100f), Lanes = 2 });
+            foreach (float2 at in new[] { float2.zero, new float2(14f, 0f), new float2(0f, 100f), FreightQueries.Middle(Em, pad).xz })
+            {
+                var house = new Rect2(at, new float2(0f, 1f), new float2(5f, 5f));
+                Assert.That(OverheadStructures.BuildingRefusal(Em, house, 0f, 5f), Is.EqualTo(FreightZones.PartThere), at.ToString());
+            }
+
+            Assert.That(OverheadStructures.BuildingRefusal(Em, new Rect2(new float2(16f, 0f), new float2(0f, 1f), new float2(5f, 5f)), 0f, 5f), Is.Null, "beside it");
         }
     }
 }

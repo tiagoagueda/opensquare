@@ -11,6 +11,7 @@ using OpenSquare.Core.Transit;
 using OpenSquare.Core.Zoning;
 using OpenSquare.Simulation.Roads;
 using OpenSquare.Simulation.Stations;
+using OpenSquare.Simulation.Transport;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -111,41 +112,81 @@ namespace OpenSquare.Simulation.Freight
         }
 
         /// <summary>
-        /// Why a road or track is refused: it would cross a loading place or a store on the level. One on a bridge or in a
-        /// tunnel passes where it keeps <see cref="HazardZones.PassClearance"/> from the ground there; a gate is where roads
-        /// come in, so it is not asked.
+        /// Why a road or track of a section is refused: on the level its width would cover a part of a terminal, as
+        /// <see cref="FreightQueries.SiteRefusal"/> has it for a part drawn beside a road there. One on a bridge or in a tunnel
+        /// passes where it keeps <see cref="HazardZones.PassClearance"/> from the ground there; a road may end at a gate.
         /// </summary>
-        public static string CrossingRefusal(EntityManager em, in Bezier3 curve, float startY, float endY, bool mayPassOverOrUnder)
+        public static string CrossingRefusal(EntityManager em, in Bezier3 curve, float startY, float endY, bool mayPassOverOrUnder, CrossSection section)
         {
             if (!FreightQueries.Any(em)) return null;
+            // A hand's breadth of grace: what was drawn right at its edge.
+            float room = math.max(0f, FreightQueries.RoomOf(section, section.HalfWidth) - 0.1f);
             List<Entity> parts = FreightQueries.All<LoadingPlace>(em);
             parts.AddRange(FreightQueries.All<FreightStorage>(em));
+            parts.AddRange(FreightQueries.All<TerminalPart>(em));
             float4 reach = curve.BoundsXZ();
+            int samples = 0;
             var ground = new List<Rect2>();
-            var outline = new List<float2>(4) { default, default, default, default };
             foreach (Entity e in parts)
             {
+                if (!FreightQueries.MayReach(em, e, reach, room)) continue;
                 ground.Clear();
                 FreightQueries.Footprint(em, e, ground);
-                // Track may run on from the end of a stretch that lies over its own track.
-                float inset = em.HasComponent<LoadingPlace>(e) && em.GetComponentData<LoadingPlace>(e).Host == LoadingHost.Track ? 0.5f : 0f;
-                for (int i = 0; i < ground.Count; i++)
+                float keeps = room, inset = 0f;
+                if (em.HasComponent<LoadingPlace>(e))
                 {
-                    Rect2 r = ground[i];
-                    if (PlatformGeometry.Gap(reach, r.Bounds()) > 0f) continue;
+                    // Track may run on from the end of a stretch that lies beside or over its own track: only its middle counts.
+                    if (RunsOn(em, em.GetComponentData<LoadingPlace>(e), curve)) (keeps, inset) = (0f, 0.5f);
+                }
+                else if (em.HasComponent<TerminalPart>(e))
+                {
+                    if (section.Network == TrackNetwork.Road && ground.Count > 0 && EndsAt(ground[0], curve, section.HalfWidth)) continue;
+                    // A converted yard's gate stands on its old edge, where the road comes in.
+                    if (em.GetComponentData<FreightTerminal>(em.GetComponentData<TerminalPart>(e).Terminal).Facility != Entity.Null) keeps = 0f;
+                }
+
+                foreach (Rect2 piece in ground)
+                {
+                    Rect2 r = piece;
+                    float4 box = r.Bounds();
+                    if (PlatformGeometry.Gap(reach, box) > keeps) continue;
                     r.HalfSize = math.max(r.HalfSize - inset, 0.1f);
-                    outline[0] = r.Point(-r.HalfSize);
-                    outline[1] = r.Point(new float2(r.HalfSize.x, -r.HalfSize.y));
-                    outline[2] = r.Point(r.HalfSize);
-                    outline[3] = r.Point(new float2(-r.HalfSize.x, r.HalfSize.y));
-                    float t = PlatformGeometry.FirstCrossing(curve, outline);
-                    if (t < 0f) continue;
-                    if (mayPassOverOrUnder && math.abs(math.lerp(startY, endY, t) - MapSession.GroundHeight(r.Centre.x, r.Centre.y)) >= HazardZones.PassClearance) continue;
-                    return CrossesPlace;
+                    float height = MapSession.GroundHeight(r.Centre.x, r.Centre.y);
+                    if (samples == 0) samples = math.max(2, (int)math.ceil(curve.Length() / 2f));
+                    for (int k = 0; k <= samples; k++)
+                    {
+                        float t = k / (float)samples;
+                        float2 p = curve.Position(t).xz;
+                        if (p.x < box.x - keeps || p.x > box.z + keeps || p.y < box.y - keeps || p.y > box.w + keeps) continue;
+                        if (mayPassOverOrUnder && math.abs(math.lerp(startY, endY, t) - height) >= HazardZones.PassClearance) continue;
+                        if (TransportEditor.DistanceToRect(r, p) <= keeps) return CrossesPlace;
+                    }
                 }
             }
 
             return null;
+        }
+
+        // Whether a road comes up to a gate and stops: one end is at it, and it does not go out at the back (towards the terminal).
+        static bool EndsAt(in Rect2 gate, in Bezier3 curve, float within)
+        {
+            if (math.min(TransportEditor.DistanceToRect(gate, curve.A.xz), TransportEditor.DistanceToRect(gate, curve.D.xz)) > within) return false;
+            float2 back = gate.Centre - gate.Forward * gate.HalfSize.y, side = gate.Right * gate.HalfSize.x, depth = gate.Forward * 0.1f;
+            return PlatformGeometry.FirstCrossing(curve, new[] { back - side, back + side, back + side + depth, back - side + depth }) < 0f;
+        }
+
+        // Whether a new track starts or ends where a place's own track does.
+        static bool RunsOn(EntityManager em, in LoadingPlace p, in Bezier3 curve)
+        {
+            if (p.Host == LoadingHost.Ground || p.Segment == Entity.Null || !em.Exists(p.Segment) || !em.HasComponent<RoadSegment>(p.Segment)) return false;
+            RoadSegment s = em.GetComponentData<RoadSegment>(p.Segment);
+            foreach (Entity node in new[] { s.Start, s.End })
+            {
+                float2 at = em.GetComponentData<RoadNode>(node).Position.xz;
+                if (math.min(math.distance(at, curve.A.xz), math.distance(at, curve.D.xz)) < 0.5f) return true;
+            }
+
+            return false;
         }
 
         /// <summary>Why a platform may not stand there: a loading place does; null when none does, and then it is another platform.</summary>

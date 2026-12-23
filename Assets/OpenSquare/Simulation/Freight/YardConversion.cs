@@ -40,6 +40,13 @@ namespace OpenSquare.Simulation.Freight
             return converted;
         }
 
+        /// <summary>The transport building at a point, but never an old yard that is a terminal now: it has no building to point at, and its parts have commands of their own.</summary>
+        public static Entity FindStanding(EntityManager em, float3 point, float radius, System.Func<TransportFacilityType, bool> accept = null)
+        {
+            HashSet<Entity> converted = ConvertedFacilities(em);
+            return TransportEditor.FindFacility(em, point, radius, (e, type) => !converted.Contains(e) && (accept == null || accept(type)));
+        }
+
         /// <summary>Whether a facility is an old freight yard that can become a terminal. Not one on a vacuum tube: its trains are the tube's own.</summary>
         public static bool CanConvert(EntityManager em, Entity facility)
         {
@@ -69,6 +76,8 @@ namespace OpenSquare.Simulation.Freight
             TransportFacility f = em.GetComponentData<TransportFacility>(facility);
             f.CostCents = 0;
             em.SetComponentData(facility, f);
+            // For good: undoing the yard's building would give its price back and leave the tracks.
+            if (em.HasComponent<Core.Networks.NetworkBuilt>(facility)) em.RemoveComponent<Core.Networks.NetworkBuilt>(facility);
             TransportEditor.Bump(em);
             FreightQueries.Changed();
             return terminal;

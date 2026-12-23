@@ -217,9 +217,13 @@ namespace OpenSquare.Simulation.Roads
         /// (translated, saying by how much it is too tall), or null when it fits.
         /// </summary>
         public static string BuildingRefusal(EntityManager em, in Rect2 footprint, float baseHeight, float height) =>
+            HeightRefusal(em, footprint, baseHeight, height) ??
+            Freight.FreightZones.BuildingRefusal(em, footprint); // #1363: freight terminals, and the distance dangerous goods keep
+
+        /// <summary>The same for its height alone, whatever stands there (#1363: a terminal's own parts look at each other).</summary>
+        public static string HeightRefusal(EntityManager em, in Rect2 footprint, float baseHeight, float height) =>
             HeightLimitRefusal(Core.Terrain.MapSession.Current, footprint, baseHeight, height) ??
-            Reason(Check(em, footprint, baseHeight, height, BridgeRules.Current.BuildingClearance)) ??
-            Freight.FreightZones.BuildingRefusal(em, footprint); // #1363: the distance dangerous goods keep
+            Reason(Check(em, footprint, baseHeight, height, BridgeRules.Current.BuildingClearance));
 
         /// <summary>
         /// The lowest height limit over a footprint (world Y; issue #119,

@@ -29,9 +29,11 @@ namespace OpenSquare.Simulation.Freight
         public LoadingPlace Before;
     }
 
-    /// <summary>On a loading place that made its ordinary track a loading track: undoing the place undoes that too. Not saved.</summary>
+    /// <summary>On ordinary track that a loading place made a loading track, and on every piece it is cut into: undoing the place undoes that too. Not saved.</summary>
     public struct FreightRoleFromPlace : IComponentData
     {
+        /// <summary>The place's persistent id.</summary>
+        public ulong Place;
     }
 
     /// <summary>On a loading place whose price had its terminal's connection to the line in it: undoing the place takes that back too, when nothing else uses it. Not saved.</summary>

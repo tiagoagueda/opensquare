@@ -77,8 +77,19 @@ namespace OpenSquare.Simulation.Freight
             return true;
         }
 
-        internal static void PutRole(EntityManager em, Entity segment, FreightTrackRole role)
+        /// <param name="from">The persistent id of the loading place that gives it, whose undo takes it back (<see cref="FreightRoleFromPlace"/>); 0: the player does.</param>
+        internal static void PutRole(EntityManager em, Entity segment, FreightTrackRole role, ulong from = 0)
         {
+            if (from != 0 && role != FreightTrackRole.None)
+            {
+                if (em.HasComponent<FreightRoleFromPlace>(segment)) em.SetComponentData(segment, new FreightRoleFromPlace { Place = from });
+                else em.AddComponentData(segment, new FreightRoleFromPlace { Place = from });
+            }
+            else if (em.HasComponent<FreightRoleFromPlace>(segment))
+            {
+                em.RemoveComponent<FreightRoleFromPlace>(segment);
+            }
+
             if (role == FreightTrackRole.None)
             {
                 if (em.HasComponent<FreightTrack>(segment)) em.RemoveComponent<FreightTrack>(segment);
@@ -138,8 +149,7 @@ namespace OpenSquare.Simulation.Freight
 
             if (r.Host == LoadingHost.Track && FreightQueries.RoleOf(em, segment) == FreightTrackRole.None)
             {
-                PutRole(em, segment, FreightTrackRole.Loading);
-                em.AddComponent<FreightRoleFromPlace>(e);
+                PutRole(em, segment, FreightTrackRole.Loading, PersistentIds.Of(em, e));
             }
 
             Refresh(em, terminal);
@@ -288,14 +298,14 @@ namespace OpenSquare.Simulation.Freight
         }
 
         /// <summary>
-        /// Takes a place away as its undo does: track it made a loading track is ordinary again, unless another place stands
-        /// there or it was given another role since; and the connection it brought is taken back. Returns the cents of its
+        /// Takes a place away as its undo does: track it made a loading track is ordinary again, in all the pieces it was cut
+        /// into since, unless another place stands there or it was given another role; and the connection it brought is taken back. Returns the cents of its
         /// price that stay spent: the connection's, when another place beside a track uses it now.
         /// </summary>
         public static long UndoPlace(EntityManager em, Entity place)
         {
             LoadingPlace p = em.GetComponentData<LoadingPlace>(place);
-            bool made = em.HasComponent<FreightRoleFromPlace>(place);
+            ulong id = PersistentIds.Of(em, place);
             YardConnection brought = em.HasComponent<FreightConnectionFromPlace>(place) ? em.GetComponentData<FreightConnectionFromPlace>(place).Connection : YardConnection.None;
             Remove(em, place);
             long kept = 0;
@@ -314,23 +324,23 @@ namespace OpenSquare.Simulation.Freight
                 }
             }
 
-            TakeRoleBack(em, p, made);
+            TakeRoleBack(em, id);
             return kept;
         }
 
-        static void TakeRoleBack(EntityManager em, in LoadingPlace p, bool made)
+        static void TakeRoleBack(EntityManager em, ulong place)
         {
-            if (!made || FreightQueries.RoleOf(em, p.Segment) != FreightTrackRole.Loading) return;
             var left = new List<Entity>();
-            FreightQueries.PlacesOn(em, p.Segment, left);
-            if (left.Count > 0)
+            foreach (Entity segment in FreightQueries.All<FreightRoleFromPlace>(em))
             {
-                // The one that stays needs the track now; its own undo gives it back.
-                if (!em.HasComponent<FreightRoleFromPlace>(left[0])) em.AddComponent<FreightRoleFromPlace>(left[0]);
-                return;
+                if (em.GetComponentData<FreightRoleFromPlace>(segment).Place != place) continue;
+                left.Clear();
+                FreightQueries.PlacesOn(em, segment, left);
+                // A place that stays needs the track now; its own undo gives it back.
+                if (left.Count > 0) PutRole(em, segment, FreightQueries.RoleOf(em, segment), PersistentIds.Of(em, left[0]));
+                else PutRole(em, segment, FreightTrackRole.None);
             }
 
-            PutRole(em, p.Segment, FreightTrackRole.None);
             FreightQueries.Changed();
         }
 
@@ -501,7 +511,7 @@ namespace OpenSquare.Simulation.Freight
             FreightQueries.PlacesOn(em, segment, places);
             FreightTrackRole role = FreightQueries.RoleOf(em, segment);
             if (places.Count == 0 && role == FreightTrackRole.None && !em.HasBuffer<FreightRoleChange>(segment)) return null;
-            var taken = new FreightTaken { Role = role };
+            var taken = new FreightTaken { Role = role, RoleFrom = em.HasComponent<FreightRoleFromPlace>(segment) ? em.GetComponentData<FreightRoleFromPlace>(segment).Place : 0 };
             foreach (Entity e in places)
             {
                 LoadingPlace p = em.GetComponentData<LoadingPlace>(e);
@@ -532,13 +542,14 @@ namespace OpenSquare.Simulation.Freight
 
         /// <summary>
         /// Puts what <see cref="TakeFrom"/> took on the two pieces of a segment cut <paramref name="splitAt"/> metres along
-        /// its <paramref name="length"/>: a place across the cut is a place on each side, together as long as before.
+        /// its <paramref name="length"/>: a place across the cut is a place on each side, together as long as before. One with a
+        /// single position (a crane) cannot be two: it stays on the longer side, as long as there is room.
         /// </summary>
         public static void CarryOverSplit(EntityManager em, FreightTaken taken, float splitAt, float length, Entity left, float leftLength, Entity right, float rightLength)
         {
             if (taken == null) return;
-            PutRole(em, left, taken.Role);
-            PutRole(em, right, taken.Role);
+            PutRole(em, left, taken.Role, taken.RoleFrom);
+            PutRole(em, right, taken.Role, taken.RoleFrom);
             PutBack(em, taken, left, true);
             PutBack(em, taken, right, false);
             for (int i = 0; i < taken.Places.Count; i++)
@@ -547,6 +558,24 @@ namespace OpenSquare.Simulation.Freight
                 Entity e = taken.Entities[i];
                 List<PlaceSpan> spans = FreightSpans.Split(p.From, p.To, splitAt, length, leftLength, rightLength);
                 LoadingPlace first = p;
+                if (spans.Count > 1)
+                {
+                    // As many positions as before, whichever way they were counted.
+                    int positions = p.Positions > 0 ? p.Positions : FreightPlaceRules.Current.Of(p.Kind)?.Positions(p.To - p.From) ?? 1;
+                    (int a, int b) = FreightSpans.SharePositions(positions, spans[0].Share);
+                    if (positions == 1)
+                    {
+                        spans.RemoveAt(a > 0 ? 1 : 0);
+                        first.Positions = 1;
+                        if (em.HasComponent<FreightPlaceResize>(e)) em.RemoveComponent<FreightPlaceResize>(e);
+                    }
+                    else
+                    {
+                        first.Positions = (ushort)a;
+                        p.Positions = (ushort)b;
+                    }
+                }
+
                 first.Segment = spans[0].OnLeft ? left : right;
                 first.From = spans[0].From;
                 first.To = spans[0].To;
@@ -557,15 +586,9 @@ namespace OpenSquare.Simulation.Freight
                     second.From = spans[1].From;
                     second.To = spans[1].To;
                     double share = spans[0].Share;
-                    // As many positions as before, whichever way they were counted.
-                    int positions = p.Positions > 0 ? p.Positions : FreightPlaceRules.Current.Of(p.Kind)?.Positions(p.To - p.From) ?? 1;
-                    (int a, int b) = FreightSpans.SharePositions(positions, share);
-                    first.Positions = (ushort)a;
-                    second.Positions = (ushort)b;
                     (first.ValueCents, second.ValueCents) = FreightSpans.Share(p.ValueCents, share);
                     (first.PaidCents, second.PaidCents) = FreightSpans.Share(p.PaidCents, share);
                     Entity other = New(em, second, "Loading place");
-                    if (em.HasComponent<FreightRoleFromPlace>(e)) em.AddComponent<FreightRoleFromPlace>(other);
                     if (em.HasComponent<FreightPlaceResize>(e)) em.RemoveComponent<FreightPlaceResize>(e);   // its ends then were on the whole track
                     if (em.HasComponent<NetworkBuilt>(e))
                     {
@@ -588,7 +611,8 @@ namespace OpenSquare.Simulation.Freight
         public static void CarryOverJoin(EntityManager em, FreightTaken first, FreightTaken second, float firstLength, Entity joined)
         {
             if (first == null && second == null) return;
-            PutRole(em, joined, FreightSpans.Join(first?.Role ?? FreightTrackRole.None, second?.Role ?? FreightTrackRole.None));
+            ulong from = first?.RoleFrom ?? 0;
+            PutRole(em, joined, FreightSpans.Join(first?.Role ?? FreightTrackRole.None, second?.Role ?? FreightTrackRole.None), from == (second?.RoleFrom ?? 0) ? from : 0);
             void Put(FreightTaken taken, float shift)
             {
                 if (taken == null) return;

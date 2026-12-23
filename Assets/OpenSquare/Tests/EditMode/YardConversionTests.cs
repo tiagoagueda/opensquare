@@ -5,6 +5,7 @@ using OpenSquare.Commands;
 using OpenSquare.Core.Calendar;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Freight;
+using OpenSquare.Core.Networks;
 using OpenSquare.Core.Rail;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
@@ -271,6 +272,8 @@ namespace OpenSquare.Tests
             Assert.That(FreightQueries.All<FreightTrack>(Em).Count, Is.EqualTo(offer.Tracks.Plan.Tracks.Count));
             Assert.That(command.Pieces, Is.EqualTo(offer.Parts.Count + offer.Tracks.Plan.Tracks.Count));
             Assert.That(Em.GetComponentData<FreightTerminal>(Only<FreightTerminal>()).Connection, Is.EqualTo(YardConnection.None), "joining the line is the player's");
+            Assert.That(Model().NeedsConnection, Is.True);
+            Assert.That(Model().Missing, Is.Not.Null, "not open until it is paid for");
 
             using (EntityQuery q = Em.CreateEntityQuery(typeof(Core.SimClock)))
             {
@@ -298,6 +301,94 @@ namespace OpenSquare.Tests
             offer = FreightQueries.CheckPreset(Em, Shed, YardAt.xz - new float2(0f, 35f), 0f, TerraformContext.Game);
             Assert.That(offer.Allowed, Is.False, "a track runs through it");
             Assert.That(FreightQueries.CheckPreset(Em, "bus.depot", YardAt.xz, 0f, TerraformContext.Game).Allowed, Is.False, "not a yard");
+        }
+
+        // ---- what the old yard's commands and records do after ------------------------------------
+
+        [Test]
+        public void TheOldBuildingIsNotUndoneOnceConverted()
+        {
+            Entity yard = Yard(Shed);
+            NetworkBuilt.Stamp(Em, yard, 5_000_00);
+            NetworkBuilt built = NetworkBuilt.Of(Em, yard);
+            Do(new ConvertYardCommand(YardAt));
+            MunicipalBudget budget = EconomySession.Start(42, GameCalendar.DefaultStartMs, false).Budget;
+            long had = budget.BalanceCents;
+            UndoBuildCommand undo = Do(UndoBuildCommand.ForPlaces(UndoKind.TransportFacility, built.CalendarMs, 1, new[] { YardAt }));
+            Assert.That(undo.Undone, Is.Zero);
+            Assert.That(budget.BalanceCents, Is.EqualTo(had), "its price is in its tracks and parts now");
+            Assert.That(Em.Exists(yard), Is.True);
+            Only<FreightTerminal>();
+        }
+
+        [Test]
+        public void TheOldYardsCommandsDoNotFindAConvertedOne()
+        {
+            Entity yard = Yard(Shed);
+            Do(new ConvertYardCommand(YardAt));
+            Assert.That(Do(new SetFreightYardTrainCommand(YardAt.xz, "a/loco", "a/wagon")).Reason, Is.Not.Null);
+            Assert.That(Em.HasComponent<FreightYardTrain>(yard), Is.False);
+            Assert.That(Do(new SetFreightYardTrackCommand(YardAt.xz, true, 0, false, false)).Reason, Is.Not.Null);
+            RemoveTransportFacilityCommand remove = Do(new RemoveTransportFacilityCommand(YardAt));
+            Assert.That(remove.Removed, Is.Null);
+            Assert.That(remove.Remake, Is.Null, "nothing to put back as an old yard");
+            Assert.That(Em.Exists(yard), Is.True);
+            Only<FreightTerminal>();
+        }
+
+        [TestCase(Sidings)]
+        [TestCase(Shed)]
+        public void TheGoodsThatWaitStay(string id)
+        {
+            const int line = RailFreight.LineNumberBase + 5;
+            const long edge = -(1L << 40) - line;
+            Entity yard = Yard(id);
+            float2 at = Em.GetComponentData<TransportFacility>(yard).LorryGate(TransportCatalog.Type(id));
+            var gate = new MapPoint((int)math.round(at.x), (int)math.round(at.y));
+            long key = (long)PersistentIds.Of(Em, yard);
+            FreightRoute Route(long yardKey, MapPoint yardGate) => new FreightRoute { Line = line, YardKey = yardKey, Yard = yardGate, EdgeKey = edge, Edge = new MapPoint(-4_990, 12), Trains = 2 };
+            var book = new RailFreightBook();
+            book.SetRoutes(new[] { Route(key, gate) });
+            foreach ((string good, StockClass stock, long kg) in new[] { ("textiles", StockClass.Box, 40_000L), ("grain", StockClass.Bulk, 30_000L) })
+            {
+                book.Consign(new Consignment { Shipment = kg, MassKg = kg, Good = good, Stock = stock, ToFirm = -1, LinkId = 1 << 20, Yard = gate, Line = line, BoardKey = key, AlightKey = edge });
+            }
+
+            Do(new ConvertYardCommand(YardAt));
+            TerminalModel now = Model();
+            book.SetRoutes(new[] { Route(now.Key, now.Gate) });
+            Assert.That(book.Waiting.Count, Is.EqualTo(2));
+            Assert.That(book.WaitingKg(line, now.Key, StockClass.Box), Is.EqualTo(40_000));
+            Assert.That(book.WaitingKg(line, now.Key, StockClass.Bulk), Is.EqualTo(30_000));
+        }
+
+        [TestCase(Sidings)]
+        [TestCase(Shed)]
+        public void ItsBillIsTheOldYardsAndThatOfWhatIsBuilt(string id)
+        {
+            Entity yard = Yard(id);
+            ConversionPreview said = YardConversion.Preview(Em, yard, out string reason);
+            Assert.That(said, Is.Not.Null, reason);
+            TransportFacility f = Em.GetComponentData<TransportFacility>(yard);
+            Assert.That(said.YearlyBillBefore, Is.EqualTo(TransportRules.Current.MonthlyUpkeepCents(TransportCatalog.Type(id), f.Levels) * 12));
+            Do(new ConvertYardCommand(YardAt));
+
+            FreightPartCosts costs = FreightPartCosts.Current;
+            double bill = costs.Part(FreightPartKeys.GateLane).UpkeepCentsPerYear(Em.GetComponentData<TerminalPart>(Only<TerminalPart>()).ValueCents);
+            foreach (Entity e in FreightQueries.All<LoadingPlace>(Em))
+            {
+                LoadingPlace p = Em.GetComponentData<LoadingPlace>(e);
+                bool ground = p.Host == LoadingHost.Ground;
+                bill += costs.PlaceUpkeepCents(p.Kind, ground ? p.Size.x : p.To - p.From, ground ? p.Size.y : p.Width, p.Positions);
+            }
+
+            foreach (Entity e in FreightQueries.All<FreightStorage>(Em))
+            {
+                FreightStorage s = Em.GetComponentData<FreightStorage>(e);
+                bill += s.ValueCents * (double)costs.StorageUpkeepCents(s.Kind, 10_000f, 1_000, s.Product) / costs.StorageCents(s.Kind, 10_000f, 1_000, s.Product);
+            }
+
+            Assert.That((double)said.YearlyBillAfter, Is.EqualTo(bill).Within(bill * 0.01));
         }
     }
 }

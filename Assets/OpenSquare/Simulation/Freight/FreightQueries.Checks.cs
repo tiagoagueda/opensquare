@@ -34,6 +34,9 @@ namespace OpenSquare.Simulation.Freight
         public string Reason = string.Empty;
         public long CostCents;
 
+        /// <summary>The free ends of other track that each track runs on from; null for none.</summary>
+        internal readonly List<(Entity start, Entity end)> Ends = new List<(Entity, Entity)>();
+
         internal YardOffer Refuse(string reason)
         {
             Allowed = false;
@@ -111,7 +114,7 @@ namespace OpenSquare.Simulation.Freight
         /// <summary>
         /// The check of a loading place with other ends and another width, priced at what it adds. Beside a track
         /// <paramref name="from"/> and <paramref name="to"/> are metres along it; on the ground, metres along its front from
-        /// its left end as seen from the terminal, its front staying where it is.
+        /// its left end as seen from the terminal (less than 0: further left), its front staying where it is.
         /// </summary>
         public static LoadingPlacePlan CheckResize(EntityManager em, Entity place, float from, float to, float width)
         {
@@ -124,9 +127,7 @@ namespace OpenSquare.Simulation.Freight
             LoadingPlacePlan plan;
             if (p.Host == LoadingHost.Ground)
             {
-                Rect2 old = GroundOf(p.Centre, p.Size, p.Yaw);
-                float2 left = old.Centre + old.Forward * old.HalfSize.y - old.Right * old.HalfSize.x;
-                r.Ground = new Rect2(left + old.Right * ((from + to) * 0.5f) - old.Forward * (width * 0.5f), old.Forward, new float2(to - from, width) * 0.5f);
+                r.Ground = Resized(p, from, to, width);
                 plan = CheckGround(em, r);
             }
             else
@@ -136,6 +137,49 @@ namespace OpenSquare.Simulation.Freight
 
             plan.CostCents = plan.Allowed ? math.max(0L, FreightPartCosts.Marked(ValueOf(plan) - p.ValueCents, r.LiveLine)) : 0;
             return plan;
+        }
+
+        // A place on the ground with other ends and another depth.
+        static Rect2 Resized(in LoadingPlace p, float from, float to, float width)
+        {
+            Rect2 old = GroundOf(p.Centre, p.Size, p.Yaw);
+            float2 left = old.Centre + old.Forward * old.HalfSize.y - old.Right * old.HalfSize.x;
+            return new Rect2(left + old.Right * ((from + to) * 0.5f) - old.Forward * (width * 0.5f), old.Forward, new float2(to - from, width) * 0.5f);
+        }
+
+        /// <summary>Where a rectangle on the ground is asked for by the offices that may build only in their own area: its corners and its middle.</summary>
+        public static List<float2> PlacesOf(in Rect2 ground)
+        {
+            Span<float2> corners = stackalloc float2[4];
+            ground.Corners(corners);
+            var places = new List<float2> { ground.Centre };
+            foreach (float2 c in corners) places.Add(c);
+            return places;
+        }
+
+        /// <summary>The same for a stretch beside a track: its ends and points between, no further apart than 25 m; none where there is no track.</summary>
+        public static List<float2> PlacesOf(EntityManager em, Entity segment, float from, float to, int side, float width)
+        {
+            var places = new List<float2>();
+            PlatformTrack track = StationQueries.Track(em, segment);
+            if (track == null) return places;
+            from = math.clamp(from, 0f, track.Length);
+            to = math.clamp(to, 0f, track.Length);
+            int pieces = math.max(2, (int)math.ceil(math.abs(to - from) / 25f));
+            for (int i = 0; i <= pieces; i++)
+            {
+                float t = track.Arc.TAt(math.lerp(from, to, i / (float)pieces));
+                places.Add(LoadingPlaceChecks.StretchOf(track, t, t, side, width).Centre);
+            }
+
+            return places;
+        }
+
+        /// <summary>The same for a loading place with other ends and another width (<see cref="CheckResize"/>).</summary>
+        public static List<float2> PlacesOf(EntityManager em, Entity place, float from, float to, float width)
+        {
+            LoadingPlace p = em.GetComponentData<LoadingPlace>(place);
+            return p.Host == LoadingHost.Ground ? PlacesOf(Resized(p, from, to, width)) : PlacesOf(em, p.Segment, from, to, p.Side, width);
         }
 
         /// <summary>Why a place cannot go back to the size it had: something else was built in the room it left. Null when it can.</summary>
@@ -263,7 +307,21 @@ namespace OpenSquare.Simulation.Freight
             r.First.A.y = r.First.B.y = r.First.C.y = r.First.D.y = 0f;
             var offer = new YardOffer { Plan = YardPlanner.Plan(r, null, null), Section = YardSection() };
             offer.Reason = offer.Plan.Reason;
-            return offer.Plan.Allowed ? CheckTracks(em, offer, context, FreightTrackRules.Current.Spacing.Hard) : offer.Refuse(offer.Plan.Reason);
+            if (!offer.Plan.Allowed) return offer.Refuse(offer.Plan.Reason);
+            if (!CheckTracks(em, offer, context, FreightTrackRules.Current.Spacing.Hard).Allowed) return offer;
+
+            // A track that runs on from one of the same role is one track with it: its machines are there already.
+            var laid = new List<YardArc>();
+            for (int i = 0; i < offer.Plan.Tracks.Count; i++)
+            {
+                long End(Entity node, int free) => node != Entity.Null ? (long)PersistentIds.Of(em, node) : -1 - free;
+                laid.Add(new YardArc { Segment = -1 - i, Start = End(offer.Ends[i].start, 2 * i), End = End(offer.Ends[i].end, 2 * i + 1), Role = offer.Plan.Tracks[i].Role, Freight = true });
+            }
+
+            long before = offer.Plan.CostCents;
+            FreightPartChecks.PriceRoles(offer.Plan, TracksFrom(em), laid, null);
+            if (context != TerraformContext.ScenarioEditor) offer.CostCents += offer.Plan.CostCents - before;
+            return offer;
         }
 
         /// <summary>
@@ -276,7 +334,8 @@ namespace OpenSquare.Simulation.Freight
         {
             const RailKind kind = RailKind.Heavy;
             FreightTrackRules rules = FreightTrackRules.Current;
-            var ends = new List<(Entity start, Entity end)>();
+            List<(Entity start, Entity end)> ends = offer.Ends;
+            ends.Clear();
             var ground = new List<(float start, float end, float length)>();
             float grade = float.PositiveInfinity;
             foreach (YardTrackPlan t in offer.Plan.Tracks)
@@ -484,10 +543,18 @@ namespace OpenSquare.Simulation.Freight
 
             foreach (Rect2 r in ground)
             {
-                if (OverheadStructures.BuildingRefusal(em, r, MapSession.GroundHeight(r.Centre.x, r.Centre.y), height) is string overhead) return overhead;
+                if (OverheadStructures.HeightRefusal(em, r, MapSession.GroundHeight(r.Centre.x, r.Centre.y), height) is string overhead) return overhead;
             }
 
             return null;
+        }
+
+        /// <summary>The metres a road or track takes to each side of its middle: of a track its trains' room, not its ballast, for places and yard tracks stand that near.</summary>
+        internal static float RoomOf(CrossSection section, float halfWidth)
+        {
+            if (section.Network == TrackNetwork.Road) return halfWidth;
+            float edge = math.min(PlatformGeometry.EdgeOffset(section, 1), PlatformGeometry.EdgeOffset(section, -1));
+            return float.IsNaN(edge) ? halfWidth : edge - 0.3f;
         }
 
         static string TrackOrRoadOn(EntityManager em, List<Rect2> ground, float4 all, HashSet<Entity> joined, Entity own, bool overRails)
@@ -503,13 +570,7 @@ namespace OpenSquare.Simulation.Freight
                 CrossSection section = SegmentCrossSection.Read(em, entities[i]);
                 bool rail = section.Network != TrackNetwork.Road;
                 if (rail && (overRails || (joined != null && (joined.Contains(s.Start) || joined.Contains(s.End))))) continue;
-                float half = SegmentCrossSection.HalfWidth(em, entities[i]);
-                if (rail)
-                {
-                    // Its trains' room, not its ballast: places and yard tracks stand that near.
-                    float edge = math.min(PlatformGeometry.EdgeOffset(section, 1), PlatformGeometry.EdgeOffset(section, -1));
-                    if (!float.IsNaN(edge)) half = edge - 0.3f;
-                }
+                float half = RoomOf(section, SegmentCrossSection.HalfWidth(em, entities[i]));
 
                 float tunnel = UndergroundTunnels.TunnelFrom(em, entities[i]);
                 int samples = math.max(2, (int)math.ceil(s.Length / 2f));

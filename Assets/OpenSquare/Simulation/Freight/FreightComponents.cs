@@ -117,6 +117,9 @@ namespace OpenSquare.Simulation.Freight
     public sealed class FreightTaken
     {
         public FreightTrackRole Role;
+
+        /// <summary>The persistent id of the loading place that gave the role (<see cref="FreightRoleFromPlace"/>); 0: the player did.</summary>
+        public ulong RoleFrom;
         public readonly List<LoadingPlace> Places = new List<LoadingPlace>();
 
         /// <summary>The persistent id of each of <see cref="Places"/>: the places keep it.</summary>

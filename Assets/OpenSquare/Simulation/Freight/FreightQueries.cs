@@ -159,6 +159,44 @@ namespace OpenSquare.Simulation.Freight
             }
         }
 
+        /// <summary>Whether a part may have ground within some metres of a box (min x, min z, max x, max z): one beside a track far off is told without working its ground out.</summary>
+        internal static bool MayReach(EntityManager em, Entity e, float4 box, float within)
+        {
+            if (!em.HasComponent<LoadingPlace>(e)) return true;
+            LoadingPlace p = em.GetComponentData<LoadingPlace>(e);
+            if (p.Host == LoadingHost.Ground) return true;
+            if (p.Segment == Entity.Null || !em.Exists(p.Segment) || !em.HasComponent<RoadSegment>(p.Segment)) return false;
+            return PlatformGeometry.Gap(box, em.GetComponentData<RoadSegment>(p.Segment).Curve.BoundsXZ()) <= p.Width + 30f + within;
+        }
+
+        /// <summary>Whether any part of a terminal stands on a rectangle.</summary>
+        public static bool PartOn(EntityManager em, in Rect2 footprint)
+        {
+            if (!Any(em)) return false;
+            Rect2 site = footprint;
+            float4 box = site.Bounds();
+            var ground = new List<Rect2>();
+            bool On<T>() where T : unmanaged, IComponentData
+            {
+                using EntityQuery q = em.CreateEntityQuery(ComponentType.ReadOnly<T>());
+                using NativeArray<Entity> found = q.ToEntityArray(Allocator.Temp);
+                foreach (Entity e in found)
+                {
+                    if (!MayReach(em, e, box, 0f)) continue;
+                    ground.Clear();
+                    Footprint(em, e, ground);
+                    foreach (Rect2 r in ground)
+                    {
+                        if (Rect2.Overlap(r, site)) return true;
+                    }
+                }
+
+                return false;
+            }
+
+            return On<LoadingPlace>() || On<FreightStorage>() || On<TerminalPart>();
+        }
+
         /// <summary>The middle of a place, a store or a part, on the ground: what its undo names it by.</summary>
         public static float3 Middle(EntityManager em, Entity e)
         {
@@ -392,8 +430,8 @@ namespace OpenSquare.Simulation.Freight
                     m.Connected |= (track.HasPlace || track.HasRamp) && reached.Contains(id);
                 }
 
-                // Points nobody has paid signals for (a ready-made terminal's) are worked by hand.
-                if (m.Connected && m.Connection == YardConnection.None && !m.Parcels) m.Connection = YardConnection.GroundFrame;
+                // A ready-made terminal's price has no connection in it: it opens when one is bought.
+                m.NeedsConnection = m.Connection == YardConnection.None && !m.Parcels;
             }
 
             return models;

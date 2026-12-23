@@ -149,8 +149,9 @@ namespace OpenSquare.Commands
         }
 
         public string Validate() =>
-            FreightLimits.Place("loading place point", Point) ?? CommandLimits.Range("loading place start", From, 0f, FreightLimits.MaxLength) ??
-            CommandLimits.Range("loading place end", To, 0f, FreightLimits.MaxLength) ?? CommandLimits.Range("loading place width", Width, 0f, FreightLimits.MaxSize);
+            // On the ground they are from its present left end, which may move out; CheckResize refuses it beside a track.
+            FreightLimits.Place("loading place point", Point) ?? CommandLimits.Range("loading place start", From, -FreightLimits.MaxLength, FreightLimits.MaxLength) ??
+            CommandLimits.Range("loading place end", To, -FreightLimits.MaxLength, FreightLimits.MaxLength) ?? CommandLimits.Range("loading place width", Width, 0f, FreightLimits.MaxSize);
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
