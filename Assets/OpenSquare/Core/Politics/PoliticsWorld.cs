@@ -336,6 +336,7 @@ namespace OpenSquare.Core.Politics
                 return;
             }
 
+            long previousDay = Day;
             Day = day;
             Electorate.Refresh(m_Services.Voters, Day, m_Services.Policies);
             if (!m_Started)
@@ -345,6 +346,7 @@ namespace OpenSquare.Core.Politics
             }
 
             GameCalendar.CivilFromDays(Day, out int year, out int month, out int dom);
+            StepGroups(previousDay, dom == 1); // interest groups (issue #756)
             if (((Day % 7) + 7) % 7 == 0)
             {
                 Poll();
@@ -370,6 +372,11 @@ namespace OpenSquare.Core.Politics
             if (Day == CampaignStartDay)
             {
                 StartCampaign();
+            }
+
+            if (InCampaign)
+            {
+                ReviewEndorsements();
             }
 
             if (Day == NextElectionDay - 1)
@@ -767,6 +774,7 @@ namespace OpenSquare.Core.Politics
                 if (p.Stage <= ProposalStage.AwaitingDecision)
                 {
                     Count(p);
+                    AskToStop(p);
                     Petitions(p);
                 }
 
@@ -825,20 +833,21 @@ namespace OpenSquare.Core.Politics
         /// <summary>Counts who is for and against, near the proposal and in the whole town.</summary>
         void Count(Proposal p)
         {
+            TakeSides(p); // the households' own stances, and the side each interest group takes from them (issue #756)
             long localOpposed = 0, localElectors = 0, cityFor = 0, cityAgainst = 0;
             IReadOnlyList<VoterHousehold> voters = Electorate.Voters;
             IReadOnlyList<HouseholdOpinion> opinions = Electorate.Opinions;
             for (int i = 0; i < voters.Count; i++)
             {
                 VoterHousehold v = voters[i];
-                int stance = Electorate.Stance(opinions[i], v, p);
+                long stance = m_Stances[i] + GroupShift(opinions[i], p);
                 long e = Math.Max(0, v.Electors);
-                if (stance > 1_500) cityFor += e;
-                else if (stance < -1_500) cityAgainst += e;
+                if (stance > StanceThreshold) cityFor += e;
+                else if (stance < -StanceThreshold) cityAgainst += e;
                 if (p.HasLocation && p.RadiusM > 0 && v.Home.DistanceTo(p.Location) < p.RadiusM)
                 {
                     localElectors += e;
-                    if (stance < -1_500) localOpposed += e;
+                    if (stance < -StanceThreshold) localOpposed += e;
                 }
             }
 
@@ -1063,6 +1072,7 @@ namespace OpenSquare.Core.Politics
 
         void Referendum(Proposal p)
         {
+            TakeSides(p);
             long yes = 0, no = 0, electors = 0;
             // What moved them (#829): each part of the voters' stances, by their electors.
             var reasons = new ReferendumReasons();
@@ -1081,7 +1091,7 @@ namespace OpenSquare.Core.Politics
                 }
 
                 System.Array.Clear(parts, 0, parts.Length);
-                StanceParts stanceParts = Electorate.StanceOf(o, v, p, parts);
+                StanceParts stanceParts = Electorate.StatedStanceOf(o, v, p, parts);
                 int stance = stanceParts.Stance + PoliticsRandom.Range(PoliticsRandom.Hash(m_Seed, 0x7EF0, v.Id, p.Id), -800, 801);
                 long e = Math.Max(0, v.Electors);
                 if (stance >= 0) yes += e;
@@ -1303,6 +1313,7 @@ namespace OpenSquare.Core.Politics
         public List<PromiseSpec> PromiseOptions()
         {
             List<PromiseSpec> all = PromiseCatalog.Options(m_Rules);
+            all.AddRange(ProjectsToStop()); // what interest groups ask to stop (issue #756)
             all.RemoveAll(s => m_Promises.Any(p => p.PartyId == PlayerPartyId && p.Status == PromiseStatus.Open && p.Spec.Equals(s)));
             return all;
         }
@@ -1335,7 +1346,7 @@ namespace OpenSquare.Core.Politics
 
             AddPromise(PlayerPartyId, spec);
             // TRANSLATORS: A text in the politics world. {0} is a value; {1} is a value
-            Publish(NewsKind.Promise, "{0} promises: {1}", -1, 0, 0, args: new object[] { PlayerParty.Name, spec.AsText });
+            Publish(NewsKind.Promise, "{0} promises: {1}", -1, 0, 0, args: new object[] { PlayerParty.Name, TextOf(spec) });
             return true;
         }
 
@@ -1485,13 +1496,13 @@ namespace OpenSquare.Core.Politics
             {
                 party.TrustBp = Math.Min(9_500, party.TrustBp + 600);
                 // TRANSLATORS: A text in the politics world. {0} is a value
-                Publish(NewsKind.Promise, "Promise kept: {0}", party.Id, 3_000, 1, args: p.Spec.AsText);
+                Publish(NewsKind.Promise, "Promise kept: {0}", party.Id, 3_000, 1, args: TextOf(p.Spec));
                 return;
             }
 
             if (!AlwaysPopular) party.TrustBp = Math.Max(500, party.TrustBp - 1_200);
             // TRANSLATORS: A text in the politics world. {0} is a value
-            Publish(NewsKind.Scandal, "Promise broken: {0}", party.Id, -5_000, 2, decayDays: 120, args: p.Spec.AsText);
+            Publish(NewsKind.Scandal, "Promise broken: {0}", party.Id, -5_000, 2, decayDays: 120, args: TextOf(p.Spec));
             if (p.CoalitionTerm && p.WithParty >= 0 && m_Coalition.Remove(p.WithParty))
             {
                 // TRANSLATORS: A text in the politics world. {0} is a value
@@ -1596,17 +1607,22 @@ namespace OpenSquare.Core.Politics
             // TRANSLATORS: A text in the politics world. {0} is a value
             Publish(NewsKind.Vote, "Motion of no confidence passes: {0} takes over the town", next.Id, 0, 3, args: next.Name);
             Enact(p);
+            GroupsNewTerm(newMayor: true);
             if (playerWasMayor && !PlayerIsMayor)
             {
                 Publish(NewsKind.Election, "You are in opposition until the next election", -1, 0, 3);
             }
         }
 
-        /// <summary>Something was built that promises may be about ("park", "transit", "social_housing", "school", "road").</summary>
-        public void ReportBuilt(string tag)
+        /// <summary>
+        /// Something was built that promises may be about ("park", "transit", "social_housing", "school", "road");
+        /// <paramref name="where"/>, when the builder says, lets a neighbourhood association count only what its own area got (issue #756).
+        /// </summary>
+        public void ReportBuilt(string tag, MapPoint? where = null)
         {
             if (string.IsNullOrEmpty(tag)) return;
             m_Built[tag] = (m_Built.TryGetValue(tag, out int n) ? n : 0) + 1;
+            NoteBuiltForGroups(tag, where);
         }
 
         // ------------------------------------------------------------------ elections
@@ -1713,6 +1729,7 @@ namespace OpenSquare.Core.Politics
                 winner = PlayerPartyId;
             }
 
+            bool newMayor = winner != MayorPartyId;
             MayorTerms = winner == MayorPartyId && !freshCandidate ? MayorTerms + 1 : 1;
             MayorPartyId = winner;
             result.MayorParty = winner;
@@ -1753,6 +1770,7 @@ namespace OpenSquare.Core.Politics
 
             NextElectionDay = ComputeNextElection(day + 1);
             for (int i = 0; i < votes.Length; i++) m_Poll[i] = votes[i];
+            GroupsNewTerm(newMayor);
             ElectionHeld?.Invoke(result);
         }
 

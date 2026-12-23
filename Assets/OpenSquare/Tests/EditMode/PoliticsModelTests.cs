@@ -431,13 +431,14 @@ namespace OpenSquare.Tests
             // Version 13 ends before the region's list (and version 15's people answering for the state after it).
             PoliticsWorld plain = World(out _);
             byte[] current = Save(plain);
-            byte[] v13 = current.Take(current.Length - 8).ToArray();
+            int groups = PoliticsSaveBytes.Groups(plain);
+            byte[] v13 = current.Take(current.Length - 8 - groups).ToArray();
             using (var reader = new System.IO.BinaryReader(new System.IO.MemoryStream(v13)))
             {
                 b = PoliticsWorld.Read(reader, new SimpleRules(), services, 13);
             }
 
-            CollectionAssert.AreEqual(current, Save(b));
+            CollectionAssert.AreEqual(current.Take(current.Length - groups).Concat(new byte[4]), Save(b), "and no interest groups (#756) until the next day");
         }
 
         [Test]
@@ -856,8 +857,12 @@ namespace OpenSquare.Tests
             // Version 12 then adds the lines the state runs (#893): a version 11 save is a current one without its count.
             // Version 13 then adds the state's ledger for them (#893): a version 12 save is a current one without its month and count.
             // Version 14 then adds the region's say on proposals (#1408): a version 13 save is a current one without its count.
-            byte[] settled = Save(b);
-            byte[] version14 = settled.Take(settled.Length - 4).ToArray();
+            // Version 16 then adds the interest groups (#756): a version 15 save is a current one without them, and loads with none.
+            byte[] full = Save(b);
+            byte[] version15 = full.Take(full.Length - PoliticsSaveBytes.Groups(b)).ToArray();
+            byte[] settled = version15.Concat(new byte[4]).ToArray();
+            CollectionAssert.AreEqual(settled, Save(Load(version15, 15)), "no interest groups: an empty count");
+            byte[] version14 = version15.Take(version15.Length - 4).ToArray();
             CollectionAssert.AreEqual(settled, Save(Load(version14, 14)), "nobody answering for the state: an empty count");
             byte[] version13 = version14.Take(version14.Length - 4).ToArray();
             CollectionAssert.AreEqual(settled, Save(Load(version13, 13)), "no region's say: an empty count");
@@ -874,7 +879,7 @@ namespace OpenSquare.Tests
             CollectionAssert.AreEqual(settled, Save(Load(version8.Concat(new byte[4]).ToArray(), 9)), "no referendum: an empty count");
             byte[] version7 = version8.Take(version8.Length - PollAndReasonBytes(b)).ToArray();
             CollectionAssert.AreEqual(new byte[8], version7.Skip(version7.Length - 8).ToArray(), "nothing settled long enough for the history, no state projects");
-            byte[] emptied = version7.Concat(new byte[16]).Concat(programme).Concat(new byte[20]).ToArray(); // what a version 7 save reads as: no polls, no reasons, no referendums, no works; the programme; no state lines or ledger, no region's say, nobody answering for the state
+            byte[] emptied = version7.Concat(new byte[16]).Concat(programme).Concat(new byte[24]).ToArray(); // what a version 7 save reads as: no polls, no reasons, no referendums, no works; the programme; no state lines or ledger, no region's say, nobody answering for the state, no interest groups
             CollectionAssert.AreEqual(emptied, Save(Load(version7, 7)));
             byte[] version6 = version7.Take(version7.Length - 4).ToArray();
             CollectionAssert.AreEqual(emptied, Save(Load(version6, 6)));

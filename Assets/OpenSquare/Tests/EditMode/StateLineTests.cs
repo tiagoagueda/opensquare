@@ -266,7 +266,7 @@ namespace OpenSquare.Tests
 
             // A save from before (version 11) ends before the list; as the save section upgrades it, an empty one.
             Assert.That(Load(saved, 11).Lobby(r.Id).LineNumber, Is.Zero);
-            byte[] upgraded = saved.Take(saved.Length - 12 - 8 - 4 - 4).Concat(new byte[4 + 8 + 4 + 4]).ToArray();   // the list, the (empty) ledger, the region's say and people answering after it
+            byte[] upgraded = saved.Take(saved.Length - 12 - 8 - 4 - 4 - PoliticsSaveBytes.Groups(a)).Concat(new byte[4 + 8 + 4 + 4 + 4]).ToArray();   // the list, the (empty) ledger, the region's say, people answering and interest groups after it
             Assert.That(Load(upgraded, PoliticsWorld.SaveVersion).Lobby(r.Id).LineNumber, Is.Zero);
         }
 
@@ -341,14 +341,14 @@ namespace OpenSquare.Tests
             // (Version 15's people answering, an empty list, come after it, and after them version 14's region's say.)
             int ledger = 8 + 2 * (4 + 4 + 3 * 8) + 4;
             Assert.That(Load(saved, 12).StateLedger.IsEmpty, Is.True);
-            byte[] upgraded = saved.Take(saved.Length - ledger - 4).Concat(new byte[8 + 4 + 4]).ToArray();   // and the region's say (#1408) and people answering (#1413) after it
+            byte[] upgraded = saved.Take(saved.Length - ledger - 4 - PoliticsSaveBytes.Groups(a)).Concat(new byte[8 + 4 + 4 + 4]).ToArray();   // and the region's say (#1408), people answering (#1413) and interest groups (#756) after it
             PoliticsWorld migrated = Load(upgraded, PoliticsWorld.SaveVersion);
             Assert.That(migrated.StateLedger.IsEmpty, Is.True);
             Assert.That(migrated.StateLedger.FixedBookedMonth, Is.Zero);
 
             // A hostile count is refused.
             byte[] bad = (byte[])saved.Clone();
-            int count = bad.Length - 4 - ledger + 4;
+            int count = bad.Length - PoliticsSaveBytes.Groups(a) - 4 - ledger + 4;
             bad[count] = 0xFF;
             bad[count + 1] = 0xFF;
             bad[count + 2] = 0xFF;

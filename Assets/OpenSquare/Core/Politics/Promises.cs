@@ -57,8 +57,10 @@ namespace OpenSquare.Core.Politics
         /// <summary>Display name of the target (a tax's name, a proposal's title), filled where known.</summary>
         public string TargetName;
 
-        /// <summary>The promise in the player's language.</summary>
-        public string Describe() => Translations.T(Text, TargetName ?? Target);
+        /// <summary>The promise in the player's language; a project to stop (issue #756) by its proposal's own title.</summary>
+        public string Describe() => Translations.T(Text, Kind == PromiseKind.BlockProject && TargetName == null
+            && int.TryParse(Target, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out int id)
+            && PoliticsSession.Current?.Proposal(id) is Proposal p ? p.Title.ToString() : TargetName ?? Target);
 
         public LocalText AsText => new LocalText(Text, TargetName ?? Target ?? string.Empty);
 
