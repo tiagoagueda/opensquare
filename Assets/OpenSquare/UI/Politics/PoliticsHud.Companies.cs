@@ -67,6 +67,7 @@ namespace OpenSquare.UI
             head.Add(Ui.Raw(org.Name, "os-politics-name", "os-grow")); // a proper name
             if (mine)
             {
+                // TRANSLATORS: A tooltip on the card of the company the player runs, in the companies tab (issue #1411)
                 head.tooltip = Translations.T("Your company");
             }
             else
