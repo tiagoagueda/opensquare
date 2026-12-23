@@ -57,6 +57,11 @@ namespace OpenSquare.UI
         TreasuryPanel m_Treasury;
         WeatherForecastPanel m_Forecast;
 
+        /// <summary>The calendar, opened by the date (#761), and what the date's tooltip was last written for.</summary>
+        CalendarPanel m_Calendar;
+        VisualElement m_DateDoor;
+        (long day, long log, object language) m_DateTooltipShown;
+
         /// <summary>The first cluster: the menu, the city's name, the player's role and any cheats.</summary>
         VisualElement BuildCityCluster()
         {
@@ -198,7 +203,7 @@ namespace OpenSquare.UI
         {
             var clock = Ui.Box("os-topbar-section", "os-cluster", "os-last");
 
-            // The date, and the calendar pace (a click on either steps it).
+            // The date (a click opens the calendar, #761), and the calendar pace (a click steps it).
             var date = Ui.Box("os-cluster", "os-door");
             date.name = "status.date";
             date.Add(new Icon(IconKind.Calendar).Classes("os-lead"));
@@ -209,7 +214,9 @@ namespace OpenSquare.UI
             dateText.Add(m_Date);
             dateText.Add(m_Time);
             date.Add(dateText);
-            date.RegisterCallback<ClickEvent>(_ => CyclePace());
+            date.RegisterCallback<ClickEvent>(_ => m_Calendar?.Toggle());
+            m_DateDoor = date;
+            m_DateTooltipShown = (long.MinValue, 0, null);
             clock.Add(date);
             m_Pace = Ui.Button(string.Empty, CyclePace, "os-pace");
             m_Pace.name = "status.pace";
@@ -494,6 +501,18 @@ namespace OpenSquare.UI
 
         // ---------- The panels the bar opens ----------
 
+        /// <summary>The date's tooltip: today's holiday or rest day and the city's events, when there are any (#761, #773).</summary>
+        void DescribeDate(in SimClock clock)
+        {
+            if (m_DateDoor == null || World.DefaultGameObjectInjectionWorld == null) return;
+            EntityManager em = World.DefaultGameObjectInjectionWorld.EntityManager;
+            var now = (clock.DayNumber, Simulation.Services.CityEventSystem.LogOrNull(em)?.Changes ?? -1, (object)Translations.Language);
+            if (now.Equals(m_DateTooltipShown)) return;
+            m_DateTooltipShown = now;
+            string about = CalendarPanel.About(em, (int)clock.DayNumber);
+            m_DateDoor.tooltip = about.Length > 0 ? about : Translations.T("Calendar");
+        }
+
         /// <summary>The treasury (the money's door) and the weather forecast, made once for this HUD and hosted in its layer.</summary>
         void EnsureStatusPanels()
         {
@@ -502,6 +521,9 @@ namespace OpenSquare.UI
             m_Forecast.Opener = m_Weather; // a click on the weather is not "outside" the forecast
             HudRegistry.Register(new HudPanel { Id = TreasuryPanel.ToolId, Root = m_Treasury.Root });
             HudRegistry.Register(new HudPanel { Id = WeatherForecastPanel.PanelId, Root = m_Forecast.Root });
+            // The calendar of rest days, holidays, city events and festive lights (#761, #773, #785).
+            m_Calendar ??= new CalendarPanel(() => TryGetClock(out SimClock clock) ? clock : (SimClock?)null);
+            HudRegistry.Register(new HudPanel { Id = CalendarPanel.PanelId, Root = m_Calendar.Root });
             // The why cards (#664), opened by the why glyphs beside figures across the HUD.
             WhyCard.Register();
         }

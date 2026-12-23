@@ -42,6 +42,10 @@ A command that changes the game (`time` forward, `people settle`, `people stub`,
 | `winter [off\|basic\|standard\|full]` | Shows the snow on the roads, the winter service level and the last hour's ploughing and gritting; with a level, sets how many ploughs and gritters the city keeps | Simulation, through the command queue (`SetWinterServiceCommand`) |
 | `roadwear` | Shows how worn the roads are, how many slow their traffic, and the repairs under way or waiting for money | Read only |
 | `weather [kind] [hours]` | Shows the weather; with a kind (`clear`, `cloudy`, `fog`, `rain`, `heavyrain`, `snow`, `storm`, `wind`, `heat`, `cold`) forces it for some calendar hours (6 by default); `weather auto` hands it back to the simulation | Simulation, through the command queue (`SetWeatherCommand`) |
+| `calendar [days]` | Lists the region calendar's coming days (30 by default): its rest days, public holidays, city events and festive lights (#761, #773, #785) | Read only |
+| `events` | Lists the city's events: when each is next held, whether it is on, and the last ten with their crowds, money and closed streets (#761) | Read only |
+| `events on\|off <event>` | Lets one of the city's events be held or not, from its next day on | Simulation, through the command queue (`SetCityEventCommand`) |
+| `festive [auto\|on\|off]` | Shows the festive lights hanging now; `on` hangs them today (outside every period, the next one's), `off` takes them down, `auto` follows the region's calendar (#785) | View only, this session |
 | `climate` | Shows the map's climate, this month's normals and whether climate change is on | Read only |
 | `traffic trips [count]` | Adds trips (default 200, cars and pedestrians) between random points of the roads, leaving over the next five minutes | Simulation, through the command queue (`AddRandomTripsCommand`) |
 | `traffic demo [size] [trips]` | Lays a demo street grid (default 4 by 4, 100 m blocks) with lanes, sidewalks and signals where the camera looks, and adds trips (default 400, cars and pedestrians) | Simulation, through the command queue (`StartTrafficDemoCommand`) |

@@ -306,7 +306,7 @@ namespace OpenSquare.Core.Festivities
         /// <summary>The models hung on the lamp columns (full asset ids), in turn along a street.</summary>
         public IReadOnlyList<string> Motifs { get; internal set; } = Array.Empty<string>();
 
-        /// <summary>The prefix of the lights strung over a street (its spans' models are <c>prefix16</c>, <c>prefix22</c> and <c>prefix30</c>); empty for none.</summary>
+        /// <summary>The prefix of the lights strung over a street (its spans' models are the prefix and a length of <see cref="FestiveLighting.Spans"/>); empty for none.</summary>
         public string Strings { get; internal set; } = string.Empty;
     }
 

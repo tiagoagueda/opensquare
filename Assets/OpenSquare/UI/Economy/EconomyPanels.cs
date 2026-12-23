@@ -431,6 +431,7 @@ namespace OpenSquare.UI.Economy
                 // TRANSLATORS: A text in the economy panels. Short text: keep the translation short too
                 case "repairs": return id == "bridges" ? Translations.T("Bridge inspections and repairs") : Translations.T("Road resurfacing");
                 case "flood": return id == "roads" ? Translations.T("Flood repairs: streets") : Translations.T("Flood repairs: public buildings");
+                case "events" when id == "city": return Translations.T("City events: stalls and entries, stewards and stages");
                 case "events": return Translations.T("Sports events: tickets and running costs");
                 case "attractions": return Translations.T("Attractions: tickets bought by hotel guests");
                 case "assets": return id == "rents" ? Translations.T("Rents of the shops and restaurants in the city's landmarks") : line;

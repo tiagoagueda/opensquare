@@ -446,6 +446,9 @@ namespace OpenSquare.Core.Festivities
         public long CostCents { get; private set; }
         public long IncomeCents { get; private set; }
 
+        /// <summary>Changes with every event held and every choice of the player's, so a panel knows when to draw again. Not saved.</summary>
+        public long Changes { get; private set; }
+
         /// <summary>Oldest first.</summary>
         public IReadOnlyList<CityEventRecord> Recent => m_Recent;
 
@@ -454,6 +457,7 @@ namespace OpenSquare.Core.Festivities
 
         public void SetOn(string eventId, bool on)
         {
+            Changes++;
             if (on) m_Off.Remove(eventId);
             else m_Off.Add(eventId);
         }
@@ -463,12 +467,14 @@ namespace OpenSquare.Core.Festivities
 
         public void SetHost(string eventId, int hostId)
         {
+            Changes++;
             if (hostId <= 0) m_Hosts.Remove(eventId);
             else m_Hosts[eventId] = hostId;
         }
 
         public void Add(CityEventRecord r)
         {
+            Changes++;
             Events++;
             Attendance += r.Attendance;
             CostCents += r.CostCents;
