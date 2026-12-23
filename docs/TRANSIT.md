@@ -4726,6 +4726,52 @@ waits for high water); the network
 following water the game changes (a reservoir filled behind a new dam,
 dredging); rivers joining mid-course; wakes and sounds.
 
+## Drawn freight terminals: trains and services
+
+A terminal the player draws from loading places, or an old yard converted to
+one (#1363, `Core/Freight/TerminalModel.cs`), is a yard of the freight network
+with these differences. Old yards keep everything above.
+
+- **Its lines** (`FreightServicePlan`, called by
+  `TransportSystem.AddFreightServices`): each railway end's own line goes to
+  the nearest old yard or open terminal it reaches. Then each open terminal
+  without a line gets one from the nearest end that reaches it, numbered by
+  the terminal's own number (`FreightRouting.LineOf`), so removing one
+  terminal shifts no other's. A terminal that still lacks a place, a gate or
+  its track to the line (`TerminalModel.Missing`) gets none.
+- **How many trains**: one more than its tracks hold, 2 to 6, leaving every
+  hour ÷ trains, 10 minutes at least (`FreightRouting.Trains`). Where several
+  railway ends have their line to one terminal, they share its trains, at
+  least one each. There is no setting.
+- **How long** (`TerminalTrains`): all its loading tracks together, less 10 m
+  each, up to the region's train; one train for each class of goods
+  (`StockClass`) that has a wagon on its track. The stock on sale is that of
+  1 January of the year, so a loaded game sends the same trains; the lines
+  are made again when a year begins.
+- **What a train carries** (`TerminalVisits`): one class of goods. Emptied,
+  at the terminal or at the map edge, it is made up for the class with the
+  most kilograms ready there, else the most at the other end, else it stays
+  as it is; goods that have waited 24 hours of the trains' clock go first.
+  Goods whose wagon or place is gone still travel, in the terminal's usual
+  train, and come off by hand. A train the player chose carries what its
+  wagons fit, and the terminal takes nothing else.
+- **How long it stands** (`TerminalCalls`): 5 minutes of shunting, 10 for each
+  cut of the train over its loading tracks, and the tonnes at what the places
+  for that class work together, loading and unloading each at their own rate.
+  The wagons drawn being worked follow the same times (`FreightWork`).
+- **A ground frame** (`GroundFrame`) holds the running line 4 minutes
+  (`signalling_costs`, `ground_frame_hold_s`) for each train in, before it goes
+  into the terminal's tracks, and for each train out, once it has claimed its
+  way. A signalled terminal holds nothing.
+- **Trailers**: a lorry with goods that ride in their trailer stands 10 minutes
+  at the gate (`trailer_drop_minutes`), whatever it carries.
+- **Food liquids** (milk) need a food-grade wagon, tank rack, and by sea a
+  food-grade tank farm and tanker (`TankerTerminals.TankerAt`). None sails in
+  the base game, so milk goes by road or rail. By road it is drawn in a
+  food-grade tank lorry when one is loaded, else in a plain lorry.
+- **Container berths**: a port that works containers and neither general nor
+  bulk goods takes only goods that go in containers (`SeaCargo`).
+
 ## Cargo ships
 
 The economy's sea shipments (imports and exports by a port's sea lane, #223)
