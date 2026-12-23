@@ -6,6 +6,13 @@ using Unity.Entities;
 
 namespace OpenSquare.Commands
 {
+    /// <summary>Refusals the regional president's commands share.</summary>
+    static class RegionText
+    {
+        // TRANSLATORS: Why the region's grant to a town could not be set, or its say given there (issue #1409)
+        public static readonly string NotAMember = Translations.Mark("That town is not one of the region's in this game.");
+    }
+
     /// <summary>
     /// The regional president (issue #1408) decides a proposal the ruleset leaves to the
     /// region (an approval <c>by = "region"</c>). Needs <c>region.opinion</c>; the game
@@ -28,7 +35,8 @@ namespace OpenSquare.Commands
 
         protected override byte ActsIn => Town;
 
-        protected override string Act(PoliticsWorld w) => w.DecideAsRegion(ProposalId, Approve) ? null : Translations.Mark("Only the region decides this");
+        protected override string Act(PoliticsWorld w) => !GovernanceSession.IsRegionMember(Town) ? RegionText.NotAMember
+            : w.DecideAsRegion(ProposalId, Approve) ? null : Translations.Mark("Only the region decides this");
     }
 
     /// <summary>
@@ -52,7 +60,8 @@ namespace OpenSquare.Commands
 
         protected override byte ActsIn => Town;
 
-        protected override string Act(PoliticsWorld w) => w.GiveRegionOpinion(ProposalId, Support) ? null : Translations.Mark("The region's opinion is not asked on this now");
+        protected override string Act(PoliticsWorld w) => !GovernanceSession.IsRegionMember(Town) ? RegionText.NotAMember
+            : w.GiveRegionOpinion(ProposalId, Support) ? null : Translations.Mark("The region's opinion is not asked on this now");
     }
 
     /// <summary>
@@ -194,8 +203,7 @@ namespace OpenSquare.Commands
             }
             else if (!GovernanceSession.IsRegionMember(town))
             {
-                // TRANSLATORS: Why the region's grant to a town could not be set (issue #1409)
-                Reason = Translations.Mark("That town is not one of the region's in this game.");
+                Reason = RegionText.NotAMember;
             }
             else
             {

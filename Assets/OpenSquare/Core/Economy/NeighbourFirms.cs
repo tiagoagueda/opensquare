@@ -69,6 +69,8 @@ namespace OpenSquare.Core.Economy
         /// The business taxes the firms on a neighbour's land paid last month,
         /// at the governed municipality's share (issue #576): what the governed
         /// municipality hands over to the neighbour's own budget. By neighbour.
+        /// <paramref name="isPlayerRun"/> leaves out a neighbour under institutions
+        /// of its own (issue #1414), whose firms paid it at the month's close.
         /// </summary>
         public static SortedDictionary<byte, long> TaxesPaidBy(EconomyWorld economy, Func<MapPoint, byte> territoryAt, Func<byte, bool> isPlayerRun)
         {

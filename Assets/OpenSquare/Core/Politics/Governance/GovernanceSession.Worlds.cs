@@ -32,6 +32,7 @@ namespace OpenSquare.Core.Politics
             public MunicipalCensus Census = new MunicipalCensus();
             public int ElectionPlayer = GovernanceActors.Ai;
             public bool? WasMayor;
+            public bool ReseatHead;   // its offices are not those it was saved under: its elections seat its person again
         }
 
         static readonly SortedDictionary<byte, NeighbourWorld> s_Worlds = new SortedDictionary<byte, NeighbourWorld>();
@@ -101,8 +102,8 @@ namespace OpenSquare.Core.Politics
         /// <summary>
         /// Gives every neighbour government its budget (with the economy's
         /// fiscal rules) and its politics (under the governed municipality's
-        /// political rules) when they are missing, from the save when it held
-        /// them. Called by the government system each tick, the same on every
+        /// political rules), or both under its own institutions' (issue #1414),
+        /// when they are missing, from the save when it held them. Called by the government system each tick, the same on every
         /// machine; does nothing for what cannot be made yet.
         /// </summary>
         public static void EnsureNeighbourWorlds(long calendarMs)
@@ -110,9 +111,16 @@ namespace OpenSquare.Core.Politics
             foreach (byte n in s_Neighbours.Keys)
             {
                 NeighbourWorld w = WorldOf(n);
+                if (w.Budget != null && w.Politics != null)
+                {
+                    continue;
+                }
+
+                TownInstitutions own = InstitutionsOf(n);
+                IFiscalRules fiscal = own?.Fiscal ?? EconomySession.Rules;
                 if (w.Budget == null && EconomySession.Rules != null)
                 {
-                    var budget = new MunicipalBudget(EconomySession.Rules, calendarMs);
+                    var budget = new MunicipalBudget(fiscal, calendarMs);
                     if (w.PendingBudget != null)
                     {
                         byte[] pending = w.PendingBudget;
@@ -127,7 +135,7 @@ namespace OpenSquare.Core.Politics
                         catch (Exception e) when (!(e is OutOfMemoryException))
                         {
                             // Hostile or damaged bytes: dropped once, the budget starts as a new one's (#1071, F55).
-                            budget = new MunicipalBudget(EconomySession.Rules, calendarMs);
+                            budget = new MunicipalBudget(fiscal, calendarMs);
                         }
                     }
 
@@ -138,6 +146,7 @@ namespace OpenSquare.Core.Politics
                 if (w.Politics == null && home != null)
                 {
                     var services = new PoliticsServices { Voters = new TerritoryVoters(() => PoliticsSession.Services.Voters, n), City = new NeighbourCity(n) };
+                    IPoliticalRules rules = own?.Politics ?? home.Rules;
                     PoliticsWorld politics = null;
                     if (w.PendingPolitics != null)
                     {
@@ -147,10 +156,11 @@ namespace OpenSquare.Core.Politics
                         {
                             using (var reader = new Saving.BoundedBinaryReader(new MemoryStream(pending)))
                             {
-                                politics = PoliticsWorld.Read(reader, home.Rules, services, w.PendingPoliticsVersion);
+                                politics = PoliticsWorld.Read(reader, rules, services, w.PendingPoliticsVersion);
                             }
 
-                            w.WasMayor = politics.PlayerIsMayor;   // a loaded game already holds its offices
+                            politics.SeatMissingBodies();   // saved under other institutions (issue #1414)
+                            w.WasMayor = w.ReseatHead ? (bool?)null : politics.PlayerIsMayor;   // a loaded game already holds its offices
                         }
                         catch (Exception e) when (!(e is OutOfMemoryException))
                         {
@@ -158,7 +168,7 @@ namespace OpenSquare.Core.Politics
                         }
                     }
 
-                    politics ??= new PoliticsWorld(home.Rules, services, unchecked(home.Seed * 31u + n), calendarMs);
+                    politics ??= new PoliticsWorld(rules, services, unchecked(home.Seed * 31u + n), calendarMs);
 
                     politics.PlayerKeepsOffice = home.PlayerKeepsOffice;
                     politics.StateRoles = home.StateRoles is SessionStateRoles roles ? roles.For(n) : home.StateRoles;   // the state is one (issue #1413)
@@ -300,6 +310,23 @@ namespace OpenSquare.Core.Politics
             s_Worlds.Clear();
             BudgetScope.Override = null;
             PoliticsSession.Scoped = null;
+        }
+
+        /// <summary>
+        /// A neighbour loaded under other offices than it was saved under (issue #1414: its
+        /// ruleset's package is missing, or is back): those its old offices held are gone, so the
+        /// game takes an empty head office and its elections seat their person again.
+        /// </summary>
+        static void OtherInstitutions(byte number, GovernanceState state)
+        {
+            string head = state.Definition.HeadOffice;
+            if (head == null || !state.IsVacant(head))
+            {
+                return;
+            }
+
+            state.SetElected(head, GovernanceActors.Ai);
+            WorldOf(number).ReseatHead = true;
         }
 
         // ---- saving (municipalities layout 2) ----------------------------------------

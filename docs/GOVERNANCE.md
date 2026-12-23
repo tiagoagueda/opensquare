@@ -735,7 +735,8 @@ has nothing to cover and their commands are not refused.
 One region government sits above every town of the game (issue #1409,
 `RegionGovernment`, `GovernanceSession.Region`): the main municipality and
 every neighbour with a government of its own are its members
-(`GovernanceSession.RegionMembers`), and they share it.
+(`GovernanceSession.RegionMembers`), and they share it. A neighbour of
+another country is not one ([Institutions per town](#institutions-per-town)).
 
 - **Its offices.** The region's head is the playable head office of a level
   above the player's level (not the state) that grants a `region.*`
@@ -909,7 +910,7 @@ politics, AI cover and permissions, apart from the governed municipality's
   `EnterMunicipality`) follow `GovernanceSession.Local`. The top bar shows the
   neighbour's name, its residents from its census (`LocalMunicipality`; the
   neighbours' record until the first month is counted) and its own balance.
-- **Saves.** The `governance` section (`GovernanceSession.SaveVersion` 6; 7 adds the region, [One region over the towns](#one-region-over-the-towns))
+- **Saves.** The `governance` section (`GovernanceSession.SaveVersion` 6; 7 adds the region, [One region over the towns](#one-region-over-the-towns); 8 the ruleset each neighbour names, before their governments, [Institutions per town](#institutions-per-town))
   follows the governed municipality's government with the neighbours'
   (number, then the same state, then, from layout 6, the person its
   elections are about, its budget, its politics with their layout, and its
@@ -943,8 +944,63 @@ player-run neighbour's land paid the main municipality last month, at the
 main municipality's share, are handed to the neighbour each month
 (`transfer:neighbours_firms`, `tax:firms`): zero-sum.
 
+### Institutions per town
+
+A game has one ruleset for its economy and its simulation. What may differ
+from town to town is its institutions (issue #1414): offices, elections and
+approvals, taxes, and the region above it. A neighbour town may name the
+ruleset its institutions come from (`GovernanceSession.NeighbourRulesets`, a
+full id such as `core.rules-uk/district`), so a French town and an English
+one can be played on one map. A neighbour that names none works as described
+above.
+
+- **Naming it.** `GovernanceSession.NextNeighbourRulesets` (neighbour number
+  to ruleset id) is taken up when the next new game's government starts,
+  before the lobby seats anyone; `SetNeighbourRuleset` does the same for one
+  neighbour until it has a government. No scenario key or menu sets it yet:
+  the Channel Tunnel scenario will.
+- **What it changes.** The neighbour's government is made under that
+  ruleset's hierarchy, its politics under its elected bodies, elections and
+  approvals, and its budget under its taxes, fees, state transfers, starting
+  cash and debt limit (its fiscal profile). `Scripting/NeighbourRules.cs`
+  reads the ruleset from the game's packages when it is first asked for and
+  keeps it until the game ends. Its calendar hooks never run, and its roads,
+  rail, prices, currency, services and approvals of the state's own works
+  are not used: those stay the game's ruleset's.
+- **Its homes and firms pay its taxes.** At the month's close each home and
+  firm on its land is charged its own property and business taxes, at its
+  own rates, and its share goes straight to its budget
+  (`EconomyWorld.CloseMonth`, `BudgetScope.TaxedBy`,
+  `GovernanceSession.LandBudget`); the rest goes to its state, as anywhere.
+  The main municipality's incentives and district tax policies do not apply
+  to them. Fees and local income tax move with the census, as for any
+  neighbour. Taxes on sales, hotel rooms and property sales stay the main
+  ruleset's.
+- **The region ends at the border.** The region is the main municipality's
+  country's. A neighbour is a member when it has no institutions of its own,
+  the same ruleset, or a ruleset of the same `country`
+  (`GovernanceSession.SharesRegion`). In any other town the regional
+  president has no power: not on its land, played or not
+  (`MunicipalRefusal.OutsideRegion`), no grant, no say on its proposals, and
+  its residents neither vote for the region nor bring it money. Where such a
+  town's own rules ask a region or county for its opinion, the game gives it
+  at the deadline.
+- **A missing package.** When the ruleset is not installed or cannot be read,
+  a notification says so once and the town follows the main municipality's
+  rules, region included. The name is kept and saved, so its institutions
+  are back when the package is. Offices are matched by id: those the other
+  hierarchy does not have are left, the person its elections are about gets
+  the head office or the opposition seat again, and a body it did not have is
+  seated by the parties' last votes.
+- **Limits.** There is one region in a game, so nobody plays a foreign town's
+  county or region. God mode's state acts for every town, whatever its
+  country. The lobby still lists a neighbour's roles from the main
+  municipality's hierarchy: its head can be seated, other roles only when the
+  two hierarchies share the office's id.
+
 **Simplifications, by design for now.** A neighbour's firms pay the main
-municipality's business tax rates (its own rates are its residents'). The advisors' readings of
+municipality's business tax rates (its own rates are its residents'), unless
+it has institutions of its own (above). The advisors' readings of
 the map (traffic, services, pollution) are the whole simulation's; only
 their budget and politics readings follow the neighbour. A district lying
 across two municipalities' land is checked where each stroke falls.
@@ -959,6 +1015,7 @@ across two municipalities' land is checked where each stroke falls.
 | `Scripting/GovernanceSaveSection.cs` | Saved games (section `governance`) |
 | `Commands/CommandQueue.cs`, `ApplyCommandsSystem.cs` | Every command carries its issuer; a command the issuer may not do is refused and posted to the timeline |
 | `Core/Politics/Governance/GovernanceSession.Municipalities.cs`, `GovernanceSession.Worlds.cs`, `NeighbourWorlds.cs`, `MunicipalChecks.cs`, `LocalMunicipality.cs`; `Core/Economy/BudgetScope.cs`; `Commands/MunicipalCommands.cs`, `LandPlaces.cs`; `Simulation/People/MunicipalCensusCount.cs` | One government per governed municipality (issue #442): the neighbours' own governments, budgets, politics and census, who belongs where, the check against the government of the municipality acted on, commands done for a neighbour, the top bar's figures |
+| `Core/Politics/Governance/GovernanceSession.Institutions.cs`; `Scripting/NeighbourRules.cs` | Institutions per town (issue #1414): the ruleset a neighbour names, its offices, politics and taxes, and whether it shares the region |
 | `Core/Politics/Governance/RegionGovernment.cs`, `GovernanceSession.Region.cs`; `Commands/RegionalPresidentCommands.cs`; `UI/Politics/TeamHud.Region.cs` | One region over the towns (issue #1409): its government, budget, grants, standing and elections; players seated above the town; the team panel's region |
 | `Core/Politics/Governance/Organisations.cs`, `GovernanceOrganisations.cs`; `Commands/CommandOwners.cs` | Organisations and owner keys, the owner check (`AllowsOn`), and what owned commands name ("Organisations") |
 | `Core/Politics/Governance/GovernanceCover.cs`, `Commands/MultiplayerCommands.cs` | AI cover for players who drop out of a live game ("AI cover"): `PlayerDroppedCommand`, `PlayerReturnedCommand` |

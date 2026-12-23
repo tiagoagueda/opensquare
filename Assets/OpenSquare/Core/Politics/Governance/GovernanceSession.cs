@@ -90,10 +90,12 @@ namespace OpenSquare.Core.Politics
                     Current.SetGodMode(god);
                 }
 
+                ApplyNextRulesets();   // whose institutions the neighbours have (issue #1414), before the lobby seats anyone in them
                 StartRegion(definition);   // one region over the game's towns (issue #1409), before the lobby seats anyone in it
             }
 
             NextGodMode = null;
+            NextNeighbourRulesets = null;
 
             Started?.Invoke(Current);
             return Current;
@@ -149,6 +151,8 @@ namespace OpenSquare.Core.Politics
             Current = null;
             PendingLoad = null;
             NextGodMode = null;
+            NextNeighbourRulesets = null;
+            HomeInstitutions = null;
             LocalPlayer = GovernanceActors.LocalPlayer;
         }
     }

@@ -1795,10 +1795,13 @@ namespace OpenSquare.Core.Economy
             List<TaxRate> incomeShares = Budget.TaxesOn(TaxBase.IncomeTaxCollected);
             List<TaxRate> propertyTaxes = Budget.TaxesOn(TaxBase.Property);
             List<TaxRate> profitTaxes = Budget.TaxesOn(TaxBase.BusinessProfit);
+            // Towns under institutions of their own tax their homes and firms themselves (issue #1414); null: nobody but the main municipality.
+            Func<MapPoint, MunicipalBudget> taxedBy = BudgetScope.TaxedBy?.Invoke();
 
             foreach (Firm f in m_Firms)
             {
                 if (f.State != FirmState.Active) continue;
+                MunicipalBudget town = taxedBy?.Invoke(f.Position);
 
                 // Wages: residents are paid net of the local income tax; in-commuters take theirs home.
                 foreach (Employee e in f.Employees)
@@ -1832,10 +1835,11 @@ namespace OpenSquare.Core.Economy
                     f.ThisMonth.Rent += rent;
                     if (site.CityLandlord) Budget.Receive(CityRentLine, rent); // premises in a municipal asset (#418)
                     bool rural = site.LandUse == "agricultural" || site.LandUse == "natural";
-                    foreach (TaxRate t in propertyTaxes)
+                    foreach (TaxRate t in town?.TaxesOn(TaxBase.Property) ?? propertyTaxes)
                     {
                         if (t.Scope == PropertyScope.Homes || t.Scope == PropertyScope.Rural && !rural || t.Scope == PropertyScope.Urban && rural) continue;
-                        ChargeBusinessTax(f, InPlace(t, site.Position), site.AssessedValueCents / 12, relieved);
+                        if (town != null) ChargeBusinessTax(f, t, site.AssessedValueCents / 12, false, town);
+                        else ChargeBusinessTax(f, InPlace(t, site.Position), site.AssessedValueCents / 12, relieved, Budget);
                     }
                 }
 
@@ -1850,7 +1854,7 @@ namespace OpenSquare.Core.Economy
                 long profit = f.ThisMonth.Profit;
                 if (profit > 0)
                 {
-                    foreach (TaxRate t in profitTaxes) ChargeBusinessTax(f, t, profit, relieved);
+                    foreach (TaxRate t in town?.TaxesOn(TaxBase.BusinessProfit) ?? profitTaxes) ChargeBusinessTax(f, t, profit, relieved && town == null, town ?? Budget);
                 }
 
                 f.LastMonth = f.ThisMonth;
@@ -1859,7 +1863,7 @@ namespace OpenSquare.Core.Economy
 
             PayPublicStaff(incomeTaxes, incomeShares);
             PayOutCommuters(incomeTaxes, incomeShares);
-            ChargeHouseholds();
+            ChargeHouseholds(taxedBy);
             ClearPremisesWanted(); // counted again by the moves and foundings below
             ForgetOldClosures(); // before the reviews below note this month's
             foreach (Firm f in m_Firms)
@@ -1916,40 +1920,63 @@ namespace OpenSquare.Core.Economy
             return tax;
         }
 
-        void ChargeBusinessTax(Firm f, TaxRate tax, long baseCents, bool relieved)
+        /// <summary>A business tax charged under <paramref name="town"/>'s rules and paid to it; <paramref name="relieved"/>: the main municipality waives its share of its own.</summary>
+        void ChargeBusinessTax(Firm f, TaxRate tax, long baseCents, bool relieved, MunicipalBudget town)
         {
-            long due = Budget.Rules.TaxDue(tax.Id, baseCents, tax.RateBp);
+            long due = town.Rules.TaxDue(tax.Id, baseCents, tax.RateBp);
             // The municipality can only waive its own taxes.
             if (relieved && !tax.SetByState) due -= EconomyMath.ApplyBp(due, f.TaxReliefBp);
             if (due <= 0) return;
             f.Cash -= due;
             f.ThisMonth.Taxes += due;
-            ReceiveShare(tax, due);
+            ReceiveShare(tax, due, town);
         }
 
         /// <summary>The municipal share of a tax paid reaches the budget; the rest goes to the state.</summary>
-        void ReceiveShare(TaxRate tax, long due)
+        void ReceiveShare(TaxRate tax, long due) => ReceiveShare(tax, due, Budget);
+
+        /// <summary>As above, to <paramref name="town"/>'s budget (issue #1414).</summary>
+        static void ReceiveShare(TaxRate tax, long due, MunicipalBudget town)
         {
             long share = EconomyMath.ApplyBp(due, tax.MunicipalShareBp);
-            if (share > 0) Budget.Receive("tax:" + tax.Id, share);
+            if (share > 0) town.Receive("tax:" + tax.Id, share);
         }
 
-        void ChargeHouseholds()
+        // Property taxes on homes, not on business premises or farmland.
+        static List<TaxRate> HomeTaxes(MunicipalBudget town)
+        {
+            List<TaxRate> homes = town.TaxesOn(TaxBase.Property);
+            homes.RemoveAll(t => t.Scope == PropertyScope.Business || t.Scope == PropertyScope.Rural);
+            return homes;
+        }
+
+        void ChargeHouseholds(Func<MapPoint, MunicipalBudget> taxedBy)
         {
             m_Households.Clear();
             Services.Households.GetHouseholds(m_Households);
-            List<TaxRate> homes = Budget.TaxesOn(TaxBase.Property);
-            homes.RemoveAll(t => t.Scope == PropertyScope.Business || t.Scope == PropertyScope.Rural);
+            List<TaxRate> homes = HomeTaxes(Budget);
+            Dictionary<MunicipalBudget, List<TaxRate>> elsewhere = null;
             foreach (HouseholdView h in m_Households)
             {
                 if (h.HomeAssessedValueCents > 0)
                 {
-                    foreach (TaxRate t in homes)
+                    // A town under institutions of its own charges its homes its own taxes (issue #1414).
+                    MunicipalBudget own = taxedBy?.Invoke(h.Home);
+                    MunicipalBudget town = own ?? Budget;
+                    List<TaxRate> taxes = homes;
+                    if (own != null)
                     {
-                        long due = Budget.Rules.TaxDue(t.Id, h.HomeAssessedValueCents / 12, InPlace(t, h.Home).RateBp);
+                        elsewhere ??= new Dictionary<MunicipalBudget, List<TaxRate>>();
+                        if (!elsewhere.TryGetValue(own, out taxes)) elsewhere[own] = taxes = HomeTaxes(own);
+                    }
+
+                    foreach (TaxRate t in taxes)
+                    {
+                        int rateBp = own != null ? t.RateBp : InPlace(t, h.Home).RateBp;
+                        long due = town.Rules.TaxDue(t.Id, h.HomeAssessedValueCents / 12, rateBp);
                         if (due <= 0) continue;
-                        if (Services.Households.TryDebit(h.Id, due, MoneyReason.Tax)) ReceiveShare(t, due);
-                        else Budget.NoteUncollected(EconomyMath.ApplyBp(due, t.MunicipalShareBp));
+                        if (Services.Households.TryDebit(h.Id, due, MoneyReason.Tax)) ReceiveShare(t, due, town);
+                        else town.NoteUncollected(EconomyMath.ApplyBp(due, t.MunicipalShareBp));
                     }
                 }
 

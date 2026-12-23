@@ -31,6 +31,7 @@ namespace OpenSquare.Scripting
         bool? m_PlayerWasMayor;
         long m_NowMs;
         uint m_WorldSeed;
+        NeighbourRules m_NeighbourRules;   // the rulesets neighbours take their institutions from (issue #1414)
 
         protected override void OnCreate()
         {
@@ -40,6 +41,49 @@ namespace OpenSquare.Scripting
             GovernanceSession.TerritoryAt = TerritoryAtPoint;
             GovernanceSession.NeighbourEnacted = OnNeighbourEnacted;
             GovernanceSession.StartPending = StartIfPending;   // before commands are checked (#1069 F58)
+            GovernanceSession.FindInstitutions = InstitutionsFor;
+            BudgetScope.TaxedBy = TaxedBy;
+        }
+
+        SimClock Clock()
+        {
+            using EntityQuery q = EntityManager.CreateEntityQuery(ComponentType.ReadOnly<SimClock>());
+            return q.TryGetSingleton(out SimClock clock) ? clock : SimClock.Create(SimClockSystem.DefaultWorldSeed, m_NowMs);
+        }
+
+        /// <summary>A neighbour's own institutions (issue #1414), read from the game's packages; a ruleset that is not there is said once, and the town works under the main municipality's rules.</summary>
+        TownInstitutions InstitutionsFor(string rulesetId, byte municipality)
+        {
+            m_NeighbourRules ??= new NeighbourRules();
+            TownInstitutions found = m_NeighbourRules.Find(rulesetId, municipality, Clock(), out string problem);
+            if (found == null)
+            {
+                UnityEngine.Debug.LogWarning($"OpenSquare: neighbour {municipality} follows the main municipality's rules: {problem}");
+                // TRANSLATORS: A notification title: the rules a neighbouring town's offices and taxes come from are not installed (issue #1414)
+                NotificationFeed.Post(m_NowMs, NotificationArea.Politics, Importance.Warning, Translations.T("A town's rules are missing"),
+                    // TRANSLATORS: A notification. {0} is the id of the missing ruleset, like core.rules-uk/district
+                    Translations.T("'{0}' is not installed or cannot be read. The town follows the main municipality's rules until it is back.", rulesetId), null, "politics");
+            }
+
+            return found;
+        }
+
+        /// <summary>
+        /// Whose taxes homes and firms pay at the month's close (issue #1414): null while no
+        /// neighbour governed by players has institutions of its own. The neighbours' budgets are made
+        /// first, so a game just loaded charges the same as the one that saved it.
+        /// </summary>
+        System.Func<MapPoint, MunicipalBudget> TaxedBy()
+        {
+            if (GovernanceSession.TerritoryAt == null || !GovernanceSession.AnyOwnInstitutions)
+            {
+                return null;
+            }
+
+            SimClock clock = Clock();
+            GovernanceSession.EnsureNeighbourWorlds(clock.CalendarMs);
+            m_NeighbourRules?.Follow(clock);
+            return p => GovernanceSession.LandBudget(GovernanceSession.TerritoryAt(p));
         }
 
         /// <summary>The municipality's number on the territory layer at a map point (issue #442), 0 with no map.</summary>
@@ -82,6 +126,16 @@ namespace OpenSquare.Scripting
             if (GovernanceSession.StartPending == (System.Action<long>)StartIfPending)
             {
                 GovernanceSession.StartPending = null;
+            }
+
+            if (GovernanceSession.FindInstitutions == (System.Func<string, byte, TownInstitutions>)InstitutionsFor)
+            {
+                GovernanceSession.FindInstitutions = null;
+            }
+
+            if (BudgetScope.TaxedBy == (System.Func<System.Func<MapPoint, MunicipalBudget>>)TaxedBy)
+            {
+                BudgetScope.TaxedBy = null;
             }
 
             Detach();
@@ -163,6 +217,7 @@ namespace OpenSquare.Scripting
                 return;
             }
 
+            m_NeighbourRules?.Follow(clock);
             GovernanceSession.EnsureNeighbourWorlds(clock.CalendarMs);
             GovernanceSession.StepNeighbourPolitics(clock.CalendarMs, clock.DayNumber);
             if (clock.StartedNewMonth)
@@ -185,10 +240,11 @@ namespace OpenSquare.Scripting
                 }
 
                 // And the business taxes of the firms on its land (issue #576): handed over at the governed municipality's share.
+                // Under institutions of its own (issue #1414) they already paid it (EconomyWorld.CloseMonth, TaxedBy).
                 if (home != null && GovernanceSession.TerritoryAt != null)
                 {
                     SortedDictionary<byte, long> firms = NeighbourFirms.TaxesPaidBy(EconomySession.Current, GovernanceSession.TerritoryAt,
-                        n => GovernanceSession.IsNeighbour(n) && GovernanceSession.BudgetOf(n) != null);
+                        n => GovernanceSession.IsNeighbour(n) && GovernanceSession.BudgetOf(n) != null && GovernanceSession.LandBudget(n) == null);
                     foreach (KeyValuePair<byte, long> f in firms)
                     {
                         if (f.Value <= 0) continue;
@@ -285,7 +341,7 @@ namespace OpenSquare.Scripting
             {
                 command = new SetFeeCommand(p.Effect.Target, p.Effect.Value, approved: true);
             }
-            else if (command == null && p.Effect.Kind == Decisions.TaxRate && Rules.Current?.Tax(p.Effect.Target) is TaxRule tax && tax.MunicipalitySetsRate)
+            else if (command == null && p.Effect.Kind == Decisions.TaxRate && TaxOf(municipality, p.Effect.Target) is TaxRate tax && !tax.SetByState)
             {
                 command = new SetTaxRateCommand(tax.Id, (int)p.Effect.Value, tax.MinRateBp, tax.MaxRateBp, approved: true);
             }
@@ -294,6 +350,17 @@ namespace OpenSquare.Scripting
             {
                 CommandQueue.EnqueueFromRules(new InMunicipalityCommand(municipality, command));
             }
+        }
+
+        /// <summary>A tax of a neighbour's own budget by its id (its own ruleset's, issue #1414), or null.</summary>
+        static TaxRate? TaxOf(byte municipality, string taxId)
+        {
+            foreach (TaxRate t in GovernanceSession.BudgetOf(municipality)?.Rules.Taxes ?? System.Array.Empty<TaxRate>())
+            {
+                if (t.Id == taxId) return t;
+            }
+
+            return null;
         }
 
         /// <summary>The game's monthly duties in the offices it runs, as commands of <see cref="GovernanceActors.Ai"/>, checked like a player's; in a neighbour, done for it (<see cref="InMunicipalityCommand"/>).</summary>
@@ -389,6 +456,8 @@ namespace OpenSquare.Scripting
             }
             // God mode (issue #1413): set as the government starts, before the lobby seats the ministers.
             GovernanceSession.NextGodMode = !loaded && Rules.GodMode ? LobbySession.GodModePlayer(GovernanceSession.LocalPlayer) : (int?)null;
+            // The region above the towns is the main municipality's country's (issue #1414).
+            GovernanceSession.HomeInstitutions = new TownInstitutions(rules.FullId, rules.Country);
             m_State = GovernanceSession.Start(rules.Governance, GovernanceSession.NextVacancies, m_NowMs);
             m_State.NowMs = m_NowMs;
 
@@ -477,6 +546,8 @@ namespace OpenSquare.Scripting
                 m_Region = null;
             }
 
+            m_NeighbourRules?.Dispose();
+            m_NeighbourRules = null;
             m_State = null;
             m_Ruleset = null;
             m_PlayerWasMayor = null;
@@ -497,7 +568,7 @@ namespace OpenSquare.Scripting
                 return;
             }
 
-            string text = GovernanceText.Event(e, m_State.Definition, GovernanceSession.LocalPlayer);
+            string text = GovernanceText.Event(e, GovernanceSession.Local?.Definition ?? m_State.Definition, GovernanceSession.LocalPlayer);
             if (text != null)
             {
                 Importance importance = e.Player == GovernanceSession.LocalPlayer ? Importance.Notable : Importance.Info;

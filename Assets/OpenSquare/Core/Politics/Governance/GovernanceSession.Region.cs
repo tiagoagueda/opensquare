@@ -7,7 +7,8 @@ namespace OpenSquare.Core.Politics
     /// <summary>
     /// One region above the game's towns (issue #1409): its government
     /// (<see cref="Region"/>), shared by the main municipality and every
-    /// neighbour with a government of its own (<see cref="RegionMembers"/>),
+    /// neighbour with a government of its own (<see cref="RegionMembers"/>)
+    /// in the main municipality's country (issue #1414, <see cref="SharesRegion"/>),
     /// and the players seated in it rather than in a town
     /// (<see cref="AboveTown"/>, <see cref="SeatAboveTown"/>). Such a player's
     /// municipality is <see cref="AboveTown"/>, their government the region's,
@@ -44,20 +45,20 @@ namespace OpenSquare.Core.Politics
         /// <summary>True when <paramref name="actor"/> is a person seated above the town.</summary>
         public static bool IsAboveTown(int actor) => Region != null && GovernanceActors.IsHuman(actor) && s_AboveTown.Contains(actor);
 
-        /// <summary>The region's member towns, ascending: the main municipality, then every neighbour with a government of its own.</summary>
+        /// <summary>The region's member towns, ascending: the main municipality, then every neighbour with a government of its own that shares its region (<see cref="SharesRegion"/>).</summary>
         public static IReadOnlyList<byte> RegionMembers
         {
             get
             {
                 var members = new List<byte> { HomeMunicipality };
-                members.AddRange(s_Neighbours.Keys);
+                members.AddRange(s_Neighbours.Keys.Where(SharesRegion));
                 return members;
             }
         }
 
         /// <summary>True when town <paramref name="municipality"/> is a member of the region (0 is read as the main municipality).</summary>
         public static bool IsRegionMember(byte municipality) =>
-            municipality == 0 || municipality == HomeMunicipality || s_Neighbours.ContainsKey(municipality);
+            municipality == 0 || municipality == HomeMunicipality || (s_Neighbours.ContainsKey(municipality) && SharesRegion(municipality));
 
         /// <summary>
         /// Makes <paramref name="player"/> belong to the region rather than a town (out of

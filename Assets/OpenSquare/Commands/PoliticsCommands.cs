@@ -48,7 +48,10 @@ namespace OpenSquare.Commands
         {
             PoliticsWorld w = PoliticsSession.Current;
             TaxView tax = w.Rules.MunicipalTaxes.FirstOrDefault(t => t.Id == command.TaxId);
-            int now = RulesStateAccess.TaxRateBp(em, command.TaxId, tax.Id != null ? tax.DefaultRateBp : command.RateBp);
+            // A neighbour's own rate (issue #442) is its budget's, not the main municipality's.
+            int now = Core.Economy.BudgetScope.Override is Core.Economy.MunicipalBudget own && own.Rules.Taxes.Any(t => t.Id == command.TaxId)
+                ? own.TaxRateBp(command.TaxId)
+                : RulesStateAccess.TaxRateBp(em, command.TaxId, tax.Id != null ? tax.DefaultRateBp : command.RateBp);
             if (now == command.RateBp)
             {
                 return true;
