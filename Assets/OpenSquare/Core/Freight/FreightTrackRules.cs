@@ -31,13 +31,13 @@ namespace OpenSquare.Core.Freight
     public sealed class FreightTrackRules
     {
         /// <summary>One field of the table: its name, whether it has a limit beside the preferred value, and the values it may take.</summary>
-        public readonly struct Field
+        public readonly struct TableField
         {
             public readonly string Key;
             public readonly bool HasLimit;
             public readonly double Min, Max;
 
-            public Field(string key, bool hasLimit, double min, double max)
+            public TableField(string key, bool hasLimit, double min, double max)
             {
                 Key = key;
                 HasLimit = hasLimit;
@@ -53,24 +53,24 @@ namespace OpenSquare.Core.Freight
         /// Every field. In a ruleset <c>min_radius</c> is the limit and <c>preferred_min_radius</c> the preferred value; a
         /// field without a limit has only the plain name.
         /// </summary>
-        public static readonly Field[] Fields =
+        public static readonly TableField[] Fields =
         {
-            new Field("train_length", false, 50, 10_000),
-            new Field("parking_max_grade", true, 0, 0.1),
-            new Field("loop_max_grade", true, 0, 0.1),
-            new Field("bowl_max_grade", true, 0, 0.1),
-            new Field("hump_descent", true, 0, 0.2),
-            new Field("min_radius", true, 10, 10_000),
-            new Field("loop_min_radius", true, 10, 10_000),
-            new Field("hump_min_radius", true, 10, 10_000),
-            new Field("track_spacing", true, 2, 50),
-            new Field("ladder_spacing", true, 2, 50),
-            new Field("buffer_clearance", false, 0, 100),
-            new Field("respot_minutes", false, 0, 240),
-            new Field("sorted_flat_per_track", false, 0, 10_000),
-            new Field("sorted_flat_most", false, 0, 100_000),
-            new Field("sorted_hump_per_track", false, 0, 10_000),
-            new Field("sorted_hump_most", false, 0, 100_000),
+            new TableField("train_length", false, 50, 10_000),
+            new TableField("parking_max_grade", true, 0, 0.1),
+            new TableField("loop_max_grade", true, 0, 0.1),
+            new TableField("bowl_max_grade", true, 0, 0.1),
+            new TableField("hump_descent", true, 0, 0.2),
+            new TableField("min_radius", true, 10, 10_000),
+            new TableField("loop_min_radius", true, 10, 10_000),
+            new TableField("hump_min_radius", true, 10, 10_000),
+            new TableField("track_spacing", true, 2, 50),
+            new TableField("ladder_spacing", true, 2, 50),
+            new TableField("buffer_clearance", false, 0, 100),
+            new TableField("respot_minutes", false, 0, 240),
+            new TableField("sorted_flat_per_track", false, 0, 10_000),
+            new TableField("sorted_flat_most", false, 0, 100_000),
+            new TableField("sorted_hump_per_track", false, 0, 10_000),
+            new TableField("sorted_hump_most", false, 0, 100_000),
         };
 
         /// <summary>A ruleset key ("min_radius", "preferred_min_radius") as a field and whether it is its limit; false for a name that is no field.</summary>

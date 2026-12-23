@@ -78,7 +78,7 @@ namespace OpenSquare.Core.Freight
         {
             if (!FreightTrackRules.TryKey(name, out int field, out bool limit))
                 throw Unknown(where, name, FreightTrackRules.Fields.SelectMany(f => f.HasLimit ? new[] { "preferred_" + f.Key, f.Key } : new[] { f.Key }));
-            FreightTrackRules.Field f = FreightTrackRules.Fields[field];
+            FreightTrackRules.TableField f = FreightTrackRules.Fields[field];
             return (field, limit, Number(t, name, 0, f.Min, f.Max, where));
         }
 

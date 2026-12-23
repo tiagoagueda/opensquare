@@ -110,7 +110,7 @@ namespace OpenSquare.Tests
 
             // Everything is written out, but the grade the platform rules give.
             var heavy = (IDictionary<string, object>)table["heavy"];
-            foreach (FreightTrackRules.Field f in FreightTrackRules.Fields)
+            foreach (FreightTrackRules.TableField f in FreightTrackRules.Fields)
             {
                 if (f.Key != "parking_max_grade") Assert.That(heavy.ContainsKey(f.Key), Is.True, f.Key);
                 if (f.HasLimit) Assert.That(heavy.ContainsKey("preferred_" + f.Key), Is.True, "preferred_" + f.Key);
