@@ -126,7 +126,7 @@ namespace OpenSquare.Core.Air
         bool TryLayOut(List<AirportPart> modules, bool apart)
         {
             Units.Clear();
-            float margin = Math.Min(MarginM, Math.Min(Width, Depth) * 0.15f), gap = RowGapM * Scale;
+            float margin = Math.Min(MarginM, Math.Min(Width, Depth) * 0.08f), gap = RowGapM * Scale;
             // How far each level is filled, from the landside face and from the airside one.
             var landside = new float[Levels];
             var airside = new float[Levels];
