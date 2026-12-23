@@ -3466,6 +3466,15 @@ What it checks:
   (`rail-curve-slows`, info) (#1116).
 - The ends of bridges: ground over the road there, which hides it
   (`deck-under-ground`, a warning, #1238).
+- Drawn surfaces (#1238): a motorway or trunk road's surface is cut away
+  where another road's lies over it (a slip road at its carriageway's edge).
+  A stretch of 4 m or more where the cuts leave less than 2.5 m of its
+  lanes' width on any road's surface, its own or another's (less than half
+  of it on a road of one lane), is `surface-cut-away`, a warning: the road
+  is not drawn there and the ground shows through it, though every route is
+  whole. The detail gives how wide and how long
+  (`MotorwayRibbons.BareStretches`). A road on the ground is drawn on the
+  ground, so no height finding sees this.
 - Nodes: arms that do not match the segments, nodes with no segment, many
   arms, arms at a sharp angle (not at a gore, where three one-way roads meet,
   one in and two out or two in and one out: those meet sharply by design,

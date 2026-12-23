@@ -150,6 +150,10 @@ namespace OpenSquare.UI
 
             CheckFurniture();
 
+            watch.Restart();
+            CheckSurfaces();   // NetworkAudit.Surfaces.cs
+            Timed("drawn surfaces", watch);
+
             m_Tsv.Flush();
             NetworkSummary();
         }
