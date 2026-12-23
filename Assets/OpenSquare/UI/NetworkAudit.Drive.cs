@@ -42,6 +42,9 @@ namespace OpenSquare.UI
         /// <summary>The pass stops after this many minutes of real time, whatever the game time reached.</summary>
         const double DriveWallMinutes = 120.0;
 
+        /// <summary>The player log gets a line this often, in minutes of real time: a stalled pass shows there.</summary>
+        const double DriveReportMinutes = 5.0;
+
         /// <summary>Metres in from a lane's ends that a car starts and ends its trip.</summary>
         const float DriveEndInset = 2f;
 
@@ -173,7 +176,7 @@ namespace OpenSquare.UI
             var still = new DriveStuckWatch(DriveStuckSeconds);
             TrafficStats stats = sim.Stats;
             int stuck0 = stats.StuckRemovals, grid0 = stats.GridlockRemovals, edit0 = stats.EditRemovals, flood0 = stats.FloodRemovals;
-            ulong lastPoll = startTick;
+            var pace = new DrivePace(limit, DrivePollTicks, DriveWallMinutes, DriveReportMinutes);
             string stopped = null;
             var wall = Stopwatch.StartNew();
             var removedNow = new List<DriveRun>();
@@ -190,9 +193,17 @@ namespace OpenSquare.UI
                         break;
                     }
 
-                    if (sim.Tick < lastPoll + (ulong)DrivePollTicks && sim.Tick - startTick < limit) continue;
-                    lastPoll = sim.Tick;
-                    double now = (sim.Tick - startTick) / (double)SimConstants.TicksPerSecond;
+                    // The real time is asked on every frame, ticks or none: a stalled simulation still ends the pass (#1238).
+                    ulong ran = sim.Tick - startTick;
+                    double real = wall.Elapsed.TotalMinutes;
+                    double now = ran / (double)SimConstants.TicksPerSecond;
+                    if (pace.ReportDue(real))
+                    {
+                        Debug.Log(LogPrefix + $"drive pass: {m_PhaseDone} of {pairs.Count} cars done, {ran} ticks run ({now / 60.0:0.0} of {DriveMinutes():0} game min) after {real:0} min of real time");
+                    }
+
+                    DriveStep step = pace.Next(ran, real);
+                    if (step == DriveStep.Wait) continue;
                     removedNow.Clear();
                     int open = 0;
                     foreach (DriveRun run in runs)
@@ -239,10 +250,9 @@ namespace OpenSquare.UI
 
                     m_PhaseDone = pairs.Count - open;
                     if (open == 0) break;
-                    if (sim.Tick - startTick >= limit) break;
-                    if (wall.Elapsed.TotalMinutes > DriveWallMinutes)
+                    if (step == DriveStep.End)
                     {
-                        stopped = $"stopped after {DriveWallMinutes:0} min of real time";
+                        if (pace.OutOfRealTime) stopped = $"stopped after {DriveWallMinutes:0} min of real time, {now / 60.0:0.0} game min driven";
                         break;
                     }
                 }

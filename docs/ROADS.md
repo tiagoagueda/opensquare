@@ -3658,7 +3658,12 @@ cars managing it.
   summary gives arrivals out of all cars and out of cars with a route.
 - **The run.** The game runs at its fastest speed for `-osnetauditdrivetime`
   minutes of game time (30 by default), or until every car is done, or for two
-  hours of real time. Whatever is still on the road is then taken off, so the
+  hours of real time. The real time is asked on every frame, whether ticks ran
+  or not (`DrivePace`, #1238): with the simulation stalled on a 78 km map, no
+  tick ran, and the limit, asked only after a look at the cars, never ended the
+  pass. Every five minutes of real time the player log gets a line with the
+  cars done, the ticks run and the game minutes driven, so a stalled pass
+  shows there. Whatever is still on the road is then taken off, so the
   pictures show empty roads.
 - **`drive.tsv`**, one row a car: the lanes and places, the route (`found` or
   `none`), the outcome, why a car was removed, when it left, the seconds it took,

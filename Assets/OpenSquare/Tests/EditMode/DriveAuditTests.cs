@@ -207,5 +207,59 @@ namespace OpenSquare.Tests
             Assert.That(text, Does.Contain("arrivals: 0.0 % (0 of 0)"));
             Assert.That(text, Does.Contain("none arrived"));
         }
+
+        // ---------- the pace: looks, the end, the log ----------
+
+        [Test]
+        public void TheCarsAreLookedAtEveryFewTicksUntilTheGameTimeHasRun()
+        {
+            var pace = new DrivePace(limitTicks: 100, lookTicks: 15, realMinutes: 120, reportMinutes: 5);
+            Assert.That(pace.Next(5, 0.1), Is.EqualTo(DriveStep.Wait));
+            Assert.That(pace.Next(15, 0.2), Is.EqualTo(DriveStep.Look));
+            Assert.That(pace.Next(29, 0.3), Is.EqualTo(DriveStep.Wait), "14 ticks after the last look");
+            Assert.That(pace.Next(30, 0.4), Is.EqualTo(DriveStep.Look));
+            Assert.That(pace.Next(100, 0.5), Is.EqualTo(DriveStep.End));
+            Assert.That(pace.OutOfRealTime, Is.False, "the game time asked has run");
+        }
+
+        /// <summary>
+        /// The simulation stalled on a 78 km map (the PC was swapping) and no tick ran: the real-time limit, asked only
+        /// once enough ticks had run, never ended the pass (#1238).
+        /// </summary>
+        [Test]
+        public void ARealTimeLimitEndsAPassWhoseTicksStandStill()
+        {
+            var pace = new DrivePace(limitTicks: 108000, lookTicks: 15, realMinutes: 120, reportMinutes: 5);
+            Assert.That(pace.Next(40, 1.0), Is.EqualTo(DriveStep.Look));
+            for (double real = 2.0; real <= 120.0; real += 1.0)
+            {
+                Assert.That(pace.Next(40, real), Is.EqualTo(DriveStep.Wait), "no tick since the last look, " + real + " min");
+            }
+
+            Assert.That(pace.OutOfRealTime, Is.False);
+            Assert.That(pace.Next(40, 120.5), Is.EqualTo(DriveStep.End), "the same tick, past the real time allowed");
+            Assert.That(pace.OutOfRealTime, Is.True);
+        }
+
+        [Test]
+        public void TheGameTimeRunIsNotAStopForRealTime()
+        {
+            var pace = new DrivePace(limitTicks: 100, lookTicks: 15, realMinutes: 120, reportMinutes: 5);
+            Assert.That(pace.Next(100, 121.0), Is.EqualTo(DriveStep.End));
+            Assert.That(pace.OutOfRealTime, Is.False, "it ran to the game time asked");
+        }
+
+        [Test]
+        public void ALineIsDueInTheLogEveryFewMinutesOfRealTimeTicksOrNone()
+        {
+            var pace = new DrivePace(limitTicks: 108000, lookTicks: 15, realMinutes: 120, reportMinutes: 5);
+            var due = new List<double>();
+            for (double real = 0.0; real <= 16.0; real += 0.5)
+            {
+                if (pace.ReportDue(real)) due.Add(real);
+            }
+
+            Assert.That(due, Is.EqualTo(new[] { 5.0, 10.0, 15.0 }));
+        }
     }
 }

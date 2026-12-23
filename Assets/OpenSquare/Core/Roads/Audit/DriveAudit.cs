@@ -185,6 +185,70 @@ namespace OpenSquare.Core.Roads.Audit
         }
     }
 
+    /// <summary>What the drive pass does on a frame (<see cref="DrivePace"/>).</summary>
+    public enum DriveStep
+    {
+        /// <summary>Nothing: too few ticks have run since it last looked at the cars.</summary>
+        Wait,
+
+        /// <summary>It looks at the cars.</summary>
+        Look,
+
+        /// <summary>It looks at the cars one last time and ends: the game time asked has run, or the real time allowed.</summary>
+        End,
+    }
+
+    /// <summary>
+    /// When the drive pass looks at its cars, when it ends and when it writes a line to the log. The real time allowed
+    /// is asked before the ticks, on every frame: a simulation that stalls runs no ticks, and a limit asked only when
+    /// enough ticks had run never ended the pass (#1238: over two hours on a 78 km map, the PC swapping).
+    /// </summary>
+    public sealed class DrivePace
+    {
+        readonly ulong m_LimitTicks, m_LookTicks;
+        readonly double m_RealMinutes, m_ReportMinutes;
+        ulong m_LastLook;
+        double m_LastReport;
+
+        /// <summary>Whether the pass ended for the real time allowed, with game time still to run.</summary>
+        public bool OutOfRealTime { get; private set; }
+
+        /// <param name="limitTicks">The game time to drive, in ticks.</param>
+        /// <param name="lookTicks">The cars are looked at this often, in ticks.</param>
+        /// <param name="realMinutes">The pass ends after this many minutes of real time, whatever the ticks reached.</param>
+        /// <param name="reportMinutes">A line goes to the log this often, in minutes of real time.</param>
+        public DrivePace(ulong limitTicks, int lookTicks, double realMinutes, double reportMinutes)
+        {
+            m_LimitTicks = limitTicks;
+            m_LookTicks = (ulong)Math.Max(1, lookTicks);
+            m_RealMinutes = realMinutes;
+            m_ReportMinutes = reportMinutes;
+        }
+
+        /// <summary>What to do on this frame, the ticks run since the start and the minutes of real time given.</summary>
+        public DriveStep Next(ulong ticksRun, double realMinutes)
+        {
+            if (ticksRun >= m_LimitTicks) return DriveStep.End;
+            if (realMinutes > m_RealMinutes)
+            {
+                OutOfRealTime = true;
+                return DriveStep.End;
+            }
+
+            if (ticksRun < m_LastLook + m_LookTicks) return DriveStep.Wait;
+            m_LastLook = ticksRun;
+            return DriveStep.Look;
+        }
+
+        /// <summary>Whether a line is due in the log: once every so many minutes of real time, ticks or none.</summary>
+        public bool ReportDue(double realMinutes)
+        {
+            if (realMinutes < m_LastReport + m_ReportMinutes) return false;
+            m_LastReport = realMinutes;
+            return true;
+        }
+    }
+
     /// <summary>
     /// Tells which cars stand still: one that has not moved (the same step of its route, less than half a metre
     /// along it) for at least the threshold, in game seconds. Tracks each car's longest standstill too.
