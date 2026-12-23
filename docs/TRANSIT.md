@@ -3289,14 +3289,21 @@ it to the placed part (`Pieces`):
   to run out from the platform's start;
 - **shaft**: a lift's shaft reaches its rise and 3 m over the top landing;
 - **sections**: footbridges (4 m sections), underpasses (5 m), canopies
-  (10 m, its column 1 m from the back) and screen doors (5 m, a 2 m opening
-  each) repeat one section along the part, each stretched a little so a
-  whole number fit (`SectionCount`).
+  (10 m) and screen doors (5 m, a 2 m opening each) repeat one section along
+  the part, each stretched a little so a whole number fit (`SectionCount`).
+  A canopy section's column (`station-part-canopy-column`) is a piece of its
+  own, 1 m from the platform's back whatever the roof's width (#1525);
+- **stairs from the street**: the railing and totem at the street, and under
+  them flights (`station-part-street-stair-well`) down to the floor the part
+  leads to, each at most 6 m deep and turned back under the last (#1525).
 
 On a platform on the track's right (`Platform.Side` +1) a part turns half
 round so its edge faces the track. A footbridge and a concourse over the
 tracks stand on a steel trestle (`station-part-support`) at each end,
-stretched down to the ground; a foot crossing gets its warning lights and
+stretched down to the ground, and a deck over 21 m long on more between them,
+at most 20 m apart, each moved clear of the tracks and roads under it or left
+out where there is no room (#1525, `DeckSupports`); a foot crossing gets its
+warning lights and
 sounder (`station-part-crossing-light`) at each end, on the right of the
 people about to cross and facing them. `StationPartsView` draws them, and a
 plain box the part's size while a part's own model is missing or loading.

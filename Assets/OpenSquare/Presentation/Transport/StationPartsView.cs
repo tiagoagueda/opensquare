@@ -146,6 +146,21 @@ namespace OpenSquare.Presentation.Transport
                 float deck = p.Position.y - StationPartModels.DeckDepth;
                 pose.DropAtStart = math.max(0f, deck - MapSession.GroundHeight(start.x, start.z));
                 pose.DropAtEnd = math.max(0f, deck - MapSession.GroundHeight(end.x, end.z));
+                // #1525: and under the middle of a long one, clear of the tracks and roads it crosses.
+                float3 origin = p.Position;
+                float width = p.Width;
+                var middle = new List<(float along, float drop)>();
+                List<Entity> under = null;
+                StationPartModels.MiddleSupports(p.Length, at =>
+                {
+                    float3 q = origin + forward * at;
+                    return math.max(0f, deck - MapSession.GroundHeight(q.x, q.z));
+                }, at =>
+                {
+                    under ??= DeckSupports.Crossed(em, start, end, width);
+                    return DeckSupports.Blocked(em, under, origin + forward * at, forward, width, MapSession.GroundHeight);
+                }, middle);
+                pose.Middle = middle;
             }
 
             return pose;
