@@ -1,0 +1,311 @@
+using System.Collections.Generic;
+using OpenSquare.Commands;
+using OpenSquare.Core.Draw;
+using OpenSquare.Core.Localization;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Transit;
+using OpenSquare.Presentation.Rendering;
+using OpenSquare.Presentation.Tools;
+using OpenSquare.Simulation.Transport;
+using Unity.Entities;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace OpenSquare.Presentation.Transport
+{
+    /// <summary>
+    /// The street stop tool (#1401, C5): bus and tram stops drawn along a lane, with the street tools. In
+    /// <see cref="Mode.Bus"/> or <see cref="Mode.Tram"/> a press on a street picks its road and the lane or track under the
+    /// pointer (a press on the pavement, the kerb lane), and a drag along it draws the stretch where vehicles stand
+    /// (<see cref="TransportEditor.PlanStreetStop"/>, <see cref="StreetStopPlan.Check"/>: the lane a bus may stop in, C7;
+    /// the tram stop's form, #1262; the berths its length holds, C8). The stretch is shown green, amber where it warns and
+    /// red where it is refused, and the card by the cursor gives the price, the berths and the reason (E3); released, it is
+    /// one <see cref="DrawStreetStopCommand"/> (one undo). Drawn over an old street stop, the old stop is drawn again and
+    /// keeps its lines (C11). The HUD row picks a shelter or a pole. Right click or Esc stops; acts only through commands.
+    /// </summary>
+    public sealed class StreetStopTool : MonoBehaviour
+    {
+        /// <summary>What the tool draws. Append only.</summary>
+        public enum Mode : byte
+        {
+            None,
+            Bus,
+            Tram,
+        }
+
+        const int Ok = 0, Warned = 1, Refused = 2, Buckets = 3;
+
+        public Mode CurrentMode { get; private set; }
+
+        public bool Is(Mode mode) => CurrentMode == mode;
+
+        /// <summary>Whether new stops get a shelter (a pole without).</summary>
+        public bool Shelter { get; private set; } = true;
+
+        /// <summary>The plan under the pointer or being drawn, or null.</summary>
+        public StreetStopPlan Plan => m_Plan;
+
+        bool m_Drawing;
+        Entity m_Segment;
+        float3 m_Pressed;
+        float m_Anchor, m_Across;
+        StreetStopPlan m_Plan;
+        Entity m_Redraws;
+
+        Mesh m_Mesh;
+        Material[] m_Materials;
+        readonly PlatformSweep m_Sweep = new PlatformSweep(Buckets);
+        readonly List<Vector3> m_Vertices = new(), m_Normals = new();
+        readonly List<float3> m_Edge = new(), m_Back = new();
+
+        StreetStopServes Serves => Is(Mode.Tram) ? StreetStopServes.Trams : StreetStopServes.Buses;
+
+        float DefaultLength => Is(Mode.Tram) ? StreetStopPlan.DefaultTramMetres : StreetStopPlan.DefaultBusMetres;
+
+        void Awake()
+        {
+            m_Mesh = new Mesh { name = "Street stop preview" };
+            m_Materials = new[]
+            {
+                ViewColours.Unlit(Core.Setup.ViewTone.Valid),
+                ViewColours.Unlit(Core.Setup.ViewTone.Warn),
+                ViewColours.Unlit(Core.Setup.ViewTone.Invalid),
+            };
+        }
+
+        void OnEnable()
+        {
+            ToolCoordinator.Activated += OnToolActivated;
+            EscLadder.Join(this, EscRung.Tool, StepBack);
+        }
+
+        void OnDisable()
+        {
+            EscLadder.Leave(this);
+            ToolCoordinator.Activated -= OnToolActivated;
+            CurrentMode = Mode.None;
+            Cancel();
+        }
+
+        void OnDestroy()
+        {
+            if (m_Mesh != null) Destroy(m_Mesh);
+        }
+
+        void OnToolActivated(object tool)
+        {
+            if (tool != (object)this) SetMode(Mode.None, announce: false);
+        }
+
+        /// <summary>Picks what the tool draws (None puts it down).</summary>
+        public void SetMode(Mode mode) => SetMode(mode, announce: true);
+
+        void SetMode(Mode mode, bool announce)
+        {
+            CurrentMode = mode;
+            Cancel();
+            if (announce && mode != Mode.None) ToolCoordinator.Activate(this);
+        }
+
+        public void ToggleShelter() => Shelter = !Shelter;
+
+        bool StepBack()
+        {
+            if (m_Drawing)
+            {
+                Cancel();
+                return true;
+            }
+
+            if (CurrentMode == Mode.None) return false;
+            SetMode(Mode.None, announce: false);
+            return true;
+        }
+
+        void Cancel()
+        {
+            m_Drawing = false;
+            m_Plan = null;
+            m_Redraws = Entity.Null;
+            m_Segment = Entity.Null;
+        }
+
+        static EntityManager? Em
+        {
+            get
+            {
+                World world = World.DefaultGameObjectInjectionWorld;
+                return world != null && world.IsCreated ? world.EntityManager : (EntityManager?)null;
+            }
+        }
+
+        // ---- input --------------------------------------------------------------------------------------------
+
+        void Update()
+        {
+            if (CurrentMode == Mode.None || !MapSession.HasMap) return;
+            Mouse mouse = Mouse.current;
+            if (mouse == null) return;
+            if (mouse.rightButton.wasPressedThisFrame)
+            {
+                if (m_Drawing) Cancel();
+                else SetMode(Mode.None, announce: false);
+                return;
+            }
+
+            UnityEngine.Vector2 pointer = mouse.position.ReadValue();
+            Camera camera = Camera.main;
+            EntityManager? maybe = Em;
+            if (camera == null || maybe == null) return;
+            EntityManager em = maybe.Value;
+            Ray ray = camera.ScreenPointToRay(pointer);
+            if (ToolCoordinator.IsOverPanel(pointer) || !MapSession.Current.Raycast(ray.origin, ray.direction, camera.farClipPlane, out float3 hit))
+            {
+                if (!m_Drawing) m_Plan = null;
+                return;
+            }
+
+            if (!m_Drawing)
+            {
+                Entity segment = TransportEditor.StreetStopRoadAt(em, hit, Is(Mode.Tram), out float along, out float across);
+                if (segment == Entity.Null)
+                {
+                    m_Plan = null;
+                    return;
+                }
+
+                // Before a press: a stop of the usual length round the pointer.
+                Ask(em, segment, along - DefaultLength * 0.5f, along + DefaultLength * 0.5f, across);
+                if (mouse.leftButton.wasPressedThisFrame)
+                {
+                    m_Drawing = true;
+                    m_Segment = segment;
+                    m_Pressed = hit;
+                    m_Anchor = along;
+                    m_Across = across;
+                }
+
+                ShowQuote();
+                return;
+            }
+
+            if (!em.Exists(m_Segment) || !em.HasComponent<RoadSegment>(m_Segment))
+            {
+                Cancel();
+                return;
+            }
+
+            Bezier3 curve = em.GetComponentData<RoadSegment>(m_Segment).Curve;
+            float at = new ArcLength(curve).DistanceAt(curve.ClosestT(hit));
+            // A click without a drag draws the usual length from where it was pressed.
+            float from = math.min(m_Anchor, at), to = math.max(m_Anchor, at);
+            if (to - from < 1f)
+            {
+                from = m_Anchor - DefaultLength * 0.5f;
+                to = m_Anchor + DefaultLength * 0.5f;
+            }
+
+            Ask(em, m_Segment, from, to, m_Across);
+            ShowQuote();
+            if (mouse.leftButton.wasReleasedThisFrame)
+            {
+                if (m_Plan != null && m_Plan.Allowed) SentCommands.Send(new DrawStreetStopCommand(m_Pressed, from, to, m_Across, Serves, Shelter));
+                else if (m_Plan != null) SentCommands.Tell(m_Plan.Reason);
+                Cancel();
+            }
+        }
+
+        void Ask(EntityManager em, Entity segment, float from, float to, float across)
+        {
+            var request = new StreetStopRequest { Serves = Serves, From = math.max(0f, from), To = math.max(0f, to), Across = across, Shelter = Shelter };
+            m_Plan = TransportEditor.PlanStreetStop(em, segment, request, out m_Redraws);
+            m_Segment = segment;
+        }
+
+        /// <summary>The card by the cursor (E3): the refusal, else the price, the length and berths, and the warning.</summary>
+        void ShowQuote()
+        {
+            if (m_Plan == null) return;
+            var quote = new CostQuote();
+            if (!m_Plan.Allowed)
+            {
+                quote.Refusal = Translations.T(m_Plan.Reason);
+            }
+            else
+            {
+                quote.CostCents = Core.GameSession.IsScenarioEditor ? 0 : m_Plan.CostCents;
+                // TRANSLATORS: By the cursor while drawing a street stop (#1401). {0} is the stop's form (at the kerb, a boarding cape, an island, a median); {1} its length; {2} how many buses or trams stand at it at once
+                string note = Translations.T("{0}, {1} long, {2} at once", StreetStopLayouts.Name(m_Plan.Layout), Core.Setup.DisplayUnits.Length(m_Plan.Length), m_Plan.Berths);
+                // TRANSLATORS: By the cursor while drawing a street stop over an old one (#1404): the old stop is drawn again and keeps its lines.
+                if (m_Redraws != Entity.Null) note += "\n" + Translations.T("Draws the old stop again: its lines keep it.");
+                string warning = m_Plan.Worst.Reason;
+                quote.Note = string.IsNullOrEmpty(warning) || m_Plan.Worst.IsOk ? note : note + "\n" + Translations.T(warning);
+            }
+
+            if (CostPreview.HasSomethingToShow(quote)) CostPreview.Show(quote, Time.frameCount);
+        }
+
+        /// <summary>One line for the HUD while the tool is in hand, translated.</summary>
+        public string Hint()
+        {
+            if (CurrentMode == Mode.None) return null;
+            if (m_Drawing) return Translations.T("Release to build it. Amber warns, red cannot be built. Right click to drop it.");
+            return Is(Mode.Tram)
+                ? Translations.T("Press on a street with tram track and drag along it to draw a tram stop: on the pavement at the kerb, over the lanes a cape, beside the track an island.")
+                : Translations.T("Press in the kerb lane, or the lane beside a median, and drag along it to draw a bus stop.");
+        }
+
+        // ---- the preview -----------------------------------------------------------------------------------------
+
+        void LateUpdate()
+        {
+            if (CurrentMode == Mode.None || m_Plan == null || m_Plan.Strip < 0) return;
+            EntityManager? maybe = Em;
+            if (maybe == null) return;
+            EntityManager em = maybe.Value;
+            if (m_Segment == Entity.Null || !em.Exists(m_Segment) || !em.HasComponent<RoadSegment>(m_Segment)) return;
+            CrossSection section = SegmentCrossSection.Read(em, m_Segment);
+            if (m_Plan.Strip >= section.Lanes.Count) return;
+
+            // Where the vehicles stand: the lane or track along the stretch, in the plan's colour.
+            Bezier3 curve = em.GetComponentData<RoadSegment>(m_Segment).Curve;
+            var arc = new ArcLength(curve);
+            float2 edges = section.LaneEdges(m_Plan.Strip);
+            int bucket = !m_Plan.Allowed ? Refused : m_Plan.Worst.IsWarning ? Warned : Ok;
+            int n = math.clamp((int)math.ceil(m_Plan.Length / 2f) + 1, 2, 64);
+            m_Edge.Clear();
+            m_Back.Clear();
+            for (int i = 0; i < n; i++)
+            {
+                float t = arc.TAt(math.lerp(m_Plan.From, m_Plan.To, i / (float)(n - 1)));
+                float3 p = curve.Position(t);
+                float2 dir = math.normalizesafe(curve.Direction(t).xz, new float2(1f, 0f));
+                float3 right = new float3(dir.y, 0f, -dir.x);
+                float y = math.max(p.y, MapSession.GroundHeight(p.x, p.z)) + 0.12f;
+                float3 a = p + right * edges.x, b = p + right * edges.y;
+                m_Edge.Add(new float3(a.x, y, a.z));
+                m_Back.Add(new float3(b.x, y, b.z));
+            }
+
+            m_Sweep.Clear();
+            m_Sweep.Add(m_Edge, m_Back, 0.05f, _ => bucket);
+            if (m_Sweep.Vertices.Count == 0) return;
+            m_Vertices.Clear();
+            m_Normals.Clear();
+            foreach (float3 v in m_Sweep.Vertices) m_Vertices.Add(v);
+            foreach (float3 nrm in m_Sweep.Normals) m_Normals.Add(nrm);
+            m_Mesh.Clear();
+            m_Mesh.SetVertices(m_Vertices);
+            m_Mesh.SetNormals(m_Normals);
+            m_Mesh.subMeshCount = Buckets;
+            for (int i = 0; i < Buckets; i++) m_Mesh.SetTriangles(m_Sweep.Triangles[i], i, false);
+            m_Mesh.RecalculateBounds();
+            for (int i = 0; i < Buckets; i++)
+            {
+                if (m_Sweep.Triangles[i].Count > 0) Graphics.RenderMesh(new RenderParams(m_Materials[i]), m_Mesh, i, Matrix4x4.identity);
+            }
+        }
+    }
+}

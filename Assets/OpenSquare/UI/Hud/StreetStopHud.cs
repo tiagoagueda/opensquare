@@ -1,0 +1,63 @@
+using OpenSquare.Core.Transit;
+using OpenSquare.Core.Transport;
+using OpenSquare.Presentation.Transport;
+
+namespace OpenSquare.UI
+{
+    /// <summary>
+    /// The street stop tool on the HUD (#1401, C5): a tile in the Buses tab (bus stops drawn along a lane) and one in the
+    /// Trams tab (tram stops drawn along street track). Its options row, in pictures with their names on mouse-over: a
+    /// shelter or a pole. The price on mouse-over is an ordinary stop with a shelter; the card by the cursor prices what is drawn (E3).
+    /// </summary>
+    static class StreetStopHud
+    {
+        public const string BusToolId = "transport.street-stops.bus", TramToolId = "transport.street-stops.tram";
+        const string Group = "Street stops", Row = "street-stop-tool";
+
+        public static void Register(StreetStopTool tool)
+        {
+            if (tool == null) return;
+            bool On() => tool.CurrentMode != StreetStopTool.Mode.None;
+            HudPrice Price() => HudPrice.Each(StreetStopCosts.Current.Has(StreetStopKeys.Shelter) ? StreetStopCosts.Current.Part(StreetStopKeys.Shelter).PriceCents(PartMeasure.One, PriceFactors.Current) : 0);
+
+            // TRANSLATORS: Tooltip of the street stop tool in the Buses tab (#1401): draw a bus stop along the kerb lane, its berths and markings.
+            TransportHud.List(TransportGroup.Buses, new HudTool
+            {
+                Id = BusToolId, Group = Group, Order = 1, Name = "Bus stops: draw along a lane",
+                LucideIcon = "bus",
+                IsActive = () => tool.Is(StreetStopTool.Mode.Bus),
+                Toggle = () => tool.SetMode(tool.Is(StreetStopTool.Mode.Bus) ? StreetStopTool.Mode.None : StreetStopTool.Mode.Bus),
+                Hint = tool.Hint,
+                Price = Price,
+            });
+
+            // TRANSLATORS: Tooltip of the street stop tool in the Trams tab (#1401): draw a tram stop along street track: at the kerb, a cape or an island.
+            TransportHud.List(TransportGroup.Trams, new HudTool
+            {
+                Id = TramToolId, Group = Group, Order = 1, Name = "Tram stops: draw along street track",
+                LucideIcon = "tram-front",
+                IsActive = () => tool.Is(StreetStopTool.Mode.Tram),
+                Toggle = () => tool.SetMode(tool.Is(StreetStopTool.Mode.Tram) ? StreetStopTool.Mode.None : StreetStopTool.Mode.Tram),
+                Hint = tool.Hint,
+                Price = Price,
+            });
+
+            // TRANSLATORS: Tooltip of a button of the street stop tool: new stops get a shelter (#1401).
+            HudRegistry.Register(new HudMenuOption
+            {
+                Id = "transport.street-stops.shelter", Group = Group, Row = Row, Order = 400, Name = "With a shelter",
+                LucideIcon = "house", Shown = On,
+                IsSelected = () => tool.Shelter,
+                Select = () => { if (!tool.Shelter) tool.ToggleShelter(); },
+            });
+            // TRANSLATORS: Tooltip of a button of the street stop tool: new stops get only a pole with the sign (#1401).
+            HudRegistry.Register(new HudMenuOption
+            {
+                Id = "transport.street-stops.pole", Group = Group, Row = Row, Order = 401, Name = "A pole only",
+                LucideIcon = "signpost", Shown = On,
+                IsSelected = () => !tool.Shelter,
+                Select = () => { if (tool.Shelter) tool.ToggleShelter(); },
+            });
+        }
+    }
+}

@@ -183,6 +183,7 @@ namespace OpenSquare.Commands
             { typeof(PlaceTransportFacilityCommand), Permissions.TransportFacilities },
             { typeof(RemoveTransportFacilityCommand), Permissions.TransportRemove },
             { typeof(DrawPlatformCommand), Permissions.TransportFacilities }, // drawn platforms (#1388)
+            { typeof(DrawStreetStopCommand), Permissions.TransportFacilities }, // drawn street stops (#1401)
             { typeof(DrawIslandCommand), Permissions.TransportFacilities }, // island platforms, tracks moved apart (#1397)
             { typeof(ResizeIslandCommand), Permissions.TransportFacilities }, // island platforms resized, tracks moved again (#1397)
             { typeof(RemovePlatformCommand), Permissions.TransportRemove },
