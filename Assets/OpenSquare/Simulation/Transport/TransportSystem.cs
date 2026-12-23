@@ -1084,6 +1084,7 @@ namespace OpenSquare.Simulation.Transport
         void PayTransit()
         {
             BookStateMoney(); // the state's lines: to its ledger, not the town's budget (#893)
+            BookCompanyMoney(); // each operator's company's own books (#1411)
             m_Income.Clear();
             m_Costs.Clear();
             Buses.TakeMoney(m_Income, m_Costs);
@@ -1172,7 +1173,13 @@ namespace OpenSquare.Simulation.Transport
                     return false; // Out of production: the line runs what it has.
                 }
 
-                if (budget == null || !PaidByCity(op))
+                if (!PaidByCity(op))
+                {
+                    // Its company buys it: out of its own cash, played or not (#1411).
+                    return CompanyBuys(op, type.PurchaseCents, townPaid: false);
+                }
+
+                if (budget == null)
                 {
                     return true;
                 }
@@ -1183,6 +1190,7 @@ namespace OpenSquare.Simulation.Transport
                 }
 
                 budget.Pay(VehiclePurchaseLine, type.PurchaseCents);
+                CompanyBuys(op, type.PurchaseCents, townPaid: true);
                 return true;
             });
             if (!free && !noBuying) BookStateTrains(newest); // the national operator's trains: to the state's ledger (#893)
@@ -1232,8 +1240,10 @@ namespace OpenSquare.Simulation.Transport
             }
 
             BookStateFleet(day, clock.CalendarMs, m_FleetEvents); // the national operator's repairs and monthly upkeep (#893)
+            KeepCompanies(day, clock.CalendarMs, m_FleetEvents); // companies' repairs, fleets and monthly settlement (#1411)
 
             bool renewed = RenewWornVehicles(day, clock.CalendarMs, budget);
+            renewed |= RenewCompanies(day, clock.CalendarMs); // concessionaires' own rules (#1412)
 
             // Older vehicles cost more to maintain: the monthly line follows their ages.
             m_Upkeep = -1;
@@ -1268,11 +1278,14 @@ namespace OpenSquare.Simulation.Transport
                     if (budget == null) return true;
                     if (!budget.CanAfford(model.PurchaseCents)) return false;
                     budget.Pay(VehiclePurchaseLine, model.PurchaseCents);
+                    CompanyBuys(TransitOperator.MunicipalId, model.PurchaseCents, townPaid: true); // its books mirror the town's (#1411)
                     return true;
                 },
                 (vehicle, cents) =>
                 {
-                    if (!free) budget?.Receive(VehicleSalesLine, cents);
+                    if (free) return;
+                    budget?.Receive(VehicleSalesLine, cents);
+                    CompanySells(vehicle.OperatorId, cents);
                 },
                 moved);
             foreach (FleetDemand d in m_Demands)
@@ -1285,10 +1298,16 @@ namespace OpenSquare.Simulation.Transport
 
         /// <summary>
         /// Sets what replaces the city's worn vehicles of a type (issue #719;
-        /// null or empty: they are kept). Returns null, or why not.
+        /// null or empty: they are kept), or another operator's (issue #1412). Returns null, or why not.
         /// </summary>
-        public string SetRenewal(string fromType, string toType)
+        public string SetRenewal(string fromType, string toType, string operatorId = null)
         {
+            bool own = operatorId == null || PaidByCity(operatorId);
+            if (!own && TransitRules.Current.Operator(operatorId)?.Kind != OperatorKind.Concession)
+            {
+                return Translations.Mark("There is no such operator.");
+            }
+
             TransitVehicleType from = TransitVehicleCatalog.Type(fromType);
             if (from == null)
             {
@@ -1297,7 +1316,7 @@ namespace OpenSquare.Simulation.Transport
 
             if (string.IsNullOrEmpty(toType))
             {
-                Fleet.SetRenewal(from.Id, null);
+                Rule(null);
                 return null;
             }
 
@@ -1317,8 +1336,14 @@ namespace OpenSquare.Simulation.Transport
                 return Translations.Mark("That vehicle is not on sale now.");
             }
 
-            Fleet.SetRenewal(from.Id, to.Id);
+            Rule(to.Id);
             return null;
+
+            void Rule(string model)
+            {
+                if (own) Fleet.SetRenewal(from.Id, model);
+                else Core.Politics.CompanyTerms.Current.SetRenewal(operatorId, from.Id, model);
+            }
         }
 
         /// <summary>Lines take spares (or buy what they lack) without a rebuild while each runs as many vehicles as before.</summary>
@@ -1373,8 +1398,10 @@ namespace OpenSquare.Simulation.Transport
                 }
 
                 bool city = PaidByCity(v.OperatorId);
+                string op = v.OperatorId;
                 long value = Fleet.Sell(id, day);
                 sold++;
+                CompanySells(op, value); // its company's books (#1411)
                 if (city)
                 {
                     total += value;
@@ -1427,6 +1454,13 @@ namespace OpenSquare.Simulation.Transport
                 return Translations.Mark("The city cannot afford it.");
             }
 
+            // Another operator's company pays for its own: out of its cash, played or not (#1411).
+            Core.Politics.OrganisationDefinition company = PaidByCity(operatorId) ? null : Economy.CompanyBooks.OfOperator(operatorId);
+            if (Economy.CompanyBooks.CannotAfford(company, type.PurchaseCents * count) is string companyShort)
+            {
+                return companyShort;
+            }
+
             long day = Today();
             for (int i = 0; i < count; i++)
             {
@@ -1437,6 +1471,8 @@ namespace OpenSquare.Simulation.Transport
             {
                 budget.Pay(VehiclePurchaseLine, type.PurchaseCents * count);
             }
+
+            CompanyBuys(operatorId, type.PurchaseCents * count, townPaid: pays); // its company's books (#1411)
 
             m_FleetDirty = true;
             m_Upkeep = -1;

@@ -54,14 +54,23 @@ namespace OpenSquare.Commands
         public readonly int Number;
         public readonly int PartId;
 
+        /// <summary>Given in the scenario editor: free of charge. Decided where the command is made, so every machine pays alike (issue #1458).</summary>
+        [Net.RulesOnly] public readonly bool Editor;
+
         public string Reason { get; private set; }
 
         public string Permission => Permissions.TransportFacilities;
 
         public MitigateAirportRadarCommand(int number, int partId)
+            : this(number, partId, GameSession.IsScenarioEditor)
+        {
+        }
+
+        public MitigateAirportRadarCommand(int number, int partId, bool editor)
         {
             Number = number;
             PartId = partId;
+            Editor = editor;
         }
 
         public void Apply(EntityManager entityManager, ulong tick)
@@ -77,7 +86,7 @@ namespace OpenSquare.Commands
             if (radar.Has(AtcParts.Mitigated)) return;
             long price = AerodromeRules.Current.Atc.RadarMitigationCents;
             MunicipalBudget budget = EconomySession.Current?.Budget;
-            if (!GameSession.IsScenarioEditor && budget != null && price > 0)
+            if (!Editor && budget != null && price > 0)
             {
                 if (!budget.CanAfford(price))
                 {
@@ -101,7 +110,7 @@ namespace OpenSquare.Commands
     /// them are warned. Refused, with <see cref="Reason"/>, when it is too small
     /// or too large or the city has drawn as many as it may.
     /// </summary>
-    public sealed class AddRestrictedAreaCommand : ISimCommand, IGovernedCommand
+    public sealed class AddRestrictedAreaCommand : ISimCommand, IGovernedCommand, IValidatedCommand
     {
         public readonly int Kind;
         public readonly float X, Z, RadiusM, FloorM, CeilingM;
@@ -123,6 +132,13 @@ namespace OpenSquare.Commands
             CeilingM = ceilingM;
             Name = name ?? string.Empty;
         }
+
+        public string Validate() => CommandLimits.First(
+            AirCommandLimits.At("Centre", new Unity.Mathematics.float2(X, Z)),
+            CommandLimits.Range("Radius", RadiusM, -AirCommandLimits.MaxCoordinate, AirCommandLimits.MaxCoordinate),
+            CommandLimits.Range("Floor", FloorM, -AirCommandLimits.MaxCoordinate, AirCommandLimits.MaxCoordinate),
+            CommandLimits.Range("Ceiling", CeilingM, -AirCommandLimits.MaxCoordinate, AirCommandLimits.MaxCoordinate),
+            AirCommandLimits.Name("Name", Name));
 
         public void Apply(EntityManager entityManager, ulong tick)
         {

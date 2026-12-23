@@ -56,6 +56,32 @@ namespace OpenSquare.Core.Utilities
         public ConcessionTerms Clone() => (ConcessionTerms)MemberwiseClone();
     }
 
+    /// <summary>How well a played concessionaire keeps up a network it runs (issue #1412).</summary>
+    public enum ConcessionUpkeep : byte
+    {
+        /// <summary>The upkeep the network needs: it stays, or slowly comes back, in good condition.</summary>
+        Standard,
+
+        /// <summary>Less than it needs: cheaper, and it wears out.</summary>
+        Lean,
+
+        /// <summary>More than it needs: dearer, and a worn network mends sooner.</summary>
+        Thorough,
+    }
+
+    /// <summary>What a played concessionaire says about another term (issue #1412).</summary>
+    public enum ConcessionStance : byte
+    {
+        /// <summary>Nothing: the town may renew.</summary>
+        Open,
+
+        /// <summary>It asks for another term.</summary>
+        Asks,
+
+        /// <summary>It will not take another term: the contract ends.</summary>
+        Declines,
+    }
+
     /// <summary>
     /// One concession contract in force: which layer (or which one facility of it, a
     /// project), its term and terms, and how it has gone. Saved.
@@ -111,6 +137,21 @@ namespace OpenSquare.Core.Utilities
         /// <summary>Its customers served at the last month settled, basis points.</summary>
         public int LastServedBp;
 
+        /// <summary>How a layer's network is kept up (issue #1412): <see cref="ConcessionUpkeep.Standard"/> unless its company's player chose.</summary>
+        public ConcessionUpkeep Upkeep;
+
+        /// <summary>A layer's network's condition, basis points (10 000: good).</summary>
+        public int ConditionBp;
+
+        /// <summary>What its company's player says about another term (issue #1412).</summary>
+        public ConcessionStance Stance;
+
+        /// <summary>
+        /// A project (issue #1412): won by a bidder that is not the game's utility company, against its player's own bid or
+        /// while they made none. Its fee, its costs and what a buy-back pays are not the company's.
+        /// </summary>
+        public bool Outside;
+
         /// <summary>Rent and penalties paid to the municipality since signed, cents.</summary>
         public long RentPaidCents, PenaltiesPaidCents;
 
@@ -133,6 +174,9 @@ namespace OpenSquare.Core.Utilities
 
         /// <summary>A project: the fee the city paid the concessionaire for the month.</summary>
         public long FeeCents;
+
+        /// <summary>A project: the months settled (more than one when the clock jumped).</summary>
+        public int Months;
 
         /// <summary>The term ends within a year from now, and the contract is not to be renewed: time to say.</summary>
         public bool YearLeft;
@@ -181,6 +225,7 @@ namespace OpenSquare.Core.Utilities
                 RenewAllowed = terms.Renew,
                 Renew = false,   // it lapses unless the mayor renews it (M13 decision 6)
                 LastServedBp = BasisPoints,
+                ConditionBp = BasisPoints,
             };
         }
 
@@ -221,6 +266,7 @@ namespace OpenSquare.Core.Utilities
                 TermYears = years,
                 CompensationBp = Clamp(terms.CompensationBp),
                 LastServedBp = BasisPoints,
+                ConditionBp = BasisPoints,
             };
         }
 
@@ -236,7 +282,38 @@ namespace OpenSquare.Core.Utilities
         public static bool MayRenew(in ConcessionContract c) => !c.IsProject && c.RenewAllowed && !c.InDefault;
 
         /// <summary>Whether it will be renewed at the end as things stand.</summary>
-        public static bool WillRenew(in ConcessionContract c) => c.Renew && MayRenew(c);
+        public static bool WillRenew(in ConcessionContract c) => c.Renew && MayRenew(c) && c.Stance != ConcessionStance.Declines;
+
+        // ---- a network's upkeep (issue #1412)
+
+        /// <summary>Condition a month of lean upkeep takes off, and a month of standard and of thorough upkeep gives back, basis points.</summary>
+        public const int LeanWearBp = 150, StandardMendBp = 50, ThoroughMendBp = 300;
+
+        /// <summary>A neglected network gets no worse than this.</summary>
+        public const int WorstConditionBp = 5_000;
+
+        /// <summary>Below this condition faults interrupt customers.</summary>
+        public const int FaultsBelowBp = 8_000;
+
+        /// <summary>What a level of upkeep costs, of the network's standard upkeep, basis points.</summary>
+        public static int UpkeepCostBp(ConcessionUpkeep level) => level switch
+        {
+            ConcessionUpkeep.Lean => 6_000,
+            ConcessionUpkeep.Thorough => 15_000,
+            _ => BasisPoints,
+        };
+
+        /// <summary>The condition a month later.</summary>
+        public static int NextCondition(int conditionBp, ConcessionUpkeep level) => level switch
+        {
+            ConcessionUpkeep.Lean => Math.Min(conditionBp, Math.Max(WorstConditionBp, conditionBp - LeanWearBp)),
+            ConcessionUpkeep.Thorough => Math.Min(BasisPoints, conditionBp + ThoroughMendBp),
+            _ => Math.Min(BasisPoints, conditionBp + StandardMendBp),
+        };
+
+        /// <summary>The share of its customers a network in this condition serves without interruption, basis points: all from 80 %, half a point less for each point below.</summary>
+        public static int UninterruptedBp(int conditionBp) =>
+            conditionBp >= FaultsBelowBp ? BasisPoints : BasisPoints - (FaultsBelowBp - Math.Max(0, conditionBp)) / 2;
 
         static int Clamp(int bp) => Math.Max(0, Math.Min(BasisPoints, bp));
 
@@ -278,6 +355,9 @@ namespace OpenSquare.Core.Utilities
         public static ConcessionMonth Settle(ref ConcessionContract c, long billingCents, int servedBp, long nowMs)
         {
             if (c.IsProject) return SettleProject(ref c, nowMs);
+            // A network its concessionaire let wear out interrupts customers (issue #1412).
+            c.ConditionBp = NextCondition(c.ConditionBp, c.Upkeep);
+            servedBp = (int)((long)servedBp * UninterruptedBp(c.ConditionBp) / BasisPoints);
             var m = new ConcessionMonth { BillingCents = Math.Max(0, billingCents) };
             m.RentCents = Share(m.BillingCents, c.RentBp);
             m.Breach = servedBp < c.ServiceTargetBp;
@@ -299,6 +379,7 @@ namespace OpenSquare.Core.Utilities
                     c.EndsMonth += c.TermYears * 12L;
                     c.Renewals++;
                     c.Renew = false;   // the next term lapses too unless renewed again
+                    c.Stance = ConcessionStance.Open;
                     m.Renewed = true;
                 }
                 else
@@ -316,7 +397,7 @@ namespace OpenSquare.Core.Utilities
             long before = c.NextMonth;
             long months = Math.Max(1, GameCalendar.MonthNumber(nowMs) - c.NextMonth);
             long due = Math.Min(months, Math.Max(0, c.EndsMonth - c.NextMonth));   // a clock that jumped settles every month it passed, never past the term
-            var m = new ConcessionMonth { FeeCents = due * c.FeeCents };
+            var m = new ConcessionMonth { FeeCents = due * c.FeeCents, Months = (int)due };
             c.FeesPaidCents += m.FeeCents;
             c.NextMonth = Math.Max(c.NextMonth + 1, GameCalendar.MonthNumber(nowMs));
             m.YearLeft = YearLeftCrossed(c, before);

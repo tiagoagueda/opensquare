@@ -32,6 +32,13 @@ namespace OpenSquare.Commands
         UndoOutcome Apply(UndoBuildCommand undo, EntityManager em);
     }
 
+    /// <summary>An undo kind whose builds may be a company's own (issue #1412): only its offices take them back.</summary>
+    public interface IOwnedUndoKind
+    {
+        /// <summary>Owner keys of what the undo would take back; empty for nobody's.</summary>
+        IReadOnlyList<string> OwnersIn(UndoBuildCommand undo, EntityManager em);
+    }
+
     /// <summary>What an <see cref="IUndoKind"/> took back: pieces, cents given back, and why not (marked for translation) or null.</summary>
     public readonly struct UndoOutcome
     {
@@ -68,6 +75,8 @@ namespace OpenSquare.Commands
             new PlatformUndo(), // the station tool's platforms (#1389)
             new StationPartUndo(),
             new StreetStopUndo(), // the street stop tool's stops (#1401)
+            new TelecomMastUndo(),
+            new TelecomCableUndo(),
         };
 
         /// <summary>The registered kind, or null.</summary>

@@ -175,6 +175,18 @@ namespace OpenSquare.Core.Multiplayer
                     continue;
                 }
 
+                // The region has a government of its own over every town of the game (issue #1409): its head sits there, above the town.
+                RegionGovernment region = GovernanceSession.Region;
+                if (place == OfficeLevelPlace.AboveTown && region != null && ReferenceEquals(state, GovernanceSession.Current) && region.IsRegionOffice(o.Id))
+                {
+                    if (!GovernanceSession.TakeRegionOffice(s.Player, o.Id))
+                    {
+                        skipped.Add(s.Player + ":" + s.Office);
+                    }
+
+                    continue;
+                }
+
                 state.TakeOffice(s.Player, o.Id, o.Territorial ? s.Territory : (byte)0);
             }
         }

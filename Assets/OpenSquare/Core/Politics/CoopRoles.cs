@@ -35,6 +35,15 @@ namespace OpenSquare.Core.Politics
     /// </summary>
     public static class CoopRoles
     {
+        // A company's advisor checks (issue #1411): heard by whoever plays a company, of their own company.
+        static readonly HashSet<string> s_CompanyChecks = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "finance.company_profit", "transport.company_punctuality", "transport.company_share",
+        };
+
+        /// <summary>Whether an advisor check speaks of the local player's own company (issue #1411).</summary>
+        public static bool IsCompanyCheck(string checkId) => checkId != null && s_CompanyChecks.Contains(checkId);
+
         /// <summary>From this severity the head of the team hears advice a teammate is responsible for.</summary>
         public const int EscalatedSeverity = 2;
 
@@ -313,6 +322,12 @@ namespace OpenSquare.Core.Politics
             if (!IsCoop(state, local))
             {
                 return AdvisorHearing.Heard;
+            }
+
+            // A company's advisors (issue #1411) speak of the local player's own company, to whoever plays one.
+            if (IsCompanyCheck(checkId))
+            {
+                return state.OrganisationsOf(local).Any() ? AdvisorHearing.Heard : AdvisorHearing.NotHeard;
             }
 
             IReadOnlyList<string> fixers = FixersOf(checkId, area);

@@ -15,7 +15,7 @@ namespace OpenSquare.Commands
     /// first approach path. The municipality pays the sum of its parts. Refused, with
     /// <see cref="Reason"/>, where the city cannot afford it or the parts' checks or the ground do not allow it.
     /// </summary>
-    public sealed class PlaceHeliportCommand : ISimCommand, IGovernedCommand
+    public sealed class PlaceHeliportCommand : ISimCommand, IGovernedCommand, IValidatedCommand
     {
         public readonly string Preset;
         public readonly float2 At;
@@ -41,6 +41,8 @@ namespace OpenSquare.Commands
             HeadingDeg = headingDeg;
             Editor = editor;
         }
+
+        public string Validate() => AirCommandLimits.Placed(Preset, At, HeadingDeg);
 
         public void Apply(EntityManager entityManager, ulong tick)
         {
@@ -76,7 +78,7 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>Takes down the heliport or vertiport whose pad is nearest a point (within <see cref="Radius"/> metres; issue #1423).</summary>
-    public sealed class RemoveHeliportCommand : ISimCommand, IGovernedCommand
+    public sealed class RemoveHeliportCommand : ISimCommand, IGovernedCommand, IValidatedCommand
     {
         public readonly float2 Point;
         public readonly float Radius;
@@ -90,6 +92,8 @@ namespace OpenSquare.Commands
             Point = point;
             Radius = radius > 0f ? radius : 30f;
         }
+
+        public string Validate() => CommandLimits.First(AirCommandLimits.At("Point", Point), AirCommandLimits.Length("Radius", Radius));
 
         public void Apply(EntityManager entityManager, ulong tick) => Removed = HeliportEditor.Remove(entityManager, Point, Radius);
     }

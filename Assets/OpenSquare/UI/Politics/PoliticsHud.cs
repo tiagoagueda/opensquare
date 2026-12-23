@@ -35,6 +35,7 @@ namespace OpenSquare.UI
             Policies,
             Agreements,
             Permits,
+            Companies,
         }
 
         const string PanelId = "politics.panel";
@@ -57,6 +58,8 @@ namespace OpenSquare.UI
             // TRANSLATORS: A name or label in the politics hud. Short text: keep the translation short too
             (Tab.Agreements, Translations.Mark("Agreements")),
             (Tab.Permits, Translations.Mark("Permits and heritage")),
+            // TRANSLATORS: A name or label in the politics hud: companies' books (issue #1411). Short text: keep the translation short too
+            (Tab.Companies, Translations.Mark("Companies")),
         };
 
         PanelFrame m_Frame;
@@ -178,7 +181,8 @@ namespace OpenSquare.UI
         {
             using System.IDisposable local = GovernanceSession.EnterMunicipality(GovernanceSession.LocalMunicipality);   // a neighbour's player: its own politics (issue #442)
             PoliticsWorld w = PoliticsSession.Current;
-            return w == null ? -1 : (w.Day * 1_000 + w.News.Items.Count) * 1_000 + w.Proposals.Count + w.Promises.Count * 7 + LobbyState(w);
+            return w == null ? -1 : (w.Day * 1_000 + w.News.Items.Count) * 1_000 + w.Proposals.Count + w.Promises.Count * 7 + LobbyState(w)
+                + (CompanyTerms.Current.Revision + OpenSquare.Simulation.Utilities.UtilityConcessionSystem.Revision) * 13L;   // the companies tab (issue #1412)
         }
 
         /// <summary>Sends a player action and shows its effect once applied (commands apply on the next tick).</summary>
@@ -217,6 +221,7 @@ namespace OpenSquare.UI
                 case Tab.Policies: PoliciesTab(page, w); break;
                 case Tab.Agreements: AgreementsTab(page, w); break;
                 case Tab.Permits: PermitsTab(page, w); break;
+                case Tab.Companies: CompaniesTab(page, w); break; // issue #1411: PoliticsHud.Companies.cs
                 default: Campaign(page, w); break;
             }
 

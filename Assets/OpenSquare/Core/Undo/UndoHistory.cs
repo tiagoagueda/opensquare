@@ -65,6 +65,12 @@ namespace OpenSquare.Core.Undo
 
         /// <summary>A street stop drawn along a lane with the street stop tool, or an old one drawn again (#1401).</summary>
         StreetStop = 19,
+
+        /// <summary>A phone mast a private telecom operator put up (issue #1412).</summary>
+        TelecomMast = 45,
+
+        /// <summary>A fibre cable a private telecom operator laid (issue #1412).</summary>
+        TelecomCable = 46,
     }
 
     /// <summary>
@@ -237,6 +243,10 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.StationPreset: return Translations.N(count, "the station ({0} piece)", "the station ({0} pieces)");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back, a bus or tram stop drawn along a street (#1401)
                 case UndoKind.StreetStop: return Translations.T("the street stop");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1412), a mobile phone mast. Short text: keep the translation short too
+                case UndoKind.TelecomMast: return Translations.T("the phone mast");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1412). Short text: keep the translation short too
+                case UndoKind.TelecomCable: return Translations.T("the fibre cable");
                 default: return Translations.T("the last thing built");
             }
         }
@@ -266,6 +276,8 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.Blueprint: return "copy";
                 case UndoKind.StationPreset: return "train-front";
                 case UndoKind.StreetStop: return "bus";
+                case UndoKind.TelecomMast: return "radio-tower";
+                case UndoKind.TelecomCable: return "cable";
                 default: return "undo-2";
             }
         }

@@ -78,17 +78,19 @@ namespace OpenSquare.Core.Transit
         /// their vehicles, <see cref="Reconcile"/>). One no line needs (idle, or
         /// of a type its line no longer runs) is sold and not replaced. Returns
         /// the vehicles sold; the lines whose types changed go into
-        /// <paramref name="changed"/>.
+        /// <paramref name="changed"/>. The rules are the fleet's own (the municipal company's) unless
+        /// <paramref name="rules"/> gives another operator's (issue #1412).
         /// </summary>
         public int Renew(long day, IList<FleetDemand> demands, Func<string, bool> covered, Func<FleetDemand, TransitVehicleType, bool> fits,
-            Func<TransitVehicleType, bool> tryBuy, Action<FleetVehicle, long> sold, ICollection<int> changed)
+            Func<TransitVehicleType, bool> tryBuy, Action<FleetVehicle, long> sold, ICollection<int> changed,
+            IReadOnlyDictionary<string, string> rules = null)
         {
-            if (m_Renewals.Count == 0) return 0;
+            rules ??= m_Renewals;
+            if (rules.Count == 0) return 0;
             int count = 0;
             foreach (FleetVehicle v in m_Vehicles.ToArray())
             {
-                string to = RenewalOf(v.TypeId);
-                if (to == null || (covered != null && !covered(v.OperatorId))) continue;
+                if (v.TypeId == null || !rules.TryGetValue(v.TypeId, out string to) || (covered != null && !covered(v.OperatorId))) continue;
                 if (v.State == FleetVehicleState.Workshop || v.State == FleetVehicleState.Charging || !FleetRenewal.IsWorn(v, day)) continue;
 
                 int line = -1;
