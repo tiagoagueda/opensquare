@@ -31,6 +31,10 @@
     <Compile Include="$(OsDir)Core\Notifications\ToastQueue.cs" />
     <Compile Include="$(OsDir)Core\People\PublicHolidays.cs" />
     <Compile Include="$(OsDir)Core\People\EarlyNewcomers.cs" />
+    <!-- Life events and rare surprises in the feed (#759, #789). -->
+    <Compile Include="$(OsDir)Core\People\NewsDraw.cs" />
+    <Compile Include="$(OsDir)Core\People\LifeNews.cs" />
+    <Compile Include="$(OsDir)Core\People\RareSurprises.cs" />
     <Compile Include="$(OsDir)Core\Notifications\NotificationGroups.cs" />
     <Compile Include="$(OsDir)Core\People\EvacuationNotices.cs" />
     <Compile Include="$(OsDir)Core\People\NoticePlacement.cs" />
