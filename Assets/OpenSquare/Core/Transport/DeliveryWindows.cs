@@ -60,8 +60,8 @@ namespace OpenSquare.Core.Transport
             return Wrap(FromMinute - Wrap(minuteOfDay));
         }
 
-        /// <summary>Whether a vehicle of this kind keeps to delivery windows: lorries over 3.5 t do, vans don't.</summary>
-        public static bool Applies(DeliveryVehicle vehicle) => vehicle != DeliveryVehicle.Van;
+        /// <summary>Whether a vehicle of this kind keeps to delivery windows: lorries over 3.5 t do, vans and couriers' motorcycles don't.</summary>
+        public static bool Applies(DeliveryVehicle vehicle) => vehicle != DeliveryVehicle.Van && vehicle != DeliveryVehicle.Motorcycle;
 
         /// <summary>
         /// Milliseconds a vehicle arriving at calendar time <paramref name="calendarMs"/> waits before

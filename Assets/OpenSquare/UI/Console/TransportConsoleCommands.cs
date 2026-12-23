@@ -720,6 +720,13 @@ namespace OpenSquare.UI
                     string road = Translations.T("{0} on the road · sent {1} vans, {2} rigid lorries, {3} articulated · handled at the kerb {4}, in yards {5}, at docks {6} · {7} at loading zones, {8} with none near · {9} double-parked · {10:0} min queuing for bays · {11} delivered, {12} by estimate",
                         carrier.TrucksOnTheRoad, st.Vehicles[0], st.Vehicles[1], st.Vehicles[2], st.Handled[0], st.Handled[1], st.Handled[2], st.AtLoadingZones, st.NoLoadingZone, st.DoubleParked,
                         st.BayWaitSeconds / 60.0, st.Delivered, st.Estimated);
+                    int couriers = st.Vehicles[(int)DeliveryVehicle.Motorcycle];
+                    if (couriers > 0)
+                    {
+                        // TRANSLATORS: Console output in the transport console commands. {0} is the number of small loads couriers took by motorcycle
+                        road += "\n" + Translations.T("{0} small loads by courier's motorcycle since the game was opened", couriers);
+                    }
+
                     if (st.KerbStands > 0 || st.WindowWaits > 0)
                     {
                         // TRANSLATORS: Console output in the transport console commands. {0} is the kerb stands; {1} is the kerb stand seconds; {2} is the window waits; {3} is the window wait seconds

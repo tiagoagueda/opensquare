@@ -61,6 +61,7 @@ namespace OpenSquare.Tests
             var w = new DeliveryWindow(7 * 60, 11 * 60);
             long midday = 12 * 3_600_000L;
             Assert.That(w.WaitMs(DeliveryVehicle.Van, midday), Is.EqualTo(0));
+            Assert.That(w.WaitMs(DeliveryVehicle.Motorcycle, midday), Is.EqualTo(0), "nor couriers' motorcycles (#935)");
             Assert.That(w.WaitMs(DeliveryVehicle.RigidLorry, midday), Is.EqualTo(19 * 3_600_000L));
             Assert.That(w.WaitMs(DeliveryVehicle.ArticulatedLorry, 3 * 86_400_000L + 8 * 3_600_000L), Is.EqualTo(0), "open, any day");
             Assert.That(w.WaitMs(DeliveryVehicle.RigidLorry, 6 * 3_600_000L + 59 * 60_000L + 30_000L), Is.EqualTo(30_000L), "to the second");
