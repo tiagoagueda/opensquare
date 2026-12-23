@@ -305,7 +305,7 @@ namespace OpenSquare.UI
 
             if (info.Running != null && info.Running.LegMetres.Count > 0)
             {
-                info.Geometry = LineGeometry.FromLegs(info.Mode, info.Running.LegMetres, info.Running.LegSeconds, DwellModel.PlannedSeconds(info.Running.Type), info.Running.Termini.Count, info.Running.TerminiWithoutLoop.Count);
+                info.Geometry = LineGeometry.FromLegs(info.Mode, info.Running.LegMetres, info.Running.LegSeconds, info.Running.PlannedDwell, info.Running.Termini.Count, info.Running.TerminiWithoutLoop.Count);
             }
             else
             {
@@ -319,6 +319,7 @@ namespace OpenSquare.UI
                 info.Geometry = LineGeometry.FromStraightLine(info.Mode, metres, calls, loop ? 1 : 2, BusService.RunningSpeed, BusService.StreetDetour);
             }
 
+            info.Geometry.Fare = LineFares.Get(em, e); // its planned stops by its fare check (#1556)
             return info;
         }
 
@@ -1610,7 +1611,7 @@ namespace OpenSquare.UI
                 : yesterday ? service.Book.Yesterday[m_Selected]
                 : service.Book.Today.TryGetValue(m_Selected, out LineDayStats today) ? today : null;
             LineDayReport r = LineDayReport.Of(day, type, line.Buses + ServicePlan.Spares(line.Buses));
-            if (day != null) r.CostCents += TransportSystem.ValidatorYearlyCents(LineFares.Get(em, e), type) * line.Buses / 365; // validators on board (#1549)
+            if (day != null) r.CostCents += service.ValidatorYearlyCentsOf(m_Selected) / 365; // validators on board (#1549)
             int scale = service?.Book.TripsPerRider ?? 1;
 
             // TRANSLATORS: A heading in the lines panel, beside the statistics icon. Short text: keep the translation short too

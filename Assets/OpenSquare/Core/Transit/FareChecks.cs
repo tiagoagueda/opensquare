@@ -173,6 +173,19 @@ namespace OpenSquare.Core.Transit
             return (gates, validators);
         }
 
+        // ---- mixed fleets (#1577) -------------------------------------------------------------------------
+
+        /// <summary>
+        /// How one vehicle of a line is checked where the line is checked <paramref name="at"/> (#1577): on a line checked past
+        /// the driver, a vehicle without one boards at every door, with a validator at each; the driven ones keep the check.
+        /// </summary>
+        public static FareCheckAt ForVehicle(FareCheckAt at, TransitVehicleType type) =>
+            at == FareCheckAt.OnBoardFront && type != null && type.Autonomous ? FareCheckAt.OnBoardAll : at;
+
+        /// <summary>A line's check as one of its vehicles has it (#1577): past the driver, or at every door on a vehicle without one.</summary>
+        public static LineFareCheck ForVehicle(in LineFareCheck check, TransitVehicleType type) =>
+            check.Equals(LineFareCheck.FrontDoor) && type != null && type.Autonomous ? LineFareCheck.AllDoors : check;
+
         // ---- evasion (#1512) ------------------------------------------------------------------------------
 
         /// <summary>Share of riders who do not pay where they are checked this way, basis points (0 for an old save's line).</summary>
@@ -205,6 +218,31 @@ namespace OpenSquare.Core.Transit
             }
 
             return n == 0 ? 0 : (int)((sum + n / 2) / n);
+        }
+
+        /// <summary>
+        /// A mixed line's evasion (#1577): the mean of its vehicles', each checked as <see cref="ForVehicle(FareCheckAt, TransitVehicleType)"/>
+        /// says. With no vehicle given, the calls' own.
+        /// </summary>
+        public static int LineEvasionBp(IReadOnlyList<FareCheckAt> calls, IEnumerable<TransitVehicleType> vehicles, FareCheckRules rules = null)
+        {
+            if (calls == null) return 0;
+            int driven = 0, driverless = 0;
+            if (vehicles != null)
+            {
+                foreach (TransitVehicleType t in vehicles)
+                {
+                    if (t != null && t.Autonomous) driverless++;
+                    else driven++;
+                }
+            }
+
+            int own = LineEvasionBp(calls, rules);
+            if (driverless == 0) return own;
+            var everyDoor = new List<FareCheckAt>(calls.Count);
+            foreach (FareCheckAt at in calls) everyDoor.Add(at == FareCheckAt.OnBoardFront ? FareCheckAt.OnBoardAll : at);
+            int n = driven + driverless;
+            return (int)(((long)own * driven + (long)LineEvasionBp(everyDoor, rules) * driverless + n / 2) / n);
         }
 
         /// <summary>What fares of <paramref name="cents"/> bring in when <paramref name="evasionBp"/> of riders do not pay.</summary>
@@ -261,6 +299,19 @@ namespace OpenSquare.Core.Transit
             long price = ValidatorCents(line, doors, factors, costs);
             if (price <= 0) return 0;
             return price / ValidatorLifeYears + StationPricing.PartUpkeepCentsPerYear(StationPartKeys.Validator, price, factors, costs);
+        }
+
+        /// <summary>The validators of a line's vehicles a year, cents (#1577): each by its own doors, and at every door where it has no driver.</summary>
+        public static long FleetValidatorYearlyCents(in LineFareCheck line, IEnumerable<TransitVehicleType> vehicles, PriceFactors factors = null, StationPartCosts costs = null)
+        {
+            if (!line.OnBoard || vehicles == null) return 0;
+            long total = 0;
+            foreach (TransitVehicleType t in vehicles)
+            {
+                if (t != null) total += ValidatorYearlyCents(ForVehicle(line, t), t.Doors, factors, costs);
+            }
+
+            return total;
         }
 
         /// <summary>Why a line cannot take a check (English, marked), or null: freight carries no riders; a vehicle without a driver has nobody at the front door.</summary>

@@ -25,6 +25,9 @@ namespace OpenSquare.Core.Transit
         /// <summary>Termini with no run-round track, where a hauled train waits longer (<see cref="RunRound"/>); 0 when not known.</summary>
         public int TerminiWithoutLoop;
 
+        /// <summary>The line's fare check (#1556): each vehicle's planned stops are as long as it makes them; unset for an old save's line.</summary>
+        public LineFareCheck Fare;
+
         /// <summary>
         /// From a line's legs as a running service knows them: metres and
         /// expected seconds (dwell included) of each, and the dwell it planned
@@ -114,7 +117,7 @@ namespace OpenSquare.Core.Transit
 
         public static FleetEstimate For(TransitVehicleType type, in LineGeometry line, Timetable timetable)
         {
-            float dwell = DwellModel.PlannedSeconds(type);
+            float dwell = DwellModel.PlannedSeconds(type, new StopBoarding(false, false, fareCheck: FareChecks.At(line.Fare, StopFareEquipment.Unknown))); // by the line's fare check (#1556)
             // A hauled train's locomotive runs round its coaches at the termini: more trains for the same headway.
             var plan = new ServicePlan(line.Mode, (float)(line.DrivingSeconds + line.Calls * dwell), line.Termini, RunRound.OverRound(type, line.Termini, line.TerminiWithoutLoop));
             var e = new FleetEstimate { Type = type, CycleSeconds = plan.CycleSeconds };

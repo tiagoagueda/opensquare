@@ -250,7 +250,13 @@ namespace OpenSquare.Tests
             Assert.That(perBoarding, Is.EqualTo(0.05f * 60f).Within(1e-4f));
             Assert.That(StepFreeBoarding.AssistDwellPerBoarding(BoardingAccess.Level, Rules), Is.EqualTo(0f));
             float assisted = DwellModel.Seconds(train, 10, 20, 0, new StopBoarding(false, false, 760, 0f, perBoarding));
-            Assert.That(assisted - plain, Is.EqualTo(20 * perBoarding).Within(1e-3f), "a step-free share of the 20 boarding, a minute each (X14)");
+            Assert.That(assisted - plain, Is.EqualTo(20 * train.PeakDoorShare / 3 * perBoarding).Within(1e-3f), "the busiest of three doors' part of the 20 boarding, a step-free share of them a minute each (X14, #1520)");
+
+            // One door, or everyone past the driver: all of them there.
+            spec.Doors = 1;
+            TransitVehicleType single = TransitVehicleCatalog.FromSpec("s", "s", TransitMode.HeavyRail, "city-bus", spec);
+            Assert.That(DwellModel.Seconds(single, 10, 20, 0, new StopBoarding(false, false, 760, 0f, perBoarding)) - DwellModel.Seconds(single, 10, 20, 0, new StopBoarding(false, false, 760)),
+                Is.EqualTo(20 * perBoarding).Within(1e-3f));
         }
 
         // ---- the journey planner through stations ----------------------------------------------------------------

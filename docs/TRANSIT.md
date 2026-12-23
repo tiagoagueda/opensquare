@@ -2359,6 +2359,11 @@ section, the name, effect and the validators' cost a year on mouse-over;
 `SetLineFareCheckCommand`). A vehicle without a driver cannot board past one:
 a line checked past the driver whose own vehicle changes to such a one, by the
 player or by auto-replace, is checked at every door (`LineFares.FollowVehicle`).
+In a mixed fleet (#1577) each vehicle checks its own way
+(`FareChecks.ForVehicle`): on a line past the driver, the driverless ones
+board at every door with a validator at each, the driven ones keep past the
+driver; evasion is the mean over the vehicles, and the lines panel shows how
+many check at every door.
 
 At each stop (`FareChecks.At`): a station with ticket gates checks every line
 calling there at them, whatever the line's own check (they stand open while
@@ -2377,17 +2382,23 @@ mode for a line (B4) wins over the line's.
   door's validator); past the driver the vehicle's own time, at the front door
   only. Vehicles that board at every door (trains, wide-door vehicles) take
   those shares over their own off-board figure, so a gated metro boards as
-  before and a tram validating on board a little slower.
+  before and a tram validating on board a little slower. The timetable's
+  planned stop takes the check too (#1556, `BusService.PlanDwellsByFare`; the
+  fleet estimates by `LineGeometry.Fare`): when the check changes, each leg's
+  time changes by the difference at once.
 - **Evasion** (#1512): the share of riders who do not pay under each check
   (`platforms.fares.evasion_*`: gates 2 %, validators 6 %, past the driver
   3 %, every door 10 %, unchecked 30 %; open gates add 15 %), the mean over a
   line's calls (`BusService.EvasionOf`), taken off every fare the line
   collects (`BusService.ChargeFare`). The lines panel shows it, marked where a
-  station lacks the line's part.
+  station lacks the line's part. A station gaining or losing its staff has the
+  lines built again (`StationStaffSystem.Refresh`), so evasion follows within
+  moments (#1555).
 - **Validators on board** cost each vehicle one by the driver or one at each
   door, at the price of a station validator (`station_part_costs.validator`),
   spread over ten years with its upkeep (`FareChecks.ValidatorYearlyCents`):
-  for the city's own company's vehicles in service, in the fleet's monthly
+  for the city's own company's vehicles in service, each by its own type's
+  doors (`FareChecks.FleetValidatorYearlyCents`), in the fleet's monthly
   line, and in the lines panel's costs.
 
 A line of a save from before #1549 has no check: it runs as before (no
@@ -2398,11 +2409,8 @@ The stop card shows a picture of each line's check beside its badge
 (`StationFareCard`). Tested by `FareChecksTests` (.NET) and
 `TransportTests.ALinesFareCheckIsItsModesDefaultAndKeptThroughASave`. Not yet:
 monorail, ferry, cable-car and funicular lines have no fare check (they are
-not bus/rail lines in the code); evasion is worked out when the lines are
-built, so a station's staffing changes it at the next rebuild; a mixed fleet's
-validators are priced by the line's own type; drawn street stops (phase 4,
-base lane) are taken as fitted until they report their validators; the planned
-dwell of the timetable ignores the check.
+not bus/rail lines in the code); drawn street stops (phase 4,
+base lane) are taken as fitted until they report their validators.
 
 ## The station tool draws platforms (#1389)
 

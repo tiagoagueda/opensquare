@@ -75,6 +75,19 @@ namespace OpenSquare.UI
                 // TRANSLATORS: A tooltip in the lines panel: a validator at every door of the vehicles. {0} is money a year
                 Translations.T("On board, at every door: a validator by each door, quicker boarding but more evasion. Validators: {0} a year each vehicle", MunicipalBudget.Money(all))));
 
+            int withoutDriver = driverless || !check.Equals(LineFareCheck.FrontDoor) ? 0 : DriverlessInMix(info);
+            if (withoutDriver > 0)
+            {
+                // #1577: a mixed line past the driver: its driverless vehicles check at every door.
+                var mixed = Ui.Box("os-row", "os-lines-stat");
+                mixed.name = "lines.fare-check.driverless"; // for scripted runs
+                mixed.Add(new Icon("door-open").Classes("os-lead-sm"));
+                mixed.Add(Ui.Raw(withoutDriver.ToString(Translations.Culture), "os-stat-value"));
+                // TRANSLATORS: A tooltip in the lines panel, on a line whose riders pay the driver but which also runs driverless vehicles. {0} is how many of its vehicles are driverless
+                mixed.tooltip = Translations.T("Vehicles without a driver: {0}. Their riders board at every door, with a validator by each; the driven vehicles keep past the driver", withoutDriver);
+                row.Add(mixed);
+            }
+
             if (check.IsSet)
             {
                 int evasion = service?.EvasionBpOf(number) ?? 0;
@@ -101,6 +114,20 @@ namespace OpenSquare.UI
             }
 
             m_Detail.Add(row);
+        }
+
+        /// <summary>Vehicles without a driver among the other types a line runs (#1577).</summary>
+        static int DriverlessInMix(LineInfo info)
+        {
+            int n = 0;
+            if (info.Mix == null) return 0;
+            foreach ((string type, int count) in info.Mix)
+            {
+                TransitVehicleType t = TransitVehicleCatalog.Type(type);
+                if (t != null && t.Autonomous) n += count;
+            }
+
+            return n;
         }
 
         static Button FareButton(int number, LineFareCheck mode, LineFareCheck current, string glyph, string tooltip)
