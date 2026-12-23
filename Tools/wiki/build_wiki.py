@@ -64,6 +64,8 @@ GROUPS = [
      ["core.region-south-asia"]),
     ("World regions", "Region packs: a region's own homes, shops, towers, services, vehicles, street furniture and road signs, grown and offered where the region is active.",
      ["core.region-north-america"]),
+    ("Playing-style rewards", "What the achievements of transit, green and walkable cities unlock: a landmark and three street pieces each.",
+     ["core.style-rewards"]),
     ("People, sites and creatures", "People on the streets, building and demolition sites, and god mode's creature.",
      ["core.europe-people", "core.europe-construction", "core.creatures"]),
 ]

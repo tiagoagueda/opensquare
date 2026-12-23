@@ -40,6 +40,12 @@ namespace OpenSquare.Tests
                 "bandstand", "park-railing", "plaza-paving-granite", "plaza-paving-wave", "plaza-planter-bench", "plaza-steps", "pond-edge",
                 "skate-park", "tree-cypress-row", "tree-date-palm", "tree-fan-palm", "tree-umbrella-pine-old",
             },
+            // What the playing-style achievements unlock (#659); its landmarks are in the landmarks menu.
+            ["core.style-rewards"] = new[]
+            {
+                "chess-tables", "compass-paving", "flower-clock", "insect-hotel", "pergola-walk", "platform-clock", "rain-garden", "tram-monument",
+                "wheelset-sculpture",
+            },
             ["core.region-latin-america"] = new[] { "lat-banca", "lat-basurero", "lat-glorieta", "lat-hydrant", "lat-parada", "lat-puesto" },
             ["core.europe-people"] = new[] { "seated-bench", "seated-reading", "waiting-older", "waiting-phone", "waiting-standing" },
             ["core.region-europe-extra"] = new[] { "bike-shelter", "concrete-bus-shelter", "concrete-lamp-post", "courtyard-play-frame", "glazed-wind-shelter", "wayside-cross" },

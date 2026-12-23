@@ -3290,6 +3290,15 @@ other packs (checks without warnings, sizes, the `.osmod` reads back).
   (`pocket-park`, 30 x 30 m), a town square (`town-square`, 40 x 30 m,
   with the fountain's jet) and a town park (`town-park`, 120 x 90 m, with a
   pond and groves). All `prop`.
+- **`core.style-rewards`** (`style_rewards.py`, #659): what the achievements of
+  the three playing styles unlock ([ACHIEVEMENTS.md](ACHIEVEMENTS.md) "Playing
+  styles"), of no country's look: for transit a hall of glass on timber arches
+  (`interchange-hall`), an old tram on a plinth, a wheelset sculpture and a
+  platform clock; for green a palm house (`great-glasshouse`), a flower clock,
+  an insect hotel and a rain garden; for walkable a ramped tower
+  (`lookout-spiral`), compass paving, a pergola walk and chess tables. The
+  first of each is a `landmark`, the rest are `prop`; none does anything a
+  building open to everyone does not.
 - **`core.europe-waste`** (`europe_waste.py`): landfill, household recycling
   centre, materials recovery facility, incinerator (#890: tipping hall and bunker,
   furnace hall, flue-gas cleaning, a 70 m stack), transfer station, composting site and
@@ -4533,7 +4542,7 @@ achievement that allows asset packages.
 | `Core/Assets/AssetLandmark.cs` | `AssetLocation` (real-world position, projection onto a map) and `BroadcastSpec` (TV, radio and mobile services, radio horizon) |
 | `UI/GameFlow.cs` | `PlaceRealWorldAssets`: a new game on a real map places the landmarks that stand on it |
 | `Tests/EditMode/LandmarksPackTests.cs` | The Portuguese landmarks, unique placement data, locations, coverage and their checks |
-| `Tools/assets/` | The generators of `core.europe-starter`, `core.europe-vehicles`, `core.europe-city`, `core.europe-construction`, `core.europe-signs`, `core.europe-utilities`, `core.europe-blocks`, `core.europe-transit`, `core.europe-catenary`, `core.europe-underground`, `core.europe-people`, `core.europe-services`, `core.europe-parks`, `core.europe-waste`, `core.europe-workplaces`, `core.europe-ports`, `core.europe-airports`, `core.vehicles-airport`, `core.europe-railways`, `core.europe-landmarks`, `core.landmarks-portugal`, `core.landmarks-uk`, `core.landmarks-spain`, `core.landmarks-france`, `core.landmarks-germany`, `core.landmarks-mediterranean`, `core.landmarks-central-europe`, `core.landmarks-north-europe`, `core.landmarks-east-europe`, `core.nature` and the world landmark packs (`landmarks_us.py` to `landmarks_oceania.py`, with `landmarks_caribbean.py`, `landmarks_central_asia.py`, `landmarks_caucasus.py` and `landmarks_ma.py`; docs/LANDMARKS_WORLD.md) |
+| `Tools/assets/` | The generators of `core.europe-starter`, `core.europe-vehicles`, `core.europe-city`, `core.europe-construction`, `core.europe-signs`, `core.europe-utilities`, `core.europe-blocks`, `core.europe-transit`, `core.europe-catenary`, `core.europe-underground`, `core.europe-people`, `core.europe-services`, `core.europe-parks`, `core.style-rewards`, `core.europe-waste`, `core.europe-workplaces`, `core.europe-ports`, `core.europe-airports`, `core.vehicles-airport`, `core.europe-railways`, `core.europe-landmarks`, `core.landmarks-portugal`, `core.landmarks-uk`, `core.landmarks-spain`, `core.landmarks-france`, `core.landmarks-germany`, `core.landmarks-mediterranean`, `core.landmarks-central-europe`, `core.landmarks-north-europe`, `core.landmarks-east-europe`, `core.nature` and the world landmark packs (`landmarks_us.py` to `landmarks_oceania.py`, with `landmarks_caribbean.py`, `landmarks_central_asia.py`, `landmarks_caucasus.py` and `landmarks_ma.py`; docs/LANDMARKS_WORLD.md) |
 
 glTF models load through Unity's glTFast package (Apache-2.0). Its URP
 shader graphs are added to the always-included shaders for the asset

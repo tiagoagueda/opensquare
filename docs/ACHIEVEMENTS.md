@@ -72,9 +72,11 @@ road (`road_length_m`), transit lines (`transit_lines`, and by mode
 `bus_lines`, `tram_lines`, `metro_lines`, `rail_lines`, `ferry_lines`),
 `districts`, and the player's politics (`player_is_mayor`, `mayor_terms`,
 `promises_kept`); `Scripting/CityRuleStats.cs` reads them from saved game
-state when a condition asks. Transit ridership is not a statistic yet: the
-daily line counts are not saved, so a loaded game would read them
-differently from one played through.
+state when a condition asks. How the people live is measured by
+`transit_share`, `car_free_share`, `green_space` and `walkability` (#659,
+[design/GOALS.md](design/GOALS.md)). The riders of each line are not a
+statistic yet: the daily line counts are not saved, so a loaded game would
+read them differently from one played through.
 
 A statistic nothing measures yet (no system provides it, or a mod's name that
 is not loaded) never satisfies a comparison, so such an achievement simply
@@ -328,8 +330,8 @@ package (newest version of each), unlocked first, with when each was unlocked
 
 ## The game's own
 
-`core.achievements` (`achievements/game.toml`) holds the game's list, 40
-achievements in eight groups:
+`core.achievements` (`achievements/game.toml`) holds the game's list, 47
+achievements in nine groups:
 
 | Group | Achievements |
 |---|---|
@@ -340,23 +342,42 @@ achievements in eight groups:
 | Politics | a second and a third term as mayor; 70 % approval at 10 000; 5 promises kept; 5 districts |
 | Real places | 1 000 and 100 000 residents on a real place |
 | Scenarios | an objective met; a scenario won |
+| Playing styles | transit, green and walkable, a town's step and a city's each (below) |
 | Challenges | ten years and 10 000; a hundred years; 100 000 without debt after ten years; 2 % unemployment at 100 000; all sewage treated at 250 000 |
 
 What each allows:
 
 - the first steps (100 residents, a first line, 5 districts) count with any
   cheat and any package;
-- growth, economy, transport, utilities, politics, real places and scenarios
+- growth, economy, transport, utilities, politics, real places, scenarios and
+  playing styles
   count with asset packages, disasters by hand (`god_mode_disasters`) and
   assets of any era (`any_era_assets`), none of which makes them easier;
   never with unlimited money, instant construction, taking office without
   an election or acting as the state;
 - the challenges count only in a game without cheats or community packages.
 
-Four unlock content that is otherwise locked: 100 000 residents the opera
+Ten unlock content that is otherwise locked. Four of them: 100 000 residents the opera
 house, 250 000 the triumphal arch (both `core.europe-landmarks`), a third
 term the baroque palace, and three tram lines the hill tram
 (`core.europe-vehicles/hill-tram`, and with it the vehicle type `tram.hill`).
+
+### Playing styles
+
+Three pairs (issue #659) reward how the people live rather than how many they
+are. Each reads a statistic of its own ([RULESETS.md](RULESETS.md)
+"Statistics"), and unlocks pieces of `core.style-rewards`
+([ASSETS.md](ASSETS.md)), which look different and do nothing better than
+what is open to everyone:
+
+| Style | A town of 5 000 | unlocks | A city of 50 000 | unlocks |
+|---|---|---|---|---|
+| Transit | `transit_share >= 0.3` | an old tram on a plinth, a wheelset sculpture, a platform clock | `transit_share >= 0.45` | the interchange hall |
+| Green | `green_space >= 0.35` | a flower clock, an insect hotel, a rain garden | `green_space >= 0.4` | the great glasshouse |
+| Walkable | `walkability >= 0.75` | compass paving, a pergola walk, chess tables | `walkability >= 0.85` | the lookout spiral |
+
+The figures are first guesses, to be tuned from played cities. How the
+statistics are worked out is in [design/GOALS.md](design/GOALS.md).
 
 The ids of the three earlier examples (`first-thousand`,
 `five-years-solvent`, `scenario-won`) are kept, so players who have them

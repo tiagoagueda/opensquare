@@ -556,6 +556,18 @@ DATES = {
     "skate-park": ("1976", None),
     "tennis-court": ("1880", None),
 
+    # --- core.style-rewards (#659) ------------------------------------------------
+    "chess-tables": ("1950", None),
+    "flower-clock": ("1903", None),             # Edinburgh's
+    "great-glasshouse": ("1845", None),         # the curved palm houses of iron and glass
+    "insect-hotel": ("1990", None),
+    "interchange-hall": ("2000", None),         # glulam vaults with solar cells
+    "lookout-spiral": ("2010", None),           # ramped tree-top towers
+    "platform-clock": ("1880", None),
+    "rain-garden": ("1990", None),              # Prince George's County, Maryland
+    "tram-monument": ("1960", None),            # trams of the 1900s, retired
+    "wheelset-sculpture": ("1850", None),
+
     # --- core.europe-people -----------------------------------------------------
     "waiting-phone": ("2007", None),            # a smartphone
 

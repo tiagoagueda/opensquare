@@ -326,7 +326,7 @@ namespace OpenSquare.Tests
             var errors = new List<string>();
             AchievementCatalog catalog = AchievementCatalog.Build(new[] { package }, errors);
             Assert.That(errors, Is.Empty, string.Join("\n", errors));
-            Assert.That(catalog.Count, Is.InRange(25, 45), "the first list (issue #101)");
+            Assert.That(catalog.Count, Is.InRange(25, 55), "the first list (issue #101) and the playing styles (#659)");
             Assert.That(catalog.All.All(a => !string.IsNullOrEmpty(a.Description)), Is.True);
             Assert.That(catalog.All.Select(a => a.Name).Distinct().Count(), Is.EqualTo(catalog.Count), "every name differs");
             Assert.That(catalog.Find("core.achievements/first-thousand").AllowedModKinds, Is.EqualTo(ModKind.Assets));
@@ -343,6 +343,7 @@ namespace OpenSquare.Tests
                 "monthly_income", "approval", "power_supplied", "water_supplied", "sewage_collected", "sewage_treated",
                 "road_length_m", "transit_lines", "bus_lines", "tram_lines", "metro_lines", "rail_lines", "ferry_lines",
                 "districts", "player_is_mayor", "mayor_terms", "promises_kept", "challenges_met",
+                "transit_share", "green_space", "walkability",
             };
             Assert.That(catalog.All.SelectMany(a => a.Condition.Stats).Where(s => !known.Contains(s)), Is.Empty);
 
@@ -355,7 +356,13 @@ namespace OpenSquare.Tests
 
             // A few unlock content: landmarks and a vehicle of the game's own packages.
             var unlocks = catalog.All.SelectMany(a => a.Unlocks).ToList();
-            Assert.That(unlocks.Count, Is.InRange(3, 8));
+            Assert.That(unlocks.Count, Is.InRange(3, 20));
+            // Each playing style (#659) has a town's step with three pieces and a city's with a landmark.
+            foreach (string style in new[] { "transit", "green", "walkable" })
+            {
+                Assert.That(catalog.Find($"core.achievements/{style}-town").Unlocks.Count, Is.EqualTo(3), style);
+                Assert.That(catalog.Find($"core.achievements/{style}-city").Unlocks.Count, Is.EqualTo(1), style);
+            }
             Assert.That(unlocks.All(u => u.Kind == UnlockKind.Asset && u.Id.StartsWith("core.")), Is.True);
             string packages = Path.GetDirectoryName(folder);
             foreach (ContentUnlock u in unlocks)
