@@ -1720,13 +1720,13 @@ There are nine regions:
 |---|---|
 | `core.region-europe` | Europe |
 | `core.region-north-america` | North America |
-| `core.region-latin-america` | Latin America |
+| `core.region-latin-america` | Latin America (built in wave 15: see "Latin America" below) |
 | `core.region-east-asia` | East Asia |
 | `core.region-south-east-asia` | South-East Asia |
 | `core.region-south-asia` | South Asia |
 | `core.region-middle-east` | The Middle East, with North Africa: built, see below |
 | `core.region-africa` | Sub-Saharan Africa |
-| `core.region-oceania` | Oceania |
+| `core.region-oceania` | Oceania: built (#974), see "The Oceania pack" below |
 
 Europe stays one region. The finer European styles of `BuildingRegion` (Iberian, British,
 Nordic and so on) remain looks within it.
@@ -1753,6 +1753,34 @@ Nordic and so on) remain looks within it.
   - Latin America needs `BuildingStyles.RegionOfZone` to stop mapping every `America/*` zone to
     North America.
   - Several regions need new rail gauges in `RailRules`: 1520, 1600 and 1676 mm.
+
+### The Oceania pack
+
+`core.region-oceania` (#974, wave 15) holds 108 generic models in the look of Australia, New Zealand
+and the Pacific islands. Every model is tagged `regions = ["oceania"]`, and `countries = [...]` where it is
+truly one country's. None carries a real operator's name, livery or logo. `Tools/assets/region_oceania.py`
+writes the pack, and `Tools/assets/check_generated.py` checks it. It reuses the vehicle builders of
+`country_vehicles.py` and the building builders of `europe_city.py`, and edits neither.
+
+| Kind | Models |
+|---|---|
+| Long-distance and regional rail | A 160 km/h diesel high-speed set, an outback train and a scenic train with their coaches, two regional railcars (1435 and 1067 mm) |
+| Commuter and metro | A double-deck suburban EMU (1435 mm, 1.5 kV DC), a 1600 mm broad-gauge EMU, a 1067 mm 25 kV EMU, a driverless metro |
+| Freight | Heavy, broad-gauge and 1067 mm diesel locomotives, a 1067 mm electric locomotive, a shunter, and grain, coal, fuel, container, open and log wagons |
+| Trams and buses | A low-floor tram, a light-rail vehicle, and left-hand city, articulated and double-deck buses |
+| Road vehicles | Cars, utes, dual cabs, taxis, motorbikes, vans, lorries, a B-double and a road train, and the fire, police, ambulance, tow, refuse, school and touring-coach vehicles |
+| Homes | Queenslander, weatherboard bungalow, brick-veneer home, split-level, Pacific fale compound, terraces, flats, slab block, podium apartments |
+| High-rise | Three residential towers (the `residential_tower` zone) and two office towers (the `business_district` zone) at their real heights, up to 176 m; they grow on plots of 40 to 90 m |
+| Commercial, mixed and industrial | Milk bar, awning shops, corner pub, roadhouse, shopping centre, big-shed store, offices, shop-top terraces, tilt-slab units, distribution centre, sugar mill, sawmill |
+| Services | Primary and secondary schools, clinic, base hospital, police, fire, two churches, produce market, town hall |
+| Farm and street | Woolshed, homestead, lamp, utility pole, bus shelter, bins, stall, hydrant marker, rainwater tank, windmill, wildlife sign, jacaranda and pohutukawa |
+
+Three kits (`regions/au.toml`, `nz.toml`, `pacific.toml`) set metric units, left-hand traffic, white centre
+lines, a currency, the building tradition `Oceania`, a picture, and a `[models]` table that swaps the street
+lamp and distribution pole for the pack's own. Three cultures of names (`names/au.toml`, `nz.toml`,
+`pacific.toml`) and `services/oceania.lua` (ten service types in the existing categories) go with them. The
+Vienna-style speed signs already serve the three kits. `default.lua` has a `new_zealand` rail region
+(1067 mm main and commuter lines, standard gauge offered), and Australia now offers 1067 mm too.
 
 ### Nature
 
@@ -1814,6 +1842,51 @@ the move would change every key. Old ids are kept for good, in two ways:
 | 4 | **`core.region-north-america`**, about 65 models |
 | 5 and on | The other regions, about 40 to 60 models each, and the new rail gauges |
 | Ongoing | Catenary masts per power-system family |
+
+## Latin America (`core.region-latin-america`, #968, #779)
+
+Wave 15's pack for Mexico, Central and South America and the Caribbean. It holds 108 generic
+models drawn in the manner of the region's own designs (no operator's name, livery or logo, and no
+real building copied), every one tagged `regions = ["latin-america"]`. It is written by
+`Tools/assets/region_latin_america.py`, with the models in `region_latin_america_vehicles.py` and
+`region_latin_america_buildings.py`.
+
+| Group | Models |
+|---|---|
+| Homes, low | casa de laje, colonial patio house, concrete house, Caribbean criolla house, Andean adobe house |
+| Homes, medium | informal hillside cluster, cortiço tenement, colonial sobrados, brick walk-up |
+| Homes, high | pilotis block, multi-family slab (1950-1990), stepped rental block |
+| Residential towers | three towers of 97 to 137 m for the high-rise zones |
+| Shops and mixed | arcaded shops, corner pulpería, petrol station, tyre shop, shopping centre, shopping arcade, supermarket, municipal market, and four mixed-use blocks and shophouses |
+| Offices | brise-soleil block, glass block, bank branch, and two office towers of 152 and 187 m |
+| Industry | logistics shed, maquila factory, sugar mill, ore concentrator |
+| Services | primary and secondary school, health centre, regional hospital, police station, fire station, colonial church, evangelical temple, town hall |
+| Farms | hacienda, estancia with corral |
+| Street furniture | lamp, pole with transformer, bus shelter, bin, bench, kiosk, hydrant, plaza bandstand |
+| Rail, 18 | long-distance diesel loco and coach on 1676 mm, bi-mode intercity (1435), regional DMU (1000), commuter EMUs on 3 kV DC (1600) and 25 kV AC (1676), steel-wheel and rubber-tyred metros, heavy and metre-gauge diesels, shunter, and covered hopper, ore, tank, container, gondola, box and cane wagons |
+| Trams, 3 | low-floor tram, heritage *bonde* on 1000 mm, light rail |
+| Buses, 9 | city bus and its left-hand twin, microbus and its twin, articulated BRT bus, colectivo, school bus, double-deck coach, *chiva* |
+| Road, 23 | cars, taxis, pickup, SUV, motorbike, scooter, mototaxi, vans, lorries up to a three-section bitrain, tanker, refuse truck, fire engine, police car, ambulance, tow truck |
+
+- **Towers** (3 residential, 2 office) name the zone groups `residential` and `commercial`, so they grow in
+  the high-rise zones `residential_tower` (200 m) and `business_district` (350 m) at their real heights, not
+  in the lower zones.
+- **Growth check.** Every growable, towers included, must fit some plot of every zone group it lists under
+  the default ruleset (the game's own `PackBuildings.TryFit`), or the generator stops. That is why
+  the pasaje is three storeys in the mixed zone and the Copacabana block is a slim ten-storey slab.
+- **Gauges and loading gauges.** 1676 mm stock fits the Indian loading gauge, 1600 mm stock the
+  Irish one, and the heights count a raised pantograph. 1435 mm stock fits the standard gauge.
+- **Kits.** `regions/` holds a kit for Mexico, Brazil, Argentina, Colombia, Chile and Peru, one for
+  the rest of the mainland and Cuba (`latin-america`), and one for the Caribbean and Guianas that
+  drive on the left (`caribbean-left`, `traffic = "left"`). Each names `region = "latin-america"`,
+  the building tradition `LatinAmerica`, its culture of names and the `[models]` the game places
+  by itself (lamp and distribution pole; stop signs, give-way signs and the signal box stay the
+  base's). They use the base's metric signs: the regional sign sets are wave 13's.
+- **Names.** `names/` holds Mexican, Brazilian, Argentine, Colombian, Chilean and Peruvian
+  cultures, in Spanish and Portuguese, with invented given names, family names, firms and districts.
+- **Services.** `services/latin-america.lua` registers nine service types, each pointing at the
+  region's own building and vehicle (`education.primary.latam`, `health.hospital.latam` and so on).
+- **Left-hand twins.** `lat-city-bus-lh` and `lat-microbus-lh` carry `traffic_side = "left"`.
 
 ## `core.region-middle-east`: the Middle East and North Africa (#972)
 
