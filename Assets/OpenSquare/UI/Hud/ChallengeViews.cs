@@ -44,8 +44,11 @@ namespace OpenSquare.UI
         }
 
         /// <summary>"March 2031": a month number (months since January 1970).</summary>
-        public static string Month(int month) =>
-            Translations.T("{0} {1}", GameDates.MonthName(month % 12 + 1), (1970 + month / 12).ToString("0", System.Globalization.CultureInfo.InvariantCulture));
+        public static string Month(int month)
+        {
+            int inYear = (month % 12 + 12) % 12; // before 1970 the number is negative
+            return Translations.T("{0} {1}", GameDates.MonthName(inYear + 1), (1970 + (month - inYear) / 12).ToString("0", System.Globalization.CultureInfo.InvariantCulture));
+        }
 
         /// <summary>The mouse-over: the words, the reward, the deadline, the figures.</summary>
         public static string Tooltip(ChallengeEntry e)

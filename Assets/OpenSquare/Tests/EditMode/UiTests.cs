@@ -588,6 +588,14 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AChallengesMonthReadsRightBefore1970Too()
+        {
+            Assert.That(ChallengeViews.Month(0), Does.EndWith("1970"));
+            Assert.That(ChallengeViews.Month(-1), Is.EqualTo(ChallengeViews.Month(11).Replace("1970", "1969")), "December 1969");
+            Assert.That(ChallengeViews.Month(-12), Is.EqualTo(ChallengeViews.Month(0).Replace("1970", "1969")), "January 1969");
+        }
+
+        [Test]
         public void TheIslandIsForAGeneratedMapAndPutsSeaRoundIt()
         {
             var page = new NewGamePage(() => new VisualElement(), NewGamePage.Source.Generated);
