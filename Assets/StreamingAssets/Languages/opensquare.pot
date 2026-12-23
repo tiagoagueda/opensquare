@@ -61448,9 +61448,10 @@ msgid "A tall panel van with a sliding door, the commonest light van in town."
 msgstr ""
 
 #. name of the asset core.region-africa/af-people-carrier.
+#. name of the asset core.region-europe-extra/mpv.
 #. name of the asset core.region-south-asia/in-people-carrier.
 #. name of the asset core.region-south-east-asia/sea-mpv.
-#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-people-carrier/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-people-carrier/asset.toml Assets/StreamingAssets/Packages/core.region-south-east-asia/assets/sea-mpv/asset.toml
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-people-carrier/asset.toml Assets/StreamingAssets/Packages/core.region-europe-extra/assets/mpv/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-people-carrier/asset.toml Assets/StreamingAssets/Packages/core.region-south-east-asia/assets/sea-mpv/asset.toml
 msgid "People carrier"
 msgstr ""
 
@@ -61600,8 +61601,9 @@ msgid "A row of three-storey shophouses: shops under a shared arcade of columns,
 msgstr ""
 
 #. name of the asset core.region-africa/af-shopping-centre.
+#. name of the asset core.region-europe-extra/shopping-centre.
 #. name of the asset core.region-latin-america/centro-comercial.
-#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-shopping-centre/asset.toml Assets/StreamingAssets/Packages/core.region-latin-america/assets/centro-comercial/asset.toml
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-shopping-centre/asset.toml Assets/StreamingAssets/Packages/core.region-europe-extra/assets/shopping-centre/asset.toml Assets/StreamingAssets/Packages/core.region-latin-america/assets/centro-comercial/asset.toml
 msgid "Shopping centre"
 msgstr ""
 
@@ -61731,8 +61733,9 @@ msgid "A steel-framed shelter with a corrugated roof and a bench for the queue a
 msgstr ""
 
 #. name of the asset core.region-africa/af-tow-truck.
+#. name of the asset core.region-europe-extra/tow-truck.
 #. name of the asset core.region-south-asia/in-tow-truck.
-#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-tow-truck/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-tow-truck/asset.toml
+#: Assets/StreamingAssets/Packages/core.region-africa/assets/af-tow-truck/asset.toml Assets/StreamingAssets/Packages/core.region-europe-extra/assets/tow-truck/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-tow-truck/asset.toml
 msgid "Recovery truck"
 msgstr ""
 
@@ -63051,6 +63054,1177 @@ msgstr ""
 msgid "A yellow diamond with a black walker: people on or crossing the road ahead."
 msgstr ""
 
+#. name of the asset core.region-europe-extra/arcade-block.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/arcade-block/asset.toml
+msgid "Arcaded block"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/arcade-block.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/arcade-block/asset.toml
+msgid "A four-storey ochre block over an arcade of round arches with shuttered windows, the covered pavement of the towns of northern Italy."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/balcony-house.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/balcony-house/asset.toml
+msgid "House with wooden balconies"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/balcony-house.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/balcony-house/asset.toml
+msgid "A three-storey house of stone with wooden glazed balconies hung over the street and a low roof, the old town houses of the Caucasus."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/balkan-house.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/balkan-house/asset.toml
+msgid "Unfinished-look house"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/balkan-house.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/balkan-house/asset.toml
+msgid "A two-storey family house of brick and render on a ground floor of columns, its roof terrace waiting for a third storey with the reinforcing bars still standing."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/bazaar-market.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/bazaar-market/asset.toml
+msgid "Covered bazaar"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/bazaar-market.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/bazaar-market/asset.toml
+msgid "A market of rows of stalls with coloured awnings round a covered hall with a barrel roof and a small dome, where traders sell cloth, fruit, bread and tools."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/bike-shelter.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/bike-shelter/asset.toml
+msgid "Bicycle shelter"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/bike-shelter.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/bike-shelter/asset.toml
+msgid "A covered rack for twenty bicycles with a curved roof, at a station or a school."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/box-van.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/box-van/asset.toml
+msgid "Box van"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/box-van.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/box-van/asset.toml
+msgid "A 3.5 tonne van with a high box body for removals and parcels."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/brick-flats.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/brick-flats/asset.toml
+msgid "Brick flats"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/brick-flats.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/brick-flats/asset.toml
+msgid "A four-storey brick block of flats with a pitched roof, glazed balconies and two stair towers, the courtyard flats of Danish and Swedish towns."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/campervan.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/campervan/asset.toml
+msgid "Camper van"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/campervan.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/campervan/asset.toml
+msgid "A van fitted out as a holiday home with a pop-up roof and an awning, seen on every campsite road in summer."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/car-transporter.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/car-transporter/asset.toml
+msgid "Car transporter lorry"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/car-transporter.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/car-transporter/asset.toml
+msgid "An articulated lorry with two open decks for six new cars."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/cargo-bike.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/cargo-bike/asset.toml
+msgid "Cargo bicycle"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/cargo-bike.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/cargo-bike/asset.toml
+msgid "A long bicycle with a box between the rider and the front wheel, for shopping and for children."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/central-asian-courtyard-house.
+#. name of the asset core.region-middle-east/courtyard-house.
+#. name of the asset core.region-south-asia/in-courtyard-house.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/central-asian-courtyard-house/asset.toml Assets/StreamingAssets/Packages/core.region-middle-east/assets/courtyard-house/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-courtyard-house/asset.toml
+msgid "Courtyard house"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/central-asian-courtyard-house.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/central-asian-courtyard-house/asset.toml
+msgid "A single-storey adobe house with a flat roof and a carved timber porch, built round a walled courtyard with a vine."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/city-car.
+#. name of the asset core.region-south-east-asia/sea-city-car.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/city-car/asset.toml Assets/StreamingAssets/Packages/core.region-south-east-asia/assets/sea-city-car/asset.toml
+msgid "City car"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/city-car.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/city-car/asset.toml
+msgid "A 3.6 m four-seat city car, easy to park and thrifty."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/collective-farm.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/collective-farm/asset.toml
+msgid "Collective farm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/collective-farm.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/collective-farm/asset.toml
+msgid "A farm yard of long livestock sheds and a grain store in prefabricated concrete, with a silage trench, a water tower and the farm office, the big farm of the plains."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/combine-harvester.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/combine-harvester/asset.toml
+msgid "Combine harvester"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/combine-harvester.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/combine-harvester/asset.toml
+msgid "A big combine that cuts, threshes and unloads grain in the field, 3.3 m wide, with its header at the front."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/concrete-bus-shelter.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/concrete-bus-shelter/asset.toml
+msgid "Concrete bus shelter"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/concrete-bus-shelter.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/concrete-bus-shelter/asset.toml
+msgid "A bus shelter of two concrete slabs and a curved roof with a bench, painted in bright bands, the stop of every road in the east."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/concrete-lamp-post.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/concrete-lamp-post/asset.toml
+msgid "Concrete lamp post"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/concrete-lamp-post.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/concrete-lamp-post/asset.toml
+msgid "A tapered concrete lamp post with a long curved arm and a lantern, as along the avenues and housing estates of the east."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/container-artic.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/container-artic/asset.toml
+msgid "Container lorry, articulated"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/container-artic.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/container-artic/asset.toml
+msgid "A tractor unit with a skeletal semi-trailer carrying a 40 ft container, 40 tonnes."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/courtyard-play-frame.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/courtyard-play-frame/asset.toml
+msgid "Courtyard play frame"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/courtyard-play-frame.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/courtyard-play-frame/asset.toml
+msgid "A steel frame of bars to climb on with a slide and a swing, painted in bright colours, in the courtyard of a block of flats."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/cross-roof-farm.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/cross-roof-farm/asset.toml
+msgid "Cross-roof farm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/cross-roof-farm.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/cross-roof-farm/asset.toml
+msgid "A farmhouse and its barn under one tall pyramid roof with a low hip, the farm of the Dutch and North German polders, with a gabled entrance to the threshing floor."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/curtainsider-artic.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/curtainsider-artic/asset.toml
+msgid "Curtain-sided articulated lorry"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/curtainsider-artic.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/curtainsider-artic/asset.toml
+msgid "A tractor unit with a curtain-sided semi-trailer for pallets, loaded from the side, 40 tonnes."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/cz-double-deck-emu.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/cz-double-deck-emu/asset.toml
+msgid "Double-deck unit, 3 kV DC and 25 kV"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/cz-double-deck-emu.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/cz-double-deck-emu/asset.toml
+msgid "A three-car double-deck unit for 3 kV DC and 25 kV 50 Hz, for the commuter lines of the Czech and Slovak cities, 140 km/h."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/dacha.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/dacha/asset.toml
+msgid "Dacha"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/dacha.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/dacha/asset.toml
+msgid "A small wooden summer house with a glazed veranda and a tin roof, in a garden of apple trees and vegetables."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/department-store-1960s.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/department-store-1960s/asset.toml
+msgid "Concrete department store"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/department-store-1960s.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/department-store-1960s/asset.toml
+msgid "A three-storey department store of concrete with ribbon windows, two big blank sign boards on its roof and a columned entrance, the shop of every provincial centre in the 1960s."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/dump-truck.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/dump-truck/asset.toml
+msgid "Cab-over dump truck"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/dump-truck.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/dump-truck/asset.toml
+msgid "A rugged cab-over three-axle dump truck for quarries, building sites and bad roads, 25 tonnes."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/eleven-storey-slab.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/eleven-storey-slab/asset.toml
+msgid "Eleven-storey slab"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/eleven-storey-slab.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/eleven-storey-slab/asset.toml
+msgid "An eleven-storey prefabricated slab with green and yellow bands and balconies over each stair, the large-panel blocks of East Germany and Poland."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/eu-tram-articulated-1435.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/eu-tram-articulated-1435/asset.toml
+msgid "High-floor articulated tram, 1435 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/eu-tram-articulated-1435.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/eu-tram-articulated-1435/asset.toml
+msgid "An 18 m high-floor tram of two sections with four doors a side, run alone or coupled in pairs, 600 V."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/eu-tram-high-floor-1435.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/eu-tram-high-floor-1435/asset.toml
+msgid "High-floor tram, single car, 1435 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/eu-tram-high-floor-1435.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/eu-tram-high-floor-1435/asset.toml
+msgid "A 15 m high-floor tram of the kind built by the thousand for the cities of the east, with three doors a side, 600 V."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/eu-tram-low-floor-1435.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/eu-tram-low-floor-1435/asset.toml
+msgid "Low-floor tram, 30 m, 1435 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/eu-tram-low-floor-1435.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/eu-tram-low-floor-1435/asset.toml
+msgid "A 30 m five-section low-floor tram for the cities that renewed their street railways, 750 V."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/family-house.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/family-house/asset.toml
+msgid "Family house"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/family-house.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/family-house/asset.toml
+msgid "A two-storey family house with a gable roof and a garage wing, as built on the edge of towns from Prague to Stockholm."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/fi-emu.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/fi-emu/asset.toml
+msgid "Commuter unit, 25 kV, 1524 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/fi-emu.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/fi-emu/asset.toml
+msgid "A four-car 25 kV unit for 1524 mm commuter lines, wide and tall for the Finnish loading gauge, with doors a side for winter coats, 160 km/h."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/fi-freight-electric.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/fi-freight-electric/asset.toml
+msgid "Four-axle 25 kV freight locomotive, 1524 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/fi-freight-electric.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/fi-freight-electric/asset.toml
+msgid "A four-axle 25 kV 50 Hz locomotive for freight and passenger trains on 1524 mm lines, 140 km/h."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/fi-tram-1000.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/fi-tram-1000/asset.toml
+msgid "Low-floor tram, metre gauge, 27 m"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/fi-tram-1000.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/fi-tram-1000/asset.toml
+msgid "A three-section low-floor tram for metre-gauge street track, with a bright interior for the dark winter, 750 V."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/five-storey-panel-block.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/five-storey-panel-block/asset.toml
+msgid "Five-storey panel block"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/five-storey-panel-block.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/five-storey-panel-block/asset.toml
+msgid "A five-storey prefabricated panel block with four entrances and a low pitched roof, the flats built by the million from the late 1950s."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/gallery-flats.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/gallery-flats/asset.toml
+msgid "Gallery-access flats"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/gallery-flats.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/gallery-flats/asset.toml
+msgid "A four-storey brick block of flats entered from open galleries along its back, with stair towers and a flat roof, as built for the post-war towns of the Low Countries."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/gallery-tower.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/gallery-tower/asset.toml
+msgid "Ten-storey gallery block"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/gallery-tower.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/gallery-tower/asset.toml
+msgid "A ten-storey block of flats reached by open galleries on its back, with end walls of brick and a shop floor at its foot, a mid-1960s favourite from Rotterdam to Copenhagen."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/glass-office-tower-30.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/glass-office-tower-30/asset.toml
+msgid "Thirty-storey glass tower"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/glass-office-tower-30.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/glass-office-tower-30/asset.toml
+msgid "A thirty-storey office tower in a glass and steel skin with a lower podium and a plant crown, the business-district tower of the capitals."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/glazed-wind-shelter.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/glazed-wind-shelter/asset.toml
+msgid "Glazed wind shelter"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/glazed-wind-shelter.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/glazed-wind-shelter/asset.toml
+msgid "A glazed bus shelter with a heated bench, closed on three sides against the wind and snow."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/gritter-plough.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/gritter-plough/asset.toml
+msgid "Gritter and snow plough"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/gritter-plough.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/gritter-plough/asset.toml
+msgid "A salt-spreading lorry with a snow plough blade on its front, out on winter nights."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/heat-and-power-plant.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/heat-and-power-plant/asset.toml
+msgid "Heat and power plant"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/heat-and-power-plant.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/heat-and-power-plant/asset.toml
+msgid "A combined heat and power plant with a boiler hall, a turbine hall, twin stacks, two cooling towers and a coal conveyor, that warms a whole district through pipes."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/house-of-culture.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/house-of-culture/asset.toml
+msgid "House of culture"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/house-of-culture.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/house-of-culture/asset.toml
+msgid "A concrete hall of culture with a columned portico, a flat roof, a big auditorium behind and a foyer, where a town holds concerts, plays, dances and meetings."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ice-rink-arena.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ice-rink-arena/asset.toml
+msgid "Ice rink arena"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ice-rink-arena.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ice-rink-arena/asset.toml
+msgid "A covered ice rink with a long barrel roof, a glazed entrance hall, a floodlit car park and seats for three thousand, where the town plays ice hockey in the dark winter."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ie-commuter-emu.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ie-commuter-emu/asset.toml
+msgid "Commuter unit, 1.5 kV DC, 1600 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ie-commuter-emu.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ie-commuter-emu/asset.toml
+msgid "A four-car 1.5 kV DC unit for 1600 mm coastal commuter lines, 100 km/h."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ie-container-flat.
+#. name of the asset core.region-latin-america/lat-container-flat.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ie-container-flat/asset.toml Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-container-flat/asset.toml
+msgid "Container flat wagon, 1600 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ie-container-flat.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ie-container-flat/asset.toml
+msgid "A four-axle flat wagon for a 40 ft and a 20 ft container, on 1600 mm track."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ie-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ie-freight-diesel/asset.toml
+msgid "Six-axle diesel locomotive, 1600 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ie-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ie-freight-diesel/asset.toml
+msgid "A six-axle diesel-electric locomotive for freight and passenger trains on 1600 mm track, 120 km/h."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ie-intercity-dmu.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ie-intercity-dmu/asset.toml
+msgid "Intercity diesel railcar, 1600 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ie-intercity-dmu.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ie-intercity-dmu/asset.toml
+msgid "A diesel railcar for 1600 mm intercity lines, run as three to six cars, 160 km/h."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/izba-log-house.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/izba-log-house/asset.toml
+msgid "Log house"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/izba-log-house.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/izba-log-house/asset.toml
+msgid "A traditional log house with a gable to the street, carved and painted window frames, a small porch and a shingled roof, as in villages from Karelia to the Urals."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ladder-fire-engine.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ladder-fire-engine/asset.toml
+msgid "Turntable ladder fire engine"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ladder-fire-engine.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ladder-fire-engine/asset.toml
+msgid "A three-axle fire engine with a 30 m turntable ladder on its back, for tall buildings."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/loaf-van.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/loaf-van/asset.toml
+msgid "Loaf-shaped utility van"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/loaf-van.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/loaf-van/asset.toml
+msgid "A boxy four-wheel-drive van with a rounded nose, nine seats and a high roof, for field work and for taking people to remote villages."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/lock-up-garages.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/lock-up-garages/asset.toml
+msgid "Lock-up garages"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/lock-up-garages.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/lock-up-garages/asset.toml
+msgid "Three long rows of lock-up garages with metal doors and small workshops at the end, behind a fence, where neighbours keep cars and mend them."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/london-style-cab.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/london-style-cab/asset.toml
+msgid "Tall taxi cab"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/london-style-cab.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/london-style-cab/asset.toml
+msgid "A tall black taxi cab with a roof sign, room for luggage and wheelchairs, and a turning circle built for city streets."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/machine-works.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/machine-works/asset.toml
+msgid "Machine works"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/machine-works.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/machine-works/asset.toml
+msgid "A long works of four parallel gabled bays with overhead cranes on rails, a boiler house with a tall chimney and a rail siding, where heavy machinery is built."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/marshrutka.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/marshrutka/asset.toml
+msgid "Fixed-route minibus"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/marshrutka.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/marshrutka/asset.toml
+msgid "A 6 m van-based minibus with a sliding door and rows of windows, run on fixed routes at the passengers' stops."
+msgstr ""
+
+#. description of the asset core.region-europe-extra/mpv.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/mpv/asset.toml
+msgid "A tall seven-seat family car with sliding doors."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/nl-double-deck-emu.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/nl-double-deck-emu/asset.toml
+msgid "Double-deck unit, 1.5 kV DC"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/nl-double-deck-emu.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/nl-double-deck-emu/asset.toml
+msgid "A four-car double-deck unit for the Dutch 1.5 kV DC lines, 160 km/h."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/nl-intercity-emu.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/nl-intercity-emu/asset.toml
+msgid "Intercity unit, 1.5 kV DC"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/nl-intercity-emu.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/nl-intercity-emu/asset.toml
+msgid "A single-deck intercity unit for 1.5 kV DC, 160 km/h."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/nordic-intercity-coach.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/nordic-intercity-coach/asset.toml
+msgid "Intercity coach, Nordic"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/nordic-intercity-coach.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/nordic-intercity-coach/asset.toml
+msgid "A 26.4 m intercity coach, heated for the winter."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/nordic-intercity-loco.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/nordic-intercity-loco/asset.toml
+msgid "Four-axle 15 kV locomotive, Nordic"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/nordic-intercity-loco.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/nordic-intercity-loco/asset.toml
+msgid "A four-axle 15 kV 16.7 Hz locomotive for intercity and freight trains, 160 km/h."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/nordic-regional-emu.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/nordic-regional-emu/asset.toml
+msgid "Regional unit, 15 kV 16.7 Hz"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/nordic-regional-emu.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/nordic-regional-emu/asset.toml
+msgid "A three-car regional unit for 15 kV 16.7 Hz, heated and insulated for the winter, 200 km/h."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/office-glass-6.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/office-glass-6/asset.toml
+msgid "Six-storey office block"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/office-glass-6.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/office-glass-6/asset.toml
+msgid "A six-storey office block in a glass and aluminium skin with a recessed top floor, built in the 1990s on the edge of old town centres."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/onion-dome-church.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/onion-dome-church/asset.toml
+msgid "Church with onion domes"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/onion-dome-church.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/onion-dome-church/asset.toml
+msgid "A cross-in-square church of whitewashed walls under five gilded onion domes, with a belfry and a tent roof over its porch."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/panel-school.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/panel-school/asset.toml
+msgid "Panel school"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/panel-school.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/panel-school/asset.toml
+msgid "A three-storey school of prefabricated panels in an H plan with a gym wing, wide classroom windows and a fenced yard, the standard design of thousands of neighbourhoods."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/pl-freight-electric-3kv.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/pl-freight-electric-3kv/asset.toml
+msgid "Six-axle 3 kV DC locomotive"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/pl-freight-electric-3kv.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/pl-freight-electric-3kv/asset.toml
+msgid "A six-axle 3 kV DC locomotive for freight and passenger trains, 125 km/h."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/pl-suburban-emu-3kv.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/pl-suburban-emu-3kv/asset.toml
+msgid "Suburban unit car, 3 kV DC"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/pl-suburban-emu-3kv.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/pl-suburban-emu-3kv/asset.toml
+msgid "A car of a three-car suburban unit for 3 kV DC, doors to every seating bay, 120 km/h."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/polish-cube-house.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/polish-cube-house/asset.toml
+msgid "Cube house"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/polish-cube-house.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/polish-cube-house/asset.toml
+msgid "A two-storey cube house under a hipped roof with a garage in its ground floor, the family home of the 1960s to the 1980s across Central and Eastern Europe."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/polyclinic.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/polyclinic/asset.toml
+msgid "Polyclinic"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/polyclinic.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/polyclinic/asset.toml
+msgid "A five-storey prefabricated polyclinic with a canopy over its entrance and a ground-floor pharmacy, where a district's family doctors and specialists see patients under one roof."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/residential-tower-19.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/residential-tower-19/asset.toml
+msgid "Nineteen-storey residential tower"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/residential-tower-19.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/residential-tower-19/asset.toml
+msgid "A slim nineteen-storey residential tower with a balcony on every flat and a setback crown, the new towers of the cities of the north and east."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/residential-tower-25.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/residential-tower-25/asset.toml
+msgid "Twenty-five-storey residential tower"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/residential-tower-25.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/residential-tower-25/asset.toml
+msgid "A twenty-five-storey residential tower of two stepped sections with a crown of loggias, the tall housing of the capitals of the east."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/road-sweeper.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/road-sweeper/asset.toml
+msgid "Road sweeper"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/road-sweeper.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/road-sweeper/asset.toml
+msgid "A small lorry with side brushes and a hopper that sweeps streets and gutters."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ru-container-flat.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-container-flat/asset.toml
+msgid "Container flat wagon, 1520 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ru-container-flat.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-container-flat/asset.toml
+msgid "A four-axle flat wagon for a 40 ft container, on 1520 mm track."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ru-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-covered-wagon/asset.toml
+msgid "Covered wagon, 1520 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ru-covered-wagon.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-covered-wagon/asset.toml
+msgid "A four-axle boxcar with sliding doors for pallets, sacks and grain, on 1520 mm track."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ru-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-freight-diesel/asset.toml
+msgid "Twin-section freight diesel, 1520 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ru-freight-diesel.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-freight-diesel/asset.toml
+msgid "A twelve-axle diesel-electric locomotive of two permanently coupled sections for heavy freight where the wires end, 100 km/h."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ru-freight-electric-ac.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-freight-electric-ac/asset.toml
+msgid "Eight-axle 25 kV freight locomotive, 1520 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ru-freight-electric-ac.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-freight-electric-ac/asset.toml
+msgid "A twin-section eight-axle 25 kV 50 Hz locomotive for heavy freight on 1520 mm lines, 110 km/h."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ru-freight-electric-dc.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-freight-electric-dc/asset.toml
+msgid "Eight-axle 3 kV DC freight locomotive, 1520 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ru-freight-electric-dc.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-freight-electric-dc/asset.toml
+msgid "A twin-section eight-axle 3 kV DC locomotive for freight on 1520 mm main lines, with a cab at each end, 100 km/h."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ru-freight-electric-dual.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-freight-electric-dual/asset.toml
+msgid "Dual-system freight locomotive, 1520 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ru-freight-electric-dual.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-freight-electric-dual/asset.toml
+msgid "An eight-axle two-section locomotive for both 3 kV DC and 25 kV 50 Hz, so a train crosses the border between the systems, 120 km/h."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ru-gondola.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-gondola/asset.toml
+msgid "Gondola wagon, 1520 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ru-gondola.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-gondola/asset.toml
+msgid "A four-axle open wagon with high sides for coal, ore, stone and scrap, tipped over at the port or emptied through its doors."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ru-grain-hopper.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-grain-hopper/asset.toml
+msgid "Covered hopper wagon, 1520 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ru-grain-hopper.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-grain-hopper/asset.toml
+msgid "A four-axle covered hopper for grain, cement and fertiliser, filled through roof hatches."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ru-high-speed-car.
+#. name of the asset core.vehicles-germany/de-high-speed-car.
+#. name of the asset core.vehicles-italy/it-high-speed-car.
+#. name of the asset core.vehicles-portugal/pt-high-speed-car.
+#. name of the asset core.vehicles-spain/es-high-speed-car.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-high-speed-car/asset.toml Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-high-speed-car/asset.toml Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-high-speed-car/asset.toml Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-high-speed-car/asset.toml Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-high-speed-car/asset.toml
+msgid "High-speed train, middle car"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ru-high-speed-car.
+#. description of the asset core.vehicles-germany/de-high-speed-car.
+#. description of the asset core.vehicles-italy/it-high-speed-car.
+#. description of the asset core.vehicles-portugal/pt-high-speed-car.
+#. description of the asset core.vehicles-spain/es-high-speed-car.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-high-speed-car/asset.toml Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-high-speed-car/asset.toml Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-high-speed-car/asset.toml Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-high-speed-car/asset.toml Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-high-speed-car/asset.toml
+msgid "A middle car of the high-speed train, for the cars between its ends."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ru-high-speed-end.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-high-speed-end/asset.toml
+msgid "High-speed train, 1520 mm, 10 cars"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ru-high-speed-end.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-high-speed-end/asset.toml
+msgid "A ten-car 250 km/h high-speed multiple unit for the 1520 mm lines, taking both 3 kV DC and 25 kV 50 Hz, wider than the European standard."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ru-intercity-coach.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-intercity-coach/asset.toml
+msgid "Sleeping coach, 1520 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ru-intercity-coach.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-intercity-coach/asset.toml
+msgid "A 24.5 m long-distance coach with berths and a coal-fired water boiler's chimney, for trains that run through the night."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ru-intercity-coach-diesel.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-intercity-coach-diesel/asset.toml
+msgid "Sleeping coach, 1520 mm, blue"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ru-intercity-coach-diesel.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-intercity-coach-diesel/asset.toml
+msgid "A 24.5 m long-distance coach with berths, in blue, as hauled by the diesel locomotives."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ru-intercity-loco-diesel.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-intercity-loco-diesel/asset.toml
+msgid "Six-axle passenger diesel locomotive, 1520 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ru-intercity-loco-diesel.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-intercity-loco-diesel/asset.toml
+msgid "A six-axle diesel-electric locomotive for long-distance trains on unelectrified 1520 mm lines, 140 km/h."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ru-intercity-loco-electric.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-intercity-loco-electric/asset.toml
+msgid "Six-axle 3 kV DC passenger locomotive, 1520 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ru-intercity-loco-electric.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-intercity-loco-electric/asset.toml
+msgid "A six-axle 3 kV DC locomotive for long-distance trains on 1520 mm lines, 160 km/h."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ru-log-wagon.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-log-wagon/asset.toml
+msgid "Stanchion wagon for logs, 1520 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ru-log-wagon.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-log-wagon/asset.toml
+msgid "A four-axle flat wagon with six pairs of stanchions for logs and sawn timber, on 1520 mm track."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ru-metro-car.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-metro-car/asset.toml
+msgid "Metro car, 1520 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ru-metro-car.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-metro-car/asset.toml
+msgid "A 19 m car of an eight-car metro train on 1520 mm track, four doors a side, 750 V from a third rail."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ru-regional-dmu.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-regional-dmu/asset.toml
+msgid "Regional diesel railcar, 1520 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ru-regional-dmu.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-regional-dmu/asset.toml
+msgid "A two-car diesel railcar for unelectrified 1520 mm regional lines, 120 km/h."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ru-shunter.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-shunter/asset.toml
+msgid "Six-axle centre-cab diesel shunter, 1520 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ru-shunter.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-shunter/asset.toml
+msgid "A six-axle diesel locomotive with its cab between two hoods, for yards and short trips on 1520 mm lines."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ru-suburban-emu.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-suburban-emu/asset.toml
+msgid "Suburban unit car, 3 kV DC, 1520 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ru-suburban-emu.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-suburban-emu/asset.toml
+msgid "A 20 m car of a 3 kV DC suburban train with four doors a side and long wooden benches, coupled in eight to ten cars, 130 km/h."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ru-suburban-emu-dual.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-suburban-emu-dual/asset.toml
+msgid "Dual-system suburban unit, 1520 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ru-suburban-emu-dual.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-suburban-emu-dual/asset.toml
+msgid "A five-car low-floor unit for both 3 kV DC and 25 kV 50 Hz, wide doors, 160 km/h."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ru-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-tank-wagon/asset.toml
+msgid "Tank wagon, 1520 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ru-tank-wagon.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-tank-wagon/asset.toml
+msgid "A four-axle tank wagon of 73 cubic metres for oil products, on 1520 mm track."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ru-tank-wagon-8.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-tank-wagon-8/asset.toml
+msgid "Eight-axle tank wagon, 1520 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ru-tank-wagon-8.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-tank-wagon-8/asset.toml
+msgid "An eight-axle tank wagon of 140 cubic metres for oil and chemicals, 125 t of payload."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/ru-tram-high-floor-1524.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-tram-high-floor-1524/asset.toml
+msgid "High-floor tram, 1524 mm"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/ru-tram-high-floor-1524.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/ru-tram-high-floor-1524/asset.toml
+msgid "A 15 m high-floor tram for the 1524 mm street track of the east, wider than the standard-gauge one, 600 V."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/rynek-townhouse.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/rynek-townhouse/asset.toml
+msgid "Market-square townhouse"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/rynek-townhouse.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/rynek-townhouse/asset.toml
+msgid "A narrow four-storey townhouse in a pastel colour with a curved baroque gable, an arched door and a shop below, one of the houses that line a market square."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/sandstone-tenement.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/sandstone-tenement/asset.toml
+msgid "Sandstone tenement"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/sandstone-tenement.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/sandstone-tenement/asset.toml
+msgid "A four-storey tenement of red sandstone with bay windows, chimney stacks and a common stair, the flats of Scottish and northern English towns."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/scooter.
+#. name of the asset core.region-latin-america/lat-scooter.
+#. name of the asset core.region-oceania/oc-scooter.
+#. name of the asset core.region-south-asia/in-scooter.
+#. name of the asset core.region-south-east-asia/sea-scooter.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/scooter/asset.toml Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-scooter/asset.toml Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-scooter/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-scooter/asset.toml Assets/StreamingAssets/Packages/core.region-south-east-asia/assets/sea-scooter/asset.toml
+msgid "Scooter"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/scooter.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/scooter/asset.toml
+msgid "A step-through scooter with a leg shield, the town vehicle of the Mediterranean."
+msgstr ""
+
+#. description of the asset core.region-europe-extra/shopping-centre.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/shopping-centre/asset.toml
+msgid "A two-level shopping centre of long blank walls and a glazed entrance atrium under a barrel vault, with colour panels for the shops' blank signs."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/sightseeing-bus.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/sightseeing-bus/asset.toml
+msgid "Double-deck sightseeing bus"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/sightseeing-bus.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/sightseeing-bus/asset.toml
+msgid "A double-deck bus with a glazed upper deck, run on sightseeing circuits through old towns, in versions for either side of the road."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/sightseeing-bus-lh.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/sightseeing-bus-lh/asset.toml
+msgid "Double-deck sightseeing bus (left-hand traffic)"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/sightseeing-bus-lh.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/sightseeing-bus-lh/asset.toml
+msgid "A double-deck bus with a glazed upper deck, run on sightseeing circuits through old towns, in versions for either side of the road. Doors on the left, for driving on the left."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/sixteen-storey-panel-tower.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/sixteen-storey-panel-tower/asset.toml
+msgid "Sixteen-storey panel tower"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/sixteen-storey-panel-tower.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/sixteen-storey-panel-tower/asset.toml
+msgid "A sixteen-storey prefabricated tower of two sections with a stack of loggias at each end, the tall block of the 1980s districts."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/soviet-4x4.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/soviet-4x4/asset.toml
+msgid "Short four-wheel-drive car"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/soviet-4x4.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/soviet-4x4/asset.toml
+msgid "A boxy short utility car with permanent four-wheel drive, a spare wheel on its tailgate and a roof rack, for farms, hunters and bad roads."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/soviet-articulated-bus.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/soviet-articulated-bus/asset.toml
+msgid "Articulated bus, boxy, 16.5 m"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/soviet-articulated-bus.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/soviet-articulated-bus/asset.toml
+msgid "A boxy 16.5 m articulated bus with three wide doors and a bellows, an older fleet bus of the cities of the east."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/soviet-city-bus.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/soviet-city-bus/asset.toml
+msgid "City bus, boxy, 11 m"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/soviet-city-bus.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/soviet-city-bus/asset.toml
+msgid "A boxy 11 m city bus with a high floor and three doors, the old fleet bus of the cities of the east."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/soviet-saloon.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/soviet-saloon/asset.toml
+msgid "Boxy saloon, 1970s"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/soviet-saloon.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/soviet-saloon/asset.toml
+msgid "A boxy four-door family saloon with chrome bumpers and a long production run, once the car of every yard in the east."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/soviet-trolleybus.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/soviet-trolleybus/asset.toml
+msgid "Trolleybus, boxy, 11 m"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/soviet-trolleybus.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/soviet-trolleybus/asset.toml
+msgid "A boxy 11 m trolleybus with two poles and a high floor, an older fleet trolleybus of the east."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/stepped-gable-house.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/stepped-gable-house/asset.toml
+msgid "Stepped-gable house"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/stepped-gable-house.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/stepped-gable-house/asset.toml
+msgid "A narrow four-storey brick merchant's house with a stepped gable to the street and a hoist beam under the gable top, as along the old harbours of the Baltic and the North Sea."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/stepped-masonry-block.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/stepped-masonry-block/asset.toml
+msgid "Stepped masonry block"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/stepped-masonry-block.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/stepped-masonry-block/asset.toml
+msgid "An eight-storey masonry apartment block with a central tower, columns, cornices and shops in the ground floor, the grand block of 1950s city avenues."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/suv.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/suv/asset.toml
+msgid "Sport utility car"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/suv.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/suv/asset.toml
+msgid "A tall estate-bodied family car with roof rails and plastic sill cladding."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/timber-church.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/timber-church/asset.toml
+msgid "Timber church"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/timber-church.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/timber-church/asset.toml
+msgid "A tiered timber church of logs and shingles, an octagonal drum under three stepped roofs and a small dome with a cross, as built in the forested hills."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/tipper.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/tipper/asset.toml
+msgid "Tipper lorry"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/tipper.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/tipper/asset.toml
+msgid "A three-axle tipping lorry for sand, gravel and spoil, 26 tonnes."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/touring-motorcycle.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/touring-motorcycle/asset.toml
+msgid "Touring motorcycle"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/touring-motorcycle.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/touring-motorcycle/asset.toml
+msgid "A large motorcycle with a fairing and panniers, made for long trips."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/tourist-hotel-slab.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/tourist-hotel-slab/asset.toml
+msgid "Six-storey hotel slab"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/tourist-hotel-slab.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/tourist-hotel-slab/asset.toml
+msgid "A six-storey slab hotel with a ground-floor lobby block, a balcony on every room and a flat roof, the big hotel of a resort or a capital's avenue."
+msgstr ""
+
+#. description of the asset core.region-europe-extra/tow-truck.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/tow-truck/asset.toml
+msgid "A yellow recovery truck with a tilting bed and a winch, for breakdowns and crashes."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/tractor-trailer.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/tractor-trailer/asset.toml
+msgid "Tractor and trailer"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/tractor-trailer.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/tractor-trailer/asset.toml
+msgid "A farm tractor towing a two-wheel tipping trailer of grain, beet or hay."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/twelve-storey-panel-block.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/twelve-storey-panel-block/asset.toml
+msgid "Twelve-storey panel block"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/twelve-storey-panel-block.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/twelve-storey-panel-block/asset.toml
+msgid "A twelve-storey prefabricated panel block of four sections, with a loggia stack at every entrance, built for the new districts of the 1970s and 1980s."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/two-stroke-estate.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/two-stroke-estate/asset.toml
+msgid "Small two-stroke estate"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/two-stroke-estate.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/two-stroke-estate/asset.toml
+msgid "A tiny plastic-bodied estate car with a two-stroke engine that smokes, once everyone's first car in the east."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/wayside-cross.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/wayside-cross/asset.toml
+msgid "Wayside cross"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/wayside-cross.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/wayside-cross/asset.toml
+msgid "A tall timber cross under a small shingle roof beside a road or a field, put up to mark a place or a vow."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/yurt-camp.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/yurt-camp/asset.toml
+msgid "Yurt camp"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/yurt-camp.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/yurt-camp/asset.toml
+msgid "Five round felt tents with wooden doors, a corral of rails and a timber hut, where herders and their families spend the summer on the grass."
+msgstr ""
+
+#. name of the asset core.region-europe-extra/zinshaus.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/zinshaus/asset.toml
+msgid "Rented town block"
+msgstr ""
+
+#. description of the asset core.region-europe-extra/zinshaus.
+#: Assets/StreamingAssets/Packages/core.region-europe-extra/assets/zinshaus/asset.toml
+msgid "A five-storey rendered apartment block with a rusticated ground floor, pilasters, a cornice and a hipped slate roof, the rented house of the towns of the old Habsburg lands."
+msgstr ""
+
 #. name of the asset core.region-latin-america/alcaldia.
 #: Assets/StreamingAssets/Packages/core.region-latin-america/assets/alcaldia/asset.toml
 msgid "Town hall with a portico"
@@ -63509,11 +64683,6 @@ msgstr ""
 msgid "A 4-car unit in stainless steel with a broad coloured band and three wide doors a side, for the 1600 mm suburban lines of São Paulo and Rio under 3 kV wires."
 msgstr ""
 
-#. name of the asset core.region-latin-america/lat-container-flat.
-#: Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-container-flat/asset.toml
-msgid "Container flat wagon, 1600 mm"
-msgstr ""
-
 #. description of the asset core.region-latin-america/lat-container-flat.
 #: Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-container-flat/asset.toml
 msgid "A container flat wagon for two 20 ft boxes or one 40 ft box, on 1600 mm track."
@@ -63819,14 +64988,6 @@ msgstr ""
 #. description of the asset core.region-latin-america/lat-school-bus.
 #: Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-school-bus/asset.toml
 msgid "A 10 m yellow school bus with a hood and a stop sign that swings out, a seat for each child."
-msgstr ""
-
-#. name of the asset core.region-latin-america/lat-scooter.
-#. name of the asset core.region-oceania/oc-scooter.
-#. name of the asset core.region-south-asia/in-scooter.
-#. name of the asset core.region-south-east-asia/sea-scooter.
-#: Assets/StreamingAssets/Packages/core.region-latin-america/assets/lat-scooter/asset.toml Assets/StreamingAssets/Packages/core.region-oceania/assets/oc-scooter/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-scooter/asset.toml Assets/StreamingAssets/Packages/core.region-south-east-asia/assets/sea-scooter/asset.toml
-msgid "Scooter"
 msgstr ""
 
 #. description of the asset core.region-latin-america/lat-scooter.
@@ -64155,12 +65316,6 @@ msgstr ""
 #. description of the asset core.region-middle-east/church-eastern.
 #: Assets/StreamingAssets/Packages/core.region-middle-east/assets/church-eastern/asset.toml
 msgid "A whitewashed church with a stepped dome, a freestanding bell tower and a pillared porch, as of the Coptic, Maronite and Orthodox communities."
-msgstr ""
-
-#. name of the asset core.region-middle-east/courtyard-house.
-#. name of the asset core.region-south-asia/in-courtyard-house.
-#: Assets/StreamingAssets/Packages/core.region-middle-east/assets/courtyard-house/asset.toml Assets/StreamingAssets/Packages/core.region-south-asia/assets/in-courtyard-house/asset.toml
-msgid "Courtyard house"
 msgstr ""
 
 #. description of the asset core.region-middle-east/courtyard-house.
@@ -69004,11 +70159,6 @@ msgstr ""
 #. description of the asset core.region-south-east-asia/sea-city-bus-lh.
 #: Assets/StreamingAssets/Packages/core.region-south-east-asia/assets/sea-city-bus-lh/asset.toml
 msgid "An 11 m air-conditioned city bus with a unit on its roof, in white with an orange band. Doors on the left, for driving on the left."
-msgstr ""
-
-#. name of the asset core.region-south-east-asia/sea-city-car.
-#: Assets/StreamingAssets/Packages/core.region-south-east-asia/assets/sea-city-car/asset.toml
-msgid "City car"
 msgstr ""
 
 #. description of the asset core.region-south-east-asia/sea-city-car.
@@ -74075,22 +75225,6 @@ msgstr ""
 #. description of the asset core.vehicles-germany/de-freight-multi.
 #: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-freight-multi/asset.toml
 msgid "A four-axle locomotive for 15 kV 16.7 Hz, 25 kV, 3 kV DC and 1.5 kV DC, for freight across Europe, 160 km/h."
-msgstr ""
-
-#. name of the asset core.vehicles-germany/de-high-speed-car.
-#. name of the asset core.vehicles-italy/it-high-speed-car.
-#. name of the asset core.vehicles-portugal/pt-high-speed-car.
-#. name of the asset core.vehicles-spain/es-high-speed-car.
-#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-high-speed-car/asset.toml Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-high-speed-car/asset.toml Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-high-speed-car/asset.toml Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-high-speed-car/asset.toml
-msgid "High-speed train, middle car"
-msgstr ""
-
-#. description of the asset core.vehicles-germany/de-high-speed-car.
-#. description of the asset core.vehicles-italy/it-high-speed-car.
-#. description of the asset core.vehicles-portugal/pt-high-speed-car.
-#. description of the asset core.vehicles-spain/es-high-speed-car.
-#: Assets/StreamingAssets/Packages/core.vehicles-germany/assets/de-high-speed-car/asset.toml Assets/StreamingAssets/Packages/core.vehicles-italy/assets/it-high-speed-car/asset.toml Assets/StreamingAssets/Packages/core.vehicles-portugal/assets/pt-high-speed-car/asset.toml Assets/StreamingAssets/Packages/core.vehicles-spain/assets/es-high-speed-car/asset.toml
-msgid "A middle car of the high-speed train, for the cars between its ends."
 msgstr ""
 
 #. name of the asset core.vehicles-germany/de-high-speed-end.
