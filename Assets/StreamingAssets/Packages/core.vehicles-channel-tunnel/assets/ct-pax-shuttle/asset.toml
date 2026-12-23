@@ -36,7 +36,7 @@ line_kind = "intercity"
 train_cars = 30
 end_cars = 2
 formation = ["ct-pax-sd-loader", "ct-pax-sd-carrier", "ct-pax-sd-carrier", "ct-pax-sd-carrier", "ct-pax-sd-carrier", "ct-pax-sd-carrier", "ct-pax-sd-carrier", "ct-pax-sd-carrier", "ct-pax-sd-carrier", "ct-pax-sd-carrier", "ct-pax-sd-carrier", "ct-pax-sd-carrier", "ct-pax-sd-carrier", "ct-pax-sd-loader", "ct-pax-dd-loader", "ct-pax-dd-carrier", "ct-pax-dd-carrier", "ct-pax-dd-carrier", "ct-pax-dd-carrier", "ct-pax-dd-carrier", "ct-pax-dd-carrier", "ct-pax-dd-carrier", "ct-pax-dd-carrier", "ct-pax-dd-carrier", "ct-pax-dd-carrier", "ct-pax-dd-carrier", "ct-pax-dd-carrier", "ct-pax-dd-loader"]
-coupler = "uic-high"
+coupler = "scharfenberg-eurotunnel"
 
 [vehicle_performance]
 acceleration_ms2 = 0.35

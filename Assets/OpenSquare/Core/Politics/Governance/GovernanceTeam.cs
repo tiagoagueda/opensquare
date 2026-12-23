@@ -102,6 +102,16 @@ namespace OpenSquare.Core.Politics
                 }
             }
 
+            // Organisations (issue #1410) after the levels, each a section of its own named after it (a municipal company's head the mayor appoints).
+            foreach (OrganisationDefinition org in d.Organisations)
+            {
+                var section = new GovernmentTier { Id = "organisation:" + org.Id, Name = org.Name, Kind = LevelKind.Municipality };
+                foreach (OfficeDefinition o in d.OfficesOf(org.Id))
+                {
+                    result.Add(Build(s, o, section, viewer, people, own, districts));
+                }
+            }
+
             return result;
         }
 

@@ -35,6 +35,7 @@ gauge_mm = 1435
 train_cars = 5
 end_cars = 1
 middle_car = "ct-works-flat"
+coupler = "uic-screw"
 
 [vehicle_performance]
 acceleration_ms2 = 0.3

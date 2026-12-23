@@ -36,6 +36,7 @@ power_systems = ["11kV 16.7Hz"]
 train_cars = 11
 end_cars = 1
 middle_car = "ch-metre-log-wagon"
+coupler = "centre-buffer"
 
 [vehicle_performance]
 acceleration_ms2 = 0.3

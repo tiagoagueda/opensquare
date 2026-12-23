@@ -408,7 +408,12 @@ underground. One shared network framework, many utility types.
   and what each office may do come from a governance script the ruleset
   names: a generic default, Portugal and France ship with the game, mods add
   others. Every tool and command needs a permission an office grants.
-  First version built: see [GOVERNANCE.md](GOVERNANCE.md).
+  First version built: see [GOVERNANCE.md](GOVERNANCE.md). *Roles above
+  the town* (#1407): the regional president is playable in one game
+  (#1408: co-funding, the intermunicipal networks, the region's opinion;
+  [GOVERNANCE.md](GOVERNANCE.md#above-the-town)); regional elections,
+  companies, god-mode ministers and the Channel Tunnel scenario are the
+  next steps.
 
 ### Hazards
 

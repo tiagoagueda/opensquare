@@ -295,7 +295,7 @@ namespace OpenSquare.Commands
             Approve = approve;
         }
 
-        protected override string Act(PoliticsWorld w) => w.DecideAsState(ProposalId, Approve) ? null : Translations.Mark("Only the state decides this");
+        protected override string Act(PoliticsWorld w) => w.DecideAsState(ProposalId, Approve, Issuer) ? null : Translations.Mark("Only the state decides this");
     }
 
     /// <summary>
@@ -313,7 +313,7 @@ namespace OpenSquare.Commands
             Support = support;
         }
 
-        protected override string Act(PoliticsWorld w) => w.GiveStateOpinion(ProposalId, Support) ? null : Translations.Mark("The state's opinion is not asked on this now");
+        protected override string Act(PoliticsWorld w) => w.GiveStateOpinion(ProposalId, Support, Issuer) ? null : Translations.Mark("The state's opinion is not asked on this now");
     }
 
     /// <summary>The player, as mayor, asks a party into the government.</summary>

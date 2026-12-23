@@ -40,6 +40,7 @@ line_kind = "high_speed"
 train_cars = 8
 middle_car = "cn-crh2g-car"
 formation = ["cn-crh2g-pan", "cn-crh2g-car", "cn-crh2g-car", "cn-crh2g-car", "cn-crh2g-car", "cn-crh2g-pan"]
+coupler = "scharfenberg-cn-crh2g"
 
 [vehicle_performance]
 acceleration_ms2 = 0.5

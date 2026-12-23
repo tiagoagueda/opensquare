@@ -39,6 +39,7 @@ power_systems = ["12.5kV 60Hz", "25kV 60Hz", "12kV 25Hz"]
 line_kind = "high_speed"
 train_cars = 9
 middle_car = "us-high-speed-car"
+coupler = "aar-knuckle-us-high-speed"
 
 [vehicle_performance]
 acceleration_ms2 = 0.5

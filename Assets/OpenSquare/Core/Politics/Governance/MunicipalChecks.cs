@@ -21,6 +21,12 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>A neighbour's player asked for something city-wide that acts on the governed municipality's town (a service level, a policy), not on their own budget or politics.</summary>
         NotForNeighboursYet,
+
+        /// <summary>It acts on what a company owns while a person plays the company's offices that do it (issue #1410): theirs, not the issuer's.</summary>
+        OwnedByOrganisation,
+
+        /// <summary>Their company's office gives it, but only on what the company owns (issue #1410).</summary>
+        OutsideOrganisation,
     }
 
     /// <summary>
@@ -72,9 +78,21 @@ namespace OpenSquare.Core.Politics
         /// theirs (issue #442).
         /// </summary>
         public static MunicipalRefusal Check(int issuer, IReadOnlyList<string> permissions, IReadOnlyList<MunicipalPlace> places, out string refused,
-            byte acting = 0, bool worksInNeighbour = false)
+            byte acting = 0, bool worksInNeighbour = false) =>
+            Check(issuer, permissions, places, null, out refused, out _, acting, worksInNeighbour);
+
+        /// <summary>
+        /// As above, for a command that touches things of <paramref name="owners"/>
+        /// (owner keys, <c>IOwnedCommand</c>, issue #1410): each permission is
+        /// checked with <see cref="GovernanceState.AllowsOn(int, string, int, IReadOnlyList{string}, out OrganisationDefinition)"/>,
+        /// so a company's offices act on what it owns, as a district's on its district.
+        /// <paramref name="owner"/>: the company whose own it is, for <see cref="MunicipalRefusal.OwnedByOrganisation"/>.
+        /// </summary>
+        public static MunicipalRefusal Check(int issuer, IReadOnlyList<string> permissions, IReadOnlyList<MunicipalPlace> places, IReadOnlyList<string> owners,
+            out string refused, out OrganisationDefinition owner, byte acting = 0, bool worksInNeighbour = false)
         {
             refused = null;
+            owner = null;
             if (issuer == GovernanceActors.Rules || permissions == null || permissions.Count == 0)
             {
                 return MunicipalRefusal.None;
@@ -96,7 +114,7 @@ namespace OpenSquare.Core.Politics
                         return MunicipalRefusal.NotForNeighboursYet;
                     }
 
-                    MunicipalRefusal why = In(GovernanceSession.For(own) ?? GovernanceSession.Current, issuer, p, GovernedPlace.CityWide);
+                    MunicipalRefusal why = In(GovernanceSession.For(own) ?? GovernanceSession.Current, issuer, p, GovernedPlace.CityWide, owners, ref owner);
                     if (why != MunicipalRefusal.None)
                     {
                         refused = p;
@@ -123,7 +141,7 @@ namespace OpenSquare.Core.Politics
                     if (target != own)
                     {
                         // Someone else's land: their government's to allow (a neighbour's player is never the governed municipality's).
-                        if (own != GovernanceSession.HomeMunicipality || (government != null && !government.AllowsAt(issuer, p, place.District)))
+                        if (own != GovernanceSession.HomeMunicipality || (government != null && !government.AllowsOn(issuer, p, place.District, owners, out _)))
                         {
                             refused = p;
                             return MunicipalRefusal.OtherMunicipality;
@@ -132,7 +150,7 @@ namespace OpenSquare.Core.Politics
                         continue;
                     }
 
-                    MunicipalRefusal why = In(government, issuer, p, place.District);
+                    MunicipalRefusal why = In(government, issuer, p, place.District, owners, ref owner);
                     if (why != MunicipalRefusal.None)
                     {
                         refused = p;
@@ -144,21 +162,36 @@ namespace OpenSquare.Core.Politics
             return MunicipalRefusal.None;
         }
 
-        static MunicipalRefusal In(GovernanceState government, int issuer, string permission, int place)
+        static MunicipalRefusal In(GovernanceState government, int issuer, string permission, int place, IReadOnlyList<string> owners, ref OrganisationDefinition owner)
         {
-            if (government == null || government.AllowsAt(issuer, permission, place))
+            if (government == null || government.AllowsOn(issuer, permission, place, owners, out OrganisationDefinition theirs))
             {
                 return MunicipalRefusal.None;
+            }
+
+            if (theirs != null)
+            {
+                owner = theirs;
+                return MunicipalRefusal.OwnedByOrganisation;
+            }
+
+            if (!government.AllowsAt(issuer, permission, place) && government.HasThroughOrganisation(issuer, permission))
+            {
+                return MunicipalRefusal.OutsideOrganisation;
             }
 
             return government.Allows(issuer, permission) ? MunicipalRefusal.OutsideTerritory : MunicipalRefusal.Missing;
         }
 
         /// <summary>The refusal, translated, for the timeline.</summary>
-        public static string Explain(MunicipalRefusal why, string permission)
+        public static string Explain(MunicipalRefusal why, string permission, OrganisationDefinition owner = null)
         {
             switch (why)
             {
+                case MunicipalRefusal.OwnedByOrganisation:
+                    return GovernanceText.OwnedBy(owner, permission);
+                case MunicipalRefusal.OutsideOrganisation:
+                    return GovernanceText.OutsideOrganisation(permission);
                 case MunicipalRefusal.OutsideTerritory:
                     return GovernanceText.OutsideTerritory(permission);
                 case MunicipalRefusal.OtherMunicipality:

@@ -99,7 +99,9 @@ namespace OpenSquare.UI
                                              RulesStateAccess.IsUnlocked(world.EntityManager, feature);
 
             // Co-op roles: a tool outside the local player's offices stays visible, greyed.
-            bool Allowed(string toolId) => Core.Politics.GovernanceSession.LocalMay(Core.Politics.ToolPermissions.For(toolId));
+            // The regional president (issue #1408) may pick up the transport and utility tools for the region's networks.
+            bool Allowed(string toolId) => Core.Politics.GovernanceSession.LocalMay(Core.Politics.ToolPermissions.For(toolId)) ||
+                                           Core.Politics.RegionalOffice.LocalMayAsRegion(Core.Politics.ToolPermissions.For(toolId));
             string LockedTooltip(string name, string feature, string toolId) =>
                 !Unlocked(feature) ? LockedBecause(Translations.T(name), Scripting.GameAchievements.WhyLocked(world.EntityManager, feature))
                 : !Allowed(toolId) ? NotYoursTool(Translations.T(name), toolId)
@@ -216,7 +218,7 @@ namespace OpenSquare.UI
                 // An option whose LockedWhy answers null is not locked by an achievement now (a service type's, #828).
                 string lockedWhy = option.LockedWhy?.Invoke();
                 HudBlock block = HudAvailability.Of(lockedWhy != null, Unlocked(option.Feature), refusal,
-                    Core.Politics.GovernanceSession.LocalMay(needs), needs);
+                    Core.Politics.GovernanceSession.LocalMay(needs) || Core.Politics.RegionalOffice.LocalMayAsRegion(needs), needs);
                 // The tooltip is written again only when the reason changes; a new element has none written.
                 string reason = block == HudBlock.None ? string.Empty : block == HudBlock.Refused ? refusal : BlockKeys[(int)block];
                 if ((element.userData as string ?? string.Empty) != reason)

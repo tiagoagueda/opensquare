@@ -230,6 +230,37 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void TheRegionsPresidentIsToldOfRequestsWaitingForThem()
+        {
+            // Issue #1408.
+            var book = new AgreementBook(1);
+            var region = new AgreementPartner { Number = AgreementBook.Region, Population = 200_000 };
+            var roads = new AgreementTerms
+            {
+                Kind = AgreementKind.RegionalFunding, Partner = AgreementBook.Region, Side = AgreementSide.CityProvides, Tag = "roads", SharePermille = 300, Quantity = 10_000_00, Months = 36,
+            };
+            Assert.That(book.Negotiate(roads, region, 30_000, 10, regionPlayed: true).Outcome, Is.EqualTo(NegotiationOutcome.Asked));
+
+            var r = new AdvisorReadings();
+            AdvisorGather.Region(r, book, 10, regionPlayed: false);
+            Assert.That(r.RegionAsksWaiting, Is.EqualTo(0), "nobody plays the region: the game answers");
+            var check = new RegionFundingCheck();
+            Assert.That(check.Evaluate(r, out _), Is.False);
+
+            AdvisorGather.Region(r, book, 10, regionPlayed: true);
+            Assert.That(r.RegionAsksWaiting, Is.EqualTo(1));
+            Assert.That(r.RegionAskMonthsLeft, Is.EqualTo(AgreementBook.RegionAnswerMonths));
+            Assert.That(check.Evaluate(r, out Advice a), Is.True);
+            Assert.That(a.Severity, Is.EqualTo(1));
+            Assert.That(a.Fix, Is.Not.Empty);
+
+            AdvisorGather.Region(r, book, 10 + AgreementBook.RegionAnswerMonths, regionPlayed: true);
+            Assert.That(check.Evaluate(r, out a), Is.True);
+            Assert.That(a.Severity, Is.EqualTo(2), "the last month to answer");
+            Assert.That(AdvisorBoard.FirstChecks().Any(c => c.Id == "politics.region_funding"), Is.True);
+        }
+
+        [Test]
         public void DeficitSaysHowLongTheCashLasts()
         {
             var check = new BudgetDeficitCheck();

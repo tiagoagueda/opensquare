@@ -396,11 +396,11 @@ namespace OpenSquare.Core.Multiplayer
         /// (<see cref="LobbyState.StartProblems"/>), freezes it and sends it to
         /// everyone, who all raise <see cref="GameStarting"/>. Returns why not, or null.
         /// </summary>
-        public string StartGame(Politics.GovernanceDefinition definition = null)
+        public string StartGame(Politics.GovernanceDefinition definition = null, bool godMode = false)
         {
             if (!IsCoordinator) return LastError = Translations.Mark("Only the coordinator starts the game.");
             if (State == null) return LastError = Translations.Mark("Waiting for the lobby.");
-            List<string> problems = State.StartProblems(definition);
+            List<string> problems = State.StartProblems(definition, godMode);
             if (problems.Count > 0) return LastError = problems[0];
             Started = true;
             LastError = null;

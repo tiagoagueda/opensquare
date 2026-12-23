@@ -500,9 +500,12 @@ namespace OpenSquare.UI
         /// that opens Unity's <see cref="GenericDropdownMenu"/>, with those
         /// listed greyed (a <see cref="DropdownField"/> has no disabled
         /// choices). The names are shown as given. The menu's dark look is in
-        /// <c>Theme.tss</c>, as for every dropdown.
+        /// <c>Theme.tss</c>, as for every dropdown. <paramref name="hover"/>
+        /// gives a choice's tooltip (a language's share translated, #1509), shown
+        /// on greyed choices too; null or empty for none.
         /// </summary>
-        public static Button Dropdown(IReadOnlyList<(string name, bool enabled)> choices, Func<int> get, Action<int> set)
+        public static Button Dropdown(IReadOnlyList<(string name, bool enabled)> choices, Func<int> get, Action<int> set,
+            Func<int, string> hover = null)
         {
             var field = Plain(new Button());
             field.AddToClassList("os-dropdown");
@@ -537,10 +540,45 @@ namespace OpenSquare.UI
                 }
 
                 menu.DropDown(field.worldBound, field, true);
+                if (hover != null)
+                {
+                    AddHovers(menu, choices.Count, hover);
+                }
             };
             Show();
             field.userData = choices;
             return field;
+        }
+
+        // The menu's items are its content's children, one per choice in order. The menu sits outside
+        // every document root, so it shows tooltips by itself; its tooltip's look is in Theme.tss.
+        static void AddHovers(GenericDropdownMenu menu, int count, Func<int, string> hover)
+        {
+            VisualElement items = menu.contentContainer;
+            if (items == null)
+            {
+                return;
+            }
+
+            bool any = false;
+            for (int i = 0; i < count && i < items.childCount; i++)
+            {
+                string text = hover(i);
+                if (string.IsNullOrEmpty(text)) continue;
+                items[i].tooltip = text;
+                any = true;
+            }
+
+            VisualElement popup = items;
+            while (popup != null && !popup.ClassListContains("unity-base-dropdown"))
+            {
+                popup = popup.parent;
+            }
+
+            if (any && popup != null)
+            {
+                Tooltips.Enable(popup);
+            }
         }
 
         /// <summary>
