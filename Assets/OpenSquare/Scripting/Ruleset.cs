@@ -85,6 +85,9 @@ namespace OpenSquare.Scripting
         /// <summary>When each telecommunications technology comes into service and is switched off, from the <c>telecom</c> table (see docs/RULESETS.md).</summary>
         public Core.Utilities.TelecomEras Telecom { get; private set; }
 
+        /// <summary>A private telecom operator's customers and running costs, from the <c>telecom_operator</c> table (issue #1412, see docs/RULESETS.md).</summary>
+        public Core.Utilities.TelecomOperatorRules TelecomOperator { get; private set; }
+
         /// <summary>When households put up rooftop solar and the state's subsidy for it, from the <c>rooftop_solar</c> table (issue #36, see docs/RULESETS.md).</summary>
         public Core.Utilities.RooftopSolarRules RooftopSolar { get; private set; }
 
@@ -301,6 +304,7 @@ namespace OpenSquare.Scripting
                 r.TransportFacilities = ReadTransportFacilities(reader);
                 r.Rail = ReadRail(reader);
                 r.Telecom = ReadTelecom(reader);
+                r.TelecomOperator = ReadTelecomOperator(reader);
                 r.RooftopSolar = ReadRooftopSolar(reader);
                 r.RoadCosts = ReadRoadCosts(reader);
                 r.Bridges = ReadBridges(reader);
@@ -2106,6 +2110,50 @@ namespace OpenSquare.Scripting
                 }
             }
 
+            return rules;
+        }
+
+        static readonly string[] s_TelecomOperatorKeys =
+        {
+            "fibre_price", "mobile_price", "max_price", "fibre_take_up", "mobile_take_up", "price_sensitivity", "phones_per_home", "mobile_speed", "slow_take_up",
+            "backbone_per_line", "backbone_per_mobile", "staff_per_subscriber",
+        };
+
+        /// <summary>
+        /// The <c>telecom_operator</c> table (issue #1412): the customary prices
+        /// and take-up of a private telecom operator's subscriptions and what
+        /// serving them costs, a month, in whole money units. Shares are
+        /// fractions; what is left out keeps the game's defaults.
+        /// </summary>
+        static Core.Utilities.TelecomOperatorRules ReadTelecomOperator(LuaTableReader root)
+        {
+            var rules = new Core.Utilities.TelecomOperatorRules();
+            LuaTableReader t = root.Table("telecom_operator");
+            if (t == null)
+            {
+                return rules;
+            }
+
+            foreach (var (key, _) in t.Entries())
+            {
+                if (Array.IndexOf(s_TelecomOperatorKeys, key) < 0)
+                {
+                    throw t.Error($"unknown entry '{key}' (expected {string.Join(", ", s_TelecomOperatorKeys)})");
+                }
+            }
+
+            rules.FibrePriceCents = t.Fixed("fibre_price", 100, rules.FibrePriceCents, 1, 100_000_000);
+            rules.MobilePriceCents = t.Fixed("mobile_price", 100, rules.MobilePriceCents, 1, 100_000_000);
+            rules.MaxPriceBp = (int)t.Fixed("max_price", 10_000, rules.MaxPriceBp, 10_000, 100_000);
+            rules.FibreTakeUpBp = (int)t.Fixed("fibre_take_up", 10_000, rules.FibreTakeUpBp, 0, 10_000);
+            rules.MobileTakeUpBp = (int)t.Fixed("mobile_take_up", 10_000, rules.MobileTakeUpBp, 0, 10_000);
+            rules.PriceSensitivityBp = (int)t.Fixed("price_sensitivity", 10_000, rules.PriceSensitivityBp, 0, 100_000);
+            rules.PhonesPerHomeMilli = (int)t.Fixed("phones_per_home", 1000, rules.PhonesPerHomeMilli, 0, 20_000);
+            rules.MobileSpeedShareBp = (int)t.Fixed("mobile_speed", 10_000, rules.MobileSpeedShareBp, 0, 10_000);
+            rules.SlowTakeUpBp = (int)t.Fixed("slow_take_up", 10_000, rules.SlowTakeUpBp, 0, 10_000);
+            rules.BackbonePerLineCents = t.Fixed("backbone_per_line", 100, rules.BackbonePerLineCents, 0, 100_000_000);
+            rules.BackbonePerMobileCents = t.Fixed("backbone_per_mobile", 100, rules.BackbonePerMobileCents, 0, 100_000_000);
+            rules.StaffPerSubscriberCents = t.Fixed("staff_per_subscriber", 100, rules.StaffPerSubscriberCents, 0, 100_000_000);
             return rules;
         }
 

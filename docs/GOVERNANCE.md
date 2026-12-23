@@ -505,6 +505,7 @@ organisations = {
 | --- | --- |
 | `transit_operator:<id>` | The lines and fleet of a transit operator (`TransitOperator.Id`: `municipal`, `concession`, `national`, or a ruleset's own) |
 | `utility_concession:<layer>` | What is built on a utility layer (`water_distribution`, `power_low_voltage`: the layer's name in snake_case) while a concessionaire runs it (`UtilityOperator.Concession`) |
+| `telecom_operator:<id>` | The phone masts and fibre cables a private telecom operator built (issue #1412; `TelecomOwned` marks each of them). The shipped files use the id `private` |
 
 - **Where it acts.** A command that touches something owned implements
   `IOwnedCommand` (`OwnersIn`: owner keys). `ApplyCommandsSystem` checks each
@@ -524,7 +525,10 @@ organisations = {
   `SellTransitVehiclesCommand`: the vehicles' operators;
   `SetFleetRenewalCommand`: the municipal company's, whose fleet the rules renew, so its CEO sets renewal while played) and
   utility works (`PlaceUtilityFacilityCommand`, `BuildUtilityLineCommand`,
-  `RemoveUtilityCommand`: the layer's concessionaire while one runs it).
+  `RemoveUtilityCommand`: the layer's concessionaire while one runs it), and
+  a telecom operator's masts, cables and prices (`PlaceTelecomFacilityCommand`,
+  `BuildTelecomLineCommand`, `SetTelecomPricesCommand`: the operator named;
+  `RemoveUtilityCommand`: the operator whose it is).
   Handing a line to another operator (`SetBusLineServiceCommand.Operator`) is
   the town's tender and names no owner. Fares are the town's.
 - **While someone plays it.** While a person holds (or runs as appointer) a
@@ -573,9 +577,11 @@ mayor, answering in the generic file to the public transport manager: the
 generic "Municipal transport company", Portugal's empresa municipal with its
 presidente do conselho de administração, France's régie with its directeur;
 and a head of operations they appoint), a transit concessionaire (owns
-`transit_operator:concession`; a CEO and a head of operations) and a
-utility concessionaire (owns `utility_concession:*`; a CEO). The national
-operator is not an organisation: the state runs it.
+`transit_operator:concession`; a CEO and a head of operations), a
+utility concessionaire (owns `utility_concession:*`; a CEO) and a private
+telecom operator (issue #1412; owns `telecom_operator:private`; a CEO, who
+also sets its prices, and a head of network; `capital` 5 000 000). The
+national operator is not an organisation: the state runs it.
 
 Companies keep their own accounts (issue #1411): cash from `capital`
 (an organisation key, whole money units; 2 000 000 by default), monthly
