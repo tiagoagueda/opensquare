@@ -1374,6 +1374,9 @@ namespace OpenSquare.Presentation.Assets
         /// </summary>
         public bool Still { get; set; }
 
+        /// <summary>The material its models' livery slot is drawn with (<see cref="AssetModels.HandlerLivery"/>, issue #1432); null: as modelled. Set it before instances are added.</summary>
+        public Material Livery { get; set; }
+
         static readonly Dictionary<(Mesh, int, Material, long), List<Matrix4x4>> s_Groups = new Dictionary<(Mesh, int, Material, long), List<Matrix4x4>>();
 
         /// <summary>How many instances the set holds.</summary>
@@ -1420,6 +1423,7 @@ namespace OpenSquare.Presentation.Assets
                 Instance i = m_Instances[index];
                 ModelPose p = i.Tag >= 0 && poseOf != null ? poseOf(i.Tag) : pose;
                 if (whole) AssetModels.Draw(i.Key, i.World, p, i.Wear, i.Fire);
+                else if (Livery != null) AssetModels.DrawPosedLivery(i.Key, i.World, p, Livery);
                 else AssetModels.DrawPosed(i.Key, i.World, p, i.Wear, i.Fire);
             }
 
@@ -1477,7 +1481,7 @@ namespace OpenSquare.Presentation.Assets
 
                     if (Still && !snowShows && SeasonalModels.IsSnow(part.Material)) continue;
 
-                    Material material = AssetModels.MaterialFor(part.Material, i.Wear, i.Fire);
+                    Material material = Livery != null && AssetModels.IsLivery(part.Material) ? Livery : AssetModels.MaterialFor(part.Material, i.Wear, i.Fire);
                     if (material == null || part.Mesh == null) continue;
                     Matrix4x4 m = i.World * part.Local;
                     var k = (part.Mesh, part.SubMesh, material, AssetModels.ChunkOf(m.m03, m.m23));
