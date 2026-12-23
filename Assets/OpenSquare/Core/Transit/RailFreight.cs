@@ -406,6 +406,9 @@ namespace OpenSquare.Core.Transit
         public long EdgeKey;
         public MapPoint Edge;
 
+        /// <summary>The drawn terminal its yard is (#1363); null for an old yard or a station, which take every good.</summary>
+        public TerminalModel Work;
+
         /// <summary>Its trains (run indices are below this).</summary>
         public int Trains;
 
@@ -507,6 +510,29 @@ namespace OpenSquare.Core.Transit
             return found;
         }
 
+        /// <summary>
+        /// The service for goods booked at no terminal in particular: of those at the link's railway end the one whose terminal
+        /// takes the good (<see cref="FreightRouting.Choose"/>), without asking for room; where none does, any
+        /// (<see cref="TryRoute(MapPoint, out FreightRoute)"/>), since the goods are on their way already.
+        /// </summary>
+        public bool TryRoute(MapPoint link, GoodDef good, MapPoint firm, FreightDirection direction, out FreightRoute route)
+        {
+            var at = new List<RouteCandidate>();
+            var routes = new List<FreightRoute>();
+            foreach (FreightRoute r in m_Routes)
+            {
+                long dx = (long)r.Edge.X - link.X, dz = (long)r.Edge.Z - link.Z;
+                if (dx * dx + dz * dz > (long)EdgeSnapMetres * EdgeSnapMetres) continue;
+                at.Add(new RouteCandidate { Line = r.Line, Key = r.YardKey, Gate = r.Yard, Work = r.Work });
+                routes.Add(r);
+            }
+
+            int best = at.Exists(c => c.Work != null) ? FreightRouting.Choose(at, good, firm, 0, direction, null) : -1;
+            if (best < 0) return TryRoute(link, out route);
+            route = routes[best];
+            return true;
+        }
+
         bool TryLine(int line, out FreightRoute route)
         {
             foreach (FreightRoute r in m_Routes)
@@ -566,6 +592,9 @@ namespace OpenSquare.Core.Transit
 
             return false;
         }
+
+        /// <summary>The goods a lorry carries to the yard, still aboard; false when it carries none for a train.</summary>
+        public bool TryLorry(int agent, out Consignment goods) => m_Lorries.TryGetValue(agent, out goods);
 
         /// <summary>Lorries on their way to a yard, by agent (read only).</summary>
         public IEnumerable<int> LorryAgents => m_Lorries.Keys;

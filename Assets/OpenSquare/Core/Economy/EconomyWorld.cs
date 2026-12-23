@@ -398,7 +398,8 @@ namespace OpenSquare.Core.Economy
                 return good.Pipeline == product && pipes.NetworkFor(at, good) == network;
             }
 
-            return ModeCarries(l.View.Mode, good);
+            // What the port's berths and tanks take (#1363).
+            return l.View.Mode == TransportMode.Sea ? Transport.SeaCargo.Carries(l.View.PortHandles, l.View.FoodGrade, good) : ModeCarries(l.View.Mode, good);
         }
 
         /// <summary>The oil pipeline network a link leaves the map from (issue #255), or -1.</summary>

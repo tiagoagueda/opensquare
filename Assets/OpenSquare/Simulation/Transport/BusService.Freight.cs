@@ -224,6 +224,7 @@ namespace OpenSquare.Simulation.Transport
                     Edge = new MapPoint((int)math.round(edge.Position.x), (int)math.round(edge.Position.y)),
                     Trains = line.Runs.Count,
                     LorryGates = isYard ? info.LorryGates : 0,
+                    Work = isYard ? info.Work : null,
                 });
             }
 

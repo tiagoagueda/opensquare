@@ -108,6 +108,8 @@
     <Compile Include="$(OsDir)Tests\EditMode\TerminalHandlingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\EdgeTrainTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GroundFrameTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\SeaCargoTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\TerminalLorryTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\TerminalLayoutsTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FreightBookTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\FreightRecordTests.cs" />
