@@ -2858,8 +2858,12 @@ tool, the station base and the presets all call it:
   (ETCS) and `CbtcCents` price per metre;
 - the markups of S6 (`WithMarkups`; inside `SignallingCosts.ItemCents`): 20 %
   design always, 30 % more where the work is on a line with timetabled
-  service. The track editor does not know the line's service, so a branch
-  off track pays design only;
+  service. The track editor applies the second by itself (#1532,
+  `RoadNetworkEditor.TrackInService`) when the track a branch is built on,
+  or track joined to it, has a line that calls at a drawn platform there or
+  runs over it; beside idle track a branch pays design only. The price in
+  the preview has it in. The turnout's point end and overhead line are the
+  signalling items the track editor charges, so those are what it raises;
 - a station preset never includes the throat (X4): `IsThroatItem` names the
   items a preset must leave to be drawn and paid separately.
 

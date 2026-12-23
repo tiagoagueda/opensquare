@@ -127,6 +127,34 @@ namespace OpenSquare.Tests
         LineCall CallOf(Entity line, int i) => Em.GetBuffer<LineCall>(line)[i];
 
         [Test]
+        public void ABranchOffTrackALineCallsAtCostsTheLiveLineMarkup()
+        {
+            // #1532 (S6): idle track at the design price, 30 % more on the point end once a line calls there.
+            Entity track = Track();
+            Entity platform = Draw(0f, Left, 50f, 300f);
+            var branch = new Bezier3(new float3(420f, 0f, 0f), new float3(470f, 0f, 0f), new float3(520f, 0f, -6f), new float3(580f, 0f, -22f));
+            CrossSection single = RoadPresets.Get(RailPresets.Compose(RailKind.Heavy, 1, Electrification.Overhead, RailRules.Current).Id).Clone();
+            single.SpeedLimit = 40f / 3.6f;
+            long Cents() => RoadNetworkEditor.TrackSwitchCents(Em, branch, single, RoadVerticalMode.FollowTerrain, default);
+
+            long idle = Cents();
+            Assert.That(idle, Is.GreaterThan(0), "the branch lays a switch");
+            Assert.That(RoadNetworkEditor.TrackInService(Em, new[] { track }), Is.False);
+
+            Entity line = Line(1, LineShape.Loop, StationOf(platform));
+            Assert.That(LinePlatforms.Refresh(Em, line), Is.True);
+            Assert.That(RoadNetworkEditor.TrackInService(Em, new[] { track }), Is.True);
+            long live = Cents();
+            byte size = RailSwitches.ForLine(RailKind.Heavy, single.SpeedLimit);
+            Assert.That(live, Is.GreaterThan(idle));
+            Assert.That(live - idle, Is.EqualTo(StationPricing.TurnoutCents(size, RailKind.Heavy, true, true) - StationPricing.TurnoutCents(size, RailKind.Heavy, true, false)),
+                "the live-line share of the point end and the overhead line, and nothing else");
+
+            RoadPlan preview = RoadNetworkEditor.Plan(Em, branch, single, RoadVerticalMode.FollowTerrain, TerraformContext.ScenarioEditor);
+            Assert.That(preview.SwitchCents, Is.EqualTo(live), "the preview shows what is charged");
+        }
+
+        [Test]
         public void ACallGetsAFreePlatformThatFitsAndKeepsIt()
         {
             Track();
