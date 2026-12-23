@@ -2919,7 +2919,8 @@ in the Buses tab and one in the Trams tab, C5): press on a street and drag along
   C10), the street's grade against the kind's on-street limit; green, amber with the reason, red refused, with the
   price, the form, the length and the berths on the card by the cursor.
 - **Markings** (bus stops): a bar across the lane at each end and a dashed line along its far edge, priced per metre
-  (`street_stop_costs` key `markings`). Not yet drawn on the road surface.
+  (`street_stop_costs` key `markings`) and painted white on the road (#1550, `StreetStopDrawing.Paint`: 1 m dashes and
+  gaps, just inside the lane's edge); nothing on a surface paint does not hold on (grass, gravel, ballast).
 - **Price** (#1385): the pole or the shelter, the markings, and for a cape, island or median its platform (edge and deck)
   and an island's extra; old stops stay free.
 
@@ -3007,8 +3008,18 @@ plain kerb**:
   A tram stop at the kerb with no lane before the track needs only the raised kerb.
 
 What was built is a `KerbsideStop` beside the `StreetStop` (the signal, the raised road's width, the ramps' length, the
-parking lane taken), saved in the `street-stops.kerbside` block. Not yet: the raised kerb, ramps, raised road and signal
-are not drawn (the stop's model is as before), and road traffic is not slowed over the raised road.
+parking lane taken), saved in the `street-stops.kerbside` block. Not yet: road traffic is not slowed over the raised road.
+
+**How drawn stops look** (#1561): what was built is drawn with the road, from its record (`StreetStopDrawing`, Unity-free,
+tested by `StreetStopDrawingTests` in .NET; laid along the street by `RoadMeshBuilder.StreetStops.cs`, tested by
+`StreetStopMeshTests`). At the kerb: the pavement brought out over the parking lane taken; the strip along the kerb, as
+wide as the region's ramp (`ramp_width`), raised to the stop's height behind light kerbstones and a tactile strip, with a
+ramp down to the pavement beyond each end; the road raised from the kerb to the track in paving with a ramp for the
+traffic at each end (what drives over it is drawn on top of it: `RaisedRoads`); and the tram stop signal, a mast on the
+pavement before the raised stretch with a head over each held lane, red while the lanes are held and green otherwise.
+A cape, island or median with a height of its own is drawn at that height with its ramps, and its model's shelter stands
+on it; a cape's ramps end at the pavement, an island's at the road. A new crossing drops its kerbs as every crossing
+does. A stop with a plain kerb looks as before.
 
 **Island and median stops** (#1402, T2, C3, C4, C6): a stop in the carriageway (an island beside a tram track, a tram
 platform between the tracks, a bus median) gets its way on with it, planned by `IslandAccesses` (Unity-free,
@@ -3106,7 +3117,11 @@ track lane**, or **trams only** (the default). A stop drawn with buses serves bo
 
 Not yet: buses calling at a central platform between the tracks or at a kerbside tram stop's platform; a combined kerb
 (a lower stretch at the bus kerb height); a bus steering clear of the island's end before the new crossing (it is drawn
-sliding over it); the bus box is not painted on the track.
+sliding over it).
+
+The box is painted on the track lane buses stand in (#1569): a bar across each end and dashes along both sides, broken at
+the rails, with BUS between them for the drivers who come up to it. It costs nothing more. None on grass or ballast
+track, and no word where a central guide rail runs or the gauge leaves no room.
 
 ## Station presets (#1381)
 

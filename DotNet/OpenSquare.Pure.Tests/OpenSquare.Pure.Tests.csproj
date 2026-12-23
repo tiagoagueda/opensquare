@@ -709,6 +709,7 @@
     <Compile Include="$(OsDir)Tests\EditMode\StreetStopRefitTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\IslandAccessTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\StreetStopBusesTests.cs" />
+    <Compile Include="$(OsDir)Tests\EditMode\StreetStopDrawingTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\LaneDraftTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\GaugeRebuildTests.cs" />
     <Compile Include="$(OsDir)Tests\EditMode\WayBackStopsTests.cs" />
