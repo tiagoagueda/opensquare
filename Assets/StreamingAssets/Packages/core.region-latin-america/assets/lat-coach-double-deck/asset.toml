@@ -29,6 +29,10 @@ cargo_m3 = 12.0
 doors = 1
 boarding_s = 2.5
 step_free = false
+floor_mm = 450
+door_width_mm = 800
+door_height_mm = 1900
+boarding_aid = "lift"
 loading_min = 0.0
 max_units = 1
 
