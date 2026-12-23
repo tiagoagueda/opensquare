@@ -3,6 +3,7 @@ using System.Linq;
 using NUnit.Framework;
 using OpenSquare.Commands;
 using OpenSquare.Core;
+using OpenSquare.Core.Economy;
 using OpenSquare.Core.Politics;
 using OpenSquare.Core.Routing;
 using OpenSquare.Core.Saving;
@@ -126,6 +127,39 @@ namespace OpenSquare.Tests
             float walk = Row(m_Demand.QuoteTrip(West, East, Traveller.Commuter(true, true), ways: true), TripMode.Walk).Share;
             Assert.That(WorldSaver.StateHash(m_World.EntityManager), Is.EqualTo(before));
             Assert.That(Row(m_Demand.QuoteTrip(West, East, Traveller.Commuter(true, true)), TripMode.Walk).Share, Is.EqualTo(walk), "asked again, the same answer");
+        }
+
+        /// <summary>A people mover with two lines, whose ends (stops 2 and 3) are 300 m apart: only a hub joins them.</summary>
+        [DisableAutoCreation]
+        public sealed partial class TwoLineMover : SystemBase, IPeopleMover
+        {
+            public PeopleMoverKind Kind => PeopleMoverKind.Monorail;
+            public TransitGraph Graph { get; } = new TransitGraph();
+            public bool Runs(int lineId) => true;
+            public void ChargeFare(int lineId, long cents) { }
+            public void CountRiders(int lineId, int riders) { }
+            protected override void OnUpdate() { }
+        }
+
+        [Test]
+        public void CommuteTimesDoNotDependOnWhetherAPlayerAskedFirst()
+        {
+            TransitGraph lines = m_World.CreateSystemManaged<TwoLineMover>().Graph;
+            lines.AddStop(1, 0f, 0f);
+            lines.AddStop(2, 5000f, 0f);
+            lines.AddStop(3, 5300f, 0f);
+            lines.AddStop(4, 10_000f, 0f);
+            lines.AddLine(Line(PeopleMovers.LineId(PeopleMoverKind.Monorail, 1), TransitMode.Monorail, 1, 2));
+            lines.AddLine(Line(PeopleMovers.LineId(PeopleMoverKind.Monorail, 2), TransitMode.Monorail, 3, 4));
+            TransitHubs hubs = m_World.CreateSystemManaged<TransitHubSystem>().Hubs;
+            Assert.That(hubs.Create("Change", new[] { new HubMember(HubMemberKind.Stop, 2, HubPart.Tram, 5000f, 0f), new HubMember(HubMemberKind.Stop, 3, HubPart.Tram, 5300f, 0f) }, out _), Is.Not.Null);
+
+            var from = new MapPoint(0, 0);
+            var to = new MapPoint(10_000, 0);
+            int before = m_Demand.CommuteTransitSeconds(from, to);
+            Assert.That(before, Is.GreaterThan(0));
+            Assert.That(m_Demand.LinesNow().StopOf(2).Hub, Is.GreaterThan(0));
+            Assert.That(m_Demand.CommuteTransitSeconds(from, to), Is.EqualTo(before), "the hub counted from the start");
         }
 
         // ---------------- The network diagram ----------------

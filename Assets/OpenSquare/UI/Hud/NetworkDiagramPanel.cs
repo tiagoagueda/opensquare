@@ -229,8 +229,10 @@ namespace OpenSquare.UI
             s_Names = new string[diagram.Stations.Count];
             s_Named = new bool[diagram.Stations.Count];
             s_View.Show(diagram, s_Looks);
-            s_View.SetShown(diagram.Stations.Count > 0);
-            s_Empty.SetShown(diagram.Stations.Count == 0);
+            // With every kind hidden the map stays, empty: there are lines.
+            bool none = diagram.Stations.Count == 0 && s_Modes.Count == 0;
+            s_View.SetShown(!none);
+            s_Empty.SetShown(none);
         }
 
         // ---------------------------------------------------------------- kinds of line

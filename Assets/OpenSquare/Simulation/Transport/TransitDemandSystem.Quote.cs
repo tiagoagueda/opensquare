@@ -254,12 +254,7 @@ namespace OpenSquare.Simulation.Transport
         /// (<see cref="TransitGraph.Stop.Hub"/>): a new object whenever lines or
         /// stops change; null without any. To read, not to change.
         /// </summary>
-        public TransitGraph LinesNow()
-        {
-            TransitGraph graph = GraphWithMovers(TransportSystem.Of(World)?.Buses, PeopleMoversOf());
-            TransitHubSystem.Of(World)?.Hubs.ApplyTo(graph);
-            return graph;
-        }
+        public TransitGraph LinesNow() => GraphWithMovers(TransportSystem.Of(World)?.Buses, PeopleMoversOf());
 
         /// <summary>
         /// The route network public transport trips are searched on now, for many
@@ -338,7 +333,7 @@ namespace OpenSquare.Simulation.Transport
             // What each pays in all: the fuel or nothing, the site's fee or the ticket, the fare.
             long parkRide = m_PrCarOption.Ok ? (long)math.round(m_PrCarOption.Route.Cents) - m_PrCarOption.FeeCents + m_PrCarTicket.ChoiceFeeCents + m_PrCarTicket.ChoiceFareCents : 0L;
             long bikeRide = m_PrBikeOption.Ok ? (long)math.round(m_PrBikeOption.Route.Cents) + m_PrBikeFare : 0L;
-            answer.Rows = JourneyRows.Of(q.Options, p, answer.Choice, m_PrCarOption.Seconds, parkRide, m_PrBikeOption.Seconds, bikeRide);
+            answer.Rows = JourneyRows.Of(q.Options, p, answer.Choice, m_PrCarOption.Seconds, parkRide, m_PrBikeOption.Seconds, bikeRide, now.NoTraffic);
             if (ways)
             {
                 answer.Ways = WaysOf(answer, q, now, from, to, buses);

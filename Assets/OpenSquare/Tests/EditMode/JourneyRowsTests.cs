@@ -63,6 +63,19 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void WithoutTrafficTheCarIsNotTheTravellersFault()
+        {
+            var o = new TripOptions { Metres = 1000f };
+            List<JourneyRow> rows = JourneyRows.Of(o, P, ModeChoice.Choose(o, P, 0.5), noTraffic: true);
+            foreach (TripMode mode in new[] { TripMode.Car, TripMode.Taxi, TripMode.ParkAndRide })
+            {
+                Assert.That(Row(rows, mode).Refusal, Is.EqualTo(JourneyRefusal.NoTraffic), mode.ToString());
+            }
+
+            Assert.That(Row(rows, TripMode.Walk).Available, Is.True);
+        }
+
+        [Test]
         public void WithNothingElsePeopleWalkHoweverFar()
         {
             JourneyRow walk = Row(Rows(new TripOptions { Metres = 20_000f }), TripMode.Walk);

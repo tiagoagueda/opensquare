@@ -69,6 +69,7 @@ namespace OpenSquare.UI
             JourneyRefusal.NoLine => Translations.T("No line running now makes this trip shorter than walking it."),
             JourneyRefusal.NoneNear => Translations.T("None to be had near the start now."),
             JourneyRefusal.NoSite => Translations.T("No car park with room at a station on the way."),
+            JourneyRefusal.NoTraffic => Translations.T("This game has no traffic."),
             _ => string.Empty,
         };
 

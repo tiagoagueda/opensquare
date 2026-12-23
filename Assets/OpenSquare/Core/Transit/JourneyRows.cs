@@ -28,6 +28,9 @@ namespace OpenSquare.Core.Transit
 
         /// <summary>No park-and-ride site with room on the way.</summary>
         NoSite,
+
+        /// <summary>The game has no traffic (a cheat): nobody drives or is driven.</summary>
+        NoTraffic,
     }
 
     /// <summary>One way of making a trip, as the journey planner shows it (issue #717).</summary>
@@ -58,9 +61,10 @@ namespace OpenSquare.Core.Transit
     /// </summary>
     public static class JourneyRows
     {
+        /// <param name="noTraffic">The no-traffic cheat is why there is no car, taxi or ride in the options.</param>
         /// <param name="parkAndRideSeconds">Door-to-door seconds of the park-and-ride trip in the options, and what it costs in all, cents; the same for bike-and-ride.</param>
         public static List<JourneyRow> Of(in TripOptions o, ModeChoiceParams p, in ModeChoiceResult choice,
-            float parkAndRideSeconds = 0f, long parkAndRideCents = 0L, float bikeAndRideSeconds = 0f, long bikeAndRideCents = 0L)
+            float parkAndRideSeconds = 0f, long parkAndRideCents = 0L, float bikeAndRideSeconds = 0f, long bikeAndRideCents = 0L, bool noTraffic = false)
         {
             var rows = new List<JourneyRow>(10);
             float drive = o.CarSeconds > 0f ? o.CarSeconds : ModeChoice.EstimateCarSeconds(o.Metres);
@@ -72,11 +76,11 @@ namespace OpenSquare.Core.Transit
                 o.BikeSeconds > 0f ? o.BikeSeconds : ModeChoice.BikeMinutes(o.Metres, p) * 60f, 0L, choice);
             Add(rows, TripMode.SharedBike, o.Metres > p.MaxBikeMetres ? JourneyRefusal.TooFar : o.SharedAvailable ? JourneyRefusal.None : JourneyRefusal.NoneNear,
                 JourneyPlanner.WalkSeconds(o.SharedWalkMetres) + o.SharedRideSeconds, o.SharedFareCents, choice);
-            Add(rows, TripMode.Car, o.CarAvailable ? JourneyRefusal.None : JourneyRefusal.NoCar,
+            Add(rows, TripMode.Car, o.CarAvailable ? JourneyRefusal.None : noTraffic ? JourneyRefusal.NoTraffic : JourneyRefusal.NoCar,
                 drive + p.CarParkMinutes * 60f * (o.CarParkFactor > 0f ? o.CarParkFactor : 1f), (long)Math.Round(ModeChoice.CarCents(o, p)), choice);
-            Add(rows, TripMode.Taxi, o.TaxiAvailable ? JourneyRefusal.None : JourneyRefusal.NoneNear, o.TaxiWaitSeconds + drive, o.TaxiFareCents, choice);
+            Add(rows, TripMode.Taxi, o.TaxiAvailable ? JourneyRefusal.None : noTraffic ? JourneyRefusal.NoTraffic : JourneyRefusal.NoneNear, o.TaxiWaitSeconds + drive, o.TaxiFareCents, choice);
             Add(rows, TripMode.PublicTransport, o.Transit != null ? JourneyRefusal.None : JourneyRefusal.NoLine, o.Transit?.TotalSeconds ?? 0f, o.FareCents, choice);
-            Add(rows, TripMode.ParkAndRide, !o.CarAvailable ? JourneyRefusal.NoCar : o.ParkAndRideAvailable ? JourneyRefusal.None : JourneyRefusal.NoSite,
+            Add(rows, TripMode.ParkAndRide, !o.CarAvailable ? noTraffic ? JourneyRefusal.NoTraffic : JourneyRefusal.NoCar : o.ParkAndRideAvailable ? JourneyRefusal.None : JourneyRefusal.NoSite,
                 parkAndRideSeconds, parkAndRideCents, choice);
             if (o.BikeAndRideAvailable && !o.NoOwnBike) Add(rows, TripMode.BikeAndRide, JourneyRefusal.None, bikeAndRideSeconds, bikeAndRideCents, choice);
             if (o.RideHailAvailable) Add(rows, TripMode.RideHail, JourneyRefusal.None, o.RideHailWaitSeconds + drive, o.RideHailFareCents, choice);

@@ -118,8 +118,6 @@ namespace OpenSquare.Simulation.Transport
             // Cable cars, funiculars and lifts (IPeopleMover) are planned with the buses, trams and trains.
             List<IPeopleMover> movers = PeopleMoversOf();
             TransitGraph graph = GraphWithMovers(buses, movers);
-            // Multimodal hubs (issue #195): their stops change inside the hub, shorter and with a smaller penalty.
-            TransitHubSystem.Of(World)?.Hubs.ApplyTo(graph);
             // What every trip of the tick is quoted with: weather, fares, route graph, comfort (the journey planner asks the same way, #717).
             bool hasWeather = SystemAPI.TryGetSingleton(out Core.Sky.WeatherNow weatherNow);
             QuoteTick now = QuotesNow(rules, clock, hasWeather, weatherNow, buses, graph);
@@ -559,8 +557,20 @@ namespace OpenSquare.Simulation.Transport
             }
         }
 
-        /// <summary>The buses' network with the movers' lines added; rebuilt only when one of them is.</summary>
+        /// <summary>
+        /// The buses' network with the movers' lines added; rebuilt only when one of them is. The stops of multimodal
+        /// hubs (issue #195) are marked: they change inside the hub, shorter and with a smaller penalty. Marked for every
+        /// asker, for the marks shape the shared route graph: were it left to some, the economy's commute times would
+        /// depend on whether a trip or a player's journey planner (#717) had asked first.
+        /// </summary>
         TransitGraph GraphWithMovers(BusService buses, List<IPeopleMover> movers)
+        {
+            TransitGraph graph = MergedGraph(buses, movers);
+            TransitHubSystem.Of(World)?.Hubs.ApplyTo(graph);
+            return graph;
+        }
+
+        TransitGraph MergedGraph(BusService buses, List<IPeopleMover> movers)
         {
             TransitGraph own = buses?.Graph;
             bool any = false;
