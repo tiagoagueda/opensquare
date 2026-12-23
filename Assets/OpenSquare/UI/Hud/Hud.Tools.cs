@@ -667,6 +667,7 @@ namespace OpenSquare.UI
             AccessibilityOverlay.Register(); // jobs within 30 minutes by mode, and walkability (#117)
             ContaminationOverlay.Register();
             HeightLimitOverlay.Register(); // airport cones and protected views (#119)
+            AirspaceOverlay.Register(); // control zones, terminal and restricted areas, the runways' pairs (#1447)
             Presentation.Tools.ProtectedViewTool views = FindAnyObjectByType<Presentation.Tools.ProtectedViewTool>();
             if (views != null)
             {

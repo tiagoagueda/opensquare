@@ -59,6 +59,7 @@ namespace OpenSquare.UI
             ["traffic"] = ("transport", new uint[] { 0x2E9E4F, 0xF2C230, 0xD7302E }),
             ["accidents"] = ("transport", new uint[] { 0xFFE9B0, 0xF08A3C, 0xB5201F }),
             ["parking"] = ("transport", new uint[] { 0x2E8B57, 0xE8D44D, 0xD7402E }),
+            ["airspace"] = ("transport", new uint[] { 0x3FA7D6, 0xE8D44D, 0xD7402E }),
             ["parking-walk"] = ("transport", new uint[] { 0x2E8B57, 0xE8D44D, 0xD7402E }),
             ["transit.lines"] = ("transport", new uint[] { 0xE23B3B, 0x3B82E2, 0x37B26C }),
             ["cargo-flows"] = ("transport", new uint[] { 0xFDE0C5, 0xF59E58, 0x6B1D5C }),
