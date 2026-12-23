@@ -115,6 +115,7 @@ namespace OpenSquare.Commands
             TransportFacility before = redraws != Entity.Null ? entityManager.GetComponentData<TransportFacility>(redraws) : default;
             long paid = budget != null ? cost : 0;
             Stop = TransportEditor.BuildStreetStop(entityManager, segment, plan, Shelter, redraws, paid);
+            paid = TransportEditor.BuildIslandAccess(entityManager, Stop, plan, segment, paid); // #1402: its crossing, ramps and step-free boarding
             Redrawn = redraws != Entity.Null;
             if (paid > 0)
             {
@@ -175,6 +176,7 @@ namespace OpenSquare.Commands
                     return UndoOutcome.Refused(Translations.Mark("A line uses it now: remove the line first."));
                 }
 
+                TransportEditor.UndoIslandAccess(em, stop); // #1402: a new crossing goes with it
                 em.DestroyEntity(stop);
                 TransportEditor.Touch(em);
                 return new UndoOutcome(1, refund);
@@ -186,6 +188,7 @@ namespace OpenSquare.Commands
             f.Yaw = undo.Points[2].x;
             f.CostCents = math.max(0L, f.CostCents - drawn.PaidCents);
             em.SetComponentData(stop, f);
+            TransportEditor.UndoIslandAccess(em, stop); // #1402
             TransportEditor.ForgetStreetStop(em, stop);
             return new UndoOutcome(1, refund);
         }
