@@ -245,6 +245,25 @@ BOARDING = {
     "lat-coach-double-deck": b(450, 800, 1900, "lift"),  # Paradiso 1800 DD: first step ~450 [E], lift [S]
     "lat-brt-articulated": b(950, 1120, 1900),          # TransMilenio 900-1,000, level with stations [S]; 1,120 [S]
     "lat-chiva": b(450, 700, 1700),                     # running board ~450, floor ~1,000 [E]
+    # --- Middle East and North Africa (region_middle_east.py) ---
+    "me-hs-*": b(1050, 900, 1900),                      # Al Boraq Euroduplex, as fr-high-speed-car [E]
+    "me-intercity-emu": b(1100, 1100, 1900),            # [E]
+    "me-commuter-dd": b(600, 1300, 2000),               # Israel Twindexx Vario entrance 600 [S]
+    "me-commuter-emu": b(1000, 1300, 1900),             # Z2M / FLIRT [E]
+    "me-dmu": b(1100, 1200, 1900),                      # [E]
+    "me-intercity-coach": _INTERCITY_COACH,
+    "me-sleeper-coach": _INTERCITY_COACH,               # Watania sleeper [E]
+    "me-metro-car": _METRO,                             # Cairo / Tehran [E]
+    "me-metro-driverless": b(1130, 1400, 1900),         # Riyadh Inspiro 1,130, doors 1,400 [P]
+    "me-tram-lowfloor": b(320, 1300, 2000),             # Casablanca Citadis 302, as `tram` [P]
+    "me-tram-lightrail": b(320, 1300, 2000),            # Jerusalem Citadis 302 [P]
+    "me-tram-classic": _HERITAGE_TRAM,                  # Alexandria two-axle car [E]
+    "me-city-bus": _CITY_BUS,                           # Citaro / Lion's City [P]
+    "me-articulated-bus": _CITY_BUS,
+    "me-midibus": b(340, 1200, 2000, "ramp", 70),       # Karsan Atak, as electric-midibus [P]
+    "me-brt-bus": b(900, 1250, 2000),                   # high-floor BRT, level with its stations [E]
+    "me-coach": b(380, 750, 1900),                      # first step ~380, saloon ~1,300 [E]; no lift
+    "me-microbus": b(550, 1000, 1300),                  # HiAce / H-1 sliding door [E]
 }
 
 # step_free corrections (#1371, research comment 36433 section 4): the flag the generator's family gives is wrong.
