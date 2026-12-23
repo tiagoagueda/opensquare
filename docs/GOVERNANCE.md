@@ -490,6 +490,7 @@ organisations = {
 | --- | --- |
 | `id`, `name`, `icon` | Names (not translated: a company's name is a proper name). `name` defaults to the id |
 | `kind` | `company` (default), `public_company` or `cooperative` |
+| `capital` | What its owners start its books with, whole money units (issue #1411; default 2 000 000) |
 | `owns` | Owner keys (below); `kind:*` for every id of a kind. No key may belong to two organisations |
 | `offices` | At least one. The office keys above, without `level`, `body`, `elected_by`, `holder_of`, `chosen_from`, `head`, `territorial` and the votes. An office without `appointed_by` is chosen by the company's owners (`election`); `appointed_by`, `reports_to` and `dismissed_by` name offices of the same organisation or of the government (a municipal company's head appointed by the mayor), never another organisation's. Office ids are unique across the whole file |
 
@@ -571,7 +572,12 @@ and a head of operations they appoint), a transit concessionaire (owns
 utility concessionaire (owns `utility_concession:*`; a CEO). The national
 operator is not an organisation: the state runs it.
 
-Not built yet: company accounts, goals, insolvency and advisors (#1411);
+Companies keep their own accounts (issue #1411): cash from `capital`
+(an organisation key, whole money units; 2 000 000 by default), monthly
+books, insolvency for a played company three months overdrawn, and their
+own advisors; see [ECONOMY.md](ECONOMY.md#company-accounts).
+
+Not built yet: goals for a company's head beyond its advisors (#1412);
 project concessions of one facility (`ConcedeFacilityCommand`) as owners;
 transport facilities (depots, stations) as an operator's.
 
