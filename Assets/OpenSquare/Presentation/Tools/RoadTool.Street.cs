@@ -90,7 +90,7 @@ namespace OpenSquare.Presentation.Tools
             // whose state lines would change is rebuilt keeping them, and the whole change is offered to the state.
             bool asks = RebuildAsksTheState(old, next);
             if (asks || RebuildChangesStateLines(old, next)) OfferRebuild(em, ground, segment, old, next);
-            if (!asks) CommandQueue.Enqueue(new SetCrossSectionCommand(ground, next) { AsState = ActsAsState });
+            if (!asks) CommandQueue.Enqueue(new SetCrossSectionCommand(ground, next) { AsState = ActsAsState, CloseRoad = CloseRoadForWorks });
         }
 
         /// <summary>Rebuilds every piece of the street of <paramref name="segment"/> built as it is (<see cref="StreetPieces"/>) with <see cref="Section"/>.</summary>
@@ -102,7 +102,7 @@ namespace OpenSquare.Presentation.Tools
                 CrossSection next = KeepingLamps(old, Section);
                 if (LaneDraft.Same(old, next)) continue;
                 float3 middle = em.GetComponentData<RoadSegment>(piece).Curve.Position(0.5f);
-                CommandQueue.Enqueue(new SetCrossSectionCommand(middle, next) { AsState = ActsAsState });
+                CommandQueue.Enqueue(new SetCrossSectionCommand(middle, next) { AsState = ActsAsState, CloseRoad = CloseRoadForWorks });
             }
         }
 

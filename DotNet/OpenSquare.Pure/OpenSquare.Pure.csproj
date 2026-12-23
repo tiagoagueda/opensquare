@@ -76,6 +76,7 @@
     <Compile Include="$(OsDir)Core\Roads\ImportBatches.cs" />
     <Compile Include="$(OsDir)Core\Roads\ImportPhases.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadWorksRules.cs" />
+    <Compile Include="$(OsDir)Core\Roads\RoadWorksLayout.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadWear.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadCurves.cs" />
     <Compile Include="$(OsDir)Core\Roads\RoadEngineering.cs" />

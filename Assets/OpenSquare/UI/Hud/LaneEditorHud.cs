@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using OpenSquare.Commands;
+using OpenSquare.Core;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Setup;
+using OpenSquare.Core.Terrain;
 using OpenSquare.Presentation.Cameras;
 using OpenSquare.Presentation.Tools;
 using OpenSquare.Simulation.Roads;
@@ -750,6 +752,13 @@ namespace OpenSquare.UI
             var row = Ui.Box("os-row", "os-lane-row", "os-lane-rebuild");
             bool changed = m_Draft.Changed;
             long cents = street && changed ? RoadCosts.Upgrade(m_Draft.Built, m_Draft.Draft, m_StreetMetres).Total : m_Draft.PriceCents;
+            World worksWorld = World.DefaultGameObjectInjectionWorld;
+            if (changed && worksWorld != null && worksWorld.IsCreated)
+            {
+                body.Add(WorksRow(worksWorld.EntityManager, cents, out long traffic)); // a lane open, or the road closed (#730)
+                cents += traffic;
+            }
+
             var rebuild = new Button(Rebuild);
             rebuild.AddToClassList("os-primary");
             rebuild.AddToClassList("os-lane-rebuild-button");
@@ -772,6 +781,41 @@ namespace OpenSquare.UI
             }
         }
 
+        /// <summary>
+        /// How the rebuild's works are done (issue #730): a lane open, longer and with traffic
+        /// management to pay (<paramref name="traffic"/>), or the road closed. The same choice as the
+        /// upgrade tool's.
+        /// </summary>
+        VisualElement WorksRow(EntityManager em, long cents, out long traffic)
+        {
+            long open = RoadBills.TrafficManagementCents(em, m_Draft.Built, m_Draft.Draft, cents, GameSession.TerraformContext, false);
+            traffic = RoadTool.CloseRoadForWorks ? 0 : open;
+            var row = Ui.Box("os-row", "os-lane-row");
+            if (RoadWorksSystem.ReworkedWidth(m_Draft.Built, m_Draft.Draft) <= 0f || GameSession.TerraformContext != TerraformContext.Game) return row;
+            void Choice(string icon, bool close, string tip)
+            {
+                Button b = Ui.Button(string.Empty, () =>
+                {
+                    RoadTool.CloseRoadForWorks = close;
+                    m_Built.MarkDirty();
+                });
+                b.Add(new Icon(icon).Classes("os-lead-sm"));
+                b.tooltip = tip;
+                b.SetSelected(RoadTool.CloseRoadForWorks == close);
+                row.Add(b);
+            }
+
+            bool street = m_WholeStreet && m_StreetPieces.Count > 1;
+            float metres = (float)(street ? m_StreetMetres / m_StreetPieces.Count : m_Draft.Metres);
+            float reworked = RoadWorksSystem.ReworkedWidth(m_Draft.Built, m_Draft.Draft);
+            int Days(bool phased) => ConstructionSpeeds.Days(RoadWorksRules.Current.RebuildDays(m_Draft.Draft.Class, metres, reworked, phased), Core.Setup.GameSetup.Current.ConstructionSpeed);
+            // TRANSLATORS: A tooltip in the lane editor hud. {0} is a number of days; {1} is an amount of money
+            Choice("traffic-cone", false, Translations.T("Keep a lane open: about {0} days, and {1} for signs, cones and barriers", Days(true), DisplayUnits.Money(open / 100.0)));
+            // TRANSLATORS: A tooltip in the lane editor hud. {0} is a number of days
+            Choice("construction", true, Translations.T("Close the road: about {0} days, and traffic goes round", Days(false)));
+            return row;
+        }
+
         void Rebuild()
         {
             if (m_Draft == null || !m_Draft.Changed || m_Pending != null)
@@ -782,7 +826,7 @@ namespace OpenSquare.UI
             m_PendingRefusal = null;
             m_Pending = new List<SetCrossSectionCommand>();
             bool asState = Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateGrid);
-            m_Pending.Add(new SetCrossSectionCommand(m_SegmentMiddle, m_Draft.Draft) { AsState = asState });
+            m_Pending.Add(new SetCrossSectionCommand(m_SegmentMiddle, m_Draft.Draft) { AsState = asState, CloseRoad = RoadTool.CloseRoadForWorks });
             World world = World.DefaultGameObjectInjectionWorld;
             if (m_WholeStreet && world != null && world.IsCreated)
             {
@@ -792,7 +836,7 @@ namespace OpenSquare.UI
                 {
                     if (piece == m_Segment || !em.Exists(piece) || !em.HasComponent<RoadSegment>(piece)) continue;
                     float3 middle = em.GetComponentData<RoadSegment>(piece).Curve.Position(0.5f);
-                    m_Pending.Add(new SetCrossSectionCommand(middle, m_Draft.Draft) { AsState = asState });
+                    m_Pending.Add(new SetCrossSectionCommand(middle, m_Draft.Draft) { AsState = asState, CloseRoad = RoadTool.CloseRoadForWorks });
                 }
             }
 

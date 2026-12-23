@@ -452,6 +452,9 @@ namespace OpenSquare.Commands
         public readonly CrossSection Section;
         [Net.RulesOnly(TerraformContext.Game)] public readonly TerraformContext Context;
 
+        /// <summary>The road is closed for the works, which are done sooner and cheaper; otherwise half of it stays open at a time (issue #730).</summary>
+        public bool CloseRoad { get; set; }
+
         public bool Applied { get; private set; }
 
         /// <summary>Extra grading when the road got wider, and its price.</summary>
@@ -504,10 +507,11 @@ namespace OpenSquare.Commands
             }
 
             long cents = free ? 0 : RoadCosts.Upgrade(old, becomes, entityManager.GetComponentData<RoadSegment>(segment).Length).Total;
+            long traffic = free ? 0 : RoadBills.TrafficManagementCents(entityManager, old, becomes, cents, Context, CloseRoad); // #730
 
             // The whole bill (issue #886): the extra earthworks, the wider deck and the walls are paid after the
             // rebuild, so they are checked with it.
-            long bill = !free && owner == TransportOwner.Municipal ? RoadBills.RebuildCents(entityManager, segment, Section, Context, AsState) : cents;
+            long bill = !free && owner == TransportOwner.Municipal ? RoadBills.RebuildCents(entityManager, segment, Section, Context, AsState, CloseRoad) : cents + traffic;
 
             if (!RoadCharges.CanAfford(owner, bill))
             {
@@ -516,13 +520,14 @@ namespace OpenSquare.Commands
             }
 
             Applied = RoadNetworkEditor.SetCrossSection(entityManager, segment, becomes, Context, out TerraformResult grading,
-                out RoadGrading.StructureResult structures);
+                out RoadGrading.StructureResult structures, CloseRoad);
             if (Applied)
             {
                 Grading = grading;
-                CostCents = cents;
+                CostCents = cents + traffic;
+                // The traffic management is spent on the works, not part of the road: no refund gives it back.
                 RoadCharges.RecordPaid(entityManager, segment, StatePays ? 0 : cents, add: true); // a recent road's rebuild comes back with it (issue #543)
-                RoadCharges.Pay(owner, cents, becomes, RoadCharges.SiteAt(Point));
+                RoadCharges.Pay(owner, cents + traffic, becomes, RoadCharges.SiteAt(Point));
                 RoadCharges.PayGrading(owner, grading.Cost);
                 RoadCharges.PayStructures(owner, structures.Cost, becomes, RoadCharges.SiteAt(Point));
             }

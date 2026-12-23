@@ -1089,6 +1089,25 @@ namespace OpenSquare.Presentation.Roads
             }
         }
 
+        /// <summary>
+        /// A patch between four points in turn, <paramref name="y"/> above the ground, or above the
+        /// points themselves on a <paramref name="deck"/>: a road works' bed (#730).
+        /// </summary>
+        public void AddPatch(int subMesh, float3 a, float3 b, float3 c, float3 d, float y, bool deck)
+        {
+            bool was = m_OnDeck;
+            m_OnDeck = deck;
+            float3 P(float3 p) => (deck ? p : Flat(p)) + Up(y);
+            try
+            {
+                AddQuadUp(subMesh, P(a), P(b), P(c), P(d));
+            }
+            finally
+            {
+                m_OnDeck = was;
+            }
+        }
+
         /// <summary>A flat disc, for snap markers.</summary>
         public void AddDisc(float3 centre, float radius, float y, int subMesh = AsphaltSubMesh)
         {

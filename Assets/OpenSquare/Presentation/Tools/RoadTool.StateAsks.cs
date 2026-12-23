@@ -77,6 +77,7 @@ namespace OpenSquare.Presentation.Tools
         void OfferRebuild(EntityManager em, float3 at, Entity segment, CrossSection old, CrossSection next)
         {
             long estimate = RoadCosts.Upgrade(old, next, em.GetComponentData<RoadSegment>(segment).Length).Total;
+            estimate += RoadBills.TrafficManagementCents(em, old, next, estimate, GameSession.TerraformContext, false); // the state keeps a lane open (#730)
             if (RoadNetworkEditor.PlanCrossSection(em, segment, next, GameSession.TerraformContext, out TerraformResult grading,
                     out RoadGrading.StructureResult structures))
             {
