@@ -1228,6 +1228,7 @@ line_tool = true                      # the line tool offers it
 automatic_rank = 9                    # an automatic train line tries it after the base game's eight
 aliases = ["rx"]                      # other words for the console and scripts
 walk_reach_metres = 1500.0
+stop_spacing_metres = 3000.0         # how far apart the line wizard puts its stops (#715)
 timetable = "intercity"               # urban, frequent, suburban, intercity, high-speed
 icon = "train"                        # a HUD glyph: train, tram, coach, electric, freight, transport
 line_letter = "RX"
