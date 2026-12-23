@@ -1,7 +1,10 @@
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Bridges;
+using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Terrain;
 using OpenSquare.Core.Transit;
+using OpenSquare.Simulation.Roads;
+using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -59,6 +62,7 @@ namespace OpenSquare.Simulation.Stations
                     break;
                 case StationLevel.Elevated:
                     site.SharedDeck = em.HasComponent<SharedStructure>(segment);
+                    site.MeetsDeck = MeetsCarriedDeck(em, segment, plan);
                     site.FixedDeck = FixedDeckUnder(em, segment, arc.TAt(plan.From), arc.TAt(plan.To));
                     break;
                 default:
@@ -140,6 +144,35 @@ namespace OpenSquare.Simulation.Stations
 
             float half = plan.Width * 0.5f + CutMargin;
             return Terraformer.GradeCorridor(MapSession.Current, path, cutOnly, 0f, half, TerraformContext.ScenarioEditor, double.PositiveInfinity, apply);
+        }
+
+        /// <summary>
+        /// Whether the deck widened for <paramref name="plan"/> would run into a deck another structure's segment carries
+        /// (#1539). Every carried deck is looked at, not only those naming <paramref name="segment"/> as their host: a
+        /// structure cut in two hands each deck to the nearer piece, and the platform may stand on the other.
+        /// </summary>
+        static bool MeetsCarriedDeck(EntityManager em, Entity segment, PlatformPlan plan)
+        {
+            using EntityQuery query = em.CreateEntityQuery(ComponentType.ReadOnly<SharedStructure>(), ComponentType.ReadOnly<RoadSegment>());
+            using NativeArray<Entity> decks = query.ToEntityArray(Allocator.Temp);
+            foreach (Entity deck in decks)
+            {
+                if (deck == segment) continue;
+                if (PlatformOffers.MeetsDeck(plan, em.GetComponentData<RoadSegment>(deck).Curve, SegmentCrossSection.Read(em, deck)?.HalfWidth ?? 0f)) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Whether a deck beside <paramref name="host"/>, on the right (or the left), would run into a platform drawn on that side of it: the same clash as <see cref="MeetsCarriedDeck"/>, the platform first (#1539).</summary>
+        public static bool PlatformOnSide(EntityManager em, Entity host, bool left)
+        {
+            foreach (Entity platform in StationQueries.PlatformsOn(em, host))
+            {
+                if (em.GetComponentData<Platform>(platform).Side < 0 == left) return true;
+            }
+
+            return false;
         }
 
         /// <summary>Whether a span of <paramref name="segment"/>'s bridge between t0 and t1 is of a type whose deck is not widened (only viaducts and girders are).</summary>

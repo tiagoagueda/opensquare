@@ -2446,8 +2446,11 @@ step, #1390, fills that mode: `StationTool.Mode.Parts`).
   the viaduct's deck is widened under it (`viaduct_widening` per mÂ² of the
   platform; curves are allowed, the platform's own radius limit decides),
   refused on an arch, cable-stayed, suspension or movable bridge (only
-  viaducts and girder bridges widen) and on a deck shared with another road
-  or railway; the built platform then stands on a slab as deep as the
+  viaducts and girder bridges widen), on a deck shared with another road
+  or railway, and where the widened deck would run into another deck carried on
+  the structure (#1539, `PlatformOffers.MeetsDeck`; a deck over or under it is
+  not in the way, and no deck is added beside a track on the side a platform
+  stands); the built platform then stands on a slab as deep as the
   viaduct's deck. On **tunnel track** it brings a cut-and-cover box while the
   rails lie no deeper than `platforms.structures.cavern_below` (30 m) below
   the ground anywhere along it, and a **mined cavern** deeper (a
