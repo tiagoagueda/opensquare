@@ -336,6 +336,9 @@ namespace OpenSquare.Core.Transport
         /// <summary>Whether it sails the rivers and canals (a tank barge), not the sea.</summary>
         public bool Inland;
 
+        /// <summary>Its tanks are for food liquids only (#1363): it never carries oil or chemicals, and milk sails in nothing else.</summary>
+        public bool FoodGrade;
+
         /// <summary>
         /// Spills of some size per million port calls, and the tonnes one spills on
         /// average (ITOPF: a few per million calls since the 2000s, most under 7 t).

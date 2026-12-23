@@ -94,6 +94,13 @@ and 38 industries:
   Wednesday to Saturday night. **Hotels** are services too: they let rooms
   (`lodging`, a night) to guests from outside (see "Hotels and tourism").
 
+How a good travels is also in its entry (#1363, #1421): whether it goes in
+containers and trailers (`containerised`), needs food-grade tanks
+(`food_grade`), is food (`food`), is heavy pieces (`heavy_lift`), its class as
+dangerous goods (`un_class`, `un_sub`, `un_number`; `Core/Freight/UnClasses.cs`
+has the distances between classes) and the shares of its trade that fly or go
+as parcels (`air`, `cargo_aircraft_only`). `goods.lua` explains each.
+
 Each good that is shipped has a **cargo** class (`CargoClass`), which decides
 how it travels and how fast it is loaded: `bulk` (grain, sand and gravel,
 clay, ore, building materials), `liquid` (milk, crude oil, fuel), `gas`,

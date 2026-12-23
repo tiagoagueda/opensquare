@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using OpenSquare.Core.Assets;
 using OpenSquare.Core.Economy;
+using OpenSquare.Core.Freight;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Rail;
 
@@ -169,7 +170,8 @@ namespace OpenSquare.Core.Transit
             if (catalog == null) return list;
             foreach (CatalogAsset a in catalog.Vehicles)
             {
-                if (IsWagon(a.Definition) && OnTrack(a.Definition, track) && OnSale(a, calendarMs)) list.Add(a);
+                // Wagons lorries drive onto with their drivers (#1363) are a rolling road's, never a yard's.
+                if (IsWagon(a.Definition) && a.Definition.Spec.CarriesVehicles.Length == 0 && OnTrack(a.Definition, track) && OnSale(a, calendarMs)) list.Add(a);
             }
 
             list.Sort((x, y) => string.CompareOrdinal(x.FullId, y.FullId));
@@ -212,6 +214,35 @@ namespace OpenSquare.Core.Transit
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// The wagon a yard takes for goods of a class (#1363): the first by full id that carries it
+        /// (<see cref="StockClasses.Fits"/>: a food-grade tank for food liquids, and for them alone); null when none does.
+        /// </summary>
+        public static CatalogAsset WagonFor(AssetCatalog catalog, YardTrack track, StockClass stock, long? calendarMs = null)
+        {
+            if (stock == StockClass.None) return null;
+            foreach (CatalogAsset a in Wagons(catalog, track, calendarMs))
+            {
+                if (StockClasses.Fits(stock, a.Definition.Spec)) return a;
+            }
+
+            return null;
+        }
+
+        /// <summary>The wagon of a rolling road on <paramref name="track"/> (#1363): the first by full id that lorries drive onto; null when there is none.</summary>
+        public static CatalogAsset RollingRoadWagon(AssetCatalog catalog, YardTrack track, long? calendarMs = null)
+        {
+            CatalogAsset first = null;
+            foreach (CatalogAsset a in catalog?.Vehicles ?? (IReadOnlyList<CatalogAsset>)Array.Empty<CatalogAsset>())
+            {
+                if (!IsWagon(a.Definition) || !OnTrack(a.Definition, track) || !OnSale(a, calendarMs)) continue;
+                if (!Array.Exists(a.Definition.Spec.CarriesVehicles, w => ShuttlePlaces.Parse(w) == ShuttleVehicle.Lorry)) continue;
+                if (first == null || string.CompareOrdinal(a.FullId, first.FullId) < 0) first = a;
+            }
+
+            return first;
         }
 
         /// <summary>
@@ -341,13 +372,17 @@ namespace OpenSquare.Core.Transit
             return OnTrack(wagon.Definition, track) && Fits(loco.Definition, track);
         }
 
-        /// <summary>The type id of a train of this locomotive and these wagons: <see cref="IdPrefix"/> and a 64-bit hash of both ids, in hex.</summary>
-        public static string TypeIdOf(string locomotive, string wagons)
+        /// <summary>
+        /// The type id of a train of this locomotive and these wagons: <see cref="IdPrefix"/> and a 64-bit hash of both ids, in
+        /// hex; with a number of wagons (#1363), of the number too. 0 is the locomotive's usual number
+        /// (<see cref="WagonsBehind"/>), as <see cref="Make"/> gives it.
+        /// </summary>
+        public static string TypeIdOf(string locomotive, string wagons, int count = 0)
         {
             if (string.IsNullOrEmpty(locomotive) || string.IsNullOrEmpty(wagons)) return RailFreight.TypeId;
             // FNV-1a over the UTF-16 code units: the same on every machine and every run.
             ulong h = 14695981039346656037UL;
-            foreach (char c in locomotive + "|" + wagons)
+            foreach (char c in locomotive + "|" + wagons + (count > 0 ? "|" + count.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty))
             {
                 h ^= c;
                 h *= 1099511628211UL;
@@ -409,16 +444,19 @@ namespace OpenSquare.Core.Transit
         /// is at each end, its wagons between; stock on track of its own (a vacuum
         /// tube, <see cref="TrainRoutes.OwnFreightTrack"/>) shares it with no
         /// passenger train, so it keeps its own top speed. Made once for each pair
-        /// and kept for <see cref="Find"/>.
+        /// and kept for <see cref="Find"/>. <paramref name="count"/> wagons (#1363), or 0 for the
+        /// locomotive's usual number; that number itself gives the same train.
         /// </summary>
-        public static TransitVehicleType Make(CatalogAsset loco, CatalogAsset wagon)
+        public static TransitVehicleType Make(CatalogAsset loco, CatalogAsset wagon, int count = 0)
         {
             if (loco == null || wagon == null) return null;
-            string id = TypeIdOf(loco.FullId, wagon.FullId);
+            count = Math.Min(count, RailFreight.MaxWagons);
+            if (count <= 0 || count == WagonsBehind(loco.Definition)) count = 0;
+            string id = TypeIdOf(loco.FullId, wagon.FullId, count);
             if (s_Made.TryGetValue(id, out TransitVehicleType made)) return made;
 
             AssetDefinition l = loco.Definition, w = wagon.Definition;
-            int wagons = WagonsBehind(l), locos = LocomotivesOf(l);
+            int wagons = count > 0 ? count : WagonsBehind(l), locos = LocomotivesOf(l);
             VehicleSpec s = l.Spec.Clone();
             VehicleSpec ws = w.Spec;
             s.Seats = 0;

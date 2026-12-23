@@ -1,0 +1,367 @@
+using System;
+using System.Collections.Generic;
+using OpenSquare.Core.Economy;
+using OpenSquare.Core.Localization;
+using OpenSquare.Core.Transit;
+
+namespace OpenSquare.Core.Freight
+{
+    /// <summary>A track of a terminal: a segment with a role, or the stretch of a platform a parcel place is on.</summary>
+    public struct TerminalTrack
+    {
+        public long Segment;
+        public FreightTrackRole Role;
+
+        /// <summary>Metres; of a parcel place's track, the metres of the place.</summary>
+        public float Length;
+
+        /// <summary>A place that works trains stands beside it; the lorry ramp stands at its end.</summary>
+        public bool HasPlace, HasRamp;
+    }
+
+    public struct TerminalPlace
+    {
+        public long Id;
+        public LoadingPlaceKind Kind;
+        public PlaceFlags Flags;
+        public TankProduct Product;
+        public int Positions;
+        public float X, Z;
+    }
+
+    public struct TerminalStore
+    {
+        public long Id;
+        public FreightStorageKind Kind;
+        public PlaceFlags Flags;
+        public TankProduct Product;
+        public long CapKg;
+
+        /// <summary>Bays of a lorry park.</summary>
+        public int Bays;
+
+        /// <summary>A silo or tank holds one good until it is empty: its id, or null when empty.</summary>
+        public string GoodId;
+
+        /// <summary>The UN classes it can hold.</summary>
+        public uint Classes;
+    }
+
+    /// <summary>What a terminal's tracks make of its trains (<see cref="TerminalModel.Figures"/>).</summary>
+    public struct TerminalFigures
+    {
+        /// <summary>Metres of loading track its trains can use, buffer stops off.</summary>
+        public float UsableMetres;
+
+        /// <summary>Wagons behind the locomotive, and the train's length.</summary>
+        public int Wagons;
+        public float TrainMetres;
+
+        /// <summary>How often a train is cut to fit its loading tracks; each takes <see cref="FreightTrackRules.RespotSeconds"/> [T2].</summary>
+        public int Cuts;
+
+        /// <summary>Trains its tracks hold, of all its services.</summary>
+        public int TrainsHeld;
+
+        /// <summary>Wagons its yard could sort, a figure for the card.</summary>
+        public int WagonsSortedPerDay;
+
+        /// <summary>What it still needs to open, English, translated when shown; null when nothing.</summary>
+        public string Missing;
+    }
+
+    /// <summary>
+    /// A freight terminal as data (#1363): its tracks, places and stores, what goods it takes, what they travel as, how
+    /// much it stores and the train that fits it. Built from the city, from an old yard's declared parts
+    /// (<see cref="TerminalLayouts.Model"/>) or by an airport.
+    /// </summary>
+    public sealed class TerminalModel
+    {
+        /// <summary>The key goods and trains know it by, and its own number, never used again.</summary>
+        public long Key;
+        public int Number;
+        public MapPoint Gate;
+
+        /// <summary>The old yard it was made from, and the building of the firm whose siding it is; 0 for none.</summary>
+        public long Facility;
+        public long Firm;
+        public YardConnection Connection;
+
+        /// <summary>Trains still come in where the old yard's did.</summary>
+        public bool LegacyAccess;
+
+        /// <summary>Its loading tracks reach a running line.</summary>
+        public bool Connected;
+
+        /// <summary>Lorries its gates let through at once.</summary>
+        public int GateLanes;
+
+        public readonly List<TerminalTrack> Tracks = new List<TerminalTrack>();
+        public readonly List<TerminalPlace> Places = new List<TerminalPlace>();
+        public readonly List<TerminalStore> Stores = new List<TerminalStore>();
+
+        /// <summary>Share of its posts that are filled: it works slower below 1.</summary>
+        public float Staffing = 1f;
+
+        /// <summary>A parcel terminal: it takes parcels, nothing whole.</summary>
+        public bool Parcels;
+
+        /// <summary>
+        /// The classes a wagon exists for on its gauge, or that the player's chosen wagons carry, as bits
+        /// (1 &lt;&lt; class): a good without a wagon is not taken.
+        /// </summary>
+        public uint Wagons = uint.MaxValue;
+
+        public bool HasWagon(StockClass stock) => (Wagons & (1u << (int)stock)) != 0;
+
+        /// <summary>Whether goods trains are worked there, and whether lorries board trains there: which services it gets.</summary>
+        public bool HasGoodsPlaces
+        {
+            get
+            {
+                foreach (TerminalPlace p in Places)
+                {
+                    if (LoadingPlaceKinds.WorksTrains(p.Kind) && p.Kind != LoadingPlaceKind.ParcelPlatform) return true;
+                }
+
+                return false;
+            }
+        }
+
+        public bool HasRamp
+        {
+            get
+            {
+                foreach (TerminalPlace p in Places)
+                {
+                    if (p.Kind == LoadingPlaceKind.RollingRoadRamp) return true;
+                }
+
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Whether it takes a good whole: a place there handles it, loading it for an export or unloading an import, and
+        /// a wagon carries it. Never at a parcel terminal, or where only lorries board.
+        /// </summary>
+        public bool Takes(GoodDef good, FreightDirection direction) => StockOf(good, direction, null) != StockClass.None;
+
+        /// <summary>Whether it takes parcels of a good.</summary>
+        public bool TakesParcels(GoodDef good)
+        {
+            if (!Parcels || !HasWagon(StockClass.Parcels) || ParcelTraffic.ShareBp(good) <= 0) return false;
+            foreach (TerminalPlace p in Places)
+            {
+                if (p.Kind == LoadingPlaceKind.ParcelPlatform) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// What a good travels as from here, either way: in a container, else in a trailer, else in its own wagons; the
+        /// first taken with room (<paramref name="roomKg"/>), or where none has any or nobody asks, the first taken. None
+        /// when it is not taken.
+        /// </summary>
+        public StockClass StockOf(GoodDef good, Func<StockClass, long> roomKg = null)
+        {
+            StockClass export = StockOf(good, FreightDirection.Export, roomKg);
+            return export != StockClass.None ? export : StockOf(good, FreightDirection.Import, roomKg);
+        }
+
+        /// <summary>The same, one way only: an unloading pit takes no exports.</summary>
+        public StockClass StockOf(GoodDef good, FreightDirection direction, Func<StockClass, long> roomKg)
+        {
+            if (good == null || Parcels) return StockClass.None;
+            StockClass first = StockClass.None;
+            StockClass own = StockClasses.Of(good, false);
+            for (int i = 0; i < 3; i++)
+            {
+                StockClass s = i == 0 ? StockClass.Box : i == 1 ? StockClass.Trailer : own;
+                if (s == StockClass.None || !HasWagon(s) || !AnyPlace(good, s, direction)) continue;
+                if (roomKg == null || roomKg(s) > 0) return s;
+                if (first == StockClass.None) first = s;
+            }
+
+            return first;
+        }
+
+        bool AnyPlace(GoodDef good, StockClass stock, FreightDirection direction)
+        {
+            FreightPlaceRules rules = FreightPlaceRules.Current;
+            foreach (TerminalPlace p in Places)
+            {
+                PlaceRule rule = rules.Of(p.Kind);
+                if (rule == null || p.Positions <= 0 || !rule.Works(stock, p.Product) || !rule.Takes(good, p.Flags, p.Product)) continue;
+                if (rule.KgPerHour(direction == FreightDirection.Export, p.Product) > 0) return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// The most goods of a class it keeps, kilograms [D8]: its stores and the buffers of its places. For a good
+        /// (<paramref name="goodId"/>) silos and tanks that hold another one do not count; a stockpile's goods share it, so
+        /// its whole room is given for each and the caller takes off what lies there.
+        /// </summary>
+        public long CapKg(StockClass stock, string goodId)
+        {
+            long kg = 0;
+            foreach (TerminalStore s in Stores)
+            {
+                if (!FreightStorageKinds.Keeps(s.Kind, s.Product, stock, Parcels)) continue;
+                if (stock == StockClass.Chilled && (s.Flags & PlaceFlags.Reefer) == 0) continue;
+                if (FreightStorageKinds.IsStepped(s.Kind) && !string.IsNullOrEmpty(goodId) && !string.IsNullOrEmpty(s.GoodId) && s.GoodId != goodId) continue;
+                kg += s.CapKg;
+            }
+
+            FreightPlaceRules rules = FreightPlaceRules.Current;
+            foreach (TerminalPlace p in Places)
+            {
+                PlaceRule rule = rules.Of(p.Kind);
+                if (rule != null && rule.Works(stock, p.Product)) kg += FreightPlaceRules.BufferKg(p.Kind) * Math.Max(0, p.Positions);
+            }
+
+            return kg;
+        }
+
+        /// <summary>Lorries loaded or unloaded at once: its dock doors, or without any as many as its gates let in; at least 1.</summary>
+        public int LorryDocks
+        {
+            get
+            {
+                int docks = Docks;
+                return Math.Max(1, docks > 0 ? docks : GateLanes);
+            }
+        }
+
+        int Docks
+        {
+            get
+            {
+                int docks = 0;
+                foreach (TerminalPlace p in Places)
+                {
+                    if (p.Kind == LoadingPlaceKind.GoodsDockRoad) docks += Math.Max(0, p.Positions);
+                }
+
+                return docks;
+            }
+        }
+
+        /// <summary>
+        /// Kilograms an hour the places that work a class load or unload together, at most one position a wagon
+        /// (<paramref name="wagons"/>), slower when short of staff (never below a quarter); 0 when none does.
+        /// </summary>
+        public long KgPerHour(StockClass stock, bool load, int wagons)
+        {
+            FreightPlaceRules rules = FreightPlaceRules.Current;
+            long rate = 0, positions = 0;
+            foreach (TerminalPlace p in Places)
+            {
+                PlaceRule rule = rules.Of(p.Kind);
+                if (rule == null || p.Positions <= 0 || !rule.Works(stock, p.Product)) continue;
+                int each = rule.KgPerHour(load, p.Product);
+                if (each <= 0) continue;
+                rate += (long)each * p.Positions;
+                positions += p.Positions;
+            }
+
+            if (positions > wagons && wagons > 0) rate = rate * wagons / positions;
+            return Staffed(rate);
+        }
+
+        /// <summary>The share of its speed it works at with its staff, thousandths: 250 at least.</summary>
+        public int StaffingMilli => (int)Math.Round(Math.Max(0.25f, Math.Min(1f, float.IsNaN(Staffing) ? 1f : Staffing)) * 1_000f);
+
+        long Staffed(long rate) => rate * StaffingMilli / 1_000;
+
+        // ---- trains --------------------------------------------------------------
+
+        /// <summary>Trains of a length its standing tracks hold together, buffer stops off, as <see cref="FreightYard.Hold"/> counts an old yard's.</summary>
+        public int Holds(FreightTrackRules rules, float trainMetres)
+        {
+            if (!(trainMetres > 0f)) return 0;
+            rules ??= FreightTrackRules.Current;
+            double usable = 0;
+            foreach (TerminalTrack t in Tracks)
+            {
+                if (FreightTrackRoles.HoldsTrains(t.Role)) usable += Math.Max(0f, t.Length - rules.BufferClearance);
+            }
+
+            return (int)Math.Floor(usable / trainMetres);
+        }
+
+        /// <summary>
+        /// The train that fits it [T2]: all loading tracks with a place count together, up to the region's train; a train
+        /// longer than one is cut. A parcel train stands at one platform, so the longest stretch decides and it is never cut.
+        /// </summary>
+        public TerminalFigures Figures(FreightTrackRules rules, float locoMetres, float wagonMetres) => Figures(rules, locoMetres, wagonMetres, false);
+
+        /// <summary>The same for the rolling road's train: only tracks with a ramp, and its own usual length (<see cref="RollingRoadRule.TrainLength"/>).</summary>
+        public TerminalFigures RollingRoadFigures(FreightTrackRules rules, float locoMetres, float wagonMetres) => Figures(rules, locoMetres, wagonMetres, true);
+
+        TerminalFigures Figures(FreightTrackRules rules, float locoMetres, float wagonMetres, bool rolling)
+        {
+            rules ??= FreightTrackRules.Current;
+            var usable = new List<float>();
+            float standing = 0f, longest = 0f;
+            int arrivals = 0, sorting = 0, bowls = 0;
+            bool hump = false;
+            foreach (TerminalTrack t in Tracks)
+            {
+                float metres = Math.Max(0f, t.Length - (Parcels ? 0f : rules.BufferClearance));
+                bool here = rolling ? t.HasRamp : t.HasPlace;
+                if (here && (Parcels || t.Role == FreightTrackRole.Loading || (Firm != 0 && t.Role == FreightTrackRole.Siding)))
+                {
+                    usable.Add(metres);
+                    longest = Math.Max(longest, metres);
+                }
+
+                if (FreightTrackRoles.HoldsTrains(t.Role) || (Firm != 0 && t.Role == FreightTrackRole.Siding)) standing += metres;
+                if (t.Role == FreightTrackRole.Arrival) arrivals++;
+                if (t.Role == FreightTrackRole.Departure || t.Role == FreightTrackRole.Bowl) sorting++;
+                if (t.Role == FreightTrackRole.Bowl) bowls++;
+                hump |= t.Role == FreightTrackRole.Hump;
+            }
+
+            var f = new TerminalFigures { WagonsSortedPerDay = arrivals > 0 && sorting > 0 ? rules.WagonsSorted(arrivals + sorting, bowls, hump) : 0 };
+            float usual = rolling ? Math.Min(rules.TrainLength, FreightPlaceRules.Current.RollingRoad.TrainLength) : rules.TrainLength;
+            // The longest first: the fewest tracks a train is cut over.
+            usable.Sort((a, b) => b.CompareTo(a));
+            float sum = 0f;
+            foreach (float m in usable) sum += m;
+            f.UsableMetres = Parcels ? longest : sum;
+            float wagon = Math.Max(1f, wagonMetres), loco = Math.Max(0f, locoMetres);
+            f.Wagons = Math.Max(1, (int)Math.Floor((Math.Min(usual, f.UsableMetres) - loco) / wagon + 1e-3f));
+            f.TrainMetres = loco + f.Wagons * wagon;
+            if (Parcels)
+            {
+                f.TrainsHeld = usable.Count;
+            }
+            else
+            {
+                float stood = 0f;
+                int parts = 0;
+                while (parts < usable.Count && (parts == 0 || stood + 0.01f < f.TrainMetres)) stood += usable[parts++];
+                f.Cuts = Math.Max(0, parts - 1);
+                f.TrainsHeld = (int)Math.Floor(standing / f.TrainMetres + 1e-4f);
+            }
+
+            f.Missing = usable.Count == 0 ? rolling ? NoRamp : NoPlace
+                : Firm == 0 && GateLanes <= 0 && Docks <= 0 ? NoGate
+                : !Connected && !LegacyAccess ? NotConnected : null;
+            return f;
+        }
+
+        // TRANSLATORS: what a railway goods terminal still needs before it opens: a place beside a track where trains are loaded.
+        static readonly string NoPlace = Translations.Mark("It needs a loading place at a loading track");
+        // TRANSLATORS: what a railway terminal for lorries still needs before it opens: a ramp at the end of a track, over which lorries drive onto the train.
+        static readonly string NoRamp = Translations.Mark("It needs a lorry ramp at the end of a loading track");
+        // TRANSLATORS: what a railway goods terminal still needs before it opens: a gate or doors for lorries.
+        static readonly string NoGate = Translations.Mark("It needs a gate or lorry docks");
+        // TRANSLATORS: what a railway goods terminal still needs before it opens: its tracks must join a railway line.
+        static readonly string NotConnected = Translations.Mark("Its loading track does not reach a railway line");
+    }
+}

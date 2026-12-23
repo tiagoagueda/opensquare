@@ -129,11 +129,87 @@ namespace OpenSquare.Core.Economy
         /// </summary>
         public Underground.AdrTunnelCode Adr { get; set; }
 
+        /// <summary>
+        /// Goes in a closed unit load (#1363): a container or a semi-trailer. General and chilled goods do, livestock
+        /// does not; loose, liquid, vehicle and timber loads never.
+        /// </summary>
+        public bool Containerised { get; set; }
+
+        /// <summary>A liquid for food-grade tanks, wagons and lorries only (milk, #1363): other liquids never use those, and it never uses others.</summary>
+        public bool FoodGrade { get; set; }
+
+        /// <summary>Its UN class as dangerous goods (<c>un_class</c>, #1363), and its subsidiary class (<c>un_sub</c>); None for goods that are not dangerous.</summary>
+        public Freight.UnClass UnClass { get; set; }
+        public Freight.UnClass UnSubsidiary { get; set; }
+
+        /// <summary>Its UN number, for the placards and the cards; 0 for none.</summary>
+        public int UnNumber { get; set; }
+
+        /// <summary>Food, feed or medicine: kept apart from toxic and infectious goods (RID 7.5.4).</summary>
+        public bool Food { get; set; }
+
+        /// <summary>Coils, beams and other heavy pieces a steel hall's cranes work.</summary>
+        public bool HeavyLift { get; set; }
+
+        /// <summary>How much of a trade in it goes by air and as parcels, by treatment (#1421; <see cref="AirShares"/>).</summary>
+        public AirShares Air { get; set; }
+
+        /// <summary>Flies on freighters only, never in a passenger plane's hold (#1421).</summary>
+        public bool CargoAircraftOnly { get; set; }
+
+        /// <summary>Its UN classes as bits (<see cref="Freight.UnClassSet"/>), 0 when it is not dangerous.</summary>
+        public uint UnClasses => Freight.UnClassSet.Of(UnClass) | Freight.UnClassSet.Of(UnSubsidiary);
+
+        /// <summary>Whether it is dangerous goods of any class.</summary>
+        public bool IsDangerous => UnClasses != 0;
+
         public bool IsService => Sector == GoodSector.Service;
         public bool IsConsumer => HouseholdMicroPerPersonDay > 0;
         public bool IsPrivateService => Private != null;
 
         public override string ToString() => Id;
+    }
+
+    /// <summary>
+    /// The shares of a trade in a good that need each treatment by air, basis points (the good's <c>air</c> table,
+    /// #1421). A good under the air freight's price per kilogram flies only in these shares; express and mail are also
+    /// what a parcel platform takes (#1363, <see cref="Freight.ParcelTraffic"/>).
+    /// </summary>
+    public struct AirShares
+    {
+        public int ExpressBp, MailBp, PerishablesBp, PharmaBp, LiveAnimalsBp, ValuablesBp, DangerousBp, OutsizeBp;
+
+        /// <summary>The <c>air</c> table's keys, in the order <see cref="Get"/> numbers them.</summary>
+        public static readonly string[] Keys = { "express", "mail", "perishables", "pharma", "live_animals", "valuables", "dangerous", "outsize" };
+
+        /// <summary>The share of a treatment by its place in <see cref="Keys"/>.</summary>
+        public readonly int Get(int key) => key switch
+        {
+            0 => ExpressBp,
+            1 => MailBp,
+            2 => PerishablesBp,
+            3 => PharmaBp,
+            4 => LiveAnimalsBp,
+            5 => ValuablesBp,
+            6 => DangerousBp,
+            7 => OutsizeBp,
+            _ => 0,
+        };
+
+        public void Set(int key, int bp)
+        {
+            switch (key)
+            {
+                case 0: ExpressBp = bp; break;
+                case 1: MailBp = bp; break;
+                case 2: PerishablesBp = bp; break;
+                case 3: PharmaBp = bp; break;
+                case 4: LiveAnimalsBp = bp; break;
+                case 5: ValuablesBp = bp; break;
+                case 6: DangerousBp = bp; break;
+                case 7: OutsizeBp = bp; break;
+            }
+        }
     }
 
     /// <summary>An amount of a good per worker and day, part of an industry's recipe.</summary>

@@ -37,6 +37,18 @@ namespace OpenSquare.Core.Economy
 
         /// <summary>Passengers its terminals handle in a day, both ways; 0 for as many as its runways bring.</summary>
         public int TerminalPassengersPerDay;
+
+        /// <summary>
+        /// Whether a cargo shed has opened there, now or before (#1421): from then on <see cref="CargoKgPerDay"/> says
+        /// what it carries, also at 0. Until then its runways do (<see cref="AirLinkCapacity"/>).
+        /// </summary>
+        public bool HasCargoShed;
+
+        /// <summary>Goods its cargo sheds handle in a day, kilograms both ways (<see cref="HasCargoShed"/> only).</summary>
+        public long CargoKgPerDay;
+
+        /// <summary>Where lorries bring its cargo: the sheds' truck docks, map metres (<see cref="HasCargoShed"/> only).</summary>
+        public MapPoint CargoPosition;
     }
 
     /// <summary>

@@ -249,6 +249,13 @@ namespace OpenSquare.Core.Economy
 
         public TransportMode Mode;
         public long DispatchedMs;
+
+        /// <summary>
+        /// By rail, the freight terminal its goods are booked at (#1363, <see cref="Freight.TerminalBooking"/>; 0: the
+        /// carrier picks the yard as it always did) and what they travel as. Used while it is dispatched, never saved.
+        /// </summary>
+        public long Terminal;
+        public Freight.StockClass Stock;
     }
 
     /// <summary>

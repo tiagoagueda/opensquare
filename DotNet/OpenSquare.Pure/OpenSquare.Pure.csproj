@@ -167,6 +167,7 @@
     <Compile Include="$(OsDir)Core\Zoning\Expropriation.cs" />
     <Compile Include="$(OsDir)Core\Zoning\LandSale.cs" />
     <Compile Include="$(OsDir)Core\Zoning\HeritageListing.cs" />
+    <Compile Include="$(OsDir)Core\Freight\**\*.cs" />
     <Compile Include="$(OsDir)Core\Transit\**\*.cs" />
     <Compile Include="$(OsDir)Core\People\HomeMoving.cs" />
     <Compile Include="$(OsDir)Core\People\SocialHousing.cs" />

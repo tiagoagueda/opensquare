@@ -255,6 +255,7 @@ wheelchair_spaces = 1
 crew = 1               # driver and staff on board: jobs for the operator
 cargo_m3 = 0.0         # cargo volume
 cargo_kind = "general" # only with cargo, see below
+food_grade = false     # a tank for food liquids only (#1363): with cargo_kind = "liquid"
 doors = 3              # doorways on the kerb or platform side, whatever their leaves (#1371)
 boarding_s = 2.0       # seconds per passenger per door, boarding or alighting
 step_free = true       # low floor or level boarding: today's answer (see "Boarding data" below)
@@ -785,6 +786,7 @@ keel_clearance_m = 1.0              # water kept under the keel
 berth_offset_m = 3.0                # where the water is sounded: metres out from the front edge (negative: inside, a pontoon's walkway)
 tonnes_per_hour = 100.0             # also teu_per_hour, passengers_per_hour, vehicles_per_hour
 storage_tonnes = 0.0                # jetties and tank farms (#428): what the tanks hold
+food_grade = false                  # jetties and tank farms (#1363): food liquids only (milk)
 exclusion_m = 0.0                   # jetties and tank farms: the safety distance kept clear of homes
 upkeep_cents_per_year = 4000000     # the city's yearly upkeep besides the staff (issue #570; each kind has a default)
 ```

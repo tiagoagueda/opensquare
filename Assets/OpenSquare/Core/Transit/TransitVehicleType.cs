@@ -367,7 +367,7 @@ namespace OpenSquare.Core.Transit
             }
 
             // The freight train (#207) runs only the freight services, so lines are never offered it.
-            if (id == RailFreight.TypeId) return RailFreight.Train;
+            if (id != null && id.StartsWith(RailFreight.TypeId, StringComparison.Ordinal)) return RailFreight.Find(id);
             // A freight yard's own train (#919), made when its service was built.
             if (id != null && id.StartsWith(FreightTrains.IdPrefix, StringComparison.Ordinal)) return FreightTrains.Find(id);
             if (id != null && s_Coupled.TryGetValue(id, out TransitVehicleType made)) return made;

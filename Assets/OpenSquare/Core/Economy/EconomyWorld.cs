@@ -24,6 +24,8 @@ namespace OpenSquare.Core.Economy
         public ITaxZones TaxZones;
         /// <summary>Null: no oil pipelines (issue #255; the simulation sets the city's <see cref="OilPipelines"/>).</summary>
         public IPipelines Pipelines;
+        /// <summary>Null: rail links take every good without limit (#1363; the simulation sets the city's freight terminals).</summary>
+        public Freight.IFreightTerminals Terminals;
     }
 
     /// <summary>Something the player should hear about, turned into a notification by the simulation layer.</summary>
