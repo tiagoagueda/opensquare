@@ -35,6 +35,15 @@ namespace OpenSquare.Core.Air
     /// </summary>
     public static class GroundMovements
     {
+        /// <summary>How far a vehicle stands off the fuselage's side, metres (issue #1457).</summary>
+        const float SkinGapM = 0.2f;
+
+        /// <summary>A plane's nose wheel behind its nose, of its length: 5.4 m of an A320's 37.6, 9.5 m of a twin-aisle's 64.</summary>
+        const float NoseGearAt = 0.14f;
+
+        /// <summary>The tow bar behind the conventional tug, metres: its model is the tug's length and this one long, and its origin is the middle of both.</summary>
+        const float TowBarM = 5.84f;
+
         /// <summary>One vehicle's part in a turn: what, for which task, when it is at its place (minutes after on-block), where (map metres) and how it gets there.</summary>
         public sealed class Visit
         {
@@ -102,6 +111,14 @@ namespace OpenSquare.Core.Air
         /// (no yard: drawn in place). Electric where the yard's share says, by
         /// a fixed draw on the stand and the vehicle's place, so a turn looks the same
         /// every time.
+        ///
+        /// Places are measured from the stop point, where the nose stops
+        /// (<see cref="StopOf"/>; <see cref="Stand.ParkedAt"/> puts the plane's
+        /// middle half its length behind it), and a vehicle's from its model's middle, its
+        /// front at +Z: those that work at a door stand their half length off the
+        /// fuselage's side with the working end to it. That is the front of the stairs,
+        /// the loaders and the catering trucks, the rear of the service trucks and of the
+        /// tug with a tow bar (issue #1457).
         /// </summary>
         public static List<Visit> Visits(AirportLayout layout, AirportPart stand, AircraftDesign d, Turnaround.Plan turn, AerodromeRules rules = null)
         {
@@ -113,6 +130,7 @@ namespace OpenSquare.Core.Air
             double h = heading * Math.PI / 180;
             float fx = (float)Math.Sin(h), fz = (float)Math.Cos(h), rx = fz, rz = -fx;
             float length = (float)Math.Max(8, d.LengthM), span = (float)Math.Max(8, d.SpanM);
+            float skin = (float)Math.Max(1.2, d.FuselageWidthM) * 0.5f, noseGear = length * NoseGearAt;
             bool wide = d.Letter >= CodeLetter.D;
             bool contact = stand.Stand == StandKind.Contact || stand.Stand == StandKind.Mars;
             // How its passengers go: a contact stand whose bridges reach no gate boards by bus (#1416), the apron buses from its yard (AT5).
@@ -121,6 +139,9 @@ namespace OpenSquare.Core.Air
             GroundYard yard = ground?.YardOf(stand.Id);
             int electricPct = yard?.Setting.ElectricPct ?? 0;
             int slot = 0;
+
+            // From the plane's centre line to the middle of a vehicle that stands across at its side.
+            float Beside(GseType type) => skin + SkinGapM + (type == null ? 0f : (d.Freighter ? GroundVehicles.ForFreighter(type) : type).LengthM * 0.5f);
 
             void Add(GseType type, TurnTask task, double from, double to, float right, float back, float yawFromHeading, GseType trailer = null, int trailers = 0)
             {
@@ -154,6 +175,10 @@ namespace OpenSquare.Core.Air
             TurnStep unload = turn.Step(TurnTask.Unload), load = turn.Step(TurnTask.Load), fuel = turn.Step(TurnTask.Fuel), close = turn.Step(TurnTask.Close);
             double end = Math.Max(turn.Minutes - turn.DeIcingMinutes, close.End);
 
+            // Along the plane, of its length from the nose: its front and rear doors, its holds, clear of the wing and of each other.
+            float frontDoor = length * 0.12f, rearDoor = length * (wide ? 0.80f : 0.86f);
+            float frontHold = length * (wide ? 0.20f : 0.26f), rearHold = length * (wide ? 0.66f : 0.69f);
+
             // The passengers' side (left): stairs or buses at a stand without bridges.
             if (!bridged)
             {
@@ -168,56 +193,71 @@ namespace OpenSquare.Core.Air
                     }
                 }
 
-                Add(GroundVehicles.Stairs, TurnTask.Deplane, 0, board.End, -3f, length * 0.12f, -90f);
-                if (doors > 1) Add(GroundVehicles.Stairs, TurnTask.Deplane, 0, board.End, -3f, length * 0.85f, -90f);
+                Add(GroundVehicles.Stairs, TurnTask.Deplane, 0, board.End, -Beside(GroundVehicles.Stairs), frontDoor, 90f);
+                if (doors > 1) Add(GroundVehicles.Stairs, TurnTask.Deplane, 0, board.End, -Beside(GroundVehicles.Stairs), rearDoor, 90f);
             }
 
             // The service side (right): catering, the holds' loaders and baggage trains, fuel.
-            Add(GroundVehicles.Of(GroundPool.Catering, d.Letter), TurnTask.Cater, cater.Start, cater.End, 3.5f, length * 0.12f, 90f);
-            if (wide || d.Doors > 1) Add(GroundVehicles.Of(GroundPool.Catering, d.Letter), TurnTask.Cater, cater.Start, cater.End, 3.5f, length * 0.85f, 90f);
-            if (wide) Add(GroundVehicles.Of(GroundPool.Catering, d.Letter), TurnTask.Cater, cater.Start, cater.End, 3.5f, length * 0.45f, 90f);
+            GseType caterer = GroundVehicles.Of(GroundPool.Catering, d.Letter);
+            Add(caterer, TurnTask.Cater, cater.Start, cater.End, Beside(caterer), frontDoor, -90f);
+            if (wide || d.Doors > 1) Add(caterer, TurnTask.Cater, cater.Start, cater.End, Beside(caterer), rearDoor, -90f);
+            if (wide) Add(caterer, TurnTask.Cater, cater.Start, cater.End, Beside(caterer), length * 0.275f, -90f);
             bool containers = d.Freighter || d.Seats > Turnaround.SmallSeats;
+            int holds = containers ? Math.Max(1, Math.Min(2, d.Holds)) : 0;
             GseType carts = wide ? GroundVehicles.UldDolly : GroundVehicles.BaggageCart;
-            if (containers)
+
+            // A train stands along the plane past the outer ends of its loader and the catering trucks, its trailers side by side with it.
+            float Lane(GseType loader) => Math.Max(12f, 2f * Math.Max(Beside(loader), Beside(caterer)) - skin - SkinGapM + 1.5f);
+            float HalfTrain(int trailers) => trailers * ((d.Freighter ? GroundVehicles.ForFreighter(carts) : carts).LengthM + 0.8f) * 0.5f;
+            for (int k = 0; k < holds; k++)
             {
-                int holds = Math.Max(1, Math.Min(2, d.Holds));
-                for (int k = 0; k < holds; k++)
-                {
-                    float back = length * (holds == 1 ? 0.5f : k == 0 ? 0.3f : 0.65f);
-                    Add(GroundVehicles.HoldLoader, TurnTask.Unload, unload.Start, load.End, 3.5f, back, 90f);
-                    Add(GroundVehicles.BaggageTractor, TurnTask.Unload, unload.Start, load.End, 14f, back - 4f, 180f, carts, GroundVehicles.TrailersPerTrain);
-                }
+                float back = k == 0 ? frontHold : rearHold;
+                Add(GroundVehicles.HoldLoader, TurnTask.Unload, unload.Start, load.End, Beside(GroundVehicles.HoldLoader), back, -90f);
+                // A narrow-body's two trains are longer together than it is: the second in a lane of its own.
+                Add(GroundVehicles.BaggageTractor, TurnTask.Unload, unload.Start, load.End, Lane(GroundVehicles.HoldLoader) + (wide ? 0f : k * 2.5f),
+                    back + HalfTrain(GroundVehicles.TrailersPerTrain), 180f, carts, GroundVehicles.TrailersPerTrain);
             }
 
-            Add(GroundVehicles.BeltLoader, TurnTask.Load, unload.Start, load.End, 3f, length * (containers ? 0.78f : 0.2f), 90f);
-            if (!containers) Add(GroundVehicles.BaggageTractor, TurnTask.Load, unload.Start, load.End, 12f, length * 0.2f, 180f, carts, 2);
+            float bulk = length * (!containers ? 0.24f : wide ? 0.73f : 0.78f);
+            Add(GroundVehicles.BeltLoader, TurnTask.Load, unload.Start, load.End, Beside(GroundVehicles.BeltLoader), bulk, -90f);
+            if (!containers) Add(GroundVehicles.BaggageTractor, TurnTask.Load, unload.Start, load.End, Lane(GroundVehicles.BeltLoader), bulk + HalfTrain(2), 180f, carts, 2);
             if (fuel.End > fuel.Start)
             {
+                // Along the plane under the wing, between the loaders.
                 GseType fueller = AirportFuelOf(ground, stand) == FuelSupply.Hydrant ? GroundVehicles.HydrantDispenser : GroundVehicles.FuelTruck;
-                Add(fueller, TurnTask.Fuel, fuel.Start, fuel.End, span * 0.3f, length * 0.48f, 0f);
+                float right = wide ? Math.Max(span * 0.3f, Lane(GroundVehicles.HoldLoader) + 2.8f) : span * 0.3f;
+                Add(fueller, TurnTask.Fuel, fuel.Start, fuel.End, right, length * (holds < 2 ? 0.55f : wide ? 0.42f : 0.475f), 0f);
             }
 
-            // Cabin service, drawn only (left side, clear of the stairs).
-            Add(GroundVehicles.CleaningVan, TurnTask.Clean, clean.Start, clean.End, -8f, length * 0.4f, 0f);
-            Add(GroundVehicles.LavTruck, TurnTask.Clean, clean.Start, clean.End, -4f, length * 0.92f, -90f);
-            Add(GroundVehicles.WaterTruck, TurnTask.Clean, clean.Start, clean.End, -6f, length * 0.05f, -90f);
+            // Cabin service, drawn only (left side, clear of the stairs): the trucks backed up to the plane. A small plane
+            // has no room behind its rear stairs: the toilet truck stands before them, the water truck behind the front ones.
+            float van = containers ? 0.6f : 0.56f, lav = wide ? 0.88f : containers ? 0.94f : 0.755f, water = wide ? 0.73f : containers ? 0.77f : 0.3f;
+            Add(GroundVehicles.CleaningVan, TurnTask.Clean, clean.Start, clean.End, -(skin + 6f), length * van, 0f);
+            Add(GroundVehicles.LavTruck, TurnTask.Clean, clean.Start, clean.End, -Beside(GroundVehicles.LavTruck), length * lav, -90f);
+            Add(GroundVehicles.WaterTruck, TurnTask.Clean, clean.Start, clean.End, -Beside(GroundVehicles.WaterTruck), length * water, -90f);
 
             // Power and air for the whole turn: a fixed unit under a bridge, a mobile one elsewhere (not for a turboprop on its hotel mode).
-            if (bridged) Add(GroundVehicles.Pca, TurnTask.Deplane, 0, close.Start, -2f, length * 0.18f, 0f);
-            else if (containers) Add(GroundVehicles.Gpu, TurnTask.Deplane, 0, close.Start, -3f, -1f, -90f);
+            if (bridged) Add(GroundVehicles.Pca, TurnTask.Deplane, 0, close.Start, -(skin + 1.5f), length * 0.18f, 0f);
+            else if (containers) Add(GroundVehicles.Gpu, TurnTask.Deplane, 0, close.Start, -3f, -1.5f, -90f);
 
-            // The tug for the pushback from a nose-in stand.
-            if (contact) Add(GroundVehicles.Of(GroundPool.Tug, d.Letter), TurnTask.Close, close.Start, end, 0f, -5f, 180f);
+            // The tug for the pushback from a nose-in stand: the nose wheel in the cradle at its front, or at the end of the tow bar behind it.
+            if (contact)
+            {
+                GseType tug = GroundVehicles.Of(GroundPool.Tug, d.Letter);
+                bool bar = tug == GroundVehicles.TugTowbar;
+                Add(tug, TurnTask.Close, close.Start, end, 0f, bar ? noseGear - (tug.LengthM + TowBarM) * 0.5f : noseGear - tug.LengthM * 0.5f + 1f, bar ? 0f : 180f);
+            }
 
-            // Chocks and cones the whole turn; a turboprop's tail stand while its holds are worked.
-            Add(GroundVehicles.ChocksCones, TurnTask.Deplane, 0, close.End, 0f, 1.5f, 0f);
+            // Chocks and cones at the nose wheel the whole turn; a turboprop's tail stand while its holds are worked.
+            Add(GroundVehicles.ChocksCones, TurnTask.Deplane, 0, close.End, 0f, noseGear, 0f);
             if (!containers) Add(GroundVehicles.TailStand, TurnTask.Unload, unload.Start, load.End, 0f, length * 0.95f, 0f);
 
-            // De-icing at the stand on a frost day without a pad: a truck at each wing.
+            // De-icing at the stand on a frost day without a pad: a truck before each wing, whose sweep brings it further back on a larger plane.
             if (turn.DeIcingMinutes > 0)
             {
-                Add(GroundVehicles.DeIcer, TurnTask.Close, end, turn.Minutes, span * 0.4f, length * 0.55f, 0f);
-                Add(GroundVehicles.DeIcer, TurnTask.Close, end, turn.Minutes, -span * 0.4f, length * 0.55f, 0f);
+                float before = length * (wide ? 0.55f : containers ? 0.41f : 0.23f);
+                Add(GroundVehicles.DeIcer, TurnTask.Close, end, turn.Minutes, span * 0.4f, before, 0f);
+                Add(GroundVehicles.DeIcer, TurnTask.Close, end, turn.Minutes, -span * 0.4f, before, 0f);
             }
 
             return visits;

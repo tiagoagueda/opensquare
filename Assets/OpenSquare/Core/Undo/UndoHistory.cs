@@ -62,6 +62,11 @@ namespace OpenSquare.Core.Undo
 
         /// <summary>A station preset put down: its platforms, parts and units, with any track and buildings it brought (#1381; the number kept for it).</summary>
         StationPreset = 12,
+        /// <summary>A phone mast a private telecom operator put up (issue #1412).</summary>
+        TelecomMast = 45,
+
+        /// <summary>A fibre cable a private telecom operator laid (issue #1412).</summary>
+        TelecomCable = 46,
     }
 
     /// <summary>
@@ -232,6 +237,10 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.Blueprint: return Translations.N(count, "the blueprint ({0} piece)", "the blueprint ({0} pieces)");
                 // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (#1381). {0} is the count of platforms and parts
                 case UndoKind.StationPreset: return Translations.N(count, "the station ({0} piece)", "the station ({0} pieces)");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1412), a mobile phone mast. Short text: keep the translation short too
+                case UndoKind.TelecomMast: return Translations.T("the phone mast");
+                // TRANSLATORS: A text in the undo button's mouse-over: what undo takes back (issue #1412). Short text: keep the translation short too
+                case UndoKind.TelecomCable: return Translations.T("the fibre cable");
                 default: return Translations.T("the last thing built");
             }
         }
@@ -260,6 +269,8 @@ namespace OpenSquare.Core.Undo
                 case UndoKind.CanalLock: return "ship";
                 case UndoKind.Blueprint: return "copy";
                 case UndoKind.StationPreset: return "train-front";
+                case UndoKind.TelecomMast: return "radio-tower";
+                case UndoKind.TelecomCable: return "cable";
                 default: return "undo-2";
             }
         }

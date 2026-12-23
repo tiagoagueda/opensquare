@@ -1472,6 +1472,11 @@ is no player and holds no municipality or role.
   the neighbours (`SeatProblem`; at the start `LobbyStart` skips such a seat
   elsewhere). Nobody seated there: the game runs the region. What the seat
   gives: "Above the town" in [GOVERNANCE.md](GOVERNANCE.md#above-the-town).
+  Since issue #1409 the seat is in the region's own government, over the
+  main municipality and every neighbour governed by players: the player
+  belongs to no town (`GovernanceSession.AboveTown`), acts in every member
+  town with the region's powers only, and the players panel lists them
+  with the region's office ([GOVERNANCE.md](GOVERNANCE.md#one-region-over-the-towns)).
 
 **Changes are broadcast, not private.** Every peer keeps a copy of the
 lobby and changes it only by applying `LobbyChange`s (`Join`, `Leave`,

@@ -604,6 +604,7 @@ namespace OpenSquare.Simulation.Transport
             TransitOperator op = line?.Operator ?? TransitRules.Current.DefaultOperatorFor(TransitMode.Bus);
             Book.Line(lineNumber).FaresCents += cents;
             NoteStateMoney(lineNumber, op, 0, cents); // the national operator's: to the state's ledger (#893)
+            NoteCompanyFare(op, cents); // the operator's company's books (#1411)
             bool municipal = op.Kind == OperatorKind.Municipal || (op.Kind == OperatorKind.Concession && op.Contract == ConcessionContract.GrossCost);
             if (municipal)
             {
@@ -2788,6 +2789,7 @@ namespace OpenSquare.Simulation.Transport
                 wait += (tick - r.WaitingSince) / (float)SimConstants.TicksPerSecond * r.Count;
             }
 
+            NoteRiders(line, boarded, wait); // punctuality and share for the operator's company (#1411)
             float metres = includeLeg ? line.LegMetres[index] : 0f;
             Book.RecordCall(line.Number, hour, call, wait, line.TypeOf(run).ComfortCapacity, line.TypeOf(run).Capacity, metres);
             // The leg it sets off on, for the ridership map (#674); a late call adds to the call already counted.
@@ -2841,7 +2843,8 @@ namespace OpenSquare.Simulation.Transport
             // Running costs by the operator's terms; the fleet's fixed costs are a monthly line (TransportSystem).
             LineAccounts a = TransitAccounting.Settle(line.Operator, line.TypeOf(run), new LineMonth { VehicleKm = km, VehicleHours = hours });
             NoteStateMoney(line.Number, line.Operator, a.OperatorCostCents, 0); // the national operator's: to the state's ledger (#893)
-            m_OperatingCarry += a.OperatingCostCents;
+            NoteCompanyLeg(line.Operator, line.TypeOf(run), km, hours); // the operator's company's books (#1411)
+            m_OperatingCarry += a.OperatingCostCents + TownTrackAccessCents(line.Operator, line.TypeOf(run), km); // the town's company's track access (#1411)
             m_ConcessionCarry += a.ConcessionPaymentCents;
             Flush(ref m_OperatingCarry, OperatingCostLine);
             Flush(ref m_ConcessionCarry, ConcessionCostLine);

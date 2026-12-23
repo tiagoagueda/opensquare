@@ -175,6 +175,9 @@ namespace OpenSquare.Commands
             { typeof(ConnectToNetworkCommand), Permissions.UtilitiesBuild }, // #697
             { typeof(RemoveUtilityCommand), Permissions.UtilitiesRemove },
             { typeof(SetUtilityOperatorCommand), Permissions.UtilitiesOperator },
+            { typeof(PlaceTelecomFacilityCommand), Permissions.UtilitiesBuild }, // a private telecom operator's (#1412)
+            { typeof(BuildTelecomLineCommand), Permissions.UtilitiesBuild },
+            { typeof(SetTelecomPricesCommand), Permissions.UtilitiesOperator },
             // Concessions of one project, buying one back, renewing one (M13 decision 6); a project is built too (ConcedeFacilityCommand.PermissionsIn).
             { typeof(ConcedeFacilityCommand), Permissions.UtilitiesOperator },
             { typeof(BuyBackConcessionCommand), Permissions.UtilitiesOperator },
@@ -213,6 +216,11 @@ namespace OpenSquare.Commands
             { typeof(SetTransitLineNameCommand), Permissions.TransportLines }, // issue #721
             { typeof(SetBusLineTimetableCommand), Permissions.TransportLines },
             { typeof(SetBusLineMixCommand), Permissions.TransportLines },
+            // A utility company's own decisions on the networks it holds (issue #1412); the owner is the layer's concessionaire.
+            { typeof(SetConcessionUpkeepCommand), Permissions.UtilitiesBuild },
+            { typeof(SetConcessionStanceCommand), Permissions.UtilitiesBuild },
+            { typeof(SetProjectBidCommand), Permissions.UtilitiesBuild },
+            { typeof(SetLineContractCommand), Permissions.TransportLines }, // issue #1412: what the town contracts a concessionaire for
             { typeof(SetBusLineStopsCommand), Permissions.TransportLines },
             { typeof(SetBusLineOutsideCommand), Permissions.TransportLines },
             { typeof(SetTransitFaresCommand), Permissions.TransportLines },
@@ -293,6 +301,7 @@ namespace OpenSquare.Commands
             { typeof(GiveRegionOpinionCommand), Permissions.RegionOpinion },
             { typeof(AnswerRegionalFundingCommand), Permissions.RegionFunding },
             { typeof(OfferRegionalFundingCommand), Permissions.RegionFunding },
+            { typeof(SetRegionGrantCommand), Permissions.RegionFunding },   // the region's agreement with a town (issue #1409)
             // God mode buying and selling national assets (issue #330) names its own (state.roads,
             // state.rail, state.grid or state.services, by the asset): TransferNationalAssetCommand.
 

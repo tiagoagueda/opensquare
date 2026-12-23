@@ -493,7 +493,11 @@ under 40 % (`FleetRenewal.IsWorn`). The model may be the same type (a new
 one of it) or another that could share a line with it (`MixFits`: same
 kind of vehicle, track, wires and ends). A type without a rule keeps its
 worn vehicles. The rules are the fleet's, so one holds on every line of
-the municipal company; concessionaires' vehicles are theirs to replace.
+the municipal company. A concessionaire's player sets rules of the
+company's own (issue #1412, `SetFleetRenewalCommand` with an operator,
+`CompanyTerms.RenewalsOf`): the same steps, but the company pays for the new
+vehicle out of its cash and keeps what the old one fetches. A company
+nobody ever set rules for keeps its worn vehicles.
 
 - **When.** With the fleet's daily step (`TransitFleet.Renew`), in
   fleet-number order. One in the workshop or charging waits until it is out.
@@ -660,7 +664,7 @@ service and acts only through commands:
 | Line | Number badge; colour (each click the next of the palette); loop or there and back; operator (municipal company, gross or net concession); close |
 | Name and colour | The line's name (Rename; empty takes it off), the palette's colours, and any colour typed as #RRGGBB or #RGB (Set colour). Monorails, ferries, cable cars, funiculars and helicopter shuttles have the same row |
 | Other lines (issues #613, #828) | Ferry, cable car (and ski lift), funicular and helicopter shuttle lines have a chip each: type, colour, show it on the map, close it, and its figures, refreshed each second (ferry: piers, vessels, how often they sail now, riders, cars and fares; cable car: stations, towers, capacity, riders, fares, whether a ski lift runs; funicular: track, climb, capacity, yesterday's riders, fares and costs; helicopter: the last day's flights, passengers, fares and costs, and its totals). A ferry also has the timetable editor (periods 5 minutes or more apart) and "Back to the standard timetable" (`UI/Hud/LinesPanel.Others.cs`) |
-| Fleet (the bus button; again for the lines) | The municipal company's vehicles by type: owned, in service and idle (spares, workshop, age, condition, past their life and worth in the tooltip); buy one, sell an idle one, sell the oldest (a line that loses one buys a new one), sell all past their service life; what replaces each type's worn vehicles (see "Replacing worn vehicles"); and the other types on sale, to buy ahead (`UI/Hud/LinesPanel.Fleet.cs`, `Core/Transit/FleetSummary.cs`) |
+| Fleet (the bus button; again for the lines) | The municipal company's vehicles (for a concessionaire's player their company's, with a button per fleet when they run several, issue #1412) by type: owned, in service and idle (spares, workshop, age, condition, past their life and worth in the tooltip); buy one, sell an idle one, sell the oldest (a line that loses one buys a new one), sell all past their service life; what replaces each type's worn vehicles (see "Replacing worn vehicles"); and the other types on sale, to buy ahead (`UI/Hud/LinesPanel.Fleet.cs`, `Core/Transit/FleetSummary.cs`) |
 | Vehicle | A card per vehicle of the line's mode: length, electric, places, fleet needed, yearly cost, CO₂ (tonnes a year), and a battery figure when the range needs more vehicles. The chosen one is lit |
 | Buses | Fewer, the number running, more; what the timetable needs at peak (a warning when fewer run); the round in minutes |
 | Timetable | Presets; weekday, Saturday and Sunday; the day as 24 hours shaded by frequency; per period: earlier or later, more or less often, split, join; same as weekdays; no service |
@@ -3524,9 +3528,46 @@ A governance file may make an operator a company with offices of its own
 (issue #1410, [GOVERNANCE.md](GOVERNANCE.md#organisations)): its owner key
 is `transit_operator:<id>`, and while a player holds its CEO's office its
 lines and fleet are theirs to run (the municipal company's fleet renewal
-too), not the town's. The shipped hierarchies make the municipal company
+too), not the town's, but for what a concession's contract holds it to
+(below). The shipped hierarchies make the municipal company
 (its head appointed by the mayor) and the concessionaire companies; fares,
 new lines and the choice of operator stay the town's.
+
+Such a company keeps its own books (issue #1411, [ECONOMY.md](ECONOMY.md#company-accounts)):
+each leg its vehicles run books crews (per hour) and energy and wear (per
+km), a concession's price per km as contract income, and on the main lines
+(commuter, intercity, high-speed) the track access charge
+(`track_access_per_km`), which every operator pays: the town's own company's
+is paid on the town's budget with its other running costs, and the town's
+compensation covers it in the company's books; its vehicles bought, sold and repaired, and
+each month its fleet's maintenance and insurance, go to its books; the
+fares it keeps too (a net-cost contract's). Its riders' waits against the
+headway give its punctuality, its riders against the town's its share. A
+private company, played or not, buys vehicles only out of its cash ("The
+company cannot afford it."), and one insolvent (four months overdrawn, or
+past its debt limit) hands its lines and vehicles to the town's own
+company. The town's own company's books mirror the town's budget.
+
+**A concession's contract** (issue #1412, `Commands/LineContracts.cs`).
+While a player runs a private company, each line it operates under a
+concession has a contract: the timetable and the vehicles the line had when
+the player first changed them. The company may run it within the operator's
+`service_margin` ([RULESETS.md](RULESETS.md); a third by default): each
+headway shorter or longer by that share, at the same hours, and up to that
+share fewer vehicles (more are its own affair, while its cash and the
+depot's bays allow). Anything else is refused with the reason. The contract
+is what counts, not the timetable of the day, so small steps never add up
+past it. The route (stops, shape, way out of the map), closing the line, the
+fares and the choice of operator stay the town's. The type of vehicle is the
+company's to choose.
+
+The town changes the contract by changing the line's timetable or vehicles in the
+lines panel as usual: while another player runs the company that sends
+`SetLineContractCommand`, the line runs it at once and the company is told.
+What the town leaves alone keeps the contract's value. Handing the line to
+another operator or closing it ends the contract. While nobody plays the
+company there is no contract to keep: the town runs the line as before. A
+line of the region's, while the region is played, is not held to one either.
 
 Running costs come from the vehicle spec: maintenance and energy per km
 (diesel at €1.10 a litre on rails and €1.40 on roads, electricity at €0.14 a kWh,

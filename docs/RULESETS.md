@@ -138,6 +138,31 @@ elections = {
 - A ruleset with no `elections` table may give just
   `election_term_years = 4`: one assembly of 21 seats by D'Hondt.
 
+### Regional elections
+
+The region's head (the office `RegionGovernment.HeadOf` finds in the
+hierarchy: the generic `regional_president`, Portugal's
+`presidente_ccdr`, France's `president_region`) is elected by the voters of
+every town of the game when `elections` has a `region` table (issue #1409):
+
+```lua
+elections = {
+  -- ...the towns' own elections, as above...
+  region = { term_years = 6, cycle_year = 2028, month = 3, day = 15, counted_by = "residents" },
+}
+```
+
+- `term_years` (1 to 20, default 5); `cycle_year`: a year with a regional
+  election (leave out to hold the first one term after the game starts);
+  `month` (default 3) and `day` (1 to 28, default 1) of the election.
+- `counted_by`: `"residents"` (default: each town weighs by its people) or
+  `"towns"` (one voice a town, as a college of the towns' officials).
+- What decides it is the region's standing in each town: [GOVERNANCE.md](GOVERNANCE.md#one-region-over-the-towns).
+  Without the table there are no regional elections and a seat above the
+  town lasts the game. The generic rules hold them every five years by
+  residents, Portugal every four years by towns, France with the
+  régionales (every six years from 2028).
+
 ### What needs a vote
 
 `approvals` maps a kind of decision to who must approve it. A decision can
@@ -650,12 +675,14 @@ transit = {
   },
   operators = {
     municipal = { name = "Municipal transport company", kind = "municipal" },
-    concession = { name = "Concessionaire", kind = "concession", contract = "gross_cost", price_per_km = 3.20 },
+    concession = { name = "Concessionaire", kind = "concession", contract = "gross_cost", price_per_km = 3.20,
+      service_margin = 0.3334 },  -- #1412: how far from the town's contract its own company may run a line
   },
   default_operator = { bus = "municipal" },
   max_wait_minutes = 30,
   way_back_stop_m = 100,        -- #1321: how far along the street the stop on the other side may be to serve a line's way back; 0: none is looked for
   own_side_detour_seconds = 120, -- #1321: what a bus or tram may lose going round to the side its stop is on
+  track_access_per_km = 3.00,   -- #1411: what every operator's company pays per train-km on the main lines
 },
 ```
 
@@ -671,6 +698,16 @@ operator does) or `authority` (a regional or state operator: the municipality
 neither pays nor earns). `default_operator` names the operator new lines of a
 mode get (`bus`, `trolleybus`, `coach`, `tram`, `light_rail`, `metro`,
 `commuter_rail`, `heavy_rail`, `high_speed_rail`, `ferry`, `cable_car`).
+`service_margin` (issue #1412) is how far a concession's company, while a
+player runs it, may move a line from the town's contract: the share each
+headway may be shorter or longer, and the share of the vehicles it may take
+off (0 to 1; 0 holds it to the contract; 0.3334, a third, by default).
+`track_access_per_km` is what a company (an organisation of the governance
+file) pays the railway's infrastructure manager for each train-km its
+commuter, intercity and high-speed trains run; it is booked in the company's
+own accounts, and for the town's own company it is also paid on the town's
+budget with the lines' running costs (`transit:operations`). Without
+governance organisations nobody pays it ([ECONOMY.md](ECONOMY.md#company-accounts)).
 People give up waiting after `max_wait_minutes`. `taxis` sets the taxi
 licences the municipality issues for its population and the meter (flag
 fall, per km, per hour of slow or standing time); people wait for one at most
@@ -715,6 +752,36 @@ Defaults: `telephone` 1880, `dial_up` 1991, `adsl` 1999, `adsl2` 2004,
 `iptv` 2006, `gsm` 1991 until 2030, `umts` 2001 until 2025, `lte` 2009, `nr` 2019, `cable_tv`
 1980, `docsis` 1998, `satellite_tv` 1989, `satellite_broadband` 2011 and
 `leo_broadband` 2021.
+
+### A private telecom operator
+
+The `telecom_operator` table (issue #1412) says what a private telecom
+operator's customers are used to paying and what serving them costs, a
+month, in whole money units (see "A private telecom operator" in
+[design/NETWORKS.md](design/NETWORKS.md)). It changes nothing unless the
+governance file has a company that owns `telecom_operator:<id>`
+([GOVERNANCE.md](GOVERNANCE.md#organisations)) and that company has built
+something. Every key is optional; an unknown key is an error.
+
+```lua
+telecom_operator = {
+  fibre_price = 30,            -- customary price of a fibre line; what the operator charges until it sets its own
+  mobile_price = 12,           -- and of one mobile phone
+  max_price = 3,               -- the most it may charge, times the customary price (at least 1)
+  fibre_take_up = 0.6,         -- share of the premises its cables light that subscribe at the customary price
+  mobile_take_up = 0.9,        -- share of the phones its masts serve best that do
+  price_sensitivity = 0.8,     -- share of those subscribers lost at twice the customary price
+  phones_per_home = 2,         -- once everyone carries a mobile phone
+  mobile_speed = 0.1,          -- share of the year's expected home speed that satisfies a phone
+  slow_take_up = 0.4,          -- share of the mobile take-up kept where a cell gives no speed
+  backbone_per_line = 4,       -- what the backbone's owner charges for each fibre line
+  backbone_per_mobile = 1,     -- and for each phone
+  staff_per_subscriber = 3,    -- shops, customer service and billing
+}
+```
+
+The values shown are the defaults, and the generic ruleset's. They are
+round figures for a town of today, not any country's statistics.
 
 ### Rooftop solar
 

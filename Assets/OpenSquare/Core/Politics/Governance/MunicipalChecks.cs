@@ -27,6 +27,9 @@ namespace OpenSquare.Core.Politics
 
         /// <summary>Their company's office gives it, but only on what the company owns (issue #1410).</summary>
         OutsideOrganisation,
+
+        /// <summary>They are seated above the town (issue #1409): the region acts in its towns only with its own permissions.</summary>
+        NotTheRegions,
     }
 
     /// <summary>
@@ -99,6 +102,11 @@ namespace OpenSquare.Core.Politics
             }
 
             byte own = acting != 0 ? acting : GovernanceSession.MunicipalityOf(issuer);
+            if (own == GovernanceSession.AboveTown)
+            {
+                return AsRegion(issuer, permissions, out refused);
+            }
+
             if (places == null || places.Count == 0)
             {
                 foreach (string p in permissions)
@@ -162,6 +170,37 @@ namespace OpenSquare.Core.Politics
             return MunicipalRefusal.None;
         }
 
+        /// <summary>
+        /// A player seated above the town (issue #1409): in every member town, on its land
+        /// or city-wide, only the region's own permissions, as the region's government gives them.
+        /// </summary>
+        static MunicipalRefusal AsRegion(int issuer, IReadOnlyList<string> permissions, out string refused)
+        {
+            refused = null;
+            RegionGovernment region = GovernanceSession.Region;
+            foreach (string p in permissions)
+            {
+                if (string.IsNullOrEmpty(p))
+                {
+                    continue;
+                }
+
+                if (!RegionGovernment.IsRegionPermission(p) && !p.StartsWith("game.", StringComparison.Ordinal))
+                {
+                    refused = p;
+                    return MunicipalRefusal.NotTheRegions;
+                }
+
+                if (region == null || !region.Allows(issuer, p))
+                {
+                    refused = p;
+                    return MunicipalRefusal.Missing;
+                }
+            }
+
+            return MunicipalRefusal.None;
+        }
+
         static MunicipalRefusal In(GovernanceState government, int issuer, string permission, int place, IReadOnlyList<string> owners, ref OrganisationDefinition owner)
         {
             if (government == null || government.AllowsOn(issuer, permission, place, owners, out OrganisationDefinition theirs))
@@ -196,6 +235,9 @@ namespace OpenSquare.Core.Politics
                     return GovernanceText.OutsideTerritory(permission);
                 case MunicipalRefusal.OtherMunicipality:
                     return Translations.T("That is another municipality's land, and its own government's to decide.");
+                case MunicipalRefusal.NotTheRegions:
+                    // TRANSLATORS: Why a regional president's command was refused (issue #1409): the region acts in the towns only with its own powers
+                    return Translations.T("The region acts in its towns only with its own powers: co-funding, regional networks and its say on proposals.");
                 case MunicipalRefusal.NotForNeighboursYet:
                     return Translations.T("This acts on the main municipality's whole town; in yours, act on your own land, your budget and your assembly.");
                 default:

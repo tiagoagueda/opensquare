@@ -62,6 +62,19 @@ namespace OpenSquare.Tests
             }
         }
 
+        /// <summary>A command that carries another one, as a yard carries its part (issue #1458).</summary>
+        public sealed class CarryingCommand : ITrustTestCommand
+        {
+            public readonly FlaggedCommand Part;
+            public readonly int Share;
+
+            public CarryingCommand(FlaggedCommand part, int share)
+            {
+                Part = part;
+                Share = share;
+            }
+        }
+
         public sealed class NumbersCommand : ITrustTestCommand
         {
             public float X;
@@ -214,6 +227,18 @@ namespace OpenSquare.Tests
             Assert.That(float.IsNaN(back.Nested.Level), Is.True, "and so does a nested field marked so");
             Assert.That(back.Maybe, Is.Null);
             Assert.That(back.Path, Is.Null);
+        }
+
+        [Test]
+        public void ACommandInsideACommandTravelsWithoutTheRulesFlags()
+        {
+            WireCodec codec = NewCodecLax();
+            var back = (CarryingCommand)codec.Decode(codec.Encode(new CarryingCommand(new FlaggedCommand(7), 40)));
+            Assert.That(back.Share, Is.EqualTo(40));
+            Assert.That(back.Part.Amount, Is.EqualTo(7));
+            Assert.That(back.Part.Approved || back.Part.Editor || back.Part.Scripted, Is.False, "the flags inside do not travel either");
+            Assert.That(back.Part.Where, Is.EqualTo(Context.Game), "and get their peer value");
+            Assert.That(((CarryingCommand)codec.Decode(codec.Encode(new CarryingCommand(null, 1)))).Part, Is.Null, "a missing one arrives as missing: the command's own check must refuse it");
         }
 
         [Test]

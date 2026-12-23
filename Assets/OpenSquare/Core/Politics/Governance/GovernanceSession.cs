@@ -76,6 +76,8 @@ namespace OpenSquare.Core.Politics
                     Current = GovernanceState.Read(reader, definition);
                     // Layout 5 (issue #442): the neighbours' own governments follow the governed municipality's.
                     ReadMunicipalities(reader, definition);
+                    // Layout 7 (issue #1409): the region's own government, after the neighbours'.
+                    ReadRegion(reader, definition);
                 }
 
                 PendingLoad = null;
@@ -87,6 +89,8 @@ namespace OpenSquare.Core.Politics
                 {
                     Current.SetGodMode(god);
                 }
+
+                StartRegion(definition);   // one region over the game's towns (issue #1409), before the lobby seats anyone in it
             }
 
             NextGodMode = null;
@@ -98,6 +102,11 @@ namespace OpenSquare.Core.Politics
         /// <summary>True when <paramref name="actor"/> may act on <paramref name="permission"/> in their own municipality's government (<see cref="GovernmentOf"/>; always, with no government running).</summary>
         public static bool Allows(int actor, string permission)
         {
+            if (IsAboveTown(actor))
+            {
+                return Region.Allows(actor, permission);   // a player seated above the town: the region's own permissions (issue #1409)
+            }
+
             GovernanceState g = GovernmentOf(actor);
             return g == null || g.Allows(actor, permission);
         }
@@ -105,6 +114,11 @@ namespace OpenSquare.Core.Politics
         /// <summary>True when <paramref name="actor"/> may act on <paramref name="permission"/> at <paramref name="place"/>: a district's number or a <see cref="GovernedPlace"/> value, in their own municipality's government (always, with no government running).</summary>
         public static bool AllowsAt(int actor, string permission, int place)
         {
+            if (IsAboveTown(actor))
+            {
+                return Region.Allows(actor, permission);
+            }
+
             GovernanceState g = GovernmentOf(actor);
             return g == null || g.AllowsAt(actor, permission, place);
         }
@@ -117,6 +131,11 @@ namespace OpenSquare.Core.Politics
         public static bool AllowsOn(int actor, string permission, int place, IReadOnlyList<string> owners, out OrganisationDefinition theirs)
         {
             theirs = null;
+            if (IsAboveTown(actor))
+            {
+                return Region.Allows(actor, permission);
+            }
+
             GovernanceState g = GovernmentOf(actor);
             return g == null || g.AllowsOn(actor, permission, place, owners, out theirs);
         }

@@ -426,10 +426,18 @@ namespace OpenSquare.Tests
                 fields.Add(f);
             }
 
-            var watch = Stopwatch.StartNew();
-            var book = new AirspaceBook();
-            book.Update(fields, bounds);
-            double buildMs = watch.Elapsed.TotalMilliseconds;
+            // The best of three builds: the first pays for the compiling, and another process may be in the way of one.
+            var watch = new Stopwatch();
+            AirspaceBook book = null;
+            double buildMs = double.PositiveInfinity;
+            for (int i = 0; i < 3; i++)
+            {
+                watch.Restart();
+                book = new AirspaceBook();
+                book.Update(fields, bounds);
+                buildMs = Math.Min(buildMs, watch.Elapsed.TotalMilliseconds);
+            }
+
             Assert.That(book.Paths.Count, Is.EqualTo(6 * 2 * 2 * 8 * 2), "both runways flown (issue #1419), either way, each route, approach and climb");
 
             var traffic = new AirTraffic { Seed = 1 };
@@ -447,9 +455,9 @@ namespace OpenSquare.Tests
             TestContext.Out.WriteLine($"6 airports: {book.Paths.Count} paths, {book.Crossings.Count} crossings " +
                                       $"({book.Crossings.Count(c => c.Separation == AirspaceSeparation.Timed)} timed), built in {buildMs:0.0} ms; " +
                                       $"up to {most} planes, {stepMs:0.000} ms a step with the slots booked");
-            // 10 s, not 5: the Unity-free CI runs this suite twice at once (en and pt-PT) beside other checks, and a
-            // loaded runner took 5.5 s on 22 Dec 2026 where a quiet one takes well under 5.
-            Assert.That(buildMs, Is.LessThan(10000), "built once when an airport changes");
+            // 0.17 to 0.3 s on a desktop machine since #1529 (0.9 to 1.2 s before). The Unity-free CI runs this suite twice
+            // at once (en and pt-PT) beside other checks and has been 5 to 6 times slower: up to 1.9 s, and 5.5 s before.
+            Assert.That(buildMs, Is.LessThan(3000), "built once when an airport changes");
 
             // Six airports as the city builds them: one runway, no air routes (out along the runway).
             foreach (Airfield f in fields)

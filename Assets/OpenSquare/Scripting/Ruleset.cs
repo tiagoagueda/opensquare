@@ -49,6 +49,9 @@ namespace OpenSquare.Scripting
 
         public ElectionRules Elections { get; private set; }
 
+        /// <summary>When the region's head is elected (<c>elections.region</c>, issue #1409), or null: no regional elections, a seat above the town lasts the game.</summary>
+        public Core.Politics.RegionElectionRules RegionElections { get; private set; }
+
         /// <summary>The government hierarchy: tiers, offices, who appoints whom, what each office may do (docs/GOVERNANCE.md).</summary>
         public Core.Politics.GovernanceDefinition Governance { get; private set; }
         public int ElectionTermYears => Elections.TermYears;
@@ -81,6 +84,9 @@ namespace OpenSquare.Scripting
 
         /// <summary>When each telecommunications technology comes into service and is switched off, from the <c>telecom</c> table (see docs/RULESETS.md).</summary>
         public Core.Utilities.TelecomEras Telecom { get; private set; }
+
+        /// <summary>A private telecom operator's customers and running costs, from the <c>telecom_operator</c> table (issue #1412, see docs/RULESETS.md).</summary>
+        public Core.Utilities.TelecomOperatorRules TelecomOperator { get; private set; }
 
         /// <summary>When households put up rooftop solar and the state's subsidy for it, from the <c>rooftop_solar</c> table (issue #36, see docs/RULESETS.md).</summary>
         public Core.Utilities.RooftopSolarRules RooftopSolar { get; private set; }
@@ -266,6 +272,7 @@ namespace OpenSquare.Scripting
                 }
                 r.Currency = ReadCurrency(reader);
                 r.Elections = ReadElections(reader);
+                r.RegionElections = ReadRegionElections(reader);
                 r.Governance = ReadGovernance(reader, packageId);
                 if (reader.Has("governance"))
                 {
@@ -297,6 +304,7 @@ namespace OpenSquare.Scripting
                 r.TransportFacilities = ReadTransportFacilities(reader);
                 r.Rail = ReadRail(reader);
                 r.Telecom = ReadTelecom(reader);
+                r.TelecomOperator = ReadTelecomOperator(reader);
                 r.RooftopSolar = ReadRooftopSolar(reader);
                 r.RoadCosts = ReadRoadCosts(reader);
                 r.Bridges = ReadBridges(reader);
@@ -356,6 +364,34 @@ namespace OpenSquare.Scripting
             }
 
             throw root.Error("'governance' must be the id of a hierarchy (\"core.rules/generic\") or a table");
+        }
+
+        /// <summary>
+        /// <c>elections.region = { term_years = 6, month = 3, day = 15, cycle_year = 2028, counted_by = "residents" | "towns" }</c>
+        /// (issue #1409, docs/RULESETS.md "Regional elections"): every key optional but the table itself.
+        /// </summary>
+        static Core.Politics.RegionElectionRules ReadRegionElections(LuaTableReader root)
+        {
+            LuaTableReader r = root.Table("elections")?.Table("region");
+            if (r == null)
+            {
+                return null;
+            }
+
+            string counted = r.String("counted_by", "residents");
+            if (counted != "residents" && counted != "towns")
+            {
+                throw r.Error("'counted_by' is \"residents\" or \"towns\"");
+            }
+
+            return new Core.Politics.RegionElectionRules
+            {
+                TermYears = (int)r.Integer("term_years", 5, 1, 20),
+                CycleYear = (int)r.Integer("cycle_year", 0, 0, 9999),
+                Month = (int)r.Integer("month", 3, 1, 12),
+                Day = (int)r.Integer("day", 1, 1, 28),
+                ByTowns = counted == "towns",
+            };
         }
 
         static ElectionRules ReadElections(LuaTableReader root)
@@ -1465,7 +1501,8 @@ namespace OpenSquare.Scripting
         /// (<c>mode_choice</c>), taxi licences and the meter (<c>taxis</c>, issue #184), bike and
         /// scooter sharing (<c>bike_share</c>, issue #175), the <c>operators</c> lines can have and the
         /// <c>default_operator</c> of each mode, <c>max_wait_minutes</c>, and where lines call on their way back
-        /// (<c>way_back_stop_m</c>, <c>own_side_detour_seconds</c>, #1321).
+        /// (<c>way_back_stop_m</c>, <c>own_side_detour_seconds</c>, #1321), and what companies pay for main-line
+        /// track (<c>track_access_per_km</c>, #1411).
         /// Money in euros, discounts as fractions (0.5 is half price). Every
         /// entry is optional; what is left out keeps the defaults of
         /// <see cref="Core.Transit.TransitRules.Default"/>.
@@ -1483,6 +1520,7 @@ namespace OpenSquare.Scripting
             rules.MaxWaitSeconds = (int)t.Integer("max_wait_minutes", rules.MaxWaitSeconds / 60, 1, 240) * 60;
             rules.WayBackStopMetres = t.Integer("way_back_stop_m", (long)rules.WayBackStopMetres, 0, 400); // #1321
             rules.OwnSideDetourSeconds = (int)t.Integer("own_side_detour_seconds", rules.OwnSideDetourSeconds, 0, 3600);
+            rules.TrackAccessPerKmCents = t.Fixed("track_access_per_km", 100, rules.TrackAccessPerKmCents, 0, MaxCents); // #1411: companies' main-line trains
 
             LuaTableReader f = t.Table("fares");
             if (f != null)
@@ -1645,6 +1683,7 @@ namespace OpenSquare.Scripting
                         Kind = o.Enum("kind", before?.Kind ?? Core.Transit.OperatorKind.Concession),
                         Contract = o.Enum("contract", before?.Contract ?? Core.Transit.ConcessionContract.GrossCost),
                         PricePerKmCents = o.Fixed("price_per_km", 100, before?.PricePerKmCents ?? 0, 0, MaxCents),
+                        ServiceMarginBp = (int)o.Fixed("service_margin", 10_000, before?.ServiceMarginBp ?? Core.Transit.TransitOperator.DefaultServiceMarginBp, 0, 10_000),
                     });
                 }
             }
@@ -2090,6 +2129,50 @@ namespace OpenSquare.Scripting
                 }
             }
 
+            return rules;
+        }
+
+        static readonly string[] s_TelecomOperatorKeys =
+        {
+            "fibre_price", "mobile_price", "max_price", "fibre_take_up", "mobile_take_up", "price_sensitivity", "phones_per_home", "mobile_speed", "slow_take_up",
+            "backbone_per_line", "backbone_per_mobile", "staff_per_subscriber",
+        };
+
+        /// <summary>
+        /// The <c>telecom_operator</c> table (issue #1412): the customary prices
+        /// and take-up of a private telecom operator's subscriptions and what
+        /// serving them costs, a month, in whole money units. Shares are
+        /// fractions; what is left out keeps the game's defaults.
+        /// </summary>
+        static Core.Utilities.TelecomOperatorRules ReadTelecomOperator(LuaTableReader root)
+        {
+            var rules = new Core.Utilities.TelecomOperatorRules();
+            LuaTableReader t = root.Table("telecom_operator");
+            if (t == null)
+            {
+                return rules;
+            }
+
+            foreach (var (key, _) in t.Entries())
+            {
+                if (Array.IndexOf(s_TelecomOperatorKeys, key) < 0)
+                {
+                    throw t.Error($"unknown entry '{key}' (expected {string.Join(", ", s_TelecomOperatorKeys)})");
+                }
+            }
+
+            rules.FibrePriceCents = t.Fixed("fibre_price", 100, rules.FibrePriceCents, 1, 100_000_000);
+            rules.MobilePriceCents = t.Fixed("mobile_price", 100, rules.MobilePriceCents, 1, 100_000_000);
+            rules.MaxPriceBp = (int)t.Fixed("max_price", 10_000, rules.MaxPriceBp, 10_000, 100_000);
+            rules.FibreTakeUpBp = (int)t.Fixed("fibre_take_up", 10_000, rules.FibreTakeUpBp, 0, 10_000);
+            rules.MobileTakeUpBp = (int)t.Fixed("mobile_take_up", 10_000, rules.MobileTakeUpBp, 0, 10_000);
+            rules.PriceSensitivityBp = (int)t.Fixed("price_sensitivity", 10_000, rules.PriceSensitivityBp, 0, 100_000);
+            rules.PhonesPerHomeMilli = (int)t.Fixed("phones_per_home", 1000, rules.PhonesPerHomeMilli, 0, 20_000);
+            rules.MobileSpeedShareBp = (int)t.Fixed("mobile_speed", 10_000, rules.MobileSpeedShareBp, 0, 10_000);
+            rules.SlowTakeUpBp = (int)t.Fixed("slow_take_up", 10_000, rules.SlowTakeUpBp, 0, 10_000);
+            rules.BackbonePerLineCents = t.Fixed("backbone_per_line", 100, rules.BackbonePerLineCents, 0, 100_000_000);
+            rules.BackbonePerMobileCents = t.Fixed("backbone_per_mobile", 100, rules.BackbonePerMobileCents, 0, 100_000_000);
+            rules.StaffPerSubscriberCents = t.Fixed("staff_per_subscriber", 100, rules.StaffPerSubscriberCents, 0, 100_000_000);
             return rules;
         }
 

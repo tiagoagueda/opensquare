@@ -115,7 +115,7 @@ namespace OpenSquare.UI
             long now = ConcessionContracts.Now(em) ?? 0;
             long left = UtilityConcessions.MonthsLeft(c, now);
             // TRANSLATORS: A text in the utility facility inspector. Short text: keep the translation short too
-            string who = c.Bidder > 0 ? Translations.T(ConcessionBids.BidderName(c.Bidder)) : Translations.T("a concessionaire");
+            string who = c.Bidder > 0 ? OpenSquare.UI.Economy.ConcessionsView.BidderShown(c.Bidder, c.Layer) : Translations.T("a concessionaire");
             // TRANSLATORS: "{0} year": A text in the utility facility inspector. {0} is the count | "{0} month": A text in the utility facility inspector. {0} is the count
             string years = left >= 12 ? Translations.N(left / 12, "{0} year", "{0} years") : Translations.N(left, "{0} month", "{0} months");
             // TRANSLATORS: A row in a panel in the utility facility inspector, beside the briefcase icon. {0} is the who; {1} is the years
