@@ -52,10 +52,13 @@ namespace OpenSquare.Simulation.Freight
         /// <summary>The entry of a terminal; null when none.</summary>
         public static FreightStaffEntry Of(Entity terminal) => s_Entries.Find(e => e.Terminal == terminal);
 
-        /// <summary>Adds every terminal's posts, where it stands.</summary>
-        public static void AddPosts(List<PublicPost> into)
+        /// <summary>
+        /// Adds every terminal's posts, where it stands. Worked out here and not taken from the book: just after a load the book
+        /// is still the last game's or empty, and a terminal without posts would lose the staff the save has.
+        /// </summary>
+        public static void AddPosts(EntityManager em, List<PublicPost> into)
         {
-            foreach (FreightStaffEntry e in s_Entries)
+            foreach (FreightStaffEntry e in Collect(em, null))
             {
                 if (TerminalBudget.TryPost((ulong)(e.PostId - TerminalBudget.PostIdBase), e.Position, e.Posts, TerminalBudget.HoursPerYear(e.Hours), e.Hours, StationStaffRules.Current, out PublicPost post)) into.Add(post);
             }
