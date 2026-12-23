@@ -50723,6 +50723,11 @@ msgstr ""
 msgid "Its customers' bills, this month"
 msgstr ""
 
+#. a tooltip over an amount in a company's accounts: what other operators' trains paid to run through its own railway tunnel (issue #1414)
+#: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
+msgid "Track access other trains paid in its tunnels, this month"
+msgstr ""
+
 #: Assets/OpenSquare/UI/Politics/PoliticsHud.Companies.cs
 msgid "Vehicles sold, this month"
 msgstr ""
