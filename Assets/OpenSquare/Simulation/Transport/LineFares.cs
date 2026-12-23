@@ -159,6 +159,25 @@ namespace OpenSquare.Simulation.Transport
 
             return FareChecks.At(check, Equipment(em, station, line), offBoard);
         }
+
+        /// <summary>
+        /// The stops of <paramref name="line"/> whose station lacks the gates or validators it needs, so its riders go
+        /// unchecked there: each one's place in the line's calling order (from 0) and its station.
+        /// </summary>
+        public static List<(int index, Entity station)> UncheckedStops(EntityManager em, Entity line)
+        {
+            var found = new List<(int, Entity)>();
+            if (!Get(em, line).IsSet || !em.HasBuffer<BusLineStop>(line)) return found;
+            Dictionary<Entity, Entity> byFacility = StationsByFacility(em);
+            var stops = new List<Entity>();
+            foreach (BusLineStop s in em.GetBuffer<BusLineStop>(line, true)) stops.Add(s.Stop);
+            for (int i = 0; i < stops.Count; i++)
+            {
+                if (AtStop(em, line, stops[i], byFacility) == FareCheckAt.Unchecked) found.Add((i, StationOfStop(em, stops[i], byFacility)));
+            }
+
+            return found;
+        }
     }
 
     /// <summary>

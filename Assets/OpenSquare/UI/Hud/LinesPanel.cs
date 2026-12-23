@@ -206,8 +206,9 @@ namespace OpenSquare.UI
             bool othersChanged = OthersChanged(em); // ferries, cable cars, funiculars and helicopters (#613)
             bool fleetChanged = FleetChanged();
             bool robotaxiChanged = RobotaxiChanged(); // robotaxi service areas (#592)
+            bool fareCheckChanged = !FareCheckOf(service).Equals(m_ShownFareCheck); // evasion, once the lines run with a station's new staff (#1549)
             if (version != m_ShownVersion || m_Selected != m_ShownSelected || m_Day != m_ShownDay || serviceLines != m_ShownServiceLines || round != m_ShownRound || faresChanged || monorailsChanged || renewalsChanged
-                || othersChanged || fleetChanged || robotaxiChanged)
+                || othersChanged || fleetChanged || robotaxiChanged || fareCheckChanged)
             {
                 if (version != m_ShownVersion)
                 {
@@ -220,6 +221,7 @@ namespace OpenSquare.UI
                 m_ShownServiceLines = serviceLines;
                 Build(em, service);
                 m_ShownRound = BusService.LegLayoutOf(service?.LineByNumber(m_Selected));
+                m_ShownFareCheck = FareCheckOf(service);
                 m_StatsAt = 0f;
             }
 

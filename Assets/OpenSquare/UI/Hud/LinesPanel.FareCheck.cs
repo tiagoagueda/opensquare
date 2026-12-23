@@ -1,8 +1,10 @@
+using System.Collections.Generic;
 using OpenSquare.Commands;
 using OpenSquare.Core.Economy;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Setup;
 using OpenSquare.Core.Transit;
+using OpenSquare.Simulation.Stations;
 using OpenSquare.Simulation.Transport;
 using Unity.Entities;
 using UnityEngine.UIElements;
@@ -18,6 +20,37 @@ namespace OpenSquare.UI
     /// </summary>
     public sealed partial class LinesPanel
     {
+        /// <summary>Stations named in the evasion's tooltip; more are an ellipsis.</summary>
+        const int MostUncheckedNamed = 8;
+
+        /// <summary>The evasion and unchecked calls last built into the panel.</summary>
+        (int evasionBp, int uncheckedCalls) m_ShownFareCheck;
+
+        /// <summary>
+        /// The selected line's evasion and unchecked calls as it runs now. A station's staff change the transport version a tick
+        /// before the lines are built again with it, so the panel watches these too.
+        /// </summary>
+        (int evasionBp, int uncheckedCalls) FareCheckOf(BusService service) =>
+            service == null ? default : (service.EvasionBpOf(m_Selected), service.UncheckedCallsOf(m_Selected));
+
+        /// <summary>The line's stops without the gates or validators it needs, numbered as in the panel's list of stops, with their stations' names; null for none.</summary>
+        static string UncheckedStations(EntityManager em, Entity line)
+        {
+            var names = new List<string>();
+            foreach ((int index, Entity station) in LineFares.UncheckedStops(em, line))
+            {
+                if (names.Count == MostUncheckedNamed)
+                {
+                    names.Add("…");
+                    break;
+                }
+
+                names.Add((index + 1).ToString(Translations.Culture) + ". " + PlatformGuard.NameOf(em.GetComponentData<Station>(station)));
+            }
+
+            return names.Count == 0 ? null : string.Join(", ", names);
+        }
+
         void BuildFareCheck(int number, LineInfo info)
         {
             if (info.Type == null || TransitSystems.Of(info.Type.Mode).Freight) return;
@@ -50,7 +83,11 @@ namespace OpenSquare.UI
                 evaded.Add(Ui.Raw(DisplayUnits.Permille(evasion / 10), "os-stat-value"));
                 bool missing = service != null && service.UncheckedCallsOf(number) > 0;
                 evaded.EnableInClassList("os-lines-warn", missing);
-                evaded.tooltip = missing
+                string where = missing ? UncheckedStations(em, info.Entity) : null;
+                evaded.tooltip = where != null
+                    // TRANSLATORS: A tooltip in the lines panel: share of riders who do not pay, and why it is high. {0} is a list of the line's stops, each its number on the line and its station's name, comma-separated
+                    ? Translations.T("Riders who do not pay. These stations lack the gates or validators this line needs, so its riders go unchecked there: {0}", where)
+                    : missing
                     // TRANSLATORS: A tooltip in the lines panel: share of riders who do not pay, and why it is high
                     ? Translations.T("Riders who do not pay. Some stations lack the gates or validators this line needs: its riders go unchecked there")
                     // TRANSLATORS: A tooltip in the lines panel: share of riders who do not pay

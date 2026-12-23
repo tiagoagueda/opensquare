@@ -2355,8 +2355,10 @@ At each stop (`FareChecks.At`): a station with ticket gates checks every line
 calling there at them, whatever the line's own check (they stand open while
 the station is unstaffed, D5: the gates' evasion plus `EvasionBonusBp`); a bus rapid transit stop whose own boarding is off board
 counts as gated; a line checking at the stop where a drawn station lacks the
-part it needs (`StationPartChecks.JudgeFares`) goes **unchecked** there, and
-the station's card warns. Old stations not rebuilt from parts and street stops
+part it needs (`StationPartChecks.JudgeFares`) goes **unchecked** there: the
+lines panel's evasion warns and names those stations on mouse-over
+(`LineFares.UncheckedStops`), and an old station rebuilt from parts warns on
+its card too (a drawn station has no card yet). Old stations not rebuilt from parts and street stops
 have no parts known: they count as fitted, as before. A station's own fare
 mode for a line (B4) wins over the line's.
 
