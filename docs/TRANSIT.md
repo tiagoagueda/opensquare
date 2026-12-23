@@ -2430,7 +2430,8 @@ default (`platforms.fares`: gates at the stations and piers); a funicular laid
 in the street, which has no station, past its crew. "Past the driver" is past
 the crew here, so cable cars and driverless monorails cannot take it. Their
 stations and piers count as fitted; a monorail station the player put gates or
-validators in goes by those, its gates open while it is unstaffed. Evasion
+validators in goes by those (its gates count as checked: monorail stations are
+not staffed yet, #1540). Evasion
 comes off every rider's fare (not the cars' tickets on a car ferry). Validators
 on board are priced as above, each vessel with two, a cabin one, a funicular
 car two and a monorail two a car, in the kind's monthly upkeep (a funicular's

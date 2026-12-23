@@ -17,7 +17,7 @@ namespace OpenSquare.UI
     /// </summary>
     public sealed partial class LinesPanel
     {
-        /// <summary>The picked monorail's evasion last built into the panel: its stations' staff change it without an edit of the line.</summary>
+        /// <summary>The picked monorail's evasion last built into the panel: its stations' gates and validators change it without an edit of the line.</summary>
         int m_ShownMoverEvasion;
 
         void BuildMoverFareCheck(EntityManager em, NamedLineKind kind, int number)

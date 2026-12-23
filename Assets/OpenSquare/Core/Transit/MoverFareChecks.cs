@@ -8,7 +8,7 @@ namespace OpenSquare.Core.Transit
     /// Fare checks on monorail, ferry, cable car and funicular lines (#1554): the same three modes as bus and rail lines
     /// (<see cref="LineFareCheck"/>), their defaults in the region's <c>platforms.fares</c>. Their stations and piers bring
     /// their own gates or validators with them, so they count as fitted, but a monorail station the player put gates or
-    /// validators in goes by those (open while it is unstaffed). On board, "past the driver" is past the crew: cabins and
+    /// validators in goes by those (checked: monorail stations have no staff of their own yet, #1540). On board, "past the driver" is past the crew: cabins and
     /// driverless trains have none. Unity-free.
     /// </summary>
     public static class MoverFareChecks

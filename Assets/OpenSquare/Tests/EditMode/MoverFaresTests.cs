@@ -82,6 +82,22 @@ namespace OpenSquare.Tests
             Assert.That(MoverFares.YearlyCents(Em, line, TransitMode.Funicular, 2), Is.GreaterThan(0L), "a validator at each door");
         }
 
+        /// <summary>A monorail's evasion is kept with its running line: it follows the check, and a load builds it again though no version moved.</summary>
+        [Test]
+        public void AMonorailsEvasionOutlastsALoad()
+        {
+            Entity line = Line(new MonorailLine { Number = 1, Trains = 1, NoDepot = true });
+            DynamicBuffer<MonorailBeamPoint> beam = Em.AddBuffer<MonorailBeamPoint>(line);
+            for (int i = 0; i <= 20; i++) beam.Add(new MonorailBeamPoint { Position = new Unity.Mathematics.float3(i * 30f, 8f, 0f), Station = i % 20 == 0, Pier = true });
+            MonorailSystem system = m_World.GetOrCreateSystemManaged<MonorailSystem>();
+            Assert.That(MoverFares.SetLineFare(Em, NamedLineKind.Monorail, 1, LineFareCheck.AllDoors), Is.Null);
+            Assert.That(system.Graph.Lines.Count, Is.EqualTo(1), "the line runs");
+            Assert.That(system.EvasionBpOf(1), Is.EqualTo(PlatformRules.Current.Fares.EvasionAllDoorsBp));
+            system.Invalidate();
+            Assert.That(system.Graph.Lines.Count, Is.EqualTo(1));
+            Assert.That(system.EvasionBpOf(1), Is.EqualTo(PlatformRules.Current.Fares.EvasionAllDoorsBp), "as before the load");
+        }
+
         [Test]
         public void TheChecksAreSavedApartFromBusLines()
         {

@@ -95,9 +95,10 @@ namespace OpenSquare.Simulation.Transport
                 m_Minute = -1;
                 m_Upkeep = -1;
                 Rebuild();
+                m_EvasionVersions = (uint.MaxValue, 0u, 0u); // new running lines, also after a load that kept every version (#1554)
             }
 
-            // The gates and staff of its stations change with their parts (#1554).
+            // The gates and validators of its stations change with their parts (#1554).
             (uint, uint, uint) versions = (version, TransportEditor.Version(em), Stations.StationPartPlacer.Version);
             if (!versions.Equals(m_EvasionVersions))
             {

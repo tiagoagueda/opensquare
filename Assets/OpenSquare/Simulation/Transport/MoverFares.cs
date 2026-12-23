@@ -54,7 +54,7 @@ namespace OpenSquare.Simulation.Transport
             return null;
         }
 
-        /// <summary>The line's evasion, basis points; a monorail's by its stations' own gates, validators and staff where the player put any.</summary>
+        /// <summary>The line's evasion, basis points; a monorail's by its stations' own gates and validators where the player put any.</summary>
         public static int EvasionBp(EntityManager em, Entity line)
         {
             LineFareCheck check = LineFares.Get(em, line);
@@ -91,8 +91,8 @@ namespace OpenSquare.Simulation.Transport
         public override string Id => "transport.mover-fares";
         public override int Version => 1;
 
-        /// <summary>After the cable cars (161), monorails (163), ferries (164) and funiculars (166).</summary>
-        public override int Order => 169;
+        /// <summary>After the cable cars (161), monorails (163), ferries (164) and funiculars (166), whose lines these are.</summary>
+        public override int Order => 650;
 
         static EntityQuery Lines(EntityManager em) => em.CreateEntityQuery(new EntityQueryDesc
         {
@@ -144,6 +144,8 @@ namespace OpenSquare.Simulation.Transport
                 byte boarding = r.In.ReadByte();
                 if (byId.TryGetValue(id, out Entity line)) LineFares.Set(em, line, LineFareCheck.FromBytes(mode, boarding));
             }
+
+            MonorailSystem.Of(em.World)?.Invalidate(); // it keeps its lines' evasion, and an earlier section may have asked it for its graph
         }
     }
 }
