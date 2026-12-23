@@ -12,7 +12,10 @@ namespace OpenSquare.Core.Goals
     {
         public override string Id => "goals.run";
         public override int Version => 1;
-        public override int Order => 558; // after goals.challenges
+
+        // After the game's setup and before the economy (400): what a budget starts with, and the debts and movements
+        // measured by it, depend on the modifiers (GoalModifiers.TightStart).
+        public override int Order => 22;
 
         public override void Write(SaveWriter w) => GoalRunSession.Current.Write(w.Out);
 

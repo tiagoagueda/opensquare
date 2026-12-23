@@ -334,6 +334,7 @@ namespace OpenSquare.UI
                 ? new GoalRun()
                 : GoalRun.Start(GoalModifiers.Of(setup.Modifiers, GoalModifiers.All()), challengeCode,
                     (int)Core.Calendar.GameCalendar.MonthNumber(setup.StartCalendarMs), setup.ChallengeYears);
+            if (startingCity != null) Core.Economy.EconomySession.Current?.HomeBudget.CutStartingCity(); // its budget was the author's (#654)
 
             NotificationFeed.Post(setup.StartCalendarMs, NotificationArea.General, Importance.Notable,
                 // TRANSLATORS: A text in the game flow. {0} is the city name or

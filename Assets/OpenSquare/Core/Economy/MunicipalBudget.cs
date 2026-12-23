@@ -367,6 +367,9 @@ namespace OpenSquare.Core.Economy
         // TRANSLATORS: Why the city cannot borrow. {0} is the name of a challenge rule chosen for the game, "Tight budget"
         public static string NoLoansReason => Translations.T("No bank lends to the city in this game: {0}", Goals.GoalModifiers.NameOf(Goals.GoalModifiers.TightBudget));
 
+        /// <summary>A new game on a scenario's starting city, whose budget comes with it: the money in it is cut under "Tight budget" (#654). Once, as the game starts.</summary>
+        public void CutStartingCity() => BalanceCents = Goals.GoalModifiers.TightStart(BalanceCents);
+
         /// <summary>Borrows from a bank. Returns an error message, or null when the money arrived.</summary>
         public string TakeLoan(long amountCents, int years, long calendarMs)
         {

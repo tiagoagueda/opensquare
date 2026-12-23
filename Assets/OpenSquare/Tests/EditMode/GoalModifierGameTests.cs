@@ -7,6 +7,7 @@ using OpenSquare.Core.Economy;
 using OpenSquare.Core.Goals;
 using OpenSquare.Core.People;
 using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Rules;
 using OpenSquare.Core.Setup;
 using OpenSquare.Simulation.People;
@@ -83,6 +84,25 @@ namespace OpenSquare.Tests
             long before = budget.BalanceCents;
             Assert.That(budget.TakeLoan(1_000_00, 5, now), Does.Contain("Tight budget"));
             Assert.That(budget.BalanceCents, Is.EqualTo(before));
+        }
+
+        [Test]
+        public void ATightBudgetCutsAStartingCitysMoneyToAQuarter()
+        {
+            var rules = new FixedFiscalRules { StartingCashCents = 1_000_000_00 };
+            var budget = new MunicipalBudget(rules, GameCalendar.DefaultStartMs);
+            budget.CutStartingCity();
+            Assert.That(budget.BalanceCents, Is.EqualTo(1_000_000_00), "without the modifier nothing changes");
+            Play(GoalModifiers.TightBudget);
+            budget.CutStartingCity();
+            Assert.That(budget.BalanceCents, Is.EqualTo(250_000_00));
+            Assert.That(GoalModifiers.TightStart(-500), Is.EqualTo(-500), "a debt stays whole");
+        }
+
+        [Test]
+        public void TheModifiersAreReadBeforeTheEconomyTheyCut()
+        {
+            Assert.That(new GoalRunSaveSection().Order, Is.LessThan(new OpenSquare.Simulation.Economy.EconomySaveSection().Order));
         }
 
         [Test]

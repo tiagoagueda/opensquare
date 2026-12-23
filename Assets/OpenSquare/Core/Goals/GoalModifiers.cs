@@ -176,6 +176,10 @@ namespace OpenSquare.Core.Goals
             }
         }
 
+        /// <summary>A sum of money the game starts with, cut to <see cref="TightStartMoneyPercent"/> while <see cref="TightBudget"/> is in force; a debt stays whole.</summary>
+        public static long TightStart(long cents) =>
+            cents > 0 && GoalRunSession.Has(TightBudget) ? Difficulty.Scale(cents, TightStartMoneyPercent) : cents;
+
         /// <summary>The ground of a generated map under <see cref="Island"/>: land in the middle and sea on every side; hills, climate and the rest stay as chosen.</summary>
         public static void ApplyIsland(ref ProceduralSettings ground)
         {

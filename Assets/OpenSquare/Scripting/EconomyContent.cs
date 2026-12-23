@@ -196,7 +196,8 @@ namespace OpenSquare.Scripting
         public DebtRule Debt => m_Profile.Bank;
         public long MinimumWageMonthCents => m_Profile.MinimumWageMonthCents;
         // A scenario's own sum, else the ruleset's at the difficulty's percentage (#645).
-        public long StartingCashCents => Scenarios.Current?.StartMoneyCents
+        // Under "Tight budget" (#654) a scenario's sum is cut too; the ruleset's is by the percentage.
+        public long StartingCashCents => (Scenarios.Current?.StartMoneyCents is long own ? Core.Goals.GoalModifiers.TightStart(own) : (long?)null)
             ?? Core.Setup.Difficulty.Scale(m_Profile.StartingCashCents, Core.Setup.GameSetup.Current.StartMoneyPercent);
         public int StateIncomeTaxBp => m_Profile.StateIncomeTaxBp;
 

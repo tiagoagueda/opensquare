@@ -418,7 +418,7 @@ be chosen; what they add to the score adds up.
 | --- | --- | --- |
 | Car-free (`car_free`) | +40 % | `HouseholdOps.CarTarget` is 0, so no resident owns a car; `transport.parking` is locked. Buses, lorries, taxis, service vehicles and visitors still drive |
 | Island without bridges (`island`) | +20 % | The generated map is land with sea on all four sides, whatever its layout was; `tool.bridge` is locked. Dropped on a real place, a saved map or a scenario's own |
-| Tight budget (`tight_budget`) | +30 % | A quarter of the starting money, a scenario's own sum too; no bank lends (`MunicipalBudget.NoLoans`) |
+| Tight budget (`tight_budget`) | +30 % | A quarter of the starting money, a scenario's own sum and a starting city's too; no bank lends (`MunicipalBudget.NoLoans`) |
 | No motorways (`no_motorways`) | +15 % | `tool.motorway` is locked: none is built, no road is made into one |
 | Frequent disasters (`frequent_disasters`) | +30 % | Natural disasters on, three times as often as usual or more, every kind; the disaster commands refuse anything less |
 
