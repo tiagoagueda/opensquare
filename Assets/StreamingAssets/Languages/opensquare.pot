@@ -16679,6 +16679,14 @@ msgstr ""
 msgid "The upper street is too far from the shaft for a footbridge."
 msgstr ""
 
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopKerbside.cs
+msgid "The pavement is too narrow for the ramps and a clear footway: draw it with a plain kerb"
+msgstr ""
+
+#: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopKerbside.cs
+msgid "The pavement is too narrow for the ramps and a clear footway: the stop can take the parking lane"
+msgstr ""
+
 #. A kind of street stop (#1401): the pavement brought out to the tram track.
 #. name of the asset core.europe-transit/tram-stop-cape.
 #: Assets/OpenSquare/Core/Transit/StreetStops/StreetStopModel.cs Assets/StreamingAssets/Packages/core.europe-transit/assets/tram-stop-cape/asset.toml
@@ -20239,6 +20247,22 @@ msgstr ""
 #. By the cursor while drawing a street stop over an old one (#1404): the old stop is drawn again and keeps its lines.
 #: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
 msgid "Draws the old stop again: its lines keep it."
+msgstr ""
+
+#. By the cursor while drawing a street stop (#1403, C9): the pavement is too narrow for its ramps, so it is brought out over the parking lane.
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+msgid "Takes the parking lane for its ramps and a clear footway."
+msgstr ""
+
+#. By the cursor while drawing a street stop (#1403): it has a raised kerb with ramps (and, for a tram at the kerb, a raised road), so people in wheelchairs can board. {0} is the kerb's height
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+#, csharp-format
+msgid "Step-free, raised to {0}"
+msgstr ""
+
+#. By the cursor while drawing a tram stop at the kerb (#1403, C1): a signal stops the traffic lanes between the kerb and the track while the tram's doors are open.
+#: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
+msgid "A signal holds the traffic while doors are open."
 msgstr ""
 
 #: Assets/OpenSquare/Presentation/Transport/StreetStopTool.cs
@@ -40628,6 +40652,14 @@ msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/StreetStopHud.cs
 msgid "A pole only"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/StreetStopHud.cs
+msgid "Step-free: a raised kerb with ramps"
+msgstr ""
+
+#: Assets/OpenSquare/UI/Hud/StreetStopHud.cs
+msgid "A plain kerb, not step-free"
 msgstr ""
 
 #: Assets/OpenSquare/UI/Hud/TerritoryView.cs
