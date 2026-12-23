@@ -306,6 +306,22 @@ namespace OpenSquare.Core.Advisors
             r.CompanyShareBeforeBp = before?.ShareBp ?? -1;
         }
 
+        /// <summary>
+        /// The car shuttles the local player's company runs (issue #1414): the last closed month's figures, and
+        /// how many cars next month brings against this one. Empty without <paramref name="records"/> (it runs none).
+        /// </summary>
+        public static void Shuttle(AdvisorReadings r, ShuttleRecords records, int nextMonthPermille)
+        {
+            ShuttleMonth last = records?.Of(records.Month - 1), before = records?.Of(records.Month - 2);
+            r.RunsShuttle = records != null;
+            r.ShuttlePunctualityBp = last?.PunctualityBp ?? -1;
+            r.ShuttleWaitMinutes = last?.WaitMinutes ?? -1;
+            r.ShuttleTurnedAway = last?.TurnedAway ?? 0;
+            r.ShuttleShareBp = last?.ShareBp ?? -1;
+            r.ShuttleShareBeforeBp = before?.ShareBp ?? -1;
+            r.ShuttleNextMonthPermille = records == null ? 0 : nextMonthPermille;
+        }
+
         /// <summary>Approval, the topic electors mind most, decisions waiting for the player as mayor and the player's promises falling due.</summary>
         public static void Politics(AdvisorReadings r, PoliticsWorld world)
         {

@@ -174,6 +174,20 @@ namespace OpenSquare.Core.Advisors
         /// <summary>The last settled month's punctuality and share of the town's riders, and the month before's share, basis points; -1 when not known.</summary>
         public int CompanyPunctualityBp = -1;
         public int CompanyShareBp = -1, CompanyShareBeforeBp = -1;
+
+        // ---- The car shuttles that company runs (issue #1414, AdvisorGather.Shuttle), over the last closed month ----
+        /// <summary>Whether the local player's company runs a car shuttle (else nothing below is read).</summary>
+        public bool RunsShuttle;
+
+        /// <summary>Its trains on time, and its share of the through traffic last month and the month before, basis points; -1 when not known.</summary>
+        public int ShuttlePunctualityBp = -1, ShuttleShareBp = -1, ShuttleShareBeforeBp = -1;
+
+        /// <summary>The average wait at its terminals, minutes (-1 when nobody waited), and the vehicles turned away there.</summary>
+        public int ShuttleWaitMinutes = -1;
+        public long ShuttleTurnedAway;
+
+        /// <summary>The cars a day next month brings, thousandths of this month's; 0 when there is no through traffic.</summary>
+        public int ShuttleNextMonthPermille;
     }
 
     /// <summary>One budget department's last month, for the advisors.</summary>
@@ -401,6 +415,10 @@ namespace OpenSquare.Core.Advisors
             yield return new CompanyProfitCheck(); // issue #1411: CompanyChecks.cs
             yield return new CompanyPunctualityCheck();
             yield return new CompanyShareCheck();
+            yield return new ShuttlePunctualityCheck(); // issue #1414: ShuttleChecks.cs
+            yield return new ShuttleQueueCheck();
+            yield return new ShuttleShareCheck();
+            yield return new ShuttlePeakCheck();
         }
 
         /// <summary>The notification source of an area's advisor, "advisor.finance".</summary>

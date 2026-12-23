@@ -194,8 +194,35 @@ namespace OpenSquare.Simulation.Advisors
             AdvisorGather.Transit(r, TransportSystem.Of(World)?.Buses?.Book);
             AdvisorGather.Politics(r, PoliticsSession.Current);
             AdvisorGather.Company(r, CompanyAccounts.Current, GovernanceSession.Current, GovernanceSession.LocalPlayer); // issue #1411
+            GatherShuttle(r); // issue #1414
             AdvisorGather.Region(r, OpenSquare.Core.Terrain.MapSession.HasMap ? AgreementSession.Of(OpenSquare.Core.Terrain.MapSession.Current) : null, GameCalendar.MonthNumber(r.CalendarMs),
                 RegionalOffice.Played(Permissions.RegionFunding));
+        }
+
+        // The car shuttles, when the company the local player plays runs one of them.
+        void GatherShuttle(AdvisorReadings r)
+        {
+            CarShuttleSystem shuttles = CarShuttleSystem.Of(World);
+            GovernanceState state = GovernanceSession.Current;
+            BusService buses = TransportSystem.Of(World)?.Buses;
+            bool runs = false;
+            if (shuttles != null && buses != null && state != null && r.CompanyName != null)
+            {
+                foreach (OrganisationDefinition org in state.OrganisationsOf(GovernanceSession.LocalPlayer))
+                {
+                    foreach (OpenSquare.Core.Transit.ShuttleLine line in shuttles.Shuttles.Lines)
+                    {
+                        string op = buses.LineByNumber(line.Number)?.Operator?.Id;
+                        runs |= op != null && CompanyRoutes.OfOperator(state.Definition, op)?.Id == org.Id;
+                    }
+
+                    break; // the first is the one AdvisorGather.Company reads
+                }
+            }
+
+            bool through = runs && shuttles.Shuttles.Rules.Crossing?.Any == true;
+            AdvisorGather.Shuttle(r, runs ? shuttles.Records : null, !through ? 0 : OpenSquare.Core.Transit.CrossingSeason.NextMonthPermille(
+                (int)GameCalendar.DayNumber(r.CalendarMs), SkySession.Climate, TourismSeason.Southern(SkySession.Latitude), d => SchoolCalendar.Current.IsSchoolHoliday(d)));
         }
 
         /// <summary>On the first run of a month, what was "over this month" becomes "over the month before" (the budget closed a month).</summary>

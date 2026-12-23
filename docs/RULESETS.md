@@ -1783,6 +1783,24 @@ offices like the player's, and `unlock` is not available
 | `damaged_buildings` | buildings | Buildings damaged by a disaster or a flood and not yet repaired |
 | `abandoned_buildings` | buildings | Finished buildings left empty to rot |
 | `challenges_met` | challenges | State challenges met in this game (see "Challenges") |
+| `company_money` | euros | The cash of the company a player runs (issue #1414) |
+| `company_profit` | euros | What its last twelve closed months earned less what they cost |
+| `company_insolvencies` | times | How often it went insolvent |
+| `shuttle_cars` | vehicles | Cars that took a car shuttle in the last twelve months, this one so far among them |
+| `shuttle_coaches` | vehicles | Coaches, the same |
+| `shuttle_lorries` | vehicles | Lorries, the same |
+| `shuttle_punctuality` | fraction | Share of the car-shuttle trains due in the last twelve months that left on time |
+| `shuttle_share` | fraction | The car shuttles' share of the through traffic that crossed in the last twelve months; the rest took the ferry |
+| `shuttle_turned_away` | vehicles | Through traffic turned away at a car-shuttle terminal in the last twelve months |
+| `shuttle_wait_minutes` | minutes | Average wait at the car-shuttle terminals in the worst of the last twelve months |
+
+The `company_` figures are those of the first company in the rules' order
+that someone plays, and 0 while nobody plays one. The `shuttle_` figures are
+0 until there is something to count ("Car shuttles" in
+[TRANSIT.md](TRANSIT.md)). An objective is met the first day its condition
+holds, so ask for a good share, punctuality or wait together with a year's
+vehicles, which take the year to reach:
+`at_least = { shuttle_cars = 2000000, shuttle_punctuality = 0.9 }, at_most = { shuttle_wait_minutes = 45, company_insolvencies = 0 }`.
 
 The `served_` shares come from the services' monthly assignment: "served"
 means within reach of a building of that service with a place free, not a

@@ -4,6 +4,7 @@ using NUnit.Framework;
 using OpenSquare.Core.Advisors;
 using OpenSquare.Core.Notifications;
 using OpenSquare.Core.Politics;
+using OpenSquare.Core.Transit;
 
 namespace OpenSquare.Tests
 {
@@ -149,10 +150,53 @@ namespace OpenSquare.Tests
         }
 
         [Test]
+        public void AShuttleCompanyHearsOfLateTrainsQueuesTheFerryAndThePeak()
+        {
+            // Issue #1414: May and June closed, July being counted.
+            const int July = 56 * 12 + 6;
+            var records = new ShuttleRecords();
+            var demand = new CrossingDemand();
+            void Crossing(int month, int byShuttle, int away)
+            {
+                records.Keep(month);
+                demand.Step(new CarShuttles(), null, new CrossingMoment { CalendarMs = Core.Calendar.GameCalendar.ToMilliseconds(1970 + month / 12, month % 12 + 1, 2), TicksPerSecond = 30 },
+                    null, new List<CrossingStart>());
+                demand.CheckedIn(ShuttleVehicle.Car, byShuttle);
+                if (away > 0) demand.TurnedAway(ShuttleVehicle.Car, away);
+                records.Crossed(demand.Month, demand.ThisMonth);
+            }
+
+            Crossing(July - 2, 1_000, 0);
+            Crossing(July - 1, 300, 100);
+            records.Departed(7, 0, 0, 600, 1);
+            records.Departed(7, 0, 600, 600, 1);
+            records.Departed(7, 0, 1_600, 600, 1);
+            records.Waited(1, 50 * 60);
+            records.Keep(July);
+
+            var r = new AdvisorReadings();
+            AdvisorGather.Shuttle(r, records, 1_250);
+            Assert.That(new ShuttlePunctualityCheck().Evaluate(r, out Advice late), Is.True);
+            Assert.That(late.Severity, Is.EqualTo(2), "half of them");
+            Assert.That(new ShuttleQueueCheck().Evaluate(r, out Advice queue), Is.True);
+            Assert.That(queue.Severity, Is.EqualTo(2), "some were turned away");
+            Assert.That(new ShuttleShareCheck().Evaluate(r, out Advice share), Is.True);
+            Assert.That(share.Severity, Is.EqualTo(1), "three quarters, from all of it");
+            Assert.That(new ShuttlePeakCheck().Evaluate(r, out _), Is.True);
+
+            AdvisorGather.Shuttle(r, null, 1_250);
+            foreach (AdvisorCheck c in new AdvisorCheck[] { new ShuttlePunctualityCheck(), new ShuttleQueueCheck(), new ShuttleShareCheck(), new ShuttlePeakCheck() })
+            {
+                Assert.That(c.Evaluate(r, out _), Is.False, c.Id + ": its company runs no shuttle");
+            }
+        }
+
+        [Test]
         public void TheCompanysAdvisorsSpeakToWhoeverPlaysACompany()
         {
             GovernanceState s = Played();
-            foreach (AdvisorCheck c in new AdvisorCheck[] { new CompanyProfitCheck(), new CompanyPunctualityCheck(), new CompanyShareCheck() })
+            foreach (AdvisorCheck c in new AdvisorCheck[] { new CompanyProfitCheck(), new CompanyPunctualityCheck(), new CompanyShareCheck(),
+                new ShuttlePunctualityCheck(), new ShuttleQueueCheck(), new ShuttleShareCheck(), new ShuttlePeakCheck() })
             {
                 Assert.That(AdvisorBoard.FirstChecks().Any(x => x.Id == c.Id), Is.True, c.Id);
                 Assert.That(CoopRoles.IsCompanyCheck(c.Id), Is.True, c.Id);

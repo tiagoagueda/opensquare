@@ -39,6 +39,7 @@ namespace OpenSquare.Core.Politics
         static readonly HashSet<string> s_CompanyChecks = new HashSet<string>(StringComparer.Ordinal)
         {
             "finance.company_profit", "transport.company_punctuality", "transport.company_share",
+            "transport.shuttle_punctuality", "transport.shuttle_queue", "transport.shuttle_share", "transport.shuttle_peak", // issue #1414
         };
 
         /// <summary>Whether an advisor check speaks of the local player's own company (issue #1411).</summary>

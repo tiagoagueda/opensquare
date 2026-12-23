@@ -155,6 +155,10 @@ unless said.
 | `finance.company_profit` | Finance | month, 30-minute cool-down | the local player plays a company (issue #1411) and it is overdrawn at a month's end (the months left and its debt limit), owes three quarters of its debt limit or more, or its last settled month lost money (for the town's own company: what the town covered) | 2 overdrawn; 3 in the last month before insolvency or near the debt limit |
 | `transport.company_punctuality` | Transport | month, 60-minute cool-down | the player's company's vehicles kept under 80 % of the headways they promise last month (the promised wait over the wait riders had) | 2 under 60 % |
 | `transport.company_share` | Transport | month, 60-minute cool-down | the player's company's share of the town's riders fell 5 points or more from the month before | 2 when it halved |
+| `transport.shuttle_punctuality` | Transport | month, 60-minute cool-down | the player's company runs a car shuttle (issue #1414) and under 85 % of the trains due last month left their terminal on time | 2 under 70 % |
+| `transport.shuttle_queue` | Transport | month | vehicles waited 45 minutes or more on average at the shuttle terminals last month, or some were turned away | 2 from 90 minutes, or when some were turned away |
+| `transport.shuttle_share` | Transport | month, 60-minute cool-down | the shuttles' share of the through traffic fell 5 points or more from the month before | 2 when it halved |
+| `transport.shuttle_peak` | Transport | month | the season brings at least 15 % more cars a day next month than this one, where there is through traffic | 1 |
 
 Department checks speak for the department's own area: the roads and
 transport departments to the transport advisor, utilities to utilities,

@@ -1288,7 +1288,8 @@ it owes three quarters of its limit, even before the month's end), `transport.co
 below 80 %) and `transport.company_share` (its share of the town's riders
 down five points in a month). They read the local player's own company
 (`AdvisorGather.Company`) and are heard only by whoever plays a company
-(`CoopRoles.IsCompanyCheck`).
+(`CoopRoles.IsCompanyCheck`). A company that runs a car shuttle also hears of
+its trains, its queues, the ferry and the season (`ShuttleChecks.cs`, issue #1414).
 
 **Panel.** The politics panel's Companies tab: each company, the player's
 own first, with its cash and standing, this month's money by kind (a
