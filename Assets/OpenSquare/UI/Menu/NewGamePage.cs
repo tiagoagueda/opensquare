@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using OpenSquare.Core;
 using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Goals;
 using OpenSquare.Core.Localization;
 using OpenSquare.Core.Modding;
 using OpenSquare.Core.Setup;
@@ -21,7 +22,7 @@ namespace OpenSquare.UI
     /// map, or a map already on disk) on the left, how (mode, pace, cheats,
     /// traffic sides, disasters, rules) on the right, and Start.
     /// </summary>
-    public sealed class NewGamePage
+    public sealed partial class NewGamePage
     {
         public enum Source
         {
@@ -104,6 +105,7 @@ namespace OpenSquare.UI
             m_Setup.ScenarioId = scenarioId ?? string.Empty;
             m_Setup.Cheats = Cheats.None; // off by default on every visit, whatever the last game had (issue #616)
             m_Setup.CityName = string.Empty; // each game has its own (#626): see ShownCityName
+            ResetGoals(); // no modifiers and no end (#654, #658)
             m_PackagesStamp = PackagesStamp();
             m_CellSize = MapCreation.CellSizes.Contains(m_Settings.LastCellSize) ? m_Settings.LastCellSize : 8f;
             if (Core.Terrain.Import.GridSpacing.IsRealPlaceChoice(m_Settings.LastCellSize)) m_RealCellSize = m_Settings.LastCellSize;
@@ -160,6 +162,7 @@ namespace OpenSquare.UI
                     m_Source = source;
                     m_Error.text = string.Empty;
                     ShowNameCheck(); // only the real place's tab can meet a map of another place
+                    m_ShowModifiers?.Invoke(); // the island is for a generated map (#654)
                     switch (source)
                     {
                         case Source.RealPlace:
@@ -573,6 +576,7 @@ namespace OpenSquare.UI
                 ProceduralSettings ground = m_GenGround;
                 ground.Seed = m_Setup.Seed;
                 ground.Shape = ProceduralSettings.CurrentShape; // worn by water, with rivers and lakes (#958, #959), laid out by side too
+                if (IslandChosen) GoalModifiers.ApplyIsland(ref ground); // sea on every side (#654)
                 return ground;
             }
         }
@@ -1061,6 +1065,7 @@ namespace OpenSquare.UI
             BuildModeCards(side);
             side.Add(scenarioPanel);
             BuildScenarioList(scenarioPanel);
+            if (!m_Editor) BuildChallengeCode(side); // another player's, to paste (#658)
 
             // The preset stays in sight; the editor's author builds free, so has none.
             if (!m_Editor)
@@ -1188,6 +1193,7 @@ namespace OpenSquare.UI
                 () => m_Setup.ClimateChange, v => m_Setup.ClimateChange = v));
             side.Add(Ui.Text("When on, the climate warms over the decades: hotter, drier summers and heavier storms.", "os-note"));
             BuildChallengeChoice(side);
+            if (!m_Editor) BuildModifiers(side); // and the year the score is taken (#654, #658)
 
             // TRANSLATORS: A label in the new game page (element os-h3). Short text: keep the translation short too
             side.Add(Ui.Text("RULES", "os-h3"));
@@ -1279,6 +1285,7 @@ namespace OpenSquare.UI
                 m_ShowDifficulty?.Invoke();
                 m_RefreshScenarioList?.Invoke();
                 ShowCityName(); // a scenario's ruleset names in its own country's style
+                m_ShowModifiers?.Invoke(); // a scenario's own map is no generated one (#654)
                 ShowNameCheck(); // a scenario with its own map does not use the name's map (issue #1222)
             };
             m_ModeChanged();

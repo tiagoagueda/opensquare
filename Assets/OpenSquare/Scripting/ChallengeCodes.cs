@@ -99,7 +99,7 @@ namespace OpenSquare.Scripting
             }
 
             var missing = new List<string>();
-            GoalModifiers.Of(code.Setup.Modifiers, GoalModifiers.All(), missing);
+            GoalModifiers.Of(code.Setup.Modifiers, PluginGoals.Offered(enabledMods), missing);
             foreach (string id in missing)
             {
                 // TRANSLATORS: A warning under a pasted challenge code. {0} is the identifier of a rule that a plugin adds
