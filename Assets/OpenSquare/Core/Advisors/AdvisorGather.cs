@@ -245,6 +245,25 @@ namespace OpenSquare.Core.Advisors
             }
         }
 
+        /// <summary>
+        /// The town's requests waiting for the regional president (issue #1408): none while nobody
+        /// plays the region (<paramref name="regionPlayed"/>), as the game answers them then.
+        /// </summary>
+        public static void Region(AdvisorReadings r, AgreementBook book, long month, bool regionPlayed)
+        {
+            r.RegionAsksWaiting = 0;
+            r.RegionAskMonthsLeft = 0;
+            if (book == null || !regionPlayed) return;
+            long nearest = long.MaxValue;
+            foreach (RegionAsk a in book.RegionAsks)
+            {
+                r.RegionAsksWaiting++;
+                nearest = Math.Min(nearest, Math.Max(0, a.Month + AgreementBook.RegionAnswerMonths - month));
+            }
+
+            r.RegionAskMonthsLeft = r.RegionAsksWaiting > 0 ? nearest : 0;
+        }
+
         /// <summary>Approval, the topic electors mind most, decisions waiting for the player as mayor and the player's promises falling due.</summary>
         public static void Politics(AdvisorReadings r, PoliticsWorld world)
         {

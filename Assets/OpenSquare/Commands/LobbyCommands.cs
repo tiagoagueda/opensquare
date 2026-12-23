@@ -129,6 +129,37 @@ namespace OpenSquare.Commands
     }
 
     /// <summary>
+    /// God mode (issue #1413): the minister of a waiting request's sector
+    /// (else the head of government) grants it for the state, or turns it
+    /// down. Needs the state's permission for that sector
+    /// (<see cref="PoliticsWorld.StatePermissionOf"/>); only the person the
+    /// request is for may answer it. Final, as the state's review is.
+    /// </summary>
+    public sealed class AnswerLobbyCommand : PoliticsCommand, IGovernedCommand
+    {
+        public readonly int RequestId;
+        public readonly bool Grant;
+
+        public AnswerLobbyCommand(int requestId, bool grant)
+        {
+            RequestId = requestId;
+            Grant = grant;
+        }
+
+        /// <summary>The state's permission for the request's sector; <c>state.oversight</c> for a request this game does not have.</summary>
+        public string Permission
+        {
+            get
+            {
+                LobbyRequest r = PoliticsSession.Current?.Lobby(RequestId);
+                return r == null ? Permissions.StateOversight : PoliticsWorld.StatePermissionOf(r.Kind, r.Target);
+            }
+        }
+
+        protected override string Act(PoliticsWorld w) => w.AnswerLobby(RequestId, Grant, Issuer, out string refusal) ? null : refusal;
+    }
+
+    /// <summary>
     /// The state builds a road or railway it granted the city's request for:
     /// a <see cref="BuildRoadCommand"/> issued by the rules, paid by the state
     /// (its spending is totalled in <see cref="GameSession.StateRoadSpent"/>).

@@ -1,0 +1,11 @@
+# The United States and Canada, as a ruleset the player or a scenario can pick (issue #965).
+id = "core.rules-north-america"
+name = "United States and Canada"
+description = "Euclidean zoning with single-family lots, townhouses, garden apartments, apartment and tower districts, Main Street, highway commercial for strip malls and big boxes, and industry; 25 kV and 12.5 kV 60 Hz main lines on catenary bridges; dollars."
+author = "OpenSquare"
+version = "1.0.0"
+game = ">=0.1"
+api = "1"
+kind = ["lua"]
+category = "rules"
+rulesets = ["rulesets/north-america.lua"]

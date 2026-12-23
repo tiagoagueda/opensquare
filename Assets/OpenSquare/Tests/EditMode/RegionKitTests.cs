@@ -19,6 +19,7 @@ namespace OpenSquare.Tests
     public class RegionKitTests
     {
         const string UsKit = "core.kit-us/regions/us.toml";
+        const string CanadaKit = "core.region-north-america/regions/ca.toml";
 
         static string Packages()
         {
@@ -104,6 +105,31 @@ namespace OpenSquare.Tests
             foreach (string package in kit.Packages) Assert.That(Directory.Exists(Path.Combine(packages, package)), Is.True, package);
             var present = new HashSet<string>(Directory.GetDirectories(packages).Select(Path.GetFileName));
             Assert.That(kit.Problems(present), Is.Empty);
+        }
+
+        [Test]
+        public void TheCanadianKitReadsKilometresDollarsAndTheNorthAmericanRules()
+        {
+            // Issues #779 and #965: Canada shares the United States' rules and buildings but
+            // reads km/h, pays in Canadian dollars and names its people in English and French.
+            var errors = new List<string>();
+            RegionKit kit = RegionKit.Parse(CanadaKit, File.ReadAllText(Path.Combine(Packages(), CanadaKit)), errors);
+            Assert.That(errors, Is.Empty);
+            Assert.That(kit, Is.Not.Null);
+            Assert.That(kit.Id, Is.EqualTo("ca"));
+            Assert.That(kit.Countries, Is.EqualTo(new[] { "CA" }));
+            Assert.That(kit.Units, Is.EqualTo(UnitSystem.Metric));
+            Assert.That(kit.Buildings, Is.EqualTo(BuildingRegion.NorthAmerica));
+            Assert.That(kit.Culture, Is.EqualTo("canada"));
+            Assert.That(kit.Ruleset, Is.EqualTo("core.rules-north-america/north-america"));
+            Assert.That(kit.Ruleset, Is.EqualTo(Us().Ruleset), "both countries play by the same rules");
+            Assert.That(kit.Currency.Code, Is.EqualTo("CAD"));
+            Assert.That(kit.Markings.CentreColour, Is.EqualTo(MarkingColour.Yellow));
+            Assert.That(kit.Packages, Has.Member("core.region-north-america"));
+            Assert.That(Us().Packages, Has.Member("core.region-north-america"));
+
+            string packages = Packages();
+            foreach (string package in kit.Packages) Assert.That(Directory.Exists(Path.Combine(packages, package)), Is.True, package);
         }
 
         [Test]

@@ -559,6 +559,7 @@ namespace OpenSquare.Scripting
                         Majority = t.Enum("majority", Majority.Simple),
                         ConsultationDays = (int)t.Integer("consultation_days", 0, 0, 3650),
                         StateOpinion = t.Bool("state_opinion", false),
+                        RegionOpinion = t.Bool("region_opinion", false),
                         ReferendumAllowed = t.Bool("referendum_allowed", false),
                     };
                     string by = t.String("by");
@@ -567,10 +568,11 @@ namespace OpenSquare.Scripting
                         case "mayor": tier.By = ApproverKind.Mayor; break;
                         case "referendum": tier.By = ApproverKind.Referendum; break;
                         case "state": tier.By = ApproverKind.State; break;
+                        case "region": tier.By = ApproverKind.Region; break;
                         default:
                             if (Body(by) == null)
                             {
-                                throw t.Error($"'by' must be \"mayor\", \"referendum\", \"state\" or an elected body ({string.Join(", ", Elections.Bodies.Select(b => b.Id))}), not \"{by}\"");
+                                throw t.Error($"'by' must be \"mayor\", \"referendum\", \"state\", \"region\" or an elected body ({string.Join(", ", Elections.Bodies.Select(b => b.Id))}), not \"{by}\"");
                             }
 
                             tier.By = ApproverKind.Body;

@@ -218,7 +218,7 @@ namespace OpenSquare.UI
             string Why(string translatedName, string feature, string toolId, string permission, string refusal = null)
             {
                 permission ??= ToolPermissions.For(toolId);
-                return HudAvailability.Of(false, Unlocked(feature), refusal, GovernanceSession.LocalMay(permission), permission) switch
+                return HudAvailability.Of(false, Unlocked(feature), refusal, GovernanceSession.LocalMay(permission) || RegionalOffice.LocalMayAsRegion(permission), permission) switch
                 {
                     HudBlock.None => null,
                     HudBlock.Locked => Hud.LockedBecause(translatedName, Scripting.GameAchievements.WhyLocked(world.EntityManager, feature)),

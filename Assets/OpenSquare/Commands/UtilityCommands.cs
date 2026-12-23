@@ -25,8 +25,15 @@ namespace OpenSquare.Commands
     /// goes to politics first and is built from its approved copy once
     /// enacted; the scenario editor, the state's work and god mode skip it.
     /// </summary>
-    public sealed class PlaceUtilityFacilityCommand : ISimCommand, IWorldGovernedCommand, IProposalPayload, IIssuedCommand
+    public sealed class PlaceUtilityFacilityCommand : ISimCommand, IWorldGovernedCommand, IProposalPayload, IIssuedCommand, IRegionalNetworkCommand, IOwnedCommand
     {
+        /// <summary>A facility of a layer the rules give the region (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => UtilityCatalog.Facility(Type) is FacilityType f && RegionalNetworks.IsRegional(f.Layer);
+
+        /// <summary>Its layer's concessionaire while one runs it (issue #1410): a company builds on its own network.</summary>
+        public System.Collections.Generic.IReadOnlyList<string> OwnersIn(EntityManager em) =>
+            UtilityCatalog.Facility(Type) is FacilityType t ? CommandOwners.UtilityLayer(em, t.Layer) : System.Array.Empty<string>();
+
         /// <summary>Who issued it (set by ApplyCommandsSystem): its proposal, when it goes to politics, is their party's (issue #546).</summary>
         [Net.NotSent] public int Issuer { get; set; } = GovernanceActors.LocalPlayer;
 
@@ -61,8 +68,12 @@ namespace OpenSquare.Commands
         internal static bool StateWork(bool asState, bool editor, FacilityType type) =>
             Transmission.IsStateWork(UtilityRules.Current, asState, editor, type);
 
-        public string PermissionIn(EntityManager em) =>
-            StateWork(AsState, Editor, UtilityCatalog.Facility(Type)) ? Permissions.StateGrid : Permissions.UtilitiesBuild;
+        /// <summary><c>state.grid</c> for the state's grid, <c>state.telecom</c> for its telecom backbone (issue #1413), when asked of the state; else <c>utilities.build</c>.</summary>
+        public string PermissionIn(EntityManager em)
+        {
+            FacilityType type = UtilityCatalog.Facility(Type);
+            return StateWork(AsState, Editor, type) ? Transmission.StatePermission(type) : Permissions.UtilitiesBuild;
+        }
 
         public PlaceUtilityFacilityCommand(string type, float3 position, float yaw = 0f, long capacityOverride = 0)
             : this(type, position, yaw, GameSession.IsScenarioEditor, capacityOverride)
@@ -227,8 +238,15 @@ namespace OpenSquare.Commands
     /// 400 kV, issue #249) is the state's to build when <see cref="AsState"/>,
     /// with <c>state.grid</c>, at no cost to the city.
     /// </summary>
-    public sealed class BuildUtilityLineCommand : ISimCommand, IWorldGovernedCommand
+    public sealed class BuildUtilityLineCommand : ISimCommand, IWorldGovernedCommand, IRegionalNetworkCommand, IOwnedCommand
     {
+        /// <summary>A line of a layer the rules give the region (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => UtilityCatalog.Line(Type) is LineType l && RegionalNetworks.IsRegional(l.Layer);
+
+        /// <summary>Its layer's concessionaire while one runs it (issue #1410).</summary>
+        public System.Collections.Generic.IReadOnlyList<string> OwnersIn(EntityManager em) =>
+            UtilityCatalog.Line(Type) is LineType t ? CommandOwners.UtilityLayer(em, t.Layer) : System.Array.Empty<string>();
+
         public readonly string Type;
         public readonly float3 From;
         public readonly float3 To;
@@ -292,8 +310,11 @@ namespace OpenSquare.Commands
     /// (<see cref="AsState"/>, with <c>state.grid</c>). Taking out the town's
     /// own facility leaves the state's lines joined to it in place.
     /// </summary>
-    public sealed class RemoveUtilityCommand : ISimCommand, IWorldGovernedCommand
+    public sealed class RemoveUtilityCommand : ISimCommand, IWorldGovernedCommand, IOwnedCommand
     {
+        /// <summary>The concessionaire of what it takes, while one runs its layer (issue #1410).</summary>
+        public System.Collections.Generic.IReadOnlyList<string> OwnersIn(EntityManager em) => CommandOwners.UtilityAt(em, Point, Radius);
+
         public readonly float3 Point;
         public readonly float Radius;
         [Net.RulesOnly] public readonly bool Editor = GameSession.IsScenarioEditor;
@@ -414,8 +435,11 @@ namespace OpenSquare.Commands
     /// ruleset's terms; taking it back before the term ends pays the
     /// concessionaire compensation, unless it is in default (issue #243).
     /// </summary>
-    public sealed class SetUtilityOperatorCommand : ISimCommand
+    public sealed class SetUtilityOperatorCommand : ISimCommand, IRegionalNetworkCommand
     {
+        /// <summary>Who runs a layer the rules give the region (issue #1408).</summary>
+        public bool OnRegionalNetwork(EntityManager em) => RegionalNetworks.IsRegional(Layer);
+
         public readonly UtilityLayer Layer;
         public readonly UtilityOperator Operator;
         [Net.RulesOnly] public readonly bool Editor;

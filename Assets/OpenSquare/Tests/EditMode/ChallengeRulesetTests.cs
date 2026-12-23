@@ -25,6 +25,7 @@ namespace OpenSquare.Tests
         [TestCase("core.rules", 9)]
         [TestCase("core.rules-france", 8)]
         [TestCase("core.rules-portugal", 8)]
+        [TestCase("core.rules-north-america", 9)]
         public void TheShippedRulesetsOfferChallenges(string packageId, int count)
         {
             using ModPackage package = ModPackage.Open(Path.Combine(PackagesFolder, packageId));

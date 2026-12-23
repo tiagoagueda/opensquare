@@ -135,6 +135,16 @@ namespace OpenSquare.Presentation.Utilities
         /// </summary>
         static bool AsState => Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateGrid);
 
+        /// <summary>
+        /// As <see cref="AsState"/> for a facility: an exchange or headend of
+        /// the state's telecom backbone is asked of the state by whoever holds
+        /// <c>state.telecom</c> (the telecoms minister, issue #1413).
+        /// </summary>
+        static bool AsStateFor(FacilityType type) =>
+            type != null && type.Layer == UtilityLayer.TelecomBackbone
+                ? Core.Politics.GovernanceSession.LocalMay(Core.Politics.Permissions.StateTelecom)
+                : AsState;
+
         // ------------------------------------------------------------------ asking the state (issue #608)
 
         /// <summary>
@@ -476,12 +486,12 @@ namespace OpenSquare.Presentation.Utilities
                 {
                     FacilityType type = UtilityCatalog.Facility(TypeId);
                     bool asks = Asks(type);
-                    m_Reason = UtilityEditor.PreviewFacility(em, type, ground, editor, AsState || asks);
+                    m_Reason = UtilityEditor.PreviewFacility(em, type, ground, editor, AsStateFor(type) || asks);
                     m_Valid = m_Reason == null;
                     if (mouse.leftButton.wasPressedThisFrame && m_Valid)
                     {
                         if (asks) OfferFacility(TypeId, ground, m_Yaw);
-                        else Send(new PlaceUtilityFacilityCommand(TypeId, ground, m_Yaw) { AsState = AsState });
+                        else Send(new PlaceUtilityFacilityCommand(TypeId, ground, m_Yaw) { AsState = AsStateFor(type) });
                     }
 
                     break;
@@ -664,7 +674,7 @@ namespace OpenSquare.Presentation.Utilities
                 quote.CostCents = m_GalleryCost;
             }
             else if (CurrentMode == Mode.Facility && UtilityCatalog.Facility(TypeId) is FacilityType facility &&
-                     !Transmission.IsStateWork(UtilityRules.Current, AsState, editor, facility) && !Asks(facility))
+                     !Transmission.IsStateWork(UtilityRules.Current, AsStateFor(facility), editor, facility) && !Asks(facility))
             {
                 quote.CostCents = facility.CostCents;
                 quote.UpkeepPerYearCents = facility.CostCents * UtilityCosts.UpkeepBp(facility) / 10_000;

@@ -514,21 +514,82 @@ namespace OpenSquare.Core.Localization
         /// <summary>Loads <paramref name="language"/> from folders of PO files, later folders winning.</summary>
         public static void Load(string language, params string[] folders) => Load(language, FolderSources(folders));
 
+        // ---------- Which languages can be chosen (#1509) ----------
+
         /// <summary>
-        /// Language codes any source has a file for, plus English, sorted.
-        /// The made-up test language is listed only when <paramref name="includePseudo"/> is set.
+        /// The share of a language's texts that must be translated before it can
+        /// be chosen in the settings (#1509, Tiago, 23 December 2026). Below it the
+        /// language is listed greyed, with its share on hover.
         /// </summary>
-        public static List<string> Available(IEnumerable<TranslationSource> sources, bool includePseudo = false)
+        public const double MinimumShare = 0.5;
+
+        /// <summary>
+        /// The share translated (0 to 1) of every language any source has a file
+        /// for. A file's share is its translated entries (a <c>msgstr</c> in every
+        /// form, not <c>#, fuzzy</c>) over the template's entries
+        /// (<see cref="TranslationSource.ReadTemplate"/>, the first source that has
+        /// one), or over the file's own entries when no source has a template. A
+        /// language takes the best share of its files and of its base language's
+        /// (a <c>pt-BR.po</c> of a few regional texts over a full <c>pt.po</c>
+        /// shows Portuguese). Each file is counted once while it stays the same
+        /// (<see cref="TranslationSource.Version"/>), so opening the settings
+        /// reads no file that has not changed.
+        /// </summary>
+        public static Dictionary<string, double> Shares(IEnumerable<TranslationSource> sources)
         {
-            var codes = new SortedSet<string>(StringComparer.Ordinal) { English };
-            foreach (TranslationSource source in sources ?? Array.Empty<TranslationSource>())
+            var list = new List<TranslationSource>(sources ?? Array.Empty<TranslationSource>());
+            HashSet<string> template = Template(list);
+            var own = new Dictionary<string, double>(StringComparer.Ordinal);
+            foreach (TranslationSource source in list)
             {
                 foreach (string code in source.Languages())
                 {
-                    if (code.Length > 0)
+                    if (code.Length == 0)
                     {
-                        codes.Add(code);
+                        continue;
                     }
+
+                    FileFacts facts = Facts(source, code, template);
+                    double share = facts?.Share ?? 0;
+                    own[code] = own.TryGetValue(code, out double had) ? Math.Max(had, share) : share;
+                }
+            }
+
+            var shares = new Dictionary<string, double>(StringComparer.Ordinal);
+            foreach (KeyValuePair<string, double> pair in own)
+            {
+                double best = pair.Value;
+                foreach (string parent in LanguageCode.FallbackChain(pair.Key))
+                {
+                    if (own.TryGetValue(parent, out double s)) best = Math.Max(best, s);
+                }
+
+                shares[pair.Key] = best;
+            }
+
+            return shares;
+        }
+
+        /// <summary>
+        /// The languages that can be chosen, sorted: English, every language
+        /// with at least <see cref="MinimumShare"/> translated
+        /// (<see cref="Shares"/>), and <paramref name="chosen"/> when it has a
+        /// file, whatever its share, so a player's language stays theirs. The
+        /// made-up test language is listed only when <paramref name="includePseudo"/> is set.
+        /// </summary>
+        public static List<string> Available(IEnumerable<TranslationSource> sources, bool includePseudo = false, string chosen = null) =>
+            AvailableFrom(Shares(sources), includePseudo, chosen);
+
+        /// <summary><see cref="Available(IEnumerable{TranslationSource}, bool, string)"/> from shares already counted.</summary>
+        public static List<string> AvailableFrom(IReadOnlyDictionary<string, double> shares, bool includePseudo = false, string chosen = null)
+        {
+            var codes = new SortedSet<string>(StringComparer.Ordinal) { English };
+            string mine = LanguageCode.Normalise(chosen);
+            foreach (KeyValuePair<string, double> pair in shares ?? new Dictionary<string, double>())
+            {
+                if (pair.Value >= MinimumShare || pair.Key == mine)
+                {
+                    codes.Add(pair.Key);
                 }
             }
 
@@ -541,6 +602,168 @@ namespace OpenSquare.Core.Localization
         }
 
         public static List<string> Available(params string[] folders) => Available(FolderSources(folders));
+
+        /// <summary>What is kept of one source's file for one code: counted once while it stays the same.</summary>
+        sealed class FileFacts
+        {
+            public string Version, Text;
+            public HashSet<string> Template;
+            public double Share;
+            public string Name;
+        }
+
+        static readonly object s_FactsLock = new object();
+        static readonly Dictionary<string, FileFacts> s_Facts = new Dictionary<string, FileFacts>(StringComparer.Ordinal);
+        static (string Version, string Text, HashSet<string> Keys) s_Template;
+
+        /// <summary>How many language files had their share counted this session (tests: a file unchanged is not counted again).</summary>
+        public static long Counts { get; private set; }
+
+        // One source's file for one code, counted against the template (null: against its own entries). Null when it has no file.
+        static FileFacts Facts(TranslationSource source, string code, HashSet<string> template)
+        {
+            string key = source.Name + "\n" + (source.Package ?? string.Empty) + "\n" + code;
+            string version, text;
+            FileFacts kept;
+            try
+            {
+                version = source.Version(code);
+                if (version != null && version.Length == 0)
+                {
+                    return null;
+                }
+
+                lock (s_FactsLock)
+                {
+                    s_Facts.TryGetValue(key, out kept);
+                }
+
+                if (version != null && kept != null && kept.Version == version && kept.Template == template)
+                {
+                    return kept;
+                }
+
+                text = source.Read(code);
+            }
+            catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException)
+            {
+                return null;
+            }
+
+            if (text == null)
+            {
+                return null;
+            }
+
+            if (version == null && kept != null && kept.Template == template && string.Equals(kept.Text, text, StringComparison.Ordinal))
+            {
+                return kept;
+            }
+
+            PoFile file = Parsed(source, code, text);
+            if (source.Package != null) file = Bounded(file, source.Name, null);
+            int translated, total;
+            if (template != null)
+            {
+                translated = 0;
+                foreach (string k in template)
+                {
+                    if (file.Entries.ContainsKey(k) || file.Plurals.ContainsKey(k)) translated++;
+                }
+
+                total = template.Count;
+            }
+            else
+            {
+                translated = file.Entries.Count + file.Plurals.Count;
+                total = file.Messages.Count;
+            }
+
+            var facts = new FileFacts
+            {
+                Version = version,
+                Text = version == null ? text : null,
+                Template = template,
+                Share = total == 0 ? 0 : Math.Min(1.0, translated / (double)total),
+                Name = file.Headers.TryGetValue("Language-Name", out string n) && n.Length > 0 ? n : null,
+            };
+            lock (s_FactsLock)
+            {
+                Counts++;
+                s_Facts[key] = facts;
+            }
+
+            return facts;
+        }
+
+        // The template's keys, from the first of the game's own sources that has one; null when none has.
+        static HashSet<string> Template(List<TranslationSource> sources)
+        {
+            foreach (TranslationSource source in sources)
+            {
+                if (source.Package != null)
+                {
+                    continue;
+                }
+
+                string version, text;
+                try
+                {
+                    version = source.TemplateVersion();
+                    if (version != null && version.Length == 0)
+                    {
+                        continue;
+                    }
+
+                    lock (s_FactsLock)
+                    {
+                        if (version != null && s_Template.Keys != null && s_Template.Version == version)
+                        {
+                            return s_Template.Keys;
+                        }
+                    }
+
+                    text = source.ReadTemplate();
+                }
+                catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException)
+                {
+                    continue;
+                }
+
+                if (text == null)
+                {
+                    continue;
+                }
+
+                lock (s_FactsLock)
+                {
+                    if (version == null && s_Template.Keys != null && string.Equals(s_Template.Text, text, StringComparison.Ordinal))
+                    {
+                        return s_Template.Keys;
+                    }
+                }
+
+                var keys = new HashSet<string>(StringComparer.Ordinal);
+                foreach (PoEntry e in PoFile.Parse(TranslationSource.StripBom(text)).Messages)
+                {
+                    keys.Add(e.Key);
+                }
+
+                if (keys.Count == 0)
+                {
+                    continue;
+                }
+
+                lock (s_FactsLock)
+                {
+                    s_Template = (version, version == null ? text : null, keys);
+                }
+
+                return keys;
+            }
+
+            return null;
+        }
 
         /// <summary>The language's own name, from a file's "Language-Name" header, or the code.</summary>
         public static string NativeName(string language, IEnumerable<TranslationSource> sources)
@@ -557,12 +780,15 @@ namespace OpenSquare.Core.Localization
             }
 
             string name = null;
-            foreach (TranslationSource source in sources ?? Array.Empty<TranslationSource>())
+            var list = new List<TranslationSource>(sources ?? Array.Empty<TranslationSource>());
+            HashSet<string> template = Template(list);
+            foreach (TranslationSource source in list)
             {
-                string text = source.Read(code);
-                if (text != null && Parsed(source, code, text).Headers.TryGetValue("Language-Name", out string n) && n.Length > 0)
+                // Counted with the share, so a name read once is not read again while its file is unchanged.
+                FileFacts facts = Facts(source, code, template);
+                if (facts?.Name != null)
                 {
-                    name = n;
+                    name = facts.Name;
                 }
             }
 

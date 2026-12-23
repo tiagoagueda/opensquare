@@ -89,9 +89,12 @@ saves and replays do not change.
 the decision kind and cost says who decides:
 
 1. Public consultation for `consultation_days`, if any.
-2. The national government's opinion, if `state_opinion`.
+2. The region's opinion, if `region_opinion` (30 days; its president's,
+   or the game's, which goes with the town's voters; issue #1408), then
+   the national government's, if `state_opinion`.
 3. A vote of the body (after a week on the agenda), a local referendum
-   (45 days), the mayor, or the state.
+   (45 days), the mayor, the state, or the region (`by = "region"`, 60
+   days; [GOVERNANCE.md](GOVERNANCE.md#above-the-town)).
 4. If approved and contested (or a plan change, expropriation, heritage
    demolition or annexation): 30 days in which opponents may go to court;
    a case takes 6 to 18 months and may annul the approval.
@@ -444,7 +447,13 @@ of office the player cannot lobby) and the national government decides.
   unless the whole project (state plus city) is reported spent on the tag
   within 24 months, like the rules' grants ([ECONOMY.md](ECONOMY.md)).
 - *God mode*: the player is the state, and a request is granted at once,
-  outside the budget's limit.
+  outside the budget's limit. In god-mode co-op (issue #1413) a request
+  goes instead to the minister of its sector (roads, railways and big
+  transport, telecoms, energy), else the head of government, who grants or
+  turns it down from the state tab (`AnswerLobbyCommand`); it is granted at
+  once only when that person heads the town too, and the review shelves it
+  if left two years. See "Ministers answer the town's requests" in
+  [GOVERNANCE.md](GOVERNANCE.md#god-mode-ministers).
 - *A service the state runs* (issue #579, `LobbyKind.Service`,
   `LobbyForServiceCommand`): a hospital, a police station, a court, at a
   place the mayor names, priced at its building cost. Granted, the state
@@ -549,9 +558,14 @@ what the state decides. The player's own `by = "state"` proposals pass at
 once; others' wait for the player in the politics panel (approve or reject
 as the state, `DecideAsStateCommand`), and a proposal waiting for the
 state's opinion takes the player's (supports or objects,
-`GiveStateOpinionCommand`). Both need `state.oversight` (issue #329); a
-proposal the player leaves is settled by the national government when its
-time runs out, as outside god mode.
+`GiveStateOpinionCommand`). Both need `state.oversight` (issue #329), and
+the issuer must act as the state: hold a state office in a god-mode game
+(issue #1413; in single player the player holds the head of government).
+In god-mode co-op the town's own proposals pass at once only when its head
+is the head of government too; otherwise they wait for a state player. A
+proposal nobody decides is settled by the national government when its
+time runs out, as outside god mode. See "God-mode ministers" in
+[GOVERNANCE.md](GOVERNANCE.md#god-mode-ministers).
 
 Three more cheats, chosen at the start like the others (issue #894), reach
 politics without making the player the state. **Rule by decree**
@@ -582,6 +596,7 @@ privatisation or a nationalisation does:
 | A road class (trunk roads, motorways, any other) | `roads.<class>`: `roads.motorway` | `state.roads` |
 | A kind of railway line | `rail.<kind>`: `rail.high_speed`, `rail.heavy` | `state.rail` |
 | A utility layer (the high-voltage grid, power generation, gas transmission...) | `utilities.<network>.<part>`: `utilities.power.transmission` (`grid` for short) | `state.grid` |
+| A telecom network (the backbone, access, radio; issue #1413) | `utilities.telecom.<part>`: `utilities.telecom.backbone` | `state.telecom` |
 | A public service | `services.<category>`: `services.health` | `state.services` |
 
 The state is always one side: it sells what it holds to the municipality,
@@ -643,6 +658,13 @@ Each payment goes on the budget line `agreement:waste`, `agreement:transit`,
 Terms run 6 to 120 months; one agreement of a kind and side (and kind of
 construction) with a partner at a time. A neighbour governed with the city
 (issue #305) needs none.
+
+While a player holds the region (issue #1408, `region.funding`), a
+request for regional co-funding is not answered by the formula: it waits
+for the regional president, who grants it, refuses it or offers other
+terms; the town signs an offer by proposing its terms. Unanswered after two
+months, the formula answers it; an offer stands six months
+([GOVERNANCE.md](GOVERNANCE.md#above-the-town)).
 
 Negotiation: each partner has a limit for each kind, the best terms for
 the city it still signs: the ordinary price or share, moved by its own lean
@@ -931,7 +953,10 @@ would refuse anyway (over the debt limit, outside the fee's range) is
 refused at once instead of being proposed; a loan is checked against the
 debt limit again when it is carried out. Approved copies and commands made
 in the scenario editor never ask. In god mode a kind the state decides is
-the player's alone, as for every proposal (`PlayerActsAsState`).
+the player's alone, as for every proposal, when the municipality's head
+acts as the state too (`PoliticsWorld.HeadActsAsState`, issue #1413);
+otherwise it waits for a player who holds a state office
+([GOVERNANCE.md](GOVERNANCE.md#god-mode-ministers)).
 
 Every one of these commands is an `IProposalPayload`, so a proposal still
 open when the game is saved keeps its approved copy and carries it out when

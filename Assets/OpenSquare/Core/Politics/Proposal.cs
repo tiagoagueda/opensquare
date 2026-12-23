@@ -633,6 +633,12 @@ namespace OpenSquare.Core.Politics
         /// <summary>The national government's opinion, when one was needed: +1 favourable, -1 unfavourable, 0 none.</summary>
         public int StateOpinion;
 
+        /// <summary>The region's opinion (issue #1408), when one was needed: +1 favourable, -1 unfavourable, 0 none.</summary>
+        public int RegionOpinion;
+
+        /// <summary>In the opinion stage (<see cref="ProposalStage.StateOpinion"/>), waiting for the region's rather than the state's (issue #1408).</summary>
+        public bool AwaitsRegion => Stage == ProposalStage.StateOpinion && Rule.RegionOpinion && RegionOpinion == 0;
+
         public Petition Petition;
         public VoteRecord Vote;
 

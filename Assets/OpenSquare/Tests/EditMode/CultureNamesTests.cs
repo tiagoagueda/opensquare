@@ -20,6 +20,7 @@ namespace OpenSquare.Tests
             "core.names/names/portugal.toml",
             "core.names/names/united-states.toml",
             "core.names/names/japan.toml",
+            "core.region-north-america/names/canada.toml",
         };
 
         static string Packages()
@@ -51,6 +52,7 @@ namespace OpenSquare.Tests
         [TestCase("pt")]
         [TestCase("us")]
         [TestCase("ja")]
+        [TestCase("canada")]
         public void EveryCultureNamesEveryKindTheSameOnEveryMachine(string culture)
         {
             CultureNameCatalog a = Shipped(), b = Shipped();
