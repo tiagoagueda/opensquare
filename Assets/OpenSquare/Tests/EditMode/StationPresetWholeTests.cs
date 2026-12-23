@@ -1,0 +1,190 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using OpenSquare.Commands;
+using OpenSquare.Core.Calendar;
+using OpenSquare.Core.Economy;
+using OpenSquare.Core.Politics;
+using OpenSquare.Core.Rail;
+using OpenSquare.Core.Roads;
+using OpenSquare.Core.Roads.Lanes;
+using OpenSquare.Core.Setup;
+using OpenSquare.Core.Terrain;
+using OpenSquare.Core.Transit;
+using OpenSquare.Core.Undo;
+using OpenSquare.Simulation.Roads;
+using OpenSquare.Simulation.Stations;
+using OpenSquare.Simulation.Transport;
+using Unity.Collections;
+using Unity.Entities;
+using Unity.Mathematics;
+
+namespace OpenSquare.Tests
+{
+    /// <summary>
+    /// A station preset is put down whole or not at all (#1595): refused, for its platforms or for the money, it leaves the
+    /// city as it was: no track of its own, no transport facility, no cutting or embankment, nothing paid, nothing to undo.
+    /// </summary>
+    public class StationPresetWholeTests
+    {
+        /// <summary>Flat ground at 20 m with a 12 m hill centred on the origin.</summary>
+        sealed class Hill : IHeightSource
+        {
+            public void FillTile(in MapDefinition map, TileKey key, float[] heights)
+            {
+                int step = 1 << key.Level;
+                for (int j = 0; j < HeightTile.Size; j++)
+                for (int i = 0; i < HeightTile.Size; i++)
+                {
+                    int gi = math.min(((key.X << HeightTile.Shift) + i) * step, map.SamplesX - 1);
+                    int gj = math.min(((key.Z << HeightTile.Shift) + j) * step, map.SamplesZ - 1);
+                    float2 p = map.Min + new float2(gi, gj) * map.CellSize;
+                    heights[(j << HeightTile.Shift) + i] = 20f + 12f * math.exp(-math.lengthsq(p) / (80f * 80f));
+                }
+            }
+
+            public void Dispose()
+            {
+            }
+        }
+
+        World m_World;
+        GameSetup m_Setup;
+        EntityManager Em => m_World.EntityManager;
+
+        [SetUp]
+        public void SetUp()
+        {
+            m_Setup = GameSetup.Current;
+            GameSetup.Current = new GameSetup();
+            m_World = new World("Whole Presets");
+            Entity clock = Em.CreateEntity(typeof(Core.SimClock));
+            Em.SetComponentData(clock, Core.SimClock.Create(1, GameCalendar.DefaultStartMs));
+            MapSession.Open(new TerrainMap(MapDefinition.Create(2048f, 2048f, 8f), new Hill()), "Hill");
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            EconomySession.Reset();
+            MapSession.Close();
+            m_World.Dispose();
+            GameSetup.Current = m_Setup;
+        }
+
+        static MunicipalBudget BudgetOf(long cents)
+        {
+            EconomySession.Prepare(new GoodsCatalog(), new FixedFiscalRules());
+            MunicipalBudget budget = EconomySession.Start(42, GameCalendar.DefaultStartMs, false).Budget;
+            long over = budget.BalanceCents - cents;
+            if (over > 0) budget.Pay("construction:roads", over);
+            else if (over < 0) budget.Receive("grants:test", -over);
+            return budget;
+        }
+
+        static CrossSection TrackSection()
+        {
+            CrossSection section = RoadPresets.Get(RailPresets.Compose(RailKind.Heavy, 2, Electrification.Overhead, RailRules.Current).Id).Clone();
+            section.SpeedLimit = 80f / 3.6f;
+            return section;
+        }
+
+        /// <summary>600 m of its own track at 20 m over the hill, so it lies in a cutting there.</summary>
+        static PasteBlueprintCommand OwnTrack() => new PasteBlueprintCommand(new[]
+        {
+            new BuildRoadCommand(Bezier3.Line(new float3(-300f, 20f, 0f), new float3(300f, 20f, 0f)), TerraformContext.Game, TrackSection(), RoadVerticalMode.ConstantSlopeGraded),
+        }, null, null, null, null);
+
+        /// <summary>One platform of 100 m whose track line lies at <paramref name="z"/>.</summary>
+        static PresetPlatformOrder[] Platform(float z) => new[]
+        {
+            new PresetPlatformOrder { A = new float3(150f, 20f, z), B = new float3(250f, 20f, z), Side = 1 },
+        };
+
+        static PlacePresetCommand Preset(PasteBlueprintCommand pieces, PlaceTransportFacilityCommand[] transport, float platformZ) =>
+            new PlacePresetCommand(string.Empty, pieces, transport, Platform(platformZ), null, new[] { string.Empty }, exempt: false, editor: false);
+
+        int Count<T>() where T : struct, IComponentData
+        {
+            using EntityQuery q = Em.CreateEntityQuery(ComponentType.ReadOnly<T>());
+            return q.CalculateEntityCount();
+        }
+
+        static List<float> Heights()
+        {
+            var list = new List<float>();
+            for (float x = -320f; x <= 320f; x += 10f)
+            {
+                for (float z = -60f; z <= 60f; z += 5f) list.Add(MapSession.GroundHeight(x, z));
+            }
+
+            return list;
+        }
+
+        void AssertNothingLeft(PlacePresetCommand place, MunicipalBudget budget, long balance, List<float> ground, double terraform)
+        {
+            Assert.That(Count<RoadSegment>(), Is.Zero, "its own track is gone");
+            Assert.That(Count<TransportFacility>(), Is.Zero, "its transport facility is gone");
+            Assert.That(Count<Simulation.Stations.Platform>(), Is.Zero);
+            Assert.That(budget.BalanceCents, Is.EqualTo(balance), "nothing was paid");
+            Assert.That(Core.GameSession.TerraformSpent, Is.EqualTo(terraform), "nor owed for its earthworks");
+            Assert.That(Heights(), Is.EqualTo(ground).Within(1e-4f), "the ground is as it was");
+            Assert.That(place.CostCents, Is.Zero);
+            Assert.That(StationPresetUndo.EntryFor(place, GameCalendar.DefaultStartMs, 1, 0.0), Is.Null, "nothing to undo");
+        }
+
+        static PlaceTransportFacilityCommand Depot() => new PlaceTransportFacilityCommand("bus.depot", new float3(200f, 20f, 200f), 0f, 0, editor: false);
+
+        [Test]
+        public void ItsOwnTrackAndFacilitiesGoWhenItsPlatformsAreRefused()
+        {
+            MunicipalBudget budget = BudgetOf(100_000_000_00L);
+            long balance = budget.BalanceCents;
+            double terraform = Core.GameSession.TerraformSpent;
+            List<float> ground = Heights();
+            PlacePresetCommand place = Preset(OwnTrack(), new[] { Depot() }, platformZ: 150f); // no track there
+            Assert.That(place.Validate(), Is.Null);
+            place.Apply(Em, 1);
+            Assert.That(place.Reason, Is.EqualTo(StationPresets.NoTrackToFit));
+            AssertNothingLeft(place, budget, balance, ground, terraform);
+        }
+
+        [Test]
+        public void WithMoneyForItsTrackButNotItsPlatformsNothingIsBuilt()
+        {
+            // What the whole costs with money enough, taken in a city of its own.
+            MunicipalBudget rich = BudgetOf(100_000_000_00L);
+            long before = rich.BalanceCents;
+            PlacePresetCommand whole = Preset(OwnTrack(), null, platformZ: 0f);
+            whole.Apply(Em, 1);
+            Assert.That(whole.Reason, Is.Null);
+            Assert.That(Count<Simulation.Stations.Platform>(), Is.EqualTo(1));
+            Assert.That(whole.CostCents, Is.GreaterThan(1));
+            long cost = before - rich.BalanceCents;
+            TearDown();
+            SetUp();
+
+            MunicipalBudget budget = BudgetOf(cost - 1); // a cent short once its track is paid
+            double terraform = Core.GameSession.TerraformSpent;
+            List<float> ground = Heights();
+            PlacePresetCommand place = Preset(OwnTrack(), null, platformZ: 0f);
+            place.Apply(Em, 1);
+            Assert.That(place.Reason, Is.EqualTo("The city cannot afford it."));
+            AssertNothingLeft(place, budget, cost - 1, ground, terraform);
+        }
+
+        [Test]
+        public void OntoTrackThatIsThereARefusedPresetBuildsNoFacility()
+        {
+            RoadNetworkEditor.BuildRoad(Em, Bezier3.Line(new float3(100f, 20f, 0f), new float3(500f, 20f, 0f)), TrackSection(), TerraformContext.ScenarioEditor, out _);
+            int tracks = Count<RoadSegment>();
+            MunicipalBudget budget = BudgetOf(100_000_000_00L);
+            long balance = budget.BalanceCents;
+            PlacePresetCommand place = Preset(null, new[] { Depot() }, platformZ: 150f);
+            place.Apply(Em, 1);
+            Assert.That(place.Reason, Is.EqualTo(StationPresets.NoTrackToFit));
+            Assert.That(Count<TransportFacility>(), Is.Zero);
+            Assert.That(Count<RoadSegment>(), Is.EqualTo(tracks), "the track that was there stays");
+            Assert.That(budget.BalanceCents, Is.EqualTo(balance));
+        }
+    }
+}

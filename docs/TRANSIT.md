@@ -3141,6 +3141,12 @@ mirrors it, right-click lets it go).
   merge stations), pays for the lot under transport construction, and is
   undone in one step (`UndoPresetCommand`, undo kind 12) within the usual
   window, refunding what it cost. A preset never has a throat (X4).
+- **Whole or not at all** (#1595): a preset that fits onto track is checked
+  and priced before any of it is built. One that brings its own track lays
+  that first, since its platforms stand beside it; when a platform is then
+  refused, or the money does not reach for everything, the track, the
+  facilities and the other pieces are taken back, with what they cost and
+  the ground they moved (`GroundKept`), and nothing is left to undo.
 - **Converting an old station** (`StationPresets.Convert`): finds the
   preset that `replaces` the station facility's type, fits it to the
   railway within 60 m of the facility (the building on the same side as
