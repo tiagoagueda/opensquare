@@ -301,6 +301,72 @@ BOARDING = {
     "ea-minibus": b(400, 700, 1750),                    # Toyota Coaster light bus, first step ~400 [E]
     "ea-kindergarten-bus": b(380, 700, 1750),           # Coaster / County, first step ~380 [E]
     "ea-coach": b(400, 750, 1850),                      # high-deck coach, first step ~400, saloon ~1,400 [E]; no lift
+    # --- Europe's further stock (region_europe_rail.py, region_europe_road.py) ---
+    "cz-double-deck-emu": b(550, 1300, 2000, "lift"),   # CityElefant 471: entrance 550, lifting platforms [P]; doors [E]
+    "fi-emu": b(600, 1300, 1900),                       # Sm5 FLIRT 600, doors 1,300 [P]; height [E]
+    # Regina: one vestibule at platform height with a lift inside [P], ~760 [E]; the other at the ~1,150 saloon floor [E].
+    "nordic-regional-emu": b(760, 1300, 1900, groups=((1, 760, 1300, 1900, True), (1, 1150, 1300, 1900, False))),
+    "nordic-intercity-coach": _INTERCITY_COACH,         # [E]
+    "nl-double-deck-emu": b(1000, 1300, 2000),          # VIRM vestibule ~1,000 [E]; 1.3 m drawn
+    "nl-intercity-emu": b(1100, 1300, 1900),            # [E] (the SLT's floor is 1,055 [S]); 1.3 m drawn
+    "pl-suburban-emu-3kv": b(1150, 1200, 1900),         # EN57 ~1,150 [E]; 1.2 m drawn
+    "ie-commuter-emu": b(1067, 1300, 1900),             # DART 8500 class 1,067 [S]; doors [E]
+    "ie-intercity-dmu": b(1150, 1200, 1900),            # 22000 class [E]; 1.2 m drawn
+    "ru-high-speed-*": b(1360, 900, 1900),              # Velaro RUS, for Russia's high platforms ~1,360 [E]; doors [E]
+    "ru-intercity-coach*": b(1350, 750, 1900),          # TVZ / Ammendorf coach, fold-down steps [E]
+    "ru-metro-car": b(1160, 1210, 1900),                # 81-765 1,160 [S], 81-717 not found; doors [E]
+    "ru-regional-dmu": b(1300, 1200, 1900),             # RA2, exits for high and low platforms [S]; figures [E]
+    "ru-suburban-emu": b(1350, 1250, 1900),             # ER2 [E]
+    "ru-suburban-emu-dual": b(1400, 1300, 1900, "sliding_step"),  # Lastochka, listed for 1,400 platforms [S]; floor, doors, step [E]
+    "eu-tram-high-floor-1435": b(900, 1343, 1900),      # Tatra T3 doors 1,343 [S]; floor ~900 [E]
+    "ru-tram-high-floor-1524": b(900, 1343, 1900),      # Tatra T3SU, as the T3
+    "eu-tram-articulated-1435": b(900, 1300, 1900),     # Tatra KT4: 900 in the rebuilt KTNF6's high part [S]; doors [E]
+    "eu-tram-low-floor-1435": b(350, 1350, 2000),       # Variobahn 350, doors 1,350 [S]; height [E]
+    "fi-tram-1000": b(350, 1350, 2000),                 # Helsinki Variotram, as the Variobahn family [S]
+    # High-floor buses give their first step, as above; the saloon floor is in the comment.
+    "soviet-articulated-bus": b(370, 1200, 1900),       # Ikarus 280: first step ~370 [E], saloon 920 [S]; doors [E]
+    "soviet-city-bus": b(360, 1200, 1900),              # LiAZ-677: first step ~360 [E], saloon 890 [S]; doors [E]
+    "soviet-trolleybus": b(360, 1200, 1900),            # ZiU-9: first step ~360, saloon ~900 [E]
+    "marshrutka": b(400, 1000, 1500),                   # GAZelle 3221: step ~400, sliding door ~1,000 x 1,500 [E]
+    "sightseeing-bus": _UK_BUS,                         # Enviro400-type low-floor chassis 325 [P]; as a tour bus [E]
+    # --- North America (region_north_america.py) ---
+    "na-corridor-coach": b(1310, 860, 1900),            # Amfleet 1,310 [S]; doors [E]
+    "na-streamliner-coach": b(1295, 750, 1900),         # Budd coach ~51 in, trap and steps [E]
+    "na-dome-car": b(1295, 750, 1900),                  # as the streamliner coach [E]
+    "na-rail-diesel-car": b(1295, 900, 1900),           # Budd RDC ~51 in, steps [E]; 0.9 m drawn
+    "na-regional-dmu": b(1220, 1300, 1900),             # Nippon Sharyo DMU, 1,220 platforms [S], so floor ~1,220 [E]; doors [E]
+    "na-gallery-coach": b(1310, 1300, 1900),            # as the Highliner, steps at the centre doors [E]
+    "na-gallery-emu": b(1310, 1300, 1900),              # Highliner 1,310 [S]; centre doors [E]
+    "na-elevated-car": b(1150, 1270, 1900),             # Chicago 3200 / 5000 series not found [E]
+    "na-low-floor-lrv": b(356, 1300, 2000),             # Siemens S700 threshold 356 [P]; doors [E]
+    "na-streamliner-streetcar": b(850, 1200, 1900),     # PCC ~850 over steps [E]; 1.2 m centre door drawn
+    "na-interurban-car": b(1200, 800, 1900),            # heavy interurban ~1,200 over steps [E]; the model's floor too
+    "na-transit-bus": b(356, 860, 1950, "powered_ramp", 102),  # Xcelsior 356, kneeled 254, 813 ramp [P]; doors [E]
+    "na-articulated-bus": b(356, 860, 1950, "powered_ramp", 102),
+    "na-trolleybus": b(356, 860, 1950, "powered_ramp", 102),   # Xcelsior trolley, the same body [E]
+    "na-school-bus": b(300, 686, 1981),                 # Blue Bird Vision, as lat-school-bus [P]
+    "na-school-bus-flat-front": b(350, 686, 1981),      # type D: first step 12-16 in [S, Texas]; door as the Vision's [E]
+    "na-intercity-coach": b(360, 750, 1900, "lift"),    # MCI J4500: lift [P]; first step ~360, door [E]
+    "na-cutaway-shuttle": b(305, 787, 1905, "lift"),    # ElDorado Advantage: first step 12 in, door 31 in [P]; 75 in high [S]
+    # --- South-East Asia (region_south_east_asia.py) ---
+    "sea-intercity-coach": b(1100, 750, 1900),          # metre-gauge coach, fixed steps [E]
+    "sea-intercity-emu": b(1100, 900, 1900),            # KTM Class 93 1,100 [S]; doors [E]
+    "sea-high-speed-*": b(1250, 900, 1900),             # KCIC400AF, as cn-cr400af [S]
+    "sea-commuter-emu-krl": b(1180, 1300, 1850),        # JR East 205 ~1,180 [E], 1,300 doors [E]
+    "sea-commuter-emu-km": b(1100, 1300, 1900),         # KTM Class 92 1,100 [S]; doors [E]
+    "sea-regional-dmu": b(1100, 1000, 1900),            # [E]; 1.0 m drawn
+    "sea-metro-car": b(1160, 1400, 1900),               # Bangkok Blue and Green Lines 1,160, doors 1,400 [P]; height [E]
+    "sea-light-rail-car": b(920, 1500, 1900),           # Manila LRT-1 1100 class 920, 1,500 x 1,900 [S]
+    "sea-tram": _TRAM,                                  # [E]
+    "sea-metre-tram": _TRAM,                            # [E]
+    "sea-heritage-tram": _HERITAGE_TRAM,                # [E]
+    "sea-city-bus": b(380, 1100, 1900),                 # high-floor Bangkok / Jakarta bus: first step ~380, saloon ~900 [E]
+    "sea-brt-bus": b(1100, 1200, 1900),                 # TransJakarta 1,100, level with its stations [S]; doors [E]
+    "sea-coach": b(380, 750, 1900),                     # first step ~380, saloon higher [E]; no lift
+    # Gran Max van: sliding door 790 wide [S], load space 1,185 high [S], so the opening is ~1,150 [E]; step ~400 [E].
+    "sea-angkot": b(400, 790, 1150),
+    "sea-songthaew": b(400, 900, 1400),                 # rear step ~400, opening under the roof ~900 x 1,400 [E]
+    "sea-jeepney": b(420, 700, 1400),                   # rear step board ~420, opening ~700 x 1,400 [E]
 }
 
 # step_free corrections (#1371, research comment 36433 section 4): the flag the generator's family gives is wrong.
@@ -321,6 +387,10 @@ STEP_FREE = {
     # BRT buses board level only at their raised stations; at a kerb they have steps (the checks, #1382).
     "af-brt-articulated": False, "af-brt-articulated-lh": False,
     "in-brt-bus": False, "me-brt-bus": False, "lat-brt-articulated": False,
+    "sea-brt-bus": False, "sea-brt-bus-lh": False,
+    "sea-city-bus": False, "sea-city-bus-lh": False,      # high floor with steps
+    "soviet-articulated-bus": False,    # high floor with steps (Ikarus 280)
+    "nl-double-deck-emu": False,        # vestibule ~1,000 at 760 platforms
 }
 
 # Doorways a side the research found wrong (#1371): (the file's count now, the real count). They land with the
