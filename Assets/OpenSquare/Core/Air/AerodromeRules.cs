@@ -119,25 +119,63 @@ namespace OpenSquare.Core.Air
         /// <summary>The defaults (ICAO, with EASA's visual code 3 values).</summary>
         public static AerodromeRules Default { get; } = new AerodromeRules();
 
+        // The ruleset's table and country, and the rules of the region in force, worked out again when the country changes.
+        static AerodromeRules s_Base;
+        static string s_RulesetCountry = string.Empty;
         static AerodromeRules s_Current;
+        static NoiseRules s_Noise = NoiseRules.Default;
         static string s_Country = string.Empty;
-        static NoiseRules s_Noise;
 
         /// <summary>The noise sub-table (<c>aerodrome_rules.noise</c>, issue #1422); null for the defaults. Read apart from the fields above: <see cref="NoiseNow"/> is the one in force.</summary>
         public NoiseRules Noise;
 
+        /// <summary>
+        /// The country whose region applies: the ruleset's (<paramref name="rulesetCountry"/>), else the game's
+        /// (<see cref="Setup.GameSetup.RailCountry"/>: the map's when the ruleset has none, saved with the game; issue #1445). Upper case, or empty.
+        /// </summary>
+        public static string CountryInForce(string rulesetCountry) =>
+            !string.IsNullOrEmpty(rulesetCountry) ? rulesetCountry : (Setup.GameSetup.Current?.RailCountry ?? string.Empty).Trim().ToUpperInvariant();
+
+        static void Refresh()
+        {
+            string country = CountryInForce(s_RulesetCountry);
+            if (!string.Equals(country, s_Country, StringComparison.Ordinal)) Work(country);
+        }
+
+        static void Work(string country)
+        {
+            s_Current = s_Base?.ForCountry(country);
+            s_Noise = (s_Base?.Noise ?? NoiseRules.Default).ForCountry(country);
+            s_Country = country;
+        }
+
         /// <summary>The noise rules in force for the city: the ruleset's <c>noise</c> table (or the defaults) with its region's fields applied for the country, so the US gets DNL.</summary>
-        public static NoiseRules NoiseNow => s_Noise ?? NoiseRules.Default;
+        public static NoiseRules NoiseNow
+        {
+            get
+            {
+                Refresh();
+                return s_Noise;
+            }
+        }
 
         /// <summary>The rules in force for the city: the ruleset's, its region's fields applied for the ruleset's (or the map's) country; the defaults when none.</summary>
-        public static AerodromeRules Current => s_Current ?? Default;
+        public static AerodromeRules Current
+        {
+            get
+            {
+                if (s_Base == null) return Default;
+                Refresh();
+                return s_Current;
+            }
+        }
 
-        /// <summary>Sets the rules in force (the ruleset, when it loads; null for the defaults) for a country (empty: the base table).</summary>
+        /// <summary>Sets the rules in force (the ruleset, when it loads; null for the defaults) for the ruleset's country (empty: the game's, <see cref="CountryInForce"/>).</summary>
         public static void Set(AerodromeRules rules, string country)
         {
-            s_Country = (country ?? string.Empty).Trim().ToUpperInvariant();
-            s_Current = rules?.ForCountry(s_Country);
-            s_Noise = (rules?.Noise ?? NoiseRules.Default).ForCountry(s_Country);
+            s_Base = rules;
+            s_RulesetCountry = (country ?? string.Empty).Trim().ToUpperInvariant();
+            Work(CountryInForce(s_RulesetCountry));
         }
 
         /// <summary>The regions' overrides: each its countries and its fields (as <see cref="Apply"/> takes them).</summary>

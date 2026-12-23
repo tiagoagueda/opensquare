@@ -422,6 +422,26 @@ return {
     },
   },
 
+  -- Aerodrome rules (issues #1415, #1445; docs/AVIATION.md "The rules"): ICAO's defaults hold where nothing is set. The region of the
+  -- ruleset's country applies, or the map's when the ruleset has none. Values marked [E] are estimates.
+  aerodrome_rules = {
+    regions = {
+      -- The EU, the EEA and Switzerland: EASA's CS-ADR-DSN (Issue 7, 2025).
+      eu = {
+        countries = {
+          "FR",
+        },
+        resa_preferred_m = 240, resa_limit_m = 90,                       -- CS ADR-DSN.C.215
+        visual_strip_code3_m = 75, visual_code3_taxiway_extra_m = 20,    -- CS ADR-DSN.B.160(c), Table D-1 (ICAO: 55, 0)
+        fuel_with_passengers = true,                                     -- AMC1 CAT.OP.MPA.195, with its precautions
+        -- Ground handling (#1417): Directive 96/67/EC wants at least two handlers above 2 million passengers a year; the review warns below that.
+        handling = { min_handlers = 2, min_handlers_passengers = 2000000 },
+        heliport = { class1 = 2 },                                       -- Air Ops CAT.POL.H: performance class 1 over a dense town
+        atc = { control_zone_m = 9300 },                                 -- at least 5 NM (the EU's ATM/ANS rules, after ICAO Annex 11)
+      },
+    },
+  },
+
   -- The budget and the tax rates must be voted by 15 April (CGCT L1612-2,
   -- CGI 1639 A); remind the player in March.
   on_new_month = function(date)

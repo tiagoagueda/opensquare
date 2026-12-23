@@ -92,7 +92,8 @@ medium, 6; a 777-300ER 4E, heavy, 9.
 A ruleset may set any of these in a table `aerodrome_rules` (numbers, or
 true/false), and in `aerodrome_rules.regions` give regions, each with its
 `countries` (ISO codes) and the fields that differ there; the region holding
-the ruleset's or the map's country applies (`AerodromeRules.Set`). A country
+the ruleset's country applies, or the map's when the ruleset has none
+(`AerodromeRules.CountryInForce`: the game's `RailCountry`). A country
 in two regions, an unknown name or a value out of range is refused when the
 ruleset loads. The defaults are ICAO's, with EASA's visual code 3 values.
 
@@ -120,6 +121,29 @@ ruleset loads. The defaults are ICAO's, with EASA's visual code 3 values.
 | `busy_hours_small`, `busy_hours_medium`, `busy_hours_large`, `busy_hours_hub` | 2 000, 2 500, 2 900, 3 300 | busy hours a year, under 1, 10 and 20 million passengers a year, and above |
 | `concession_fee_bp` | 2 500 | what a concessionaire pays the city, basis points of the charges |
 | `upkeep_building_bp`, `upkeep_mechanical_bp` | 250, 500 | yearly upkeep, basis points of a part's price |
+
+**The shipped regions** (issue #1445). `default.lua` has all three; the rulesets
+of one country (Portugal, France, North America) carry theirs. Any other
+country, Canada among them, keeps ICAO's defaults. [E] marks an estimate.
+
+| Region | Values that differ or are stated | Source |
+| --- | --- | --- |
+| `eu` (EU, EEA, Switzerland) | RESA 240 and 90 m; visual code 3 strip 75 m and taxiways 20 m farther | EASA CS-ADR-DSN Issue 7: C.215, B.160(c), Table D-1 |
+| | fuelling with passengers allowed; at least 2 handlers above 2 million passengers | AMC1 CAT.OP.MPA.195; Directive 96/67/EC |
+| | heliport class 1 refuses; control zone 9.3 km (5 NM) | Air Ops CAT.POL.H; the EU's ATM/ANS rules |
+| `uk` (GB) | as `eu`, but no least number of handlers | UK Reg (EU) 139/2014 and 965/2012, taken over from the EU; that each number is unchanged, and CAP 168's own values, were not checked [E] |
+| `us` (US) | RESA 245 m preferred (1 000 ft past the end, less the strip) | AC 150/5300-13B Tables G-9 to G-12 |
+| | crosswind 16 kt on long runways | Table G-9, C/D-III (group VI: 20 kt) |
+| | taxiways refused under 0.7 of ICAO's separation | 400 ft for groups III to V; the share [E] |
+| | stands fall at least 0.5 % | 5.9.1 |
+| | fire service within 180 s of the farthest runway's middle | 14 CFR 139.319(h) |
+| | fuel farm 30.5 m (100 ft) from the public | a state's fuel-storage rule |
+| | heliport class 1 warns | no performance classes in US rules |
+| | control zone 7.8 km, to 762 m | Class D, FAA JO 7400.2 chapter 17: about 4.2 NM, 2 500 ft |
+| | noise in DNL, homes refused from 65 dB with no warning (`noise.regions.us`) | 14 CFR 150, Appendix A |
+| | waterlanes at least 61 m wide (`seaplane.regions.us`) | AC 150/5395-1B, 200 ft |
+
+Parallel runways keep ICAO's spacing everywhere (decision AC11).
 
 Ground handling's keys (#1417 follow-up) are in a sub-table,
 `aerodrome_rules.handling` (and a region's `handling`):
@@ -223,7 +247,7 @@ as `heliport.<name>`: see `HeliportRules.Keys`):
 ```lua
 aerodrome_rules = {
   heliport = { class1 = 2, movement_cap = 0 },        -- the EASA default
-  regions = { us = { countries = { "US" }, heliport = { class1 = 1 } } },  -- the US only warns
+  regions = { us = { countries = { "US" }, heliport = { class1 = 1 } } },  -- the US only warns (as the shipped rulesets have it)
 }
 ```
 
@@ -1122,7 +1146,7 @@ bound, so the cost is the cells near the tracks.
 **Lden or DNL.** Each hour's movements weigh by their time of day: Lden counts the evening (19:00 to
 23:00) 5 dB and the night (23:00 to 07:00) 10 dB over the day; DNL (the US, 14 CFR 150) counts 22:00 to
 07:00 10 dB and has no evening. The layer holds the metric the ruleset says (`metric_dnl`, true in the
-built-in US region; any other country is Lden). The contours drawn are 55, 60, 65 and 70 dB
+shipped rulesets' US region, issue #1445; any other country is Lden). The contours drawn are 55, 60, 65 and 70 dB
 (`AirportNoise.ContourLevels`). `TrafficNoise.LevelAt` adds the airports' level to the streets' as
 energies, so quality of life, land value and politics read it with no change; the flight paths no longer
 feed the 500 m layer (helicopter shuttles still do).

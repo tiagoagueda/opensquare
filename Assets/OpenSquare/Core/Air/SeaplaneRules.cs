@@ -48,13 +48,34 @@ namespace OpenSquare.Core.Air
         /// <summary>The defaults.</summary>
         public static SeaplaneRules Default { get; } = new SeaplaneRules();
 
-        static SeaplaneRules s_Current;
+        static SeaplaneRules s_Base, s_Current;
+        static string s_RulesetCountry = string.Empty, s_Country = string.Empty;
 
-        /// <summary>The rules in force for the city: the ruleset's with its region's fields applied; the defaults when none.</summary>
-        public static SeaplaneRules Current => s_Current ?? Default;
+        /// <summary>The rules in force for the city: the ruleset's with its region's fields applied (its country's, else the map's: <see cref="AerodromeRules.CountryInForce"/>); the defaults when none.</summary>
+        public static SeaplaneRules Current
+        {
+            get
+            {
+                if (s_Base == null) return Default;
+                string country = AerodromeRules.CountryInForce(s_RulesetCountry);
+                if (!string.Equals(country, s_Country, StringComparison.Ordinal))
+                {
+                    s_Current = s_Base.ForCountry(country);
+                    s_Country = country;
+                }
 
-        /// <summary>Sets the rules in force (the ruleset, when it loads; null for the defaults) for a country (empty: the base table).</summary>
-        public static void Set(SeaplaneRules rules, string country) => s_Current = rules?.ForCountry(country);
+                return s_Current;
+            }
+        }
+
+        /// <summary>Sets the rules in force (the ruleset, when it loads; null for the defaults) for the ruleset's country (empty: the game's).</summary>
+        public static void Set(SeaplaneRules rules, string country)
+        {
+            s_Base = rules;
+            s_RulesetCountry = (country ?? string.Empty).Trim().ToUpperInvariant();
+            s_Country = AerodromeRules.CountryInForce(s_RulesetCountry);
+            s_Current = rules?.ForCountry(s_Country);
+        }
 
         /// <summary>The regions' overrides: each its countries and its fields (as <see cref="Apply"/> takes them).</summary>
         public readonly List<AerodromeRegion> Regions = new List<AerodromeRegion>();

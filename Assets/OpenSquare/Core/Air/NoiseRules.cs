@@ -61,17 +61,8 @@ namespace OpenSquare.Core.Air
 
         // ---------------------------------------------------------------- the table
 
-        /// <summary>The defaults: Lden, and the US's DNL where the country is the United States.</summary>
-        public static NoiseRules Default { get; } = Built();
-
-        static NoiseRules Built()
-        {
-            var rules = new NoiseRules();
-            rules.Regions.Add(new AerodromeRegion("us", new[] { "US" })
-                .Set("metric_dnl", "true").Set("evening_penalty_db", "0").Set("evening_from_h", "22").Set("night_from_h", "22")
-                .Set("zone_warn_db", "0"));
-            return rules;
-        }
+        /// <summary>The defaults: Lden. The US's DNL is a region of the shipped rulesets (<c>aerodrome_rules.noise.regions.us</c>, issue #1445).</summary>
+        public static NoiseRules Default { get; } = new NoiseRules();
 
         /// <summary>The regions' overrides: each its countries and its fields (as <see cref="Apply"/> takes them).</summary>
         public readonly List<AerodromeRegion> Regions = new List<AerodromeRegion>();
@@ -142,7 +133,7 @@ namespace OpenSquare.Core.Air
         /// <summary>
         /// Reads the table from its fields as text (the ruleset hands them over from
         /// Lua): the base fields, then each region's. A country in two regions is
-        /// refused, and so is a region's field that is wrong. A table with no regions keeps the built-in ones.
+        /// refused, and so is a region's field that is wrong.
         /// </summary>
         public static NoiseRules Read(IEnumerable<KeyValuePair<string, string>> fields, IEnumerable<AerodromeRegion> regions)
         {
@@ -153,12 +144,10 @@ namespace OpenSquare.Core.Air
             }
 
             var seen = new HashSet<string>(StringComparer.Ordinal);
-            bool any = false;
             if (regions != null)
             {
                 foreach (AerodromeRegion r in regions)
                 {
-                    any = true;
                     foreach (string c in r.Countries)
                     {
                         if (!seen.Add(c)) throw new FormatException($"aerodrome_rules.noise: country '{c}' is in two regions");
@@ -170,7 +159,6 @@ namespace OpenSquare.Core.Air
                 }
             }
 
-            if (!any) rules.Regions.AddRange(Default.Regions);
             rules.Check();
             return rules;
         }
