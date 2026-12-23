@@ -41,6 +41,9 @@ namespace OpenSquare.Simulation.Freight
         /// <summary>Why a platform may not stand there: a loading place does; null when none does, and then it is another platform.</summary>
         public static string PlatformRefusal(EntityManager em, Entity segment, int side, float from, float to) => null;
 
+        /// <summary>Why removing or moving placed assets is refused: a loading place stands beside the track of one of their decks.</summary>
+        public static string DeckRemovalRefusal(EntityManager em, ICollection<int> assetIds) => null;
+
         /// <summary>Tells the player which terminal loses a loading place when its track goes by force.</summary>
         public static void NoticeForcedRemoval(EntityManager em, Entity segment)
         {
