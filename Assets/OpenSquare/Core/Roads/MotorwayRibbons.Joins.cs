@@ -64,6 +64,13 @@ namespace OpenSquare.Core.Roads
 
         readonly List<Merge> m_Merges = new List<Merge>();
 
+        /// <summary>
+        /// Two slip roads that begin at one place beside a carriageway at a landmark's deck (<see cref="JoinTwoWay"/>), and the way
+        /// out from the carriageway there: the one further out is cut at the other's edge (<see cref="CutBeside"/>).
+        /// </summary>
+        readonly List<((int piece, bool atStart) One, (int piece, bool atStart) Other, float2 Outward)> m_Beside =
+            new List<((int piece, bool atStart), (int piece, bool atStart), float2)>();
+
         bool AnyTwoWay(int n)
         {
             foreach ((int piece, bool _) in m_Arms[n])
@@ -145,9 +152,13 @@ namespace OpenSquare.Core.Roads
             var plans = new LaneTaper[arms.Count];
             var shifts = new float[arms.Count];
             var seen = new CrossSection[arms.Count];
-            // Each way once: the road coming in on the lanes that go on, the one going out on the others. At a landmark's deck a slip
-            // road may join or leave beside its carriageway there, as the bridge the deck stands for has it (#1238).
-            int[] main = { -1, -1 }, slip = { -1, -1 };
+            // Each way once: the road coming in on the lanes that go on, the one going out on the others. At a landmark's deck slip
+            // roads may join or leave beside their carriageway there, as the bridge the deck stands for has it (#1238): one, or
+            // several that the bridge brings together on its deck before they reach the carriageway (the Vasco da Gama Bridge's north
+            // viaduct, where two slip roads come up to one collector lane; the third road was taken for no join at all, and the node
+            // kept a plate with jagged edges and no markings).
+            int[] main = { -1, -1 };
+            var ways = new List<int>[2];
             for (int i = 0; i < arms.Count; i++)
             {
                 if (i == road) continue;
@@ -155,13 +166,28 @@ namespace OpenSquare.Core.Roads
                 CrossSection from = seen[i] = Seen(piece, atStart).Reversed();
                 if (!OneWay(from, out bool on) || -math.dot(Away(piece, atStart), along) < Cos(MaxSingleLinkDegrees)) return;
                 int w = on ? 0 : 1;
-                if (main[w] < 0) main[w] = i;
-                else if (Pieces[tp].Fixed && slip[w] < 0 && seen[main[w]].Link != from.Link)
+                (ways[w] ??= new List<int>()).Add(i);
+            }
+
+            for (int w = 0; w < 2; w++)
+            {
+                if (ways[w] == null) continue;
+                if (ways[w].Count == 1)
                 {
-                    if (from.Link) slip[w] = i;
-                    else (slip[w], main[w]) = (main[w], i);
+                    main[w] = ways[w][0];
+                    continue;
                 }
-                else return;
+
+                // Several: one carriageway and its slip roads, at a landmark's deck only.
+                if (!Pieces[tp].Fixed) return;
+                foreach (int i in ways[w])
+                {
+                    if (seen[i].Link) continue;
+                    if (main[w] >= 0) return;
+                    main[w] = i;
+                }
+
+                if (main[w] < 0) return;
             }
 
             for (int w = 0; w < 2; w++)
@@ -185,13 +211,25 @@ namespace OpenSquare.Core.Roads
                     shifts[i] = 0.5f * (two.LaneEdges(h0).x + two.LaneEdges(h1).y - driving.x - driving.y);
                 }
 
-                int s = slip[w];
-                if (s < 0) continue;
-                // The slip road lies against the carriageway's outer edge, and opens out of nothing there: the deck has no room for it.
-                float2 carriageway = LaneTaper.DrivingEdges(from) + shifts[i], slipEdges = LaneTaper.DrivingEdges(seen[s]);
-                float line = w == 0 ? slipEdges.x : slipEdges.y;
-                shifts[s] = (w == 0 ? carriageway.y : carriageway.x) - line;
-                plans[s] = LaneTaper.OutOf(seen[s], line);
+                // A slip road lies against the carriageway's outer edge, and opens out of nothing there: the deck has no room for it.
+                // Each of several does, as wide as nothing where the next begins.
+                // The carriageway's edges at the deck are its half's where its lanes are led into them, as wide as the deck's.
+                float2 carriageway = into && Half(two, way, out int c0, out int c1)
+                    ? new float2(two.LaneEdges(c0).x, two.LaneEdges(c1).y)
+                    : LaneTaper.DrivingEdges(from) + shifts[i];
+                bool outerRight = OuterRight(two, way);
+                foreach (int s in ways[w])
+                {
+                    if (s == i) continue;
+                    float2 slipEdges = LaneTaper.DrivingEdges(seen[s]);
+                    float line = outerRight ? slipEdges.x : slipEdges.y;
+                    shifts[s] = (outerRight ? carriageway.y : carriageway.x) - line;
+                    plans[s] = LaneTaper.OutOf(seen[s], line);
+                    foreach (int t in ways[w])
+                    {
+                        if (t > s && t != i) m_Beside.Add((arms[s], arms[t], outerRight ? right : -right));
+                    }
+                }
             }
 
             CrossSection forward = main[0] >= 0 ? seen[main[0]] : null, backward = main[1] >= 0 ? seen[main[1]] : null;
@@ -208,6 +246,37 @@ namespace OpenSquare.Core.Roads
                 OpenEnd(piece, atStart);
                 float reach = Pieces[tp].Fixed ? math.clamp(Pieces[piece].Length, MergeReach, DeckReach) : MergeReach;
                 if (i != road) m_Merges.Add(new Merge { Out = new Way(piece, atStart), At = Nodes[n].Position.xz + right * shifts[i], Along = along, Reach = reach, Whole = Pieces[tp].Fixed });
+            }
+        }
+
+        /// <summary>
+        /// Whether the lanes of one way of a two-way road have their outer edge on the right, seen along the road: its own way's
+        /// where traffic keeps right, the other way's where it keeps left. By where the lanes lie, not by the traffic side.
+        /// </summary>
+        static bool OuterRight(CrossSection two, LaneDirection way)
+        {
+            LaneDirection other = way == LaneDirection.Forward ? LaneDirection.Backward : LaneDirection.Forward;
+            if (!Half(two, way, out int h0, out int h1)) return way == LaneDirection.Forward;
+            float own = two.LaneEdges(h0).x + two.LaneEdges(h1).y;
+            float others = Half(two, other, out int o0, out int o1) ? two.LaneEdges(o0).x + two.LaneEdges(o1).y : 0f;
+            return own > others;
+        }
+
+        /// <summary>How far from the deck two slip roads that begin at one place are compared for which lies further out, metres.</summary>
+        const float BesideAt = 30f;
+
+        /// <summary>
+        /// Slip roads that begin at one place beside a carriageway at a landmark's deck open out of nothing there, each as the map
+        /// has it go on: for their first metres they lie over each other. The one further out is cut at the edge of the other, as a
+        /// slip road is at its carriageway's, so it grows out of that edge and neither's lane line runs over the other's lane.
+        /// </summary>
+        void CutBeside()
+        {
+            foreach (((int piece, bool atStart) one, (int piece, bool atStart) other, float2 outward) in m_Beside)
+            {
+                float2 apart = PlaceAlong(new Way(other.piece, other.atStart), BesideAt) - PlaceAlong(new Way(one.piece, one.atStart), BesideAt);
+                if (math.dot(apart, outward) >= 0f) CutAt(one, other, outward);
+                else CutAt(other, one, outward);
             }
         }
 

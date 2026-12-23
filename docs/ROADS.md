@@ -1486,6 +1486,18 @@ Players' roads are never among them.
   Sacavém, 35 m before the deck): the fork does not shorten the lead-out, so
   the edge makes no V where the deck begins. A carriageway with more
   lanes or fewer than its half ends as wide as it is, in the half's middle.
+  A slip road that the import ends at the deck's end beside its carriageway
+  (the bridge has it join or leave on the deck, which has no lane for it)
+  lies against the carriageway's outer edge and opens out of nothing there.
+  So does each of several (#1238, the north viaduct of the Ponte Vasco da
+  Gama: on the bridge two slip roads come together in one collector lane,
+  which joins the carriageway further on; at the deck's end that is a
+  carriageway and two slip roads one way). The one further out, 30 m from
+  the deck, is cut at the edge of the other as far as it lies over it, as a
+  slip road is at its carriageway's (`MotorwayRibbons.CutBeside`). Before,
+  a second slip road left the node as no join at all: a plate with jagged
+  edges and no markings. The outer edge is told from where the deck's lanes
+  lie, so it holds where traffic keeps left.
   Where a two-way road splits into a one-way road in and one out (#1238,
   Strood: one lane each way into a one-lane road in and a two-lane road out
   onto a roundabout), a road with more lanes than its half keeps the lanes

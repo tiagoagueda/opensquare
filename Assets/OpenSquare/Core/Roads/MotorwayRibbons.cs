@@ -390,6 +390,7 @@ namespace OpenSquare.Core.Roads
             m_Bends = new bool[nodes];
             m_Squared = new bool[nodes];
             m_Merges.Clear();
+            m_Beside.Clear();
             m_Arms = new List<(int, bool)>[nodes];
             for (int n = 0; n < nodes; n++) m_Arms[n] = new List<(int, bool)>(3);
             for (int i = 0; i < pieces; i++)
@@ -409,6 +410,7 @@ namespace OpenSquare.Core.Roads
             for (int n = 0; n < nodes; n++) Part(n, state);
             KeepClear();
             CutTouching();
+            CutBeside();
             for (int i = 0; i < pieces; i++) Finish(i);
             for (int n = 0; n < nodes; n++) Measure(n);
             Gather();
@@ -574,8 +576,9 @@ namespace OpenSquare.Core.Roads
         /// road of the Avenida Cidade do Porto forks in two, and the two meet again at one junction 56 m on; the last 24 m before the
         /// fork were not drawn). That fork has cut its slip road at its carriageway's edge already, so here its carriageway is the
         /// greater whatever their lanes: with each cut at the other's edge, neither drew the ground both lie over.
+        /// <paramref name="lies"/>: the way the lesser lies from the greater, where their directions at the node do not tell.
         /// </summary>
-        void CutAt((int piece, bool atStart) greater, (int piece, bool atStart) lesser)
+        void CutAt((int piece, bool atStart) greater, (int piece, bool atStart) lesser, float2? lies = null)
         {
             List<Point> main = Walk(new Way(greater.piece, greater.atStart), TouchReach, false, out _);
             List<Point> points = Walk(new Way(lesser.piece, lesser.atStart), TouchReach, false, out _);
@@ -585,9 +588,10 @@ namespace OpenSquare.Core.Roads
             {
                 (greater, lesser) = (lesser, greater);
                 (main, points) = (points, main);
+                lies = -lies;
             }
 
-            int side = math.dot(main[0].Right, Away(lesser.piece, lesser.atStart)) > 0f ? 1 : -1;
+            int side = math.dot(main[0].Right, lies ?? Away(lesser.piece, lesser.atStart)) > 0f ? 1 : -1;
             var edge = new List<float2>();
             var outer = new List<float2>();
             float top = 0f;
@@ -1125,7 +1129,7 @@ namespace OpenSquare.Core.Roads
         void Join(int n)
         {
             List<(int piece, bool atStart)> arms = m_Arms[n];
-            if (Nodes[n].Others > 0 || arms.Count < 2 || arms.Count > 5) return;
+            if (Nodes[n].Others > 0 || arms.Count < 2) return;
             foreach ((int piece, bool _) in arms)
             {
                 if (Pieces[piece].Start == Pieces[piece].End) return;
@@ -1133,10 +1137,13 @@ namespace OpenSquare.Core.Roads
 
             if (AnyTwoWay(n))
             {
+                // As many roads as a landmark's deck has beside its carriageways (the end of the Vasco da Gama Bridge's
+                // north viaduct: two carriageways and three slip roads); anywhere else it lays one road each way at most.
                 JoinTwoWay(n);
                 return;
             }
 
+            if (arms.Count > 5) return;
             if (arms.Count == 2)
             {
                 JoinInLine(n, arms[0], arms[1]);

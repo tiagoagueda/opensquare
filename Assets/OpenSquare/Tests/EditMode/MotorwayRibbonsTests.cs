@@ -793,6 +793,58 @@ namespace OpenSquare.Tests
             for (int k = 1; k < r.To.Length; k++) Assert.That(r.To[k].x, Is.LessThan(-outer + 0.3f), $"the slip road never lies over the carriageway, at {r.To[k]}");
         }
 
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        [TestCase(true, true)]
+        public void SlipRoadsThatComeTogetherOnALandmarksDeckEachOpenOutOfTheCarriagewaysEdge(bool left, bool leaving)
+        {
+            // Sacavem, the Vasco da Gama Bridge's north viaduct: two slip roads come up to one collector lane on the bridge, which
+            // joins the carriageway further on. The deck has no such lane, so the import ends both at the deck's end beside the
+            // carriageway: five roads at one node. The second slip road was taken for no join at all, and the node kept a plate with
+            // jagged edges and no markings on it.
+            var net = new Net(left);
+            int node = net.Node(0f, 0f), far = net.Node(0f, 300f), west = net.Node(-8f, -200f), east = net.Node(8f, -200f);
+            float side = leaving ? -1f : 1f;
+            int loop = net.Node(side * 45f, -160f), ramp = net.Node(side * 110f, -140f);
+            int deck = net.Piece(node, far, LandmarkDeck());
+            net.Ribbons.Pieces[deck].Fixed = net.Ribbons.Pieces[deck].Deck = net.Ribbons.Pieces[deck].OffGround = true;
+            int north = net.Piece(east, node, Road(3)), south = net.Piece(node, west, Road(3));
+            int first = leaving ? net.Piece(node, loop, Road(1, link: true)) : net.Piece(loop, node, Road(1, link: true));
+            int second = leaving ? net.Piece(node, ramp, Road(1, link: true)) : net.Piece(ramp, node, Road(1, link: true));
+            net.Ribbons.Solve();
+
+            Assert.That(net.Ribbons.Open[node], Is.True, "no plate");
+            float X(float2 p) => left ? -p.x : p.x;
+            float inner = 1.3f + 0.5f, outer = inner + 3f * Lane;
+            (float2 l, float2 r) = EndEdges(net.Ribbons, leaving ? south : north, leaving);
+            float2 edge = left ? l : r;   // the carriageway's outer edge: its right looking along it, its left where traffic keeps left
+            Assert.That(X(edge) * side, Is.EqualTo(outer).Within(Same), $"the carriageway on its half of the deck: {edge}");
+            foreach (int slip in new[] { first, second })
+            {
+                (float2 slipLeft, float2 slipRight) = EndEdges(net.Ribbons, slip, leaving);
+                Assert.That(math.distance(slipLeft, edge), Is.LessThan(Same), $"slip road {slip} begins on the carriageway's outer edge: {slipLeft}");
+                Assert.That(math.distance(slipRight, edge), Is.LessThan(Same), $"and as wide as nothing: {slipRight}");
+                MotorwayRibbons.Ribbon ribbon = net.Ribbons.Ribbons[slip];
+                for (int k = 0; k < ribbon.To.Length; k++)
+                {
+                    if (math.length(ribbon.To[k]) < 0.5f) continue;
+                    Assert.That(X(ribbon.To[k]) * side, Is.GreaterThan(outer - 0.3f), $"slip road {slip} never lies over the carriageway, at {ribbon.To[k]}");
+                }
+            }
+
+            // The two part as the map has them: 40 m from the deck they are a lane and its shoulders apart.
+            MotorwayRibbons.Ribbon a = net.Ribbons.Ribbons[first], b = net.Ribbons.Ribbons[second];
+            float least = float.MaxValue;
+            foreach (float2 p in a.To)
+            {
+                if (math.length(p) < 40f) continue;
+                foreach (float2 q in b.To) least = math.min(least, math.distance(p, q));
+            }
+
+            Assert.That(least, Is.GreaterThan(Lane + 3f), "the slip roads lie apart");
+        }
+
         [Test]
         public void ACarriagewayGoesStraightOntoALandmarksDeckWithoutWindingInToTheMiddleFirst()
         {

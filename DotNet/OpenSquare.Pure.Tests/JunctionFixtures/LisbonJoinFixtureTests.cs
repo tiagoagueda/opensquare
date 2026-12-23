@@ -6,7 +6,11 @@ using OpenSquare.Core.Assets;
 using OpenSquare.Core.Roads;
 using OpenSquare.Core.Roads.Audit;
 using OpenSquare.Core.Roads.Bridges;
+using OpenSquare.Core.Roads.Lanes;
 using OpenSquare.Core.Roads.Osm;
+using OpenSquare.Core.Setup;
+using OpenSquare.Tests.HeightFixtures;
+using Unity.Mathematics;
 
 namespace OpenSquare.Tests.JunctionFixtures
 {
@@ -258,6 +262,159 @@ namespace OpenSquare.Tests.JunctionFixtures
 
             Assert.That(over * 2, Is.GreaterThan(40), "metres of it over the deck's footprint: what the clip holds");
             Assert.That(over, Is.LessThan(road.Count - 10), "and 20 m and more of it past the deck's side");
+        }
+
+        /// <summary>A landmark's deck as a motorway viaduct has it: three lanes each way with a reserve between, its own lanes and not the import's.</summary>
+        static CrossSection ViaductDeck(bool leftHand)
+        {
+            var strips = new List<LaneSpec> { new LaneSpec(LaneType.Shoulder, LaneDirection.Both, 2.2f) };
+            for (int i = 0; i < 3; i++) strips.Add(new LaneSpec(LaneType.Driving, LaneDirection.Backward, 3.5f));
+            strips.Add(new LaneSpec(LaneType.Shoulder, LaneDirection.Both, 0.5f));
+            strips.Add(new LaneSpec(LaneType.Median, LaneDirection.Both, 2.6f));
+            strips.Add(new LaneSpec(LaneType.Shoulder, LaneDirection.Both, 0.5f));
+            for (int i = 0; i < 3; i++) strips.Add(new LaneSpec(LaneType.Driving, LaneDirection.Forward, 3.5f));
+            strips.Add(new LaneSpec(LaneType.Shoulder, LaneDirection.Both, 2.2f));
+            var section = new CrossSection("test.landmark", "test", RoadClass.Motorway, 120f / 3.6f, strips);
+            return leftHand ? section.Mirrored() : section;
+        }
+
+        /// <summary>
+        /// The west end of the Vasco da Gama Bridge's north viaduct (clip <c>landmark-deck-end-a1-sacavem</c>) laid as the game lays it
+        /// with the landmark there: the deck as the tests of its end have it (TwoLevelRoomTests), the streets the bridge carries
+        /// left to it, those OSM joins to them ended at the deck's end (<see cref="OsmDeckJoins.Mark"/>), and the deck one fixed
+        /// two-way piece from that end. <paramref name="ofWay"/>: the pieces of each OSM way.
+        /// </summary>
+        static MotorwayRibbons AtTheViaductsEnd(bool leftHand, out int node, out Dictionary<long, List<int>> ofWay)
+        {
+            const string clip = "landmark-deck-end-a1-sacavem";
+            ImportedJunction box = ImportedJunction.Of(clip);   // for its place only: the decks move and mark the pieces, so they are loaded apart
+            OsmStreetNetwork streets = OsmStreetNetwork.Load(System.IO.Path.Combine(ImportedJunction.Folder, clip + ".osm"), box.CentreLatitude, box.CentreLongitude,
+                box.Min, box.Max, leftHandTraffic: leftHand);
+            var ground = new HeightFixture(clip, ImportedJunction.Folder);
+            var end = new DeckEnd(0, true, DeckNetwork.Road, 0.3, 40, -0.4, -0.9932, -0.116, 0);
+            var line = new DeckEnds.Line { Network = DeckNetwork.Road, Reach = 21 };
+            line.Points.Add((0.3, 40, -0.4));
+            line.Points.Add((480, 41, 56));
+            OsmDeckJoins.Mark(streets.Pieces, new[] { line }, new List<DeckEnd> { end }, _ => DeckNetwork.Road, ground.Ground);
+
+            var input = new NetworkInput { Side = leftHand ? TrafficSide.Left : TrafficSide.Right };
+            var sections = new OsmStreetSections();
+            var places = new List<Vector2>();
+            int NodeAt(Vector2 p)
+            {
+                for (int i = 0; i < places.Count; i++)
+                {
+                    if (Vector2.Distance(places[i], p) <= ImportedJunction.Snap) return i;
+                }
+
+                places.Add(p);
+                input.Nodes.Add(new NetworkInput.Node { Position = new float3(p.X, 0f, p.Y) });
+                return places.Count - 1;
+            }
+
+            var built = new List<OsmStreetPiece>();
+            foreach (OsmStreetPiece piece in streets.Pieces)
+            {
+                if (piece.Profile == null || piece.Profile.Rail != null || piece.Profile.Class == RoadClass.Footway || piece.OnDeck) continue;
+                int start = NodeAt(piece.A), finish = NodeAt(piece.D);
+                if (start == finish) continue;
+                input.Segments.Add(new NetworkInput.Segment
+                {
+                    Key = (ulong)(input.Segments.Count + 1), Start = start, End = finish, Section = sections.For(piece.Profile), Tunnel = piece.Tunnel,
+                    Curve = new Bezier3(new float3(piece.A.X, 0f, piece.A.Y), new float3(piece.B.X, 0f, piece.B.Y), new float3(piece.C.X, 0f, piece.C.Y), new float3(piece.D.X, 0f, piece.D.Y)),
+                });
+                built.Add(piece);
+            }
+
+            node = NodeAt(new Vector2(0.3f, -0.4f));
+            int far = NodeAt(new Vector2(480f, 56f));
+            input.Segments.Add(new NetworkInput.Segment
+            {
+                Key = (ulong)(input.Segments.Count + 1), Start = node, End = far, Section = ViaductDeck(leftHand),
+                Curve = Bezier3.Line(new float3(0.3f, 0f, -0.4f), new float3(480f, 0f, 56f)),
+            });
+            built.Add(null);
+            input.ShapeJunctions();
+
+            var ribbons = new MotorwayRibbons { Side = input.Side };
+            foreach (NetworkInput.Node n in input.Nodes) ribbons.Nodes.Add(new MotorwayRibbons.Node { Position = n.Position });
+            ofWay = new Dictionary<long, List<int>>();
+            for (int i = 0; i < input.Segments.Count; i++)
+            {
+                NetworkInput.Segment seg = input.Segments[i];
+                bool deck = built[i] == null;
+                if (!deck && !MotorwayRibbons.IsLaid(seg.Section))
+                {
+                    foreach (int n in new[] { seg.Start, seg.End })
+                    {
+                        MotorwayRibbons.Node at = ribbons.Nodes[n];
+                        at.Others++;
+                        ribbons.Nodes[n] = at;
+                    }
+
+                    continue;
+                }
+
+                if (!deck)
+                {
+                    if (!ofWay.TryGetValue(built[i].WayId, out List<int> pieces)) ofWay[built[i].WayId] = pieces = new List<int>();
+                    pieces.Add(ribbons.Pieces.Count);
+                }
+
+                ribbons.Pieces.Add(new MotorwayRibbons.Piece
+                {
+                    Start = seg.Start, End = seg.End, Curve = seg.Curve, Length = seg.Curve.Length(), Section = seg.Section, StartTrim = seg.StartTrim, EndTrim = seg.EndTrim,
+                    OffGround = deck || seg.Tunnel || built[i].Bridge || built[i].Lifted, Fixed = deck, Deck = deck,
+                });
+            }
+
+            ribbons.Solve();
+            return ribbons;
+        }
+
+        /// <summary>
+        /// The west end of the Vasco da Gama Bridge's north viaduct (#1238, Parque das Nações box, node 261). On the bridge two slip roads
+        /// (ways 344100529 and 344100528, the second from way 22935457) come together in one collector lane (way 405180969), which joins
+        /// the carriageway (way 8136818) further along the viaduct. The landmark's deck carries the viaduct and has no such lane, so
+        /// both slip roads end at the deck's end beside the carriageway (way 22935272). One slip road beside its carriageway was
+        /// laid there; the second was taken for no join at all, and the node kept a plate with jagged edges and no markings on it.
+        /// </summary>
+        [TestCase(false)]
+        [TestCase(true)]
+        public void TwoSlipRoadsThatComeTogetherOnALandmarksDeckAreLaidAtItsEndWithoutAPlate(bool leftHand)
+        {
+            MotorwayRibbons ribbons = AtTheViaductsEnd(leftHand, out int node, out Dictionary<long, List<int>> ofWay);
+            var here = new List<(int Piece, bool AtStart)>();
+            for (int i = 0; i < ribbons.Pieces.Count; i++)
+            {
+                if (ribbons.Pieces[i].Start == node) here.Add((i, true));
+                if (ribbons.Pieces[i].End == node) here.Add((i, false));
+            }
+
+            long WayOf(int piece) => ofWay.FirstOrDefault(w => w.Value.Contains(piece)).Key;
+            Assert.That(here.Select(a => WayOf(a.Piece)).OrderBy(w => w).ToArray(), Is.EqualTo(new long[] { 0, 4319262, 22935272, 22935457, 344100529, 405372526 }),
+                "the deck, a carriageway and its slip road going west, a carriageway and its two slip roads going east");
+            Assert.That(ribbons.Open[node], Is.True, "no plate at the deck's end");
+
+            // Each slip road opens out of nothing at the outer edge of its carriageway.
+            foreach ((long carriageway, long[] slips) in new[] { (22935272L, new[] { 22935457L, 344100529L }), (4319262L, new[] { 405372526L }) })
+            {
+                (int piece, bool atStart) = here.Single(a => WayOf(a.Piece) == carriageway);
+                MotorwayRibbonFixtureTests.End(ribbons, piece, atStart, out float2 left, out float2 right, out _);
+                foreach (long slip in slips)
+                {
+                    (int slipPiece, bool slipAtStart) = here.Single(a => WayOf(a.Piece) == slip);
+                    MotorwayRibbonFixtureTests.End(ribbons, slipPiece, slipAtStart, out float2 slipLeft, out float2 slipRight, out _);
+                    Assert.That(math.distance(slipLeft, slipRight), Is.LessThan(0.05f), $"way {slip} is as wide as nothing at the deck's end");
+                    Assert.That(math.min(math.distance(slipLeft, left), math.distance(slipLeft, right)), Is.LessThan(0.05f),
+                        $"way {slip} begins on an edge of its carriageway's lanes: {slipLeft} against {left} and {right}");
+                }
+            }
+
+            // The slip road further out grows out of the other's edge: cut where it lies over it, and nothing cut away for good.
+            int first = here.Single(a => WayOf(a.Piece) == 22935457).Piece, second = here.Single(a => WayOf(a.Piece) == 344100529).Piece;
+            Assert.That(ribbons.Ribbons[first].Cuts.Count + ribbons.Ribbons[second].Cuts.Count, Is.EqualTo(1), "one of the two is cut at the other's edge");
+            Assert.That(ribbons.BareStretches(), Is.Empty);
         }
 
         static Vector2 Step(DeckEnds.Fit fit, int i) =>
