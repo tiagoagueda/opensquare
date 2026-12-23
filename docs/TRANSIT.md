@@ -2818,6 +2818,52 @@ Not yet: crowding on the stairs and in the concourse itself (the concourse is a 
 with a size, not a walk graph with flows); the busy stretch's place from the real stairs
 (it is a share of the length); an island platform's two sides counted apart.
 
+## Street stops drawn along a lane (#1401, #1404, C1–C11)
+
+Bus and tram stops in the street are drawn with the street stop tool (`Presentation/Transport/StreetStopTool.cs`; a tile
+in the Buses tab and one in the Trams tab, C5): press on a street and drag along it. The plan is Unity-free
+(`Core/Transit/StreetStops/StreetStopPlan.cs`, tested by `StreetStopPlanTests` in .NET):
+
+- **Buses** (C7) stop in the lane under the pointer (the kerb lane when the pointer is on the pavement), only in a lane
+  buses drive in, and only the kerb lane on its side (parking, a cycle lane or a buffer may lie between it and the kerb)
+  or a lane beside a median they board from (layout Median). A one-way street has a kerb lane on both sides, so its left
+  kerb takes a stop too. Not yet: a distance from the junction's stop line (C7 names none); the stretch is only kept off
+  the junctions themselves.
+- **Trams** take the form under the pointer as the old stop tool did (#1262): at the kerb, a boarding cape, an island
+  beside the track or a platform between the tracks (layouts Kerbside, Cape, Island, Median). A street without tram track
+  refuses.
+- **Berths** (C8): the length divided by the longest vehicle and the gap (`platforms.street_stops.berth_gap`, 3 m); the
+  longest vehicle is the longest of the lines calling at an old stop drawn again, else 12 m for a bus and 30 m for a tram.
+  A stretch shorter than the vehicle warns (its last doors stay shut). Buses stand front to back from the stop's front
+  (the end they run towards, where the pole stands), and further buses queue behind (`StopBays`); trams at a drawn stop
+  take its berths too (`StopBerths.ForTrams`), the first with its front at the far end (`BusLineInput.StopFronts`), not
+  centred as at an old stop.
+- **Judgements** (E3): the waiting room's width against the kind's side platform (A15: the pavement at the kerb, the
+  cape, island or median), a median used from both sides at least `platforms.street_stops.median_min_width` (2.0 m,
+  C10), the street's grade against the kind's on-street limit; green, amber with the reason, red refused, with the
+  price, the form, the length and the berths on the card by the cursor.
+- **Markings** (bus stops): a bar across the lane at each end and a dashed line along its far edge, priced per metre
+  (`street_stop_costs` key `markings`). Not yet drawn on the road surface.
+- **Price** (#1385): the pole or the shelter, the markings, and for a cape, island or median its platform (edge and deck)
+  and an island's extra; old stops stay free.
+
+A drawn stop is still a bus stop `TransportFacility` (lines, fleets, the way back and kerbside holds work as before),
+with a `StreetStop` component (`Simulation/Transport/TransportEditor.DrawnStops.cs`): the road segment, the stretch along
+it, the strip, the side, the way vehicles run, the layout, who calls, the berths, the place across and the waiting
+room's width. The stretch follows its road when the road is split (as drawn platforms do); a road removed takes the
+drawing away and the stop is an old street stop again where it stood. `DrawStreetStopCommand` builds it, refused where
+another drawn stop stands on that side, checked as a placed stop for a new one, and undone within the minute
+(`UndoKind.StreetStop`).
+
+**Old street stops** (#1404, C11): a bus stop on the street without a drawing is worked out from where it stands, as
+before (#1262, #1322), keeps working and is **not step-free**: a rider who needs step-free access does not board there
+(`StreetStopAccess`, `TransitGraph.Stop.Street`, set for every street stop by `TransportEditor.StreetBoardingOf`; lay-bys,
+interchanges and busway stations with level boarding are as they were). Drawing over one draws it again: it moves to the
+drawn place and keeps its lines. A drawn stop is not step-free either until the island and kerbside stops (T2 #1402, T3
+#1403) give it step-free boarding (`StreetStopFlags.StepFreeBoarding`, then judged by `StepFreeBoarding.At` at its
+height: a bus by its ramp, a tram level). Not yet: crossings, zebras and signals at islands (T2), ramps, raised road and
+the tram's door signal at kerbside stops (T3), buses at tram islands and capes (C2, T2), reshaping a drawn stop.
+
 ## Station presets (#1381)
 
 A station preset is a blueprint of format 2 ([MODDING.md](MODDING.md),
