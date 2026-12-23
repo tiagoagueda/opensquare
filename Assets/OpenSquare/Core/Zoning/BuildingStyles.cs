@@ -270,14 +270,17 @@ namespace OpenSquare.Core.Zoning
             },
             new BuildingStyle
             {
-                // east-asia: white tile, pale grey, beige, grey brick, cream, pale blue-grey; dark grey tiles.
+                // east-asia (#969): white and beige wall tile, grey render, cream, Korean red brick, pale grey;
+                // dark grey kawara and giwa tile. Timber and plaster under hipped tile roofs before 1945; flat
+                // roofs over render and tile in the post-war blocks; tile, brick and glass after 1990.
                 Region = BuildingRegion.EastAsia, Id = "east-asia",
-                Walls = new uint[] { 0xF0F0EC, 0xC9CACB, 0xD9CDB4, 0x8E8E8C, 0xEDE6D3, 0xB9C4CC },
-                TileRoof = 0x45484D, FlatRoof = 0x8A8C8E,
+                Walls = new uint[] { 0xF0F0EC, 0xD9CDB4, 0xC9CACB, 0xEDE6D3, 0x9A4A36, 0xB9C4CC },
+                TileRoof = 0x4A4E55, FlatRoof = 0x8A8C8E,
                 Eras = new[]
                 {
-                    Era("traditional", 0, 1950, new[] { 3, 2, 1, 4 }, StyleRoof.AlongStreet, 0.8f, 0.25f, 0.8f),
-                    Era("modern", 1950, 0, new[] { 0, 1, 2, 4, 5 }, StyleRoof.Flat, 0f, 0.3f, 0.78f),
+                    Era("traditional", 0, 1945, new[] { 3, 2, 5 }, StyleRoof.Hipped, 0.8f, 0.25f, 0.8f),
+                    Era("post-war", 1945, 1990, new[] { 2, 0, 5, 3 }, StyleRoof.Flat, 0f, 0.3f, 0.75f),
+                    Era("modern", 1990, 0, new[] { 0, 1, 4, 5 }, StyleRoof.Flat, 0f, 0.28f, 0.8f),
                 },
             },
             new BuildingStyle
@@ -308,9 +311,9 @@ namespace OpenSquare.Core.Zoning
             },
             new BuildingStyle
             {
-                // middle-east: sand, limestone, white, ochre, pale grey, rose stone; flat roofs.
+                // middle-east: sand, limestone, white, ochre, pale blue wash (Maghreb and Gulf), rose stone; flat roofs.
                 Region = BuildingRegion.MiddleEast, Id = "middle-east",
-                Walls = new uint[] { 0xDCC49A, 0xE8DEC6, 0xF3F1EA, 0xCDA060, 0xC8C6BE, 0xD7A98E },
+                Walls = new uint[] { 0xDCC49A, 0xE8DEC6, 0xF3F1EA, 0xCDA060, 0xA9C3D6, 0xD7A98E },
                 TileRoof = 0xA86A42, FlatRoof = 0xC9BFA8,
                 Eras = new[]
                 {

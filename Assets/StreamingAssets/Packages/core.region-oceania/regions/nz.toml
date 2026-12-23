@@ -1,0 +1,26 @@
+# New Zealand: metric units, left-hand traffic, white centre lines, weatherboard and villa buildings, and New Zealand names. (issue #974, #779). Data only.
+id = "nz"
+name = "New Zealand"
+countries = ["NZ"]
+units = "metric"
+culture = "nz"
+buildings = "Oceania"
+region = "oceania"
+picture = "core.region-oceania/weatherboard-bungalow"
+traffic = "left"
+packages = ["core.region-oceania", "core.europe-signs", "core.vehicles-trams"]
+
+[markings]
+centre_colour = "white"
+dash_length = 3.0
+dash_gap = 9.0
+
+[currency]
+code = "NZD"
+symbol = "$"
+format = "{symbol}{amount}"
+price_scale = 1.85
+
+[models]
+lamp = "core.region-oceania/street-lamp-bracket"
+distribution_pole = "core.region-oceania/power-pole-transformer"
