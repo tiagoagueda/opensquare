@@ -188,15 +188,16 @@ namespace OpenSquare.Simulation.Transport
             }
             else
             {
-                // A new line; a change to another kind of line takes the old one's place, its trains' bays freed first.
-                if (old != Entity.Null) RemoveLine(em, replaces);
-                int free = RoomForTrains(em, depot, kind, train.LengthMetres);
+                // A new line; a change to another kind of line takes the old one's place and its trains' bays. The old one
+                // goes only once there is room for a train of the new (#1426: a long train may not fit the bays it leaves).
+                int free = RoomForTrains(em, depot, kind, train.LengthMetres, old);
                 if (free < 1)
                 {
                     reason = NoRoom(em, depot);
                     return 0;
                 }
 
+                if (old != Entity.Null) RemoveLine(em, replaces);
                 Entity line = AddLine(em, depotPoint, stationPoints, StateLinePlan.Trains(estimate, free), StateLineRadius, true, out reason, kind);
                 if (line == Entity.Null) return 0;
                 BusLine created = em.GetComponentData<BusLine>(line);
