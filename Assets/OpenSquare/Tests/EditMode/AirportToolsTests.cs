@@ -355,6 +355,42 @@ namespace OpenSquare.Tests
             }
         }
 
+        [Test]
+        public void VisibilitySensorsAddUpToThree()
+        {
+            Airport a = Runways((-1500f, 0f, 1500f, 0f));
+            AirportPart Sensors(int n, float x = -2000f) => AtcPlacing.Place(a.Layout, AtcPlacing.Aid("rvr"), n, new List<(float, float)> { (x, 50f) });
+            a.Plan.Add(Sensors(1));
+            Assert.IsFalse(AtcPlacing.HasAlready(a.Plan, Sensors(1)), "a second one counts: CAT II asks two");
+            a.Plan.Add(Sensors(1));
+            Assert.IsFalse(AtcPlacing.HasAlready(a.Plan, Sensors(1)), "and a third: CAT III asks three");
+            a.Plan.Add(Sensors(1));
+            Assert.IsTrue(AtcPlacing.HasAlready(a.Plan, Sensors(3)));
+            Assert.IsFalse(AtcPlacing.HasAlready(a.Plan, Sensors(1, 2000f)), "the other end has none");
+        }
+
+        [Test]
+        public void AnIlsDoesNotRaiseItsOwnRunwaysMinimaAndABuildingInItsCriticalAreaIsToldOf()
+        {
+            Airport a = Runways((-1500f, 0f, 1500f, 0f));
+            AirportPart runway = a.Plan.Parts[0];
+            runway.SetApproach(0, ApproachKind.Precision);
+            a.Invalidate();
+            AirportPart ils = AtcPlacing.Place(a.Layout, AtcPlacing.Aid("ils"), 0, new List<(float, float)> { (-1700f, 100f) });
+            a.Plan.Add(ils);
+            a.Invalidate();
+            Assert.AreEqual(0, AtcSiting.Survey(a.WholeLayout, new AtcObstacleList()).RaiseOf(runway.Id, 0));
+            a.Plan.Remove(a.Plan.Parts[1].Id);
+            a.Invalidate();
+
+            var city = new AtcObstacleList();
+            bool Told() => AirportPlacing.Check(a, ils, city).Warnings.Any(w => w.finding.Message.Contains("critical area"));
+            city.All.Add(new AtcObstacle(ils.At.x + 5_000f, ils.At.z, 20f, 10f));
+            Assert.IsFalse(Told());
+            city.All.Add(new AtcObstacle(ils.At.x - 100f, ils.At.z + 20f, 20f, 10f));
+            Assert.IsTrue(Told());
+        }
+
         // ---------------------------------------------------------------- runway marks and the airspace (#1447)
 
         [Test]
@@ -390,6 +426,24 @@ namespace OpenSquare.Tests
             Assert.That(upright.Line.Z0, Is.GreaterThan(0f));
             Assert.AreEqual(-1500f + RunwayMarks.FromThresholdM, upright.Line.X0, 0.01f);
             Assert.That(marks.Max(s => s.Line.X1), Is.EqualTo(-1500f + RunwayMarks.FromThresholdM + 2 * RunwayMarks.HeightM + 2 * RunwayMarks.GapM).Within(0.01f));
+        }
+
+        [Test]
+        public void OnASlopeANumberLiesOnTheFlatPieceItIsPaintedOn()
+        {
+            Airport a = Runways((-1500f, 0f, 1500f, 0f));
+            AirportRunway g = a.Runway;
+            a.Runway = new AirportRunway(g.CentreX, g.CentreZ, g.HeadingDeg, g.LengthM, g.WidthM, 10f, 40f);   // 1 %
+            a.Invalidate();
+            var pieces = a.Layout.Pieces.Where(p => p.OnRunway).ToList();
+            List<RunwayStroke> marks = RunwayMarks.Designators(a.Layout);
+            Assert.IsNotEmpty(marks);
+            foreach (RunwayStroke s in marks)
+            {
+                float x = (s.Line.X0 + s.Line.X1) * 0.5f;
+                AirportPiece under = pieces.OrderBy(p => Math.Abs(p.X - x)).First();
+                Assert.AreEqual(a.Layout.RunwayHeightAt(under), s.Elevation, 0.01f);
+            }
         }
 
         [Test]
@@ -446,6 +500,33 @@ namespace OpenSquare.Tests
             Assert.AreEqual(AtcAirspace.CircleCorners, AirspaceLines.EdgeOf(shapes[0]).Count);
             Assert.AreEqual(1 + 2 * 2 + 1, AirspaceLines.EdgeOf(path).Count);
             Assert.AreEqual(2000, AirspaceLines.EdgeOf(path)[0].Length, 0.1);
+        }
+
+        [Test]
+        public void EveryRunwayHasItsFinalsInTheAirspaceAndAnAirportOneCircle()
+        {
+            Airport a = Runways((-1500f, 0f, 1500f, 0f), (200f, -1500f, 200f, 1500f)), b = Runways((-1500f, 40_000f, 1500f, 40_000f));
+            b.Number = 2;
+            List<AtcAirspace.Site> sites = AtcAirspace.SitesOf(new[] { a, b });
+            Assert.That(sites.Select(s => s.Id), Is.EqualTo(new long[] { 1, 1, 2 }));
+            List<AirspaceShape> shapes = AtcAirspace.Overlay(sites, null, null);
+            Assert.AreEqual(2, shapes.Count(s => s.Points.Count == AtcAirspace.CircleCorners));
+            Assert.AreEqual(6, shapes.Count(s => s.Points.Count == 4));
+            // 12 km out on the crossing runway's final, outside the circle.
+            Assert.That(AirspaceLines.At(shapes, 200f, -13_500f).Select(s => s.Kind), Is.EqualTo(new[] { AirspaceShapeKind.ControlZone }));
+        }
+
+        [Test]
+        public void LongLinesAreDrawnInLongerPiecesSoTheirNumberIsBounded()
+        {
+            Assert.AreEqual(AirspaceLines.FinestStepM, AirspaceLines.StepFor(500, 4_000));
+            Assert.AreEqual(0f, AirspaceLines.LiftFor(AirspaceLines.FinestStepM));
+            Airport a = Runways((-1500f, 0f, 1500f, 0f));
+            List<PlacingLine> zones = AtcPlacing.Zones(a.Layout, AtcPlacing.Place(a.Layout, AtcPlacing.Aid("radar"), 0, new List<(float, float)> { (0f, 500f) }));
+            double total = zones.Sum(l => l.Length);
+            float step = AirspaceLines.StepFor(total, 4_000);
+            Assert.That(total / step, Is.LessThanOrEqualTo(4_001));
+            Assert.That(step, Is.GreaterThan(AirspaceLines.FinestStepM));
         }
 
         // ---------------------------------------------------------------- the fuel panel (#1441)

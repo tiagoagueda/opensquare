@@ -108,14 +108,29 @@ namespace OpenSquare.Core.Air
             return p;
         }
 
-        /// <summary>Whether the runway end a part serves has one of its kind already, as good or better: an aid bought twice would do nothing.</summary>
+        /// <summary>The most RVR sensors of a runway end that count (<see cref="RunwayEndAtc.RvrSensors"/>): CAT III asks three.</summary>
+        public const int MostRvrSensors = 3;
+
+        /// <summary>
+        /// Whether the runway end a part serves has one of its kind already, as good or better: an aid bought twice
+        /// would do nothing. RVR sensors add up, so more are refused only once the end has <see cref="MostRvrSensors"/>.
+        /// </summary>
         public static bool HasAlready(AirportPlan plan, AirportPart part)
         {
             if (plan == null || !AtcParts.ServesEnd(part.Kind)) return false;
             AirportPart runway = AtcParts.RunwayOf(part, plan);
+            int sensors = 0;
             foreach (AirportPart p in plan.Parts)
             {
-                if (p.Kind == part.Kind && AtcParts.Serves(p, runway, AtcParts.EndOf(part), plan) && p.Value >= part.Value) return true;
+                if (p.Kind != part.Kind || !AtcParts.Serves(p, runway, AtcParts.EndOf(part), plan)) continue;
+                if (p.Kind != AirportPartKind.RvrSensors)
+                {
+                    if (p.Value >= part.Value) return true;
+                    continue;
+                }
+
+                sensors += Math.Max(1, p.Value);
+                if (sensors >= MostRvrSensors) return true;
             }
 
             return false;
